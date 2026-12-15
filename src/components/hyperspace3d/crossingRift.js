@@ -35,7 +35,7 @@
 // (the owner: “just use the map one”), the gulp opening in the map’s goo.
 // Premultiplied colour over a clear canvas.
 
-import { RICK_PORTAL_GLSL, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_LIGHT, RICK_PORTAL_LIGHT_DISPLAY, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { EXIT_GLSL } from './riftExit';
 
 import { BUBBLE_PALETTES } from '../curve/palettes';
@@ -66,6 +66,8 @@ uniform float uFaceSeed;
 uniform float uFaceSpin;
 uniform vec4 uFaceEffect;
 ${RICK_PORTAL_GLSL}
+${RICK_PORTAL_LIGHT}
+${RICK_PORTAL_LIGHT_DISPLAY}
 ${EXIT_GLSL}
 const float PI = 3.14159265;
 const vec3 INK = vec3(0.02, 0.035, 0.02);
@@ -265,7 +267,8 @@ vec4 exitView(vec2 d, vec2 bendNow, float De, float R, float s) {
   vec2 o = (qe - back) / (0.8 * hole);
   vec2 e = back * 1.4;
   vec2 exitUV = o - e * (1.0 - clamp(length(o), 0.0, 1.0));
-  vec4 face = rickPortalDisplay(rickPortal(exitUV, uFaceTime));
+  // (as light, as the map and the Curve draw their own since 2026-12-14: the place you come out into is photographed)
+  vec4 face = rickPortalLightDisplay(rickPortalLight(exitUV, uFaceTime));
   c = c * (1.0 - face.a) + face.rgb;
   // rings of its throat going down into it, smaller and thinner the deeper
   float fr = length(exitUV);
@@ -306,7 +309,8 @@ void main() {
   vec2 qf = vec2(dot(uFrameX, qh), dot(uFrameY, qh));
   vec4 goo = vec4(0.0);
   if (uIn < 0.45 && dot(qf, qf) < ${RICK_PORTAL_REACH} * ${RICK_PORTAL_REACH}) {
-    goo = rickPortalDisplay(rickPortalFace(qf, uFaceTime, uFaceSeed, ${RICK_PORTAL_REACH}, uFaceEffect.x, uFaceSpin, uFaceEffect.y, uFaceEffect.z, uFaceEffect.w));
+    // (the page's own portal taken up as the page draws it: as light, through the map's film)
+    goo = rickPortalLightDisplay(rickPortalLightFace(qf, uFaceTime, uFaceSeed, ${RICK_PORTAL_REACH}, uFaceEffect.x, uFaceSpin, uFaceEffect.y, uFaceEffect.z, uFaceEffect.w));
   }
 
   // inside it, once you're in: the goo gulps open from the eye

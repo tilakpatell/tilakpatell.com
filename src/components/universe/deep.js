@@ -16,7 +16,8 @@
 // back. What's on its far side (`beyond`) is a friend's universe, their own
 // site, and the page goes on to it (Universe.jsx).
 
-import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SUN, inSector } from './layout';
+import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SUN, inSector, mapSectorOf } from './layout';
+import { SOLAR_SOLIDS } from './solarGoals';
 import { byId } from './universes';
 import { memberAt } from './neighbourhoods';
 import { HOLE_SCALE, SPREAD, STAR_SCALE } from './scale';
@@ -391,8 +392,9 @@ export function mawSpeed(t) {
 }
 
 export const wonderById = (id) => WONDERS.find((w) => w.id === id) ?? null;
-// a route param to a wonder's id (a link out to one: /universe/aurelia), or null
-export const parseWonder = (param) => (typeof param === 'string' && WONDERS.some((w) => w.id === param) ? param : null);
+// Share links and the flat map can also point to a solar body.
+const linked = new Set([...WONDERS, ...SOLAR_SOLIDS].map((w) => w.id));
+export const parseWonder = (param) => linked.has(param) ? param : null;
 
 // what's on the far side of the thing the ship fell into (the black hole's
 // `beyond`: { name, what, url }), or null for anything you come back from
@@ -404,17 +406,21 @@ export const PLACES = [
   ...BODIES.map((id) => ({ id, at: POSITIONS[id], reach: REACH[id], kind: byId(id).kind === 'core' ? 'station' : 'planet' })),
   ...WONDERS.map((w) => ({ id: w.id, at: w.at, reach: reachOf(w), kind: w.kind })),
 ];
-const far = PLACES.filter((p) => p.kind !== 'station'); // (the stations are the home system)
+const far = [...PLACES.filter((p) => p.kind !== 'station'), ...SOLAR_SOLIDS]; // (the stations are the home system)
 
 // every star on the map: the home sun, and the suns out among the wonders
 // (each { id, at, r, color }: what a solar flare (director.js) comes from)
-export const STARS = [{ id: 'sun', at: SUN.at, r: SUN.r, color: '#ffcf6a' }, ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, color: w.color }))];
+export const STARS = [{ id: 'sun', at: SUN.at, r: SUN.r, color: '#ffcf6a' }, ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, color: w.color, sector: w.sector ?? 'main' }))];
 
 // the star nearest (x, y, z), and how far its middle is
+// (a star of the map's own space only where the ship is in it: the Curve's sun is in a walled pocket, another
+// universe's, and no star of home's though it lies nearer the stations than the Sun does)
 export function nearestStar(x, y, z) {
+  const sector = mapSectorOf(x, y, z);
   let star = STARS[0];
   let dist = Infinity;
   for (const s of STARS) {
+    if ((s.sector ?? 'main') !== sector) continue;
     const d = Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]);
     if (d < dist) {
       dist = d;
@@ -476,8 +482,11 @@ export const DRIVE = { ramp: 600, wide: 4 };
 // round).
 const BODIED = new Set(['star', 'binary']);
 export const HOLE_DRIVE = 5.5;
+// (not Earth, the travel world: it is home's own ground, the middle of the stations' ring, where the drive goes by
+// the home system's rules, ship.js's HOME_BODIES, as it did while the home sun stood there)
 const MARKS = [
-  ...far.filter((p) => p.kind === 'planet'),
+  ...SOLAR_SOLIDS,
+  ...far.filter((p) => p.kind === 'planet' && p.id !== 'travel'),
   ...WONDERS.flatMap((w) => {
     if (w.solid === false) return [];
     if (BODIED.has(w.kind)) return DEEP_SOLIDS.filter((o) => o.id === w.id || o.id.startsWith(`${w.id}-`));

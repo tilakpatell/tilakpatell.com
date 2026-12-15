@@ -7,10 +7,10 @@
 // swatch, a quarter of the way to white), steady: no glare, no spikes, no
 // waver (lib/space/starSky.js's SHIMMER is 0; the sums stay, should a sky
 // with air want them). That it is a place is the interface's to say.
-// Nearer is brighter and bigger
-// (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
-// (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
-// galaxy's picked beacon does. Its real mesh is hidden
+// Its size and light are its true ones (lib/space/apparent.js): nothing
+// floors them, nothing makes the one aimed at or flown to bigger or brighter
+// (sky/twinkle.js marks the aim; the owner's rule, docs/health/RULES.md,
+// 2026-12-15, "Nothing is drawn to be found"). Its real mesh is hidden
 // out there (its lights ride in its group); over the last fifth before it's
 // real the star fades and the real thing takes over. A world (a planet or a
 // moon, given its body) is held real out to WORLD_HOLD of that, and past it
@@ -35,7 +35,7 @@
 //   share }, linear), `light` the way to its star from it, in the map's axes (lighting.js's
 //   sunFor, read each frame); with r and tones it's held real out to WORLD_HOLD and is a
 //   ball past it, its two colours mottled)
-//   → { points, update(camera, dt, { focus, sector, live }), kOf(id) → 0 (real) … 1 (far), dispose(),
+//   → { points, update(camera, dt, { sector, live }), kOf(id) → 0 (real) … 1 (far), dispose(),
 //       setSlot, showSlots, hideSlots, fadeSlot, discs, pops }
 // `at` is in the parent's space (the map's), and the points are added to it.
 //
@@ -50,11 +50,12 @@
 //   are where they are however far out (a speck's own numbers are within a sector).
 //   A speck is drawn past the far plane only (expanse/scene/levels.js): nearer, it's a disc.
 // - `discs` bodies drawn as discs of their true size within the far plane:
-//   discs.begin(), push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key?, rough?, weather?) in the map's
+//   discs.begin(), push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key?, rough?, weather?, stellarNear?) in the map's
 //   space (l: the way to its light, or nought for a star's own light; rough, 0 … 1: a rock's
 //   own lumps, from its seed, or 0 for a smooth ball; under nought, a giant's cloud bands
 //   across its turning, their seed the number's size). A generated giant instead
-//   has weather { seed, longitude, y, r, bands } from Astra's orbital profile. end(); sorted
+//   has weather { seed, longitude, y, r, bands } from Astra's orbital profile. A sun resolves
+//   within stellarNear and becomes a point further out. end(); sorted
 //   far to near, the nearest kept past capacity, written from the camera as last updated
 //   (so after update() in the frame). Nothing is made a frame.
 // - pops() → { count, px }: the discs that came from nothing to over half in one frame
@@ -67,11 +68,12 @@ import * as THREE from 'three';
 import { WONDERS, reachOf } from './deep';
 import { HOME_AT, HOME_OUT, POSITIONS, REACH } from './layout';
 import { MOONS, UNIVERSES } from './universes';
+import { starImage, SUN_IMAGE, SUN_SIZE } from './stellarImage';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
 import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../lib/three/starLook';
-import { APPARENT, APPARENT_GLSL, apparentOf, phaseOf, pxPerRadian } from '../../lib/space/apparent';
+import { APPARENT, APPARENT_GLSL, apparentOf, phaseOf, pxPerRadian, skyRadius } from '../../lib/space/apparent';
 
 const REAL_REACHES = 20; // a place is real within this many of its reaches
 const REAL_LEAST = 1500; // and never less
@@ -141,7 +143,6 @@ const VERT = /* glsl */ `
   attribute vec3 aColor;
   attribute float aK;
   attribute float aBright;
-  attribute float aFocus;
   attribute float aKind; // 0 a place, 1 a speck in a slot, 2 a disc
   attribute float aSlot;
   attribute float aR;
@@ -159,10 +160,8 @@ const VERT = /* glsl */ `
   varying float vK;
   varying float vBright;
   varying float vLum;
-  varying float vFocus;
   varying float vDisc;
   varying float vPx;
-  varying float vHalo;
   varying vec3 vLight;
   varying vec3 vUp;
   varying float vBall;
@@ -175,6 +174,7 @@ const VERT = /* glsl */ `
   varying float vBeacon;
   varying float vAcross;
   ${APPARENT_GLSL}
+  ${SUN_SIZE}
   void main() {
     vec3 p = position;
     vBall = 0.0;
@@ -183,7 +183,6 @@ const VERT = /* glsl */ `
     vTone = aBall;
     vTone2 = aBall2;
     vSeed = fract(aR * 0.6180339) * 50.0;
-    vHalo = 1.0;
     vUp = vec3(0.0, 1.0, 0.0);
     vec3 color = aColor;
     float k = aK;
@@ -236,13 +235,8 @@ const VERT = /* glsl */ `
         vec3 cell = vec3(cos(aBall2.x) * ring, aBall2.y, sin(aBall2.x) * ring);
         vTone = normalize((viewMatrix * modelMatrix * vec4(cell, 0.0)).xyz);
       }
-      // a sun (its own light, drawn as hot as a star's disc is) has a corona:
-      // its sprite wider than its body, by less as the body grows and by
-      // nothing past 240 pixels (a point's size has a top, and a sun that big
-      // has the lens's own glare)
-      float sun = length(aLight) > 0.0 ? 0.0 : smoothstep(1.7, 2.1, max(aColor.r, max(aColor.g, aColor.b)));
-      vHalo = 1.0 + 1.6 * sun * (1.0 - smoothstep(90.0, 240.0, size * uDpr));
-      size *= vHalo;
+      // A sun’s optical image is in the otherwise unused ball slot.
+      if (aBall.y > 0.0) size = sunAcross(aBall);
     }
     // its twinkle, as the Star Wars galaxy's stars waver (lib/three/starLook.js's: two slow sines of its own,
     // its colour leaning red and blue by turns), on a place or a speck; a disc is a body, and keeps still
@@ -270,7 +264,6 @@ const VERT = /* glsl */ `
     vK = k;
     vBright = bright;
     vLum = lum;
-    vFocus = aFocus;
   }
 `;
 // (a star: Astra's point, by its light; a disc a ball lit from one side, or
@@ -281,6 +274,9 @@ const FRAG = /* glsl */ `
   const vec3 NIGHT_LIGHT = vec3(${FAR_NIGHT});
   ${ASTRA_SKY_LIGHT}
   ${STAR_PROFILE}
+  ${APPARENT_GLSL}
+  ${SUN_SIZE}
+  ${SUN_IMAGE}
   float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) {
     vec2 i = floor(p);
@@ -292,10 +288,8 @@ const FRAG = /* glsl */ `
   varying float vK;
   varying float vBright;
   varying float vLum;
-  varying float vFocus;
   varying float vDisc;
   varying float vPx;
-  varying float vHalo;
   varying vec3 vLight;
   varying vec3 vUp;
   varying float vBall;
@@ -323,10 +317,13 @@ const FRAG = /* glsl */ `
     float r = length(q);
     if (r > 1.0) discard;
     if (vDisc > 0.5) {
-      // (a sun's sprite is wider than its body by vHalo: the body's own frame)
-      vec2 qd = q * vHalo;
-      float rd = r * vHalo;
-      float px = vPx / vHalo;
+      if (vTone.y > 0.0 && vBright >= 0.0) {
+        gl_FragColor = sunImage(q, vTone, vColor) * vK;
+        return;
+      }
+      vec2 qd = q;
+      float rd = r;
+      float px = vPx;
       // (a rock's lumps: its edge and its face pushed about by value noise, seeded by it)
       float edge = 1.0;
       vec3 bend = vec3(0.0);
@@ -335,17 +332,7 @@ const FRAG = /* glsl */ `
         edge = 0.82 + 0.18 * vn(vec2(atan(qd.y, qd.x) * 1.3, vBright * 11.0) * 2.0);
         bend = vec3(vn(s) - 0.5, vn(s + 5.2) - 0.5, 0.0) * 1.1;
       }
-      // a sun's corona, past its limb: its own colour, falling off fast, gone by the sprite's edge
-      vec3 corona = vec3(0.0);
-      if (vHalo > 1.001) {
-        float t = max(rd - 1.0, 0.0) / (vHalo - 1.0);
-        corona = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * exp(-t * 4.5) * (1.0 - t) * 0.5 * (vHalo - 1.0) / 1.6 * vK;
-      }
-      if (rd > edge) {
-        if (vHalo <= 1.001) discard;
-        gl_FragColor = vec4(corona, 0.0);
-        return;
-      }
+      if (rd > edge) discard;
       float cover = clamp((edge - rd) * px * 0.5, 0.0, 1.0) * vK;
       float rr = rd / edge;
       vec3 n = normalize(vec3(qd.x / edge, -qd.y / edge, sqrt(max(0.0, 1.0 - rr * rr))) + bend);
@@ -403,7 +390,7 @@ const FRAG = /* glsl */ `
         lit = 0.4 + 0.6 * n.z;
         col = mix(col * vec3(1.0, 0.78, 0.6), col + vec3(0.3) * max(col.r, max(col.g, col.b)), n.z * n.z);
       }
-      gl_FragColor = vec4(col * (lit + sky) * cover + corona * (1.0 - cover), cover);
+      gl_FragColor = vec4(col * (lit + sky) * cover, cover);
       return;
     }
     if (vBall > 0.0) {
@@ -446,7 +433,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   const base = places.map((p) => new THREE.Color(p.color).lerp(WHITE, 0.25));
   const attr = (size) => new THREE.BufferAttribute(new Float32Array(total * size), size).setUsage(THREE.DynamicDrawUsage);
   const geo = new THREE.BufferGeometry();
-  const A = { position: attr(3), aSize: attr(1), aColor: attr(3), aK: attr(1), aBright: attr(1), aFocus: attr(1), aKind: attr(1), aSlot: attr(1), aR: attr(1), aLight: attr(3), aBall: attr(3), aBall2: attr(4) };
+  const A = { position: attr(3), aSize: attr(1), aColor: attr(3), aK: attr(1), aBright: attr(1), aKind: attr(1), aSlot: attr(1), aR: attr(1), aLight: attr(3), aBall: attr(3), aBall2: attr(4) };
   for (const [k, a] of Object.entries(A)) geo.setAttribute(k, a);
   for (let i = 0; i < nSlots * slotSize; i++) {
     A.aKind.array[slotBase + i] = 1;
@@ -580,7 +567,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   };
 
   // ── the discs: pushed each frame in the map's space, written from the camera ──
-  const D = 13; // x y z r cr cg cb lx ly lz alpha key rough
+  const D = 14; // x y z r cr cg cb lx ly lz alpha key rough stellarNear
   const pushed = new Float64Array(Math.max(1, discCap * 2) * D);
   const order = new Int32Array(Math.max(1, discCap * 2));
   const dist2 = new Float64Array(Math.max(1, discCap * 2));
@@ -589,12 +576,13 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   let nDiscs = 0;
   const seen = new Map(); // key → alpha last frame (for pops)
   const seenNow = new Map();
+  let perRadian = 0;
   const discs = {
     begin() {
       weather.fill(null, 0, nPushed);
       nPushed = 0;
     },
-    push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key = -1, rough = 0, deck = null) {
+    push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key = -1, rough = 0, deck = null, stellarNear = 0) {
       if (nPushed >= order.length || !(alpha > 0)) return;
       const o = nPushed * D;
       pushed[o] = x;
@@ -610,6 +598,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       pushed[o + 10] = alpha;
       pushed[o + 11] = key;
       pushed[o + 12] = rough;
+      pushed[o + 13] = stellarNear;
       weather[nPushed] = deck;
       const dx = x - camAt.x;
       const dy = y - camAt.y;
@@ -641,7 +630,15 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         A.aR.setX(v, pushed[o + 3]);
         A.aColor.setXYZ(v, pushed[o + 4], pushed[o + 5], pushed[o + 6]);
         A.aLight.setXYZ(v, pushed[o + 7], pushed[o + 8], pushed[o + 9]);
-        A.aK.setX(v, pushed[o + 10]);
+        const near = pushed[o + 13];
+        let shown = true;
+        if (near > 0) {
+          const d = Math.sqrt(dist2[order[skip + i]]);
+          const image = starImage(skyRadius(pushed[o + 3], d, near), d, perRadian);
+          A.aBall.setXYZ(v, image.px, image.across, image.point);
+          shown = image.shown;
+        } else A.aBall.setXYZ(v, 0, 0, 0);
+        A.aK.setX(v, shown ? pushed[o + 10] : 0);
         // aBall2 is otherwise only used by the authored places, in their
         // own slots. Values below -1 keep the generated decks separate from
         // the supergiant's roughness and from any previous disc in this slot.
@@ -661,7 +658,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       seen.clear();
       for (const [k, a] of seenNow) seen.set(k, a);
       if (lastDeck >= firstDeck) range(A.aBall2, firstDeck, lastDeck - firstDeck + 1);
-      if (nDiscs) for (const a of [A.position, A.aR, A.aColor, A.aLight, A.aK, A.aBright]) range(a, discBase, nDiscs);
+      if (nDiscs) for (const a of [A.position, A.aR, A.aColor, A.aLight, A.aK, A.aBright, A.aBall]) range(a, discBase, nDiscs);
     },
     count: () => nDiscs,
   };
@@ -670,7 +667,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
 
   return {
     points,
-    update(camera, dt = 1 / 60, { focus = null, sector = null, live = true } = {}) {
+    update(camera, dt = 1 / 60, { sector = null, live = true } = {}) {
       clock += dt;
       mat.uniforms.uTime.value = clock;
       mat.uniforms.uLive.value = live ? 1 : 0;
@@ -681,7 +678,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       // (the stations fold into home, the middle of their ring, layout.js's HOME_AT: not into the Sun, wherever it is)
       const sunD = Math.hypot(HOME_AT[0] - camAt.x, HOME_AT[1] - camAt.y, HOME_AT[2] - camAt.z);
       // (the lens in use, in the page's pixels: a cockpit's or a boost's wider one makes a body smaller)
-      const perRadian = pxPerRadian(camera.projectionMatrix.elements[5], mat.uniforms.uHeight.value / mat.uniforms.uDpr.value);
+      perRadian = pxPerRadian(camera.projectionMatrix.elements[5], mat.uniforms.uHeight.value / mat.uniforms.uDpr.value);
       for (let i = 0; i < n; i++) {
         const p = places[i];
         const dx = p.at[0] - camAt.x;
@@ -708,7 +705,6 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         A.aBright.setX(i, world[i] ? seen.px : 0);
         A.aColor.setXYZ(i, tint[i][0] * light, tint[i][1] * light, tint[i][2] * light);
         A.aK.setX(i, shown);
-        A.aFocus.setX(i, p.id === focus ? 1 : 0);
         // the real thing hidden once it's all star (or nothing, for another
         // sector or a station far from home); a world held out to WORLD_HOLD
         // of its realAt, its ball under it till then
@@ -717,7 +713,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         if (g && hide !== hidden[i]) g.visible = !hide;
         hidden[i] = hide;
       }
-      if (n) for (const a of [A.position, A.aSize, A.aBright, A.aColor, A.aK, A.aFocus, A.aLight]) range(a, 0, n);
+      if (n) for (const a of [A.position, A.aSize, A.aBright, A.aColor, A.aK, A.aLight]) range(a, 0, n);
       // the slots: their centres from the camera, worked out here in doubles, and eased in or out
       let any = false;
       for (let i = 0; i < nSlots; i++) {

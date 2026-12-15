@@ -10,15 +10,15 @@
 // (handling.js's glance, scrapeSound.js's rasp), the fight round it on its
 // clock (handling.js's fightSteps); and what its cockpit's metal
 // and glass reflect from the pilot's seat (seatProbe.js).
-export { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, camFollowK, catchUp, chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf } from '../flightRig';
+export { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, camFollowK, capitalFlight, catchUp, chaseViewOf, cockpitViewOf, createShipFollow, driveShip, feelSpeed, lensOf, newView, poseShip, rushOf, swapFlight } from '../flightRig';
 export { FOV } from '../flight';
 // and how fast looks on top of the feel, one set of numbers for every map (speedLook.js), with the dust streaming past (belt.js)
-export { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, readSpeed, shakeAtLeast } from '../speedLook';
+export { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from '../speedLook';
 export { createDust } from '../belt';
 export { keyFlies, padAxes, readControls, steerInput, throttleMem } from '../controls';
 export { coreStats } from '../ships/profiles';
-export { SHIP, noseOf, pulsedSpace, spawn, step } from '../ship';
-export { shipEngine } from '../sounds';
+export { SHIP, cruiseOf, noseOf, pulsedSpace, spawn, step } from '../ship';
+export { boostSound, shipEngine } from '../sounds';
 export { GLANCE, fightSteps, glanceShip } from '../handling';
 export { scrapeK, scrapeSound } from '../scrapeSound';
 export { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';

@@ -4,9 +4,8 @@
 //
 // The galaxy is a barred spiral of thousands of stars over its own gas: two
 // bright arms and two faint, dust lanes dark along them, pink where stars
-// are being made, turning slowly, with the galaxy's own systems lit where
-// they are on it (names.js SYSTEM_MARKS: Coruscant in the bright middle,
-// Tatooine out on the rim, Sorgan far out west).
+// are being made, turning slowly; its own systems are among its stars, none
+// lit apart to be found.
 //
 // The gate is an Imperial hyperspace gate (gateRing.js): a massive ring of
 // grey hull in armoured sections, a trench round its face, four emitter
@@ -26,7 +25,7 @@
 // tunnel spinning up, the emitters and pylons charged bright, the crackle
 // thick and the field flashing, and flashes again as the surge ends.
 //
-// buildGateway(r, { small, face }) → { group, update(t, camera, flash), dispose() }
+// buildGateway(r, { small, level, face }) → { group, update(t, camera, flash), dispose() }
 // r: the gate's radius (the place's own size: its mouth is MOUTH of it, its
 // ring out to gateRing.js's reachOf of the mouth, 1.38 of it, and the ship
 // is taken through at the place's reach, 1.45 of it); the galaxy
@@ -39,7 +38,7 @@
 // stand(group, face): turn a group so its +y is that front and its +z is up
 // (the fleet stands in the same frame).
 //
-// buildMouth(m, { small, colours, nearer }) → { face, uniforms: { uT, uPulse, uEye, uSpin, uSurge }, aim(camera, here, front), dispose() }:
+// buildMouth(m, { small, level, colours, nearer }) → { face, uniforms: { uT, uPulse, uEye, uSpin, uSurge }, aim(camera, here, front), dispose() }:
 // the gate alone, its ring, the field in it and the crackle, m the field's
 // radius (the ring's inner rim), the field in hyperspace's colours or others
 // (gatewayGlsl.js's HYPERSPACE: the gate home is this gate with its field in
@@ -49,7 +48,7 @@
 // opens) and sets the ring's lights by the uniforms' clock and show.
 
 import * as THREE from 'three';
-import { SYSTEM_MARKS } from './names';
+import { device } from '../../lib/device';
 import { SHOWS, spatAt, spinAt, surgeAt } from '../universe/portalShow';
 import { CRACKLE_FRAG, DISC_FRAG, HYPERSPACE, MOUTH_EDGE, MOUTH_FRAG, MOUTH_VERT, PLAIN_VERT, STAR_FRAG, STAR_VERT, hues } from './gatewayGlsl';
 import { NODE_AT, buildRing, sectionsOf } from './gateRing';
@@ -173,7 +172,7 @@ const shaderOf = (own, o) => own(new THREE.ShaderMaterial({ vertexShader: PLAIN_
 // take a ship through a ball round its middle (homeGate.js's throughGate, the
 // map's reach) and the crossing's pull swells a round mouth on from where
 // the map's shot had it, so it is round from anywhere.
-export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m * 0.016 } = {}) {
+export function buildMouth(m, { small = false, level, colours = HYPERSPACE, nearer = m * 0.016 } = {}) {
   const made = [];
   const own = (x) => (made.push(x), x);
   const shader = (o) => shaderOf(own, o);
@@ -196,7 +195,7 @@ export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m 
   mouth.name = 'gate-mouth';
   sheet.add(mouth);
   // the ring round it, in the face's own frame (+z the way it looks), the field's edge behind its inner rim
-  const ring = buildRing({ small, node: colours.NODE ?? HYPERSPACE.NODE, glow: (colours.EDGE_GLOW ?? HYPERSPACE.EDGE_GLOW).map((v) => v * 0.05) });
+  const ring = buildRing({ small, level, node: colours.NODE ?? HYPERSPACE.NODE, glow: (colours.EDGE_GLOW ?? HYPERSPACE.EDGE_GLOW).map((v) => v * 0.05) });
   ring.group.scale.setScalar(m);
   face.add(ring.group);
   const crackle = new THREE.Mesh(
@@ -238,7 +237,7 @@ export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m 
   };
 }
 
-export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
+export function buildGateway(r, { small = false, level = device().detail, face = [0, 0, 1] } = {}) {
   const group = new THREE.Group();
   const made = [];
   const own = (x) => (made.push(x), x);
@@ -269,20 +268,8 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   const gasGeo = own(new THREE.PlaneGeometry(R * 2, R * 2).rotateX(-Math.PI / 2));
   spin.add(new THREE.Mesh(gasGeo, shader({ fragmentShader: DISC_FRAG, uniforms: { uGain: { value: 1 }, uHole: { value: CLEAR / DISC }, uGate, uLane, uClear: { value: r * LANE } }, defines: { OCTAVES }, side: THREE.DoubleSide })));
 
-  // the galaxy's own systems, each a bright point in its own colour, where
-  // the galaxy map has it (a little bigger than a star, so it's found)
-  const marks = Object.values(SYSTEM_MARKS);
-  const mark = { pos: new Float32Array(marks.length * 3), col: new Float32Array(marks.length * 3), size: new Float32Array(marks.length) };
-  const c = new THREE.Color();
-  marks.forEach(([mx, mz, hex], i) => {
-    // (one in the bright middle stands out to where the galaxy keeps clear of the mouth, the way it lies)
-    const out = Math.max(1, (r * CLEAR * 1.08) / (Math.hypot(mx, mz) * R * 0.92 || 1));
-    mark.pos.set([mx * R * 0.92 * out, R * 0.012, mz * R * 0.92 * out], i * 3);
-    c.set(hex).multiplyScalar(2.4);
-    mark.col.set([c.r, c.g, c.b], i * 3);
-    mark.size[i] = r * 0.05;
-  });
-  spin.add(points(mark, starry(small ? 7 : 9)));
+  // (the galaxy's own systems are among its stars, none drawn brighter or bigger to be found: the owner,
+  // 2026-12-15, "If we want to go there we will see the name or open the map")
 
   // the way the gate faces: the tunnel runs away from it, and the lane out along it is kept clear
   const lane = stand(new THREE.Group(), face);
@@ -290,7 +277,9 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   group.add(lane);
 
   // the gate: its ring, the field in it and the crackle (buildMouth)
-  const gate = buildMouth(r * MOUTH, { small, nearer: r * 0.012 });
+  // A compact tablet can still draw at High. Share the stations’ plating
+  // there too, instead of fetching another three maps at half the size.
+  const gate = buildMouth(r * MOUTH, { small, level, nearer: r * 0.012 });
   group.add(gate.face);
   const { uT, uPulse, uSpin, uSurge } = gate.uniforms;
 

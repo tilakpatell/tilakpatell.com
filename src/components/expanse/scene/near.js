@@ -48,6 +48,7 @@ import { FAMILIES as SHADER_FAMILIES, buildBody } from '../../galaxy/bodies';
 
 // (the body shader's families, its slots and params: what a planet's own look fills)
 export { SHADER_FAMILIES };
+import { LET_GO, buildReach } from './levels';
 import { companionAt, companionsOf } from '../gen/companions';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLook';
@@ -64,6 +65,7 @@ import { fullOf, lightShare } from '../../../lib/space/starlight';
 
 // (the fixed looks generated planets wore before each had its own, planetLook.js: still the
 // galaxy looks a type is nearest, for anything that names one)
+export { AHEAD, buildReach } from './levels';
 export const TYPE_LOOK = {
   rock: 'moon-dust',
   ice: 'hoth',
@@ -75,14 +77,6 @@ export const TYPE_LOOK = {
   desert: 'tatooine',
 };
 export const STAR_STRENGTH = { O: 0.9, B: 0.9, A: 0.9, F: 0.9, G: 0.9, K: 0.7, M: 0.7, 'white dwarf': 0.4, neutron: 0.4 };
-const LET_GO = 1.3;
-export const AHEAD = 7; // (radii: a ball r across is 512 px at 7 r on a 1,080 px screen at flight.js's field of view)
-// how near the camera comes before a system's built whole
-export const buildReach = (s) => {
-  let most = s.star.size;
-  for (const p of s.planets) most = Math.max(most, p.radius);
-  return s.reach + AHEAD * most;
-};
 const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
 const COMPANION_LIGHT = 0.6; // (as in flight/skyLook.js, for the same apparent radius as the primary)
 // a star heated by something (the vaporiser): its size, its glow and its light on its worlds, each 1 + k · heat²

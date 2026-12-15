@@ -46,7 +46,8 @@ function piece(geo, colour, { at = [0, 0, 0], turn = [0, 0, 0], scale = [1, 1, 1
     col.set([c.r * k, c.g * k, c.b * k], i * 3);
   }
   flat.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  flat.deleteAttribute('normal');
+  // (its faces' normals stay on it: the tones above are its drawing, and the light of the portal it came out of
+  // falls on it by these, portalSpill.js)
   if (!line) return [flat];
   // its outline: the same points pushed out along the shape's own rounded
   // normals (so it has no gaps at the corners), wound the other way
@@ -72,6 +73,8 @@ function piece(geo, colour, { at = [0, 0, 0], turn = [0, 0, 0], scale = [1, 1, 1
   const edge = new THREE.BufferGeometry();
   edge.setAttribute('position', new THREE.BufferAttribute(out, 3));
   edge.setAttribute('color', new THREE.BufferAttribute(ink, 3));
+  // (the line faces no way at all: no light falls on ink)
+  edge.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(sp.count * 3), 3));
   return [flat, edge];
 }
 

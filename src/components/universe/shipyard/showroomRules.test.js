@@ -24,13 +24,12 @@ describe('the showroom’s sums', () => {
 
 describe('the ship the showroom shows', () => {
   const MODELS = { xwing: '/x.glb', falcon: '/f.glb', rv: '/rv.glb' };
-  it('is the real model of an iconic ship, the cruiser’s own, or none on a garage build', () => {
-    expect(heroOf('xwing', null, MODELS)).toEqual({ glb: '/x.glb' });
-    expect(heroOf('falcon', null, MODELS)).toEqual({ glb: '/f.glb' });
-    expect(heroOf('rv', null, MODELS)).toEqual({ glb: '/rv.glb' });
-    expect(heroOf('cruiser', null, MODELS)).toEqual({ cruiser: true });
-    expect(heroOf('xwing', { hull: 'dart' }, MODELS)).toBeNull(); // (a build is whole as it is)
-    expect(heroOf('nonsense', null, MODELS)).toBeNull();
+  it('is the real model of an iconic ship, or the cruiser’s own', () => {
+    expect(heroOf('xwing', MODELS)).toEqual({ glb: '/x.glb' });
+    expect(heroOf('falcon', MODELS)).toEqual({ glb: '/f.glb' });
+    expect(heroOf('rv', MODELS)).toEqual({ glb: '/rv.glb' });
+    expect(heroOf('cruiser', MODELS)).toEqual({ cruiser: true });
+    expect(heroOf('nonsense', MODELS)).toBeNull();
   });
 });
 

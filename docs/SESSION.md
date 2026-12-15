@@ -14,6 +14,15 @@ npm ci                                     # also puts the git hook in place (th
 - **Your own checkout.** A worktree or a clone of your own, never the folder another session is working in.
 - **Continuing a branch or a pull request?** Check it out and `git merge origin/main`. Merge, never rebase: the repository keeps merge commits and nobody force-pushes. A branch that added lines to a page that takes no more (a record under `docs/superpowers/landed/`, the decisions’ index, `proofs/Proofs.lean`, the rows of `docs/stack/lean.md`) then runs `node scripts/docs-entries.mjs unshare`, which moves those lines into files of their own and puts the pages back as `main` has them (`docs/DOCUMENTING.md`, “An entry is a file”): GitHub ignores the union merge `.gitattributes` gives those pages, so only a branch that does not touch them stays mergeable as others land.
 
+### Cloud asset credentials
+
+Sessions working on assets may use the keys bound to their own environment. A checkout alone gives no access. Check presence without printing values. With shell tracing off, map only the names needed by the command.
+
+- For Cloudflare R2, `ACCESSKEY` and `SECRETKEY` are the S3 pair. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:?}" R2_SECRET_ACCESS_KEY="${SECRETKEY:?}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
+- For Meshy, use `MESHY_API_KEY="${MESHY:?}" node <script>` for the assigned Meshy task.
+
+If the standard variables are already set, use them directly. On a Cloud machine with a configured HTTPS proxy, Node 22.21+ and 24.5+ can use it with `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1` for the command. Keep TLS verification on. Never paste a key in a handover, a log or a pull request. If a binding is missing, record only its name. A local audit and a check against private storage are separate results.
+
 ## 2. Orient, before any code
 
 1. `docs/README.md`: the map of the docs.

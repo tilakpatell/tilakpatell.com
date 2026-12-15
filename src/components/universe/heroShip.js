@@ -1,6 +1,5 @@
 // The ship you fly round the map, whole, for a world that is not the map:
-// the same hull (the crew's own, or the garage build flown in its place),
-// in the paint and with the parts fitted in the hangar, and its own model
+// the same hull, in the paint picked in the hangar, and its own model
 // mounted over the stand-in when it comes. scene.js's setShip does this for
 // the map itself, with all that flies with a ship there (its plumes, its
 // guns, the cockpit's flash); this is the ship alone, as scene.js builds it,
@@ -16,8 +15,8 @@
 // would bring the whole economy with them, so the ship wears its Mk I look.
 //
 // heroKind(store) → which ship the visitor flies ('falcon' with none picked)
-// heroFit(kind, saves) → { build, loadout, paint }: the garage build flown (or null), the parts
-//   as fitted and the paint job, from the yard's saves (shipyard/yardPage.js's readSaves)
+// heroFit(kind, saves) → { loadout, paint }: the paint job, from the yard's saves
+//   (shipyard/yardPage.js's readSaves)
 // HERO_MAPS: the map's textures a built hull wears (the plates and the hull's), lent on
 //   from ./shipDress.js, which a worker can import (this file reaches the page)
 // takePlain(kind) → Promise<the cruiser ({ group, … }) | a model | null>
@@ -35,7 +34,6 @@ import { paintById } from './paint';
 import { loadTextures } from './planetMaps';
 import { CREW_INK, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { HERO_MAPS } from './shipDress';
-import { readBuildWire, writeBuild } from './shipyard/build';
 import { readSaves } from './shipyard/yardPage';
 
 export { HERO_MAPS };
@@ -43,15 +41,8 @@ export { HERO_MAPS };
 export const heroKind = (store = local) => parseShip(store.get(SHIP_KEY)) ?? 'falcon';
 
 export function heroFit(kind, saves) {
-  const raw = saves?.hulls?.[kind] ?? null;
-  let build = null;
-  try {
-    build = raw ? readBuildWire(writeBuild(raw)) : null;
-  } catch {
-    build = null; // (a build that no longer reads: the crew's own hull)
-  }
   const loadout = readLoadout(saves?.loadouts?.[kind]);
-  return { build, loadout, paint: paintById(loadout.paint) };
+  return { loadout, paint: paintById(loadout.paint) };
 }
 
 export function takePlain(kind) {
@@ -77,15 +68,14 @@ export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), tex
   const T = await Promise.resolve()
     .then(textures)
     .catch(() => ({})); // (none: a built hull is plain)
-  const model = build(kind, T ?? {}, { build: fit.build });
+  const model = build(kind, T ?? {});
   model.paint(fit.paint);
-  model.outfit(fit.loadout, {});
   let gone = false;
   let crew = null; // (the cruiser's, who can get out)
   let copy = null; // (a model file's copy, mounted: its materials are freed with the ship)
-  // its own model over the stand-in (a garage build is its own model)
+  // its own model over the stand-in
   const whole =
-    fit.build || !(SHIP_MODELS[kind] || kind === 'cruiser')
+    !(SHIP_MODELS[kind] || kind === 'cruiser')
       ? Promise.resolve(false)
       : Promise.resolve()
           .then(() => take(kind))
@@ -110,7 +100,8 @@ export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), tex
   return {
     kind,
     group: model.group,
-    length: LENGTH * (model.size ?? 1), // (its true length as built: a Star Destroyer's is 3.5 of a fighter's, scale.js)
+    size: model.size ?? 1, // (its length in ship lengths, scale.js's SHIP_SIZE: what frames it reads this)
+    length: LENGTH * (model.size ?? 1), // (its true length as built: scale.js's SHIP_SIZE, from src/data/hulls.js)
     whole,
     update: (t) => model.update?.(t),
     setThrottle: (k) => model.setThrottle?.(k),

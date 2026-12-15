@@ -2307,12 +2307,12 @@
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
   "galaxy-bwing": {
-    "title": "Star Wars: B-Wing",
-    "author": "Daniel",
-    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "title": "A/SF-01 B-wing starfighter",
+    "author": "DrEgguin",
+    "authorUrl": "https://sketchfab.com/DrEgguin",
     "license": "CC-BY-4.0",
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-b-wing-08293253519a455483970295430b3a73",
+    "source": "https://sketchfab.com/3d-models/asf-01-b-wing-starfighter-af8de96df4424197aad06e6e0d25e22e",
     "where": "galaxy",
     "as": "the B-wings",
     "file": "/models/galaxy/bwing.glb",
@@ -2515,7 +2515,7 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/star-wars-alpha-class-xg-1-star-wing-b07306d348a44991ae7d0bbcff95fe90",
     "where": "galaxy",
-    "as": "the Xg-1 assault gunboats",
+    "as": "the Xg-1 assault gunboats (the mesh; its paint by Meshy’s retexture)",
     "file": "/models/galaxy/gunboat.glb",
     "also": [
       "galaxy"
@@ -6318,21 +6318,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "galaxy-xwing65": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/xwing_t65/vehicle_air_xwing_t65_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "xwing65",
-    "file": "/models/galaxy/xwing65.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "level-endor-deathstar": {
     "title": "Star Wars Battlefront II (2017): levels/mp/deathstar02_01 (deathstar)",
     "author": "EA DICE",
@@ -6772,6 +6757,118 @@
     "as": "the water cooler in the net centre",
     "file": "/models/dickansh/terrace/cooler.glb"
   },
+  "imperial-tie-fighter": {
+    "title": "Tie Fighter",
+    "author": "Cristianolop",
+    "authorUrl": "https://sketchfab.com/Cristianolop",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
+    "where": "galaxy",
+    "as": "the TIE fighters (with new enamel and collector textures)",
+    "file": "/models/imperial/tie-fighter.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-advanced": {
+    "title": "Darth Vader's TIE Advanced x1",
+    "author": "Mimmus",
+    "authorUrl": "https://sketchfab.com/mariusaskvik",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031",
+    "where": "galaxy",
+    "as": "Darth Vader’s TIE Advanced x1 (with new enamel and collector textures)",
+    "file": "/models/imperial/tie-advanced.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-interceptor": {
+    "title": "Star Wars: TIE/in Interceptor",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tiein-interceptor-92a477bf7373414bbbce3b75e6ebb1b8",
+    "where": "galaxy",
+    "as": "the TIE interceptors (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-interceptor.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-bomber": {
+    "title": "Star Wars: TIE/sa Bomber",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tiesa-bomber-f7047bcf9c464236b315a4daea9d8c31",
+    "where": "galaxy",
+    "as": "the TIE bombers (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-bomber.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-defender": {
+    "title": "Star Wars: TIE/d Defender",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tied-defender-53b9db83fd474ad6bf1013d4f193bbab",
+    "where": "galaxy",
+    "as": "the TIE Defenders (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-defender.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "galaxy-xwinghd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "universe",
+    "as": "the X-wing you fly, and the galaxy's X-wings",
+    "file": "/models/galaxy/hero/xwing.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-eta2hd": {
+    "title": "Jedi Star Fighter",
+    "author": "Petri Liuhto",
+    "authorUrl": "https://sketchfab.com/petri.liuhto",
+    "license": "CC-BY-NC-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://sketchfab.com/3d-models/jedi-star-fighter-0b641c2f2b854f1f9ae7f2a731e44dbd",
+    "where": "galaxy",
+    "as": "the Jedi starfighters (Eta-2)",
+    "file": "/models/galaxy/hero/eta2.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-xwing65hd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "galaxy",
+    "as": "Starfighter Assault's X-wings, far off",
+    "file": "/models/galaxy/lod/xwing65.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
   "venator-corridor": {
     "title": "Star Wars: The Clone Wars: Venator Prefab",
     "author": "ShineyFX",
@@ -6780,8 +6877,19 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e",
     "where": "universe",
-    "as": "the Star Destroyer’s deck, walked: its walls, doors, lights and floor",
+    "as": "the Star Destroyer’s walls, doors, lights and floor, with a new 4K finish",
     "file": "/models/galaxy/kits/venator-corridor.glb",
     "also": []
+  },
+  "universe-xwing-traffic": {
+    "title": "Star Wars; X-wing Fighter",
+    "author": "Heataker",
+    "authorUrl": "https://sketchfab.com/Heataker",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9",
+    "where": "universe",
+    "as": "the X-wings crossing the universe map",
+    "file": "/models/universe/xwing-traffic.glb"
   }
 }

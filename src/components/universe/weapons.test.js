@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DAMAGE_MAX } from './online/protocol';
 import { WEAPONS as TABLE } from '../../lib/arms/ship';
-import { STOCK_LOADOUT } from './outfit';
 import { ARSENAL, LINES, WEAPONS, armsView, byCode, createArmory, fan, nextBarrel, steer, MUZZLES, muzzleOf } from './weapons';
 
 describe('the armoury, as the HUD shows it', () => {
   it('names the line picked, with the ordnance rack whichever it is (it’s the one count of the rounds)', () => {
     const a = createArmory('xwing');
-    expect(armsView(a)).toEqual({ name: 'Laser cannons', line: 'primary', index: 0, ammo: 4, max: 4, filling: 0, sleep: '', why: '' });
+    expect(armsView(a)).toEqual({ name: 'Laser cannons', line: 'primary', index: 0, ammo: 4, max: 4, filling: 0 });
     a.select(2);
     expect(armsView(a)).toMatchObject({ name: 'Proton torpedoes', line: 'ordnance', index: 2, ammo: 4, max: 4 });
   });
@@ -48,7 +47,7 @@ describe('the Star Destroyer’s turbolasers', () => {
     for (const kind of ['xwing', 'falcon', 'cruiser', 'rv']) expect(createArmory(kind).weapon, kind).toBe(TABLE.blaster);
     // (a refit keeps it)
     d.select(0);
-    d.refit(STOCK_LOADOUT);
+    d.refit({});
     expect(d.weapon.punch).toBe(3);
   });
 });
@@ -98,17 +97,15 @@ describe('weapons', () => {
     expect(a.ammoMax).toBe(4);
   });
 
-  it('an armoury takes its secondary and ordnance from the loadout', () => {
-    const a = createArmory('xwing', { ...STOCK_LOADOUT, secondary: 'ion', ordnance: 'missiles' });
+  it('an armoury takes a line from the unique the skill tree opened on it', () => {
+    const a = createArmory('xwing', { arms: ['darkmatter'] });
     a.select(1);
-    expect(a.id).toBe('ion');
-    expect(a.name).toBe('Ion burst');
-    expect(a.weapon).toBe(WEAPONS.ion);
+    expect(a.id).toBe('darkmatter');
+    expect(a.name).toBe('Concentrated dark matter');
+    expect(a.weapon).toBe(WEAPONS.darkmatter);
     a.select(2);
-    expect(a.id).toBe('missiles');
-    expect(a.name).toBe('Missile rack');
-    expect(a.ammoMax).toBe(6);
-    expect(a.ammo).toBe(6);
+    expect(a.id).toBe('heavy');
+    expect(a.name).toBe('Proton torpedoes');
   });
 
   it('refit keeps the line and clamps the rounds', () => {
@@ -117,15 +114,15 @@ describe('weapons', () => {
     a.fired(0);
     a.fired(10000);
     expect(a.ammo).toBe(2);
-    a.refit({ ...STOCK_LOADOUT, ordnance: 'mk2' });
+    a.refit({ arms: ['seismic'] });
     expect(a.index).toBe(2);
-    expect(a.id).toBe('mk2');
-    expect(a.ammoMax).toBe(3);
+    expect(a.id).toBe('seismic');
+    expect(a.ammoMax).toBe(2);
     expect(a.ammo).toBe(2);
     a.fired(20000);
-    a.refit({ ...STOCK_LOADOUT, ordnance: 'mk2' }); // (the same rack: nothing back)
+    a.refit({ arms: ['seismic'] }); // (the same rack: nothing back)
     expect(a.ammo).toBe(1);
-    a.refit(STOCK_LOADOUT);
+    a.refit({});
     expect(a.ammo).toBe(1);
     expect(a.ammoMax).toBe(4);
     expect(a.name).toBe('Concussion missiles');
@@ -207,31 +204,30 @@ describe('weapons', () => {
 
 describe('the armoury with the skill tree’s guns (hangar/skills’ fx)', () => {
   it('racks one more round with deep racks, and brings them back sooner with a fast loader', () => {
-    const a = createArmory('xwing', STOCK_LOADOUT, { ammo: 1, reload: 0.8 });
+    const a = createArmory('xwing', { ammo: 1, reload: 0.8 });
     a.select(2);
     expect(a.ammoMax).toBe(WEAPONS.heavy.ammo + 1);
     expect(a.weapon.reload).toBeCloseTo(WEAPONS.heavy.reload * 0.8);
   });
   it('fires one more shot a burst with a wide scatter', () => {
-    const a = createArmory('xwing', STOCK_LOADOUT, { shots: 1 });
+    const a = createArmory('xwing', { shots: 1 });
     a.select(1);
     expect(a.weapon.count).toBe(WEAPONS.spread.count + 1);
   });
   it('homes harder and flies further with smart rounds', () => {
-    const a = createArmory('xwing', STOCK_LOADOUT, { homing: 1.3, life: 1.25 });
+    const a = createArmory('xwing', { homing: 1.3, life: 1.25 });
     a.select(2);
     expect(a.weapon.homing).toBeCloseTo(WEAPONS.heavy.homing * 1.3);
     expect(a.weapon.life).toBeCloseTo(WEAPONS.heavy.life * 1.25);
   });
   it('fires a unique weapon only while the skill tree has it open, stock’s line otherwise', () => {
-    const fitted = { ...STOCK_LOADOUT, secondary: 'energon', ordnance: 'seismic' };
-    const shut = createArmory('xwing', fitted);
+    const shut = createArmory('xwing');
     shut.select(1);
     expect(shut.id).toBe('spread');
     expect(shut.name).toBe('Ion scatter');
     shut.select(2);
     expect(shut.id).toBe('heavy');
-    const open = createArmory('xwing', fitted, { arms: ['seismic', 'energon'] });
+    const open = createArmory('xwing', { arms: ['seismic', 'energon'] });
     open.select(1);
     expect(open.id).toBe('energon');
     expect(open.name).toBe('Energon arc');
@@ -239,29 +235,31 @@ describe('the armoury with the skill tree’s guns (hangar/skills’ fx)', () =>
     expect(open.id).toBe('seismic');
     expect(open.ammoMax).toBe(2);
     // (a reset: the refit with the node gone puts the stock rack back, no more rounds than it holds)
-    open.refit(fitted, { arms: ['energon'] });
+    open.refit({ arms: ['energon'] });
     expect(open.id).toBe('heavy');
     expect(open.ammo).toBeLessThanOrEqual(WEAPONS.heavy.ammo);
   });
   it('is the armoury as it was with no skills, the table untouched', () => {
-    const a = createArmory('xwing', STOCK_LOADOUT);
+    const a = createArmory('xwing');
     a.select(2);
     expect(a.ammoMax).toBe(WEAPONS.heavy.ammo);
     expect(a.weapon).toEqual(WEAPONS.heavy);
-    createArmory('xwing', STOCK_LOADOUT, { ammo: 3 });
+    createArmory('xwing', { ammo: 3 });
     expect(WEAPONS.heavy.ammo).toBe(4);
   });
-  it('takes new skills on a refit, keeping the line and the rounds left, and keeps them on a new loadout', () => {
+  it('takes new skills on a refit, keeping the line and the rounds left, and keeps them till the next', () => {
     const a = createArmory('xwing');
     a.select(2);
     a.fired(0);
-    a.refit(STOCK_LOADOUT, { ammo: 2 });
+    a.refit({ ammo: 2 });
     expect(a.index).toBe(2);
     expect(a.ammoMax).toBe(WEAPONS.heavy.ammo + 2);
     expect(a.ammo).toBe(WEAPONS.heavy.ammo - 1);
-    a.refit({ ...STOCK_LOADOUT, ordnance: 'mk2' });
-    expect(a.ammoMax).toBe(WEAPONS.mk2.ammo + 2);
-    a.refit(STOCK_LOADOUT, {});
+    a.refit();
+    expect(a.ammoMax).toBe(WEAPONS.heavy.ammo + 2); // (none handed: the skills it has kept)
+    a.refit({ ammo: 2, arms: ['crystal'] });
+    expect(a.ammoMax).toBe(WEAPONS.crystal.ammo + 2);
+    a.refit({});
     expect(a.ammoMax).toBe(WEAPONS.heavy.ammo);
   });
 });

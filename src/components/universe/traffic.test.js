@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { solidHull } from '../../data/hulls';
 
 vi.mock('./glbFleet', () => ({ createFleet: () => null }));
 vi.mock('./trafficModels', () => ({
@@ -552,7 +553,8 @@ describe('as bodies for ship contact', () => {
     const ship = { ...parked };
     for (let t = 0; t < 120; t += DT) {
       traffic.update(DT, t, ship, {});
-      for (const b of traffic.bodies(ship, 1e5)) expect(b.size).toBeLessThanOrEqual(2);
+      // (too big: hulls.js's solidHull, 120 m and over; it was two map units before every hull took its true length)
+      for (const b of traffic.bodies(ship, 1e5)) expect(solidHull(b.kind), b.kind).toBe(false);
     }
   });
 
@@ -602,7 +604,9 @@ describe('its big ships as solids', () => {
 // a system half again as wide, so further out and slower along them; and
 // 2026-12-12, when the stations' ring moved out of the sun's glow and the
 // system's edge with it (layout.js's HOME_OUT, 1.39): the same first ships,
-// further out again, the later ones drawn as the longer lanes free them
+// further out again, the later ones drawn as the longer lanes free them; and
+// 2026-12-15, when every hull took its true length (src/data/hulls.js): the
+// same kinds in the same order, flying wedges spaced by their new sizes
 const CORE = new URL('./fixtures/traffic-core.json', import.meta.url);
 const CORE_SEEDS = [11, 23, 37];
 const home = PLACES.find((p) => p.id === 'home');

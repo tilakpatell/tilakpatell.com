@@ -54,8 +54,8 @@
 // round it (dispose() when it goes). It counts nothing in the war: it's a
 // game you start, not the war's battle.
 //
-// createWarFront(scene, { models, small, reduced, tier, emit, makeScene,
-//   now, allegiance, saves }) → { enter(sys, world), update(dt, t, camera, live, you) → { busy, hurt,
+// createWarFront(scene, { models, small, reduced, tier, emit, audible, makeScene,
+//   now, allegiance, saves }) → { enter(sys, world), prepare(), update(dt, t, camera, live, you) → { busy, hurt,
 //   hurtFrom (the last shot at you, its side), ship?, speedCap?, kill? },
 //   hit(from, to, damage), targets, solids, bodies (shipHits.js's: the other side's fighters), setNet(client), onNet(e), battle,
 //   director, info, win(team), respawn() → { x, y, z, heading } | null, dispose() }
@@ -108,7 +108,7 @@ export const FRONT = {
 };
 const UNSWORN = Object.freeze({ war: DEFAULT_WAR, side: null });
 
-export function createWarFront(scene, { models, small = false, reduced = false, tier = 'high', emit = () => {}, makeScene = createBattleScene, now = () => Date.now(), onSolids = () => {}, allegiance = () => UNSWORN, saves = localSaves() } = {}) {
+export function createWarFront(scene, { models, small = false, reduced = false, tier = 'high', emit = () => {}, audible = () => true, makeScene = createBattleScene, now = () => Date.now(), onSolids = () => {}, allegiance = () => UNSWORN, saves = localSaves() } = {}) {
   const draw = makeScene(scene, { models, small, reduced, metres: FRONT.metres });
   let sys = null;
   let world = null;
@@ -126,6 +126,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
   const saidSide = new Set(); // and the side objectives' (a wave in, an ace up)
   let planned = new Set(); // the tally keys the battle's plan reads (yours on them count for less the more of you)
   let shown = false;
+  let prepared = false; // the opening fleet is in place, waiting for the first frame
   let joined = false; // in among it (said once a battle)
   let tookPart = false; // you were in it at some point (a win's yours too)
   let ended = false; // its end's been counted
@@ -159,7 +160,14 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
   const side = () => allegiance()?.side ?? null;
   // (with the side the battle's against, from yours: the other of its two, or its defender while you're nobody's)
   const against = () => (!on ? null : side() ? (on.sides?.find((x) => x !== side()) ?? null) : (on.defender ?? null));
-  const say = (sub) => emit({ type: 'event', id: 'battle', sub, side: side(), against: against(), war: on?.war ?? allegiance()?.war ?? DEFAULT_WAR, sys: sys?.id ?? null });
+  // Calibration and the first full draw both run under the veil. Keep
+  // their lines in order until the page can show the comms panel.
+  const radio = [];
+  const say = (sub) => {
+    const event = { type: 'event', id: 'battle', sub, side: side(), against: against(), war: on?.war ?? allegiance()?.war ?? DEFAULT_WAR, sys: sys?.id ?? null };
+    if (audible()) emit(event);
+    else radio.push(event);
+  };
   // the attacker's objectives count only when you're the attacker
   const attacking = () => team !== null && team === on?.attackerTeam;
   // and the wallet's pay for them (universe/economy.js's warPoints, per
@@ -335,9 +343,11 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     for (const p of pieces) p.dispose();
     pieces = [];
     said.clear();
+    radio.length = 0;
     for (const id of [...held.keys()]) ctx.solid(id, true);
     if (shown) draw.hide();
     shown = false;
+    prepared = false;
     battle = null;
     on = null;
     laid = null;
@@ -367,7 +377,14 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
 
   // (your team in it: a Starfighter Assault's is the side it was asked for)
   const teamIn = (b) => (b?.starfighter ? b.sides.indexOf(b.starfighter.side) : teamFor(side(), b));
-  const start = (b, ms) => {
+  const announce = () => {
+    say('front');
+    if (team === null) {
+      asked = true;
+      say('ask');
+    }
+  };
+  const start = (b, ms, preparing = false) => {
     const sf = b.starfighter ?? null;
     laid = sf ? layStarfighter(sys, b, sf.level, { now: ms, tier }) : layBattle(sys, b, { now: ms, tier });
     fight.reset(b.id);
@@ -421,11 +438,8 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     // (the set pieces are the films' own, the Civil War's; a Starfighter Assault's is the level's, its pack)
     pieces = b.war === 'gcw' && !sf ? piecesFor(sys.id).map((make) => make(ctx)) : [];
     level = sf?.draw?.(laid, { unhide: (id) => capOf.get(id) && draw.setVisible?.(capOf.get(id), true) }) ?? null;
-    say('front');
-    if (team === null) {
-      asked = true;
-      say('ask');
-    }
+    prepared = preparing;
+    if (!prepared) announce();
   };
 
   // the war as it stands (a step's worth at a time, or when what the players did changes)
@@ -444,7 +458,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
   const sendNet = (dt) => {
     clock += dt;
     if (!net) return;
-    if (battle && !battle.over && (fightDirty ? clock - fightSent > FRONT.fightEvery : clock - fightSent > FRONT.fightAgain)) {
+    if (battle && !prepared && !battle.over && (fightDirty ? clock - fightSent > FRONT.fightEvery : clock - fightSent > FRONT.fightAgain)) {
       net.fight?.(fight.message());
       fightSent = clock;
       fightDirty = false;
@@ -469,6 +483,15 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       world = w;
     },
 
+    // Build the actual slots before the veil gathers models and pictures.
+    // Keep the simulation and radio quiet until the first update.
+    prepare() {
+      if (!sys || on) return;
+      const ms = now();
+      const b = battleAt(warState(ms), sys.id, ms);
+      if (b?.fighting) start(b, ms, true);
+    },
+
     update(dt, t, camera, live, you = null) {
       last.t = t;
       last.camera = camera;
@@ -476,17 +499,23 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       if (!sys) return { busy: false, hurt: 0 };
       const ms = now();
       const b = forced ? on : battleAt(warState(ms), sys.id, ms);
-      if (b?.id !== on?.id) {
+      if (b?.id !== on?.id || (prepared && !b?.fighting)) {
         stop();
         // (not in its lull: the next one's along when the step's up)
         if (b?.fighting) start(b, ms);
       }
       if (!battle) return { busy: false, hurt: 0 };
+      if (radio.length && audible()) for (const event of radio.splice(0)) emit(event);
       // sworn (or sworn again) while it's on: in it on that side
       const now2 = teamIn(on);
       if (now2 !== team) {
         team = now2;
         battle.setYou(team);
+      }
+      if (prepared) {
+        prepared = false;
+        battle.clock = Math.max(0, Math.round(sharedT(ms)));
+        announce();
       }
       let hurt = 0;
       let hurtFrom = null;
@@ -741,13 +770,16 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     // (dev hooks: end the battle now, `winner` the team that wins; a battle
     // here now, whatever the war says, `attacker` a side of the war you fight
     // in (its liberator, unless it's said) or the Hutts, and `kind` a kind of
-    // battle (battles.js's BATTLE_KINDS) or the system's own, for the checks)
+    // battle (battles.js's BATTLE_KINDS) or the system's own, and `seed` the
+    // battle's own (its plan is drawn from it; the second it's forced at,
+    // unless it's given, so a check can pin the plan it fights), for the checks)
     win(winner) {
       battle?.end?.(winner);
     },
-    force(attacker, kind = null) {
+    force(attacker, kind = null, pin = null) {
       if (!sys) return;
       const ms = now();
+      const seed = Number.isInteger(pin) ? pin : Math.floor(ms / 1000);
       const war = warOfSide(attacker) ?? allegiance()?.war ?? DEFAULT_WAR;
       const w = WARS[war];
       const by = attacker === 'hutt' || warOfSide(attacker) ? attacker : w.liberator;
@@ -755,7 +787,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       const sides = teamsOf(by, defender);
       stop();
       forced = true;
-      start({ id: `dev.${war}.${sys.id}.${Math.floor(ms / 1000)}`, war, sys: sys.id, step: campaignAt(ms).step, seed: Math.floor(ms / 1000), attacker: by, defender, sides, attackerTeam: sides.indexOf(by), ...(kind ? { kind } : {}), start: ms, fightEnd: ms + GCW.fight, end: ms + GCW.step, fighting: true }, ms);
+      start({ id: `dev.${war}.${sys.id}.${seed}`, war, sys: sys.id, step: campaignAt(ms).step, seed, attacker: by, defender, sides, attackerTeam: sides.indexOf(by), ...(kind ? { kind } : {}), start: ms, fightEnd: ms + GCW.fight, end: ms + GCW.step, fighting: true }, ms);
     },
     // a space level's Starfighter Assault here, now, in place of the war's
     // battle: `level` (starfighter.js's levelOf), on `side` (the oath's, or

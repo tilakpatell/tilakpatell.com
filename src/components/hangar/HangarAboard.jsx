@@ -20,11 +20,7 @@ export default function HangarAboard({ yard, ship = 'cruiser', shipName = '', ta
         ship={ship}
         shipName={shipName}
         live={yard.live}
-        lastBuild={yard.garage[ship] || null}
-        saves={yard.yardSaves}
-        dropped={yard.dropped}
         onApply={yard.applyDraft}
-        onSell={yard.sellPart}
         doorAt={doorAt}
         crewKey={crewKey}
       />

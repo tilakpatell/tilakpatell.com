@@ -59,13 +59,15 @@ describe('the sun a planet is lit from', () => {
     vi.stubGlobal('document', { createElement: () => canvas });
     const { buildPlanet } = await import('./planets');
     const { byId } = await import('./universes');
-    // (the halo, as on low; the real air's sun is the same vector: below)
+    // (the real air, on every level, low too; the halo the pace's last steps wear reads the same vector)
     const p = buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'low' });
-    expect(p.air.material.uniforms.uLight.value.toArray()).toEqual([0, 0, 1]);
+    expect(p.air.material.uniforms.uSunDir.value[0].toArray()).toEqual([0, 0, 1]);
     expect(p.body.material.userData.air.uSunW.value.toArray()).toEqual([0, 0, 1]);
     // (one vector the scene turns with the map, the air and the rim reading the same)
-    expect(p.sun).toBe(p.air.material.uniforms.uLight.value);
+    expect(p.sun).toBe(p.air.material.uniforms.uSunDir.value[0]);
     expect(p.sun).toBe(p.body.material.userData.air.uSunW.value);
+    p.setAir('halo');
+    expect(p.sun).toBe(p.air.material.uniforms.uLight.value);
     vi.unstubAllGlobals();
   });
 });
@@ -76,7 +78,7 @@ describe('the air round a planet', () => {
     const canvas = { width: 0, height: 0, getContext: () => new Proxy({}, { get: (_, k) => (k === 'canvas' ? canvas : () => gradient), set: () => true }) };
     vi.stubGlobal('document', { createElement: () => canvas });
   };
-  it('a planet with air wears the shell on high and mid, the halo on low', async () => {
+  it('a planet with air wears the shell on every level, low too, in its air’s own colour (the owner, 2026-12-15)', async () => {
     stub();
     const { buildPlanet } = await import('./planets');
     const { byId } = await import('./universes');
@@ -85,7 +87,10 @@ describe('the air round a planet', () => {
     expect(high.air.material.defines.STEPS).toBe(8);
     expect(buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'mid' }).air.material.defines.STEPS).toBe(5);
     const low = buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'low' });
-    expect(low.air.material.fragmentShader).not.toContain('inscatter');
+    expect(low.air.material.fragmentShader).toContain('inscatter');
+    // (its halo, for the pace's last steps, in the air's colour and not the world's identity swatch)
+    low.setAir('halo');
+    expect(low.air.material.uniforms.uColor.value.getHexString()).toBe(new THREE.Color(byId('middleearth').air.colour).getHexString());
     // (its sun the planet's own vector, turned with the map)
     expect(high.air.material.uniforms.uSunDir.value[0]).toBe(high.sun);
     // and back to the halo when the pace steps right down
@@ -96,12 +101,12 @@ describe('the air round a planet', () => {
     vi.unstubAllGlobals();
   });
 
-  it('a world with no air keeps its halo, whatever the tier', async () => {
+  it('a world with no air of its own has none drawn round it, whatever the tier: no halo in its identity colour', async () => {
     stub();
     const { buildPlanet } = await import('./planets');
     const { byId } = await import('./universes');
-    // (the Game Boy's screen: no air but its pixel clouds and rim)
-    expect(buildPlanet(byId('gaming'), {}, { tier: 'high' }).air.material.fragmentShader).not.toContain('inscatter');
+    // (the Game Boy's screen: no air; the owner, 2026-12-15, "Nothing is drawn to be found")
+    for (const tier of ['high', 'low']) expect(buildPlanet(byId('gaming'), {}, { tier }).air).toBeNull();
     vi.unstubAllGlobals();
   });
 });
@@ -436,6 +441,21 @@ describe('a planet’s near maps', () => {
     expect(nearSet('transformers', 'mid').map((m) => m.file).sort()).toEqual(['transformers-normal.webp', 'transformers.webp']);
     expect(nearSet('middleearth', 'low')).toEqual([]);
   });
+  it('turns Earth and its cloud shadows together with the supplied pole and meridian', async () => {
+    const THREE = await import('three');
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const orientation = new THREE.Matrix3();
+    const p = buildPlanet(byId('travel'), { 'earth-clouds': new THREE.Texture() }, { orientation });
+    for (const angle of [0, 0.5, -0.9]) {
+      orientation.setFromMatrix4(new THREE.Matrix4().makeRotationX(angle));
+      p.update(50, null, true, 1000);
+      const actual = p.body.getWorldQuaternion(new THREE.Quaternion());
+      expect(actual.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), angle))).toBeLessThan(1e-7);
+      expect(p.body.material.userData.ground.uCloudTurn.value).toBe(0);
+    }
+  });
+
   it('restores Earth’s far map, flat relief and cloud shadows after leaving orbit', async () => {
     const THREE = await import('three');
     const { buildPlanet } = await import('./planets');
@@ -449,7 +469,7 @@ describe('a planet’s near maps', () => {
       expect(mat.normalMap).toBe(T['earth-normal']);
       expect(mat.userData.air.uNight.value).toBe(T['earth-night']);
       expect(mat.userData.ground.uClouds.value).toBe(T['earth-clouds']);
-      expect(p.group.children.some((o) => o.material?.alphaMap === T['earth-clouds'])).toBe(true);
+      expect(p.body.children.some((o) => o.material?.alphaMap === T['earth-clouds'])).toBe(true);
     };
     check(far);
     const version = mat.version;

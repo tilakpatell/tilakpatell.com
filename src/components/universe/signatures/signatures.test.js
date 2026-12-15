@@ -12,7 +12,7 @@ describe('the signatures', () => {
     // (the Star Destroyer has a line and no rule of its own here: it says what its profile's shields and its decks already are)
     expect(SIGNATURE_LINE.destroyer).toMatch(/shields/);
     expect(coreStats('destroyer').signature).toBe('destroyer');
-    expect(coreStats('destroyer').shields).toBe(2.5);
+    expect(coreStats('destroyer').shields).toBe(4); // (2.5 till 2026-12-15: the owner, “heavy shields and health”)
     expect(rangeOf(coreStats('xwing'))).toBe(3);
     expect(rangeOf(coreStats('falcon'))).toBe(3);
   });

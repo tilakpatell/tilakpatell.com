@@ -14,13 +14,13 @@ describe('the ships and their systems', () => {
     const d = coreStats('destroyer');
     for (const kind of ['xwing', 'falcon', 'cruiser', 'rv']) {
       const c = coreStats(kind);
-      expect(d.engines, kind).toBeLessThan(c.engines);
+      expect(d.engines, kind).toBeLessThan(c.engines); // (a little faster than the 0.62 it was, still the slowest)
       expect(d.agility, kind).toBeLessThan(c.agility);
-      expect(d.shields, kind).toBeGreaterThan(2 * c.shields);
+      expect(d.shields, kind).toBeGreaterThan(3 * c.shields); // (the owner, 2026-12-15: “heavy shields and health but … harder to manoeuvre and slower”)
       expect(d.hold, kind).toBeGreaterThan(c.hold);
       expect(atTier('destroyer', 5).reactor, kind).toBeGreaterThan(atTier(kind, 5).reactor);
     }
-    expect(d).toMatchObject({ engines: 0.62, agility: 0.5, shields: 2.5, hold: 17, range: 3, signature: 'destroyer' });
+    expect(d).toMatchObject({ engines: 0.7, agility: 0.3, shields: 4, hold: 17, range: 3, signature: 'destroyer' });
     expect(PROFILES.destroyer.role).toBe('Capital ship');
   });
 
@@ -82,14 +82,15 @@ describe('the ships and their systems', () => {
     }
   });
 
-  it('flies a garage build, or a kind it doesn’t know, as a neutral ship', () => {
-    const built = coreStats('falcon', {}, { build: { hull: 'dart' } });
-    expect(built.signature).toBe(null);
-    expect(built.hold).toBe(10);
-    expect(built.range).toBe(2);
-    expect(built.engines).toBe(1);
-    expect(profileOf('nobody', null)).toBe(PROFILES.neutral);
-    expect(profileOf('xwing', { hull: 'dart' })).toBe(PROFILES.neutral);
+  it('flies a kind it doesn’t know as a neutral ship', () => {
+    const neutral = coreStats('nobody', {});
+    expect(neutral.signature).toBe(null);
+    expect(neutral.hold).toBe(10);
+    expect(neutral.range).toBe(2);
+    expect(neutral.engines).toBe(1);
+    expect(profileOf('nobody')).toBe(PROFILES.neutral);
+    expect(profileOf(null)).toBe(PROFILES.neutral);
+    expect(profileOf('xwing')).toBe(PROFILES.xwing);
   });
 
   it('reads junk tiers as the nearest that is', () => {

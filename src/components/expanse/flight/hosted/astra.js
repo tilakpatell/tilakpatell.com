@@ -1,0 +1,186 @@
+// Astra's renderer on the flight's own WebGLRenderer, for a hosted planet
+// (docs/superpowers/specs/2026-12-14-astra-draws-the-site-plays-design.md,
+// parts 2 and 4). Astra's renderer is the site's own code (src/astra:
+// docs/stack/astra.md); its pictures are
+// the site's own files, by name (./assets.js). Nothing is fetched from
+// anywhere but the site.
+//
+// One Astra a renderer: its programs, its catalogues and its ground program
+// are made once and kept for every hosted planet flown on that renderer
+// (Astra has no way to free them). Loading starts the moment the world is
+// made, which is the moment the visitor commits to the planet: the universe
+// builds the flight behind its dive (decisions/2026-12-14-a-generated-planet-
+// is-come-down-onto-in-one-shot.md), so the wait is flown through in cloud,
+// never stood behind a cover after.
+//
+// Each frame Astra draws the planet, sky, air, weather and water from the
+// site's camera (./frame.js); in the hook before its edge resolve the host
+// draws its own things into the same frame, against depth that holds
+// Astra's hills (the flight's leaves, drawn to depth alone, are made from
+// Astra's own height: lib/land/flight/hosted.js).
+//
+//   warmAstra({ renderer, tier, kind }) → { progress(), stage(), parallel() }: Astra begun before a planet is asked for
+//   createHostedAstra({ renderer, spec, tier }) → {
+//     ready → a promise: Astra's ground program made and a first frame of the planet drawn,
+//     progress() → 0…1, stage() → what it is doing (Astra's own words), failed() → an error or null,
+//     loaded() → Astra made, its ground program ready and this planet's world stood up (a frame can be drawn),
+//     drawn() → whether a frame of this planet has been drawn, parallel() → whether the browser compiles
+//     Astra's programs while the page runs on (./progress.js),
+//     draw({ camera, at, ground, time, aspect }, hook) → the frame Astra drew from, or null before it can
+//       (camera: the site's three camera; at: the floating origin; ground: metres over the datum under it;
+//       hook(gl, v): the host's things, drawn before Astra's resolve),
+//     light → the star's direction as a chart vector where the camera last was, or null,
+//     dispose() }
+
+import { Vector3 } from 'three';
+import { chartOf } from '../../../../lib/land/flight/sphere';
+import { assetsOf } from './assets';
+import { chartLight, hostedFrame, morningOf } from './frame';
+import { levelOf } from './levels';
+import { BEAT, ahead, nudge } from './progress';
+
+const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
+const kept = new WeakMap(); // renderer → its Astra, made once
+
+// Astra's modules, in the order its own page loads them: the assets' names and the level's switches set first
+async function loadAstra(renderer, tier, stage, kind) {
+  globalThis.__ASTRA_ELEVATE__ = [...levelOf(tier).elevate];
+  const manifest = await fetch(`${BASE}manifest.json`).then((r) => {
+    if (!r.ok) throw new Error(`Astra's pictures are not listed (${r.status})`);
+    return r.json();
+  });
+  window.ASSETS = assetsOf(manifest, BASE);
+  const [render, catalog, expedition, generate, tides, meteorology] = await Promise.all([
+    import('../../../../astra/render.js'),
+    import('../../../../astra/catalog.js'),
+    import('../../../../astra/expedition.js'),
+    import('../../../../astra/generate.js'),
+    import('../../../../astra/tides.js'),
+    import('../../../../astra/meteorology.js'),
+  ]);
+  let hook = null;
+  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, beforeResolve: (gl, v) => hook?.(gl, v) });
+  // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
+  view.variant({ kind, quality: levelOf(tier).quality });
+  // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)
+  stage.parallel = Boolean(renderer.extensions?.has?.('KHR_parallel_shader_compile'));
+  const at = (text, share) => Object.assign(stage, { text, share: ahead(stage.share, share) });
+  let ceiling = 0.2;
+  const beat = setInterval(() => (stage.share = nudge(stage.share, ceiling)), BEAT);
+  const loading = (async () => {
+    await catalog.catalogs(render.assets);
+    view.addPoints();
+    at('Compiling the planet', 0.2);
+    ceiling = 0.44;
+    await view.compile((t) => at(t, 0.3));
+    at('Preparing the ground', 0.45);
+    ceiling = 0.9;
+    let n = 0;
+    await view.prepareGround((t) => at(t, Math.min(0.9, 0.45 + 0.03 * ++n)));
+    at('Drawing the first frame', 0.92);
+  })().finally(() => clearInterval(beat));
+  return { view, stage, loading, setHook: (h) => (hook = h), catalog, expedition, generate, tides, meteorology };
+}
+
+// Astra's renderer, programs and ground program begun on a renderer before any planet is asked for: the map
+// calls it as the visitor nears a generated planet, so the descent finds it made or under way. → { progress,
+// stage, parallel } (as a hosted planet's)
+export function warmAstra({ renderer, tier, kind }) {
+  const entry = keep(renderer, tier, kind);
+  return { progress: () => entry.stage.share, stage: () => entry.stage.text, parallel: () => Boolean(entry.stage.parallel) };
+}
+
+function keep(renderer, tier, kind) {
+  if (!kept.has(renderer)) {
+    const stage = { text: 'Starting', share: 0.05, parallel: false };
+    kept.set(renderer, { stage, made: loadAstra(renderer, tier, stage, kind) });
+  }
+  return kept.get(renderer);
+}
+
+export function createHostedAstra({ renderer, spec, tier }) {
+  const chart = chartOf(spec.round.at, spec.round.radius);
+  const level = levelOf(tier);
+  let astra = null, o = null, failure = null, frames = 0, day0 = 0, light = null, made = false;
+  let done;
+  const ready = new Promise((resolve, reject) => (done = { resolve, reject }));
+  ready.catch(() => {});
+  const weather = { rate: 1, motion: 'Still', reduced: false };
+  const entry = keep(renderer, tier, spec.astra?.k);
+  entry.made
+    .then(async (a) => {
+      await a.loading;
+      // (a planet of another kind than the one Astra was built for: its own variant, compiled before it is drawn)
+      if (a.view.variant({ kind: spec.astra?.k, quality: level.quality })) {
+        a.stage.text = 'Preparing the ground';
+        await a.view.compile();
+        await a.view.prepareGround((t) => (a.stage.text = t));
+      }
+      astra = a;
+      // (the world itself: Astra's own at the spec's address, lib/space/world.js)
+      o = a.expedition.lookup(spec.address);
+      if (!o) throw new Error(`Astra has no world at ${spec.address}`);
+      // (the visit comes down in the morning: the day of the planet's turn the star stands 0.7 up over the spot)
+      day0 = morningOf(o, spec.round.at, { frame: a.catalog.frame, update: (d) => a.generate.updateGenerated(o.star || o, d), light: () => lightOf(o) });
+      made = true;
+    })
+    .catch((e) => {
+      failure = e;
+      done.reject(e);
+    });
+
+  return {
+    ready,
+    progress: () => (frames ? 1 : astra && o ? ahead(entry.stage.share, 0.95) : entry.stage.share),
+    // (whether the browser compiles Astra's programs while the page runs on: ./progress.js)
+    parallel: () => Boolean(entry.stage.parallel),
+    stage: () => (frames ? 'Drawn' : entry.stage.text),
+    failed: () => failure,
+    loaded: () => made,
+    drawn: () => frames > 0,
+    get light() {
+      return light;
+    },
+    draw({ camera, at, ground, time, aspect }, hook) {
+      if (!astra || !o || failure) return null;
+      const day = day0 + time / 86400;
+      astra.generate.updateGenerated(o.star || o, day);
+      const basis = astra.catalog.frame(o, day);
+      const toward = lightOf(o);
+      const e = camera.matrixWorld.elements;
+      const x = camera.position.x + at[0], y = camera.position.y + at[1], z = camera.position.z + at[2];
+      const cam = { at: [x, y, z], right: [e[0], e[1], e[2]], up: [e[4], e[5], e[6]], back: [e[8], e[9], e[10]] };
+      const f = hostedFrame({ chart, cam, fov: camera.fov, aspect, ground, o, basis, light: toward });
+      const water = astra.tides.tides(o, new Vector3(...f.n), f.local, toward);
+      const size = renderer.getDrawingBufferSize(new Vector3());
+      const v = {
+        w: size.x, h: size.y, dt: 0, water, tide: water.level, dayNumber: day, time, obj: o,
+        pos: f.pos, eye: f.eye, local: f.local, view: f.view, light: toward, scale: f.scale, shift: 0,
+        clearance: f.clearance, quality: level.quality, starPower: 1.55, clouds: true, dpr: 1, exposure: 0.84,
+        craft: false, thrust: 0, bank: 0, day: f.day,
+      };
+      astra.meteorology.weatherClock(weather, v);
+      light = chartLight(chart, x, z, toward, basis);
+      astra.setHook(hook);
+      try {
+        astra.view.draw(v);
+      } finally {
+        astra.setHook(null);
+      }
+      if (!frames++) done.resolve();
+      return v;
+    },
+    dispose() {
+      // (Astra stays made on the renderer, for the next hosted planet; this planet's world is let go)
+      o = null;
+      astra = null;
+    },
+  };
+}
+
+// (nav.js's lightVector for a generated world: toward its star)
+function lightOf(o) {
+  if (o.generated && o.star) return o.localPos.clone().normalize().negate();
+  return o.pos.clone().normalize().negate();
+}
+

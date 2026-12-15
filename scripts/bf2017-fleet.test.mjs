@@ -87,7 +87,7 @@ describe('the fleets on the game’s ships', () => {
   it('credits the ship flown on every tier and leaves none of the fleet out', () => {
     const credits = JSON.parse(readFileSync(new URL('../src/data/modelCredits.json', import.meta.url), 'utf8'));
     const byFile = new Map(Object.values(credits).map((c) => [c.file, c]));
-    const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), xwing: 'xwing', falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar' };
+    const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar' };
     for (const detail of ['low', 'mid', 'high', 'ultra']) {
       const models = modelsAt(detail);
       for (const kind of Object.keys(ofKind)) {
@@ -105,7 +105,7 @@ describe('the fleets on the game’s ships', () => {
       .map(([k]) => k);
     // (the TIEs but the game's surface rows stay for Battlefront's own levels: in space each is the site's own model)
     const empire = ['tiefighter', 'tiebomber', 'tieinterceptor', 'tieadvanced', 'tiestriker'];
-    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14: docs/assets/awing.md)
+    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'xwing', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14, docs/assets/awing.md; the X-wing charles.woods's, docs/assets/hero-ships.md)
     expect(empire.filter((k) => !crafts.includes(k))).toEqual([]);
     for (const kind of IMPERIAL) expect(existsSync(at(lodUrl(kind))), `${kind}'s far mesh`).toBe(true);
   });
@@ -116,4 +116,50 @@ describe('the fleets on the game’s ships', () => {
       expect(Math.abs(back[3]), String(nose)).toBeCloseTo(1, 9);
     }
   });
+});
+
+// (2026-12-15: the MC80's kit was written with its engine modules at +z, the
+// way the galaxy flies a ship's nose, so it flew stern first on every cut)
+describe('the capitals fly nose first', () => {
+  // the mean of a file's engine materials' vertices along its row's travel
+  // (the file's nose: the direction its row's turn brings to +z), as a share
+  // of its length; negative is aft
+  async function engineAlong(file, nose) {
+    const { NodeIO } = await import('@gltf-transform/core');
+    const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
+    const { MeshoptDecoder } = await import('meshoptimizer');
+    const THREE = await import('three');
+    await MeshoptDecoder.ready;
+    const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(file);
+    const ahead = new THREE.Vector3(-Math.sin(nose), 0, Math.cos(nose));
+    let sum = 0;
+    let n = 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    const v = new THREE.Vector3();
+    for (const node of doc.getRoot().listNodes()) {
+      const mesh = node.getMesh();
+      if (!mesh) continue;
+      const world = new THREE.Matrix4().fromArray(node.getWorldMatrix());
+      for (const p of mesh.listPrimitives()) {
+        const engine = /engine|thruster/i.test(p.getMaterial()?.getName() ?? '');
+        const pos = p.getAttribute('POSITION');
+        for (let i = 0; i < pos.getCount(); i += 3) {
+          const d = v.set(...pos.getElement(i, [])).applyMatrix4(world).dot(ahead);
+          lo = Math.min(lo, d);
+          hi = Math.max(hi, d);
+          if (engine) (sum += d), n++;
+        }
+      }
+    }
+    return n ? sum / n / (hi - lo) : null;
+  }
+
+  for (const [file, nose] of FLEET.filter((r) => r[3].space)) {
+    it(`flies ${file} with its engines aft`, async () => {
+      const along = await engineAlong(new URL(`../public/models/galaxy/${file}.glb`, import.meta.url).pathname, nose);
+      if (along === null) return; // (a kit whose materials name no engine)
+      expect(along, file).toBeLessThan(-0.1);
+    }, 30000);
+  }
 });

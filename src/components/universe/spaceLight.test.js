@@ -15,7 +15,7 @@ describe('what the space light keeps as the pace steps down', () => {
     expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, trace: 2 });
     expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, trace: 1 });
     expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, trace: 1 });
-    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 512, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 0)).toEqual({ probe: true, shadow: 512, lights: 1, trace: 1 });
     expect(shed(PLAN.low, 2).shadow).toBe(256);
     expect(shed(PLAN.low, 3).trace).toBe(1);
     expect(shed(PLAN.mid, 0).trace).toBe(2);
@@ -134,7 +134,7 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
   // (./skyReflect.js's probe as the scene gives it: whole on every sixth face)
   const cube = { seen: [] };
   cube.step = vi.fn((dt, o) => (cube.seen.push(o), cube.seen.length % 6 === 0));
-  const reflect = { probe: () => (detail === 'low' ? null : cube), ready: () => true, whole: vi.fn() };
+  const reflect = { probe: () => cube, ready: () => true, whole: vi.fn() };
   const light = createSpaceLight({
     renderer,
     scene,
@@ -203,14 +203,14 @@ describe('the space light on the map', () => {
     light.dispose();
   });
 
-  it('turns the ship’s shadow on at low, with no lights and no probe; at mid the shadow, two lights and the probe', () => {
+  it('turns the ship’s shadow and the probe round it on at low, with one light (its engines’); at mid the shadow, two lights and the probe', () => {
     const low = setUp('low');
     expect(low.renderer.shadowMap.enabled).toBe(true);
     expect(low.key.shadow.mapSize.x).toBe(512);
-    expect(low.map.children.filter((o) => o.isPointLight)).toHaveLength(0);
+    expect(low.map.children.filter((o) => o.isPointLight)).toHaveLength(1);
     low.light.frame({ yaw: 0 });
     low.light.draw(() => 'drawn');
-    expect(low.cube.step).not.toHaveBeenCalled();
+    expect(low.cube.step).toHaveBeenCalledTimes(1);
     const mid = setUp('mid');
     expect(mid.renderer.shadowMap.enabled).toBe(true);
     expect(mid.key.shadow.mapSize.x).toBe(1024);
@@ -431,5 +431,96 @@ describe('the sky’s own light in place of the ambient', () => {
     house.adopt(root);
     expect(Boolean(marked.userData.spaceLight)).toBe(true);
     light.dispose();
+  });
+});
+
+describe('the destroyer on the space light', () => {
+  // The mounted GLB has the tower and the plating in one mesh, centred
+  // just forward of the keel. Its parent is in metres, the map is not.
+  function mounted(detail) {
+    const own = [0.03, 0.04, 0.05];
+    const rig = setUp(detail, { skyLevel: () => own, noAmbient: true });
+    const { ship, house, hull, light } = rig;
+    ship.userData.destroyer = true;
+    hull.visible = false;
+    const model = new THREE.Group();
+    model.scale.setScalar(0.027);
+    const mat = new THREE.MeshStandardMaterial({ name: 'Painted alloy' });
+    mat.userData.destroyer = true;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(970, 470, 1522), mat);
+    plate.position.set(0, 112, -39);
+    model.add(plate, new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 10));
+    house.adopt(model);
+    ship.add(model);
+    light.frame();
+    return { ...rig, plate, model, own };
+  }
+
+  it.each([['low', 512], ['ultra', 2048]])('keeps the real sky and whole hull under the key with a finer cascade over the deck on %s', (detail, pixels) => {
+    const { light, own, sky, scene, key, model, plate, renderer, cube } = mounted(detail);
+    const draw = vi.spyOn(renderer, 'render');
+    const target = {};
+    renderer.setRenderTarget(target);
+    light.draw(() => expect(renderer.target).toBe(target));
+    expect(plate.castShadow && plate.receiveShadow && key.castShadow && renderer.shadowMap.enabled).toBe(true);
+    expect(key.shadow.camera.right - key.shadow.camera.left).toBeGreaterThan(1600 * model.scale.x);
+    expect(scene.environment).toBe(sky);
+    expect(scene.environmentIntensity).toBeGreaterThan(0);
+    expect(light.probe.intensity).toBe(1);
+    expect(FINISH.uSlMean.value.toArray()).toEqual(own);
+    expect(FINISH.uSlEnvDiffuse.value).toBe(0);
+    expect(cube.step).toHaveBeenCalledOnce();
+    const [pass, camera] = draw.mock.calls[0];
+    expect(pass.children).toHaveLength(1);
+    expect(pass.children[0].geometry).toBe(plate.geometry);
+    expect(pass.children[0].material.colorWrite).toBe(false);
+    expect(camera.isOrthographicCamera).toBe(true);
+    const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
+    plate.material.onBeforeCompile(shader, renderer);
+    expect(shader.fragmentShader).toContain('min( getShadow( directionalShadowMap[ i ]');
+    expect(shader.fragmentShader).toContain('slEclipse( geometryPosition )');
+    expect(shader.vertexShader).toContain('vDetailCoord = uDetailMatrix *');
+    const { uDetailMatrix, uDetailDepth } = shader.uniforms;
+    expect(uDetailDepth.value.isDepthTexture).toBe(true);
+    expect(uDetailDepth.value.image.width).toBe(pixels);
+    expect(uDetailDepth.value.compareFunction).toBe(THREE.LessEqualCompare);
+    // The command windows, top of the tower and deck below. The bow
+    // stays in the main map. No second key enters the scene.
+    for (const point of [[0, 288, 500], [0, 347, 530], [0, 100, 225]]) {
+      const uv = new THREE.Vector3(...point).applyMatrix4(model.matrixWorld).applyMatrix4(uDetailMatrix.value);
+      for (const v of uv.toArray()) expect(v > 0 && v < 1).toBe(true);
+    }
+    expect(scene.children.filter((o) => o.isDirectionalLight)).toEqual([key]);
+    const texel = (camera.right - camera.left) * model.scale.x / pixels;
+    expect(texel).toBeLessThan(key.shadow.normalBias);
+    light.dispose();
+  });
+
+  it('reuses static depth in the ship’s frame, recasts on turning, restores the target on failure and spends nothing on another ship', () => {
+    const { light, ship, renderer, key } = mounted('low');
+    const paint = () => light.draw(() => {});
+    paint();
+    ship.position.x += 200;
+    paint();
+    expect(renderer.renders).toBe(1);
+    ship.rotation.y = 1;
+    paint();
+    expect(renderer.renders).toBe(2);
+    key.position.z *= -1;
+    vi.spyOn(renderer, 'render').mockImplementationOnce(() => { throw new Error('lost'); });
+    expect(paint).toThrow('lost');
+    expect(renderer.target).toBe(null);
+    paint();
+    expect(renderer.renders).toBe(3);
+    light.parts({ shadow: false });
+    ship.rotation.z = 1;
+    paint();
+    expect(renderer.renders).toBe(3);
+    light.dispose();
+    const other = setUp('ultra');
+    other.light.frame();
+    other.light.draw(() => {});
+    expect(other.renderer.renders).toBe(0);
+    other.light.dispose();
   });
 });

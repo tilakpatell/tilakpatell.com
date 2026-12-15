@@ -51,7 +51,6 @@
 
 import { PLACES } from '../battleLines';
 import { systemById } from '../systems';
-import { readBuildWire, writeBuild } from '../../universe/shipyard/build';
 import * as THREE from 'three';
 import { disposeTree } from '../../../lib/three/renderer';
 import { looks } from './looks';
@@ -70,7 +69,7 @@ import { GUNS, createGunplay } from '../../universe/gunplay';
 import { createGunFx } from '../../universe/gunfx';
 import { spring } from '../../../lib/three/ik';
 import { METRE } from '../../universe/foot';
-import { surfaceShip } from './ships';
+import { hazed, surfaceShip } from './ships';
 import { audioContext } from '../../../lib/audio';
 import { SURFACE_MODELS } from './catalog';
 import { HALF, heightGrid, makeHeight } from './terrain';
@@ -178,6 +177,8 @@ import { createFirstView } from './firstView';
 import { rideClip } from '../../../lib/three/walrusSets/vehicles';
 import { richClips } from '../../../lib/three/walrus';
 import { frameWalk } from '../../../lib/three/gpuFigures/figure';
+import { centreHold, holdsAloft, keelHold } from './keel';
+import { hullOf } from '../../../data/hulls';
 
 const V = THREE.Vector3;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -185,8 +186,10 @@ const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // the ships you land in: how long they are (m), how high their belly sits
-// (the Star Destroyer the size it flies at beside the X-wing, 3.5 of its lengths: the pocket ship that lands, not a mile of hull)
-const SHIPS = { xwing: { metres: 12.5, lift: 0.4 }, falcon: { metres: 34.7, lift: 1.2 }, cruiser: { metres: 6.5, lift: 0.3 }, rv: { metres: 11, lift: 0.3 }, destroyer: { metres: 44, lift: 1.4 } };
+// (the Star Destroyer at its true 1,600 m, as everywhere: too big to set down, it comes in and holds station with its
+// keel KEEL_CLEAR over the ground, keel.js, and its crew ride the lift down. Till 2026-12-15 it was a 44 m pocket ship
+// that landed; the owner: “the scale is totally wrong for the star destroyer”)
+const SHIPS = { xwing: { metres: 12.5, lift: 0.4 }, falcon: { metres: 34.7, lift: 1.2 }, cruiser: { metres: 6.5, lift: 0.3 }, rv: { metres: 11, lift: 0.3 }, destroyer: { metres: hullOf('destroyer').metres, lift: 1.4 } };
 const LAND = { descend: 7.5, settle: 1.2, out: 1.6 }; // seconds
 // the crew who have models of their own on the worlds (catalog/people.js), by
 // who they are in the universe's crews (footScene.js's PARTY)
@@ -827,15 +830,16 @@ export async function create(canvas, ctx) {
     }
   };
   const skyships = site.skyships.map((s) => {
-    const m = surfaceShip(s.kind, { sky: true });
+    const air = {};
+    const m = surfaceShip(s.kind, { sky: air });
     m.group.scale.setScalar(s.metres);
-    m.group.position.set(...s.at);
+    // (a capital ship held with its keel KEEL_CLEAR over the highest ground under it: keel.js)
+    m.group.position.set(s.at[0], holdsAloft(s.metres) ? centreHold((x, z) => groundAt(world, x, z), s.at, s.yaw ?? 0, s.metres) : s.at[1], s.at[2]);
     m.group.rotation.y = s.yaw ?? 0;
     m.group.traverse((o) => {
-      if (!o.isMesh) return;
-      o.castShadow = false;
-      for (const mat of Array.isArray(o.material) ? o.material : [o.material]) mat.fog = false;
+      if (o.isMesh) o.castShadow = false;
     });
+    hazed(m.group, air); // (the stand-in, till its hull comes: the clear air's haze, not the ground's fog: ships.js)
     scene.add(m.group);
     return m;
   });
@@ -856,8 +860,7 @@ export async function create(canvas, ctx) {
   const shipTilt = new THREE.Group(); // how it's tilted, coming down
   shipHolder.add(shipTilt);
   scene.add(shipHolder);
-  const shipBuild = ctx.build ? readBuildWire(writeBuild(ctx.build)) : null; // (a garage build from the hangar's shipyard)
-  const ship = buildShip(hull, {}, { build: shipBuild });
+  const ship = buildShip(hull, {});
   ship.group.rotation.y = Math.PI; // (built nose to −z: the world's things face +z)
   ship.group.scale.setScalar(S.metres / (LENGTH * (ship.size ?? 1))); // (S.metres is its whole length here, whatever its size on the map: universe/scale.js)
   shipTilt.add(ship.group);
@@ -885,15 +888,16 @@ export async function create(canvas, ctx) {
     shipTilt.rotation.copy(tilt);
   };
   seat();
-  if (shipBuild) {
-    // a garage build is whole as it is
-  } else if (SHIP_MODELS[hull]) {
+  if (SHIP_MODELS[hull]) {
     loadHeroModel(heroFile(hull, SHIP_MODELS[hull], level))
       .then((m) => m && (dropTransmission(m), warm(ship.dress ? ship.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass)
       .then((m) => {
         if (!m) return;
         if (disposed || !ship.mount(m)) disposeTree(m);
-        else seat();
+        else {
+          seat();
+          if (holdsAloft(S.metres)) hazed(m, true); // (held a kilometre up: the clear air's haze, not the ground's fog)
+        }
       })
       .catch(() => {});
   } else if (hull === 'cruiser') {
@@ -911,7 +915,7 @@ export async function create(canvas, ctx) {
   // once it's down it's solid
   let shipSolid = false;
   const solidShip = () => {
-    if (shipSolid) return;
+    if (shipSolid || holdsAloft(S.metres)) return; // (nothing on the ground to walk into under a ship held aloft)
     shipSolid = true;
     world.solids.box(landAt[0], landAt[1], shipBox.w * 0.8, shipBox.l * 0.85, site.land.yaw);
   };
@@ -933,7 +937,7 @@ export async function create(canvas, ctx) {
   const out = new V(Math.cos(site.land.yaw), 0, -Math.sin(site.land.yaw)); // the ship's right
   // (a mission on foot starts you at its start, facing its way)
   const onFoot = Boolean(mission && !mission.ride);
-  const exitDistance = shipBox.w + (site.land.clearance ?? 2.5);
+  const exitDistance = holdsAloft(S.metres) ? 3 : shipBox.w + (site.land.clearance ?? 2.5); // (aloft: off the lift, under the hull)
   const spawnAt = onFoot ? [...mission.start] : [landAt[0] + out.x * exitDistance, landAt[1] + out.z * exitDistance];
   // free roam's work (jobs.js): anywhere dry, in reach, clear of what's built and not too steep
   const jobOk = (p) => standable(site, p) && Math.hypot(p[0] - landAt[0], p[1] - landAt[1]) < world.reach - 40 && world.normalAt(p[0], p[1])[1] > 0.85 && !world.solids.near(p[0], p[1], 6).some((o) => pushOut(o, p[0], p[1], 6));
@@ -1267,7 +1271,8 @@ export async function create(canvas, ctx) {
   }
 
   // the ship's way down: in from behind, low over the land, onto its spot
-  const shipLanded = new V(landAt[0], landY, landAt[1]);
+  const aloft = holdsAloft(S.metres); // (held overhead, never set down: keel.js)
+  const shipLanded = new V(landAt[0], aloft ? keelHold((x, z) => groundAt(world, x, z), landAt, site.land.yaw, S.metres) : landY, landAt[1]);
   const approach = new V(-Math.sin(site.land.yaw), 0, -Math.cos(site.land.yaw));
   const shipFrom = shipLanded.clone().addScaledVector(approach, 700).add(new V(0, 320, 0));
   shipHolder.position.copy(state.phase === 'landing' ? shipFrom : shipLanded);
@@ -1741,7 +1746,7 @@ export async function create(canvas, ctx) {
     // the ship
     const sx = p.x - landAt[0];
     const sz = p.z - landAt[1];
-    if (!state.zone && Math.hypot(sx, sz) < Math.max(shipBox.w, shipBox.l) + 3.5) return { kind: 'board', text: 'Get in and take off' };
+    if (!state.zone && Math.hypot(sx, sz) < (holdsAloft(S.metres) ? 6 : Math.max(shipBox.w, shipBox.l) + 3.5)) return { kind: 'board', text: 'Get in and take off' };
     let best = null;
     let bestD = REACH;
     for (const x of rides) {
@@ -3422,7 +3427,10 @@ export async function create(canvas, ctx) {
   }
 
   // watching the ship come in (or go), from beside where it lands
-  const watchFrom = shipLanded.clone().add(new V(Math.cos(site.land.yaw) * 38 + Math.sin(site.land.yaw) * 30, 7, -Math.sin(site.land.yaw) * 38 + Math.cos(site.land.yaw) * 30));
+  // (a ship held aloft is watched from the ground, off its beam by half its length: a 1.6 km hull filling the sky)
+  const off = aloft ? S.metres / 48 : 1;
+  const watchFrom = shipLanded.clone().add(new V((Math.cos(site.land.yaw) * 38 + Math.sin(site.land.yaw) * 30) * off, 7, (-Math.sin(site.land.yaw) * 38 + Math.cos(site.land.yaw) * 30) * off));
+  if (aloft) watchFrom.y = groundAt(world, watchFrom.x, watchFrom.z) + 2;
   watchFrom.y = Math.max(watchFrom.y, groundAt(world, watchFrom.x, watchFrom.z) + 3);
   function watch(dt, k = 1) {
     camPos.lerp(watchFrom, k);

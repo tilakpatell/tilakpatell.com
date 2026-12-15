@@ -20,7 +20,7 @@
 //
 // setWorldsTime(t, { at = worldAt, ids = MOVERS }) → t: every world in `ids` put where `at(id, t, out)`
 //   says, and what rides with it carried as far (the options are the tests': a law and a list of their own);
-//   and the deep stars' planets and the Twins where the same clock has them (deep.js's moveDeep), and the
+//   the Solar System on its UTC ephemeris, the deep stars' planets and the Twins (deep.js's moveDeep), and the
 //   Maw where its roaming has it (deep.js's mawAt), so they are where they are for every pilot too, in the
 //   scene and on a page with no scene alike
 // worldsTime() → the time last set (0 before any)
@@ -41,6 +41,7 @@
 //   mini-map), which leaves the clock alone while a scene has it (a scene may hold a pose's time)
 
 import { LAID, POSITIONS } from './layout';
+import { moveSolar, solarAt } from './solarSystem';
 import { MOVERS, systemOf, worldAt } from './systems';
 import { MAW_LAID, MAW_ROAM, WONDERS, mawAt, moveDeep } from './deep';
 
@@ -106,6 +107,7 @@ export function setWorldsTime(t, { at = worldAt, ids = MOVERS } = {}) {
     moved.add(id);
   }
   moveDeep(t);
+  moveSolar(t);
   put(MAW_ROAM.id, mawAt(t, P));
   moved.add(MAW_ROAM.id);
   return t;
@@ -137,8 +139,8 @@ export function unride(at) {
 }
 
 export function worldMoved(id, t0, t1, out = [0, 0, 0]) {
-  const a = worldAt(id, t0, P);
-  const b = a && worldAt(id, t1, Q);
+  const a = worldAt(id, t0, P) ?? solarAt(id, t0, P);
+  const b = a && (worldAt(id, t1, Q) ?? solarAt(id, t1, Q));
   out[0] = b ? b[0] - a[0] : 0;
   out[1] = b ? b[1] - a[1] : 0;
   out[2] = b ? b[2] - a[2] : 0;
@@ -148,6 +150,7 @@ export function worldMoved(id, t0, t1, out = [0, 0, 0]) {
 export function worldsLaid() {
   for (const id of moved) put(id, laidOf(id));
   moved.clear();
+  moveSolar(0);
   now = 0;
   claims = 0;
 }

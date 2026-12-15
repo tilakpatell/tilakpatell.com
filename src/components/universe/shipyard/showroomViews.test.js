@@ -15,22 +15,12 @@ describe('the showroom’s views', () => {
     }
   });
 
-  it('turns the side a part is on to the camera', () => {
+  it('shows the paint from a hero’s three-quarters, nose on', () => {
     // (the nose is −z and the camera stands at +z: at yaw 0 the tail faces it, at π the nose)
-    expect(facing(viewFor('fins').yaw)).toBe('tail');
-    expect(facing(viewFor('engines').yaw)).toBe('tail');
-    expect(facing(viewFor('booster').yaw)).toBe('side');
-    expect(facing(viewFor('thrusters').yaw)).toBe('side');
-    expect(facing(viewFor('guns').yaw)).toBe('nose');
-    expect(facing(viewFor('cockpit').yaw)).toBe('nose');
+    expect(viewFor('paint')).toBe(HOME_VIEW);
     expect(facing(HOME_VIEW.yaw)).toBe('nose');
-  });
-
-  it('looks from above at what sits on top, and low at what hangs underneath', () => {
-    expect(viewFor('shields').lift).toBeGreaterThan(HOME_VIEW.lift);
-    expect(viewFor('wings').lift).toBeGreaterThan(HOME_VIEW.lift);
-    expect(viewFor('guns').lift).toBeLessThan(HOME_VIEW.lift);
-    expect(viewFor('ordnance').lift).toBeLessThan(HOME_VIEW.lift);
+    expect(facing(0)).toBe('tail');
+    expect(facing(Math.PI / 2)).toBe('side');
   });
 
   it('eases toward a number and never past it', () => {

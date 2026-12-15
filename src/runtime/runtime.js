@@ -50,6 +50,7 @@
 // (null until then, or when it could not say), `rt.tierWhy` its reason
 // where the decider returns { tier, why }. A classic world never asks.
 
+import { fence } from '../lib/three/gpuWork';
 import { createLoop } from '../lib/three/loop';
 import { guardOf as pipelinesOf } from '../lib/three/pipelineGuard';
 import { createCadence } from './cadence';
@@ -91,6 +92,12 @@ export function createEvents() {
   };
 }
 
+// How many frames in a row may throw before the world is failed: one that throws is reported (`failure`)
+// and the next drawn, so a single bad frame (a texture swapped mid-draw, a value a frame too early) does not
+// put a page on its flat map for good, while a world that throws every frame still stops within a few.
+// (The owner's report of 2026-12-15: the Universe drew for half a second and then showed its flat map.)
+export const FRAME_TRIES = 3;
+
 export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input, quality, saves = null, store = null, assets, audio, workers = null, video = null, origin = createOrigin(), events = createEvents(), gpu = false, override = null, visible = () => true, calibrate: calibrating = true, debug = createDebug(), gpuClock = null, fps = null, tier: decideTier = null, onLoss = null, onPark = null, lost: startLost = false }) {
   let gfx = null;
   const clocks = new WeakMap(); // a renderer's GPU clock, made once (it turns on its timestamps)
@@ -109,9 +116,16 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   };
   let current = null; // { module, world, host, props }
   let seq = 0; // the latest mount or handover: an older one arriving is dropped
-  let making = null; // { module, token }: the one being made now
+  let making = null; // { module, token, cancelPrepare? }: the one being made now
+  const advance = () => {
+    const token = ++seq;
+    making?.cancelPrepare?.();
+    making = null;
+    return token;
+  };
   let last = 0; // the previous frame's time
   let kicked = false;
+  let throwing = 0; // frames thrown in a row (FRAME_TRIES)
   let shown = true; // the host on screen (setVisible)
   let parked = false; // kept under a page that does not show it (./park.js): whole, still, out of the page
   let snap = null; // the old world's last frame, fading out
@@ -167,8 +181,14 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     fresh = null;
   };
 
+  const reveal = () => {
+    unmark();
+    gfx.sweep?.();
+    failure = null;
+    setStatus('on');
+  };
   const frame = (t) => {
-    if (!current) return false;
+    if (!current || current.presenting) return false;
     const dt = last ? Math.min(MAX_DT, (t - last) / 1000) : 0.016;
     const interval = last ? t - last : 0;
     last = t;
@@ -221,9 +241,12 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (pipes) pipes.holding(stepAndDraw, world, dt, snapshot, t);
       else stepAndDraw(world, dt, snapshot, t);
       cpuMs = clockNow() - began;
+      throwing = 0;
     } catch (err) {
       if (dev) console.error(`[${current.module.id}] frame failed`, err);
       failed(current.module, err);
+      throwing += 1;
+      if (throwing < FRAME_TRIES) return true; // (reported; the next frame is drawn: FRAME_TRIES)
       fail();
       return false;
     }
@@ -253,10 +276,24 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       snapped?.();
     }
     if (status === 'ready') {
-      unmark(); // (drawn: the canvas fades in from here)
-      gfx.sweep?.(); // (the last world's draws let go, now this one's have their own: unmount)
-      failure = null;
-      setStatus('on');
+      // The warm draw is tiny. The first screen-sized draw allocates the
+      // real targets and can still leave seconds of work on the chip. On
+      // a fresh mount keep the veil up until that draw has drained. A
+      // handover already has a picture and its own clock.
+      if (fresh && current.module.fenceFirstDraw) {
+        const entry = current;
+        entry.presenting = true;
+        fence(gfx.renderer, { cap: 30000 }).then(() => {
+          if (current !== entry || status !== 'ready') return;
+          entry.presenting = false;
+          last = 0;
+          events.emit('prepare', { module: entry.module.id, value: 1, step: 'first draw' });
+          reveal();
+          loop.kick();
+        });
+        return false;
+      }
+      reveal();
     }
     if (snap && timeline && holding) {
       if (holdSince === null) holdSince = t;
@@ -342,6 +379,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     clearHost();
     letGo(was);
     loop.stop();
+    // (its canvas off the page: left, its last frame stayed frozen under the page's fallback; the next mount
+    // puts it back. The owner's report of 2026-12-15)
+    gfx?.canvas?.remove?.();
     setStatus('failed');
   };
 
@@ -482,17 +522,25 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     // loading screen or the old world goes on drawing (a handover's flight
     // is its loading screen); its progress goes out as 'prepare' events
     if (world.prepare) {
-      const report = (value, step) => events.emit('prepare', { module: module.id, value, step });
+      const entry = making;
+      const alive = () => token === seq;
+      const report = (value, step) => alive() && events.emit('prepare', { module: module.id, value, step });
+      // Both flight maps check alive after their waits. They can let go
+      // of the scene and input listeners while shared files are in flight.
+      const left = module.fenceFirstDraw && new Promise((resolve) => { entry.cancelPrepare = resolve; });
       try {
-        await world.prepare(report, { alive: () => token === seq });
+        const pending = world.prepare(report, { alive });
+        await (left ? Promise.race([pending, left]) : pending);
       } catch (err) {
         if (dev) console.warn(`[${module.id}] prepare failed`, err);
+      } finally {
+        if (left) entry.cancelPrepare = null;
       }
       if (token !== seq) {
         world.dispose();
         return null;
       }
-      report(1, 'first draw');
+      if (!early || !module.fenceFirstDraw) report(1, 'first draw');
     }
     return world;
   };
@@ -578,6 +626,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     }
     last = 0;
     setStatus('ready');
+    if (fresh && module.fenceFirstDraw) events.emit('prepare', { module: module.id, value: 0.99, step: 'first draw' });
     loop.kick();
   };
 
@@ -691,14 +740,14 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       lastLoss = on;
       losses += 1;
       lostModule = (current?.module ?? (making?.token === seq ? making.module : null))?.id ?? null;
-      seq += 1;
-      making = null;
+      advance();
       coming = null;
       const was = current;
       current = null;
       clearHost();
       letGo(was);
       loop.stop();
+      gfx?.canvas?.remove?.(); // (nothing frozen under the fallback: fail's)
       gfx?.dispose();
       gfx = null;
       setStatus('lost');
@@ -710,8 +759,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     },
     async mount(module, props = {}, host) {
       const mod = validateModule(module);
-      const token = ++seq;
+      const token = advance();
       making = { module, token };
+      throwing = 0;
       const was = current;
       current = null;
       clearHost();
@@ -767,8 +817,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (!current) return this.mount(module, { ...props, from: null }, host);
       if (!this.canHandOver(module)) return false;
       const mod = validateModule(module);
-      const token = ++seq;
+      const token = advance();
       making = { module, token };
+      throwing = 0;
       const old = current;
       let from = null;
       try {
@@ -816,6 +867,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         making = null;
         if (current === old) letGo(old); // (unless a thrown frame took it already)
         current = null;
+        unmark();
         input.detach();
         start(mod); // (under the cover: the canvas is the new world's from here)
         place(world, host, mod);
@@ -837,7 +889,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
           snap?.remove();
           snap = null;
           if (kept) input.bind(kept.actions, { axes: kept.axes });
-          setStatus(old ? 'on' : 'failed');
+          setStatus(old?.presenting ? 'ready' : old ? 'on' : 'failed');
         }
         return false;
       }
@@ -974,7 +1026,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       }
     },
     unmount() {
-      seq += 1;
+      advance();
       const was = current;
       current = null;
       clearHost();

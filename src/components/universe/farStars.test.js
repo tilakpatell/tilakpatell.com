@@ -150,12 +150,18 @@ describe('drawn', () => {
     stars.dispose();
   });
 
-  it('pulses the one in focus', () => {
-    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'a', at: [0, 0, -10000], reach: 100, color: '#ffffff', sector: 'main' }, { id: 'b', at: [0, 0, 10000], reach: 100, color: '#ffffff', sector: 'main' }], skyFar: 24000 });
-    stars.update(camAt(0, 0, 0), 1 / 60, { sector: 'main', focus: 'b' });
-    const f = stars.points.geometry.attributes.aFocus;
-    expect([f.getX(0), f.getX(1)]).toEqual([0, 1]);
-    stars.dispose();
+  it('draws the one in focus as any other: no bigger, no brighter (the owner, 2026-12-15, "Nothing is drawn to be found")', () => {
+    const places = [{ id: 'a', at: [0, 0, -10000], reach: 100, color: '#ffffff', sector: 'main' }, { id: 'b', at: [10000, 0, 0], reach: 100, color: '#ffffff', sector: 'main' }];
+    const seen = (focus) => {
+      const stars = createFarStars(new THREE.Group(), { places, skyFar: 24000 });
+      stars.update(camAt(0, 0, 0), 1 / 60, { sector: 'main', focus });
+      const g = stars.points.geometry.attributes;
+      const out = [0, 1].map((i) => [g.aSize.getX(i), g.aColor.getX(i), g.aColor.getY(i), g.aColor.getZ(i)]);
+      expect(g.aFocus).toBeUndefined();
+      stars.dispose();
+      return out;
+    };
+    expect(seen('b')).toEqual(seen(null));
   });
 });
 
@@ -333,6 +339,26 @@ describe('the far layer of the endless space', () => {
     stars.dispose();
   });
 
+  it('sorts a generated sun’s point with its disc and clears the slot when reused', () => {
+    const stars = make({ places: [], slots: 0 });
+    const { aBall } = stars.points.geometry.attributes;
+    stars.update(camAt(0, 0, 0));
+    const push = (z, near) => stars.discs.push(0, 0, z, 219, 2.2, 2, 1.9, 0, 0, 0, 1, -1, 0, null, near);
+    stars.discs.begin();
+    push(-4000, 5000);
+    push(-16380, 5000);
+    stars.discs.end();
+    expect(aBall.getX(0)).toBeLessThan(APPARENT.hand[0]);
+    expect(aBall.getZ(0)).toBeGreaterThan(0);
+    expect(aBall.getX(1)).toBeGreaterThan(100);
+    expect(aBall.getZ(1)).toBe(0);
+    stars.discs.begin();
+    push(-12000, 0);
+    stars.discs.end();
+    expect(new THREE.Vector3().fromBufferAttribute(aBall, 0).toArray()).toEqual([0, 0, 0]);
+    stars.dispose();
+  });
+
   it('draws discs far to near, keeps the nearest past its room, from the camera', () => {
     const stars = make();
     stars.update(camAt(100, 0, 0));
@@ -474,5 +500,35 @@ describe('a far world at its true size', () => {
     // (so far it is under half a pixel and its point under the cut: not drawn at all, on any level)
     expect(law(5e6).shown).toBe(false);
     expect(at(5e6).k).toBe(0);
+  });
+});
+
+describe('nothing drawn to be found (the owner, 2026-12-15)', () => {
+  // "I dont like how the current sky highlights our custom planets ive said to remove that multiple times and make the
+  // sky more natural. If we want to go there we will see the name or open the map": every named place far off is its
+  // true size and light (lib/space/apparent.js), with no floor, no gain with distance, and nothing for the aim
+  it('draws every named place no bigger and no brighter from further off, and the same aimed at or not', () => {
+    const named = FAR_STARS.filter((p) => !p.station && p.sector === 'main');
+    expect(named.length).toBeGreaterThan(10);
+    for (const p of named) {
+      const way = [0.6, 0.3, 0.74];
+      const from = (d) => p.at.map((v, j) => v - way[j] * d);
+      const look = (d) => {
+        const stars = createFarStars(new THREE.Group(), { places: [p], skyFar: 24000 });
+        const [x, y, z] = from(d);
+        const cam = camAt(x, y, z);
+        cam.lookAt(...p.at);
+        cam.updateMatrixWorld(true);
+        stars.update(cam, 1 / 60, { sector: 'main' });
+        const g = stars.points.geometry.attributes;
+        const out = { size: g.aSize.getX(0), light: Math.max(g.aColor.getX(0), g.aColor.getY(0), g.aColor.getZ(0)), k: g.aK.getX(0) };
+        stars.dispose();
+        return out;
+      };
+      const near = look(realAt(p) * 3);
+      const far = look(realAt(p) * 12);
+      if (far.size > near.size + 1e-9) expect.fail(`${p.id}: bigger from further off (${near.size} → ${far.size})`);
+      if (far.k > 0 && near.k > 0 && far.light > near.light + 1e-9) expect.fail(`${p.id}: brighter from further off`);
+    }
   });
 });

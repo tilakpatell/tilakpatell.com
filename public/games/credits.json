@@ -3544,15 +3544,6 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
-  "meshy/eta2": {
-    "source": "https://www.meshy.ai",
-    "id": "01a114e3-e1f6-7722-9c47-01738b2d8a30",
-    "name": "the Eta-2 interceptor, generated for this site with Meshy AI (scripts/meshy-galaxy-library.mjs, from Wookieepedia’s picture of it)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
   "meshy/fang": {
     "source": "https://www.meshy.ai",
     "id": "01a114e3-efb9-7292-bbad-3a224aec32aa",
@@ -4603,7 +4594,7 @@
       "Quaternius"
     ],
     "license": "CC0 1.0",
-    "use": "pickups.glb, the galaxy's pickups in flight, packed from the kit's glTF files by scripts/galaxy-pickups.mjs"
+    "use": "pickups.glb, the galaxy's pickups in flight, packed from the kit's glTF files by scripts/galaxy-pickups.mjs; the meshes, painted by Meshy's retexture (scripts/pickups-hd.mjs)"
   },
   "quaternius/CommonTree_4": {
     "source": "https://quaternius.com",
@@ -5866,162 +5857,6 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "where": "dickansh",
     "use": "the bell in the porch (src/components/dickansh/mandapam.js)"
-  },
-  "meshy/universe/stations/rm-mining": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-2c16-758b-bc99-ed0152431ea1",
-    "files": [
-      "public/models/universe/stations/rm-mining.glb",
-      "public/models/universe/stations/rm-mininglo.glb"
-    ],
-    "name": "A small cartoon mining outpost on a lumpy grey space rock, one of the generated stations by the Curve Rift on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/rm-industry": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-34c4-77da-80d7-b703b1f338eb",
-    "files": [
-      "public/models/universe/stations/rm-industry.glb",
-      "public/models/universe/stations/rm-industrylo.glb"
-    ],
-    "name": "A cartoon space station built like a huge mechanical cog, one of the generated stations by the Curve Rift on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/rm-farming": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-3de1-75d8-80b9-e9d6eac96c53",
-    "files": [
-      "public/models/universe/stations/rm-farming.glb",
-      "public/models/universe/stations/rm-farminglo.glb"
-    ],
-    "name": "A cartoon space farm, one of the generated stations by the Curve Rift on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/rm-research": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-478c-70e7-9f98-402944aaa3c3",
-    "files": [
-      "public/models/universe/stations/rm-research.glb",
-      "public/models/universe/stations/rm-researchlo.glb"
-    ],
-    "name": "A cartoon scientist’s space outpost, one of the generated stations by the Curve Rift on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/rm-military": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-52fb-7284-acab-9da112c9dfa7",
-    "files": [
-      "public/models/universe/stations/rm-military.glb",
-      "public/models/universe/stations/rm-militarylo.glb"
-    ],
-    "name": "A cartoon galactic government military outpost, one of the generated stations by the Curve Rift on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/rm-frontier": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-5bde-7566-81dd-5d2c713b8863",
-    "files": [
-      "public/models/universe/stations/rm-frontier.glb",
-      "public/models/universe/stations/rm-frontierlo.glb"
-    ],
-    "name": "A cartoon shopping hub on an asteroid, one of the generated stations by the Curve Rift on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/sw-mining": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-63a3-77c7-9401-1c061ada1ef6",
-    "files": [
-      "public/models/universe/stations/sw-mining.glb",
-      "public/models/universe/stations/sw-mininglo.glb"
-    ],
-    "name": "A grimy mining trading post in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/sw-industry": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-6c77-74aa-9078-4e59f231dd5b",
-    "files": [
-      "public/models/universe/stations/sw-industry.glb",
-      "public/models/universe/stations/sw-industrylo.glb"
-    ],
-    "name": "An orbital shipyard station, one of the generated stations by the Maelstrom’s mouth on the universe map (its industry kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/sw-farming": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-7484-7688-816c-f80ce6b66686",
-    "files": [
-      "public/models/universe/stations/sw-farming.glb",
-      "public/models/universe/stations/sw-farminglo.glb"
-    ],
-    "name": "A hydroponic farming barge in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its farming kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/sw-research": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-7c0d-7203-8eab-ce1b73e7c094",
-    "files": [
-      "public/models/universe/stations/sw-research.glb",
-      "public/models/universe/stations/sw-researchlo.glb"
-    ],
-    "name": "A remote observatory station in space, one of the generated stations by the Maelstrom’s mouth on the universe map (its research kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/sw-military": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-8546-75b3-b787-cb79debfe4e3",
-    "files": [
-      "public/models/universe/stations/sw-military.glb",
-      "public/models/universe/stations/sw-militarylo.glb"
-    ],
-    "name": "An imperial checkpoint station, one of the generated stations by the Maelstrom’s mouth on the universe map (its military kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
-  "meshy/universe/stations/sw-frontier": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c58-8dcf-71ba-afcd-d1bce81a57ea",
-    "files": [
-      "public/models/universe/stations/sw-frontier.glb",
-      "public/models/universe/stations/sw-frontierlo.glb"
-    ],
-    "name": "A salvage station ring built from stripped starships, one of the generated stations by the Maelstrom’s mouth on the universe map (its frontier kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
   },
   "gen3d/party-elephant": {
     "source": "https://www.meshy.ai",
@@ -7629,69 +7464,6 @@
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the tool chest in the instrument room"
   },
-  "quaternius/peoples/biped": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Enemy_Large",
-    "name": "Ultimate Space Kit: Enemy_Large, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
-  "quaternius/peoples/biped-ship": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Spaceship_FinnTheFrog",
-    "name": "Ultimate Space Kit: Spaceship_FinnTheFrog, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
-  "quaternius/peoples/floater": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Enemy_Flying",
-    "name": "Ultimate Space Kit: Enemy_Flying, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
-  "quaternius/peoples/floater-ship": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Spaceship_BarbaraTheBee",
-    "name": "Ultimate Space Kit: Spaceship_BarbaraTheBee, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
-  "quaternius/peoples/swarm": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Enemy_ExtraSmall",
-    "name": "Ultimate Space Kit: Enemy_ExtraSmall, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
-  "quaternius/peoples/swarm-ship": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Spaceship_RaeTheRedPanda",
-    "name": "Ultimate Space Kit: Spaceship_RaeTheRedPanda, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
-  "quaternius/peoples/quadruped-ship": {
-    "source": "https://quaternius.com/packs/ultimatespacekit.html",
-    "id": "Spaceship_FernandoTheFlamingo",
-    "name": "Ultimate Space Kit: Spaceship_FernandoTheFlamingo, one of the living cast's peoples until Meshy's is made (scripts/peoples-packs.mjs)",
-    "authors": [
-      "Quaternius"
-    ],
-    "license": "CC0 1.0"
-  },
   "meshy/rm/gazorp-ship": {
     "source": "https://www.meshy.ai",
     "id": "01a26fb3-30b5-7098-b1a6-ba8ba6f27cef",
@@ -8342,52 +8114,7 @@
       "Tilak Patel"
     ],
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "Its master carries an 8,192 px hull colour map, 2,048 px normal and roughness maps and a 1,024 px machinery map. star-destroyer.lo.glb is the same mesh with every map at 1,024 px (scripts/lighter-cuts.mjs) and star-destroyer.far.glb one vertex-coloured mesh with no maps."
-  },
-  "imperial/tie-fighter": {
-    "source": "https://github.com/tilakpatell/tilakpatell.com",
-    "name": "the TIE/ln fighter, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",
-    "authors": [
-      "Tilak Patel"
-    ],
-    "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-fighter.glb is the whole fighter with two 512 px maps; tie-fighter.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
-  },
-  "imperial/tie-interceptor": {
-    "source": "https://github.com/tilakpatell/tilakpatell.com",
-    "name": "the TIE interceptor, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",
-    "authors": [
-      "Tilak Patel"
-    ],
-    "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-interceptor.glb is the whole fighter with two 512 px maps; tie-interceptor.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
-  },
-  "imperial/tie-advanced": {
-    "source": "https://github.com/tilakpatell/tilakpatell.com",
-    "name": "Darth Vader’s TIE Advanced x1, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",
-    "authors": [
-      "Tilak Patel"
-    ],
-    "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-advanced.glb is the whole fighter with two 512 px maps; tie-advanced.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
-  },
-  "imperial/tie-bomber": {
-    "source": "https://github.com/tilakpatell/tilakpatell.com",
-    "name": "the TIE/sa bomber, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",
-    "authors": [
-      "Tilak Patel"
-    ],
-    "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-bomber.glb is the whole fighter with two 512 px maps; tie-bomber.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
-  },
-  "imperial/tie-defender": {
-    "source": "https://github.com/tilakpatell/tilakpatell.com",
-    "name": "the TIE Defender, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",
-    "authors": [
-      "Tilak Patel"
-    ],
-    "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-defender.glb is the whole fighter with two 512 px maps; tie-defender.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
+    "use": "The hull and drive casings share 8,192 px paint, 4,096 px relief and packed occlusion, roughness and metalness. The service galleries have their own set at 1,024 px. The lighter cut keeps the mesh with maps up to 1,024 px. The distant cut uses vertex colours."
   },
   "imperial/tie-striker": {
     "source": "https://github.com/tilakpatell/tilakpatell.com",
@@ -8396,6 +8123,204 @@
       "Tilak Patel"
     ],
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-striker.glb is the whole fighter with two 512 px maps; tie-striker.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
+    "use": "The hull and solar sheets have 4,096 px colour, 2,048 px relief and packed occlusion, roughness and metalness. Low and Mid take tie-striker.lo.glb with maps up to 1,024 px. The distant cut uses vertex colours."
+  },
+  "meshy/peoples/biped": {
+    "source": "https://www.meshy.ai",
+    "name": "biped, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27761-6d43-769d-8052-1713f163d335"
+  },
+  "meshy/peoples/biped-ship": {
+    "source": "https://www.meshy.ai",
+    "name": "biped's ship, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27766-5b84-73ff-a357-22107c04f03e"
+  },
+  "meshy/peoples/quadruped": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27764-49c8-74c7-9cff-68155c763112"
+  },
+  "meshy/peoples/quadruped-ship": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's ship, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27766-6d50-715f-930e-39747dbd423f"
+  },
+  "meshy/peoples/floater": {
+    "source": "https://www.meshy.ai",
+    "name": "floater, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27764-60ee-76dd-8e60-5b77fb53c3dd"
+  },
+  "meshy/peoples/floater-ship": {
+    "source": "https://www.meshy.ai",
+    "name": "floater's ship, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27766-8115-76c3-ad3f-f8ce8f3e945d"
+  },
+  "meshy/peoples/swarm": {
+    "source": "https://www.meshy.ai",
+    "name": "swarm, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27764-7313-7016-8440-9367256cf3d3"
+  },
+  "meshy/peoples/swarm-ship": {
+    "source": "https://www.meshy.ai",
+    "name": "swarm's ship, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27766-92be-7666-80a7-fd87d6f50453"
+  },
+  "meshy/peoples/serpent": {
+    "source": "https://www.meshy.ai",
+    "name": "serpent, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27764-8538-74de-a68a-aa90a3ef6637"
+  },
+  "meshy/peoples/serpent-ship": {
+    "source": "https://www.meshy.ai",
+    "name": "serpent's ship, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27766-a2f1-74af-b259-d4b3b318ad6b"
+  },
+  "meshy/peoples/biped-walk": {
+    "source": "https://www.meshy.ai",
+    "name": "biped's walk clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a2776e-98d3-7414-8bdc-d4b67fc1f285"
+  },
+  "meshy/peoples/biped-run": {
+    "source": "https://www.meshy.ai",
+    "name": "biped's run clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a2776e-98d3-7414-8bdc-d4b67fc1f285"
+  },
+  "meshy/peoples/quadruped-walk": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's walk clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "meshy/peoples/quadruped-run": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's run clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "meshy/peoples/quadruped-idle": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's idle clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "meshy/peoples/quadruped-alert": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's alert clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "meshy/peoples/quadruped-die": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's die clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "meshy/peoples/quadruped-pounce": {
+    "source": "https://www.meshy.ai",
+    "name": "quadruped's pounce clip, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "duel/strokes-duelist": {
+    "source": "https://www.mixamo.com",
+    "name": "the duelist's strokes, 36 clips (strokes-duelist.bin), from the owner's Seven Forms duel game",
+    "authors": [
+      "Mixamo animations (Adobe), from the owner's Seven Forms duel game"
+    ],
+    "license": "Mixamo animations, free for use in projects; carried as the owner's game carries them, not offered as a set of their own",
+    "use": "Every saber swung on foot, moved onto the site's Meshy figures and the 2017 game's (src/lib/three/strokes.js)"
+  },
+  "duel/strokes-vader": {
+    "source": "https://www.mixamo.com",
+    "name": "Vader's strokes, 36 clips (strokes-vader.bin), from the owner's Seven Forms duel game",
+    "authors": [
+      "Mixamo animations (Adobe), from the owner's Seven Forms duel game"
+    ],
+    "license": "Mixamo animations, free for use in projects; carried as the owner's game carries them, not offered as a set of their own",
+    "use": "Vader's saber on foot (src/lib/three/strokes.js)"
+  },
+  "seven-forms/vader": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Vader as the owner’s Seven Forms duel game draws him: one skinned figure in five PBR materials (helmet, cape, suit, gloves, robe) on a Mixamo rig, copied unchanged from the game (public/models/seven-forms/README.md)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game. Star Wars and its characters belong to Lucasfilm",
+    "use": "Drawn in the Star Destroyer’s training room. vader.anim and duelist.anim are the game’s clips (36 each, 30 fps, 22 bones), read by src/lib/three/sevenFormsAnim.js."
+  },
+  "seven-forms/duelist": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the duelist of the owner’s Seven Forms duel game: one skinned figure in its own material on a Mixamo rig, copied unchanged from the game (public/models/seven-forms/README.md)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
+    "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
   }
 }

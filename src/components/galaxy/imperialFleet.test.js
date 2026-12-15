@@ -34,6 +34,11 @@ describe('Imperial ships in flight and over a landing', () => {
       expect(MODELS[kind]).toEqual(master);
       expect(imperialCuts(kind, LOD_NEAR, 'ultra')).toEqual([{ ...master, distance: 0 }, { ...imperialHull(kind, 'far'), distance: LOD_NEAR }]);
       // (Low draws the far mesh close too, so it is the one cut; Mid keeps the Star Destroyer’s own mesh and the fighters’ far one)
+      // (these fighters each have a lower level of their own mesh, which the shared loader serves in the master's place: two cuts at every level)
+      if (kind !== 'destroyer') {
+        for (const level of ['low', 'mid']) expect(imperialCuts(kind, LOD_NEAR, level)).toEqual([{ ...master, distance: 0 }, { ...imperialHull(kind, 'far'), distance: LOD_NEAR }]);
+        continue;
+      }
       expect(imperialCuts(kind, LOD_NEAR, 'low')).toEqual([{ ...imperialHull(kind, 'far'), distance: 0 }]);
       expect(imperialCuts(kind, LOD_NEAR, 'mid')).toHaveLength(kind === 'destroyer' ? 2 : 1);
       expect(farCut(kind)).toEqual(imperialHull(kind, 'far'));
@@ -96,14 +101,17 @@ describe('Imperial ships in flight and over a landing', () => {
     parked.dispose();
   });
 
-  it('keeps a skyship’s course and leaves fog enabled on the cached file', async () => {
+  it('keeps a skyship’s course and draws it through the clear air, leaving the cached file as it was', async () => {
     const gltf = fake();
     const ship = surfaceShip('destroyer', { sky: true, load: async () => gltf });
     ship.group.position.set(30, 50, 80);
     ship.group.scale.setScalar(1600);
     await wait();
-    expect(ship.group.getObjectByProperty('isInstancedMesh', true).material.fog).toBe(false);
-    expect(gltf.scene.children[0].material.fog).toBe(true);
+    // (through the clear air's haze, lib/three/skyHaze.js, not the ground's fog, which blanked it)
+    const drawn = ship.group.getObjectByProperty('isInstancedMesh', true).material;
+    expect(drawn.userData.air?.k).toBeGreaterThan(0);
+    expect(drawn.fog).toBe(true);
+    expect(gltf.scene.children[0].material.userData.air).toBeUndefined();
     expect(ship.group.position.toArray()).toEqual([30, 50, 80]);
     expect(ship.group.scale.z).toBe(1600);
     ship.dispose();

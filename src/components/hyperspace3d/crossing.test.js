@@ -188,7 +188,7 @@ describe('the ship, caught up with', () => {
 
   it('sees the ship where the pages’ chase camera does, through its lens', () => {
     expect(CHASE_VIEW).toMatchObject({ fov: FOV, ahead: CHASE.ahead, up: CHASE.up, tilt: CHASE.tilt });
-    expect(CHASE_VIEW.dist).toBeGreaterThanOrEqual(CHASE.dist);
+    expect(CHASE_VIEW.dist).toBeCloseTo(CHASE.dist + CHASE.speed / 4, 9);
     const p = chasePlace();
     // (a camera at the chase view’s own place, as flightRig.js puts it, the ship at the origin nose along −z)
     const t = CHASE.tilt;
@@ -199,8 +199,9 @@ describe('the ship, caught up with', () => {
     expect(p.depth).toBeCloseTo(v[1] * fwd[1] + v[2] * fwd[2], 9);
     expect(p.y).toBeCloseTo(v[1] * up[1] + v[2] * up[2], 9);
     expect(p.eye).toBeCloseTo(p.y / p.depth / Math.tan((FOV * Math.PI) / 360), 9);
-    expect(p.eye).toBeLessThan(-0.3); // (low in the frame, as the hero ship flies)
-    expect(p.eye).toBeGreaterThan(-0.5);
+    // Centred below the sights with room for the engines above the HUD.
+    expect(p.eye).toBeLessThan(-0.2);
+    expect(p.eye).toBeGreaterThan(-0.26);
   });
 
   it('only ever comes nearer, and never passes its place', () => {

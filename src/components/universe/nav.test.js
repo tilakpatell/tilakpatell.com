@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
-import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
+import { SOLAR_BODIES } from './solarSystem';
+import { SUN, ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
@@ -23,6 +24,8 @@ vi.mock('./ship', async (orig) => {
 const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : p.r) + SHIP.radius - 1e-6);
 const worlds = [...ORDER.filter((id) => byId(id).kind !== 'core'), ...MOONS.map((m) => m.id)];
 const stations = ORDER.filter((id) => byId(id).kind === 'core');
+// (the worlds a ship travels out to: all but Earth, the travel world, which is home, the middle of the stations' ring)
+const out = worlds.filter((id) => id !== 'travel');
 // (a place in the Rick and Morty sector is flown to from the Citadel: the
 // main map's edge turns the ship back long before it; the portal comes next)
 const inMain = (id) => destinationById(id).sector === 'main';
@@ -71,7 +74,7 @@ describe('where there is to go', () => {
     }
     expect(DESTINATIONS.filter((d) => d.kind === 'station').map((d) => d.id)).toEqual(stations);
     expect(DESTINATIONS.filter((d) => d.kind === 'world').map((d) => d.id)).toEqual(worlds);
-    expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual(WONDERS.map((w) => w.id));
+    expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual([...WONDERS.map((w) => w.id), 'sun', ...SOLAR_BODIES.map((p) => p.id)]);
     // a world has its page; a wonder has none
     expect(destinationById('marvel').to).toBe('/avengers/citadel');
     expect(destinationById('aurelia').to).toBeNull();
@@ -87,13 +90,16 @@ describe('where there is to go', () => {
     expect(findDestinations('station', 'nebula')).toEqual([]);
   });
 
-  it('Gazorpazorp’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
-    const about = destinationById('gazorpazorp').about;
-    expect(about).toMatch(/the cruiser sets down/);
-    expect(about).toMatch(/climb out as Rick/);
-    expect(about).toMatch(/take off/);
-    expect(about).not.toMatch(/on foot as Morty|portal/);
-    for (const m of MOONS.filter((x) => x.id !== 'gazorpazorp')) {
+  it('a whole world’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
+    expect(MOONS.filter((x) => x.big).map((x) => x.id)).toEqual(expect.arrayContaining(['gazorpazorp', 'birdworld']));
+    for (const m of MOONS.filter((x) => x.big)) {
+      const about = destinationById(m.id).about;
+      expect(about, m.id).toMatch(/the cruiser sets down/);
+      expect(about, m.id).toMatch(/climb out as Rick/);
+      expect(about, m.id).toMatch(/take off/);
+      expect(about, m.id).not.toMatch(/on foot as Morty|portal/);
+    }
+    for (const m of MOONS.filter((x) => !x.big)) {
       expect(destinationById(m.id).about, m.id).toMatch(/on foot as Morty/);
       expect(destinationById(m.id).about, m.id).toMatch(/portal/);
     }
@@ -181,7 +187,7 @@ describe('the drives', () => {
   });
 
   it('gets to every world on super speed in well under the time cruising takes, without touching anything', () => {
-    for (const id of worlds) {
+    for (const id of out) {
       const cruise = fly(startFor(id), id, 1);
       const quick = fly(startFor(id), id, OVERDRIVE);
       expect(quick.done, id).toBe(true);
@@ -217,10 +223,11 @@ describe('the drives', () => {
 
   it('drops out of super speed in a couple of seconds once the pilot takes the stick', () => {
     // flying out at super speed, then let go of the autopilot (no overdrive). (It weaves out among the stations
-    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before)
+    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before;
+    // 15 s since the home drive took ship.js's HOME_PULSE between the stations, 2026-12-15: 13.7 measured)
     let s = spawn('home');
     const park = parkFor('invincible', [s.x, s.z]);
-    for (let t = 0; t < 8; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
+    for (let t = 0; t < 15; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
     expect(s.speed).toBeGreaterThan(SHIP.pulse * 2);
     for (let t = 0; t < 2; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60).ship;
     expect(s.speed).toBeLessThanOrEqual(SHIP.pulse + 1);
@@ -246,9 +253,29 @@ describe('the drives', () => {
 });
 
 describe('the chart', () => {
-  it('puts the sun in the middle and everything on it, further out the further away', () => {
+  it('centres the Solar System on the Sun and flies to the lit side of each mapped body', () => {
+    const view = CHART_VIEWS.solar;
+    expect(chartAt(SUN.at[0], SUN.at[2], view)).toEqual([0.5, 0.5]);
+    expect(chartAt(0, 0, view)[0]).toBeGreaterThan(0.5);
+    for (const id of ['sun', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+      const { at, r } = GOALS[id];
+      expect(destinationById(id).at).toBe(at);
+      expect(SOLIDS.find((p) => p.id === id)).toBe(GOALS[id]);
+      expect(onChart(chartAt(at[0], at[2], view)), id).toBe(true);
+      expect(canGo(id)).toBe(true);
+      const q = parkFor(id, [at[0] * 2 - SUN.at[0], at[2] * 2 - SUN.at[2]]);
+      expect(inside(q), id).toBe(false);
+      expect(Math.hypot(q.x - at[0], q.z - at[2]), id).toBeGreaterThan(3 * r);
+      expect((q.x - at[0]) * (SUN.at[0] - at[0]) + (q.z - at[2]) * (SUN.at[2] - at[2]), id).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('keeps the Core centred on the universe chart, further out the further away', () => {
     expect(chartAt(0, 0)).toEqual([0.5, 0.5]);
-    for (const d of DESTINATIONS.filter((x) => x.sector === 'main')) expect(onChart(chartAt(d.at[0], d.at[2])), d.id).toBe(true);
+    for (const d of DESTINATIONS.filter((x) => x.sector === 'main')) {
+      const view = d.solar ? CHART_VIEWS.solar : CHART_VIEWS.all;
+      expect(onChart(chartAt(d.at[0], d.at[2], view)), d.id).toBe(true);
+    }
     for (const d of DESTINATIONS) expect(mapSectorOf(...d.at), d.id).toBe(d.sector);
     const r = (id) => {
       const d = destinationById(id);
@@ -261,8 +288,8 @@ describe('the chart', () => {
   });
 
   it('shows the home system on its own, to scale, with deep space off it', () => {
-    for (const id of stations) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(true);
-    for (const id of worlds) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(false);
+    for (const id of [...stations, 'travel']) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(true);
+    for (const id of out) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(false);
   });
 
   it('points the ship marker the way the nose points, north up', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CHASE, PARKED, createFlownShip, throttleOf } from './flownShip';
+import { CHASE, PARKED, chaseOf, createFlownShip, throttleOf } from './flownShip';
 import { SHIP } from './flightRules';
+import { HULLS } from '../../../data/hulls';
 import { LAND } from '../../../lib/land/flight/touchdown';
 import { METRE } from '../../universe/shared/foot';
 
@@ -81,6 +82,16 @@ describe('the flown ship', () => {
     expect(hero.park.mock.calls.length).toBe(calls); // (told as the phase changes, not every frame)
   });
 
+  it('lights the Destroyer’s engines at its own cruising speed', async () => {
+    const { view, hero, face } = fakes();
+    hero.kind = 'destroyer';
+    const flown = createFlownShip(view, { load: async () => face });
+    await flown.ready;
+    flown.step(0.5, { speed: HULLS.destroyer.cruise }, 'fly');
+    expect(hero.setThrottle).toHaveBeenLastCalledWith(1);
+    flown.dispose();
+  });
+
   it('comes into the phase the flight is already in', async () => {
     let give;
     const { view, hero, face } = fakes();
@@ -132,5 +143,11 @@ describe('the flown ship', () => {
     expect(await late.ready).toBe(false);
     expect(b.view.wear).not.toHaveBeenCalled();
     expect(b.hero.dispose).toHaveBeenCalledTimes(1);
+  });
+  it('sits the chase camera back by the ship’s size, never nearer than a one-length ship’s', () => {
+    expect(chaseOf({ size: 1 })).toBe(CHASE);
+    expect(chaseOf({})).toBe(CHASE);
+    expect(chaseOf({ size: 0.62 })).toBe(CHASE); // (a ship smaller than one length: framed as before)
+    expect(chaseOf({ size: 3.6 })).toBeCloseTo(CHASE * 3.6, 12); // (a Falcon at its true length: as much of the picture as a ten-metre ship)
   });
 });

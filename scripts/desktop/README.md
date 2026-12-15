@@ -144,7 +144,7 @@ run takes it again.
 
 What only the desktop can make for the Star Wars worlds’ picture (the
 picture-everywhere design, §7: `docs/superpowers/specs/2026-10-11-bf2017-picture-everywhere-design.md`),
-as ten jobs of one workflow, **bf2017 desktop** (`.github/workflows/bf2017-desktop.yml`).
+as eleven jobs of one workflow, **bf2017 desktop** (`.github/workflows/bf2017-desktop.yml`).
 They are not issues: the owner starts them, from the Actions tab
 (*bf2017 desktop* → *Run workflow*, pick the job) or
 `gh workflow run bf2017-desktop.yml -f job=panoramas` (`-f only=hoth`,
@@ -165,6 +165,7 @@ as gen3d does; a run with nothing new opens none.
 | `horizon` | each surface pack’s coarse horizon grid (lane N4: 512 m cells of merged last LODs, the kit’s repeated props as octahedral impostors, 16 × 16 views at 2,048) with its impostors drawn on the chip (ANGLE d3d11); not in `all` (a bake is long) | `scripts/bf2017-horizon.mjs`, Chrome, the pack’s files from the bucket | each pack’s `horizon/` published by hash (its `index.json` committed), `level.json` gaining `coarse` |
 | `ships` | the flown ships’ maps at 2,048 where the GLB holds a smaller copy (the Falcon’s colour, normal and details, 1,024 today), UASTC by toktx, sRGB for colour and linear for a normal, each in its copy’s place; a `_cs` map stays colour (its smoothness is the PBR lane’s); not in `all` | the export’s masters, found in `web\textures.jsonl` by each image’s name, toktx | `public/models/galaxy/falcon.glb` |
 | `landmarks` | the 12 surface landmarks’ 8,192² maps (one each; the vaporator has none over 4,096) as KTX2 UASTC at their own size in the same `.ultra.glb`, sRGB for colour and emissive, linear for the rest, measured (PSNR) against the WebP each replaces; a landmark is kept at 40 dB or better and under the ultra cut’s 24 MB (`catalog/ultra.js`), else reported and left as it was; `LANDMARKS_RDO` (a λ) trades bits for size; not in `all` | the repository’s own GLBs, toktx | `public/models/galaxy/surface/*.ultra.glb` |
+| `refit` | the ships `scripts/ship-audit.test.mjs` names short of their maps, and the Venator and the MC80, made again from the bucket at their best cut with every vertex colour and UV set kept (`lib/bf2017-layers.mjs`); the capitals checked (`model-faults.mjs`), published by hash and their lower cuts made again; the rest looked up in the bucket’s manifest; the audit made again; not in `all` | the bucket’s `web/` models and `library/` masters, the runner’s keys | `public/models/galaxy/<kind>*.glb` published, `src/data/galaxyAssets.json`, `docs/superpowers/evidence/ship-pbr/audit.tsv`, the matches in its evidence |
 | `stream` | Streams a world at ultra or the game’s own window (`stream_source`) over WebRTC for `stream_minutes`. Run separately when the receiver is ready. | the full checkout, `npm ci`, the dev server, Chrome, and a tablet or computer as receiver | the run’s measurements in `r2/<name>.json` |
 
 What they need on the desktop, all checked by the doctor’s `bf2017` group
@@ -225,3 +226,81 @@ Actions tab) and the site adopts it ([the decision](../../docs/decisions/2026-10
 `scripts/desktop/bf2web-build.mjs`; it needs `BF2WEB_REPO` (this machine's bf2-web checkout) and `BF2_EXPORT` (the
 export folder, whose `web/` holds `data/`) in the runner's `.env`, and bf2-web's own entry point
 `WebPort/deploy/build-play-site.mjs` at the commit it builds. `node scripts/desktop/bf2web-build.mjs --dry` says what it would run.
+
+## The desktop's worker (qwen)
+
+The desktop also does code: a task in words goes to the model its own
+llama.cpp server runs (the server's model id is `qwen3.8-flash-next-abliterated`,
+hence the label), and comes back as a **draft** pull request that a Claude
+session reviews before it is marked ready ([the decision](../../docs/decisions/2026-12-15-the-desktop-has-a-worker.md)).
+
+```
+node scripts/desktop/ask.mjs qwen ship-lint \
+  --task "Fix the cause of the exhaustive-deps lint disable in src/lib/x.js by …" \
+  --files "src/lib/x.js,src/lib/x.test.js" \
+  --proof "npx vitest run src/lib/x.test.js" --proof "npx eslint src/lib/x.js" \
+  --docs "none, a lint fix changes no behaviour" [--rules "keep every export name"] [--turns 80] [--minutes 50] [--dry-run]
+gh workflow run qwen.yml -f name=… -f task=… -f files=… -f proof="a | b" -f docs="none, …"   # the same, from the Actions tab's form
+```
+
+The issue's body, if you write it by hand (label `qwen`): `files:`, one
+`proof:` a line, `docs:`, optional `rules:` lines and `turns: 80  minutes: 50`,
+then a line `task:` and the task in as many lines as it takes. Status:
+`node scripts/desktop/status.mjs` (the `qwen` row); the pull requests:
+`gh pr list --label qwen`. Each run keeps the whole conversation
+(`transcript.json`) and the proof's output as the run's artifact.
+
+**What makes a good task.** It runs at about 20 tokens a second in a
+65,536-token slot, so: one change, in the files named (their first 150 lines
+are shown to it before it starts), with the test that proves it named. Say
+what to change and where, not only what is wrong. A boundary break or a
+lint-disable from `docs/health/backlog.md` is the right size; a feature is not.
+
+**What the job does, and the model doesn't.** `qwen-work.mjs` cuts
+`qwen/NAME` from `origin/main` in its own checkout (`<repo>-qwen`, or
+`QWEN_RUNNER_ROOT`), runs the loop, then runs the task's proof itself and
+eslint on the changed scripts, commits with the task's `Docs:` line (no
+model named), pushes the branch and opens the draft (labelled `qwen`) with
+the task, the proof's result and the tally (turns, tokens, wall time). A run
+that changed nothing and did not finish fails the issue (`qwen:failed`) with
+what the model said.
+
+**The loop** (`qwen-loop.mjs`) streams `/v1/chat/completions` with tool
+calls, puts calls back together from their pieces (and reads the ones the
+server's parser missed, written in the text), retries while every slot is
+busy (503), and keeps inside the context: past 46,000 tokens it drops old
+tool output (the last six results and the model's notes stay), and if
+that is not enough it has the model write down where it is and starts again
+from that. It stops cleanly, with what it has, at its turns or minutes.
+
+**The tools** (`qwen-tools.mjs`): `list_dir`, `find_files`, `search`,
+`read_file` (300 lines a call), `write_file`, `edit_file`, `run` (a real
+shell: PowerShell on the desktop), `fetch_url`, `note`, `done`. The owner
+gave it the run of the desktop (2026-12-15): a path may be anywhere on the
+machine (a relative one is in the checkout). Publishing stays the job's:
+`run` refuses `git push`, `git commit`, `git reset --hard`, `git clean` and
+`gh`; the shell's environment has no keys or tokens, and the server's key
+and gh's token are blanked from anything it is shown.
+
+**Finding the server.** Nothing about it is in the repository, an issue or
+a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the runner's
+environment (its `.env`), else finds the running `llama-server` process and
+reads its `--port` and `--api-key` (or `--api-key-file`) from its own
+command line, and talks to it on `127.0.0.1`. `QWEN_MODEL` names another
+model id. If none answers, the job fails with one line saying to set
+`QWEN_BASE`; the doctor shows it under "worker". It waits (`qwen:waiting`)
+while all four of the server's slots are busy.
+
+**By hand on the desktop**, without an issue:
+
+```
+node scripts/desktop/qwen-work.mjs --local NAME --task "…" --files "a,b" --proof "…" --docs "none, …" [--no-pr]
+```
+
+| file | what |
+|---|---|
+| `qwen-work.mjs` | the job: an issue's task, the branch, the proof, the commit, the draft (tested, against a real git origin and the fake server) |
+| `qwen-loop.mjs` | finding the server, one streamed call, the loop and its context |
+| `qwen-tools.mjs` | the tools and their caps |
+| `qwen-fake.mjs` | a stand-in llama-server for the tests |
+| `../../.github/workflows/qwen.yml` | the workflow |

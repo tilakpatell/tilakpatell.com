@@ -271,6 +271,8 @@ const fields={
  grassland:[['hay',.76,21,.74,.54,1.47],['herbs',.54,20,.82,.57,1.45],['brush',2.83,56,.22,.48,1.17]],
  desert:[]
 }
+// Crystals, salt and basalt forms are ground, not growth.
+const mineralForms=new Set(['glacier','mineral','salt','basalt'])
 export function createEcology({mesh,place,rnd,scene,wave,daylight,herbs,hay,bloom,brush,fern,palm}){
  const models=new Map(Object.entries({herbs,hay,bloom,brush,fern}).map(([name,m])=>[name,[m]]))
  const glows=[]
@@ -322,6 +324,7 @@ export function createEcology({mesh,place,rnd,scene,wave,daylight,herbs,hay,bloo
     const z=((b+.12+.76*rnd(a,b,26))*stride-w)/scale
     const range=Math.hypot(x,z)
     if(range>dist||params.landAt&&!params.landAt(x,z))continue
+    if(params.growth&&!mineralForms.has(name)&&rnd(a,b,907)>=params.growth(step+':'+a+':'+b,x,z))continue
     const clear=lo>.4&&step>2?1.94:min(.77,step*.58)
     const blend=clamp((range-clear)/(clear+.41))*clamp((dist-range)/(.28*dist))*clamp(2-alt/reach)
     if(blend<.02)continue

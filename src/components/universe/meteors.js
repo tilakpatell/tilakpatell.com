@@ -2,12 +2,13 @@
 // ahead of you, at your height, on a straight run from far out on one side
 // to far out on the other (lanes.js's meteorLane). Each is a target the
 // guns can lock on to and a bolt can pop; one that reaches the ship hits
-// it (the scene takes it off the shields). The rocks are stones
-// (stone.js's stone, shaded round), one instanced draw, tumbling as they go.
+// it (the scene takes it off the shields). The rocks are a baked hero rock (heroRocks.js's STORM_ROCK, the
+// generated fragment, at the quality level's rung) once it is in, a stone till then (stone.js's, shaded round),
+// one instanced draw, tumbling as they go.
 //
 // stormPlan(lane, rand, n) → [{ at, vel, size }] is pure (tested): where
 // each rock starts and how it goes. METEOR_SIZE: the least and most a rock's size.
-// createMeteors(parent, { small, tier }) → { storm(ship, rand, solids, { lane, look, damage, n }) → boolean,
+// createMeteors(parent, { small, tier, detail }) → { storm(ship, rand, solids, { lane, look, damage, n }) → boolean,
 //   add(rocks, { damage }) → their ids (rocks [{ at, vel, size }] put where they're told: a rift's own, or
 //   what's left of something torn apart at its lip; as many as there's room for),
 //   well(at, axis, r, open, dt) → [{ id, at, size }] (an open rift's pull on every rock, riftRules.js's
@@ -28,7 +29,8 @@ import { meteorLane } from './lanes';
 import { SOLIDS } from './ship';
 import { rockHook, stone } from '../../lib/three/rock';
 import { faceGridOf } from '../../lib/three/faceGrid';
-import { upgrade } from './meshyProps';
+import { fitted, upgrade } from './meshyProps';
+import { heroMaterial, loadHero } from './heroRocks';
 import { RIFT_WELL, riftFall, riftStretch } from './riftRules';
 import { ROCK_SCALE } from './scale';
 
@@ -113,7 +115,10 @@ export function meetsRock(r, a, b, reach, geometry, clock) {
   return l < grid.face(hp.x, hp.y, hp.z) + reach / Math.min(hs.x, hs.y, hs.z);
 }
 
-export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
+// (a broken fragment for a stream of broken rock; S-type, the belt's stony tone)
+export const STORM_ROCK = Object.freeze({ id: 'frag-a', color: '#898277' });
+
+export function createMeteors(parent, { small = false, tier = 'high', detail = tier } = {}) {
   const MAX = small ? 16 : METEOR.count;
   const ICE_MAX = small ? ICE.small : ICE.count;
   // (a stone shaded round, its grain on its corners, pitted on high and mid, the pits held on it as it
@@ -137,7 +142,16 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   // (each shape's face grid made as it comes, not on the first hit: 3.7 ms for the stone, 18 for Meshy's, once)
   faceGridOf(geo);
   const warm = (m) => () => !m.userData.propGone && faceGridOf(m.geometry);
-  upgrade(mesh, 'asteroid', { tier }).then(warm(mesh), () => {});
+  // (the rock: the baked hero rock on every level, its rung by the level, fitted to the stone's size so a hit is
+  // where it was; the stone's geometry stays, the ice's till Meshy's ice comes)
+  loadHero(STORM_ROCK.id, { detail, far: false }).then((hero) => {
+    if (!hero || mesh.userData.propGone) return;
+    mesh.geometry = fitted(hero.geometry, geo);
+    hero.geometry.dispose();
+    mesh.material = heroMaterial(hero, { color: STORM_ROCK.color, still: true });
+    mesh.userData.prop = STORM_ROCK.id;
+    faceGridOf(mesh.geometry);
+  }, () => {});
   upgrade(ice, 'ice', { tier }).then(warm(ice), () => {});
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();

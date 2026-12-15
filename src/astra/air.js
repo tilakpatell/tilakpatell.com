@@ -1,3 +1,4 @@
+import './cloudgate.js'
 import {frontsGLSL} from './fronts.js'
 import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
@@ -122,7 +123,18 @@ uniform sampler2D uAirNoise;
 // atmospheres retain their own generated scale height from the gas model.
 float airH() {return uEarth>.5?8./uRadius:max(uAir*.10,1.e-6);}
 const float airAerosol=6.25;
-float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+.052*uDesert)*sqrt(max(uRay.g,0.)/.122);}
+float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
+// Elevation 'air': rain and the humid air over forest are aerosol in the
+// march too (rain about 0.16 per km near the ground, 1.6 km deep), not a
+// blend toward a flat colour, which hid the ground 12 km off.
+// Desert dust is aerosol in the march, 1.6 km deep on an
+// Earth-like world, about 0.07 per km at the ground in calm air and up to
+// 0.2 in wind (visibility 50 to 20 km). Its share of the aerosol scatters
+// less blue than it removes (single-scattering albedo near .97, .93, .82).
+vec3 airDustTint(float mie){
+  float share=clamp((.10+.10*uWeather.y)*uDesert*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
+  return mix(vec3(1.),vec3(.97,.93,.82),share);
+}`:``}
 
 // Approximate a spherical exponential column along a ray to the sun.
 // For a descending ray subtract the outward half from a tangent column.
@@ -229,21 +241,28 @@ float airDensity(vec3 p,float h,float footprint,bool detail) {
     cells+=dot(medium,vec2(.212,.171))*(1.-smoothstep(.00021,.0013,footprint));
     if(detail && footprint<.00026) {
       vec2 fine=airNoise(q*866.+.058*medium.x);
-      cells+=dot(fine,vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
+      cells+=${elevated('clouds')?`1.8*`:``}dot(fine,vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
       if(footprint<.000065) {
         vec2 erosion=airNoise(q*4089.+.061*fine.x);
-        cells+=dot(erosion,vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
-      }
+        cells+=${elevated('clouds')?`2.2*`:``}dot(erosion,vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
+${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metres on the edges.
+        if(footprint<.000016) {
+          vec2 puff=airNoise(q*16350.+.07*erosion.x);
+          cells+=dot(puff,vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
+        }
+`:``}      }
     }
   }
   // The humid boundary layer gives clouds a relatively flat base. The
   // tops rise with the local cell strength, breaking into rounded towers.
   float storm=smoothstep(.32,.90,w.y+.53*cells+.21*uRegion.z);
-  float bottom=.116+.036*large.x-.045*uRegion.z-.017*uRegion.w;
+  float bottom=.116+${elevated('clouds')?`.008`:`.036`}*large.x-.045*uRegion.z-.017*uRegion.w;
   float top=.37+.82*storm+.21*cells;
   float rounding=smoothstep(bottom+.066,max(bottom+.081,top),h);
-  float body=smoothstep(.352,.735,w.x+cells-.278*rounding);
-  body*=smoothstep(bottom,bottom+.061,h)*(1.-smoothstep(.67,1.,rounding));
+  float body=smoothstep(.352,.735,w.x+cells-${elevated('clouds')?`.5`:`.278`}*rounding);
+  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(.67,1.,rounding))${elevated('clouds')?`
+    // Elevation 'clouds': a cumulus fills out as it builds above its base.
+    *mix(.55,1.,smoothstep(bottom,bottom+.2,h))`:``};
   // Cold or saturated mountain basins retain a separate middle deck.
   // Heights stay relative to the planet, so higher ridges pierce the
   // bank naturally. Ray integration stops at the actual terrain hit.
@@ -263,10 +282,29 @@ float airDensity(vec3 p,float h,float footprint,bool detail) {
   return (max(body,deck)+cirrus)*smoothstep(0.,.27,uCloud);
 }
 
-float cloudShadow(vec3 p,vec3 sunDir) {
+${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringes fall away and
+// cores are liquid cloud, about 20 per km at the peak on Earth (cumulus run
+// 20 to 100 per km).
+const float cloudK=160.;
+float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
+`:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
-  if(h>1.44 || mu<0.) return 1.;
+  if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
+  // Elevation 'clouds': the shadow of the cloud body itself, read at 500 m
+  // through the layer the clouds stand in, so a cumulus casts a shadow with
+  // an edge. What still lights the ground under it is the sky and the cloud.
+  {
+    float slant=1./max(.105,mu),from=max(h,.1),to=1.4,tau=0.;
+    int n=2*uShadowTaps+2;
+    float span=(to-from)/float(n);
+    for(int i=0;i<n;++i) {
+      float a=from+(float(i)+.5)*span;
+      tau+=span*slant*cloudBody(airDensity(p+sunDir*((a-h)*H*slant),a,.00008,false));
+    }
+    // The bright base above still lights its own shadow a little.
+    return .18+.82*exp(-tau);
+  }`:``}
   float stepH=(1.45-h)/float(uShadowTaps);
   float slant=1./max(.105,mu);
   float depth=0.;
@@ -285,7 +323,14 @@ float airPhase(float cosine,float g) {
   return .25*(1.-g*g)/(d*sqrt(d));
 }
 
-vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
+${elevated('clouds')?`
+// Elevation 'clouds': the march runs in its own pass (cloudpass.js). It leaves
+// what the air lets through in airThrough; airClear marches the air alone.
+uniform float uAirFrame;
+uniform int uCloudTaps;
+vec3 airThrough=vec3(1.);
+bool airClear=false;
+`:``}vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
   if(uAir<=0.) return base;
   float H=airH(), center=-dot(ro,rd);
   vec3 tangent=ro+rd*center;
@@ -306,16 +351,17 @@ vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
   float phaseR=${elevated('air')?`.1875`:`.28`}*(1.+muView*muView);
   float phaseM=1.02*airPhase(muView,.84);
   float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
-  float mie=airMie();
-  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  float mie=airMie();${elevated('air')?`
+  vec3 dustTint=airDustTint(mie);`:``}
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame*.61803399`:``})-.5;
   float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
   vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
   // Three ordered intervals: thin high atmosphere, dense lower atmosphere,
   // and the opposite limb. Quadratic spacing resolves the exponential tail.
   int nHigh=${elevated('air')?`7`:`3`}+int(3.*uQuality);
   int nFront=enter>start ? nHigh : 0, nBack=end>leave ? nHigh : 0;
-  float samples=mix(7.+19.*uQuality,3.+8.*uQuality,orbit);
-  if(uCloud<=0.) samples=3.+2.*uQuality;
+  float samples=${elevated('clouds')?`mix(40.+120.*uQuality*uQuality,20.+56.*uQuality*uQuality,orbit)`:`mix(7.+19.*uQuality,3.+8.*uQuality,orbit)`};
+  if(uCloud<=0.${elevated('clouds')?`||airClear`:``}) samples=3.+2.*uQuality;
   samples+=min(9.+10.*uQuality,.46*thickness);
   int nBody=leave>enter ? int(ceil(samples)) : 0;
   vec3 trans=vec3(1.), result=vec3(0.);
@@ -326,12 +372,12 @@ vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
       float a=1.-float(i+1)/float(nFront);
       nextT=mix(enter,start,a*a);
     } else if(i<nFront+nBody) {
-      nextT=mix(enter,leave,min(1.,float(i+1-nFront)/samples));
+      nextT=mix(enter,leave,${elevated('clouds')?`pow(min(1.,float(i+1-nFront)/samples),enter<=start&&!airClear?1.7:1.)`:`min(1.,float(i+1-nFront)/samples)`});
     } else {
       float a=float(i+1-nFront-nBody)/float(nBack);
       nextT=mix(leave,end,a*a);
     }
-    float within=i>=nFront && i<nFront+nBody ? mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness) : 0.;
+    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
     float t=mix(prev,nextT,.5+within);
     float dt=(nextT-prev)/H;
     prev=nextT;
@@ -346,7 +392,8 @@ vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
     // Light scattered once from the sun and, from the planet's table, light
     // scattered more than once. The grade keeps Astra's noon blue.
     vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
-    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dM)+airPsi(r,mu)*(dR+dM));
+    vec3 dS=dM*dustTint;
+    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));
 `:`vec3 extinction=dR+dM;
     vec3 source=direct*(phaseR*dR*spectral+phaseM*dM)+daylight*(dR*.10*spectral+dM*.13);`}
     // Fine suspended dust can forward scatter a blue aureole close to
@@ -356,7 +403,46 @@ vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
       float aureole=exp(-max(0.,1.-muView)*53.);
       source+=vec3(.12,.51,1.1)*aureole*lowSun*(dM*1.7+.24*dR.r)*smoothstep(-.11,.025,mu);
     }
-    if(uCloud>0. && i>=nFront && i<nFront+nBody) {
+    ${elevated('clouds')?`if(uCloud>0. && !airClear && i>=nFront && i<nFront+nBody) {
+      // The footprint is the pixel's alone: the jitter and the frames cover
+      // the step, so a cumulus edge stays sharp from kilometres away.
+      float footprint=(t+center)*max(uPx,.0004);
+      float dC=cloudBody(airDensity(p,h,footprint,uQuality>.28));
+      if(dC>.0001) {
+        // The sun's column through the cloud: taps whose reach and footprint
+        // double, so the far ones read the coarse weather. The reach sums
+        // to 1.9 scale heights whatever the number of taps.
+        float tau=.03*dC;
+        if(mu>-.095) {
+          float span=1.9/(exp2(float(uCloudTaps))-1.),from=0.,wide=footprint;
+          for(int k=0;k<uCloudTaps;++k) {
+            float mid=from+.5*span;
+            tau+=span*cloudBody(airDensity(p+sunDir*(H*mid),h+mu*mid,wide,false));
+            from+=span;span*=2.;wide*=2.;
+          }
+        }
+        // Four octaves of scattering: each deeper one sees a thinner cloud,
+        // carries less light and has a rounder phase.
+        float lit=0.,thin=1.,carry=1.,round=1.;
+        for(int k=0;k<4;++k) {
+          lit+=carry*exp(-thin*tau)*mix(airPhase(muView,-.25*round),airPhase(muView,.8*round),.78);
+          thin*=.42;carry*=.52;round*=.5;
+        }
+        // Powder: just inside a lit face the light has not yet built up by
+        // scattering, so creases and the near side of a tower seen with the
+        // sun behind are darker; toward the sun the effect fades.
+        lit*=mix(1.,1.-exp(-2.*tau),.5-.5*muView);
+        // Sky light from above, dimmer under the cloud overhead, and the lit
+        // ground below.
+        float above=.22*cloudBody(airDensity(p*(1.+H*.11/r),h+.11,2.*footprint,false))
+          +.4*cloudBody(airDensity(p*(1.+H*.32/r),h+.32,4.*footprint,false));
+        vec3 ambient=${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
+        ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
+        source+=dC*(direct*lit+ambient);
+        extinction+=dC;
+      }
+    }
+`:`if(uCloud>0. && i>=nFront && i<nFront+nBody) {
       // Band-limit both across the pixel and along the integration segment.
       // A grazing ray can cover tens of kilometres between adjacent samples.
       float footprint=max(dt*H*.18,(t+center)*max(uPx,.0004));
@@ -378,28 +464,31 @@ vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
         source+=dC*light;
         extinction+=dC;
       }
-    }
+    }`}
     vec3 atten=exp(-extinction*dt);
     result+=trans*(1.-atten)*source/max(extinction,vec3(1.e-7));
     trans*=atten;
     if(max(trans.r,max(trans.g,trans.b))<.002) break;
   }
-  vec3 hdr=result*uTint+trans*base;
+  vec3 hdr=result*uTint+trans*base;${elevated('clouds')?`
+  airThrough=trans;`:``}
   // Wind-blown droplets and ice crystals add a low-altitude extinction
   // layer. Use the ray's physical length so nearby objects retain contrast.
-  if(uRegion.z+.3*uRegion.y>0.) {
+  if(uRegion.z+.3*uRegion.y>0.${elevated('air')?`&&false`:``}) {
    float km=min(32.,max(0.,end-start)*uRadius);
    float haze=1.-exp(-km*(.285*uRegion.z+.095*uRegion.y));
    float day=${elevated('air')?`dot(airHour(dot(normalize(ro),sunDir)),vec3(.3333))`:`smoothstep(-.18,.25,dot(normalize(ro),sunDir))`};
    vec3 diffuse=mix(vec3(.36,.44,.52),vec3(.64,.77,.92),uRegion.x);
    diffuse=mix(diffuse,vec3(.43,.51,.44),uRegion.y*.73);
-   hdr=mix(hdr,diffuse*(day*.50+.0012)*uTint,min(.87,haze));
+   hdr=mix(hdr,diffuse*(day*.50+.0012)*uTint,min(.87,haze));${elevated('clouds')?`
+   airThrough*=1.-min(.87,haze);`:``}
   }
-  if(uDesert>0.){
+  if(uDesert>0.${elevated('air')?`&&false`:``}){
     float km=min(16.,max(0.,end-start)*uRadius);
     float sunlit=${elevated('air')?`dot(airHour(dot(normalize(ro),sunDir)),vec3(.3333))`:`smoothstep(-.1,.31,dot(normalize(ro),sunDir))`};
     float dust=.48*(1.-exp(-km*(.084+.07*uWeather.y)))*uDesert;
-    hdr=mix(hdr,vec3(.73,.48,.28)*sunlit*uTint,dust);
+    hdr=mix(hdr,vec3(.73,.48,.28)*sunlit*uTint,dust);${elevated('clouds')?`
+    airThrough*=1.-dust;`:``}
   }
   return hdr;
 }

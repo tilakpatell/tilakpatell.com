@@ -30,7 +30,9 @@ import { BUILT_KINDS } from '../../universe/shared/flying';
 import { createLife } from './life';
 import { say } from './lifeNews';
 import { createLifeCast } from './lifeCast';
-import { universeOfHash } from './flightCast';
+import { flightMatters, peopleOfPlanet, universeOfHash } from './flightCast';
+import { peopleDraw } from './peopleBodies';
+import { PEOPLE_BODY, bodyPlanOf } from './peopleRules';
 
 const SHIPS = new Set([...GALAXY_KINDS, ...BUILT_KINDS]);
 const FIG = new Set(FIGURES);
@@ -285,7 +287,8 @@ function createDraws(scene) {
       d = { geometry: make(), cap: 16, n: 0 };
       d.mesh = meshOf(d, d.cap);
       root.add(d.mesh);
-      d.patrol = kind ? patrol(kind, root, d) : null; // (an Imperial kind’s: null for every other)
+      // (an Imperial kind’s whole hulls near, or a people’s whole bodies: null for every other)
+      d.patrol = kind?.startsWith('people:') ? peopleDraw(kind.slice(7), root, d) : kind ? patrol(kind, root, d) : null;
       draws.set(key, d);
     }
     return d;
@@ -304,11 +307,11 @@ function createDraws(scene) {
         d.patrol?.begin();
       }
     },
-    put(key, make, x, y, z, yaw, pitch = 0, roll = 0, kind, near) {
+    put(key, make, x, y, z, yaw, pitch = 0, roll = 0, kind, near, who) {
       const d = drawOf(key, make, kind);
       e.set(pitch, yaw, roll);
       m.compose(p.set(x, y, z), q.setFromEuler(e), one);
-      if (near && d.patrol?.show(m)) return;
+      if (near && d.patrol?.show(m, who)) return;
       if (d.n >= d.cap) {
         // (grown: a new mesh twice the size, the old one's written instances kept)
         const was = d.mesh;
@@ -323,6 +326,7 @@ function createDraws(scene) {
     },
     end() {
       for (const d of draws.values()) {
+        d.patrol?.end?.();
         d.mesh.count = d.n;
         d.mesh.instanceMatrix.needsUpdate = true;
       }
@@ -401,7 +405,17 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
   const bolts = createBolts(draws.root);
   const bands = new Map(); // id → its LOD band last frame
   const makers = new Map();
+  // the cast on the ground wears its people's body (./peopleRules.js): its far cut in a draw of its
+  // own, empty till the file's here, and its whole model near
+  const people = peopleOfPlanet(spec, universe);
+  const planOf = (a) => (flightMatters(a) ? bodyPlanOf(a.role === 'predator' ? 'rime' : people) : null);
   const makerOf = (a) => {
+    const plan = planOf(a);
+    if (plan) {
+      const key = `p:${plan}`;
+      if (!makers.has(key)) makers.set(key, emptyGeometry);
+      return [key, makers.get(key), plan];
+    }
     const key = `${a.air ? 'a' : 'g'}:${a.model}:${a.row?.body ?? ''}:${a.row?.tint ?? ''}`;
     if (!makers.has(key)) makers.set(key, () => modelGeometry(a.model, a.row, a.air));
     return [key, makers.get(key)];
@@ -436,11 +450,14 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
         const band = lodBand(d, a.air ? FAR.air : FAR.ground, bands.get(a.id) ?? -1, 0.1);
         bands.set(a.id, band);
         if (band > 0) continue;
-        const [key, make] = makerOf(a);
+        const [key, make, plan] = makerOf(a);
         // (a ship's yaw is the flight's, nose down −z; the models face +z)
         if (a.air) {
           const near = Math.hypot(d, a.b.y - observer.y) < 45 * FIGHTER;
           draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw + Math.PI, -a.b.pitch, a.b.roll, a.model, near);
+        } else if (plan) {
+          const near = Math.hypot(d, a.b.y - observer.y) < PEOPLE_BODY[plan].near;
+          draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw, 0, 0, `people:${plan}`, near, { id: a.id, dt });
         } else draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw);
       }
       draws.end();

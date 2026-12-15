@@ -15,7 +15,7 @@
 // it has none), and a slot swaps over the moment it is.
 //
 // createModels({ prepare(object) → Promise }) → { slot(kind, size, { tint }) → slot,
-//   want(kinds), prebuild(kinds), hulls, builtCount, update(t), dispose() }
+//   want(kinds), arrivals(), prebuild(kinds), hulls, builtCount, update(t), dispose() }
 // hulls: the kinds’ hit shapes, loaded with their models (hulls.js), and for
 // a kind with no hull file (the Rick and Morty and Breaking Bad fleets, a
 // file that never came) made from the model drawn for it
@@ -29,7 +29,7 @@
 
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { device } from '../../lib/device';
+import { budget, device } from '../../lib/device';
 import { FLEET_FALCON, heroFile } from '../../lib/heroFile';
 import { gen3dUrl } from '../../lib/three/gen3d';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
@@ -40,6 +40,9 @@ import { createHulls } from './hulls';
 import { imperialHull } from '../../lib/three/imperial';
 import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
+import { dressShip } from '../../lib/three/shipLook';
+import { paintCapital } from '../../lib/three/capitalPaint';
+import { plateShip } from './hullPlates';
 
 // The Star Destroyer and the six TIEs are the site’s own (lib/three/imperial.js),
 // at every level and range: their rows name the masters, and load() below
@@ -61,7 +64,12 @@ export const MODELS = {
   moncal: { url: '/models/galaxy/moncal.glb', nose: 0 },
   // the game's fighters as lane V imported them, native (surface/: facing +z);
   // Slave I stands as it lands, the way it flies here (shipFit.js's BY_SPAN)
-  xwing: { url: '/models/galaxy/surface/xwing.glb', nose: 0 },
+  // (the X-wing is charles.woods's High Poly X-Wing Fighter since the hero-ship
+  // lane, 2026-12-14: scripts/hero-ships.mjs, docs/assets/hero-ships.md;
+  // 620,145 triangles with its cockpit, nose to -z as it came; mid and low
+  // fetch its 153,860-triangle light cut, xwing.lo.glb, which a desktop
+  // steps down to past MID_REACH)
+  xwing: { url: '/models/galaxy/hero/xwing.glb', nose: Math.PI, asMade: true, mid: '/models/galaxy/hero/xwing.lo.glb' },
   interceptor: IMPERIAL.interceptor,
   falcon: { url: FLEET_FALCON, nose: 0 },
   slave1: { url: '/models/galaxy/surface/slave1.glb', nose: 0 },
@@ -87,7 +95,7 @@ export const MODELS = {
   // and 4,096 normal and metal-roughness maps inside), nose to -x as it came;
   // mid and low fetch its 40,000-triangle light cut, awing.lo.glb (lib/three/
   // lighter.js), and every tier's far copy is baked from it. `asMade`: its
-  // maps say how rough and how metal each texel is, so tune() leaves its
+  // maps say how rough and how metal each texel is, so finishShip() leaves its
   // factors at the export's (docs/assets/awing.md)
   // `mid`: its light cut again, drawn on a desktop from MID_REACH lengths
   // out, so a battle's A-wings past a few lengths cost 40,000 triangles each
@@ -101,7 +109,7 @@ export const MODELS = {
   cloudcar: { url: '/models/galaxy/cloudcar.glb', nose: -Math.PI / 2 },
   vwing: { url: '/models/galaxy/vwing.glb', nose: Math.PI / 2 },
   hyena: { url: '/models/galaxy/hyena.glb', nose: Math.PI / 2 },
-  xwing65: { url: '/models/galaxy/xwing65.glb', nose: 0 }, // (the game's T-65, Starfighter Assault's: scripts/bf2017-fleet.mjs)
+  xwing65: { url: '/models/galaxy/hero/xwing.glb', nose: Math.PI, asMade: true, mid: '/models/galaxy/hero/xwing.lo.glb' }, // (Starfighter Assault's T-65: the X-wing above, docs/assets/hero-ships.md)
   // the Death Star, the game's Nebulon-B and its kits' Arquitens and
   // Lucrehulk (scripts/bf2017-fleet.mjs), and the galaxy's own from Sketchfab
   // where the game has no model (the head's list)
@@ -146,7 +154,11 @@ export const MODELS = {
   gauntlet: { url: '/models/galaxy/gauntlet.glb', nose: Math.PI / 2 },
   twilight: { url: '/models/galaxy/twilight.glb', nose: Math.PI / 2 },
   tiedefender: IMPERIAL.tiedefender,
-  eta2: { url: '/models/galaxy/eta2.glb', nose: Math.PI / 2 },
+  // (the Eta-2 is Petri Liuhto's Jedi Star Fighter since the hero-ship lane:
+  // 369,032 triangles, its 2,048 and 1,024 maps and tangents as they came,
+  // nose to +z; its 73,798-triangle light cut on mid and low, and from
+  // MID_REACH on a desktop, docs/assets/hero-ships.md)
+  eta2: { url: '/models/galaxy/hero/eta2.glb', nose: 0, asMade: true, mid: '/models/galaxy/hero/eta2.lo.glb' },
   sentinel: { url: '/models/galaxy/sentinel.glb', nose: Math.PI / 2 },
   zeta: { url: '/models/galaxy/zeta.glb', nose: Math.PI / 2 },
   fang: { url: '/models/galaxy/fang.glb', nose: Math.PI / 2 },
@@ -178,7 +190,6 @@ for (const [kind, name] of Object.entries(MADE)) if (MODELS[kind]) MODELS[kind] 
 // `_source`: the plain cuts' bytes, src/data/galaxyAssets.json: the X-wing's
 // 3,147 KB against its light cut's 672, the interceptor's 2,164 against 638.
 export const LIGHT_CUTS = {
-  xwing: '/models/galaxy/surface/xwing.lod1.glb',
   slave1: '/models/galaxy/surface/slave1.lod1.glb',
   scimitar: '/models/galaxy/surface/scimitar.lod1.glb',
 };
@@ -202,9 +213,8 @@ const LIGHT_DETAILS = new Set(['low', 'mid']);
 // `_source`: src/data/galaxyAssets.json (the surface files' bytes: the TIE
 // fighter's 2,152 KB against the fleet's 669; the Y-wing's 3,692 against
 // 1,476) and the catalog's `tex: 1024`.
-export const HIGH_CUTS = Object.fromEntries(
-  Object.entries({ ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' }).map(([kind, file]) => [kind, { url: `/models/galaxy/surface/${file}.glb`, nose: 0 }]),
-);
+const SURFACE_FILES = { ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena' };
+export const HIGH_CUTS = Object.fromEntries(Object.entries(SURFACE_FILES).map(([kind, file]) => [kind, { url: `/models/galaxy/surface/${file}.glb`, nose: 0 }]));
 
 // The Nebulon-B's close-up cut: the game's own frigate at its first LOD
 // (16,029 triangles, `_source`: lab/assets/bf2017/web/models.jsonl) with its
@@ -245,6 +255,27 @@ export const ULTRA = {
 // the two take about a quarter of a gigabyte of graphics memory between
 // them. The same hulls as the 2048 cuts, so each keeps its own far-off copy
 // (and the first Death Star none: the world draws its sphere).
+// The bucket's best (2026-12-15, docs/assets/bucket-best.md): what Ultra
+// draws once a ship of the kind is up close, each the game's own model at
+// full detail from the owner's bucket. The fighters' surface `.ultra.glb`
+// (lane V's: the game's LOD 0, its maps at the game's size, 2,048), where
+// High keeps the plain surface cut (LOD 0 or 1, 1,024 maps) and Mid and Low
+// the game's light LOD of the same model; and the capitals' max cuts
+// (scripts/bf2017-fleet.mjs --max: every part of the kit at LOD 0, nothing
+// simplified, every map the library's native master as UASTC), where High
+// keeps the kit's capped ultra cut above and Mid and Low the fleet's cut.
+// Ultra arrives on the High file and takes this one in place once it lands
+// (createModels' loadMax). The first system waits for both behind the veil.
+// (the four whose game maps are larger than the web tier's 2,048 take their
+// `.max.glb`, that ultra cut with those maps at 4,096 from the library:
+// scripts/bf2017-native-up.mjs)
+const NATIVE_UP = new Set(['xwing', 'ywing', 'arc170', 'vwing']);
+export const MAX = {
+  ...Object.fromEntries(Object.entries({ ...SURFACE_FILES, slave1: 'slave1', scimitar: 'scimitar' }).map(([kind, file]) => [kind, `/models/galaxy/surface/${file}.${NATIVE_UP.has(file) ? 'max' : 'ultra'}.glb`])),
+  venator: '/models/galaxy/venator.max.glb',
+  moncal: '/models/galaxy/moncal.max.glb',
+  corvette: '/models/galaxy/corvette.max.glb',
+};
 export const HD_MAPS = {
   deathstar: '/models/universe/death-star.hq.glb',
   deathstar2: '/models/galaxy/deathstar2.hq.glb',
@@ -262,6 +293,7 @@ export const withHq = (models, detail) =>
         // (the whole Falcon near the camera, the one you fly: lib/heroFile.js; its far copy is the small cut’s on every tier)
         ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
+        ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
       }
     : LIGHT_DETAILS.has(detail)
       ? { ...models, ...over(models, LIGHT_CUTS) }
@@ -320,13 +352,14 @@ export const STAND_IN = {
 // LOD_FAR times. Tinted and skinned slots keep the full model at every range.
 export const LOD_NEAR = 45;
 export const LOD_FAR = 900;
-// A row's `mid` cut (the A-wing's light cut) between its model and its far
-// copy, from this many times its size, where a device draws the full model
-// (high and ultra: elsewhere the loader already fetched the light cut as the
-// model). At 6 lengths a 9.6 m fighter is about 150 pixels long on a 1080p
-// screen, where 40,000 triangles still hold its silhouette.
+// A row's `mid` cut between its model and its far copy, from this many
+// times its size: its light cut (`.lo.glb`), only where a device draws the
+// full model (high and ultra: elsewhere the loader already fetched the light
+// cut as the model; a cut of another name would be stepped to on every
+// tier). At 6 lengths a 9.6 m fighter is about 150 pixels long on a 1080p
+// screen.
 export const MID_REACH = 6;
-const midOf = (def) => (def?.mid && HQ_DETAILS.has(device().detail) ? def.mid : null);
+export const midOf = (def, detail = device().detail) => (def?.mid && (HQ_DETAILS.has(detail) || !def.mid.endsWith('.lo.glb')) ? def.mid : null);
 export const lodUrl = (kind, models = MODELS) => (models[kind] && kind !== 'deathstar' ? (imperialHull(kind, 'far')?.url ?? `/models/galaxy/lod/${models[kind].hq ? 'hq/' : ''}${kind}.glb`) : null);
 // A kind's far copy as another map flies it, whole and at every range: the
 // universe map's fleet (universe/glbFleet.js, through galaxy/shared/models.js),
@@ -378,24 +411,29 @@ const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 
 // a model's materials tuned to the scene's light: engines and lights hot
 // enough to bloom, nothing mirror-shiny, a bare hull grey (a row that is
-// `asMade` keeps its roughness: its map is the truth, and the clamp would
-// scale every texel of it)
-function tune(root, { asMade = false } = {}) {
+// `asMade` keeps its surfaces as they were made, its glow alone turned up:
+// a map is the truth, and the clamp would scale every texel of it; the
+// X-wing's glass, rough 0.04, and its steel are what its cut gave them)
+export async function finishShip(kind, root, { asMade = false } = MODELS[kind] ?? {}) {
+  paintCapital(root, kind);
+  await plateShip(root, kind);
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-      if (bare(m)) {
+      if (bare(m) && !asMade) {
         m.color.copy(HULL);
         if ('metalness' in m) m.metalness = Math.max(m.metalness, 0.45);
         if ('roughness' in m) m.roughness = Math.min(m.roughness, 0.6);
       }
-      if ('roughness' in m && !(asMade && m.roughnessMap)) m.roughness = Math.min(Math.max(m.roughness ?? 1, 0.35), 0.75);
-      if (/glow|light|engine/i.test(m.name) && m.emissive) {
+      if ('roughness' in m && !asMade && !m.userData.plated) m.roughness = Math.min(Math.max(m.roughness ?? 1, 0.35), 0.75);
+      if (!m.userData.hull && /glow|light|engine/i.test(m.name) && m.emissive) {
         if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
         m.emissiveIntensity = 3.2;
-      } else if (m.emissiveMap) m.emissiveIntensity = 2.2;
+      } else if (!m.userData.hull && m.emissiveMap) m.emissiveIntensity = 2.2;
     }
   });
+  // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
+  dressShip(root, { anisotropy: budget().aniso });
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
@@ -436,7 +474,7 @@ function tinted(root, color) {
     const swap = (m) => {
       if (!swapped.has(m)) {
         const n = m.clone();
-        if (n.color && n.toneMapped !== false && !/glow|light|engine/i.test(n.name)) n.color.multiply(c);
+        if (n.color && n.toneMapped !== false && (n.userData.hull || !/glow|light|engine/i.test(n.name))) n.color.multiply(c);
         swapped.set(m, n);
       }
       return swapped.get(m);
@@ -444,6 +482,18 @@ function tinted(root, color) {
     o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
   });
   return [...swapped.values()];
+}
+
+// a loaded model's geometry, materials and maps let go of on the graphics chip
+function freeHolder(holder) {
+  holder.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      m.dispose();
+    }
+  });
 }
 
 // triangles kept of a hull made from a drawn model (a capital ship's wants its wings' edges)
@@ -481,6 +531,9 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       const model = await imperialModel(kind, cut, fetchModel).catch(() => null);
       if (!model) return;
       try {
+        // Only Low uses the single distant mesh as its close ship too.
+        // Retain its vertex colours and share the fleet’s small maps.
+        if (!dead && kind === 'destroyer' && cuts.length === 1) await plateShip(model.holder, kind, { size: 512 });
         if (!dead && prepare) await prepare(model.holder);
       } catch {
         freeImperial(model);
@@ -507,13 +560,14 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     const cuts = imperialCuts(kind, LOD_NEAR);
     if (cuts.length) return loadImperial(kind, cuts);
     // (the parse is the page's, shared with the fleets and the planets' models: this
-    // works on a copy of it, which tune and normalise change as they like)
-    loadLod(kind);
-    const p = fetchModel(def.url)
+    // works on a copy of it, which finishShip and normalise change as they like)
+    const far = loadLod(kind);
+    const near = fetchModel(def.url)
       .then((gltf) => (gltf && !dead ? cloneScene(gltf) : null))
       .then(async (root) => {
         if (!root) return;
-        tune(root, def);
+        await finishShip(kind, root, def);
+        if (dead) return;
         const n = normalise(root, def.nose, kind);
         // (a skinned one's copies need bones of their own: SkeletonUtils)
         root.traverse((o) => o.isSkinnedMesh && (n.skinned = true));
@@ -521,10 +575,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
         if (dead) return;
         loaded.set(kind, n);
         for (const s of slots) if (s.kind === kind && !s.real) fill(s);
-        fitLod(kind);
-        loadMid(kind);
+        await Promise.all([fitLod(kind), loadMid(kind), loadMax(kind)]);
       })
       .catch(() => {});
+    const p = Promise.all([near, far]);
     loading.set(kind, p);
     return p;
   };
@@ -538,11 +592,12 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     const full = loaded.get(kind);
     if (!url || !full || mids.has(kind)) return;
     mids.set(kind, null); // (coming)
-    fetchModel(url)
+    return fetchModel(url)
       .then(async (gltf) => {
         if (!gltf || dead) return;
         const root = cloneScene(gltf);
-        tune(root, MODELS[kind]);
+        await finishShip(kind, root);
+        if (dead) return;
         const holder = fitLike(root, full.fit);
         if (prepare) await prepare(holder);
         if (dead) return;
@@ -552,21 +607,48 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       .catch(() => {});
   };
 
+  // a row's `max` cut (Ultra's: MAX above), fitted where the model it
+  // replaces sits and warmed, then put in every slot of the kind; the cut it
+  // replaces freed (its geometry and maps are the page's cached ones, uploaded
+  // again if a fleet draws them later)
+  const maxed = new Set();
+  const loadMax = (kind) => {
+    const url = MODELS[kind]?.max;
+    const full = loaded.get(kind);
+    if (!url || !full || full.skinned || maxed.has(kind)) return;
+    maxed.add(kind);
+    return fetchModel(url)
+      .then(async (gltf) => {
+        if (!gltf || dead) return;
+        const root = cloneScene(gltf);
+        await finishShip(kind, root);
+        if (dead) return;
+        const holder = fitLike(root, full.fit);
+        if (prepare) await prepare(holder);
+        if (dead || loaded.get(kind) !== full) return;
+        loaded.set(kind, { ...full, holder, max: true });
+        for (const s of slots) if (s.kind === kind && s.real) fill(s);
+        freeHolder(full.holder);
+      })
+      .catch(() => {});
+  };
+
   const loadLod = (kind) => {
     const url = lodUrl(kind);
     if (!url || lodLoading.has(kind)) return;
     lodLoading.add(kind);
-    fetchModel(url)
+    return fetchModel(url)
       .then((gltf) => {
         if (!gltf || dead) return;
         const root = gltf.scene.clone(true); // (the geometry the cache's; the material swapped on this copy only)
+        paintCapital(root, kind);
         root.traverse((o) => {
           if (!o.isMesh) return;
           if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
           o.material = lodMaterial;
         });
         lods.set(kind, root);
-        fitLod(kind);
+        return fitLod(kind);
       })
       .catch(() => {});
   };
@@ -724,6 +806,13 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       for (const k of kinds) if (MODELS[k]) load(k);
       hulls.want(kinds);
     },
+    // A snapshot for the veil. Each promise includes all the cuts the
+    // slots will take, even those requested once the close model fits.
+    arrivals() {
+      const jobs = [...loading].map(([kind, p]) => [kind, () => p]);
+      jobs.push(['hit shapes', () => hulls.ready()]);
+      return jobs;
+    },
     // build these kinds' templates ahead, for the slots of a system about to be
     // built (they flew as the loaded model's stand-in, or are the built ship itself)
     prebuild(kinds) {
@@ -737,6 +826,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     },
     // the hit shapes, for the battle (Hull | null by kind)
     hulls: shapes,
+    // The first sun follows the nearest visible capital across slot swaps.
+    get slots() {
+      return slots;
+    },
     // how many templates are built (for the tests)
     get builtCount() {
       return built.size;
@@ -780,14 +873,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
           l.levels.forEach(freeImperial);
           continue;
         }
-        l.holder.traverse((o) => {
-          if (!o.isMesh) return;
-          o.geometry.dispose();
-          for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-            for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
-            m.dispose();
-          }
-        });
+        freeHolder(l.holder);
       }
       loaded.clear();
       for (const l of lods.values()) l.traverse((o) => o.isMesh && o.geometry.dispose());

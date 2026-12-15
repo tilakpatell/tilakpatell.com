@@ -39,8 +39,12 @@ const lengthOf = (group) => {
   const size = mesh.geometry.boundingBox.getSize(new THREE.Vector3());
   return Math.max(size.x, size.z) * group.getWorldScale(new THREE.Vector3()).x;
 };
-const flush = async () => {
-  for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
+// (the inside is built in its own time, not the dock's frames: waited for by the dock's own word that it is ready,
+// the clock left still, as long as a loaded machine takes; a count of flushes raced it)
+const ready = async (dock, ms = 30000) => {
+  const end = Date.now() + ms;
+  while (!dock.info()?.ready && Date.now() < end) await new Promise((r) => setTimeout(r, 5));
+  expect(dock.info()?.ready).toBe(true);
 };
 
 describe('a landing in the Projects station’s own hangar', () => {
@@ -58,12 +62,9 @@ describe('a landing in the Projects station’s own hangar', () => {
     for (let i = 0; i < 30; i++) tick();
     expect(model.group.position.distanceTo(waiting)).toBeLessThan(1e-6);
     // (the inside built: in it goes, the map hidden, the ship under the group that carries the map’s space)
-    await flush();
+    await ready(dock);
     let view = null;
-    for (let i = 0; i < 400 && !dock.indoors(); i++) {
-      view = tick();
-      if (i % 10 === 0) await flush();
-    }
+    for (let i = 0; i < 400 && !dock.indoors(); i++) view = tick();
     expect(dock.info().field).toBe(true);
     expect(dock.indoors()).toBe(true);
     expect(dock.hides()).toBe(false);
@@ -93,11 +94,8 @@ describe('a landing in the Projects station’s own hangar', () => {
   it('launches from where it lay, in the station’s space, and gives the ship back to the map past the field', async () => {
     const { map, model, dock, ship, tick } = rig(12);
     dock.start({ station, mouth, ship, model, kind: 'falcon' });
-    await flush();
-    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) {
-      tick();
-      if (i % 10 === 0) await flush();
-    }
+    await ready(dock);
+    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) tick();
     expect(dock.phase).toBe('inside');
     tick();
     // (a crash: past the pad, toward the back wall, and askew)
@@ -122,12 +120,9 @@ describe('a landing in the Projects station’s own hangar', () => {
     const { scene, model, dock, ship, tick } = rig(12, 'falcon', false);
     const blink = scene.getObjectByName('home-blink');
     dock.start({ station, mouth, ship, model, kind: 'falcon' });
-    await flush();
+    await ready(dock);
     // (the one blink: at the door’s field, from the map into the station’s space)
-    for (let i = 0; i < 3000 && !dock.indoors(); i++) {
-      tick();
-      if (i % 10 === 0) await flush();
-    }
+    for (let i = 0; i < 3000 && !dock.indoors(); i++) tick();
     for (let i = 0; i < 200 && blink.visible; i++) tick();
     expect(blink.visible).toBe(false);
     let dark = 0;
@@ -150,11 +145,8 @@ describe('a landing in the Projects station’s own hangar', () => {
     const { model, dock, ship, tick } = rig(0, 'xwing');
     expect(dock.refuses(station, 'xwing')).toBeNull();
     expect(dock.start({ station, mouth, ship, model, kind: 'xwing' })).toBe(true);
-    await flush();
-    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) {
-      tick();
-      if (i % 10 === 0) await flush();
-    }
+    await ready(dock);
+    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) tick();
     expect(dock.phase).toBe('inside');
     tick();
     const at = model.group.getWorldPosition(new THREE.Vector3());

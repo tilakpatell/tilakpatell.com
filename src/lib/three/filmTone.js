@@ -33,11 +33,18 @@
 //   of intensity `full` lands on middle grey (a third of a stop under
 //   exposureOf: a meter's answer, kept for a scene that wants one)
 // meteredExposure({ key, full, sunShare, last, dt, reduced }) → the next
-//   exposure: exposureOf(full), opened by METER.follow of the stops the key
-//   has fallen from `full`, within METER.down and METER.up stops, less
-//   METER.sun stops for a sun that fills the frame (both shares nought
-//   today: one exposure everywhere, as Astra holds one); eased in stops
-//   (METER.rise a second up, METER.fall down), at once under reduced motion
+//   exposure: exposureOf(full), moved by a share of the stops the key has
+//   fallen from `full` (METER.followDown of them for a key over full, which
+//   stops the camera down as one metered on what is sunlit would, so a hull
+//   near a sun is drawn as a hull at home is; METER.followUp for a key under
+//   it, nought today, so a shadow or an eclipse never opens the camera and
+//   the picture never pumps, as Astra's does not), within METER.down and
+//   METER.up stops, less METER.sun stops for a sun that fills the frame
+//   (nought today); eased in stops
+//   (METER.rise a second up, METER.fall down), at once under reduced motion.
+//   A world with a meter of its own passes `meter` (a row shaped as METER)
+//   and `base`, the exposure its light is held at when `key` is `full`
+//   (a world's frame meter: the planet flight's, its own row)
 // glareLine(exposure) → the scene light over which the lens's glare starts:
 //   where the film is METER.white at that exposure, so what glares is what
 //   the picture cannot hold, not a number painted on a material
@@ -50,9 +57,12 @@ export const GREY = 0.18;
 export const ASTRA = Object.freeze({ exposure: 0.84, white: 1, sunCore: 8, starCap: 2.1, sky: Object.freeze({ gain: 0.48, power: 2.2, floor: 0.009 }) });
 export const unitOf = (full) => full / Math.PI;
 export const exposureOf = (full) => ASTRA.exposure / unitOf(full);
-// (follow and sun are nought on the owner's word, "like Astra": Astra holds one exposure, so the map's
-// picture never pumps; the meter is the card's alone until they are raised)
-export const METER = Object.freeze({ follow: 0, down: 1.5, up: 2, sun: 0, rise: 1.5, fall: 4, white: 0.92, least: 0.05 });
+// (followUp and sun are nought on the owner's word, "like Astra": Astra holds one exposure, so the map's
+// picture never opens up in shade. followDown is whole on the owner's later word, "make sure everything
+// follows space physics": a sun's light falls with the square of the distance, and down to ten stops of it,
+// a ship four of the Sun's radii out under about 9.6 stops of home's light, is taken off by the camera, not
+// by capping the light; what is still over the film's white is the shoulder's and the glare's)
+export const METER = Object.freeze({ followDown: 1, followUp: 0, down: 10, up: 2, sun: 0, rise: 1.5, fall: 4, white: 0.92, least: 0.05 });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -79,13 +89,14 @@ vec3 film(vec3 x) {
 
 export const cardExposure = (full) => (filmInverse(GREY) * Math.PI) / (GREY * full);
 
-export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60, reduced = false }) {
+export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60, reduced = false, base = exposureOf(full), meter = METER }) {
   const fallen = Math.log2(full / Math.max(key, full * 1e-9));
-  const stops = clamp(METER.follow * fallen, -METER.down, METER.up) - METER.sun * clamp(sunShare, 0, 1);
-  const target = exposureOf(full) * 2 ** stops;
+  const follow = fallen < 0 ? meter.followDown : meter.followUp; // (proofs/Proofs/FilmTone.lean's `stops` holds for any share)
+  const stops = clamp(follow * fallen, -meter.down, meter.up) - meter.sun * clamp(sunShare, 0, 1);
+  const target = base * 2 ** stops;
   if (reduced || !(last > 0)) return target;
   const gap = Math.log2(target / last);
-  const step = (gap > 0 ? METER.rise : METER.fall) * Math.max(0, dt);
+  const step = (gap > 0 ? meter.rise : meter.fall) * Math.max(0, dt);
   return last * 2 ** clamp(gap, -step, step);
 }
 

@@ -14,22 +14,22 @@ const run = (f, s, { at, flying = true, stats = null, steps = 90, from = 0 } = {
 
 describe('the street’s fight: the cruiser’s guns', () => {
   it('aims at the patrol when it’s in the guns’ reach and turn, else straight ahead', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     expect(f.fire(0, cruiser(), { x: 8, y: 12, z: 15 })).toBe(true);
     const [b] = f.live();
     expect(b.dir[0]).toBeGreaterThan(0.3);
-    const g = createStreetFight({ loadout: STOCK, rand: still });
+    const g = createStreetFight({ rand: still });
     g.fire(0, cruiser(), { x: 0, y: 12, z: -20 });
     expect(g.live()[0].dir[2]).toBeCloseTo(1);
   });
   it('fires at the line’s own pace', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     expect(f.fire(0, cruiser(), null)).toBe(true);
     expect(f.fire(0.05, cruiser(), null)).toBe(false);
     expect(f.fire(FIGHT.cadence + 0.01, cruiser(), null)).toBe(true);
   });
   it('turns a calm patrol on you with a hit, and shoots it down in its hp of hits', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     const at = { x: 0, y: 12, z: 12 };
     f.fire(0, cruiser(), at);
     expect(run(f, cruiser(), { at, steps: 40 }).map((e) => e.type)).toContain('provoked');
@@ -43,7 +43,7 @@ describe('the street’s fight: the cruiser’s guns', () => {
     expect(f.patrol.mode).toBe('down');
   });
   it('brings a heavy round round onto the patrol', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     f.pick(2);
     const at = { x: 25, y: 12, z: -6 }; // (behind the guns’ turn: fired ahead)
     f.fire(0, cruiser(), at);
@@ -56,7 +56,7 @@ describe('the street’s fight: the cruiser’s guns', () => {
 
 describe('the street’s fight in a chase (./games/chase.js)', () => {
   it('turns the patrol on the cruiser for a chase, without a word, and lets it go', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     const at = { x: 0, y: 12, z: 12 };
     f.chase(true, 5);
     expect(f.patrol).toMatchObject({ mode: 'fight', nextShot: 5 + PATROL.first });
@@ -65,7 +65,7 @@ describe('the street’s fight in a chase (./games/chase.js)', () => {
     expect(f.patrol.mode).toBe('calm');
   });
   it('holds a patrol in a chase: a hit flashes and takes nothing, and once it’s let go a hit takes its share', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     const at = { x: 0, y: 12, z: 12 };
     f.chase(true, 0);
     f.pick(2); // (a heavy round: more than its hp)
@@ -80,7 +80,7 @@ describe('the street’s fight in a chase (./games/chase.js)', () => {
     expect(f.patrol.mode).toBe('down');
   });
   it('keeps a patrol let go held a while when asked (a chase won: the shots still in the air take nothing, and don’t turn it)', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     const at = { x: 0, y: 12, z: 12 };
     f.chase(true, 0);
     f.chase(false, 1, 10);
@@ -99,7 +99,7 @@ describe('the street’s fight in a chase (./games/chase.js)', () => {
 
 describe('the street’s fight: the patrol’s laser and the deflectors', () => {
   const angry = () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     const at = { x: 0, y: 12, z: 10 };
     f.fire(0, cruiser(), at);
     run(f, cruiser(), { at, steps: 30 });
@@ -139,7 +139,7 @@ describe('the street’s fight: the patrol’s laser and the deflectors', () => 
 
 describe('the street’s fight: the cruiser’s powers in it', () => {
   const angry = (picks = null, charge = 0) => {
-    const f = createStreetFight({ loadout: STOCK, picks, charge, rand: still });
+    const f = createStreetFight({ picks, charge, rand: still });
     const at = { x: 0, y: 12, z: 10, yaw: 0 };
     f.fire(0, cruiser(), at);
     run(f, cruiser(), { at, steps: 30 });
@@ -175,7 +175,7 @@ describe('the street’s fight: the cruiser’s powers in it', () => {
 
 describe('the street’s fight once the cruiser’s landed', () => {
   it('lets a laser already in the air pass a cruiser that’s set down', () => {
-    const f = createStreetFight({ loadout: STOCK, rand: still });
+    const f = createStreetFight({ rand: still });
     const at = { x: 0, y: 12, z: 10 };
     f.fire(0, cruiser(), at);
     run(f, cruiser(), { at, steps: 30 });
@@ -188,7 +188,8 @@ describe('the street’s fight once the cruiser’s landed', () => {
 
 describe('the street’s fight: the skill tree’s four', () => {
   const ARMS = { arms: ['seismic', 'darkmatter', 'crystal', 'energon'] };
-  const armed = (loadout) => createStreetFight({ loadout: { ...STOCK, ...loadout }, fx: ARMS, rand: still });
+  // (the skill tree's unique on its line: the one the line asks for, opened)
+  const armed = (lines) => createStreetFight({ fx: { ...ARMS, arms: Object.values(lines) }, rand: still });
   it('drops a seismic charge behind, and its ring takes down a patrol on the cruiser’s tail', () => {
     const f = armed({ ordnance: 'seismic' });
     f.pick(2);

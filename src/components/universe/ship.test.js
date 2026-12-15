@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
@@ -11,6 +11,10 @@ const inMain = (at) => sectorOf(...at) === 'main';
 // jump leaves you, a few thousand out from it on the side home is, facing it
 // (from home it's a jump, nav.js: free flight there is minutes)
 const NEAR_OUT = 6000;
+// (a spot in home's open space to fly a ship from, `x: CLEAR, z: 0`: past the stations' ring and their reach, between
+// two of them, short of the belt. The map's middle is Earth now, a world with air to land in, and no place to try
+// how a ship handles)
+const CLEAR = 350;
 const outside = (at) => sectorOf(...at).startsWith('E:'); // (out in the Expanse: a neighbourhood)
 const startFor = (id, ship = spawn(null)) => {
   const at = GOALS[id]?.at;
@@ -24,6 +28,13 @@ import { byId } from './universes';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { ENTRY, LANDABLE, airTop } from './entry';
 import { sunFor } from './lighting';
+import { CAB_VFOV } from './cabs';
+import { CHASE, FOV } from './flight';
+import { jumpOrbit } from './jumpOrbit';
+import { parkFor } from './nav';
+import { SOLAR_SOLIDS } from './solarGoals';
+import { SOLAR_RINGS } from './solarMaps';
+import { WORLD_BODIES, besideOf } from './worldCarry';
 
 const fly = (s, input, seconds, solids = SOLIDS) => {
   let ship = s;
@@ -51,7 +62,7 @@ describe('flying the ship', () => {
   });
 
   it('goes the way it points, and turns right when told to', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0 };
+    const s = { ...spawn(null), x: CLEAR, z: 0, heading: 0 };
     const ahead = fly(s, { throttle: 1 }, 0.5, []).ship;
     expect(ahead.z).toBeLessThan(0); // heading 0 is −z
     const right = fly(s, { throttle: 1, turn: 1 }, 0.5, []).ship;
@@ -59,7 +70,7 @@ describe('flying the ship', () => {
   });
 
   it('rolls into a turn and out of it, leaning with it, rather than snapping', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0 };
+    const s = { ...spawn(null), x: CLEAR, z: 0, heading: 0 };
     // the first few frames turn less than a full-rate turn would
     const early = fly(s, { throttle: 1, turn: 1 }, 0.05, []).ship;
     expect(Math.abs(early.heading)).toBeLessThan(SHIP.turn * 0.05 * 0.6);
@@ -78,7 +89,7 @@ describe('flying the ship', () => {
   it('leans into a turn on a spring: past where it settles, and back', () => {
     // (held at a steady turn the lean's target stands still; the lean
     // overshoots it a little and rings back, which reads as the ship's weight)
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.cruise };
+    const s = { ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.cruise };
     let w = s;
     let peak = 0;
     for (let t = 0; t < 3; t += 1 / 60) {
@@ -101,8 +112,8 @@ describe('flying the ship', () => {
     expect(turnAt(SHIP.cruise)).toBe(1);
     expect(turnAt(SHIP.boost)).toBeCloseTo(SHIP.turnFast, 6);
     expect(turnAt(SHIP.pulse)).toBeLessThan(SHIP.turnFast);
-    const slow = fly({ ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.cruise }, { throttle: 1, turn: 1 }, 1, []).ship;
-    const fast = fly({ ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.boost }, { throttle: 1, boost: true, turn: 1 }, 1, []).ship;
+    const slow = fly({ ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.cruise }, { throttle: 1, turn: 1 }, 1, []).ship;
+    const fast = fly({ ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.boost }, { throttle: 1, boost: true, turn: 1 }, 1, []).ship;
     expect(Math.abs(fast.heading)).toBeLessThan(Math.abs(slow.heading) * 0.75);
   });
 
@@ -156,7 +167,7 @@ describe('flying the ship', () => {
   });
 
   it('turns, pitches and rolls quicker with the sensitivity turned up', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0, speed: SHIP.cruise };
+    const s = { ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.cruise };
     const turned = (k) => fly(s, { throttle: 1, turn: 1, turnRate: k }, 0.5, []).ship.heading;
     expect(Math.abs(turned(1.5))).toBeGreaterThan(Math.abs(turned(1)) * 1.3);
     const pitched = (k) => fly(s, { throttle: 1, climb: 1, pitchRate: k }, 0.15, []).ship.pitch;
@@ -167,7 +178,7 @@ describe('flying the ship', () => {
 });
 
 describe('up and down, and all the way round', () => {
-  const level = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, speed: SHIP.cruise };
+  const level = { ...spawn(null), x: CLEAR, y: 0, z: 0, heading: 0, speed: SHIP.cruise };
   // the ship's path, frame by frame
   const path = (s, input, seconds) => {
     const out = [];
@@ -231,10 +242,10 @@ describe('up and down, and all the way round', () => {
   });
 
   it('turns about on the spot, stopped, without going anywhere', () => {
-    const s = { ...spawn(null), x: 0, y: 0, z: 0 };
+    const s = { ...spawn(null), x: CLEAR, y: 0, z: 0 };
     expect(fly(s, { climb: 1 }, 0.6, []).ship.pitch).toBeGreaterThan(0.6);
     const { ship } = fly(s, { climb: 1, turn: 1, roll: 1 }, 0.6, []);
-    expect(Math.hypot(ship.x, ship.y, ship.z)).toBeLessThan(1e-9);
+    expect(Math.hypot(ship.x - s.x, ship.y - s.y, ship.z - s.z)).toBeLessThan(1e-9);
   });
 
   it('rolls right over with the roll, and with self-levelling off flies on upside down', () => {
@@ -289,7 +300,9 @@ describe('up and down, and all the way round', () => {
 
   it('comes round level at the ceiling and the floor going straight at them flat out, without a word', () => {
     for (const side of [1, -1]) {
-      const s = { ...level, pitch: side * (Math.PI / 2 - 0.01), speed: SHIP.boost };
+      // (by the ring's middle, in the room kept round what stands there, where the drive is shut and the ship is at
+      // the boost all the way up: out in home's open space the drive opens as it rounds out and carries it off)
+      const s = { ...level, x: 0, z: 120, pitch: side * (Math.PI / 2 - 0.01), speed: SHIP.boost };
       // (long enough to get there at the boost, and round out)
       const long = SHIP.ceiling / SHIP.boost + 2;
       const frames = path(s, { throttle: 1, boost: true }, long);
@@ -304,7 +317,7 @@ describe('up and down, and all the way round', () => {
   });
 
   it('is eased back in from past the ceiling, even stopped', () => {
-    const s = { ...spawn(null), x: 0, z: 0, y: SHIP.ceiling + 6 };
+    const s = { ...spawn(null), x: CLEAR, z: 0, y: SHIP.ceiling + 6 };
     const { ship } = fly(s, {}, 6, []);
     expect(ship.y).toBeLessThan(SHIP.ceiling + 0.5);
   });
@@ -396,7 +409,7 @@ describe('the pulse drive near a place: no wall to hit', () => {
       const park = parkAt(to, [s.x, s.z]);
       let done = false;
       let hit = null;
-      for (let t = 0; t < 90 && !done; t += 1 / 60) {
+      for (let t = 0; t < 150 && !done; t += 1 / 60) { // (150 s: 90 till the home drive took HOME_PULSE, 2026-12-15)
         const a = autopilot(s, to, park, undefined, OVERDRIVE);
         done = a.done;
         const r = step(s, a.input, 1 / 60);
@@ -406,7 +419,7 @@ describe('the pulse drive near a place: no wall to hit', () => {
       expect(hit, `${from} to ${to}`).toBeNull();
       expect(done, `${from} to ${to}`).toBe(true);
     }
-  }, 30000); // (a minute and more of flight a trip since the spread to six)
+  }, 60000); // (a minute and more of flight a trip since the spread to six; more since home's drive took HOME_PULSE)
 
   it('parks at a battle on super speed without flying through it, held down as it comes in', () => {
     const at = [5542, 139, 133];
@@ -500,20 +513,26 @@ describe('deep space', () => {
     expect(driveAt(...mid)).toBeLessThan(1);
   });
 
-  it('falls back to the boost by the time it comes home at pulse speed, and up on the sun', () => {
+  it('falls back to the boost by the time it comes home at pulse speed, and up on Earth at its middle', () => {
+    // (up on what stands at home's middle, to within the room the home sun had there, 130: it is Earth now, and the
+    // Sun an orbit off)
     let s = { ...open, heading: 0, speed: SHIP.pulse }; // facing home, flat out
-    for (let t = 0; t < 30 && Math.hypot(s.x, s.z) > SUN.r + 20; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60, []).ship;
-    expect(Math.hypot(s.x, s.z)).toBeLessThanOrEqual(SUN.r + 20);
+    for (let t = 0; t < 60 && Math.hypot(s.x, s.z) > 130; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60, []).ship; // (60 s: 30 till the home drive took HOME_PULSE, 2026-12-15)
+    expect(Math.hypot(s.x, s.z)).toBeLessThanOrEqual(130);
     expect(s.speed).toBeLessThanOrEqual(SHIP.boost + 0.5);
   });
 
   // (the next station along, and the one across the sun: round it, without
   // stalling by it. 9.1 and 16.5 s at most till the home system grew about its
-  // bigger sun, 2026-12-09; 9.3 and 17.2 since, the ring half again as wide)
+  // bigger sun, 2026-12-09; 9.3 and 17.2 since, the ring half again as wide;
+  // since 2026-12-15 tens of seconds, the owner's “the millennium falcon should
+  // not be so fast it goes from one planet to another in like a second”: the
+  // drive at home opens only to ship.js's HOME_PULSE, at a station or the sun,
+  // and no hop is under eight seconds)
   it.each([
-    [1, 10],
-    [3, 18],
-  ])('hops %i stations along in a few seconds, and comes up on it at the boost', (along, most) => {
+    [1, 8, 22],
+    [3, 20, 45],
+  ])('hops %i stations along in tens of seconds, never under %i, and comes up on it at the boost', (along, least, most) => {
     const order = ORDER.filter((id) => byId(id).kind === 'core');
     for (let i = 0; i < order.length; i++) {
       const id = order[(i + along) % order.length];
@@ -522,7 +541,7 @@ describe('deep space', () => {
       let done = false;
       let t = 0;
       let bump = null;
-      for (; t < 30 && !done; t += 1 / 60) {
+      for (; t < 60 && !done; t += 1 / 60) {
         const a = autopilot(s, id, park);
         done = a.done;
         const r = step(s, a.input, 1 / 60);
@@ -532,6 +551,7 @@ describe('deep space', () => {
       expect(done, id).toBe(true);
       expect(bump, id).toBeNull();
       expect(t, `${order[i]} to ${id}`).toBeLessThan(most);
+      expect(t, `${order[i]} to ${id}`).toBeGreaterThanOrEqual(least);
     }
   });
 
@@ -565,7 +585,7 @@ describe('deep space', () => {
   });
 
   it('turns quicker with thrusters fitted, and cruises faster with racing exhausts', () => {
-    const s = { ...spawn(null), x: 0, z: 0, heading: 0 };
+    const s = { ...spawn(null), x: CLEAR, z: 0, heading: 0 };
     const stock = fly(s, { throttle: 1, turn: 1 }, 1, []).ship;
     const agile = fly(s, { throttle: 1, turn: 1, tune: { agility: 1.3 } }, 1, []).ship;
     expect(Math.abs(agile.rate)).toBeGreaterThan(Math.abs(stock.rate) * 1.25);
@@ -578,7 +598,7 @@ describe('deep space', () => {
       // a long way off, flat out straight at it: it hits at no more than the boost
       let s = { ...spawn(null), x: p.at[0], y: p.at[1], z: p.at[2] + p.r + 900, heading: 0, speed: SHIP.pulse };
       let hit = null;
-      for (let t = 0; t < 30 && !hit; t += 1 / 60) {
+      for (let t = 0; t < 60 && !hit; t += 1 / 60) { // (60 s: 30 till the home drive took HOME_PULSE, 2026-12-15)
         const r = step(s, { throttle: 1, boost: true }, 1 / 60);
         s = r.ship;
         hit = r.events.find((e) => e.type === 'crash' || e.type === 'bump') ?? null;
@@ -679,6 +699,52 @@ describe('deep space', () => {
 });
 
 describe('arriving on the day side', () => {
+  it('flies round from the night side of a solar planet without hitting it', () => {
+    const { id, at, r } = GOALS.mercury;
+    const angle = Math.atan2(at[2] - SUN.at[2], at[0] - SUN.at[0]);
+    const x = at[0] + 3 * r * Math.cos(angle);
+    const z = at[2] + 3 * r * Math.sin(angle);
+    const stop = parkFor(id, [x, z]);
+    const hits = [];
+    let ship = spawn(null, { x, y: at[1], z, heading: Math.atan2(x - at[0], z - at[2]) });
+    for (let t = 0; t < 60; t += 1 / 30) {
+      const a = autopilot(ship, id, stop, OPEN_SPACE, OVERDRIVE);
+      if (a.done) break;
+      const result = step(ship, a.input, 1 / 30, SOLIDS, OPEN_SPACE);
+      hits.push(...result.events);
+      ship = result.ship;
+    }
+    expect(hits).toEqual([]);
+    expect(autopilot(ship, id, stop, OPEN_SPACE, OVERDRIVE).done).toBe(true);
+    expect(Math.hypot(ship.x - stop.x, ship.y - stop.y, ship.z - stop.z)).toBeLessThan(0.5);
+    expect(Math.abs(ship.pitch)).toBeLessThan(0.1);
+  });
+
+  it('frames the whole Solar System destination from a level ship, including Saturn’s outer rings', () => {
+    const half = FOV * Math.PI / 360;
+    const tablet = Math.atan(Math.tan(half) * 9 / 16);
+    for (const { id, at, r, park } of SOLAR_SOLIDS) {
+      const stop = parkFor(id, [0, 0]);
+      const ship = spawn(null, stop);
+      expect(ship.pitch, id).toBe(0);
+      expect(jumpOrbit(id, stop, null, 0, 9 / 16) ?? stop, id).toEqual(stop);
+      expect(autopilot(ship, id, stop, OPEN_SPACE).done, id).toBe(true);
+      expect(inside(ship), id).toBe(false);
+      if (id !== 'sun') expect(besideOf(ship, WORLD_BODIES, 0), id).toBe(id);
+      const [fx, fz] = forward(ship.heading);
+      const ahead = (at[0] - ship.x) * fx + (at[2] - ship.z) * fz;
+      const height = ship.y - at[1];
+      const distance = Math.hypot(ahead, height);
+      expect(distance, id).toBeCloseTo(park, 6);
+      const ring = SOLAR_RINGS[id];
+      const span = Math.asin((ring ? r * ring.outer / ring.planet : r) / distance);
+      const down = Math.atan2(height, ahead);
+      expect(Math.abs(CHASE.tilt - down) + span, id).toBeLessThan(half);
+      expect(Math.abs(down) + span, id).toBeLessThan(CAB_VFOV[0] * Math.PI / 360);
+      expect(span, id).toBeLessThan(tablet);
+    }
+  });
+
   // a world parked at from its night side would be a black disc: the
   // autopilot comes round to its lit side, as near the way it came as it can
   it('parks at every world on its day side, wherever it comes from', () => {
@@ -738,7 +804,7 @@ describe('coming in to land', () => {
   });
 
   it('cruises at its cruise everywhere else, and at part throttle near a world too', () => {
-    const open = { ...spawn(null), x: 0, z: 0, y: SHIP.ceiling - 6, heading: 0 };
+    const open = { ...spawn(null), x: CLEAR, z: 0, y: SHIP.ceiling - 6, heading: 0 };
     expect(step({ ...open, speed: SHIP.cruise }, { throttle: 1 }, 1 / 60).ship.speed).toBeCloseTo(SHIP.cruise, 6);
     const p = LANDABLE[0];
     const k = parkAt(p.id);
@@ -944,7 +1010,7 @@ describe('autopilot', () => {
     // and home again from the furthest, at the home system's speeds by the end
     const far = WONDERS.filter((w) => inMain(w.at)).reduce((a, b) => (Math.hypot(a.at[0], a.at[2]) > Math.hypot(b.at[0], b.at[2]) ? a : b));
     const there = { ...spawn(null), ...parkAt(far.id), speed: 0 };
-    const back = trip(there, ORDER[0], 200);
+    const back = trip(there, ORDER[0], 300); // (300 s: 200 till the home drive took HOME_PULSE, 2026-12-15)
     expect(orbiting(back.s, null)).toBe(ORDER[0]);
   }, LONG);
 
@@ -1068,7 +1134,7 @@ describe('open space', () => {
     expect(roof).toBe(ceilingAt);
     expect('roof' in roofless).toBe(false);
     for (const side of [1, -1]) {
-      let s = { ...up(side), x: 0, z: 0, speed: SHIP.boost };
+      let s = { ...up(side), x: CLEAR, z: 0, speed: SHIP.boost };
       let top = 0;
       for (let t = 0; t < SHIP.ceiling / SHIP.boost + 2; t += 1 / 60) {
         s = step(s, { throttle: 1, boost: true }, 1 / 60, [], roofless).ship;
@@ -1181,7 +1247,7 @@ describe('the ship’s tiers in flight', () => {
   });
 
   it('lets the heaviest hull through its floors: the Star Destroyer’s engines and its turn are not held up to a fighter’s', () => {
-    const heavy = { engines: 0.62, agility: 0.5 }; // (ships/profiles.js's destroyer)
+    const heavy = { engines: 0.7, agility: 0.3 }; // (ships/profiles.js's destroyer)
     expect(CORE_CAP.engines[0]).toBeLessThanOrEqual(heavy.engines);
     expect(CORE_CAP.agility[0]).toBeLessThanOrEqual(heavy.agility);
     const s = { ...spawn(null), y: SHIP.ceiling - 6 };
@@ -1196,8 +1262,28 @@ describe('the ship’s tiers in flight', () => {
     expect(fly(s, { throttle: 1, tune: { core: { engines: 0.1 } } }, 6, []).ship.speed).toBeCloseTo(SHIP.cruise * CORE_CAP.engines[0], 1);
   });
 
+  it('turns the Star Destroyer on its capital helm: a few degrees a second at most, built up over seconds, its crew’s agility a share on top', () => {
+    const deg = (r) => (Math.abs(r) * 180) / Math.PI;
+    const heavy = { engines: 0.7, agility: 0.3 }; // (ships/profiles.js's destroyer, tier 1)
+    const hull = hullFlight('destroyer');
+    expect(hull.helm).not.toBeNull();
+    const s = { ...spawn(null), y: SHIP.ceiling - 6 };
+    const top = fly(s, { throttle: 1, turn: 1, hull, tune: { core: heavy } }, 20, []).ship;
+    expect(deg(top.rate)).toBeCloseTo(3, 1); // (today's was SHIP.turn × 0.04 × 0.3: 1.4° a second)
+    const building = fly(s, { throttle: 1, turn: 1, hull, tune: { core: heavy } }, hull.helm.timeToTurn / 2, []).ship;
+    expect(deg(building.rate) / 3).toBeCloseTo(0.5, 1);
+    // (a better crew turns harder, as a share of tier 1's)
+    const better = fly(s, { throttle: 1, turn: 1, hull, tune: { core: { ...heavy, agility: 0.45 } } }, 20, []).ship;
+    expect(deg(better.rate)).toBeCloseTo(4.5, 1);
+    // (let go, it winds the turn down as slowly as it built it)
+    const easing = fly(top, { throttle: 1, hull, tune: { core: heavy } }, 1, []).ship;
+    expect(deg(easing.rate)).toBeGreaterThan(2.5);
+    // (a fighter keeps its own turns)
+    expect(hullFlight('xwing').helm).toBeNull();
+  });
+
   it('still brings the heaviest hull in on the autopilot: a station along, no bump, in under half a minute', () => {
-    const core = { engines: 0.62, agility: 0.5 };
+    const core = { engines: 0.7, agility: 0.3 };
     const order = ORDER.filter((id) => byId(id).kind === 'core');
     for (let i = 0; i < order.length; i++) {
       const id = order[(i + 1) % order.length];

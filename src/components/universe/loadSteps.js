@@ -10,12 +10,14 @@
 // software on the live site), and read as stuck.
 //
 // loadStages(flying) → the veil's row of stages, [{ id, label, at }].
-// loadSteps(emit) → { maps(k), shaders(k), near(k), ship(k), prepare(v, step) }: each
+// loadSteps(emit) → { maps(k), shaders(k), near(k), ahead(k), ship(k), prepare(v, step) }: each
 // k 0…1 within its share of the bar, prepare's v 0…1 across the rest; emit
 // (value, step) hears each, and the bar never goes back (a model that comes
 // in after the shaders are made is told under the fetch again, the bar held).
 
-export const SHARES = { maps: [0, 0.15], shaders: [0.15, 0.45], near: [0.45, 0.5], ship: [0.5, 0.55], prepare: [0.55, 0.97] };
+// (`ahead`: what the first view wants after the reveal, fetched and made behind
+// the veil, ./startAhead.js: the props, the fleet's hulls, the decoders)
+export const SHARES = { maps: [0, 0.15], shaders: [0.15, 0.45], near: [0.45, 0.5], ahead: [0.5, 0.58], ship: [0.58, 0.62], prepare: [0.62, 0.97] };
 
 // The same wait as the veil's row of stages (LoadingVeil's `stages`), each
 // starting where its share does: the planets' maps, the shaders, what's
@@ -35,12 +37,13 @@ export function loadSteps(emit) {
   const at = (share, step, k) => {
     const [a, b] = SHARES[share];
     shown = Math.max(shown, a + (b - a) * clamp01(k));
-    emit(shown, step);
+    return emit(shown, step); // scene.js returns false on disposal, so startAhead can stop
   };
   return {
     maps: (k) => at('maps', 'load', k),
     shaders: (k) => at('shaders', 'shaders', k),
     near: (k) => at('near', 'load', k),
+    ahead: (k) => at('ahead', 'ahead', k),
     ship: (k) => at('ship', 'ship', k),
     prepare: (v, step) => at('prepare', step, v),
   };

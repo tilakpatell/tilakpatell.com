@@ -1,3 +1,4 @@
+import { fireWords } from './fireWords';
 import { useSyncExternalStore } from 'react';
 import { Hud, LookPad, Menu, MenuItem, Objective, PlayersChip, Prompt, Stick, Toast, TouchButton, ViewItem, far } from '../../../runtime/hud';
 import { WorldMenuItem } from '../../universe/shared/afoot';
@@ -45,7 +46,7 @@ import { TOUCH_WORDS } from './landing';
 //   <FlightHud name way planets onPlanet toast numbers touch onStick onLook onThrottle map shared onShared online landing onLanding />
 //   shared: { build, unbuild, others, allies } | null; onShared('build' | 'unbuild'); online: { on, onJoin }
 //   landing: { phase, can: { land, out, in, takeoff, leave }, back: { dist } | null, ship,
-//     crew: { who, mate, armed } | null (on foot: X Play the other one, F Fire the portal gun) } | null;
+//     crew: { who, mate, armed, weapon } | null (on foot: X Play the other one, F their own weapon: fireWords) } | null;
 //   onLanding('land' | 'out' | 'board' | 'takeoff' | 'swap' | 'fire');
 //   harvest: { onClick } | null, walking a generated planet: H Harvest, beside boarding (the
 //   ships session's: the page's useGroundHarvest, the one market)
@@ -68,7 +69,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
   else if (phase === 'walk') {
     // (each the next one's `alt`: boarding first when the ship's near, then the harvest, the swap, the gun)
     const crew = landing?.crew;
-    const shoot = crew?.armed ? press('F', FOOT_WORDS.fire, 'fire') : null;
+    const shoot = crew?.armed ? press('F', fireWords(crew.weapon), 'fire') : null;
     const other = crew?.mate ? press('X', FOOT_WORDS.swap(crew.mate), 'swap', shoot) : shoot;
     const reap = harvest ? <Prompt k="H" verb={FOOT_WORDS.harvest} thing={name} touch={touch} onClick={harvest.onClick} alt={other} /> : other;
     prompt = can.in ? press('G', FOOT_WORDS.in(landing.ship), 'board', reap) : reap;

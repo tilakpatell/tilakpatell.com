@@ -32,6 +32,28 @@ const drawn = (made) => {
 describe('the fleet’s models, fitted to their size', () => {
   const glb = { xwing: { url: '/x.glb', nose: 0, built: true }, slave1: { url: '/s.glb', nose: 0, built: false } };
 
+  it('waits for the galaxy’s paint on the copy before preparing its shader', async () => {
+    const source = wide();
+    const ready = Promise.withResolvers();
+    const prepare = vi.fn();
+    const finish = vi.fn(async (_kind, root) => {
+      await ready.promise;
+      root.children[0].material.roughness = 0.95;
+    });
+    const fleet = createFleet({ glb, load: async () => source, prepare: async (holder) => prepare(holder), finish });
+    fleet.want(['xwing']);
+    await settle();
+    expect(fleet.loaded('xwing')).toBe(false);
+    expect(prepare).not.toHaveBeenCalled();
+    ready.resolve();
+    await settle();
+    expect(fleet.loaded('xwing')).toBe(true);
+    expect(finish.mock.calls[0][0]).toBe('xwing');
+    expect(source.scene.children[0].material.roughness).toBe(1);
+    expect(prepare.mock.calls[0][0].getObjectByProperty('isMesh', true).material.roughness).toBe(0.95);
+    fleet.dispose();
+  });
+
   it('fits a loaded ship by its length, nose to tail, its wings out past it', async () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: async () => wide() });
     fleet.want(['xwing']);
@@ -121,6 +143,65 @@ describe('the Star Wars fleet on the map', () => {
     }
     expect(build).not.toHaveBeenCalled();
     fleet.dispose();
+  });
+
+  it.each(['tiedefender', 'tiestriker'])('measures %s exactly through rotated and scaled children in small turns', async (kind) => {
+    const { scene } = wide();
+    const hull = scene.children[0];
+    const wing = new THREE.Mesh(new THREE.SphereGeometry(2, 96, 64), new THREE.MeshStandardMaterial());
+    hull.add(wing);
+    hull.scale.set(1, 2, 0.5);
+    hull.rotation.y = 0.7;
+    wing.scale.set(1, 1, 3);
+    wing.rotation.x = 0.4;
+    const size = new THREE.Box3().setFromObject(scene, true).getSize(new THREE.Vector3());
+    const reads = vi.spyOn(wing.geometry.attributes.position, 'getX');
+    const batches = [];
+    const pause = async () => {
+      batches.push(reads.mock.calls.length);
+      reads.mockClear();
+    };
+    const fleet = createFleet({ load: async () => ({ scene }), pause, prepare: async () => {} });
+    fleet.want([kind]);
+    await settle();
+    expect(batches.reduce((sum, n) => sum + n, 0)).toBe(wing.geometry.attributes.position.count);
+    expect(Math.max(...batches)).toBeLessThanOrEqual(2048);
+    const made = fleet.make(kind);
+    expect(made.size).toEqual(size.multiplyScalar(1 / size.z));
+    expect(new THREE.Box3().setFromObject(made.group, true).getCenter(new THREE.Vector3()).length()).toBeCloseTo(0);
+    fleet.dispose();
+  });
+
+  it('streams reserve hulls a mesh at a time and stops when the map goes', async () => {
+    const turns = [];
+    const pause = () => new Promise((resolve) => turns.push(resolve));
+    const prepare = vi.fn(async () => {});
+    const load = async () => {
+      const { scene } = wide();
+      const other = wide().scene.children[0];
+      scene.add(other);
+      return { scene };
+    };
+    const fleet = createFleet({ load, prepare, pause });
+    fleet.want(['tiedefender', 'tiestriker']);
+    await settle();
+    expect(prepare).not.toHaveBeenCalled();
+    for (let i = 0; i < 12 && !fleet.loaded('tiedefender'); i++) {
+      expect(turns).toHaveLength(1);
+      const n = prepare.mock.calls.length;
+      turns.shift()();
+      await settle();
+      expect(prepare.mock.calls.length - n).toBeLessThanOrEqual(1);
+    }
+    expect(fleet.loaded('tiedefender')).toBe(true);
+    expect(fleet.loaded('tiestriker')).toBe(false);
+    expect(prepare.mock.calls.filter(([o]) => o.isMesh)).toHaveLength(2);
+    const n = prepare.mock.calls.length;
+    fleet.dispose();
+    turns.shift()();
+    await settle();
+    expect(prepare).toHaveBeenCalledTimes(n);
+    expect(fleet.loaded('tiestriker')).toBe(false);
   });
 
   it('flies the built one only when an Imperial file never comes', async () => {

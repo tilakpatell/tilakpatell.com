@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { createBelt } from './belt';
-import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroUrl, loadHero } from './heroRocks';
+import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroMaterial, heroUrl, loadHero } from './heroRocks';
 
 // a level as the loader hands it over: whole numbers scaled by their node, tangents and uvs with them
 function level(triangles) {
@@ -74,8 +74,20 @@ describe('the hero rocks', () => {
       expect(close.geometry).toBe(worn.geometry);
       expect(close.material).toBe(worn.material);
     });
-    // the near rocks are more than one asteroid
-    expect(new Set(HERO_DEAL).size).toBeGreaterThan(1);
+    // the near rocks are as many bodies as the belt has shapes, and each one credited
+    expect(new Set(HERO_DEAL).size).toBe(HERO_DEAL.length);
+    const credits = JSON.parse(readFileSync(new URL('../../../public/models/universe/rocks/credits.json', import.meta.url), 'utf8'));
+    for (const id of HERO_DEAL) expect(credits[id]?.license, id).toBeTruthy();
     belt.dispose();
+  });
+});
+
+describe('a hero rock’s light', () => {
+  it('takes no environment fill, the belt’s or a storm’s: an airless rock lit by its sun alone', () => {
+    const hero = { normalMap: new THREE.Texture(), aoMap: new THREE.Texture() };
+    expect(heroMaterial(hero).envMapIntensity).toBe(0);
+    const storm = heroMaterial(hero, { color: '#6f6a62', still: true });
+    expect(storm.envMapIntensity).toBe(0);
+    expect(storm.normalMap).toBe(hero.normalMap);
   });
 });

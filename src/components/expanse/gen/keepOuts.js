@@ -22,9 +22,12 @@
 // clearOfKeepOuts(at, extent, outs = KEEP_OUTS) → true when a body of that extent at `at` touches none
 
 import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
-import { PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf, systemOf } from '../../universe/shared/space';
+import { PLACES, SECTORS, SECTOR_RADIUS, SUN, mapSectorOf, systemOf } from '../../universe/shared/space';
 
 export const HOME_KEEP = 8000;
+// SUN_KEEP: the radius kept clear round the Sun, an orbit from home since the home system became the Solar
+// System: as home's, which holds its corona (four of its radii) and its heat with room over
+export const SUN_KEEP = 8000;
 
 // A place keeps three of its own reaches clear, wherever it is (the Core,
 // or a neighbourhood out in the Expanse: neighbourhoods.js); a station rides
@@ -44,6 +47,7 @@ function rowOf(p) {
 
 export const KEEP_OUTS = [
   { id: 'home', at: [0, 0, 0], r: HOME_KEEP },
+  { id: 'sun', at: [...SUN.at], r: SUN_KEEP },
   ...PLACES.filter((p) => p.kind !== 'station' && mapSectorOf(...(systemOf(p.id)?.at ?? p.at)) === 'main').map(rowOf),
   {
     id: 'rickmorty',

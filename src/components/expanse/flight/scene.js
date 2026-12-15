@@ -19,6 +19,7 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet’s sky as numbers, ./skyLook.js; null on authored worlds), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     landmarks: { solidsAt(x, z, y), hit(ship) } (./landmarkScene.js's, the POIs' buildings),
 //     sight() → { boom, ndc, clear, buried, chase, aim } (the checks': the camera against the ship),
 //     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z, y, pad?), the scene's metres: the ground and
 //     what stands on it, and brought in along its boom where they stand between it and the ship, boomIn,
@@ -34,7 +35,6 @@
 import * as THREE from 'three';
 import { creased, grain } from '../../../lib/three/grain';
 import { forwardOf } from './flightRules';
-import { lensKick, shakeOf } from './flightFxRules';
 import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
@@ -49,11 +49,8 @@ import { starOf, starPlace } from './star';
 import { nightChart } from './astraNight';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
-import { prefersReducedMotion } from '../../../lib/hooks';
 
-const FOV = 62; // the chase's lens (wider with the speed: ./flightFxRules.js's lensKick)
-// (a visitor who asks for less motion, in the system's settings or the site's, gets no tremble on the burn)
-const calm = () => prefersReducedMotion(); // (asked when a scene is made, not as this file loads)
+const FOV = 62; // the same lens from hover to full burn, in the chase and the seat
 // m: the lens's near plane, chasing and on foot. The walker's camera is held only 0.35 m over
 // the ground (walker.js's GROUND_CLEAR), so on foot the near plane is well inside that, its
 // corners too, or the ground in front of the lens is cut away (the galaxy's walk draws from 0.12)
@@ -130,7 +127,9 @@ export function reachOf(box) {
   return Math.max(-box.min.x, box.max.x, -box.min.y, box.max.y, -box.min.z, box.max.z, 0);
 }
 
-export function createFlightScene({ spec, palette, tier = 'mid', renderer = null }) {
+// (`hdr`: the scene is drawn into a frame of scene light and mapped by a later pass, ./module.js's
+// chain: the dome writes the light that maps to its colours at the exposure in `shown`)
+export function createFlightScene({ spec, palette, tier = 'mid', renderer = null, hdr = false }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
@@ -146,8 +145,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const skyLook = lookFor();
   const chart = skyLook && tier !== 'low' ? nightChart(spec, source) : null;
   // (a planet that turns will come to its night: its stars are made with the sky, not at dusk)
-  const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period) }) : null;
-  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
+  const shown = hdr ? { value: 1 } : null;
+  const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period), shown }) : null;
+  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null, shown);
   scene.add(sky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
   // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
@@ -205,6 +205,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const landmarks = createLandmarks(scene, { spec });
 
   const eye = new THREE.Vector3();
+  const anchor = new THREE.Vector3();
+  const boom = new THREE.Vector3();
+  const want = new THREE.Vector3();
   const look = new THREE.Vector3();
   let primed = false;
   let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
@@ -214,8 +217,6 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   let foot = null; // the walker's view, while on foot
   let seated = false; // from the cockpit (V)
   let seatK = 0; // the blend: 0 the chase, 1 the seat
-  let kick = 0; // degrees the lens is widened by now, eased toward the speed's
-  const still = calm();
   const seatAt = new THREE.Vector3();
   const seatUp = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -237,6 +238,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     ship,
     sky,
     envSky,
+    // ({ value }: the exposure the dome's light is worked back from, set before each draw; null drawn straight to the canvas)
+    shown,
     fronts: own?.fronts,
     climate,
     lookFor,
@@ -274,6 +277,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
+    // the POIs' buildings round the ship: what a walker goes round, and whether the ship flies into one
+    landmarks: { solidsAt: (x, z, y) => landmarks.solidsAt(x, z, y), hit: (s) => landmarks.hit(s) },
     // for the checks: the camera as drawn last (the chase's or a view's), how far it is from the ship,
     // where the ship's place falls in the picture (normalised, ±1 at the edges, z under 1 in front),
     // and whether anything `floor` holds stands on the line between them, past the hull's own reach
@@ -322,14 +327,15 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         lens(foot.fov ?? FOOT_FOV, foot.near ?? NEAR.foot);
       } else {
         const [fx, fy, fz] = forwardOf(s);
-        const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
-        // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
-        const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
-        if (!primed || eye.distanceTo(want) > 400) {
+        want.set(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
+        // Carry the boom with the ship. Only the ship can jump: on a long boom
+        // the camera itself travels hundreds of metres in an ordinary turn.
+        if (!primed || anchor.distanceTo(ship.position) > 400) {
           eye.copy(want);
           holdFor = 0;
+        } else {
+          eye.copy(boom).add(ship.position).lerp(want, dt > 0 ? 1 - Math.exp(-dt * 6) : 1);
         }
-        else eye.lerp(want, k);
         // (the ship never hidden behind a rock: in at once to short of whatever stands across the boom,
         // back out on the chase's own lag; then never inside the ground or a rock, over the top of
         // whatever stands under it, `floor`'s)
@@ -348,6 +354,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         const f = floor?.(eye.x, eye.z, eye.y);
         const lifted = Number.isFinite(f) && eye.y < f + CAM_CLEAR;
         if (lifted) eye.y = f + CAM_CLEAR;
+        anchor.copy(ship.position);
+        boom.subVectors(eye, anchor);
         // (kept off where it wanted to be: looking the more at the ship the further, eased both ways)
         const off = pulled || lifted || holdFor > 0 ? Math.min(1, eye.distanceTo(want) / (Math.hypot(CHASE.back, CHASE.up) * chaseBy)) : 0;
         aim = primed && dt > 0 ? aim + (off - aim) * (1 - Math.exp(-dt * 4)) : off;
@@ -365,12 +373,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
           camera.up.lerp(seatUp.set(0, 1, 0).applyQuaternion(ship.quaternion), seatK * seatK * (3 - 2 * seatK)).normalize();
           look.fromArray(to.look);
         }
-        // (the burn trembles the chase a little, never the seat)
-        const shake = still ? 0 : shakeOf(s.speed) * (1 - seatK);
-        if (shake > 0) camera.position.set(camera.position.x + (Math.random() - 0.5) * shake, camera.position.y + (Math.random() - 0.5) * shake, camera.position.z + (Math.random() - 0.5) * shake);
         camera.lookAt(look);
-        kick += (lensKick(s.speed) - kick) * (dt > 0 ? 1 - Math.exp(-dt * 3) : 1);
-        lens(Math.round((FOV + kick) * 10) / 10, NEAR.chase);
+        lens(FOV, NEAR.chase);
       }
       sky.position.copy(camera.position);
       clock += dt;
@@ -405,6 +409,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
           worn.position.y = -rest - box.min.y;
           box.translate(new THREE.Vector3(0, worn.position.y, 0));
           hull = reachOf(box);
+          // A capital ship replacing the wedge would put the old eye inside its hull.
+          if (boom.length() < hull + NEAR.chase) primed = false;
         }
         ship.add(worn);
       };
@@ -432,8 +438,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     },
     // the origin moved: what's kept between frames moves with it
     shift([dx, , dz]) {
-      eye.x -= dx;
-      eye.z -= dz;
+      anchor.x -= dx;
+      anchor.z -= dz;
     },
     resize(w, h) {
       camera.aspect = w / Math.max(1, h);

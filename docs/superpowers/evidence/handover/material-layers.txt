@@ -1,0 +1,18 @@
+Material-layers lane: handover, 2026-12-15 (stopped by the owner's usage limit)
+
+Branch: claude/material-layers (this file only). No PR opened, no code committed.
+
+Done (findings, nothing shipped):
+- The Venator hull (venatorstardestroyer_hull_01_mesh) uses SS_ShipShader_PanelTile_01: RGBAUnique = T_VenatorStarDestroyer_Hull_01_Combine_RGBA (2048, greyscale channels, no colour), TilingNormal = PanelTile_02_N, BreakUp colour and normal at GlobalTilingDetailmap 45. The bucket's data/<shader>.json.gz holds only each graph's name: no nodes and no constants, for all 215 SS_ShipShader materials.
+- The Venator's red markings are a separate mesh, venatorstardestroyer_decal_01_mesh (SS_ShipShader_DecalVertColor_01, DecalTexture T_JediCruiser_Decal_01_A). Its colour is a vertex-colour stream, and the extract GLB has no COLOR_0.
+- The served public/models/galaxy/venator.glb hull has no UVs and no maps. The asset lane's branch (#2617 -> #2647, GRAPH_MAPS) re-binds it.
+- Scope of an audit: 189 served GLBs draw bucket textures, from 1,286 game meshes in 241 folders. Their extract GLB heads give 121 slot names and 225 shaders. Read each mesh with a Range request on extract/models/<mesh>.glb (about 40 s for all).
+
+Left, in order (the tooling half):
+1. scripts/lib/model-faults-layers.mjs: layerFaults(game, served, { open }) -> [{ slot, role }]. Roles by slot name: colour, normal, surface, emissive, detail, markings, weathering, vertex colour (a VertColor shader needs COLOR_0); damage (ScorchMask, DestructionRGBA) and other (parallax, shadow) are not required. Its test sits beside it. Agreed with the asset lane: it wires the import into scripts/lib/model-faults.mjs, and the gaps already listed come back as open, not refused.
+2. scripts/bf2017-layers-audit.mjs: writes docs/superpowers/evidence/material-layers/audit.md and audit.json (each served material matched to its game material by name, then by shared textures), plus the folder's README.
+3. Docs: the asset-fidelity record and a left/ entry.
+
+Not taken by this lane (told to the orchestrator): baking the game's layers, extracting the shader constants and decal vertex colours from the engine data, publishing rebuilt game art, and game-reference picture sheets. Routes that remain: the owner's own desktop tooling, or an original remake.
+
+Blockers: none for the tooling half. The colour layers are not in data/, extract/ or library/masters.

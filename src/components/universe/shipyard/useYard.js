@@ -3,21 +3,19 @@
 // page's live ship and wallet. The rules are yardRules.js's.
 //
 // useYard({ live, kind, unlocked, economy, version, onApply }) → { draft,
-//   checked, changes, dirty, setPart, setModule, setHull, roll, paste,
-//   revert, apply, looking, setLooking }
+//   checked, changes, dirty, setPart, revert, apply, looking, setLooking }
 // apply() → { ok, why } (onApply({ diff, toBuy }) does the buying and
-// fitting; whatever it says, the draft opens again on what's flown).
+// painting; whatever it says, the draft opens again on what's flown).
 
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { check, diff, openDraft, rollDraft, setHull, setModule, setPart } from '../yardRules';
-import { useSkills } from '../../hangar/skills/useSkills';
+import { check, diff, openDraft, setPart } from '../yardRules';
 
 export const openYard = (live, kind = null) => ({ draft: openDraft(live), touched: false, kind });
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // { draft, touched, kind }: touched once anything's staged, so the live
-// ship changing underneath (a fit from elsewhere) doesn't wipe it; a new
+// ship changing underneath (a paint from elsewhere) doesn't wipe it; a new
 // crew is a new ship, and whatever was staged was for the last one.
 export function yardReducer(state, action) {
   const staged = (draft) => (same(draft, state.draft) ? state : { ...state, draft, touched: true });
@@ -28,14 +26,6 @@ export function yardReducer(state, action) {
       return openYard(action.live, state.kind);
     case 'part':
       return staged(setPart(state.draft, action.slot, action.id));
-    case 'module':
-      return staged(setModule(state.draft, action.slot, action.id));
-    case 'hull':
-      return staged(setHull(state.draft, action.garage, action.lastBuild ?? null));
-    case 'roll':
-      return staged(rollDraft(state.draft, action.seed, action.unlocked, action.owned));
-    case 'paste':
-      return staged({ ...state.draft, build: { ...action.build } });
     default:
       return state;
   }
@@ -47,7 +37,6 @@ export function yardReducer(state, action) {
 export const settle = (state, live, result) => ({ state: openYard(live), why: result?.ok ? null : (result?.why ?? 'refused') });
 
 export function useYard({ live, kind, unlocked = [], economy = null, version = 0, onApply }) {
-  const { fx } = useSkills(); // (the skill tree's: a unique part without its skill is dormant, drawing nothing)
   const [state, dispatch] = useReducer(yardReducer, null, () => openYard(live, kind));
   const [looking, setLooking] = useState(null);
   // (the page makes a new object each render: what matters is what's in it)
@@ -57,7 +46,7 @@ export function useYard({ live, kind, unlocked = [], economy = null, version = 0
 
   const { draft } = state;
   // (`version` is the wallet's: a purchase or an earning changes the bill)
-  const checked = useMemo(() => (version >= 0 ? check(draft, { kind, unlocked, economy, fx }) : null), [draft, kind, unlocked, economy, version, fx]);
+  const checked = useMemo(() => (version >= 0 ? check(draft, { unlocked, economy }) : null), [draft, unlocked, economy, version]);
   const changes = useMemo(() => diff(draft, liveNow), [draft, liveNow]);
 
   const apply = useCallback(() => {
@@ -74,10 +63,6 @@ export function useYard({ live, kind, unlocked = [], economy = null, version = 0
     changes,
     dirty: changes.length > 0,
     setPart: (slot, id) => dispatch({ type: 'part', slot, id }),
-    setModule: (slot, id) => dispatch({ type: 'module', slot, id }),
-    setHull: (garage, lastBuild) => dispatch({ type: 'hull', garage, lastBuild }),
-    roll: (seed, owned) => dispatch({ type: 'roll', seed, unlocked, owned }),
-    paste: (build) => dispatch({ type: 'paste', build }),
     revert: () => dispatch({ type: 'revert', live: liveNow }),
     apply,
     looking,

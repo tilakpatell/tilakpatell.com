@@ -297,7 +297,7 @@ try {
   if (input === 'touch' && !coarse) throw new Error('a touch screen was asked for, and the page is not on one');
   const st = await parkAtStation(page, sector, until);
   console.log('station', st.id, st.name, st.model, st.size);
-  await until((f) => Boolean(window.__universeDebug.places.drawn()[f]), `/models/universe/stations/${st.model.replace(/^st-/, '')}.glb`, 120000);
+  await until((f) => Boolean(window.__universeDebug.places.drawn()[f]), st.model, 120000); // (its cut, under its model's name)
   await shot('1-parked', { prompt: await page.evaluate(() => document.querySelector('.universe-prompt')?.textContent ?? null) });
   // E: the key, the controller's X, or the dock line tapped (a touch screen's E)
   if (input === 'touch') await page.tap('.universe-prompt[data-key="E"]');

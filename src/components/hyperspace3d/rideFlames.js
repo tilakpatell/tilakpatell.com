@@ -6,7 +6,12 @@
 // mostly sees it, it is a hot disc going down into the cone; banked, its
 // length shows.
 //
-// engineFlames(root, engines, colour, length) → { material, flames, update(clock, push), dispose() }
+// Its colour, its flicker and how fast it answers the push are the exhaust
+// spec's (lib/flight/exhaustSpec.js) when the ship's kind is known: the
+// colour its kind shows on screen, the drive's turbulence (noise that never
+// repeats, never a loop), and its spool, longer the bigger the ship.
+//
+// engineFlames(root, engines, colour, length, { kind }) → { material, flames, update(clock, push), dispose() }
 // root: the ship's copy, in its own frame (its nose −z, its back +z: the
 // glows' frame). engines: [x, y, z] each, in that frame (lib/jumpShip.js's).
 // colour: [r, g, b], sRGB. length: the ship's, in that frame. push, 0 … 1:
@@ -16,6 +21,7 @@
 // the flames' share, as the ship's fade sets every material's.
 
 import * as THREE from 'three';
+import { FLICKER_GLSL, exhaustOf, flicker } from '../../lib/flight/exhaustSpec';
 
 // as shares of the ship's length: how long a plume is at a cruise, how wide at the nozzle
 export const FLAME = Object.freeze({ long: 0.3, wide: 0.05, most: 1 });
@@ -37,14 +43,17 @@ const FRAG = /* glsl */ `
 uniform vec3 uColor;
 uniform float uTime;
 uniform float uOpacity;
+uniform float uTurb;
 varying float vAlong;
+${FLICKER_GLSL}
 varying vec3 vNormal;
 varying vec3 vView;
 void main() {
   // (its middle, where the cone is seen end on, is its hottest)
   float face = abs(dot(normalize(vNormal), normalize(vView)));
   float core = pow(face, 1.6);
-  float flick = 0.86 + 0.14 * sin(uTime * 37.0 + vAlong * 11.0) * sin(uTime * 23.0 - vAlong * 5.0);
+  // (turbulence: the spec's noise, carried down the jet at its own speed)
+  float flick = 1.0 + uTurb * exhaustFlicker(uTime - vAlong * 0.6, 0.0);
   float body = pow(max(1.0 - vAlong, 0.0), 1.7) * flick;
   vec3 col = mix(vec3(1.0), uColor, smoothstep(0.05, 0.6, vAlong + (1.0 - core) * 0.45));
   float a = clamp(body * (0.3 + 0.7 * core) * uOpacity, 0.0, 1.0);
@@ -71,11 +80,14 @@ function coneGeometry() {
   return g;
 }
 
-export function engineFlames(root, engines, colour, length) {
+export function engineFlames(root, engines, colour, length, { kind = null } = {}) {
+  const spec = kind ? exhaustOf(kind) : null;
+  const turbulence = spec?.turbulence ?? 0.08;
+  const spool = spec?.spool ?? { up: 0.45, down: 0.8 };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uColor: { value: new THREE.Color().setRGB(colour[0], colour[1], colour[2], THREE.SRGBColorSpace) }, uTime: { value: 0 }, uOpacity: { value: 1 } },
+    uniforms: { uColor: { value: new THREE.Color().setRGB(colour[0], colour[1], colour[2], THREE.SRGBColorSpace) }, uTime: { value: 0 }, uOpacity: { value: 1 }, uTurb: { value: turbulence * 2 } },
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -98,16 +110,24 @@ export function engineFlames(root, engines, colour, length) {
     root.add(m);
     flames.push(m);
   }
+  // the push as the drive gives it: a critically damped follow at the
+  // spool's time, quicker lighting up than dying down (engines.js's follow)
+  let now = null;
+  let last = null;
   return {
     material,
     flames,
     update(clock, push = 0.2) {
-      const p = Math.min(Math.max(Number(push) || 0, 0), FLAME.most);
+      const want = Math.min(Math.max(Number(push) || 0, 0), FLAME.most);
+      const dt = last === null ? 0 : Math.min(Math.max(clock - last, 0), 0.1);
+      last = clock;
+      now = now === null ? want : now + (want - now) * (1 - Math.exp((-2 * dt) / (want > now ? spool.up : spool.down)));
+      const p = now;
       material.uniforms.uTime.value = clock;
       material.uniforms.uOpacity.value = material.opacity * Math.min(1, 0.35 + p * 1.6);
       flames.forEach((m, i) => {
-        const flutter = 1 + 0.1 * Math.sin(clock * 29 + i * 1.7) + 0.05 * Math.sin(clock * 53 + i * 0.6);
-        m.scale.z = long * (0.45 + p * 2.75) * flutter;
+        const flutter = flicker(clock, i + 1, turbulence * 1.5);
+        m.scale.z = Math.min(long * (0.45 + p * 2.75) * flutter, 0.98 * length); // (never as long as the ship, however it flickers)
         m.scale.x = m.scale.y = wide * (0.85 + 0.3 * Math.min(p, 1));
       });
     },

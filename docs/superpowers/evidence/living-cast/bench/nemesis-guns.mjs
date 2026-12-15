@@ -9,19 +9,22 @@ const { sweptSpheres } = await import(new URL('../../../../../src', import.meta.
 const { SHIP, step, spawn, SPACE } = shipjs;
 const { AIM, nose, dirTo } = tg;
 const SEEDS = Number(process.env.SEEDS ?? 40);
+// (the fight starts in home's open space, OPEN: past the stations' ring and their reach, between two of them, short of the belt —
+// ship.test.js's spot. The map's middle is Earth now, and a ship flown from the origin is inside the world)
+const OPEN = { x: 350, y: 0, z: 0 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function duel({ who, seed, pilot, assist = 1, track = 1, seconds = 120, cadence = gunsjs.CADENCE.xwing, memory = {}, level = 'normal', device = null }) {
   const d = diffjs.DIFFICULTY[level];
   const brains = createBrains({ rand: seeded(seed), memory, pressure: d.pressure ?? {} });
-  let ship = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: SHIP.cruise };
-  brains.add(NPCS[who], { x: 0, y: 5, z: -40 }); // (where scene.js's own fallback puts it: 40 ahead, 5 up; scene.js:7322 meetNpc)
+  let ship = { ...spawn(null), ...OPEN, heading: 0, pitch: 0, speed: SHIP.cruise };
+  brains.add(NPCS[who], { x: OPEN.x, y: OPEN.y + 5, z: OPEN.z - 40 }); // (where scene.js's own fallback puts it: 40 ahead, 5 up; scene.js:7322 meetNpc)
   const sh = createShield({ regen: d.regen });
   const state = { lock: null, cycle: 0 };
   const sight = sightjs.createSight(state);
   const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => ({ assist, track }), tracks: () => true, foes: [], ...(device ? { device: () => device } : {}) };
   const guns = gunsjs.createGuns({ count: 40, point: () => ({ x: 0, y: 0, z: 0 }) });
   const out = { shots: 0, landed: 0, its: 0, itsHits: 0, leftAt: null, downAt: null, calls: 0, firstHit: null, phaseAt: {}, breaks: 0, hpMax: brains.live[0].hpMax };
-  const prev = { x: 0, y: 5, z: -40 };
+  const prev = { x: OPEN.x, y: OPEN.y + 5, z: OPEN.z - 40 };
   const stims = [];
   const src = [(from, to, b) => {
     stims.push({ type: 'shot', at: { ...from }, aim: { x: to.x, y: to.y, z: to.z }, radius: 160, from: 'you', loudness: 1 });

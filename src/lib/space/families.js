@@ -10,7 +10,10 @@ export const FAMILIES = Object.freeze([
   ['volt', 'transformers', 'E:2,-1', 803, 'F', 131, 4],
   ['vesper', 'middleearth', 'E:-2,1', 804, 'A', 113, 5],
   ['auryn', 'potter', 'E:-2,1', 805, 'K', 49, 5],
-  ['halcyon', 'travel', 'E:1,2', 806, 'A', 503, 5],
+  // (Halcyon's named world was Earth, the travel world, which is home now: the system keeps its number, its star and
+  // its inner worlds, so no saved address moves, and the slot Earth had is left empty: `count` is still the five
+  // its planets are generated as, `slots` the four that are there)
+  ['halcyon', null, 'E:1,2', 806, 'A', 503, 5],
   ['laurel', 'office', 'E:1,2', 807, 'G', 89, 5],
   ['maris', 'caribbean', 'E:1,2', 808, 'G', 184, 5],
   ['solano', 'breakingbad', 'E:1,2', 809, 'K', 17, 5],
@@ -19,8 +22,8 @@ export const FAMILIES = Object.freeze([
   ['schism', 'rickmorty', 'E:-3,0', 812, 'M', 9, 4],
 ].map(([sun, world, sector, i, spectral, salt, count]) => {
   const id = `${sector}:${i}`;
-  const slots = ROMAN.slice(0, count).map((number, j) => Object.freeze({ id: j === count - 1 ? world : `${id}:${j}`, number }));
-  return Object.freeze({ sun, world, sector, i, id, spectral, salt, slots: Object.freeze(slots) });
+  const slots = ROMAN.slice(0, world ? count : count - 1).map((number, j) => Object.freeze({ id: j === count - 1 ? world : `${id}:${j}`, number }));
+  return Object.freeze({ sun, world, sector, i, id, spectral, salt, count, slots: Object.freeze(slots) });
 }));
 
 const BY_PLACE = new Map();

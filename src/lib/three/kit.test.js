@@ -324,6 +324,13 @@ describe('loadKit: models and materials', () => {
     expect(kitMaterial(MANIFEST.materials.Rocks).userData.wind).toBeUndefined();
   });
 
+  it('kitMaterial: a skinned pack’s material (its manifest lists a metal-roughness map) is physically lit; the rest keep the Lambert', () => {
+    const full = { alpha: 'opaque', leaf: false, wind: null, maps: { colour: '512x512', normal: '512x512', mr: '512x512' } };
+    expect(kitMaterial(full).isMeshStandardMaterial).toBe(true);
+    expect(kitMaterial(full, { house: createHouse() }).isMeshStandardMaterial).toBe(true);
+    expect(kitMaterial(MANIFEST.materials.Rocks).isMeshLambertMaterial).toBe(true);
+  });
+
   it('wants the manifest in, and a name it has', async () => {
     const pending = loadKit('naturemega', { load: fakeLoad(), manifest: new Promise(() => {}) });
     expect(() => pending.material('Bark_Birch')).toThrow(/manifest/);

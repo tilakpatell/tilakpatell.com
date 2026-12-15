@@ -18,7 +18,8 @@
 //
 //   filmNode(colour, exposure) → the film as nodes; filmOn(renderer) → whether the library took it
 //   pictureLight(c) → a sky's display colour as light, as nodes
-//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space, toneMap }) → {
+//   rampOn(m, ramp) → `m`, a standard node material, its direct diffuse stepped as picture.js's rampOn steps it
+//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, keyOffset, space, toneMap }) → {
 //     exposure, film, uniforms, adopt(root), material(opts) (`ramp`, as picture.js's), cast(root), receive(root),
 //     set({ sunDir, cover, visibility, ground, dome }), follow(focus, { value, now, force }), info(), dispose() }
 
@@ -156,7 +157,7 @@ const rampStep = (levels) => (nl) => {
   for (let k = 1; k < n; k++) level = select(i.greaterThanEqual(k), float(levels[k]), level);
   return select(nl.lessThanEqual(0), float(0), level);
 };
-function rampOn(m, ramp) {
+export function rampOn(m, ramp) {
   const levels = Array.from(rampOf(ramp === true ? undefined : ramp));
   const step = rampStep(levels);
   onDirect(
@@ -173,7 +174,7 @@ function rampOn(m, ramp) {
   return m;
 }
 
-export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false, toneMap = true } = {}) {
+export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, keyOffset = undefined, space = false, toneMap = true } = {}) {
   const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, environment: scene.environment, intensity: scene.environmentIntensity, fogNode: scene.fogNode, sun: sun?.intensity };
   // (`toneMap: false`: a scene whose own last pass maps tone through the film, the map's post; the
   // renderer is left as that pass wants it, and the pass is given `exposure`)
@@ -191,7 +192,7 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
   const state = { cover, dome, ground: colour(ground, new THREE.Color()), dir: uniforms.uPictureSunDir.value, last: null, measure: null, bakes: 0 };
   if (sunDir) state.dir.copy(sunDir).normalize();
   const sky = dome ? createSky(renderer, envSize(tier)) : null;
-  const key = sun && shadows ? createKey(renderer, sun, shadowPlan(tier, span)) : null;
+  const key = sun && shadows ? createKey(renderer, sun, shadowPlan(tier, span), keyOffset) : null;
   const met = new WeakSet();
   let materials = 0;
 

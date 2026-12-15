@@ -14,6 +14,7 @@ describe('loadSteps', () => {
     steps.shaders(0.5);
     steps.shaders(1);
     steps.near(1);
+    steps.ahead(1);
     steps.ship(0);
     steps.ship(1);
     steps.prepare(0, 'pictures');
@@ -24,9 +25,10 @@ describe('loadSteps', () => {
       [0.3, 'shaders'],
       [0.45, 'shaders'],
       [0.5, 'load'],
-      [0.5, 'ship'],
-      [0.55, 'ship'],
-      [0.55, 'pictures'],
+      [0.58, 'ahead'],
+      [0.58, 'ship'],
+      [0.62, 'ship'],
+      [0.62, 'pictures'],
       [0.97, 'first draw'],
     ]);
   });
@@ -50,7 +52,7 @@ describe('loadSteps', () => {
 
   it('names the wait’s stages where their shares start, in the bar’s order', () => {
     const stages = loadStages();
-    expect(stages.map((s) => s.at)).toEqual([0, 0.15, 0.45, 0.55]);
+    expect(stages.map((s) => s.at)).toEqual([0, 0.15, 0.45, 0.62]);
     for (let i = 1; i < stages.length; i++) expect(stages[i].at).toBeGreaterThan(stages[i - 1].at);
     expect(stages[2].label).toBe('Your ship');
     expect(loadStages(false)[2].label).not.toBe('Your ship'); // (with no ship, none is on its way)

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
-import { STOCK_LOADOUT, writeOutfit } from '../outfit';
+import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_BEATS, STALE_MOST_MS, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, staleAfter, TRIP_HOLD_MS, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
+import { STOCK_LOADOUT } from '../outfit';
 import { CONTACT } from '../../../lib/combat/contact';
-import { STOCK_BUILD, writeBuild } from '../shipyard/build';
 import { defaultLook, readLook, readLooks, writeLook } from '../../rickmorty/wardrobe/looks';
 
 describe('cleanName', () => {
@@ -88,28 +87,23 @@ describe('readHello', () => {
   });
 
   it('reads a hello and cleans it', () => {
-    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
+    expect(readHello({ n: ' Ace ', k: 'xwing', c: 3, w: '/middle-earth' })).toEqual({ name: 'Ace', kind: 'xwing', loadout: STOCK_LOADOUT, looks: null, kills: 3, where: '/middle-earth', level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
   it('drops an unknown ship and bad kills', () => {
-    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
-    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
+    expect(readHello({ n: 'A', k: '<img>', c: -5, w: 'javascript:alert(1)' })).toEqual({ name: 'A', kind: null, loadout: STOCK_LOADOUT, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
+    expect(readHello({ n: '', k: null, c: 'lots' })).toEqual({ name: 'Pilot', kind: null, loadout: STOCK_LOADOUT, looks: null, kills: 0, where: null, level: 1, factions: NO_FACTIONS, tiers: { hold: 1, scanner: 1 } });
   });
-  it('reads the paint job and parts fitted, and only ones it knows', () => {
-    const l = { ...STOCK_LOADOUT, paint: 'sith', booster: 'portal', guns: 'fusion', fins: 'fins' };
-    expect(readHello({ n: 'A', k: 'falcon', p: 'sith', o: writeOutfit(l) }).loadout).toEqual(l);
-    // a colour, a shape, a part in the wrong slot or too many: none of it's believed
-    expect(readHello({ n: 'A', k: 'falcon', p: '#ff0000', o: ['fusion', { r: 1 }, '<b>', 'portal', 'fins', 'srb', 'srb'] }).loadout).toEqual({ ...STOCK_LOADOUT, fins: 'fins' });
-    expect(readHello({ n: 'A', k: 'falcon', p: 'aws', o: 'srb' }).loadout).toEqual({ ...STOCK_LOADOUT, paint: 'aws' });
+  it('reads the paint job, and only one it knows', () => {
+    expect(readHello({ n: 'A', k: 'falcon', p: 'sith' }).loadout).toEqual({ paint: 'sith' });
+    // a colour, or junk: not believed
+    expect(readHello({ n: 'A', k: 'falcon', p: '#ff0000' }).loadout).toEqual(STOCK_LOADOUT);
+    expect(readHello({ n: 'A', k: 'falcon', p: { r: 1 } }).loadout).toEqual(STOCK_LOADOUT);
   });
-  it('reads the garage build flown, as ids it knows, and nothing else', () => {
-    const b = { ...STOCK_BUILD, hull: 'hauler', wings: 'delta', engines: 'quad' };
-    const { seed, ...ids } = b; // eslint-disable-line no-unused-vars
-    expect(readHello({ n: 'A', k: 'rv', b: writeBuild(b) }).build).toEqual(ids);
-    for (const junk of [[[1]], 'x'.repeat(500), 7, { hull: 'dart' }, ['dart', 'bubble', 'swept', 'twincans', 'fin', '<img>'], null]) {
-      const h = readHello({ n: 'A', k: 'rv', b: junk });
-      expect(h.build).toBeNull();
-      expect(h.kind).toBe('rv');
-    }
+  it('reads a hello from a build from before the mods went as its ship and paint, its parts and garage build left unread', () => {
+    const h = readHello({ n: 'A', k: 'rv', p: 'aws', o: ['portal', 'rcs', 'fusion', 'stock', 'fins', 'flak', 'seismic'], b: ['hauler', 'visor', 'delta', 'quad', 'twinfin', 'dish', 4] });
+    expect(h.loadout).toEqual({ paint: 'aws' });
+    expect(h.kind).toBe('rv');
+    expect(h).not.toHaveProperty('build');
   });
   it('reads the looks of their Rick and Morty, by the wardrobe’s ids alone', () => {
     const rick = readLook('rick', { body: 'cowboyrick', colors: { outer: 'unitypurple' }, gear: { face: 'shades', hand: 'portalgun' } });
@@ -331,7 +325,9 @@ describe('shots', () => {
 
   it('a shot code past the table reads as the blaster', () => {
     expect(readShot([0, 0, 0, 1, 0, 0, 40]).w).toBe(0);
-    expect(readShot([0, 0, 0, 1, 0, 0, 6]).w).toBe(6);
+    expect(readShot([0, 0, 0, 1, 0, 0, 7]).w).toBe(7);
+    // (4 to 6 were the hangar's parts, gone with the mods: an older peer's reads as the blaster)
+    for (const retired of [4, 5, 6]) expect(readShot([0, 0, 0, 1, 0, 0, retired]).w).toBe(0);
     expect(readShot([0, 0, 0, 1, 0, 0, 2]).w).toBe(2); // (an old peer's heavy round is still one)
     expect(readShot([0, 0, 0, 1, 0, 0, 2.5]).w).toBe(0);
     expect(readShot([0, 0, 0, 1, 0, 0, -1]).w).toBe(0);
@@ -627,6 +623,23 @@ describe('sample', () => {
     expect(s.z).toBeCloseTo(-2.5); // heading 0 is −z; 250 ms at most
     expect(sample([moving], STALE_MS + 1)).toBeNull();
     expect(sample([], 0)).toBeNull();
+  });
+  it('hides a ship heard ten times a second once it has gone quiet STALE_MS', () => {
+    const heard = Array.from({ length: 12 }, (_, i) => snap(i * 100, 0));
+    expect(staleAfter(heard)).toBe(STALE_MS);
+    expect(sample(heard, 1100 + STALE_MS - 1)).not.toBeNull();
+    expect(sample(heard, 1100 + STALE_MS + 1)).toBeNull();
+  });
+  it('keeps a ship whose page draws a frame every few seconds between its poses', () => {
+    // (two pages in software on CI, a pose a frame, a frame every 4.4 s)
+    const slow = Array.from({ length: 6 }, (_, i) => snap(i * 4400, 0));
+    expect(staleAfter(slow)).toBe(Math.min(STALE_MOST_MS, STALE_BEATS * 4400));
+    expect(sample(slow, 22000 + 4400)).not.toBeNull(); // (the next frame's pose not in yet)
+    expect(sample(slow, 22000 + STALE_MOST_MS + 1)).toBeNull(); // (gone quiet for good)
+  });
+  it('never holds a quiet ship longer than STALE_MOST_MS, nor a trip’s hold', () => {
+    expect(staleAfter([snap(0, 0), snap(60000, 0)])).toBe(STALE_MOST_MS);
+    expect(STALE_MOST_MS).toBeLessThan(TRIP_HOLD_MS);
   });
 });
 

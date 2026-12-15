@@ -21,8 +21,9 @@
 
 // the forms' numbers (rules.js's FORMS, as uniforms) and the field: the
 // envelope is rules.js's envelope, line for line
-import { MARCH_CORE, MARCH_NEWTON, VORTEX } from './rules';
+import { MARCH_CORE, MARCH_NEWTON, MID_OUT, VORTEX } from './rules';
 import { NURSERY } from './nursery';
+import { REACH_MID, REACH_SPAN, SHELL_GAPS, WAVES } from './outline';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 
 // (exported: the sky's gas is marched by this same field, ../sky/gasPass.js)
@@ -58,6 +59,25 @@ float nebArms(vec3 p, float rift) {
   return 0.1 + 0.9 * arm * arm;
 }
 
+// A cloud's own outline (outline.js's reachOf, line for line): how far its
+// gas reaches toward p, a share of its bounding radius, from a few broad
+// waves over the direction, their axes and phases from its seed.
+float nebReach(vec3 p, vec3 seed) {
+  float l2 = dot(p, p);
+  if (l2 < 1e-16) return ${REACH_MID.toFixed(4)};
+  vec3 d = p * inversesqrt(l2);
+  vec3 s = 6.2831853 * seed;
+  float sum = ${WAVES[0].weight.toFixed(4)} * sin(${WAVES[0].k.toFixed(4)} * dot(d, normalize(vec3(cos(s.x), .35, sin(s.x)))) + 1.7 * s.y)
+            + ${WAVES[1].weight.toFixed(4)} * sin(${WAVES[1].k.toFixed(4)} * dot(d, normalize(vec3(.45, cos(s.y), sin(s.y)))) + 2.3 * s.z)
+            + ${WAVES[2].weight.toFixed(4)} * sin(${WAVES[2].k.toFixed(4)} * dot(d, normalize(vec3(sin(s.z), cos(s.z), .6))) + 3.1 * s.x)
+            + ${WAVES[3].weight.toFixed(4)} * sin(${WAVES[3].k.toFixed(4)} * dot(d, normalize(vec3(cos(s.x + s.y), sin(s.y + s.z), cos(s.z) + 1.2))) + s.y);
+  return ${REACH_MID.toFixed(4)} + ${REACH_SPAN.toFixed(4)} * sum;
+}
+// A remnant's shell is broken: the blast wave ran into thinner and thicker
+// gas each way, and swept up arcs with gaps between (the Veil's, the Cygnus
+// Loop's), from a second set of the same waves (outline.js's shellArcs).
+float nebArcs(vec3 p, vec3 seed) { return smoothstep(${SHELL_GAPS.from.toFixed(4)}, ${SHELL_GAPS.to.toFixed(4)}, nebReach(p, fract(seed.zxy + ${SHELL_GAPS.turn.toFixed(4)}))); }
+
 float nebEnvelope(int form, vec3 p) {
   vec4 f = uForms[form];
   float rho = length(vec3(p.x, p.y / f.w, p.z));
@@ -79,7 +99,9 @@ vec3 nebField(int form, vec3 p, vec3 seed, float fine) {
   vec2 n = texture(uVolume, p * 0.55 + seed + flow).rg;
   // the edge broken by the gas itself, so no cloud is a ball; breathing
   // (only ever drawn in, never out past the sphere that's marched: no hard rim)
-  float env = nebEnvelope(form, p * (1.04 + 0.4 * n.g) / nebBreath(seed));
+  // (its own outline; a spiral's in its plane)
+  float env = nebEnvelope(form, p * (1.04 + 0.4 * n.g) / (nebBreath(seed) * nebReach(form < 3 ? p : vec3(p.x, 0.0, p.z), seed)));
+  if (form == 1) env *= nebArcs(p, seed);
   if (env <= 0.0) return vec3(0.0);
   float gas = smoothstep(0.35, 0.85, n.r);
   // filaments: the gas's ridges, sharper in a shell
@@ -292,7 +314,7 @@ vec4 nebPainted(vec2 p, vec3 c0, vec3 c1, vec3 c2, float cell) {
 // arms wound round its eye (nebArms, turning), the gas along them, dust
 // between, and a hot heart (c2) fading out to the arms' c0 and c1; seen
 // edge on, thicker and brighter, as a disc of stars is
-vec4 nebSpiral(vec3 o, vec3 d, vec3 c0, vec3 c1, vec3 c2, float cell, float rift) {
+vec4 nebSpiral(vec3 o, vec3 d, vec3 c0, vec3 c1, vec3 c2, float cell, float rift, vec3 seed) {
   if (abs(d.y) < 1e-5) return vec4(0.0);
   float t = -o.y / d.y;
   if (t <= 0.0) return vec4(0.0);
@@ -301,6 +323,8 @@ vec4 nebSpiral(vec3 o, vec3 d, vec3 c0, vec3 c1, vec3 c2, float cell, float rift
   p.z *= 1.0 + 0.2 * rift;
   float ang = atan(p.z, p.x);
   float rho = length(p.xz) * (1.0 + rift * (0.05 * sin(ang * 3.0 + uTime * 0.4) + 0.03 * sin(ang * 7.0 - uTime * 0.7)));
+  // (its own outline in its plane, as the volume's: outline.js's reachOf, no disc's rim)
+  rho /= nebReach(vec3(p.x, 0.0, p.z), seed);
   if (rho >= 1.0) return vec4(0.0);
   vec3 q = nebVortex(p);
   float arms = nebArms(p, rift);
@@ -455,7 +479,13 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   // (the eye adapted to the glow round it: index.js's uGain, rules.js's adaptGain)
   light *= uGain;
   #ifdef ASTRA_NURSERY
-  if (form <= 2) light = astraSkyLight(1. - exp(-1.59*light));
+  if (form <= 2) {
+    light = astraSkyLight(1. - exp(-1.59*light));
+    // Beyond the detailed march a single filament can light a whole
+    // pixel. Reduce its coverage with angular area, including its dust.
+    float scale = min(1., ${MID_OUT.toFixed(1)} * vRadius / max(length(vCentre), vRadius));
+    return vec4(light, 1.0 - trans) * (scale * scale);
+  }
   #endif
   return vec4(light, 1.0 - trans);
 }
@@ -551,7 +581,7 @@ void main() {
     vec3 upMap = cross(rightMap, dirTo);
     // where the ray meets the plane through the middle, square to the line of sight, in radii
     vec3 onPlane = toMap * (rd * (dot(vCentre, dir) / max(dot(rd, dir), 1e-4)) - vCentre) * k;
-    painted = form >= 3 ? nebSpiral(o, normalize(toMap * rd) * k, vC0, vC1, vC2, vSeed.x * 7.0, float(form - 3)) : nebPainted(vec2(dot(onPlane, rightMap), dot(onPlane, upMap)), vC0, vC1, vC2, vSeed.x * 7.0);
+    painted = form >= 3 ? nebSpiral(o, normalize(toMap * rd) * k, vC0, vC1, vC2, vSeed.x * 7.0, float(form - 3), vSeed.xyz) : nebPainted(vec2(dot(onPlane, rightMap), dot(onPlane, upMap)), vC0, vC1, vC2, vSeed.x * 7.0);
     if (far > 0.999) {
       gl_FragColor = painted;
       #include <colorspace_fragment>

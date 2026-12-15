@@ -5,6 +5,7 @@
 // picture the owner judges the route by.
 //
 //   node scripts/astra-hosted-orbit.mjs --astra ../astra-universe [--at u1:mw:0:2] [--round 0.45] [--up 0.12] [--off 2.6] [--fov 43] [--no-thing] [--level high] [--out lab/universe/orbit-planet/hosted] [--name hosted]
+//   … --elevate cover   (those switches alone, whatever the level: a pair shot of one switch)
 //   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
 //   … --ground --lon -101.05 --lat -0.32 --heading 1.2   (over that spot, in degrees, facing `heading` radians; without --ground, the orbit camera over it)
 //   … --elevate lava                                  (Astra's switches by name, on top of the level's)
@@ -70,6 +71,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
 page.on('requestfailed', (r) => errors.push(`failed: ${r.url()}`));
 const query = new URLSearchParams({ at: arg('at', 'u1:mw:0:2'), round: arg('round', '0.45'), up: arg('up', '0.12'), off: arg('off', '2.6'), fov: arg('fov', '43'), thing: process.argv.includes('--no-thing') ? '0' : '1', level: arg('level', 'high') });
+if (arg('elevate', null) !== null) query.set('elevate', arg('elevate', ''));
 if (process.argv.includes('--ground')) {
   query.set('ground', '1');
   query.set('km', arg('km', '2'));

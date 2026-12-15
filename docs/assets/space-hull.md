@@ -7,6 +7,7 @@ The tiled PBR sets every built thing in space wears (`src/lib/three/hull/materia
 | `plating` | [MetalPlates008](https://ambientcg.com/a/MetalPlates008) | a hull’s skin: panels of many sizes |
 | `worn` | [MetalPlates014](https://ambientcg.com/a/MetalPlates014) | scratched plate: decks, trim, struts, a bay’s inside |
 | `dark` | [Metal046A](https://ambientcg.com/a/Metal046A) | dark steel: trusses, machinery, housings |
+| `rust` | [MetalPlates013](https://ambientcg.com/a/MetalPlates013) | plates run with rust: the weathered stations’ patches (ETC1S, as `dark` and `rock`: all grain; 9 MB of files at 4K) |
 | `rock` | [Rock030](https://ambientcg.com/a/Rock030) | the rock a station is built on |
 
 - **The files**: `<set>-color`, `<set>-normal` (OpenGL) and `<set>-arm` (occlusion, roughness and metalness packed red, green, blue; the rock has none), each at `-4k` (4,096, the master’s own size, High and Ultra), `-2k` (Mid) and `-1k` (Low), KTX2 with UASTC and their mipmaps, stored bottom row first.

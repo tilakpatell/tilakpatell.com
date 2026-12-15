@@ -1,4 +1,6 @@
+import { orbitOf, starRadius } from '../../lib/space/milkyway';
 import { describe, expect, it } from 'vitest';
+import { mapLength } from '../../data/hulls';
 import { CHASE_FIT, HOME_SCALE, HOME_SPREAD, LENGTH, SHIP_SIZE, SPREAD, SUN_SCALE, WORLD_SCALE, chaseFitOf, sizeOf } from './scale';
 import { CREW_IDS } from './crewIds';
 import { LENGTH as SHIP_MODEL_LENGTH } from './shipModels';
@@ -32,9 +34,10 @@ describe('the home system against the ships (scale.js)', () => {
 
   it('sizes every ship you fly in ship lengths: a fighter one, the Star Destroyer a capital ship beside them', () => {
     expect(Object.keys(SHIP_SIZE).sort()).toEqual([...CREW_IDS].sort());
-    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv']) expect(sizeOf(kind), kind).toBe(1);
-    expect(sizeOf('destroyer')).toBeGreaterThanOrEqual(3);
-    expect(sizeOf('destroyer')).toBeLessThanOrEqual(4);
+    // (each its true length, src/data/hulls.js: one ship length each and the Destroyer 3.5 till 2026-12-15, the
+    // owner's “Star Destroyer should be scaled correctly”, one mechanism for all)
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv', 'destroyer']) expect(sizeOf(kind), kind).toBeCloseTo(mapLength(kind) / LENGTH, 9);
+    expect(sizeOf('destroyer') / sizeOf('falcon')).toBeCloseTo(1600 / 34.75, 6); // (a capital ship beside them: forty-six Falcons)
     // (anything else, a garage build's kind or junk, is a fighter's)
     for (const kind of [null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(sizeOf(kind)).toBe(1);
     // (the chase camera's framing: a fighter's for every ship but the capital one, which is flown from nearer with
@@ -46,9 +49,11 @@ describe('the home system against the ships (scale.js)', () => {
     expect(fit.reach).toBeLessThan(1);
     expect(fit.rise).toBeGreaterThanOrEqual(0);
     expect(fit.rise).toBeLessThan(1);
-    // and it is still a ship of this map: far smaller than the smallest station it docks at, and than the traffic's own Destroyers
-    expect((LENGTH * sizeOf('destroyer')) / (2 * Math.min(...stations.map((s) => s.r)))).toBeLessThan(0.05);
-    expect(LENGTH * sizeOf('destroyer')).toBeLessThan(TYPES.destroyer.size / 10);
+    // and it is one scale with the rest: as long as the traffic's own Destroyers, and longer than every home
+    // station, so it docks at none and holds station outside (till 2026-12-15 it was kept far smaller than the
+    // smallest station so it could dock; the owner: “if we can't dock we can't; we just linger outside”)
+    expect(LENGTH * sizeOf('destroyer')).toBeCloseTo(TYPES.destroyer.size, 9);
+    expect(LENGTH * sizeOf('destroyer')).toBeGreaterThan(2 * Math.max(...stations.map((s) => s.r)));
   });
 
   it('keeps the sizes in order: ship, station, world, star', () => {
@@ -119,10 +124,16 @@ describe('the home system against the ships (scale.js)', () => {
     });
   });
 
-  it('keeps every station smaller than any world, and the sun under the ceiling', () => {
+  it('keeps every station smaller than any world, and Earth at the ring’s middle under the ceiling; the Sun is the law’s size, an orbit off', () => {
     const smallest = Math.min(...worlds.map((w) => w.r));
     for (const s of stations) expect(s.r).toBeLessThan(smallest);
-    expect(SUN.r).toBeLessThan(SHIP.ceiling - 20);
+    // (what stands at home must leave the ship room over it: it was the sun, it is Earth)
+    expect(worlds.find((w) => w.id === 'travel').r).toBeLessThan(SHIP.ceiling - 20);
+    // the Sun: 109.2 Earths across on the 0.6 power every system is drawn on (lib/space/milkyway.js), bigger than any world
+    expect(SUN.r).toBeCloseTo(starRadius(1), 9);
+    expect(Math.round(SUN.r)).toBe(1437);
+    expect(Math.hypot(...SUN.at)).toBeCloseTo(orbitOf(1), 6);
+    for (const w of worlds) expect(SUN.r, w.id).toBeGreaterThan(w.r * 10);
   });
 
   // (a sun out-sizes every world it lights, by a fifth, and the home sun every
@@ -156,8 +167,11 @@ describe('the home system against the ships (scale.js)', () => {
     expect(station / ship).toBeGreaterThan(0.6);
   });
 
-  it('no ship out-sizes a station: not the traffic’s Star Destroyer, nor the set piece’s', () => {
-    const smallest = Math.min(...stations.map((s) => 2 * s.r));
+  // (a station till 2026-12-15; the orchestrator's ruling, with every hull at
+  // its true length, src/data/hulls.js: a Star Destroyer's 1,600 m may out-size
+  // a small station, as it would, but never a world)
+  it('no ship out-sizes the smallest world: not the traffic’s Star Destroyer, nor the set piece’s', () => {
+    const smallest = Math.min(...worlds.map((w) => 2 * w.r));
     for (const [kind, t] of Object.entries(TYPES)) expect(t.size, kind).toBeLessThan(smallest);
     expect(STAR_DESTROYER).toBeLessThan(smallest);
   });

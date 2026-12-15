@@ -12,7 +12,7 @@ const ship = (extra = {}) => {
   group.add(pivot);
   group.position.set(30, 4, -12);
   group.rotation.set(0.2, 1.3, 0, 'YXZ');
-  return { kind: 'xwing', hull: '', mounted: false, model: { group, pivot }, ...extra };
+  return { kind: 'xwing', mounted: false, model: { group, pivot }, ...extra };
 };
 const queue = () => {
   const jobs = [];
@@ -61,20 +61,19 @@ describe('the other pilots’ hulls', () => {
     expect(b[4] - b[1]).toBeCloseTo(0.02, 4); // (as thin as the wing lying flat)
   });
 
-  it('are made again for another build, and for the model once it has loaded', () => {
+  it('are made again for another ship, and for the model once it has loaded', () => {
     const q = queue();
     const hulls = createPilotHulls({ idle: q.idle });
     hulls.of(ship());
-    hulls.of(ship({ hull: '3,1,2' }));
     hulls.of(ship({ mounted: true }));
     hulls.of(ship({ kind: 'tie' }));
-    expect(q.jobs.length).toBe(4);
+    expect(q.jobs.length).toBe(3);
   });
 
   it('are none for a ship with nothing solid, and none once disposed', () => {
     const q = queue();
     const hulls = createPilotHulls({ idle: q.idle });
-    const bare = { kind: 'ghost', hull: '', model: { group: new THREE.Group(), pivot: new THREE.Object3D() } };
+    const bare = { kind: 'ghost', model: { group: new THREE.Group(), pivot: new THREE.Object3D() } };
     hulls.of(bare);
     q.run();
     expect(hulls.of(bare)).toBeNull();

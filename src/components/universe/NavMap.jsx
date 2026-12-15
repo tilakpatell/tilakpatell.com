@@ -6,10 +6,10 @@ import { mapSectorOf } from './layout';
 import { sectorAt, sectorKey } from '../../lib/space/address';
 import { familyOf } from '../../lib/space/families';
 import { LENGTH } from './scale';
-import { STAGE } from './chart/stage';
+import { STAGE, solarFrame } from './chart/stage';
 import { levelOf } from './chart/projection';
 import { areaView } from './chart/areaMarks';
-import { HAND_MARKS, fanMarks, liveMarks, navOpen, presetOf, presetView } from './chart/marks';
+import { HAND_MARKS, SOLAR_ORDER, fanMarks, liveMarks, navOpen, presetOf, presetView, shipView } from './chart/marks';
 import { chartRow, generatedMarks, mergeMarks } from './chart/generated';
 import { wakeMark } from './chart/wake';
 import { cameraGoes, dimOf, familyView, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, pickedOf, timesFor } from './chart/navList';
@@ -64,7 +64,7 @@ import './navmap.css';
 // The dialog fills the window, and the chart's last tool puts the side panel
 // away so the chart has all of it (`wide`), till a place is picked or searched
 // for, a kind chosen or the list shown (chart/useWide.js). The ship
-// on it is the one you fly, as you've fitted it (`fit`: its build and loadout, the page's), the real model on a
+// on it is the one you fly, in its paint (`fit`: its loadout, the page's), the real model on a
 // canvas of its own (chart/ShipModel.jsx, chart/shipView.js); its flat outline, chart/shipShapes.js, with no WebGL.
 // It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
@@ -145,7 +145,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [pick, setPick] = useState(() => firstPick(selected, { look: lookup, now }));
   const [times, setTimes] = useState({});
   const [copied, setCopied] = useState(null); // the place whose link was just copied
-  const [mode, setMode] = useState(() => (narrowNow() ? 'list' : 'chart')); // (a phone shows one: the list or the chart)
+  // At home show the planets round the Sun, even on a portrait tablet.
+  // Elsewhere show the ship and its surroundings. Keep the last camera turn.
+  const [open] = useState(() => withTurn(navOpen(now?.ship, selected), local.get(KEPT_KEY)));
+  const [mode, setMode] = useState(() => (narrowNow() && !(open.solar && window.matchMedia('(min-width: 600px)').matches) ? 'list' : 'chart'));
   const coarse = useMediaQuery('(pointer: coarse)'); // (a touch screen: the helm's word says a tap, not keys)
   // the chart given the whole dialog, the side panel put away (a pick, a search, a kind or the list brings it
   // back: they speak only there, and a place you know off the chart's ask lights nothing on it)
@@ -157,15 +160,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const side = useRef(null);
   const close = useRef(null);
   const search = useRef(null);
-  // (it opens close in on the ship, at the map's own scale, so the ship is a ship among what's round it and not
-  // a giant over a small map: chart/marks.js's navOpen; the Universe chip is the way out to everything)
-  // (close in on the ship, turned and tilted as it was last left: chart/kept.js)
-  const [open] = useState(() => withTurn(navOpen(now?.ship), local.get(KEPT_KEY)));
-  const { frame, covers } = useStageFrame(box, mode, wide);
+  const { frame: stage, covers } = useStageFrame(box, mode, wide);
   // the helm: the ship driven across the chart, put by the scene where it comes to rest (and its card up, parked at a place)
   const viewRef = useRef(open);
-  const frameRef = useRef(frame);
-  frameRef.current = frame;
+  const frameRef = useRef(stage);
   const realSector = sectorOfShip(now?.ship);
   const chartedRows = useRef([]); // (the generated places the chart has, for the helm to stop beside: set below, once they're had)
   const helm = useHelm({
@@ -187,7 +185,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   });
   // (the ship the chart draws and follows: the helm's while it's driven, where()'s otherwise)
   const shipNow = helm.ship ?? now?.ship ?? null;
-  const chart = useChartView(box, { open, ship: shipNow, frame });
+  const chart = useChartView(box, { open, ship: shipNow, frameRef });
   // (its turn and tilt kept, a moment after they last changed: not each frame of a drag)
   const turnYaw = chart.view.yaw;
   const turnPitch = chart.view.pitch;
@@ -203,11 +201,13 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     return () => local.set(KEPT_KEY, keptTurn(latest.current));
   }, []);
   viewRef.current = chart.view;
-  // (the ship as it's fitted: its crew's hull or the garage build, the paint and the parts; none without a scene)
-  const fitBuild = fit?.build ?? null;
+  // (the ship in its paint; none without a scene)
   const fitLoadout = fit?.loadout ?? null;
-  const shipLook = useMemo(() => (where && shipKind ? { kind: shipKind, build: fitBuild, loadout: fitLoadout } : null), [where, shipKind, fitBuild, fitLoadout]);
+  const shipLook = useMemo(() => (where && shipKind ? { kind: shipKind, loadout: fitLoadout } : null), [where, shipKind, fitLoadout]);
   const preset = presetOf(chart.view);
+  // The gestures, helm, hit tests and drawing all use the same fitted frame.
+  const frame = useMemo(() => preset === 'solar' ? solarFrame(stage, turnPitch, covers) : stage, [preset, stage, turnPitch, covers]);
+  frameRef.current = frame;
   const [fx, fy, fz] = chart.view.focus;
   const level = levelOf(chart.view.range);
   const focusSector = sectorAt(fx, fy, fz);
@@ -236,14 +236,18 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // under way at the helm: the chart goes with the ship
   const { driving } = helm;
   const following = chart.view.follow;
-  const { zoomIn, zoomOut, back } = chart;
+  const { zoomIn, zoomOut, back, goTo } = chart;
   const toShip = useCallback(() => {
     setPreview(null);
-    back();
-  }, [back]);
+    if (presetOf(viewRef.current) === 'solar' && shipNow) goTo(withTurn(shipView(shipNow), viewRef.current));
+    else back();
+  }, [back, goTo, shipNow]);
   useEffect(() => {
-    if (driving && !following) toShip();
-  }, [driving, following, toShip]);
+    if (driving && !following) {
+      setPreview(null);
+      back();
+    }
+  }, [driving, following, back]);
   // a place picked: its card is at the top of the side panel, wherever the list was scrolled to
   useEffect(() => {
     side.current?.scrollTo?.({ top: 0 });
@@ -324,7 +328,10 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     }
     return best;
   }, [now?.ship, rows, near]);
-  const atId = now?.at ?? now?.place ?? (here && here.gap < 40 ? here.d.id : null);
+  // Distance is measured from the surface of the destination’s reach.
+  // Solar arrivals stop farther out so the entire disc fits the camera.
+  const arrivalGap = here?.d.solar ? here.d.park - here.d.reach + 1 : 40;
+  const atId = now?.at ?? now?.place ?? (here && here.gap < arrivalGap ? here.d.id : null);
   const atName = atId ? dest(atId)?.name : null;
 
   const choose = (id) => {
@@ -372,6 +379,12 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   };
   const showPreset = (id) => {
     setPreview(null);
+    setHover(null);
+    if (id === 'solar') {
+      setQuery('');
+      setKind('all');
+      if (!SOLAR_ORDER.includes(pick)) setPick(null);
+    }
     chart.goTo(presetView(id, now?.ship));
   };
 
@@ -406,10 +419,12 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // A remote view gets its own local places before the list's generated limit.
   const expanseDetail = preset === 'all' && focusRegion.id.startsWith('R:') && level !== 'universe';
   const nearFocus = useMemo(() => {
-    if (!expanseDetail || kind !== 'all' || searching) return undefined;
+    if (kind !== 'all' || searching) return undefined;
+    if (preset === 'solar') return new Set(SOLAR_ORDER);
+    if (!expanseDetail) return undefined;
     const rows = charted.rows.filter((row) => Math.hypot(row.at[0] - fx, level === 'system' ? row.at[1] - fy : 0, row.at[2] - fz) <= chart.view.range);
     return new Set(rows.map((row) => row.id));
-  }, [expanseDetail, charted.rows, chart.view.range, kind, searching, fx, fy, fz, level]);
+  }, [expanseDetail, charted.rows, chart.view.range, preset, kind, searching, fx, fy, fz, level]);
   // the list: the hand-made, then the generated (the chart's, then where()'s planets round the ship)
   const { list } = useMemo(() => listOf(kind, query, { more, look: lookup, marks, nearby: nearFocus }), [kind, query, more, lookup, marks, nearFocus]);
   // (every place not in the list's filter or search, the generated ones too, where()'s planets among them;
@@ -462,7 +477,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
       ))}
     </div>
   );
-  const groups = groupsOf(list, nearFocus);
+  const groups = groupsOf(list, nearFocus, preset === 'solar');
   const holder = flying ? holderLine(now.holder) : null;
   const law = flying ? lawLines(now.law) : [];
 

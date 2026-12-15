@@ -22,6 +22,21 @@ import { ALL_SHIPS, ALL_THINGS, SPILL, TRICKLES, seedOf, shipAt, shipPath, thing
 import { PROPS } from './portalSpillProps';
 
 const GOO = new THREE.Color(0.5, 1.9, 0.62); // a thing fresh out of the portal: its own colours under this
+// The portal's own light on a thing it threw out: the thing stays drawn (its tones are painted on it,
+// portalSpillProps.js), and the side of it that faces the portal takes the gas's green besides, as much as a
+// disc of that light the portal's size gives at the thing's distance (1 at the face, a half one radius out, a
+// fifth at two), so it sits in the light it came out of. The light is the light face's gas (lib/three/rickPortal.js).
+export const GLOW = Object.freeze({ colour: Object.freeze([0.13, 1.0, 0.09]), gain: 1.1 });
+export const glowAt = (radii) => GLOW.gain / (1 + radii * radii);
+function lit(shader) {
+  shader.uniforms.uPortal = this.userData.portal;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform vec4 uPortal;\nvarying float vPortal;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vPortal;')
+    .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + vec3(${GLOW.colour.map((x) => x.toFixed(2)).join(', ')}) * vPortal;`);
+}
 const CLEAN = new THREE.Color(1, 1, 1);
 const FRONT = new THREE.Vector3(0, 0, 1);
 const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
@@ -40,6 +55,8 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   // the pool: a place for each of the trickle's, and a few more for things that were asked for
   const things = Array.from({ length: most + ASKED }, () => {
     const mesh = new THREE.Mesh(undefined, own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+    mesh.material.userData.portal = { value: new THREE.Vector4() }; // the way to the portal in the thing's own frame, and how much of its light reaches
+    mesh.material.onBeforeCompile = lit;
     mesh.visible = false;
     group.add(mesh);
     return mesh;
@@ -66,6 +83,16 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       mesh.quaternion.premultiply(launch[j]);
     }
     return fresh ? 1 : 0;
+  };
+
+  // the portal's light on a thing where it now is: the portal is the group's own origin
+  const back = new THREE.Vector3();
+  const unturn = new THREE.Quaternion();
+  const glow = (mesh) => {
+    if (!mesh.visible) return;
+    const far = mesh.position.length();
+    back.copy(mesh.position).multiplyScalar(far > 0 ? -1 / far : 0).applyQuaternion(unturn.copy(mesh.quaternion).invert());
+    mesh.material.userData.portal.value.set(back.x, back.y, back.z, glowAt(far / r));
   };
 
   const eye = new THREE.Vector3();
@@ -118,6 +145,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
         if (x) putThing(things[j], x.kind, x.slot, x.age);
         else things[j].visible = false;
         out += place(j, x ? x.slot : null, things[j]);
+        glow(things[j]);
       });
       asked.things.forEach((a, i) => {
         const mesh = things[most + i];
@@ -128,6 +156,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
           asked.things[i] = null;
         }
         out += place(most + i, asked.things[i], mesh);
+        glow(mesh);
       });
 
       const s = asked.ship;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ORDER, REACH } from './layout';
-import { backOnMap, beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, divingNow, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
+import { ORDER, REACH, SUN } from './layout';
+import { backOnMap, beyondPlan, CHASE, chaseDepth, chaseDist, cover, crashPlan, divingNow, enterPlan, focusPose, FOV, landAction, landPlan, overviewPose, overviewYaw, poseAt, project, shipWidthOf, startFlight, worldPos } from './flight';
 import { byId } from './universes';
 
 const gap = (a, b) => Math.hypot(a.target[0] - b.target[0], a.target[1] - b.target[1], a.target[2] - b.target[2]) + Math.abs(Math.log(a.dist / b.dist)) + Math.abs(a.pitch - b.pitch);
@@ -13,6 +13,23 @@ const SCREENS = [
 ];
 
 describe('the overview', () => {
+  it('opens with the Sun above and to the right of Earth, inside the unobscured frame', () => {
+    for (const size of [{ w: 1280, h: 720, top: 56 }, { w: 768, h: 1024, top: 56, sheet: 276 }, { w: 1024, h: 768, top: 56 }, SCREENS[0][1]]) {
+      const rect = cover(size);
+      const pose = overviewPose(size, rect);
+      const yaw = overviewYaw(size, rect);
+      const [x, y, z] = SUN.at;
+      const [sx, sy, depth] = project([x * Math.cos(yaw) + z * Math.sin(yaw), y, z * Math.cos(yaw) - x * Math.sin(yaw)], pose, size, rect);
+      const [ex, ey] = project([0, 0, 0], pose, size, rect);
+      expect(depth).toBeGreaterThan(0);
+      expect(ex).toBeLessThan(rect.x + 0.45 * rect.w);
+      expect(sx).toBeGreaterThan(rect.x + 0.6 * rect.w);
+      expect(sx).toBeLessThan(rect.x + 0.92 * rect.w);
+      expect(sy).toBeGreaterThan(rect.y + 0.07 * rect.h);
+      expect(sy).toBeLessThan(ey - rect.h * 0.15);
+    }
+  });
+
   for (const [name, screen] of SCREENS) {
     it(`fits the home system (the stations) in the open area: ${name}`, () => {
       const size = { w: screen.w, h: screen.h };
@@ -167,19 +184,18 @@ describe('the chase camera', () => {
     expect(at(3.3 / 12)).toBeLessThanOrEqual(0.25);
   });
 
-  it('keeps it at a seventh or more boosting', () => {
-    expect(at(1)).toBeGreaterThanOrEqual(0.14);
-    expect(at(1)).toBeLessThan(at(0));
+  it('keeps the apparent width within 5% of rest even at top speed', () => {
+    for (const k of [0.3, 1, 2, 75]) {
+      expect(at(k)).toBeGreaterThan(0.95 * at(0));
+      expect(at(k)).toBeLessThanOrEqual(at(0));
+    }
   });
 
-  it('pulls back with the speed and the streak, the speed’s share capped', () => {
+  it('only eases back to the boost, with no extra movement on ignition or at super speed', () => {
     expect(chaseDist({})).toBe(CHASE.dist);
     expect(chaseDist({ speed: 12, boost: 12 })).toBeCloseTo(CHASE.dist + CHASE.speed, 9);
-    expect(chaseDist({ speed: 1e4, boost: 12 })).toBeCloseTo(CHASE.dist + 1.5 * CHASE.speed, 9);
-    expect(chaseDist({ streak: 1 })).toBeCloseTo(CHASE.dist + CHASE.streak, 9);
-    // (the boost lighting: the ship surges ahead of the camera and the camera catches it up)
-    expect(chaseDist({ surge: 1 })).toBeCloseTo(CHASE.dist + CHASE.surge, 9);
-    expect(CHASE.surge).toBeGreaterThan(0);
+    expect(chaseDist({ speed: 1e4, boost: 12 })).toBeCloseTo(CHASE.dist + CHASE.speed, 9);
+    expect(chaseDist({ streak: 1, surge: 1 })).toBe(CHASE.dist);
   });
 
   it('takes the ship nearer than the target: ahead of it, the depth is less than the distance', () => {

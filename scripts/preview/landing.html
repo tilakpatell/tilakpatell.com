@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Landing</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A ship coming down onto a landing's ground at dusk, for a look at
+         what its engines do to the ground (through the dev server): the
+         ship's own model at its parked size, the map's engines and wake
+         (engines.js, shipExhaust.js) in the air, and the engines' wash
+         (landings/engineWash.js: the flame's light on the ground, the dust,
+         the scorch), at the level's own counts. The page sets
+         window.__landing = { ready, shot(height, { wash, settle }), redraw(wash) }: the
+         ship held `height` metres up, its engines burning as a landing burns
+         them (footScene.js's burn) for `settle` seconds, then one frame,
+         with the wash shown or not (a before beside an after).
+           ?kind=rv (xwing, falcon)  &quality=low (mid, high, ultra)  &w=960&h=600 -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { createEngines } from '/src/components/universe/engines.js';
+      import { createShipExhaust } from '/src/components/universe/shipExhaust.js';
+      import { buildShip, LENGTH } from '/src/components/universe/shipModels.js';
+      import { mountHero } from '/src/components/universe/shipyard/shipStage.js';
+      import { createPost } from '/src/components/universe/post.js';
+      import { FOV } from '/src/components/universe/flight.js';
+      import { METRE, PARKED } from '/src/components/universe/foot.js';
+      import { createEngineWash } from '/src/components/universe/landings/engineWash.js';
+      const q = new URLSearchParams(location.search);
+      const kind = q.get('kind') ?? 'rv';
+      const level = q.get('quality') ?? 'high';
+      const W = Number(q.get('w') ?? 960);
+      const H = Number(q.get('h') ?? 600);
+      const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#1b2233');
+      scene.fog = new THREE.Fog('#1b2233', 60 * METRE, 400 * METRE);
+      // dusk: a low warm sun, a cool sky; the engines' light reads on the ground as it does in a game's evening
+      const sun = new THREE.DirectionalLight('#ffc8a0', 0.5);
+      sun.position.set(-1, 0.12, -0.6);
+      scene.add(sun, new THREE.HemisphereLight('#5a6a90', '#2a2418', 0.35));
+      const tint = [0.62, 0.52, 0.4]; // (a dry, dusty ground's albedo colour)
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(600 * METRE, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...tint, THREE.SRGBColorSpace), roughness: 0.96 }));
+      scene.add(ground);
+      const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.002, 100);
+      let t = 0;
+      const engines = createEngines({ parent: scene, steps: level === 'low' ? 8 : 18, clock: () => t, air: 1 });
+      const exhaust = createShipExhaust({ parent: scene, engines, small: level === 'low' });
+      const model = buildShip(kind, {});
+      model.group.scale.setScalar(PARKED[kind] ?? 1);
+      scene.add(model.group);
+      exhaust.mount(kind, model);
+      exhaust.paint(null, 1);
+      const wash = createEngineWash({ level });
+      scene.add(wash.group);
+      wash.begin({ n: [0, 1, 0], R: 0, centre: new THREE.Vector3(), tint, air: 1, kind, ambient: 0.18 }); // (a dusk's light on the dust)
+      let ready = false;
+      mountHero(model, kind, { still: () => true, mounted: () => { exhaust.mounted(undefined); ready = true; } });
+      const post = createPost(renderer, scene, camera, { chain: true });
+      post.setSize?.(W, H);
+      const L = LENGTH * (PARKED[kind] ?? 1);
+      async function shot(height = 4, { wash: shown = true, settle = 2.5 } = {}) {
+        model.group.position.set(0, height * METRE, 0);
+        model.group.updateMatrixWorld(true);
+        // from a quarter behind and to one side, low, as the landing's camera sees it
+        camera.position.set(1.6 * L, 0.55 * L + height * METRE * 0.5, 1.9 * L);
+        camera.lookAt(0, height * METRE * 0.45, 0.2 * L);
+        camera.updateMatrixWorld();
+        const burn = 0.85; // (footScene.js's burn coming down)
+        const steps = Math.ceil(settle / (1 / 30));
+        for (let i = 0; i < steps; i++) {
+          t += 1 / 30;
+          model.setThrottle(burn);
+          exhaust.set(burn, 0, 1);
+          model.update(t);
+          exhaust.update(1 / 30, t, camera);
+          engines.update(t, camera, H);
+          wash.update(1 / 30, { ship: model.group.position, height: height * METRE, heat: burn });
+        }
+        wash.group.visible = shown;
+        post.render(W, H);
+        await new Promise((r) => requestAnimationFrame(r));
+        return wash.info();
+      }
+      // the same frame again, the wash shown or not (a before beside an after, nothing moved)
+      async function redraw(shown = true) {
+        wash.group.visible = shown;
+        post.render(W, H);
+        await new Promise((r) => requestAnimationFrame(r));
+        return true;
+      }
+      window.__landing = { get ready() { return ready; }, shot, redraw, wash };
+    </script>
+  </body>
+</html>

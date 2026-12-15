@@ -1,0 +1,3 @@
+# Evidence: the cabins join the one picture
+
+Before and after pictures for the cabins and hyperspace moving onto the one picture ([the hand-off](../../HANDOFF-one-picture.md)), shot by `OUT=<dir> QUALITY=high MOMENTS=tunnel:2500 node scripts/cockpit-shots.mjs <vehicle>` with the dev server up (`BASE`, `CHROME=/opt/pw-browsers/chromium`): `seated` (looking where the seat rests), `sun` (up at its sun), `tunnel` (2.5 s into the launch). Headless Chromium, software GL, 1,280 × 720; nothing measured on a graphics chip. The figures in the cabin move on their own clock, so they are not where they were from one run to the next.

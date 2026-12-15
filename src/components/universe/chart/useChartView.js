@@ -20,7 +20,7 @@ const OVERLAYS = '.navmap-out';
 const over = (e) => e.target instanceof Element && e.target.closest(OVERLAYS) !== null;
 const ease = (t) => 1 - (1 - t) ** 3;
 
-export function useChartView(boxRef, { open, ship = null, frame, orbit = true, hands = true }) {
+export function useChartView(boxRef, { open, ship = null, frame, frameRef, orbit = true, hands = true }) {
   const [view, setViewState] = useState(open);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -104,11 +104,11 @@ export function useChartView(boxRef, { open, ship = null, frame, orbit = true, h
     if (m.pan) {
       const d = (drag.current ??= { anchor: viewRef.current, total: [0, 0] });
       d.total = [d.total[0] + m.pan[0], d.total[1] + m.pan[1]];
-      put(panFrom(d.anchor, d.total, frame));
+      put(panFrom(d.anchor, d.total, frameRef?.current ?? frame));
       return;
     }
     if (m.zoom !== undefined) drag.current = null; // (a second finger: the drag starts again from where it is)
-    put(gestureStep(viewRef.current, m, frame, { orbit }));
+    put(gestureStep(viewRef.current, m, frameRef?.current ?? frame, { orbit }));
   };
   const handlers = {
     onPointerDown: (e) => {

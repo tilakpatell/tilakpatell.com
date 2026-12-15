@@ -24,7 +24,7 @@
 //     landing stops (gentle: on the pad; fast and crashed: on past it by the hull’s length, no nearer the back
 //     wall than half of it and CLEAR), and how high it bounces and how far it slides across, by its length
 //   hangarMouth(mouth, berth, { ride, length }) → the dock’s mouth for it, or null where no pad holds the hull:
-//     the map’s { at, face } kept, and r, deck, room, rest, door, settle, launch in the map’s units, `hangar:
+//     the map’s { at, face } kept (its `at` moved across the door to the pad’s line, where the berth’s door has an x), and r, deck, room, rest, door, settle, launch in the map’s units, `hangar:
 //     true`, its `pad`, and `stage` (the door’s point on the pad’s line and the way out, the dock’s space).
 //     ride: metres from the ship’s middle down to what it stands on
 //   stageOf(mouth) → { scale, turn, place(drift) → [x, y, z], point(p, drift) → [x, y, z] metres,
@@ -70,8 +70,12 @@ export function hangarMouth(mouth, berth, { ride = 0, length = 10 } = {}) {
     settle[k] = { reach: lands[k].stop / berth.reach, bounce: lands[k].bounce / berth.reach, drift: lands[k].drift / berth.reach };
     door[k] = (berth.speeds?.[k] ?? 30) * METRE;
   }
+  // (the map's mouth is the door's middle where the berth says where that is: in on the pad's own line, across it
+  // by the pad's offset, the dock's +x being the map's (face.z, 0, −face.x))
+  const f = mouth.face;
+  const across = berth.door.x === undefined ? 0 : (pad.x - berth.door.x) * METRE;
   return {
-    at: [...mouth.at],
+    at: [mouth.at[0] + f[2] * across, mouth.at[1], mouth.at[2] - f[0] * across],
     face: [...mouth.face],
     r: berth.reach * METRE,
     deck: Math.max(1e-4, (berth.door.y - ride) * METRE),

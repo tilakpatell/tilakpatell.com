@@ -11,7 +11,9 @@
 // D, E. Every material the house look takes on is taught the finish
 //    (lib/three/light/finish.js), with its model's baked occlusion and lift
 //    (the `_ao` and `aoMean` scripts/bake-ao.mjs writes into the GLB).
-// C. The key's shadow from the ship you fly, on itself (every level): the
+// C. The key's shadow from the ship you fly, on itself (every level), and
+//    from a planned station by it on itself, its hangar and the ship (the box
+//    round both, the map grown on High while it is: heroShadow.js's fitOf): the
 //    renderer's shadow map turned on once, here, before anything is
 //    compiled (borrow.js puts it back when the map goes).
 // B. The probe round the ship (./skyReflect.js: the map drawn into a cube
@@ -37,7 +39,7 @@
 // (3); the trace a world fewer at steps 1 and 2, never fewer than one.
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
-//   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel }) → {
+//   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel, station }) → {
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
@@ -45,6 +47,7 @@
 //   traced()                  DEV: what the trace has this frame ({ on, count, casters, at, star, fix, plan })
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out besides it;
+//   station(out) → the nearest planned station's sphere where it is drawn (`out`'s at and r filled), or null;
 //   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id), key? }
 //     (key: the key's whole light, before a world's shadow on the ship took any:
 //     what a world's day side has; the key itself if not given);
@@ -59,9 +62,10 @@
 // Pure, and tested: PLAN, shed, aoOf, worldLight, tracePlan.
 
 import * as THREE from 'three';
-import { liftFor } from '../../lib/three/light/aoBake';
-import { FINISH, teachFinish } from '../../lib/three/light/finish';
-import { createHeroShadow, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { createDeckShadow } from '../../lib/three/light/detailShadow';
+import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
+import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
+import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
 import { levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
 import { TRACE, TRACED, castersFor, keyFix, shadeAt } from '../../lib/three/light/traced';
@@ -72,7 +76,8 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 512, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame)
+  low: { worlds: false, shadow: 512, probe: true, lights: 1, trace: TRACE.tier.low }, // (one light: the nozzle that shows most, so Low's stern is lit by its engines as Ultra's is, 2026-12-15)
+  // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame; and the cube round the ship, small and slow (skyReflect.js's low): with no fill and no ambient in space, what it reflects is most of the light in a hull's shade, and without it Low's ship is a different picture)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
   ultra: { worlds: true, shadow: 4096, probe: true, lights: 4, trace: TRACE.tier.ultra },
@@ -94,12 +99,7 @@ export function shed(plan, step = 0) {
 export const tracePlan = (detail, touch = false) => ({ ...planOf(detail), trace: castersFor(detail, { touch }) });
 const coarse = () => (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) ?? false;
 
-// a mesh's baked occlusion: whether it has it, and how far its ambient is raised for it
-export function aoOf(geometry) {
-  const ao = Boolean(geometry?.attributes?._ao);
-  const mean = geometry?.userData?.aoMean;
-  return { ao, lift: ao && mean > 0 ? liftFor(mean) : 1 };
-}
+export { aoOf };
 
 const NEAREST = 2; // worlds whose light is reckoned
 const ENGINE_REACH = 2.5; // an engine's light, out to this many of the ship's radii
@@ -143,7 +143,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse(), skyLevel = null }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse(), skyLevel = null, station = () => null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -167,12 +167,19 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     for (let i = 0; i < 9; i++) probe.sh.coefficients[i].set(sh[i][0], sh[i][1], sh[i][2]);
   };
 
+  let deck = null;
   // D, E: the finish on whatever the house look takes on
   const teach = (root) =>
     root?.traverse?.((o) => {
       if (!o.material) return;
       const opts = aoOf(o.geometry);
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.userData?.house || m?.userData?.picture) teachFinish(m, opts);
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m?.userData?.house && !m?.userData?.picture) continue;
+        if (m.userData.destroyer) {
+          deck ??= createDeckShadow(renderer, key);
+          teachFinish(m, { ...opts, detailShadow: deck });
+        } else teachFinish(m, opts);
+      }
     });
   const adopt = house.adopt;
   house.adopt = (root) => {
@@ -205,13 +212,14 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const glows = [];
   const candidates = [];
   const engineLight = { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 };
+  const mouthLight = []; // (one a nozzle: the hero's engines, shipExhaust.js's plume.mouths)
 
   // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
   // again in the frame its meshes change (its model mounted on its stand-in,
   // a part fitted) and every couple of seconds (asked twice a frame; a part
   // still swinging into place, a material gone clear under a cloak); and
   // with them, which of its meshes cast the key's shadow and which take it
-  const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, frames: 0 };
+  const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, frames: 0, deck: null };
   const takes = (o) => shadowRoles(o.material).receive;
   const shipBounds = (group) => {
     if (!group) return null;
@@ -220,14 +228,21 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       bounds.of = group;
       bounds.sig = sig;
       bounds.frames = 0;
+      bounds.deck = null;
       heroSphere(group, bounds, takes); // (its shadow's box round what takes the shadow)
-      if (shadow)
+      if (shadow) {
         group.traverse((o) => {
           if (!o.isMesh) return;
           const { cast, receive } = shadowRoles(o.material);
           o.castShadow = cast;
           o.receiveShadow = receive;
+          if (group.userData.destroyer && o.material?.userData?.destroyer && cast) bounds.deck = o;
         });
+        // (a fin or a panel modelled as one open sheet casts from both sides, as in the galaxy:
+        // lib/three/light/sheetShadow.js; not the Star Destroyer, whose hull reads 11% open and
+        // whose deck shadow was measured on the back faces, till its own lane measures it)
+        if (!group.userData.destroyer) castBothSides(group);
+      }
     }
     bounds.frames += 1;
     return bounds.r > 0 ? bounds : null;
@@ -244,6 +259,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   };
   const inv = new THREE.Matrix4();
   const centre = new THREE.Vector3();
+  const fitAt = new THREE.Vector3();
+  const stationNow = { at: new THREE.Vector3(), r: 0 }; // (station(out) fills it: the nearest planned station's sphere where it's drawn, or null)
   const eyeAt = new THREE.Vector3();
   const size = new THREE.Vector2();
 
@@ -366,14 +383,35 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       if (shadow && b) {
         renderer.shadowMap.enabled = true; // (as the map wants it, whatever had the renderer last)
         placeNow(group, b.at, centre);
-        shadow.fit(centre, b.reach * group.matrixWorld.getMaxScaleOnAxis());
+        // (and round a planned station by it, so it shadows itself, its hangar and the ship: the map grown on
+        // High while it does, the ship's texels kept near where they were; lib/three/light/heroShadow.js's fitOf)
+        const st = station(stationNow);
+        const f = fitOf({ at: [centre.x, centre.y, centre.z], r: b.reach * group.matrixWorld.getMaxScaleOnAxis() }, st ? { at: [st.at.x, st.at.y, st.at.z], r: st.r } : null);
+        shadow.setSize(sizeFor(now.shadow, f.both));
+        shadow.fit(fitAt.set(f.at[0], f.at[1], f.at[2]), f.r);
       }
+      // Same scale as the outer map up to 2,048, over just the tower
+      // and its deck. Never draw the 46,967 instances a second time.
+      deck?.draw(on.shadow && group?.visible ? b?.deck : null, now.shadow);
       // F: the lights given to what glows most on screen
       if (pool) {
         candidates.length = 0;
         const shining = !indoorsNow && now.lights && on.lights;
         const ex = shining ? engine() : null;
-        if (ex?.plume?.heat > 0 && b) {
+        const mouths = ex?.plume?.mouths;
+        if (mouths?.length) {
+          // (each nozzle a light of its own just inside its mouth, lighting the stern plates and the bells' rims round
+          // it, nozzle.js: till 2026-12-15 one round light for the whole ship, set aft of its middle; the owner,
+          // “proper lighting in the exhaust directly mapped to the model area, not just a round light”)
+          mouths.forEach((m, i) => {
+            const c = (mouthLight[i] ??= { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 });
+            c.at.copy(m.at);
+            c.colour.set(ex.colour);
+            c.strength = m.strength;
+            c.reach = m.reach;
+            if (c.strength > 0) candidates.push(c);
+          });
+        } else if (ex?.plume?.heat > 0 && b) {
           const r = b.r * (group?.matrixWorld.getMaxScaleOnAxis() ?? 1);
           // (a little aft of the nozzles, down the flame: not on the hull itself)
           engineLight.at.subVectors(ex.plume.to, ex.plume.from);
@@ -422,6 +460,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       if (pool && !now.lights) pool.set([]);
     },
     dispose() {
+      deck?.dispose();
       pool?.dispose();
       probe.removeFromParent();
       house.adopt = adopt;

@@ -27,6 +27,7 @@ import * as market from './market';
 import * as holes from './holes';
 import * as rig from './rig';
 import * as loading from './loading';
+import * as ahead from './ahead';
 import * as ride from './ride';
 import * as foes from './foes';
 import * as places from './places';
@@ -39,19 +40,20 @@ const FACE = [
   [jump, ['CREW_JUMP', 'createJumpDoor', 'createJumpRun']],
   [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'createSliver', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createStruck', 'createUniqueArms', 'fan', 'gainPower', 'muzzleOf', 'nextBarrel', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
-  [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
+  [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
   [powers, ['POWERS', 'POWER_ICONS', 'POWER_KEYS', 'picksFor', 'powersOf']],
   [afoot, ['WorldMenuItem', 'useWorldMenu']],
   [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
   [walletHooks, ['tellSkills', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['coreOf', 'statsOf', 'tiersOf', 'useShipyardPage']],
-  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'WONDERS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
+  [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'SUN', 'WONDERS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],
-  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostingAt', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
-  [loading, ['ShipBrief', 'crewById']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostSound', 'boostingAt', 'camFollowK', 'capitalFlight', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'cruiseOf', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'flareShown', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'swapFlight', 'throttleMem']],
+  [loading, ['ShipBrief', 'crewById', 'parseShip']],
+  [ahead, ['artooPhrase', 'crewById', 'speakerFor', 'startAhead', 'warmProps']],
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
   [places, ['MOONS', 'byId']],

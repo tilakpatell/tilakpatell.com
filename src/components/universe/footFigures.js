@@ -17,13 +17,16 @@
 //   castSpec(kind), warmGameFigure(spec): a cast table's row as a spec, and its files fetched ahead
 //   rigged, rigScene, built, seedFor, lookFor, HAND_GUNS, getLoader
 
+import { CARRY } from '../../lib/arms/carry';
 import * as THREE from 'three';
+import { bodyTries, triedLine } from './bodyTries';
 import { gltfLoader } from '../../lib/three/gltf';
 import { animatorCalls, seedOf } from '../../lib/three/figureCalls';
 import { createAnimator } from '../../lib/three/animator';
 import { cutsToLoad, faceAlongZ, loadWalrusBody, loadWalrusPacks, packUrls, richClips, swapBody } from '../../lib/three/walrus';
 import { createCutter, cutUrl } from '../../lib/three/walrusCuts';
 import { withStance } from '../../lib/three/walrusStance';
+import { locomotionFor } from '../../lib/three/walrusSets/stance';
 import { createAdditiveLayer } from '../../lib/three/additiveLayer';
 import { capeOf } from '../../lib/three/capeCloth';
 import { loadOwnRigBody } from '../../lib/three/ownRig';
@@ -56,24 +59,26 @@ export const castSpec = (kind) => {
 // who steps out of each ship: the one you play first, and who comes along
 // (tall in metres; src: a Portal panic figure, a model of the site's, or
 // one built here; the Falcon's and the X-wing's people the game's, by
-// castSpec; the gun they carry (gunplay.js's GUNS), and the colour of its
-// bolts)
+// castSpec; the weapon they carry and its colour, lib/arms/carry.js's one
+// table for every ground)
+// (a crew member's weapon and its colour, from the one table: gun null, bolt null for none)
+const armed = (id) => ({ gun: CARRY[id]?.weapon ?? null, bolt: CARRY[id]?.colour ?? null });
 export const PARTY = {
   cruiser: [
-    { id: 'rick', name: 'Rick', tall: 1.88, src: { meshy: 'rick' }, gun: 'portal', bolt: '#8dff5a' },
-    { id: 'morty', name: 'Morty', tall: 1.6, src: { meshy: 'morty' }, gun: 'laser', bolt: '#8dff5a' },
+    { id: 'rick', name: 'Rick', tall: 1.88, src: { meshy: 'rick' }, ...armed('rick') },
+    { id: 'morty', name: 'Morty', tall: 1.6, src: { meshy: 'morty' }, ...armed('morty') },
   ],
   rv: [
-    { id: 'walt', name: 'Walt', tall: 1.79, src: { url: '/models/albuquerque/walt.glb' }, gun: 'revolver', bolt: '#ffd36b' },
-    { id: 'jesse', name: 'Jesse', tall: 1.73, src: { url: '/models/albuquerque/jesse.glb' }, gun: 'pistol', bolt: '#ffd36b' },
+    { id: 'walt', name: 'Walt', tall: 1.79, src: { url: '/models/albuquerque/walt.glb' }, ...armed('walt') },
+    { id: 'jesse', name: 'Jesse', tall: 1.73, src: { url: '/models/albuquerque/jesse.glb' }, ...armed('jesse') },
   ],
   falcon: [
-    { id: 'chewie', name: 'Chewie', ...castSpec('chewie'), gun: 'bowcaster', bolt: '#ff4a3d' },
-    { id: 'han', name: 'Han', ...castSpec('han'), gun: 'blaster', bolt: '#ff4a3d' },
+    { id: 'chewie', name: 'Chewie', ...castSpec('chewie'), ...armed('chewie') },
+    { id: 'han', name: 'Han', ...castSpec('han'), ...armed('han') },
   ],
   xwing: [
-    { id: 'luke', name: 'Luke', ...castSpec('luke'), gun: 'blaster', bolt: '#ff3b30' },
-    { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' }, gun: null, bolt: null },
+    { id: 'luke', name: 'Luke', ...castSpec('luke'), ...armed('luke') },
+    { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' }, ...armed('artoo') },
   ],
   // (the Star Destroyer's: Vader, the game's own body and its clips, and the officer of his bridge)
   destroyer: [
@@ -217,7 +222,8 @@ async function walrusFigure(spec) {
   const rich = richClips(detailLevel());
   const packs = spec.packs ?? packUrls(spec.pack, { extras: rich });
   // (and the stance of the weapon it takes up: lib/three/walrusStance.js)
-  return withStance(await gameFigure(spec, (url) => loadWalrusBody(url, { packs })), { enabled: rich });
+  // (and its empty hands' walk where its own pack has none: never the rifle cycle, walrusSets/stance.js's locomotionFor)
+  return withStance(await gameFigure(spec, (url) => loadWalrusBody(url, { packs })), { enabled: rich, rest: locomotionFor(spec.id ?? spec.pack, null, spec.pack) });
 }
 
 // What a 2017 figure on the game's skeleton asks for first (its light cut,
@@ -470,7 +476,24 @@ export function figuresWith({ bodyAsset, bodyKind, dress }) {
   // figure, Jesse in the lab’s suit his own) and dressed in it. They keep
   // their own guns, as the cruiser’s two do: a bag of blue in the hand stays
   // in the wardrobe. Anyone else is loaded as they were.
-  async function loadParty(spec, cast, looks = null, { templates = null } = {}) {
+  // each body in turn (./bodyTries.js: their own, the site's figure of them, a trooper), each that does not
+  // arrive said loudly, so the faceless built figure is never drawn for one whose file is missing
+  async function loadParty(spec, cast, looks = null, opts = {}) {
+    let last = null;
+    for (const { spec: s, as } of bodyTries(spec, castSpec)) {
+      if (last) console.error(triedLine(spec, as, last));
+      try {
+        const fig = await loadOne(s, cast, as ? null : looks, opts);
+        if (fig?.model) return fig;
+      } catch {
+        /* the next body */
+      }
+      last = s.src?.url ?? s.src?.meshy ?? null;
+    }
+    if (last) console.error(`[on foot] no body of ${spec?.name ?? spec?.id} arrived (the last tried: ${last}).`);
+    return null;
+  }
+  async function loadOne(spec, cast, looks = null, { templates = null } = {}) {
     const look = spec.src.url ? lookFor(spec.id, looks) : null;
     if (!look) return loadModel(spec, cast, looks, { templates });
     const fig = await loadModel({ ...spec, src: { url: bodyAsset(look) } }, cast, looks, { templates });

@@ -1,23 +1,24 @@
 // Each ship's guns, as plain rules (scene.js fires them, tested here).
 //
 // Every ship carries three lines: its primary (the blaster, the shots it
-// always had; the hangar's Primary part changes its rate and punch, which
-// is scene.js's business through statsOf), a secondary that throws a fan
-// of shorter shots, and ordnance, slow homing rounds that hit hard and are
-// the only thing that hurts the Citadel's core once its shield is down
-// (siege.js). What fires on the secondary and ordnance lines is the part
-// fitted in that slot (outfit.js); stock is the spread and the heavy rack.
+// always had; the skill tree's guns change its rate and punch, which is
+// scene.js's business through statsOf), a secondary that throws a fan of
+// shorter shots, and ordnance, slow homing rounds that hit hard and are the
+// only thing that hurts the Citadel's core once its shield is down
+// (siege.js). The secondary and ordnance lines fire the ship's own stock
+// (the spread and the heavy rack), or the unique weapon the skill tree has
+// opened on that line (outfit.js's lineWeapon).
 // The ordnance rounds are few: a rack that fills back up one at a time.
 //
 // R (or Shift+R) cycles them, 1 2 3 picks one; the phone has a button.
 //
-// createArmory(kind, loadout, fx?) → { index, id, line, weapon, name, ammo,
+// createArmory(kind, fx?) → { index, id, line, weapon, name, ammo,
 //   ammoMax, filling, select(i), cycle(dir), ready(now, cadence) → bool,
-//   fired(now), update(dt), reload(), refit(loadout, fx?) }
+//   fired(now), update(dt), reload(), refit(fx?) }
 // `cadence` is the ship's own seconds between blaster shots (outfit.js and
 // lib/combat/flight/guns.js's CADENCE); each weapon fires at a multiple of it.
 
-import { DORMANT, STOCK, STOCK_LOADOUT, partById } from './outfit';
+import { LINE_STOCK, lineWeapon } from './outfit';
 import { WEAPONS } from './weaponTable';
 import { batteryOf } from '../../lib/combat/flight/guns';
 
@@ -26,8 +27,9 @@ export { WEAPONS, burstOf, byCode, rackOf } from './weaponTable';
 export { fan, steer } from '../../lib/combat/flight/guns';
 
 export const LINES = ['primary', 'secondary', 'ordnance'];
-export const LINE_SLOT = { primary: 'guns', secondary: 'secondary', ordnance: 'ordnance' };
-export const LINE_STOCK = { primary: 'blaster', secondary: 'spread', ordnance: 'heavy' };
+export { LINE_STOCK };
+// what a unique weapon is called on the line it's opened on
+const UNIQUE_NAME = { seismic: 'Seismic charges', darkmatter: 'Concentrated dark matter', crystal: 'Blue sky cluster', energon: 'Energon arc' };
 
 // what each crew calls its stock three, and the heavy round's glow
 export const ARSENAL = {
@@ -53,22 +55,19 @@ export const muzzleOf = (kind) => (typeof kind === 'string' && Object.hasOwn(MUZ
 const DEFAULT = { names: ['Blaster', 'Scatter', 'Missiles'], heavy: '#ffb347' };
 export const arsenalOf = (kind) => ARSENAL[kind] ?? DEFAULT;
 
-// The weapon and the name on each line, for this crew with this loadout.
-// The primary is always the blaster; a secondary or ordnance part names
-// its weapon (an unknown one is stock's), and a stock line keeps the
-// crew's own name for it. A unique weapon fires only while the skill tree
-// has it open (fx.arms): its node reset, the line is stock's again.
-export function linesFor(kind, loadout, fx) {
-  return linesOf(kind, loadout, fx);
+// The weapon and the name on each line, for this crew with these skills.
+// The primary is always the blaster; the secondary and the ordnance are the
+// crew's own stock, under the crew's own name for it, unless the skill tree
+// has opened a unique weapon on that line (fx.arms): its node reset, the
+// line is stock's again.
+export function linesFor(kind, fx) {
+  return linesOf(kind, fx);
 }
-function linesOf(kind, loadout, fx) {
+function linesOf(kind, fx) {
   const names = arsenalOf(kind).names;
   return LINES.map((line, i) => {
-    if (line === 'primary') return { id: 'blaster', name: names[i] };
-    const p = partById(LINE_SLOT[line], loadout?.[LINE_SLOT[line]]);
-    const w = p && p.id !== STOCK ? WEAPONS[p.weapon] : null;
-    const id = w?.line === line && (!w.unique || fx?.arms?.includes(p.weapon)) ? p.weapon : LINE_STOCK[line];
-    return { id, name: id === LINE_STOCK[line] || !p ? names[i] : p.name };
+    const id = lineWeapon(line, fx);
+    return { id, name: id === LINE_STOCK[line] ? names[i] : (UNIQUE_NAME[id] ?? names[i]) };
   });
 }
 
@@ -113,8 +112,8 @@ export function nextBarrel(turns, line, n) {
   return turns[line];
 }
 
-export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
-  let lines = linesOf(kind, loadout, fx);
+export function createArmory(kind, fx = NO_FX) {
+  let lines = linesOf(kind, fx);
   let tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx, kind));
   let index = 0;
   const last = [-Infinity, -Infinity, -Infinity]; // (a clock per line: a switch doesn't take on the last line's wait, lane 2's slice 8)
@@ -183,12 +182,12 @@ export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
       ammo = rack.ammo;
       refill = 0;
     },
-    // a new loadout fitted, or new skills taken (fx: the skills it has kept
-    // when none are handed): the same line stays picked, and the rounds left
-    // carry over (no more than the new rack holds; a refit is no reload)
-    refit(next, nextFx = fx) {
+    // new skills taken (fx: the skills it has kept when none are handed):
+    // the same line stays picked, and the rounds left carry over (no more
+    // than the new rack holds; a refit is no reload)
+    refit(nextFx = fx) {
       fx = nextFx ?? NO_FX;
-      lines = linesOf(kind, next, fx);
+      lines = linesOf(kind, fx);
       tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx, kind));
       rack = tuned[2];
       ammo = Math.min(ammo, rack.ammo);
@@ -200,13 +199,8 @@ export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
 // What the HUD kit's arms block shows of an armoury (runtime/hud/cluster.js's
 // ArmsView): the line picked, its name, and the ordnance rack, whichever
 // line is picked (it's the one count of the rounds left). Fills `out`, so a
-// frame loop makes nothing. `asleep` (outfit.js's dormantLines): a dormant
-// unique on the line picked is named beside it, and why (`sleep`, `why`; ''
-// with none), the line's own name staying what fires, stock's (lane 2, slice 9).
-export function armsView(a, out = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0, sleep: '', why: '' }, asleep = null) {
-  const z = asleep?.get(a.line) ?? null;
-  out.sleep = z ? z.name : '';
-  out.why = z ? (DORMANT[z.why] ?? DORMANT.skill) : '';
+// frame loop makes nothing.
+export function armsView(a, out = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }) {
   out.name = a.name;
   out.line = a.line;
   out.index = a.index;

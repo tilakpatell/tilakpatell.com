@@ -27,7 +27,7 @@
          ship from side to side by that many radians, as a pilot does, and
          `speed` flies it on along its nose at that many map units a second,
          the camera riding with it (a boost's speeding up and slowing down).
-           ?kind=falcon (xwing, rv, cruiser)  &w=640&h=400  &steps=18
+           ?kind=falcon (xwing, rv, cruiser)  &w=640&h=400  &steps=18  &air=0 (1: sea level)
          views: chase (the map's chase seat at cruise), close (behind and
          above, nearer), near (the flame itself, filling the frame), side, quarter (from behind and above a side), astern
          (dead astern, low), top. -->
@@ -58,9 +58,9 @@
       scene.add(map);
       let t = 0;
       // (the flames' own clock, the lab's: they follow their throttle by it)
-      const engines = createEngines({ parent: map, steps: Number(q.get('steps') ?? 18), clock: () => t });
+      const engines = createEngines({ parent: map, steps: Number(q.get('steps') ?? 18), clock: () => t, air: Number(q.get('air') ?? 0) }); // (&air=1: at sea level; space's vacuum by default)
       const exhaust = createShipExhaust({ parent: map, engines });
-      const model = buildShip(kind, {}, { build: null });
+      const model = buildShip(kind, {});
       map.add(model.group);
       exhaust.mount(kind, model);
       exhaust.paint(null, 1);
@@ -75,7 +75,7 @@
             ready = true;
           });
       else
-        mountHero(model, kind, null, {
+        mountHero(model, kind, {
           still: () => true,
           mounted: () => {
             exhaust.mounted(undefined);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as textures from '../../lib/three/textures';
 import { MOUTH, buildGateway, stand } from './gateway';
 import { SHOWS, spinAt, surgeAt } from '../universe/portalShow';
 import { MOUTH_EDGE } from './gatewayGlsl';
@@ -29,11 +30,13 @@ const seenFrom = (gate, x, y, z) => {
 };
 
 describe('the way into the galaxy, built', () => {
-  it('hangs the galaxy’s stars, its gas and its systems round the gate', () => {
+  it('hangs the galaxy’s stars and its gas round the gate, its systems among the stars with no marks of their own', () => {
     const gate = buildGateway(R);
     const points = all(gate.group, (o) => o.isPoints);
-    expect(points).toHaveLength(2); // (the stars, and the systems' marks)
-    expect(points[0].geometry.getAttribute('position').count).toBeGreaterThan(points[1].geometry.getAttribute('position').count);
+    // (one field of stars: the systems lit apart to be found are gone, the owner, 2026-12-15: "If we want to go
+    // there we will see the name or open the map")
+    expect(points).toHaveLength(1);
+    expect(points[0].geometry.getAttribute('position').count).toBeGreaterThan(1000);
   });
 
   it('keeps every star clear of where the ship is taken through', () => {
@@ -51,7 +54,21 @@ describe('the way into the galaxy, built', () => {
     expect(Array.from(count().array.slice(0, 30))).toEqual(Array.from(count().array.slice(0, 30)));
   });
 
-  it('builds the ring round the mouth in few draws: stars, gas, the field, the crackle, the hull’s two and the lights, and the systems’ marks', () => {
+  it('shares the map’s station plating, even on a tablet drawing fewer stars', () => {
+    const load = vi.spyOn(textures, 'loadTexture').mockResolvedValue(new THREE.Texture());
+    try {
+      for (const [level, size] of [['high', '4k'], ['mid', '2k']]) {
+        const gate = buildGateway(R, { small: true, level });
+        expect(load.mock.calls.map(([url]) => url)).toEqual(['color', 'normal', 'arm'].map((role) => `/textures/space/hull/plating-${role}-${size}.ktx2`));
+        load.mockClear();
+        gate.dispose();
+      }
+    } finally {
+      load.mockRestore();
+    }
+  });
+
+  it('builds the ring round the mouth in few draws: stars, gas, the field, the crackle, the hull’s two and the lights', () => {
     const gate = buildGateway(R);
     expect(all(gate.group, (o) => o.isMesh)).toHaveLength(6); // (the gas, the field, the crackle, the sections, the pylons, the lights)
     const hull = all(gate.group, (o) => o.isInstancedMesh && o.material.isMeshStandardMaterial);
@@ -128,9 +145,8 @@ describe('the way into the galaxy, built', () => {
 
   it('keeps the lane out from its front clear of stars, as the camera sees it', () => {
     const gate = buildGateway(R, { face: [0, 0, 1] });
-    const [stars, marks] = all(gate.group, (o) => o.isPoints);
+    const [stars] = all(gate.group, (o) => o.isPoints);
     const { uGate, uLane, uClear } = stars.material.uniforms;
-    expect(marks.material.uniforms.uLane).toBe(uLane); // (the systems' marks keep the same lane)
     expect(uClear.value).toBeGreaterThanOrEqual(R * 1.45);
     // (before the first frame with a camera: nowhere)
     expect(uGate.value.z).toBeGreaterThan(1e8);

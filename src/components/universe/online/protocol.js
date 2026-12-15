@@ -18,9 +18,8 @@
 // (any pilot here can still clear your hunters for you: that's the point).
 //
 // The wire, by action:
-//   hi    { n: name, k: ship kind or null, p: its paint job, o: its parts
-//           (outfit.js), b: its garage build (shipyard/build.js's ids) or
-//           none, l: [Rick's look, Morty's] (wardrobe/looks.js's ids) or
+//   hi    { n: name, k: ship kind or null, p: its paint job (paint.js's id),
+//           l: [Rick's look, Morty's] (wardrobe/looks.js's ids) or
 //           none, lb: [Walt’s look, Jesse’s] or none, c: kills, w: where
 //           on the site, lv: level (economy.js's, 1 to 11), f: factions
 //           { s: side (sides.js), st: { law, civil, outlaw } standing.js's
@@ -29,6 +28,9 @@
 //           the tiers the hull wears (ships/looks.js's SHOWS_FROM: its cargo pods
 //           and dish), or none at Mk I; a build older than these sends none of
 //           them: level 1, nobody's, Mk I }  on joining, and on any change
+//           (a pilot on a build from before the mods went also sends o, its
+//           parts, and b, its garage build: neither is read, and its ship is
+//           drawn as it came, in its paint)
 //   pose  [x, y, z, heading, pitch, bank, speed, vy, flags, shields, sec?]  ten times a second while flying
 //         (sec: out in the Expanse, its sector, 'E:sx,sz' or, off the middle
 //         layer, 'E:sx,sz,sy', and x, y and z then from that sector's middle;
@@ -80,8 +82,7 @@
 
 import { parseShip } from '../crews';
 import { FOOT, METRE } from '../foot';
-import { readOutfit } from '../outfit';
-import { readBuildWire } from '../shipyard/build';
+import { readLoadout } from '../outfit';
 import { CASTS, defaultLook, readLookWire, writeLook } from '../../rickmorty/wardrobe/looks';
 import { byId } from '../universes';
 import { KINDS as HUNTERS } from '../../galaxy/hunted';
@@ -111,6 +112,17 @@ export const ROOM = 'universe-v2';
 export const POSE_MS = 100; // how often a pose goes out
 export const CURSOR_MS = 80; // and a pointer, off the map
 export const STALE_MS = 2500; // a ship with no pose this long is hidden
+// unless its poses come slower than that: a pose goes out once a frame of
+// its page (POSE_MS at most), so a page drawing a frame every few seconds
+// (in software, a slow device, a heavy moment) is heard that seldom, and was
+// hidden between every two, blinking out on everyone's screen while it flew
+// on (CI's Multiplayer job, two pages in SwiftShader a frame every 4.4 s:
+// whether a tag showed was the phase of the two pages' frames). So a ship
+// is hidden once STALE_BEATS of its own beats (the mean gap of the poses
+// kept) have gone unheard, if that's longer, and never later than
+// STALE_MOST_MS: a ship heard ten times a second still goes at STALE_MS
+export const STALE_BEATS = 2;
+export const STALE_MOST_MS = 8000;
 // and a trip to them (Fly to) goes on that long more, to where they were
 // last seen: a frame of yours or theirs a few seconds long (a slow device, a
 // jump's arrival, a busy network) hid them and ended the trip at once, "has
@@ -151,15 +163,13 @@ export const FAST = 5000;
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// a hello: { name, kind, loadout, build, looks, kills, where, level, factions,
-// tiers }, or null if it
-// isn't one (a loadout is only ever outfit.js's ids, never a colour or a
-// shape: the factory's for anything else, or from a pilot whose site is
-// older than the hangar; a build only ever shipyard/parts.js's modules, or
-// null, the stock ship)
+// a hello: { name, kind, loadout, looks, kills, where, level, factions,
+// tiers }, or null if it isn't one (a loadout is only ever a paint's id,
+// never a colour: the factory's for anything else, or from a pilot whose
+// site is older than the hangar)
 export function readHello(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
-  return { name: cleanName(data.n) ?? 'Pilot', kind: parseShip(data.k), loadout: readOutfit(data.o, data.p), build: readBuildWire(data.b), looks: readLooksWire(data), kills: Math.floor(num(data.c, 0, 9999) ?? 0), where: cleanWhere(data.w), level: Math.floor(num(data.lv, 1, XP_LEVELS.length) ?? 1), factions: readFactions(data.f), tiers: readTiersWire(data.t) };
+  return { name: cleanName(data.n) ?? 'Pilot', kind: parseShip(data.k), loadout: readLoadout({ paint: data.p }), looks: readLooksWire(data), kills: Math.floor(num(data.c, 0, 9999) ?? 0), where: cleanWhere(data.w), level: Math.floor(num(data.lv, 1, XP_LEVELS.length) ?? 1), factions: readFactions(data.f), tiers: readTiersWire(data.t) };
 }
 
 // The tiers a hull wears, for a hello's `t` ([hold, scanner], whole numbers 1
@@ -620,16 +630,26 @@ export function allyStep(state, event) {
   return { state: s, send: null };
 }
 
+// How long a pilot's poses (oldest first, each with `at`) may go unheard
+// before their ship is hidden: STALE_MS, or STALE_BEATS of the gaps they
+// come at, if longer, up to STALE_MOST_MS (above)
+export function staleAfter(snaps) {
+  const n = snaps.length;
+  if (n < 2) return STALE_MS;
+  const beat = (snaps[n - 1].at - snaps[0].at) / (n - 1);
+  return Math.min(STALE_MOST_MS, Math.max(STALE_MS, STALE_BEATS * beat));
+}
+
 // Where a pilot is now, from the poses that came in (oldest first, each
 // with `at`, the ms it arrived): drawn a little in the past (`delay`), between
 // the two poses either side, so the motion is smooth (turned the shortest way
 // from one to the next, so it doesn't spin over the top of a loop); past the
 // newest, a short guess ahead along its nose. null with nothing to go on, or
-// once it's gone quiet (STALE_MS).
+// once it's gone quiet (staleAfter).
 export function sample(snaps, now, delay = 140) {
   if (!snaps.length) return null;
   const newest = snaps[snaps.length - 1];
-  if (now - newest.at > STALE_MS) return null;
+  if (now - newest.at > staleAfter(snaps)) return null;
   const t = now - delay;
   for (let i = snaps.length - 1; i > 0; i--) {
     const a = snaps[i - 1];

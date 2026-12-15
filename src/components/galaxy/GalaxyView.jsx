@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiShieldLine } from 'react-icons/ri';
 import { local, useMediaQuery, useReducedMotion } from '../../lib/hooks';
 import { WorldHost, useWorld } from '../../runtime';
@@ -57,7 +57,7 @@ const BRIEF_KEYS = [
 ];
 const BRIEF_TOUCH = 'Drag to fly · hold Boost and Fire · point at a star and tap Jump';
 
-export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
+export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
   const labels = useRef({});
   const stars = useRef({});
   const [aim, setAim] = useState(null); // the star the nose is on
@@ -107,8 +107,6 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       reduced,
       ship,
       loadout,
-      build,
-      tune,
       tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,
@@ -276,7 +274,9 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
             </ul>
           )}
           <div ref={tags} className="universe-tags" aria-hidden="true" />
-          {on && (
+          {/* Mount the speed dial’s actual SVG once under the veil. The HUD’s
+              controls and measurement effects wait until it is visible. */}
+          <Activity mode={on ? 'visible' : 'hidden'}>
             <FlightHud
               flying={Boolean(ship)}
               hudRef={hud}
@@ -313,7 +313,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
               home={{ name: HOME_GATE.short, wide: homeNew ? HOME_GATE.wide : null, label: HOME_GATE.line, accent: HOME_GATE.accent, onPress: () => view.current?.goTo?.(HOME_GATE.id) }}
               controls={coarse ? buttons : null}
             />
-          )}
+          </Activity>
           {ship && on && (
             <>
               {/* (quiet: the settings, the keys and the map's button are the flight menu's; the Hangar's door stays, hidden, as H's) */}

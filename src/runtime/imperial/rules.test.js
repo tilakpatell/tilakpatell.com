@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destination, entryView, smallScans, walk } from './rules';
+import { destination, entryView, smallScans, TRAINING, walk } from './rules';
 
 describe('the Star Destroyer tour', () => {
   it('opens the requested section directly and falls back to the bridge', () => {
@@ -16,6 +16,21 @@ describe('the Star Destroyer tour', () => {
     expect(destination('corridor', 0, 16, 0)).toBe('hangar');
     expect(destination('hangar', 0, 30, Math.PI)).toBe('corridor');
     expect(destination('hangar', 3, 30, Math.PI)).toBeNull();
+  });
+  it('opens the training room from the access panel and leaves by its door', () => {
+    expect(entryView('training')).toEqual({ room: 'training' });
+    expect(destination('corridor', -1.4, TRAINING.panel, Math.PI / 2)).toBe('training');
+    expect(destination('corridor', -1.4, TRAINING.panel, -Math.PI / 2)).toBeNull();
+    expect(destination('corridor', -1.4, TRAINING.panel + 3, Math.PI / 2)).toBeNull();
+    expect(destination('training', 0, TRAINING.door.z - 1, Math.PI)).toBe('corridor');
+    expect(destination('training', 0, 0, Math.PI)).toBeNull();
+  });
+  it('aligns the two side entrances with the doors on opposite walls', () => {
+    expect(entryView('deck')).toEqual({ room: 'deck' });
+    expect(destination('corridor', 1.5, -7.5, -Math.PI / 2)).toBe('deck');
+    expect(destination('corridor', 1.5, -7.5, Math.PI / 2)).toBeNull();
+    expect(destination('corridor', -1.5, 4.5, Math.PI / 2)).toBe('training');
+    expect(destination('corridor', 1.5, 4.5, -Math.PI / 2)).toBeNull();
   });
   it('boards from a berth and leaves from the pilot seat', () => {
     const berths = [{ boarding: [7, 1.8, 16] }];
@@ -39,5 +54,13 @@ describe('the Star Destroyer tour', () => {
     expect(smallScans({ cap: 16384, maxTexture: 16384 })).toBe(false);
     expect(smallScans({ cap: 8192, maxTexture: 2048 })).toBe(true);
     expect(smallScans({ cap: 8192, maxTexture: 16384, saveData: true })).toBe(true);
+  });
+});
+
+describe('the walked rooms’ exposure', () => {
+  it('is a share of the one exposure, under it', async () => {
+    const { DECK_EXPOSURE } = await import('./rules');
+    expect(DECK_EXPOSURE).toBeGreaterThan(0);
+    expect(DECK_EXPOSURE).toBeLessThan(1);
   });
 });

@@ -2,7 +2,8 @@
 // (stationPlans.js's buildStation, lib/three/hull's materials) and one for
 // its rocks, so every station of a model in view is the same few draws.
 //
-// DETAIL: { [level]: the plan's detail }; FAR: the far cut's
+// DETAIL: { [level]: the plan's detail }; FAR: the far cut's; SHADOW: { cast, receive }: the slots that throw
+// the key's shadow and take it
 // stationMeshes(model, { level, far, max, renderer, materials, build }) → Promise<{ meshes, blink, triangles, dispose() }>
 //   meshes: InstancedMesh[], each with an instanceColor, count 0, hidden, not culled as one (its
 //   instances are a system apart); blink: the running lights' mesh, whose material stationLook.js dims
@@ -11,12 +12,15 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { GRIME, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
 import { stone } from '../../../lib/three/stone';
 import { buildStation } from './stationPlans';
 
 export const DETAIL = Object.freeze({ low: 0.45, mid: 0.75, high: 1, ultra: 1 });
 export const FAR = 0.3;
+// the key's shadow (spaceLight.js's, framed round the ship and a station by it): the hull's solid slots throw it
+// and take it, the bay only takes it (its light is its own strips'), glass, rooms and lamps neither
+export const SHADOW = Object.freeze({ cast: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock']), receive: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock', 'bay']) });
 const ROCK = 0x8d857c; // (a grey-brown stone under the hull's pale plates)
 const ROCK_TILE = 22; // (a repeat of the stone's scan, in a station's own units)
 
@@ -72,12 +76,17 @@ export async function stationMeshes(model, { level = 'high', far = false, max = 
     if (!mats[slot] || !buffers.position.length) continue;
     // (its own material, the maps shared: a station's blink and tint are its model's, not every hull's)
     const m = add(hullGeometry(buffers), mats[slot].clone(), `${model}:${slot}`);
+    m.castShadow = SHADOW.cast.includes(slot);
+    m.receiveShadow = SHADOW.receive.includes(slot);
+    // (weathered as its family is: the worked stations the grubbiest; the material its own, its grime with it)
+    if (m.material.grime) m.material.grime.value = GRIME[model.split('-')[1]] ?? GRIME.own;
     if (slot === 'blink') blink = m;
   }
   if (built.rocks.length && mats.rock) {
     const rock = mats.rock.clone();
     rock.color.set(ROCK);
-    add(rockGeometry(built.rocks, far, ROCK_TILE * built.scale), rock, `${model}:rock`);
+    const r = add(rockGeometry(built.rocks, far, ROCK_TILE * built.scale), rock, `${model}:rock`);
+    r.castShadow = r.receiveShadow = true;
   }
   return {
     meshes,

@@ -16,7 +16,7 @@
 // far off (beltFines.js's FAR).
 //
 // createBelt({ small, band, seed, tones, scale, spin, count, tier, detail }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
-// beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
+// beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure), none through another (beltSow.js)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
 //   (lib/three/rock; meteors.js uses it too)
 // createDust({ small }) → { points, update(cameraInParent, amount, dpr, sun) } (sun: the way to the key star, flightDust.js)
@@ -25,9 +25,10 @@ import * as THREE from 'three';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { createBeltDust, createFines, farSmaller } from './beltFines';
-import { HERO_DEAL, loadHero } from './heroRocks';
+import { HERO_DEAL, heroMaterial, loadHero } from './heroRocks';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
+import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
 import { smoothRock } from '../../lib/three/stone';
 import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
@@ -93,15 +94,26 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
     o.sz *= 2;
     o.r = Math.max(o.sx, o.sy, o.sz) * 0.9;
   }
-  return rocks;
+  // and none through another (beltSow.js)
+  return apart(rocks, { band });
 }
 
 // `tones`: its rocks' colours; `spin`: radians a second round the sun.
 // hide(i) and show(i) take one of `rocks` out of the ring and put it back
 // (one the ship has smashed)
+// (an airless rock in a belt is lit by its sun alone: the sky's glow, which the map's environment carries for the
+// ships' metal, is no light on stone a sunlit asteroid's night side shows; at rockMaterial's 0.4 it laid a pale
+// pink sheen on the lit side and lifted the night side off black. One hard sun, a hard terminator, as the
+// photographs of Eros, Itokawa and Bennu show them)
+export const BELT_ENV = 0;
+const airless = (m) => {
+  m.envMapIntensity = BELT_ENV;
+  return m;
+};
+
 export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
-  const mat = rockMaterial({ tier });
+  const mat = airless(rockMaterial({ tier }));
   mat.flatShading = false;
   mat.vertexColors = true;
   // (the home belt alone is seen whole from across its system: the rim is met from inside it)
@@ -116,7 +128,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   const extras = [createFines({ band, seed, scale, tones, tier, small })];
   if (home) extras.push(createBeltDust({ band }));
   belt.group.children[0].add(...extras);
-  // and its rocks as baked hero rocks (heroRocks.js), a measured asteroid and a generated one dealt across its
+  // and its rocks as baked hero rocks (heroRocks.js), four bodies, measured and generated, dealt across its
   // shapes, once the files are in: the close rocks on the level's rung, the far on the last. The shader's finer
   // cracks and grit still go over them; its painted pits do not (paint 0), as the baked maps shade the rock's own.
   let gone = false;
@@ -129,16 +141,12 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
       belt.wear(
         heroes.map((hero) => {
           if (!made.has(hero)) {
-            const material = rockMaterial({ paint: 0 });
-            material.flatShading = false;
-            material.normalMap = hero.normalMap;
-            material.aoMap = hero.aoMap;
-            made.set(hero, { ...hero, material });
+            made.set(hero, { ...hero, material: airless(heroMaterial(hero)) });
           }
           return made.get(hero);
         }),
         () => {
-          const m = rockMaterial({ tier });
+          const m = airless(rockMaterial({ tier }));
           m.flatShading = false;
           farSmaller(m, band);
           return m;

@@ -94,4 +94,32 @@ describe('the sea’s state', () => {
     expect(gale.heading).toBe(calm.heading);
     expect(seaOf(spec, { wind: 0.5, heading: 1.2 }).windHeading).toBe(1.2);
   });
+
+  it('reads the forecast’s own wind where the weather gives it: metres a second, its gust, a storm and a cyclone', () => {
+    const spec = { seed: 5, astra: { seed: 12.5, gravity: 9.81, pressure: 1 }, water: { kind: 'sea', chop: 0.4 } };
+    // (the wind in m/s is read as it is, past the share's cap; the share is the fallback)
+    const share = seaOf(spec, { wind: 1 });
+    const forecast = seaOf(spec, { wind: 1, windMs: 30 });
+    expect(share.speed).toBeCloseTo(WIND_GALE, 6);
+    expect(forecast.speed).toBeCloseTo(30, 6);
+    expect(forecast.significant).toBeGreaterThan(share.significant);
+    expect(seaOf(spec, { windMs: 12 }).speed).toBeCloseTo(12, 6);
+    // (never a wind past what the sea's rules hold, nor below nothing)
+    expect(seaOf(spec, { windMs: 400 }).speed).toBeCloseTo(60, 6);
+    expect(seaOf(spec, { windMs: -3 }).speed).toBeLessThan(seaOf(spec, { windMs: 4 }).speed);
+    // (a gusty wind roughens the sea it does not raise)
+    const steady = seaOf(spec, { windMs: 10 });
+    const gusty = seaOf(spec, { windMs: 10, gust: 17 });
+    expect(gusty.roughness).toBeGreaterThan(steady.roughness);
+    expect(gusty.significant).toBeCloseTo(steady.significant, 9);
+    // (a storm overhead breaks more of the sea; a cyclone also sends its swell ahead of it)
+    const stormy = seaOf(spec, { windMs: 10, storm: 1 });
+    expect(stormy.breaking).toBeGreaterThan(steady.breaking);
+    expect(stormy.roughness).toBeGreaterThan(steady.roughness);
+    const cyclone = seaOf(spec, { windMs: 10, cyclone: 1 });
+    expect(cyclone.breaking).toBeGreaterThan(steady.breaking);
+    expect(cyclone.offshore).toBeGreaterThan(steady.offshore);
+    // (out of range is held to 0…1)
+    expect(seaOf(spec, { windMs: 10, storm: 5 }).breaking).toBeCloseTo(stormy.breaking, 9);
+  });
 });
