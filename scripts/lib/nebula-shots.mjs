@@ -13,11 +13,13 @@
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
 // 4. Edge: the Cradle flown into from 1.04 of its radius to 0.76 in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
+// 5. Heart: the frame at 0.3 of the Cradle's radius keeps 0.6 of the contrast and a third of the dark share of the
+//    frame at 0.85 (a dim glow with dark lanes, not a veil).
 //
 // Each pose is let settle first: the sky's own gas arrives over the frames after a pose is held, and a cloud
 // measured against a sky that changed between its two shots is measured wrong.
 //
-// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge }, each { ok, ...detail }
+// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge, heart }, each { ok, ...detail }
 //   verdict(name, ok, detail): called as each measure is made; keep(png): each shot as it's taken (or none)
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
@@ -236,5 +238,46 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const middleStep = [...steps].sort((x, y) => x - y)[Math.floor(steps.length / 2)];
   const most = Math.max(...steps);
   said('edge', most <= 1.5 * middleStep, { radii: EDGE, steps: steps.map((s) => +s.toFixed(2)), most: +most.toFixed(2), middle: +middleStep.toFixed(2) });
+
+  // 5. heart: inside a nebula you see its structure, not a veil. Its gas is so thin that what is near the eye is
+  // next to nothing: a dim glow with dark lanes, the threads and the lit star standing out, the stars sharp through
+  // it. The frame at 0.3 of the Cradle's radius must keep 0.6 of the contrast (the luminance's spread over its mean)
+  // of the frame just inside its edge, at 0.85, and a third of its share of dark pixels (under 40 of 255). On Low,
+  // with the eye adapting by half at the heart (2026-12-15) the heart was a bright even veil: 0.55 of the contrast and
+  // 2 % of the dark share; by Weber's law, a quarter there, 0.66 and 48 %.
+  const stats = (img) => {
+    let sum = 0, sq = 0, dark = 0;
+    const n = img.length / 4;
+    for (let p = 0; p < img.length; p += 4) {
+      const l = lum(img, p);
+      sum += l;
+      sq += l * l;
+      if (l < 40) dark++;
+    }
+    const mean = sum / n;
+    return { contrast: Math.sqrt(Math.max(0, sq / n - mean * mean)) / Math.max(mean, 1e-6), dark: dark / n };
+  };
+  await pose('veil-side');
+  const seenAt = {};
+  for (const k of [0.85, 0.3]) {
+    await page.evaluate(async (at) => {
+      const { state, scene, THREE } = window.__universeDebug;
+      const g = scene.getObjectByName('deep-cradle');
+      if (!g) throw new Error('no deep-cradle in the scene');
+      const { WONDERS } = await import('/src/components/universe/deep.js');
+      const cloud = WONDERS.find((w) => w.id === 'cradle').cloud;
+      const middle = g.position.clone();
+      const v = state.held.view;
+      window.__nebulaEdgeFrom ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
+      const from = middle.clone().addScaledVector(window.__nebulaEdgeFrom, cloud * at);
+      v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
+      v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
+    }, k);
+    await frames();
+    await settle();
+    seenAt[k] = stats(await shot());
+  }
+  const [near, deepIn] = [seenAt[0.85], seenAt[0.3]];
+  said('heart', deepIn.contrast >= 0.6 * near.contrast && deepIn.dark >= near.dark / 3, { contrast: [+near.contrast.toFixed(3), +deepIn.contrast.toFixed(3)], dark: [+near.dark.toFixed(3), +deepIn.dark.toFixed(3)] });
   return out;
 }

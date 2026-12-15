@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals());
 const W = 640;
 const H = 360;
 const F = 360;
-function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0, late = 0, jump = 0 } = {}) {
+function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0, late = 0, jump = 0, veil: even = false } = {}) {
   const camera = new THREE.PerspectiveCamera((2 * Math.atan(H / 2 / F) * 180) / Math.PI, W / H, 1, 1e7);
   const veil = new THREE.Object3D();
   veil.name = 'deep-veil';
@@ -71,7 +71,9 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
       for (let x = 0; x < W; x++) {
         const i = (y * W + x) * 4;
         const deep = 1 - camera.position.distanceTo(cradle.position) / CLOUD;
-        const lit = !nebulae.visible ? 0 : pose === 'in-nebula' ? (y < fog * H ? 40 : 0) : deep > -0.1 ? 40 + 200 * Math.max(0, deep) + (deep > 0.1 ? jump : 0) : cloudAt(x, y);
+        // (its gas in threads and voids, 0.6 to 1.4 of its light, the mean the same; `veil`: even at the heart)
+        const threads = even && deep > 0.5 ? 1 : 0.6 + 0.8 * (0.5 + 0.5 * Math.sin(x / 9) * Math.sin(y / 7));
+        const lit = !nebulae.visible ? 0 : pose === 'in-nebula' ? (y < fog * H ? 40 : 0) : deep > -0.1 ? Math.min(255, (40 + 200 * Math.max(0, deep) + (deep > 0.1 ? jump : 0)) * threads) : cloudAt(x, y);
         const sky = late ? 80 * Math.min(1, since / late) : 0;
         d[i] = d[i + 1] = d[i + 2] = Math.round(Math.max(lit, sky * (1 - lit / 160)));
         d[i + 3] = 255;
@@ -115,18 +117,20 @@ const measured = async (page) => {
   return { out, said, kept };
 };
 
-describe('lane 1’s four measures', () => {
+describe('lane 1’s five measures', () => {
   it('pass a cloud that is a place: it moves as it’s projected to, turns with the view, and fills the frame inside', async () => {
     const page = nebulaPage();
     const { out, said, kept } = await measured(page);
-    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true], ['edge', true]]);
+    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true], ['edge', true], ['heart', true]]);
     expect(out.parallax.predicted).toBeCloseTo(112.5, 0); // (2,500 to the side at 8,000 off: 2,500 × 360 / 8,000)
     expect(Math.abs(out.parallax.measured - out.parallax.predicted)).toBeLessThan(2);
     expect(Math.abs(out.roll.turn)).toBeCloseTo(30, 0);
     expect(Math.abs(out.roll.cloud - out.roll.turn)).toBeLessThanOrEqual(3);
     expect(out.inside).toEqual({ ok: true, share: 1 });
-    expect(kept).toHaveLength(18); // (each measure's shot kept as it's taken: on and off, twice for the parallax, twice for the roll, once inside; eight on the walk in)
-    expect(page.shots).toBe(46); // (and two more each time the view is set, fourteen times: the sky looked at till it is still, none of them kept)
+    expect(kept).toHaveLength(20); // (each measure's shot kept as it's taken: on and off, twice for the parallax, twice for the roll, once inside; eight on the walk in; two for the heart)
+    expect(page.shots).toBe(54); // (and two more each time the view is set, seventeen times: the sky looked at till it is still, none of them kept)
+    // (the heart as threaded as the rim: the same contrast)
+    expect(out.heart.contrast[1]).toBeCloseTo(out.heart.contrast[0], 1);
     // (flying in evenly, each step changes the frame the same, 8 of 255 a step, once the eye is in: none outside)
     expect(out.edge.steps.map(Math.round)).toEqual([0, 8, 8, 8, 8, 8, 8]);
   });
@@ -135,10 +139,10 @@ describe('lane 1’s four measures', () => {
     // difference would be the whole frame, not the cloud)
     const page = nebulaPage({ late: 5 });
     const { out, said, kept } = await measured(page);
-    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true], ['edge', true]]);
+    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true], ['edge', true], ['heart', true]]);
     expect(Math.abs(out.parallax.measured - out.parallax.predicted)).toBeLessThan(2);
-    expect(kept).toHaveLength(18);
-    expect(page.shots).toBeGreaterThan(46);
+    expect(kept).toHaveLength(20);
+    expect(page.shots).toBeGreaterThan(54);
   });
   it('fail a picture riding the camera, which neither moves nor turns, and a thin fog', async () => {
     const { out, said } = await measured(nebulaPage({ rides: true, fog: 0.3 }));
@@ -165,6 +169,11 @@ describe('lane 1’s four measures', () => {
     expect(out.edge.ok).toBe(false);
     // (and a smaller one, 3 of 255, a step of 11: 1.4 times, inside what an edge's own change may be)
     expect((await measured(nebulaPage({ jump: 3 }))).out.edge.ok).toBe(true);
+  });
+  it('fail a heart that is an even veil, bright and filling the frame', async () => {
+    const { out } = await measured(nebulaPage({ veil: true }));
+    expect(out.heart.contrast[1]).toBeLessThan(0.05);
+    expect(out.heart.ok).toBe(false);
   });
   it('throw on a shot of the wrong size', async () => {
     await expect(measureNebulae(nebulaPage(), { width: 1280, height: 720 })).rejects.toThrow('a shot of 640 × 360');

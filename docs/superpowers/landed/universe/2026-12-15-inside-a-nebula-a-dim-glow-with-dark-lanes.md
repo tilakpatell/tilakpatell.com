@@ -1,0 +1,3 @@
+# Inside a nebula, a dim glow with dark lanes
+
+**Inside a nebula, a dim glow with dark lanes** (2026-12-15, `claude/deep-space-nebula-inside`). `src/components/universe/nebula/rules.js`’s `ADAPT` 1 → 3: the eye adapts to the glow round it by Weber’s law, a quarter at a cloud’s heart, 0.4 at its skin, 0.99 at ten radii. `scripts/nebula-check.mjs` has a measure, `heart` (on Low, the heart’s contrast and dark share against the frame just inside the edge: 0.55 and 2 % before, which fails it; 0.66 and 48 % after). The pictures and numbers: `docs/superpowers/evidence/deep-space/2026-12-15-inside-a-nebula.md`.
