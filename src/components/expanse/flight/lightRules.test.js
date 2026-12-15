@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -47,6 +47,19 @@ describe('the shadow map near the ship', () => {
     expect(shadowPlan(BUDGETS.low)).toBe(null);
     expect(shadowPlan(BUDGETS.high, { coarse: true })).toBe(null);
     expect(shadowPlan(null)).toBe(null);
+  });
+  it('bakes the sky on every level, smaller and less often lower down, whatever the shadows', () => {
+    const order = ['low', 'mid', 'high', 'ultra'].map((t) => SKY[t]);
+    for (const p of order) {
+      expect(p.size).toBeGreaterThanOrEqual(64);
+      expect(p.minMs).toBeGreaterThan(0);
+    }
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
+      expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
+    }
+    // (the levels without the sun's shadows still have a sky to bake)
+    for (const tier of ['low', 'mid']) expect(shadowPlan(BUDGETS[tier])).toBe(null);
   });
   it('snaps to a whole texel, never more than half of one away', () => {
     const t = texelOf(120, 2048);
@@ -118,5 +131,17 @@ describe('the exposure as the day turns', () => {
     for (let i = 0; i < 30; i++) a = easeTo(a, 2, 1 / 60);
     expect(a).toBeCloseTo(one, 9);
     expect(easeTo(1, 2, 1e3)).toBeCloseTo(2, 9);
+  });
+});
+
+describe('develops', () => {
+  it('develops the frame wherever there is a chain and a graphics chip, on every level', () => {
+    expect(develops({ chain: true, why: [] })).toBe(true);
+    expect(develops({ chain: true, why: ['memory', 'cores'] })).toBe(true);
+  });
+  it('draws straight to the canvas on a software renderer, or with no chain', () => {
+    expect(develops({ chain: true, why: ['software'] })).toBe(false);
+    expect(develops({ chain: false, why: [] })).toBe(false);
+    expect(develops({ chain: true })).toBe(true);
   });
 });

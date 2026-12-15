@@ -1,3 +1,4 @@
+import { CLUTTER_FOOT } from './seat.js';
 import { describe, expect, it } from 'vitest';
 import { CLUTTER_DEPTHS, CLUTTER_KINDS, DENSITY, SKIRT, SOLID, makeLeaf } from './leafMesh';
 import { heightOn } from './sample';
@@ -97,7 +98,15 @@ describe('makeLeaf', () => {
         for (let r = 0; r < m.clutter.length; r += 6) {
           const [x, y, z, , scale, kind] = m.clutter.subarray(r, r + 6);
           expect(Math.hypot(x - poi.at[0], z - poi.at[1])).toBeGreaterThanOrEqual(poi.r + poi.edge);
-          expect(Math.abs(y - heightOn(leaf, m.heights, n, x, z))).toBeLessThan(0.5);
+          // (on the lowest ground its footprint covers, never above the drawn ground under any of it:
+          // ./seat.js's rule, so nothing hovers on a slope's high corner)
+          const r0 = CLUTTER_FOOT[CLUTTER_KINDS[kind]] * scale;
+          const under = [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.cos((k / 8) * Math.PI * 2) * r0, Math.sin((k / 8) * Math.PI * 2) * r0])]
+            .map(([dx, dz]) => heightOn(leaf, m.heights, n, x + dx, z + dz))
+            .map((h, k) => (Number.isFinite(h) ? h : field.heightAt(x + (k ? Math.cos(((k - 1) / 8) * Math.PI * 2) * r0 : 0), z + (k ? Math.sin(((k - 1) / 8) * Math.PI * 2) * r0 : 0))));
+          for (const h of under) expect(y).toBeLessThanOrEqual(h + 1e-3 + 0.01 * r0); // (rows are Float32; the drawn ground bends at its triangles' edges between the seat's points)
+          // (and buried no deeper than a slope's hidden low between the seat's points asks)
+          expect(y).toBeGreaterThan(Math.min(...under) - 0.1 * r0 - 0.01);
           expect(scale).toBeGreaterThanOrEqual(0.7);
           expect(scale).toBeLessThanOrEqual(1.3);
           expect(CLUTTER_KINDS[kind]).toBeTruthy();

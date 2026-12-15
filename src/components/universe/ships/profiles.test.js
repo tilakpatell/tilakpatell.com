@@ -82,14 +82,15 @@ describe('the ships and their systems', () => {
     }
   });
 
-  it('flies a garage build, or a kind it doesn’t know, as a neutral ship', () => {
-    const built = coreStats('falcon', {}, { build: { hull: 'dart' } });
-    expect(built.signature).toBe(null);
-    expect(built.hold).toBe(10);
-    expect(built.range).toBe(2);
-    expect(built.engines).toBe(1);
-    expect(profileOf('nobody', null)).toBe(PROFILES.neutral);
-    expect(profileOf('xwing', { hull: 'dart' })).toBe(PROFILES.neutral);
+  it('flies a kind it doesn’t know as a neutral ship', () => {
+    const neutral = coreStats('nobody', {});
+    expect(neutral.signature).toBe(null);
+    expect(neutral.hold).toBe(10);
+    expect(neutral.range).toBe(2);
+    expect(neutral.engines).toBe(1);
+    expect(profileOf('nobody')).toBe(PROFILES.neutral);
+    expect(profileOf(null)).toBe(PROFILES.neutral);
+    expect(profileOf('xwing')).toBe(PROFILES.xwing);
   });
 
   it('reads junk tiers as the nearest that is', () => {

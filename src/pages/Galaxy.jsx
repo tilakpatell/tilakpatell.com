@@ -91,7 +91,7 @@ export default function Galaxy() {
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
   const online = useOnline();
-  const { setKind, setLoadout, setBuild: tellBuild } = online;
+  const { setKind, setLoadout } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
   // (the crew's own jump fetched as the galaxy opens, so its first jump's overlay isn't late: jumps/styles.js)
   useEffect(() => {
@@ -202,9 +202,9 @@ export default function Galaxy() {
     const off = onWar(check);
     return () => (clearInterval(id), off());
   }, [oath.side, oath.war, unlock]);
-  // the ship as it's fitted, and the hull it flies: stock, or its garage build; and the Shipyard (H) that changes them, which is the
-  // universe map's, with the same saves (shipyard/useShipyardPage.js)
-  const { loadout, build, tune, garage, dropped, yard, setYard, applyDraft, sellPart, yardNote, live, yardSaves } = useShipyardPage({ ship, unlocked });
+  // the ship's paint, and the Shipyard (H) that changes it, which is the universe map's, with the same saves
+  // (shipyard/useShipyardPage.js)
+  const { loadout, yard, setYard, applyDraft, yardNote, live } = useShipyardPage({ ship, unlocked });
   const { fx: skillFx, picks: powerPicks } = useSkills(); // (the skill tree's effects and the powers picked, the Hangar's: on the ship as its loadout is)
   // the Hangar's tab, the one last used (this browser's: hangarRules.js's TAB_KEY)
   const [hangarTab, setHangarTabState] = useState(() => readTab(local.get(TAB_KEY)));
@@ -213,7 +213,6 @@ export default function Galaxy() {
     local.set(TAB_KEY, t);
   }, []);
   useEffect(() => setLoadout(loadout), [setLoadout, loadout]);
-  useEffect(() => tellBuild?.(build), [tellBuild, build]);
   const [at, setAt] = useState(null); // what in the system you're at (its planet, the Death Star…)
   // the places found out in the open here (places.js; the scene keeps the store, and says when one's new)
   const [founds, setFounds] = useState(() => readFound(local.get(FOUND_KEY)));
@@ -430,7 +429,7 @@ export default function Galaxy() {
         timer.current = setTimeout(() => dove.current?.(), DIVE_MAX); // (a dive that never ends still lands)
       };
       runtime()
-        .handover(surfaceModule, surfaceProps(id, { ship, loadout, build, net: online.client, reduced, effects: groundEffects(id, oathKept, Date.now()), crew: readCrewStyle(localSaves(), local.get(HERO_KEY)), arms: skillFx.arms }), host, { fade: 900, held: true, after, onBuilt })
+        .handover(surfaceModule, surfaceProps(id, { ship, loadout, net: online.client, reduced, effects: groundEffects(id, oathKept, Date.now()), crew: readCrewStyle(localSaves(), local.get(HERO_KEY)), arms: skillFx.arms }), host, { fade: 900, held: true, after, onBuilt })
         .catch(() => false)
         .then(() => after)
         .then(() => {
@@ -438,7 +437,7 @@ export default function Galaxy() {
           navigate(to); // (not handed over: the page makes its own)
         });
     },
-    [leave, leaving, navigate, ship, loadout, build, online.client, reduced, oathKept, skillFx.arms],
+    [leave, leaving, navigate, ship, loadout, online.client, reduced, oathKept, skillFx.arms],
   );
   // near a planet you can land on: the surface's code, and its page's, come ahead
   useEffect(() => {
@@ -687,8 +686,6 @@ export default function Galaxy() {
         holo={holo}
         ship={ship}
         loadout={loadout}
-        build={build}
-        tune={tune}
         skillFx={skillFx}
         powerPicks={powerPicks}
         net={online.client}
@@ -723,11 +720,7 @@ export default function Galaxy() {
             ship={ship}
             shipName={crew?.ship ?? ''}
             live={live}
-            lastBuild={garage[ship] || null}
-            saves={yardSaves}
-            dropped={dropped}
             onApply={applyDraft}
-            onSell={sellPart}
           />
         </Suspense>
       )}
@@ -754,7 +747,6 @@ export default function Galaxy() {
           enabled={menuOk}
           ship={ship}
           loadout={loadout}
-          build={build}
           picks={powerPicks}
           carry={skillFx?.carry}
           fx={skillFx}
@@ -769,11 +761,7 @@ export default function Galaxy() {
           hangarTab={hangarTab}
           onHangarTab={setHangarTab}
           live={live}
-          lastBuild={garage[ship] || null}
-          saves={yardSaves}
-          dropped={dropped}
           onApply={applyDraft}
-          onSell={sellPart}
           onShip={pickShip}
           paused={!online.on}
           online={online}

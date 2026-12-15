@@ -7,8 +7,6 @@ import { onPadInUse, padInUse } from '../lib/padInUse';
 import { CREWS, SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
 import { CONTROLS_KEY, readControls } from '../components/universe/controls';
 import { LOADOUT_KEY, loadoutOf, readLoadouts } from '../components/universe/outfit';
-import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
-import { HULL_KEY, TUNE_KEY, readHulls, readTunes } from '../components/universe/shipyard/build';
 import { useAchievements } from '../components/Achievements';
 import Comms from '../components/universe/Comms';
 import Online from '../components/universe/online/Online';
@@ -221,24 +219,17 @@ function SurfacePage() {
   // the ground battle's result, counted in the war once: the posts your side
   // took while you were up, and the battle if you won it
   const posted = useRef(false);
-  const build = useMemo(() => (ship && readHulls(local.get(HULL_KEY), CREWS.map((c) => c.id))[ship]) || null, [ship]);
   // the skill tree's ground branch (the Hangar's), on your perks: not in the
   // Battlefront battles, which stay as the game has them
   const skillFx = BATTLES.has(mission?.kind) ? null : skills;
-  const tune = useMemo(() => (ship && readTunes(local.get(TUNE_KEY), CREWS.map((c) => c.id))[ship]) || null, [ship]); // (the crew's own ship, tuned: its parts must still be ones its plant runs)
   // (the hero's two abilities by id, for the game's icons on the HUD's buttons)
   const powerIds = useMemo(() => abilitiesOf(hero ? heroSpec(hero) : null), [hero]);
-  // (a part an achievement gives flies too when it's bought: the wallet's, read if a page has loaded it)
-  // (read by what's owned alone, ownedAt: a kill's credits change no part, and needn't re-render the page)
-  const { economy } = useWallet({ ask: false });
-  const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
-  const loadout = useMemo(() => loadoutOf(readLoadouts(local.get(LOADOUT_KEY), CREWS.map((c) => c.id)), ship, unlocked, build, tune, null, ownedAt >= 0 && economy ? (k) => economy.owns(k) : null), [ship, unlocked, build, tune, economy, ownedAt]);
+  const loadout = useMemo(() => loadoutOf(readLoadouts(local.get(LOADOUT_KEY), CREWS.map((c) => c.id)), ship, unlocked), [ship, unlocked]);
   // online: the other pilots down here with you
   const online = useOnline();
-  const { setKind, setLoadout, setBuild: tellBuild } = online;
+  const { setKind, setLoadout } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
   useEffect(() => setLoadout(loadout), [setLoadout, loadout]);
-  useEffect(() => tellBuild?.(build), [tellBuild, build]);
   const [found, setFound] = useState(() => readFound()[id] ?? []);
   // what you've found out in the free roam, past the world's own places (surface/finds.js), and the jobs you've done here (jobRank.js: your standing)
   const [finds, setFinds] = useState(() => readFinds(local.get(FINDS_KEY), id));
@@ -383,7 +374,7 @@ function SurfacePage() {
     leavingRef.current = 'fly';
     setLeaving('fly');
     markLaunch();
-    const props = { system: id, reduced, ship, loadout, build, controls: readControls(local.get(CONTROLS_KEY)), net: online.client, frozen: false };
+    const props = { system: id, reduced, ship, loadout, controls: readControls(local.get(CONTROLS_KEY)), net: online.client, frozen: false };
     const climb = new Promise((r) => later('climb', reduced ? 300 : CLIMB, r));
     runtime()
       .handover(galaxyModule, props, host, { fade: 1000, held: true, after: climb })
@@ -395,7 +386,7 @@ function SurfacePage() {
         setLeaving(true);
         later('leave', 700, () => navigate(`/galaxy/${id}`));
       });
-  }, [goUp, id, navigate, reduced, ship, loadout, build, online.client]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [goUp, id, navigate, reduced, ship, loadout, online.client]); // eslint-disable-line react-hooks/exhaustive-deps
   const takeOff = useCallback(() => {
     if (leavingRef.current) return;
     if (!(view.current.live && view.current.takeOff?.())) goUp();
@@ -706,7 +697,7 @@ function SurfacePage() {
       <h1 className="sr-only">
         {sys.name}: {site.place}
       </h1>
-      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} finds={finds} far={questFar} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} padBlocked={Boolean((menu.open && menuOk) || list || picking || modes.open)} fight={fighting || Boolean(mission)} />
+      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} found={found} finds={finds} far={questFar} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} padBlocked={Boolean((menu.open && menuOk) || list || picking || modes.open)} fight={fighting || Boolean(mission)} />
 
       {/* where you are, and how much of it you've found */}
       <div className="surface-where">

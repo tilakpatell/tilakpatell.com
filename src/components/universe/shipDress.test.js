@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { readLoadout } from './outfit';
 import { STOCK, paintById } from './paint';
-import { STOCK_BUILD } from './shipyard/build';
 import { buildShip } from './shipModels';
 import { dressShip } from './shipDress';
 
@@ -22,9 +21,9 @@ vi.mock('./shipModels', async (real) => {
 
 // (the RV, a ship whose model comes over its stand-in: the X-wing and the Falcon paint their panels on a
 // canvas, which Node has not)
-const loadout = readLoadout({ paint: STOCK, booster: 'srb' }); // (the factory paint, and boosters with their own exhaust)
-const tiers = { engines: 2 };
-const plumes = () => ({ mount: vi.fn(), fit: vi.fn(), paint: vi.fn(), mounted: vi.fn() });
+const loadout = readLoadout({ paint: STOCK, booster: 'srb' }); // (the factory paint: an old save's booster is left behind)
+const tiers = { engines: 2, hold: 3 };
+const plumes = () => ({ mount: vi.fn(), paint: vi.fn(), mounted: vi.fn() });
 const modelFile = () => {
   const g = new THREE.Group();
   g.name = 'model';
@@ -37,7 +36,7 @@ const dress = (over = {}) => {
   const exhaust = plumes();
   const take = vi.fn(async () => made);
   const prepare = vi.fn(async () => {});
-  const ship = dressShip({ kind: 'rv', T: {}, build: null, loadout, tiers, exhaust, take, prepare, ...over });
+  const ship = dressShip({ kind: 'rv', T: {}, loadout, tiers, exhaust, take, prepare, ...over });
   return { ship, made, exhaust, take, prepare, ...over };
 };
 
@@ -48,7 +47,7 @@ describe('dressShip, the ship the map and the cutscene both draw', () => {
     expect(typeof globalThis.document).toBe('undefined');
   });
 
-  it('dresses the stand-in in the paint and the fit', () => {
+  it('dresses the stand-in in the paint and the tiers that show', () => {
     const { ship, exhaust } = dress();
     const { model } = ship;
     expect(model.group.children).toContain(model.pivot);
@@ -57,12 +56,12 @@ describe('dressShip, the ship the map and the cutscene both draw', () => {
     expect(meshes).toBeGreaterThan(0);
     expect(model.paint).toHaveBeenCalledWith(paintById(loadout.paint));
     expect(exhaust.paint).toHaveBeenCalledWith(paintById(loadout.paint).glow, tiers.engines);
-    expect(model.outfit).toHaveBeenCalledWith(loadout, tiers);
-    expect(exhaust.fit).toHaveBeenCalledWith(model.outfit.mock.results[0].value);
-    expect(exhaust.fit.mock.calls[0][0].nozzles.length).toBeGreaterThan(0);
-    // (the map's order: the plumes on the ship, then the parts and their plumes, then the paint)
+    expect(loadout).toEqual({ paint: STOCK });
+    expect(model.outfit).toHaveBeenCalledWith(tiers);
+    expect(model.modules.group.getObjectByName('cargo').children.length).toBeGreaterThan(0); // (the hold's Mk III: its pods)
+    // (the map's order: the plumes on the ship, then the tiers that show, then the paint)
     expect(exhaust.mount).toHaveBeenCalledWith('rv', model);
-    const order = [exhaust.mount, model.outfit, exhaust.fit, model.paint, exhaust.paint].map((f) => f.mock.invocationCallOrder[0]);
+    const order = [exhaust.mount, model.outfit, model.paint, exhaust.paint].map((f) => f.mock.invocationCallOrder[0]);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
@@ -76,8 +75,8 @@ describe('dressShip, the ship the map and the cutscene both draw', () => {
     expect(exhaust.mounted).toHaveBeenCalledWith(undefined);
   });
 
-  it('a garage build has no model to come', async () => {
-    const { ship, take } = dress({ build: STOCK_BUILD });
+  it('a ship with no model of its own has none to come', async () => {
+    const { ship, take } = dress({ kind: 'nobody' });
     await expect(ship.ready).resolves.toEqual({ none: true });
     expect(take).not.toHaveBeenCalled();
   });

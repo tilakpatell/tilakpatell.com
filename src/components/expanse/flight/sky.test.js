@@ -6,6 +6,7 @@ import { createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
 import { planetsOf } from '../../../lib/land/flight/planetSpec';
 import { STRIP } from './look';
+import { skyDome } from './dome';
 
 const XIEEQUU = 'e:-13,-19:0:1';
 const STAR = { color: '#fff4ea', size: 160 };
@@ -148,5 +149,42 @@ describe('a generated planet’s sky, drawn', () => {
       expect(view.scene.fog.color.equals(new THREE.Color(p.skyLow ?? p.low))).toBe(true);
       view.dispose();
     }
+  });
+});
+
+describe('a dome drawn into a frame of scene light', () => {
+  it('writes the light that maps to its colours, at the exposure it is handed; the sky baked as the light is left alone', () => {
+    const shown = { value: 1 };
+    const look = lookOf({ rings: false, moons: 0 });
+    const plain = createSky(look);
+    const lit = createSky(look, { shown });
+    expect(plain.mesh.material.defines.SKY_HDR).toBeUndefined();
+    expect(plain.mesh.material.fragmentShader).not.toContain('vec3 shownLight(');
+    expect(lit.mesh.material.defines.SKY_HDR).toBe('');
+    expect(lit.mesh.material.uniforms.uShown).toBe(shown);
+    const fs = lit.mesh.material.fragmentShader;
+    expect(fs).toContain('vec3 shownLight(vec3 c, float exposure)');
+    expect(fs.indexOf('vec3 shownLight(')).toBeLessThan(fs.indexOf('c = shownLight(max(c, vec3(0.0)), uShown);'));
+    expect(lit.envMaterial.defines.SKY_HDR).toBeUndefined();
+  });
+
+  it('does the same for an authored world’s gradient and its suns, in the encode’s place', () => {
+    const shown = { value: 1 };
+    const plain = skyDome('#c9b28a', '#4a78c0', { suns: [{ az: 1, el: 0.4, size: 0.02, color: '#fff0d0' }] });
+    const lit = skyDome('#c9b28a', '#4a78c0', { suns: [{ az: 1, el: 0.4, size: 0.02, color: '#fff0d0' }] }, shown);
+    expect(plain.material.fragmentShader).toContain('#include <colorspace_fragment>');
+    expect(lit.material.fragmentShader).not.toContain('#include <colorspace_fragment>');
+    expect(lit.material.fragmentShader).toContain('gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uShown);');
+    expect(lit.material.uniforms.uShown).toBe(shown);
+  });
+
+  it('is the scene’s when the flight draws through a chain, and not otherwise', () => {
+    const direct = createFlightScene({ spec, palette: STRIP, tier: 'low' });
+    const chained = createFlightScene({ spec, palette: STRIP, tier: 'low', hdr: true });
+    expect(direct.shown).toBe(null);
+    expect(chained.shown).toEqual({ value: 1 });
+    expect(chained.sky.material.uniforms.uShown).toBe(chained.shown);
+    direct.dispose();
+    chained.dispose();
   });
 });

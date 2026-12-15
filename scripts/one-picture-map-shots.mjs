@@ -1,13 +1,14 @@
 /* global window, document */
 // The Universe map's ship and Home station, each from the side its star lights and from the
-// opposite side, on High and on Low: eight pictures at fixed poses, so a change to the map's
-// light has a before and an after of the same frames.
+// opposite side, the Home stations with the sun behind them and Middle-earth from its night side,
+// on High and on Low: twelve pictures at fixed poses, so a change to the map's light has a before
+// and an after of the same frames.
 //
 //   node scripts/one-picture-map-shots.mjs [suffix] [--out <dir>] [--quality high,low] [--base http://127.0.0.1:5187]
 //                      [--only ship-lit,station-unlit] [--notes <file.json>]
 //
 //   suffix   'before' unless given ('after' for the second set): the files are
-//            <ship|station>-<lit|unlit>[-low]-<suffix>.jpg (High has no level in its name)
+//            <pose>[-low]-<suffix>.jpg, <pose> one of POSES' names (High has no level in its name)
 //   --out    where they go: docs/superpowers/evidence/one-picture-map unless given
 //   --notes  what each frame was taken with (pose, lights as the scene had them, the pace's level,
 //            the middle of the frame's colour): lab/one-picture-map/shots-<suffix>.json unless given (lab/* is git-ignored)
@@ -96,12 +97,33 @@ const SUBJECTS = {
   ship: { look: [SHIP.x, SHIP.y, SHIP.z], dist: 0.8, el: 25, az: 25 },
   station: { look: [STATION[0], 3.7, STATION[2]], dist: 150, el: 20, az: 30 }, // (3.7: the middle of its box, sign to bay)
 };
+// (`sun`: the Home stations from beyond them with the home sun low in the frame behind, where the grey
+// of the old fill and ambient showed most)
+SUBJECTS.sun = { look: [STATION[0], 3.7, STATION[2]], dist: 220, el: 8, az: 12 };
+// A hand-made world from its night side, read on the page (its place at the worlds' clock 0, its radius,
+// its star: WORLDS below): the camera WORLD.dist radii off, the ship parked behind the camera
+const WORLD = { dist: 3.2, el: 15, az: 35 };
 const POSES = [
   { name: 'ship-lit', subject: 'ship', side: 1 },
   { name: 'ship-unlit', subject: 'ship', side: -1 },
   { name: 'station-lit', subject: 'station', side: 1 },
   { name: 'station-unlit', subject: 'station', side: -1 },
-].map((p) => ({ ...p, ship: SHIP, look: SUBJECTS[p.subject].look, eye: eyeOf(SUBJECTS[p.subject], p.side), fov: 34 }));
+  { name: 'stations-sun', subject: 'sun', side: -1 },
+  { name: 'middleearth-night', subject: 'world', world: 'middleearth', side: -1 },
+].map((p) => (p.world ? { ...p, fov: 34 } : { ...p, ship: SHIP, star: STAR, look: SUBJECTS[p.subject].look, eye: eyeOf(SUBJECTS[p.subject], p.side), fov: 34 }));
+// a world's pose, once the page has said where the world and its star are
+const worldPose = (p, { at, r, star }) => {
+  // (eyeOf's axes, turned so that its −z is the way from the world to its star)
+  const to = star.map((v, i) => v - at[i]);
+  const n = Math.hypot(...to);
+  const [fx, fy, fz] = to.map((v) => v / n);
+  const right = [-fz, 0, fx].map((v) => v / Math.hypot(fx, fz));
+  const up = [right[1] * fz - right[2] * fy, right[2] * fx - right[0] * fz, right[0] * fy - right[1] * fx];
+  const local = eyeOf({ look: [0, 0, 0], dist: WORLD.dist * r, el: WORLD.el, az: WORLD.az }, p.side);
+  const eye = at.map((v, i) => +(v + local[0] * right[i] + local[1] * up[i] - local[2] * [fx, fy, fz][i]).toFixed(4));
+  const behind = eye.map((v, i) => v + (v - at[i]) * 0.3);
+  return { ...p, star, look: at.map((v) => +v.toFixed(4)), eye, ship: { ...SHIP, x: behind[0], y: behind[1], z: behind[2] } };
+};
 
 // the scene's own seconds (since it began) each pose's frame is taken at: far past what a load takes
 const CLOCK_AT = (i) => 1800 * (i + 1);
@@ -306,7 +328,19 @@ try {
       for (const [i, pose] of POSES.entries()) {
         if (ONLY && !ONLY.includes(pose.name)) continue;
         const file = join(OUT, fileOf(pose, tier));
-        const seen = await page.evaluate(place, { ...pose, station: STATION, star: STAR, t0, at: CLOCK_AT(i), lead: LEAD, step: STEP });
+        if (pose.world) {
+          const where = await page.evaluate(async (id) => {
+            const d = window.__universeDebug;
+            const map = d.scene.children.find((c) => c.isGroup);
+            const p = d.planets.find((q) => q.id === id);
+            const { systemOf } = await import('/src/components/universe/systems.js');
+            const { LIGHTS } = await import('/src/components/universe/lighting.js');
+            const at = map.worldToLocal(p.group.getWorldPosition(new d.THREE.Vector3())).toArray();
+            return { at, r: p.radius, star: [...LIGHTS.find((l) => l.id === systemOf(id).light).at] };
+          }, pose.world);
+          Object.assign(pose, worldPose(pose, where));
+        }
+        const seen = await page.evaluate(place, { ...pose, station: STATION, t0, at: CLOCK_AT(i), lead: LEAD, step: STEP });
         const canvas = await page.evaluate(() => {
           const c = window.__universeDebug.renderer.domElement;
           let opacity = 1;

@@ -63,7 +63,7 @@ describe('the ship stage on the one picture', () => {
   it('turns the key and the sky to the Falcon’s exterior and back to the dock', () => {
     const { scene, stage, renderer } = preview();
     const key = scene.children.find((o) => o.isLight);
-    stage.show('falcon', null, BUDGETS.ultra);
+    stage.show('falcon', BUDGETS.ultra);
     expect(stage.falcon).toBe(true);
     expect(joined.at(-1).sets.at(-1).ground).toBe(EXTERIOR.ground);
     expect(joined.at(-1).sets.at(-1).sunDir.y).toBeCloseTo(dir(EXTERIOR.key).y, 9);
@@ -75,7 +75,7 @@ describe('the ship stage on the one picture', () => {
     stage.mounted(hull);
     expect(hull.castShadow && hull.receiveShadow).toBe(true);
     expect(renderer.shadowMap).toMatchObject({ enabled: true, needsUpdate: true, type: THREE.PCFShadowMap });
-    stage.show('falcon', { hull: 'dart' }, BUDGETS.high);
+    stage.show('xwing', BUDGETS.high); // (back to the dock)
     expect(stage.falcon).toBe(false);
     // (in the dock the ship turns, and its shadow with it)
     expect(renderer.shadowMap).toMatchObject({ enabled: true, autoUpdate: true });
@@ -84,27 +84,27 @@ describe('the ship stage on the one picture', () => {
   it('casts the stand-in shown in the dock', () => {
     const { stage } = preview();
     const root = new THREE.Group().add(new THREE.Mesh());
-    stage.show('xwing', null, BUDGETS.high, root);
+    stage.show('xwing', BUDGETS.high, root);
     expect(root.children[0].castShadow).toBe(true);
   });
 
   it('budgets the shadow for each canvas, and keeps it on Low at Low’s map', () => {
     const { scene, renderer, stage } = preview(true);
     const key = scene.children.find((o) => o.isLight);
-    stage.show('falcon', null, BUDGETS.high);
+    stage.show('falcon', BUDGETS.high);
     expect(key.shadow.mapSize.x).toBe(512);
     expect(key.shadow.bias).toBeCloseTo(-0.00009 * 8, 7);
-    stage.show('falcon', null, BUDGETS.low);
+    stage.show('falcon', BUDGETS.low);
     expect(key.castShadow).toBe(true);
     // (a row that says none is still obeyed: a visitor's own setting)
-    stage.show('xwing', null, { ...BUDGETS.low, shadows: false });
+    stage.show('xwing', { ...BUDGETS.low, shadows: false });
     expect(key.castShadow).toBe(false);
     expect(renderer.shadowMap.enabled).toBe(false);
   });
 
   it('gives the picture back as it goes', () => {
     const { scene, renderer, stage, lights } = preview();
-    stage.show('falcon', null, BUDGETS.mid);
+    stage.show('falcon', BUDGETS.mid);
     stage.dispose();
     expect(joined.at(-1).disposed).toBe(true);
     expect(lights()).toHaveLength(0);

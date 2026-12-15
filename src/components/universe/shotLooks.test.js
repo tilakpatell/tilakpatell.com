@@ -44,24 +44,10 @@ describe('a look', () => {
     expect(shotLook('xwing', 'spread', { paint: { bolt: '#3dff6a' } }).colour).toBe(shotLook('xwing', 'spread').colour);
     expect(shotLook('xwing', 'heavy', { paint: { bolt: '#3dff6a' } }).colour).toBe(ARSENAL.xwing.heavy);
   });
-  it('a part fitted fires as itself, whoever flies it', () => {
-    for (const kind of CREWS) {
-      expect(shotLook(kind, 'ion').form).toBe('ion');
-      expect(shotLook(kind, 'flak').form).toBe('flak');
-      expect(shotLook(kind, 'missiles').form).toBe('missile');
-      expect(shotLook(kind, 'mk2').form).toBe('torpedo');
-    }
-    expect(shotLook('rv', 'mk2').size).toBeGreaterThan(shotLook('xwing', 'heavy').size);
-  });
-  it('Megatron’s fusion cannon on the guns fires its own big shot, and the paint still colours it', () => {
-    expect(shotLook('cruiser', 'blaster', { guns: 'fusion' }).form).toBe('fusion');
-    expect(shotLook('cruiser', 'blaster', { guns: 'twin' }).form).toBe('laser');
-    expect(shotLook('falcon', 'blaster', { guns: 'fusion', paint: { bolt: '#3dff6a' } }).colour).toBe('#3dff6a');
-  });
   it('only the flak bursts at the end of its flight', () => {
     expect(shotLook('falcon', 'spread').bursts).toBe(true);
-    expect(shotLook('xwing', 'flak').bursts).toBe(true);
     for (const kind of CREWS) expect(shotLook(kind, 'blaster').bursts).toBe(false);
+    for (const kind of CREWS.filter((k) => k !== 'falcon')) expect(shotLook(kind, 'spread').bursts).toBe(false);
   });
   it('is the same object for the same asking (fire() asks every shot)', () => {
     expect(shotLook('xwing', 'heavy')).toBe(shotLook('xwing', 'heavy'));

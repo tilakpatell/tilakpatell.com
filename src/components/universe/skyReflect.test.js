@@ -10,7 +10,8 @@ describe('what metal reflects, taken from the sky round the ship', () => {
     expect(reflectTier({ level: 'high' })).toBe(SKY_REFLECT.high);
     expect(reflectTier({ level: 'mid' })).toBe(SKY_REFLECT.mid);
     expect(reflectTier({ small: true, level: 'high' })).toBe(SKY_REFLECT.mid);
-    expect(reflectTier({ level: 'low' })).toBeNull();
+    expect(reflectTier({ level: 'low' })).toBe(SKY_REFLECT.low);
+    expect(SKY_REFLECT.low.every).toBeGreaterThan(SKY_REFLECT.mid.every);
     expect(SKY_REFLECT.high.size).toBeGreaterThan(SKY_REFLECT.mid.size);
   });
 
