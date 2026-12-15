@@ -6482,7 +6482,9 @@ export async function create(canvas, ctx) {
     const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
     setToonSky(scene, skyOn); // (and in a drawn figure's shade: lib/three/toonSky.js; nought off the ground, where the probe lights it)
     // (out in space a fill with no star behind it is no light at all: only a second star's own stays)
-    inSpace = !footOn() && !dock.hides();
+    // (in a station: inside its rooms, hides(), or in its own hangar as a ship lands or launches, indoors(): the
+    // station's light then, its ambient and fill, as spaceLit.frame below reads it)
+    inSpace = !footOn() && !dock.hides() && !dock.indoors();
     const fillTo = inSpace && l.fill.id === null ? 0 : l.fill.strength * (skyOn ? 1 - foot.sky.day : 1);
     fill.intensity += Math.max(-k, Math.min(k, fillTo - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
