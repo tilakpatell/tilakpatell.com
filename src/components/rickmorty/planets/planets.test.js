@@ -10,6 +10,7 @@ import { PLANET_ACHIEVE, PLANET_SITES, isBigPlanet, planetAchievements, planetMi
 import { ACHIEVEMENTS } from '../../Achievements';
 import { RM_MODELS } from './catalog';
 import { RM_RIDES } from './rides';
+import { layersOf, secondsOf, weatherOf } from '../air';
 
 const publicFile = (url) => new URL(`../../../../public${url}`, import.meta.url);
 
@@ -19,6 +20,24 @@ describe('the Rick and Morty sector’s big planets', () => {
       expect(PLANETS, id).toContain(id);
       expect(MOONS.some((m) => m.id === id), id).toBe(true);
     }
+  });
+
+  it('have the forecast’s weather: the world’s kinds as the site’s rows, read by the wall clock, and a mission its own', () => {
+    for (const id of Object.keys(PLANET_SITES)) {
+      const site = planetSite(id);
+      // (the engine reads `forecast`, a function; `air` is the biome's song and flocks, and stays so)
+      expect(typeof site.forecast, id).toBe('function');
+      expect(typeof site.air, id).toBe('object');
+      const now = site.forecast(Date.UTC(2026, 11, 15, 12));
+      expect(now, id).toEqual(weatherOf(id, secondsOf(Date.UTC(2026, 11, 15, 12))));
+      for (const l of layersOf(id)) expect(site.weather, `${id} ${l.kind}`).toContainEqual(l);
+      for (const kind of Object.keys(now.layers)) expect(site.weather.some((w) => w.kind === kind), `${id} ${kind}`).toBe(true);
+      // (no steady rain heard under a sky that only sometimes rains)
+      expect(site.sound.rain, id).toBe(0);
+    }
+    const run = planetSite('gazorpazorp', { mission: true });
+    expect(run.forecast).toBeUndefined();
+    expect(run.weather).toContainEqual({ kind: 'sand', count: 400 });
   });
 
   it('earn a place’s achievement once it’s found: Gazorpazorp’s gate, An exception for a Morty', () => {

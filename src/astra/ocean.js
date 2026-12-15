@@ -414,7 +414,14 @@ vec3 oceanColor(vec3 n,vec3 rd,vec3 sunDir,float dist,float pixel,float nv,float
  float cSky=clamp(elev+.015,0.,1.);
  float path=1./sqrt(.026+cSky*cSky);
  // Reflect lit clouds at the same spherical layer used in the atmosphere.
- vec3 sky=(1.-exp(-uRay*path))*vec3(.48,.60,.91);
+ vec3 sky=(1.-exp(-uRay*path))*vec3(.48,.60,.91);${elevated('sea-optics')?`
+ // Elevation 'sea-optics': the sky's colour along the reflected ray is the
+ // same air's as the ground's skylight (terrain.js skyDiffuse, its column
+ // at this ray's path), whiter toward the horizon. The old tint scattered
+ // blue twice: chroma 40 to 50 and violet, where photographs of the open
+ // sea from 60 km measure 11 to 20. The level stays the old one's.
+ vec3 airy=.023+.39*(1.-exp(-uRay*path));
+ sky=airy*(dot(sky,vec3(.2126,.7152,.0722))/max(dot(airy,vec3(.2126,.7152,.0722)),1.e-6));`:``}
  float forward=max(0.,dot(reflected,sunDir));
  sky+=sun*(.052+.28*pow(forward,12.))*(1.-elev);
  if(uCloud>0.&&elev>0.){

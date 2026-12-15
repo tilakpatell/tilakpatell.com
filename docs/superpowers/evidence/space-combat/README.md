@@ -6,6 +6,8 @@ The owner, 2026-12-15: “The current space combat is lackluster and targetting 
 
 - [`2026-12-15-before.json`](2026-12-15-before.json): the bot’s playtest of `main` at `6b022649`, 24 seeded fights of each of three kinds by each of three hands.
 
+- [`2026-12-15-the-sight-never-empty.json`](2026-12-15-the-sight-never-empty.json): the same fights after the sight takes what is after you (the design’s §3.1 to 3.3). Nothing locked: 0% in every row, from 4% to 36%. A pack’s first hit by mouse: 2.0 s, from 4.6 s. No foe in the picture: 24% to 49%, as before, so the lock is held off the screen for 24% to 48% of its time (the camera’s piece and the pilot’s brain’s, still to come).
+
 ## How it was taken
 
 ```
