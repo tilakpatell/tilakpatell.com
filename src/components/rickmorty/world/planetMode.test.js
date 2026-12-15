@@ -246,10 +246,10 @@ describe('C-137: the planets’ things to do, left to the planets', () => {
     expect(p.objective).toMatch(/planets.*Rick and Morty sector/);
     expect(p.objective).not.toMatch(/!/);
     // (it names what's left: the four on the gun only while they are)
-    expect(p.objective).toBe('Everything here’s done. The rest are on the planets in the Rick and Morty sector of the universe map: the Purge Planet, Snake Planet, Nuptia 4 and the Immortality Field Resort, and Gear World, Pluto and Planet Squanch, which are on the portal gun too.');
+    expect(p.objective).toBe('Everything here’s done. The rest are on the planets in the Rick and Morty sector of the universe map: the Purge Planet, Snake Planet, Nuptia 4, the Immortality Field Resort and Cronenberg World, and Gear World, Pluto and Planet Squanch, which are on the portal gun too.');
     const four = progress([...here, 'gearworld', 'pluto', 'squanch'], { skip: PLANET_TASKS });
-    expect(four.objective).toBe('Everything here’s done. The rest are on the planets in the Rick and Morty sector of the universe map: the Purge Planet, Snake Planet, Nuptia 4 and the Immortality Field Resort.');
-    const one = progress([...here, 'gearworld', 'pluto', 'purge', 'snakeplanet', 'nuptia', 'resort'], { skip: PLANET_TASKS });
+    expect(four.objective).toBe('Everything here’s done. The rest are on the planets in the Rick and Morty sector of the universe map: the Purge Planet, Snake Planet, Nuptia 4, the Immortality Field Resort and Cronenberg World.');
+    const one = progress([...here, 'gearworld', 'pluto', 'purge', 'snakeplanet', 'nuptia', 'resort', 'cronenberg'], { skip: PLANET_TASKS });
     expect(one.objective).toBe('Everything here’s done. The rest are on the planets in the Rick and Morty sector of the universe map: Planet Squanch, which is on the portal gun too.');
     // what's skipped and left isn't on a planet: only that this place is done
     expect(progress(TASKS.slice(1).map((t) => t.id), { skip: ['cable'] }).objective).toBe('Everything here’s done.');

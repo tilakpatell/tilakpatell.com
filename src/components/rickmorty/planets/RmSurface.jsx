@@ -88,12 +88,11 @@ export default function RmSurface({ id, landingShip, onLeave, frozen = false, on
   // the cruiser's board of odd jobs (the scene's 'jobs' event, ./jobs.js's words), paid each time
   const [jobs, setJobs] = useState([]);
   // (and a place that's an achievement earns it as it's found, or on landing
-  // for a save that found it before, and a quest that's one as it's done:
-  // ./index.js's PLANET_ACHIEVE and QUEST_ACHIEVE)
+  // for a save that found it before: ./index.js's PLANET_ACHIEVE)
   const { unlock } = useAchievements();
   useEffect(() => {
-    for (const a of planetAchievements(id, found, done)) unlock(a);
-  }, [id, found, done, unlock]);
+    for (const a of planetAchievements(id, found)) unlock(a);
+  }, [id, found, unlock]);
   const [phase, setPhase] = useState('landing');
   const [prompt, setPrompt] = useState(null);
   const [here, setHere] = useState(null);

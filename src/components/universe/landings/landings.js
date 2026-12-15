@@ -1194,7 +1194,7 @@ export const LANDINGS = {
     ],
   },
   cronenberg: {
-    title: 'Earth C-137',
+    title: 'Cronenberg World',
     sub: 'Rick and Morty · the Earth they left behind, and the Smiths who stayed',
     ground: { style: 'grass', colors: ['#6a7a3a', '#8a9a4a', '#5a4a3a'] },
     sky: { zenith: '#3a2a3a', horizon: '#c8a08a', sun: '#ffc8a0' },
@@ -1205,7 +1205,7 @@ export const LANDINGS = {
       car: { url: '/models/c137/rm/croncar.glb', tall: 1.6 },
     },
     things: [
-      { kind: 'portal', at: [-20, 17], r: 1.6, door: { label: 'Earth C-137, through the portal', reach: 3 } },
+      { kind: 'portal', at: [-20, 17], r: 1.6, door: { label: 'Cronenberg World, through the portal', reach: 3 } },
       { kind: 'house', at: [-12, 56], r: 11 },
       { kind: 'car', at: [18, 40], r: 2.8, face: false, yaw: 0.6 },
       { kind: 'figure', at: [-6, 38], r: 0.4, say: { name: 'Beth', line: 'Morty? You look… the same. How are you the same?' }, opts: { meshy: 'beth', tall: 1.68 } },

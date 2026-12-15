@@ -36,6 +36,6 @@ export function writeBest(id, run) {
 // the task's id): done on the surface, they're done for the adventure too,
 // which reads them beside tp-c137-done (../adventure/useAdventure.js). Pure.
 //   CARRIED: { [planet]: [task ids] }; carriedTasks(done = readDone()) → [task ids done]
-export const CARRIED = Object.freeze({ birdworld: ['birdworld'], cronenberg: ['cronenberg'] });
+export const CARRIED = Object.freeze({ birdworld: ['birdworld'] });
 export const carriedTasks = (done = readDone()) => Object.entries(CARRIED).flatMap(([planet, ids]) => ids.filter((id) => Array.isArray(done[planet]) && done[planet].includes(id)));
 

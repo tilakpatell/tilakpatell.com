@@ -8,14 +8,13 @@
 import { siteFrom } from '../../galaxy/surface/sites';
 import { byId } from '../../universe/universes';
 import { SITE as birdworld } from './sites/birdworld';
-import { SITE as cronenberg } from './sites/cronenberg';
 import { SITE as gazorpazorp } from './sites/gazorpazorp';
 import { openRange } from './sites/gazorpRange';
 import { LINES } from './lines';
 import { RM_JOBS } from './jobs';
 import { layersOf, secondsOf, weatherOf } from '../air';
 
-export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp), birdworld, cronenberg };
+export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp), birdworld };
 
 // the show's portal green: the planets' accent on the compass and the HUD
 export const ACCENT = '#8dff5a';
@@ -26,9 +25,7 @@ export const isBigPlanet = (id) => Object.hasOwn(PLANET_SITES, id);
 // achievement } }: Gazorpazorp's gate was C-137's, before the surface took
 // the planet over), and the ones `found` has earned
 export const PLANET_ACHIEVE = { gazorpazorp: { gate: 'gazorp' } };
-// (and a quest that is one once done: Earth C-137's shovel, taken to Beth, was C-137's `cronenberg`)
-export const QUEST_ACHIEVE = { cronenberg: { cronenberg: 'cronenberg' } };
-export const planetAchievements = (id, found, done = []) => [...found.map((p) => PLANET_ACHIEVE[id]?.[p]), ...done.map((q) => QUEST_ACHIEVE[id]?.[q])].filter(Boolean);
+export const planetAchievements = (id, found) => found.map((p) => PLANET_ACHIEVE[id]?.[p]).filter(Boolean);
 
 export function planetSite(id, { mission = false } = {}) {
   if (!isBigPlanet(id)) return null;

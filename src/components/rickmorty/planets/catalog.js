@@ -54,7 +54,7 @@ export const RM_MODELS = {
   snakeastronaut: piece('snakeastronaut', { tall: 1.2 }),
   'snake-a': piece('snake-a', { tall: 0.9 }),
   'snake-b': piece('snake-b', { tall: 0.9 }),
-  // Earth C-137 (the map's `cronenberg`): the Smiths' house as they kept it, a wrecked car
+  // Cronenberg World: the Smiths' house as they kept it, a wrecked car
   cronhouse: piece('cronhouse', { tall: 8.6 }),
   croncar: piece('croncar', { tall: 1.6 }),
   // the Purge Planet's village: a cottage, the barn, the bell, the well
@@ -77,10 +77,6 @@ export const RM_MODELS = {
   flippynips: person('flippynips', 1.5),
   scroopy: person('scroopy', 1.4),
   arthricia: person('arthricia', 1.6),
-  // the Smiths who stayed on Earth C-137
-  beth: person('beth', 1.68),
-  jerry: person('jerry', 1.78),
-  summer: person('summer', 1.6),
   // the site's own couriers (lane R4's models, as town/errands.js has them):
   // Pim on one wheel and Unit Forty on treads, static; Odalie the moth, whose
   // walk and idle are clips in files of their own, drifts here as a model sways

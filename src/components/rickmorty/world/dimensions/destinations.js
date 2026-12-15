@@ -47,7 +47,7 @@ export function planetStart(id) {
 // boxes here. Their rows stay for the map's moons, but RmWorld never opens
 // them and their old box tasks are retired (rules.js). Each planet joins as
 // its site is made.
-export const BIG = new Set(['gazorpazorp', 'birdworld', 'cronenberg']);
+export const BIG = new Set(['gazorpazorp', 'birdworld']);
 export const isBigPlanet = (id) => BIG.has(id);
 // is this the planet's own portal, the way back out to the map?
 export const isWayHome = (link, id) => link?.id === `${id}-portal`;
