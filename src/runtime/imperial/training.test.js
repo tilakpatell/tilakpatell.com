@@ -38,6 +38,10 @@ describe('the training room’s look', () => {
     maps.dispose();
     for (const level of ['low', 'mid', 'high', 'ultra']) expect(POST[level].bloom).toBeGreaterThan(0);
     expect(POST.low.ao).toBe(false);
+    const { BLOOM_LOOK } = await import('./trainingLook');
+    // only light brighter than lit paint blooms, in a tight halo
+    expect(BLOOM_LOOK.threshold).toBeGreaterThan(2);
+    expect(BLOOM_LOOK.radius).toBeLessThan(0.3);
   });
   it('keeps every level’s light in the air and moves it', () => {
     const wear = new T.DataTexture(new Uint8Array(4), 1, 1);
