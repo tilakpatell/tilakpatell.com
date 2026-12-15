@@ -124,7 +124,7 @@ export function numbersOf(px, w, h, mask = px, least = 6) {
 }
 
 // a picture's own pixels as a JPEG under LIMIT: the quality comes down, never the size
-async function saveUnder(png, file, { w, h }) {
+export async function saveUnder(png, file, { w, h }) {
   for (const quality of [92, 88, 84, 80, 76, 72, 68, 64, 60]) {
     const jpg = await sharp(png).jpeg({ quality, chromaSubsampling: quality >= 88 ? '4:4:4' : '4:2:0', mozjpeg: true }).toBuffer();
     if (jpg.length <= LIMIT) {
@@ -137,7 +137,7 @@ async function saveUnder(png, file, { w, h }) {
   throw new Error(`${file}: over ${LIMIT} bytes at every quality tried`);
 }
 
-const rgbOf = async (png) => {
+export const rgbOf = async (png) => {
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   return { px: data, w: info.width, h: info.height };
 };
@@ -162,18 +162,18 @@ async function refs(numbers) {
 // the canvas's own pixels (the drawing buffer kept: the preview's preserveDrawingBuffer), as a PNG
 const canvasPng = async (page) => Buffer.from((await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png'))).split(',')[1], 'base64');
 
-async function open(browser, query) {
+export async function open(browser, query, at = port) {
   const page = await browser.newPage({ viewport: { width: SIZE[0], height: SIZE[1] }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error('[page]', String(e).slice(0, 600)));
   page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && console.error('[console]', m.text().slice(0, 600)));
-  await page.goto(`http://127.0.0.1:${port}/scripts/preview/station-kit.html?${query}&w=${SIZE[0]}&h=${SIZE[1]}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://127.0.0.1:${at}/scripts/preview/station-kit.html?${query}&w=${SIZE[0]}&h=${SIZE[1]}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__kit?.ready, null, { timeout: 600000 });
   await page.waitForTimeout(3000); // (the maps' last uploads)
   return page;
 }
 
 // one view drawn, and held to its size: the scene's own target and the canvas, both 3,840 × 2,160
-async function draw(page, view) {
+export async function draw(page, view) {
   // (twice: the first draw of a view compiles and uploads, the second is the picture)
   const info = await page.evaluate((v) => (window.__kit.view(v), window.__kit.view(v), window.__kit.info()), view);
   for (const key of ['target', 'buffer']) if (info[key][0] < SIZE[0] || info[key][1] < SIZE[1]) throw new Error(`the ${key} is ${info[key].join(' × ')}, under ${SIZE.join(' × ')}`);
