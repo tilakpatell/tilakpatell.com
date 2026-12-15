@@ -128,9 +128,9 @@ it('flies in without a jump: every number the march is given goes on smoothly ac
   const { n } = made('high');
   const r = 900;
   n.add({ ...VEIL, form: 'nursery', at: [0, 0, 0] });
-  // the eye from 1.1 radii to 0.9 along one line, 0.01 of a radius a step
+  // the eye from 1.1 of its bounding radius to 0.3 along one line, 0.01 a step: across its gas's own edge, wherever on the line that is
   const rows = [];
-  for (let k = 110; k >= 90; k--) {
+  for (let k = 110; k >= 30; k--) {
     const camera = cam([0, 0, (r * k) / 100], [0, 0, 0]);
     n.update(camera);
     const i = Array.from({ length: clouds(n).geometry.instanceCount }, (_, q) => q).find((q) => attr(n, 'aKind', q)[0] === 0);

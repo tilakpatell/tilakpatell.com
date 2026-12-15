@@ -127,18 +127,20 @@ vec3 nebTurned(int form, vec3 p, vec3 seed) {
 // The dust at p, from the broadest octave alone: what stands between a
 // sample and the star that lights it.
 float nebShade(int form, vec3 p, vec3 seed, vec3 offset, vec3 aStar, vec3 bStar, vec3 cStar) {
-  float edge = nebEnvelope(form, p / nebBreath(seed));
+  float reach = nebReach(p, seed);
+  float edge = nebEnvelope(form, p / (nebBreath(seed) * reach));
   if (edge <= 0.) return 0.;
   vec3 q = nebTurned(form, p, seed);
   vec4 a = nurseryNoise(q*vec3(.58,.84,.81)+offset);
   if (form == 2) {
     vec3 u = (q+.32*a.xyz)*vec3(.84,1.36,1.40);
-    edge *= 1. - smoothstep(.34,1.12,dot(u,u));
+    edge *= 1. - smoothstep(.34,1.12,dot(u,u)/(reach*reach));
   }
   if (form == 0) {
     vec3 lanes = (q+.45*a.xyz)*vec3(.81,1.54,1.08);
-    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes));
+    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes)/(reach*reach));
   }
+  if (form == 1) edge *= nebArcs(p, seed);
   float contrast = .85*a.w-.056;
   float fill = edge*exp2(clamp(5.16*contrast+a.x,-4.,2.75));
   float holes = min(length(p-aStar)-.402,min(length(p-bStar)-.215,length(p-cStar)-.184));
@@ -149,8 +151,11 @@ float nebShade(int form, vec3 p, vec3 seed, vec3 offset, vec3 aStar, vec3 bStar,
 // Keep the navigation envelopes. A remnant's front follows its hollow
 // shock wave and an ordinary cloud has more diffuse illumination.
 void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3 field, out vec3 colour) {
-  vec3 local = p / nebBreath(seed);
+  // (its own outline: rules.js's envelope over outline.js's reach, so no cloud's edge is a sphere's)
+  float reach = nebReach(p, seed);
+  vec3 local = p / (nebBreath(seed) * reach);
   float edge = nebEnvelope(form, local);
+  if (form == 1) edge *= nebArcs(p, seed);
   if (edge <= 0.) { field=vec3(0.); colour=vec3(0.); return; }
   vec3 offset = seed + nebFlow(seed);
   ${sourceGLSL}
@@ -159,10 +164,13 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   vec4 b = nurseryNoise(q.yzx*2.13+offset.zyx+.088*a.wxz);
   vec4 c = nurseryNoise(p.zxy*7.82+offset+.19*b.zwx);
   vec3 u = (q+.32*a.xyz+.09*b.xyz)*vec3(.84,1.36,1.40);
-  if (form == 2) edge *= 1. - smoothstep(.34,1.12,dot(u,u));
+  // (a remnant's shell frayed by the gas it ran into: its sheet pushed in and
+  // out by the turbulence, so its rim is filaments, not a crisp skin)
+  if (form == 1) edge = nebEnvelope(form, local * (1. + .16*a.x + .07*b.y)) * nebArcs(p, seed);
+  if (form == 2) edge *= 1. - smoothstep(.34,1.12,dot(u,u)/(reach*reach));
   if (form == 0) {
     vec3 lanes = (q+.45*a.xyz+.14*b.xyz)*vec3(.81,1.54,1.08);
-    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes));
+    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes)/(reach*reach));
   }
   vec3 radial = form == 1 ? p : p-aStar;
   vec3 shell = radial*inversesqrt(.021+dot(radial,radial));
@@ -177,7 +185,11 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   if (form == 1) {
     float rho = length(vec3(local.x, local.y/uForms[1].w, local.z));
     front = (rho-uForms[1].y)*1.95+.31*filament+.19*a.z;
-    fill *= 1.55 + .65*thread;
+    // (a remnant's sheet is thin: seen face on, the line of sight crosses
+    // a hair of it and it is faint; its light is at the limb, where the line
+    // runs along it, as the Veil's filaments are. Astra's 1.55 lit the face
+    // as brightly as the limb and drew a white disc)
+    fill *= .5 + .65*thread;
   }
   float dust=smoothstep(-.015,.126,front)*fill*(.027+smoothstep(.025,.505,contrast));
   vec3 db=p-bStar, dc=p-cStar;
