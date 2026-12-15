@@ -70,14 +70,20 @@
 //   or a crash may be asking more), and its { streak, surge, boosting }: the
 //   boost's level, its surge and whether it's held
 
+// The owner, 2026-12-15: “the boost animation and bloom and photorealism is so bad”. Retuned toward a camera on
+// a real ship: a slower S in and a longer one out (the burn builds over about half a second and
+// lets go over a second: rise 5, fall 2.8), a sharper lens punch as it lights (swell 2.6°, the lens 9° held) and less of the post's
+// smear (blur 0.35: the dust streaming past says the speed, not a blur over the frame); the bloom's flare at
+// ignition 1.3 times, not 2.2, so a boost lights the engines and doesn't wash the frame in a halo; the rumble a
+// hum (0.18) with the surge's kick on top. Till then rise 7, fall 3.5, lens 8 and swell 2, blur 0.6, flash 2.2.
 export const FEEL = {
   // how quickly each level eases toward where the speed is: a share a second,
   // up and down; slower down, so slowing shows. Each is two exponential eases
   // one after the other (`follow`), each a little under twice as quick as
   // the one ease it was (4 and 2.5 up, 2 and 1.6 down), so it gets as far in
   // about the time it did, from still
-  rise: { rush: 7, warp: 4.5 },
-  fall: { rush: 3.5, warp: 2.8 },
+  rise: { rush: 5, warp: 4 },
+  fall: { rush: 2.8, warp: 2.4 },
   // into super speed once the eased warp is past `into`; out once the speed
   // itself is back under `out` of it (while the eased level still shows it),
   // and in again only once the look has let go to `out` too
@@ -91,16 +97,16 @@ export const FEEL = {
   // the picture's edges and the ship needn't shrink away from the camera to say
   // it (less than the 11.5 it was with the streaks: the edges rush now, and the
   // sky is not to swim)
-  fov: { rush: 8, warp: 6, dip: 4 },
+  fov: { rush: 9, warp: 6, dip: 4 },
   // the post's rush at the full of each: the boost alone 0.6, all of it at the top
-  blur: { rush: 0.6, warp: 0.4 },
+  blur: { rush: 0.35, warp: 0.3 },
   // a moment's flare of the bloom (times its strength), swell of the lens
   // (degrees) and shake (the boost lighting is the engines' ignition: the
   // brightest), at their most a quarter of a second in (`bump`). The swell
   // was the scene's kick (4k(1 − k/2)°: 2 as a boost lit, 1.5 into super
   // speed, there in a frame)
-  flash: { lit: 2.2, into: 1.3, out: 1.25 },
-  swell: { lit: 2, into: 1.5 },
+  flash: { lit: 1.3, into: 1.15, out: 1.1 },
+  swell: { lit: 2.6, into: 1.5 },
   jolt: { out: 0.3 },
   // the lines' at the full of super speed
   lines: { stretch: 0.28, speed: 90 },
@@ -111,7 +117,7 @@ export const FEEL = {
   // 0.12 it didn't show), its surge under a crash's 0.9. The moment going
   // into super speed dies away at the same rate
   surge: 2.5,
-  rumble: { rush: 0.25, surge: 0.3 },
+  rumble: { rush: 0.18, surge: 0.32 },
   // the speed the chase camera reads, eased as a level is (`rate` both ways),
   // and held to `most` boosts, as far as either map's chase reads (the
   // universe's 1.5, the galaxy's 30 of its 12), so dropping out of super

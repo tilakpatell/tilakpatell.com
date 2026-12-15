@@ -21,10 +21,15 @@ describe('seeded systems containing a named planet', () => {
         const sys = systemAtNumber(sector, f.i);
         expect(sys?.id, f.sun).toBe(f.id);
         const planets = planetsOf(sys.id, sys.seed, sys.at, sys.star, sys.culture);
-        expect(planets).toHaveLength(f.slots.length);
+        expect(planets).toHaveLength(f.count);
         expect(sys.planets.map((p) => p.id)).toEqual(planets.slice(0, -1).map((p) => p.id));
-        expect(sys.replacement).toMatchObject({ id: f.world, slot: planets.at(-1).id, orbit: systemOf(f.world).ring.r });
         expect(sys.at).toEqual(star.at);
+        // (Halcyon's named world was Earth, which is home now: its system keeps its inner worlds and replaces nothing)
+        if (!f.world) {
+          expect(sys.replacement).toBeNull();
+          continue;
+        }
+        expect(sys.replacement).toMatchObject({ id: f.world, slot: planets.at(-1).id, orbit: systemOf(f.world).ring.r });
         expect(systemOf(f.world).star).toEqual(star.id);
         for (const p of sys.planets) expect(p.orbit + extentOf(p)).toBeLessThan(sys.replacement.orbit - 500);
       }

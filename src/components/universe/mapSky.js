@@ -166,6 +166,8 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
   return {
     sky,
     followDrawn,
+    // (the measured sky's plates in and sent before the map is seen: ./sky/survey.js's ahead)
+    ahead: () => band.ahead?.() ?? Promise.resolve(),
     update(camLocal, dt = 0, { reduced = false } = {}) {
       if (gone) return;
       const cam = [camLocal.x, camLocal.y, camLocal.z];

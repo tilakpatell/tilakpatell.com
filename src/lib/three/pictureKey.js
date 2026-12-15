@@ -5,17 +5,19 @@
 // the square's own ground. No shader here, so both renderers share it: each
 // reads the same shadowMap switch and the light's own shadow.
 //
-//   BACK: metres the light stands back along its ray
-//   createKey(renderer, sun, plan: pictureRules.js's shadowPlan) → { plan, follow(focus, dir, level), dispose() }
+//   BACK: metres the light stands back along its ray (the map's near stays at 1, so tall things up the ray still cast)
+//   Its offsets are the plan's (pictureRules.js's keyOffsets): in texels of its square, at any scale.
+//   createKey(renderer, sun, plan: pictureRules.js's shadowPlan, offset?: { normal, depth } in texels) →
+//     { plan, follow(focus, dir, level), dispose() }
 
 import * as THREE from 'three';
-import { snapTo } from './pictureRules';
+import { keyOffsets, snapTo } from './pictureRules';
 
 // metres the light stands back from what it follows along its ray: over the tallest thing near it
 export const BACK = 600;
 const UP = new THREE.Vector3(0, 1, 0);
 const NORTH = new THREE.Vector3(0, 0, 1);
-export function createKey(renderer, sun, plan) {
+export function createKey(renderer, sun, plan, offset = undefined) {
   const was = { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type, cast: sun.castShadow };
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -27,8 +29,9 @@ export function createKey(renderer, sun, plan) {
   cam.near = 1;
   cam.far = BACK + plan.span * 2;
   cam.updateProjectionMatrix();
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.05;
+  // (the offsets in texels of the square: the depth's again whenever the map's far moves)
+  const offsets = () => Object.assign(sun.shadow, keyOffsets(plan, cam.near, cam.far, offset));
+  offsets();
   sun.shadow.radius = plan.size >= 4096 ? 4 : 3;
   const frame = new THREE.Matrix4();
   const right = new THREE.Vector3();
@@ -51,6 +54,7 @@ export function createKey(renderer, sun, plan) {
       if (Math.abs(cam.far - far) > 50) {
         cam.far = far;
         cam.updateProjectionMatrix();
+        offsets();
       }
     },
     dispose() {

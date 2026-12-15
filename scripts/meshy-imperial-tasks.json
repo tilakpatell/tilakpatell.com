@@ -59,5 +59,145 @@
     "echo": {
       "credits": 15
     }
+  },
+  "bwing-re": {
+    "task": "01a276c8-89b4-75e0-a498-97dc9f03e1ea",
+    "mesh": "lab/sketchfab/af8de96df4424197aad06e6e0d25e22e.glb",
+    "style": "lab/meshy/imperial/style-xwing.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "shuttle-re-dark": {
+    "task": "01a276cc-a0a7-76df-af6e-b0a56ec78b3a",
+    "mesh": "lab/sketchfab/9d160e16845a4b518a2d30a7c716f20d.glb",
+    "style": "lab/meshy/imperial/style-lambda.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "shuttle-re": {
+    "task": "01a276ce-9ad9-71c8-b854-80378664747f",
+    "mesh": "lab/sketchfab/9d160e16845a4b518a2d30a7c716f20d.glb",
+    "style": "Imperial Lambda-class shuttle from the Star Wars films: clean off-white light grey painted metal hull, fine recessed panel lines, subtle light weathering and soft grime in the seams, dark grey engine and wing joint details, matte paint, photoreal, no logos, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "gunboat-re": {
+    "task": "01a27756-6021-70aa-8d24-fa077d293e62",
+    "mesh": "lab/sketchfab/gunboat-da/m.glb",
+    "style": "Imperial assault gunboat hull: light grey painted metal as the Empire's starfighters, fine recessed panel lines, light chipping and wear at panel edges, faint grime streaks, matte paint, darker grey vents and intakes, photoreal, no logos, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "pickup-repair-re": {
+    "task": "01a2775f-d4af-733d-9373-dc725d0a2762",
+    "mesh": "lab/pickups/repair.glb",
+    "style": "A field repair kit: a sturdy case of white painted metal with a red cross on its faces, scuffed edges showing bare steel, rubber corner guards, small screws, photoreal, physically based, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "pickup-overcharge-re": {
+    "task": "01a27761-4a0f-718e-a847-265e80aa8e8e",
+    "mesh": "lab/pickups/overcharge.glb",
+    "style": "A lightning-bolt-shaped power cell: brushed steel casing with worn edges, an inset strip of amber glass along its length, small vents, photoreal, physically based, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "pickup-rapid-re": {
+    "task": "01a27762-bbb2-72ee-8514-60cf1a4da082",
+    "mesh": "lab/pickups/rapid.glb",
+    "style": "A clip of large blaster cannon cartridges: brass casings with steel caps and copper bands, fingerprints and scuffs, photoreal, physically based, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "pickup-bubble-re": {
+    "task": "01a27764-de94-74c3-8152-07f25de05781",
+    "mesh": "lab/pickups/bubble.glb",
+    "style": "A deflector shield emitter orb: a pale blue glass sphere with a faint inner glow, held in a ring of dark brushed steel, photoreal, physically based, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "pickup-charge-re": {
+    "task": "01a27766-1bb7-711a-8719-c1fb2c7c7074",
+    "mesh": "lab/pickups/charge.glb",
+    "style": "A small military supply crate: worn dark grey painted metal with yellow and black hazard stripes on the corners, chipped paint, steel latches and handles, photoreal, physically based, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "pickup-bubble2-re": {
+    "task": "01a27767-f921-7149-b9b8-ff782dde5dbd",
+    "mesh": "lab/pickups/bubble.glb",
+    "style": "Four light grey brushed steel clamps and a light grey steel cap holding a pale cyan frosted glass sphere, the steel matte with fine scratches, the glass bright and clean, photoreal, physically based, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
   }
 }

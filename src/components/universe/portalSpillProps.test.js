@@ -14,7 +14,21 @@ describe('the things that come out of the portal, built', () => {
       const pos = geo.getAttribute('position');
       const col = geo.getAttribute('color');
       expect(col.count, kind).toBe(pos.count);
-      expect(geo.getAttribute('normal'), kind).toBeUndefined(); // (painted, not lit)
+      // (painted, and the portal's light falls on it besides: a face's normal is a unit, the ink's is none)
+      const nor = geo.getAttribute('normal');
+      expect(nor.count, kind).toBe(pos.count);
+      let faces = 0;
+      let lines = 0;
+      for (let i = 0; i < nor.count; i++) {
+        const l = Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i));
+        if (l === 0) lines++;
+        else {
+          expect(l, kind).toBeCloseTo(1, 4);
+          faces++;
+        }
+      }
+      expect(faces, kind).toBeGreaterThan(0);
+      expect(lines, kind).toBeGreaterThan(0);
       const box = new THREE.Box3().setFromBufferAttribute(pos);
       const size = box.getSize(new THREE.Vector3());
       expect(Math.max(size.x, size.y, size.z), kind).toBeCloseTo(1, 5);

@@ -76,7 +76,7 @@ import { spaceId } from '../../../lib/space/address';
 import { ARRIVAL_BASE, ARRIVAL_GIANT } from '../../expanse/shared/gen';
 import { CHASE, FOV, cover, project } from '../flight';
 import { clearance } from '../lanes';
-import { ORDER, POSITIONS, REACH, SUN } from '../layout';
+import { HOME_AT, ORDER, POSITIONS, REACH } from '../layout';
 import { headingTo } from '../ship';
 import { SUN_SCALE } from '../scale';
 import { byId } from '../universes';
@@ -122,7 +122,11 @@ export const isMeasured = (v) => Boolean(v?.rect && v.w >= 2 && v.h >= 2 && v.re
 const viewOf = (view) => (isMeasured(view) ? view : ARRIVAL_FRAME);
 
 // (the sun to the giant, from the sun's middle: the giant is fixed, so this is too)
-const G = unit(sub(ARRIVAL_GIANT.at, SUN.at));
+// The shot opens on home: what stands at the middle of the stations' ring. It was the home sun (radius 110, the ring's
+// unit); it is Earth now, and the shot keeps the framing it was made with, the body at home's middle sized as before
+// so the stations and the giant fall where they did. (The Sun is an orbit off: layout.js.)
+const HOME_BODY = Object.freeze({ at: HOME_AT, r: 75 * SUN_SCALE });
+const G = unit(sub(ARRIVAL_GIANT.at, HOME_BODY.at));
 const SIDE = unit(cross(G, UP));
 
 export function arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME } = {}) {
@@ -133,18 +137,18 @@ export function arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME } = {}) {
   // (an open part narrower than `narrow` across its height, a phone held upright, takes the sun that much smaller,
   // so the ring of stations round it, 2.6 of its radius out since 2026-12-12, is whole across it)
   const fill = ARRIVAL_VIEW.fill * Math.min(1, v.rect.w / v.rect.h / ARRIVAL_VIEW.narrow);
-  const dist = (near * SUN.r) / Math.sin(Math.atan(fill * k * TAN));
+  const dist = (near * HOME_BODY.r) / Math.sin(Math.atan(fill * k * TAN));
   // from the giant's height over the axis, which no park changes, down to where the sun's middle goes
   const sep = Math.asin(G[1]) + CHASE.tilt - Math.atan(k * (1 - 2 * ARRIVAL_VIEW.low) * TAN);
   const toWorld = turnRound(turnRound(G, SIDE, -sep), G, turn);
-  const world = [...SUN.at];
+  const world = [...HOME_BODY.at];
   const ship = {
     x: world[0] - toWorld[0] * dist,
     y: world[1] - toWorld[1] * dist,
     z: world[2] - toWorld[2] * dist,
     heading: headingTo(toWorld[0], toWorld[2]),
   };
-  return { world, r: SUN.r, dist, sep, toWorld, ship };
+  return { world, r: HOME_BODY.r, dist, sep, toWorld, ship };
 }
 
 export function arrivalAt(rand = Math.random, view = ARRIVAL_FRAME) {

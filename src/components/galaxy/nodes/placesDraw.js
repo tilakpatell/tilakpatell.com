@@ -169,8 +169,7 @@ export function createPlaces({ places, sun = [0, 1, 0], small = false, rand = rn
   const up = away.clone().cross(side).normalize();
   const k = small ? 0.4 : 1;
   for (const p of places) {
-    // the marker: a soft point over every place, so it reads from across the system
-    glow(p.at, p.kind === 'nebula' ? [0.5, 0.35, 0.9] : [0.55, 0.7, 1], 70, 2, rand() * TAU);
+    // (no marker over a place to find it by: ../placesDraw.js's)
     if (p.kind === 'beacon') glow(add(p.at, [0, 1.5, 0]), [1.6, 0.25, 0.1], 18, 1, rand() * TAU);
     else if (p.kind === 'comet') {
       const n = Math.round(80 * k);

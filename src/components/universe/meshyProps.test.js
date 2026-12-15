@@ -183,6 +183,23 @@ describe('the universe’s props', () => {
     expect(WARM.every((name) => PROPS[name])).toBe(true);
   });
 
+  it('starts a warm waiting for the first frame at once when the loading page asks for it now', async () => {
+    // (a page whose map has not drawn: the first ask waits for its first frame, ./startAhead.js's ask does not)
+    vi.stubGlobal('document', { querySelector: () => null, documentElement: {}, body: {} });
+    vi.stubGlobal('MutationObserver', class { observe() {} disconnect() {} });
+    try {
+      const loader = loaderOf(model());
+      const deferred = warmProps({ tier: 'mid', loader });
+      await Promise.resolve();
+      expect(loader.loadAsync).not.toHaveBeenCalled();
+      expect(warmProps({ tier: 'mid', loader, now: true })).toBe(deferred);
+      await deferred;
+      expect(loader.loadAsync.mock.calls.map(([url]) => url)).toEqual(WARM.map(propUrl));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('gives a painted creature its skin, and asked for, its swim', async () => {
     const { scene } = model();
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 1), new THREE.MeshStandardMaterial(), 3);

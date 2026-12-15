@@ -119,7 +119,7 @@ import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
@@ -230,7 +230,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, SUN_LIGHT, dayYaw, holeLight, lightAt, sunFor } from './lighting';
 import { readSkyLevel } from './skyLevel';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -343,7 +343,11 @@ import { createThingPlay } from './things';
 import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
 import { geometryOf as cargoShape, materialOf as cargoLook } from './cargo/pieces';
-import { upgrade } from './meshyProps';
+import { upgrade, warmProps } from './meshyProps';
+import { startAhead } from './startAhead';
+import { loadGLTF } from '../../lib/three/gltfCache';
+import { preloadDecoders } from '../../lib/three/gltf';
+import { hullMaterials } from '../../lib/three/hull/materials';
 import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
 import { createOreLabel } from './cargo/oreLabel';
 import { mkOf } from './cargo/work';
@@ -562,7 +566,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -674,11 +678,9 @@ export async function create(canvas, ctx) {
   // the sun in the middle, warming the stations round it
   const sun = buildSun(T);
   map.add(sun.group);
-  // (its strength grown with the ring, so a light falling off as
-  // distance^1.4 is as bright on the stations as it was at the first ring,
-  // 85 out; its reach with the home system, scale.js, and the ring moved out,
-  // layout.js's HOME_OUT, past the belt: the same share of it at the ring)
-  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 1.4);
+  // (from the Sun an orbit off, whole through its system, as bright on the
+  // stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
+  const sunLight = new THREE.PointLight('#ffd6a8', SUN_LIGHT.intensity, SUN_LIGHT.range, SUN_LIGHT.decay);
   map.add(sunLight);
   sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
 
@@ -6999,7 +7001,7 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
-    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !onFoot() && state.view !== 'map', dt);
+    dustAmount = dustToward(dustAmount, state.ship?.speed ?? 0, !reduced && flying() && !onFoot() && state.view !== 'map', dt);
     // (brighter looking towards the key star, as strong as its light is here: flightDust.js, lib/three/phase.js)
     const dustStar = dustAmount > 0.01 ? lensStar(litBy.key, starOf, lightsNow) : null;
     if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));
@@ -7818,6 +7820,33 @@ export async function create(canvas, ctx) {
       size.h = window.innerHeight;
     }
   };
+  // (none on the low tier, whose props are built in code and whose fleet waits
+  // for nothing it would fetch; a fleet hull is fetched as the fleet would,
+  // so its template, its upload and its shaders are made from the same load)
+  const aheadJobs = () =>
+    tier === 'low'
+      ? []
+      : [
+          ['props', () => warmProps({ tier, now: true })],
+          ['decoders', () => preloadDecoders({ renderer, basis: true })],
+          ['foes', () => import('./shared/foes')],
+          ['sky', () => mapSky.ahead()],
+          ['hull worker', () => hullBuilds.warm()],
+          ...Object.keys(GLB).map((k) => [k, () => (fleet.want([k]), loadGLTF(GLB[k].url))]),
+          // (the stations' hull sets, 4K on High: fetched, then a hidden mesh a material in the map, so
+          // prepareScene sends their maps and links their programs; a station near the start, asked for
+          // by the first frames, then shares both, places/stationLook.js)
+          ['hull', () => hullMaterials({ renderer, level: device().detail }).then((mats) => {
+            if (disposed) return;
+            const held = new THREE.Group();
+            held.visible = false;
+            held.name = 'hull-ahead';
+            const g = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+            g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(1), 3));
+            for (const m of Object.values(mats)) held.add(new THREE.Mesh(g, m));
+            map.add(held);
+          })],
+        ];
   const prepare = async (onProgress, { alive = () => true } = {}) => {
     await rising.in; // (a ship back up out of a planet's flight: what is near is what is near that planet, riseTo)
     // (the models of the planets near where the map opens: the rest come as
@@ -7840,6 +7869,11 @@ export async function create(canvas, ctx) {
     for (const job of coming) job.then(land);
     ready.then(madeAll, () => {});
     await settleWithin(Promise.all([ready, near]), 20000);
+    if (!alive() || disposed) return;
+    // what the first view wants in its first seconds, fetched and made now
+    // rather than after the veil lifts (./startAhead.js: the props, the
+    // fleet's hulls, the Basis transcoder; fifteen seconds at most)
+    await startAhead(aheadJobs(), { onStep: steps.ahead });
     if (!alive() || disposed) return;
     // the ship you fly's own model mounted, its shaders made (setShip's
     // shipIn), so the first frame has the cruiser and its crew rather than

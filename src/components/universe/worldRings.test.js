@@ -38,17 +38,21 @@ function cellsOf({ id, ring }) {
 }
 
 describe('the rings the hand-made worlds go round', () => {
-  it('moves every world, each round a star of its own, and holds none', () => {
+  it('moves every world, each round a star of its own, and holds only Earth, which is home', () => {
     expect(WORLDS_ORBIT).toBe(true);
-    expect(HELD).toEqual({});
+    // (Earth goes round the Sun once a real year, no motion at all in a visit, and it is the middle everything at home is
+    // measured from: it has its sun and its ring, and is held, with its why)
+    expect(Object.keys(HELD)).toEqual(['travel']);
+    expect(HELD.travel).toMatch(/home.*year/);
     // (the owner's word of 2026-12-06: "Make sure all worlds have a sun (including custom ones) and they orbit")
     for (const id of WORLD_IDS) {
       const s = systemOf(id);
       expect(s.star, id).toBeTruthy();
-      expect(s.held, id).toBe(s.kind === 'station' && !STATIONS_ORBIT ? s.held : null);
-      if (s.kind !== 'station' || STATIONS_ORBIT) expect(MOVERS, id).toContain(id);
+      expect(s.ring, id).toBeTruthy();
+      expect(s.held, id).toBe(id === 'travel' ? HELD.travel : s.kind === 'station' && !STATIONS_ORBIT ? s.held : null);
+      if (id !== 'travel' && (s.kind !== 'station' || STATIONS_ORBIT)) expect(MOVERS, id).toContain(id);
     }
-    expect(MOVERS).toHaveLength(STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6);
+    expect(MOVERS).toHaveLength((STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6) - 1); // (all but Earth)
   });
 
   it('keeps every ring, a keep’s width round it, in its own neighbourhood’s sectors', () => {
@@ -130,7 +134,9 @@ describe('the rings the hand-made worlds go round', () => {
     for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']) {
       const { ring } = systemOf(id);
       // (a ship parked on the sun's side of a station is its park nearer the sun than the station)
-      expect(ring.r - REACH[id] - PARK_GAP.near - SHIP.radius, id).toBeGreaterThan(hotEdge(SUN.r));
+      // (the ring is round Earth now: clear of all Earth reaches, and the Sun's heat is an orbit off)
+      expect(ring.r - REACH[id] - PARK_GAP.near - SHIP.radius, id).toBeGreaterThan(REACH.travel);
+      expect(Math.hypot(...SUN.at) - ring.r - REACH[id], id).toBeGreaterThan(hotEdge(SUN.r));
       expect(ring.r + REACH[id] + PARK_GAP.near, id).toBeLessThan(BELT.inner);
     }
   });

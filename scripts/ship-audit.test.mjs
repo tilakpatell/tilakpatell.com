@@ -18,7 +18,6 @@ const SHORT = {
   '/models/universe/death-star.hq.glb': 'no metal-rough: a station, its rough map to bake',
   '/models/universe/death-star.glb': 'no metal-rough: as its .hq',
   '/models/galaxy/hq/nebulon.glb': 'no metal-rough: its bucket max cut (bf2017-fleet --max)',
-  '/models/galaxy/bwing.glb': 'no maps (Sketchfab): Meshy PBR remake, hand-off row 1',
   '/models/galaxy/executor.glb': 'no normal, 512 colour: a remake',
   '/models/galaxy/shuttle.glb': 'no maps (Sketchfab): Meshy PBR remake, hand-off row 1',
   '/models/galaxy/lightcruiser.glb': 'the fleet cut at 256: its bucket max cut, hand-off row 2',
@@ -28,7 +27,6 @@ const SHORT = {
   '/models/galaxy/acclamator.glb': 'colour only: its bucket max cut',
   '/models/galaxy/delta7.glb': '512 colour: its bucket surface cut',
   '/models/galaxy/freighter.glb': 'no normal, 512 colour: a remake',
-  '/models/galaxy/gunboat.glb': 'no maps (Meshy, no game model): PBR remake, hand-off row 1',
   '/models/galaxy/transport.glb': 'no normal, 512 colour: its bucket max cut',
   '/models/galaxy/ig2000.glb': 'colour only: a remake',
 };

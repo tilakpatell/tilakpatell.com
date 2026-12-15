@@ -164,6 +164,6 @@ export const PACK = {
     '/models/galaxy/surface/ywing.glb',
     '/models/galaxy/surface/ywing.lod1.glb',
   ],
-  globs: ['/cc0/galaxy/**', '/models/flight/wonders/*.glb'],
+  globs: ['/cc0/galaxy/**', '/models/flight/wonders/*.glb', '/models/universe/peoples/*.glb'], // (the living cast's bodies, far cuts and clips: ./peopleRules.js)
   computed: ['/models/galaxy/surface', '/kit'], // folders the source only builds paths in (the galaxy's catalog, the kits' manifests): the files it takes are listed above
 };

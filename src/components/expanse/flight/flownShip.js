@@ -13,7 +13,7 @@
 //
 //   throttleOf(speed) → 0…1: how hard the engines burn at a speed (./flightRules.js's SHIP)
 //   PARKED: the landing's phases (./landing.js) the ship stands on the ground in
-//   CHASE: how far behind it the chase camera sits, of the wedge's
+//   CHASE: how far behind it the chase camera sits, of the wedge's; chaseOf(hero): that for a ship of its size
 //   createFlownShip(view, { load, warm }) → { ready: Promise<boolean> (worn, or the wedge stays),
 //     kind (null until it's worn), step(dt, ship, phase), dispose() }
 
@@ -25,6 +25,9 @@ export const PARKED = Object.freeze(['down', 'walk']);
 // (the map's ships are about ten metres long, the wedge twelve and its wings fourteen across:
 // the chase sits nearer, so the ship is as much of the picture as the wedge was)
 export const CHASE = 0.72;
+// (and as far back again as the ship is longer than one ship length, scale.js's SHIP_SIZE, never nearer: a ship drawn
+// at its true length, a Falcon's 34.75 m or a Star Destroyer's, is framed as a ten-metre one was, not filling the view)
+export const chaseOf = (hero) => CHASE * Math.max(1, Number(hero?.size) || 1);
 export const throttleOf = (speed) => Math.max(0, Math.min(1, ((Number(speed) || 0) - SHIP.speedMin) / (SHIP.speedMax - SHIP.speedMin)));
 
 // (nowhere to draw it: a check in Node flies the wedge)
@@ -52,7 +55,7 @@ export function createFlownShip(view, { load = faceOf, warm = () => {} } = {}) {
         return false;
       }
       hero = got;
-      worn = view.wear(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: CHASE });
+      worn = view.wear(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: chaseOf(hero) });
       dress();
       // (its own model is another shape than the stand-in's: stood on the ground again)
       hero.whole.then((ok) => {

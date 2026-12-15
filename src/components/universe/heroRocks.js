@@ -3,8 +3,8 @@
 // One rock is the same rock on every level: a weaker chip takes a lower rung of the same ladder and its smaller maps.
 //
 // HERO_LEVEL: the rung a belt's close rocks wear, by the quality level (lib/device's detail)
-// HERO_DEAL: the rocks a belt's four shapes wear, in shape order: a measured one and a generated one, so the near
-//   rocks are not all one asteroid
+// HERO_DEAL: the rocks a belt's four shapes wear, in shape order: four different bodies, so the near rocks are not
+//   one asteroid
 // heroUrl(id, level) → the file
 // heroFrom(gltf) → { geometry, normalMap, aoMap } | null: the level's mesh in floats, its node's transform baked in
 //   (the file's positions are whole numbers scaled by their node), with its tangents; and its baked maps
@@ -17,8 +17,10 @@ import { loadGLTF } from '../../lib/three/gltfCache';
 // (24 close rocks at most, belt.js: 3,600,000 triangles on Ultra, 720,000 on High, 138,000 on Mid, 28,000 on Low)
 export const HERO_LEVEL = Object.freeze({ ultra: 150000, high: 30000, mid: 6000, low: 1200 });
 
-// (bennu: NASA's shape model; frag-a: the baker's generated fragment. Shape 3 is the belt's boulder, the biggest)
-export const HERO_DEAL = Object.freeze(['bennu', 'frag-a', 'frag-a', 'bennu']);
+// (frag-a, the baker's generated fragment, for the most common shape (two rocks in five); then Eros and Itokawa from
+// their missions' shape models; and Bennu's rubble pile for shape 3, the belt's boulder, one rock in forty and the
+// biggest)
+export const HERO_DEAL = Object.freeze(['frag-a', 'eros', 'itokawa', 'bennu']);
 
 export const heroUrl = (id, level) => `/models/universe/rocks/${id}-${level}.glb`;
 

@@ -1,0 +1,35 @@
+{
+  "biped": {
+    "body": "01a27761-6d43-769d-8052-1713f163d335",
+    "ship": "01a27766-5b84-73ff-a357-22107c04f03e",
+    "pieces": {
+      "helm": "01a27768-6336-7196-ad27-2951da4c0fd9",
+      "pauldron.left": "01a27768-74c9-7700-8614-a3a21f056a61",
+      "plate": "01a27768-8141-7472-88b7-9da9e09e35f2"
+    },
+    "remesh": "01a2776c-afe5-74df-9ccf-a06920581a8d",
+    "checked": "biped",
+    "rig": "01a2776e-98d3-7414-8bdc-d4b67fc1f285"
+  },
+  "_start": 3902,
+  "quadruped": {
+    "body": "01a27764-49c8-74c7-9cff-68155c763112",
+    "ship": "01a27766-6d50-715f-930e-39747dbd423f",
+    "remesh": "01a2776d-8d67-742e-bf0e-97a72415e26d",
+    "checked": "quadruped",
+    "rig": "01a27770-1ede-74d7-903f-40077693e830",
+    "clips": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "floater": {
+    "body": "01a27764-60ee-76dd-8e60-5b77fb53c3dd",
+    "ship": "01a27766-8115-76c3-ad3f-f8ce8f3e945d"
+  },
+  "swarm": {
+    "body": "01a27764-7313-7016-8440-9367256cf3d3",
+    "ship": "01a27766-92be-7666-80a7-fd87d6f50453"
+  },
+  "serpent": {
+    "body": "01a27764-8538-74de-a68a-aa90a3ef6637",
+    "ship": "01a27766-a2f1-74af-b259-d4b3b318ad6b"
+  }
+}

@@ -195,12 +195,18 @@ export default function Universe({ ask = false }) {
     warmCrewJump('portal');
   }, [crew?.jump]);
   // The great portals' crossings (hyperspace3d/crossing.js): the ships that
-  // come out of them, loaded once the map is up and has had its moment (most
+  // come out of them, fetched while the map is loading (most
   // are the map's own traffic's files, loaded once for both), and a crossing
   // home from the galaxy or the Curve, held inside its portal till the map
   // has come up under it (or given up on its scene)
   useEffect(() => {
-    if (mapState === 'loading') return undefined;
+    if (mapState === 'loading') {
+      // (fetched behind the map's loading page, not in its first seconds: the
+      // owner's "Dont load in until EVERYTHING is loaded"; scripts/reveal-check.mjs)
+      warmCrossing('gate');
+      warmCrossing('rift');
+      return undefined;
+    }
     letHandedGo();
     if (mapState !== 'live') return undefined;
     const t = setTimeout(() => {
