@@ -102,3 +102,11 @@
 .curve-chart-you { fill: #fff; stroke: #0a1d24; stroke-width: 0.6; }
 .curve-chart-hunter { fill: #ff5a4f; stroke: #2a0d0b; stroke-width: 0.5; }
 
+
+/* the speed read-out, the flight cluster's bar and figure (runtime/hud/flight/flight.css) in a glass of the kit's, bottom
+   left, where the map's and the galaxy's sit; on a touch screen hidden as theirs is (flight.css), but for a throttle set */
+.curve-speed { position: absolute; left: var(--hud-edge, 12px); bottom: var(--hud-edge, 12px); display: grid; gap: 4px; width: 168px; padding: 0.45rem 0.6rem; border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+.curve-speed .fc-speed-n { font-size: 0.8rem; letter-spacing: 0.04em; }
+@media (pointer: coarse), (max-width: 767px) {
+  .curve-speed:not(:has(.fc-speed[data-set])) { display: none; }
+}

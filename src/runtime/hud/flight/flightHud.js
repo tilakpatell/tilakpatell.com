@@ -29,6 +29,7 @@
 import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
 import { drawRadar } from './radarDraw.js';
+import { speedShown, speedText } from './speedShown.js';
 import { createPresence } from '../presence.js';
 import { priced } from '../../../lib/money';
 
@@ -165,7 +166,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   };
   const str = (el, k) => (el.textContent = String(k));
   // (k: the speed's tenths, or below nothing the speed set's, -1 - k, while the touch stick moves it)
-  const spd = (el, k) => (el.textContent = k < 0 ? `SET ${-1 - k}` : `SPD ${k}`);
+  const spd = (el, k) => (el.textContent = speedText(k));
   const bounty = (el, k) => (el.textContent = k ? priced(k) : ''); // (in the ship's money: lib/money.js)
   const fiftieths = (el, k) => el.style.setProperty('--v', String(k / 50));
   const setMark = (el, k) => el.style.setProperty('--set', String(k / 50));
@@ -346,17 +347,14 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     if (f.cluster?.on) {
       const sp = f.speed;
       if (sp) {
-        const k = sp.top > 0 ? Math.min(1, Math.abs(sp.v) / sp.top) : 0;
-        put(e.speed, 'sp', Math.round(k * 50), fiftieths);
-        flag(e.speed, 'data-boost', Boolean(sp.boosting));
-        // (the throttle set, its mark: only when it's set by the flight settings' Set it)
-        const set = Number.isFinite(sp.set) && sp.top > 0 ? Math.round(Math.min(1, Math.max(0, sp.set) / sp.top) * 50) : -1;
+        // (the bar, the throttle set's mark when Set it sets it, and the figure: SET while a touch stick moves it; speedShown.js, every map's)
+        const { fill, boost, set, nudge, n } = speedShown(sp);
+        put(e.speed, 'sp', fill, fiftieths);
+        flag(e.speed, 'data-boost', boost);
         flag(e.speed, 'data-set', set >= 0);
         if (set >= 0) put(e.speed, 'set', set, setMark);
-        // (while a touch stick moves the set: its figure in the readout, SET, which a touch screen shows only then)
-        const nudge = set >= 0 && Boolean(sp.nudging);
         flag(e.speed, 'data-nudge', nudge);
-        put(e.speedN, 'spn', nudge ? -1 - Math.round(Math.max(0, sp.set) * 10) : Math.round(Math.abs(sp.v) * 10), spd);
+        put(e.speedN, 'spn', n, spd);
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
       const t = f.target;
