@@ -89,7 +89,7 @@ export function createShipView(canvas) {
         model = shown;
         roll.add(shown.group);
         shownKey = k;
-        lights.show(kind, build);
+        lights.show(kind, build, undefined, shown.group);
         mountHero(shown, kind, build, {
           still: () => !gone && model === shown,
           mounted: (hull) => {
