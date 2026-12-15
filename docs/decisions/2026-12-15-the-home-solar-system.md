@@ -14,7 +14,7 @@ Turn the camera to include the Sun. When the photosphere would be clipped, scale
 
 ## Consequences
 
-The planets move in real time. A few seconds of flight show very little orbital motion. The chart shows the current orbital paths after distance compression. The game retains its own radii, distances and travel speeds. The JPL approximation covers 1800–2050 and omits detailed gravitational perturbations. Venus, Saturn, Uranus and Neptune use modelled cloud patterns. Earth’s cloud cover is a composite.
+The planets move in real time. A few seconds of flight show very little orbital motion. The chart shows the current orbital paths after distance compression. The game retains its own radii, distances and travel speeds. The existing Earth mesh is 85.68 units in radius, which rounds to the 86 units used by the orbit law. Keeping the original mesh preserves clearances and travel lanes. The JPL approximation covers 1800–2050 and omits detailed gravitational perturbations. Venus, Saturn, Uranus and Neptune use modelled cloud patterns. Earth’s cloud cover is a composite.
 
 ## Revisit when
 

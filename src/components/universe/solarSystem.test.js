@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Matrix3, Vector3 } from 'three';
 import { DAY, J2000, earth, orbit, rad, solar } from '../../astra/catalog';
 import { HelioVector, RotationAxis } from '../../astra/astronomy';
 import { EARTH_ORBIT, EARTH_R, bodyRadius, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
 import { EARTH, HOME_AT, MOON, SUN } from './layout';
 import { SOLAR_MAPS } from './solarMaps';
-import { byId } from './universes';
 import { SOLAR_BODIES, SOLAR_PLANETS, moveSolar, solarAt, solarOrbitPath, solarSystemAt } from './solarSystem';
 
 const t = Date.UTC(2026, 11, 15, 7, 54, 12, 345) / 1000;
+const matrix = (body) => new Matrix3().fromArray(body.orientation.elements);
 const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
 
 afterEach(() => moveSolar(0));
@@ -20,7 +20,7 @@ describe('the Solar System in the frame of the stations', () => {
     for (const body of SOLAR_BODIES) {
       if (body.id !== MOON.id) expect(SOLAR_PLANETS).toContain(body);
       expect(body.color).toMatch(/^#[0-9a-f]{6}$/);
-      expect(body.orientation.determinant()).toBeCloseTo(1, 10);
+      expect(matrix(body).determinant()).toBeCloseTo(1, 10);
     }
   });
 
@@ -29,7 +29,6 @@ describe('the Solar System in the frame of the stations', () => {
     const days = (t * 1000 - J2000) / DAY;
     const moon = orbit(9, days);
     const sunToEarth = orbit(earth.i, days).addScaledVector(moon, -0.0121505856);
-    expect(byId(EARTH).size).toBe(EARTH_R);
     expect(planets[2]).toMatchObject({ id: EARTH, at: HOME_AT, r: EARTH_R, orbit: EARTH_ORBIT });
     for (const [i, planet] of planets.entries()) {
       const real = solar[i + 1];
@@ -77,7 +76,7 @@ describe('the Solar System in the frame of the stations', () => {
       expect(body.orientation.elements[3], body.id).toBeCloseTo(x.dot(axis), 9);
       if (body.id === 'venus' || body.id === 'uranus') {
         const next = solarSystemAt(t * 1000 + 60000).bodies.find((b) => b.id === body.id);
-        const facing = new Vector3(1, 0, 0).applyMatrix3(next.orientation).applyMatrix3(body.orientation.clone().transpose());
+        const facing = new Vector3(1, 0, 0).applyMatrix3(next.orientation).applyMatrix3(matrix(body).transpose());
         expect(facing.z).toBeGreaterThan(0);
       }
     }
@@ -93,7 +92,7 @@ describe('the Solar System in the frame of the stations', () => {
       [Date.UTC(2024, 11, 21, 12), -0.427, -23.439],
     ]) {
       const globe = solarSystemAt(ms).planets[2];
-      const sun = new Vector3(-1, 0, 0).applyMatrix3(globe.orientation.clone().transpose());
+      const sun = new Vector3(-1, 0, 0).applyMatrix3(matrix(globe).transpose());
       expect(Math.abs(Math.atan2(-sun.z, sun.x) * 180 / Math.PI - lon)).toBeLessThan(0.02);
       expect(Math.abs(Math.asin(sun.y) * 180 / Math.PI - lat)).toBeLessThan(0.02);
     }

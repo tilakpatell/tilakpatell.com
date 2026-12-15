@@ -13,7 +13,7 @@
 // camera.setViewOffset(w, h, -sx, -sy, w, h).
 
 import { easeOut } from '../../lib/ease';
-import { HOME_RADIUS, POSITIONS, REACH, SUN } from './layout';
+import { BELT, POSITIONS, REACH, SUN } from './layout';
 import { byId } from './universes';
 
 export const FOV = 34; // vertical, degrees
@@ -115,14 +115,14 @@ export function worldPos(id, yaw = 0, out = null) {
 export const overviewYaw = (size, rect) => Math.atan2(SUN.at[0], -SUN.at[2]) - Math.atan((0.58 * TAN * rect.w) / size.h);
 export const overviewPitch = (size, rect) => Math.atan((0.8 * TAN * rect.h) / size.h);
 
-// The home system in the open area, whichever way it's turned: the nearest
-// distance at which a ring round its outer edge (the stations, the belt and
-// their labels) fits inside it. The far worlds are lights beyond it.
+// Fit the belt's actual outer edge and leave room for labels in pixels.
+// A wider margin in world units puts the far stations beyond their drawing
+// distance on a portrait tablet. Look a little to the Sun's side of Earth.
 export function overviewPose(size, rect) {
   const ring = [];
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
-    ring.push([HOME_RADIUS * 1.25 * Math.cos(a), 0, HOME_RADIUS * 1.25 * Math.sin(a)]);
+    ring.push([BELT.outer * Math.cos(a), 0, BELT.outer * Math.sin(a)]);
   }
   const shift = { sx: rect.sx, sy: rect.sy };
   const fits = (pose) =>
@@ -130,7 +130,7 @@ export function overviewPose(size, rect) {
       const [x, y] = project(p, pose, size, shift);
       return x >= rect.x + PAD && x <= rect.x + rect.w - PAD && y >= rect.y + PAD && y <= rect.y + rect.h - PAD - LABEL;
     });
-  const pose = { target: [HOME_RADIUS * 0.35, 0, 0], dist: 6, pitch: overviewPitch(size, rect) };
+  const pose = { target: [BELT.outer * 0.2, 0, 0], dist: 6, pitch: overviewPitch(size, rect) };
   for (let n = 0; n < 400 && !fits(pose); n++) pose.dist *= 1.02;
   return pose;
 }

@@ -8,13 +8,15 @@
 // moveSolar(t), solarAt(id, t, out) take the shared clock in seconds.
 // Navigation, collision and drawing hold the same live position arrays.
 
-import { Matrix3, Vector3 } from 'three';
-import { DAY, J2000, earth, orbit, rad, solar } from '../../astra/catalog';
+import { DAY, J2000, base, moonShare, orbitKm, rad, tilt0 } from '../../astra/ephemeris';
+import { UP, axisAngle, rotate } from '../../lib/flight/orient';
 import { MakeTime, Observer, ObserverVector, RotationAxis } from '../../astra/astronomy';
 import { elements } from '../../astra/elements';
 import { EARTH_ORBIT, EARTH_R, bodyRadius, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
 import { EARTH, HOME_AT, MOON, SUN } from './layout';
 
+const solar = base.map(([name, r, , , spin, tilt], i) => ({ i, name, r, spin, tilt }));
+const earth = solar[3];
 const moon = solar[9];
 const source = solar.slice(1, 10);
 const idOf = (o) => o === earth ? EARTH : o.name.toLowerCase();
@@ -23,50 +25,61 @@ const COLOR = {
   jupiter: '#d0ac91', saturn: '#dfc99f', uranus: '#b1dce0', neptune: '#6892d8', moon: '#aaa9a6',
 };
 
-// Astra’s ecliptic normal in its Y-up equatorial coordinates (catalog.js).
-const north = new Vector3(0, Math.cos(23.43928 * rad), Math.sin(23.43928 * rad));
+// Astra’s ecliptic normal in its Y-up equatorial coordinates.
+const north = [0, Math.cos(tilt0), Math.sin(tilt0)];
 const greenwich = new Observer(0, 0, 0); // the equator at the prime meridian
-const moonShare = 0.0121505856; // Earth-Moon barycentre correction, as in Astra’s updateSolar
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a, length = Math.sqrt(dot(a, a))) => [a[0] / length, a[1] / length, a[2] / length];
+
+function earthKm(days, lunar, phase) {
+  const p = orbitKm(earth.i, days, phase);
+  for (let i = 0; i < 3; i++) p[i] -= moonShare * lunar[i];
+  return p;
+}
 
 function reference(ms) {
   const days = (ms - J2000) / DAY;
-  const lunar = orbit(moon.i, days);
-  const x = orbit(earth.i, days).addScaledVector(lunar, -moonShare);
-  const unit = x.length();
-  x.normalize();
-  const z = x.clone().cross(north).normalize();
-  const y = z.clone().cross(x);
-  const toMap = new Matrix3().set(x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z);
-  return { days, time: MakeTime(days), unit, lunar, toMap };
+  const lunar = orbitKm(moon.i, days);
+  const p = earthKm(days, lunar);
+  const au = Math.sqrt(dot(p, p));
+  const x = unit(p, au);
+  const z = unit(cross(x, north));
+  const y = cross(z, x);
+  return { days, time: MakeTime(days), au, lunar, axes: [x, y, z] };
 }
 
 // Astra’s Moon uses the IAU north pole and prime meridian. Do the same
 // for every measured map. In SphereGeometry, 0° is +X and east is −Z.
+// Write column-major numbers for Matrix4.setFromMatrix3 at draw time.
 function orient(o, ref, out) {
   const axis = RotationAxis(o.name, ref.time);
-  const pole = new Vector3(axis.north.x, axis.north.z, -axis.north.y);
+  const pole = [axis.north.x, axis.north.z, -axis.north.y];
   // The terrestrial rotation angle uses a different origin. Its pole is
   // too close to the reference pole to define Greenwich by crossing them.
-  const prime = new Vector3();
+  let prime;
   if (o === earth) {
     const g = ObserverVector(ref.time, greenwich, false);
-    prime.set(g.x, g.z, -g.y).normalize();
+    prime = unit([g.x, g.z, -g.y]);
   } else {
-    prime.set(0, 1, 0).cross(pole).normalize().applyAxisAngle(pole, (axis.spin % 360) * rad);
+    prime = rotate(axisAngle(pole, (axis.spin % 360) * rad), unit(cross(UP, pole)));
   }
-  const west = prime.clone().cross(pole);
-  out.set(prime.x, pole.x, west.x, prime.y, pole.y, west.y, prime.z, pole.z, west.z);
-  return out.premultiply(ref.toMap);
+  const west = cross(prime, pole);
+  for (let i = 0; i < 3; i++) {
+    out.elements[i] = dot(ref.axes[i], prime);
+    out.elements[i + 3] = dot(ref.axes[i], pole);
+    out.elements[i + 6] = dot(ref.axes[i], west);
+  }
+  return out;
 }
 
 function position(o, ref, phase, out) {
   const satellite = o === moon;
-  const p = satellite && phase == null ? ref.lunar.clone() : orbit(o.i, ref.days, phase);
-  if (o === earth) p.addScaledVector(ref.lunar, -moonShare);
-  const radius = satellite ? moonOrbitOf(EARTH_R, p.length() / earth.r) : orbitOf(p.length() / ref.unit);
-  p.setLength(radius).applyMatrix3(ref.toMap).toArray(out);
+  const p = o === earth ? earthKm(ref.days, ref.lunar, phase) : satellite && phase == null ? ref.lunar : orbitKm(o.i, ref.days, phase);
+  const distance = Math.sqrt(dot(p, p));
+  const radius = satellite ? moonOrbitOf(EARTH_R, distance / earth.r) : orbitOf(distance / ref.au);
   const centre = satellite ? HOME_AT : SUN.at;
-  for (let i = 0; i < 3; i++) out[i] += centre[i];
+  for (let i = 0; i < 3; i++) out[i] = centre[i] + dot(ref.axes[i], p) * (radius / distance);
   return radius;
 }
 
@@ -76,7 +89,7 @@ export function solarSystemAt(ms) {
     const id = idOf(o);
     const at = o === earth ? HOME_AT : [0, 0, 0];
     const r = o === moon ? MOON.r : bodyRadius(o.r / earth.r);
-    const orientation = orient(o, ref, new Matrix3());
+    const orientation = orient(o, ref, { elements: Array(9) });
     const radius = o === earth ? EARTH_ORBIT : position(o, ref, null, at);
     return { id, name: o === moon ? MOON.name : o.name, color: COLOR[id], at, r, orbit: radius, tilt: o.tilt, spin: o.spin, orientation, epoch: ms / 1000 };
   });
