@@ -287,6 +287,170 @@
     "black": 0,
     "texture": 1.57
   },
+  "props-cache-close-low-main.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "low",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1488,
+    "bytes": 983563,
+    "quality": 92,
+    "share": 0.96,
+    "mean": 27.16,
+    "spread": 17.21,
+    "warmth": 1.57,
+    "white": 0,
+    "black": 2.09,
+    "texture": 4.03
+  },
+  "props-cache-close-low-plating.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "low",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1488,
+    "bytes": 829193,
+    "quality": 88,
+    "share": 0.97,
+    "mean": 32.18,
+    "spread": 17.63,
+    "warmth": 1.58,
+    "white": 0,
+    "black": 1.39,
+    "texture": 4.45
+  },
+  "props-cache-close-ultra-main.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1504,
+    "bytes": 805765,
+    "quality": 88,
+    "share": 0.96,
+    "mean": 26.63,
+    "spread": 17.32,
+    "warmth": 1.57,
+    "white": 0,
+    "black": 2.44,
+    "texture": 4.23
+  },
+  "props-cache-close-ultra-plating.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1504,
+    "bytes": 875429,
+    "quality": 88,
+    "share": 0.97,
+    "mean": 31.74,
+    "spread": 17.77,
+    "warmth": 1.58,
+    "white": 0,
+    "black": 1.6,
+    "texture": 4.48
+  },
   "props-cache-far-low-new.jpg": {
     "kind": "new",
     "thing": "cache",
@@ -431,6 +595,42 @@
     "black": 0.03,
     "texture": 45.44
   },
+  "props-cache-near-low-main.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1488,
+    "bytes": 695129,
+    "quality": 92,
+    "share": 0.47,
+    "mean": 32.14,
+    "spread": 21.88,
+    "warmth": 1.46,
+    "white": 0,
+    "black": 3.46,
+    "texture": 5.51
+  },
   "props-cache-near-low-new.jpg": {
     "kind": "new",
     "thing": "cache",
@@ -503,6 +703,78 @@
     "black": 0.01,
     "texture": 0.43
   },
+  "props-cache-near-low-plating.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1488,
+    "bytes": 730331,
+    "quality": 92,
+    "share": 0.47,
+    "mean": 35.25,
+    "spread": 23.13,
+    "warmth": 1.47,
+    "white": 0,
+    "black": 3.45,
+    "texture": 6.72
+  },
+  "props-cache-near-ultra-main.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1504,
+    "bytes": 524419,
+    "quality": 92,
+    "share": 0.5,
+    "mean": 45.64,
+    "spread": 26.33,
+    "warmth": 1.43,
+    "white": 0,
+    "black": 2.34,
+    "texture": 3.22
+  },
   "props-cache-near-ultra-new.jpg": {
     "kind": "new",
     "thing": "cache",
@@ -574,6 +846,42 @@
     "white": 0,
     "black": 0.02,
     "texture": 11.01
+  },
+  "props-cache-near-ultra-plating.jpg": {
+    "kind": "new",
+    "thing": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1504,
+    "bytes": 543171,
+    "quality": 92,
+    "share": 0.49,
+    "mean": 48.21,
+    "spread": 27.39,
+    "warmth": 1.43,
+    "white": 0,
+    "black": 2.16,
+    "texture": 4.51
   },
   "props-derelict-close-low-new.jpg": {
     "kind": "new",
@@ -1767,6 +2075,170 @@
     "black": 3.25,
     "texture": 2.2
   },
+  "props-mine-close-low-main.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "low",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 2332,
+    "bytes": 782111,
+    "quality": 92,
+    "share": 0.77,
+    "mean": 35.04,
+    "spread": 33.98,
+    "warmth": 0.99,
+    "white": 0,
+    "black": 11.15,
+    "texture": 4.3
+  },
+  "props-mine-close-low-plating.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "low",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 2332,
+    "bytes": 820956,
+    "quality": 92,
+    "share": 0.92,
+    "mean": 56.63,
+    "spread": 29.16,
+    "warmth": 1.03,
+    "white": 0,
+    "black": 0.99,
+    "texture": 5.04
+  },
+  "props-mine-close-ultra-main.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 4028,
+    "bytes": 937175,
+    "quality": 92,
+    "share": 0.77,
+    "mean": 35.19,
+    "spread": 34.53,
+    "warmth": 0.99,
+    "white": 0,
+    "black": 10.96,
+    "texture": 5.05
+  },
+  "props-mine-close-ultra-plating.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 4028,
+    "bytes": 872985,
+    "quality": 92,
+    "share": 0.91,
+    "mean": 56.92,
+    "spread": 29.17,
+    "warmth": 1.03,
+    "white": 0,
+    "black": 0.88,
+    "texture": 5.24
+  },
   "props-mine-far-low-new.jpg": {
     "kind": "new",
     "thing": "mine",
@@ -1911,6 +2383,42 @@
     "black": 2.95,
     "texture": 31.12
   },
+  "props-mine-near-low-main.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 2332,
+    "bytes": 488785,
+    "quality": 92,
+    "share": 0.21,
+    "mean": 46.21,
+    "spread": 44.82,
+    "warmth": 1.27,
+    "white": 0,
+    "black": 8.16,
+    "texture": 7.76
+  },
   "props-mine-near-low-new.jpg": {
     "kind": "new",
     "thing": "mine",
@@ -1983,6 +2491,78 @@
     "black": 7.68,
     "texture": 0.97
   },
+  "props-mine-near-low-plating.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 2332,
+    "bytes": 584348,
+    "quality": 92,
+    "share": 0.24,
+    "mean": 58.84,
+    "spread": 38.8,
+    "warmth": 1.18,
+    "white": 0,
+    "black": 2.32,
+    "texture": 8.78
+  },
+  "props-mine-near-ultra-main.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 4028,
+    "bytes": 445679,
+    "quality": 92,
+    "share": 0.25,
+    "mean": 57.79,
+    "spread": 46.71,
+    "warmth": 1.23,
+    "white": 0,
+    "black": 1.96,
+    "texture": 3.93
+  },
   "props-mine-near-ultra-new.jpg": {
     "kind": "new",
     "thing": "mine",
@@ -2054,5 +2634,41 @@
     "white": 0,
     "black": 4.3,
     "texture": 8.39
+  },
+  "props-mine-near-ultra-plating.jpg": {
+    "kind": "new",
+    "thing": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 4028,
+    "bytes": 484591,
+    "quality": 92,
+    "share": 0.26,
+    "mean": 76.53,
+    "spread": 43.79,
+    "warmth": 1.18,
+    "white": 0,
+    "black": 0.68,
+    "texture": 4.63
   }
 }
