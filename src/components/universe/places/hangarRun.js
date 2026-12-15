@@ -41,8 +41,8 @@ export const FIT = 0.55; // a pad’s radius against the length of the longest h
 export const CLEAR = 4; // metres a stopped hull’s end keeps off the back wall
 
 // (true lengths, metres: the Millennium Falcon’s 34.75, a T-65’s 13.4, a motorhome of the RV’s kind, the space
-// cruiser a car and a half, an Eta-2’s 5.47, an Imperial-class Star Destroyer’s 1,600)
-export const HULLS = Object.freeze({ falcon: 34.75, xwing: 13.4, rv: 10.2, cruiser: 6.4, eta2: 5.47, destroyer: 1600 });
+// cruiser a car and a half, an Eta-2’s 5.47, an Imperial-class Star Destroyer’s 1,600; the ships lane’s src/data/hulls.js, not yet on main, agrees)
+export const HULLS = Object.freeze({ falcon: 34.75, xwing: 13.4, rv: 8.2, cruiser: 6, eta2: 5.47, destroyer: 1600 });
 export const hullOf = (kind) => (HULLS[kind] > 0 ? { length: HULLS[kind] } : null);
 
 export function padFor(berth, length) {
