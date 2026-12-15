@@ -76,6 +76,25 @@ four and eight early requests respectively. Invincible had 11 intervals
 over its relative limit and Minecraft had none. The [world record](../../landed/worlds/2026-12-15-the-first-frame-of-the-tribute.md)
 identifies the files and their loading paths.
 
+## After main was merged in
+
+The branch with `main` merged in (after #2697), the same worker and
+SwiftShader, `CHECK=1`, one run each:
+
+| Visit | Veil (s) | Scene requests in 5 s | Late requests | Intervals over limit | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Universe on desktop | 109.9 | 0 | 0 | 0 of 8 (steady 2,839 ms) | pass |
+| Galaxy on desktop | 59.8 | 0 | 0 | 0 of 14 (steady 1,235 ms) | pass |
+| Universe on the 9 Mbit/s tablet | 177.7 | 0 | 0 | 0 of 6 (steady 3,460 ms) | pass, no loader timeout |
+| Classic on a phone | 4.0 | 0 | 46 after 9 s of scroll | 23 in 15 s; 34 of 1,363 in the scroll, worst 367 ms | fail |
+
+The galaxy's creature props and the opening voice line are no longer
+fetched after the reveal: no request at all followed the veil. The
+ratios are software ones: a steady frame of 1.2 s and 3.5 s says nothing
+about a GPU, and loader time on a real GPU is not measured here (no GPU on
+this worker). The Classic failure is traced in
+[the phone recolours the feed twice](../../left/universe/the-phone-recolours-the-feed-twice.md).
+
 ## How to read the plots
 
 The clock starts when the veil changes to done, or on the first animation

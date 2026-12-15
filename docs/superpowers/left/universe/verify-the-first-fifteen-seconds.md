@@ -1,9 +1,8 @@
-# Verify the first fifteen seconds on hardware and finish phone scroll
+# Verify the first fifteen seconds on a GPU
 
-2026-12-15, `codex/smooth-reveal`. See the [runs, charts and commands](../../evidence/smooth-reveal/README.md).
+2026-12-15, `codex/smooth-reveal` (#2700). See the [runs, charts and commands](../../evidence/smooth-reveal/README.md).
 
-- The first instrumented flights had zero scene requests starting in the first five seconds. The 9 Mbit/s tablet had no loader timeout. Both Universe runs still failed the frame budget on SwiftShader. The longest gap was 21.91 s on desktop and 7.40 s on tablet. Neither produced a steady interval. The galaxy’s 1.04× used only one steady interval. Confirm these again on a complete build, including a front that opens during loading.
-- Measure on a GPU with the production asset host available. The worker had neither. Confirm loader duration, first 15 s, steady and maximum frame, time spent on uploads and the two reserve ships on the chosen hardware. Repeat on a supported touch tablet at 9 Mbit/s and exercise the flight controls. A single material upload can still outlast its idle slice. Check for collector pauses with a browser trace.
-- Run `CHECK=1 node scripts/reveal-check.mjs` across every public journey. Investigate any loading timeout, late file or slow interval. A repeat Galaxy visit confirmed the speed dial loaded once, with no late requests, but also failed the frame check under CPU contention. Verify the per-file station progress observer and rerun Invincible and Minecraft with their new loading paths.
-- The Classic phone run reached the footer with zero requests in the first five seconds. Its 81 intervals over 50 ms (down from 117) still fail. Trace the repeated long tasks during the idle part of Home and the cost of mounting each page on scroll. Recheck through the footer, including paint CLS and every frame in the first 15 s.
-- Pass the repository checks and the browser gates before merging with a merge commit.
+- With `main` merged in, `CHECK=1 node scripts/reveal-check.mjs` passed the Universe and the galaxy on desktop and the Universe on the 9 Mbit/s tablet: no scene request in the first five seconds, none after the reveal, no loader timeout, no interval over the limit. These are SwiftShader runs, where a steady frame takes 1.2–3.5 s; they prove the order of loading, not smoothness.
+- Measure on a GPU with the production asset host reachable. This worker has neither. Record loader time, the first 15 s, the steady and worst frame, upload time and the two reserve ships. Repeat on a supported touch tablet at 9 Mbit/s and fly it. A single material upload can still outlast its idle slice; check for collector pauses with a browser trace.
+- Run the other public journeys with `CHECK=1` (the worlds in `scripts/lib/reveal-worlds.mjs`), including Invincible and Minecraft on their new loading paths.
+- The Classic phone scroll still fails: [the phone recolours the feed twice](the-phone-recolours-the-feed-twice.md).
