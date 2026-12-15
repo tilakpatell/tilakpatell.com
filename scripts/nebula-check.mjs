@@ -18,7 +18,10 @@
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
 // 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
-// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 5. Round: the Veil and the Cradle seen whole from five distances, twelve radii to two; no outline within 0.035 of
+//    an ellipse, and the Veil, a remnant, neither a filled figure nor a ring (its bright gas under 0.45 of its own
+//    hull, its reaches spread by 0.3 of their mean), with under 2 % of its pixels clipped and its hue spread by 0.6
+//    radians or more (its red and its teal apart).
 // 6. Heart: the frame at 0.3 of the Cradle's radius keeps a third of the dark pixels it has with the nebulae hidden
 //    (nothing lifting the blacks), and 0.6 of the contrast of the frame a quarter deep in its gas.
 //

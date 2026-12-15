@@ -13,7 +13,10 @@
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
 // 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
-// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 5. Round: the Veil and the Cradle seen whole from five distances, twelve radii to two; no outline within 0.035 of
+//    an ellipse, and the Veil, a remnant, neither a filled figure nor a ring (its bright gas under 0.45 of its own
+//    hull, its reaches spread by 0.3 of their mean), with under 2 % of its pixels clipped and its hue spread by 0.6
+//    radians or more (its red and its teal apart).
 // 6. Heart: the frame at 0.3 of the Cradle's radius keeps a third of the dark pixels it has with the nebulae hidden
 //    (nothing lifting the blacks), and 0.6 of the contrast of the frame a quarter deep in its gas.
 //
@@ -25,7 +28,12 @@
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
 import { bestRotation, centroid, diffMask, largestBlob } from './nebula-measure.mjs';
+import { colourOf, figureOf } from './nebula-colour.mjs';
 import { outlineDeviation } from '../../src/components/universe/nebula/outline.js';
+
+// `round`: how far off each cloud is seen whole from (bounding radii, far to near), and the Veil's limits
+export const ROUND_AT = Object.freeze([12, 8, 5, 3, 2]);
+export const ROUND = Object.freeze({ fill: 0.45, rimSpread: 0.3, white: 0.02, hue: 0.6 });
 
 const HIDDEN = 'nebula-measured';
 export const hideAround = (page) =>
@@ -253,18 +261,48 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const most = Math.max(...steps);
   said('edge', most <= 1.5 * middleStep, { radii: EDGE, steps: steps.map((s) => +s.toFixed(2)), most: +most.toFixed(2), middle: +middleStep.toFixed(2) });
 
-  // 5. round: the Veil and the Cradle each seen whole, from five times their bounding radius, the cloud the
-  // difference between the frame with the nebulae and without (past 6 levels of 255, its faint edge). Its outline
-  // must be off an ellipse by at least 0.035 (src/components/universe/nebula/outline.js's outlineDeviation: a disc or
-  // an ellipse reads under 0.03, the owner's "circle in the sky").
-  const rounds = {};
+  // 5. round: the Veil and the Cradle each seen whole from five distances, far to near (ROUND_AT, in bounding radii),
+  // the cloud the difference between the frame with the nebulae and without (past 6 levels of 255, its faint edge).
+  // Every outline that can be judged must be off an ellipse by at least 0.035 (src/components/universe/nebula/
+  // outline.js's outlineDeviation: a disc or an ellipse reads under 0.03, the owner's "circle in the sky"), and the
+  // Cradle's must be judged at five radii. That passed a remnant that still read as a ring: a closed, frayed loop
+  // filled by its own two faces. So the Veil, a remnant, is also read as a figure (./nebula-colour.mjs's figureOf,
+  // over its light: the frame less the frame without it): its bright gas covers no more than ROUND.fill of its own
+  // hull and its reaches spread by at least ROUND.rimSpread of their mean, at every distance it can be judged from,
+  // which must include five radii and nearer. And its colour (colourOf, over the same mask): no more than ROUND.white
+  // of its pixels with a channel at 250 or over, and its hue spread by ROUND.hue radians or more. The limits are from
+  // photographs (docs/superpowers/evidence/deep-space/2026-12-15-the-veil.md): NASA's whole Cygnus Loop (PIA15415)
+  // fills 0.23 of its hull with a rim spread of 0.48 to 0.68; ESA/Hubble's Veil (heic1520a) has 1.0 % of its pixels
+  // clipped and a hue spread of 1.27. Main to 2026-12-15, on Low: fill 0.55 to 0.71, rim spread 0.17 to 0.24, hue
+  // spread 0.60 to 0.69 with seven tenths of the cloud grey.
+  const rounds = { veil: [], cradle: [] };
   for (const id of ['veil', 'cradle']) {
     await pose('veil-side');
-    await toward(id, 5);
-    const sh = await both();
-    rounds[id] = outlineDeviation(diffMask({ ...sh, width: W, height: H }, 6), W);
+    for (const at of ROUND_AT) {
+      await toward(id, at);
+      const sh = await both();
+      const mask = diffMask({ ...sh, width: W, height: H }, 6);
+      const row = { at, outline: outlineDeviation(mask, W) };
+      if (id === 'veil') {
+        const light = new Float64Array(W * H);
+        for (let p = 0; p < W * H; p++) light[p] = Math.max(0, lum(sh.on, p * 4) - lum(sh.off, p * 4) - 3);
+        const figure = figureOf(light, W);
+        const colour = colourOf(sh.on, mask);
+        Object.assign(row, { fill: figure?.fill ?? null, rimSpread: figure?.rimSpread ?? null, white: colour.white, hue: colour.hue });
+      }
+      rounds[id].push(row);
+    }
   }
-  said('round', Object.values(rounds).every((d) => d !== null && d >= 0.035), Object.fromEntries(Object.entries(rounds).map(([k, d]) => [k, d === null ? null : +d.toFixed(3)])));
+  const outlined = [...rounds.veil, ...rounds.cradle].every((r) => r.outline === null || r.outline >= 0.035) && rounds.cradle.some((r) => r.at === 5 && r.outline !== null);
+  const judged = rounds.veil.filter((r) => r.fill !== null);
+  const figured = judged.some((r) => r.at <= 5) && judged.every((r) => r.fill <= ROUND.fill && r.rimSpread >= ROUND.rimSpread);
+  const coloured = rounds.veil.every((r) => r.white <= ROUND.white && r.hue !== null && r.hue >= ROUND.hue);
+  const put = (v) => (v === null ? null : +v.toFixed(3));
+  said('round', outlined && figured && coloured, {
+    at: ROUND_AT,
+    veil: { outline: rounds.veil.map((r) => put(r.outline)), fill: rounds.veil.map((r) => put(r.fill)), rimSpread: rounds.veil.map((r) => put(r.rimSpread)), white: rounds.veil.map((r) => put(r.white)), hue: rounds.veil.map((r) => put(r.hue)) },
+    cradle: { outline: rounds.cradle.map((r) => put(r.outline)) },
+  });
 
   // 6. heart: inside a nebula you see its structure, not a veil. Its gas is so thin that what is near the eye is
   // next to nothing: a dim glow with dark lanes, the threads and the lit star standing out, the stars sharp through
