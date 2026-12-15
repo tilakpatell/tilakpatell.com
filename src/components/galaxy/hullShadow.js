@@ -7,8 +7,8 @@
 // The box is framed round the ship's bounds in its own frame, found again when
 // its meshes change and every 240 frames; glass takes the shadow and casts none
 // (heroShadow's shadowRoles). The light is the galaxy's first sun, wherever the
-// scene puts it; with no ship to follow the map keeps its last frame, so the
-// shaders the shadow compiled into are never made again.
+// scene puts it; with no ship to follow the map keeps its last frame and is not
+// drawn again, and the key keeps casting, so no shader is made again.
 //
 // A part modelled as one open sheet (a fin, a wing's skin, a greeble panel)
 // casts nothing under three's default, which draws a one-sided material's back
@@ -16,7 +16,8 @@
 // parts wear casts from both sides (openShare: the welded edges one triangle
 // owns, OPEN of them or more); a closed hull keeps the back faces, and the acne
 // they spare it. Measured: a 3 m sheet over a slab darkened no pixel by
-// default and 6 to 27% of the frame from both sides (scripts/hull-acne.mjs).
+// default; from both sides it casts, and with its slope's offset (SHEET_DEPTH)
+// it does not acne on itself (scripts/hull-acne.mjs).
 //
 // The map's size is the level's (HULL_SHADOW, as the map's: 512 on Low to 4,096
 // on Ultra). Measured on a smooth hull and a creased one at those sizes and
@@ -25,7 +26,7 @@
 //
 //   HULL_SHADOW: the map's size by detail level
 //   openShare(geometry) → the share of its edges (vertices welded by place) that one triangle alone owns
-//   createHullShadow(renderer, key, level) → { follow(group) → framed?, dispose() }
+//   createHullShadow(renderer, key, level) → { follow(group) → framed? (null: the map not drawn again), dispose() }
 
 import * as THREE from 'three';
 import { createHeroShadow, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
@@ -64,21 +65,41 @@ export function openShare(geometry) {
   return share;
 }
 
-// a one-sided material that only open parts wear casts from both sides (once a material is seen on a closed part, never)
+// Cast from both sides, a sheet's lit face goes into the map too, and acned on
+// itself up to 88% of its sunlit pixels (a 25° sun, 4,096) with the texel's
+// normal offset alone; pushed back by its slope as well (polygonOffset 4/4, in
+// a depth material of its own: three keeps a custom one's offset and sets only
+// its side) it acned on none, at any sun or size.
+export const SHEET_DEPTH = { factor: 4, units: 4 };
+let sheetDepth = null;
+export const sheetDepthMaterial = () =>
+  (sheetDepth ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units }));
+
+// a one-sided material that only open parts wear casts from both sides (once a
+// material is seen on a closed part, never: a sheet that shares a hull's
+// material keeps the back faces, since three takes the side from the material
+// drawn), each such part with its slope's offset
 function castBothSides(group) {
   const open = new Map();
   group.traverse((o) => {
     if (!o.isMesh || !o.castShadow) return;
     const isOpen = openShare(o.geometry) >= OPEN;
-    for (const m of [].concat(o.material)) if (m.side === THREE.FrontSide && m.shadowSide == null) open.set(m, (open.get(m) ?? true) && isOpen);
+    for (const m of [].concat(o.material)) if (m.side === THREE.FrontSide && (m.shadowSide == null || m.userData.bothSides)) open.set(m, (open.get(m) ?? true) && isOpen);
   });
-  for (const [m, only] of open) if (only) m.shadowSide = THREE.DoubleSide;
+  for (const [m, only] of open) {
+    if (!only) continue;
+    m.shadowSide = THREE.DoubleSide;
+    m.userData.bothSides = true;
+  }
+  group.traverse((o) => {
+    if (o.isMesh && o.castShadow && !o.isSkinnedMesh && o.customDepthMaterial === undefined && [].concat(o.material).some((m) => m.userData.bothSides)) o.customDepthMaterial = sheetDepthMaterial();
+  });
 }
 // (frames between two measures of the same ship: a part still settling, a cloak's glass)
 const AGAIN = 240;
 
 export function createHullShadow(renderer, key, level = 'high') {
-  const was = { enabled: renderer.shadowMap.enabled, cast: key.castShadow };
+  const was = { enabled: renderer.shadowMap.enabled, auto: renderer.shadowMap.autoUpdate, cast: key.castShadow };
   // (on before anything is compiled: a material made without it would be made again)
   renderer.shadowMap.enabled = true;
   const shadow = createHeroShadow(key, { size: HULL_SHADOW[level] ?? HULL_SHADOW.high });
@@ -88,6 +109,9 @@ export function createHullShadow(renderer, key, level = 'high') {
   return {
     shadow,
     follow(group) {
+      // (with no ship the map keeps its last frame and is not drawn again: the
+      // key keeps casting, so no shader is made again for the shadow's count)
+      renderer.shadowMap.autoUpdate = Boolean(group);
       if (!group) return false;
       const sig = heroSignature(group);
       if (bounds.of !== group || bounds.sig !== sig || bounds.frames >= AGAIN) {
@@ -115,6 +139,7 @@ export function createHullShadow(renderer, key, level = 'high') {
       key.shadow.map?.dispose();
       key.shadow.map = null;
       renderer.shadowMap.enabled = was.enabled;
+      renderer.shadowMap.autoUpdate = was.auto;
     },
   };
 }

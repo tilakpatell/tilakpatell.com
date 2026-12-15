@@ -60,6 +60,7 @@ function scene(kind) {
     const m = lit();
     if (kind === 'sheet-double') m.shadowSide = THREE.DoubleSide;
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2).translate(0, 1.5, 0), m);
+    sheet.userData.sheet = true;
     root.add(slab, sheet);
   } else {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 8, 64, 1, 64), lit());
@@ -109,19 +110,40 @@ function draw(kind, sun, size, offset, shadows) {
   light.shadow.map?.dispose();
   return px;
 }
+// the sheet's own pixels: it white and the rest black, unlit
+function sheetMask(kind) {
+  const { s, root } = scene(kind);
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const black = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  root.traverse((o) => { if (o.isMesh) o.material = o.userData.sheet ? white : black; });
+  camera.position.set(-1.5, 11, 6);
+  camera.lookAt(0, kind === 'capsule' ? 0 : 0.5, 0);
+  renderer.render(s, camera);
+  const gl = renderer.getContext();
+  const px = new Uint8Array(512 * 512 * 4);
+  gl.readPixels(0, 0, 512, 512, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  return px;
+}
 // the lit pixels a shadow darkens (on the capsule: acne), and, on the slab, how
 // much of the shadow's foot the offset left lit against no offset at all
 window.measure = (kind, sun, size, offset) => {
   const off = draw(kind, sun, size, offset, false);
   const on = draw(kind, sun, size, offset, true);
-  let litN = 0, dark = 0;
+  const mask = kind.startsWith('sheet') ? sheetMask(kind) : null;
+  let litN = 0, dark = 0, sheetLit = 0, sheetDark = 0;
   for (let i = 0; i < off.length; i += 4) {
     const a = off[i] + off[i + 1] + off[i + 2];
     if (a < 60) continue; // (the background and the faces away from the key)
     litN++;
-    if (a - (on[i] + on[i + 1] + on[i + 2]) > 24) dark++;
+    const darker = a - (on[i] + on[i + 1] + on[i + 2]) > 24;
+    if (darker) dark++;
+    // (the sheet's own sunlit face: nothing stands between it and the sun, so any darkening is its own acne)
+    if (mask && mask[i] > 128) {
+      sheetLit++;
+      if (darker) sheetDark++;
+    }
   }
-  return { lit: litN, dark, px: on };
+  return { lit: litN, dark, sheetLit, sheetDark, px: on };
 };
 window.ready = true;
 </script></body></html>`;
@@ -149,7 +171,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => globalThis.ready === true);
-  const rows = [['shape', 'sun', 'map', 'factor', 'units', 'lit px', 'darkened px', 'share'].join('\t')];
+  const rows = [['shape', 'sun', 'map', 'factor', 'units', 'lit px', 'darkened px', 'share', 'sheet lit px', 'sheet darkened px'].join('\t')];
   // the slab's foot: what the shadow covers with no offset, and how much of that each offset leaves lit
   for (const kind of ['capsule', 'creased', 'block', 'sheet', 'sheet-double']) {
     for (const sun of SUNS) {
@@ -157,9 +179,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         for (const o of OFFSETS) {
           const m = await page.evaluate(([k, s, z, f]) => {
             const r = globalThis.measure(k, s, z, f);
-            return { lit: r.lit, dark: r.dark };
+            return { lit: r.lit, dark: r.dark, sheetLit: r.sheetLit, sheetDark: r.sheetDark };
           }, [kind, sun, size, o]);
-          rows.push([kind, sun, size, o.factor, o.units, m.lit, m.dark, (m.dark / Math.max(1, m.lit)).toFixed(4)].join('\t'));
+          rows.push([kind, sun, size, o.factor, o.units, m.lit, m.dark, (m.dark / Math.max(1, m.lit)).toFixed(4), kind.startsWith('sheet') ? m.sheetLit : '', kind.startsWith('sheet') ? m.sheetDark : ''].join('\t'));
           console.log(rows[rows.length - 1]);
         }
       }

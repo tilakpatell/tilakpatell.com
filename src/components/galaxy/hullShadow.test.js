@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { HULL_SHADOW, OPEN, createHullShadow, openShare } from './hullShadow';
+import { HULL_SHADOW, OPEN, SHEET_DEPTH, createHullShadow, openShare, sheetDepthMaterial } from './hullShadow';
 
-const fakeRenderer = () => ({ shadowMap: { enabled: false } });
+const fakeRenderer = () => ({ shadowMap: { enabled: false, autoUpdate: true } });
 
 function ship() {
   const group = new THREE.Group();
@@ -57,8 +57,14 @@ describe('the galaxy’s hull shadow', () => {
     const s = createHullShadow(renderer, light);
     expect(s.follow(null)).toBe(false);
     expect(light.castShadow).toBe(true);
+    // (and the map is not drawn again for a box nobody is in, till a ship comes)
+    expect(renderer.shadowMap.autoUpdate).toBe(false);
+    s.follow(ship().group);
+    expect(renderer.shadowMap.autoUpdate).toBe(true);
+    s.follow(null);
     s.dispose();
     expect(renderer.shadowMap.enabled).toBe(false);
+    expect(renderer.shadowMap.autoUpdate).toBe(true);
     expect(light.castShadow).toBe(false);
   });
 
@@ -78,5 +84,10 @@ describe('the galaxy’s hull shadow', () => {
     createHullShadow(fakeRenderer(), key()).follow(group);
     expect(fin.material.shadowSide).toBe(THREE.DoubleSide);
     expect(hull.material.shadowSide).toBeNull();
+    // (the sheet's own depth pushed back by its slope, so its lit face doesn't acne; the hull's left to three)
+    expect(fin.customDepthMaterial).toBe(sheetDepthMaterial());
+    expect(fin.customDepthMaterial).toMatchObject({ polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units, depthPacking: THREE.RGBADepthPacking });
+    expect(hull.customDepthMaterial).toBeUndefined();
+    expect(plate.customDepthMaterial).toBeUndefined();
   });
 });
