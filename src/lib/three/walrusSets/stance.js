@@ -17,7 +17,8 @@
 //   weaponClassOf(gun)             → 'pistol' | 'rifle' | 'long' | 'heavy' | 'bowcaster' | null (gunplay.js's GUNS ids)
 //   stanceFor(weaponClass)         → 'p' | 't' | 'l' | 'humanoid' (the humanoid set as it is)
 //   stanceClips(clips, key)        → { baseName: clip } the stance's clips by the names they stand in for
-//   locomotionFor(kind, weaponClass) → the stance a figure of this cast kind walks in: 'own' (its hero
+//   borrowsOf(key)                 → { name: other key }: clips an unarmed stance takes from another's pack
+//   locomotionFor(kind, weaponClass, pack?) → the stance a figure of this cast kind walks in: 'own' (its hero
 //                                  pack's own idle, walk and run: keep them, restance nothing), a gun's
 //                                  stance, or an unarmed one; never the humanoid pack's rifle walk for
 //                                  a figure that carries no rifle (the owner, 2026-12-15: "why are the
@@ -126,10 +127,36 @@ export function stanceClips(clips, key) {
 export const OWN_LOCOMOTION = new Set(['luke', 'vader', 'anakin', 'obiwan', 'dooku', 'maul', 'palpatine']);
 export const WOMEN = new Set(['leia', 'iden', 'leiaboushh', 'leiaendor', 'leiagoldvest', 'leiaprincess', 'bodhi_f']);
 
-export function locomotionFor(kind, weaponClass = null) {
+// (pack: the figure's clip pack, bodies.js's row.pack: a hero's other cuts,
+// Luke on Hoth, the young Han, walk as the hero does)
+export function locomotionFor(kind, weaponClass = null, pack = null) {
   const gun = STANCE[weaponClass];
   if (gun) return gun;
-  if (OWN_LOCOMOTION.has(kind)) return 'own';
-  if (UNARMED[`u-${kind}`]) return `u-${kind}`;
-  return WOMEN.has(kind) ? 'u-f' : 'u';
+  if (OWN_LOCOMOTION.has(kind) || OWN_LOCOMOTION.has(pack)) return 'own';
+  for (const k of [kind, pack]) if (UNARMED[`u-${k}`]) return `u-${k}`;
+  return WOMEN.has(kind) || WOMEN.has(pack) ? 'u-f' : 'u';
 }
+
+// What an empty-handed stance takes from another's pack where its own has
+// none: the game made one unarmed jump on the humanoid rig (Iden_Unarmed_Jump,
+// clips-stance-u-iden.glb); the rest jumped with a gun (the humanoid pack's
+// A_HM_Pistol_Stand_Jump). { name: stance key it comes from }
+export const borrowsOf = (key) => (UNARMED[key] && !UNARMED[key].jump ? { jump: 'u-iden' } : {});
+
+// What a clip's hands hold, read from the game's own name for it (a pack's
+// clip keeps it in userData.source, walrus.js): 'rifle' (the two-handed
+// and heavy cycles), 'pistol', 'saber' (a hero's own C_<Hero>_Stand_*, A_<Hero>_Jump_*
+// and L_<Hero>_Stand_* cycles, made for a blade or empty hands), or 'empty'.
+// The hand check: a figure's walk, run, idle and jump hold what it carries.
+//   holdOf(source)                 → 'rifle' | 'pistol' | 'saber' | 'empty' | null (not a game name)
+//   holdsFor(key)                  → the holds a stance's clips may show
+const HERO = /^(?:[ACLP])_(?:Luke|Vader|Anakin|ObiWan|Dooku|Maul|Palpatine)_(?:Stand|Jump|StandIdle)/;
+export function holdOf(source) {
+  if (typeof source !== 'string' || !source) return null;
+  if (/Rifle|Lmg|Heavy/.test(source)) return 'rifle';
+  if (/Pistol/.test(source)) return 'pistol';
+  if (/Unarmed/.test(source)) return 'empty';
+  if (HERO.test(source)) return 'saber';
+  return null;
+}
+export const holdsFor = (key) => (key === 'own' ? ['saber', 'empty'] : key === 'p' ? ['pistol'] : key === 't' || key === 'l' ? ['rifle'] : UNARMED[key] ? ['empty'] : []);

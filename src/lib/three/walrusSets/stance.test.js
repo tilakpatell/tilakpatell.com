@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BODIES } from '../../cast/bodies';
-import { OWN_LOCOMOTION, STANCE_KEYS, STANCE_SET, UNARMED, WOMEN, locomotionFor, stanceClips, stanceFor, weaponClassOf } from './stance';
+import { OWN_LOCOMOTION, STANCE_KEYS, STANCE_SET, UNARMED, WOMEN, borrowsOf, holdOf, holdsFor, locomotionFor, stanceClips, stanceFor, weaponClassOf } from './stance';
 
 describe('the stances by weapon', () => {
   it('names each class’s set under stance.<key>.<name>', () => {
@@ -87,5 +87,37 @@ describe('a figure walks as what it carries', () => {
       expect(set[`stance.${key}.walk`], key).toBeTruthy();
       expect(set[`stance.${key}.run`], key).toBeTruthy();
     }
+  });
+});
+
+describe('the hand check: what a clip’s hands hold', () => {
+  it('reads the hold from the game’s name for the clip', () => {
+    expect(holdOf('C_HM_Rifle_Walk_Fwd_01')).toBe('rifle');
+    expect(holdOf('C_HM_Lmg_Run_Fwd_01')).toBe('rifle');
+    expect(holdOf('A_HM_Pistol_Stand_Jump')).toBe('pistol');
+    expect(holdOf('Loco_Unarmed_Pac_ReadyRun_Fwd')).toBe('empty');
+    expect(holdOf('Iden_Unarmed_Jump')).toBe('empty');
+    expect(holdOf('C_Vader_Stand_Walk_Fwd_01')).toBe('saber');
+    expect(holdOf('A_Vader_Jump_Fwd_01')).toBe('saber');
+    expect(holdOf('L_Palpatine_StandIdle_01')).toBe('saber');
+    expect(holdOf(null)).toBe(null);
+  });
+
+  it('gives every empty-handed stance’s clips empty hands, and borrows a jump where its own pack has none', () => {
+    for (const key of Object.keys(UNARMED)) {
+      expect(holdsFor(key)).toEqual(['empty']);
+      for (const spell of Object.values(STANCE_SET(key))) for (const name of [].concat(spell)) expect(holdOf(name), `${key}: ${name}`).toBe('empty');
+      const jump = UNARMED[key].jump ?? STANCE_SET(borrowsOf(key).jump)[`stance.${borrowsOf(key).jump}.jump`];
+      expect(holdOf(jump), `${key}'s jump`).toBe('empty');
+    }
+  });
+
+  it('walks a hero’s other cuts as the hero, by their pack', () => {
+    for (const [kind, row] of Object.entries(BODIES)) {
+      if (row.rig !== 'walrus' || !OWN_LOCOMOTION.has(row.pack)) continue;
+      expect(locomotionFor(kind, null, row.pack), kind).toBe('own');
+    }
+    expect(locomotionFor('hanendor', null, 'han')).toBe('u-han');
+    expect(locomotionFor('leiaendor', null, 'leia')).toBe('u-f');
   });
 });

@@ -6,17 +6,23 @@
 // there leaves the figure as it was (the humanoid set: never a missing
 // clip); 'humanoid' puts back what the figure came with.
 //
-//   withStance(fig, { model, clips, loader, enabled }) → fig, with (not
+//   withStance(fig, { model, clips, loader, enabled, rest }) → fig, with (not
 //   enabled, a phone's levels: always the humanoid's, nothing fetched; but
 //   a gun's stance stands still in the humanoid pack's own pose for that
 //   weapon, HELD, so the gun is in its hands and not hung in the air by an
 //   unarmed idle)
+//     (rest: the stance its empty hands walk in, walrusSets/stance.js's
+//     locomotionFor(kind): an UNARMED key, taken as the figure lands and
+//     wherever 'humanoid' is asked for, so a figure that puts its gun away,
+//     or swings a saber, never walks the humanoid pack's rifle cycle; 'own'
+//     or null keeps the figure's own pack, a hero's own walk)
 //     stance(key) → Promise<key it now stands in>
+//     rest → the rest key in use, or null
 //     takePack(name) → Promise<[name…]>: a pack's clips (clips-<name>.glb, the
 //       first person's 1p…) added to the figure's own, to play on its animator
 
 import { PACK_DIR, clipsFor, loadWalrusPacks } from './walrus';
-import { STANCE_KEYS, UNARMED, stanceClips } from './walrusSets/stance';
+import { STANCE_KEYS, UNARMED, borrowsOf, stanceClips } from './walrusSets/stance';
 
 export const stancePackUrl = (key) => `${PACK_DIR}/clips-stance-${key}.glb`;
 // the humanoid pack's held pose for a stance's weapon, a phone's idle:
@@ -27,12 +33,15 @@ export const stancePackUrl = (key) => `${PACK_DIR}/clips-stance-${key}.glb`;
 // scout troopers at mid, 2026-10-21)
 const HELD = { t: 'aim.rifle', l: 'aim.rifle', p: 'aim.rifle' };
 
-export function withStance(fig, { model = fig.model, clips = fig.clips ?? {}, loader, enabled = true } = {}) {
+export function withStance(fig, { model = fig.model, clips = fig.clips ?? {}, loader, enabled = true, rest = null } = {}) {
   let now = 'humanoid';
+  const restKey = UNARMED[rest] ? rest : null;
   let laid = []; // the names the stance took over
   let ask = 0;
   const own = (names) => Object.fromEntries(names.filter((n) => clips[n]).map((n) => [n, clips[n]]));
-  fig.stance = async (key) => {
+  fig.rest = restKey;
+  fig.stance = async (asked) => {
+    const key = asked === 'humanoid' && restKey ? restKey : asked;
     const token = ++ask;
     if (key === now) return now;
     // (empty hands' stances load at every level, a few hundred KB: a figure with
@@ -47,9 +56,14 @@ export function withStance(fig, { model = fig.model, clips = fig.clips ?? {}, lo
       if (idle && fig.act && fig.anim?.actions.idle) fig.act.idle = fig.anim.actions.idle;
       return now;
     }
-    const got = await loadWalrusPacks([stancePackUrl(key)], { loader }).catch(() => new Map());
+    const borrow = borrowsOf(key);
+    const from = [...new Set(Object.values(borrow))];
+    const got = await loadWalrusPacks([stancePackUrl(key), ...from.map(stancePackUrl)], { loader }).catch(() => new Map());
     if (token !== ask) return now;
-    const over = stanceClips(clipsFor(model, got), key);
+    const bound = clipsFor(model, got);
+    const over = stanceClips(bound, key);
+    // (a clip its own pack lacks, from another stance's: the unarmed jump)
+    for (const [name, other] of Object.entries(borrow)) if (!over[name] && stanceClips(bound, other)[name]) over[name] = stanceClips(bound, other)[name];
     const names = Object.keys(over);
     if (!names.length) return now;
     for (const [name, clip] of Object.entries(over)) {
@@ -62,7 +76,7 @@ export function withStance(fig, { model = fig.model, clips = fig.clips ?? {}, lo
     laid = names;
     now = key;
     // (the figure's own handles on its locomotion's actions)
-    if (fig.act && fig.anim) for (const n of ['idle', 'walk', 'run']) if (fig.anim.actions[n]) fig.act[n] = fig.anim.actions[n];
+    if (fig.act && fig.anim) for (const n of ['idle', 'walk', 'run', 'jump']) if (fig.anim.actions[n]) fig.act[n] = fig.anim.actions[n];
     return now;
   };
   const taken = new Map(); // pack → Promise<[name…]>
@@ -80,5 +94,6 @@ export function withStance(fig, { model = fig.model, clips = fig.clips ?? {}, lo
       );
     return taken.get(pack);
   };
+  if (restKey) fig.stance(restKey).catch(() => {});
   return fig;
 }
