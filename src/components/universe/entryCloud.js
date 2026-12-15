@@ -39,11 +39,14 @@ export const MARCH = Object.freeze({
   near: Object.freeze({ low: 6, mid: 8, high: 10, ultra: 12 }),
 });
 // the deck, in the planet frame's units (the map's): its floor and top from where the ship met it,
-// how far the far pass looks at most, and the grain's size there (a cell about three units across)
-export const DECK = Object.freeze({ low: -0.5, high: 0.9, far: 14, freq: 0.34, belowShip: 0.25 });
-// extinction per unit at the deck's densest, and that of the murk and the white-out at their most, each
-// against the ship's size, so a held dive sees a few lengths of its ship into the cloud whatever its scale
-export const THICK = Object.freeze({ deck: 9, murkLengths: 3.2, whiteLengths: 0.6 });
+// how far the far pass looks at most, the grain's size there (a cell about three units across), and the
+// murk's grain in ship lengths (the grain's cube across five of them)
+export const DECK = Object.freeze({ low: -0.5, high: 0.9, far: 14, freq: 0.34, belowShip: 0.25, wisp: 5 });
+// extinction per unit at the deck's densest; the murk's reach past the ship and the white-out's span, in
+// ship lengths, so a held dive sees as far into the cloud whatever its scale
+export const THICK = Object.freeze({ deck: 9, murkLengths: 12, whiteLengths: 0.6 });
+// between the eye and the ship: the share of the murk let veil the ship, and of the deck's density
+export const NEAR = Object.freeze({ murk: 0.12, deck: 0.3 });
 
 // a share of light let through (1 − the share) over a span, as an extinction per unit (proved: the
 // span's transmittance is then exactly that share)
@@ -95,6 +98,9 @@ uniform float uSize;
 uniform vec3 uPlasma;
 uniform float uTime;
 uniform float uFreq;
+uniform float uDeckK;   // the share of the deck's density this pass draws
+uniform float uWispFreq; // the murk's grain: a billow a few ship lengths across
+uniform float uEvenTo;   // how far along the ray the murk and the white-out reach
 varying vec3 vW;
 
 const float PI = 3.14159265;
@@ -139,7 +145,7 @@ void main() {
   float even = uMurk + uWhite;
   if (even > 0.0) {
     t0 = 0.0;
-    t1 = max(t1, min(uTo, 4.6 / even));
+    t1 = max(t1, min(uTo, uEvenTo));
   }
   t0 = max(t0, uFrom);
   t1 = min(t1, uTo);
@@ -150,7 +156,6 @@ void main() {
   float mu = dot(d, uSun);
   float phase = mix(cs(mu, 0.62), cs(mu, -0.25), 0.18) * 4.0 * PI;
   float iso = 1.0;
-  vec3 T = vec3(1.0);
   float tr = 1.0;
   vec3 light = vec3(0.0);
   float ls = (uHi - uLo) * 0.12;
@@ -158,12 +163,16 @@ void main() {
     if (float(i) >= uSteps || tr < 0.01) break;
     float t = t0 + (float(i) + jitter) * dt;
     vec3 p = o + d * t;
-    float dk = deck(p);
-    float sigma = dk + even;
+    float dk = deck(p) * uDeckK;
+    // (the murk and the white-out billow too: thicker and thinner a few ship lengths at a time, the same mean)
+    float wisp = even > 0.0 ? texture(uGrain, p * uWispFreq + vec3(0.0, 0.0, 0.021) * uTime).r : 0.5;
+    // (gaps and thick parts, not a ripple: the grain's middle stretched to nothing and twice the mean)
+    float evenHere = t < uEvenTo ? even * (0.15 + 1.7 * smoothstep(0.3, 0.7, wisp)) : 0.0;
+    float sigma = dk + evenHere;
     if (sigma < 1e-4) continue;
     float hgt = clamp((length(p) - uLo) / (uHi - uLo), 0.0, 1.0);
     // the sun's light through the cloud toward it, and many times scattered (three octaves)
-    float tau = deck(p + uSun * ls) * ls + deck(p + uSun * ls * 3.0) * ls * 2.0 + even * ls * 3.0;
+    float tau = deck(p + uSun * ls) * ls + deck(p + uSun * ls * 3.0) * ls * 2.0 + evenHere * ls * 3.0;
     vec3 sun = vec3(0.0);
     float a = 1.0;
     float b = 1.0;
@@ -175,13 +184,14 @@ void main() {
       c *= 0.5;
     }
     sun *= uSunCol;
-    vec3 sky = uSky * (0.45 + 0.55 * hgt);
+    // (the sky's light in the shade, the deck's floor darker than its tops)
+    vec3 sky = uSky * (0.3 + 0.7 * hgt);
     float r2 = dot(p - uShip, p - uShip) / (uSize * uSize);
     vec3 glow = uPlasma / (1.0 + r2 * 4.0);
     vec3 S = uAlbedo * (sun + sky + glow) * sigma;
-    float step = exp(-sigma * dt);
-    light += tr * (S - S * step) / sigma;
-    tr *= step;
+    float keep = exp(-sigma * dt);
+    light += tr * (S - S * keep) / sigma;
+    tr *= keep;
   }
   gl_FragColor = vec4(light, 1.0 - tr);
   #include <tonemapping_fragment>
@@ -200,8 +210,6 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
     uHi: { value: 2 },
     uCover: { value: 0 },
     uDensity: { value: THICK.deck },
-    uMurk: { value: 0 },
-    uWhite: { value: 0 },
     uSun: { value: new THREE.Vector3(0, 1, 0) },
     uSunCol: { value: new THREE.Color(1.15, 1.1, 1.02) },
     uSky: { value: new THREE.Color(0.55, 0.62, 0.72) },
@@ -211,8 +219,11 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
     uPlasma: { value: new THREE.Color(0, 0, 0) },
     uTime: { value: 0 },
     uFreq: { value: DECK.freq },
+    uWispFreq: { value: 1 },
   };
-  const pass = (n) => ({ ...shared, uFrom: { value: 0 }, uTo: { value: 1 }, uSteps: { value: n } });
+  // (each pass its own span, steps and share of the medium: the near one, between the eye and the ship,
+  // draws the white-out whole but only a trace of the murk and a thinned deck, so the ship is still seen)
+  const pass = (n) => ({ ...shared, uFrom: { value: 0 }, uTo: { value: 1 }, uSteps: { value: n }, uMurk: { value: 0 }, uWhite: { value: 0 }, uDeckK: { value: 1 }, uEvenTo: { value: 1 } });
   // (premultiplied: the light it scatters, over what it lets through of what's behind)
   const material = (u, depthTest) =>
     new THREE.ShaderMaterial({
@@ -242,7 +253,6 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
   far.renderOrder = 4;
   near.renderOrder = 8;
   const eye = new THREE.Vector3();
-  const hull = new THREE.Vector3();
   const sizeAt = { far: 1, near: 1 };
   for (const [m, which] of [
     [far, 'far'],
@@ -276,7 +286,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
     // colour: the deck's (the air's own, from its scattering); sky: the light in its shade
     start({ colour = '#e9eef4', sky = null } = {}) {
       shared.uAlbedo.value.set(colour);
-      shared.uSky.value.set(sky ?? colour).multiplyScalar(0.62);
+      shared.uSky.value.set(sky ?? colour).multiplyScalar(0.45);
       seeded = false;
     },
     update({ ship, size, cam, fx, sun = null, burn = 0, glow = null, t = 0, to = null }) {
@@ -307,11 +317,11 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       // (the deck's floor follows the ship down, so a dive held in it stays in it)
       shared.uLo.value = Math.min(deckAt + DECK.low, r - DECK.belowShip);
       shared.uHi.value = deckAt + DECK.high;
-      shared.uCover.value = Math.min(1, cloud) * 0.85;
-      shared.uMurk.value = extinctionFor(murk, size * THICK.murkLengths);
-      shared.uWhite.value = extinctionFor(white, size * THICK.whiteLengths);
+      // (a thin deck is billows with sky between them, a thick one closes up: never an even haze)
+      shared.uCover.value = Math.min(1, cloud) > 0.001 ? 0.3 + 0.55 * Math.min(1, cloud) : 0;
       shared.uShip.value.copy(ship);
       shared.uSize.value = size;
+      shared.uWispFreq.value = 1 / (size * DECK.wisp);
       shared.uTime.value = t;
       if (sun) shared.uSun.value.copy(sun).normalize();
       else shared.uSun.value.copy(ship).normalize();
@@ -324,8 +334,18 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       farU.uTo.value = DECK.far;
       nearU.uFrom.value = 0;
       nearU.uTo.value = past;
+      // the white-out lets through 1 − white between the eye and the ship (as the sheet it was did), and as
+      // much again of what is past it; the murk thickens past the ship, a few of its lengths seen
+      nearU.uWhite.value = extinctionFor(white, past);
+      farU.uWhite.value = extinctionFor(white, size * THICK.whiteLengths);
+      farU.uMurk.value = extinctionFor(murk, size * THICK.murkLengths);
+      // (the murk takes its share of what is past the ship within its reach, as the veils it was did, and no
+      // more beyond: the ground under a held dive is still glimpsed through it, the deck's billows seen)
+      farU.uEvenTo.value = past + size * THICK.murkLengths;
+      nearU.uEvenTo.value = past;
+      nearU.uMurk.value = extinctionFor(murk * NEAR.murk, past);
+      nearU.uDeckK.value = NEAR.deck;
       sizeAt.far = past * shared.uScale.value;
-      hull.copy(ship);
     },
     hide() {
       far.visible = near.visible = false;

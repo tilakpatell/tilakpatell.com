@@ -39,6 +39,8 @@ export const SHELL = Object.freeze({
   // K: the stagnation point's heat at the burn's most, and the coolest the wake glows
   hot: 6200,
   cool: 1150,
+  // the shell's glow a layer: the nose's, seen side on, a little over the bloom's line, the flanks under it
+  gain: 0.16,
 });
 
 // Planck's law at three wavelengths (610, 550 and 465 nm, red, green and blue), as ratios to green's
@@ -158,7 +160,9 @@ vec3 glowOf(float T) {
 }
 // the grain carried back along the flow: tongues of flame
 float flicker(vec3 w, float scale) {
-  vec3 q = (w - uMid) / uSize * scale - uFlow * uTime * 2.6;
+  // (drawn out along the flow, three times as long as wide, and carried back along it)
+  vec3 o = (w - uMid) / uSize;
+  vec3 q = (o - uFlow * dot(o, uFlow) * 0.67) * scale - uFlow * uTime * 2.6;
   float n = texture(uGrain, q).r * 0.62 + texture(uGrain, q * 2.7 + 0.31).r * 0.38;
   return 0.35 + 1.45 * n * n;
 }
@@ -170,10 +174,10 @@ varying float vK;
 void main() {
   vec3 V = normalize(cameraPosition - vW);
   float mu = abs(dot(normalize(vN), V));
-  float path = 1.0 / max(mu, 0.2);
-  float front = max(vLead, 0.0);
-  // the heat: the stagnation point's at the faces into the air, cooler down the flanks, outward and aft
-  float heat = pow(front, 1.4) * (1.0 - 0.3 * vK) * (1.0 - 0.45 * clamp(vAft, 0.0, 1.0));
+  float path = 1.0 / max(mu, 0.3);
+  // the heat: the stagnation point's at the faces into the air, the gas streaming hot along the faces the
+  // flow runs past, cooling round onto the lee, outward and aft
+  float heat = pow(smoothstep(-0.35, 1.0, vLead), 1.7) * (1.0 - 0.3 * vK) * (1.0 - 0.45 * clamp(vAft, 0.0, 1.0));
   float T = mix(${SHELL.cool.toFixed(1)}, uHot, heat);
   vec3 col = glowOf(T);
   // (the cooler gas glows in the air's own colour, its composition's: descentAir's glow)
@@ -184,7 +188,7 @@ void main() {
   // gone before it reaches the lens
   float near = smoothstep(0.3, 0.9, distance(vW, cameraPosition) / uSize);
   float layer = mix(1.0, 0.55, vK);
-  gl_FragColor = vec4(col * path * n * tail * near * layer * uBurn * 0.55, 1.0);
+  gl_FragColor = vec4(col * path * n * tail * near * layer * uBurn * ${SHELL.gain.toFixed(3)}, 1.0);
 }`;
 
 const SKIN_FRAG = `

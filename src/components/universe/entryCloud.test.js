@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DECK, MARCH, THICK, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
+import { DECK, MARCH, NEAR, THICK, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
 
 const camera = (near) => {
   const c = new THREE.PerspectiveCamera(56, 16 / 9, near, 4000);
@@ -69,8 +69,22 @@ describe('the cloud’s medium', () => {
     cloud.update({ ship: new THREE.Vector3(0, 9, 0), size: 0.26, cam: view, fx: { cloud: 1, murk: 0.95 } });
     expect(u.uLo.value).toBeLessThan(9);
     expect(u.uHi.value).toBeCloseTo(10 + DECK.high, 9);
-    // (the murk sees its ship's few lengths into the cloud: by THICK.murkLengths, all but the murk's share is gone)
+    // (the murk sees its ship's few lengths into the cloud: by THICK.murkLengths past it, all but the
+    // murk's share is gone; between the eye and the ship, only NEAR.murk of it, so the ship is seen)
     expect(Math.exp(-u.uMurk.value * 0.26 * THICK.murkLengths)).toBeCloseTo(0.05, 6);
+    const n = cloud.near.material.uniforms;
+    expect(Math.exp(-n.uMurk.value * n.uTo.value)).toBeCloseTo(1 - 0.95 * NEAR.murk, 6);
+    expect(n.uDeckK.value).toBe(NEAR.deck);
+    cloud.dispose();
+  });
+
+  it('lets through 1 − white between the eye and the ship, as the sheet over the lens did, and none at the whole', () => {
+    const cloud = createEntryCloud({ level: 'mid' });
+    const n = cloud.near.material.uniforms;
+    for (const white of [0.36, 0.8, 1]) {
+      cloud.update({ ship, size: 0.26, cam: view, fx: { cloud: 1, white } });
+      expect(Math.exp(-n.uWhite.value * n.uTo.value)).toBeCloseTo(Math.max(1e-4, 1 - white), 6);
+    }
     cloud.dispose();
   });
 

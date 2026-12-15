@@ -61,8 +61,9 @@
 //     rogue is made of (scene.js's startCrash): down into a giant's clouds in its colour, or a
 //     crater laid over the surface mesh; ball(id) → { id, at, r } | null: where a body or a
 //     rogue is now (a crash's ship comes back out beside it)
-//   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
-//     lands, a giant, a rogue that lands), ball(id) → { id, at, r } | null (a body's or a rogue's
+//   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue', aired) → id | null (a body that
+//     lands, a giant, a rogue that lands; aired, only one whose air burns and clouds), airOf(id) → its air
+//     (descentAir's) or null, ball(id) → { id, at, r } | null (a body's or a rogue's
 //     air, as entry.js reads it), state() → { diving, id, how, tau, handed, fx (the show's last), crushed, to },
 //     pending, settled() → nothing baking, and every map that came in worn whole (orbitIn 1),
 //     so a measure shows the maps, not their fade }
@@ -695,7 +696,17 @@ export function createSceneLanding(deps = {}) {
   const lands = (of) => !giant(of) && !pocket && Boolean(link?.landable(of));
   // the nearest body that lands (rock), the nearest giant (gas), or the nearest rogue that lands
   // (rogue), drawn in the map
-  const nearest = (kind) => {
+  // a body's own air (descentAir's: how hot, how much cloud), through the flight's face, or null
+  const airOf = (id) => {
+    const k = kept.get(id);
+    return k?.of && link?.air ? (link.air(k.of) ?? null) : null;
+  };
+  // (`aired`: only a body whose air burns and clouds, for a check that films the show)
+  const thick = (of) => {
+    const a = of && link?.air ? link.air(of) : null;
+    return Boolean(a && !a.airless && a.burn > 0.4 && a.deck > 0.4);
+  };
+  const nearest = (kind, aired = false) => {
     const s = ship();
     if (!s) return null;
     // (each as { of, at }: a body kept, where it's drawn in the map, or a rogue lent, where it is)
@@ -703,7 +714,7 @@ export function createSceneLanding(deps = {}) {
     let best = null;
     let far = Infinity;
     for (const { of, at } of near) {
-      const fits = of && at && (kind === 'gas' ? giant(of) : kind === 'rock' || kind === 'rogue' ? lands(of) : false);
+      const fits = of && at && (kind === 'gas' ? giant(of) : kind === 'rock' || kind === 'rogue' ? lands(of) : false) && (!aired || thick(of));
       if (!fits) continue;
       const d = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
       if (d < far) {
@@ -783,7 +794,7 @@ export function createSceneLanding(deps = {}) {
     forget() {
       said.hot = said.fast = null;
     },
-    debug: { diveAt, nearest, ball: ballOf, state, pending, settled },
+    debug: { diveAt, nearest, airOf, ball: ballOf, state, pending, settled },
     dispose() {
       link?.dispose();
       link = null;
