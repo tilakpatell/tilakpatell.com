@@ -26,6 +26,14 @@
 //       the turret's base); slew: radians a second; blockedBy: the part ids its fire may not cross;
 //       kind: lib/capital/batteries.js's KINDS, on a capital ship's batteries
 //     systems: a capital ship's { [systems.js id]: { at, box, from, axis?, width?, height? } }
+//     a breakable part (BREAKS: a wing, panel, foil, engine, turret, the dish, a shield dome) also has
+//       break: { root, seam, mass, collider }: where it comes off (root; a part's own where it names one,
+//       else the middle of its box's face nearest the ship's middle), the way it leaves (seam, unit, from
+//       the root through the part's middle), its share of the ship's mass (by its box's volume against
+//       the body's: an estimate until the parts' own shapes are measured) and a collider for
+//       lib/physics (a cuboid round the part: { shape, at, size }, unit frame, times the metres)
+//   EXPOSED[kind] → [{ part, shape }]: what a break shows that the model has no geometry for (a torn
+//     root, a ruptured bell): the pieces to be made, none yet
 //   TRIS: the most triangles a hull keeps, by size class: { fighter, corvette, capital }
 //   partsOf(kind) → the row, or null for a kind not done
 //   partAt(kind, local) → the part a point of the hull (unit frame) is in: the smallest box holding it,
@@ -214,19 +222,61 @@ const FIT = {
   destroyer: { tris: TRIS.capital, fit: 0.977 },
 };
 
+const inBox = (b, [x, y, z]) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
+const volume = (b) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+
 const DONE = { xwing, falcon, rv, cruiser, destroyer };
+
+export const BREAKS = Object.freeze(['wing', 'panel', 'foil', 'engine', 'turret', 'sensors', 'shield']);
+const mid = (b) => [0, 1, 2].map((k) => (b[k] + b[k + 3]) / 2);
+// the middle of the box's face nearest the ship's middle
+function rootOf(b) {
+  const m = mid(b);
+  let best = null;
+  for (let k = 0; k < 3; k++) for (const side of [0, 3]) {
+    const f = [...m];
+    f[k] = b[k + side];
+    if (!best || Math.hypot(...f) < Math.hypot(...best)) best = f;
+  }
+  return best.map(r3);
+}
+function withBreaks(row) {
+  const body = row.parts.find((p) => p.kind === 'body');
+  const whole = volume(body.box);
+  const parts = row.parts.map((p) => {
+    if (!BREAKS.includes(p.kind)) return p;
+    const root = p.root ?? rootOf(p.box);
+    const m = mid(p.box);
+    const d = m.map((v, k) => v - root[k]);
+    const l = Math.hypot(...d);
+    // (a part whose middle is its root, a bell seen end on: it leaves along its own axis, or outward)
+    const seam = l > 1e-6 ? d.map((v) => r3(v / l)) : (p.axis ?? m.map((v) => v / (Math.hypot(...m) || 1))).map(r3);
+    return { ...p, break: { root, seam, mass: Math.max(1e-4, r3(Math.min(0.5, volume(p.box) / whole))), collider: { shape: 'cuboid', at: m.map(r3), size: [0, 1, 2].map((k) => r3(p.box[k + 3] - p.box[k])) } } };
+  });
+  return { ...row, parts };
+}
+
+const exposes = (row, shapeOf) => row.parts.filter((p) => BREAKS.includes(p.kind)).map((p) => ({ part: p.id, shape: shapeOf(p) }));
+const SHAPE = {
+  wing: 'the torn root: a ragged plate edge with spars and cable ends showing, on the wing and on the hull',
+  foil: 'the torn root: a ragged plate edge with spars and cable ends showing, on the foil and on the hull',
+  panel: 'the broken seam: a jagged section through the plating, its frames inside',
+  engine: 'a ruptured bell: the nozzle split open, its liner and feed lines showing, a scorched socket on the hull',
+  turret: 'the empty ring: a torn mount with the training gear showing, and the house\'s broken underside',
+  sensors: 'the snapped mast: a broken stub on the hull and the dish\'s torn back',
+  shield: 'a cracked dome: its shell split open over the emitter, the shards',
+};
+export const EXPOSED = Object.freeze(Object.fromEntries(Object.entries(DONE).map(([k, row]) => [k, Object.freeze(exposes(row, (p) => SHAPE[p.kind]))])));
 
 // every kind data/hulls.js and the hunters know; a row not yet measured keeps the sphere
 const NOT_YET = { file: null, done: false, why: 'sphere only, not yet done' };
 
-export const SHIP_PARTS = Object.freeze(Object.fromEntries(Object.entries(DONE).map(([k, v]) => [k, Object.freeze({ ...v, done: true, hull: FIT[k] })])));
+export const SHIP_PARTS = Object.freeze(Object.fromEntries(Object.entries(DONE).map(([k, v]) => [k, Object.freeze({ ...withBreaks(v), done: true, hull: FIT[k] })])));
 
 export const partsOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_PARTS, kind) ? SHIP_PARTS[kind] : null);
 export const rowOf = (kind) => partsOf(kind) ?? NOT_YET;
 export const gaps = (kinds) => [...kinds].filter((k) => !partsOf(k));
 
-const inBox = (b, [x, y, z]) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
-const volume = (b) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
 
 export function partAt(kind, local) {
   const row = partsOf(kind);

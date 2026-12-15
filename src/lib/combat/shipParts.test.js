@@ -3,7 +3,7 @@ import { HULLS } from '../../data/hulls';
 import { HEAVY_BATTERIES } from '../capital/destroyerHardpoints';
 import { KINDS } from '../capital/batteries';
 import { CORE } from '../capital/systems';
-import { gaps, MATERIALS, materialAt, PART_KINDS, partAt, partsOf, rowOf, SHIP_PARTS, TRIS } from './shipParts';
+import { BREAKS, EXPOSED, gaps, MATERIALS, materialAt, PART_KINDS, partAt, partsOf, rowOf, SHIP_PARTS, TRIS } from './shipParts';
 
 const PLAYER = ['xwing', 'falcon', 'cruiser', 'rv', 'destroyer'];
 const inUnit = (p) => p.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.75);
@@ -85,5 +85,24 @@ describe('shipParts', () => {
     expect(materialAt('xwing', [0, 0.04, 0])).toBe('glass');
     expect(partAt('nebulon', [0, 0, 0])).toBe(null);
     expect(materialAt('nebulon', [0, 0, 0])).toBe(null);
+  });
+
+  it('gives every breakable part a root, a seam, a mass share and a collider, and lists what a break exposes', () => {
+    for (const [kind, row] of Object.entries(SHIP_PARTS)) {
+      const breakable = row.parts.filter((p) => BREAKS.includes(p.kind));
+      for (const p of breakable) {
+        const b = p.break;
+        expect(b, `${kind} ${p.id}`).toBeTruthy();
+        expect(inUnit(b.root) && unit(b.seam), `${kind} ${p.id}`).toBe(true);
+        expect(b.mass > 0 && b.mass <= 0.5, `${kind} ${p.id}`).toBe(true);
+        expect(b.collider.shape).toBe('cuboid');
+        expect(b.collider.size.every((v) => v >= 0)).toBe(true);
+      }
+      for (const p of row.parts.filter((x) => !BREAKS.includes(x.kind))) expect(p.break).toBeUndefined();
+      expect(EXPOSED[kind].map((e) => e.part)).toEqual(breakable.map((p) => p.id));
+      for (const e of EXPOSED[kind]) expect(e.shape).toBeTruthy();
+    }
+    // a foil comes off outward from its root at the fuselage
+    expect(partsOf('xwing').parts.find((p) => p.id === 'foil-upper-port').break.seam[0]).toBeGreaterThan(0.5);
   });
 });
