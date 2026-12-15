@@ -67,6 +67,7 @@
 import * as THREE from 'three';
 import { armOf } from '../../../lib/arms/hand';
 import { carried, colourOf } from '../../../lib/arms/carry';
+import { createFootStrokes } from '../../universe/shared/arms';
 import { local } from '../../../lib/hooks';
 import { METRE, chaseView, easeView, motionOf } from '../../universe/shared/foot';
 import { easeView as easeBlend, hidden } from '../../../lib/viewMode';
@@ -145,6 +146,7 @@ export function createWalker(root, { footing, load = () => import('../../univers
   const armed = (spec) => Boolean(kindOf(spec));
   const fromBody = (spec) => Boolean(armOf(kindOf(spec))?.body);
   let swung = -Infinity; // when the one played last swung a blade (the clock below)
+  const strokes = createFootStrokes(); // (the game's strokes for a blade, the universe's: fetched at the first swing)
   let clock = 0;
 
   // a figure of the crew's, in its holder (the map's units scaled to metres), hidden till its
@@ -363,7 +365,8 @@ export function createWalker(root, { footing, load = () => import('../../univers
           }
           const from = muzzleOf(w, at, p);
           const kind = kindOf(crew[cur]);
-          if (armOf(kind)?.melee && !fromBody(crew[cur])) swung = clock;
+          // (the game's stroke on their upper body where their rig takes it, else the cut drawn above)
+          if (armOf(kind)?.melee && !fromBody(crew[cur]) && !strokes.swing(mine()?.fig, crew[cur]?.id)) swung = clock;
           if (from) onShot?.({ ...from, kind, colour: colourOf(crew[cur]?.id), melee: Boolean(armOf(kind)?.melee), reach: armOf(kind)?.range ?? null });
           onShot = null;
         }

@@ -80,6 +80,7 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { GUNS, buildGun, createGunplay } from './gunplay';
 import { armOf } from '../../lib/arms/hand';
 import { createFootArc } from './footArc';
+import { createFootStrokes } from './footStrokes';
 import { CARRY } from '../../lib/arms/carry';
 import { createGunFx } from './gunfx';
 import { fallTurn } from './locomotion';
@@ -1087,6 +1088,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const footHand = createFootHand({ root, metre: METRE, palm: () => (meP() ? handAt(meP(), new V()).sub(S.c) : null) });
   // Artoo's arc, drawn from his body to what it strikes (./footArc.js)
   const footArc = createFootArc(root);
+  // the game's strokes for a blade (./footStrokes.js), fetched as the first swing comes
+  const footStrokes = createFootStrokes();
 
   // out of your own eyes (V): your gun in your hands at the bottom right of
   // the view, swaying as you walk, lagging a little behind a turn, coming up
@@ -1687,7 +1690,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const swingAt = (p, kind, w, damage, by) => {
     const who = by === 'me' ? S.me : S.mate;
     if (!who) return [];
-    S.swings[by] = S.clock;
+    // (the game's stroke on their upper body where their rig takes it; else the cut drawn below)
+    const stroked = !w.body && footStrokes.swing(p.fig, p.spec.id);
+    S.swings[by] = stroked ? -Infinity : S.clock;
     const hits = swingHits(w, who, S.troops, S.R, METRE).slice(0, w.body ? 1 : 2);
     for (const t of hits) strikeTroop(t, damage, vec.unit(vec.add(t.n, who.n, -1)), { by, how: kind });
     // (an arc is seen: from his body to the one it strikes, or to the ground at its reach)
