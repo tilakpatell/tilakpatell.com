@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../lib/device';
-import { PICTURE, pictureFor } from './picture';
+import { PICTURE, SHOCK, pictureFor, shockAt } from './picture';
 
 describe('the tour’s picture, every level', () => {
   it('has the occlusion and the bloom on each level, cheaper going down', () => {
@@ -16,5 +16,19 @@ describe('the tour’s picture, every level', () => {
       expect(PICTURE[down[i]].occlusion.share).toBeLessThanOrEqual(PICTURE[down[i - 1]].occlusion.share);
     }
     expect(pictureFor('nonsense')).toBe(PICTURE.high);
+  });
+});
+
+describe('a power’s shock in the air', () => {
+  it('runs out from nothing and thins as it goes, gone at its life', () => {
+    expect(shockAt(0).radius).toBe(0);
+    expect(shockAt(SHOCK.life / 2).radius).toBeGreaterThan(0);
+    expect(shockAt(SHOCK.life * 0.9).radius).toBeGreaterThan(shockAt(SHOCK.life / 2).radius);
+    expect(shockAt(SHOCK.life * 0.9).bend).toBeLessThan(shockAt(SHOCK.life * 0.1).bend);
+    expect(shockAt(SHOCK.life)).toEqual({ radius: 0, bend: 0 });
+  });
+  it('bends no more than its strength allows', () => {
+    expect(shockAt(0.01, 0.5).bend).toBeLessThan(shockAt(0.01, 1).bend);
+    expect(shockAt(0, 1).bend).toBeLessThanOrEqual(SHOCK.bend);
   });
 });

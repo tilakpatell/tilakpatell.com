@@ -25,6 +25,32 @@ import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { createOcclusion } from '../../lib/three/stageOcclusion';
 import { filmOn } from '../../lib/three/picture';
 import { LampAirPass, createMotes } from '../../lib/three/light/lampAir';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+// A power's shock in the air: the picture bent outward in a ring that runs
+// from where it landed (its place on the screen) over SHOCK.life seconds,
+// thinning as it goes. Nothing is drawn but the room through it; with no
+// shock running the pass is off and costs nothing.
+export const SHOCK = Object.freeze({ life: 0.6, reach: 0.55, width: 0.06, bend: 0.018 });
+export function shockAt(age, strength = 1) {
+  if (age < 0 || age >= SHOCK.life) return { radius: 0, bend: 0 };
+  const u = age / SHOCK.life;
+  return { radius: SHOCK.reach * (1 - (1 - u) * (1 - u)), bend: SHOCK.bend * strength * (1 - u) * (1 - u) };
+}
+const SHOCK_SHADER = {
+  uniforms: { tDiffuse: { value: null }, uCentre: { value: new T.Vector2(0.5, 0.5) }, uRadius: { value: 0 }, uBend: { value: 0 }, uWidth: { value: SHOCK.width }, uAspect: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 uCentre; uniform float uRadius, uBend, uWidth, uAspect; varying vec2 vUv;
+    void main() {
+      vec2 d = vUv - uCentre; d.x *= uAspect;
+      float r = length(d);
+      float ring = exp(-pow((r - uRadius) / uWidth, 2.0));
+      vec2 dir = r > 1e-4 ? d / r : vec2(0.0);
+      dir.x /= uAspect;
+      gl_FragColor = texture2D(tDiffuse, vUv - dir * ring * uBend);
+    }`,
+};
 
 export const PICTURE = Object.freeze({
   ultra: Object.freeze({ occlusion: { share: 0.5, samples: 16 }, bloom: 1 }),
@@ -53,9 +79,15 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
   let motes = null;
   const bloom = new HouseBloomPass(new T.Vector2(256, 256), BLOOM.strength * row.bloom, BLOOM.radius, BLOOM.threshold);
   const output = new OutputPass();
+  const shock = new ShaderPass(SHOCK_SHADER);
+  shock.enabled = false;
+  const shocks = [];
+  const seen = new T.Vector3();
+  let camera = null;
   let size = [1, 1, 1];
 
-  function rebuild(scene, camera, spec) {
+  function rebuild(scene, eye, spec) {
+    camera = eye;
     // (the hull outside draws under three's ACES: a room takes the film back,
     // at the one exposure times the room's own `exposure`, which holds its
     // lamps where it was lit for them)
@@ -71,6 +103,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
     }
     scenePass.scene = scene;
     scenePass.camera = camera;
+    shocks.length = 0;
     composer.addPass(scenePass);
     occlusion = createOcclusion(scene, camera, { ...DECK_OCCLUSION, samples: row.occlusion.samples, share: row.occlusion.share, hide: [] });
     composer.addPass(occlusion);
@@ -83,6 +116,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
       motes.setPixelRatio(size[2]);
       scene.add(motes);
     }
+    composer.addPass(shock);
     composer.addPass(bloom);
     composer.addPass(output);
     composer.setPixelRatio(size[2]);
@@ -92,7 +126,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
   return {
     composer,
     get passes() {
-      return { occlusion, air, motes, bloom };
+      return { occlusion, air, motes, bloom, shock };
     },
     room(scene, camera, spec) {
       rebuild(scene, camera, spec);
@@ -106,6 +140,25 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
     tick(seconds) {
       motes?.tick(seconds);
     },
+    // a power's shock, from a place in the room (the newest one is drawn)
+    shock(at, strength = 1) {
+      shocks.push({ at: [...at], age: 0, strength });
+      if (shocks.length > 3) shocks.shift();
+    },
+    tickShock(dt) {
+      for (const s of shocks) s.age += dt;
+      while (shocks.length && shocks[0].age >= SHOCK.life) shocks.shift();
+      const s = shocks[shocks.length - 1];
+      shock.enabled = Boolean(s && camera);
+      if (!shock.enabled) return;
+      const { radius, bend } = shockAt(s.age, s.strength);
+      seen.fromArray(s.at).project(camera);
+      const u = shock.uniforms;
+      u.uCentre.value.set(seen.x * 0.5 + 0.5, seen.y * 0.5 + 0.5);
+      u.uRadius.value = radius;
+      u.uBend.value = seen.z < 1 ? bend : 0;
+      u.uAspect.value = size[0] / Math.max(1, size[1]);
+    },
     render() {
       composer.render();
     },
@@ -118,6 +171,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
         motes.material.dispose();
       }
       bloom.dispose();
+      shock.dispose();
       output.dispose();
       composer.dispose();
       target.depthTexture?.dispose();
