@@ -60,4 +60,21 @@ describe('the fight the tour holds', () => {
     }
     expect(fight.drain().length).toBeLessThanOrEqual(KEEP);
   });
+
+  it('keeps each battery’s bearing and heat where a sight can read them, the same objects every frame', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    const row = fight.bearing['heavy-s1'];
+    for (let t = 0; t < 6; t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+    }
+    expect(fight.bearing['heavy-s1']).toBe(row);
+    expect(row.bears).toBe(true);
+    expect(row.heat).toBeGreaterThan(0);
+    expect(fight.bearing['heavy-p1'].bears).toBe(false);
+  });
 });

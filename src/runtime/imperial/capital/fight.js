@@ -14,7 +14,7 @@
 
 import { addFoe, createBattle, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
-import { shipFire } from './gunnery';
+import { bearingOf, shipFire } from './gunnery';
 
 export const KEEP = 64;
 
@@ -27,6 +27,8 @@ export function createFight(watch) {
     battle,
     manned: null,
     mounts: null,
+    // what each battery last reported (./gunnery.js's bearing): read every frame, never remade
+    bearing: bearingOf(watch.ship()),
     get armed() { return armed; },
     arm(side, opts = {}) {
       if (armed) return;
@@ -34,7 +36,7 @@ export function createFight(watch) {
       for (const f of lineFrom(side, { round: () => watch.pose.at, ...opts })) addFoe(battle, f).name = f.name;
     },
     step(dt) {
-      cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts });
+      cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing });
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
       if (events.length > KEEP) events = events.slice(-KEEP);
     },

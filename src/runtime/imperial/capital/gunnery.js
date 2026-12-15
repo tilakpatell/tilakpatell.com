@@ -16,7 +16,11 @@
 //   leadOn(watch, battery, foe, mounts) → { dir, at, t, bears } | null   lib/capital/bolts.js's lead on a
 //     foe from this battery: the way to lay it (ship's frame), where the two meet, the bolt's time
 //     of flight, and whether that way is inside the arc
-//   shipFire(watch, battle, cursor, { manned, mounts, slice = SLICE }) → cursor
+//   bearing: { [battery id]: { bears, heat, locked } }   what each battery last reported: whether it
+//     bears on what it was laid on, and its heat (0 … 1). Kept in place, one object a battery, written
+//     as the ship's fire looks at each (bearingOf(ship, bearing) makes the rows once), so a sight or a
+//     console reads it every frame without making anything
+//   shipFire(watch, battle, cursor, { manned, mounts, slice = SLICE, bearing }) → cursor
 //     the ship's own batteries, `slice` of them looked at from `cursor`: heavy and ion guns on the
 //     ship's target (never a fighter), point-defence on the nearest fighter; each that bears and may
 //     fire does, as the officer's order. The battery the gunner has (`manned`) is left to them.
@@ -66,7 +70,12 @@ export function leadOn(watch, battery, foe, mounts) {
   return { dir, at: l.at, t: l.t, bears: inArc(battery, dir) };
 }
 
-export function shipFire(watch, battle, cursor, { manned = null, mounts = null, slice = SLICE } = {}) {
+export function bearingOf(ship, into = {}) {
+  for (const id of Object.keys(ship.batteries)) into[id] ??= { bears: false, heat: 0, locked: false };
+  return into;
+}
+
+export function shipFire(watch, battle, cursor, { manned = null, mounts = null, slice = SLICE, bearing = null } = {}) {
   const ship = watch.ship();
   const ids = Object.keys(ship.batteries);
   if (!ids.length) return 0;
@@ -75,11 +84,16 @@ export function shipFire(watch, battle, cursor, { manned = null, mounts = null, 
   let at = cursor % ids.length;
   for (let n = 0; n < Math.min(slice, ids.length); n++, at = (at + 1) % ids.length) {
     const battery = watch.ship().batteries[ids[at]];
+    const row = bearing?.[battery.id];
+    if (row) {
+      row.heat = battery.heat / KINDS[battery.kind].heatMax;
+      row.locked = battery.locked;
+    }
     if (battery.id === manned) continue;
     const small = KINDS[battery.kind].small;
     const foe = small ? nearest(battle, eye, (f) => f.small) : target && !target.small ? target : null;
-    if (!foe) continue;
-    const aim = leadOn(watch, battery, foe, mounts);
+    const aim = foe ? leadOn(watch, battery, foe, mounts) : null;
+    if (row) row.bears = Boolean(aim?.bears);
     if (!aim?.bears) continue;
     const r = watch.holder.give({ type: 'fire', by: 'officer', battery: battery.id, target: { dir: aim.dir, small: foe.small } }, watch.now);
     if (r.ok) spawnBolt(battle, { ...boltFrom(watch, battery, aim.dir, mounts), by: 'ship' });
