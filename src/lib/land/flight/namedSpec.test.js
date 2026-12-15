@@ -52,11 +52,14 @@ describe.each(NAMED_ASTRA.map((r) => r.id))('%s as Astra’s world', (id) => {
     expect(namedWorldOf(row)).toBe(o);
     expect(o.id).toBe(`n1:${id}`);
     for (const [k, v] of Object.entries(row.astra)) if (k !== 'world') expect(o[k], k).toBe(v);
-    // (what is not the planet's own is the base's, read live: its star, its kind, its seed, its moons)
-    expect(o.star).toBe(base.star);
+    // (what is not the planet's own is the base's, read through: its star, its kind, its seed, its moons. Astra makes a
+    // system again once enough others have been read, so a base looked up later is an equal one, not the same object:
+    // the world keeps the one it was made on, whole with its star and moons)
+    expect(o.star.id).toBe(base.star.id);
     expect(o.k).toBe(base.k);
     expect(o.seed).toBe(base.seed);
-    expect(o.moons).toBe(base.moons);
+    expect((o.moons ?? []).map((m) => m.id)).toEqual((base.moons ?? []).map((m) => m.id));
+    expect(Object.getPrototypeOf(o).id).toBe(row.base);
     // (and the base itself is untouched)
     expect(base.id).toBe(row.base);
     expect(Object.prototype.hasOwnProperty.call(base, 'named')).toBe(false);
@@ -115,7 +118,7 @@ describe('asking for a named world before its switch is on', () => {
     expect(planetSpecOf('tatooine', { asAstra: true }).address).toBe('n1:tatooine');
     expect(planetSpecOf('tatooine').address).toBeUndefined();
     // (a world with no row is the hand-made one either way)
-    expect(planetSpecOf('hoth', { asAstra: true }).address).toBeUndefined();
+    expect(planetSpecOf('coruscant', { asAstra: true }).address).toBeUndefined();
   });
 });
 
@@ -124,5 +127,15 @@ describe('a named moon', () => {
     const o = namedWorldOf(namedRow(id));
     expect([3, 4]).toContain(o.primary.k);
     expect(namedAstraSpecOf(tableRow(id), { force: true })).toMatchObject({ kind: 'moon', parent: o.primary.id });
+  });
+});
+
+describe('a world with no ground', () => {
+  it('keeps its hand-made spec whole: a row on a giant gives no Astra spec', () => {
+    // (Bespin's deck and everything on it is the site's: nothing of it may be dropped for a base with no ground)
+    const giant = { id: 'bespin', on: true, ground: 1, base: 'u1:mw:6027:2', astra: { r: 59000 }, spot: { lat: 0, lon: 0 }, style: null, needs: [] };
+    expect(lookup(giant.base).k).toBe(3);
+    expect(namedAstraSpecOf(tableRow('bespin'), { row: giant })).toBeNull();
+    expect(planetSpecOf('bespin').pois.map((p) => p.id)).toEqual(['cloud-city', 'gas-platform']);
   });
 });

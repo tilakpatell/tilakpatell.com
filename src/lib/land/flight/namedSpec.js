@@ -16,7 +16,7 @@
 //   namedAddress(id) → 'n1:<id>'
 //   namedWorldOf(row) → Astra's world for a row, registered once, or null when its base is no world
 //   namedAstraSpecOf(w, { row, force }) → the hosted spec for planetTables' row `w`, or null: no row, its
-//     switch off (unless `force`, for the checks and the shots), or its base missing
+//     switch off (unless `force`, for the checks and the shots), its base missing, or a base with no ground
 
 import { all } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
@@ -85,8 +85,9 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     fog: { near: Math.round(1500 - 900 * sky.haze), far: Math.round(21000 - 9000 * sky.haze) },
     ground: { palette },
   };
-  // (a giant has no ground: its deck stays the site's, Astra's world seen from orbit and in its sky)
-  if (!landsOn(o)) return { ...common, pois: [], soft: true, water: null, round: null };
+  // (a giant has no ground, and its deck with everything that stands on it is the site's: until a deck can wear
+  // Astra's giant round it, a world with no ground keeps its hand-made spec whole)
+  if (!landsOn(o)) return null;
   const hosted = hostedOf(astra);
   const spot = dirOf(row.spot);
   const at = dryLandNear(hosted, spot, DRY) ?? spot;
