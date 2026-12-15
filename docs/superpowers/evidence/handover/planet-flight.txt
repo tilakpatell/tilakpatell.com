@@ -15,4 +15,12 @@ LEFT, IN ORDER
 3. Real tablet memory with two worlds (ascent and descent now both on tablets); a real chip at High for fly-exit/fly-entry.
 4. #2626's left file: play the collisions by hand; wonders far off seat on the field vs coarse leaves; POI buildings solid by whole box for the ship.
 
+ALSO HANDED TO THIS LANE (messages read after the stop, not begun), in the orchestrator's order:
+5. #2555 (claude/flight-ground-scans, soil scans on generated flats): merge main, resolve astraSurface.js and its test keeping both (main's whole-patch-on-every-level and the soil scans), run docs-entries unshare and the five checks, give the captain the head. Say so if the Astra route makes it moot.
+6. LIVE FAULT: a crash dive at boost onto a generated rocky planet logs "The arrival was skipped: the arrival took over 4000 ms, at ground" (expanse/flight/module.js prepare, arrive/run.js ready) and starts flying instead. Fix: no 4000 ms skip; the dive holds until the world is ready (this branch's readiness contract), then the arrival (crash or landing, then getting out) plays; a real failure is said plainly. One PR as a live fix.
+7. #2626's "left" item: a Playwright walk driving the walker into a trunk, a standing stone and a POI wall, and the ship into a tree on descent; assert it stops or crashes there; commit three frames. Then open PR 2 (this branch).
+8. Astra lane (session_01HdSkfCq6cbGW77WkcXLd8M): the site's generator is being replaced by Astra. Placement and collision should read heightOf(worldOf(id), dir) in src/lib/space/world.js (claude/astra-worlds); a hosted spec's planetField(spec).heightAt is the same function. That lane has the readiness contract and will meet it (progress at least every 2 s). HUD wind: read Astra's climateOf at the real radius (spec.astra.radiusKm), never the site's 15-60 km sphere.
+9. Weather lane (#2620, forecast.js) proposes a readiness stat weather: { made, regime, conditions } (later compiled: true); answer it with the shape stats() takes.
+10. Sea lane (#2562) touches expanse/flight/module.js in three small places (clockHeld, the weather dev hook): merge around it.
+
 BLOCKERS: none in code. Usage.
