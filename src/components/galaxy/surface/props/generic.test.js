@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROPS, flameMaterial } from './generic';
+import { PROPS } from './generic';
+import { flameMaterial } from '../nodes/props';
 import { flameMaterial as classicFlame } from './shaders';
 
 const kit = { own: (x) => x };
@@ -31,7 +32,7 @@ describe('a starfighter come down', () => {
 });
 
 describe('a campfire', () => {
-  const k = { own: (x) => x, build: () => new THREE.Group() };
+  const k = { own: (x) => x, build: () => new THREE.Group(), looks: { flame: classicFlame } };
   const lights = (o) => o.children.filter((c) => c.isLight).length;
   const flameOf = (made) => made.object.children.find((c) => c.isMesh).material;
 
@@ -42,7 +43,7 @@ describe('a campfire', () => {
     expect(classic.isNodeMaterial).toBeFalsy();
     expect(classic.vertexShader).toContain('gl_Position');
     expect(classic.fragmentShader).toContain('#include <colorspace_fragment>');
-    const node = flameOf(PROPS.fire(k));
+    const node = flameOf(PROPS.fire({ ...k, looks: { flame: flameMaterial } }));
     expect(node.isNodeMaterial).toBe(true);
     for (const m of [classic, node, flameMaterial('#ff8a30', 1.5)]) {
       expect([m.transparent, m.depthWrite, m.toneMapped, m.blending, m.side]).toEqual([true, false, false, THREE.AdditiveBlending, THREE.DoubleSide]);
