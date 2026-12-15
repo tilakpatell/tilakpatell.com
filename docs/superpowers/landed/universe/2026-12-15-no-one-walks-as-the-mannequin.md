@@ -1,0 +1,7 @@
+# No one walks as the mannequin
+
+**No one walks as the mannequin** (2026-12-15, `claude/on-foot-bodies`; a live fault the home-stations lane found). The game’s crew bodies (`/models/galaxy/bf2017/crew/han.glb`, `chewie.glb`, `luke.glb` and the rest) live in the asset bucket alone and 404ed on the site. Where none of a ship’s crew loaded, every loader fell back to the faceless built figure, so Han, Chewie and Luke walked as a jointed mannequin. This happened on the universe’s ground, in the stations’ docks and on a generated planet’s walk.
+
+`src/components/universe/bodyTries.js` (tested) is the order a body is tried in: their own; else the site’s committed figure of them (`SITE_FIGURES`, Luke’s and Han’s Meshy figures); else, for one on the game’s rig, the Rebel trooper’s light cut, which the site carries. `footFigures.js`’s `loadParty` walks it for every caller and logs each miss with `console.error`. A built figure now stands only for one built by design (Artoo). The test fails if any crew member’s last body is not a file the site carries. Whether a bucket body is in the assets manifest is the asset lane’s check; theirs serves the bucket’s files as the other half of the fix.
+
+Seen in a browser (software, Low) on Selimo with the X-wing, in a checkout without the bucket: Luke walks in his own figure where he was the mannequin, the console says “Luke’s body did not arrive (/models/galaxy/bf2017/crew/luke.glb): walking in the site’s own figure of them”, and X hands you Artoo as before. 15 new tests (`bodyTries.test.js`).
