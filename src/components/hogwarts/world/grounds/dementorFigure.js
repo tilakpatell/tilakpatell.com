@@ -1,9 +1,11 @@
 // A dementor (the design’s §4.8 and §4.10): the model made for the world
 // (public/models/hogwarts/creatures/dementor.glb, scripts/hogwarts-creatures-meshy.mjs:
 // a hooded cloak 2.9 m tall with nothing in the hood, grey hands out of the
-// sleeves, its hem in rags), moved on the node renderer. It has no skeleton
-// and needs none: a dementor drifts, so the mesh is moved where it stands.
-// The rags at the hem stir by height (more the lower they hang, each in its
+// sleeves, its hem in rags), moved on the node renderer. Its rig
+// (scripts/auto-rig.mjs: hips, chest, hood, both arms, four rags at the hem)
+// plays its own clips: `idle` as it hangs in the air, blended into `move`
+// (leaning in, hands out, the rags streaming) as it reaches. Over that the
+// mesh is moved where it stands: the rags at the hem stir by height (more the lower they hang, each in its
 // own phase round the cloak), the whole of it drifts a little behind its
 // hood as it goes, it leans in toward you as its hands reach, and it fades
 // in from the water and out again. Until the model is in, the stand-in
@@ -20,6 +22,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { atan, clamp, float, positionLocal, sin, uniform, vec3 } from 'three/tsl';
 import { createDementorFigure as createStandIn } from './dementorStandIn';
 
@@ -76,12 +79,14 @@ export function createDementorFigure({ house = null, rt = null, tier = 'high', u
   let gone = false;
   const materials = [];
   const last = { t: 0, fade: 1, reach: 0 };
+  let mixer = null, idle = null, move = null;
 
   const ready = loadModel(rt, url)
     .then((gltf) => {
       const scene = gltf?.scene;
       if (gone || !scene) return false;
-      const copy = scene.clone(true);
+      // (a skinned copy has bones of its own: a plain clone would leave it bound to the cache's)
+      const copy = cloneSkinned(scene);
       copy.updateMatrixWorld(true);
       copy.traverse((o) => {
         if (!o.isMesh) return;
@@ -104,6 +109,14 @@ export function createDementorFigure({ house = null, rt = null, tier = 'high', u
         copy.position.y -= box.min.y * (HEIGHT / tall);
       }
       model = copy;
+      const clip = (name) => gltf.animations?.find((a) => a.name === name);
+      if (clip('idle') && clip('move')) {
+        mixer = new THREE.AnimationMixer(copy);
+        idle = mixer.clipAction(clip('idle')).play();
+        move = mixer.clipAction(clip('move')).play();
+        idle.time = seed; // (each its own place in the loop)
+        move.setEffectiveWeight(0);
+      }
       group.add(model);
       house?.adopt?.(model);
       stand.group.visible = false;
@@ -124,6 +137,12 @@ export function createDementorFigure({ house = null, rt = null, tier = 'high', u
         stand.set({ t, fade, reach });
         return;
       }
+      if (mixer) {
+        const r = clamp01(reach);
+        idle.setEffectiveWeight(1 - r);
+        move.setEffectiveWeight(r);
+        mixer.update(Math.max(0, Math.min(0.1, t - uT.value)));
+      }
       uT.value = t;
       uFade.value = clamp01(fade);
       uReach.value = clamp01(reach);
@@ -132,6 +151,7 @@ export function createDementorFigure({ house = null, rt = null, tier = 'high', u
       gone = true;
       group.removeFromParent();
       if (!model) stand.dispose();
+      mixer?.stopAllAction();
       // (the geometry and the map are the cache’s, shared: only what this made is let go)
       for (const m of materials) m.dispose();
       materials.length = 0;
