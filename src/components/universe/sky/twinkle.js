@@ -149,9 +149,9 @@ export function shimmerAt(t, live = true) {
   return { scale: 1 + swell * (0.6 * a + 0.4 * b), turn: turn * Math.sin(TAU * rate * 0.53 * t + 0.4), glint: 1 - glint * (0.5 + 0.5 * b) };
 }
 
-// the hand-made places that are stars far off (not the stations: home is the sun), and what never twinkles
+// the hand-made places that are stars far off, and what never twinkles
 const HAND = new Map(FAR_STARS.filter((p) => !p.station && !LANDMARK_IDS.has(p.id)).map((p) => [p.id, p]));
-const NEVER = new Set(['home', ...LANDMARK_IDS, ...FAR_STARS.filter((p) => p.station).map((p) => p.id)]);
+const NEVER = new Set(['home', 'sun', ...LANDMARK_IDS, ...FAR_STARS.filter((p) => p.station).map((p) => p.id)]);
 
 export function lightOf(id, { lists = [], mark = null, tint = null } = {}) {
   if (!id || NEVER.has(id)) return null;

@@ -3,6 +3,19 @@
 // starts at the photosphere even when the pilot skims past at an angle.
 import { Mesh, Quaternion, SphereGeometry, Vector2, Vector3 } from 'three';
 import { faceUpright } from '../../lib/three/upright';
+import { SUN } from './layout';
+
+// Put the photosphere and corona inside the visible depth range together.
+// A scale about the eye leaves every ray unchanged. Only the drawing moves,
+// never the light, the solid, the eclipse test or the navigation target.
+export function placeSun(group, cameraAt, camera, sector, height) {
+  const delta = group.position.fromArray(SUN.at).sub(cameraAt);
+  const distance = delta.length();
+  group.visible = sector === 'main' && SUN.r * camera.projectionMatrix.elements[5] * height >= distance;
+  const scale = Math.min(1, camera.far * 0.9 / (distance + SUN.r));
+  delta.multiplyScalar(scale).add(cameraAt);
+  group.scale.setScalar(scale);
+}
 
 const eye = new Vector3();
 const localEye = new Vector3();

@@ -9,7 +9,7 @@
 // in the meantime calls it off.
 //
 // aimTargets(sector, at) → [{ id, at }]: everywhere in that sector there is
-//   to jump to (somewhere the autopilot can go: the home sun is home, the
+//   to jump to (somewhere the autopilot can go: the Sun, the
 //   Twins are one place), not `at`, the place you're at
 // aimFrom(from, nose, targets, keep) → { id, angle } | null: the one nearest
 //   the nose within the cone (the galaxy's starAhead), of those far enough
@@ -32,14 +32,14 @@
 //   ship); else one that's itself (k < 1: farStars.js's kOf), picked, aimed
 //   at or gone to; else, flying, a star within NAME_CONE of the nose
 //   (noseDot: the cosine to it), but never a far station (out there it's
-//   not drawn at all: home is the sun), and none while the nose is on
+//   not drawn at all), and none while the nose is on
 //   another (`aimed`, its id: the aim or a jump's star): then the sky names
 //   the one J goes to, not every star beside it (the owner, 2026-12-08: the
 //   names where the ship points were “too large and sometimes weird”)
 
 import { FAR_STARS, realAt } from './farStars';
 import { LANDMARKS } from './landmarks';
-import { SUN } from './layout';
+import { SOLAR_SOLIDS } from './solarGoals';
 import { isGoal } from './ship';
 import { WONDERS, reachOf } from './deep';
 import { AIM_HOLD, starAhead } from '../galaxy/systems';
@@ -54,9 +54,10 @@ export const NAME_CONE = 0.14; // radians (8°): a far star's name shows this ne
 const wonder = (id) => WONDERS.find((w) => w.id === id) ?? null;
 const ALL = [
   ...FAR_STARS.filter((p) => !p.station).map((p) => ({ id: p.id, at: p.at, reach: p.reach, sector: p.sector })),
-  ...[...new Map(LANDMARKS.map((l) => [l.id, l])).values()].map((l) =>
-    l.id === 'sun' ? { id: 'home', at: SUN.at, reach: SUN.r, sector: l.sector } : { id: l.id, at: wonder(l.id)?.at ?? null, reach: wonder(l.id) ? reachOf(wonder(l.id)) : null, sector: l.sector },
-  ),
+  ...SOLAR_SOLIDS.map(({ id, at, r }) => ({ id, at, reach: r, sector: 'main' })),
+  ...[...new Map(LANDMARKS.map((l) => [l.id, l])).values()].map((l) => ({
+    id: l.id, at: wonder(l.id).at, reach: reachOf(wonder(l.id)), sector: l.sector,
+  })),
 ].filter((t) => t.at && isGoal(t.id));
 
 // (the map asks every frame: each sector's list, without the place you're

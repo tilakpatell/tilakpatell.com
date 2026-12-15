@@ -24,7 +24,7 @@
 //   main's quiet HUD a flying ship has no sheet, so a phone's first measure
 //   is the whole height under the bar, and the thumbs take the foot only as
 //   the canvas is shown
-// - the line, "The home system…" or "Back where you left off…", for 6 s
+// - the line, "Our home system…" or "Back where you left off…", for 6 s
 //   from the first frame the canvas is shown, not from the spawn: in
 //   software, and on a slow phone, the canvas is held behind the loading
 //   veil for seconds to a minute after the scene starts. The scene has one
@@ -426,6 +426,9 @@ export function createFirstMinute({
     },
     started(ship) {
       if (!plan) return;
+      // spawn() levels a new hull. Restore the arrival's view on a measured
+      // tablet, as remakeStep does when the measurement follows the spawn.
+      if (ship && arrival && !portal) ship.pitch = arrival.ship.pitch;
       if (ship) crew(mapSectorOf(ship.x, ship.y, ship.z)); // (the scene set it before the spawn, from no ship: the main map's)
       // (a link whose sector hadn't come: by the jump once it does; back up out of that place's flight, put over its
       // air once it does, before the map is shown: ./rise.js, the scene's `rise`)

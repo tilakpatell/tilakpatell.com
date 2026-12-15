@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import NavMap from './NavMap';
 import { FAMILIES } from '../../lib/space/families';
-import { destinationById } from './nav';
+import { destinationById, parkFor } from './nav';
 
 // The nav map drawn as React draws it first, with no DOM (renderToStaticMarkup: no effect runs), its portal to the
 // page's body drawn in place (online/PartyHost.test.jsx's way)
@@ -34,6 +34,22 @@ describe('the nav map’s side panel', () => {
     expect(status).toContain('Your ship');
     expect(status).not.toContain('navmap-home');
     expect(side.indexOf('navmap-home')).toBeGreaterThan(side.indexOf('navmap-status'));
+  });
+  it('opens the Solar System at home with the planets in orbital order and the station view a button away', () => {
+    const html = draw({ ship: { x: 1000, y: 100, z: 0, heading: 0, speed: 0 } });
+    const views = part(html, 'navmap-views');
+    expect(views).toContain('aria-pressed="true">Solar System');
+    expect(views).toContain('aria-pressed="false">Earth stations');
+    const list = part(html, 'navmap-list');
+    const names = [...list.matchAll(/class="navmap-list-name">([^<]+)/g)].map((m) => m[1]);
+    expect(names.slice(0, 10)).toEqual(['Sun', 'Mercury', 'Venus', 'Earth', 'The Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']);
+  });
+  it('recognises the viewing distance at solar destinations as arrival', () => {
+    for (const id of ['sun', 'moon', 'saturn']) {
+      const park = parkFor(id, [0, 0]);
+      const html = draw({ ship: { ...park, speed: 0 } });
+      expect(part(html, 'navmap-where')).toContain('At ' + destinationById(id).name);
+    }
   });
   it('offers no Home with no ship', () => {
     const html = draw({ ship: null });

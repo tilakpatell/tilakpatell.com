@@ -107,12 +107,13 @@ describe('the aim', () => {
     expect(aimTargets('rickmorty', null).some((t) => t.id === 'middleearth')).toBe(false);
   });
 
-  it('aims only at somewhere the ship can go: the home sun is home, the Twins once, no station', () => {
+  it('aims only at somewhere the ship can go: the Sun itself, the Twins once, no station', () => {
     for (const t of main) expect(isGoal(t.id), t.id).toBe(true);
-    expect(main.find((t) => t.id === 'home')?.at).toEqual(SUN.at);
+    expect(main.find((t) => t.id === 'sun')?.at).toEqual(SUN.at);
     expect(main.filter((t) => t.id === 'twins')).toHaveLength(1);
     expect(main.some((t) => t.id === 'projects')).toBe(false);
-    expect(main.some((t) => t.id === 'sun')).toBe(false);
+    expect(main.some((t) => t.id === 'home')).toBe(false);
+    expect(aimFrom(from, toward(from, SUN.at), main)?.id).toBe('sun');
   });
 });
 
@@ -184,7 +185,7 @@ describe('whose name shows', () => {
     expect(nameShows({ ...nosed, aimed: 'gaming', picked: true })).toBe(true);
     expect(nameShows({ ...nosed, aimed: 'gaming', viewAll: true })).toBe(true);
   });
-  it('never names a far station by the nose: out there it is not drawn at all (home is the sun)', () => {
+  it('never names a far station by the nose: out there it is not drawn at all', () => {
     expect(nameShows({ ...base, station: true, noseDot: 1 })).toBe(false);
     expect(nameShows({ ...base, station: true, k: 0 })).toBe(true);
     expect(nameShows({ ...base, station: true, picked: true })).toBe(true);

@@ -21,6 +21,7 @@ describe('the mini-map', () => {
   it('shows every hand-made place, wonder and moon, and no orbit rings', () => {
     const html = renderToStaticMarkup(<MiniMap onSelect={() => {}} />);
     expect(ids(html)).toEqual(expect.arrayContaining(DESTINATIONS.filter((d) => d.kind !== 'system').map((d) => d.id)));
+    expect(ids(html).filter((id) => id === 'sun')).toHaveLength(1);
     expect(html).not.toContain('minimap-orbit');
     expect(html).not.toContain('minimap-ship');
   });
@@ -60,7 +61,7 @@ describe('the mini-map', () => {
   });
   it('places each mark where the nav map would on the same view: one projection', () => {
     const mini = renderToStaticMarkup(<MiniMap onSelect={() => {}} />);
-    const shown = HAND_MARKS.filter((m) => m.pickable || m.id === 'chart:sun');
+    const shown = HAND_MARKS.filter((m) => m.pickable);
     // (the nav map's chart on the mini-map's own view, which has no lens: the radial scale, on a stage big enough for all of it)
     const stage = stageFrame({ w: 2400, h: 2400 });
     const nav = renderToStaticMarkup(<NavChart view={miniView(shown)} frame={stage} marks={shown} />);

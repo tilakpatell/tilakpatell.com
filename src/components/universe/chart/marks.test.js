@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
-import { SECTORS } from '../layout';
+import { ARRIVAL_VIEW, arrivalPark } from '../arrival/parks';
+import { cover } from '../flight';
+import { SECTORS, SUN } from '../layout';
 import { levelOf } from './projection';
-import { FAN, HAND_MARKS, fanMarks, OPEN, isLive, liveMarks, markById, navOpen, openView, presetOf, presetView, REGION_OF } from './marks';
+import { FAN, HAND_MARKS, fanMarks, OPEN, isLive, liveMarks, markById, navOpen, shipView, openView, presetOf, presetView, REGION_OF } from './marks';
 import { STAGE } from './stage';
 import { NEIGHBOURHOODS } from '../neighbourhoods';
 import { CHART_WORDS, EVENT } from '../words';
@@ -94,22 +96,42 @@ describe('the chart’s marks', () => {
     expect(home).toMatchObject({ focus: [0, 77, 0], range: CHART_VIEWS.home.r, follow: false });
     expect([presetOf(home), levelOf(home.range)]).toEqual(['home', 'system']);
   });
-  // (the view the nav map opens on: close in on the ship, at the map's scale, so the ship is a ship among
-  // what's round it; with no ship, everything, STAGE.open times wider than the places need)
-  it('opens the nav map close in on the ship: as near as it goes at a place, wider the further the nearest one is', () => {
+  it('opens at home on the Sun and provides one selectable Sun and a separate station view', () => {
+    const home = { x: 1300, y: 300, z: 450 };
+    const v = navOpen(home);
+    expect(v).toEqual(presetView('solar', null));
+    expect(presetOf(v)).toBe('solar');
+    expect(v).toMatchObject({ focus: SUN.at, follow: false, range: CHART_VIEWS.solar.r });
+    expect(markById('sun')).toMatchObject({ at: SUN.at, pickable: true, shape: 'sun' });
+    expect(HAND_MARKS.filter((m) => m.shape === 'sun')).toHaveLength(1);
+    expect(presetView('home', home)).toMatchObject({ focus: [0, 300, 0], range: CHART_VIEWS.home.r });
+    expect(navOpen({ ...home, y: 1e6 })).toMatchObject({ follow: true });
+    expect(navOpen({ ...home, x: 1e6 })).toMatchObject({ follow: true });
+  });
+  it('opens on the Sun from both ends of the arrival range on portrait tablets', () => {
+    for (const [w, h] of [[768, 1024], [820, 1180]]) {
+      const view = { w, h, rect: cover({ w, h, top: 56, sheet: 260 }) };
+      for (const near of ARRIVAL_VIEW.near) {
+        const { ship } = arrivalPark({ near, view });
+        expect(presetOf(navOpen(ship))).toBe('solar');
+        expect(shipView(ship).range).toBeLessThanOrEqual(OPEN.far);
+      }
+    }
+  });
+  it('centres the local view close in on the ship and widens it with distance to the nearest place', () => {
     const [x, y, z] = markById('home').at;
-    const at = navOpen({ x, y, z });
+    const at = shipView({ x, y, z });
     expect(at).toMatchObject({ focus: [x, y, z], range: OPEN.near, follow: true, lens: 'camera' });
     expect(levelOf(at.range)).toBe('system');
     // (out past the home system: wide enough for its nearest station to be on the stage, the ship still followed)
-    const out = navOpen({ x: 0, y: 0, z: 1200 });
+    const out = shipView({ x: 0, y: 0, z: 1200 });
     const gap = Math.min(...HAND_MARKS.filter((m) => m.pickable).map((m) => Math.hypot(m.at[0], m.at[2] - 1200) - (m.reach ?? 0)));
     expect(out.range).toBeGreaterThan(gap * 1.1); // (the nearest place inside the stage, not on its edge)
     expect(out.range).toBeLessThan(OPEN.far);
     expect(out.follow).toBe(true);
     // (beside a world: wide enough for the world's middle, so it's a globe on the stage and not a wall across it)
     const world = HAND_MARKS.find((m) => m.pickable && m.kind === 'world' && m.reach > 150);
-    const beside = navOpen({ x: world.at[0] + world.reach + 40, y: world.at[1], z: world.at[2] });
+    const beside = shipView({ x: world.at[0] + world.reach + 40, y: world.at[1], z: world.at[2] });
     expect(beside.range).toBeGreaterThan((world.reach + 40) * 1.1);
     expect(beside.range).toBeLessThan(OPEN.far);
     // (and never wider than OPEN.far, however far the nearest hand-made place is)

@@ -18,7 +18,7 @@ const at = (lm) => lm.mesh.geometry.attributes;
 
 describe('the rules', () => {
   it('lists the big things', () => {
-    expect([...LANDMARK_IDS].sort()).toEqual(['chorus', 'cradle', 'curvesun', 'ember', 'halcyon', 'lantern', 'maw', 'schism', 'sun', 'twins', 'veil', 'vesper']);
+    expect([...LANDMARK_IDS].sort()).toEqual(['chorus', 'cradle', 'curvesun', 'ember', 'halcyon', 'lantern', 'maw', 'schism', 'twins', 'veil', 'vesper']);
   });
 
   it('leaves the far stars to everything else', () => {
@@ -92,7 +92,7 @@ describe('the rules', () => {
   it('keeps the curve\'s sun to its sector', () => {
     expect(byId('curvesun').sector).toBe('rickmorty');
     expect(byId('maw').sector).toBe('main');
-    expect(byId('sun').sector).toBe('main');
+    expect(byId('sun')).toBeUndefined(); // the photosphere itself is visible at home
   });
 });
 

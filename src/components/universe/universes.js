@@ -257,7 +257,7 @@ const FANDOMS = [
     to: '/earth',
     swatch: '#5cb8ff',
     accent: '#5cb8ff',
-    size: 0.68,
+    size: 86 / PLANET, // EARTH_R in lib/space/milkyway.js (checked in solarSystem.test.js)
     palette: { base: '#1f5f99', dark: '#0d2a47', light: '#5f9e5a', glow: '#5cb8ff' },
   },
   {

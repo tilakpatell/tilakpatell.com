@@ -1,5 +1,5 @@
 // The big things as landmarks: the Maw and the big stars (Ember, Halcyon,
-// the Twins, the Lantern, the home sun, and in the Rick and Morty sector
+// the Twins, the Lantern, and in the Rick and Morty sector
 // the Curve's sun), drawn on the sky in their true direction at skyFar
 // (deepspace.js's SKY_FAR). Each is drawn at its true angle from where the
 // camera is, with no least size (LEAST), and one under a pixel across is not
@@ -33,13 +33,11 @@
 //
 // createLandmarks(parent, { skyFar })
 //   → { mesh, update(camera, t, { sector, groups, orbitT }), kOf(id) → 0 (real) … 1 (landmark) | null, dispose() }
-// `groups(id)` is the real thing's group (deep.js's wonder, or the home
-// sun's), or null; `t` the scene's clock, and `orbitT` the worlds' the Twins go
+// `groups(id)` is the real thing's group (deep.js's wonder), or null; `t` the scene's clock, and `orbitT` the worlds' the Twins go
 // round on (deep.js's binaryAt: the clock that moves their solids), `t` without it.
 
 import * as THREE from 'three';
 import { WONDERS, binaryAt, reachOf } from './deep';
-import { SUN } from './layout';
 import { TILT } from './maw';
 
 const deg = (d) => (d * Math.PI) / 180;
@@ -75,11 +73,6 @@ const meets = (r, least) => (least > 0 ? r / Math.tan(least / 2) : Infinity);
 // (drawnAngle), so all through the crossfade it's whole and the two agree
 const HOLE_REAL_MOST = 34000;
 
-// The Sun stands a whole orbit from home (layout.js's SUN, the system law's 1 AU), past
-// the far plane too: it hands over as the Maw does, and it is never drawn wider than home
-// sees it (its true size from Earth's orbit, not the 4° a far star is held to: from home
-// the Sun is the Sun's size)
-
 const wonder = (id) => WONDERS.find((w) => w.id === id);
 const star = (w) => ({ id: w.id, kind: 'star', group: w.id, r: w.r, least: LEAST.star, real: w.r * STAR_REAL, colors: [w.color], sector: w.sector ?? 'main' });
 const twins = wonder('twins');
@@ -88,7 +81,6 @@ const lantern = wonder('lantern');
 export const LANDMARKS = [
   { id: 'maw', kind: 'hole', group: 'maw', r: maw.disk, least: LEAST.hole, real: Math.min(meets(maw.disk, LEAST.hole), HOLE_REAL_MOST), colors: ['#fff3e0', '#ff6a2a'], sector: 'main' },
   ...['ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism'].map((id) => star(wonder(id))),
-  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: Math.min(SUN.r * STAR_REAL, HOLE_REAL_MOST), colors: ['#ffcf6a'], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 0, r: twins.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.color], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 1, r: twins.pair.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.pair.color], sector: 'main' },
   { id: 'lantern', kind: 'pulsar', group: 'lantern', r: lantern.r, least: LEAST.pulsar, real: reachOf(lantern) * PULSAR_REAL, colors: [lantern.color], sector: 'main' },
@@ -110,7 +102,7 @@ export const LANDMARK_IDS = new Set(LANDMARKS.map((l) => l.id));
 
 // where each is now (the Twins go round each other)
 function centreOf(l, t) {
-  if (l.group !== 'twins') return l.id === 'sun' ? SUN.at : wonder(l.id).at;
+  if (l.group !== 'twins') return wonder(l.id).at;
   const { a, b } = binaryAt(twins, t);
   return l.part === 0 ? a : b;
 }

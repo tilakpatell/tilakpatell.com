@@ -1,7 +1,6 @@
 // What the charts show, as place.js's marks, read from the map's own data:
 // every place on the nav map (nav.js's DESTINATIONS, the galaxy's systems
-// left to the list: they all sit at the gate), the chart's own three (the
-// sun and the parts of space' names: groups.js), the rings round the home
+// left to the list: they all sit at the gate), the parts of space (groups.js), the rings round the home
 // system and the belt, and the live marks from the scene's
 // where(): the other pilots, the far fights, the traffic, the events going
 // on and the way back, each at its own height; and with them the generated
@@ -23,13 +22,15 @@
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
 //   core's and no generated place
 // presetView(id, ship), presetOf(view), openView(ship)
-// OPEN, navOpen(ship) → the view the nav map opens on: close in on the ship, at
+// navOpen(ship) → the Solar System at home, shipView(ship) elsewhere
+// OPEN, shipView(ship) → close in on the ship, at
 //   the map's scale, as wide as it takes to have the nearest place on the
 //   stage; with no ship, everything, STAGE.open times wider than openView's
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
-import { BELT, HOME_AT, HOME_RADIUS, SUN } from '../layout';
+import { BELT, EARTH, HOME_AT, HOME_RADIUS, SUN } from '../layout';
+import { SOLAR_PLANETS } from '../solarSystem';
 import { byId } from '../universes';
 import { neighbourhoodById } from '../neighbourhoods';
 import { canonicalPlace } from '../places/ids';
@@ -50,15 +51,16 @@ const CURVE_LEVELS = ['system'];
 
 const placeMark = (d) => {
   const kind = d.kind === 'world' && byId(d.id)?.kind === 'moon' ? 'moon' : d.kind;
-  const shape = SHAPES[d.type] ?? 'dot';
+  const shape = d.id === 'sun' ? 'sun' : SHAPES[d.type] ?? 'dot';
   return Object.freeze({
     id: d.id,
     kind,
     name: d.name,
     at: d.at,
-    priority: shape === 'portal' ? 30 : PRIORITY[kind],
+    solar: d.solar || d.id === EARTH,
+    priority: shape === 'sun' ? 95 : shape === 'portal' ? 30 : PRIORITY[kind],
     color: d.color,
-    levels: d.sector === 'rickmorty' ? CURVE_LEVELS : LEVELS[kind],
+    levels: d.id === 'moon' ? LEVELS.moon : d.sector === 'rickmorty' ? CURVE_LEVELS : LEVELS[kind],
     shape,
     reach: d.reach,
     pickable: true,
@@ -93,13 +95,13 @@ export function fanMarks() {
 const PRIORITY_OF = { 'chart:core': 92, 'chart:home': 90 };
 export const HAND_MARKS = Object.freeze([
   ...DESTINATIONS.filter((d) => d.kind !== 'system').map(placeMark),
-  // (prefixed: 'home' is already a station's id)
-  Object.freeze({ id: 'chart:sun', kind: 'sun', name: '', at: SUN.at, priority: 95, color: '#ffbf5e', levels: ALL, shape: 'sun', reach: SUN.r, pickable: false }),
   // (each part of space's name over its middle, groups.js: the Core, the home system (prefixed: 'home' is a station's
   // id) and the neighbourhoods. At every level: whether one is on the chart is its group's to say, by its
   // size on the page. `sub` is what's in it, said beside its name while it's closed)
   ...GROUPS.map((g) => Object.freeze({ id: g.id, kind: 'region', name: g.name, sub: g.sub, at: g.at, priority: PRIORITY_OF[g.id] ?? 80, color: '#9fd8ff', levels: ALL, shape: 'dot', reach: g.radius, pickable: false, group: g.parent })),
 ]);
+// The Moon belongs beside Earth in the list even when its orbit is smaller than a pixel.
+export const SOLAR_ORDER = ['sun', ...SOLAR_PLANETS.flatMap(({ id }) => id === EARTH ? [id, 'moon'] : [id])];
 const BY_ID = new Map(HAND_MARKS.map((m) => [m.id, m]));
 export const markById = (id) => BY_ID.get(id) ?? null;
 
@@ -186,6 +188,7 @@ const GROUP_BY_KEY = Object.fromEntries(GROUPS.map((g) => [g.key, g]));
 export function presetView(id, ship) {
   const y = Number.isFinite(ship?.y) ? ship.y : 0;
   const c = CHART_VIEWS[id];
+  if (id === 'solar') return createView({ ...LENS, solar: true, focus: SUN.at, range: c.r });
   if (c) return createView({ ...LENS, focus: [c.origin[0], y, c.origin[2]], range: c.r, follow: false });
   const g = GROUP_BY_KEY[id];
   if (!g) return presetView('all', ship);
@@ -196,6 +199,7 @@ export function presetView(id, ship) {
 // which part of space the chart is looking at, for the chips' pressed one
 export function presetOf(view) {
   const f = view.focus;
+  if (view.solar && !view.follow && view.range <= CHART_VIEWS.solar.r * 2 && levelOf(view.range) !== 'system' && Math.hypot(f[0] - SUN.at[0], f[2] - SUN.at[2]) < view.range) return 'solar';
   if (Math.hypot(f[0], f[2]) <= 2 * HOME_RADIUS && levelOf(view.range) === 'system') return 'home';
   return 'all';
 }
@@ -207,7 +211,16 @@ export function openView(ship) {
   return createView({ ...LENS, focus, range: Math.max(CHART.range.open, CHART_VIEWS.all.r), follow: true });
 }
 
-// The nav map opens close in on the ship, at the map's own scale: near
+// The home arrival and the stations open on the Solar System. Away from home
+// the chart opens close in on the ship, as the Back to the ship button always can.
+export function navOpen(ship) {
+  // Portrait arrivals can be farther from Earth than the local view's zoom
+  // limit. Use the chart's system distance for home, independent of zoom.
+  if (ship && Math.hypot(ship.x, ship.y ?? 0, ship.z) < CHART.levels[0].upTo) return presetView('solar', ship);
+  return shipView(ship);
+}
+
+// The local view is close in on the ship, at the map's own scale: near
 // enough that the ship (helm.js's shipLength: a piece on the board, SHIP_AS long)
 // is a ship among what's round it, a station near its size, a world or the
 // sun well over it. Opened on everything, the ship was a marker bigger than a
@@ -221,14 +234,14 @@ export function openView(ship) {
 // there's none to size the map by: everything, STAGE.open times wider than
 // the hand-made places need, the Expanse's open plane round them.
 export const OPEN = Object.freeze({ near: 210, far: 2400, room: 1.15, pad: 60 });
-export function navOpen(ship) {
+export function shipView(ship) {
   const v = openView(ship);
   if (!v.follow) return levelOf(v.range) === 'universe' ? { ...v, range: v.range * STAGE.open } : v;
-  // (how far the nearest place's edge is, across the plane: the sun too, the home system's middle)
+  // (how far the nearest place's edge is, across the plane: including the Sun)
   let gap = Infinity;
   let reach = 0;
   for (const m of HAND_MARKS) {
-    if (!m.pickable && m.kind !== 'sun') continue;
+    if (!m.pickable) continue;
     const g = Math.hypot(m.at[0] - v.focus[0], m.at[2] - v.focus[2]) - (m.reach ?? 0);
     if (g < gap) [gap, reach] = [g, m.reach ?? 0];
   }
