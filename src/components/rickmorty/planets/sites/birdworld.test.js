@@ -6,7 +6,6 @@ import { EPISODES } from '../../adventure/episodes';
 import { feed, fresh } from '../../adventure/story';
 import { DONE, saved } from '../../world/saved';
 import { DIAL, pageOf } from '../../world/dimensions/destinations';
-import { MOONS } from '../../../universe/universes';
 import { SCANS } from '../../../../lib/three/scans';
 
 const memory = (init = {}) => {
@@ -35,7 +34,7 @@ describe('Bird World, a whole world', () => {
     expect(site.things.filter((t) => t.kind === 'tree' && t.scale >= 20).length).toBeGreaterThanOrEqual(6);
     expect(PLANET_SITES.birdworld).toBe(site);
     expect(planetSite('birdworld').name).toBe('Bird World');
-    expect(MOONS.find((m) => m.id === 'birdworld').big).toBe(true);
+    // (its MOONS row says `big`: the universe's own nav.test.js holds that)
   });
 
   it('carries C-137’s task over as its quest, by the same id, and the gun’s dial goes to its page', () => {
