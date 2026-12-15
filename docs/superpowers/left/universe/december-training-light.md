@@ -1,0 +1,3 @@
+# Check the training room’s light with the duel in place
+
+In the [December emitter and console views](../../evidence/sheets-2026-12/training-room.jpg), the haze separates the ring from the back wall. The bright strip lights read clearly in reflection, but the top of the console reads as one white rectangle. Check whether its markings survive the exposure and bloom on both levels. Compare the dark costume against that shaft once the [duel is drawn in the room](vader-training-room.md). The two character poses on this sheet use their own clips in isolation and cannot show the room’s light on the cast.

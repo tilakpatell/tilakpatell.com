@@ -101,9 +101,19 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // `tones`: its rocks' colours; `spin`: radians a second round the sun.
 // hide(i) and show(i) take one of `rocks` out of the ring and put it back
 // (one the ship has smashed)
+// (an airless rock in a belt is lit by its sun alone: the sky's glow, which the map's environment carries for the
+// ships' metal, is no light on stone a sunlit asteroid's night side shows; at rockMaterial's 0.4 it laid a pale
+// pink sheen on the lit side and lifted the night side off black. One hard sun, a hard terminator, as the
+// photographs of Eros, Itokawa and Bennu show them)
+export const BELT_ENV = 0;
+const airless = (m) => {
+  m.envMapIntensity = BELT_ENV;
+  return m;
+};
+
 export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
-  const mat = rockMaterial({ tier });
+  const mat = airless(rockMaterial({ tier }));
   mat.flatShading = false;
   mat.vertexColors = true;
   // (the home belt alone is seen whole from across its system: the rim is met from inside it)
@@ -131,7 +141,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
       belt.wear(
         heroes.map((hero) => {
           if (!made.has(hero)) {
-            const material = rockMaterial({ paint: 0 });
+            const material = airless(rockMaterial({ paint: 0 }));
             material.flatShading = false;
             material.normalMap = hero.normalMap;
             material.aoMap = hero.aoMap;
@@ -140,7 +150,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
           return made.get(hero);
         }),
         () => {
-          const m = rockMaterial({ tier });
+          const m = airless(rockMaterial({ tier }));
           m.flatShading = false;
           farSmaller(m, band);
           return m;
