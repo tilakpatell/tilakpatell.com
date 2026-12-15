@@ -241,6 +241,7 @@ Why the site works the way it does.
 | 2026-12-14 | [A generated forest is a stand of Astra’s eighteen trees, on every tier](2026-12-14-a-forest-is-a-stand-of-astras-eighteen.md) |
 | 2026-12-14 | [A measured chip may be raised to Ultra](2026-12-14-a-measured-chip-may-be-raised-to-ultra.md) |
 | 2026-12-14 | [A ship’s decks are a station the dock walks](2026-12-14-a-ships-decks-are-a-station-the-dock-walks.md) |
+| 2026-12-14 | [A near nebula is marched in a target of its own](2026-12-14-near-nebulae-are-marched-apart.md) |
 | 2026-12-14 | [Auto follows what the map measured, and the panel says what is drawn](2026-12-14-auto-follows-what-the-map-measured.md) |
 | 2026-12-14 | [The home system is seen, not drawn: no rays, no ghosts, a belt of small bodies](2026-12-14-the-home-system-is-seen-not-drawn.md) |
 | 2026-12-14 | [The planet flight’s fog is the depth of its air](2026-12-14-the-flights-fog-is-its-airs-depth.md) |
