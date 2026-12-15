@@ -264,7 +264,41 @@ vec4 trReliefNoise(vec3 p,out vec4 lo,out vec4 hi){
               2.*(y.y-y.x)*6.*f.z*(1.-f.z),
               2.*mix(y.x,y.y,u.z)-1.);
 }
-// character: x amp (metres at the 6 km octave), y crease, z fine.
+${elevated('dunes')?`// Elevation 'dunes': the same trains as duneAt. p: the point's lattice
+// position in the train's octave, s: the wind in that octave's frame.
+float trDuneTrain(vec3 p,vec3 s,float crests,float height){
+  vec4 lo,hi;
+  trReliefNoise(p,lo,hi);
+  vec3 f=fract(p),u=f*f*(3.-2.*f);
+  float k=${f(TAU)}*crests,along=k*dot(f,s);
+  vec4 x=vec4(0.,s.x,s.y,s.x+s.y)*k;
+  vec4 a0=along-x+${f(TAU)}*lo,a1=along-x-k*s.z+${f(TAU)}*hi;
+  vec4 wx=vec4(1.-u.x,u.x,1.-u.x,u.x)*vec4(1.-u.y,1.-u.y,u.y,u.y);
+  float C=dot(wx,cos(a0))*(1.-u.z)+dot(wx,cos(a1))*u.z,S=dot(wx,sin(a0))*(1.-u.z)+dot(wx,sin(a1))*u.z;
+  float strength=min(1.,length(vec2(C,S))),t=fract(atan(S,C)/${f(TAU)});
+  float profile=t<${f(1-DUNE_LEE)}?.5-.5*cos(${f(PI/(1-DUNE_LEE))}*t):.5+.5*cos(${f(PI/DUNE_LEE)}*(t-${f(1-DUNE_LEE)}));
+  return height*smoothstep(${f(DUNE_FADE[0])},${f(DUNE_FADE[1])},strength)*profile;
+}
+// rel and up as trReliefDetail takes them; amp: the relief's amplitude there.
+float trDunes(vec3 rel,vec3 up,float amp,float footprint){
+  float share=uReliefSand*(1.-smoothstep(8.+20.*uReliefSand,20.+40.*uReliefSand,amp));
+  if(share<=0.)return 0.;
+  float el=length(up.zx),polar=1.-smoothstep(.9,.985,abs(up.y));
+  if(el<1e-6||polar<=0.)return 0.;
+  vec3 wind=vec3(up.z,0.,-up.x)/el;
+  float h=0.;
+${DUNE_TRAINS.map(([k,crests,part],i)=>{
+ const spacing=RELIEF_TOP/2**k/crests,F=DUNE_FRAMES[i]
+ return `  {
+    float see=1.-smoothstep(${f(.5*spacing)},${f(1.1*spacing)},2.*footprint);
+    const mat3 frame=mat3(${[0,3,6,1,4,7,2,5,8].map(j=>f(F[j])).join(',')});
+    if(see>0.)h+=see*trDuneTrain(uReliefPhase[${k}]+${f(2**k/RELIEF_TOP)}*(frame*rel),frame*wind,${f(crests)},${f(part*duneHeight(spacing))});
+  }
+`}).join('')}  return h*share*polar;
+}
+// The most the dunes add to the relief's bound, metres.
+float trDuneBound(){return uReliefSand*${f(DUNE_TRAINS.reduce((n,[k,crests,part])=>n+part*duneHeight(RELIEF_TOP/2**k/crests),0))};}
+`:``}// character: x amp (metres at the 6 km octave), y crease, z fine.
 // rel: metres from the datum point under the eye to the point's.
 // up: the planet's outward normal there.
 // Returns the detail's height in metres; the same sum as reliefAt.
@@ -304,41 +338,7 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   h+=trDunes(rel0,up0,amp,footprint);`:``}
   return h;
 }
-${elevated('dunes')?`// Elevation 'dunes': the same trains as duneAt. p: the point's lattice
-// position in the train's octave, s: the wind in that octave's frame.
-float trDuneTrain(vec3 p,vec3 s,float crests,float height){
-  vec4 lo,hi;
-  trReliefNoise(p,lo,hi);
-  vec3 f=fract(p),u=f*f*(3.-2.*f);
-  float k=${f(TAU)}*crests,along=k*dot(f,s);
-  vec4 x=vec4(0.,s.x,s.y,s.x+s.y)*k;
-  vec4 a0=along-x+${f(TAU)}*lo,a1=along-x-k*s.z+${f(TAU)}*hi;
-  vec4 wx=vec4(1.-u.x,u.x,1.-u.x,u.x)*vec4(1.-u.y,1.-u.y,u.y,u.y);
-  float C=dot(wx,cos(a0))*(1.-u.z)+dot(wx,cos(a1))*u.z,S=dot(wx,sin(a0))*(1.-u.z)+dot(wx,sin(a1))*u.z;
-  float strength=min(1.,length(vec2(C,S))),t=fract(atan(S,C)/${f(TAU)});
-  float profile=t<${f(1-DUNE_LEE)}?.5-.5*cos(${f(PI/(1-DUNE_LEE))}*t):.5+.5*cos(${f(PI/DUNE_LEE)}*(t-${f(1-DUNE_LEE)}));
-  return height*smoothstep(${f(DUNE_FADE[0])},${f(DUNE_FADE[1])},strength)*profile;
-}
-// rel and up as trReliefDetail takes them; amp: the relief's amplitude there.
-float trDunes(vec3 rel,vec3 up,float amp,float footprint){
-  float share=uReliefSand*(1.-smoothstep(8.+20.*uReliefSand,20.+40.*uReliefSand,amp));
-  if(share<=0.)return 0.;
-  float el=length(up.zx),polar=1.-smoothstep(.9,.985,abs(up.y));
-  if(el<1e-6||polar<=0.)return 0.;
-  vec3 wind=vec3(up.z,0.,-up.x)/el;
-  float h=0.;
-${DUNE_TRAINS.map(([k,crests,part],i)=>{
- const spacing=RELIEF_TOP/2**k/crests,F=DUNE_FRAMES[i]
- return `  {
-    float see=1.-smoothstep(${f(.5*spacing)},${f(1.1*spacing)},2.*footprint);
-    const mat3 frame=mat3(${[0,3,6,1,4,7,2,5,8].map(j=>f(F[j])).join(',')});
-    if(see>0.)h+=see*trDuneTrain(uReliefPhase[${k}]+${f(2**k/RELIEF_TOP)}*(frame*rel),frame*wind,${f(crests)},${f(part*duneHeight(spacing))});
-  }
-`}).join('')}  return h*share*polar;
-}
-// The most the dunes add to the relief's bound, metres.
-float trDuneBound(){return uReliefSand*${f(DUNE_TRAINS.reduce((n,[k,crests,part])=>n+part*duneHeight(RELIEF_TOP/2**k/crests),0))};}
-`:``}// The slope of the detail at rel, metres per metre, tangent to up: three
+// The slope of the detail at rel, metres per metre, tangent to up: three
 // sums a reach apart. The cover and weather passes read the ground's slope
 // here; its CPU twin is reliefSlope in terrain.js.
 vec3 trReliefSlope(vec3 rel,vec3 up,vec3 character,float footprint){

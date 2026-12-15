@@ -175,8 +175,8 @@ async function main() {
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   const exe = process.env.CHROME ?? findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
   const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-  const warned = [];
-  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, materials: S.materials ?? null, warned, pictures: [] };
+  const warned = [], broken = [];
+  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, materials: S.materials ?? null, warned, broken, pictures: [] };
   for (const side of (process.env.SIDES ?? 'old,new').split(',')) {
     // the page and its copy of Astra, with this side's switches written in before its modules load
     rmSync(HOST, { recursive: true, force: true });
@@ -187,6 +187,8 @@ async function main() {
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+    // a program that did not compile draws nothing true: the run fails and says which
+    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); } });
     // what the page warned of (a world's materials refused, a map that did not load), kept with the result
     page.on('console', (m) => { if (m.type() === 'warning' && /^Astra: /.test(m.text())) { warned.push(`${side}: ${m.text()}`); console.log(side, m.text()); } });
     await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}${side === 'new' && S.materials ? `&materials=${encodeURIComponent(JSON.stringify(S.materials))}` : ''}`);
@@ -237,7 +239,8 @@ async function main() {
   await browser.close();
   await server.close();
   rmSync(HOST, { recursive: true, force: true });
-  if (result.pictures.some((p) => !p.ok || !p.settled)) process.exit(1);
+  if (broken.length) console.error(`a program did not compile:\n${broken[0]}`);
+  if (broken.length || result.pictures.some((p) => !p.ok || !p.settled)) process.exit(1);
 }
 
 // run as a script (a test imports the plan alone; a path compared with argv would differ on the desktop's Windows)
