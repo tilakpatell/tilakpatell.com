@@ -98,5 +98,4 @@ public import Proofs.Traced
 public import Proofs.FlightDay
 public import Proofs.Apparent
 public import Proofs.SystemLaw
-public import Proofs.SkyGas
 public import Proofs.Airless
