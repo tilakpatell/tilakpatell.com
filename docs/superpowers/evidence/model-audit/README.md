@@ -28,10 +28,10 @@ Bucket-published models (`src/data/galaxyAssets.json`, 77,533 entries, served fr
 
 | model | textures | rig | fixed by |
 | --- | --- | --- | --- |
-| `galaxy/bwing.glb`, `galaxy/shuttle.glb` | none (100 % bare) | – | models: retextured replacements on `claude/space-three`, held by the freeze; the asset lane first, if the bucket has the game’s |
-| `galaxy/gunboat.glb` | none | – | models: retexture, waiting on the asset lane’s answer |
-| `galaxy/pickups.glb` | 32 px palette | – | models: waiting on the asset lane’s answer |
-| `universe/peoples/*` (seven: `biped`, `floater`, `swarm` and four ships) | 32 px palette | the three creatures skinned, eight clips | models (the orchestrator’s word): Quaternius stand-ins until the Meshy peoples are made (`scripts/peoples-packs.mjs`), held by credits until now |
+| `galaxy/bwing.glb`, `galaxy/shuttle.glb` | none (100 % bare) | – | models: fixed, retextured in place (`claude/space-three`, on merge train 10) |
+| `galaxy/gunboat.glb` | none | – | models: fixed on `claude/gunboat-hd` (Meshy’s paint on the whole mesh, its lamps kept); the bucket has no Xg-1 |
+| `galaxy/pickups.glb` | 32 px palette | – | models: fixed on `claude/gunboat-hd` (each kind painted, put back in its node); the bucket has none |
+| `universe/peoples/*` (seven: `biped`, `floater`, `swarm` and four ships) | 32 px palette | the three creatures skinned, eight clips | models: fixed on `claude/peoples-made`, the five peoples made with Meshy (rigged where they walk) in place of the stand-ins; not drawn anywhere yet (the living cast’s lane C) |
 | `galaxy/bf2017/fx/debris.*`, `fx/force.push.glb` | none | – | asset lane |
 | `galaxy/bf2017/levels/hoth/horizon/*` (19 cells) | 50–100 % bare | – | asset lane |
 | `galaxy/surface/hothgenerator`, `dockingbay`, `sandcrawler`, `solarsailer` | none, or 99 % bare | – | asset lane if the bucket has the game’s; else models |
