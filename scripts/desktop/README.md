@@ -144,7 +144,7 @@ run takes it again.
 
 What only the desktop can make for the Star Wars worlds’ picture (the
 picture-everywhere design, §7: `docs/superpowers/specs/2026-10-11-bf2017-picture-everywhere-design.md`),
-as ten jobs of one workflow, **bf2017 desktop** (`.github/workflows/bf2017-desktop.yml`).
+as eleven jobs of one workflow, **bf2017 desktop** (`.github/workflows/bf2017-desktop.yml`).
 They are not issues: the owner starts them, from the Actions tab
 (*bf2017 desktop* → *Run workflow*, pick the job) or
 `gh workflow run bf2017-desktop.yml -f job=panoramas` (`-f only=hoth`,
@@ -165,6 +165,7 @@ as gen3d does; a run with nothing new opens none.
 | `horizon` | each surface pack’s coarse horizon grid (lane N4: 512 m cells of merged last LODs, the kit’s repeated props as octahedral impostors, 16 × 16 views at 2,048) with its impostors drawn on the chip (ANGLE d3d11); not in `all` (a bake is long) | `scripts/bf2017-horizon.mjs`, Chrome, the pack’s files from the bucket | each pack’s `horizon/` published by hash (its `index.json` committed), `level.json` gaining `coarse` |
 | `ships` | the flown ships’ maps at 2,048 where the GLB holds a smaller copy (the Falcon’s colour, normal and details, 1,024 today), UASTC by toktx, sRGB for colour and linear for a normal, each in its copy’s place; a `_cs` map stays colour (its smoothness is the PBR lane’s); not in `all` | the export’s masters, found in `web\textures.jsonl` by each image’s name, toktx | `public/models/galaxy/falcon.glb` |
 | `landmarks` | the 12 surface landmarks’ 8,192² maps (one each; the vaporator has none over 4,096) as KTX2 UASTC at their own size in the same `.ultra.glb`, sRGB for colour and emissive, linear for the rest, measured (PSNR) against the WebP each replaces; a landmark is kept at 40 dB or better and under the ultra cut’s 24 MB (`catalog/ultra.js`), else reported and left as it was; `LANDMARKS_RDO` (a λ) trades bits for size; not in `all` | the repository’s own GLBs, toktx | `public/models/galaxy/surface/*.ultra.glb` |
+| `refit` | the ships `scripts/ship-audit.test.mjs` names short of their maps, and the Venator and the MC80, made again from the bucket at their best cut with every vertex colour and UV set kept (`lib/bf2017-layers.mjs`); the capitals checked (`model-faults.mjs`), published by hash and their lower cuts made again; the rest looked up in the bucket’s manifest; the audit made again; not in `all` | the bucket’s `web/` models and `library/` masters, the runner’s keys | `public/models/galaxy/<kind>*.glb` published, `src/data/galaxyAssets.json`, `docs/superpowers/evidence/ship-pbr/audit.tsv`, the matches in its evidence |
 | `stream` | Streams a world at ultra or the game’s own window (`stream_source`) over WebRTC for `stream_minutes`. Run separately when the receiver is ready. | the full checkout, `npm ci`, the dev server, Chrome, and a tablet or computer as receiver | the run’s measurements in `r2/<name>.json` |
 
 What they need on the desktop, all checked by the doctor’s `bf2017` group
