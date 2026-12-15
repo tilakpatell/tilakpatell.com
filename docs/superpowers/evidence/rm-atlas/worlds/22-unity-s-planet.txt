@@ -1,0 +1,77 @@
+22  Unity's planet
+section: Alien landscapes and societies
+checked by a second reader: yes
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: the lookout picture gives a full outdoor scheme (yellow-green sky, huge mottled orange discs, lavender mountain with carved heads, turquoise trees, salmon-peach ground) that a generator can spread over a whole planet.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+1. 'A lookout over monumental portraits' (left). Wide exterior from a raised viewpoint. Left third: a steep lavender mountain drawn in angular facets and streaked slopes, with a pinker shoulder at the far left; its summit is carved into colossal heads in the same lavender-grey rock, in the manner of Mount Rushmore: two readable faces (a tall long-faced one and a rounder one with round eyes to its right) and a pinnacle to their left that may be a third. Thin dark scaffolding or ladders stand against the faces. A soft-edged peach-tan cloud bank wraps the mountain just below the heads (it is noticeably blurred compared with everything else in the picture). On the slope just under the cloud are about two dozen tiny dark upright marks, people or small shrubs. Behind the mountain and filling the centre of the sky, two very large overlapping mottled discs, each about two fifths of the frame height across and together nearly half of it: a paler one at upper left, orange with large yellow continent-like blotches, and a slightly darker one in front at lower right, orange with olive-yellow blotches; they may be two bodies or one drawn doubled. A small pale green banded body sits to the right of centre. Midground: about seven trees with stacked rounded turquoise crowns on thin olive-tan trunks. Right: a white open-sided pavilion made of sweeping curved ribs, sage-green on their undersides, that rise in a tall loop about four person-heights and curl over a round ring-shaped platform with a low wall and a lilac band inside it; four small figures are on it, one standing with a purple bouffant, two reclining on lilac loungers and one tall pale figure in purple by the right rib. Foreground: salmon-peach ground with narrow pale path lines, deep blue and teal bushes and spiky clumps, rounded pink-mauve rocks, one red-pink and one orange-yellow flame-shaped plant at lower left, and at the far left edge layered scalloped bands of teal that may be water with wave lines or massed foliage, edged by pale grey-white rocks. Far right background: pale peach-salmon layered hills and mesas.
+
+2. 'A party in the pink lounge' (right). Interior seen from high in a round room. Back wall: a large pointed arch flanked by two side panels, all of glowing glass in a crackle or shard pattern of thin leading, cream-white at the centre shading to peach and salmon-orange at the edges, set between pink fluted pilasters that carry purple vertical light strips. Two magenta globe lamps with blue crystal pendants hang from the ceiling. Walls deep crimson; tall oval crackle-glass windows and a brown arched double door at right. Curved bright red couches on near-black bases in arcs around a low glass table shaped like a figure of eight, covered in cups and litter, with a long cream table or bar behind it; dark navy sideboards with wine glasses in the bottom corners. Floor pink in the lit centre, grey-blue to mauve toward the edges. About eighteen figures, mostly blue-green-skinned humanoids in assorted clothes, standing, dancing and lying about; bottles and glasses on the floor. A small '[adult swim]' broadcaster mark sits at lower right. The room is roughly 15 m across by the figures.
+
+PALETTE: 
+  - #d7e9af sky at zenith (pale yellow-green)
+  - #e3e695 sky at mid height (yellow-green)
+  - #f6df8a sky at horizon (warm pale yellow)
+  - #eb9f83 great discs, orange body
+  - #ede57b great discs, yellow blotches
+  - #c4e6b8 small banded body in the sky (pale green)
+  - #aa92c2 mountain and carved heads, lit lavender
+  - #a4899f mountain, shaded mauve-grey
+  - #ddb7c3 mountain shoulder at far left (pink)
+  - #e0c3b3 cloud bank around the mountain (peach-tan)
+  - #25bbd3 tree crowns, turquoise
+  - #198a98 tree crowns, shade
+  - #817a48 tree trunks (olive-tan)
+  - #3262a1 foreground bushes, deep blue
+  - #2f9790 foreground bushes, teal-green
+  - #42a7c1 teal bands at left edge (water or foliage)
+  - #e89a78 ground, salmon-peach
+  - #eaba8c paths and pale ground
+  - #f6f0d8 pavilion ribs (white, warmed by the light; estimated)
+  - #a1c59e pavilion rib undersides (sage green)
+  - #c05d71 red-pink flame plant
+  - #f3c4a6 far hills and mesas (peach-salmon)
+  - #f9f3df lounge glass, brightest centre
+  - #fbc3ab lounge glass, peach panels
+  - #ef806f lounge glass, salmon-orange toward the edges
+  - #dc6591 pink pilasters and arch frames
+  - #9b1b32 lounge walls (crimson)
+  - #ec7ce0 magenta globe lamps
+  - #c8102a couch upholstery (bright red)
+  - #15100e couch bases and deep shadow
+  - #f8a5a5 lounge floor, lit pink centre
+  - #727283 lounge floor, grey-mauve edges
+
+SKY AND LIGHT: Pale yellow-green overhead warming to pale yellow at the horizon, with no blue. Two enormous overlapping mottled orange discs low in the sky, each far larger than the Sun seen from Earth, patterned with large yellow blotches like continents, cloud systems or surface mottling; the page text calls this a sun. One small pale green banded body to their right. Light is warm, soft and frontal with little shadow; time of day reads as late afternoon. One low cloud bank only, peach-tan, hugging the mountain below the summit. Indoors: light comes through the peach glass arch and from magenta lamps, giving a rose cast with dark crimson shadow.
+
+TERRAIN: A single steep mountain, a few hundred metres above the lookout by proportion, of angular faceted rock in lavender and mauve, with slopes of 45 degrees and more and a summit carved into heads. Around its base, gently rolling salmon-peach ground with narrow worn paths, rounded pink-mauve boulders and pale grey-white rocks at the left. Distant low layered hills and mesas in peach-salmon. No rivers, cliffs or dunes visible. The ground looks sandy or dusty and dry between the plants.
+
+WATER AND WEATHER: Possibly a body of teal water at the far left edge, drawn as layered scalloped bands; it could equally be foliage. One orographic cloud bank on the mountain. Calm, clear, hazy-bright air.
+
+LIFE: Trees: thin olive-tan trunks 6 to 10 m tall carrying two to five stacked rounded pom-pom crowns in turquoise, in a loose line between mountain and pavilion, about seven in view. Ground plants: deep blue and teal rounded and spiky bushes, densest in the foreground; one red-pink and one orange-yellow flame or teardrop shaped plant at lower left; a few pale mint tufts. Cover is perhaps 40 percent in the foreground and thins to bare salmon-peach ground farther off. Tiny dark marks on the mountain slope may be people or shrubs. Inhabitants in the lounge are blue-green-skinned humanoids of varied build.
+
+BUILT THINGS: Carved portraits: two colossal heads and perhaps a third cut into the summit, angular and faceted, each a few tens of metres tall, with thin dark scaffolding against them. Pavilion: a white structure of smooth curved ribs with sage-green undersides, one large loop rising about 7 to 8 m and sweeping down around a round ring-shaped deck about 6 m across with a low parapet, open on all sides, furnished with loungers. Lounge: a round room with a backlit pointed arch and side panels of peach crackle glass between pink fluted pilasters with purple light strips, crimson walls, tall oval windows, a brown arched double door, curved low red couches in arcs, a figure-of-eight glass table about 3 m long, a long cream bar table, and two magenta globe pendants.
+
+PHOTOREAL TRANSLATION: A dry, mild world lit low through a thick, pale, dust-and-aerosol sky, which is what removes the blue and leaves yellow-green overhead. If the discs are kept as suns they are a close pair of orange dwarfs, one partly in front of the other, with large bright and dark starspot regions, dimmed by the haze enough to be looked at; if they read better as planets, a pair of mottled companion worlds or a parent planet and its moon in half-haze does the same job, with the real sun out of frame. Mountain: purple-grey rhyolite or quartzite with sharp jointing, so the drawn facets become real fracture planes, with talus aprons and lichen; the heads are quarried into it like Mount Rushmore, with drill marks, weathering streaks and timber or steel scaffolding. Cloud bank: a real cap or banner cloud tinted peach by the low light. Ground: salmon-peach feldspar-rich sand and decomposed granite, like pink coral sand or arkose grit, with compacted paler footpaths. Trees: glaucous blue-green foliage pushed to turquoise, somewhere between blue spruce needles, eucalyptus and cloud-pruned juniper, on slender olive-tan trunks; the stacked pom-pom silhouette stays. Bushes: blue agave, senecio and blue fescue analogues; the flame plants become red and orange succulents or bromeliads. Pavilion: white glass-fibre concrete or bleached shell-like ribs in the manner of a Calatrava canopy, with soft bounced light and a pale green cast underneath. Lounge: red lacquer walls, peach and rose crackle glass with thin real cames, red velvet seating on dark plinths, a glass table with caustics.
+
+CUSTOM TEXTURES NEEDED: 
+  - Lavender mountain rock: #aa92c2 purple-grey rhyolite or quartzite with planar joints and mauve #a4899f shade, pale lichen and dust in ledges, roughness 0.8
+  - Carved-portrait rock face: same stone, smoother dressed planes with drill and chisel lines and vertical weathering streaks, roughness 0.7
+  - Salmon-peach ground: #e89a78 coarse feldspar sand and grit with small pebbles, roughness 0.9, and a paler compacted path variant #eaba8c
+  - Turquoise foliage: #25bbd3 fine waxy needles or scale-leaves with #198a98 inner shade, slight glaucous bloom, roughness 0.5
+  - Blue succulent leaf: #3262a1 to teal #2f9790 with powdery bloom, roughness 0.6
+  - Red-pink flame plant leaf: #c05d71 waxy, translucent at edges
+  - White pavilion rib: #f6f0d8 smooth cast material with a sage #a1c59e underside, satin, roughness 0.4
+  - Mottled orange disc map: #eb9f83 with #ede57b irregular continent-like blotches a quarter of the disc across and smaller, soft edges
+  - Peach crackle glass: #f9f3df centre to #fbc3ab and #ef806f edge panels in an irregular shard pattern with thin cames, pink #dc6591 framing, emissive when backlit (interior only)
+
+GENERATOR PARAMETERS: World class: rocky, semi-arid with vegetation. Radius: Earth-like, a guess; humanoid inhabitants, human visitors and normal-looking trees give no sign of unusual gravity. Sea level: low; at most small lakes, colour teal #42a7c1 if the left-edge bands are water. Atmosphere: moderately thick, pale yellow-green tint (#d7e9af zenith, #f6df8a horizon), hazy, no blue. Cloud cover: about 5 to 10 percent, low peach-tan cap clouds on peaks. Dominant biomes: salmon-peach sand scrub with blue and teal bushes on the lowlands, turquoise groves on the lower slopes, bare lavender rock mountains, pale peach layered hills and mesas beyond. Sky bodies: two enormous overlapping mottled orange discs (a close double sun or two companion bodies), and one small pale green banded body. Star: large orange, by the page text; a close pair of orange dwarfs fits the two discs.
+
+TAKEN FROM TEXT ONLY: That the big orange disc is a sun (the picture shows two overlapping mottled discs that could as easily be planets). That the whole population is assimilated by a hive mind and moves as coordinated groups, and that there is a city which divides when coordination fails (no city exterior is pictured). That a single viewpoint overlooks the landscape. Episode: S02E03 Auto Erotic Assimilation.
+
+NOT SHOWN: The city from outside, its streets and skyline; what the lounge building looks like from outside or where it stands; whose portraits are carved and whether a third is finished; the far side of the mountain; open water for certain; night; whether the two overlapping discs are one body or two; what the tiny marks on the slope are. The cloud on the mountain is blurred in the source picture, so its true shape is uncertain. No text on this page reads as an instruction to the reader.
+

@@ -1,6 +1,6 @@
 # Hand-off: the real galaxy
 
-The universe map is becoming the real Milky Way: the home things round our Solar System, each hand-made world in the place of a similar real planet, generated planets on catalogue stars nobody knows, and nothing sized up to be seen. The design is written, the frame and the table of places are in the code (`src/lib/space/milkyway.js`, `src/components/universe/realPlaces.js`), and the home system is the Solar System's: Earth at home among the stations, the Sun an orbit off at its true size. The custom worlds and the Maw have not moved.
+The universe map is becoming the real Milky Way: the home things round our Solar System, each hand-made world in the place of a similar real planet, generated planets on catalogue stars nobody knows, and nothing sized up to be seen. The design is written, the frame and the table of places are in the code (`src/lib/space/milkyway.js`, `src/components/universe/realPlaces.js`), and the home chart shows [the Solar System](../decisions/2026-12-15-the-home-solar-system.md). The Sun lights all eight planets and the Moon. The stations remain at Earth. The custom worlds and the Maw have not moved.
 
 ## The designs
 
@@ -18,10 +18,10 @@ In this order, a pull request each. A file in another lane is asked for before i
 
 - **Finding, the key and the touch button** (the rest is pull request 2508): one key (N) in `scene.js` and one touch button in `UniverseMap.jsx` to step Route, All, Off; and the tick’s faintness from the star field lane’s law. Was: in `scene.js`’s tags, `wonderTags.js` and the HUD kit; `aim.js` unchanged. The law of how big and bright a far body is drawn is the star field lane’s (`src/lib/space/apparent.js`); the suns, `landmarks.js` and the Maw far off are the picture lane’s. Pairs: the markers on and off. Touch on a tablet.
 - **Astra’s generator, ported**: the four kinds of address (a catalogue star, an archive host, a field star of a 40-parsec cell, a numbered system) made by Astra’s own code under `src/lib/space/astra/`, read from the catalogue bundled with the explorer, tested against the pinned build; then (the old ids’ map onto numbered systems is `src/lib/space/oldIds.js`) the cell index, and the generator’s swap with `SECTOR` at 40 parsecs and the fingerprint re-taken. The second design of this lane says how.
-- **The other planets as bodies**, the main belt, the Kuiper belt, the gate at the heliopause, the Vault beyond the Moon. The bodies are drawn by the planets lanes from this lane’s table; the belt by the sun and belt lane.
+- **The main belt**, the Kuiper belt, the gate at the heliopause and the Vault beyond the Moon. The sun and belt lane owns the belt.
 - **The custom worlds to their hosts** (on hold): `neighbourhoods.js` becomes `realPlaces.js`’s rows through `mapOf(placeOf(id), SUN.at)`; a landmark sun becomes its world’s host (`HOST_OF`); `SPREAD`, `WORLD_SCALE` and `STAR_SCALE` retire. The star field lane takes `U` into `sky/catalogFrame.js` and the heart to 8,178 pc.
 - **The Maw at Sagittarius A\***: `deep.js`’s `mawAt` stops roaming, its shadow is `holeShadow(REAL.maw.mass)`, `HOLE_SCALE` retires. Pairs: far and near.
-- **The nav map’s levels and the jump’s length** (`jumpSeconds`). Pairs: the nav map.
+- **The nav map’s levels beyond the Solar System and the jump’s length** (`jumpSeconds`). Pairs: the nav map.
 - **Saves and the protocol** by place and offset; the Curve’s pocket out of the galaxy’s drawn space.
 - **The questions for the owner**, each built to its default: a law or true proportions inside a system; the stations’ size against Earth; which hole the Maw is; the stations round Earth or the Sun; the home belt as the main belt; famous hosts for custom worlds; the gate at the heliopause; the Curve’s pocket leaving the galaxy; an old save’s generated world becoming Astra’s; the rate of time on a shared map.
 

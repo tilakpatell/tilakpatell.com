@@ -1,0 +1,63 @@
+06  Wasp Earth
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: interior (a garage workshop and a dining room in a parallel Earth household whose people are human-sized wasps)
+
+WORTH GENERATING AS A WORLD: interior only - the page shows two rooms and says the source gives little street geography; as a planet it would be entry 1's suburban Earth with wasp-people and paper-nest growths added, which is inference.
+
+WHAT THE SCREENSHOTS SHOW: LEFT ('Wasp Rick in his workshop'): eye-level interior, figure centred. A wasp-bodied person about human height stands on four long legs: each has a thin brown-yellow upper segment rising from the waist to a high knee and a thick bright-yellow lower segment down to the floor; one foot wears a brown shoe. A yellow-and-black striped upright thorax, a narrow dark waist and a large yellow-and-black striped abdomen hanging behind and below. One pair of pale, human-like arms with hands and brown cuffs is raised in a shrug. Two translucent amber veined wings spread to its right. A human-like face with yellow eyes, large curved yellow mandibles at the jaw, two yellow antennae with dark tips, and a crown of spiky light-blue hair. The room is the same garage as entry 3: grey-mauve walls, a cork pinboard with pale notes and red string at upper left, a wall calendar with a mountain picture, a deep utility sink on legs with a pale green two-handled tap, dark base cabinets with round knobs under a counter at left, a pale green washing machine behind the figure, a door with a round knob at far right, pale grey-green floor.
+
+RIGHT ('A family meal'): a narrow picture, only about 319 px wide between dark side panels, so detail is limited. High-angle view of a dining room. Six wasp-people sit on chairs with teal upholstery and brown wooden frames round a rectangular table with a yellow-green cloth; they keep human hair (two have spiky light-blue hair, others orange, brown and blonde) and have dark feathery antennae. On the table lies a large saturated-green segmented caterpillar with a brown head and brown spines along its back, as long as the table, being eaten, with bright yellow-green fluid. Walls are cream; at left an arched opening leads to a salmon-pink room; a small framed flower picture hangs on the cream wall; a window at the back has a dusty red curtain and shows a dark slate-grey sky over a pale lilac band and a dark green band (lawn or hedge). Floor of tan boards. At upper right a large dark papery mass with open hexagonal cells, a few capped in cream-white, fills the ceiling corner, about 1.5 m across.
+
+PALETTE: 
+  - #68615b workshop wall (grey-mauve)
+  - #8a968a workshop floor (pale grey-green)
+  - #3d4747 workshop base cabinets
+  - #8b8467 cork pinboard (khaki)
+  - #a1ac93 notes pinned to the board (pale sage)
+  - #babaa0 utility sink (pale stone)
+  - #7a9471 washing machine (pale green)
+  - #dec113 wasp yellow on the legs (bright)
+  - #bbba32 wasp yellow in shade
+  - #353024 wasp stripes and joints (black-brown)
+  - #8b8250 translucent wing membrane (amber, see-through)
+  - #add4df hair tuft (light blue)
+  - #dbce9f dining room wall (cream)
+  - #fec7af adjoining room wall seen through the arch (salmon pink)
+  - #af6c5e window curtain (dusty red)
+  - #6f7578 sky outside the window (slate grey)
+  - #a0905f dining room floorboards (tan)
+  - #4b4426 paper nest (dark olive-brown) with paler cell rims
+  - #e6e1bb capped nest cells (cream-white)
+  - #aead43 tablecloth (yellow-green)
+  - #014f65 chair upholstery (deep teal)
+  - #704829 chair wood
+  - #1bb14d caterpillar body (saturated green)
+  - #a3e137 fluid on the table (bright yellow-green)
+
+SKY AND LIGHT: No open sky in either picture. Workshop: flat cool interior light from overhead, as from fluorescent tubes, low contrast. Dining room: warm even interior light; the window shows a dark slate-grey sky above a pale lilac band and a dark green band, which reads as heavy overcast or dusk over a lawn or hedge. Time of day not determinable.
+
+TERRAIN: None shown. Both pictures are interiors on flat floors. The text says the source gives little street geography.
+
+WATER AND WEATHER: None shown or stated; the window suggests a dull grey sky.
+
+LIFE: Seen: wasp-people replacing humans one for one. About 1.7 to 1.9 m, six limbs (in the workshop picture the figure stands on four long legs and uses one pale human-like pair as arms), narrow waist, heavy striped abdomen about 0.8 m long, translucent veined wings about 1 m each, antennae, mandibles; they keep a human-like face, human hair and the odd shoe. One giant caterpillar, saturated green with a brown head and brown dorsal spines, segmented, about 1.8 m long, served as food. One paper nest indoors. A dark green band of lawn or hedge outside the window; no other plants beyond a flower in a framed picture.
+
+BUILT THINGS: Standard human suburban interiors at human scale: garage workshop with pinboard, calendar, utility sink, counter and cabinets, washing machine, door; dining room with rectangular table, six upholstered wooden chairs, curtained window, framed picture, tan board floor, an arch to a pink room. The one non-human built thing is the paper nest: a bulbous dark olive-brown papery mass with open hexagonal comb cells each roughly 15 to 20 cm across (about head-sized), some capped cream-white, attached to ceiling and wall at the room corner.
+
+PHOTOREAL TRANSLATION: Render the house as the same real suburban house as entry 1, with real painted drywall, vinyl or board flooring, laminate cabinets and oak furniture, and change only what wasps would change. People: a human-wasp hybrid, which is what makes them recognisable: glossy sclerotised chitin in warning yellow and black on thorax, abdomen and legs, fine body hair, wing membranes with dark veins and a faint iridescent sheen, translucent so the room shows through; but keep the human-like face (with large yellow eyes and mandibles at the jaw), the human hair and the pale forearms and hands. For believable weight at this size keep the drawn thick, column-like lower legs and treat the wings as display rather than flight surfaces. Nest: real paper-wasp carton made of chewed wood fibre, in banded grey, tan and brown layers like a hornet nest's envelope, with open hexagonal comb underneath and a few cells capped in pale silk, matte and fibrous; let it colonise ceiling corners, eaves and porch soffits. Food: a real hornworm-like caterpillar, saturated leaf green with paler segment rings, brown spines and a waxy skin. Light: ordinary domestic interior, warm tungsten in the dining room, cool fluorescent in the workshop. If an exterior is needed, it is an inference: the entry 1 street with large paper nests under eaves and in trees. Kept as shapes: the wasp silhouette on tall legs with spread wings and hanging striped abdomen; the hex-celled nest in the corner; the long green caterpillar on the table. Become materials: chitin, wing membrane, nest paper.
+
+CUSTOM TEXTURES NEEDED: 
+  - Wasp chitin: warning yellow #dec113 (#bbba32 in shade) with black-brown #353024 bands, hard glossy shell with fine punctures and sparse short hairs, roughness 0.3
+  - Wing membrane: transparent amber #8b8250 at about 40 percent opacity, dark branching veins, faint thin-film iridescence, roughness 0.2
+  - Paper nest envelope: layered chewed-wood-fibre paper in swirled grey-brown bands around #4b4426 to pale tan, matte and fibrous, roughness 0.95
+  - Nest comb: open hexagonal cells 15 to 20 cm across with thin pale papery walls and dark interiors, a few capped in cream-white #e6e1bb
+  - Caterpillar skin: saturated leaf green #1bb14d with paler segment rings and brown spines, waxy soft sheen, subsurface scattering, roughness 0.45
+
+GENERATOR PARAMETERS: World class: rocky, Earth twin (stated to be a parallel universe version of the same household; nothing planetary is shown). Radius: Earth-like, because rooms, furniture and counter heights are human-scale and the setting is a counterpart Earth. Sea level and colour, atmosphere, cloud cover: not shown; use entry 1's Earth defaults (blue sky, about 70 percent ocean, moderate cloud); the window shows a dark grey sky at the moment pictured. Dominant biome at the site: temperate suburb, assumed. Moon: one (default). Star: single G-type sun (default). Generator-relevant additions are props, not terrain: paper nests on and in buildings, wasp-people as the population.
+
+TAKEN FROM TEXT ONLY: That this is a universe where Rick's counterpart is a wasp, reached through a chain of clone bodies; that the episode gives little street geography; that the counter is at roughly human height; that the workstation has tools (none are visible in the picture); that the caterpillar on the table is a living counterpart of a known character (Mr. Goldenfold); that the household is welcoming to Rick. The translucent wings, striped abdomens, cabinets, counter and conventional table are both stated and visible.
+
+NOT SHOWN: Any exterior at all beyond a strip of grey and green through one window: street, house outside, sky, landscape, vehicles, how wasp-people's towns differ from human ones. Whether nests appear outdoors. The tools the text mentions at the workstation. The crystal expedition and the clone-body routing are story context with no picture. The right picture is narrow and small, so the exact count of diners and the nest's full extent are uncertain.
+

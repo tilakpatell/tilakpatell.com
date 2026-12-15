@@ -22,7 +22,8 @@
 //   shaders and the deep-space giants' (universe/deepspaceShaders.js)
 // ringOnBody(mat, u): the ring's shadow on a world lit by lib/three/bodyLight.js
 //   (hooked before bodyLight: its light loop dims its own star by `bodyShade`,
-//   BODY_SHADE); u its uniforms, ringUniforms()
+//   BODY_SHADE); u its uniforms, ringUniforms(). Define FILTER_RING_SHADOW
+//   on the receiving material for a strip with measured, mipmapped opacity.
 // planetOnRing(mat, u): the planet's shadow on its ring, a standard material's
 //   direct light or a basic one's colour, instanced or not; u, planetUniforms()
 // planetShadeAt(at, centre, r, sun) → 0 … 1: planetShade, the same sum in JS
@@ -79,10 +80,18 @@ float bodyShade( vec3 toSun ) {
   float facing = dot( l, uRingN );
   if ( abs( facing ) < 1e-4 ) return 1.0;
   float t = dot( uRingC - vShadeW, uRingN ) / facing;
-  if ( t <= 0.0 ) return 1.0;
   float u = ( length( vShadeW + l * t - uRingC ) - uRingIn ) / ( uRingOut - uRingIn );
-  if ( u <= 0.0 || u >= 1.0 ) return 1.0;
+  #ifdef FILTER_RING_SHADOW
+  // A single shadow pixel can cover many gaps. Measure it before clipping.
+  float ringSpan = fwidth(u);
+  #endif
+  if ( t <= 0.0 || u <= 0.0 || u >= 1.0 ) return 1.0;
+  #ifdef FILTER_RING_SHADOW
+  float level = log2(max(1.0, ringSpan * float(textureSize(uRingMap, 0).x)));
+  return ringThrough( uRingAlpha * textureLod( uRingMap, vec2( u, 0.5 ), level ).a, facing );
+  #else
   return ringThrough( uRingAlpha * textureLod( uRingMap, vec2( u, 0.5 ), 0.0 ).a, facing );
+  #endif
 }`;
 
 export const PLANET_SHADE_GLSL = /* glsl */ `

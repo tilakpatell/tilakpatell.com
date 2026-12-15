@@ -27,6 +27,8 @@
 //   pictureShader({ fragmentShader }) → { fragmentShader, swapped }: the air on a lit shader
 //   PICTURE_LIGHT_GLSL: `vec3 pictureLight(vec3 c)`, a sky's display colour as light
 //   PICTURE_AIR_GLSL: the air's uniforms and `vec3 pictureAir(vec3 dir)`, for a world's own shader
+//   rampOn(m, ramp) → `m`, a standard material, its direct diffuse stepped by `ramp` as `material({ ramp })`'s
+//     is (a copy made outside a join: hyperspace3d/shipCopy.js's toon parts)
 //   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, keyOffset, space, toneMap }) → {
 //     exposure, film, uniforms,
 //     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it
@@ -183,7 +185,7 @@ const STANDARD = { roughness: 0.6, metalness: 0 };
 // A standard material's direct light stepped by a ramp (./pictureRamp.js): three's physical lights chunk
 // with RE_Direct_Physical's diffuse lit by ramp(n·l) × the light's colour, the specular three's own, the
 // levels baked in (so the key names them)
-function rampOn(m, ramp) {
+export function rampOn(m, ramp) {
   const levels = rampOf(ramp === true ? undefined : ramp);
   const chunk = rampDiffuse(THREE.ShaderChunk.lights_physical_pars_fragment, levels);
   if (!chunk) throw new Error('picture: three’s direct diffuse line has moved; pictureRamp.js’s DIFFUSE_LINE wants its new form');

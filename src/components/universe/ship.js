@@ -59,6 +59,7 @@
 // rate into a wall.
 
 import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, pairReach, trenchBand } from './deep';
+import { SOLAR_SOLIDS } from './solarGoals';
 import { STAR_HEAT } from './starHeat';
 import { BODIES, EARTH, HOME_AT, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
@@ -66,6 +67,7 @@ import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
 import { sunFor } from './lighting';
+import { planetHeight } from '../../lib/flight/planetArrival';
 import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
@@ -202,12 +204,13 @@ function approachAt(x, y, z) {
 }
 // what the ship can't fly through: every planet and station, the sun, and
 // the wonders out in deep space
-export const SOLIDS = [...PLANETS, { id: 'sun', at: SUN.at, r: SUN.r, reach: SUN.r * 1.4 }, ...DEEP_SOLIDS];
+export const SOLIDS = [...PLANETS, ...SOLAR_SOLIDS, ...DEEP_SOLIDS];
 export const isPlace = (id) => Boolean(PLANET[id]);
 // where the autopilot can take you: the planets and stations, and out in
 // deep space every wonder (a nebula, which isn't solid, is somewhere to fly
 // into: its goal is its middle)
 export const GOALS = {
+  ...Object.fromEntries(SOLAR_SOLIDS.map((o) => [o.id, o])),
   ...Object.fromEntries(DEEP_SOLIDS.filter((o) => !o.part).map((o) => [o.id, o])),
   ...Object.fromEntries(WONDERS.filter((w) => w.solid === false).map((w) => [w.id, { id: w.id, at: w.at, r: w.r, reach: 0, deep: true }])),
   // (a binary is gone to as a pair: its middle, the point the two go round, and parked at out past either
@@ -363,10 +366,15 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
   // a world is parked at on its day side (lighting.js), so it's seen lit,
   // not a black disc: the rim of it, coming from the night side
   const u = byId(id);
-  const sun = !deep && u.kind !== 'core' && !u.portal ? sunFor(id) : null;
+  const sun = p.solar && id !== 'sun' ? SUN.at.map((v, i) => v - p.at[i]) : !deep && u.kind !== 'core' && !u.portal ? sunFor(id) : null;
   const sl = sun ? Math.hypot(sun[0], sun[2]) || 1 : 1;
   // (`park`: a place that says how far off it is parked at itself, the Vault: deep.js's VAULT_PARK)
-  const d = out ?? p.park ?? p.reach + (deep ? PARK * 4 : PARK);
+  const distance = out ?? p.park ?? p.reach + (deep ? PARK * 4 : PARK);
+  // The ship levels off. As at a planetary jump, park above the equator
+  // so the whole globe fits both the chase and the cockpit. Keep the true
+  // distance at the one worldCarry.js uses to follow the moving planet.
+  const d = p.solar ? distance / Math.hypot(1, planetHeight(1)) : distance;
+  const y = p.at[1] + (p.solar ? planetHeight(d) : deep ? 0 : SHIP.height);
   const al = Math.hypot(from[0] - p.at[0], from[1] - p.at[2]) || 1;
   const ax = (from[0] - p.at[0]) / al;
   const az = (from[1] - p.at[2]) / al;
@@ -383,10 +391,10 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
     const inMap = out < SECTOR_RADIUS[sec.id] + 30;
     // (clear of the others: up to 4, less the less clear it is; a spot not quite clear never outscores one that is)
     const day = sun ? (dx * sun[0] + dz * sun[2]) / sl : 0;
-    const score = dx * ax + dz * az + (4 * Math.min(clear, ORBIT_IN + 0.2)) / (ORBIT_IN + 0.2) + (inMap ? 2 : 0) + (day >= -1e-9 ? 3 : 0);
+    const score = dx * ax + dz * az + (p.solar ? 2 * day : 0) + (4 * Math.min(clear, ORBIT_IN + 0.2)) / (ORBIT_IN + 0.2) + (inMap ? 2 : 0) + (day >= -1e-9 ? 3 : 0);
     if (!best || score > best.score) best = { score, x, z, heading: headingTo(-dx, -dz) };
   }
-  return { x: best.x, y: p.at[1] + (deep ? 0 : SHIP.height), z: best.z, heading: best.heading };
+  return { x: best.x, y, z: best.z, heading: best.heading };
 }
 
 // Where a new ship can start with nowhere picked: round the edge of the
@@ -981,8 +989,10 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
     const rr = ((o.berth ?? o.r) + clearance + 0.5) ** 2 - dy * dy;
     return rr > 0 ? Math.sqrt(rr) : 0;
   };
+  // A solar park is well clear of the target, on its lit side. Coming
+  // from the night side, the planet itself can be in the way.
   for (const o of solids) {
-    if (o.id === id) continue;
+    if (o.id === id && !o.solar) continue;
     const r = widthAt(o);
     if (r <= 0) continue;
     const ox = o.at[0] - s.x;
@@ -1011,7 +1021,7 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   const stopping = (s.speed * s.speed) / (2 * brakes) + 3;
   let danger = false;
   for (const o of solids) {
-    if (o.id === id) continue;
+    if (o.id === id && !o.solar) continue;
     const r = widthAt(o);
     if (r <= 0) continue;
     const ox = o.at[0] - s.x;

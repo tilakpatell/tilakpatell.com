@@ -20,7 +20,7 @@
 // wonderBody(id) → the same for a wonder that is a world going round (Aurelia, Glacia, the Wanderer: systems.js's
 //   MOVERS that are deep.js's WONDERS), parked at as the autopilot parks at a wonder (its solid's reach +
 //   PARK_GAP.deep), moving by systems.js's worldAt; `found`, as a deep star's planet is, with its zone
-// WORLD_BODIES → a body for each of systems.js's MOVERS (a wonder's its wonderBody), then each deep star's planet
+// WORLD_BODIES → systems.js's MOVERS, the deep stars’ planets and the moving Solar System bodies
 // besideOf(ship, bodies, t, was = null) → the id of the found body the ship is beside at t: `was` while
 //   the ship is still in that one's carry zone, else the one whose zone has all of the ship's motion
 //   that it is least far past the park of; null when none
@@ -44,6 +44,8 @@ import { POSITIONS, REACH } from './layout';
 import { PARK_GAP } from './ship';
 import { MOVERS, worldAt } from './systems';
 import { DEEP_MOVERS, DEEP_SOLIDS, deepAt } from './deep';
+import { SOLAR_MOVERS, solarAt } from './solarSystem';
+import { SOLAR_SOLIDS } from './solarGoals';
 import { carry, carryFrames, carryZone, frameOf } from './places/carry';
 
 export function worldBody(id, at = worldAt) {
@@ -69,7 +71,16 @@ export function wonderBody(id, at = worldAt) {
   return { ...body, zone: carryZone(body) };
 }
 
-export const WORLD_BODIES = [...MOVERS.map((id) => (POSITIONS[id] ? worldBody(id) : wonderBody(id))), ...DEEP_MOVERS.map(deepBody)];
+// Solar parks are farther out than the deep stars’ parks. Carry the ship
+// from that exact distance, including through a pause or a background tab.
+function solarBody(id) {
+  const { at, reach, park } = SOLAR_SOLIDS.find((s) => s.id === id);
+  const scratch = [0, 0, 0];
+  const body = { id, at, reach, park, move: (row, t) => solarAt(id, t, scratch), found: true };
+  return { ...body, zone: carryZone(body) };
+}
+
+export const WORLD_BODIES = [...MOVERS.map((id) => (POSITIONS[id] ? worldBody(id) : wonderBody(id))), ...DEEP_MOVERS.map(deepBody), ...SOLAR_MOVERS.map(solarBody)];
 
 // (it runs every frame: a deep star has two planets, and Ember's outer one passes the inner one's park
 // 122 off once in twenty minutes, inside its own zone, so the one the ship is beside is kept while the
