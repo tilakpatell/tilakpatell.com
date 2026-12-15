@@ -21,7 +21,8 @@
 //
 // pickLevel(samples: [{ level, ms }], budget) → level   (pure)
 // gpuTimer(gl) → { measure(fn) → Promise<ms | null>, dispose() } | null
-// calibrate({ renderer, draw, setLevel, levels, budget, frames, frame, alive, start }) → Promise<level>
+// calibrate({ renderer, draw, setLevel, levels, budget, frames, frame, alive, start, clock, deadline }) → Promise<level>:
+//   a step left after EARLY frames past FAR × budget, the walk stopped at `deadline` ms (DEADLINE)
 // frameTime({ renderer, draw, frames, frame, alive }) → Promise<ms | null>: the typical frame of the picture as
 //   it is, timed the same way and nothing moved, for a level that takes no calibrated step (High and Ultra:
 //   lib/device's holdMeasured reads from it whether the chip carries the level its name earned)
@@ -114,7 +115,9 @@ const waited = (gl, fn) => {
 
 // `frames` draws timed, after a couple that are not (the size's buffers
 // made, whatever's left sent)
-async function timed(gl, timer, { draw, frames, frame, alive }) {
+// (`enough(times)`: whether what's timed so far already answers, so the rest
+// of the step's frames needn't be drawn)
+async function timed(gl, timer, { draw, frames, frame, alive, enough = () => false }) {
   for (let i = 0; i < 2 && alive(); i++) {
     draw();
     await frame();
@@ -124,6 +127,7 @@ async function timed(gl, timer, { draw, frames, frame, alive }) {
     const ms = timer ? await timer.measure(draw) : waited(gl, draw);
     if (ms != null) times.push(ms);
     if (!timer) await frame();
+    if (enough(times)) break;
   }
   return times;
 }
@@ -139,7 +143,16 @@ export async function frameTime({ renderer, draw, frames = 12, frame = nextFrame
   return times.length ? median(times) : null;
 }
 
-export async function calibrate({ renderer, draw, setLevel, levels = [0, 1, 2, 3, 4], budget = BUDGET, frames = 12, frame = nextFrame, alive = () => true, start = 0 }) {
+// A step is left after EARLY frames whose typical one is past FAR times the
+// budget: it can't fit, and a software renderer's frame takes seconds. The
+// whole walk stops at DEADLINE ms, and if nothing measured fits by then it
+// starts at the softest step (lib/three/pace sharpens it as frames allow).
+export const EARLY = 3;
+export const FAR = 3;
+export const DEADLINE = 8000;
+const clockNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+export async function calibrate({ renderer, draw, setLevel, levels = [0, 1, 2, 3, 4], budget = BUDGET, frames = 12, frame = nextFrame, alive = () => true, start = 0, clock = clockNow, deadline = DEADLINE }) {
   let gl = null;
   try {
     gl = renderer.getContext();
@@ -148,12 +161,17 @@ export async function calibrate({ renderer, draw, setLevel, levels = [0, 1, 2, 3
   }
   const timer = gpuTimer(gl, { frame });
   const samples = [];
-  for (const level of levels.filter((l) => l >= start)) {
+  const t0 = clock();
+  const late = () => clock() - t0 >= deadline;
+  const walk = levels.filter((l) => l >= start);
+  const enough = (times) => late() || (times.length >= EARLY && median(times) > FAR * budget);
+  for (const level of walk) {
     if (!alive()) break;
     setLevel(level);
-    const times = await timed(gl, timer, { draw, frames, frame, alive });
+    const times = await timed(gl, timer, { draw, frames, frame, alive, enough });
     for (const ms of times) samples.push({ level, ms });
     if (times.length && median(times) <= budget) break; // (sharpest that fits: the softer ones needn't be tried)
+    if (late()) return walk.at(-1) ?? levels[0]; // (out of time with nothing that fits: the softest step)
   }
   return pickLevel(samples, budget);
 }
