@@ -156,10 +156,21 @@ describe('an open sheet on a ship', () => {
     hero.add(fin, plate);
     shadows.frame(camera, hero, []);
     expect(fin.material.shadowSide).toBe(THREE.DoubleSide);
-    expect(fin.customDepthMaterial).toBe(sheetDepthMaterial());
+    expect(fin.customDepthMaterial).toBe(sheetDepthMaterial(fin.material));
     expect(fin.customDepthMaterial).toMatchObject({ polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units, depthPacking: THREE.RGBADepthPacking });
     expect(ship.material.shadowSide).toBeNull();
     expect(ship.customDepthMaterial).toBeUndefined();
     expect(plate.customDepthMaterial).toBeUndefined();
+  });
+
+  it('gives each open material a depth material of its own, so a cut-out sheet keeps its holes', () => {
+    const { shadows, camera, hero } = rig();
+    const plain = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial());
+    const grille = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial({ map: new THREE.Texture(), alphaTest: 0.5 }));
+    const twin = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5, 2, 2), plain.material);
+    hero.add(plain, grille, twin);
+    shadows.frame(camera, hero, []);
+    expect(grille.customDepthMaterial).not.toBe(plain.customDepthMaterial);
+    expect(twin.customDepthMaterial).toBe(plain.customDepthMaterial);
   });
 });

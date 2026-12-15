@@ -23,9 +23,14 @@ const takes = (o) => shadowRoles(o.material).receive;
 // side from the material drawn, even over a custom depth material.
 export const OPEN = 0.02;
 export const SHEET_DEPTH = { factor: 4, units: 4 };
-let sheetDepth = null;
-export const sheetDepthMaterial = () =>
-  (sheetDepth ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units }));
+// (one a material: three writes the drawn material's map and cut-out onto a
+// custom depth material at each draw but makes its shader once, so a grille
+// sharing a plain sheet's would cast solid)
+const sheetDepths = new WeakMap();
+export function sheetDepthMaterial(material) {
+  if (!sheetDepths.has(material)) sheetDepths.set(material, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units }));
+  return sheetDepths.get(material);
+}
 
 const shares = new WeakMap();
 export function openShare(geometry) {
@@ -69,7 +74,9 @@ function castBothSides(group) {
     m.userData.bothSides = true;
   }
   group.traverse((o) => {
-    if (o.isMesh && o.castShadow && !o.isSkinnedMesh && o.customDepthMaterial === undefined && [].concat(o.material).some((m) => m.userData.bothSides)) o.customDepthMaterial = sheetDepthMaterial();
+    if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.customDepthMaterial !== undefined) return;
+    const both = [].concat(o.material).find((m) => m.userData.bothSides);
+    if (both) o.customDepthMaterial = sheetDepthMaterial(both);
   });
 }
 
