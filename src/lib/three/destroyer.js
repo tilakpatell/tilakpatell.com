@@ -8,6 +8,8 @@ import { imperialHull } from './imperial';
 import { lighterUrl } from './lighter';
 import { dressShip } from './shipLook';
 
+const KEY = 2.35; // (the map's key in the home system: components/universe/lighting.js's KEY, which lib may not import)
+
 const master = imperialHull('destroyer', 'near', 'ultra').url;
 const far = imperialHull('destroyer', 'far').url;
 const small = lighterUrl(master, 512);
@@ -41,10 +43,31 @@ function trimGalleries(root, stride) {
   });
 }
 
+// The ports and the bridge's windows are lit rooms seen through glass. The
+// file gives them 2.5, set in the viewer's studio: thirteen times the paint
+// beside them at its brightest under the map's key (albedo · key / π = 0.19),
+// so 7,808 of them speckled a sunlit hull white. A lit room is far dimmer
+// than paint in hard sun, and far brighter than the same paint in shade. Here
+// a port gives `share` of what a plate square to the key gives: the sun loses
+// it on the lit side, and it reads against the shade, where the hull is a
+// twentieth of that or less.
+//   portGlow(key) → the emissive strength for that key light
+//   dimPorts(root, key = KEY) → root, its 'Warm lights' and 'Cool lights' at portGlow(key)
+export const PORT = Object.freeze({ share: 0.5, albedo: 0.26, names: /^(Warm|Cool) lights$/ });
+export const portGlow = (key = KEY) => (PORT.share * PORT.albedo * Math.max(0, key)) / Math.PI;
+export function dimPorts(root, key = KEY) {
+  const glow = portGlow(key);
+  root?.traverse?.((o) => {
+    for (const m of o.isMesh ? [].concat(o.material) : []) if (PORT.names.test(m.name ?? '') && m.emissive) m.emissiveIntensity = glow;
+  });
+  return root;
+}
+
 export async function loadDestroyer(file = imperialHull('destroyer').url) {
   const model = await loadGLTF(file === far ? small : file) ?? await loadGLTF(far);
   if (!model) return null;
   const hull = dressShip(cloneScene(model), { authoredLights: true });
+  dimPorts(hull);
   await applyDestroyerAO(hull);
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);

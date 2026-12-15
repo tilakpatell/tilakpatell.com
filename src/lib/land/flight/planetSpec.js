@@ -35,6 +35,7 @@ import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
 import { hash64 } from './hash.js';
 import { generatedSpecOf } from './generated.js';
+import { namedAstraSpecOf } from './namedSpec.js';
 import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } from './planetTables.js';
 
 // The ground's version, for what's built on it (the shared world's
@@ -56,6 +57,10 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } 
 // (8: generated worlds use Astra's own address, terrain and full radius.
 // Keep saved local x,z and sample the new height, including on old aliases.)
 export const TERRAIN_VERSION = 8;
+// the ground version a spec's builds are stored with: the generated worlds' TERRAIN_VERSION, and for a named world
+// Astra draws its own count over it (./namedAstra.js's `ground`), so each named world's ground moves alone and a
+// build made on the hand-made ground takes its height again the day its world turns on
+export const groundVersionOf = (spec) => TERRAIN_VERSION + (spec?.groundVersion ?? 0);
 
 export { TYPE_BIOMES };
 
@@ -102,11 +107,11 @@ const specOf = ({ id, name, type, seed }, w) => ({
 
 // The map and flight both resolve generated worlds by address. A restored
 // history row can supply traffic, but can never change the world or ground.
-export function planetSpecOf(planetId, { expanse = null } = {}) {
+export function planetSpecOf(planetId, { expanse = null, asAstra = false } = {}) {
   if (typeof planetId !== 'string') return null;
   if (planetId.startsWith('u1:')) return astraSpecOf(planetId);
   const id = canonicalId(planetId);
-  if (!id || /:w\d+$/.test(id) || namedFamily(id)) return rowSpecOf(planetId, { expanse });
+  if (!id || /:w\d+$/.test(id) || namedFamily(id)) return rowSpecOf(planetId, { expanse, asAstra });
   // The unused last slot of a named family is reserved, even on old links.
   if (namedFamily(id.split(':').slice(0, 3).join(':'))) return null;
   const spec = astraSpecOf(id);
@@ -114,11 +119,13 @@ export function planetSpecOf(planetId, { expanse = null } = {}) {
 }
 
 // Authored worlds, the named families' satellite worlds and rogue rows.
-export function rowSpecOf(planetId, { expanse = null } = {}) {
+export function rowSpecOf(planetId, { expanse = null, asAstra = false } = {}) {
   if (typeof planetId !== 'string') return null;
   const named = planetId.toLowerCase();
   const w = WORLDS.find((x) => x.id === named);
-  if (w) return { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
+  // (a named world Astra draws, once its own switch is on: ./namedSpec.js; off, the hand-made spec as it always
+  // was. `asAstra` asks for it before its switch is on, for the checks and the shots)
+  if (w) return namedAstraSpecOf(w, { force: asAstra }) ?? { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
   const id = canonicalId(planetId);
   if (!id) return null;
   const p = expanseLookup(expanse)(id);

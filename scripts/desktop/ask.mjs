@@ -14,7 +14,7 @@
 // started, made, or failed and why).
 
 import { fileURLToPath } from 'node:url';
-import { gh } from './lib.mjs';
+import { gh, repoName } from './lib.mjs';
 
 async function pipelineFor(name) {
   if (name === 'gen3d') return (await import('../gen3d/runner.mjs')).pipeline;
@@ -60,7 +60,8 @@ export async function ask(kind, argv) {
   const { title, body } = p.request(given);
   const full = `${body}${note ? `\n\n${note}` : ''}`;
   if (dryRun) return { title, body: full };
-  const url = gh('issue', 'create', '--title', title, '--body', full, '--label', p.label);
+  // through REST, not `gh issue create`: a cloud session's gh has no GraphQL
+  const url = gh('api', `repos/${repoName()}/issues`, '-f', `title=${title}`, '-f', `body=${full}`, '-f', `labels[]=${p.label}`, '-q', '.html_url');
   return { title, body: full, url };
 }
 
