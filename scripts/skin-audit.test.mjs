@@ -18,6 +18,14 @@ describe('a model’s faults', () => {
     expect(faultsOf(json, [[32, 32]])).toEqual(['palette']);
     expect(faultsOf(json, [[1024, 1024]])).toEqual([]);
   });
+  it('is no palette when a one-colour body has a full normal map, and a map named in a material’s extras is bound', () => {
+    const json = {
+      accessors: base.accessors, images: [{}, {}, {}], textures: [{ source: 0 }, { source: 1 }, { source: 2 }],
+      materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } }, normalTexture: { index: 1 }, extras: { height: { index: 2 } } }],
+      meshes: [{ primitives: [prim(0, { TEXCOORD_0: 1 })] }],
+    };
+    expect(faultsOf(json, [[4, 4], [2048, 2048], [2048, 2048]])).toEqual([]);
+  });
   it('is unbound when a map is read through UVs the primitive lacks, or no material uses a texture', () => {
     const json = { ...base, materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }], meshes: [{ primitives: [prim(0)] }] };
     expect(faultsOf(json, [[1024, 1024]])).toContain('unbound');

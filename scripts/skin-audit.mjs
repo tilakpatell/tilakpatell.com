@@ -4,7 +4,8 @@
 //
 //   flat      half or more of its triangles drawn with no colour map, no
 //             emissive map and no vertex colour (a material's flat value)
-//   palette   its largest colour map 64 px or less (a palette, not a skin)
+//   palette   its largest colour map 64 px or less (a palette, not a skin),
+//             unless a normal map of more than 256 px gives it a surface
 //   unbound   a map no material uses, or a material's map on a primitive
 //             without the UVs it reads
 //   unrigged  a character or creature (by its folder: CHARACTER) with no skin
@@ -60,8 +61,13 @@ export function faultsOf(json, sizes = [], path = '') {
   };
   const colourMaps = mats.map((m) => m.pbrMetallicRoughness?.baseColorTexture).filter(Boolean).map(imageOf).filter((i) => i != null);
   const largest = Math.max(0, ...colourMaps.map((i) => Math.max(...(sizes[i] ?? [Infinity]))));
-  if (colourMaps.length && largest <= PALETTE) faults.push('palette');
-  const used = new Set(mats.flatMap((m) => texInfos(m).map((t) => t.index)));
+  // (a one-colour body with a surface of its own, a rock's albedo under full normal and roughness maps, is a skin)
+  const surfaces = mats.map((m) => m.normalTexture).filter(Boolean).map(imageOf).filter((i) => i != null);
+  const surface = Math.max(0, ...surfaces.map((i) => Math.max(...(sizes[i] ?? [0]))));
+  if (colourMaps.length && largest <= PALETTE && surface <= PALETTE * 4) faults.push('palette');
+  // a map a material names in its extras (a height its world reads, heroRocks.js) is bound too
+  const extrasOf = (m) => Object.values(m.extras ?? {}).filter((v) => v && typeof v === 'object' && Number.isInteger(v.index)).map((v) => v.index);
+  const used = new Set(mats.flatMap((m) => [...texInfos(m).map((t) => t.index), ...extrasOf(m)]));
   if ((json.textures ?? []).some((_, i) => !used.has(i))) faults.push('unbound');
   // (a clip pack, `<name>-walk.glb`, carries motion and no mesh: nothing to rig)
   if (CHARACTER.test(path) && (json.meshes ?? []).length && !(json.skins?.length) && !/(\.far|-far|\.lod\d|\/lod\/)/.test(path)) faults.push('unrigged');
