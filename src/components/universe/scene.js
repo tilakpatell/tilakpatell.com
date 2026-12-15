@@ -3081,6 +3081,7 @@ export async function create(canvas, ctx) {
     if (!s || props.frozen || state.crash) return;
     const arm = arms();
     pace(CADENCE[state.kind] ?? 0.18, g.cadence, FASTEST, gun);
+    gun.gap *= struck.worn().cadence; // (hurt guns fire slower: shipDamage.js)
     if (!arm.ready(now, gun.gap)) {
       if (arm.weapon.heavy && arm.ammo < 1 && now - (state.dryAt ?? 0) > 700) {
         state.dryAt = now;
@@ -4620,7 +4621,8 @@ export async function create(canvas, ctx) {
       cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null, spaceT: state.spaceT });
       if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
-      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
+      struck.mend(dt, state.core?.signature === 'xwing' ? 1.5 : 1); // (the crew bring the systems back, left alone; Artoo quicker)
+      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()) * struck.worn().regen);
       // (the X-wing's R2 patches them under fire: signatures/)
       else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
       labTick(dt);
@@ -4863,6 +4865,7 @@ export async function create(canvas, ctx) {
         m.group.quaternion.identity();
       }
       state.shield = 100;
+      struck.repair(); // (a new ship: its systems whole)
       state.lowSaid = false;
       m.group.visible = true;
       m.pivot.rotation.set(0, 0, 0);
@@ -5246,6 +5249,9 @@ export async function create(canvas, ctx) {
       input.boost = false;
       input.interdicted = 1;
     }
+    // battle damage: the ship flies on what its systems have left (struck.js, lib/combat/flight/shipDamage.js)
+    input.worn = struck.worn();
+    if (!input.worn.boost) input.boost = false;
     if (state.keys.fire || state.fireBtn || state.pad?.fire) fire(); // (the trigger held: at the guns' own pace)
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);

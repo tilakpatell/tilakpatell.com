@@ -1311,3 +1311,26 @@ describe('the ship’s tiers in flight', () => {
     expect(b).toEqual(a);
   });
 });
+
+describe('a ship flown on worn systems (input.worn: lib/combat/flight/shipDamage.js)', () => {
+  const fly = (input, secs = 8) => {
+    let s = { ...spawn(null), x: 4000, y: 0, z: 4000, heading: 0, pitch: 0, bank: 0, speed: 0 };
+    for (let t = 0; t < secs; t += 1 / 60) s = step(s, input, 1 / 60, []).ship;
+    return s;
+  };
+  it('cruises and boosts slower with its engines hurt, by the share it is given', () => {
+    const whole = fly({ throttle: 1 });
+    const hurt = fly({ throttle: 1, worn: { speed: 0.55, accel: 0.5, turn: 1, roll: 1 } }, 16);
+    expect(hurt.speed / whole.speed).toBeCloseTo(0.55, 1);
+  });
+  it('turns slower with its wings hurt, and as it always did with none', () => {
+    const turn = (worn) => Math.abs(fly({ throttle: 1, turn: 1, worn }, 1.5).rate);
+    expect(turn({ speed: 1, accel: 1, turn: 0.6, roll: 0.5 }) / turn(undefined)).toBeCloseTo(0.6, 1);
+    expect(turn({ speed: 1, accel: 1, turn: 1, roll: 1 })).toBeCloseTo(turn(undefined), 9);
+  });
+  it('is never stopped by it: a share under the least is held there, and one over 1 gives nothing', () => {
+    const whole = fly({ throttle: 1 });
+    expect(fly({ throttle: 1, worn: { speed: 0, accel: 0, turn: 0, roll: 0 } }, 30).speed).toBeGreaterThan(whole.speed * 0.35);
+    expect(fly({ throttle: 1, worn: { speed: 9, accel: 9, turn: 9, roll: 9 } }).speed).toBeCloseTo(whole.speed, 9);
+  });
+});

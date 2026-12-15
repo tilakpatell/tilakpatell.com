@@ -93,6 +93,7 @@ import { wellStep } from './wellFall';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
 import { consider, pick } from '../../lib/ai/utility';
+import { limpOf } from '../../lib/combat/flight/shipDamage';
 import { CROSS, REAR, beforeRun, earnedHit, faced as isFaced, onRun } from '../../lib/combat/flight/pilot';
 
 // who hunts for whom (sides.js: each side's factions, which kinds come and
@@ -1207,7 +1208,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         const off = Math.acos(clamp(dir[0] * wantDir[0] + dir[1] * wantDir[1] + dir[2] * wantDir[2], -1, 1));
         turnToward(dir, wantDir, turnRateAt(type, s0) * dt, h.side);
         // (its engine hit: it limps a while, and can be caught)
-        const top = speed * (1 - FIGHT.slow * (off / Math.PI)) * (h.limp > 0 ? h.limpBy : 1);
+        // (and a ship that is hurt is a ship that is slowed: under half its hull it loses speed, shipDamage.js's limpOf)
+        const top = speed * (1 - FIGHT.slow * (off / Math.PI)) * (h.limp > 0 ? h.limpBy : 1) * limpOf(h.hp / type.hp);
         const s1 = s0 + clamp(top - s0, -type.accel * dt, type.accel * dt);
         vel.x = dir[0] * s1;
         vel.y = dir[1] * s1;
