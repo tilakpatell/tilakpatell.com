@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CREWS } from '../universe/crews';
+import { crewById } from '../universe/shared/loading';
 import { RICKS, shipOf } from './ship';
 
 // The visitor crosses into the Curve in their own ship and leaves in it
@@ -8,8 +8,11 @@ import { RICKS, shipOf } from './ship';
 // universe shouldnt change it should still be your character").
 describe('the ship the Curve is flown in', () => {
   it('is the ship the visitor flew in with, for every ship', () => {
-    expect(CREWS.length).toBeGreaterThan(3);
-    for (const { id } of CREWS) expect(shipOf(id)).toBe(id);
+    // (the four a visitor can fly: crews.js's, reached through the universe's face)
+    for (const id of ['cruiser', 'falcon', 'xwing', 'rv']) {
+      expect(crewById(id)?.id).toBe(id);
+      expect(shipOf(id)).toBe(id);
+    }
   });
 
   it('is Rick’s cruiser only when none has been picked', () => {
