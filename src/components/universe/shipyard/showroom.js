@@ -25,13 +25,14 @@
 // programs linked again each time.
 
 import * as THREE from 'three';
-import { pixelRatio } from '../../../lib/device';
+import { budget, pixelRatio } from '../../../lib/device';
 import { shownLoop } from '../../../lib/shownLoop';
 import { keptView } from '../../../lib/keptView';
 import { releaseContext } from '../../../lib/three/renderer';
 import { LENGTH, buildShip } from '../shipModels';
 import { paintById } from '../paint';
 import { FPS, createFling, fitDistance, glowCopy, pulseAt, yawFromDrag } from './showroomRules';
+import { disposeFloor, dressFloor } from './dockFloor';
 import { EXTERIOR_UNIT, mountHero as mountOver, stageLighting, stageRenderer } from './shipStage';
 import { HOME_VIEW, easeAngle, easeTo, viewFor } from './showroomViews';
 
@@ -52,11 +53,13 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 20);
   const lights = stageLighting(scene, renderer);
-  // the dock's floor: a dark disc with a faint grid, under the ship
+  // the dock's floor: a disc of worn deck plate with a faint grid, under the ship (./dockFloor.js: its
+  // scan's maps come in once loaded; dark painted metal till then)
   const R = LENGTH * 1.25;
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, LENGTH * 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.8, metalness: 0.2 }));
   disc.position.y = -LENGTH * 0.24;
   disc.receiveShadow = true; // (the key's shadow, the one picture's: ./shipStage.js)
+  dressFloor(disc.material, { radius: R, small: budget().tier === 'low' }).catch(() => false);
   const grid = new THREE.GridHelper(R * 2, 16, 0x7cc8ff, 0x3a4a66);
   grid.material.transparent = true;
   grid.material.opacity = 0.25;
@@ -404,6 +407,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
       unfocus();
       model?.dispose();
       disc.geometry.dispose();
+      disposeFloor(disc.material);
       disc.material.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
