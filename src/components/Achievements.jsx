@@ -123,7 +123,7 @@ export const ACHIEVEMENTS = {
   schwifty: { name: 'I like what you got', desc: 'Kept the heads’ meter up to the end of the song at the Get Schwifty show' },
   evilrick: { name: 'Close Rick-counters', desc: 'Freed the dome’s Mortys and beat Evil Rick in his lair' },
   evilmorty: { name: 'The one behind him', desc: 'Spoke to the Morty with the eyepatch before his yellow portal took him' },
-  cronenberg: { name: 'Rick Potion #9', desc: 'Took the shovel and spoke to the Beth who stayed in Cronenberg World' },
+  cronenberg: { name: 'Rick Potion #9', desc: 'Took the shovel and spoke to the Beth who stayed on Earth C-137' },
   blooddome: { name: 'A man now', desc: 'Beat Hemorrhage in the Blood Dome' },
   prison: { name: 'Nine more seasons', desc: 'Sprang Rick from the Brainalyzer without a guard seeing' },
   cablestudio: { name: 'Between takes', desc: 'Put the channels on air before the cable studio went live' },

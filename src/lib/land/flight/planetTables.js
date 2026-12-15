@@ -496,7 +496,7 @@ const SECTOR = [
     water: water('sea', 0),
   },
   {
-    id: 'cronenberg', name: 'Cronenberg World', type: 'temperate',
+    id: 'cronenberg', name: 'Earth C-137', type: 'temperate',
     biomes: ringed([b('suburb', 0, [swell(300, 4), blocks(40, 16, 4, 9, 0.5)]), b('hills', 20, [hills(240, 16)]), b('river', -4, [channels(800, 10, 0.08)])]),
     pois: [poi('street', 'The Smiths’ street', [0, 0], 120, 60)],
     palette: { low: '#5a6a4a', high: '#8a9a6a', rock: '#6a5a5a', accent: '#d8a0a0', skyLow: '#e8d8c8', skyHigh: '#9a7a8a' },

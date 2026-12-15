@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BIOME_POOLS, LEAN_GAP, biomeSetOf, leanColour, settleLeans } from './biomeSets';
 import { BIOME_TINT } from './biomeTint';
-import { planetSpecOf as specWith } from './planetSpec';
+import { rowSpecOf as specWith } from './planetSpec';
 import { lookupOf, randomSystems } from './fixtures/generated';
 
 const SLOTS = ['low', 'high', 'rock', 'accent', 'deep'];
