@@ -5,4 +5,4 @@
 - seed 5 (`WANT=battery` finds it, the first seed whose first stage is batteries): fails on main (74eaf1bc, the Mon Cal at 29 units); passes on `claude/ship-hulls` (cf1bf1ed, the Mon Cal at its true 32.4).
 - an unpinned run on `claude/ship-hulls` (its seed the second it was forced at): failed the same way.
 
-Start by pinning a failing seed (`SEED=<n>`) and watching which batteries the point-blank fire never reaches: inside the hull's spheres (`wars.js`'s `HULLS`), shielded (`isOpen`), or out of the stage's order. Then fix the game, a battery's place or exposure, not the check. The same check's last line, “and the war you fight in” (the holotable's war buttons), fails on main too.
+Start by pinning a failing seed (`SEED=<n>`) and watching which batteries the point-blank fire never reaches: inside the hull's spheres (`wars.js`'s `HULLS`), shielded (`isOpen`), or out of the stage's order. Then fix the game, a battery's place or exposure, not the check. The same check’s last line fails on main too: [its own entry](the-war-checks-last-line-the-holotable-shows-no-war-you-fight.md).

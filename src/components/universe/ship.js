@@ -478,6 +478,8 @@ const cored = (core) => ({
 });
 // the cruise, as the step works it out for what's fitted (`tune`, the input's): the HUD's mark of a throttle set (controls.js's setThrottle)
 export const cruiseOf = (tune, hull = null) => SHIP.cruise * hullK(hull).cruise * tuned(tune).cruise * cored(tune?.core).engines;
+// and the boost's, as the step works it out (before a surge or the open space's drive): the HUD's top (speedLook.js's readSpeed)
+export const boostOf = (tune, hull = null) => SHIP.boost * hullK(hull).boost * tuned(tune).boost * cored(tune?.core).engines;
 // The pulse drive a ship's tier gives, `k` times the space's own (its
 // `pulse`, SHIP.pulse where it says none: the universe map's; the galaxy's
 // systems have theirs), held to PULSE_CAP: a space whose open-space speed is

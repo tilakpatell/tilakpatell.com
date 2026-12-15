@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RMS4, STRENGTH, seaOf, seaState, whitecapCover, windWaveHeight } from './seaState';
+import { FOAM_MOST, RMS4, STRENGTH, WIND_GALE, foamCover, probit, seaOf, seaState, whitecapCover, windAtSea, windWaveHeight } from './seaState';
 
 const body = { seed: 12.5, g: 9.81, pressure: 1 };
 
@@ -50,6 +50,36 @@ describe('the sea’s state', () => {
     expect(whitecapCover(3)).toBeLessThan(0.001);
     expect(whitecapCover(20)).toBeGreaterThan(0.05);
     expect(whitecapCover(200)).toBe(1);
+  });
+
+  it('covers more of the sea with foam the harder it blows, never past its most, and a lake far less', () => {
+    let last = 0;
+    for (const wind of [1, 5, 10, 20, 40, 85]) {
+      const c = foamCover(seaState(body, wind));
+      expect(c).toBeGreaterThanOrEqual(last);
+      expect(c).toBeLessThanOrEqual(FOAM_MOST);
+      last = c;
+    }
+    expect(foamCover(seaState(body, 7))).toBeLessThan(0.01);
+    expect(foamCover(seaState(body, 12, 1))).toBeGreaterThan(foamCover(seaState(body, 12)));
+    expect(foamCover(seaState(body, 15, 0, 0, { fresh: true }))).toBeLessThan(0.3 * foamCover(seaState(body, 15)));
+  });
+
+  it('knows how far out on a bell a share lies', () => {
+    expect(probit(0.5)).toBeCloseTo(0, 9);
+    expect(probit(0.975)).toBeCloseTo(1.959964, 5);
+    expect(probit(0.999)).toBeCloseTo(3.090232, 5);
+    expect(probit(0.01)).toBeCloseTo(-2.326348, 5);
+    expect(probit(0)).toBe(-Infinity);
+    expect(probit(1)).toBe(Infinity);
+    for (let p = 0.001; p < 0.999; p += 0.013) expect(probit(p + 0.001)).toBeGreaterThan(probit(p));
+  });
+
+  it('reads the weather’s wind at the sea’s surface: none from none, a whole gale at its most, only ever more', () => {
+    expect(windAtSea(0)).toBe(0);
+    expect(windAtSea(1)).toBe(WIND_GALE);
+    expect(windAtSea(7)).toBe(WIND_GALE);
+    for (let w = 0; w < 1; w += 0.05) expect(windAtSea(w + 0.05)).toBeGreaterThan(windAtSea(w));
   });
 
   it('takes a planet’s gravity and its weather’s wind', () => {

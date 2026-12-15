@@ -17,6 +17,13 @@ const noseOf = (s) => {
   return [-Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p)];
 };
 
+// what it says, holding off a station (dock), a world, the map's or a generated one (land), or anything else (in)
+export const HOLD_LINES = Object.freeze({
+  dock: 'Too large to dock: holding station outside.',
+  land: 'Too large to land: holding station outside.',
+  in: 'Too large to go in: holding station outside.',
+});
+
 // how far from a body's middle a ship `length` long holds off it
 export const holdAt = (body, length) => (body.air ?? body.r) + length;
 

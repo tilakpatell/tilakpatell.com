@@ -68,12 +68,21 @@ All five green, here, before the push. The last is also run for you as you push 
 A pull request is merged by the session that opened it, once all of this holds:
 
 - The work is whole. Nothing half-done reaches `main`.
-- Every check is green: `CI` (which holds every page to its shape), `AI`, `Docs` (the change and its page) and the three `Worlds`. `Multiplayer` is evidence, not a gate: a red run is read, then fixed or explained in the pull request.
-- A pull request that changes pages alone runs only the pages’ half of CI ([the decision](decisions/2026-12-09-ci-for-pages-alone.md)). A page here is Markdown, a picture or a record under `docs/`, or an entry file; `scripts/ci-scope.mjs` says which. `Scope` says so in a notice, `CI` runs the docs’ shapes, the tests that read the pages and the measure, and `AI`, the `Worlds` (one row) and `Multiplayer` show as skipped. Skipped is not red: such a pull request merges once `Scope`, `CI` and `Docs` are green. Add one file that is not a page and everything runs.
+- Every check that ran is green: `Scope`, `CI` (which holds every page to its shape), the four `Tests`, `AI` (and its three `every model draws`, when a model changed), `Docs` (the change and its page), the three `Worlds` and the four `Multiplayer`. None is evidence alone: a check that runs is one the change can break ([the decision](decisions/2026-12-14-ci-runs-what-a-change-can-break.md)), so a red one is fixed before the merge, never explained round. A `Multiplayer` or `Worlds` job that failed in the harness and not in the change (two pages drawing in software: 3 of 23 `Multiplayer` runs were red over 2026-12-11 to 13) is run again once, that job alone; red twice is the change’s.
+- A check still running is not green: nothing merges while one runs.
+- `Gate` (the last job of `ci.yml`) sums the CI workflow: red when any job in it failed or was cancelled, green when each passed or was skipped for the change. It is the one name GitHub needs: once the owner switches the merge queue on, its required checks are `Gate` and `Docs`, and both workflows run on the queue’s commit (`merge_group`) as well, `ci.yml` whole and `Docs` the tree alone.
+- What runs is what the change can break; `scripts/ci-scope.mjs` says which, and `Scope` says so in a notice. Skipped is not red.
+  - **Pages alone** ([the decision](decisions/2026-12-09-ci-for-pages-alone.md); a page here is Markdown, a picture or a record under `docs/`, or an entry file): `CI` runs the docs’ shapes, the tests that read the pages and the measure; `Tests`, `AI`, `Worlds` and `Multiplayer` show as skipped. It merges once `Scope`, `CI` and `Docs` are green.
+  - **Tools alone** (pages, proofs, tests, and the tooling of the docs and the sessions: nothing a browser is served): `CI`, `Tests` and `AI` run; `Worlds` and `Multiplayer` show as skipped.
+  - **Anything else** (scene and level code, a model, a dependency, the dev server, CI itself) runs everything.
 - The branch has `main` merged into it, without conflict.
 - The owner did not ask for it to be left open. “Open the pull request and stop” is obeyed: say that it is waiting, and for what.
 
 Then mark it ready if it was a draft, and merge it **with a merge commit** (not a squash, not a rebase), so a revert has one commit to undo. Afterwards `git fetch origin main`; more work starts on a branch cut again from the new `main`.
+
+### A train
+
+When many pull requests are ready at once, the merge captain lands them as one: `node scripts/train.mjs <name> <their numbers, in order>` cuts `claude/merge-train-<name>` from today’s `main` in a worktree of its own, merges each head with a merge commit (git merges, so `.gitattributes` is honoured), moves what they added to a frozen page into files, runs the five checks and opens the train’s pull request. A merge that conflicts stops it: settle it there, commit, and run it again with `--continue`. So does stale wording: a line it puts on a page that `main` once had and has since replaced (a lane’s own merge of `main` kept its older line); put `main`’s line back, commit, `--continue`, or add `--stale-ok` when the older line is meant. The script merges nothing into `main`; the captain does, with a merge commit, once the train’s checks are green.
 
 A check that stays red and cannot be fixed in the session is not merged round. The pull request stays open, and the report says which check and why.
 
