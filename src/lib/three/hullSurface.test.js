@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
+import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
 
 const FILE_MEAN = 0.5 * 0.9 * 0.58; // the paint map, the factor, the vertex colours
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
@@ -133,7 +133,26 @@ describe('the marks a hit leaves', () => {
     scar(r2, { kind: 'hole', at: [0, 0, 0], size: 4 });
     expect(r2.userData.hullScars.uHsScars.value[0].w).toBe(6);
   });
-  it('has no turret to hand over: the file’s guns are part of its one hull mesh', () => {
-    expect(turretAt(hull().root, 'port-1')).toBeNull();
+  it('hands over a mount at each of the hull’s own eight heavy turrets, and draws nothing there', () => {
+    const { root } = hull();
+    expect(Object.keys(HARDPOINTS)).toHaveLength(8);
+    const before = root.children.length;
+    const mount = turretAt(root, 'port-1');
+    expect(mount.isObject3D).toBe(true);
+    expect(mount.isMesh).toBeFalsy();
+    expect(mount.children).toHaveLength(0);
+    expect(mount.position.toArray()).toEqual([-207, 59.4, 162]);
+    expect(turretAt(root, 'port-1')).toBe(mount); // (the same mount each time)
+    expect(root.children.length).toBe(before + 1);
+    // port and starboard mirror each other across the keel, bow to stern
+    for (let i = 1; i <= 4; i++) {
+      const [px, py, pz] = HARDPOINTS[`port-${i}`];
+      expect(HARDPOINTS[`starboard-${i}`]).toEqual([-px, py, pz]);
+      if (i > 1) expect(pz).toBeGreaterThan(HARDPOINTS[`port-${i - 1}`][2]);
+    }
+    expect(turretAt(root, 'ion-1')).toBeNull();
+    expect(turretAt(root, 'toString')).toBeNull();
+    expect(turretAt(null, 'port-1')).toBeNull();
   });
+
 });
