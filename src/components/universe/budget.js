@@ -27,8 +27,7 @@
 //                 frame's pixels, each way, a near cloud is marched at (its
 //                 own target, then drawn over the scene), near or inside it
 //                 and seen whole from outside, nearMax: clouds near at once, each
-//                 with such a target, fog: the fog's layers round the ship
-//                 inside a cloud, stars: the young stars a near cloud shows,
+//                 with such a target, stars: the young stars a near cloud shows,
 //                 drawn: the most clouds drawn at once }. Every level marches
 //                 the same gas, lit and shadowed the same way: a lower one
 //                 takes fewer steps
@@ -68,10 +67,10 @@
 // Astra's Eco takes 72. Not timed on a real GPU:
 // docs/superpowers/landed/universe.md has what software GL measured.)
 const NEBULA = {
-  low: Object.freeze({ volume: 32, farSteps: 4, nearSteps: 36, lightSteps: 1, starSteps: 24, scale: 0.3, scaleOut: 0.3, nearMax: 1, fog: 2, stars: 16, drawn: 8 }),
-  mid: Object.freeze({ volume: 48, farSteps: 6, nearSteps: 107, lightSteps: 2, starSteps: 24, scale: 0.36, scaleOut: 0.5, nearMax: 1, fog: 3, stars: 32, drawn: 12 }),
-  high: Object.freeze({ volume: 64, farSteps: 8, nearSteps: 146, lightSteps: 2, starSteps: 24, scale: 0.37, scaleOut: 0.55, nearMax: 2, fog: 4, stars: 64, drawn: 16 }),
-  ultra: Object.freeze({ volume: 64, farSteps: 10, nearSteps: 146, lightSteps: 4, starSteps: 24, scale: 0.6, scaleOut: 0.8, nearMax: 2, fog: 6, stars: 96, drawn: 16 }),
+  low: Object.freeze({ volume: 32, farSteps: 4, nearSteps: 36, lightSteps: 1, starSteps: 24, scale: 0.3, scaleOut: 0.3, nearMax: 1, stars: 16, drawn: 8 }),
+  mid: Object.freeze({ volume: 48, farSteps: 6, nearSteps: 107, lightSteps: 2, starSteps: 24, scale: 0.36, scaleOut: 0.5, nearMax: 1, stars: 32, drawn: 12 }),
+  high: Object.freeze({ volume: 64, farSteps: 8, nearSteps: 146, lightSteps: 2, starSteps: 24, scale: 0.37, scaleOut: 0.55, nearMax: 2, stars: 64, drawn: 16 }),
+  ultra: Object.freeze({ volume: 64, farSteps: 10, nearSteps: 146, lightSteps: 4, starSteps: 24, scale: 0.6, scaleOut: 0.8, nearMax: 2, stars: 96, drawn: 16 }),
 };
 
 export const BUDGET = {

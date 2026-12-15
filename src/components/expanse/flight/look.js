@@ -11,8 +11,9 @@
 // standard materials (docs/superpowers/HANDOFF-flight-light.md, "Left"): the
 // stand-in wedge and the shared world's pieces, tinted from this strip; an
 // event's, an occurrence's and the life's code-built pieces
-// (./eventPlays.js, ./occurrenceScene.js, ./lifeScene.js); a wonder's
-// floating rock (./wonderScene.js).
+// (./eventPlays.js, ./occurrenceScene.js, ./lifeScene.js). A wonder is its
+// model, its light copy on Low (./wonderScene.js), and its code-built shape
+// only until a file comes.
 //
 // No bloom, still: the flight draws straight to the canvas with no chain to
 // bloom in, a lava world's glow is its sea's (./water.js's emissive at 0.9:

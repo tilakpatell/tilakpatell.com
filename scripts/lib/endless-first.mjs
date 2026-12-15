@@ -683,7 +683,7 @@ export async function nebulaStep({ freshPage, quiet, record, waitOn, fail, base,
     await showAround(p);
     await shoot(p, evidence, 'nebula.jpg');
     const row = nebulaRow(m);
-    console.log(`nebula    lane 1’s three: ${Object.entries(m).map(([k, { ok, ...v }]) => `${k} ${ok ? 'ok' : 'FAIL'} ${JSON.stringify(v)}`).join('; ')}`);
+    console.log(`nebula    lane 1’s four: ${Object.entries(m).map(([k, { ok, ...v }]) => `${k} ${ok ? 'ok' : 'FAIL'} ${JSON.stringify(v)}`).join('; ')}`);
     await record('nebula', p, row);
   } finally {
     await p.context().close();

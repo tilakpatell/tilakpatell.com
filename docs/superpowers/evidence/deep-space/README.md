@@ -41,3 +41,32 @@ What each level marches a near cloud in, `main` then the branch, beside Astra (`
 Not closed by this: Astra’s 3,480 stars in a cloud (the map shows 16 to 96), Astra’s steps for every cloud in view (only the nearest one or two have them), and Low’s 36 steps against Astra’s least, 72. Not shot: Mid; the map beside Astra’s own page; a photograph of a real nebula beside it.
 
 `node scripts/nebula-check.mjs --quality high`: parallax 150.4 px against 148 predicted (`main` 149.2; the check allows 14.8), roll 30° of 30°, inside 0.995. The check lets the sky settle after each pose before it shoots: without that it read 162.9 on this branch and 147.1 on `main`, the sky’s own gas arriving between a measure’s two shots and this cloud’s darker rim entering the difference on one side.
+
+## Flying into the gas: no edge, no wash (2026-12-15)
+
+The owner: “Going near and inside the nebula gases causes a few bugs visually”. `before` is `claude/deep-space-nebula-march` at `4b25cbff`, `after` the branch `claude/deep-space-nebula-faults`, the Cradle flown into along one line by `node scripts/nebula-look.mjs --quality <high|low> --radii 1.2,1.05,0.97,0.85,0.6,0.3 --frames 1`.
+
+| view | High | Low | what to look at |
+| --- | --- | --- | --- |
+| just inside the edge, 0.85 radii | `nebula-edge-before.jpg`, `-after.jpg` | `nebula-edge-low-before.jpg`, `-low-after.jpg` | before, a milky white wash over the left of the frame and the gas gone flat under it: the fog’s layers round the ship. After, the same threads as from outside |
+| near the heart, 0.3 radii | `nebula-heart-before.jpg`, `-after.jpg` | `nebula-heart-low-before.jpg`, `-low-after.jpg` | the march from the eye: threads near and far, the dust lanes and the stars behind showing through the glowing gas |
+
+What was found, flying the edge and the inside at High and Low, and what became of it:
+
+1. Inside, the near gas was the fog’s two to six flat layers: a milky wash from 0.85 radii in. The fog is gone; the march starts at the eye.
+2. The march started at the fog’s end, and the gas beyond it was drawn half as thick: a jump as the camera crossed in. Gone with the fog.
+3. The march never read the scene’s depth: a ship or a rock in a cloud was veiled by the whole chord. A slot’s rays now end at the frame target’s depth.
+4. Without the fog, the inside turned pale: the march coupled the gas’s glow to its opacity (a thick gas saturates to its own colour) and made it 2.6 times as opaque as Astra’s. The ionised forms now take Astra’s light, which is the physics: the gas glows by its density, hides almost nothing (0.27 a unit), and the dust hides (3.4).
+5. Even so, inside a cloud the gas glows from every side and the tone curve went white. The eye adapts to the glow round it (`rules.js`’s `adaptGain`, by the gas’s column averaged over the sky): unchanged far off, a half at the heart.
+6. A slot changed size at one step count: now smoothly.
+7. Still open (the hand-off): Low’s 32-cubed volume shows its texel grid as fine hatching; a nursery’s embedded clusters draw as grainy purple patches; forms 3 and 4 keep the old light.
+
+`scripts/nebula-check.mjs` has a fourth measure, `edge`: the Cradle flown into from 1.04 radii to 0.76 in even steps, failing if one step changes the picture more than one and a half times the middle step. On Low (mean luminance change a step, of 255): before, 16.3, 12.8, 18.3, 10.7, 10.6, 10.5, 10.2, the jump at 0.96 to 0.92 radii 1.72 times the middle step (fails); after, 17.3, 13.5, 14.0, 14.0, 14.8, 14.6, 15.2, the most 1.18 times it (passes). Parallax, roll and inside pass on both.
+
+A frame’s milliseconds with the nebulae shown less the same with them hidden, before then after (the fog’s draw gone, the near steps the same):
+
+| view | High | Low |
+| --- | --- | --- |
+| 0.85 radii | 5,277 → 4,596 | 674 → 511 |
+| 0.3 radii | 5,162 → 4,587 | 696 → 482 |
+| inside (the in-nebula pose) | 5,225 → 4,492 | 775 → 517 |
