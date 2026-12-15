@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CHASE, FOV, chaseDist } from './flight';
+import { chaseFitOf, sizeOf } from './scale';
 import { EYE } from './cabs';
 import { SHIP } from './ship';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
@@ -42,6 +43,22 @@ describe('the flight rig, every map’s', () => {
     }
   });
 
+  it('keeps the Destroyer’s stern above the panel on the shorter boom', () => {
+    const camera = new THREE.PerspectiveCamera(FOV, 960 / 600, 0.001, 1000);
+    camera.setViewOffset(960, 600, 0, -26, 960, 600);
+    const s = ship();
+    const size = sizeOf('destroyer');
+    for (const pace of [0, 1, 3, 110]) {
+      const view = chaseViewOf(s, new THREE.Quaternion(), { pace, size, ...chaseFitOf('destroyer') });
+      camera.quaternion.copy(view.quat);
+      camera.position.copy(view.target);
+      camera.translateZ(view.dist);
+      camera.updateMatrixWorld();
+      const stern = new THREE.Vector3(s.x, s.y - 0.02 * size, s.z + 0.13 * size).project(camera);
+      expect((1 - stern.y) * 300).toBeLessThan(480);
+    }
+  });
+
   it('stands off a bigger ship by its size: the aim and the distance both, so it fills the view as a fighter does', () => {
     const camQ = new THREE.Quaternion();
     const one = chaseViewOf(ship(), camQ, { pace: SHIP.boost });
@@ -50,11 +67,11 @@ describe('the flight rig, every map’s', () => {
     expect(big.dist).toBeCloseTo(CHASE.dist * 3.5 + CHASE.speed);
     expect(big.target.y).toBeCloseTo(2 + CHASE.up * 3.5);
     expect(big.target.z).toBeCloseTo(3 - CHASE.ahead * 3.5);
-    // (a capital ship's own framing: nearer by its reach, the aim lower over it by its rise, nothing else moved)
+    // (a capital ship's own framing: nearer by its reach, the aim nearer by the same amount and lower by its rise)
     const near = chaseViewOf(ship(), camQ, { pace: SHIP.boost, size: 3.5, reach: 0.58, rise: 0.14 });
     expect(near.dist).toBeCloseTo(big.dist * 0.58);
     expect(near.target.y).toBeCloseTo(2 + CHASE.up * 3.5 * 0.14);
-    expect(near.target.z).toBeCloseTo(big.target.z);
+    expect(near.target.z).toBeCloseTo(3 - CHASE.ahead * 3.5 * 0.58);
     for (const reach of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, reach }).dist).toBeCloseTo(dist);
     for (const rise of [undefined, 1, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, rise }).target.y).toBeCloseTo(one.target.y);
     // (no size, or a size that isn't one, is a fighter's)

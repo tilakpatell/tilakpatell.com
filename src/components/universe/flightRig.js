@@ -100,7 +100,8 @@ export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, boost = SHIP
   r.set(1, 0, 0).applyQuaternion(camQ);
   out.target
     .set(ship.x + bias[0], ship.y + bias[1], ship.z + bias[2])
-    .addScaledVector(f, CHASE.ahead * k)
+    // Bring the aim in with a shorter boom so the stern clears the HUD.
+    .addScaledVector(f, CHASE.ahead * k * far)
     .addScaledVector(u, CHASE.up * k * over)
     .addScaledVector(r, (ship.lean || 0) * 0.45 * k * responseOf(k));
   out.quat.copy(camQ).multiply(TILT);

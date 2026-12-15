@@ -57,7 +57,7 @@ With the dev server on port 3000, use Low quality and turn on software rendering
 | `/#/galaxy/tatooine`, `__galaxyDebug` | Drag a thumb up 120 px on a 1024 × 768 tablet, then release | 24 | 3.63 | 34° throughout |
 | `/#/curve`, `__CURVE__` | W, Shift, release both, S with reduced motion | 28 | 58.82 | 34° throughout |
 
-All four engines cleared the panel in the universe boost shot. The galaxy run started and ended at rest. The Curve’s streak level stayed at zero.
+All four X-wing engines cleared the panel in the universe boost shot. The galaxy run started and ended at rest. The Curve’s streak level stayed at zero.
 
 ## Hull-specific checks
 
@@ -72,3 +72,5 @@ The hulls below use stock engines on the universe map. Local cruise and boost ex
 | Star Destroyer | 1,600 | 1.134 | 2.079 |
 
 At 30 Hz, from rest in open space, the stock Destroyer reaches 13.37 map units/s after two seconds of boost, down from 216.41. Its maximum without overdrive is 109.25, down from 270. From local boost, coasting takes about 5.8 seconds and braking takes about 1.0 second. The 0.62 chase reach limits the added distance to 0.0248 map units, or 0.92 m, and the view stays centred on the hull. For direct planet flight `npm test -- src/components/expanse/flight/flightRules.test.js src/components/expanse/flight/scene.test.js` covers the ship’s own 60 m/s cruise, 110 m/s burn and smooth turning with the long camera boom.
+
+At 960 × 600, the Destroyer’s shorter boom left the bottom of the engines behind the speed panel. Scaling the forward aim by the same 0.62 lifts all seven engines clear. In Chromium, choose the Destroyer on `/#/universe`, move to open space with `window.__universeDebug.teleport(4e6, 3e5, -4e6, 0, 0)`, hold W, then add Shift, release both and brake with S. Across 22 frames the lens held at 34° and the chase distance ranged from 113.317 to 113.339 map units. The portal crossing’s reference camera also matches the new cruise aim, checked in `src/components/hyperspace3d/crossing.test.js`.
