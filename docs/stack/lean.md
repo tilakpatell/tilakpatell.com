@@ -8,7 +8,7 @@ Lean 4 is a theorem prover, and Mathlib its library of mathematics. The site’s
 
 ## Where it is used
 
-Each proof file under `proofs/` and what it proves is listed in [its own page](lean/proofs.md), split from this one when it outgrew one read. `proofs/Proofs.lean` imports each file, so `lake build` checks them all.
+Each proof file under `proofs/` has its note, `docs/stack/lean/<Module>.md`: what it proves, and of which file. The rows this section held until 2026-12-14 were moved, word for word, into those notes when the page outgrew one read.
 
 ## How the site uses it
 
