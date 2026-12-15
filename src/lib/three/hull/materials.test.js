@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
-import { BAY_LIGHT, HULL_SIZE, ROOM_DEPTH, ROOM_FRAG, RoomMaterial, hullGeometry, hullMapUrl, hullMaterials } from './materials';
+import { BAY_LIGHT, GRIME, GRIME_FRAG, HULL_SIZE, HullMaterial, ROOM_DEPTH, ROOM_FRAG, RoomMaterial, hullGeometry, hullMapUrl, hullMaterials } from './materials';
 import { createHull } from './build';
 
 describe('the hull’s materials', () => {
@@ -63,6 +63,28 @@ describe('the hull’s materials', () => {
     expect(Math.max(...uv.filter((_, i) => i % 2 === 0))).toBeCloseTo(2, 6);
     expect(Math.max(...uv.filter((_, i) => i % 2 === 1))).toBeCloseTo(1, 6);
     expect(Math.min(...uv)).toBeCloseTo(0, 6);
+  });
+
+  it('weathers a hull in its own space, as space and use leave one, the worked stations the grubbiest', async () => {
+    const mats = await hullMaterials({ level: 'low', load: vi.fn(async () => new THREE.Texture()), grime: GRIME.sw });
+    for (const slot of ['plating', 'worn', 'dark', 'rust', 'bay']) {
+      expect(mats[slot]).toBeInstanceOf(HullMaterial);
+      expect(mats[slot].grime.value).toBe(GRIME.sw);
+    }
+    expect(mats.rock).not.toBeInstanceOf(HullMaterial);
+    // (a clone's grime is its own: one station's family does not set another's)
+    const c = mats.plating.clone();
+    c.grime.value = GRIME.rm;
+    expect(mats.plating.grime.value).toBe(GRIME.sw);
+    expect(c).toBeInstanceOf(HullMaterial);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>' };
+    c.onBeforeCompile(shader);
+    expect(shader.uniforms.uGrime).toBe(c.grime);
+    expect(shader.vertexShader).toContain('vHullAt = position;');
+    expect(shader.fragmentShader).toContain(GRIME_FRAG);
+    expect(shader.fragmentShader).toContain('roughnessFactor = clamp(');
+    expect(GRIME.sw).toBeGreaterThan(GRIME.own);
+    expect(GRIME.own).toBeGreaterThan(GRIME.rm);
   });
 
   it('makes a geometry of the builder’s numbers', () => {

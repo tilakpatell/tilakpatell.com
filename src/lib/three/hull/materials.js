@@ -7,7 +7,8 @@
 // the set's colour, which is near white.
 //
 //   HULL_SIZE: { [level]: '4k' | '2k' | '1k' }; hullMapUrl(set, role, level)
-//   hullMaterials({ renderer, level }) → Promise<{ [slot]: material }>, the maps loaded
+//   hullMaterials({ renderer, level, grime }) → Promise<{ [slot]: material }>, the maps loaded; the sets' slots
+//       are HullMaterials, weathered by `grime` (GRIME's, by who built it), a clone's set on its own
 //       (lib/three/textures' loadTexture: one download and one texture a file, whoever asks)
 //   hullMaterialsNow({ renderer, level, live }) → { [slot]: material } at once (a thing far off when it is
 //       first drawn, whose maker cannot wait): `live` lays each set's maps on them as they come in;
@@ -135,6 +136,87 @@ export class RoomMaterial extends THREE.MeshBasicMaterial {
   }
 }
 
+// ── Weathering: what space and use leave on a hull ──
+//
+// Measured against NASA's photographs of the ISS and Mir (docs/superpowers/evidence/space-exteriors/
+// 2026-12-15-grime.md): blankets and paint yellowed toward tan in broad patches, brown stains, runs
+// that stream from vents and seams along the hull, fine pitting that dulls the sheen. Laid in the
+// part's own space (its plan's frame, a station a unit across), so it sits at the structure's own
+// scale whatever the plating's tile, and the same on every level. `grime` 0 … 1: how much of it.
+export const GRIME = Object.freeze({ own: 0.7, rm: 0.45, sw: 1.4, wreck: 1.4, thing: 0.8 });
+const GRIME_VERT = `
+varying vec3 vHullAt;`;
+export const GRIME_FRAG = `
+varying vec3 vHullAt;
+uniform float uGrime;
+float grimeHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float grimeNoise( vec3 x ) {
+  vec3 i = floor( x ), f = fract( x );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( grimeHash( i ), grimeHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( grimeHash( i + vec3( 0, 1, 0 ) ), grimeHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+              mix( mix( grimeHash( i + vec3( 0, 0, 1 ) ), grimeHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( grimeHash( i + vec3( 0, 1, 1 ) ), grimeHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+}
+float grimeFbm( vec3 p ) { return 0.55 * grimeNoise( p ) + 0.3 * grimeNoise( p * 2.1 + 3.7 ) + 0.15 * grimeNoise( p * 4.3 + 9.1 ); }`;
+// (after the map and the vertex colour: the albedo weathered; after the roughness map: dulled and pitted)
+const GRIME_ALBEDO = `
+  {
+    vec3 gp = vHullAt;
+    vec3 aged = diffuseColor.rgb * vec3( 0.86, 0.72, 0.5 ); // (old blanket and paint: yellowed toward tan)
+    vec3 brown = diffuseColor.rgb * vec3( 0.48, 0.36, 0.24 ); // (a stain, a run: brown, never black)
+    // the whole of it a little aged, and broad patches more so, soft-edged
+    float fade = smoothstep( 0.3, 0.9, grimeFbm( gp * 2.6 ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, aged, clamp( uGrime * ( 0.35 + 0.75 * fade ), 0.0, 1.0 ) );
+    // runs: long along the plan's up, thin across it, fading out as they go
+    float run = smoothstep( 0.42, 0.8, grimeFbm( vec3( gp.x * 30.0, gp.y * 2.4, gp.z * 30.0 ) ) ) * ( 0.6 + 0.4 * grimeNoise( gp * 7.0 ) );
+    // stains: soft brown blots where a vent or a plume has been
+    float stain = smoothstep( 0.5, 0.85, grimeFbm( gp * 9.0 + 5.3 ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, brown, clamp( uGrime * ( 0.9 * run + 0.85 * stain ), 0.0, 0.9 ) );
+  }`;
+const GRIME_ROUGH = `
+  roughnessFactor = clamp( roughnessFactor + uGrime * ( 0.18 * grimeFbm( vHullAt * 9.0 ) + 0.1 * ( grimeNoise( vHullAt * 260.0 ) - 0.5 ) ), 0.04, 1.0 );`;
+
+// its normal map read again `k` times finer over its own repeat, faded where a repeat of it is under a few dozen
+// pixels, so it never glitters: the panels a hull's size from far, their rivets and fine seams close (a gate's ring)
+export const fineNormal = (k) => `
+  {
+    vec2 fineUv = vNormalMapUv * ${k.toFixed(1)};
+    vec3 fineN = texture2D( normalMap, fineUv ).xyz * 2.0 - 1.0;
+    #if defined( USE_PACKED_NORMALMAP )
+      fineN = vec3( fineN.xy, sqrt( saturate( 1.0 - dot( fineN.xy, fineN.xy ) ) ) );
+    #endif
+    float fine = 1.0 - smoothstep( 0.04, 0.15, max( length( dFdx( fineUv ) ), length( dFdy( fineUv ) ) ) );
+    mapN.xy += fineN.xy * normalScale * 0.7 * fine;
+  }`;
+
+// A hull's lit material, weathered (its `grime` a uniform of its own, a clone's its own copy); `fine`: its
+// normal map read again that many times finer (fineNormal), or 0
+export class HullMaterial extends THREE.MeshStandardMaterial {
+  constructor(params = {}) {
+    const { grime = GRIME.own, fine = 0, ...rest } = params;
+    super(rest);
+    this.grime = { value: grime };
+    this.fine = fine;
+  }
+  copy(source) {
+    super.copy(source);
+    this.grime = { value: source.grime?.value ?? GRIME.own };
+    this.fine = source.fine ?? 0;
+    return this;
+  }
+  onBeforeCompile(shader) {
+    shader.uniforms.uGrime = this.grime;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${GRIME_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHullAt = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>${GRIME_FRAG}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>${GRIME_ALBEDO}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${GRIME_ROUGH}`);
+    if (this.fine) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${fineNormal(this.fine)}`));
+  }
+  customProgramCacheKey() {
+    return this.fine ? `hull-grime-fine-${this.fine}` : 'hull-grime';
+  }
+}
+
 let white = null;
 const whiteTexel = () => {
   if (!white) {
@@ -145,7 +227,7 @@ const whiteTexel = () => {
   return white;
 };
 
-export async function hullMaterials({ renderer = null, level = 'high', load = loadTexture } = {}) {
+export async function hullMaterials({ renderer = null, level = 'high', load = loadTexture, grime = GRIME.own } = {}) {
   const maps = new Map();
   const mapOf = (set, role) => {
     const url = hullMapUrl(set, role, level);
@@ -159,7 +241,7 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
       // (stone: its scan's roughness reads wet under a low star, so it is matt throughout and no metal)
       const m = s.plain
         ? new THREE.MeshStandardMaterial({ map, normalMap, metalness: 0, roughness: 0.94 })
-        : new THREE.MeshStandardMaterial({ map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: s.metalness, roughness: s.roughness, vertexColors: true });
+        : new HullMaterial({ map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: s.metalness, roughness: s.roughness, vertexColors: true, grime });
       // (stone's relief is eased at 1,024, where its fine normals glitter under a low star)
       m.normalScale.setScalar(s.plain && level === 'low' ? s.normal * 0.6 : s.normal);
       if (slot === 'bay') {
@@ -180,11 +262,11 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
 // The same materials at once, their maps laid on as they come: for a maker that cannot wait (a gate's ring, a
 // relay's mast), whose thing is far off when it is first drawn. A material made of one that has its maps
 // (a clone) has them too; one made before they came is told through `whenMaps`.
-export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture, live = false } = {}) {
+export function hullMaterialsNow({ renderer = null, level = 'high', load = loadTexture, live = false, grime = GRIME.own } = {}) {
   const out = {};
   const waits = [];
   for (const [slot, s] of Object.entries(SETS)) {
-    const m = s.plain ? new THREE.MeshStandardMaterial({ metalness: 0, roughness: 0.94 }) : new THREE.MeshStandardMaterial({ metalness: s.metalness, roughness: 0.6, vertexColors: true });
+    const m = s.plain ? new THREE.MeshStandardMaterial({ metalness: 0, roughness: 0.94 }) : new HullMaterial({ metalness: s.metalness, roughness: 0.6, vertexColors: true, grime });
     m.normalScale.setScalar(s.plain && level === 'low' ? s.normal * 0.6 : s.normal);
     if (slot === 'bay') {
       m.lightMap = whiteTexel();
