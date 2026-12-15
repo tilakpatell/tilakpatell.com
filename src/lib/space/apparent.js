@@ -50,6 +50,15 @@ export const APPARENT = Object.freeze({
   spread: Math.PI * 9.4 * 9.4 * (1 / 100 + 0.13 / 22),
 });
 
+// A flight system’s radii are enlarged against the gaps between systems.
+// Ease back to sky scale over one more approach distance. At 1/96 even a
+// 220-unit star 16,000 away is a point through the 34° lens at 1080p.
+// This is a projected radius only. No orbit, collision or light moves.
+export function skyRadius(r, d, near, scale = 1 / 96) {
+  const k = 1 - smooth(near, 2 * near, d);
+  return r * (scale + (1 - scale) * k);
+}
+
 export const pxPerRadian = (p11, height) => (p11 * height) / 2;
 export const apparentPx = (r, d, perRadian) => 2 * Math.atan(r / Math.max(d, 1e-9)) * perRadian;
 export function phaseOf(cosine) {

@@ -1,4 +1,4 @@
-// The generated bodies within the far plane, as discs of their true size
+// The generated bodies within the far plane, as discs or points of light
 // (expanse/scene/levels.js): every star, every planet on its orbit round
 // it, and the middle layer's wonders, of the systems not built whole
 // (near.js builds those). Fed to the far layer's disc writer
@@ -24,8 +24,7 @@
 //   and so is a list row's, at where it is now (rowAt), handing
 //   over to its mesh within THING_NEAR of its sizes; a kind with no disc (a field, a cloud) is
 //   none. A binary's companions are discs beside its star, faded with it and given way with it
-//   where near.js builds the system. A gargantuan is giants.js's discs, at its true angular size
-//   out to 400,000, outside the room (there's one in every 3 × 3 × 3), and never a pop.
+//   where near.js builds the system. A gargantuan has its own approach and fade in giants.js.
 
 import { discRadius, lookOf } from '../gen/catalogue';
 import { companionAt, companionsOf } from '../gen/companions';
@@ -33,7 +32,7 @@ import { rowAt } from '../gen/paths';
 import { THING_KINDS, THING_NEAR } from '../gen/things';
 import { giantK, giantParts } from './giants';
 import { orbitAt } from '../gen/orbits';
-import { FAR, levelWeights, planetShown } from './levels';
+import { FAR, LET_GO, buildReach, levelWeights, planetShown } from './levels';
 import { planetLook, planetRowOf, planetSwatch, rogueLookRow, rogueSwatch } from '../../../lib/space/planetLook';
 import { giantTracks } from '../../../lib/space/giantWeather';
 import { WONDER_DRAWN } from '../gen/tables';
@@ -50,7 +49,6 @@ const WONDER = {
   rogue: { color: '#1e1a18', r: WONDER_DRAWN.rogue },
 };
 const LUMPY = new Set(['rock', 'ice', 'derelict', 'outpost', 'relay', 'monolith', 'debris', 'rig', 'shipyard', 'fleet']);
-const STAR_LIFT = 2.2; // (a star's disc as bright as its speck's core)
 const THING_LIFT = 1.2;
 const DISC_LEAST = 0.08; // (a planet's disc at the least of its star's light)
 const ROGUE_DISC = 0.3; // (a rogue world's: the light of space, a little over what its body shows by, so it is found)
@@ -262,6 +260,10 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
         const alpha = levelWeights(dist, { reach, far: w.kind === 'thing' ? THING_DISC : far }).disc * w.shown * jumpK;
         let c;
         let weather = null;
+        // Both members resolve on the same approach. Stay at flight scale
+        // throughout the range where near.js can still hold the mesh.
+        const system = w.kind === 'star' ? w.row : w.kind === 'companion' ? w.star : null;
+        const stellarNear = system ? Math.max(3000, buildReach(system) * LET_GO) : w.kind === 'wonder' && w.row.kind === 'pulsar' ? MESH_NEAR * r : 0;
         let lx = 0;
         let ly = 0;
         let lz = 0;
@@ -279,10 +281,8 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
           } else lift = THING_LIFT; // (a lamp or a glow: lit by itself, but never as bright as a star)
         } else if (w.kind === 'companion') {
           c = rgb(w.row.color);
-          lift = STAR_LIFT;
         } else if (w.kind === 'star') {
           c = rgb(w.row.star.color);
-          lift = STAR_LIFT;
         } else if (w.kind === 'planet') {
           ({ colour: c, weather } = worldDisc(w.row, w.kind));
           lx = w.star.at[0] - x;
@@ -295,8 +295,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
           const look = WONDER[w.row.kind];
           if (w.row.kind === 'rogue' && w.row.seed != null) ({ colour: c, weather } = worldDisc(w.row, w.kind));
           else c = rgb(look.color);
-          if (look.glow) lift = STAR_LIFT;
-          else {
+          if (!look.glow) {
             if (w.row.kind === 'rogue') lift = ROGUE_DISC; // (no star: as dim as the body it gives way to, rogues.js)
             lx = -x; // (lit from the way home, where the light of the middle is)
             ly = -y;
@@ -307,10 +306,10 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
         const lumpy = (w.kind === 'thing' && LUMPY.has(THING_KINDS[w.row.things.kind[w.star]].kind)) || (w.kind === 'extra' && LUMPY.has(w.row.kind)) || (w.kind === 'wonder' && w.row.kind === 'derelict');
         const rough = lumpy ? 0.05 + 0.95 * (((Math.abs(x * 0.0137 + z * 0.0291 + y * 0.0071) % 1) + 1) % 1) : 0;
         const id = w.kind === 'companion' ? `${w.star.id}:c${w.row.k}` : w.row.id;
-        writer.push(x, y, z, r, c[0] * lift, c[1] * lift, c[2] * lift, lx, ly, lz, alpha, keyed ? (w.kind === 'thing' ? (keyOf(w.row.id) ^ Math.imul(w.row.things.slot[w.star] + 1, 0x9e3779b1)) >>> 0 : keyOf(id)) : -1, rough, weather);
+        writer.push(x, y, z, r, c[0] * lift, c[1] * lift, c[2] * lift, lx, ly, lz, alpha, keyed ? (w.kind === 'thing' ? (keyOf(w.row.id) ^ Math.imul(w.row.things.slot[w.star] + 1, 0x9e3779b1)) >>> 0 : keyOf(id)) : -1, rough, weather, stellarNear);
       }
-      // (the gargantuans: no key, so a sector coming in doesn't count them as pops; they're huge
-      // and on the sky from 400,000, eased in with the sector's specks)
+      // (the gargantuans: no key, so a sector coming in doesn't count them as pops; they fade
+      // in on approach, before their meshes take over)
       for (let i = 0; i < giantList.length; i += 2) {
         const p = giantList[i];
         const l = p.light;
