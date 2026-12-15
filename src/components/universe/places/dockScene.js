@@ -278,13 +278,16 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   };
 
   // (a change of place waits for the blink's black: what is sent meanwhile, the build's word, after it)
+  // A station that lands its ships in its own hangar draws the run in once it is staged, and the launch, in
+  // its own rooms: landing and stepping out, or boarding and lifting off, is no change of place, and no blink
+  const placeNow = (p, from = null) => (stage && ((p === 'runIn' && staging) || (p === 'launch' && from === 'inside')) ? 'rooms' : placeOf(p, pageFrom));
   let cutting = false;
   let after = [];
   const send = (type) => {
     if (cutting) return void (type !== 'tick' && type !== 'arrived' && after.push(type));
     const was = s?.phase;
     const next = dockStep(s, { type, now: clock });
-    if (next && s && next.phase !== was && !reduced && placeOf(next.phase, pageFrom) !== placeOf(was, pageFrom)) {
+    if (next && s && next.phase !== was && !reduced && placeNow(next.phase, was) !== placeNow(was)) {
       cutting = true;
       blink.start(() => {
         cutting = false;

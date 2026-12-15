@@ -11,7 +11,7 @@ const yaw = 0.6;
 const mouth = { at: [40, -20, 90], face: [Math.sin(yaw), 0, Math.cos(yaw)], r: 3.1, deck: 2.3, room: 7 };
 const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
 
-function rig(speed = 0, kind = 'falcon') {
+function rig(speed = 0, kind = 'falcon', reduced = true) {
   const scene = new THREE.Scene();
   const map = new THREE.Group();
   scene.add(map);
@@ -21,7 +21,7 @@ function rig(speed = 0, kind = 'falcon') {
   group.position.set(ship.x, ship.y, ship.z);
   map.add(group);
   const model = { group, update: () => {}, park: () => {} };
-  const dock = createDock({ scene, map, load: async () => face, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
+  const dock = createDock({ scene, map, load: async () => face, reduced, inside: { load: () => null, forget: () => {}, sky: false } });
   // (a frame as the scene steps it: the ship posed in the map’s units where the dock flies it)
   const tick = (dt = 1 / 30) => {
     if (dock.owns()) {
@@ -116,6 +116,34 @@ describe('a landing in the Projects station’s own hangar', () => {
     expect(map.visible).toBe(true);
     expect(model.group.parent).toBe(map);
     expect(model.group.scale.x).toBe(1);
+  });
+
+  it('lands, steps out, boards and lifts off in the station’s own space with no blink to black between', async () => {
+    const { scene, model, dock, ship, tick } = rig(12, 'falcon', false);
+    const blink = scene.getObjectByName('home-blink');
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    // (the one blink: at the door’s field, from the map into the station’s space)
+    for (let i = 0; i < 3000 && !dock.indoors(); i++) {
+      tick();
+      if (i % 10 === 0) await flush();
+    }
+    for (let i = 0; i < 200 && blink.visible; i++) tick();
+    expect(blink.visible).toBe(false);
+    let dark = 0;
+    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) {
+      tick();
+      if (blink.visible) dark += 1;
+    }
+    expect(dock.phase).toBe('inside');
+    tick();
+    expect(dock.board()).toBe(true);
+    for (let i = 0; i < 60; i++) {
+      tick();
+      if (blink.visible) dark += 1;
+    }
+    expect(dock.phase).toBe('launch');
+    expect(dark).toBe(0);
   });
 
   it('stands a fighter its own size on a fighter’s pad, and holds a Star Destroyer off outside', async () => {
