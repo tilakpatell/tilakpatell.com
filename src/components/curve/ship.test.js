@@ -37,4 +37,8 @@ describe('the ship the Curve is flown in', () => {
     expect(page.replace("root.dataset.hudSkin = 'cruiser'", '')).not.toMatch(/'cruiser'/);
     expect(scene).not.toMatch(/const KIND = 'cruiser'/);
   });
+
+  it('is framed at its own size, as the map frames it', () => {
+    expect(scene).toMatch(/chaseViewOf\(s, camQ, \{[^}]*size: model\.size, \.\.\.model\.chase \}/);
+  });
 });

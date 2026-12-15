@@ -93,7 +93,7 @@ describe('deep space', () => {
     for (const id of ORDER) {
       const [x, y, z] = POSITIONS[id];
       expect(openness(x + REACH[id] + 10, y, z), id).toBe(0);
-      if (byId(id).kind === 'core') continue; // (the stations share the home system's space)
+      if (byId(id).kind === 'core' || id === 'travel') continue; // (the stations, and Earth they go round, share the home system's space)
       // and some way out from it (whichever way is clear of the others) it's open
       const open = [0, 1, 2, 3, 4, 5, 6, 7].some((i) => openness(x + Math.cos(i * 0.785) * (REACH[id] + DEEP.near + DEEP.ramp + 1), y, z + Math.sin(i * 0.785) * (REACH[id] + DEEP.near + DEEP.ramp + 1)) === 1);
       expect(open, id).toBe(true);

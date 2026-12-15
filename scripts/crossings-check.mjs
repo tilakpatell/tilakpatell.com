@@ -1,14 +1,16 @@
-/* global window, document */
+/* global window, document, requestAnimationFrame */
 // A browser check of the universe's crossings, as a visitor meets them, on
 // one quality level: the map's hyperspace jump (it must arrive, the ride
 // gone), the Curve Rift (the ride must take the page to /curve and clear
 // onto it, the visitor's own ship flying there), the portal home out of the
 // Curve (the page must come back to the map) and the Star Wars gate (the
 // ride must take the page to the galaxy, held forward into the gate as a
-// visitor flies it). With the dev server up (its hooks: __universeDebug,
+// visitor flies it), and in the Curve in an X-wing (`curvejump`), J to Bird
+// World by its own drive, arriving with no green portal drawn (Rick's is the
+// cruiser's alone). With the dev server up (its hooks: __universeDebug,
 // __CURVE__, __galaxyDebug):
 //   npx vite --port 5199 --strictPort --host 127.0.0.1
-//   node scripts/crossings-check.mjs --url http://127.0.0.1:5199 --quality high --only jump,rift,gate --out <dir>
+//   node scripts/crossings-check.mjs --url http://127.0.0.1:5199 --quality high --only jump,rift,curvejump,gate --out <dir>
 // A frame every ten seconds and at each end (in --out, else a folder of its
 // own in the system's temp, never the checkout), each crossing's result and
 // any page errors; it exits 1 if one failed. Headless Chromium draws in
@@ -36,7 +38,7 @@ const verdict = (name, ok, why = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${why ? `: ${why}` : ''}`);
 };
 
-const fresh = async () => {
+const fresh = async (ship = SHIP) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(
     ([q, ship]) => {
@@ -48,7 +50,7 @@ const fresh = async () => {
       window.localStorage.setItem('tp-software', JSON.stringify('on'));
       window.localStorage.setItem('tp-quality', JSON.stringify(q));
     },
-    [QUALITY, SHIP],
+    [QUALITY, ship],
   );
   const page = await ctx.newPage();
   const errors = [];
@@ -136,6 +138,42 @@ if (ONLY.includes('rift')) {
     if (home) verdict('the map flies the same ship after', home.stored === SHIP, home.stored);
   }
   if (errors.length) verdict('the Rift throws nothing', false, errors[0]);
+  await ctx.close();
+}
+
+if (ONLY.includes('curvejump')) {
+  // in the Curve in a ship not Rick's (an X-wing): J to Bird World goes by its own drive, no green portal drawn
+  const { ctx, page, errors } = await fresh('xwing');
+  await page.goto(`${BASE}/?quality=${QUALITY}&calibrate=off#/curve?at=citadel`, { waitUntil: 'domcontentloaded', timeout: 600000 });
+  await page.waitForFunction(() => Boolean(window.__CURVE__?.state?.ship), null, { timeout: 600000, polling: 500 });
+  await page.waitForFunction(() => !document.querySelector('.loading-veil') || document.querySelector('.loading-veil.is-done'), null, { timeout: 600000, polling: 500 }).catch(() => {});
+  await page.waitForTimeout(5000);
+  const before = await page.evaluate(() => ({ kind: window.__CURVE__.kind, gun: window.__CURVE__.gun }));
+  verdict('the Curve flies the X-wing, with no gun of Rick’s', before.kind === 'xwing' && before.gun === false, JSON.stringify(before));
+  // (a portal seen at any moment of the hop counts against it)
+  await page.evaluate(() => {
+    window.__portalSeen = false;
+    const watch = () => {
+      if (window.__CURVE__?.state?.portal) window.__portalSeen = true;
+      window.__portalWatch = requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  const said = await page.evaluate(() => window.__CURVE__.jump('birdworld'));
+  await shot(page, 'curvejump-000');
+  // (out beside it, as a portal's arrival is: flown on, its landing is offered, as scripts/curve-check.mjs flies it)
+  const from = await page.evaluate(() => window.__CURVE__.where());
+  await page.waitForFunction((a) => Math.hypot(window.__CURVE__.where().x - a.x, window.__CURVE__.where().z - a.z) > 200, from, { timeout: 600000, polling: 1000 }).catch(() => {});
+  await page.mouse.click(640, 400).catch(() => {});
+  await page.keyboard.down('w');
+  await page.waitForFunction(() => window.__CURVE__?.where()?.near === 'birdworld', null, { timeout: 600000, polling: 1000 }).catch(() => {});
+  await page.keyboard.up('w');
+  await page.waitForTimeout(3000);
+  await shot(page, 'curvejump-end');
+  const there = await page.evaluate(() => ({ near: window.__CURVE__.where()?.near ?? null, portal: window.__portalSeen }));
+  verdict('J to Bird World by the X-wing’s own drive arrives', Boolean(said) && there.near === 'birdworld', JSON.stringify(there));
+  verdict('no green portal is drawn for it', there.portal === false);
+  if (errors.length) verdict('the hop throws nothing', false, errors[0]);
   await ctx.close();
 }
 

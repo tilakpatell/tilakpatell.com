@@ -1,0 +1,529 @@
+{
+ "games/kenney/barrels.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/bush.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/cactus.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/cliff.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/computer.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/console.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/crater.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/crystal.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/dead-tree.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/dish.glb": {
+  "faults": [
+   "palette"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/flowers.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/hangar.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/meteor.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/mushroom.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/oak.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/pillar.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/rock-tall.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/rock.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/spire.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/stump.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/kenney/turret.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty set pieces: the meshy cast redraws them toon with the file's map alone (meshyCastCore.js paint), so a skin needs that path changed with the file"
+ },
+ "games/meshy/cruiser.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "built a material a part: its plain parts are rubber, glass, bolts and lamps (model audit, Not faults)"
+ },
+ "games/meshy/cruiser.lo.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "built a material a part: its plain parts are rubber, glass, bolts and lamps (model audit, Not faults)"
+ },
+ "games/meshy/saucer.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "models lane",
+  "why": "retexture to the show's design with full maps (model audit table)"
+ },
+ "games/models/brush-far.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
+ },
+ "games/models/quiver-tree-far.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
+ },
+ "games/models/shrub-far.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
+ },
+ "games/models/street-lamp-far.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
+ },
+ "games/models/trash-can-far.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
+ },
+ "games/models/utility-box-far.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
+ },
+ "kit/street/sign.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
+ },
+ "kit/street/street.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
+ },
+ "kit/street/streetlight.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
+ },
+ "kit/street/trafficlight.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
+ },
+ "models/galaxy/acclamator.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
+ },
+ "models/galaxy/coreship.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
+ },
+ "models/galaxy/hero/xwing.glb": {
+  "faults": [
+   "unbound"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The full-resolution hero X-wing (#2499, with its light cut) and this audit (#2618) came in beside each other in one merge train: a rigid hull with no bones, flagged unbound. The models lane binds it or confirms it rigid and takes it off this list."
+ },
+ "models/galaxy/hero/xwing.lo.glb": {
+  "faults": [
+   "unbound"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The full-resolution hero X-wing (#2499, with its light cut) and this audit (#2618) came in beside each other in one merge train: a rigid hull with no bones, flagged unbound. The models lane binds it or confirms it rigid and takes it off this list."
+ },
+ "models/galaxy/shuttle.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "models lane",
+  "why": "retexture held by the freeze or waiting on the asset lane (model audit table)"
+ },
+ "models/galaxy/surface/dockingbay.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/gonk.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/hothgenerator.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/hothgenerator.lod1.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/jawa.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/krayt.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/mudhorn.glb": {
+  "faults": [
+   "unbound",
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/mudhorn.lod1.glb": {
+  "faults": [
+   "unbound",
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/padme.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/sandcrawler.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/sandcrawler.lod1.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/solarsailer.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/galaxy/surface/solarsailer.lod1.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "asset lane",
+  "why": "the game's own models in the bucket replace these where it has them (model audit table)"
+ },
+ "models/invincible/bank.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "none: not a fault",
+  "why": "a prop in the cast's folder, not a character"
+ },
+ "models/invincible/heli.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "none: not a fault",
+  "why": "a prop in the cast's folder, not a character"
+ },
+ "models/invincible/truck.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "none: not a fault",
+  "why": "a prop in the cast's folder, not a character"
+ },
+ "models/quaternius/props/furniture.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty town props: toonify keeps only the file's map, so a skin needs that path changed with the file"
+ },
+ "models/quaternius/props/street.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "Rick and Morty town props: toonify keeps only the file's map, so a skin needs that path changed with the file"
+ },
+ "models/sketchfab/avengers/ironman.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "none: not a fault",
+  "why": "the empty suit, standing (universe/landings/marvel.js: who !== 'ironman' is alive)"
+ },
+ "models/sketchfab/minas-tirith.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "no materials at all: Middle-earth draws their geometry with flat stone of its own (road/backdrop.js stoneOf, mapDiorama.js whiteStone, orthancStone), so a skin needs those materials to take maps"
+ },
+ "models/sketchfab/orthanc.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "world models lane (this list, left)",
+  "why": "no materials at all: Middle-earth draws their geometry with flat stone of its own (road/backdrop.js stoneOf, mapDiorama.js whiteStone, orthancStone), so a skin needs those materials to take maps"
+ },
+ "models/universe/home/experience/headphones.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "a leftover JOINTS_0 and no skin: drawn rigid, as it should be (model audit, Not faults)"
+ },
+ "models/universe/home/experience/headphoneshq.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "a leftover JOINTS_0 and no skin: drawn rigid, as it should be (model audit, Not faults)"
+ },
+ "models/universe/home/experience/headphoneslo.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "a leftover JOINTS_0 and no skin: drawn rigid, as it should be (model audit, Not faults)"
+ },
+ "models/universe/peoples/biped-ship.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples' ships, remade with Meshy (#2643), have no skeleton: rigid, flagged unrigged (their palette fault, listed before, is fixed). The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/peoples/floater-ship.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples' ships, remade with Meshy (#2643), have no skeleton: rigid, flagged unrigged (their palette fault, listed before, is fixed). The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/peoples/floater.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples, made with Meshy (#2643), came in beside this audit (#2618) in one merge train: rigid figures with no skeleton, flagged unrigged. The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/peoples/quadruped-ship.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples' ships, remade with Meshy (#2643), have no skeleton: rigid, flagged unrigged (their palette fault, listed before, is fixed). The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/peoples/serpent-ship.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples, made with Meshy (#2643), came in beside this audit (#2618) in one merge train: rigid figures with no skeleton, flagged unrigged. The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/peoples/swarm-ship.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples' ships, remade with Meshy (#2643), have no skeleton: rigid, flagged unrigged (their palette fault, listed before, is fixed). The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/peoples/swarm.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples, made with Meshy (#2643), came in beside this audit (#2618) in one merge train: rigid figures with no skeleton, flagged unrigged. The models lane rigs them or confirms them rigid and takes them off this list."
+ },
+ "models/universe/props/gem.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "painted in its species' colours in code (creatureLook.js); the stone lit by its own glow (model audit, Not faults)"
+ },
+ "models/universe/props/jelly.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "painted in its species' colours in code (creatureLook.js); the stone lit by its own glow (model audit, Not faults)"
+ },
+ "models/universe/props/purrgil.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "painted in its species' colours in code (creatureLook.js); the stone lit by its own glow (model audit, Not faults)"
+ },
+ "models/universe/props/ray.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "painted in its species' colours in code (creatureLook.js); the stone lit by its own glow (model audit, Not faults)"
+ },
+ "models/universe/props/skitter.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "painted in its species' colours in code (creatureLook.js); the stone lit by its own glow (model audit, Not faults)"
+ }
+}

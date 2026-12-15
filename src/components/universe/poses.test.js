@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BELT, POSITIONS, REACH, SUN } from './layout';
+import { HOME_AT, BELT, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
-import { SHIP } from './ship';
+import { ceilingAt } from './ship';
 import { ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
 import { RIM } from './layout';
 import { UNIVERSE, fullSector } from '../expanse/shared/gen';
@@ -19,7 +19,8 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
 describe('the fixed poses', () => {
   it('knows every pose the spec names', () => {
-    expect(POSE_NAMES).toEqual(['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim', 'in-nebula', 'veil-side', 'belt-sun']);
+    // (home-sunward, 2026-12-15: home looking out at the Sun an orbit off, the pose its size from home is checked by)
+    expect(POSE_NAMES).toEqual(['overview', 'falcon-sun', 'home-sunward', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim', 'in-nebula', 'veil-side', 'belt-sun']);
     for (const name of POSE_NAMES) expect(poseFor(name)).toBeTruthy();
     expect(poseFor('nowhere')).toBeNull();
   });
@@ -85,7 +86,8 @@ describe('the fixed poses', () => {
     expect(len(sub(p.eye, p.at))).toBeLessThan(2);
     // clear of the belt's rocks (well above them), under the ceiling, looking down a little
     expect(p.at[1]).toBeGreaterThan(BELT.height * 2);
-    expect(p.at[1]).toBeLessThan(SHIP.ceiling - 5);
+    // (under the ceiling where it is: the Sun is an orbit from home, out under deep space's)
+    expect(p.at[1]).toBeLessThan(ceilingAt(p.at[0], p.at[2]) - 5);
     expect(p.eye[1]).toBeGreaterThan(p.at[1]);
   });
 
@@ -201,7 +203,7 @@ describe('the arrival’s pose (lane 4c)', () => {
     expect(dot(norm(sub(p.at, p.eye)), view)).toBeGreaterThan(0.99); // (the ship ahead of the eye, in the middle of the view)
   });
 
-  it('sees the sun, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
+  it('sees home, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
     const p = poseFor('arrival');
     const shot = arrivalShot(arrivalPark({ view: ARRIVAL_FRAME }), ARRIVAL_FRAME);
     const { rect } = ARRIVAL_FRAME;
@@ -209,11 +211,12 @@ describe('the arrival’s pose (lane 4c)', () => {
       expect(Math.abs(a.x - b.x) / rect.w, `${what} across`).toBeLessThanOrEqual(0.02);
       expect(Math.abs(a.y - b.y) / rect.h, `${what} down`).toBeLessThanOrEqual(0.02);
     };
-    near(seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'the sun');
+    // (the shot opens on home, the middle of the stations' ring, where the home sun stood and Earth is)
+    near(seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'home');
     near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
     for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
-    // (and both in front of the eye, the sun low in the open part and the giant above it, as the arrival frames them)
-    const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
+    // (and both in front of the eye, home low in the open part and the giant above it, as the arrival frames them)
+    const sun = seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME);
     const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
     expect(sun.z).toBeGreaterThan(0);
     expect(giant.z).toBeGreaterThan(0);

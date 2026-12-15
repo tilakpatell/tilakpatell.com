@@ -21,7 +21,7 @@ const EDGE = 1.08 * PORTAL.r;
 export function createPortalDraw(parent) {
   const size = 2 * EDGE * RICK_PORTAL_REACH;
   const geo = new THREE.PlaneGeometry(size, size);
-  const mat = createRickPortalMaterial();
+  const mat = createRickPortalMaterial({ light: true });
   const disc = new THREE.Mesh(geo, mat);
   disc.name = 'curve-portal';
   disc.visible = false;

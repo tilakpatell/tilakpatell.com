@@ -13,6 +13,7 @@
 //   createPresence({ rt, scene, house }) → { step(dt, { room, origin, floorAt, people, night, filch }), info(), dispose() }
 
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { figure } from '../cast/figures';
 import { registerSpeaker } from './speakers';
@@ -36,18 +37,28 @@ export function roomPose(room, p, origin = [0, 0, 0], floorAt = () => 0) {
   return { at: [origin[0] + x, origin[1] + floorAt(x, z), origin[2] + z], yaw: Math.atan2(ux, uz) };
 }
 
-// Mrs Norris: the made cat (static: she sits and stares; on the move she
-// goes in little hops), loaded once and cloned for the room she’s in
+// Mrs Norris: the made cat (rigged: she sits and stares, breathing and looking
+// about; on the move she goes in little hops, rocking, her tail up), loaded once and cloned for the room she’s in
 let catModel = null;
-const loadCat = (rt) => (catModel ??= (rt?.assets?.gltf ? Promise.resolve(rt.assets.gltf(NORRIS_URL)) : import('../../../lib/three/gltf.js').then((g) => g.loadGltf(NORRIS_URL))).then((g) => g?.scene ?? null).catch(() => null));
+const loadCat = (rt) => (catModel ??= (rt?.assets?.gltf ? Promise.resolve(rt.assets.gltf(NORRIS_URL)) : import('../../../lib/three/gltf.js').then((g) => g.loadGltf(NORRIS_URL))).then((g) => (g?.scene ? g : null)).catch(() => null));
 function cat(rt, house) {
   const group = new THREE.Group();
   group.name = 'hogwarts:norris';
   let gone = false;
   let unregister;
-  loadCat(rt).then((scene) => {
-    if (!scene || gone) return;
-    group.add(scene.clone(true));
+  // her rig (scripts/auto-rig.mjs): `idle` as she sits, `move` as she goes, over the hop
+  let mixer = null, idle = null, move = null;
+  loadCat(rt).then((gltf) => {
+    if (!gltf || gone) return;
+    const copy = cloneSkinned(gltf.scene);
+    group.add(copy);
+    const clip = (name) => gltf.animations?.find((a) => a.name === name);
+    if (clip('idle') && clip('move')) {
+      mixer = new THREE.AnimationMixer(copy);
+      idle = mixer.clipAction(clip('idle')).play();
+      move = mixer.clipAction(clip('move')).play();
+      move.setEffectiveWeight(0);
+    }
     unregister = registerSpeaker(rt, group, {
       id: 'norris', name: 'Mrs Norris',
       reply: (action, rapport) => action === 'challenge' ? 'She flattens her ears.' : action === 'greet' ? 'She sniffs your hand.' : rapport < 0 ? 'She hisses.' : 'She answers with a chirrup.',
@@ -61,10 +72,17 @@ function cat(rt, house) {
     tick(dt, moving = false) {
       t += dt;
       group.children[0]?.position.set(0, moving ? Math.abs(Math.sin(t * 9)) * 0.06 : 0, 0);
+      if (mixer) {
+        const w = Math.max(0, Math.min(1, move.getEffectiveWeight() + (moving ? dt : -dt) * 4));
+        move.setEffectiveWeight(w);
+        idle.setEffectiveWeight(1 - w);
+        mixer.update(dt);
+      }
     },
     bone: () => null,
     dispose() {
       gone = true;
+      mixer?.stopAllAction();
       unregister?.();
       group.removeFromParent();
     },

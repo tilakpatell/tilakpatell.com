@@ -74,8 +74,10 @@ describe('the hero rocks', () => {
       expect(close.geometry).toBe(worn.geometry);
       expect(close.material).toBe(worn.material);
     });
-    // the near rocks are more than one asteroid
-    expect(new Set(HERO_DEAL).size).toBeGreaterThan(1);
+    // the near rocks are as many bodies as the belt has shapes, and each one credited
+    expect(new Set(HERO_DEAL).size).toBe(HERO_DEAL.length);
+    const credits = JSON.parse(readFileSync(new URL('../../../public/models/universe/rocks/credits.json', import.meta.url), 'utf8'));
+    for (const id of HERO_DEAL) expect(credits[id]?.license, id).toBeTruthy();
     belt.dispose();
   });
 });

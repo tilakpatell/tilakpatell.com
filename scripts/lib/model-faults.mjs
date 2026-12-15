@@ -9,6 +9,10 @@
 //   - a material slot bound to a texture with no picture, or with the import's
 //     1×1 stand-in for a map the bucket did not have (a missing texture)
 //   - a texture no material binds (an unbound map: carried, never drawn)
+//   - an alpha-tested material with no colour map: hair or cloth edges with
+//     nothing to cut their edges from, drawn as a flat white sheet (Leia's
+//     braids on her light cut, 2026-12-15); a blended one with none is a
+//     pane of one tint, a cockpit's glass, and passes
 //   - a primitive with joints and weights on a mesh no skin binds, or a skin
 //     with no joints (no skin on a character)
 //   - a skin whose bind pose is degenerate: an inverse bind matrix that is not
@@ -44,6 +48,8 @@ export function modelFaults(doc, { bare = null } = {}) {
       else if (image.byteLength < 200 && (t.getSize()?.[0] ?? 2) <= 1) out.push(`${m.getName()}: ${slot} is a 1×1 stand-in (${t.getName() || 'a missing map'})`);
     }
   }
+  const used = new Set(root.listMeshes().flatMap((m) => m.listPrimitives().map((p) => p.getMaterial())));
+  for (const m of root.listMaterials()) if (used.has(m) && m.getAlphaMode() === 'MASK' && !m.getBaseColorTexture()) out.push(`${m.getName()}: alpha-tested with no colour map to cut its edges from`);
   for (const t of root.listTextures()) if (!listTextureSlots(t).length) out.push(`${t.getName() || t.getURI() || 'a texture'}: bound by no material`);
   const skinned = new Set();
   for (const n of root.listNodes()) if (n.getMesh() && n.getSkin()) skinned.add(n.getMesh());

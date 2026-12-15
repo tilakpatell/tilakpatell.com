@@ -10,7 +10,7 @@
 // camera is inside its system's reach (scenePlaces.js says which, and how
 // grown in).
 //
-// createStationLook(group, { prepare, tier, level, renderer, meshes, workers, clock, still }) → { update(rows), dispose() }
+// createStationLook(group, { prepare, tier, level, renderer, meshes, workers, clock, still }) → { update(rows), nearest(out), dispose() }
 //   rows: [{ at: [x, y, z] (the map's frame), size, grow (0…1), kind, dist }],
 //   the first MAX drawn, each at its at, scaled by size × grow (a model's
 //   longest side SPAN × that, the stand-in's ring's span); kind is stationKindOf's
@@ -47,6 +47,7 @@ export const LINGER = 30;
 export const EASE = 0.5;
 export const BLINK = 0.22;
 export const BLINK_EVERY = 1.7;
+const HALF_DIAGONAL = Math.sqrt(3) / 2; // (a plan's box, its longest side 1: its corner from its middle at most)
 const WORKER = 'station';
 
 // (a station of size 1: its ring's outer edge at about 1, the scale its row's size gives it)
@@ -146,6 +147,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
   };
 
   let warmed = false;
+  let near = null;
   const mat = new THREE.Matrix4();
   const pos = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -162,6 +164,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
       now = clock();
       for (const c of cuts.values()) c.n = 0;
       let built = 0;
+      near = null;
       const n = Math.min(MAX, rows.length);
       for (let i = 0; i < n; i++) {
         const r = rows[i];
@@ -180,6 +183,8 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
             m.setColorAt(cut.n, tint);
           }
           cut.n++;
+          // (the nearest drawn, for the key's shadow round it and the ship: its sphere, the plan's box's corner)
+          if (!near || r.dist < near.dist) near = { at: r.at, r: k * SPAN * HALF_DIAGONAL * ease, dist: r.dist ?? 0 };
         } else if (!kit) {
           mat.compose(pos, still0, scale.setScalar(k));
           for (const m of meshes) m.setMatrixAt(built, mat);
@@ -210,6 +215,15 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
           }
         }
       }
+    },
+    // the nearest station drawn last update, its sphere where it is drawn now: `out`'s at (a Vector3) and r
+    // filled, or null (spaceLight.js's station(), for the key's shadow)
+    nearest(out) {
+      if (!near) return null;
+      group.updateWorldMatrix(true, false);
+      out.at.set(near.at[0], near.at[1], near.at[2]).applyMatrix4(group.matrixWorld);
+      out.r = near.r * group.matrixWorld.getMaxScaleOnAxis();
+      return out;
     },
     // (how many stations each model's cut drew last update, by file: the checks' and the tests')
     get drawn() {

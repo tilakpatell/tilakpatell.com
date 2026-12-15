@@ -207,6 +207,7 @@ export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
   };
 }
 
+const NAIF_ASTEROIDS = 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/';
 const NAIF_OREX = 'https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/';
 
 // A rock's source: the kernel the site's rock is baked from, and a small one
@@ -225,6 +226,37 @@ export const ROCKS = {
       name: '101955 Bennu, the OSIRIS-REx global shape model at 0.88 m (3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
       authors: ['NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF'],
       license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
+    },
+  },
+  // Eros, NEAR Shoemaker's asteroid: Gaskell's shape model from its camera, 3,145,728 plates (a plate edge of
+  // about 30 m on a body 34 km long). On the belt it is drawn at the belt's own sizes, a name for its shape.
+  eros: {
+    name: '433 Eros',
+    source: { file: 'near-a-msi-5-erosshape-v1_0_512q.bds', url: NAIF_ASTEROIDS + 'eros/', sha256: '43aea1117e115ff2fa987bd4ca72daab6faaa94b6978a2a81c9321e6e22d7865' },
+    small: { file: 'near-a-msi-5-erosshape-v1_0_64q.bds', url: NAIF_ASTEROIDS + 'eros/', sha256: '011364b06fde5dce2c8f5e750e542ee531e648bff16b74274e25ac4a2af64ab7' },
+    licence: 'CC0-1.0 (NASA science data)',
+    licenceUrl: 'https://science.data.nasa.gov/about/license',
+    credit: 'Shape model: R. Gaskell, NASA/JHUAPL (NEAR Shoemaker MSI), via PDS and NAIF',
+    credits: {
+      source: 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/eros/near-a-msi-5-erosshape-v1_0_512q.bds',
+      name: '433 Eros, Gaskell’s NEAR MSI shape model (3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['R. W. Gaskell, NASA/JHUAPL (NEAR Shoemaker), via PDS and NAIF'],
+      license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
+    },
+  },
+  // Itokawa, Hayabusa's: a rubble pile of two lobes, 535 m long, Gaskell's shape model from its camera
+  itokawa: {
+    name: '25143 Itokawa',
+    source: { file: 'hay_a_amica_5_itokawashape_v1_0_512q.bds', url: NAIF_ASTEROIDS + 'itokawa/', sha256: 'f73b9d518dadb8b117a3e5285319e8254f90835dfe80f21b390d718fcf1800c4' },
+    small: { file: 'hay_a_amica_5_itokawashape_v1_0_64q.bds', url: NAIF_ASTEROIDS + 'itokawa/', sha256: 'e7ca326b0da7e6af556dfe63c0940331e973e1019f0ab8fa0b2e94077bf180a3' },
+    licence: 'free to use with the credit ISAS/JAXA (Hayabusa data, archived at NASA’s PDS)',
+    licenceUrl: 'https://global.jaxa.jp/policy.html',
+    credit: 'Shape model: R. Gaskell et al., ISAS/JAXA (Hayabusa AMICA), via PDS and NAIF',
+    credits: {
+      source: 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/itokawa/hay_a_amica_5_itokawashape_v1_0_512q.bds',
+      name: '25143 Itokawa, Gaskell’s Hayabusa AMICA shape model (3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['R. Gaskell, J. Saito, M. Ishiguro, T. Kubota, D. Scheeres; ISAS/JAXA (Hayabusa), via PDS and NAIF'],
+      license: 'ISAS/JAXA: free to use with the credit (https://global.jaxa.jp/policy.html)',
     },
   },
   // A rock nobody measured: a collisional fragment, an S-type a few hundred

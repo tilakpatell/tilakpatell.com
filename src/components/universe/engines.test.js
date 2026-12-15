@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BURN, ENGINES, ENGINE_CAP, FLAME_CAP, FLAME_HEART, FLAME_STYLES, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, SHEET_PITCH, burn, capPlume, createEngines, burnHeat, burnReach, enginePeak, enginesFor, flameLength, glowCap, flameStyle, glowSize, guessEngines, plumeLength } from './engines';
-import { plumeIn } from '../../lib/flight/exhaustSpec';
+import { exhaustOf, plumeIn } from '../../lib/flight/exhaustSpec';
+import { hazeRadii } from '../../lib/flight/nozzle';
 import { LENGTH } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
@@ -95,13 +96,18 @@ describe('the ships’ engines', () => {
     engines.mesh.getMatrixAt(HERO_ENGINES.falcon.length, m);
     p.setFromMatrixPosition(m);
     expect(p.toArray()).toEqual([0, 0, -1]); // (the stern of a box 1 long, scaled 2)
-    // the throttle and the boost make the glow bigger; gone, it's not drawn
+    // the throttle and the boost make the glow brighter, never wider than its mouth (nozzle.js); gone, it's not drawn
     engines.mesh.getMatrixAt(0, m);
     const idle = new THREE.Vector3().setFromMatrixScale(m).x;
+    const dim = new THREE.Color();
+    engines.mesh.getColorAt(0, dim);
     engines.set(ha, { throttle: 1, boost: 1 });
     engines.update(0, new THREE.PerspectiveCamera());
     engines.mesh.getMatrixAt(0, m);
-    expect(new THREE.Vector3().setFromMatrixScale(m).x).toBeGreaterThan(idle);
+    expect(new THREE.Vector3().setFromMatrixScale(m).x).toBeCloseTo(idle, 9);
+    const bright = new THREE.Color();
+    engines.mesh.getColorAt(0, bright);
+    expect(bright.r + bright.g + bright.b).toBeGreaterThan(dim.r + dim.g + dim.b);
     engines.remove(ha);
     a.visible = false;
     engines.update(0, new THREE.PerspectiveCamera());
@@ -282,15 +288,14 @@ describe('the exhausts', () => {
     engines.dispose();
   });
 
-  it('is never longer than the cap’s share of its ship but boosting (the burn’s), and a ship that asks for none has none', () => {
+  it('is a haze in its nozzle’s own radii, following the thrust, never longer than the cap’s share of its ship, and a ship that asks for none has none', () => {
     const scene = new THREE.Scene();
     const engines = createEngines({ air: 1, clock: settled(), parent: scene });
     const a = new THREE.Group();
     a.scale.setScalar(3);
     const hero = new THREE.Group();
     scene.add(a, hero);
-    // (a nozzle far too wide for its ship: its flame would be longer than the ship)
-    const h = engines.add('tie', a, { list: [{ at: [0, 0, -0.5], r: 0.4, colour: '#ff8a6a' }], size: { x: 1, y: 1, z: 1 } });
+    const h = engines.add('tie', a, { list: [{ at: [0, 0, -0.5], r: 0.05, colour: '#ff8a6a' }], size: { x: 1, y: 1, z: 1 } });
     engines.add('falcon', hero, { list: HERO_ENGINES.falcon, flame: false });
     engines.set(h, { throttle: 1 });
     engines.update(0, new THREE.PerspectiveCamera());
@@ -299,9 +304,15 @@ describe('the exhausts', () => {
     engines.update(0, new THREE.PerspectiveCamera());
     expect(engines.flames.count).toBe(1);
     expect(engines.count).toBe(1 + HERO_ENGINES.falcon.length);
-    expect(cruise).toBeCloseTo(FLAME_CAP * 3 * (flameLength(1, 0) / flameLength(1, 1)));
-    expect(flameOf(engines, 0).s.z).toBeCloseTo(FLAME_CAP * 3 * burnReach(1));
+    const tie = exhaustOf('tie');
+    expect(cruise).toBeCloseTo(0.05 * 3 * hazeRadii(tie.drive, 1, 1, 0, tie.metres), 6);
+    expect(flameOf(engines, 0).s.z).toBeCloseTo(0.05 * 3 * hazeRadii(tie.drive, 1, 1, 1, tie.metres), 6);
     expect(flameOf(engines, 0).s.z).toBeGreaterThan(cruise);
+    // (a nozzle far too wide for its ship: held to the cap's share of it)
+    const wide = engines.add('tie', a, { list: [{ at: [0, 0, -0.5], r: 0.4, colour: '#ff8a6a' }], size: { x: 1, y: 1, z: 1 } });
+    engines.set(wide, { throttle: 1, boost: 1 });
+    engines.update(0, new THREE.PerspectiveCamera());
+    expect(flameOf(engines, 1).s.z).toBeCloseTo(FLAME_CAP * 3, 6);
     engines.dispose();
     expect(scene.children).toHaveLength(2);
   });
@@ -454,8 +465,8 @@ describe('the exhausts', () => {
     engines.update((now = 1 / 60), camera);
     const lighting = flameOf(engines, 0).s.z;
     expect(lighting).toBeGreaterThan(idle);
-    // (all of it: the burn's reach on the boost's full length)
-    const full = 0.01 * flameLength(1, 1) * burnReach(1);
+    // (all of it: the haze boosting, nozzle.js)
+    const full = 0.01 * hazeRadii('ion', 1, 1, 1, exhaustOf('xwing').metres);
     expect(lighting).toBeLessThan(full);
     // it grows, it doesn't step: from rest a frame is a small part of the way, the next a
     // little more than it, and no frame more than a tenth of all there is to grow

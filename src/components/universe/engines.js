@@ -61,6 +61,7 @@
 
 import * as THREE from 'three';
 import { FLICKER_GLSL, exhaustOf, plumeIn } from '../../lib/flight/exhaustSpec';
+import { MOUTH, hazeRadii } from '../../lib/flight/nozzle';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
 import { DESTROYER_ENGINES, ENGINES as PLUMES } from './shipModels';
 import { LENGTH } from './scale';
@@ -208,7 +209,6 @@ export function glowSize(throttle, boost, min = 0.004, r = 1) {
 // a flame's length in its nozzle's radii: a pilot light idling, a jet at
 // full throttle, an afterburner boosting
 export const flameLength = (throttle, boost) => 3 + 10 * Math.max(0, Math.min(1, throttle)) + 14 * Math.max(0, Math.min(1, boost));
-const MAX_FLAME = flameLength(1, 1);
 // the longest a flame is, as a share of its ship: three quarters of it at the
 // full of the boost, a little over a third at full throttle (the wake behind
 // it, trail.js, runs on to ENGINE_CAP.length)
@@ -251,7 +251,6 @@ export const flameStyle = (name) => FLAME_STYLES[name] ?? FLAME_STYLES.jet;
 // pressed is a flame growing, not one a third longer the next frame. A boost
 // lighting runs a little long while it's growing fastest (KICK).
 const FOLLOW = { up: 0.34, down: 0.6 }; // (the kick's measure: a fighter's)
-const KICK = 0.12;
 const KICK_AT = 2 / (Math.E * FOLLOW.up); // (how fast a boost grows at its fastest, a share a second)
 // (a critically damped spring to `target`, good at any frame time: Game Programming Gems 4's smooth damp)
 function follow(now, key, target, dt, spool = FOLLOW) {
@@ -610,8 +609,10 @@ void main() {
   // a soft glow in its colour and a paler core, held under the bloom's
   // threshold (its colour carries how hard it's burning, capped: dim at idle)
   float level = max(vColour.r, max(vColour.g, vColour.b));
-  // (tight to the nozzle: a wide soft disc over the engines was a blur on the stern)
-  float glow = pow(1.0 - d, 4.5) * 0.75;
+  // the mouth seen into: the throat hottest, falling off along the bell's inner wall to a dark lip at its edge
+  // (no soft disc spilling past the nozzle onto the stern: the light there is the nozzle's own, spaceLight.js)
+  float wall = smoothstep(1.0, 0.82, sqrt(d));
+  float glow = wall * (0.1 + 0.9 * exp(-d * 4.5)) * 0.45; // (the rim the drive's blue, the throat toward white: under the film's white)
   float core = exp(-d * 18.0) * ${CORE.toFixed(2)} * level;
   gl_FragColor = vec4((vColour * glow + vec3(core)) * vFlick, 1.0);
 }`;
@@ -678,7 +679,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       // (`long`: the ship's own length in its units, for the cap on its flames)
       const aim = new THREE.Quaternion().setFromUnitVectors(AHEAD, new THREE.Vector3(...aft).normalize());
       const spec = exhaustOf(kind);
-      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, spool: spec.spool, reach: 1, now: null, kick: 0 };
+      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, metres: spec.metres, spool: spec.spool, reach: 1, now: null, kick: 0 };
       live.add(h);
       return h;
     },
@@ -767,8 +768,6 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         relative.multiplyMatrices(inv, o.matrixWorld);
         const s = sc.setFromMatrixColumn(relative, 0).length();
         turn.setFromRotationMatrix(rotation.extractRotation(relative)).multiply(h.aim);
-        // (boosting, the burn's reach on top: none now, the flame ends at its cap)
-        const stretch = (flameLength(now.throttle, now.boost) / MAX_FLAME) * (1 + KICK * h.kick) * burnReach(now.boost);
         const most = FLAME_CAP * h.long * s * h.reach; // (no flame longer than the cap's share of its ship, but for the burn)
         const heat = burnHeat(now.throttle, now.boost) * h.power;
         // (the plume in the air round it: its body's light past the mouth, its width, its diamonds, its length)
@@ -786,7 +785,9 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
           if (n >= max) break;
           p.fromArray(e.at).applyMatrix4(relative);
           const height = e.heightRatio ?? 1;
-          const half = glowSize(now.throttle, now.boost, 0.004, e.r) * s;
+          // (the mouth's own disc, never wider than it: the light is inside the nozzle, its brightness the thrust's; till
+          // 2026-12-15 it grew to near three radii boosting, a round light over the stern: nozzle.js)
+          const half = Math.max(0.004, e.r * MOUTH) * s;
           m4.compose(p, turn, sc.set(half, half * height, half));
           mesh.setMatrixAt(n, m4);
           // (how hard it burns: a third at idle, all of it at full throttle, more boosting)
@@ -803,7 +804,9 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
             const r0 = e.r * s;
             const sheet = style.shape[3] < -0.5;
             const r = r0 * (sheet ? 1 : (1 + BURN.wide * now.boost) * Math.min(1.4, Math.sqrt(pl.spread)));
-            const length = Math.min(r0 * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1) * pl.length;
+            // (a haze at the exit in its nozzle's own radii, by its drive, the air and the thrust: nozzle.js. Till
+            // 2026-12-15 up to 27 radii and three quarters of its ship, a kilometre-long cone behind a Star Destroyer)
+            const length = Math.min(r0 * hazeRadii(h.drive, air, now.throttle, now.boost, h.metres) * h.reach, most) * (e.share ?? 1);
             lengths[j] = length;
             m4.compose(p, turn, sc.set(r, r * height, length));
             // (a section of a band: its root along the stern, not square to the ship)

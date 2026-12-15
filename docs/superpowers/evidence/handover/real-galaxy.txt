@@ -1,0 +1,34 @@
+REAL-GALAXY LANE: hand-over (2026-12-15). Read docs/superpowers/HANDOFF-real-galaxy.md and the two designs first.
+
+WHAT THE LANE IS FOR (owner): "Put the home system things around our solar system earth etc"; real Milky Way, generated
+planets on stars nobody knows; "Dont do custom planets yet"; never ask the owner; fix faults found.
+Rules: CLAUDE.md and docs/SESSION.md to the letter; the merge captain (session_01HdSkfDQSaGRStJy86gr7Xx) merges, never
+you; checks once per head; no model's name in a commit, pull request or code comment.
+
+MERGED: 2484, 2491 (designs); 2495 (milkyway.js, realPlaces.js, SystemLaw.lean); 2508 (finding); 2517 (the plan);
+2533 (step 1: HOME_AT named apart from the Sun).
+
+THIS BRANCH, claude/real-galaxy-home-system: steps 2 and 3 of the plan as far as this lane goes (the belt stays round
+home until the sun and belt lane rebuilds it as the main belt: the orchestrator's ruling). Whole and checked: main
+merged once (e2dcc4ef), the whole suite green, lake build clean, the pages written (decision 2026-12-15-earth-is-home-
+and-the-sun-an-orbit-off.md, the record's "Earth is home", the hand-off's "What is left of the home system",
+universe-space.md, stack/lean.md), pairs in evidence/real-galaxy/home-*.jpg. NO PULL REQUEST: the orchestrator holds
+every new pull request (2026-12-15, the owner: merge what is open first). When it says go: merge main once, the five
+checks once, open the pull request, hand the head to the captain and the orchestrator, and tell the star field lane
+(session_01HdSkfBwurxnrfXrbs3igJS: the sky's eye to pcOf(ship, SUN.at)) and the picture lane
+(session_01HdSkfEL2wQ6CXqJrYfgKUh: landmarks.js's sun row, SUN_LEAST and its line in landmarks.test.js).
+
+FOUND AND FIXED ON THE WAY: scene.js's sunLight kept its old reach (about 940) at the Sun 150,000 off, so it lit
+nothing at home; by the square law instead a ship near the Sun was drawn white. lighting.js's SUN_LIGHT: whole through
+the system at the ring's old strength, to the heliopause.
+
+FAULT LIST (open, each another lane's or on hold): finding's N key, touch button and guide line (scene.js,
+UniverseMap.jsx: after the scene.js trains land); the tick's faintness from the stars lane's apparent.js; brackets
+part-faded read faint on a bright limb; the home belt rings Earth until rebuilt as the main belt (sun and belt lane;
+beltFines.js assumes the sun at the belt group's origin); Aurelia, Glacia and the Wanderer ring home until their hosts
+(custom worlds on hold); fandom neighbourhoods (150-400k u) lie inside the drawn Solar System until custom worlds move;
+generated sectors overlap the Solar System until the Astra-address swap; past the Solar System the Sun is drawn at its
+size from home, not a point (picture lane's landmarks.js); the Moon and the other planets are constants, not drawn
+(NASA maps and planets lanes); the Maw not yet at Sagittarius A*. claude/real-galaxy-astra-port (b3bd7556) parked: the
+ground lane vendors Astra; reshape to a thin adapter and golden test.
+Cannot be done from a container: touch on a tablet; frame time on a real graphics chip.
