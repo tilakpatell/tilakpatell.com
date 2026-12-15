@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { APPARENT, APPARENT_GLSL, apparentOf, apparentPx, discWeight, fluxOf, peakOf, phaseOf, pointAcross, pointWeight, pxPerRadian } from './apparent';
+import { APPARENT, APPARENT_GLSL, apparentOf, apparentPx, discWeight, fluxOf, peakOf, phaseOf, skyRadius, pointAcross, pointWeight, pxPerRadian } from './apparent';
 
 // the map's lens at 1080p: 34° tall
 const P11 = 1 / Math.tan((17 * Math.PI) / 180);
 const K = pxPerRadian(P11, 1080);
 
 describe('how a far body shows', () => {
+  it('keeps a sun whole near its system and lets it subside continuously to a point', () => {
+    const near = 5000;
+    expect(skyRadius(220, near, near)).toBe(220);
+    expect(skyRadius(220, 2 * near, near, 0.5)).toBe(110);
+    let last = 220;
+    for (let d = 0; d <= 40000; d += 50) {
+      const r = skyRadius(220, d, near);
+      expect(r).toBeLessThanOrEqual(last);
+      expect(last - r).toBeLessThan(4);
+      last = r;
+    }
+    expect(last).toBeGreaterThan(0);
+    expect(apparentPx(last, 16380, K)).toBeLessThan(APPARENT.hand[0]);
+  });
+
   it('is drawn at the angle it truly covers, at any lens, with no least size', () => {
     expect(K).toBeCloseTo(540 / Math.tan((17 * Math.PI) / 180), 9);
     // (a pixel at the middle of the frame is 0.0324° here)
