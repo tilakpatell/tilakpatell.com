@@ -7,6 +7,6 @@
 // worldKit.js, and each part is built in its own module.
 
 export { SUN, BAYS, WALK, sign } from './worldKit';
-export { buildSky } from './worldSky';
+export { buildSky } from '../worldSky';
 export { buildHangar } from './worldHangar';
 export { buildPromenade, buildBay, buildDeck } from './worldRooms';

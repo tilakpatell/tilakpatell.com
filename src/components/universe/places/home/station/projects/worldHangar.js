@@ -10,10 +10,10 @@
 // the new roof; what stood by a wall stands by that wall.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, screenMat, TAU, canvasTex, paintDecal, FONT_D, FONT_M, seeded } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, screenMat, TAU, canvasTex, paintDecal, FONT_D, FONT_M, seeded } from '../../../../../../lib/three/built/kit';
 import { SUN, floor, decal, sign } from './worldKit';
 import { HANGAR } from './plan';
-import { createCone } from './cones';
+import { createCone } from '../cones';
 
 const CONE_MID = 0.28; // metres up a cone's middle, what it turns about when thrown (./cones.js)
 

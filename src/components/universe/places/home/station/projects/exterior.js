@@ -2,7 +2,7 @@
 // reference station’s exterior.js, converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, screenMat, TAU, paintDecal, canvasTex, FONT_D, seeded } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, screenMat, TAU, paintDecal, canvasTex, FONT_D, seeded } from '../../../../../../lib/three/built/kit';
 import { BAYS, SUN } from './world';
 import { HANGAR } from './plan';
 

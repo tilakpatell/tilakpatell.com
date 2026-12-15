@@ -4,7 +4,7 @@
 // one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, screenMat, hot, TAU, smooth, canvasTex, FONT_D, FONT_M, seeded } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, screenMat, hot, TAU, smooth, canvasTex, FONT_D, FONT_M, seeded } from '../../../../../../lib/three/built/kit';
 import { BAYS } from './world';
 import { exGroup, live, totem, holo, rig, stop } from './exhibitsKit';
 

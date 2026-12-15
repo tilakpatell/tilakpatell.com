@@ -4,7 +4,7 @@
 // exhibits.js, converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, hot, canvasTex, FONT_D, FONT_M } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, hot, canvasTex, FONT_D, FONT_M } from '../../../../../../lib/three/built/kit';
 import { BAYS } from './world';
 import { exGroup, live, totem, holo, rig, stop } from './exhibitsKit';
 

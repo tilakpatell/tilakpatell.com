@@ -4,7 +4,7 @@
 // site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, screenMat, hot, TAU, canvasTex, wrapText, FONT_D, FONT_M, seeded } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, screenMat, hot, TAU, canvasTex, wrapText, FONT_D, FONT_M, seeded } from '../../../../../../lib/three/built/kit';
 import { ROLES, DECK_C, rolePos } from './data';
 import { live, holo } from './exhibitsKit';
 

@@ -1,7 +1,7 @@
 /* global window, document, location, performance */
 // The Projects station staged alone on the classic renderer
 // (scripts/station-check.mjs shoots it): the site’s conversion of the
-// owner’s reference station (src/components/universe/places/home/station/),
+// owner’s reference station (src/components/universe/places/home/station/projects/),
 // under the reference’s own post chain (its main.js’s buildComposer: a clamp,
 // GTAO, bloom, ACES, its grade) so a picture here is held against the
 // reference’s own render of the same view, and under the site’s (the map’s
@@ -22,7 +22,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FILM_GLSL } from '../../src/lib/three/filmTone.js';
 import { levelOf } from '../../src/lib/three/built/roomRules.js';
 import { createStation } from '../../src/components/universe/places/home/station/stage.js';
-import { DECK_C, ROLES, STOPS, rolePos } from '../../src/components/universe/places/home/station/data.js';
+import { DECK_C, ROLES, STOPS, rolePos } from '../../src/components/universe/places/home/station/projects/data.js';
+import projects from '../../src/components/universe/places/home/station/projects/station.js';
 
 const q = new URLSearchParams(location.search);
 const W = Number(q.get('w') ?? 1120);
@@ -160,7 +161,7 @@ async function start() {
   }
   scene.add(root);
   root.updateMatrixWorld(true);
-  const stage = await createStation({ renderer, scene, root, level, ship, act: { role() {}, stop() {}, fly() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
+  const stage = await createStation({ renderer, scene, root, level, module: projects, ship, act: { role() {}, stop() {}, fly() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
   ms.build = Math.round(performance.now() - t0);
   ms.paint = stage.maps.painted().reduce((s, p) => s + p.ms, 0);
   stage.resize(W, H);

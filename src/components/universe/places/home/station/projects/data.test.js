@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { education, profile, skills } from '../../../../../data/profile';
-import { projectById } from '../../../../../data/projects';
-import { fmtMonth, roles } from '../../../../../data/roles';
+import { education, profile, skills } from '../../../../../../data/profile';
+import { projectById } from '../../../../../../data/projects';
+import { fmtMonth, roles } from '../../../../../../data/roles';
 import { DECK_C, DECK_R, PROFILE, ROLES, STOPS, rolePos } from './data';
 
 // which of the site’s projects each bay shows
@@ -131,7 +131,7 @@ describe('what the Projects station says', () => {
 describe('the repository’s stars', () => {
   it('are the figure the site’s own line gives, never one typed here', async () => {
     const { STARS, STOPS } = await import('./data');
-    const { projectById } = await import('../../../../../data/projects');
+    const { projectById } = await import('../../../../../../data/projects');
     expect(STARS).toMatch(/^\d+(\.\d+)?K\+$/);
     expect(projectById('awesome-copilot').subtitle).toContain(STARS.slice(0, -1));
     expect(STOPS.find((s) => s.id === 'oss').kicker).toContain(STARS);

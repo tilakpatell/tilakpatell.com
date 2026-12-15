@@ -147,9 +147,10 @@ export const POCKETS = Object.freeze([
 
 const roomOf = (x, z) => ROOMS.find((r) => x >= r.x0 && x <= r.x0 + r.w && z >= r.z0 && z <= r.z0 + r.d)?.id ?? 'bay';
 export function solidsOf(blocks) {
-  return blocks.map(([x, , z, r]) => {
+  // (a block stands on its own floor, y: it stops a walker there, his runner’s walkable())
+  return blocks.map(([x, y = 0, z, r]) => {
     const [dx, , dz] = toDock([x, 0, z]);
-    return { room: roomOf(dx, dz), circle: { x: dx, z: dz, r, y0: 0, y1: 8 } };
+    return { room: roomOf(dx, dz), circle: { x: dx, z: dz, r, y0: y, y1: y + 8 } };
   });
 }
 

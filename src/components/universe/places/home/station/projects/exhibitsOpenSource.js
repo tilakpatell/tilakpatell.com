@@ -3,7 +3,7 @@
 // reference station’s exhibits.js, converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, hot, TAU, clamp, canvasTex, wrapText, FONT_D, FONT_M, seeded } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, hot, TAU, clamp, canvasTex, wrapText, FONT_D, FONT_M, seeded } from '../../../../../../lib/three/built/kit';
 import { BAYS } from './world';
 import { STARS } from './data';
 import { exGroup, totem, plinth, standScreen, holo, rig, stop } from './exhibitsKit';

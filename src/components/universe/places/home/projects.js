@@ -8,13 +8,13 @@
 // and the kit the other stations stand in are not built here, its light is
 // its own lamps and the sun through its door, and what its metal shows is
 // each room’s own cube (home/projectsScene.js; home/station/). Pure: the
-// rooms, the doorways and the pad are home/station/plan.js’s, the dock’s
-// frame.
+// rooms, the doorways and the pad are home/station/projects/plan.js’s, the
+// dock’s frame.
 //
 // What the dock’s three indoor lights give here is nothing (`grade`): the
 // station has no ambient light, as the reference has none.
 
-import { BERTH, DOORS, HANGAR, HULL, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
+import { AT, BERTH, DOORS, HANGAR, HULL, KINDS, PAD, POCKETS, ROOMS, TURN, toDock } from './station/projects/plan';
 
 // (the hangar’s name board, on its back wall: the way into the page, as the other stations’ screens are)
 const BOARD = toDock(HANGAR.board);
@@ -29,6 +29,8 @@ export default Object.freeze({
   berth: BERTH,
   // (and its hull, as the map meets it, round the bay it draws there: places/homeBays.js, homeHull.js)
   hull: HULL,
+  // (and where its station stands in the dock’s frame, for the hull on the map: homeHull.js)
+  stand: Object.freeze({ turn: TURN, at: AT }),
   // (the reference’s bloom against the map’s glare: its 0.22 on three r170 is 0.145 of what is over the line,
   // the map’s 1.8; places/dockScene.js’s glare())
   glare: 0.08,

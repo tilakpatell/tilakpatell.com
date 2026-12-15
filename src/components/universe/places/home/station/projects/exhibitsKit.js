@@ -4,8 +4,8 @@
 // exhibits.js, converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { makeCanvas } from '../../../../../lib/canvas';
-import { mesh, glow, screenMat, boxGeo, canvasTex, wrapText, FONT_D, FONT_M } from '../../../../../lib/three/built/kit';
+import { makeCanvas } from '../../../../../../lib/canvas';
+import { mesh, glow, screenMat, boxGeo, canvasTex, wrapText, FONT_D, FONT_M } from '../../../../../../lib/three/built/kit';
 import { BAYS } from './world';
 import { STOPS } from './data';
 

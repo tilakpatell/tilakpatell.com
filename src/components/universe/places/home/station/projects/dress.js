@@ -2,7 +2,7 @@
 // station’s dress.js, converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, screenMat, TAU, canvasTex, wrapText, FONT_D, FONT_M, seeded } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, screenMat, TAU, canvasTex, wrapText, FONT_D, FONT_M, seeded } from '../../../../../../lib/three/built/kit';
 import { BAYS } from './world';
 import { DECK_C } from './data';
 

@@ -3,7 +3,7 @@
 // interact.js, converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { mesh, glow, screenMat, hot, lerp, canvasTex, FONT_D, FONT_M } from '../../../../../lib/three/built/kit';
+import { mesh, glow, screenMat, hot, lerp, canvasTex, FONT_D, FONT_M } from '../../../../../../lib/three/built/kit';
 
 function consoleProp(ctx, Z, x, z, ry, accent, title, sub) {
   const L = ctx.L,
