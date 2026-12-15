@@ -50,6 +50,7 @@
 //         land(ship?) → [x, z] | null, touch(ship) → boolean, out(), board(), takeoff(), rise() → boolean,
 //         teleport(x, z), at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave, rise, take },
 //         back: { dist } | null, ship } }
+//   turn(yaw): out on foot, the walker turned by the pointer (radians, + right)
 //   `place` and at() are where the walker is ([x, y, z] in metres, footing.at's,
 //   read-only), worked out once as it's put down or steps, for all that reads
 //   it: the way back, the origin, the ground, the figure and the camera.
@@ -61,6 +62,7 @@ import { AXES, KEYS, SHARED_KEYS } from './keys';
 import { SHIP, settles } from './flightRules';
 import { TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
+import { turned } from '../../../lib/footCamera';
 
 export const LEAVE_FADE = 0.6;
 export const BOARD = 14;
@@ -371,6 +373,10 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     out,
     board,
     takeoff,
+    // the pointer's turn (radians, + to the right: lib/footCamera.js's turnCamera), out on foot
+    turn(yaw) {
+      if (phase === 'walk' && walker && yaw) put({ ...walker, f: turned(walker.f, walker.n, yaw) });
+    },
     // (the checks': the walker put somewhere else, facing as it was)
     teleport(x, z) {
       if (walker) put(footing.stand(x, z, footing.yaw(walker)));
