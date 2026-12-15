@@ -35,3 +35,18 @@ LEFT, IN ORDER
 BLOCKERS
 - Software GL renders a flight frame in seconds: each shot takes 10-15 minutes; budget pictures accordingly.
 - The route lane's world.js (#2607) is behind its switch; the flight draws a game-sized sphere until it is on.
+
+NEIGHBOURS' ANSWERS (arrived as the lane stopped)
+- Clouds (claude/astra-clouds): wants (1) each flash as a vec4 a frame: planet-frame unit position x (1 + height/radius),
+  intensity 0..1 shaped over ~0.2 s; (2) storms[] as up to 4 vec4 (centre unit xyz, core radius in planet radii) plus a
+  vec4 of tops/stages, for convective towers and anvils; (3) visibility at the place in km (or aerosol extinction/km at
+  the ground) to replace its own airMie haze.
+- Rick and Morty: draw it photoreal, no switch. First worlds: Gazorpazorp (dust, amber air, dust storms, no rain),
+  Bird World (low mist over still water, light rain, sunset haze), Earth C-137 (fair-weather cumulus). That lane feeds
+  each site's climate once #2620 lands.
+- Lava (#2604): no clock of its own; keep the forecast's eruption epochs. Vents: volcanoesNear(o, n, km) in
+  src/astra/volcano.js (same ids as nearestVolcano). Power: LAVA_FAMILIES[vent.family].Q * vent.scale² m³/s
+  (src/astra/lavafamilies.js); scoria and strato vents make ash, shields and fissures little. Astra's drawn flare is
+  render.js uEruption (lava.js prepareVent): drive it from the forecast's epochs to match.
+- Sea (#2630, with the captain): reads weathering.windMs, gust, heading, storm, cyclone, each optional. Heading is
+  the same frame as today's (atan2(east, north), the way it blows): told the sea lane so.
