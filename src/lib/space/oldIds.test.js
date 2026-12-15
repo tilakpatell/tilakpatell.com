@@ -63,3 +63,23 @@ it('wraps only slots the legacy generator could save, and keeps new outer planet
   expect(heldBody(planets, 0, 9, moons)).toBeNull();
   expect(heldBody([...planets, ...planets, ...planets], 8, undefined, moons)).toEqual({ kind: 'planet', row: planets[2] });
 });
+
+describe('the slots an old link may hold', () => {
+  // The old generator made at most seven planets a system (measured on its last commit, 2026-12-15: 2,790
+  // systems over the 169 sectors within six of home, the most 7) and at most nine moons a planet (six by its
+  // table and three outer ones past a giant, its OUTER.most). So every slot it ever wrote wraps, and no saved
+  // link dies; a slot it never wrote is not invented.
+  const planets = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const moons = [{ id: 'm0' }, { id: 'm1' }];
+  it('wraps every planet slot the old generator wrote, 0 to 6, and none past them', () => {
+    for (let j = 0; j < 7; j++) expect(heldBody(planets, j, undefined, () => moons).row).toBe(planets[j % 3]);
+    expect(heldBody(planets, 7, undefined, () => moons)).toBeNull();
+  });
+  it('wraps every moon slot it wrote, 0 to 8, onto a moon or, with none, the parent', () => {
+    for (let k = 0; k < 9; k++) {
+      expect(heldBody(planets, 1, k, () => moons)).toEqual({ kind: 'moon', row: moons[k % 2] });
+      expect(heldBody(planets, 1, k, () => [])).toEqual({ kind: 'planet', row: planets[1] });
+    }
+    expect(heldBody(planets, 1, 9, () => moons)).toBeNull();
+  });
+});

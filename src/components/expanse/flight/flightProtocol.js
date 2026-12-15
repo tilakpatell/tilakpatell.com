@@ -34,9 +34,20 @@
 import { cleanName, createLimiter } from '../../universe/shared/online';
 import { NET_CELL, parseTag } from '../../../lib/net/cells';
 import { canonicalId } from '../../../lib/space/planetIds';
+import { oldOfAstra } from '../../../lib/space/oldIds.js';
 
 export const APP_ID = 'tilakpatel-portfolio-flight';
 export const ROOM = (planetId) => `fly-v1:${planetId}`;
+
+// The one name of the ground a spec flies over, for its room and its builds. An Astra world is reached by
+// its own address, by its old sector id, and by any old id whose planet or moon index wrapped onto it
+// (lib/space/oldIds.js's heldBody): all of them are one ground, so pilots there share a room and see each
+// other's builds. It is the old id where the address has one (what the builds made before Astra's worlds
+// are stored under), the address past the old range, and a named world's own id as it always was.
+export function worldKeyOf(spec) {
+  if (!spec?.address) return spec?.id ?? null;
+  return canonicalId(oldOfAstra(spec.address) ?? '') ?? spec.address;
+}
 
 export function netKeyOf(id, chart = null) {
   const canon = canonicalId(id);

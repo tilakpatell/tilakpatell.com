@@ -18,6 +18,11 @@ Prepare a flight behind the map's entry shots. Only a successful first draw rele
 - A slow fetch can hold the final camera shot. Reduced motion and low-memory tablets can load the same flight directly.
 - A capital ship asks for a dry, level site large enough for its hull. A failed search leaves the ship aloft where it can launch a fighter.
 
+- Rogue worlds stay the site’s own rows. A rogue is sunless, and Astra has no world with no star: mapped onto the first planet of a numbered system (the switch lane’s `rogueOfOld`), a rogue would take 5 to 297 Earth fluxes and a sun in its sky. So “every generated world is Astra’s” holds for planets and moons, and not yet for rogues.
+- One ground has one name. An Astra world is reached by its address, by its old sector id and by any old id whose slot wrapped onto it; `flightProtocol.js`’s `worldKeyOf` gives all of them one room and one set of builds, under the old id where the address has one, so builds made before the change stay where they were stored. Builds stored under an old slot that now wraps onto another world (three of the thirteen seeded: `e:1,0:0:4`, `:5`, `:6`) are not shown.
+- A world of Astra’s is volcanic by Astra’s own rule (a dry world over 1,100 K) and erupts at the vent Astra draws (`astraVolcano.js`, `eventTables.js`), not by a lava sea of the site’s.
+- Two ground versions sit side by side and never collide. `TERRAIN_VERSION` (8 here) is every generated world’s; a named world adds its own count over it (`groundVersionOf`, `namedAstra.js`), so turning one named world on moves that world’s builds alone, and this change moves the generated worlds’ alone.
+
 ## Revisit when
 
 Astra has addresses for the site's rogue worlds or measurements on supported GPUs justify changing the work done before the first playable frame.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_ID, RATES, ROOM, flightLimiter, netKeyOf, readBuilt, readGone, readHi, readHit, readPose, readShot, readEvent, writeEvent, writeHi, writePose, writeShot } from './flightProtocol';
+import { worldKeyOf, APP_ID, RATES, ROOM, flightLimiter, netKeyOf, readBuilt, readGone, readHi, readHit, readPose, readShot, readEvent, writeEvent, writeHi, writePose, writeShot } from './flightProtocol';
 import { NET_CELL, cellTag, parseTag } from '../../../lib/net/cells';
 import { fullSector } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
@@ -169,5 +169,22 @@ describe('the room’s name', () => {
       // (either case is the one place)
       expect(netKeyOf(id.toUpperCase(), '4,7')).toBe(netKeyOf(id.toLowerCase(), '4,7'));
     }
+  });
+});
+
+describe('the one name of a ground', () => {
+  it('is the same for an old id, an old id wrapped onto it and its own Astra address', async () => {
+    const { planetSpecOf } = await import('./planets');
+    // (Astra's system holds four planets where the old one held seven: slot 4 wraps onto slot 0, 5 onto 1)
+    const keys = ['e:1,0:0:1', 'E:1,0:0:5', 'u1:mw:2049:1'].map((id) => worldKeyOf(planetSpecOf(id)));
+    expect(new Set(keys)).toEqual(new Set(['e:1,0:0:1']));
+    expect(worldKeyOf(planetSpecOf('e:1,0:0:0'))).toBe(worldKeyOf(planetSpecOf('e:1,0:0:4')));
+    expect(worldKeyOf(planetSpecOf('e:1,0:0:0'))).not.toBe(keys[0]);
+  });
+
+  it('is a named world’s own id, and nothing for no spec', async () => {
+    const { planetSpecOf } = await import('./planets');
+    expect(worldKeyOf(planetSpecOf('hoth'))).toBe('hoth');
+    expect(worldKeyOf(null)).toBeNull();
   });
 });
