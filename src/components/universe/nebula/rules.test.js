@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
 import { nebulaBudget } from '../budget';
-import { FORMS, PAINT_IN, PAINT_OUT, checkDesc, detailAt, paintAt, envelope, fogLayers, insideOf, placement, seedOf, stepsAt, youngStars } from './rules';
+import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
 describe('where a nebula is drawn', () => {
@@ -40,8 +40,8 @@ describe('its levels', () => {
     expect(detailAt(4 * 200 * 0.79, 200)).toBe(1);
     expect(detailAt(8400, 5500)).toBe(0);
     expect(detailAt(5000, 5500)).toBe(1);
-    expect(stepsAt(0, nebulaBudget('high'))).toBe(6);
-    expect(stepsAt(1, nebulaBudget('high'))).toBe(32);
+    expect(stepsAt(0, nebulaBudget('high'))).toBe(8);
+    expect(stepsAt(1, nebulaBudget('high'))).toBe(146);
   });
 });
 describe('its shape', () => {
@@ -52,7 +52,7 @@ describe('its shape', () => {
   });
   it('leaves a shell hollow and a nursery hot at the heart', () => {
     expect(envelope('shell', [0, 0, 0])).toBe(0);
-    expect(envelope('shell', [0.72, 0, 0])).toBe(1);
+    expect(envelope('shell', [FORMS.shell.peak, 0, 0])).toBe(1);
     expect(FORMS.nursery.core).toBeGreaterThan(1);
     expect(envelope('nebulous?', [0.2, 0, 0])).toBe(envelope('cloud', [0.2, 0, 0]));
   });
@@ -68,16 +68,6 @@ describe('inside', () => {
     expect(insideOf([veil, other], [550, 0, 0]).id).toBe('b');
   });
   it('is not inside a shell’s hollow middle', () => expect(insideOf([{ ...veil, form: 'shell' }], [0, 0, 0])).toBeNull());
-});
-describe('the fog’s layers', () => {
-  it('starts clear of the ship and grows by one ratio', () => {
-    const l = fogLayers(nebulaBudget('high'), 700);
-    expect(l).toHaveLength(4);
-    expect(l[0]).toBe(8); // (the chase camera is at most 2.5 behind the ship: flight.js's CHASE)
-    expect(l.at(-1)).toBeCloseTo(350);
-    expect(l[2] / l[1]).toBeCloseTo(l[1] / l[0], 9);
-    expect(fogLayers(nebulaBudget('high'), 1e5).at(-1)).toBe(3000);
-  });
 });
 describe('a description', () => {
   it('takes the seeds generators make, and keeps them apart', () => {
@@ -113,5 +103,142 @@ describe('the far painting', () => {
     expect(mid).toBeCloseTo(0.5);
     // (no pop: a small step in, a small change)
     for (let d = PAINT_IN; d <= PAINT_OUT; d += 0.01) expect(Math.abs(paintAt((d + 0.01) * 100, 100) - paintAt(d * 100, 100))).toBeLessThan(0.02);
+  });
+});
+
+describe('where the march’s samples fall along a chord', () => {
+  it('runs from one end of the chord to the other, its middle at the middle', () => {
+    expect(marchAt(-1)).toBeCloseTo(-1, 12);
+    expect(marchAt(0)).toBe(0);
+    expect(marchAt(1)).toBeCloseTo(1, 12);
+    for (const u of [-0.9, -0.3, 0.2, 0.7]) expect(marchAt(-u)).toBeCloseTo(-marchAt(u), 12);
+  });
+  it('only ever goes on, slowest at the heart: the steps are packed there', () => {
+    let last = -Infinity;
+    for (let u = -1; u <= 1.0001; u += 0.01) {
+      expect(marchAt(u)).toBeGreaterThan(last);
+      last = marchAt(u);
+      expect(marchSlope(u)).toBeGreaterThanOrEqual(MARCH_CORE);
+    }
+    expect(marchSlope(0)).toBe(MARCH_CORE);
+    expect(marchSlope(1)).toBeCloseTo(3 - 2 * MARCH_CORE, 12);
+  });
+  it('finds where a ray that starts part-way along starts, as the shader’s four steps do', () => {
+    for (let y = -1; y <= 1.0001; y += 0.05) expect(marchAt(marchStart(y))).toBeCloseTo(y, 5);
+    expect(marchStart(-3)).toBe(-1);
+    expect(marchStart(3)).toBe(1);
+  });
+  it('has steps whose lengths add up to the chord left, whatever their number', () => {
+    for (const steps of [4, 36, 107, 146]) {
+      for (const u0 of [-1, -0.4, 0, 0.6]) {
+        const lengths = marchLengths(u0, steps);
+        expect(lengths).toHaveLength(steps);
+        for (const l of lengths) expect(l).toBeGreaterThan(0);
+        expect(lengths.reduce((a, b) => a + b, 0)).toBeCloseTo(1 - marchAt(u0), 10);
+      }
+    }
+    // (a whole chord at Astra’s most: the step at the heart is under half the one at the rim)
+    const whole = marchLengths(-1, 146);
+    expect(whole[73] / whole[0]).toBeLessThan(0.5);
+  });
+});
+
+describe('the steps of a cloud past its near reach', () => {
+  it('are sixteen drawn straight to the screen, and a quarter of the near steps in a slot, never fewer than tell the threads apart', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const row = nebulaBudget(tier);
+      expect(midSteps(row, false)).toBe(Math.min(MID_STEPS, row.nearSteps));
+      expect(midSteps(row, true)).toBeGreaterThanOrEqual(midSteps(row, false));
+      expect(midSteps(row, true)).toBeLessThanOrEqual(row.nearSteps);
+    }
+    expect(midSteps(nebulaBudget('high'), true)).toBe(37);
+    expect(midSteps(nebulaBudget('low'), true)).toBe(SLOT_STEPS);
+    expect(midSteps(nebulaBudget('ultra'), true)).toBe(37);
+    expect(midSteps({ nearSteps: 10 }, true)).toBe(10);
+  });
+  it('gives a slot the larger share of the frame while its cloud is seen whole, going over to the smaller as it takes more steps', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const row = nebulaBudget(tier);
+      const mid = midSteps(row, true);
+      expect(slotShare(row, row.farSteps)).toBe(row.scaleOut);
+      expect(slotShare(row, mid)).toBe(row.scaleOut);
+      // (no step at the switch: one step more moves the share by one step's part of the way, no more)
+      expect(Math.abs(slotShare(row, mid + 1) - row.scaleOut)).toBeLessThanOrEqual(Math.abs(row.scale - row.scaleOut) / Math.max(1, row.nearSteps - mid) + 1e-12);
+      expect(slotShare(row, row.nearSteps)).toBe(row.nearSteps > mid ? row.scale : row.scaleOut);
+      expect(slotShare(row, row.nearSteps + 50)).toBe(slotShare(row, row.nearSteps));
+    }
+    // (and on High what a slot costs stays under 32 full steps all the way between)
+    const h = nebulaBudget('high');
+    for (let s = midSteps(h, true); s <= h.nearSteps; s++) expect(s * slotShare(h, s) ** 2).toBeLessThan(32);
+    // (what a slot costs the frame, its steps over its pixels, is under the 32 full steps High took, either side of the switch)
+    const high = nebulaBudget('high');
+    expect(midSteps(high, true) * high.scaleOut ** 2).toBeLessThan(32);
+    expect(high.nearSteps * high.scale ** 2).toBeLessThan(32);
+  });
+});
+
+describe('a bright front between two samples', () => {
+  const k = 15, f0 = -0.021, sharp = 3;
+  // the sheet itself: `sharp` times thinner than Astra's, and as many times brighter
+  const sheet = (f) => sharp * 2 ** (-k * sharp * Math.abs(f - f0));
+  const mean = (a, b, n = 20000) => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += sheet(a + ((b - a) * (i + 0.5)) / n);
+    return sum / n;
+  };
+  it('is Astra’s own with no sample before', () => {
+    expect(frontMean(f0, f0, k, sharp)).toBe(1);
+    expect(frontMean(f0 + 1 / k, f0, k, sharp)).toBeCloseTo(0.5, 12);
+  });
+  it('is the sheet’s mean from the sample before to this one, either way round', () => {
+    for (const [a, b] of [[-0.4, 0.3], [0.3, -0.4], [-0.05, -0.01], [0.02, 0.5], [-0.021, 0.1]]) {
+      expect(frontMean(b, f0, k, sharp, a)).toBeCloseTo(mean(a, b), 5);
+      expect(frontMean(a, f0, k, sharp, b)).toBeCloseTo(frontMean(b, f0, k, sharp, a), 12);
+    }
+  });
+  it('counts a sheet thinner than the step whole, whatever its thinness', () => {
+    // (a step right across it: the sheet’s whole light, 2 / (k ln 2), over the step)
+    for (const thin of [1, 3, 12]) expect(frontMean(1, f0, k, thin, -1) * 2).toBeCloseTo(2 / (k * Math.LN2), 4);
+  });
+  it('is the sheet itself where the ray runs along it, never more than its brightest', () => {
+    expect(frontMean(f0 + 1e-6, f0, k, sharp, f0)).toBeCloseTo(sharp, 3);
+    for (let a = -0.5; a <= 0.5; a += 0.037) for (let b = -0.5; b <= 0.5; b += 0.041) {
+      const v = frontMean(b, f0, k, sharp, a);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(sharp + 1e-9);
+    }
+  });
+});
+describe('the eye’s adaptation to the glow round it', () => {
+  it('is the gas’s column averaged over the sky: next to nothing far off, a half at its skin from either side, a radius at its middle', () => {
+    // (against the integral itself: the ball sampled in shells, ∫ dV / s² / 4π, in radii)
+    const mean = (x) => {
+      let sum = 0;
+      const n = 4000;
+      for (let i = 0; i < n; i++) {
+        const q = (i + 0.5) / n;
+        const lo = Math.abs(x - q), hi = x + q;
+        sum += (q === 0 ? 0 : (2 * Math.PI * q * Math.log(hi / lo)) / x) / n; // (a shell of radius q: ∫ dA / s² = 2π q / x · ln((x + q) / |x − q|))
+      }
+      return sum / (4 * Math.PI);
+    };
+    for (const x of [0.2, 0.5, 0.9, 1.1, 2, 10]) expect(skyShare(900 * x, 900)).toBeCloseTo(mean(x), 3);
+    expect(skyShare(10 * 900, 900)).toBeCloseTo(1 / 300, 4);
+    expect(skyShare(900 * (1 + 1e-9), 900)).toBeCloseTo(0.5, 3);
+    expect(skyShare(900, 900)).toBe(0.5);
+    expect(skyShare(0, 900)).toBe(1);
+  });
+  it('takes the gas down smoothly as you come in, never up, to a half at the middle', () => {
+    let was = adaptGain(skyShare(20 * 900, 900));
+    expect(was).toBeGreaterThan(0.99);
+    for (let k = 2000; k >= 0; k--) {
+      const now = adaptGain(skyShare((900 * k) / 100, 900));
+      expect(now).toBeLessThanOrEqual(was + 1e-12);
+      // (no jump at the skin: the steepest hundredth of a radius is the one onto it, where the mean column has
+      // a logarithm’s cusp, 0.012; four hundredths off it, under 0.007)
+      expect(was - now).toBeLessThan(0.015);
+      was = now;
+    }
+    expect(was).toBeCloseTo(0.5, 12);
   });
 });

@@ -4,8 +4,8 @@ import { CREWS, crewById, linesFor, parseShip } from './crews';
 import { ORDER } from './layout';
 
 describe('the crews', () => {
-  it('are four ships, each with its own id', () => {
-    expect(CREWS.map((c) => c.id)).toEqual(['cruiser', 'xwing', 'falcon', 'rv']);
+  it('are five ships, each with its own id', () => {
+    expect(CREWS.map((c) => c.id)).toEqual(['cruiser', 'xwing', 'falcon', 'rv', 'destroyer']);
   });
 
   it('each have something to say firing Rick’s portal gun, either way, and coming out of it', () => {
@@ -18,9 +18,9 @@ describe('the crews', () => {
     }
   });
 
-  it('each cross the map their own way: the Star Wars ships on the jump to lightspeed, the cruiser through a portal, the RV as Blue Sky', async () => {
+  it('each cross the map their own way: the Star Wars ships on the jump to lightspeed (the Star Destroyer with them), the cruiser through a portal, the RV as Blue Sky', async () => {
     const { JUMP_STYLES, jumpStyle } = await import('../jumps/styles');
-    expect(CREWS.map((c) => jumpStyle(c.jump))).toEqual(['portal', 'hyper', 'hyper', 'bluesky']);
+    expect(CREWS.map((c) => jumpStyle(c.jump))).toEqual(['portal', 'hyper', 'hyper', 'bluesky', 'hyper']);
     for (const c of CREWS) if (c.jump) expect(JUMP_STYLES).toContain(c.jump);
   });
 
@@ -81,6 +81,10 @@ describe('the crews', () => {
     expect(linesFor(crewById('falcon'), 'power', 'odds', 'use')[0][2]).toBe('neverTellOdds');
     expect(linesFor(crewById('cruiser'), 'power', 'wubba', 'use')[0][2]).toBe('wubba');
     expect(linesFor(crewById('rv'), 'power', 'heisenberg', 'use')[0][2]).toBe('sayMyName');
+    // (the Star Destroyer's have none: no recording of either order is in the site, and their words are new)
+    for (const sub of ['use', 'ready', 'big']) for (const line of linesFor(crewById('destroyer'), 'power', 'barrage', sub)) expect(line[2], sub).toBeUndefined();
+    // Piett, when the tractor beam has nothing in reach (the magnet's own refusal, whose play it is)
+    expect(linesFor(crewById('destroyer'), 'power', 'tractor', 'refuse', 'empty')?.length).toBeGreaterThan(0);
     // Rick says why a portal won't go: Scarif's shield, a hold on the ship,
     // and nowhere to come out but into something solid
     for (const why of ['shield', 'held', 'solid']) expect(linesFor(crewById('cruiser'), 'power', 'portal', 'refuse', why)?.length, why).toBeGreaterThan(0);
@@ -91,10 +95,13 @@ describe('the crews', () => {
   });
 
   it('have a word for every kind of traffic that comes past them, and for shooting one down', () => {
-    // what flies by each crew (traffic.js): Star Wars for the X-wing and the Falcon, Rick and Morty for the cruiser, both for the RV
+    // what flies by each crew (traffic.js): Star Wars for the X-wing and the Falcon, Rick and Morty for the cruiser, both for the RV;
+    // and the same galaxy from the Empire's side for the Star Destroyer: its own TIEs and shipping, the Rebels' fighters
     const STAR_WARS = ['tie', 'interceptor', 'xwing', 'slave1'];
     const RICK_AND_MORTY = ['patrol', 'gromflomite', 'meeseeks', 'birdperson'];
-    const FLYBY = { cruiser: RICK_AND_MORTY, xwing: STAR_WARS, falcon: STAR_WARS, rv: [...STAR_WARS, ...RICK_AND_MORTY] };
+    const EMPIRE = ['tie', 'interceptor', 'tiebomber', 'shuttle', 'xwing', 'ywing', 'awing'];
+    const FLYBY = { cruiser: RICK_AND_MORTY, xwing: STAR_WARS, falcon: STAR_WARS, rv: [...STAR_WARS, ...RICK_AND_MORTY], destroyer: EMPIRE };
+    expect(Object.keys(FLYBY).sort()).toEqual(CREWS.map((c) => c.id).sort());
     for (const crew of CREWS) {
       for (const kind of FLYBY[crew.id]) {
         for (const event of ['traffic', 'kill']) {

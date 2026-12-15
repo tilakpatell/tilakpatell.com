@@ -290,4 +290,73 @@ export const EVENT_LINES = {
       ['jesse', 'Picking sides. Yo, I hope we picked right.'],
     ],
   },
+  // (the Star Destroyer: Vader, and Admiral Piett beside him)
+  destroyer: {
+    waylay: [
+      ['piett', 'We have been pulled out of the jump, my lord. Pirates, lying in wait.'],
+      ['vader', 'They wanted a prize. They have caught a Star Destroyer.'],
+    ],
+    stranded: [
+      ['comms', 'This is the freighter Kadri’s Hope. Our engines are gone, and there are pirates out here. Please, anyone.'],
+      ['piett', 'A civilian hull, my lord, and no profit in it.'],
+      ['vader', 'Order is the profit. Set a course.'],
+    ],
+    battle: [
+      ['piett', 'Two fleets engaged ahead, my lord. Neither is ours.'],
+      ['vader', 'Then we will decide which of them wins.'],
+    ],
+    derelict: [
+      ['piett', 'The wreck is powering up, my lord. Its guns are tracking us.'],
+      ['vader', 'Something aboard it still obeys its last order. Silence it.'],
+    ],
+    wormhole: [
+      ['piett', 'A wormhole, my lord. It will not stay open long.'],
+      ['vader', 'Mark where it leads. The Emperor will want to know.'],
+    ],
+    cometpass: [
+      ['piett', 'The comet is passing very close, my lord. We are in its tail.'],
+      ['vader', 'Ice on the hull. Nothing more.'],
+    ],
+    stormfront: [
+      ['piett', 'An ion storm, my lord. It is draining the shields.'],
+      ['vader', 'Through it. Quickly.'],
+    ],
+    bloom: [
+      ['piett', 'They are glowing, my lord. Hundreds of them. I have no entry for it in the manual.'],
+      ['vader', 'Not everything is in your manual, Admiral.'],
+    ],
+    trader: [
+      ['piett', 'A trader is hailing us, my lord, with an offer at the station.'],
+      ['vader', 'Hear it. Pay what it is worth, and no more.'],
+    ],
+    migration: [
+      ['piett', 'The whole herd is on the move, my lord, across our course.'],
+      ['vader', 'Hold here until they have passed.'],
+    ],
+    tidal: [
+      ['piett', 'A gravity well has the ship, my lord. The helm is not answering.'],
+      ['vader', 'Full power. It will not have this ship.'],
+    ],
+    treasure: [
+      ['piett', 'Coordinates, my lord, hidden in the signal. Someone took trouble over it.'],
+      ['vader', 'Then it is worth the finding.'],
+    ],
+    smuggler: [
+      ['comms', 'Patrol units, the runner is breaking away. Stop that ship.'],
+      ['piett', 'A smuggler, my lord, running from a patrol.'],
+      ['vader', 'He runs toward us. Unwise.'],
+    ],
+    saved: [
+      ['comms', 'We are safe. Thank you, Star Destroyer. I never thought to say that.'],
+      ['piett', 'They are under way, my lord. Somewhat surprised.'],
+    ],
+    thrown: [
+      ['piett', 'Position unknown, my lord. We are far past any chart we carry.'],
+      ['vader', 'Then we will make the chart.'],
+    ],
+    picked: [
+      ['vader', 'These are ours, for now. Mark them, and destroy the rest.'],
+      ['piett', 'Marked, my lord.'],
+    ],
+  },
 };

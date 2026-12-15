@@ -10,13 +10,20 @@
 //    least 100 px predicted, measured within max(8 px, 10 %)).
 // 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own axis. The picture's turn is read from
 //    two of the map's points projected before and after; the cloud must turn within 3° of it.
-// 3. Inside: at the in-nebula pose, the fog covers at least 60 % of the frame.
+// 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
+// 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
+//    than one and a half times the middle step does (no jump where the renderer hands over).
+// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
 //
-// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside }, each { ok, ...detail }
+// Each pose is let settle first: the sky's own gas arrives over the frames after a pose is held, and a cloud
+// measured against a sky that changed between its two shots is measured wrong.
+//
+// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge, round }, each { ok, ...detail }
 //   verdict(name, ok, detail): called as each measure is made; keep(png): each shot as it's taken (or none)
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
 import { bestRotation, centroid, diffMask, largestBlob } from './nebula-measure.mjs';
+import { outlineDeviation } from '../../src/components/universe/nebula/outline.js';
 
 const HIDDEN = 'nebula-measured';
 export const hideAround = (page) =>
@@ -32,9 +39,10 @@ export const showAround = (page) => page.evaluate((id) => document.getElementByI
 
 export async function measureNebulae(page, { width: W, height: H, verdict = () => {}, keep = null }) {
   // the map's canvas alone, as raw RGBA
-  const shot = async () => {
+  // (kept: a measure's own shot, handed to `keep`; the settle's shots are only looked at)
+  const shot = async (kept = true) => {
     const png = await page.screenshot({ type: 'png', timeout: 180000 });
-    if (keep) await keep(png);
+    if (keep && kept) await keep(png);
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     if (info.width !== W || info.height !== H) throw new Error(`a shot of ${info.width} × ${info.height}`);
     return data;
@@ -65,10 +73,32 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
       const v = g.getWorldPosition(new THREE.Vector3()).project(camera);
       return [((v.x + 1) / 2) * window.innerWidth, ((1 - v.y) / 2) * window.innerHeight];
     }, id);
+  // The sky behind a cloud is not all there the frame a pose is held: its gas is marched into its cube over the
+  // frames after (sky/gasPass.js). A measure shoots the cloud and then the same frame without it, so the sky must
+  // be the same in both: frames are let by until two shots of the frame without the nebulae are alike (their mean
+  // luminance within half a level of 255), SETTLE_MOST tries at most.
+  const SETTLE_MOST = 12;
+  const settle = async () => {
+    await nebulae(false);
+    let last = null;
+    for (let i = 0; i < SETTLE_MOST; i++) {
+      await frames(4);
+      const now = await shot(false);
+      if (last) {
+        let sum = 0;
+        for (let p = 0; p < now.length; p += 4) sum += Math.abs(0.2126 * (now[p] - last[p]) + 0.7152 * (now[p + 1] - last[p + 1]) + 0.0722 * (now[p + 2] - last[p + 2]));
+        if (sum / (now.length / 4) < 0.5) break;
+      }
+      last = now;
+    }
+    await nebulae(true);
+    await frames();
+  };
   const pose = async (name) => {
     await page.evaluate((n) => window.__universe().pose(n), name);
     await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
     await frames();
+    await settle();
   };
   const out = {};
   const said = (name, ok, detail) => {
@@ -86,6 +116,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     state.held.view.target.addScaledVector(right, 2500); // (half the spec's 5,000: the cloud, at its full size now, stays whole in the frame)
   });
   await frames();
+  await settle();
   const b = await both();
   const pb = await project('veil');
   // (the cloud is the difference's biggest part: a star that twinkled between the shots isn't)
@@ -113,6 +144,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     v.target.copy(at).addScaledVector(dir, v.dist);
   });
   await frames();
+  await settle();
   // where the Veil's middle and a point above it are on screen
   const marks = () =>
     page.evaluate(() => {
@@ -169,5 +201,65 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const i = await both();
   const share = centroid(diffMask({ ...i, width: W, height: H }, 6), W).n / (W * H);
   said('inside', share >= 0.6, { share: +share.toFixed(3) });
+
+  // (the eye put `at` of a nebula's bounding radius off its middle, level with it, looking at it: always from the
+  // side the veil-side pose sees it from, so a walk is one straight line)
+  const toward = async (id, at) => {
+    await page.evaluate(
+      async ([nid, k]) => {
+        const { state, scene, THREE } = window.__universeDebug;
+        const g = scene.getObjectByName(`deep-${nid}`);
+        if (!g) throw new Error(`no deep-${nid} in the scene`);
+        const { WONDERS } = await import('/src/components/universe/deep.js');
+        const cloud = WONDERS.find((w) => w.id === nid).cloud;
+        const middle = g.position.clone();
+        const v = state.held.view;
+        window.__nebulaFrom ??= {};
+        window.__nebulaFrom[nid] ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
+        const from = middle.clone().addScaledVector(window.__nebulaFrom[nid], cloud * k);
+        v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
+        v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
+      },
+      [id, at],
+    );
+    await frames();
+    await settle();
+  };
+
+  // 4. edge: the Cradle flown into, level with its middle, from its bounding radius to 0.3 of it in even steps,
+  // across its gas's own edge (wherever on the line its outline puts it). Each step moves the eye the same, so the
+  // picture changes by about the same each step; where the renderer hands over (the march's start, a layer of fog,
+  // the square to the whole screen) it jumps. The largest change between two shots must be within one and a half
+  // times the middle one's: with the fog round the ship (2026-12-14, a walk from 1.04 to 0.76, the gas then reaching
+  // the whole radius) it was 1.72 times it, flying in on Low; marched from the eye, 1.18.
+  await pose('veil-side');
+  const EDGE = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
+  const walk = [];
+  for (const k of EDGE) {
+    await toward('cradle', k);
+    walk.push(await shot());
+  }
+  const lum = (img, p) => 0.2126 * img[p] + 0.7152 * img[p + 1] + 0.0722 * img[p + 2];
+  const steps = walk.slice(1).map((now, s) => {
+    let sum = 0;
+    for (let p = 0; p < now.length; p += 4) sum += Math.abs(lum(now, p) - lum(walk[s], p));
+    return sum / (now.length / 4);
+  });
+  const middleStep = [...steps].sort((x, y) => x - y)[Math.floor(steps.length / 2)];
+  const most = Math.max(...steps);
+  said('edge', most <= 1.5 * middleStep, { radii: EDGE, steps: steps.map((s) => +s.toFixed(2)), most: +most.toFixed(2), middle: +middleStep.toFixed(2) });
+
+  // 5. round: the Veil and the Cradle each seen whole, from five times their bounding radius, the cloud the
+  // difference between the frame with the nebulae and without (past 6 levels of 255, its faint edge). Its outline
+  // must be off an ellipse by at least 0.035 (src/components/universe/nebula/outline.js's outlineDeviation: a disc or
+  // an ellipse reads under 0.03, the owner's "circle in the sky").
+  const rounds = {};
+  for (const id of ['veil', 'cradle']) {
+    await pose('veil-side');
+    await toward(id, 5);
+    const sh = await both();
+    rounds[id] = outlineDeviation(diffMask({ ...sh, width: W, height: H }, 6), W);
+  }
+  said('round', Object.values(rounds).every((d) => d !== null && d >= 0.035), Object.fromEntries(Object.entries(rounds).map(([k, d]) => [k, d === null ? null : +d.toFixed(3)])));
   return out;
 }

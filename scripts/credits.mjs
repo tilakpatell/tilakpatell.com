@@ -210,6 +210,7 @@ md.push(
   '## Data and imagery',
   '',
   "- **Earth's globe:** NASA Earth Observatory's Blue Marble Next Generation, Black Marble 2016, cloud and GEBCO images (public domain).",
+  "- **The asteroid Bennu's shape:** the OSIRIS-REx mission's global shape model (NASA/Goddard/University of Arizona, via NAIF; public domain, CC0), cut and baked into the universe map's hero rock by `scripts/asteroid-bake.mjs` (`public/models/universe/rocks/`).",
   "- **The universe map's planets and sun:** [Solar System Scope](https://www.solarsystemscope.com/textures/)'s maps (CC BY 4.0) for Earth, its night lights (which Marvel's Earth-616 and C-137's Earth wear too) and the sun, and laid under the Death Star's plates. The other fandoms' planets (Middle-earth from Tolkien's own map, New Mexico, the Caribbean, Scranton's Pennsylvania, Hogwarts' world, the music room's giant, and Earth-616 and C-137's Earth on Natural Earth's coasts, public domain, via world-atlas) are made in code by `scripts/build-fandom-planets.mjs`.",
   "- **The universe map's Milky Way:** [ESO/S. Brunier](https://www.eso.org/public/images/eso0932a/)'s all-sky panorama (CC BY 4.0), its stars taken out for the sky's own (`scripts/bake-universe-sky.mjs`).",
   "- **The Travel page's dotted globe:** Natural Earth's 1:50m country outlines (public domain), via [world-atlas](https://github.com/topojson/world-atlas).",

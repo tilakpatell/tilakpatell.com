@@ -4,4 +4,4 @@
 // (ShipBrief.jsx, its sheet with it: neither the chart nor the generator it
 // is drawn from comes with it), and whose ship a kind is (crews.js's crewById).
 export { default as ShipBrief } from '../ShipBrief.jsx';
-export { crewById } from '../crews';
+export { crewById, parseShip } from '../crews';

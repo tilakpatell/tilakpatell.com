@@ -122,3 +122,39 @@ Its credit goes in with the fleet lane's wiring: "Darth Vader's TIE Advanced x1"
 ### The Interceptor, Bomber, Defender and Striker: made from the found meshes
 
 Nothing found passes for these four, so the next step is Meshy, at the floor `scripts/lib/meshy-spec.mjs` holds. Generating from pictures is what crumpled the fighter's wings. So the first try is `/retexture` on DanielAndersson's accurate Interceptor mesh instead (15 credits at 8K, Meshy's own UVs). Its style picture is the accepted fighter's close-up, so the paint matches the fleet. That is `node scripts/meshy-imperial.mjs retexture <name> <mesh.glb> <style.jpg>`, and the task is kept in `scripts/meshy-imperial-tasks.json`. `/retexture` takes only `meshy-7` (or `latest`) for 4K and 8K with PBR, so `retextureBody` now sends that as its `ai_model` (docs.meshy.ai, read 2026-12-14). The Bomber and Defender follow only if the Interceptor passes its gate.
+
+## 2026-12-14: the Bomber, Interceptor and Defender, made from found meshes
+
+The orchestrator put the Bomber first: today's on main is worse than what it replaced, fighter wings on two pods. Each of the three is DanielAndersson's accurate, untextured mesh (CC BY 4.0) retextured by Meshy for 15 credits at 8K. Its style picture is the accepted fighter's close-up, so the paint matches the fleet. The pack step then puts it right:
+
+- **Roughness:** remapped as for the fighter (`--rough 0.45,0.9`).
+- **Colour cast:** saturation cut to 15% (`--sat 0.15`, `painted` in `scripts/lib/imperial-hull.mjs`, tested). Meshy painted the wings olive, and the films' are black.
+- **Glass:** given back from the source (`--glass-from <source.glb> --glass DarkWindow`, `glassFrom`, tested). The retexture returns the source mesh recentred and scaled into a unit box, all in one material. Each of its triangles is matched to the nearest source triangle, and those that were the source's `DarkWindow` become a `viewport` primitive, the fighter's see-through tinted glass. The count matches the source exactly: 94 on the Bomber, 216 on the Interceptor and Defender.
+
+| | today's (main) | made | triangles | maps | file |
+| --- | --- | --- | ---: | --- | ---: |
+| Bomber | fighter wings on two pods, 35,936 triangles, two 512 | twin pods, bent solid wings | 87,309 | colour 4,096, normal and metal-roughness 2,048 | 3.4 MB |
+| Interceptor | a fighter's ball with dagger wings, 29,500, two 512 | the films' Interceptor | 108,834 | the same | 4.3 MB |
+| Defender | thin open-framed wings, 36,244, two 512 | three wings on their arms | 88,398 | the same | 4.5 MB |
+
+Meshy echoed 15 credits for each (tasks in `scripts/meshy-imperial-tasks.json`). The pictures, all under the galaxy's light beside the Star Destroyer:
+
+- **`bomber-sheet.jpg`:** lit, shade and close, today's on the left.
+- **`interceptor-sheet.jpg`:** the same; the close-up shows the glass given back, with the modelled cockpit behind it.
+- **`defender-sheet.jpg`:** lit and close.
+- **`bomber-levels.jpg`:** High and Mid (the `.lo`) on top; today's Low and the new Low (the `.far`) below.
+
+All three are plainly better than today's and accurate to the films. Their wear is heavier than the fighter's and the same across the three.
+
+### Cheaper forms for Mid and Low
+
+Low and Mid are the same ship made to run (the owner's rule), so every new hull, the fighter and Advanced x1 included, now has both cuts beside it:
+
+- **`<name>.lo.glb`:** every map at 1,024 or less, by `scripts/lighter-cuts.mjs --only models/imperial-hd`. This lists them in `src/lib/three/lighterCuts.js`, and the shared loader swaps one in on Mid. Sizes: 1.4 to 3.4 MB, against 3.0 to 4.7 MB for the masters.
+- **`<name>.far.glb`:** one vertex-coloured mesh with no maps, about 4,000 triangles and 30 kB, made by `scripts/galaxy-lod.mjs imperial-hd/<name>`. This is a new mode, the same as its `space/` one. It matches the form of the fleet's own `.far`, which Low draws close.
+
+The fleet lane wires them. Until then nothing draws any of these files.
+
+### Where the files went
+
+The fleet lane's #2525 wires all five TIEs. It takes the masters from this lane's branch into `public/models/imperial/tie-<class>.glb`, makes their `.lo` and `.far` with its own `scripts/imperial-cuts.mjs`, credits them, and removes `public/models/imperial-hd/`. So the Bomber, Interceptor and Defender masters and the `imperial-hd` cuts above were taken out of this lane's pull request before it landed. Its scripts and this evidence stay.

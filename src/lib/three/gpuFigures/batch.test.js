@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { createFigureBatch } from './batch';
+import { withSkin } from './skin';
 import { bend, fixtureFigure } from './fixture';
 import { ROW, flatten, solve } from './pose';
 
 const make = (n, opts) => {
   const figs = Array.from({ length: n }, () => fixtureFigure({ segments: 3 }));
-  const batch = createFigureBatch({ mesh: figs[0].mesh, max: 8, ...opts });
+  const batch = createFigureBatch({ mesh: figs[0].mesh, max: 8, skin: withSkin, ...opts });
   return { figs, batch };
 };
 
@@ -55,7 +56,7 @@ describe('createFigureBatch', () => {
 
   it('finds a clone’s skin by its body’s geometry', () => {
     const { model, mesh } = fixtureFigure({ segments: 3 });
-    const batch = createFigureBatch({ mesh, max: 4 });
+    const batch = createFigureBatch({ mesh, max: 4, skin: withSkin });
     const copy = clone(model);
     const id = batch.add(copy);
     batch.update();
@@ -68,13 +69,13 @@ describe('createFigureBatch', () => {
     expect(() => batch.add(new THREE.Group())).toThrow();
     const other = fixtureFigure({ segments: 5 });
     expect(() => batch.add(other.model, other.mesh)).toThrow();
-    expect(() => createFigureBatch({ mesh: new THREE.Mesh() })).toThrow();
+    expect(() => createFigureBatch({ mesh: new THREE.Mesh(), skin: withSkin })).toThrow();
   });
 
   it('draws with a material given, patched in place, and places a figure by a matrix given', () => {
     const { model, mesh } = fixtureFigure({ segments: 2 });
     const mine = new THREE.MeshLambertMaterial();
-    const batch = createFigureBatch({ mesh, max: 2, material: mine });
+    const batch = createFigureBatch({ mesh, max: 2, material: mine, skin: withSkin });
     expect(batch.mesh.material).toBe(mine);
     expect(mine.customProgramCacheKey()).toMatch(/^gpuFigures\|/);
     const at = new THREE.Matrix4().makeTranslation(3, 0, 0);
@@ -90,7 +91,7 @@ describe('createFigureBatch', () => {
   it('patches each of an array of materials', () => {
     const { mesh } = fixtureFigure({ segments: 2 });
     const mats = [new THREE.MeshLambertMaterial(), new THREE.MeshBasicMaterial()];
-    const batch = createFigureBatch({ mesh, material: mats });
+    const batch = createFigureBatch({ mesh, material: mats, skin: withSkin });
     expect(batch.mesh.material).toEqual(mats);
     for (const m of mats) expect(m.customProgramCacheKey()).toMatch(/^gpuFigures\|/);
   });

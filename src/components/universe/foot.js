@@ -27,6 +27,7 @@
 import { FIRST, lead, scatter } from '../../lib/combat/accuracy';
 import { segCapsule } from '../../lib/combat/bolt';
 import { createPress } from '../../lib/press';
+import { sizeOf } from './scale';
 
 export const METRE = 0.027; // map units (the ship's 0.26 long is about an RV's ten metres)
 
@@ -74,6 +75,11 @@ export const TROOPS = {
   stormtrooper: { name: 'Stormtrooper', tall: 1.83 * METRE, hp: 2, speed: 2.3 * METRE, fire: [0.8, 1.5], range: [9, 14], spread: 0.13, damage: 9 },
   scout: { name: 'Scout trooper', tall: 1.8 * METRE, hp: 2, speed: 3.4 * METRE, fire: [0.9, 1.6], range: [6, 10], spread: 0.09, damage: 8 },
   probe: { name: 'Probe droid', tall: 2.2 * METRE, hp: 3, speed: 2.0 * METRE, fire: null, range: [16, 20], spread: 0, damage: 0, calls: 8 },
+  // the Alliance's, who come at the Empire's own (sides.js's imperial side):
+  // troopers, steadier shots than a stormtrooper's, and pilots shot down
+  // with a sidearm, quick and close
+  rebel: { name: 'Rebel trooper', tall: 1.78 * METRE, hp: 2, speed: 2.5 * METRE, fire: [0.9, 1.6], range: [8, 13], spread: 0.1, damage: 9 },
+  rebelpilot: { name: 'Rebel pilot', tall: 1.78 * METRE, hp: 2, speed: 3.1 * METRE, fire: [1.0, 1.8], range: [6, 10], spread: 0.11, damage: 8 },
   // Evil Morty's guard: Mortys, quick and wild
   mortyguard: { name: 'Morty guard', tall: 1.6 * METRE, hp: 1, speed: 3.0 * METRE, fire: [0.7, 1.3], range: [7, 11], spread: 0.14, damage: 8 },
 };
@@ -84,7 +90,14 @@ const STANDS = 2.2 * METRE; // the least a solid stands (a rock you can't see ov
 
 // how big each ship is parked, against the people who fly it (in flight
 // they're all drawn the same size): a scale on the flying model
-export const PARKED = { rv: 1.1, cruiser: 0.55, xwing: 1.35, falcon: 3.2 };
+// (the Star Destroyer as it flies, 3.5 ship lengths, about the Falcon's size
+// on the ground: its true length against Vader would be forty times that, a
+// ship no landing has room for)
+export const PARKED = { rv: 1.1, cruiser: 0.55, xwing: 1.35, falcon: 3.2, destroyer: 1 };
+// how long a parked ship is against a fighter's flying length: PARKED on its
+// own size (scale.js's SHIP_SIZE, which the flying model already has in it), for
+// what stands clear of it, walks round it and boards it (`other`: a kind PARKED doesn't know)
+export const parkedSpan = (kind, other = 1) => (PARKED[kind] ?? other) * sizeOf(kind);
 
 // ── vectors (arrays of three) ──
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -326,10 +339,10 @@ const along = (p, a, k) => [p[0] + a[0] * k, p[1] + a[1] * k, p[2] + a[2] * k];
 
 // Where the camera stands on foot, looking at you from `head` (your eyes,
 // `n` up out of the ground, `f` the way you face), `pitch` the way it looks
-// up or down: stepping down from the ship (`down`, the seconds since, a
+// up or down, `dist` metres behind (CAM.dist, or the wheel's: lib/footCamera.js): stepping down from the ship (`down`, the seconds since, a
 // number), up and away looking down on you; in first person, out of your
 // eyes; else over your right shoulder. A shot's kick is the scene's, after.
-export function chaseView({ head, n, f, pitch, first = false, down = null, metre = METRE }) {
+export function chaseView({ head, n, f, pitch, first = false, down = null, metre = METRE, dist = CAM.dist }) {
   let pos;
   let look;
   if (typeof down === 'number') {
@@ -342,7 +355,7 @@ export function chaseView({ head, n, f, pitch, first = false, down = null, metre
   } else {
     look = along(along(head, f, CAM.look * metre), n, -pitch * 0.8 * metre);
     const right = cross(f, n);
-    pos = along(along(along(head, f, -CAM.dist * metre * Math.cos(pitch)), n, CAM.dist * metre * Math.sin(pitch) + CAM.up * metre), right, 0.45 * metre);
+    pos = along(along(along(head, f, -dist * metre * Math.cos(pitch)), n, dist * metre * Math.sin(pitch) + CAM.up * metre), right, 0.45 * metre);
   }
   return { pos, look, up: [...n] };
 }

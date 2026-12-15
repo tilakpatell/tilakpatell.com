@@ -1,0 +1,104 @@
+[
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_saturn-2026a_f631n_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle33/saturn/hlsp_opal_hst_wfc3-uvis_saturn-2026a_f631n_v1_globalmap.fits",
+    "bytes": 6485760,
+    "sha256": "294350a13de4f013ddf16ba0811de2d9302a511ab98941fa91f82d6f0da6db70"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_saturn-2026a_f502n_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle33/saturn/hlsp_opal_hst_wfc3-uvis_saturn-2026a_f502n_v1_globalmap.fits",
+    "bytes": 6485760,
+    "sha256": "fd89dbe5a6f0c7a6a0a7c69cb097828490d08f8f911310bfb20c37e1782913ae"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_saturn-2026a_f395n_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle33/saturn/hlsp_opal_hst_wfc3-uvis_saturn-2026a_f395n_v1_globalmap.fits",
+    "bytes": 6485760,
+    "sha256": "63790f086f3d7ddbb9af2f4162554c55552a28f75788c18c4403e9e0bfd9f580"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_uranus-2026a_f657n_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle34/uranus/hlsp_opal_hst_wfc3-uvis_uranus-2026a_f657n_v1_globalmap.fits",
+    "bytes": 1045440,
+    "sha256": "17ef070fe2844f3d798a4a415dd5c7ba8139f86d5343ee850bcc4c27259c244f"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_uranus-2026a_f547m_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle34/uranus/hlsp_opal_hst_wfc3-uvis_uranus-2026a_f547m_v1_globalmap.fits",
+    "bytes": 1045440,
+    "sha256": "93559b39bd23aa3cd83b3e44a598920fbc92ed45182097cdf6c5ba10889524e4"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_uranus-2026a_f467m_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle34/uranus/hlsp_opal_hst_wfc3-uvis_uranus-2026a_f467m_v1_globalmap.fits",
+    "bytes": 1045440,
+    "sha256": "bb7116fe19d16e9fd7d05a7a3268022d99a9bade4afc462f2181d217065ae381"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_neptune-2026a_f657n_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle33/neptune/hlsp_opal_hst_wfc3-uvis_neptune-2026a_f657n_v1_globalmap.fits",
+    "bytes": 1045440,
+    "sha256": "a23dada9000bba139139bb141c033d7ced1d275dbc1930377759e214ef296418"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_neptune-2026a_f547m_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle33/neptune/hlsp_opal_hst_wfc3-uvis_neptune-2026a_f547m_v1_globalmap.fits",
+    "bytes": 1045440,
+    "sha256": "aa856b3833b0b3cdd1ba7e474c1c55eec6b28b57d65537141cd5e0be09a414a2"
+  },
+  {
+    "file": "hlsp_opal_hst_wfc3-uvis_neptune-2026a_f467m_v1_globalmap.fits",
+    "url": "https://archive.stsci.edu/missions/hlsp/opal/cycle33/neptune/hlsp_opal_hst_wfc3-uvis_neptune-2026a_f467m_v1_globalmap.fits",
+    "bytes": 1045440,
+    "sha256": "ab81fe3510c351691b632cc1979c0f16dd2aa8f692ad98b9e2a2ba31b29789a5"
+  },
+  {
+    "file": "PIA06193.tif",
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia06/pia06193/PIA06193.tif",
+    "bytes": 28280346,
+    "sha256": "60d393dea33bd6a826b9589034f0b7091c0fb698dd975206591eb5e1387673ce"
+  },
+  {
+    "file": "PIA18182.tif",
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia18/pia18182/PIA18182.tif",
+    "bytes": 8878864,
+    "sha256": "46317fce2f274fa3184054a1bba7d2d797d0343d95fd3b7083a372d3bb2797f3"
+  },
+  {
+    "file": "PIA01492.tif",
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia01/pia01492/PIA01492.tif",
+    "bytes": 8758195,
+    "sha256": "42edab0d3fed2911943c8da9d10d51c57551ec938b54d51259978341f0d34cd5"
+  },
+  {
+    "file": "PIA06175.tif",
+    "url": "https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia06/pia06175/PIA06175.tif",
+    "bytes": 14192002,
+    "sha256": "9e7402f5248e18310b027fca31193a1be0d25922f582886c6bfc4ac92113e652"
+  },
+  {
+    "file": "UVIS_HSP_2008_231_BETCEN_I_TAU01KM.TAB",
+    "url": "https://pds-rings.seti.org/holdings/volumes/COUVIS_8xxx/COUVIS_8001/data/UVIS_HSP_2008_231_BETCEN_I_TAU01KM.TAB",
+    "bytes": 9542302,
+    "sha256": "107e00dc9ced58202e89c843427a75758172cb211516607a428f704813715881"
+  },
+  {
+    "file": "IS2_P0001_V01_KM002.TAB",
+    "url": "https://pds-rings.seti.org/holdings/volumes/VG_28xx/VG_2810/DATA/IS2_P0001_V01_KM002.TAB",
+    "bytes": 938179,
+    "sha256": "6a7c0b684fd5926f442e23903509bc85d0ad2ce72ff67f88d5c720810b91cce6"
+  },
+  {
+    "file": "IS1_P0001_V01_KM002.TAB",
+    "url": "https://pds-rings.seti.org/holdings/volumes/VG_28xx/VG_2810/DATA/IS1_P0001_V01_KM002.TAB",
+    "bytes": 965729,
+    "sha256": "15af230cb141650651f56852cb036d6c632aa9354352161d9539d853916ceb9f"
+  },
+  {
+    "file": "zenodo18362806_ds01_2018-2025_F631N_F763M_HST_1Dcorr_winds.dat",
+    "url": "https://zenodo.org/api/records/18362806/files/ds01_2018-2025_F631N_F763M_HST_1Dcorr_winds.dat/content",
+    "bytes": 6298,
+    "sha256": "4cab5c2eb1c8ff6ea97a09bd21b9b26db486f279a50e744079fe2de576a03723"
+  }
+]
