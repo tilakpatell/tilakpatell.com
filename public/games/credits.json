@@ -8286,14 +8286,23 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
   "duel/strokes-duelist": {
     "source": "https://www.mixamo.com",
     "name": "the duelist's strokes, 36 clips (strokes-duelist.bin), from the owner's Seven Forms duel game",
+    "authors": [
       "Mixamo animations (Adobe), from the owner's Seven Forms duel game"
+    ],
     "license": "Mixamo animations, free for use in projects; carried as the owner's game carries them, not offered as a set of their own",
     "use": "Every saber swung on foot, moved onto the site's Meshy figures and the 2017 game's (src/lib/three/strokes.js)"
+  },
   "duel/strokes-vader": {
+    "source": "https://www.mixamo.com",
     "name": "Vader's strokes, 36 clips (strokes-vader.bin), from the owner's Seven Forms duel game",
+    "authors": [
+      "Mixamo animations (Adobe), from the owner's Seven Forms duel game"
+    ],
+    "license": "Mixamo animations, free for use in projects; carried as the owner's game carries them, not offered as a set of their own",
     "use": "Vader's saber on foot (src/lib/three/strokes.js)"
   }
 }

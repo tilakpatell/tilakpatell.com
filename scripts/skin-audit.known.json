@@ -209,59 +209,6 @@
   "owner": "world models lane (this list, left)",
   "why": "Roll Out far copies: drawn with the near model's full PBR material (rollout/world.js), so the picture has maps; the file itself still carries none"
  },
- "kit/street/sign.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
- "kit/street/street.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
- "kit/street/streetlight.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
- "kit/street/trafficlight.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- "kit/space/base.glb": {
-   "palette"
-  "why": "32 px palettes: lib/three/kit.js loadKit draws them Lambert with the file's map, so a skin needs that path changed with the file; keep the four mechs' rigs"
- "kit/space/building.glb": {
- "kit/space/bush.glb": {
- "kit/space/connector.glb": {
- "kit/space/geodesicdome.glb": {
- "kit/space/grass.glb": {
- "kit/space/house.glb": {
- "kit/space/mech_barbarathebee.glb": {
- "kit/space/mech_fernandotheflamingo.glb": {
- "kit/space/mech_finnthefrog.glb": {
- "kit/space/mech_raetheredpanda.glb": {
- "kit/space/metalsupport.glb": {
- "kit/space/pickup.glb": {
- "kit/space/planet.glb": {
- "kit/space/plant.glb": {
- "kit/space/ramp.glb": {
- "kit/space/rock.glb": {
- "kit/space/roof.glb": {
- "kit/space/rover.glb": {
- "kit/space/solarpanel.glb": {
- "kit/space/spaceship.glb": {
- "kit/space/stairs.glb": {
- "kit/space/tree.glb": {
- },
  "models/galaxy/acclamator.glb": {
   "faults": [
    "flat"
