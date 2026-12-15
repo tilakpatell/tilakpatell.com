@@ -99,9 +99,13 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // `tones`: its rocks' colours; `spin`: radians a second round the sun.
 // hide(i) and show(i) take one of `rocks` out of the ring and put it back
 // (one the ship has smashed)
+// (belt.js's: one hard sun on an airless rock, no sky fill)
+export const BELT_ENV = 0;
+
 export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high' } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = rockMaterial({ tier });
+  mat.envMapIntensity = BELT_ENV;
   mat.flatShading = false;
   mat.vertexColors = true;
   const { coarse, fine } = beltSurfaces(rock, seed);
