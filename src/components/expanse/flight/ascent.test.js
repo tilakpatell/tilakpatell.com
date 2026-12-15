@@ -57,8 +57,16 @@ describe('createAscent', () => {
     expect(rt.handover).toHaveBeenCalledTimes(1);
   });
 
+  it('makes the map behind the climb with less motion too: never a cover', async () => {
+    const { rt, o } = fakes();
+    o.reduced = () => true; // (no longer asked: less motion is no reason for a cover)
+    createAscent(o).start();
+    await flush();
+    expect(rt.handover).toHaveBeenCalledTimes(1);
+    expect(o.fallback).not.toHaveBeenCalled();
+  });
+
   it.each([
-    ['less motion', (o) => (o.reduced = () => true)],
     ['a device that keeps one world', (o) => (o.can = () => false)],
     ['no box', (o) => (o.host = () => null)],
   ])('keeps the cover and the route with %s, at once', (_, set) => {

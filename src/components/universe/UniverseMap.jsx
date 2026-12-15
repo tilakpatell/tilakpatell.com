@@ -344,6 +344,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       host: () => host.current,
       landHold: (id) => view.current?.landHold?.(id) ?? false,
       landRelease: (id) => view.current?.landRelease?.(id) ?? false,
+      landKeep: (id) => view.current?.landKeep?.(id) ?? false,
       landFree: (id) => view.current?.landFree?.(id) ?? false,
       landWorld: (to, st, o) => view.current?.landWorld?.(to, st, o) ?? Promise.resolve(null),
       shipDress: () => view.current?.shipDress?.() ?? null, // (what the ship was dressed from: the entry cutscene dresses it the same)

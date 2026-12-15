@@ -84,6 +84,7 @@ import { ARMS, createWalkerArms } from './walkerArms';
 import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
 import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { createFlownShip } from './flownShip';
+import { READY, createProgress, readyFor } from '../../../lib/land/flight/readiness';
 import { canonicalId } from '../../../lib/space/planetIds';
 import { SHIP_NAMES } from '../../universe/shared/foot';
 import { createStill } from './still';
@@ -389,6 +390,7 @@ export default {
     if (looker) lookHost.addEventListener('wheel', onWheel, { passive: false });
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
     const flown = createFlownShip(view, { load: props.shipFace, warm });
+    let readiness = null; // (prepare's: what was ready as the world was handed over)
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
     const fx = createFlightFx(view.scene, { spec, tier });
     let hinted = false;
@@ -557,15 +559,27 @@ export default {
         const ask = () => ground.update(run ? run.focus(ship, landing.phase) : ship);
         // Keep the terrain queue moving while the models and scans arrive.
         // An uncovered tile behind the ship can otherwise leave rocks in midair.
-        const coverWait = spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
-        await Promise.all([
-          firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait }),
-          Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]),
+        // Made behind the universe's dive (`props.behind`), it keeps lib/land/flight/readiness.js's
+        // contract: no timer ends the wait, only a stall (READY.stall with nothing coming) or the dive
+        // given up; the ground whole under the ship and to the horizon, the kits and the ship's own
+        // model in, progress told as it comes. Its own page's wait keeps its ceilings.
+        const behind = Boolean(props.behind);
+        const coverWait = behind ? (spec.soft ? 0 : READY.stall) : spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
+        const told = behind ? createProgress() : null;
+        const bounded = (p, ms) => Promise.race([Promise.resolve(p).catch(() => false), new Promise((r) => setTimeout(() => r(false), ms))]);
+        let worn = false;
+        const [groundCame] = await Promise.all([
+          firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait, ...(behind ? { most: Infinity, progress: (share) => told.tell(0.6 + 0.1 * share) && onProgress?.(told.value, 'ground') } : null) }),
+          behind ? bounded(ground.kitsIn(), READY.stall) : Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]),
+          behind ? bounded(flown.ready, READY.stall).then((w) => (worn = Boolean(w)) && onProgress?.(Math.max(told.value, 0.68), 'ship')) : null,
         ]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
         onProgress?.(0.7, 'first draw');
         await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
+        // (what was ready as it was handed over, for the checks: readiness.js's readyFor)
+        readiness = readyFor({ ground: ground.stats(), shaders: true, ship: behind ? worn : true, sky: true }); // (the sky and its weather are made with the scene, at the dive's end's spot and time)
+        if (behind && !groundCame) console.info(`${spec.name}: handed over short of its ground (${readiness.missing.join(', ') || 'stalled'})`);
         onProgress?.(1, 'first draw');
       },
       // the page's, while its menu is up and you are offline (./still.js's holdsStill)
@@ -772,6 +786,8 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (what was ready as it was handed over: lib/land/flight/readiness.js's readyFor, or null before)
+      readiness: () => readiness,
       // (a crash's clearing, for the checks: the arrival makes the same call)
       clear: (shapes) => ground.clear(shapes),
       // (the camera against the ship, for the checks: ./scene.js's sight())

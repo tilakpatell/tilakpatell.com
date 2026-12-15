@@ -15,11 +15,15 @@ const page = (o = {}) => {
     landHold: vi.fn(() => true),
     landRelease: vi.fn(() => true),
     landFree: vi.fn(() => true),
+    landKeep: vi.fn(() => true),
     landWorld: vi.fn(async () => made),
     ...o.handle,
   };
   const over = { opts: null, done: null };
+  const heard = new Map();
+  const events = { on: vi.fn((type, fn) => (heard.set(type, fn), () => heard.delete(type))), heard };
   const rt = {
+    events,
     canHandOver: vi.fn(() => true),
     handover: vi.fn((module, props, host, opts) => {
       over.opts = opts;
@@ -74,8 +78,30 @@ describe('the one-shot way down, the page’s half', () => {
     }
   });
 
-  it('leaves the dive alone where none is made: less motion, a device that makes no world behind another, no route, no box, a dive that won’t hold', async () => {
-    for (const o of [{ reduced: true }, { can: false }, { handle: { host: () => null } }, { handle: { landHold: vi.fn(() => false) } }]) {
+  it('makes the world behind the dive with less motion too, its view held still: never a cover', async () => {
+    const p = page({ reduced: true });
+    p.descent.heard(BEGIN);
+    await tick();
+    expect(p.handle.landHold).toHaveBeenCalledWith(BEGIN.id);
+    expect(p.handle.landWorld).toHaveBeenCalledWith(BEGIN.to, BEGIN.state, { reduced: true });
+    expect(p.rt.handover).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the hold for as long as the world being made tells its progress, and hears no more once it has gone', async () => {
+    const p = page();
+    p.descent.heard(BEGIN);
+    await tick();
+    const told = p.rt.events.heard.get('prepare');
+    told({ module: 'flight', value: 0.3, step: 'ground' });
+    told({ module: 'universe', value: 0.3, step: 'load' }); // (another world's: not this one's)
+    expect(p.handle.landKeep).toHaveBeenCalledTimes(1);
+    expect(p.handle.landKeep).toHaveBeenCalledWith(BEGIN.id);
+    p.descent.heard({ type: 'land', what: 'cancel', id: BEGIN.id });
+    expect(p.rt.events.heard.has('prepare')).toBe(false);
+  });
+
+  it('leaves the dive alone where none is made: a device that makes no world behind another, no route, no box, a dive that won’t hold', async () => {
+    for (const o of [{ can: false }, { handle: { host: () => null } }, { handle: { landHold: vi.fn(() => false) } }]) {
       const p = page(o);
       p.descent.heard(BEGIN);
       await tick();

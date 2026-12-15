@@ -8287,6 +8287,7 @@ export async function create(canvas, ctx) {
     // and the flight's world for the dive's route; pages/Universe.jsx makes that world behind the dive)
     landHold: (id) => landing.hold(id),
     landRelease: (id) => landing.release(id),
+    landKeep: (id) => landing.keep(id),
     landFree: (id) => landing.free(id),
     landWorld: (to, st, o) => landing.world(to, st, o),
     // fly into a planet; the page fades to it and goes after `ms`

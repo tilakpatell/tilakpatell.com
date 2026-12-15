@@ -13,21 +13,30 @@
 // Allow extra time for cold worker imports and high resolution lighting
 // only on these worlds, up to three loading windows in total.
 
+import { groundShare } from '../../../lib/land/flight/readiness';
+
 export const FIRST_GROUND = 3000;
 
-export async function firstGround({ ask, stats, frame, now = () => performance.now(), wait = FIRST_GROUND, coverWait = 0, alive = () => true }) {
+// Made behind the universe's dive (`most: Infinity`), the wait has no end of its own: only a stall
+// (no hole closed for `coverWait`) or the dive given up (`alive`) ends it short of the ground
+// (lib/land/flight/readiness.js's contract), and `progress(share)` is told how far it has come.
+export async function firstGround({ ask, stats, frame, now = () => performance.now(), wait = FIRST_GROUND, coverWait = 0, most = 3 * coverWait, alive = () => true, progress = null }) {
   const t0 = now();
   let lastProgress = t0;
   let fewestHoles = Infinity;
+  let firstHoles = null;
   while (alive()) {
-    const { leaves, under, holes } = stats();
+    const s = stats();
+    const { leaves, under, holes } = s;
     if (leaves > 0 && (!coverWait || (under && holes === 0))) return true;
+    if (leaves > 0 && firstHoles == null) firstHoles = holes;
+    progress?.(groundShare(s, firstHoles));
     const t = now();
     if (coverWait && leaves && holes < fewestHoles) {
       fewestHoles = holes;
       lastProgress = t;
     }
-    if (coverWait ? t - lastProgress >= coverWait || t - t0 >= 3 * coverWait : t - t0 >= wait) return false;
+    if (coverWait ? t - lastProgress >= coverWait || t - t0 >= most : t - t0 >= wait) return false;
     ask();
     await frame();
   }

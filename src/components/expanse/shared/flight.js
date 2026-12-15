@@ -181,5 +181,6 @@ async function flightWorld(to, state = null, { reduced = false } = {}) {
   if (!route) return null;
   const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
   const arrival = ARRIVALS.includes(state?.arrival) ? state.arrival : null;
-  return { module, props: { spec: route.spec, landing: route.landing, from: state?.from === 'universe' ? 'universe' : null, arrival, reduced, cover } };
+  // (`behind`: made behind the dive, its prepare keeps the readiness contract: ../flight/module.js)
+  return { module, props: { spec: route.spec, landing: route.landing, from: state?.from === 'universe' ? 'universe' : null, arrival, reduced, cover, behind: true } };
 }

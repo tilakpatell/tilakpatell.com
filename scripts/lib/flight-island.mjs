@@ -47,6 +47,10 @@ export const ISLAND = {
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
+    // (the way down's check, and its judge: no cover from the dive to the controls)
+    'scripts/fly-entry-check.mjs',
+    'scripts/lib/fly-entry.mjs',
+    'scripts/lib/fly-entry.test.mjs',
     // (the way out's check, and its judge: one flight up, one ship drawn throughout)
     'scripts/fly-exit-check.mjs',
     'scripts/lib/fly-exit.mjs',

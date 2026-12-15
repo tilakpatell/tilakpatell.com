@@ -661,8 +661,8 @@ export default function Universe({ ask = false }) {
   // on its way to the flight's page and the page stays covered till it comes. A turn-back from a giant is the scene's own line.
   // The one-shot way down (universe/landing/descent.js): from the dive's first frame the flight's world is made behind it, the dive
   // holding in its cloud till that is ready; then the world changes under the cloud and the route goes, the flight's page adopting
-  // a world already drawing. No loading card. Where it can't be (less motion, a touch screen, which keeps one world at a time, a
-  // handover that fails), the dive hands off as it always has, below.
+  // a world already drawing. No loading card, with less motion (the dive's view held still) and on a tablet too
+  // (docs/decisions/2026-12-15-no-cover-after-the-descent.md). Only a handover that fails hands the dive off as it always has, below.
   const descentWith = useRef(null);
   descentWith.current = { navigate, reduced };
   const descent = useRef(null);
@@ -670,7 +670,6 @@ export default function Universe({ ask = false }) {
     runtime,
     handle: () => map.current,
     reduced: () => descentWith.current.reduced,
-    can: () => !window.matchMedia?.('(hover: none) and (pointer: coarse)').matches,
     ahead: (to) => pageAhead(to),
     go: (to, state) => {
       asked.current = true;

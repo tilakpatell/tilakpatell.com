@@ -38,18 +38,18 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // flight readies it under that cover, and the ship comes out of the cloud.
 // The universe makes this world behind its dive where it can (the one-shot
 // way down: universe/landing/descent.js), and the page then adopts a world
-// already drawing: no cover, nothing waited for. Where it couldn't (a touch
-// screen, less motion, a handover that failed), the world is made here under
-// the cloud, which goes on falling by; no loading card stands over a way down,
-// only a line once the wait has been a long one.
+// already drawing: no cover, nothing waited for, with less motion and on a
+// tablet too. Where it couldn't (a handover that failed), the world is made
+// here under the cloud, which goes on falling by; no loading card stands over
+// a way down, only a line once the wait has been a long one.
 //
 // On a generated planet the ship lands, you get out and walk, and take off
 // again: the module tells the page what the HUD offers ('landing') and when
 // the ship has left the air ('leave'). It climbs on while the map is made
 // behind it, over that planet's air, and the page hands the canvas over to
-// it: one flight up, the ship drawn all the way (expanse/flight/ascent.js).
-// Where it can't be (a touch screen, less motion, a handover that fails),
-// the cover comes up, in the cloud's colour or the sky's, and the page goes
+// it: one flight up, the ship drawn all the way (expanse/flight/ascent.js),
+// with less motion and on a tablet too. Where it can't be (no ship picked, a
+// handover that fails), the cover comes up, in the cloud's colour or the sky's, and the page goes
 // back to that planet's orbit in the universe (lib/view.js's universePathFor).
 export default function Fly() {
   const { planet } = useParams();
@@ -141,7 +141,7 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   // the way up: the map made behind the climb and handed the canvas (ascent.js), or the cover and the route
   const [rising, setRising] = useState(false);
   const ascentWith = useRef(null);
-  ascentWith.current = { navigate, pathname, reduced, touch };
+  ascentWith.current = { navigate, pathname, reduced };
   const ascent = useRef(null);
   // (made in the effect, so React's second run of it in development makes a fresh one, not one stopped)
   useEffect(() => {
@@ -153,8 +153,6 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
         const { pathname: at, reduced: still } = ascentWith.current;
         return import('../components/universe/shared/mapWorld').then((m) => m.mapWorld(universePathFor(at), { reduced: still }));
       },
-      reduced: () => ascentWith.current.reduced,
-      can: () => !ascentWith.current.touch,
       go: () => ascentWith.current.navigate(universePathFor(ascentWith.current.pathname), { state: { from: 'fly' } }),
       fallback: () => setLeaving(true),
     });

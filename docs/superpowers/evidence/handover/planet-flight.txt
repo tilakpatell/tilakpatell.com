@@ -1,0 +1,18 @@
+HAND-OVER: planet flight (way out, no cover after the descent, nothing floating). Written 2026-12-15, stopped at the owner's word (usage).
+
+DONE
+- PR #2589 "Leave a generated planet in one flight": MERGED (merge train 11). Way out = one flight, map built behind the climb, ship 1.25 radii from the planet. Handed-on faults: node-only flame fixed (expanse/flight/nodeFree.test.js); Low floating rock fixed (light model); HUD wind 30-36 m/s is vendored Astra's own climate line in the hosted-Astra lanes' open work (#2559/#2540), site climateAt reads 4 m/s: routed to the orchestrator.
+- PR #2626 "Nothing floats or is passed through on a generated planet" (branch claude/generated-grounded, head cb3cd83a): handed to the captain, all checks green locally. One seat rule lib/land/flight/seat.js seatOn (Lean SeatGap), no floating kinds on ground worlds, walker/ship collisions with clutter, wonders, POI buildings. Route lane told the function.
+
+IN HAND (this branch, claude/descent-no-cover, NOT yet a pull request)
+- PR 2 "no cover after the descent": lib/land/flight/readiness.js (contract + tests), firstGround most/progress, module.js prepare `behind` (no timers, stall 20 s, ship model waited), shared/flight.js props.behind, sceneLanding keep()/HELD.stall + hold with less motion (whole at once on release), descent.js keeps the hold on 'prepare' events and runs with less motion, tablets enabled for descent and ascent (Universe.jsx, Fly.jsx can removed), scripts/fly-entry-check.mjs + scripts/lib/fly-entry.mjs (tested), decision 2026-12-15-no-cover-after-the-descent.md, runtime.md paragraph, left/universe-flight/no-cover-after-the-descent.md.
+- Measured (Low, software GL): fly-entry-check desktop: no cover, 116 samples/101 s, flight took the canvas at 97 s. --tablet: no cover, 127 samples/93 s. --reduced: run cut off by the stop (browser closed), not measured.
+- Unit tests of touched folders pass; full npm test, build, health, docs-check, lake NOT run on this head.
+
+LEFT, IN ORDER
+1. On this branch: merge origin/main, run the five checks + lake, run fly-entry-check --reduced, add a landed/universe/ entry file, commit the four entry frames (.scratch is not kept: rerun fly-entry-check), open the PR to main, hand to the captain as a live fix.
+2. The readiness contract was meant for the hosted Astra ground lane (session_01HdSkfCeWPAXCxhbCb1vUGB, inactive): resend once it is up (text in the decision and readiness.js header).
+3. Real tablet memory with two worlds (ascent and descent now both on tablets); a real chip at High for fly-exit/fly-entry.
+4. #2626's left file: play the collisions by hand; wonders far off seat on the field vs coarse leaves; POI buildings solid by whole box for the ship.
+
+BLOCKERS: none in code. Usage.

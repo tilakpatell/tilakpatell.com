@@ -19,8 +19,9 @@
 //   createDescent({ runtime, handle, go, ahead, reduced, can }) → { heard(e), on(), stop() }
 //     runtime() → the runtime (handover, canHandOver); handle() → the map's handle (host, landHold,
 //     landRelease, landFree, landWorld), or null; go(to, state): the route goes; ahead(to): the
-//     flight's page fetched ahead; reduced(): less motion (the dive hands off at once: no hold);
-//     can(): whether this device makes one world behind another (a touch screen keeps the route's way)
+//     flight's page fetched ahead; reduced(): less motion (the dive's view holds still, and the world
+//     is made with less motion); can(): whether this device makes one world behind another
+//   (and the map's handle's landKeep(id), told at each word of the world's progress, keeps the hold)
 //   heard(e): the scene's word of a landing; on(): a descent is being made; stop(): the page is going
 
 export const DESCENT = Object.freeze({
@@ -32,6 +33,7 @@ export function createDescent({ runtime, handle, go, ahead = () => {}, reduced =
 
   const end = (d) => {
     d.on = false;
+    d.off();
     d.whole();
     if (now === d) now = null;
   };
@@ -39,11 +41,15 @@ export function createDescent({ runtime, handle, go, ahead = () => {}, reduced =
   function begin(e) {
     const h = handle?.();
     const host = h?.host?.();
-    if (now || reduced() || !can() || typeof e.to !== 'string' || !host) return;
+    // (with less motion too: the dive's view holds still while the world is made, never a cover)
+    if (now || !can() || typeof e.to !== 'string' || !host) return;
     if (!h.landHold?.(e.id)) return;
     let whole = () => {};
     const after = new Promise((r) => (whole = r));
-    const d = { id: e.id, on: true, whole };
+    // (the world being made tells its progress as it comes: each word keeps the hold, so it lasts as
+    // long as the ground is still coming and gives up only on a stall: docs/decisions/2026-12-15-no-cover-after-the-descent.md)
+    let off = () => {};
+    const d = { id: e.id, on: true, whole: () => whole(), off: () => off() };
     now = d;
     ahead(e.to);
     // (back to the dive's own hand-off: the route, and the flight's page making its world)
@@ -53,10 +59,11 @@ export function createDescent({ runtime, handle, go, ahead = () => {}, reduced =
       handle?.()?.landFree?.(e.id);
     };
     Promise.resolve()
-      .then(() => h.landWorld(e.to, e.state ?? null, { reduced: false }))
+      .then(() => h.landWorld(e.to, e.state ?? null, { reduced: reduced() }))
       .then((made) => {
         const rt = runtime();
         if (!made || !d.on || !rt?.canHandOver?.(made.module)) return false;
+        off = rt.events?.on?.('prepare', (p) => p?.module === made.module.id && handle?.()?.landKeep?.(e.id)) ?? (() => {});
         return rt.handover(made.module, made.props, host, {
           fade: DESCENT.fade,
           held: true,

@@ -119,9 +119,11 @@ const SAY = { removed: 3, hot: 2.5, down: 4 }; // seconds each line is up
 // round the planet at the height it came down to, slowly (`drift` rad/s; `bare` of it with no air, where
 // it's seen standing off over the ground), eased in over `driftIn` s, and shows the chase and the
 // engines a share of the speed it came in at (`cruise`), not the crawl it makes. `most`: s a hold
-// lasts at most past its hand-off before it is given up as any dive is (a ground that never came)
+// lasts at the least past its hand-off before it is given up as any dive is (a ground that never came);
+// `stall`: s a hold is kept past the last word that its ground is still coming (keep(), the page's,
+// as the world made behind it tells its progress: docs/decisions/2026-12-15-no-cover-after-the-descent.md)
 const AHEAD_AT = 4; // air tops from a world it could land on: the flight's code is fetched from here
-export const HELD = { drift: 0.045, bare: 0.2, driftIn: 1.2, cruise: 0.55, most: 60 };
+export const HELD = { drift: 0.045, bare: 0.2, driftIn: 1.2, cruise: 0.55, most: 60, stall: 20 };
 const DECK = '#e9eef4'; // the cloud deck of a body with no colour of its own to give (footScene's)
 // a generated body's own colour, from the look it was built in (planetLook's: a giant's middle
 // band, anything else what it shows from far off), or null for a look named by hand
@@ -564,8 +566,8 @@ export function createSceneLanding(deps = {}) {
       return;
     }
     // (held for its ground: no route goes. It holds in its cloud till the page lets it go, release(),
-    // and says so, for the page to put its panels away; with less motion there is no show to hold in)
-    if (d.hold && !reduced) {
+    // and says so, for the page to put its panels away; with less motion the view holds still)
+    if (d.hold) {
       d.giveAt = d.tau + HELD.most;
       emit({ type: 'land', what: 'hold', id: d.id });
       return;
@@ -580,12 +582,13 @@ export function createSceneLanding(deps = {}) {
   // The page's, for the one-shot way down (pages/Universe.jsx): hold(id) keeps a generated planet's
   // dive in its cloud past its hand-off, for a ground being made behind it (false: no such dive, or
   // one whose route has gone); release(id), the ground is ready, lets the view go whole, and 'whole'
-  // is said when it has; free(id), the ground isn't coming that way, gives the dive back to its own
+  // is said when it has; keep(id), the ground is still coming, keeps the hold HELD.stall more;
+// free(id), the ground isn't coming that way, gives the dive back to its own
   // hand-off, at once if that is past (the route goes, as it always has)
   const heldDive = (id) => (dive && dive.id === id && dive.how === 'land' && dive.hold ? dive : null);
   function hold(id) {
     const d = dive;
-    if (!d || d.id !== id || d.how !== 'land' || !d.route || reduced || d.handed) return false;
+    if (!d || d.id !== id || d.how !== 'land' || !d.route || d.handed) return false;
     d.hold = true;
     return true;
   }
@@ -593,6 +596,15 @@ export function createSceneLanding(deps = {}) {
     const d = heldDive(id);
     if (!d) return false;
     d.release ??= Math.max(d.tau, DIVE.hand);
+    // (with less motion there is no show to go whole: the still view is the world's to change at once)
+    if (reduced) wholeNow(d);
+    return true;
+  }
+  // the ground is still coming: the hold is kept HELD.stall past now (never shortened)
+  function keep(id) {
+    const d = heldDive(id);
+    if (!d || !d.handed || d.whole) return false;
+    d.giveAt = Math.max(d.giveAt, d.tau + HELD.stall);
     return true;
   }
   function free(id) {
@@ -744,6 +756,7 @@ export function createSceneLanding(deps = {}) {
     ride,
     hold,
     release,
+    keep,
     free,
     // the flight's world for a route of a dive's (the link's: none with no flight), and its code ahead
     world: (to, state, opts) => link?.world?.(to, state, opts) ?? Promise.resolve(null),

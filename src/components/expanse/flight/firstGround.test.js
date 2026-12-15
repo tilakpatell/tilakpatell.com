@@ -48,6 +48,23 @@ describe('the first ground, waited for before the first frame', () => {
     }
   });
 
+  it('made behind the dive, waits for as long as holes keep closing, ends only on a stall, and says how far it has come', async () => {
+    // (40 holes closing one a second: past the 24 s ceiling of a page's own wait, to the ground whole)
+    let t = 0;
+    const told = [];
+    const stats = () => ({ leaves: 1 + t / 1000, holes: Math.max(0, 40 - t / 1000), under: true });
+    const ready = await firstGround({ ask: () => (t += 1000), stats, frame, now: () => t, coverWait: 20000, most: Infinity, progress: (v) => told.push(v) });
+    expect(ready).toBe(true);
+    expect(t).toBe(40000);
+    expect(told.length).toBeGreaterThan(30);
+    for (let i = 1; i < told.length; i++) expect(told[i]).toBeGreaterThanOrEqual(told[i - 1]);
+    // (and a stall, no hole closed for 20 s, ends it)
+    let u = 0;
+    const stuck = await firstGround({ ask: () => (u += 1000), stats: () => ({ leaves: 3, holes: 5, under: true }), frame, now: () => u, coverWait: 20000, most: Infinity });
+    expect(stuck).toBe(false);
+    expect(u).toBe(20000);
+  });
+
   it('stops with the world', async () => {
     let asked = 0;
     const came = await firstGround({ ask: () => (asked += 1), stats: () => ({ leaves: 0 }), frame, now: () => 0, alive: () => asked < 2 });

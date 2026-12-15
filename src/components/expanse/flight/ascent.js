@@ -11,15 +11,16 @@
 // (`go`), and the map's ship is the same ship, in the same climb, over the same planet.
 //
 // Whatever goes wrong gives the way out back to the old one, the cover and the route (`fallback`): a
-// device that keeps one world at a time (a touch screen), less motion, a face with no world, a
-// world that can't be made behind this one (another renderer), a handover that fails.
+// device that can't make one world behind another (`can`), a face with no world, a world that can't
+// be made behind this one (another renderer), a handover that fails. Less motion and a tablet are
+// none of these: the way up is the same one there (docs/decisions/2026-12-15-no-cover-after-the-descent.md).
 // No React and no scene here: the page hands it what it needs, so it is tested with fakes.
 //
-//   createAscent({ runtime, world, host, go, fallback, reduced, can }) → { start(), on(), stop() }
+//   createAscent({ runtime, world, host, go, fallback, can }) → { start(), on(), stop() }
 //     runtime() → the runtime (handover, canHandOver); world() → { module, props } | null, or a
 //     promise of one (the map's, mapWorld.js); host() → the box the canvas is in, or null;
 //     go(): the route goes, the map already drawing; fallback(): the cover and the route;
-//     reduced(): less motion; can(): whether this device makes one world behind another
+//     can(): whether this device makes one world behind another
 //   start(): the ship has left the air (once; again is nothing); on(): a way up is being made;
 //   stop(): the page is going another way (the handover's world is dropped, `wanted`)
 
@@ -28,7 +29,7 @@ export const ASCENT = Object.freeze({
   least: 2500, // ms the climb is flown at the least, the map made or not, so the way up is seen
 });
 
-export function createAscent({ runtime, world, host, go, fallback, reduced = () => false, can = () => true, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export function createAscent({ runtime, world, host, go, fallback, can = () => true, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   let state = 'idle'; // 'idle' → 'making' → 'gone' | 'fell' | 'stopped'
   const wanted = () => state === 'making';
 
@@ -41,7 +42,8 @@ export function createAscent({ runtime, world, host, go, fallback, reduced = () 
   function start() {
     if (state !== 'idle') return;
     const box = host?.();
-    if (reduced() || !can() || !box) return fall();
+    // (less motion is no reason for a cover: the climb is the ship's own flight, and the fade a fade)
+    if (!can() || !box) return fall();
     state = 'making';
     Promise.resolve()
       .then(() => world())
