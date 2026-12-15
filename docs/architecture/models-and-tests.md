@@ -35,4 +35,5 @@ The AI and the models are tested end to end in tiers ([the design](../superpower
 - `npm run test:ai` (`vitest.ai.config.js`), CI’s `AI` job on every pull request: the pipelines with fake engines, the shipped models and voice lines, every brain scripted and fuzzed, the ship’s log and its revert.
 - `npm run test:ai:render` (`vitest.render.config.js`): every gen3d model rendered headless, on a pull request that touches a model and every night.
 - `npm run test:ai:gpu`, on the desktop: the judges against labelled sets, one real model and one real line made start to end.
+- A real-GPU proof of any branch (a route sheet at 4K, frame times at each level, a lane's own check script) runs on the desktop's RTX 5090 through `.github/workflows/desktop-proof.yml`, asked with `node scripts/desktop/proof.mjs`; a software renderer fails it (`scripts/desktop/README.md`, "Proofs on the desktop's GPU").
 - `.github/workflows/ai-health.yml` runs the GPU tiers nightly on the desktop’s runner and keeps one issue labelled `ai-health`; `node scripts/desktop/status.mjs` shows the last night.

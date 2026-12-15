@@ -1,0 +1,200 @@
+name: desktop proof
+
+# A real-GPU proof of any branch of this repository, on the owner's desktop
+# (the RTX 5090 behind the [self-hosted, gpu] runner): a route sheet, a
+# frame-time capture, or a lane's own check script from the allow-list, in a
+# real browser on the chip (ANGLE on Direct3D 11, WebGPU on). A run whose
+# renderer is software fails. Start it with
+#   node scripts/desktop/proof.mjs <sheet|frames|script> --ref <branch> [options]
+# (scripts/desktop/README.md, "Proofs on the desktop's GPU"; why on the
+# desktop: docs/decisions/2026-12-15-proofs-run-on-the-desktop-gpu.md).
+#
+# What keeps the owner's machine safe:
+# - the inputs are names and checked values, never a command line
+#   (scripts/desktop/proof-plan.mjs), checked on GitHub's runner first;
+# - the tools are this workflow's own commit; only the subject comes from the
+#   ref, which must be this repository's (no pull request refs, so no fork's code);
+# - a lane's script runs only if its name is on main's allow-list, with a
+#   plain environment (no token, no key), killed after 40 minutes;
+# - the runner takes one job at a time, so a proof waits behind gen3d,
+#   voices, bf2017 and the nightly, and then waits for VRAM as they do;
+# - the desktop job has no write token: the evidence pull request is made
+#   afterwards on GitHub's runner, from the artifact.
+
+run-name: >-
+  ${{ format('desktop proof: {0}{1} on {2}', inputs.proof, inputs.script && format(' {0}', inputs.script) || '', inputs.ref) }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'The branch, tag or commit of this repository to prove'
+        required: true
+        type: string
+      proof:
+        description: 'Which proof'
+        required: true
+        type: choice
+        options: [sheet, frames, script]
+      script:
+        description: 'script: a name from scripts/desktop/proof-plan.mjs SCRIPTS (reveal-check, hero-clips, clip-shot, engine-shots, …)'
+        required: false
+        type: string
+      routes:
+        description: 'sheet, frames: routes, comma-separated (/universe,/galaxy/hoth/surface)'
+        required: false
+        type: string
+      levels:
+        description: 'Quality levels, comma-separated (ultra, high, mid, low)'
+        required: false
+        type: string
+        default: 'ultra,low'
+      size:
+        description: 'Width x height'
+        required: false
+        type: string
+        default: '3840x2160'
+      seconds:
+        description: 'frames: seconds a route and level'
+        required: false
+        type: string
+        default: '10'
+      budget_ms:
+        description: 'frames: a frame over this many ms is over budget'
+        required: false
+        type: string
+        default: '16.7'
+      args:
+        description: 'script: its arguments and NAME=value settings (proof-plan.mjs SCRIPT_ENV)'
+        required: false
+        type: string
+      evidence:
+        description: 'The lane folder under docs/superpowers/evidence/ (for pr)'
+        required: false
+        type: string
+      pr:
+        description: 'Open a pull request to the ref adding the result under docs/superpowers/evidence/<lane>/proof/'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PROOF_REF: ${{ inputs.ref }}
+  PROOF_PROOF: ${{ inputs.proof }}
+  PROOF_SCRIPT: ${{ inputs.script }}
+  PROOF_ROUTES: ${{ inputs.routes }}
+  PROOF_LEVELS: ${{ inputs.levels }}
+  PROOF_SIZE: ${{ inputs.size }}
+  PROOF_SECONDS: ${{ inputs.seconds }}
+  PROOF_BUDGET_MS: ${{ inputs.budget_ms }}
+  PROOF_ARGS: ${{ inputs.args }}
+  PROOF_EVIDENCE: ${{ inputs.evidence }}
+  PROOF_PR: ${{ inputs.pr }}
+
+jobs:
+  # the inputs checked where nothing of the owner's is (GitHub's own runner)
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The plan
+        run: |
+          node scripts/desktop/proof-plan.mjs > plan.json
+          { echo '### The plan'; echo '```json'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat plan.json
+
+  # the proof, on the desktop's GPU
+  proof:
+    needs: plan
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 120
+    # (the runner takes one job at a time; this only folds a lane's repeated
+    # ask for the same proof into its latest, so other lanes' asks still queue)
+    concurrency:
+      group: desktop-proof-${{ inputs.ref }}-${{ inputs.proof }}-${{ inputs.script }}
+      cancel-in-progress: false
+    steps:
+      - name: The tools (this workflow's commit)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: The subject (the ref)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.ref }}
+          path: subject
+          persist-credentials: false
+      # (the runner has no C++ toolchain: scripts/desktop/README.md)
+      - name: Install the subject
+        shell: powershell
+        working-directory: subject
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prove it
+        shell: powershell
+        run: |
+          node tools/scripts/desktop/proof-run.mjs --subject subject --out "$env:RUNNER_TEMP/desktop-proof"
+          exit $LASTEXITCODE
+        env:
+          PROOF_CHROME: C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe
+      - name: The result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-proof-${{ github.run_id }}
+          path: ${{ runner.temp }}/desktop-proof
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # the evidence, as a pull request to the ref, made here and not on the desktop
+  evidence:
+    needs: proof
+    if: ${{ always() && inputs.pr && needs.proof.result != 'skipped' && needs.proof.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: desktop-proof-${{ github.run_id }}
+          path: ${{ runner.temp }}/desktop-proof
+      - name: The pull request
+        run: |
+          set -eu
+          case "$PROOF_EVIDENCE" in ''|*[!a-z0-9-]*) echo "evidence: not a lane folder"; exit 1;; esac
+          dir="docs/superpowers/evidence/$PROOF_EVIDENCE/proof/$(date -u +%F)-$PROOF_PROOF${PROOF_SCRIPT:+-$PROOF_SCRIPT}-$GITHUB_RUN_ID"
+          mkdir -p "$dir"
+          cp "$RUNNER_TEMP"/desktop-proof/evidence/* "$dir"/
+          branch="desktop-proof/$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add "$dir"
+          git commit -q -m "Desktop proof: $PROOF_PROOF${PROOF_SCRIPT:+ $PROOF_SCRIPT} on $PROOF_REF" -m "The run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git push -q origin "$branch"
+          body="The pictures and numbers of [desktop proof run $GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on the owner's desktop GPU, under \`$dir\`. Full-size pictures: the run's artifact. The lane judges its own picture."
+          if url=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Desktop proof: $PROOF_PROOF${PROOF_SCRIPT:+ $PROOF_SCRIPT} on $PROOF_REF" -f head="$branch" -f base="$PROOF_REF" -f body="$body" --jq .html_url); then
+            echo "Evidence: $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Evidence: branch \`$branch\` (open a pull request to \`$PROOF_REF\` from it: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$PROOF_REF...$branch)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

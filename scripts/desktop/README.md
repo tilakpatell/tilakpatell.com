@@ -204,6 +204,56 @@ and its frame time read by PresentMon when `PRESENTMON` names it
 `docs/superpowers/evidence/bf2017-picture/r2/`, whose README says what to
 run and what the numbers decide.
 
+## Proofs on the desktop's GPU
+
+Any lane can get a real-GPU proof of its branch: a picture or a frame time
+from the RTX 5090 instead of the cloud's software GL. One workflow,
+**desktop proof** (`.github/workflows/desktop-proof.yml`), started from
+anywhere `gh` is signed in, a cloud session included:
+
+```
+node scripts/desktop/proof.mjs sheet  --ref <branch> --routes /universe,/galaxy/hoth/surface [--levels ultra,low] [--size 3840x2160]
+node scripts/desktop/proof.mjs frames --ref <branch> --routes /universe [--levels ultra,high,mid,low] [--seconds 10] [--budget-ms 16.7]
+node scripts/desktop/proof.mjs script --ref <branch> --script reveal-check [--args "universe CHECK=1 QUALITY=ultra"]
+   … [--evidence <lane> --pr] [--dry-run]
+```
+
+| proof | what it does | what comes back |
+| --- | --- | --- |
+| `sheet` | builds the branch, serves `dist/`, opens each route at each level (`?quality=<level>&calibrate=off`) at the size asked, waits for it to settle, takes the picture | a PNG a route and level at full size; a WebP under 1 MB of each |
+| `frames` | the same, then every frame's time over `--seconds`, vsync and the frame cap off so a frame's time is what it cost | median, p95, p99, worst, frames over `--budget-ms`, fps, a route and level |
+| `script` | a lane's own script from the allow-list (`proof-plan.mjs` `SCRIPTS`), with every browser it launches moved onto the chip (`proof-hook.mjs`) | its log, its pictures as WebPs, what it wrote as JSON |
+
+Every result records the GPU and its driver, every renderer string (WebGL
+and WebGPU), the browser's version, the size drawn, the VRAM in use before
+and at the peak, and the host's memory. **A renderer that is software
+(SwiftShader, WARP, llvmpipe, none) fails the run**, as does a page that did
+not load or a script that exited red. The result is the run's summary and
+its artifact `desktop-proof-<run id>`; with `--evidence <lane> --pr`, a pull
+request to the branch adds `docs/superpowers/evidence/<lane>/proof/<date>-<proof>-<run id>/`
+(the README, `result.json` and the WebPs). The lane judges its own picture.
+
+A lane whose script is not on the list adds it to `SCRIPTS` in
+`scripts/desktop/proof-plan.mjs` in a pull request to `main`: the list a run
+obeys is always `main`'s. A setting a script reads from its environment is
+passed as `NAME=value` in `--args`, and only the names in `SCRIPT_ENV`.
+
+What keeps the owner's machine safe: the inputs are names and checked values
+(`proof-plan.mjs`, tested), checked on GitHub's runner before the desktop
+sees them, and again there; the tools are the workflow's own commit, only the
+subject comes from the ref, which must be this repository's (no pull request
+refs); a lane's script gets a plain environment (no token, no key) and 40
+minutes; the runner takes one job at a time, so a proof waits behind gen3d,
+voices, bf2017 and the nightly, then waits for 1 GB of VRAM; the desktop job
+has no write token: the evidence pull request is made afterwards on GitHub's
+runner. The local model server holds about 30 of the 5090's 32 GB, so a
+result says how much was free and calls a start under 4 GB free
+*contended* (Windows pages a browser's textures past the rest).
+
+Off the desktop, `PROOF_* node scripts/desktop/proof-run.mjs --subject . --out <dir>`
+proves the plumbing; with `PROOF_ANGLE=swiftshader` it runs every route and
+is red at the end, which is the point.
+
 ## The files
 
 | file | what |
@@ -218,6 +268,8 @@ run and what the numbers decide.
 | `../../.github/ISSUE_TEMPLATE/gen3d.yml`, `voices.yml`, `motion.yml` | the issue forms |
 | `bf2017-desk.mjs`, `bf2017-<job>.mjs` | lane W’s picture jobs (above) and what they share |
 | `../../.github/workflows/bf2017-desktop.yml` | their workflow, started by hand |
+| `proof.mjs`, `proof-plan.mjs`, `proof-run.mjs`, `proof-gpu.mjs`, `proof-hook.mjs` | a real-GPU proof of a branch: ask, the allow-list and its checks, the run on the desktop, its pure half, the browser moved onto the chip (above) |
+| `../../.github/workflows/desktop-proof.yml` | their workflow |
 
 ## bf2-web's play site
 

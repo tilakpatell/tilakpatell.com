@@ -1,6 +1,6 @@
 ---
 name: desktop-jobs
-description: Use when a change needs a new 3D model (GLB), voice lines (recorded dialogue) or an animation clip from a text prompt that only the owner's GPU desktop can make, when asked to request, check on or retry a gen3d, voices or motion job, when a bf2017 picture job (HDR panoramas, Enlighten atlases, not-uploaded textures, the UASTC ultra row, the depot probe, the ultra frame gate) is to be run, dry-run or checked, or when a gen3d/voices/motion/bf2017 issue, workflow run or self-hosted runner is queued, failed or stuck.
+description: Use when a branch needs a real-GPU proof (a 4K route sheet at Ultra and Low, frame times, or a lane's own check script run on the owner's RTX 5090 instead of software GL), when a change needs a new 3D model (GLB), voice lines (recorded dialogue) or an animation clip from a text prompt that only the owner's GPU desktop can make, when asked to request, check on or retry a gen3d, voices or motion job, when a bf2017 picture job (HDR panoramas, Enlighten atlases, not-uploaded textures, the UASTC ultra row, the depot probe, the ultra frame gate) is to be run, dry-run or checked, or when a gen3d/voices/motion/bf2017 issue, workflow run or self-hosted runner is queued, failed or stuck.
 ---
 
 # Desktop jobs: 3D models and voice lines
@@ -40,6 +40,24 @@ From a cloud session, prove a job’s plan with
 `node scripts/desktop/bf2017-<job>.mjs --dry` (or `-f dry=true`, on
 GitHub’s runner); ask the owner to run the real one. What each makes and
 needs: `scripts/desktop/README.md`, “bf2017 picture jobs”.
+
+## A real-GPU proof of a branch
+
+Software GL in a cloud container proves nothing about Ultra at 4K or a frame
+time. The desktop does it for any branch:
+
+```
+node scripts/desktop/proof.mjs sheet  --ref <branch> --routes /universe,/galaxy/hoth/surface      # Ultra and Low at 3,840 × 2,160
+node scripts/desktop/proof.mjs frames --ref <branch> --routes /universe --levels ultra,high,mid,low --seconds 10
+node scripts/desktop/proof.mjs script --ref <branch> --script reveal-check --args "universe QUALITY=ultra"
+   … --evidence <your lane> --pr      (a pull request to your branch with the pictures and numbers)
+   … --dry-run                        (the plan, nothing started)
+```
+
+The branch must be pushed. The run's summary and its artifact hold the
+result; a software renderer fails it. A script not in `SCRIPTS`
+(`scripts/desktop/proof-plan.mjs`) is added there on `main` first. Full
+guide: `scripts/desktop/README.md`, "Proofs on the desktop's GPU".
 
 ## Follow
 
