@@ -1,0 +1,9 @@
+# The Star Destroyer’s turrets have gun houses
+
+On 2026-12-15, `claude/destroyer-barrels` set a gun house with twin barrels on each of the owner’s eight turret drums, as an addition he can refuse: his hull’s file is not changed, and `loadDestroyer` mounts them only where a scene asks (`{ turrets: true }`: the flown hull on the map and the tour’s outside).
+
+The owner: “we use meshy to generate and make them accurate if needed”, and of Sketchfab, “you can search for high res assets that match”. Sketchfab was searched first (“turbolaser turret”, “star destroyer turbolaser”, “XX-9 turbolaser”): its turret models are untextured meshes of 2,400 to 7,500 faces, two of them looked at from eight views (a boxy turret with needle barrels, a ball in a cup); none matched. So one Meshy Text to 3D job in the site’s own words (40 credits, task `01a27b63-65e8-7024-81b7-c59c19e359ae`, meshy-7.5, 8,192 px PBR maps, 1,899,672 triangles as made): a low octagonal armoured house with a sighting hood and two stepped barrels side by side, pale grey with panel lines. Judged from eight views in software GL before it was cut; it has not been seen on the hull or on a chip.
+
+`scripts/imperial-turret.mjs` turns it to the bow, stands it on its underside and cuts it into a `House` and its `Barrels` at the house’s front face, then writes `public/models/imperial/turrets/turbolaser.glb` (23,999 triangles, 4,096 px colour, 1,868,232 bytes) and `turbolaser.lo.glb` (5,997 triangles, 1,024 px, 268,660 bytes). `src/lib/three/destroyerTurrets.js` mounts eight, 26 m across his 30 m top drums, and gives the capital lane `aimTurret` and `recoilTurret`. Each close hull draws 192,000 more triangles on High and Ultra and 48,000 on Low and Mid, in sixteen more draws; not timed on a chip.
+
+Left: nothing aims or fires them yet (the capital lane’s events); the fleet’s Destroyers have none; the eight copies are not instanced.

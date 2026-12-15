@@ -69,9 +69,8 @@ describe('inStep', () => {
 
 describe('the generator’s moons', () => {
   const sectors = [[1, 0, 0], [0, 0, 1], [-4, 0, 6], [3, 0, 1], [5, 2, -9]].map(([x, y, z]) => addBodies(fullSector(UNIVERSE, x, y, z, { lattice: false })));
-  // (but the thirteen planets the flight's roster flies, whose moons are kept as they were: systems.js)
   const ROSTER = new Set(SEEDED_EXPANSE.map(([id]) => id));
-  const planets = sectors.flatMap((s) => s.systems.flatMap((sys) => sys.planets)).filter((p) => p.moonList.length > 1 && !ROSTER.has(p.id.toLowerCase()));
+  const planets = sectors.flatMap((s) => s.systems.flatMap((sys) => sys.planets)).filter((p) => p.moonList.length > 1);
   it('have no moon whose park a sibling reaches, in five sectors', () => {
     expect(planets.length).toBeGreaterThan(1500);
     let lanes = 0;
@@ -89,10 +88,15 @@ describe('the generator’s moons', () => {
     }
     expect(lanes).toBeGreaterThan(100);
   }, 120000);
-  it('leave the roster’s thirteen planets’ moons as they were', () => {
-    const roster = sectors.flatMap((s) => s.systems.flatMap((sys) => sys.planets)).filter((p) => ROSTER.has(p.id.toLowerCase()));
+  it('keeps the roster’s moons on the same safe lanes as the rest of Astra’s', () => {
+    const roster = planets.filter((p) => ROSTER.has(p.id.toLowerCase()));
     expect(roster.length).toBeGreaterThan(0);
-    for (const p of roster) for (const m of p.moonList) expect(m.revs, m.id).toBe(revsFor(m.orbit));
+    for (const p of roster) {
+      for (const lane of lanesOf(p.moonList)) {
+        const speed = revsFor(p.moonList[lane[0]].orbit);
+        for (const i of lane) expect(p.moonList[i].revs, p.id).toBe(speed);
+      }
+    }
   });
   it('keep their orbits, sizes, seeds and names: only the turns and the phase of a moon in a lane move', () => {
     for (const p of planets.slice(0, 400)) {

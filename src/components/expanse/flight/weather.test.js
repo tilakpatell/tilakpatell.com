@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { FALL, FALLS, createPlanetWeather, fallColour, skyOf, weatherOf } from './weather';
 import { createFlightScene } from './scene';
 import flight from './module';
+import { rowSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { PLANETS, planetSpecOf } from './planets';
 import { STRIP } from './look';
 import { jetOf, profileWorld } from '../../../lib/space/world';
@@ -14,7 +15,7 @@ import DOME from './fixtures/skyDome.json';
 // formed by their star's light)
 const VAESELIL = 'e:1,0:6:0';
 const generated = (over = {}) => {
-  const spec = planetSpecOf(VAESELIL);
+  const spec = rowSpecOf(VAESELIL);
   return { ...spec, ...over, sky: { ...spec.sky, ...over.sky }, weather: over.weather ?? spec.weather };
 };
 
@@ -84,7 +85,7 @@ describe('a planet’s weather and its sky', () => {
   });
 
   it('samples one climate across a floating origin shift and stops the fall above the deck', () => {
-    const spec = { ...planetSpecOf('e:1,0:1:1'), weather: { kind: 'none', amount: 0 } };
+    const spec = { ...rowSpecOf('e:1,0:1:1'), weather: { kind: 'none', amount: 0 } };
     const root = new THREE.Group();
     const w = createPlanetWeather(root, spec);
     const other = createPlanetWeather(new THREE.Group(), spec);
@@ -117,7 +118,7 @@ describe('a planet’s weather and its sky', () => {
   });
 
   it('blows Astra’s own wind, at the planet’s real size: a breeze near the ground, the jet up high', () => {
-    const spec = planetSpecOf('e:1,0:1:1');
+    const spec = rowSpecOf('e:1,0:1:1');
     const w = createPlanetWeather(new THREE.Group(), spec);
     const camera = new THREE.PerspectiveCamera();
     const world = profileWorld(spec.astra);
@@ -184,7 +185,7 @@ describe('a planet’s weather and its sky', () => {
 
   it('gives a generated planet a sky of its own, with what its look asks', () => {
     // (a rock with two moons of its own, its rings asked for: ./moonsSeen.js reads its moons from the generator)
-    const rock = planetSpecOf('e:-14,-20:1:1');
+    const rock = planetSpecOf('e:-14,-20:2:1');
     const ringed = createFlightScene({ spec: { ...rock, sky: { ...rock.sky, rings: true } }, palette: STRIP });
     const m = ringed.sky.material;
     expect(ringed.sky.name).toBe('flight-sky');

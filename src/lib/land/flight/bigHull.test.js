@@ -54,3 +54,11 @@ describe('the Star Destroyer setting down', () => {
     expect(t).toBeGreaterThan(120); // (slow: two minutes and more from 1.9 km)
   });
 });
+
+it('rejects a missing sample and stops probing a site as soon as it is ruled out', () => {
+  let asks = 0;
+  const at = { x: 0, z: 0 };
+  expect(siteFor((x, z) => (asks++, x + z), at, SD, { reach: 0 })).toBeNull();
+  expect(asks).toBe(2);
+  expect(siteFor((x) => x === 0 ? NaN : 1, at, SD, { reach: 0 })).toBeNull();
+});

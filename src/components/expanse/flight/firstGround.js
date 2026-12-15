@@ -15,13 +15,15 @@
 
 export const FIRST_GROUND = 3000;
 
-export async function firstGround({ ask, stats, frame, now = () => performance.now(), wait = FIRST_GROUND, coverWait = 0, alive = () => true }) {
+export async function firstGround({ ask, stats, frame, now = () => performance.now(), wait = FIRST_GROUND, coverWait = 0, depthOnly = false, alive = () => true }) {
   const t0 = now();
   let lastProgress = t0;
   let fewestHoles = Infinity;
   while (alive()) {
     const { leaves, under, holes } = stats();
-    if (leaves > 0 && (!coverWait || (under && holes === 0))) return true;
+    // Astra renders its entire horizon. Only the local contact mesh
+    // must be ready before the flight can take control there.
+    if (leaves > 0 && (!coverWait || (under && (depthOnly || holes === 0)))) return true;
     const t = now();
     if (coverWait && leaves && holes < fewestHoles) {
       fewestHoles = holes;
