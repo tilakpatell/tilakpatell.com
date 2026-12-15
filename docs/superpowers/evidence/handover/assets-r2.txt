@@ -69,3 +69,8 @@ UPDATE 03:50Z
   scripts/lib/model-faults-layers.mjs, layerFaults(game, served, { open }) → [{ slot, role }].
   Known gaps come back as open, so wire it into scripts/lib/model-faults.mjs when its
   PR lands. GRAPH_MAPS stays the hull binding (no bake is coming).
+
+UPDATE 05:19Z
+#2634 and #2647 MERGED (the captain resolved their conflicts). All three of this lane's
+PRs are on main. Ignore the earlier step to merge main into them. Open work starts at
+the per-hero locomotion on claude/hero-locomotion: merge main into it first.
