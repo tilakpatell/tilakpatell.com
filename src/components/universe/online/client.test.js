@@ -91,25 +91,28 @@ describe('createClient', () => {
   it('each sees the other, by name and ship', async () => {
     const { a, b } = await pair();
     expect(a.snapshot().status).toBe('online');
-    expect(a.snapshot().peers).toEqual([{ id: 'B', name: 'Rick', kind: 'cruiser', loadout: STOCK_LOADOUT, build: null, looks: null, kills: 0, where: '/universe', level: 1, factions: { side: 'rickmorty', standing: null, war: null, oath: null, rank: null }, tiers: { hold: 1, scanner: 1 }, ally: 'none', blocked: false, mate: false }]);
+    expect(a.snapshot().peers).toEqual([{ id: 'B', name: 'Rick', kind: 'cruiser', loadout: STOCK_LOADOUT, looks: null, kills: 0, where: '/universe', level: 1, factions: { side: 'rickmorty', standing: null, war: null, oath: null, rank: null }, tiers: { hold: 1, scanner: 1 }, ally: 'none', blocked: false, mate: false }]);
     expect(b.snapshot().peers[0].name).toBe('Han');
   });
 
-  it('shows each what the other has fitted, and any refit', async () => {
+  it('shows each the other’s paint, and a change of it', async () => {
     const { a, b, seen } = await pair();
-    const fit = { ...STOCK_LOADOUT, paint: 'aws', booster: 'srb', guns: 'twin' };
+    const fit = { paint: 'aws' };
     a.setProfile({ loadout: fit });
     expect(b.peers.get('A').loadout).toEqual(fit);
     expect(b.snapshot().peers[0].loadout).toEqual(fit);
     expect(seen.b.some((e) => e.type === 'roster')).toBe(true);
-    // the same again is no news
+    // the same again is no news, and a part an old save still holds is none either
     const before = seen.b.length;
     a.setProfile({ loadout: { ...fit } });
+    a.setProfile({ loadout: { ...fit, booster: 'srb' } });
     expect(seen.b.length).toBe(before);
-    // and their shots come with their guns and colours
+    // and their shots come in their colours
     a.pose(ship(3));
     a.shot({ x: 3, y: 0, z: 0 }, [-20, 0, 0]);
-    expect(b.takeShots()[0]).toMatchObject({ paint: 'aws', guns: 'twin' });
+    const shot = b.takeShots()[0];
+    expect(shot).toMatchObject({ paint: 'aws' });
+    expect(shot).not.toHaveProperty('guns');
   });
 
   it('carries each one\'s level and factions, and a change of them', async () => {
@@ -145,19 +148,6 @@ describe('createClient', () => {
     expect(seen.b.length).toBe(before);
     a.setProfile({ tiers: null });
     expect(b.peers.get('A').tiers).toEqual({ hold: 1, scanner: 1 });
-  });
-
-  it('shows each the garage build the other flies, and a change of it', async () => {
-    const { a, b, seen } = await pair();
-    const build = { hull: 'saucer', cockpit: 'bubble', wings: 'stub', engines: 'twincans', tail: 'fin', extras: 'dish' };
-    a.setProfile({ build: { ...build, seed: 9 } });
-    expect(b.peers.get('A').build).toEqual(build);
-    expect(b.snapshot().peers[0].build).toEqual(build);
-    const before = seen.b.length;
-    a.setProfile({ build: { ...build, seed: 10 } }); // (the same ship: no news)
-    expect(seen.b.length).toBe(before);
-    a.setProfile({ build: null });
-    expect(b.peers.get('A').build).toBeNull();
   });
 
   it('shows each how the other dresses their Rick and Morty', async () => {

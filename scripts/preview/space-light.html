@@ -66,9 +66,9 @@
       post.contrast(MAP_LENS.contrast);
 
       // the ship you fly, its model on its stand-in (the map's dressing: livery, finish)
-      const model = buildShip('falcon', T, { build: null });
+      const model = buildShip('falcon', T);
       scene.add(model.group);
-      const mounted = new Promise((ok) => mountHero(model, 'falcon', null, { still: () => true, mounted: ok }));
+      const mounted = new Promise((ok) => mountHero(model, 'falcon', { still: () => true, mounted: ok }));
       await mounted;
       house.adopt(model.group);
       model.group.add(engine);

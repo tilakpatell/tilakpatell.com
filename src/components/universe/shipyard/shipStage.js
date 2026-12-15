@@ -14,12 +14,12 @@
 //
 // stageRenderer(canvas) → a WebGLRenderer on it, clear behind the ship, or
 //   null with no WebGL
-// stageLighting(scene, renderer, { chart }) → { falcon, show(kind, build, quality, root),
+// stageLighting(scene, renderer, { chart }) → { falcon, show(kind, quality, root),
 //   mounted(hull), dispose() }: the dock, or the Falcon's exterior; `root` the stand-in shown
-// mountHero(shown, kind, build, { still, mounted }) : the iconic ship's own
+// mountHero(shown, kind, { still, mounted }) : the iconic ship's own
 //   model (the X-wing, the Falcon, the RV; the cruiser, built) put over the
 //   stand-in `shown` once it has loaded, if still() says it's still the ship
-//   shown; mounted(model) then. A garage build has none: it is its modules.
+//   shown; mounted(model) then.
 
 import * as THREE from 'three';
 import { budget } from '../../../lib/device';
@@ -95,8 +95,8 @@ export function stageLighting(scene, renderer, { chart = false } = {}) {
     root?.traverseVisible?.((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;
     });
-  const show = (kind, build, quality = budget(), root = null) => {
-    falcon = kind === 'falcon' && !build;
+  const show = (kind, quality = budget(), root = null) => {
+    falcon = kind === 'falcon';
     place(falcon ? EXTERIOR : DOCK);
     frameShadow(key, quality, chart, falcon ? SPAN.exterior : SPAN.dock);
     // Both previews orbit the camera round the Falcon. Only the fixed hull
@@ -106,7 +106,7 @@ export function stageLighting(scene, renderer, { chart = false } = {}) {
     picture.adopt(scene);
     if (key.castShadow && !falcon) cast(root);
   };
-  show(null, null);
+  show(null);
   return {
     get falcon() {
       return falcon;
@@ -128,8 +128,8 @@ export function stageLighting(scene, renderer, { chart = false } = {}) {
   };
 }
 
-export function mountHero(shown, kind, build, { still, mounted }) {
-  const hero = heroOf(kind, build, SHIP_MODELS);
+export function mountHero(shown, kind, { still, mounted }) {
+  const hero = heroOf(kind, SHIP_MODELS);
   if (!hero) return;
   if (hero.glb)
     loadHeroModel(heroFile(kind, hero.glb))

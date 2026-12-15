@@ -1,5 +1,5 @@
 // A landing uses the ship and wardrobe selected on the map. The untouched
-// Falcon carries its own paint and lights; every fit or garage build takes
+// Falcon carries its own paint and lights; every other paint or ship takes
 // the map's dressing path, including C-137's crew, toon ramp and outlines.
 import { Box3, Group, Vector3 } from 'three';
 import { FULL } from '../../lib/heroFile';
@@ -10,10 +10,10 @@ import { heroFile, loadHeroModel } from '../universe/shared/hull';
 
 // Flight effects are drawn by the arrival scene. Fitting the hull still
 // runs the exact same materials, modules and seats as the universe map.
-const noTrails = { mount() {}, mounted() {}, fit() {}, paint() {} };
+const noTrails = { mount() {}, mounted() {}, paint() {} };
 
 export function stockFalcon(dress) {
-  return dress?.kind === 'falcon' && !dress.build &&
+  return dress?.kind === 'falcon' &&
     Object.entries(dress.loadout ?? {}).every(([key, value]) => value === STOCK_LOADOUT[key]) &&
     Object.values(dress.tiers ?? {}).every(tier => !(tier > 1));
 }
@@ -63,7 +63,7 @@ export async function openArrivalShip(dress) {
   }
   const textures = await shipMaps(dress.level).catch(() => ({}));
   const dressed = dressShip({
-    kind: dress.kind, T: textures, build: dress.build, looks: dress.looks,
+    kind: dress.kind, T: textures, looks: dress.looks,
     loadout: { ...STOCK_LOADOUT, ...dress.loadout }, tiers: dress.tiers,
     exhaust: noTrails, take: takeShip, prepare() {},
   });

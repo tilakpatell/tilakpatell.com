@@ -53,13 +53,11 @@
 //   point of no return (maw.js) you watch your ship spiral down it from a
 //   way off, then go in after it (infall.js draws the fall), and the page
 //   goes on to what's beyond.
-//   The ship is fitted out in the hangar (outfit.js): a paint job on its
-//   hull, glow and shots (livery.js), and parts bolted on (modules.js) that
-//   change how it flies (ship.js's tune: boosters push the boost, thrusters
-//   turn it quicker, mass slows it), how its guns fire (faster, or harder
-//   on a hunter, from barrels of their own) and what its shields take; its
-//   boosters burn exhausts of their own as it boosts. The autopilot flies
-//   it as it came, so it still stops where it means to.
+//   The ship flies as it came from its yard (outfit.js): a paint job on its
+//   hull, glow and shots (livery.js) is all the hangar puts on it; the
+//   skill tree and its core systems' tiers change how it flies and fights
+//   (ship.js's tune). The autopilot flies it as it came, so it still stops
+//   where it means to.
 //   Gone online (online/), the other visitors flying it are here too
 //   (online/pilots.js): their ships and callsigns, and their shots; the guns
 //   lock on to anyone who isn't your ally (nor just back from being shot
@@ -73,9 +71,8 @@
 // sizes it, paces it and tells it the quality level, lowerQuality(level))
 // and returns { ready, prepare, resize, render, update, setVisible,
 //   lowerQuality, hover, dive, escape, whole, boost, climb, fire, dispose }.
-// Props: selected (an id or null), ship (a crew id or null), loadout (what's
-// fitted to it in the hangar: outfit.js's paint job and parts, which it
-// wears and flies on), controls (the
+// Props: selected (an id or null), ship (a crew id or null), loadout (its
+// paint job: outfit.js's, which it wears), controls (the
 // visitor's flying settings: controls.js), labels (a ref
 // to { id: element }), stick (a ref to the steering ring), alt (a ref to the
 // height gauge), shield (a ref to the shields bar), hud (a ref to the
@@ -263,8 +260,8 @@ import { LENGTH, buildShip } from './shipModels';
 import { crewLooks, takeShip } from './shipLoad';
 import { swapFlare, veilShip } from './shipSwap';
 import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
-import { paintById } from './paint';
-import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } from './outfit';
+import { PAINTS, paintById } from './paint';
+import { FASTEST, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
 import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { addVisitor, npcStation } from './npcs/portWatch';
@@ -274,7 +271,6 @@ import { vendorAt } from './market/haggle';
 import { createWanted } from './wanted';
 import { inThe, jurisdictionAt, jurisdictionOf } from './jurisdiction';
 import { createLaw } from './law';
-import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, missileLockSound, missileWarnSound, ringSound, shipEngine, wellSound } from './sounds';
@@ -294,7 +290,7 @@ import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
-import { arsenalOf, createArmory, fan, muzzleOf, nextBarrel } from './weapons';
+import { arsenalOf, createArmory, fan, muzzleOf } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
 import { createTrips } from './trips';
 import { CORE, GENS, citadelGeometry, createSiege, segmentSphere } from './siege';
@@ -375,7 +371,6 @@ const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be
 // (seconds between shots with the trigger held: lib/combat/flight/guns.js's CADENCE)
 const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour: shotLooks.js, which the other pilots' shots wear too)
 const IDLE = 40000; // ms sitting still before the crew get bored
-const PARTS_CHANGED = (a, b) => PARTS_SLOTS.some((slot) => a[slot] !== b[slot]);
 const SAFE = 3; // seconds after coming back when other pilots' shots don't count
 const RISE_WAIT = 20000; // ms at most a ship back up out of a planet's flight waits for that planet's sector (riseTo)
 const RISE_DRIFT = 50; // map units: flown further than this meanwhile, it is not put back over the planet
@@ -1717,11 +1712,8 @@ export async function create(canvas, ctx) {
     lastInput: performance.now(),
     idleSaid: false,
     side: 1, // which wing the X-wing fires from next
-    barrels: {}, // and which of each line's mouths fired last (weapons.js's nextBarrel: a count a line)
-    loadout: STOCK_LOADOUT, // what's fitted in the hangar (outfit.js)
-    build: null, // the garage build flown in place of the stock hull (shipyard/), or null
-    tune: {}, // the crew's own ship tuned with modules ({ slot: module id }); applies while the hull is the stock one
-    stats: statsOf(null, STOCK_LOADOUT), // and what it does
+    loadout: STOCK_LOADOUT, // its paint job (outfit.js)
+    stats: statsOf(null), // and what it does
     tiers: {}, // the crew's core systems, Mk I to V ({ system: tier }: ships/tiers.js's tiersOf, the page's)
     core: coreStats(null), // and what they do (ships/profiles.js's coreStats; setCores)
     flySpace: OPEN_SPACE, // where it flies: the open universe, at its pulse drive's tier (ship.js's pulsedSpace)
@@ -2551,10 +2543,9 @@ export async function create(canvas, ctx) {
   };
   gunnerWho = () => ride.gunnerWho();
 
-  // What's fitted in the hangar (outfit.js): the paint job the ship wears
-  // (paint.js), on its hull, in its engines' glow and exhaust and in its
-  // shots (the factory's is each ship's own); and the parts bolted on, with
-  // what they do to how it flies and fights (state.stats).
+  // The paint job the ship wears (outfit.js, paint.js), on its hull, in its
+  // engines' glow and exhaust and in its shots (the factory's is each
+  // ship's own).
   let dressed = null; // (the ship as ./shipDress.js dressed it, which paints it and fits it again)
   const coat = () => paintById(state.loadout.paint);
   const dress = () => {
@@ -2563,13 +2554,12 @@ export async function create(canvas, ctx) {
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
   };
-  // What the ship does, from what's fitted, the tune, the skills and its
-  // tiers: the core (its tiers on its own Mk I) and the space it flies at
+  // What the ship does, from the skills and its tiers: the core (its tiers on its own Mk I) and the space it flies at
   // its pulse drive's tier made again with the stats
   const restat = () => {
-    state.core = coreStats(state.kind, state.tiers, { build: state.build });
+    state.core = coreStats(state.kind, state.tiers);
     state.flySpace = pulsedSpace(OPEN_SPACE, state.core.pulse);
-    state.stats = statsOf(state.kind, state.loadout, state.build, state.tune, state.fx, state.core);
+    state.stats = statsOf(state.kind, state.fx, state.core);
   };
   // The crew's tiers (the page's, from the wallet): only its numbers change
   const tiersKey = (t) => JSON.stringify(t ?? {});
@@ -2581,33 +2571,19 @@ export async function create(canvas, ctx) {
     state.tiers = next;
     if (reshow) refit(); // (a cargo pod or a dish to put on, or to grow)
     else restat();
-    armory?.refit(state.loadout, armsFx()); // (a bigger reactor: a unique waiting on power may come live)
     exhaust.paint(coat().glow, state.tiers.engines);
   };
   const refit = () => {
     restat();
     if (!state.kind || !state.model) return;
-    dressed.outfit(state.loadout, state.tiers); // (the parts and their plumes: ./shipDress.js)
-    state.barrels = {};
+    dressed.outfit(state.tiers); // (the tiers that show: ./shipDress.js)
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw);
     const was = state.loadout;
     state.loadout = next;
-    armory?.refit(next, armsFx(next)); // (the same line stays picked; the rack's rounds carry over)
     if (next.paint !== was.paint) dress();
-    if (PARTS_CHANGED(was, next)) refit();
     ctx.invalidate();
-  };
-
-  // The garage build flown in place of the stock hull (or null): the ship
-  // built again when it changes, where it was.
-  const buildKey = (b) => (b ? writeBuild(b).join() : '');
-  const sameBuild = (b) => buildKey(b) === buildKey(state.build);
-  const setBuild = (raw) => {
-    if (sameBuild(raw)) return;
-    state.build = raw ? readBuildWire(writeBuild(raw)) : null;
-    if (state.kind) setShip(state.kind, true);
   };
   // the wardrobe's new looks: the cruiser's crew in their seats sat down
   // again in them, the cruiser as it is
@@ -2616,18 +2592,9 @@ export async function create(canvas, ctx) {
   };
   window.addEventListener('tp:looks', onLooks);
 
-  // The tune on the crew's own ship (shipyard/build.js's): only its numbers
-  // change, so the ship is not built again.
-  const setTune = (raw) => {
-    const next = readTune(raw);
-    if (tuneKey(next) === tuneKey(state.tune)) return;
-    state.tune = next;
-    restat();
-  };
-
   // The skill tree's effects and the powers picked for each crew (the page's,
   // hangar/skills's useSkills): the ship's numbers, its guns and its powers
-  // made again when either changes (a new loadout's way: the line picked and
+  // made again when either changes (the line picked and
   // the rounds left carry over, and the same crew keeps its charge)
   const skillsKey = (fx, picks) => JSON.stringify([fx ?? {}, picks ?? null]);
   let skillsAt = skillsKey(state.fx, state.picks);
@@ -2640,7 +2607,7 @@ export async function create(canvas, ctx) {
     if (key === skillsAt) return;
     skillsAt = key;
     restat();
-    armory?.refit(state.loadout, armsFx());
+    armory?.refit(state.fx);
     powers.setCrew(state.kind, crewSkills(state.kind));
   };
 
@@ -2692,7 +2659,7 @@ export async function create(canvas, ctx) {
     const kind = e.detail?.ship;
     if (disposed || typeof kind !== 'string' || !state.kind || kind === state.kind || ahead?.kind === kind || !hasModel(kind)) return;
     dropAhead();
-    const model = buildShip(kind, T, { build: null });
+    const model = buildShip(kind, T);
     precompile(renderer, model.group, camera, scene, post.on ? post.composer.readBuffer : undefined);
     const a = { kind, model, made: null };
     ahead = a;
@@ -2708,25 +2675,19 @@ export async function create(canvas, ctx) {
     jumpRun.clear();
     emit({ type: 'arrived', id, done: false });
   };
-  // (force: the same crew, built again: its garage build changed)
-  const setShip = (kind, force = false) => {
-    if (kind === state.kind && !force) return;
-    // (forced: the same crew, a new hull: only the model's made again; the
-    // fight, the autopilot, the engine's sound and the cockpit go on)
-    const same = force && kind === state.kind;
+  const setShip = (kind) => {
+    if (kind === state.kind) return;
     if (footOn()) foot.end();
     if (dock.phase) dock.abort(); // (a ship changed while it's lent to the dock: given back first)
     seatCrew = null;
-    if (!same) {
-      cancelJump();
-      engine?.stop();
-      engine = null;
-      well?.stop();
-      well = null;
-      scraper?.stop();
-      scraper = null;
-      quietRoar();
-    }
+    cancelJump();
+    engine?.stop();
+    engine = null;
+    well?.stop();
+    well = null;
+    scraper?.stop();
+    scraper = null;
+    quietRoar();
     veil?.drop();
     veil = null;
     if (state.model) {
@@ -2742,23 +2703,21 @@ export async function create(canvas, ctx) {
     state.kind = kind;
     shipPending(kind); // (the cockpit's flash holds its white on it: lib/shipReady)
     powers.setCrew(kind, crewSkills(kind));
-    if (!same) {
-      state.kills = 0;
-      traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship?.x ?? 0, 0, state.ship?.z ?? 0)));
-      hunters?.clear();
-      meteors.clear();
-      mines.clear();
-      events.clear();
-      wingmen?.clear();
-      skirmishes?.clear();
-      npcs?.clear();
-      dropCab();
-      cabWanted = null;
-      if (kind && state.seat === 'cockpit') buildCab(kind);
-      stockUp(); // (the hunters this ship's side meets)
-      state.auto = state.arrived = state.pending = null;
-      state.flown = false;
-    }
+    state.kills = 0;
+    traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship?.x ?? 0, 0, state.ship?.z ?? 0)));
+    hunters?.clear();
+    meteors.clear();
+    mines.clear();
+    events.clear();
+    wingmen?.clear();
+    skirmishes?.clear();
+    npcs?.clear();
+    dropCab();
+    cabWanted = null;
+    if (kind && state.seat === 'cockpit') buildCab(kind);
+    stockUp(); // (the hunters this ship's side meets)
+    state.auto = state.arrived = state.pending = null;
+    state.flown = false;
     if (!kind) {
       refit();
       state.ship = null;
@@ -2769,17 +2728,16 @@ export async function create(canvas, ctx) {
     }
     // (the one the cockpit seated you in, readied behind it at tp:board: its
     // stand-in and its model, dressed and warmed already, so only the mount's left)
-    const readied = !state.build && ahead?.kind === kind ? ahead : null;
+    const readied = ahead?.kind === kind ? ahead : null;
     if (!readied) dropAhead();
     ahead = null;
     // the ship dressed as the cutscene’s is (./shipDress.js): its stand-in
-    // (or the one readied), put in the map as it’s built, its plumes, its
-    // parts and its paint; then the map’s own, from what’s fitted
+    // (or the one readied), put in the map as it’s built, its plumes, the
+    // tiers that show and its paint; then the map’s own
     let standInAt = 0;
     dressed = dressShip({
       kind,
       T,
-      build: state.build,
       loadout: state.loadout,
       tiers: state.tiers,
       exhaust,
@@ -2794,7 +2752,7 @@ export async function create(canvas, ctx) {
     });
     // (its own model to come: the stand-in veiled till it's on, ./shipSwap.js;
     // only a model that never comes lets the stand-in show)
-    if (!state.build && hasModel(kind)) {
+    if (hasModel(kind)) {
       const model = dressed.model;
       veil = veilShip(model, {
         later: (fn, ms) =>
@@ -2809,14 +2767,12 @@ export async function create(canvas, ctx) {
     }
     state.model = dressed.model;
     restat();
-    state.barrels = {};
     rounds.setColor(arsenalOf(kind).heavy);
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
     // flash (pages/Universe's tp:board)
     for (const root of [state.model.group, ...exhaust.meshes, exhaust.sparks.mesh]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
-    if (state.build || !hasModel(kind)) {
-      // a garage build is whole as it is: no model to load over it
+    if (!hasModel(kind)) {
       shipMounted(kind);
     } else {
       // its model, made ahead (./shipLoad.js: the page asked for it as soon
@@ -3071,18 +3027,12 @@ export async function create(canvas, ctx) {
   // the nose, bent onto the lead point when the guns are locked on and the
   // nose is near enough to it (targeting.js, as much as the aim-assist
   // setting allows); held, the guns keep firing at the ship's own pace
-  // the guns fitted for each ship (weapons.js): the blaster, and the
-  // secondary and ordnance the loadout fits (stock: the spread and the
-  // heavy rack), R or 1 2 3 to change
+  // each ship's guns (weapons.js): the blaster, and its secondary and
+  // ordnance (stock: the spread and the heavy rack; or the unique the skill
+  // tree has opened on that line), R or 1 2 3 to change
   let armory = null;
-  // the skill tree's effects as the guns take them: only the live uniques open (outfit.js's liveFx: a unique part
-  // after a skill reset, or with no room on the reactor, is dormant, its line stock's, from the stock mouths)
-  const armsFx = (loadout = state.loadout) => {
-    state.asleep = dormantLines(state.kind, loadout, state.fx, state.build, state.tune, state.core);
-    return liveFx(state.kind, loadout, state.fx, state.build, state.tune, state.core);
-  };
   const arms = () => {
-    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, armsFx()), { kind: state.kind });
+    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.fx), { kind: state.kind });
     return armory;
   };
   const shotAt = new THREE.Vector3();
@@ -3120,19 +3070,10 @@ export async function create(canvas, ctx) {
     state.lastInput = now;
     const [fx, fz] = forward(s.heading);
     const ahead = nose(s);
-    // from the part fitted for the line (the guns' barrels, the secondary's
-    // pods, the ordnance's launcher), each in turn; or the ship's own
-    const mods = state.model?.modules;
-    const asleep = state.asleep?.has(arm.line); // (a dormant unique's line: the stock shot from the stock mouths)
-    const mouths = (asleep ? null : mods?.muzzlesFor?.(arm.line)) ?? mods?.muzzles;
-    if (mouths?.length) {
-      map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel(state.barrels, arm.line, mouths.length)])));
-      mods.fire(asleep ? 'primary' : arm.line);
-    } else {
-      const mouth = muzzleOf(state.kind); // (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
-      const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
-      shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
-    }
+    // from the ship's own guns (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+    const mouth = muzzleOf(state.kind);
+    const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
+    shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
     // through the point the mark is on, whichever mouth it leaves (targeting.js's convergeFrom); then bent onto the
     // lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
     const dir = sight.aim(convergeFrom(shotAt, s, AIM.converge, ahead), shotAt, powers.aim(controls()).assist);
@@ -3141,7 +3082,7 @@ export async function create(canvas, ctx) {
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, shotPunch(w, g, gun));
     else if (w.heavy) launch(shotAt, dir, speed, w, g);
     else {
-      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
+      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { paint: coat() }) });
       showBolts(); // (keys and touch fire between frames)
     }
     net?.shot(shotAt, v, w.code);
@@ -4343,7 +4284,7 @@ export async function create(canvas, ctx) {
   // when each shows), the speed and the kills; the records are filled into
   // the HUD's each frame (flightHud.js writes them), nothing made
   const abilitiesWriter = createAbilitiesWriter(); // (on foot, on a touch screen: the abilities' buttons in the thumbs)
-  const clusterNow = { flying: false, onFoot: false, view: '', crash: false, dive: false, frozen: false, filmed: false, shield: 100, footInfo: null, armory: null, asleep: null };
+  const clusterNow = { flying: false, onFoot: false, view: '', crash: false, dive: false, frozen: false, filmed: false, shield: 100, footInfo: null, armory: null };
   const clusterOut = clusterView(clusterNow);
   // the law's strip (UniverseMap's): its stars, what it's doing (wanted, a
   // witness's report on its way, searching, or just the bounty), the bounty
@@ -4381,7 +4322,6 @@ export async function create(canvas, ctx) {
     c.shield = state.shield;
     c.footInfo = c.onFoot && foot.phase === 'walk' ? foot.info() : null;
     c.armory = state.kind ? arms() : null;
-    c.asleep = state.asleep ?? null; // (a dormant unique on the line picked: named beside it, lane 2's slice 9)
     frame.cluster = clusterView(c, clusterOut);
     // (in a ship: the speed against the boost's top, and the kills; on foot, neither)
     const s = c.flying && !c.onFoot ? state.ship : null;
@@ -4530,11 +4470,11 @@ export async function create(canvas, ctx) {
       }
     }
   };
-  // a part the hangar has that this ship hasn't got fitted (a merchant's offer)
+  // a paint job the hangar sells that this ship isn't wearing (a merchant's offer)
   const offerFor = () => {
-    const fitted = new Set(Object.values(state.loadout ?? {}));
-    const open = PARTS.filter((p) => p.id !== STOCK && !p.achievement && !fitted.has(p.id));
-    return open[Math.floor(Math.random() * open.length)] ?? null;
+    const open = PAINTS.filter((p) => p.id !== STOCK && !p.achievement && p.id !== state.loadout?.paint);
+    const p = open[Math.floor(Math.random() * open.length)];
+    return p ? { name: `${p.name} paint job` } : null;
   };
 
   // the fight with the director's capital ship (capitalRules.js's events,
@@ -7603,7 +7543,6 @@ export async function create(canvas, ctx) {
   canvas.addEventListener('pointerleave', onLeave);
 
   state.loadout = readLoadout(props.loadout);
-  state.tune = readTune(props.tune);
   state.tiers = props.tiers && typeof props.tiers === 'object' ? props.tiers : {};
   setSkills(props.skillFx, props.powerPicks);
   setShip(props.ship ?? null);
@@ -7715,7 +7654,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { engine: () => engine, light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), asleep: () => [...(state.asleep?.keys() ?? [])], seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner, mate) => ((playing = { kind: state.kind, who }), gunner !== undefined && (gunnerKind = () => gunner), mate !== undefined && (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), below: () => belowPress(), strike: () => dock.strike(), sheathe: () => dock.sheathe(), armed: () => dock.armed(), orbit: (a) => dock.orbit(a), aboard: (kind) => Boolean(dockCode.value && aboardOf(kind) && dock.aboard({ station: aboardOf(kind), model: state.model, kind })), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, boardAt: m.boardAt, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { engine: () => engine, light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner, mate) => ((playing = { kind: state.kind, who }), gunner !== undefined && (gunnerKind = () => gunner), mate !== undefined && (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), below: () => belowPress(), strike: () => dock.strike(), sheathe: () => dock.sheathe(), armed: () => dock.armed(), orbit: (a) => dock.orbit(a), aboard: (kind) => Boolean(dockCode.value && aboardOf(kind) && dock.aboard({ station: aboardOf(kind), model: state.model, kind })), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, boardAt: m.boardAt, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -7763,7 +7702,6 @@ export async function create(canvas, ctx) {
       controls: controls(),
       loadout: { ...state.loadout },
       stats: { ...state.stats },
-      modules: state.model?.modules ? { nozzles: state.model.modules.nozzles.length, muzzles: state.model.modules.muzzles.length, flame: state.model.modules.flame } : null,
       pilots: pilots.targets.filter((p) => p.peer).map((p) => ({ id: p.peer, name: p.name, kind: p.kind, loadout: p.loadout, at: p.at.toArray().map((v) => +v.toFixed(2)) })),
       online: net?.snapshot().status ?? null,
       lead: state.lead && { x: +state.lead.x.toFixed(2), y: +state.lead.y.toFixed(2), z: +state.lead.z.toFixed(2), t: +state.lead.t.toFixed(2), hot: state.hot },
@@ -7992,14 +7930,10 @@ export async function create(canvas, ctx) {
       syncJumpPause();
       if (next.controls?.longJump !== 'hops') stopHops();
       if ((next.ship ?? null) !== state.kind) {
-        state.loadout = readLoadout(next.loadout); // (a new ship comes fitted as it was left)
-        state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
-        state.tune = readTune(next.tune); // (and tuned as it was)
+        state.loadout = readLoadout(next.loadout); // (a new ship comes in the paint it was left in)
       }
       setShip(next.ship ?? null);
-      setBuild(next.build ?? null);
       setLoadout(next.loadout);
-      setTune(next.tune);
       setCores(next.tiers);
       showPod();
       setSkills(next.skillFx, next.powerPicks);
@@ -8311,7 +8245,7 @@ export async function create(canvas, ctx) {
     // level the map's own, ./planetMaps.js's)
     shipDress() {
       if (!state.kind) return null;
-      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
+      return { kind: state.kind, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
     // the one-shot way down onto a generated planet (landing/sceneLanding.js's hold, release and free,
     // and the flight's world for the dive's route; pages/Universe.jsx makes that world behind the dive)

@@ -12,8 +12,8 @@
 // rolls and flies upside down, and "up" on the stick is always up on the
 // screen. Input is { throttle: −1…1, turn, climb, roll: −1…1, boost, and
 // the visitor's sensitivity: turnRate, pitchRate, rollRate and level (1 as
-// it comes: controls.js), and `tune`, what the parts fitted in the hangar
-// do (outfit.js's statsOf: boost, accel, cruise, agility and level, each 1
+// it comes: controls.js), and `tune`, what the crew's skills and the
+// ship's tiers do (outfit.js's statsOf: boost, accel, cruise, agility and level, each 1
 // as it comes), and `surge`, a temporary lift to the boost and the pull-up
 // on top of those (1 to 2, 1 as it comes: the galaxy's Overcharge pickup),
 // after they're held to what a fit can do, so a ship with boosters has it
@@ -120,9 +120,8 @@ export function paced(o) {
 }
 export const pacedAll = (table) => Object.fromEntries(Object.entries(table).map(([k, v]) => [k, paced(v)]));
 
-// What the parts fitted can do (outfit.js's statsOf: 1 each as it comes),
-// held to what any fit flies with: [least, most] of each. A heavy hull's
-// slower cruise counts as much as a fast one's. The hangar's read-out shows
+// What the skills and the tiers can do (outfit.js's statsOf: 1 each as it
+// comes), held to what any ship flies with: [least, most] of each. The hangar's read-out shows
 // these too (tuned), so what it says is what it flies.
 // How loud a crash sounds (Comms.jsx's crashSound), 0…1, by how fast it went
 // in: just over a bump is a little under half, at the boost and over is all
