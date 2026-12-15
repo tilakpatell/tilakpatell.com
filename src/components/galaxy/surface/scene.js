@@ -161,6 +161,7 @@ import { landingLook, printOf } from './impactLook';
 import { ONE_EXPOSURE, gameSite } from '../../../lib/three/gameLight';
 import { gameLightOf } from '../../../data/bf2017/light/index';
 import { createGameLit } from './gameLit';
+import { createAir } from './airNow';
 import { createPlayerBody } from './playerBody';
 import { createFloorSlabs, createSitePhysics } from './sitePhysics';
 import { PICTURES, pictureFor } from './nodes/picture';
@@ -515,6 +516,8 @@ export async function create(canvas, ctx) {
   };
   const weather = reduced ? null : createWeather(site, { small });
   if (weather) scene.add(weather.group);
+  // (a site whose weather is the forecast's: its rain, dust and mist, its cloud, its haze and its light by the hour, ./airNow.js)
+  const air = createAir(site);
 
   await breathe();
   // ── What's on it ──
@@ -3951,6 +3954,7 @@ export async function create(canvas, ctx) {
     }
     wind.update(dt);
     stepDust(dt);
+    stepAir(dt);
     storm(dt);
     // (the look's full light follows the lamps and the storms; anything that
     // came into the world without passing through warm is taken on now and
@@ -4009,15 +4013,37 @@ export async function create(canvas, ctx) {
   // then, lighting everything up for a moment
   let nextBolt = 4 + r() * 6;
   function storm(dt) {
-    if (!site.lightning || reduced) return;
-    if (state.t > nextBolt) {
+    if ((!site.lightning && !air) || reduced) return;
+    // (a forecast's storm flashes at its own rate, and only out of doors)
+    const lit = flash.k > 0;
+    if (site.lightning ? state.t > nextBolt : !state.zone && air.strike(dt)) {
       flash.k = 1;
-      nextBolt = state.t + (site.lightning.every ?? 8) * (0.4 + r() * 1.2);
+      if (site.lightning) nextBolt = state.t + (site.lightning.every ?? 8) * (0.4 + r() * 1.2);
     }
     flash.k = Math.max(0, flash.k - dt * (flash.k > 0.5 ? 6 : 2.5));
+    if (!site.lightning && (!lit || state.zone)) return;
     // (a flicker, not a fade)
     const k = flash.k * (0.6 + 0.4 * Math.sin(state.t * 90));
-    hemi.intensity = (site.light.ambient ?? 0.9) + k * (site.lightning.strength ?? 2.5);
+    hemi.intensity = (site.light.ambient ?? 0.9) + k * (site.lightning?.strength ?? 2.5);
+  }
+
+  // the air by the hour, for a site with a forecast: what falls and drifts
+  // by its share, the cloud it adds over the site's own on the dome, the fog as thick as the
+  // forecast's visibility (never thinner than the site's own air), and the
+  // sun's share left under the cloud. Out of doors alone: a room keeps its light.
+  const AIR_FOG = 0.012; // (a visibility of 165 m: a dust storm's wall, not a white page)
+  const fair = air ? { sun: outdoors.sun, density: outdoors.density, cover: sky.uniforms.uCloud.value.x } : null;
+  function stepAir(dt) {
+    if (!air) return;
+    const a = air.step(dt);
+    for (const kind in a.layers) weather?.set(kind, a.layers[kind]);
+    if (weather) weather.gust = 0.75 + 0.5 * a.gust;
+    sky.uniforms.uCloud.value.x = fair.cover + (1 - fair.cover) * a.deck;
+    outdoors.sun = fair.sun * a.dim;
+    outdoors.density = Math.max(fair.density, Math.min(a.haze, AIR_FOG));
+    if (state.zone) return;
+    sun.intensity = outdoors.sun;
+    scene.fog.density = outdoors.density;
   }
 
   const snapped = new V();
@@ -4630,6 +4656,8 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
       return gameLit?.debug() ?? null;
     },
+    // (dev: the air as it is drawn now, on a site with a forecast: ./airNow.js)
+    air: () => (import.meta.env.DEV ? (air?.state ?? null) : null),
     teleport(x, z, yaw = null, y = null, pitch = null) {
       if (!import.meta.env.DEV) return;
       const p = me().st;

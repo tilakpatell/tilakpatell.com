@@ -70,6 +70,7 @@ describe.each(NAMED_ASTRA.map((r) => r.id))('%s as Astra’s world', (id) => {
     expect(spec.biomes).toEqual([]);
     // (only the ground goes: the kit's scattered models are carried whole)
     expect(spec.clutter).toEqual(w.clutter ?? []);
+    expect(spec.dress).toEqual({ palette: w.palette });
     expect(groundVersionOf(spec)).toBe(TERRAIN_VERSION + row.ground);
   });
 
