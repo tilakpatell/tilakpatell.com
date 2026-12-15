@@ -105,6 +105,103 @@ export const NAMED_ASTRA = Object.freeze([
     style: null,
     needs: Object.freeze(['jungle canopy as cover that holds at eye level (the ground and cover lane)', 'a base of its own size: a named world\'s mass and air set in its row, not borrowed (the named worlds lane)']),
   }),
+  // Hoth: an ice world of 7,200 km across, snow plains and glaciers under a hard blue sky, three moons. Its base is
+  // a frozen ocean world of a G star with three moons, 3,640 km in radius at 200 K and 0.69 bar. The multiplayer fly
+  // check flies Hoth: its switch is told to the orchestrator before it turns.
+  Object.freeze({
+    id: 'hoth',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:27563:2',
+    astra: Object.freeze({ r: 3600, cloud: 0.35, spin: 0.96, tilt: 13 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['snow and blue glacier ice as its own materials, wind-cut drifts that hold at eye level (the ground and cover lane)']),
+  }),
+  // Sorgan: a quiet world of forest and shallow ponds, 9,000 km across. Its base is a temperate ocean world of an
+  // F star, 4,504 km in radius at 285 K and 1.24 bar.
+  Object.freeze({
+    id: 'sorgan',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:23030:2',
+    astra: Object.freeze({ r: 4500, cloud: 0.4, spin: 1.1, tilt: 12 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['forest and reed ponds as cover that holds at eye level (the ground and cover lane)']),
+  }),
+  // Scarif: a warm ocean world of low islands and reefs, 9,000 km across. Its base is a temperate ocean world of a
+  // G star, 4,497 km in radius at 311 K and 1.69 bar.
+  Object.freeze({
+    id: 'scarif',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:13333:3',
+    astra: Object.freeze({ r: 4500, cloud: 0.35, spin: 1.0, tilt: 9 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['shallow clear sea over sand and reef, and palms (the sea lane; the ground and cover lane)']),
+  }),
+  // Kashyyyk: a forest world of 12,765 km across, three moons, its trees hundreds of metres tall. Its base is a
+  // temperate ocean world of a K star with three moons, 6,423 km in radius at 302 K and 1.09 bar.
+  Object.freeze({
+    id: 'kashyyyk',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:13216:7',
+    astra: Object.freeze({ r: 6382, cloud: 0.5, spin: 1.08, tilt: 21 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['wroshyr trees hundreds of metres tall as cover (the ground and cover lane)']),
+  }),
+  // Dagobah: a swamp world of 8,900 km across under cloud and mist. Its base is a temperate ocean world of an M
+  // star, 4,448 km in radius at 297 K and 1.76 bar.
+  Object.freeze({
+    id: 'dagobah',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:18311:4',
+    astra: Object.freeze({ r: 4450, cloud: 0.9, spin: 0.96, tilt: 4, world: Object.freeze({ haze: 0.8 }) }),
+    spot: Object.freeze({ lat: 10, lon: -153 }),
+    style: null,
+    needs: Object.freeze(['marsh, standing water and gnarled trees as cover, and mist that sits in the hollows (the ground and cover lane; the clouds and weather lane)']),
+  }),
+  // Kamino: a storm-covered ocean of 19,490 km across, its cities on stilts. Its base is an ocean super-Earth of a K
+  // star, 9,741 km in radius at 283 K and 1.51 bar.
+  Object.freeze({
+    id: 'kamino',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:16672:2',
+    astra: Object.freeze({ r: 9744, cloud: 0.95, spin: 1.1, tilt: 6 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['a storm sea with breaking swell and rain to the horizon (the sea lane; the clouds and weather lane)', 'its platforms stand on stilts over open water: a named world\'s places on the sea, not moved to dry land (the named worlds lane)']),
+  }),
+  // Mustafar: a small lava world, rivers of fire under a black sky. Its base is a lava world of a K star, 2,777 km
+  // in radius at 1,584 K, airless; Mustafar itself is 4,200 km across with a thin ash air.
+  Object.freeze({
+    id: 'mustafar',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:17801:0',
+    astra: Object.freeze({ r: 2100, cloud: 0.1 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['lava rivers and falls on black basalt, lit air and fume (the lava lane)', 'a thin ash air on an airless base: a named world\'s air set in its row (the named worlds lane)']),
+  }),
+  // Nevarro: a volcanic world gone quiet, black flows and steam, 8,000 km across, two moons. Its base is a desert
+  // planet of a G star with two moons, 4,001 km in radius at 370 K and 0.54 bar.
+  Object.freeze({
+    id: 'nevarro',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:10419:3',
+    astra: Object.freeze({ r: 4000, tint: 0x3a3532, cloud: 0.08, spin: 1.2, tilt: 28 }),
+    spot: Object.freeze({ lat: 10, lon: -170 }),
+    style: null,
+    needs: Object.freeze(['cooled black flows, crust plates and steam vents (the lava lane)']),
+  }),
 ]);
 
 const BY_ID = new Map(NAMED_ASTRA.map((r) => [r.id, r]));
