@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKY_STAR } from '../space/starSky';
-import { STAR_FRAG, STAR_OUT, STAR_PROFILE, STAR_SPRITE, STAR_UNIFORMS, STAR_WIDTH, starDefines, starQuad, starUniforms } from './starLook';
+import { ASTRA_SKY_LIGHT, STAR_FRAG, STAR_OUT, STAR_PROFILE, STAR_SPRITE, STAR_UNIFORMS, starDefines, starQuad, starUniforms } from './starLook';
 
 const FLOAT = /^-?\d+\.\d+$/;
 const named = (src) => [...new Set(src.match(/\bSTAR_[A-Z0-9_]+\b/g) ?? [])];
@@ -68,44 +68,28 @@ describe('a sky’s stars, drawn', () => {
     expect(STAR_FRAG).not.toMatch(/texture2D|sampler/);
   });
 
-  it('draws Astra’s point: two Gaussians across the sprite, with no halo and no spikes', () => {
+  it('draws Astra’s point exactly: its two Gaussians across the sprite, a pixel at least, nothing else', () => {
     expect(STAR_OUT).toContain('vWant = size * uDpr * STAR_SPRITE;');
     // (the smallest star’s sprite is Astra’s smallest, 2.4 × 1.3 pixels)
     expect(SKY_STAR.size[0] * STAR_SPRITE).toBeCloseTo(2.4 * 1.3, 2);
-    // (exp(-25 r²) + 0.13 exp(-5.5 r²) with r 0 … 1 across half the sprite: e-folding radii² of across²/100 and across²/22)
-    expect(STAR_PROFILE).toContain('across * across / vec2(100.0, 22.0)');
-    expect(STAR_PROFILE).toContain('return lobes.x + 0.13 * lobes.y;');
+    // (render.js: float r=length(gl_PointCoord-.5)*2.; float s=exp(-r*r*25.)+.13*exp(-r*r*5.5); gl_PointSize=max(1.,…))
+    expect(STAR_PROFILE).toContain('float r = 2.0 * length(p) / max(across, 1.0);');
+    expect(STAR_PROFILE).toContain('return exp(-r * r * 25.0) + 0.13 * exp(-r * r * 5.5);');
+    expect(starQuad('x')).toBe('max(1.0, x)');
+    expect(STAR_OUT).toContain(`vPx = ${starQuad('vWant')};`);
     expect(STAR_FRAG).toContain(STAR_PROFILE);
-    expect(STAR_FRAG).toContain('starProfile(p, vWant)');
     expect(STAR_FRAG).toContain('gl_PointCoord - 0.5');
-    expect(STAR_OUT + STAR_FRAG).not.toMatch(/halo|spikes|vBig\)/);
-    // (a resolved star is Astra’s to the last digit)
-    const astra = (r) => Math.exp(-r * r * 25) + 0.13 * Math.exp(-r * r * 5.5);
-    const ours = (px, across) => {
-      const natural = [across ** 2 / 100, across ** 2 / 22];
-      const width = natural.map((n) => Math.max(STAR_WIDTH ** 2, n));
-      return (natural[0] / width[0]) * Math.exp(-(px * px) / width[0]) + 0.13 * (natural[1] / width[1]) * Math.exp(-(px * px) / width[1]);
-    };
-    for (const r of [0, 0.2, 0.5, 0.9]) expect(ours((r * 14) / 2, 14)).toBeCloseTo(astra(r), 12);
+    // (no halo, no spikes, and no least width of the site’s own)
+    expect(STAR_OUT + STAR_FRAG).not.toMatch(/halo|spikes|natural \/ width/);
   });
 
-  it('dims a core too narrow for the pixels by what it covers, and never widens the star to be seen', () => {
-    // (the widened core carries the light the true one would: its peak falls by the ratio of their areas)
-    expect(STAR_PROFILE).toContain('vec2 lobes = natural / width * exp(-dot(p, p) / width);');
-    expect(STAR_PROFILE).toContain(`max(vec2(${(STAR_WIDTH ** 2).toFixed(4)}), natural)`);
-    // (the quad alone has a floor, to hold that core whole: under a thousandth of its light at the edge)
-    const quad = Number(starQuad('x').match(/max\(x, ([\d.]+)\)/)[1]);
-    expect(STAR_OUT).toContain(`vPx = ${starQuad('vWant')};`);
-    expect(Math.exp(-((quad / 2) ** 2) / STAR_WIDTH ** 2)).toBeLessThan(1e-3);
-    expect(quad).toBeLessThanOrEqual(4);
-    // (panned through a pixel, the summed light of an unresolved star holds within two parts in a hundred:
-    // it does not twinkle as the ship turns)
-    const flux = Array.from({ length: 65 }, (_, step) => {
-      let sum = 0;
-      for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) sum += Math.exp(-((x - step / 64) ** 2 + (y - step / 64) ** 2) / STAR_WIDTH ** 2);
-      return sum;
-    });
-    expect(Math.max(...flux) / Math.min(...flux)).toBeLessThan(1.04);
+  it('takes a star’s amplitude through Astra’s decode, as its whole sky goes', () => {
+    expect(ASTRA_SKY_LIGHT).toContain('.48 * pow(max(image, vec3(0.)), vec3(2.2)) + .009 * image');
+    expect(STAR_FRAG).toContain('gl_FragColor = vec4(astraSkyLight(vColor * starProfile(p, vWant)), 1.0);');
+    // (so a faint star is far fainter than a bright one: a tenth of the amplitude is under a hundredth of the light)
+    const decode = (x) => 0.48 * x ** 2.2 + 0.009 * x;
+    expect(decode(0.1) / decode(1)).toBeLessThan(0.01);
+    expect(decode(2.1)).toBeCloseTo(2.47, 2);
   });
 
   it('hides a star with no light, off the screen and not drawn black', () => {

@@ -1,6 +1,6 @@
 // What the crews say aloud in the galaxy's wars' battles, for scripts/voices
 // to make in their own voices (its README, "Whose lines"): Rick and Morty's,
-// Luke's, Han's, Walt and Jesse's (this folder's), each line as
+// Luke's, Han's, Walt and Jesse's, Vader's and Piett's (this folder's), each line as
 // battleLines.js picks it and the comms play it (universe/Comms.jsx, by
 // voicedSrc: the speaker's id and the line as shown). Every line a battle
 // could pick, for each side, war, place and enemy, at the moments warfront.js

@@ -11,7 +11,7 @@
 
 export const POWERS_KEY = 'tp-powers';
 export const POWERS_VERSION = 1;
-const CREWS = ['xwing', 'falcon', 'cruiser', 'rv'];
+const CREWS = ['xwing', 'falcon', 'cruiser', 'rv', 'destroyer'];
 const SLOTS = ['primary', 'ultimate'];
 const isId = (v) => typeof v === 'string' && v.length > 0 && v.length <= 40;
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);

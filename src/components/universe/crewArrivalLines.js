@@ -15,6 +15,10 @@ const AFTER = {
     smooth: [['luke', 'Let’s have a look around, Artoo.'], ['r2', '[a bright, rising whistle]']],
     crash: [['luke', 'We’re okay, Artoo. How’s the port wing?'], ['r2', '[a low beep, then a much lower beep]']],
   },
+  destroyer: {
+    smooth: [['piett', 'The ramp is down, my lord.'], ['vader', 'Follow me.']],
+    crash: [['piett', 'We are down, my lord. Not gracefully.'], ['vader', 'See to the ship. Then see to the helmsman.']],
+  },
   rv: {
     smooth: [['walt', 'Stay close, Jesse.'], ['jesse', 'Solid ground, yo!']],
     crash: [['walt', 'Jesse, shut off the propane.'], ['jesse', 'Already did, Mr. White. You okay?']],

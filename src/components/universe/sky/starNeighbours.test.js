@@ -7,12 +7,15 @@ import { PC_PER_DRIFT } from './catalogFrame';
 const field = (level = 'ultra', universe = 12n) => createStarField({ level, universe });
 const layer = sky => sky.points.getObjectByName('Astra stellar neighbours');
 
-it('leaves the light tiers alone and spends one draw beyond the survey on detailed skies', () => {
-  for (const sky of [field('low'), field('mid'), createStarField({ level: 'high', small: true })]) {
-    expect(layer(sky)).toBeUndefined();
-    sky.dispose();
-  }
-  for (const level of ['high', 'ultra']) {
+it('spends one draw beyond the survey on every level and a small screen, Astra’s 384 a cell', () => {
+  // (a caller with no level, a test or a tool, has none)
+  const bare = createStarField({});
+  expect(layer(bare)).toBeUndefined();
+  bare.dispose();
+  const tiny = createStarField({ level: 'low', small: true, universe: 12n });
+  expect(layer(tiny)).toBeDefined();
+  tiny.dispose();
+  for (const level of ['low', 'mid', 'high', 'ultra']) {
     const sky = field(level);
     const stars = layer(sky);
     expect(stars.visible).toBe(false);
@@ -25,7 +28,7 @@ it('leaves the light tiers alone and spends one draw beyond the survey on detail
     expect(stars.visible).toBe(false);
     sky.setVantage(vantageAt(HEART));
     expect(stars.visible).toBe(true);
-    expect(stars.geometry.attributes.position.count).toBe(125 * (level === 'high' ? 192 : 384));
+    expect(stars.geometry.attributes.position.count).toBe(125 * 384);
     expect(reservedIn(stars.material.vertexShader + stars.material.fragmentShader)).toEqual([]);
     expect(stars.material.depthWrite).toBe(false);
     expect(stars.material.uniforms.uResidents.value.y).toBeCloseTo(2);

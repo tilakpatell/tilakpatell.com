@@ -20,7 +20,7 @@ describe('the gunner’s HUD', () => {
   });
   it('draws every face once in each place, the pilot’s for the gunner and the gunner’s for the pilot', () => {
     const h = html();
-    expect(FACES).toEqual(['rick', 'morty', 'han', 'chewie', 'luke', 'r2', 'walt', 'jesse']);
+    expect(FACES).toEqual(['rick', 'morty', 'han', 'chewie', 'luke', 'r2', 'walt', 'jesse', 'vader', 'piett']);
     for (const pair of Object.values(PAIRS)) for (const id of [pair.face, pair.pilotFace]) expect(FACES).toContain(id);
     for (const id of FACES) expect(h.split(`class="gunner-face" data-face="${id}"`).length - 1, id).toBe(2);
     for (const g of ['face', 'pilotFace']) expect(h).toContain(`class="gunner-faces" data-g="${g}"`);

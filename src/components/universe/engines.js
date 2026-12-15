@@ -55,7 +55,7 @@
 
 import * as THREE from 'three';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
-import { ENGINES as PLUMES } from './shipModels';
+import { DESTROYER_ENGINES, ENGINES as PLUMES } from './shipModels';
 import { LENGTH } from './scale';
 
 export const ENGINE_CAP = { length: 0.6, luminance: 0.8 };
@@ -116,6 +116,12 @@ function falconBand(place, high) {
   });
 }
 
+// (the stand-in is built to the model's own box, so its mouths are the model's: one list for both)
+function destroyerDrives() {
+  const { big, bigR, small, smallR } = DESTROYER_ENGINES;
+  return [...at(big, bigR, '#bfe4ff'), ...at(small, smallR, '#bfe4ff')];
+}
+
 // saucer.glb's dimensions and rear openings, before either fit.
 export const CRUISER_CAN = { width: 8.532, height: 4.085, radius: 0.4, colour: '#50dfff' };
 export const HERO_ENGINES = {
@@ -125,6 +131,9 @@ export const HERO_ENGINES = {
   xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
   rv: at(PLUMES.rv, 0.0095, '#ffb060'),
   cruiser: at([[0, 0, 0.162]], 0.03, CRUISER_CAN.colour),
+  // The Star Destroyer’s drives, measured from its model (shipModelsCore.js’s
+  // DESTROYER): three great bells and four small ones between them, blue-white.
+  destroyer: destroyerDrives(),
 };
 
 // The flight models are centred, scaled and turned at mount (shipModelsCore).
@@ -133,6 +142,7 @@ export const MOUNTED_ENGINES = {
   xwing: at([-1, 1].flatMap((sy) => [-1, 1].map((sx) => [sx * 0.04359, sy * 0.02523, 0.18])), 0.0085, '#ffb0c8'),
   // (the model's stern is flatter than the built hull's circle: its middle at 0.132, 0.123 where the old three sections' outer two sat)
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, -0.0031, 0.132 - 0.009 * ((1 - Math.cos(a)) / (1 - Math.cos(0.42)))], 0.0052),
+  destroyer: destroyerDrives(),
 };
 
 export const ENGINES = {

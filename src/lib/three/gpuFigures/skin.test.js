@@ -26,6 +26,12 @@ describe('skinShader', () => {
   it('refuses a shader with nowhere to skin', () => {
     expect(() => skinShader({ vertexShader: 'void main() {}' })).toThrow();
   });
+
+  it('skins after the morphs, where three’s own skin goes', () => {
+    const v = skinShader(shaderOf('lambert')).vertexShader;
+    expect(v.indexOf('#include <morphtarget_vertex>')).toBeLessThan(v.indexOf('transformed = (figM'));
+    expect(v.indexOf('#include <morphnormal_vertex>')).toBeLessThan(v.indexOf('objectNormal = (figM'));
+  });
 });
 
 describe('withSkin', () => {
