@@ -1,0 +1,1532 @@
+[
+ {
+  "group": "galaxy",
+  "kind": "destroyer",
+  "ultra": "/models/imperial/star-destroyer.glb",
+  "high": "/models/imperial/star-destroyer.glb",
+  "mid": "/models/imperial/star-destroyer.glb",
+  "low": "/models/imperial/star-destroyer.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "venator",
+  "ultra": "/models/galaxy/venator.ultra.glb",
+  "high": "/models/galaxy/venator.ultra.glb",
+  "mid": "/models/galaxy/venator.glb",
+  "low": "/models/galaxy/venator.glb",
+  "max": "/models/galaxy/venator.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "moncal",
+  "ultra": "/models/galaxy/moncal.ultra.glb",
+  "high": "/models/galaxy/moncal.ultra.glb",
+  "mid": "/models/galaxy/moncal.glb",
+  "low": "/models/galaxy/moncal.glb",
+  "max": "/models/galaxy/moncal.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "xwing",
+  "ultra": "/models/galaxy/surface/xwing.glb",
+  "high": "/models/galaxy/surface/xwing.glb",
+  "mid": "/models/galaxy/surface/xwing.lod1.glb",
+  "low": "/models/galaxy/surface/xwing.lod1.glb",
+  "max": "/models/galaxy/surface/xwing.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "interceptor",
+  "ultra": "/models/imperial/tie-interceptor.glb",
+  "high": "/models/imperial/tie-interceptor.glb",
+  "mid": "/models/imperial/tie-interceptor.glb",
+  "low": "/models/imperial/tie-interceptor.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "falcon",
+  "ultra": "/models/universe/arrivals/falcon.glb",
+  "high": "/models/universe/arrivals/falcon.glb",
+  "mid": "/models/universe/arrivals/falcon-sm.glb",
+  "low": "/models/universe/arrivals/falcon-sm.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "slave1",
+  "ultra": "/models/galaxy/surface/slave1.glb",
+  "high": "/models/galaxy/surface/slave1.glb",
+  "mid": "/models/galaxy/surface/slave1.lod1.glb",
+  "low": "/models/galaxy/surface/slave1.lod1.glb",
+  "max": "/models/galaxy/surface/slave1.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "scimitar",
+  "ultra": "/models/galaxy/surface/scimitar.glb",
+  "high": "/models/galaxy/surface/scimitar.glb",
+  "mid": "/models/galaxy/surface/scimitar.lod1.glb",
+  "low": "/models/galaxy/surface/scimitar.lod1.glb",
+  "max": "/models/galaxy/surface/scimitar.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "tiestriker",
+  "ultra": "/models/imperial/tie-striker.glb",
+  "high": "/models/imperial/tie-striker.glb",
+  "mid": "/models/imperial/tie-striker.glb",
+  "low": "/models/imperial/tie-striker.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "tie",
+  "ultra": "/models/imperial/tie-fighter.glb",
+  "high": "/models/imperial/tie-fighter.glb",
+  "mid": "/models/imperial/tie-fighter.glb",
+  "low": "/models/imperial/tie-fighter.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "tiebomber",
+  "ultra": "/models/imperial/tie-bomber.glb",
+  "high": "/models/imperial/tie-bomber.glb",
+  "mid": "/models/imperial/tie-bomber.glb",
+  "low": "/models/imperial/tie-bomber.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "tieadvanced",
+  "ultra": "/models/imperial/tie-advanced.glb",
+  "high": "/models/imperial/tie-advanced.glb",
+  "mid": "/models/imperial/tie-advanced.glb",
+  "low": "/models/imperial/tie-advanced.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "awing",
+  "ultra": "/models/galaxy/hero/awing.glb",
+  "high": "/models/galaxy/hero/awing.glb",
+  "mid": "/models/galaxy/hero/awing.glb",
+  "low": "/models/galaxy/hero/awing.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "ywing",
+  "ultra": "/models/galaxy/surface/ywing.glb",
+  "high": "/models/galaxy/surface/ywing.glb",
+  "mid": "/models/galaxy/ywing.glb",
+  "low": "/models/galaxy/ywing.glb",
+  "max": "/models/galaxy/surface/ywing.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "uwing",
+  "ultra": "/models/galaxy/surface/uwing.glb",
+  "high": "/models/galaxy/surface/uwing.glb",
+  "mid": "/models/galaxy/uwing.glb",
+  "low": "/models/galaxy/uwing.glb",
+  "max": "/models/galaxy/surface/uwing.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "n1",
+  "ultra": "/models/galaxy/surface/n1fighter.glb",
+  "high": "/models/galaxy/surface/n1fighter.glb",
+  "mid": "/models/galaxy/n1.glb",
+  "low": "/models/galaxy/n1.glb",
+  "max": "/models/galaxy/surface/n1fighter.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "arc170",
+  "ultra": "/models/galaxy/surface/arc170.glb",
+  "high": "/models/galaxy/surface/arc170.glb",
+  "mid": "/models/galaxy/arc170.glb",
+  "low": "/models/galaxy/arc170.glb",
+  "max": "/models/galaxy/surface/arc170.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "vulture",
+  "ultra": "/models/galaxy/surface/vulture.glb",
+  "high": "/models/galaxy/surface/vulture.glb",
+  "mid": "/models/galaxy/vulture.glb",
+  "low": "/models/galaxy/vulture.glb",
+  "max": "/models/galaxy/surface/vulture.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "trifighter",
+  "ultra": "/models/galaxy/surface/trifighter.glb",
+  "high": "/models/galaxy/surface/trifighter.glb",
+  "mid": "/models/galaxy/trifighter.glb",
+  "low": "/models/galaxy/trifighter.glb",
+  "max": "/models/galaxy/surface/trifighter.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "cloudcar",
+  "ultra": "/models/galaxy/surface/cloudcar.glb",
+  "high": "/models/galaxy/surface/cloudcar.glb",
+  "mid": "/models/galaxy/cloudcar.glb",
+  "low": "/models/galaxy/cloudcar.glb",
+  "max": "/models/galaxy/surface/cloudcar.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "vwing",
+  "ultra": "/models/galaxy/surface/vwing.glb",
+  "high": "/models/galaxy/surface/vwing.glb",
+  "mid": "/models/galaxy/vwing.glb",
+  "low": "/models/galaxy/vwing.glb",
+  "max": "/models/galaxy/surface/vwing.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "hyena",
+  "ultra": "/models/galaxy/surface/hyena.glb",
+  "high": "/models/galaxy/surface/hyena.glb",
+  "mid": "/models/galaxy/hyena.glb",
+  "low": "/models/galaxy/hyena.glb",
+  "max": "/models/galaxy/surface/hyena.ultra.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "xwing65",
+  "ultra": "/models/galaxy/surface/xwing.glb",
+  "high": "/models/galaxy/surface/xwing.glb",
+  "mid": "/models/galaxy/xwing65.glb",
+  "low": "/models/galaxy/xwing65.glb",
+  "max": "/models/galaxy/surface/xwing.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "deathstar",
+  "ultra": "/models/universe/death-star.hq.glb",
+  "high": "/models/universe/death-star.glb",
+  "mid": "/models/universe/death-star.glb",
+  "low": "/models/universe/death-star.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "nebulon",
+  "ultra": "/models/galaxy/hq/nebulon.glb",
+  "high": "/models/galaxy/hq/nebulon.glb",
+  "mid": "/models/galaxy/nebulon.glb",
+  "low": "/models/galaxy/nebulon.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "bwing",
+  "ultra": "/models/galaxy/bwing.glb",
+  "high": "/models/galaxy/bwing.glb",
+  "mid": "/models/galaxy/bwing.glb",
+  "low": "/models/galaxy/bwing.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "ghost",
+  "ultra": "/models/galaxy/ghost.glb",
+  "high": "/models/galaxy/ghost.glb",
+  "mid": "/models/galaxy/ghost.glb",
+  "low": "/models/galaxy/ghost.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "executor",
+  "ultra": "/models/galaxy/executor.glb",
+  "high": "/models/galaxy/executor.glb",
+  "mid": "/models/galaxy/executor.glb",
+  "low": "/models/galaxy/executor.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "shuttle",
+  "ultra": "/models/galaxy/shuttle.glb",
+  "high": "/models/galaxy/shuttle.glb",
+  "mid": "/models/galaxy/shuttle.glb",
+  "low": "/models/galaxy/shuttle.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "lightcruiser",
+  "ultra": "/models/galaxy/lightcruiser.glb",
+  "high": "/models/galaxy/lightcruiser.glb",
+  "mid": "/models/galaxy/lightcruiser.glb",
+  "low": "/models/galaxy/lightcruiser.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "gozanti",
+  "ultra": "/models/galaxy/gozanti.glb",
+  "high": "/models/galaxy/gozanti.glb",
+  "mid": "/models/galaxy/gozanti.glb",
+  "low": "/models/galaxy/gozanti.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "lucrehulk",
+  "ultra": "/models/galaxy/lucrehulk.glb",
+  "high": "/models/galaxy/lucrehulk.glb",
+  "mid": "/models/galaxy/lucrehulk.glb",
+  "low": "/models/galaxy/lucrehulk.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "coreship",
+  "ultra": "/models/galaxy/coreship.glb",
+  "high": "/models/galaxy/coreship.glb",
+  "mid": "/models/galaxy/coreship.glb",
+  "low": "/models/galaxy/coreship.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "munificent",
+  "ultra": "/models/galaxy/munificent.glb",
+  "high": "/models/galaxy/munificent.glb",
+  "mid": "/models/galaxy/munificent.glb",
+  "low": "/models/galaxy/munificent.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "acclamator",
+  "ultra": "/models/galaxy/acclamator.glb",
+  "high": "/models/galaxy/acclamator.glb",
+  "mid": "/models/galaxy/acclamator.glb",
+  "low": "/models/galaxy/acclamator.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "delta7",
+  "ultra": "/models/galaxy/delta7.glb",
+  "high": "/models/galaxy/delta7.glb",
+  "mid": "/models/galaxy/delta7.glb",
+  "low": "/models/galaxy/delta7.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "nubian",
+  "ultra": "/models/galaxy/nubian.glb",
+  "high": "/models/galaxy/nubian.glb",
+  "mid": "/models/galaxy/nubian.glb",
+  "low": "/models/galaxy/nubian.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "razorcrest",
+  "ultra": "/models/galaxy/surface/razorcrest.glb",
+  "high": "/models/galaxy/surface/razorcrest.glb",
+  "mid": "/models/galaxy/surface/razorcrest.glb",
+  "low": "/models/galaxy/surface/razorcrest.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "freighter",
+  "ultra": "/models/galaxy/freighter.glb",
+  "high": "/models/galaxy/freighter.glb",
+  "mid": "/models/galaxy/freighter.glb",
+  "low": "/models/galaxy/freighter.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "gunboat",
+  "ultra": "/models/galaxy/gunboat.glb",
+  "high": "/models/galaxy/gunboat.glb",
+  "mid": "/models/galaxy/gunboat.glb",
+  "low": "/models/galaxy/gunboat.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "transport",
+  "ultra": "/models/galaxy/transport.glb",
+  "high": "/models/galaxy/transport.glb",
+  "mid": "/models/galaxy/transport.glb",
+  "low": "/models/galaxy/transport.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "ig2000",
+  "ultra": "/models/galaxy/ig2000.glb",
+  "high": "/models/galaxy/ig2000.glb",
+  "mid": "/models/galaxy/ig2000.glb",
+  "low": "/models/galaxy/ig2000.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "interdictor",
+  "ultra": "/models/galaxy/interdictor.glb",
+  "high": "/models/galaxy/interdictor.glb",
+  "mid": "/models/galaxy/interdictor.glb",
+  "low": "/models/galaxy/interdictor.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "deathstar2",
+  "ultra": "/models/galaxy/deathstar2.hq.glb",
+  "high": "/models/galaxy/deathstar2.glb",
+  "mid": "/models/galaxy/deathstar2.glb",
+  "low": "/models/galaxy/deathstar2.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "houndstooth",
+  "ultra": "/models/galaxy/houndstooth.glb",
+  "high": "/models/galaxy/houndstooth.glb",
+  "mid": "/models/galaxy/houndstooth.glb",
+  "low": "/models/galaxy/houndstooth.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "punishingone",
+  "ultra": "/models/galaxy/punishingone.glb",
+  "high": "/models/galaxy/punishingone.glb",
+  "mid": "/models/galaxy/punishingone.glb",
+  "low": "/models/galaxy/punishingone.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "hammerhead",
+  "ultra": "/models/galaxy/hammerhead.glb",
+  "high": "/models/galaxy/hammerhead.glb",
+  "mid": "/models/galaxy/hammerhead.glb",
+  "low": "/models/galaxy/hammerhead.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "gauntlet",
+  "ultra": "/models/galaxy/gauntlet.glb",
+  "high": "/models/galaxy/gauntlet.glb",
+  "mid": "/models/galaxy/gauntlet.glb",
+  "low": "/models/galaxy/gauntlet.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "twilight",
+  "ultra": "/models/galaxy/twilight.glb",
+  "high": "/models/galaxy/twilight.glb",
+  "mid": "/models/galaxy/twilight.glb",
+  "low": "/models/galaxy/twilight.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "tiedefender",
+  "ultra": "/models/imperial/tie-defender.glb",
+  "high": "/models/imperial/tie-defender.glb",
+  "mid": "/models/imperial/tie-defender.glb",
+  "low": "/models/imperial/tie-defender.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "eta2",
+  "ultra": "/models/galaxy/eta2.glb",
+  "high": "/models/galaxy/eta2.glb",
+  "mid": "/models/galaxy/eta2.glb",
+  "low": "/models/galaxy/eta2.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "sentinel",
+  "ultra": "/models/galaxy/sentinel.glb",
+  "high": "/models/galaxy/sentinel.glb",
+  "mid": "/models/galaxy/sentinel.glb",
+  "low": "/models/galaxy/sentinel.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "zeta",
+  "ultra": "/models/galaxy/zeta.glb",
+  "high": "/models/galaxy/zeta.glb",
+  "mid": "/models/galaxy/zeta.glb",
+  "low": "/models/galaxy/zeta.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "fang",
+  "ultra": "/models/galaxy/fang.glb",
+  "high": "/models/galaxy/fang.glb",
+  "mid": "/models/galaxy/fang.glb",
+  "low": "/models/galaxy/fang.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "naboocruiser",
+  "ultra": "/models/galaxy/naboocruiser.glb",
+  "high": "/models/galaxy/naboocruiser.glb",
+  "mid": "/models/galaxy/naboocruiser.glb",
+  "low": "/models/galaxy/naboocruiser.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "corvette",
+  "ultra": "/models/galaxy/corvette.ultra.glb",
+  "high": "/models/galaxy/corvette.ultra.glb",
+  "mid": "/models/galaxy/corvette.glb",
+  "low": "/models/galaxy/corvette.glb",
+  "max": "/models/galaxy/corvette.max.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "providence",
+  "ultra": "/models/galaxy/providence.ultra.glb",
+  "high": "/models/galaxy/providence.ultra.glb",
+  "mid": "/models/galaxy/providence.glb",
+  "low": "/models/galaxy/providence.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "councildread",
+  "ultra": "/models/universe/war/councildread.glb",
+  "high": "/models/universe/war/councildread.glb",
+  "mid": "/models/universe/war/councildread.glb",
+  "low": "/models/universe/war/councildread.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "fedbattleship",
+  "ultra": "/models/universe/war/fedbattleship.glb",
+  "high": "/models/universe/war/fedbattleship.glb",
+  "mid": "/models/universe/war/fedbattleship.glb",
+  "low": "/models/universe/war/fedbattleship.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "superlab",
+  "ultra": "/models/universe/war/superlab.glb",
+  "high": "/models/universe/war/superlab.glb",
+  "mid": "/models/universe/war/superlab.glb",
+  "low": "/models/universe/war/superlab.glb"
+ },
+ {
+  "group": "galaxy",
+  "kind": "hacienda",
+  "ultra": "/models/universe/war/hacienda.glb",
+  "high": "/models/universe/war/hacienda.glb",
+  "mid": "/models/universe/war/hacienda.glb",
+  "low": "/models/universe/war/hacienda.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "atst",
+  "from": "gameplay/vehicles/ground/atst/atst_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/atst.ultra.glb",
+  "high": "/models/galaxy/surface/atst.glb",
+  "mid": "/models/galaxy/surface/atst.lod1.glb",
+  "low": "/models/galaxy/surface/atst.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "atat",
+  "from": "gameplay/vehicles/ground/at-at/old/atat_mesh",
+  "ultra": "/models/galaxy/surface/atat.ultra.glb",
+  "high": "/models/galaxy/surface/atat.glb",
+  "mid": "/models/galaxy/surface/atat.lod1.glb",
+  "low": "/models/galaxy/surface/atat.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "atte",
+  "from": "gameplay/vehicles/ground/at_te/at_te_mesh",
+  "ultra": "/models/galaxy/surface/atte.ultra.glb",
+  "high": "/models/galaxy/surface/atte.glb",
+  "mid": "/models/galaxy/surface/atte.lod1.glb",
+  "low": "/models/galaxy/surface/atte.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "atrt",
+  "from": "gameplay/vehicles/ground/atrt/atrt_mesh",
+  "ultra": "/models/galaxy/surface/atrt.ultra.glb",
+  "high": "/models/galaxy/surface/atrt.glb",
+  "mid": "/models/galaxy/surface/atrt.lod1.glb",
+  "low": "/models/galaxy/surface/atrt.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "droideka",
+  "from": "gameplay/vehicles/ground/droideka_01/droideka_01_mesh",
+  "ultra": "/models/galaxy/surface/droideka.ultra.glb",
+  "high": "/models/galaxy/surface/droideka.glb",
+  "mid": "/models/galaxy/surface/droideka.lod1.glb",
+  "low": "/models/galaxy/surface/droideka.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "aat",
+  "from": "gameplay/vehicles/ground/aat/vehicle_ground_aat_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/aat.ultra.glb",
+  "high": "/models/galaxy/surface/aat.glb",
+  "mid": "/models/galaxy/surface/aat.lod1.glb",
+  "low": "/models/galaxy/surface/aat.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "mtt",
+  "from": "gameplay/vehicles/ground/mtt/vehicle_ground_mtt_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/mtt.ultra.glb",
+  "high": "/models/galaxy/surface/mtt.glb",
+  "mid": "/models/galaxy/surface/mtt.lod1.glb",
+  "low": "/models/galaxy/surface/mtt.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "stap",
+  "from": "gameplay/vehicles/ground/stap/stap_static_mesh",
+  "ultra": "/models/galaxy/surface/stap.ultra.glb",
+  "high": "/models/galaxy/surface/stap.glb",
+  "mid": "/models/galaxy/surface/stap.lod1.glb",
+  "low": "/models/galaxy/surface/stap.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "barc",
+  "from": "gameplay/vehicles/ground/barc/barc_speeder_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/barc.ultra.glb",
+  "high": "/models/galaxy/surface/barc.glb",
+  "mid": "/models/galaxy/surface/barc.lod1.glb",
+  "low": "/models/galaxy/surface/barc.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "speederbike",
+  "from": "gameplay/vehicles/ground/74z/speederbike_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/speederbike.ultra.glb",
+  "high": "/models/galaxy/surface/speederbike.glb",
+  "mid": "/models/galaxy/surface/speederbike.lod1.glb",
+  "low": "/models/galaxy/surface/speederbike.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "landspeeder",
+  "from": "gameplay/vehicles/ground/x34/vehicle_ground_x34_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/landspeeder.ultra.glb",
+  "high": "/models/galaxy/surface/landspeeder.glb",
+  "mid": "/models/galaxy/surface/landspeeder.lod1.glb",
+  "low": "/models/galaxy/surface/landspeeder.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "homingspider",
+  "from": "gameplay/vehicles/ground/homingspiderdroid/geo_homingspiderdroid_anim_mesh",
+  "ultra": "/models/galaxy/surface/homingspider.ultra.glb",
+  "high": "/models/galaxy/surface/homingspider.glb",
+  "mid": "/models/galaxy/surface/homingspider.lod1.glb",
+  "low": "/models/galaxy/surface/homingspider.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "dwarfspider",
+  "from": "gameplay/vehicles/ground/dwarfspiderdroid/dwarfspiderdroid_skinned_mesh",
+  "ultra": "/models/galaxy/surface/dwarfspider.ultra.glb",
+  "high": "/models/galaxy/surface/dwarfspider.glb",
+  "mid": "/models/galaxy/surface/dwarfspider.lod1.glb",
+  "low": "/models/galaxy/surface/dwarfspider.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "eweb",
+  "from": "gameplay/vehicles/stationary/e-web/e-web_mesh",
+  "ultra": "/models/galaxy/surface/eweb.ultra.glb",
+  "high": "/models/galaxy/surface/eweb.glb",
+  "mid": "/models/galaxy/surface/eweb.lod1.glb",
+  "low": "/models/galaxy/surface/eweb.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "turret",
+  "from": "gameplay/vehicles/stationary/df9/old/df9_01_static_mesh",
+  "ultra": "/models/galaxy/surface/turret.ultra.glb",
+  "high": "/models/galaxy/surface/turret.glb",
+  "mid": "/models/galaxy/surface/turret.lod1.glb",
+  "low": "/models/galaxy/surface/turret.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "atgar",
+  "from": "gameplay/vehicles/stationary/atgar14fdptower/atgar14fdptower_mesh",
+  "ultra": "/models/galaxy/surface/atgar.ultra.glb",
+  "high": "/models/galaxy/surface/atgar.glb",
+  "mid": "/models/galaxy/surface/atgar.lod1.glb",
+  "low": "/models/galaxy/surface/atgar.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "markii",
+  "from": "gameplay/vehicles/stationary/markii/vehicle_markii_deployed_mesh",
+  "ultra": "/models/galaxy/surface/markii.ultra.glb",
+  "high": "/models/galaxy/surface/markii.glb",
+  "mid": "/models/galaxy/surface/markii.lod1.glb",
+  "low": "/models/galaxy/surface/markii.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "turbolaser",
+  "from": "gameplay/vehicles/stationary/turbolaser/turretturbolaser_01_mesh",
+  "ultra": "/models/galaxy/surface/turbolaser.ultra.glb",
+  "high": "/models/galaxy/surface/turbolaser.glb",
+  "mid": "/models/galaxy/surface/turbolaser.lod1.glb",
+  "low": "/models/galaxy/surface/turbolaser.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "aaturret",
+  "from": "gameplay/vehicles/stationary/turretantiair_yavin/turretantiair_yavin_livingworld_mesh",
+  "ultra": "/models/galaxy/surface/aaturret.ultra.glb",
+  "high": "/models/galaxy/surface/aaturret.glb",
+  "mid": "/models/galaxy/surface/aaturret.lod1.glb",
+  "low": "/models/galaxy/surface/aaturret.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "snowspeeder",
+  "from": "gameplay/vehicles/air/airspeeder/airspeeder_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/snowspeeder.ultra.glb",
+  "high": "/models/galaxy/surface/snowspeeder.glb",
+  "mid": "/models/galaxy/surface/snowspeeder.lod1.glb",
+  "low": "/models/galaxy/surface/snowspeeder.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "xwing",
+  "from": "gameplay/vehicles/air/xwing_t65/vehicle_air_xwing_t65_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/xwing.ultra.glb",
+  "high": "/models/galaxy/surface/xwing.glb",
+  "mid": "/models/galaxy/surface/xwing.lod1.glb",
+  "low": "/models/galaxy/surface/xwing.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "parkedxwing",
+  "from": "gameplay/vehicles/air/xwing_red5/xwing_red5_landing_mesh",
+  "ultra": "/models/galaxy/surface/parkedxwing.ultra.glb",
+  "high": "/models/galaxy/surface/parkedxwing.glb",
+  "mid": "/models/galaxy/surface/parkedxwing.lod1.glb",
+  "low": "/models/galaxy/surface/parkedxwing.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "ywing",
+  "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/ywing.ultra.glb",
+  "high": "/models/galaxy/surface/ywing.glb",
+  "mid": "/models/galaxy/surface/ywing.lod1.glb",
+  "low": "/models/galaxy/surface/ywing.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "awing",
+  "from": "gameplay/vehicles/air/awing/vehicle_air_awing_01_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/awing.ultra.glb",
+  "high": "/models/galaxy/surface/awing.glb",
+  "mid": "/models/galaxy/surface/awing.lod1.glb",
+  "low": "/models/galaxy/surface/awing.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "uwing",
+  "from": "gameplay/vehicles/air/uwing/vehicle_air_uwing_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/uwing.ultra.glb",
+  "high": "/models/galaxy/surface/uwing.glb",
+  "mid": "/models/galaxy/surface/uwing.lod1.glb",
+  "low": "/models/galaxy/surface/uwing.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tiefighter",
+  "from": "gameplay/vehicles/air/tiefighter/vehicle_air_tiefighter_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/tiefighter.ultra.glb",
+  "high": "/models/galaxy/surface/tiefighter.glb",
+  "mid": "/models/galaxy/surface/tiefighter.lod1.glb",
+  "low": "/models/galaxy/surface/tiefighter.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tiebomber",
+  "from": "gameplay/vehicles/air/tiebomber/vehicle_air_tiebomber_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/tiebomber.ultra.glb",
+  "high": "/models/galaxy/surface/tiebomber.glb",
+  "mid": "/models/galaxy/surface/tiebomber.lod1.glb",
+  "low": "/models/galaxy/surface/tiebomber.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tieinterceptor",
+  "from": "gameplay/vehicles/air/tieinterceptor/vehicle_air_tieinterceptor_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/tieinterceptor.ultra.glb",
+  "high": "/models/galaxy/surface/tieinterceptor.glb",
+  "mid": "/models/galaxy/surface/tieinterceptor.lod1.glb",
+  "low": "/models/galaxy/surface/tieinterceptor.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tieadvanced",
+  "from": "gameplay/vehicles/air/tieadvancedx1/vehicle_air_tieadvancedx1_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/tieadvanced.ultra.glb",
+  "high": "/models/galaxy/surface/tieadvanced.glb",
+  "mid": "/models/galaxy/surface/tieadvanced.lod1.glb",
+  "low": "/models/galaxy/surface/tieadvanced.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "falcon",
+  "from": "gameplay/vehicles/air/millenniumfalcon/landmark/millenniumfalcon_01_landmark_mesh",
+  "ultra": "/models/galaxy/surface/falcon.ultra.glb",
+  "high": "/models/galaxy/surface/falcon.glb",
+  "mid": "/models/galaxy/surface/falcon.lod1.glb",
+  "low": "/models/galaxy/surface/falcon.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "slave1",
+  "from": "gameplay/vehicles/air/slave1/vehicle_air_slave1_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/slave1.ultra.glb",
+  "high": "/models/galaxy/surface/slave1.glb",
+  "mid": "/models/galaxy/surface/slave1.lod1.glb",
+  "low": "/models/galaxy/surface/slave1.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "laat",
+  "from": "gameplay/vehicles/air/laat/vehicle_air_laat_gunship_mesh",
+  "ultra": "/models/galaxy/surface/laat.ultra.glb",
+  "high": "/models/galaxy/surface/laat.glb",
+  "mid": "/models/galaxy/surface/laat.lod1.glb",
+  "low": "/models/galaxy/surface/laat.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "arc170",
+  "from": "gameplay/vehicles/air/arc170/vehicle_air_arc170_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/arc170.ultra.glb",
+  "high": "/models/galaxy/surface/arc170.glb",
+  "mid": "/models/galaxy/surface/arc170.lod1.glb",
+  "low": "/models/galaxy/surface/arc170.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "n1fighter",
+  "from": "gameplay/vehicles/air/n1starfighter/vehicle_air_n1starfighter_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/n1fighter.ultra.glb",
+  "high": "/models/galaxy/surface/n1fighter.glb",
+  "mid": "/models/galaxy/surface/n1fighter.lod1.glb",
+  "low": "/models/galaxy/surface/n1fighter.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "vwing",
+  "from": "gameplay/vehicles/air/vwing/vehicle_air_vwing_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/vwing.ultra.glb",
+  "high": "/models/galaxy/surface/vwing.glb",
+  "mid": "/models/galaxy/surface/vwing.lod1.glb",
+  "low": "/models/galaxy/surface/vwing.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "vulture",
+  "from": "gameplay/vehicles/air/vulturedroid/vehicle_air_vulturedroid_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/vulture.ultra.glb",
+  "high": "/models/galaxy/surface/vulture.glb",
+  "mid": "/models/galaxy/surface/vulture.lod1.glb",
+  "low": "/models/galaxy/surface/vulture.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "trifighter",
+  "from": "gameplay/vehicles/air/droidtrifighter/vehicle_air_droidtrifighter_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/trifighter.ultra.glb",
+  "high": "/models/galaxy/surface/trifighter.glb",
+  "mid": "/models/galaxy/surface/trifighter.lod1.glb",
+  "low": "/models/galaxy/surface/trifighter.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hyena",
+  "from": "gameplay/vehicles/air/hyenabomber/vehicle_air_hyenabomber_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/hyena.ultra.glb",
+  "high": "/models/galaxy/surface/hyena.glb",
+  "mid": "/models/galaxy/surface/hyena.lod1.glb",
+  "low": "/models/galaxy/surface/hyena.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "cloudcar",
+  "from": "gameplay/vehicles/air/cloudcar/vehicle_air_cloudcar_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/cloudcar.ultra.glb",
+  "high": "/models/galaxy/surface/cloudcar.glb",
+  "mid": "/models/galaxy/surface/cloudcar.lod1.glb",
+  "low": "/models/galaxy/surface/cloudcar.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "snowspeedercockpit",
+  "from": "gameplay/vehicles/air/airspeeder/airspeeder_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/snowspeedercockpit.glb",
+  "high": "/models/galaxy/surface/snowspeedercockpit.glb",
+  "mid": "/models/galaxy/surface/snowspeedercockpit.lod1.glb",
+  "low": "/models/galaxy/surface/snowspeedercockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "xwingcockpit",
+  "from": "gameplay/vehicles/air/xwing_t65/vehicle_air_xwing_t65_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/xwingcockpit.glb",
+  "high": "/models/galaxy/surface/xwingcockpit.glb",
+  "mid": "/models/galaxy/surface/xwingcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/xwingcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "ywingcockpit",
+  "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/ywingcockpit.glb",
+  "high": "/models/galaxy/surface/ywingcockpit.glb",
+  "mid": "/models/galaxy/surface/ywingcockpit.glb",
+  "low": "/models/galaxy/surface/ywingcockpit.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "awingcockpit",
+  "from": "gameplay/vehicles/air/awing/vehicle_air_awing_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/awingcockpit.glb",
+  "high": "/models/galaxy/surface/awingcockpit.glb",
+  "mid": "/models/galaxy/surface/awingcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/awingcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tiefightercockpit",
+  "from": "gameplay/vehicles/air/tiefighter/vehicle_air_tiefighter_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/tiefightercockpit.glb",
+  "high": "/models/galaxy/surface/tiefightercockpit.glb",
+  "mid": "/models/galaxy/surface/tiefightercockpit.lod1.glb",
+  "low": "/models/galaxy/surface/tiefightercockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tiebombercockpit",
+  "from": "gameplay/vehicles/air/tiebomber/vehicle_air_tiebomber_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/tiebombercockpit.glb",
+  "high": "/models/galaxy/surface/tiebombercockpit.glb",
+  "mid": "/models/galaxy/surface/tiebombercockpit.lod1.glb",
+  "low": "/models/galaxy/surface/tiebombercockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tieadvancedcockpit",
+  "from": "gameplay/vehicles/air/tieadvancedx1/vehicle_air_tieadvanced_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/tieadvancedcockpit.glb",
+  "high": "/models/galaxy/surface/tieadvancedcockpit.glb",
+  "mid": "/models/galaxy/surface/tieadvancedcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/tieadvancedcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "falconcockpit",
+  "from": "gameplay/vehicles/air/millenniumfalcon/vehicle_air_millenniumfalcon_ot_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/falconcockpit.glb",
+  "high": "/models/galaxy/surface/falconcockpit.glb",
+  "mid": "/models/galaxy/surface/falconcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/falconcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "slave1cockpit",
+  "from": "gameplay/vehicles/air/slave1/vehicle_air_slave1_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/slave1cockpit.glb",
+  "high": "/models/galaxy/surface/slave1cockpit.glb",
+  "mid": "/models/galaxy/surface/slave1cockpit.glb",
+  "low": "/models/galaxy/surface/slave1cockpit.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "laatcockpit",
+  "from": "gameplay/vehicles/air/laat/vehicle_air_laat_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/laatcockpit.glb",
+  "high": "/models/galaxy/surface/laatcockpit.glb",
+  "mid": "/models/galaxy/surface/laatcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/laatcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "arc170cockpit",
+  "from": "gameplay/vehicles/air/arc170/vehicle_air_arc170_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/arc170cockpit.glb",
+  "high": "/models/galaxy/surface/arc170cockpit.glb",
+  "mid": "/models/galaxy/surface/arc170cockpit.lod1.glb",
+  "low": "/models/galaxy/surface/arc170cockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "n1fightercockpit",
+  "from": "gameplay/vehicles/air/n1starfighter/vehicle_air_n1starfighter_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/n1fightercockpit.glb",
+  "high": "/models/galaxy/surface/n1fightercockpit.glb",
+  "mid": "/models/galaxy/surface/n1fightercockpit.lod1.glb",
+  "low": "/models/galaxy/surface/n1fightercockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "vwingcockpit",
+  "from": "gameplay/vehicles/air/vwing/vehicle_air_vwing_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/vwingcockpit.glb",
+  "high": "/models/galaxy/surface/vwingcockpit.glb",
+  "mid": "/models/galaxy/surface/vwingcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/vwingcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "cloudcarcockpit",
+  "from": "gameplay/vehicles/air/cloudcar/vehicle_air_cloudcar_cockpit_mesh",
+  "ultra": "/models/galaxy/surface/cloudcarcockpit.glb",
+  "high": "/models/galaxy/surface/cloudcarcockpit.glb",
+  "mid": "/models/galaxy/surface/cloudcarcockpit.lod1.glb",
+  "low": "/models/galaxy/surface/cloudcarcockpit.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "scimitar",
+  "from": "gameplay/vehicles/air/scimitar/vehicle_air_scimitar_static_donotuse_mesh",
+  "ultra": "/models/galaxy/surface/scimitar.ultra.glb",
+  "high": "/models/galaxy/surface/scimitar.glb",
+  "mid": "/models/galaxy/surface/scimitar.lod1.glb",
+  "low": "/models/galaxy/surface/scimitar.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "tiestriker",
+  "from": "gameplay/vehicles/air/tiestriker/tiestriker_01_static_mesh",
+  "ultra": "/models/galaxy/surface/tiestriker.ultra.glb",
+  "high": "/models/galaxy/surface/tiestriker.glb",
+  "mid": "/models/galaxy/surface/tiestriker.lod1.glb",
+  "low": "/models/galaxy/surface/tiestriker.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltluke",
+  "from": "gameplay/equipment/heroes/lightsaberlukeskywalker/lightsaberlukeskywalker_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltluke.glb",
+  "high": "/models/galaxy/surface/hiltluke.glb",
+  "mid": "/models/galaxy/surface/hiltluke.glb",
+  "low": "/models/galaxy/surface/hiltluke.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltlukehoth",
+  "from": "gameplay/equipment/heroes/lightsaberlukehoth/lightsaberlukehoth_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltlukehoth.glb",
+  "high": "/models/galaxy/surface/hiltlukehoth.glb",
+  "mid": "/models/galaxy/surface/hiltlukehoth.glb",
+  "low": "/models/galaxy/surface/hiltlukehoth.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltvader",
+  "from": "gameplay/equipment/heroes/lightsaberdarthvader/lightsaberdarthvader_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltvader.glb",
+  "high": "/models/galaxy/surface/hiltvader.glb",
+  "mid": "/models/galaxy/surface/hiltvader.glb",
+  "low": "/models/galaxy/surface/hiltvader.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltobiwan",
+  "from": "gameplay/equipment/heroes/lightsaberobiwan/lightsaberobiwan_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltobiwan.glb",
+  "high": "/models/galaxy/surface/hiltobiwan.glb",
+  "mid": "/models/galaxy/surface/hiltobiwan.glb",
+  "low": "/models/galaxy/surface/hiltobiwan.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltanakin",
+  "from": "gameplay/equipment/heroes/lightsaberanakin/lightsaberanakin_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltanakin.glb",
+  "high": "/models/galaxy/surface/hiltanakin.glb",
+  "mid": "/models/galaxy/surface/hiltanakin.glb",
+  "low": "/models/galaxy/surface/hiltanakin.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltmaul",
+  "from": "gameplay/equipment/heroes/lightsabermaul/lightsabermaul_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltmaul.glb",
+  "high": "/models/galaxy/surface/hiltmaul.glb",
+  "mid": "/models/galaxy/surface/hiltmaul.glb",
+  "low": "/models/galaxy/surface/hiltmaul.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltmaulcrimson",
+  "from": "gameplay/equipment/heroes/lightsabermaulcrimson/lightsabermaulcrimson_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltmaulcrimson.glb",
+  "high": "/models/galaxy/surface/hiltmaulcrimson.glb",
+  "mid": "/models/galaxy/surface/hiltmaulcrimson.glb",
+  "low": "/models/galaxy/surface/hiltmaulcrimson.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltdooku",
+  "from": "gameplay/equipment/heroes/lightsaberdooku/lightsaberdooku_gameplay_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltdooku.glb",
+  "high": "/models/galaxy/surface/hiltdooku.glb",
+  "mid": "/models/galaxy/surface/hiltdooku.glb",
+  "low": "/models/galaxy/surface/hiltdooku.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltyoda",
+  "from": "gameplay/equipment/heroes/lightsaberyoda/lightsaberyoda_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltyoda.glb",
+  "high": "/models/galaxy/surface/hiltyoda.glb",
+  "mid": "/models/galaxy/surface/hiltyoda.glb",
+  "low": "/models/galaxy/surface/hiltyoda.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "hiltgrievous",
+  "from": "gameplay/equipment/heroes/lightsabergrievous/lightsabergrievous_meshp_mesh",
+  "ultra": "/models/galaxy/surface/hiltgrievous.glb",
+  "high": "/models/galaxy/surface/hiltgrievous.glb",
+  "mid": "/models/galaxy/surface/hiltgrievous.glb",
+  "low": "/models/galaxy/surface/hiltgrievous.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "dl44",
+  "from": "gameplay/equipment/heroes/dl44/dl44_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/dl44.glb",
+  "high": "/models/galaxy/surface/dl44.glb",
+  "mid": "/models/galaxy/surface/dl44.glb",
+  "low": "/models/galaxy/surface/dl44.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "ee3",
+  "from": "gameplay/equipment/heroes/ee3/ee3_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/ee3.glb",
+  "high": "/models/galaxy/surface/ee3.glb",
+  "mid": "/models/galaxy/surface/ee3.lod1.glb",
+  "low": "/models/galaxy/surface/ee3.lod1.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "bowcaster",
+  "from": "gameplay/equipment/heroes/bowcaster/bowcaster_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/bowcaster.glb",
+  "high": "/models/galaxy/surface/bowcaster.glb",
+  "mid": "/models/galaxy/surface/bowcaster.glb",
+  "low": "/models/galaxy/surface/bowcaster.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "e11",
+  "from": "gameplay/equipment/rifles/e11/e11_3p_mesh",
+  "ultra": "/models/galaxy/surface/e11.glb",
+  "high": "/models/galaxy/surface/e11.glb",
+  "mid": "/models/galaxy/surface/e11.glb",
+  "low": "/models/galaxy/surface/e11.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "a280",
+  "from": "gameplay/equipment/rifles/a280/a280_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/a280.glb",
+  "high": "/models/galaxy/surface/a280.glb",
+  "mid": "/models/galaxy/surface/a280.glb",
+  "low": "/models/galaxy/surface/a280.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "dh17",
+  "from": "gameplay/equipment/pistols/dh17/dh17_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/dh17.glb",
+  "high": "/models/galaxy/surface/dh17.glb",
+  "mid": "/models/galaxy/surface/dh17.glb",
+  "low": "/models/galaxy/surface/dh17.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "rk3",
+  "from": "gameplay/equipment/pistols/rk3/rk3_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/rk3.glb",
+  "high": "/models/galaxy/surface/rk3.glb",
+  "mid": "/models/galaxy/surface/rk3.glb",
+  "low": "/models/galaxy/surface/rk3.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "dlt19",
+  "from": "gameplay/equipment/heavy/dlt19/dlt19_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/dlt19.glb",
+  "high": "/models/galaxy/surface/dlt19.glb",
+  "mid": "/models/galaxy/surface/dlt19.glb",
+  "low": "/models/galaxy/surface/dlt19.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "rt97c",
+  "from": "gameplay/equipment/heavy/rt97c/rt97c_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/rt97c.glb",
+  "high": "/models/galaxy/surface/rt97c.glb",
+  "mid": "/models/galaxy/surface/rt97c.glb",
+  "low": "/models/galaxy/surface/rt97c.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "dlt19x",
+  "from": "gameplay/equipment/longrange/dlt19x/dlt19x_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/dlt19x.glb",
+  "high": "/models/galaxy/surface/dlt19x.glb",
+  "mid": "/models/galaxy/surface/dlt19x.glb",
+  "low": "/models/galaxy/surface/dlt19x.glb"
+ },
+ {
+  "group": "surface",
+  "kind": "dlt20a",
+  "from": "gameplay/equipment/longrange/dlt20a/dlt20a_mesh3p_mesh",
+  "ultra": "/models/galaxy/surface/dlt20a.glb",
+  "high": "/models/galaxy/surface/dlt20a.glb",
+  "mid": "/models/galaxy/surface/dlt20a.glb",
+  "low": "/models/galaxy/surface/dlt20a.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "anakin",
+  "from": "characters/hero/anakin/anakin_01/anakin_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/anakin.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/anakin.glb",
+  "mid": "/models/galaxy/bf2017/crew/anakin.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/anakin.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "anakin2",
+  "from": "characters/hero/anakin/anakin_02/anakin_02_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/anakin2.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/anakin2.glb",
+  "mid": "/models/galaxy/bf2017/crew/anakin2.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/anakin2.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "anakin3",
+  "from": "characters/hero/anakin/anakin_03/anakin_03_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/anakin3.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/anakin3.glb",
+  "mid": "/models/galaxy/bf2017/crew/anakin3.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/anakin3.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "bobafett",
+  "from": "characters/hero/bobafett/bobafett_01/bobafett_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/bobafett.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/bobafett.glb",
+  "mid": "/models/galaxy/bf2017/crew/bobafett.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/bobafett.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "bossk",
+  "from": "characters/hero/bossk/bossk_01/bossk_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/bossk.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/bossk.glb",
+  "mid": "/models/galaxy/bf2017/crew/bossk.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/bossk.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "chewie",
+  "from": "characters/hero/chewbacca/chewbacca_01/chewbacca_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/chewie.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/chewie.glb",
+  "mid": "/models/galaxy/bf2017/crew/chewie.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/chewie.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "chewiegoggles",
+  "from": "characters/hero/chewbacca/chewbacca_goggles_01/chewbacca_goggles_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/chewiegoggles.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/chewiegoggles.glb",
+  "mid": "/models/galaxy/bf2017/crew/chewiegoggles.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/chewiegoggles.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "dooku",
+  "from": "characters/hero/countdooku/countdooku_01/countdooku_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/dooku.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/dooku.glb",
+  "mid": "/models/galaxy/bf2017/crew/dooku.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/dooku.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "dooku2",
+  "from": "characters/hero/countdooku/countdooku_02/countdooku_02_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/dooku2.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/dooku2.glb",
+  "mid": "/models/galaxy/bf2017/crew/dooku2.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/dooku2.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "dooku3",
+  "from": "characters/hero/countdooku/countdooku_03/countdooku_03_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/dooku3.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/dooku3.glb",
+  "mid": "/models/galaxy/bf2017/crew/dooku3.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/dooku3.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "han",
+  "from": "characters/hero/hansolo/hansolo_01/hansolo_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/han.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/han.glb",
+  "mid": "/models/galaxy/bf2017/crew/han.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/han.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "hanendor",
+  "from": "characters/hero/hansolo/hansolo_endor_01/hansolo_endor_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/hanendor.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/hanendor.glb",
+  "mid": "/models/galaxy/bf2017/crew/hanendor.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/hanendor.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "hanhoth",
+  "from": "characters/hero/hansolo/hansolo_hoth_01/hansolo_hoth_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/hanhoth.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/hanhoth.glb",
+  "mid": "/models/galaxy/bf2017/crew/hanhoth.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/hanhoth.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "hanrotj",
+  "from": "characters/hero/hansolo/hansolo_rotj_01/hansolo_rotj_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/hanrotj.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/hanrotj.glb",
+  "mid": "/models/galaxy/bf2017/crew/hanrotj.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/hanrotj.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "hanyavin",
+  "from": "characters/hero/hansolo/hansolo_yavin_01/hansolo_yavin_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/hanyavin.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/hanyavin.glb",
+  "mid": "/models/galaxy/bf2017/crew/hanyavin.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/hanyavin.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "hanyoung",
+  "from": "characters/hero/hansolo/hansolo_young_01/hansolo_young_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/hanyoung.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/hanyoung.glb",
+  "mid": "/models/galaxy/bf2017/crew/hanyoung.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/hanyoung.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "hanyoung2",
+  "from": "characters/hero/hansolo/hansolo_young_02/hansolo_young_02_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/hanyoung2.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/hanyoung2.glb",
+  "mid": "/models/galaxy/bf2017/crew/hanyoung2.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/hanyoung2.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "lando",
+  "from": "characters/hero/lando/lando_01/lando_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/lando.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/lando.glb",
+  "mid": "/models/galaxy/bf2017/crew/lando.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/lando.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "landorotj",
+  "from": "characters/hero/lando/lando_rotj_01/lando_rotj_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/landorotj.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/landorotj.glb",
+  "mid": "/models/galaxy/bf2017/crew/landorotj.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/landorotj.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "landoskiff",
+  "from": "characters/hero/lando/lando_skiff_01/lando_skiff_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/landoskiff.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/landoskiff.glb",
+  "mid": "/models/galaxy/bf2017/crew/landoskiff.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/landoskiff.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "landoyoung",
+  "from": "characters/hero/lando/lando_young_01/lando_young_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/landoyoung.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/landoyoung.glb",
+  "mid": "/models/galaxy/bf2017/crew/landoyoung.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/landoyoung.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "landoyoung2",
+  "from": "characters/hero/lando/lando_young_02/lando_young_02_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/landoyoung2.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/landoyoung2.glb",
+  "mid": "/models/galaxy/bf2017/crew/landoyoung2.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/landoyoung2.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "leia",
+  "from": "characters/hero/leia/leia_01/leia_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/leia.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/leia.glb",
+  "mid": "/models/galaxy/bf2017/crew/leia.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/leia.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "leiaboushh",
+  "from": "characters/hero/leia/leia_boushh_01/leia_boushh_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/leiaboushh.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/leiaboushh.glb",
+  "mid": "/models/galaxy/bf2017/crew/leiaboushh.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/leiaboushh.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "leiaendor",
+  "from": "characters/hero/leia/leia_endor_01/leia_endor_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/leiaendor.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/leiaendor.glb",
+  "mid": "/models/galaxy/bf2017/crew/leiaendor.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/leiaendor.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "leiagoldvest",
+  "from": "characters/hero/leia/leia_orig_nab_01/leia_orig_nab_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/leiagoldvest.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/leiagoldvest.glb",
+  "mid": "/models/galaxy/bf2017/crew/leiagoldvest.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/leiagoldvest.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "leiaprincess",
+  "from": "characters/hero/leia/leia_princess_01/leia_princess_01_pants_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/leiaprincess.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/leiaprincess.glb",
+  "mid": "/models/galaxy/bf2017/crew/leiaprincess.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/leiaprincess.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "luke",
+  "from": "characters/hero/luke/luke_rotj_01/luke_rotj_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/luke.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/luke.glb",
+  "mid": "/models/galaxy/bf2017/crew/luke.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/luke.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "lukefarmboy",
+  "from": "characters/hero/luke/luke_farmboy_01/luke_farmboy_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/lukefarmboy.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/lukefarmboy.glb",
+  "mid": "/models/galaxy/bf2017/crew/lukefarmboy.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/lukefarmboy.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "lukehoth",
+  "from": "characters/hero/luke/luke_hoth_01/luke_hoth_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/lukehoth.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/lukehoth.glb",
+  "mid": "/models/galaxy/bf2017/crew/lukehoth.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/lukehoth.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "lukeyavin",
+  "from": "characters/hero/luke/luke_yavin_01/luke_yavin_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/lukeyavin.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/lukeyavin.glb",
+  "mid": "/models/galaxy/bf2017/crew/lukeyavin.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/lukeyavin.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "maul",
+  "from": "characters/hero/darthmaul/darthmaul_01/darthmaul_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/maul.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/maul.glb",
+  "mid": "/models/galaxy/bf2017/crew/maul.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/maul.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "maullegs",
+  "from": "characters/hero/darthmaul/darthmaul_robotlegs_01/darthmaul_robotlegs_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/maullegs.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/maullegs.glb",
+  "mid": "/models/galaxy/bf2017/crew/maullegs.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/maullegs.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "obiwan",
+  "from": "characters/hero/obiwan/obiwan_01/obiwan_01_body_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/obiwan.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/obiwan.glb",
+  "mid": "/models/galaxy/bf2017/crew/obiwan.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/obiwan.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "obiwan2",
+  "from": "characters/hero/obiwan/obiwan_02/obiwan_02_body_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/obiwan2.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/obiwan2.glb",
+  "mid": "/models/galaxy/bf2017/crew/obiwan2.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/obiwan2.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "obiwan3",
+  "from": "characters/hero/obiwan/obiwan_03/obiwan_03_body_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/obiwan3.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/obiwan3.glb",
+  "mid": "/models/galaxy/bf2017/crew/obiwan3.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/obiwan3.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "palpatine",
+  "from": "characters/hero/palpatine/palpatine_01/palpatine_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/palpatine.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/palpatine.glb",
+  "mid": "/models/galaxy/bf2017/crew/palpatine.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/palpatine.lod1.glb"
+ },
+ {
+  "group": "crew",
+  "kind": "vader",
+  "from": "characters/hero/darthvader/darthvader_01/darthvader_01_mesh",
+  "ultra": "/models/galaxy/bf2017/crew/vader.ultra.glb",
+  "high": "/models/galaxy/bf2017/crew/vader.glb",
+  "mid": "/models/galaxy/bf2017/crew/vader.lod1.glb",
+  "low": "/models/galaxy/bf2017/crew/vader.lod1.glb"
+ }
+]
