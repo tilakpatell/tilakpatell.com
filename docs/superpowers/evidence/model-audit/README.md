@@ -8,7 +8,7 @@ The owner, through the orchestrator: “untextured (‘skinless’) and unrigged
 - **unbound:** a map that no material uses, or a material with a map on a primitive without UVs;
 - **rig:** a skin with no `JOINTS_0`, `JOINTS_0` with no skin, a skin without inverse bind matrices, and a character or creature served with no skin.
 
-Light cuts (`.lo`, `.lod1`, `lod/`) and far copies (`.far`, `-far`) are left out of the bare share. They are cheaper forms of a model listed by its own name; a far copy’s look is baked into vertex colour by design. 138 flagged files are referenced by the site’s source. The numbers are in `audit.json`, beside this page. `node scripts/model-audit.mjs` runs the same reading again (`--json <file>` for the rows, `--bare <share>` for the threshold), so a skinless model coming back is one command to find.
+Light cuts (`.lo`, `.lod1`, `lod/`) and far copies (`.far`, `-far`) are left out of the bare share. They are cheaper forms of a model listed by its own name; a far copy’s look is baked into vertex colour by design. 138 flagged files are referenced by the site’s source. The numbers are in `audit.json`, beside this page. The reading is folded into the asset lane’s `scripts/model-faults.mjs` once that is on `main`, so there is one check that stops skinless models coming back, not two (its first form, `scripts/model-audit.mjs`, is on the branch `claude/model-audit` at `541d558a`).
 
 Bucket-published models (`src/data/galaxyAssets.json`, 77,533 entries, served from the R2 bucket) are not read here. They are the asset lane’s.
 
