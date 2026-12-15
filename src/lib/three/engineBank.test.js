@@ -53,6 +53,26 @@ describe('a ship’s engines as one bank on its own model', () => {
     expect(lightsOf(nozzles, 'destroyer', 0)[0].strength).toBe(0);
   });
 
+  it('burns a slot as a sheet of light: brighter by its gain, each section lit as a disc of its own area', () => {
+    const slot = { at: [0, 0, 15], aft: [0, 0, 1], r: 0.5, depth: 0.12, side: [1, 0, 0], wide: 2 };
+    expect(lightsOf([slot], 'falcon', LEVELS.boost)[0].r).toBeCloseTo(1);
+    const plain = uniformsOf('falcon', stateOf('falcon', LEVELS.boost));
+    const sheet = uniformsOf('falcon', stateOf('falcon', LEVELS.boost), 2.4);
+    expect(sheet.glow[0]).toBeCloseTo(plain.glow[0] * 2.4);
+    expect(sheet.light[0]).toBeCloseTo(plain.light[0] * 2.4);
+    expect(sheet.glow[3]).toBe(plain.glow[3]);
+    const { root } = model();
+    const bank = createEngineBank(root, { kind: 'falcon', nozzles: [slot], gain: 2.4, colour: '#8fd0ff' });
+    expect(bank.nozzles[0]).toMatchObject({ side: [1, 0, 0], wide: 2, depth: 0.12 });
+    const u = taughtNozzles(root.children[0].material).uniforms;
+    expect(u.uBankSide.value[0].toArray()).toEqual([1, 0, 0, 2]);
+    expect(u.uBankColour.value.z).toBeGreaterThan(u.uBankColour.value.x);
+    bank.clock = () => 5;
+    bank.set(LEVELS.boost);
+    bank.step();
+    expect(u.uBankGlow.value.x).toBeCloseTo(sheet.glow[0]);
+  });
+
   it('cools after shutdown: the glow in the kind’s time, the bell’s metal more slowly, and neither steps', () => {
     let s = stateOf('destroyer', LEVELS.boost);
     expect(s.glow).toBe(1);

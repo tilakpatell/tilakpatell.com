@@ -47,5 +47,27 @@ describe('the X-wing’s nozzles on its own file', () => {
       for (const p of card) expect(facesIn(p.positions, p.index, nozzles, { matrix: p.matrix }).faces.length).toBe((p.index ? p.index.length : p.positions.length / 3) / 3);
       expect(card.length).toBeGreaterThan(0);
     }, 60000);
+});
 
+describe('the Falcon’s grille on its own file', () => {
+  for (const file of ['/models/universe/arrivals/falcon.glb', '/models/universe/arrivals/falcon-sm.glb'])
+    it(`holds the whole 'Drive' strip of ${file} in its thirteen slots, each with its share`, async () => {
+      const nozzles = HERO_NOZZLES.falcon;
+      expect(nozzles).toHaveLength(13);
+      const prims = await read(file);
+      const drive = prims.filter((p) => p.material === 'Drive');
+      expect(drive.length).toBeGreaterThan(0);
+      const count = new Array(13).fill(0);
+      for (const p of drive) {
+        const f = facesIn(p.positions, p.index, nozzles, { matrix: p.matrix });
+        expect(f.faces.length, 'the whole strip is inside the slots').toBe((p.index ? p.index.length : p.positions.length / 3) / 3);
+        f.count.forEach((n, i) => (count[i] += n));
+      }
+      for (const n of count) expect(n).toBeGreaterThan(0);
+      // and next to none of the hull is: the slots are the grille's, no wider
+      for (const p of prims.filter((q) => /^Main_Shader1$/.test(q.material))) {
+        const f = facesIn(p.positions, p.index, nozzles, { matrix: p.matrix });
+        expect(f.faces.length / ((p.index ? p.index.length : p.positions.length / 3) / 3)).toBeLessThan(0.02);
+      }
+    }, 60000);
 });

@@ -46,7 +46,11 @@ export function lightsOf(nozzles, kind, level) {
   const row = rowOf(kind);
   const colour = linearOf(exhaustOf(kind).rim);
   const strength = LIGHT_K * brightness(kindOf(kind) ?? 'ion', level);
-  return nozzles.map((n) => ({ at: [...n.at], aft: [...n.aft], r: n.r, reach: row.light.reach * n.r, strength, colour }));
+  // (a slot's section lights as a disc of its own area: its height by its length)
+  return nozzles.map((n) => {
+    const r = n.wide > 0 ? Math.sqrt(n.r * n.wide) : n.r;
+    return { at: [...n.at], aft: [...n.aft], r, reach: row.light.reach * r, strength, colour };
+  });
 }
 
 // The glow follows the thrust up at once (the drive's spool is the caller's: what is set is already smooth) and
@@ -62,11 +66,13 @@ export function stateOf(kind, level, last = { glow: 0, heat: 0 }, dt = 0) {
   return { glow, heat };
 }
 
-export function uniformsOf(kind, state) {
+// (`gain`: how much brighter than its kind a ship's own engine burns: the Falcon's grille, a sheet of light where a
+// bell has a throat)
+export function uniformsOf(kind, state, gain = 1) {
   const row = rowOf(kind);
   return {
-    glow: [row.glow.throat * state.glow, row.glow.lip * state.glow, GLOW.heat * Math.sqrt(Math.max(0, state.heat)), row.flicker.depth],
-    light: [LIGHT_K * state.glow, row.light.reach, row.flicker.hz, 0],
+    glow: [gain * row.glow.throat * state.glow, row.glow.lip * state.glow, GLOW.heat * Math.sqrt(Math.max(0, state.heat)), row.flicker.depth],
+    light: [gain * LIGHT_K * state.glow, row.light.reach, row.flicker.hz, 0],
   };
 }
 
@@ -121,11 +127,11 @@ function positionsOf(geometry) {
   return out;
 }
 
-function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
+function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 1 }) {
   let state = stateOf(kind, level);
   let last = null;
   const write = () => {
-    const u = uniformsOf(kind, state);
+    const u = uniformsOf(kind, state, gain);
     uniforms.uBankGlow.value.set(...u.glow);
     uniforms.uBankLight.value.set(...u.light);
   };
@@ -221,7 +227,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
       // (its driver where the template's was: in the model's own frame, the nozzles' frame)
       const frame = old?.parent ?? rootCopy;
       old?.removeFromParent();
-      const made = makeBank(frame, { kind, nozzles, level, found, uniforms: own, frames });
+      const made = makeBank(frame, { kind, nozzles, level, found, uniforms: own, frames, gain });
       made.copies = [...copies.values()];
       return made;
     },
@@ -236,10 +242,11 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
   return bank;
 }
 
-export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null } = {}) {
+export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null, gain = 1 } = {}) {
   const list = (table ?? []).slice(0, MOST).map((n) => {
     const l = Math.hypot(...n.aft) || 1;
-    return { at: [...n.at], aft: n.aft.map((v) => v / l), r: n.r, depth: n.depth };
+    const sl = n.side ? Math.hypot(...n.side) || 1 : 1;
+    return { at: [...n.at], aft: n.aft.map((v) => v / l), r: n.r, depth: n.depth, ...(n.wide > 0 && n.side ? { side: n.side.map((v) => v / sl), wide: n.wide } : {}) };
   });
   if (!root || !list.length) return null;
   // the model's own faces in each nozzle, and how deep each bell is by them
@@ -292,12 +299,13 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
   const uniforms = {
     uBankAt: { value: nozzles.map((n) => new THREE.Vector4(...n.at, n.r)) },
     uBankAft: { value: nozzles.map((n) => new THREE.Vector4(...n.aft, n.depth)) },
+    uBankSide: { value: nozzles.map((n) => new THREE.Vector4(...(n.side ?? [0, 0, 0]), n.wide ?? 0)) },
     // (the model's own emissive where its file has an engine layer, unless the caller names a colour; else the kind's on screen)
     uBankColour: { value: new THREE.Vector3(...(colour ? linearOf(colour) : (layer?.colour ?? linearOf(exhaustOf(kind).rim)))) },
     uBankGlow: { value: new THREE.Vector4() },
     uBankLight: { value: new THREE.Vector4() },
   };
-  const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {} });
+  const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {}, gain });
   bank.authored = layer?.colour ?? null;
   bank.teach();
   return bank;
