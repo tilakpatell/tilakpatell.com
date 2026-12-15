@@ -1275,7 +1275,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     group.add(shell.mesh);
     haloMesh.visible = false;
   }
-  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [] };
+  // (`lit`: lit by its own star, below; said before its builder runs, for one that draws its own light: rmWorlds.js)
+  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [], lit: Boolean(key) && !core };
   const sphere = body.geometry;
   BUILDERS[u.id]?.(p, { u, T, tier });
   // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
