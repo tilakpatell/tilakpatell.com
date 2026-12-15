@@ -1,0 +1,55 @@
+Hand-over: the bucket assets lane (R2 bf2017-assets → the site), 2026-12-15, stopped for usage.
+
+DONE (pull requests with the captain; merge order 2617 → 2634 → 2647)
+- #2617 claude/bucket-max-quality: Ultra draws the bucket's best (MAX + loadMax in
+  src/components/galaxy/models.js). CR90 96,847 tris with its turrets, MC80 591,358,
+  Venator 784,969, native UASTC maps; X/Y-wing, ARC-170, V-wing 4,096 colour maps.
+  Iden's Ultra cut. scripts/lib/model-faults.mjs, scripts/bucket-best.mjs (audit).
+  The captain's train 21 (#2627) dropped the xwing/xwing65 rows; don't push #2617 again.
+- #2634 claude/capitals-nose-first: MC80, Lucrehulk, Arquitens flew stern first; turn 0,
+  every cut and hull turned, engines-aft test. Stacked on #2617.
+- #2647 claude/cast-audit: ten characters audited (sheets in docs/superpowers/evidence/
+  bucket-best/), Leia's Low braids bound, model-faults refuses an alpha-tested material
+  with no colour map. Stacked on #2634.
+- When #2617 lands: merge origin/main into #2634 and #2647 (take main's models.js and
+  models.test.js), run the five checks, send the heads to the captain.
+
+IN PROGRESS: claude/hero-locomotion (pushed, NO PR yet, checks not run) — FIRST
+- The owner's fault: "darth vader is holding a gun". The humanoid pack's walk and run are
+  the game's rifle cycles (C_HM_Rifle_*); stances are off at phone-class levels.
+- On the branch: unarmed stances in src/lib/three/walrusSets/stance.js (UNARMED: u, u-f,
+  u-han, u-iden, u-luke, from the game's Loco_Unarmed_*, HanSolo_Unarmed_*, Iden_Unarmed_*,
+  C_Luke_Stand_Unarmed_*), locomotionFor(kind, weaponClass) ('own' for the seven heroes
+  whose packs carry their own idle/walk/run: luke vader anakin obiwan dooku maul
+  palpatine), the packs built and PUBLISHED (clips-stance-u*.glb, manifest in this commit),
+  walrusStance.js loads unarmed stances at every level, tests in stance.test.js
+  (pass: npx vitest run src/lib/three/walrusSets src/lib/three/walrus).
+- Left: (1) the on-foot lane (session_01HdSkfDLpn7SdPsX1J7Je8t) calls
+  stance(locomotionFor(kind, weaponClassOf(gun))) where gunplay.js:994 calls
+  stance(stanceFor(...)) today, and enables gun stances at every level; interface
+  proposed to it, no answer yet. (2) Re-shoot cast-rest/walk/low plus idle and run for all
+  ten with their own sets (lab/cast/run2.sh was started, killed unfinished; the shot tool
+  needs #2647's clip-shot.html fix for KTX2 bodies). (3) Docs: a landed entry
+  (node scripts/docs-entries.mjs new landed asset-fidelity "...") and the five checks.
+  (4) A walrusStance test that an unarmed stance loads when enabled is false.
+
+LEFT, IN ORDER
+1. Per-hero sets, above.
+2. Hand check: weapons in the grip, fingers closed, High and Low.
+3. Mannequin cause: the on-foot lane's repro was its own dev server with no
+   VITE_ASSET_BASE (crew bodies git-ignored, 404). The live site maps them to the bucket
+   (checked in the live bundle). Nothing to fix unless the live site logs the line.
+4. Built in lab, needs #2617 merged: Providence max cut (lab/bf2017-fleet/providence.max.glb,
+   22,690 tris, 2,048 UASTC; needs a fleet max row and a MAX row); Nebulon-B hq at 2,048
+   (rebuild via its fleet row's tex); the game's flying shuttle into the galaxy's shuttle
+   slot (cinematics/prefabs/ships/imperialshuttle_flying_mesh, 57,929 LOD0; the models
+   lane withdrew theirs).
+5. Material layers (Venator markings, Lucrehulk/Arquitens hull colour) now belong to the
+   material-layers lane (session_01HdSkfAgKxR7XzVhAxsNZL5): findings sent. It asked me to
+   wire its scripts/model-faults-layers.mjs export into scripts/lib/model-faults.mjs.
+
+BLOCKERS: #2617's train (#2627) had "Multiplayer (universe)" red, the captain's. Hull
+rebuilds from scratch need the owner's bf2export Havok headers (bf2017-hull-turn.mjs used
+instead). R2 fetches drop often: retry. Keys: R2_ACCESS_KEY/R2_SECRET_KEY in this
+environment (scripts accept either pair).
+A scheduled check-in (trig_01YR9WBJFbdNvnJCRjE94SSy, 04:17Z) will fire into this session.
