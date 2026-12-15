@@ -120,7 +120,7 @@ describe('events at once, stepped', () => {
 // (the nebula renderer's rows, taken over from nebula/budget.js)
 
 describe('the nebula’s rows', () => {
-  const KEYS = ['volume', 'farSteps', 'nearSteps', 'lightSteps', 'starSteps', 'scale', 'scaleOut', 'nearMax', 'fog', 'stars', 'drawn'];
+  const KEYS = ['volume', 'farSteps', 'nearSteps', 'lightSteps', 'starSteps', 'scale', 'scaleOut', 'nearMax', 'stars', 'drawn'];
   const TIERS = ['low', 'mid', 'high', 'ultra'];
   it('has every row whole', () => {
     for (const t of TIERS) for (const k of KEYS) expect((k.startsWith('scale') || Number.isInteger(BUDGET[t].nebula[k])) && BUDGET[t].nebula[k] > 0).toBe(true);

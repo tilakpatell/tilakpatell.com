@@ -24,6 +24,7 @@ const fakePlaces = (table = {}) => {
   return {
     asked,
     park: (id, from) => (asked.push(['park', id, from]), table[id]?.park ?? null),
+    rise: (id) => (asked.push(['rise', id]), table[id]?.rise ?? null),
     missing: (id) => (asked.push(['missing', id]), table[id]?.missing ?? false),
   };
 };
@@ -81,6 +82,23 @@ describe('where a new ship starts', () => {
     expect(startPlan({ link: PLACE, saved: unread(), shared: true, rand: stream(4), places: here })).toEqual({ kind: 'link', ship: THERE, travel: false });
     // (a sector at hand that holds no such place: startAt's, and no jump)
     expect(startPlan({ link: PLACE, shared: true, rand: stream(4), places: fakePlaces() })).toEqual({ kind: 'link', ship: startAt(stream(4)), travel: false });
+  });
+
+  it('comes back up out of a generated place’s flight over its air, never beside it or at home with a jump', () => {
+    const UP = { x: 120380, y: 0, z: -310, heading: 2, speed: 3.3 };
+    const here = fakePlaces({ [PLACE]: { park: THERE, rise: UP, missing: false } });
+    expect(startPlan({ link: PLACE, risen: true, shared: true, rand: stream(4), places: here })).toEqual({ kind: 'link', ship: UP, travel: false, rose: true });
+    // (the same link opened any other way parks beside it, and asks for no rise)
+    const plain = fakePlaces({ [PLACE]: { park: THERE, rise: UP, missing: false } });
+    expect(startPlan({ link: PLACE, shared: true, rand: stream(4), places: plain }).ship).toBe(THERE);
+    expect(plain.asked.some(([what]) => what === 'rise')).toBe(false);
+    // (its sector not yet at hand: startAt's until it is, and the scene told to put it over the air then, not to jump)
+    const away = fakePlaces({ [PLACE]: { missing: true } });
+    expect(startPlan({ link: PLACE, risen: true, shared: true, rand: stream(4), places: away })).toEqual({ kind: 'link', ship: startAt(stream(4)), travel: true, rise: true });
+    // (a place with nothing to rise from: beside it, as any link; a hand-made place takes no notice)
+    const flat = fakePlaces({ [PLACE]: { park: THERE, missing: false } });
+    expect(startPlan({ link: PLACE, risen: true, shared: true, rand: stream(4), places: flat })).toEqual({ kind: 'link', ship: THERE, travel: false });
+    expect(startPlan({ link: 'marvel', risen: true, shared: true, rand: stream(1) })).toEqual({ kind: 'link', ship: parkFor('marvel', [0, 0]) });
   });
 
   it('resumes where a clear save says, even with an arrival to be had, and settles only a generated place', () => {

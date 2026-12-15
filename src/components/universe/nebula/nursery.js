@@ -1,9 +1,9 @@
-// Astra’s nebula.js ionisation fronts. The cloud, the fog around the ship
-// and the sky gas sample the same four turbulent fields. The existing RG
-// noise gives their shapes while Astra’s 64³ volume is made in a worker.
+// Astra’s nebula.js ionisation fronts. The clouds and the sky's gas sample
+// the same four turbulent fields. The existing RG noise gives their shapes
+// while Astra’s 64³ volume is made in a worker.
 //
 // Past Astra: the gas casts shadows on itself. Where NEB_LIGHT_STEPS is
-// defined (the clouds’ and the fog’s materials, from the budget’s row), each
+// defined (the clouds’ materials, from the budget’s row), each
 // sample takes that many steps toward the first star, the one that carves the
 // widest cavity, through the dust alone (ionised gas lets its light by), and
 // that star’s light there is dimmed by what lies between: a pillar throws a
@@ -24,8 +24,8 @@ export const SHADE = 1.6;
 // with as many times the light, so a cloud far off, its sheets unresolved,
 // is as bright as it was. Twice, and no more: at three the volume's own
 // grid shows through a sheet (the gas is a 64-cubed texture, and its
-// finest octave has a cell a texel). The fog and the sky's gas, which have
-// no sample before, keep Astra's.
+// finest octave has a cell a texel). The sky's gas, which has
+// no sample before, keeps Astra's.
 export const SHARP = 2;
 // And its threads. A photograph of a nebula is full of fine bright threads:
 // shock fronts and sheets of gas a hair thick, seen where the line of sight
@@ -41,7 +41,7 @@ export const SHARP = 2;
 // step, brightest where the ray grazes its sheet, and fades into the even
 // gas where the steps are too long to tell one sheet from the next.
 // THREADS: the share; how many waves of the field a radius holds; how thin
-// a sheet is (as k is for a front). With no sample before (the fog, the
+// a sheet is (as k is for a front). With no sample before (the
 // sky's gas) the gas is even: never sliced.
 export const THREADS = Object.freeze({ share: 0.4, waves: 4.5, k: 24 });
 const SOURCES = [
@@ -69,7 +69,7 @@ vec4 nurseryNoise(vec3 p) {
   return field - .5;
 }
 // The front's value at the march's sample before this one, or past 1e8
-// where there is none (the fog's layers, the sky's gas, a march's first step).
+// where there is none (the sky's gas, a march's first step).
 float nebBefore = 1e9;
 #ifndef NEB_SHARP
 #define NEB_SHARP 1.
