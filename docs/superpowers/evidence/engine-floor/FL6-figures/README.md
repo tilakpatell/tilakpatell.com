@@ -160,19 +160,19 @@ What the surface needed beyond the station:
 
 ### The world
 
-`node scripts/world-census.mjs --graph on --quality <low|high> --visits 1 --settle 60 /galaxy/coruscant/surface`, in software, main and the branch interleaved in the same run (main’s own Low has moved since the census, 36.1 → 36–51 ms). The first two tries were not faster. Each fix below came from one of them:
+`node scripts/world-census.mjs --graph on --quality <low|high> --visits 1 --settle 60 /galaxy/coruscant/surface`, in software, main and the branch interleaved in the same run (main’s own Low moves from run to run: 36.1 ms at the census, 29–51 since). The first two tries were not faster. Each fix below came from one of them:
 1. **One walk of a figure’s bones for all its meshes** (`pose.js`’s `shareTree`). Each of a figure’s five meshes had walked its bones again.
 2. **Rows solved as a batch is drawn** (`figure.js`: `draw()` owes them, the batch’s `onBeforeRender` solves them). Before this, every figure was solved, those out of view too.
 3. **One program for every batch of a kind** (`skinNodes.js`). three’s node instancing puts a few instance matrices in a uniform buffer named by its own node, so each batch compiled its own program: 696 skinned shaders, 222 more programs than main, whose compiles fell inside the measure. Taken as an instanced attribute, there are 14 skinned shaders, and 1,113 unique shaders → 431.
 
-After all three, main `0e130dc8` against the branch, Low, four pairs:
+After all three, main `82519e0e` against the branch, interleaved in one run, Low, four pairs (an earlier run against `0e130dc8` read the same way: a frame 46.5 → 42.0 ms on average):
 
 | | main | branch |
 | --- | --- | --- |
-| visible objects | 5,636–5,886 | 659–686 |
-| a frame (script) | 50.5, 48.8, 36.0, 50.8 ms (mean 46.5) | 39.8, 47.9, 46.4, 34.0 ms (mean 42.0) |
-| the graph’s walk, 5 s | 66–88 ms | 27–45 ms |
+| visible objects | 5,583–5,585 | 602–607 |
+| a frame (script) | 28.8, 29.2, 31.1, 34.3 ms (mean 30.9) | 33.2, 28.1, 25.3, 31.3 ms (mean 29.5) |
+| the graph’s walk, 5 s | 28–38 ms | 11–15 ms |
 
-At High a software frame takes 1.6 s in `readPixels`, so 5 s holds three frames: the script a frame is 1.3 and 1.0 ms on main, 1.3 and 2.3 on the branch (its second run has a late compile, 127 ms of `getProgramParameter`); the walk 18–20 ms against 5.
+At High a software frame takes over 1.5 s in `readPixels`, so 5 s holds three frames, and Chromium’s script time doesn't hold their work: main’s walk alone (16, 12 ms in the profile) is more than its script (4, 1 ms). The script a frame reads 1.3 and 0.3 ms on main, 1.7 and 2.3 on the branch; the profile’s three.js and pose work reads about 17 and 13 ms on main (the walk 16, 12; the mixers 1, 1) and 10–13 on the branch (the walk 4, 5; the mixers 4, 4; the solve 2–4). Three frames settle neither: High on a real GPU is owed.
 
 `createGunplay`’s callers on the universe’s on-foot places (`universe/footScene.js`, `galaxy/surface/peers.js`) pass no `attach` and keep today’s path; `universe/footFigures.js` and `actors.js` aren’t touched.
