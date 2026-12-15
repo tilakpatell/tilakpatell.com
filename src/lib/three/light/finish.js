@@ -31,7 +31,7 @@
 //   FILL                   { colour, cap }: how much of the probe's colour the fill keeps (the rest its
 //                          grey); the shade with its fill at most `cap` of the full light, by luma
 //   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
-//   teachFinish(material, { ao, lift }) → whether it was taught (once each)
+//   teachFinish(material, { ao, lift, detailShadow }) → whether it was taught (once each)
 //   (and ./traced.js's shadow and reflection, traced against the nearest worlds as spheres, its TRACED uniforms
 //   shared too: off till the scene turns them on, components/universe/spaceLight.js on High and Ultra)
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
@@ -44,6 +44,7 @@
 
 import * as THREE from 'three';
 import { luma } from '../../colour';
+import { liftFor } from './aoBake';
 import { DIRECT_FROM, REFLECT_FROM, TRACED, TRACE_DIRECT, TRACE_PARS, TRACE_REFLECT } from './traced';
 
 export const FINISH = {
@@ -213,12 +214,19 @@ export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.Sh
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }
 
+// a mesh's baked occlusion: whether it has it, and how far its ambient is raised for it
+export function aoOf(geometry) {
+  const ao = Boolean(geometry?.attributes?._ao);
+  const mean = geometry?.userData?.aoMean;
+  return { ao, lift: ao && mean > 0 ? liftFor(mean) : 1 };
+}
+
 const LIT = (m) => m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial);
 
 // `ao`: the model it's on carries a baked `_ao`; `lift`: how far its ambient
 // is raised for it (aoBake.js's aoLevel). Call after the house look's adopt,
 // before the material is first drawn.
-export function teachFinish(material, { ao = false, lift = 1 } = {}) {
+export function teachFinish(material, { ao = false, lift = 1, detailShadow = null } = {}) {
   if (!LIT(material) || material.userData.spaceLight) return false;
   const before = material.onBeforeCompile;
   // (it moves no vertex and discards nothing, so a material lib/three/depthMask.js
@@ -240,9 +248,10 @@ export function teachFinish(material, { ao = false, lift = 1 } = {}) {
     const out = finishShader(sh);
     sh.vertexShader = out.vertexShader;
     sh.fragmentShader = out.fragmentShader;
+    detailShadow?.patch(sh);
   };
   material.customProgramCacheKey = function () {
-    return `${key ? key.call(this) : ''}|spaceLight`;
+    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}`;
   };
   if (maskSafe) material.userData.maskSafe = true;
   if (ao) material.defines = { ...material.defines, SL_AO: '' };
