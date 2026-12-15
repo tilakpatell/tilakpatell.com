@@ -14,7 +14,7 @@ import { EASE_IN, createSceneLanding } from './sceneLanding';
 const fakeShow = () => {
   const group = new THREE.Group();
   const show = { group, updates: [], start: vi.fn(), stop: vi.fn(), dispose: vi.fn(() => group.removeFromParent()) };
-  show.update = vi.fn((dt, o) => show.updates.push({ dt, ship: o.ship.clone(), dir: o.dir.clone(), up: o.up.clone(), size: o.size, cam: { pos: o.cam.pos.clone(), look: o.cam.look.clone(), up: o.cam.up.clone() }, fx: { ...o.fx }, t: o.t }));
+  show.update = vi.fn((dt, o) => show.updates.push({ dt, ship: o.ship.clone(), dir: o.dir.clone(), up: o.up.clone(), size: o.size, cam: { pos: o.cam.pos.clone(), look: o.cam.look.clone(), up: o.cam.up.clone() }, fx: { ...o.fx }, t: o.t, sun: o.sun?.clone() ?? null }));
   return show;
 };
 
@@ -368,6 +368,20 @@ describe('the scene’s landings: down into a generated planet', () => {
     }
   });
 
+  it('lights the show’s cloud by the scene’s key, turned into the planet’s frame however the map is turned', () => {
+    const key = new THREE.Vector3(0.6, 0.48, -0.64).normalize();
+    const w = world({ keyWay: (into) => into.copy(key) });
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    w.clock.now = 0.5;
+    w.landing.ride(0.05, 1);
+    const u = w.shows[0].updates.at(-1);
+    // (the map is turned 0.4 about the vertical: the key's way in its frame is the world's turned back)
+    const inMap = key.clone().applyAxisAngle(Y, -0.4);
+    expect(u.sun.distanceTo(inMap)).toBeLessThan(1e-9);
+  });
+
   it('holds the show from the hand-off’s own frame, however late a slow frame reads it', () => {
     // (at five frames a second the hand-off frame can be read at 2.3 s, where the show unheld has the white-out a
     // fifth of its thickest and the ground through it for that frame)
@@ -580,7 +594,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     w.put(GAS, gas);
     expect(w.landing.debug.nearest('rock')).toBe(ROCK.id);
     expect(w.landing.debug.nearest('gas')).toBe(GAS.id);
-    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, held: false, released: null, whole: false, air: null, crushed: null, to: null });
+    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, held: false, released: null, whole: false, air: null, fx: null, crushed: null, to: null });
     expect(w.landing.debug.diveAt(ROCK.id)).toBe(true);
     const s = w.d.state.ship;
     expect(apart(s, rock)).toBeCloseTo(airTop({ r: R }) + 0.6, 9);

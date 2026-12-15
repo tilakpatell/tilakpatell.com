@@ -1,0 +1,3 @@
+# `proofs/Proofs/EntryShow.lean`
+
+the way into a planet's air (`src/components/universe/entryShell.js`'s `PLANCK_GLSL`, `src/components/universe/entryCloud.js`'s march and `extinctionFor`). Planck's law at a wavelength is positive and never falls as the heat rises; a step of the march's light, its source over its extinction, is never negative, never more than the source times the step and never more than the source over its extinction, however coarse the march; what is let through stays in (0, 1]; the extinction for a share lets through exactly what is left of it over its span; an octave of the light scattered many times is at most its weight times the larger phase, the three summed at most 7/4 of it, and never rises as the cloud toward the sun thickens.
