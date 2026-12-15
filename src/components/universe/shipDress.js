@@ -109,7 +109,7 @@ export function dressShip({ kind, T, loadout, tiers = null, looks, exhaust, take
   };
   outfit(tiers);
   paint(loadout);
-  let gone = false;
+  let gone = false, mounted = false;
   const readying = ahead?.made ?? (!hasModel(kind) ? Promise.resolve({ none: true }) : readyShip({ kind, model, take, prepare, looks, wanted: () => !gone && wanted() }));
   // a readied model mounted over its stand-in, if that’s still the ship
   const ready = readying.then((r) => {
@@ -121,6 +121,7 @@ export function dressShip({ kind, T, loadout, tiers = null, looks, exhaust, take
       goneShip(made);
       return null;
     }
+    mounted = true;
     exhaust.mounted(cruiser ? made.engines : undefined);
     return { made };
   });
@@ -129,6 +130,7 @@ export function dressShip({ kind, T, loadout, tiers = null, looks, exhaust, take
     paint,
     outfit,
     ready,
+    get mounted() { return mounted && !gone; },
     dispose() {
       gone = true;
       model.dispose();

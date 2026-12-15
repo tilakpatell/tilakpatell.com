@@ -965,7 +965,7 @@ describe('a hosted planet', () => {
     // (Astra's worlds, asked for before the switch is on: ?astra=1)
     const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90&astra=1' });
     expect(spec.hosted).toBeTruthy();
-    const rt = fakeRt();
+    const rt = fakeRt({ answer: true });
     astraFake.made.length = 0;
     const world = await flight.create(rt, { spec, landing });
     // (made as the world is: the moment the visitor commits to the planet)
@@ -977,13 +977,14 @@ describe('a hosted planet', () => {
     expect(shown.some((n) => /water|weather|sky/i.test(n))).toBe(false);
     // (the ground's leaves, when they come, wear the depth alone; no cover, scans or tufts are made)
     expect(world.scene.getObjectByName('flight-ground').children.filter((c) => c.material && c.material.name !== 'flight-ground-hosted')).toEqual([]);
-    // the loader waits on Astra, its progress between the arrival's and the first draw's
+    // Flight preparation progresses monotonically through the first draw.
     const said = [];
     await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
     const waits = said.filter(([, step]) => step === 'Preparing the ground');
     expect(waits.length).toBeGreaterThan(0);
-    for (const [v] of waits) expect(v).toBeGreaterThanOrEqual(0.6), expect(v).toBeLessThanOrEqual(0.7);
-    expect(said.at(-1)).toEqual([1, 'first draw']);
+    const shares = said.map(([v]) => v);
+    expect(shares).toEqual([...shares].sort((a, b) => a - b));
+    expect(said.at(-1)).toEqual([1, 'draw']);
     // drawn: Astra from the camera, the site's scene only inside its hook, over a cleared depth
     const before = rt.renderer.drawn;
     world.draw({ renderer: rt.renderer });

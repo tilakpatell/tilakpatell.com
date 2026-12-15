@@ -4,6 +4,7 @@ import * as T from 'three';
 import { detailLevel } from '../../lib/detail';
 import { lightDestroyer, loadDestroyer } from '../../lib/three/destroyer';
 import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on the hull: this room is on the classic renderer)
+import { plateHull } from '../../lib/three/hullSurface';
 import { lightImperial } from '../../lib/three/imperial';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { aoOf, teachFinish } from '../../lib/three/light/finish';
@@ -190,7 +191,7 @@ function compositor(renderer){
 }
 
 export async function exterior(_, { renderer, invalidate, reduced }) {
-  const model = await loadDestroyer();
+  const model = await loadDestroyer(undefined, { plate: plateHull, turrets: true });
   if (!model) throw new Error('Could not load the Imperial hull');
   const loader = new T.TextureLoader();
   const [sky, stars] = await Promise.all([

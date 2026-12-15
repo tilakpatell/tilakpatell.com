@@ -6,7 +6,9 @@ import { applyDestroyerAO } from './destroyerAO';
 import { loadGLTF, cloneScene } from './gltfCache';
 import { imperialHull } from './imperial';
 import { lighterUrl } from './lighter';
+import { loadTurrets } from './destroyerTurrets';
 import { dressShip } from './shipLook';
+
 
 const KEY = 2.35; // (the map's key in the home system: components/universe/lighting.js's KEY, which lib may not import)
 
@@ -63,11 +65,16 @@ export function dimPorts(root, key = KEY) {
   return root;
 }
 
-export async function loadDestroyer(file = imperialHull('destroyer').url) {
+export async function loadDestroyer(file = imperialHull('destroyer').url, { plate: teach = null, turrets = false } = {}) {
   const model = await loadGLTF(file === far ? small : file) ?? await loadGLTF(far);
   if (!model) return null;
   const hull = dressShip(cloneScene(model), { authoredLights: true });
   dimPorts(hull);
+  // (the paint read at the ship's size, ./hullSurface.js's plateHull: handed in by a scene on the classic renderer.
+  // It is GLSL, and this file is reached by node scenes too, which may reach none: runtime/shading.test.js)
+  teach?.(hull);
+  // (a gun house on each of his eight turret drums, an addition a scene asks for: ./destroyerTurrets.js)
+  if (turrets) await loadTurrets(hull);
   await applyDestroyerAO(hull);
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);
