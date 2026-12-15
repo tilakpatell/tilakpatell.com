@@ -59,6 +59,15 @@ describe('makeGfx', () => {
     expect(calls(renderer)).toBe(0);
   });
 
+  it('resizes a 4K viewport and its ratio in a single allocation', () => {
+    const { gfx, renderer } = make();
+    renderer.setDrawingBufferSize = vi.fn();
+    gfx.setSize(1280, 720, 3);
+    gfx.setSize(1920, 1080, 2);
+    expect(renderer.setDrawingBufferSize.mock.calls).toEqual([[1280, 720, 3], [1920, 1080, 2]]);
+    expect(gfx.ratio).toBe(2);
+  });
+
   it('a new ratio resizes the buffer at the size it has', () => {
     const { gfx, renderer } = make();
     gfx.setRatio(1.5);

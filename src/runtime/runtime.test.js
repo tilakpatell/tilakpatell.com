@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRuntime } from './runtime';
+import { fakeGl } from '../lib/three/gpuFake.fixture';
+import { createRuntime, FRAME_TRIES } from './runtime';
 
 // stand-ins: a backend, a loop the test ticks, a host box, and a world
 const fakeBackend = () => ({
@@ -157,6 +158,54 @@ describe('createRuntime', () => {
     ]);
   });
 
+  it.each([true, false])('holds the first full draw for its fence and ignores a stale one (leave %s)', async (leave) => {
+    vi.useFakeTimers();
+    try {
+      const gl = fakeGl();
+      const { rt, loop } = make({ makeBackend: () => ({ ...fakeBackend(), renderer: { getContext: () => gl } }) });
+      const world = fakeWorld({ prepare: async () => {} });
+      const host = { ...fakeHost(), dataset: {} };
+      const progress = [];
+      rt.events.on('prepare', ({ value }) => progress.push(value));
+      await rt.mount({ id: 'first', fenceFirstDraw: true, create: () => world }, {}, host);
+      loop.tick(16);
+      expect(rt.status).toBe('ready');
+      expect(host.dataset.fresh).toBeDefined();
+      expect(progress).not.toContain(1);
+      rt.invalidate();
+      loop.tick(32);
+      expect(world.draw).toHaveBeenCalledOnce();
+      if (leave) rt.unmount();
+      else {
+        expect(await rt.handover({ id: 'bad', create: () => { throw new Error('no'); } }, {}, host)).toBe(false);
+        expect(rt.status).toBe('ready');
+      }
+      await vi.advanceTimersByTimeAsync(50);
+      expect(rt.status).toBe(leave ? 'idle' : 'on');
+      expect(host.dataset.fresh).toBeUndefined();
+      expect(gl.deleted).toBe(1);
+      expect(progress.includes(1)).toBe(!leave);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('releases an abandoned flight without waiting for an unfinished download', async () => {
+    const { rt } = make();
+    const wait = Promise.withResolvers();
+    const world = fakeWorld({ prepare: vi.fn(() => wait.promise) });
+    const loaded = rt.mount({ id: 'map', fenceFirstDraw: true, create: () => world }, {}, fakeHost());
+    await settled();
+    expect(world.prepare).toHaveBeenCalledOnce();
+    rt.unmount();
+    await settled();
+    expect(world.dispose).toHaveBeenCalledOnce();
+    wait.resolve();
+    await loaded;
+    expect(world.dispose).toHaveBeenCalledOnce();
+    expect(rt.status).toBe('idle');
+  });
+
   it('drops a world still preparing when something newer is mounted', async () => {
     const { rt } = make();
     let alive = null;
@@ -282,11 +331,30 @@ describe('createRuntime', () => {
     expect(rt.failure).toBe(null);
   });
 
+  // (the owner's report of 2026-12-15: the flat map came up over the dead world's last frame, frozen)
+  it("takes a failed world's canvas off the page, so nothing frozen stays under the page's fallback", async () => {
+    const backend = fakeBackend();
+    const { rt, loop } = make({ makeBackend: vi.fn(() => backend) });
+    await rt.mount({ id: 'a', create: () => fakeWorld({ draw: () => { throw new Error('boom'); } }) }, {}, fakeHost());
+    for (let i = 1; i <= FRAME_TRIES; i++) loop.tick(16 * i);
+    expect(rt.status).toBe('failed');
+    expect(backend.canvas.remove).toHaveBeenCalled();
+  });
+
+  it("takes a lost world's canvas off the page", async () => {
+    const backend = fakeBackend();
+    const { rt } = make({ makeBackend: vi.fn(() => backend) });
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.lost();
+    expect(rt.status).toBe('lost');
+    expect(backend.canvas.remove).toHaveBeenCalled();
+  });
+
   it('keeps why a frame failed', async () => {
     const { rt, loop } = make();
     const trap = Object.assign(new Error('unreachable'), { name: 'RuntimeError' });
     expect(await rt.mount({ id: 'a', create: () => fakeWorld({ draw: () => { throw trap; } }) }, {}, fakeHost())).toBe(true);
-    loop.tick(16);
+    for (let i = 1; i <= FRAME_TRIES; i++) loop.tick(16 * i);
     expect(rt.status).toBe('failed');
     expect(rt.failure).toMatchObject({ world: 'a', name: 'RuntimeError', module: null });
   });
@@ -370,11 +438,39 @@ describe('createRuntime', () => {
     expect(next.draw).toHaveBeenCalledTimes(1);
   });
 
-  it('a frame that throws fails the world', async () => {
+  // (the owner's report of 2026-12-15: one bad frame put the Universe on its flat map for good; a frame that
+  // throws is reported and the next one drawn, and only FRAME_TRIES in a row fail the world)
+  it('a frame that throws once is reported, and the world draws on', async () => {
+    const { rt, loop } = make();
+    let throws = 1;
+    const world = fakeWorld({ draw: vi.fn(() => { if (throws-- > 0) throw new Error('boom'); }) });
+    await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
+    expect(loop.tick(16)).toBe(true);
+    expect(rt.status).not.toBe('failed');
+    expect(rt.failure).toMatchObject({ world: 'a', message: 'boom' });
+    expect(loop.tick(32)).toBe(true);
+    expect(world.draw).toHaveBeenCalledTimes(2);
+    expect(world.dispose).not.toHaveBeenCalled();
+    expect(rt.current).not.toBe(null);
+  });
+
+  it('frames that throw short of FRAME_TRIES in a row, with good ones between, never fail it', async () => {
+    const { rt, loop } = make();
+    let n = 0;
+    const world = fakeWorld({ draw: vi.fn(() => { if (++n % 3 !== 0) throw new Error('boom'); }) });
+    await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
+    for (let t = 16; t < 16 * 30; t += 16) loop.tick(t);
+    expect(rt.status).not.toBe('failed');
+    expect(world.dispose).not.toHaveBeenCalled();
+  });
+
+  it('a frame that keeps throwing fails the world, FRAME_TRIES in a row', async () => {
     const { rt, loop } = make();
     const world = fakeWorld({ draw: () => { throw new Error('boom'); } });
     await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
-    expect(loop.tick(16)).toBe(false);
+    for (let i = 1; i < FRAME_TRIES; i++) expect(loop.tick(16 * i)).toBe(true);
+    expect(rt.status).not.toBe('failed');
+    expect(loop.tick(16 * FRAME_TRIES)).toBe(false);
     expect(rt.status).toBe('failed');
     expect(world.dispose).toHaveBeenCalled();
     expect(rt.current).toBe(null);
@@ -872,7 +968,8 @@ describe('createRuntime', () => {
     const { rt, loop } = make({ quality });
     const world = fakeWorld({ lowerQuality: vi.fn(), draw: () => { throw new Error('boom'); } });
     await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
-    expect(loop.tick(16)).toBe(false);
+    for (let i = 1; i < FRAME_TRIES; i++) loop.tick(16 * i);
+    expect(loop.tick(16 * FRAME_TRIES)).toBe(false);
     expect(world.lowerQuality).toHaveBeenCalledWith(1);
     expect(rt.status).toBe('failed');
     expect(world.dispose).toHaveBeenCalled();
@@ -1003,6 +1100,17 @@ describe('createRuntime', () => {
     // a module without it keeps the canvas it had, the least and all
     await rt.mount({ id: 'galaxy', ratio: 1.5, sharpness: 'own', create: () => fakeWorld() }, {}, fakeHost());
     expect(rt.gfx.setRatio).toHaveBeenLastCalledWith(1.5);
+  });
+
+  it('sizes the map for the mounted box and recomputes its target as the box rotates', async () => {
+    const { rt, quality, loop } = make();
+    quality.ratioUnder = vi.fn((cap, { ultra4k, viewport }) => ultra4k && viewport ? 3840 / Math.max(viewport.w, viewport.h) : 1);
+    const world = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'universe', ultra4k: true, canvas: 'screen', sharpness: 'own', create: () => world }, {}, fakeHost());
+    expect(rt.gfx.setSize).toHaveBeenLastCalledWith(640, 360, 6);
+    rt.resize(720, 1280);
+    loop.tick(100);
+    expect(rt.gfx.setSize).toHaveBeenLastCalledWith(720, 1280, 3);
   });
 
   it("a module's ratio caps the sharpness it's drawn at", async () => {

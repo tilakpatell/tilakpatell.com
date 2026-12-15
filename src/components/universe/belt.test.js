@@ -109,3 +109,23 @@ describe('debrisRocks', () => {
     expect(d.z).toBeCloseTo(5, 9);
   });
 });
+
+// (2026-12-15: one hard sun on an airless rock, no sky fill: the environment had laid a pink sheen on the lit side
+// and lifted the night side off black)
+describe('the belt’s light', () => {
+  it('takes no environment fill on any of its rocks', async () => {
+    const { BELT_ENV, createBelt } = await import('./belt');
+    expect(BELT_ENV).toBe(0);
+    const belt = createBelt({ count: 200 });
+    let n = 0;
+    belt.group.traverse((o) => {
+      if (!o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh) return;
+      for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) {
+        expect(m.envMapIntensity, o.name || o.type).toBe(0);
+        n++;
+      }
+    });
+    expect(n).toBeGreaterThan(0);
+    belt.dispose();
+  });
+});

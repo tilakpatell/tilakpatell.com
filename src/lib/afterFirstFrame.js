@@ -1,7 +1,6 @@
 // `fn` in an idle moment once a world on the page has drawn its first frame
 // (the runtime marks its box data-gl="on" after its first draw: runtime/
-// useWorld), so what a first frame doesn't use (the crew's recordings'
-// index, say) isn't on its way. Returns a cancel. The drawing, the watching
+// useWorld). Returns a cancel. The drawing, the watching
 // and the idle moment can be handed in (a test's).
 //
 // afterFirstFrame(fn, { drawn, watch, idle }) → cancel()

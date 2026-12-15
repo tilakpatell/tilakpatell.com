@@ -5,6 +5,8 @@ export const PACK = {
   src: ['src/runtime/imperial', 'src/components/deathstar/inside', 'src/pages/DeathStarInside.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
     '/models/imperial/star-destroyer.glb',
+    '/models/imperial/star-destroyer.lo.glb',
+    '/textures/universe/sky-glow-sm.webp',
     '/models/imperial/orbit.png',
     '/models/galaxy/kits/venator-corridor.glb',
     '/models/galaxy/kits/venator-corridor.lo.glb',

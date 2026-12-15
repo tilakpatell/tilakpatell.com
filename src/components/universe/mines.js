@@ -1,5 +1,6 @@
-// The minefield's mines, drawn (minefield.js has the rules): dark spiked
-// balls, one instanced draw, each with a red light on top that blinks,
+// The minefield's mines, drawn (minefield.js has the rules): armoured balls
+// horned with contact fuses, built from the hull's kit (mineHull.js), one
+// instanced draw a material, each with a red light on top that blinks,
 // quicker the nearer you are (a second instanced draw, bright enough to
 // bloom). Each is a target the guns can lock on to and a bolt can set off;
 // a ship that comes close sets one off; one going off sets off its
@@ -14,56 +15,40 @@
 // of: the map's, unless it's handed the frame's (a generated planet among them).
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MINE, chainFrom, layMines, mineBlast, mineHit, minefieldLane } from './minefield';
 import { SOLIDS } from './ship';
-import { upgrade } from './meshyProps';
+import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
+import { buildMine } from './mineHull';
 
 const LIFE = 75; // seconds a field stays, unless you're long past it
 const GONE = 260; // or once you're this far from it
 const BOLT_R = 0.12;
 const BLINK = { far: 1.1, near: 6, close: 14 }; // blinks a second, out of range and right by it; and from how far it quickens
 
-// a mine, a unit across: a ball with twelve spikes (an icosahedron's corners)
-function mineGeometry() {
-  const parts = [new THREE.IcosahedronGeometry(0.5, 2)];
-  // faceted: only its corners are read, where the spikes stand; it isn’t drawn
-  const corners = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
-  const seen = [];
-  const up = new THREE.Vector3(0, 1, 0);
-  const d = new THREE.Vector3();
-  for (let i = 0; i < corners.count; i++) {
-    d.fromBufferAttribute(corners, i).normalize();
-    if (seen.some((v) => v.distanceToSquared(d) < 1e-4)) continue;
-    seen.push(d.clone());
-    const spike = new THREE.CylinderGeometry(0.02, 0.07, 0.36, 12);
-    spike.translate(0, 0.62, 0);
-    spike.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d));
-    parts.push(spike);
-  }
-  // (the ball, an icosahedron with detail, comes without an index: only the
-  // spikes are un-indexed, so they merge with it)
-  // (each part keeps its own normals: worked out again over the merge, every face was lit flat)
-  const merged = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
-  for (const g of parts) g.dispose();
-  return merged;
-}
+// what a mine is built to on each level: the same mine, lighter lower down
+const DETAIL = { low: 0.3, mid: 0.6, high: 1, ultra: 1 };
 
 export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   const MAX = MINE.n;
-  const geo = mineGeometry();
-  const mat = new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.42, metalness: 0.75 });
-  const mesh = new THREE.InstancedMesh(geo, mat, MAX);
+  // the mine, built from the kit: a mesh a material, each instanced, the materials the hull's (laid on as they come)
+  const level = tier === 'low' ? 'low' : tier === 'high' || tier === 'ultra' ? 'high' : 'mid';
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
+  const built = buildMine({ detail: DETAIL[level] }).slots;
+  const parts = Object.entries(built)
+    .filter(([slot, b]) => mats[slot] && b.position.length)
+    .map(([slot, b]) => {
+      const m = new THREE.InstancedMesh(hullGeometry(b), mats[slot], MAX);
+      m.name = `mines:${slot}`;
+      return m;
+    });
   const lampGeo = new THREE.SphereGeometry(1, small ? 6 : 10, small ? 4 : 8);
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.35, 0.2), toneMapped: false });
   const lamps = new THREE.InstancedMesh(lampGeo, lampMat, MAX);
-  for (const m of [mesh, lamps]) {
+  for (const m of [...parts, lamps]) {
     m.count = 0;
     m.frustumCulled = false;
     parent.add(m);
   }
-  mesh.name = 'mines';
-  upgrade(mesh, 'mine', { tier }); // (from mid up, Meshy's mine in its place, when it comes: meshyProps.js)
   lamps.name = 'mine lamps';
   for (let i = 0; i < MAX; i++) lamps.setColorAt(i, new THREE.Color(1, 1, 1));
 
@@ -83,22 +68,23 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   let shipAt = null;
 
   const draw = () => {
-    mesh.count = live.length;
+    for (const m of parts) m.count = live.length;
     lamps.count = live.length;
     live.forEach((r, i) => {
       q.setFromEuler(e.set(r.spin[0] * clock, r.spin[1] * clock + r.phase, r.spin[2] * clock));
       sc.setScalar(r.size * 2);
-      mesh.setMatrixAt(i, m4.compose(r.at, q, sc));
-      // (its lamp on its top, blinking: quicker the nearer you are)
-      top.set(0, r.size * 1.02, 0).applyQuaternion(q).add(r.at);
+      m4.compose(r.at, q, sc);
+      for (const m of parts) m.setMatrixAt(i, m4);
+      // (its lamp in the housing on its top, blinking: quicker the nearer you are)
+      top.set(0, r.size * 1.12, 0).applyQuaternion(q).add(r.at);
       const d = shipAt ? shipAt.distanceTo(r.at) : Infinity;
       const rate = d >= BLINK.close ? BLINK.far : BLINK.near - ((BLINK.near - BLINK.far) * d) / BLINK.close;
       const on = Math.sin((clock * rate + r.phase) * Math.PI * 2) > 0.2 ? 1 : 0.12;
-      sc.setScalar(r.size * 0.3);
+      sc.setScalar(r.size * 0.14); // (a lamp that fits its housing: it reads far off by its light, not its size)
       lamps.setMatrixAt(i, m4.compose(top, q, sc));
       lamps.setColorAt(i, lit.setScalar(on));
     });
-    mesh.instanceMatrix.needsUpdate = true;
+    for (const m of parts) m.instanceMatrix.needsUpdate = true;
     lamps.instanceMatrix.needsUpdate = true;
     if (lamps.instanceColor) lamps.instanceColor.needsUpdate = true;
   };
@@ -198,17 +184,12 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
     },
 
     dispose() {
-      for (const m of [mesh, lamps]) {
+      for (const m of [...parts, lamps]) {
         m.removeFromParent();
         m.dispose();
       }
-      mesh.userData.propGone = true;
-      if (mesh.userData.prop) {
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
-      geo.dispose();
-      mat.dispose();
+      for (const m of parts) m.geometry.dispose();
+      for (const m of Object.values(mats)) if (m?.isMaterial) m.dispose();
       lampGeo.dispose();
       lampMat.dispose();
     },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GAME_NAMES, MESHY_NAMES, bindRestOf, SOURCE_PARENT, SOURCE_REST, STROKE_BONES, parseStrokes, retargetFrame, rigNames, rigTarget, sampleLocal, strokeClip } from './strokes';
+import { GAME_NAMES, MESHY_NAMES, SOURCES, bindRestOf, SOURCE_PARENT, SOURCE_REST, STROKE_BONES, parseStrokes, retargetFrame, rigNames, rigTarget, sampleLocal, strokeClip } from './strokes';
 
 const file = (name) => {
   const b = readFileSync(`public/models/duel/strokes-${name}.bin`);
@@ -52,6 +52,46 @@ describe('the owner’s strokes, read', () => {
   });
   it('refuses a file that is not one', () => {
     expect(() => parseStrokes(new Uint8Array([1, 2, 3, 4, 0, 0, 0, 0]).buffer)).toThrow();
+  });
+});
+
+// each file's model, as glTF holds it: its bones' local rotations at rest, and its hips
+const modelRest = (who) => {
+  const b = readFileSync(`public/models/seven-forms/${who}.glb`);
+  const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+  const node = (bone) => json.nodes.find((n) => n.name === `mixamorig:${bone}`);
+  return { rest: Object.fromEntries(STROKE_BONES.map((bone) => [bone, new THREE.Quaternion(...(node(bone).rotation ?? [0, 0, 0, 1]))])), hipsY: node('Hips').translation[1] };
+};
+
+describe('the two files, each from the rig it was recorded on', () => {
+  it('takes each set’s rest and hips from its own model: the duelist’s, Vader’s', () => {
+    for (const who of ['duelist', 'vader']) {
+      const own = modelRest(who);
+      expect(SOURCES[who].hipsY, who).toBeCloseTo(own.hipsY, 3);
+      for (const bone of STROKE_BONES) expect(new THREE.Quaternion(...SOURCES[who].rest[bone]).angleTo(own.rest[bone]), `${who} ${bone}`).toBeLessThan(0.01);
+    }
+    // (the two rigs stand apart: Vader's rest for the duelist's set had every stroke up to a quarter turn off)
+    const most = Math.max(...STROKE_BONES.map((b) => new THREE.Quaternion(...SOURCES.duelist.rest[b]).angleTo(new THREE.Quaternion(...SOURCES.vader.rest[b]))));
+    expect(most).toBeGreaterThan(0.4);
+    expect(SOURCE_REST).toBe(SOURCES.vader.rest);
+  });
+  it('plays a duelist’s stroke on the duelist’s own rig as recorded, every bone, every clip', () => {
+    const strokes = parseStrokes(file('duelist'));
+    const target = rigTarget(skeleton((b) => new THREE.Quaternion(...SOURCES.duelist.rest[b]).normalize(), GAME_NAMES), { names: GAME_NAMES });
+    let worst = 0;
+    for (const clip of Object.values(strokes.clips))
+      for (const f of [0, clip.n >> 1, clip.n - 1]) {
+        const local = sampleLocal(strokes, clip, f);
+        const out = retargetFrame(local, target, SOURCES.duelist);
+        STROKE_BONES.forEach((b, i) => {
+          worst = Math.max(worst, out[b].angleTo(new THREE.Quaternion(local[i * 4], local[i * 4 + 1], local[i * 4 + 2], local[i * 4 + 3])));
+        });
+      }
+    expect(worst).toBeLessThan(0.02);
+    // and its hips stand where the duelist's do, a stroke's rise and drop on top
+    const clip = strokeClip(strokes, 'Sword_Parry', target, { source: SOURCES.duelist });
+    const hips = clip.tracks.find((t) => t.name === 'Hips.position');
+    expect(hips.values[1]).toBeCloseTo(0.95 + (strokes.clips.Sword_Parry.hp[1] - SOURCES.duelist.hipsY) * (0.95 / SOURCES.duelist.hipsY), 4);
   });
 });
 

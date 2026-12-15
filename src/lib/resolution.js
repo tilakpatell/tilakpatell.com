@@ -23,6 +23,7 @@
 // ASTRA
 // astraUltra(w, h, dpr) → Astra's Ultra ratio for a w × h CSS window
 // astraStrong(w, h) → the ratio that draws 3840 px on the long edge
+// ultra4kRatio(viewport) → the optional Ultra target for a map or flight
 // strongCard(renderer) → whether Astra's own list names this card
 // siteUltra(dpr, row) → the site's row: the screen's, at least its least, at most its most
 // ultraRatio({ w, h, dpr, renderer, row }) → the most of them
@@ -40,6 +41,17 @@ const longOf = (w, h) => Math.max(1, w, h);
 export const astraUltra = (w, h, dpr = 1, a = ASTRA) => Math.min(a.side / longOf(w, h), Math.max(a.least, dpr * a.over));
 
 export const astraStrong = (w, h, a = ASTRA) => Math.min(a.side, a.long) / longOf(w, h);
+
+// Map and flight can request Astra's 4K target independently of the card
+// name. The site has already decided whether to run Ultra. Keep the aspect
+// ratio on a tablet or a wide screen and leave a box still measuring alone.
+export function ultra4kRatio(viewport) {
+  const { w, h } = viewport ?? {};
+  if (!(w > 1 && h > 1)) return 0;
+  const ratio = astraStrong(w, h);
+  // Three floors each side of the drawing buffer. Guard against 3839.999…
+  return ratio * longOf(w, h) < ASTRA.long ? ratio * (1 + Number.EPSILON) : ratio;
+}
 
 export const strongCard = (renderer = '', a = ASTRA) => a.strong.test(String(renderer ?? ''));
 
