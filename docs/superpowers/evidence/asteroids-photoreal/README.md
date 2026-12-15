@@ -14,6 +14,10 @@ The three close pairs are on full sharpness with the HUD hidden, the belt held s
 
 Not shot yet: a loose rock by the ship (a meteor storm) and a generated field.
 
+## No rock through another
+
+`sown-belt-boulder.jpg`, `sown-belt.jpg` (High), `sown-belt-boulder-low.jpg`, `sown-belt-low.jpg` (Low): each before on the left, after on the right: 305 pairs of the home belt’s 2,140 rocks overlapped, by as much as 79 %: in the boulder view a dark rock sat inside the boulder. Each pair is pushed apart, half each, until their clearances (1.4 × the largest scale) meet; the boulder now stands clear. Triangles in the frame as before (High boulder view 1,287,226 against 1,287,126)
+
 ## After, step by step
 
 | step | pictures | what changed |
