@@ -22,7 +22,8 @@ So a run was as long as its longest job, `Multiplayer` or `AI`, and each of the 
 - **Side by side.** The suite runs a quarter a runner (`Tests (1/4)` … `(4/4)`, `vitest --shard`). `Multiplayer` is a job a check (`universe`, `fly`, `party`, `grid`; the fly-to check, which is reported and never red, rides with the shortest). The AI’s render tier is a job of its own, a third of the models a runner (`AI_RENDER_SHARD`), beside the contract tests.
 - **Only what the change can break.** `scripts/ci-scope.mjs` answers twice: `code` (false for pages alone, as before) and `site` (false when nothing a browser is served changed: pages, proofs, tests, the tooling of the docs and the sessions, by a short list of names). `Worlds` and `Multiplayer` run only when `site` is true; scene and level code always is. A test walks the imports of the dev server and the browser checks and fails if the list names one of them.
 - **Every job that runs is a gate.** `Multiplayer` loses `continue-on-error`. A check that can catch a regression in what a pull request touches is required for it; one that cannot is not run. A job that failed in the harness is run again once, alone.
-- **The merge queue’s trigger.** `ci.yml` runs on `merge_group` too, whole.
+- **The merge queue’s trigger.** `ci.yml` runs on `merge_group` too, whole; `Docs` too, the tree alone (a queue’s commit has no pull request to read).
+- **One name to require.** `Gate`, the last job of `ci.yml`, needs every other and is red when one failed or was cancelled, green when each passed or was skipped for the change. A matrix’s rows and a skipped job have names GitHub would need one by one; the queue requires `Gate` and `Docs`.
 
 ## Consequences
 
@@ -30,7 +31,7 @@ So a run was as long as its longest job, `Multiplayer` or `AI`, and each of the 
 - It costs more runner minutes, not fewer: each job pays the checkout (79 to 193 s: `public/` is 1.4 GB) and the install again. Sixteen jobs a whole run, where there were seven.
 - The docs’ own tooling, a proof or a test alone no longer waits on seven browser jobs.
 - A flaky two-browser check now holds a merge until it is run again. At 3 red in 23 that is one pull request in eight, for the price of never again merging a real one.
-- The checks’ names changed (`Multiplayer` is four, `Tests` is new): any list of required checks kept on GitHub names the new ones.
+- The checks’ names changed (`Multiplayer` is four, `Tests` is new); a list of required checks names `Gate` and `Docs` alone.
 - Not done: the checkout itself. A sparse one would save a minute a job, but the suite and the dev server read `public/`, and which parts is not known.
 
 ## Revisit when

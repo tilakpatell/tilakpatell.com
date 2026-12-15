@@ -397,3 +397,24 @@ jobs:
             lines=$(grep -E '^(ok|FAIL|note|fly:|party:|errors:|ALL OK|[0-9]+ FAILED|     )' "$log" | cut -c1-300 | sed -e 's/%/%25/g' | awk 'NR <= 40 { printf "%s%%0A", $0 }' || true)
             echo "::notice title=${check}::${lines}"
           done
+
+  # One name for every job above, for a list of required checks (the merge
+  # queue's, docs/SESSION.md step 7): red when any job failed or was
+  # cancelled, green when each passed or was rightly skipped for the change
+  # (the Scope job). A matrix's rows and a skipped job need no names of their
+  # own, so the list stays Gate and Docs whatever this file grows.
+  gate:
+    name: Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [scope, ci, test, worlds, ai, ai-render, online]
+    if: ${{ always() }}
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "jobs: $RESULTS"
+          if echo "$RESULTS" | grep -qE '"(failure|cancelled)"'; then
+            echo "::error title=Gate::a job above failed or was cancelled"
+            exit 1
+          fi
