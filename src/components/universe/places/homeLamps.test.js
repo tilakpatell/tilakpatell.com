@@ -173,15 +173,29 @@ describe('a home station’s lamps, drawn', () => {
     expect(lit().color.g).toBeGreaterThan(lit().color.r * 5);
     expect(sig()).toBe(was);
     lamps.dispose();
-    const shop = createHomeLamps('projects', { tier: 'mid' });
-    const before = lightsIn(shop.pool).map((l) => l.id).join();
-    const at = (x, z) => {
-      shop.update(0.016, { x, z: z + 1, room: 'hall' }, () => true, { t: 2, crane: [x, 8.7, z], arcs: [] });
-      return lightsIn(shop.pool).filter((l) => l.isSpotLight && l.intensity > 0).map((l) => `${l.position.x},${l.position.z}`);
+    // (Contact’s beacon, a spot on a path: where its beam is at the station’s clock)
+    const array = createHomeLamps('contact', { tier: 'ultra' });
+    const before = lightsIn(array.pool).map((l) => l.id).join();
+    const hall = homeInteriorOf('contact').rooms.find((r) => r.id === 'hall');
+    const at = (t) => {
+      array.update(0.016, { x: hall.x, z: hall.z, room: 'hall' }, () => true, { t });
+      return lightsIn(array.pool).filter((l) => l.isSpotLight && l.intensity > 0).map((l) => `${l.target.position.x.toFixed(2)},${l.target.position.z.toFixed(2)}`).sort().join(' ');
     };
-    expect(at(-3.15, -23.9)).toContain('-3.15,-23.9');
-    expect(at(1.4, -20)).toContain('1.4,-20');
-    expect(lightsIn(shop.pool).map((l) => l.id).join()).toBe(before);
-    shop.dispose();
+    expect(at(0)).not.toBe(at(3));
+    expect(lightsIn(array.pool).map((l) => l.id).join()).toBe(before);
+    array.dispose();
+  });
+
+  it('a station that stages its own rooms has no lamp of the dock’s, and the dock’s three lights give it nothing', () => {
+    const lamps = createHomeLamps('projects', { tier: 'ultra' });
+    expect(lamps.count).toMatchObject({ spots: 0, points: 0 });
+    expect(lightsIn(lamps.pool)).toEqual([]);
+    const light = () => ({ color: new THREE.Color(), intensity: 3 });
+    const [key, fill, ambient] = [light(), light(), light()];
+    for (const room of ['bay', 'prom', 'bayC', 'deck']) {
+      lamps.grade(key, fill, ambient, { x: 0, z: 30, room });
+      expect([key.intensity, fill.intensity, ambient.intensity], room).toEqual([0, 0, 0]);
+    }
+    lamps.dispose();
   });
 });

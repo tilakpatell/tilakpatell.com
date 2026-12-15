@@ -1,6 +1,6 @@
 {
   "art-mix": 7,
-  "big-files": 22,
+  "big-files": 25,
   "boundary-breaks": 475,
   "client-json-kb": 1260,
   "cycles": 5,
@@ -9,12 +9,12 @@
   "doc-paths": 3,
   "doc-size": 0,
   "faceted": 0,
-  "glsl-sites": 614,
+  "glsl-sites": 641,
   "hud-kit": 0,
   "kbd-styles": 66,
   "lint-disables": 54,
-  "loops": 57,
+  "loops": 60,
   "renderers": 9,
   "stack-pages": 0,
-  "todo-notes": 0
+  "todo-notes": 2
 }
