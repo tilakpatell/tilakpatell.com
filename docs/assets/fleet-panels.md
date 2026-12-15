@@ -20,6 +20,8 @@ Each triangle projects along the largest component of its face normal, in ship c
 
 On High and Ultra, a painted hull with a smaller colour map samples the 4K plate colour once over the original markings. The shader varies their reflectance in linear RGB before lighting. It centres the change on the tile’s last mip, sRGB 199 or 0.571 in linear space. A distant ship keeps its original brightness. The material’s `map` still reports the source artwork. `shipRow(root).maps.plateColourMap` reports the extra layer, including on tinted copies.
 
+The galaxy and its surface module both list 37 MB for arrival. The first Mid ship that needs the full set adds 1.84 MB to the earlier 35 MB estimate.
+
 The first near ship needing a map loads it through the shared texture cache. Low, Mid, data saver and hulls with their own 4K paint skip the secondary colour sample. A capital with all its relief and metal maps can load the colour alone. With all three maps on a device using BC7 or ASTC 4×4, the figures below include the full mip chain.
 
 | Detail | Side | Download | Graphics memory |

@@ -10,6 +10,8 @@ Open `#/deathstar/inside?ship=destroyer`. From the bridge go aft, take the lift,
 
 ## Renders
 
+Open the [Destroyer in orbit](destroyer-4k.webp) and the [briefing room](briefing-4k.webp) at 3,840 × 2,160. Both run on Ultra. The first uses the exterior scene’s own camera, sun, 4,096 px shadow map and compositor. The second uses the walk camera between the benches at the open door. These are full resolution WebP copies of the browser captures.
+
 These frames use the real room builders in headless Chromium with software WebGL. To see the same angles, open `?quality=ultra#/deathstar/inside?ship=destroyer&view=exterior`, then choose Hull. Check the bridge and hangar at `?quality=low` from Command walk and Flight line. The bridge and hangar each keep one fixed shadow map per visit. The desk lamps, wall slots and polished deck should stay legible under the window and wing shadows.
 
 ![The hull in orbit](destroyer-ultra.jpg)
