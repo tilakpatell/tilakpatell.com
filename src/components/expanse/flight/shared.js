@@ -37,8 +37,10 @@ import { client as durableClient, signIn as durableSignIn } from '../../../lib/d
 import { createEntityLoader } from '../../../lib/durable/entityLoader';
 import { cellOf } from '../../../lib/durable/entities';
 import { groundVersionOf } from '../../../lib/land/flight/planetSpec';
+import { gentleNear } from '../../../lib/land/flight/hosted';
+import { chartOf } from '../../../lib/land/flight/sphere';
 import { forwardOf } from './flightRules';
-import { netKeyOf } from './flightProtocol';
+import { netKeyOf, worldKeyOf } from './flightProtocol';
 import { BUILD, canBuild, grounded, nearestOwn, placementFor } from './buildRules';
 import { BOLT, TURRET, aimTurret, boltHits, muzzleOf, newTurret, stepBolt } from './turretRules';
 import { createFlightOnline } from './online';
@@ -60,7 +62,7 @@ const devDurable = () => (import.meta.env?.DEV && typeof window !== 'undefined' 
 export function createSharedWorld({
   parent,
   spec,
-  net = netKeyOf(spec.id),
+  net = netKeyOf(worldKeyOf(spec)),
   palette,
   groundAt,
   tell = () => {},
@@ -73,9 +75,17 @@ export function createSharedWorld({
   makeBolts = createBolts,
   signIn = durableSignIn,
 }) {
-  const planetId = spec.id;
+  // (one ground, one set of builds: flightProtocol.js's worldKeyOf, an old id wrapped onto this world or its
+  // own Astra address open the same)
+  const planetId = worldKeyOf(spec);
   // (the ground its builds are stored on: planetSpec.js's groundVersionOf, a named world's own over the generated one)
   const groundVersion = groundVersionOf(spec);
+  // (a named world on Astra's ground: a thing built on its hand-made ground is stood on the nearest gentle dry
+  // land, the spot it was built on where that will do: buildRules.js's grounded, lib/land/flight/hosted.js)
+  const chart = spec.dress && spec.hosted ? chartOf(spec.round.at, spec.round.radius) : null;
+  const standNear = chart ? (x, z) => gentleNear(spec.hosted, chart, [x, z], FOOT) : null;
+  const adrift = new Map();
+  const FOOT = 4; // (metres: the ground a build stands on is gentle across this far each way)
   const readOnly = spec.buildable === false;
   const db = durable === undefined ? (devDurable() ?? durableClient()) : durable;
   const loader = db ? makeLoader({ client: db, planetId }) : null;
@@ -105,7 +115,13 @@ export function createSharedWorld({
 
   // what a held entity is, drawn and aimed
   const show = (e) => {
-    const g = grounded(e, groundVersion, groundAt);
+    const g = grounded(e, groundVersion, groundAt, standNear);
+    // (no land in reach to stand it on: kept in the store as it was, not drawn, listed by adrift())
+    if (g.adrift) {
+      adrift.set(g.id, g);
+      return;
+    }
+    adrift.delete(g.id);
     structures.set(g);
     if (g.type !== 'turret') return;
     const was = turrets.get(g.id);
@@ -244,6 +260,8 @@ export function createSharedWorld({
   }
 
   return {
+    // the builds here with no land in reach to stand on, kept as stored and not drawn: [{ id, type, owner, x, z }]
+    adrift: () => [...adrift.values()].map(({ id, type, owner, x, z }) => ({ id, type, owner: owner ?? null, x, z })),
     // into the planet's room as `name` (null: out of it); `hidden(id)` is the
     // roster's blocks, `ally(id)` its allies and mates (the same key in every
     // room), asked as they're drawn and counted; `quip(id)` what one has just

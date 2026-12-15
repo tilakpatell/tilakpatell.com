@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { budget } from '../../../lib/budgets';
 import { loadKit } from '../../../lib/three/kitNodes';
 import { MANIFEST, fakeLoad } from '../../../lib/three/kit.fixture';
-import { SIZE, createLiving, keepOf, reachOf, shadeOf, shareOf } from './living';
+import { SIZE, VERGE, createLiving, keepOf, reachOf, shadeOf, shareOf } from './living';
 import { createSolids } from './walker';
 
 const flat = () => 0;
@@ -64,6 +64,23 @@ describe('keepOf', () => {
     expect(keep(200, 50, tuft)).toBe(true);
     expect(keep(200, 50, tree)).toBe(false);
     expect(keep(200, 70, tree)).toBe(true);
+  });
+
+  it('keeps off a site’s paving: nothing on a street or a ring road, a tree’s trunk further off its edge', () => {
+    // a street 9 m wide along z = 100, and a ring road 6 m wide, 60 m round (300, 300)
+    const paved = { reach: 590, paving: [{ a: [-200, 100], b: [200, 100], w: 9 }, { at: [300, 300], r: 60, w: 6 }] };
+    const k = keepOf({ site: paved, heightAt: () => 0, avoid: [] });
+    expect(k(50, 100, tuft)).toBe(false);
+    expect(k(50, 104, tuft)).toBe(false);
+    expect(k(50, 100 + 4.5 + VERGE.plants + 0.1, tuft)).toBe(true);
+    expect(k(50, 100 + 4.5 + VERGE.plants + 0.1, { band: 'trees' })).toBe(false);
+    expect(k(50, 100 + 4.5 + VERGE.trees + 0.1, { band: 'trees' })).toBe(true);
+    // (past the street's end it is ground again)
+    expect(k(230, 100, tuft)).toBe(true);
+    expect(k(360, 300, tuft)).toBe(false);
+    expect(k(300, 300, tuft)).toBe(true);
+    // (and a site with none is as it was)
+    expect(keepOf({ site: { reach: 590 }, heightAt: () => 0, avoid: [] })(50, 100, tuft)).toBe(true);
   });
 
   it('keeps out of the water, out of a wall and inside the ground', () => {
