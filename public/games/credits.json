@@ -8118,8 +8118,8 @@
   },
   "imperial/turrets/turbolaser": {
     "source": "https://www.meshy.ai",
-    "id": "01a27b63-65e8-7024-81b7-c59c19e359ae",
-    "name": "a heavy twin-barrel gun house for the Star Destroyer’s turret drums, generated for this site with Meshy AI from the site’s own words, cut into a house and its barrels by the site’s pipeline (scripts/meshy-imperial.mjs, scripts/imperial-turret.mjs); an addition on the owner’s hull, which it does not change",
+    "id": "01a27b85-9a68-71f6-845a-6230575d3cab",
+    "name": "a heavy eight-barrel gun house (an Imperial II’s octuple barbette) for the Star Destroyer’s turret drums, generated for this site with Meshy AI from the site’s own words, cut into a house and its barrels by the site’s pipeline (scripts/meshy-imperial.mjs, scripts/imperial-turret.mjs); an addition on the owner’s hull, which it does not change",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
