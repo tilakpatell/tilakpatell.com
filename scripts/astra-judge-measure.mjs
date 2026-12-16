@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { aerial, banding, clipping, colour, holes, likeness, repetition, scale, shimmerExcess, straightness } from './lib/photoreal.mjs';
-import { LANES, owner, plan, sizeLabel, usable, verdict } from './lib/judge-run.mjs';
+import { LANES, owner, plan, sizeLabel, surveyWorlds, usable, verdict } from './lib/judge-run.mjs';
 import { treeForms } from '../src/astra/woodland.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -97,7 +97,11 @@ const rows = [];
 const records = []; // each world's planned and usable shots, for the verdict
 const sizes = new Set();
 let air = true; // the world being measured has air (its record's world.air)
-const fault = (f) => faults.push({ ...f, lane: owner(f.measure, f.view, f.type, air), laneName: LANES[owner(f.measure, f.view, f.type, air)] });
+const { worlds: listed } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-judge/worlds.json'), 'utf8'));
+// (a world with an art style, a named row's `style`: its colour is the style's, so a colour fault says so; the gate is
+// as it is, its threshold the owner's to change)
+const styleOf = (id) => listed.find((w) => w.id === id)?.style ?? null;
+const fault = (f) => faults.push({ ...f, ...(f.measure === 'colour' && styleOf(f.world) ? { style: styleOf(f.world), note: `style: ${styleOf(f.world)}${f.note ? `; ${f.note}` : ''}` } : {}), lane: owner(f.measure, f.view, f.type, air), laneName: LANES[owner(f.measure, f.view, f.type, air)] });
 for (const id of worlds) {
   const rec = JSON.parse(readFileSync(join(SHOTS, id, 'shots.json'), 'utf8'));
   const type = rec.type;
@@ -186,8 +190,9 @@ mkdirSync(join(ROOT, 'lab/astra-judge'), { recursive: true });
 writeFileSync(join(ROOT, 'lab/astra-judge/measures.json'), `${JSON.stringify(rows)}\n`);
 const round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
 writeFileSync(join(OUT, 'references.json'), `${JSON.stringify(round({ all: summary(refs), airAndGround: near, each: refs.map((r) => ({ id: r.id, types: r.types, view: r.view, time: r.time, body: r.body, m: r.m })) }), null, 1)}\n`);
-const { worlds: listed } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-judge/worlds.json'), 'utf8'));
-const v = verdict(listed.map((w) => w.id), records, faults);
+// (the verdict is over the survey's own worlds: a named world, judged alone, never makes it partial)
+const survey = surveyWorlds(listed).map((w) => w.id);
+const v = verdict(survey, records.filter((r) => survey.includes(r.id)), faults);
 const unsettled = records.flatMap((r) => r.unsettled.map((n) => `${r.id}/${n}`));
 const shimmers = rows.filter((r) => r.name === 'shimmer');
 writeFileSync(join(OUT, 'faults.json'), `${JSON.stringify(round({ worlds: worlds.length, shots: rows.filter((r) => r.view).length, sizes: [...sizes], verdict: v, unsettled, shimmer: shimmers.map((r) => ({ world: r.world, still: r.still.ratio, moved: r.moved.ratio, visible: r.moved.visible, excess: r.excess, measurable: r.measurable })), faults }), null, 1)}\n`);
@@ -203,7 +208,7 @@ const md = [
   '',
   '| # | severity | world | camera | measure | value | threshold | lane |',
   '| --- | --- | --- | --- | --- | --- | --- | --- |',
-  ...faults.map((f) => `| ${f.rank} | ${f.severity} | ${f.world} (${f.at}) | ${f.quality} ${f.view} ${f.time} | ${f.measure} | ${f.value} | ${f.threshold} | ${f.laneName} |`),
+  ...faults.map((f) => `| ${f.rank} | ${f.severity} | ${f.world} (${f.at}) | ${f.quality} ${f.view} ${f.time} | ${f.measure}${f.style ? ` (style: ${f.style})` : ''} | ${f.value} | ${f.threshold} | ${f.laneName} |`),
   '',
 ].join('\n');
 writeFileSync(join(OUT, 'faults.md'), md);

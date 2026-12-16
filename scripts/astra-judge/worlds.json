@@ -31,15 +31,15 @@
     { "id": "ringed-giant", "type": "gas giant", "at": "u1:mw:0:3" },
     { "id": "ice-giant", "type": "gas giant", "at": "u1:mw:0:4" },
     { "id": "hot-jupiter", "type": "gas giant", "at": "u1:mw:101:0" },
-    { "id": "gazorpazorp", "type": "desert", "named": "gazorpazorp", "at": "u1:mw:4091:4", "site": [170, 12] },
-    { "id": "birdworld", "type": "ocean", "named": "birdworld", "at": "u1:mw:7195:1", "site": [170, 12] },
-    { "id": "cronenberg", "type": "temperate", "named": "cronenberg", "at": "u1:mw:16470:3", "site": [170, 12] },
-    { "id": "squanch", "type": "ocean", "named": "squanch", "at": "u1:mw:13483:3", "site": [147, 12] },
-    { "id": "pluto", "type": "ice", "named": "pluto", "at": "u1:mw:11986:5", "site": [101, 12] },
-    { "id": "gearworld", "type": "desert", "named": "gearworld", "at": "u1:mw:2869:4", "site": [170, 12] },
-    { "id": "resort", "type": "temperate", "named": "resort", "at": "u1:mw:5932:4", "site": [170, 12] },
-    { "id": "nuptia", "type": "temperate", "named": "nuptia", "at": "u1:mw:3966:5", "site": [147, 12] },
-    { "id": "purge", "type": "grassland", "named": "purge", "at": "u1:mw:18017:1", "site": [170, 12] },
-    { "id": "snakeplanet", "type": "jungle", "named": "snakeplanet", "at": "u1:mw:16206:2", "site": [147, 12] }
+    { "id": "gazorpazorp", "type": "desert", "named": "gazorpazorp", "at": "u1:mw:4091:4", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "birdworld", "type": "ocean", "named": "birdworld", "at": "u1:mw:7195:1", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "cronenberg", "type": "temperate", "named": "cronenberg", "at": "u1:mw:16470:3", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "squanch", "type": "ocean", "named": "squanch", "at": "u1:mw:13483:3", "site": [147, 12], "style": "rick-and-morty" },
+    { "id": "pluto", "type": "ice", "named": "pluto", "at": "u1:mw:11986:5", "site": [101, 12], "style": "rick-and-morty" },
+    { "id": "gearworld", "type": "desert", "named": "gearworld", "at": "u1:mw:2869:4", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "resort", "type": "temperate", "named": "resort", "at": "u1:mw:5932:4", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "nuptia", "type": "temperate", "named": "nuptia", "at": "u1:mw:3966:5", "site": [147, 12], "style": "rick-and-morty" },
+    { "id": "purge", "type": "grassland", "named": "purge", "at": "u1:mw:18017:1", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "snakeplanet", "type": "jungle", "named": "snakeplanet", "at": "u1:mw:16206:2", "site": [147, 12], "style": "rick-and-morty" }
   ]
 }

@@ -22,3 +22,12 @@ describe("the judge's named worlds", () => {
     expect(worlds.filter((w) => !w.named)).toHaveLength(30);
   });
 });
+
+describe("the survey's verdict", () => {
+  it('is over the thirty worlds alone, never a named one', async () => {
+    const { surveyWorlds } = await import('./judge-run.mjs');
+    const list = surveyWorlds(worlds);
+    expect(list).toHaveLength(30);
+    expect(list.some((w) => w.named)).toBe(false);
+  });
+});
