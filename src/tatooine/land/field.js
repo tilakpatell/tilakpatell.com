@@ -4,7 +4,7 @@
 // samples. Past its edge the ground eases to the field's rim height over
 // `skirt` metres. The same read runs in the shader (FIELD_GLSL). Pure.
 
-export function createField(n, size, data = new Float32Array(n * n), skirt = 4000) {
+export function createField(n, size, data = new Float32Array(n * n), skirt = 600) {
   return { n, size, data, skirt, cell: size / (n - 1) }
 }
 
