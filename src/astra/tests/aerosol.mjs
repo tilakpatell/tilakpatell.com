@@ -2,7 +2,6 @@
 // visibility that gives; the shader's twin and the flight's copies.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import {setElevations} from '../elevate.js'
 import {AEROSOL,aerosolColumn,aerosolHere,visibilityKm,aerosolGLSL} from '../aerosol.js'
 
@@ -48,10 +47,6 @@ test('The shader and the flight\'s copies hold the same column',async()=>{
   // with the switch off the old text stays (the baseline, a9405ee)
   const off=(await import('../air.js?aerosol-off')).airGLSL
   assert.ok(off.includes('float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+.052*uDesert)'))
-  // the flight's dome, sky and closed-form air take the same column (they may not import Astra's modules first)
-  for(const file of ['aerial.js','astraAir.js','skyLook.js']){
-    const text=fs.readFileSync(new URL(`../../components/expanse/flight/${file}`,import.meta.url),'utf8')
-    assert.ok(/\(\s*0?\.03 \+ 0?\.6 ?\*/.test(text),file)
-    assert.ok(!/\.010? \+ 0?\.04 ?\*/.test(text),file+' keeps no old column')
-  }
+  // (the flight's own copies of the column are held to these numbers by its own test, aerial.test.js)
+  assert.equal(AEROSOL.base,.03);assert.equal(AEROSOL.perHaze,.6)
 })

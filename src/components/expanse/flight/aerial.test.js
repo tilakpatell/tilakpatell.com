@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FADE, aerialOf, aerialUniforms, closingOf, depthOf, pathOf, throughOf } from './aerial';
 
@@ -100,5 +101,15 @@ describe('the air between the eye and the ground', () => {
     expect(u.mie).toEqual([a.mie, 1 / 1280]);
     expect(FADE).toBeGreaterThan(0.5);
     expect(FADE).toBeLessThan(1);
+  });
+});
+
+describe('the air’s haze, as Astra measures it', () => {
+  it('takes Astra’s column in each of the flight’s copies: 0.03 + 0.6 × the haze (src/astra/aerosol.js)', () => {
+    for (const file of ['aerial.js', 'astraAir.js', 'skyLook.js']) {
+      const text = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+      expect(text, file).toMatch(/\(\s*0?\.03 \+ 0?\.6 ?\*/);
+      expect(text, `${file} keeps no old column`).not.toMatch(/\.010? \+ 0?\.04 ?\*/);
+    }
   });
 });
