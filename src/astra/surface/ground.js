@@ -23,6 +23,7 @@ import { cliffBandsGLSL } from '../cliffbands.js';
 import { COVER_SIZE } from '../cover.js';
 import { groundNoiseGLSL } from './groundnoise.js';
 import { thawGLSL } from './thaw.js';
+import { ledgesGLSL } from './ledges.js';
 import { macroGLSL } from './macro.js';
 
 // Astra's six Poly Haven scans (public/astra/cover/, 2048 px), in cover.js's order, at their published sizes
@@ -59,8 +60,10 @@ struct GroundIn{
   vec4 fields;     // crest (-1..1), flow, moisture, plants (0..1)
   float lift;      // m the strata are lifted here (their dip, worked out per chunk in float64); 0 without
 };
-struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;};
+struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;float sun;};
 ${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}${macroGLSL}
+vec4 lgBed(float z){return cbBed(z,fract(uGroundSeed*.6180339)*97.);}
+${ledgesGLSL}
 const float gsScanOf[6]=float[6](${scanIndex});
 // One scan layer, triplanar: colour and height (c), tangent normals carried to the planet frame and roughness (n).
 void gsScan(int layer,vec3 tile,vec3 tri,vec3 geo,out vec4 c,out vec4 n){
@@ -94,11 +97,14 @@ GroundOut groundSurface(GroundIn g){
   for(int i=0;i<6;i++)if(w[i]>w[k0])k0=i;
   k1=k0==0?1:0;for(int i=0;i<6;i++)if(i!=k0&&w[i]>w[k1])k1=i;
   k2=-1;if(uGroundLayers>2)for(int i=0;i<6;i++)if(i!=k0&&i!=k1&&w[i]>.02&&(k2<0||w[i]>w[k2]))k2=i;
+  // the strata's relief (ledges.js): the eye's ray into it near, the sun and sky past its ledges at any range
+  LedgeOut L=lgLedges(g.rel,geo,g.up,g.height+g.lift,normalize(uGroundSun),g.footprint,w[0]*smoothstep(.6,.9,sqrt(1.-c*c)),uGroundLayers>2?24:12);
+  vec3 tile=g.tile+L.offset;
   vec3 tri=gsTriplanar(geo);
   vec4 c0,n0,c1=vec4(0.),n1=vec4(0.),c2=vec4(0.),n2=vec4(0.);
-  gsScan(k0,g.tile,tri,geo,c0,n0);
-  if(w[k1]>.02)gsScan(k1,g.tile,tri,geo,c1,n1);
-  if(k2>=0)gsScan(k2,g.tile,tri,geo,c2,n2);
+  gsScan(k0,tile,tri,geo,c0,n0);
+  if(w[k1]>.02)gsScan(k1,tile,tri,geo,c1,n1);
+  if(k2>=0)gsScan(k2,tile,tri,geo,c2,n2);
   // join by height: the higher surface shows within a band
   float a0=gsJoinTop(w[k0],c0.a),a1=gsJoinTop(w[k1]>.02?w[k1]:0.,c1.a),a2=gsJoinTop(k2>=0?w[k2]:0.,c2.a);
   float top=max(a0,max(a1,a2))-${'0.2'};
@@ -110,11 +116,10 @@ GroundOut groundSurface(GroundIn g){
   vec3 bump=j.x*n0.xyz+j.y*n1.xyz+j.z*n2.xyz;
   // strata on bare bedrock
   float rock=(k0==0?j.x:0.)+(k1==0?j.y:0.)+(k2==0?j.z:0.),lean;
-  float band=cbBands(g.height,g.lift,g.footprint,vec2(0.),uGroundSeed,lean);
-  // a hard bed is a warmer sandstone, a soft one a cooler shale; a cut-back bed is in its ledge's shade
+  float band=cbBands(g.height+dot(L.offset,g.up),g.lift,g.footprint,vec2(0.),uGroundSeed,lean);
+  // a hard bed is a warmer sandstone, a soft one a cooler shale; its shade is the relief's own (L), not painted
   vec3 hue=band>1.?mix(vec3(1.),vec3(1.06,1.,.9),band-1.):mix(vec3(1.),vec3(.92,.97,1.05),1.-band);
   albedo*=mix(vec3(1.),band*hue,rock);
-  float ledge=mix(1.,clamp(1.+2.2*lean,.62,1.12),rock);
   // the flats' tone, their clumps and the darks between them, on the cover's share (macro.js)
   float cover=(k0==4?j.x:0.)+(k1==4?j.y:0.)+(k2==4?j.z:0.),bare2;
   vec4 mc=mcMacro(g.tile,height,moisture,g.footprint,bare2);
@@ -130,12 +135,13 @@ GroundOut groundSurface(GroundIn g){
   gsWet(albedo,rough,cav.z*(1.-w[5]),pool,porosity,sheen);
   GroundOut o;
   o.albedo=albedo;
-  o.normal=normalize(geo+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
+  o.normal=normalize(L.normal+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
   o.roughness=clamp(rough,.03,1.);
   o.metalness=0.;
   // the scans' own cavities, faded where a pixel spans more than a stone
-  o.ao=mix(1.,mc.w,cover)*ledge*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
+  o.ao=mix(1.,mc.w,cover)*L.sky*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
   o.wet=max(cav.z*(1.-w[5]),pool);
+  o.sun=L.sun; // the sun the strata's ledges let through: multiplies the engine's own sun shadow
   return o;
 }
 `;
