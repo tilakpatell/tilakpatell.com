@@ -344,6 +344,9 @@ export const HERO_NOZZLES = {
   // (heroMounts.test.js holds them to the three cuts of the file)
   rv: [-1, 1].map((sz) => ({ at: [-0.301, -0.136, sz * 0.51], aft: [-1, 0, 0], r: 0.047 })),
 };
+// a flown ship's nozzles, in its own file's frame ({ at, aft, r, depth?, side?, wide? }), or null: for the combat
+// lane, which nozzle a hit astern reaches (each one's index is the bank's, engineBank.js's dim)
+export const nozzlesOf = (kind) => HERO_NOZZLES[kind] ?? null;
 // The part a model's file lays across each mouth (the X-wing's 'xwingEngineGlowTrans'): the owner's own, so it
 // stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
 // white (the starburst over each engine): the nozzle's light is the bank's.

@@ -4,7 +4,7 @@
 // the sky's lookup, a canopy's shadow).
 import { describe, expect, it } from 'vitest';
 import { BENCH_SUN, LIGHTS, stageOf } from '../../src/lib/light/benchScene.js';
-import { FAR_SPHERE, SPACE, luma, penumbraWidth, planetIrradiance } from '../../src/lib/light/physics.js';
+import { FAR_SPHERE, SPACE, glintPeak, luma, penumbraWidth, planetIrradiance } from '../../src/lib/light/physics.js';
 import { meshOf, render, sceneOf } from './trace.mjs';
 
 const lum = (img, i) => luma([img.rgb[i * 3], img.rgb[i * 3 + 1], img.rgb[i * 3 + 2]]);
@@ -66,6 +66,17 @@ describe('the reference renderer', () => {
       const share = out / (BENCH_SUN * k);
       expect(share, `roughness ${rough}`).toBeGreaterThan(0.94);
       expect(share, `roughness ${rough}`).toBeLessThan(1.03);
+    }
+  }, 120000);
+
+  it('peaks a polished glint where glintPeak says: the disc’s radiance caps it', async () => {
+    // the star and the eye on the plate's normal (the eye a hair's breadth off, to see past nothing), one pixel
+    // a twentieth of the disc across
+    for (const rough of [0.03, 0.0525, 0.1, 0.2]) {
+      const img = await draw([{ kind: 'plate', at: [0, 0, 0], size: 4, normal: [0, 1, 0], material: { base: [1, 1, 1], metal: 1, rough } }], stage({ eye: [0, 3, 0], target: [0, 0, 0], up: [0, 0, 1], fov: 0.02, aspect: 1, star: { ...WHITE_STAR, dir: [0, 1, 0] } }), { width: 4, height: 4, spp: 2048 });
+      const want = glintPeak({ irradiance: BENCH_SUN, radius: SPACE.sunRadius, alpha: rough * rough });
+      expect(meanOf(img) / want, `roughness ${rough}`).toBeGreaterThan(0.93);
+      expect(meanOf(img) / want, `roughness ${rough}`).toBeLessThan(1.07);
     }
   }, 120000);
 
