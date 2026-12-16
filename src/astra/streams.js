@@ -61,6 +61,8 @@ const REACH=.8
 // a 40 m level's channel head (0.0064 km2) at 0.25 and a square kilometre at
 // 0.026.
 const KS=.026,THETA=.45,SMAX=.5
+// The deepest a bed lies under its node's ground, in its level's spacing.
+const DEEP=.2
 // The rounding of a valley's shoulders, in its level's spacing.
 const ROUND=.05
 
@@ -204,7 +206,11 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
    if(!r||r.water===undefined){m.water=m.ground<=sea?sea:own;continue}
    const L=hypot(r.d[0]-m.d[0],r.d[1]-m.d[1],r.d[2]-m.d[2])*radius
    const A=drained(m)*(spacing[m.k]/1000)**2
-   m.water=max(r.water,min(own,r.water+min(SMAX,KS*A**-THETA)*L))
+   // Never deeper under its own ground than its valley's walls can climb
+   // out of within the valley's reach (DEEP of its spacing): a bed graded
+   // far below stays reachable, so the valley is a V down to it.
+   const reach=m.ground-DEEP*spacing[m.k]
+   m.water=max(r.water,min(own,max(reach,r.water+min(SMAX,KS*A**-THETA)*L)))
   }
   return n.water
  }
