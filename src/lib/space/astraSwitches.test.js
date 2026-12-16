@@ -33,4 +33,11 @@ describe('Astra’s switches reach Astra', () => {
     for (const name of ELEVATE) expect(ELEVATIONS).toContain(name);
     expect(Object.isFrozen(ELEVATE)).toBe(true);
   });
+
+  it('turns every switch on: nothing is switched off (the owner, 2026-12-16)', async () => {
+    const { ELEVATE } = await import('./astraSwitches.js');
+    const { ELEVATIONS, TERRAIN_ELEVATIONS } = await import('../../astra/elevate.js');
+    expect([...ELEVATE].sort()).toEqual([...ELEVATIONS].sort());
+    for (const name of TERRAIN_ELEVATIONS) expect(ELEVATE).toContain(name);
+  });
 });
