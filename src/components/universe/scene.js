@@ -120,7 +120,7 @@ import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, EARTH, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BODIES, EARTH, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
@@ -492,11 +492,9 @@ export async function create(canvas, ctx) {
 
   const rings = orbits();
   map.add(rings);
-  // the asteroid belt, and dust round the camera to feel the speed by (belt.js)
-  // (more rocks for the wider band the home system grew to, scale.js: not
-  // the band's whole growth in area, so the triangles grow less than it)
-  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * (SUN_SCALE * HOME_OUT) ** 2), tier: device().tier, detail: device().detail }); // (as thick with rocks, the belt grown about the sun, scale.js's SUN_SCALE, and moved out with the ring, layout.js's HOME_OUT)
-  map.add(belt.group);
+  // (no rocks round Earth: the home belt that ringed the stations is gone, the owner, 2026-12-16: "having rocks
+  // around earth … should not be there but instead we should have the actual asteriod belt". Near Earth there are
+  // the Moon and the stations; the main belt is round the Sun, between Mars and Jupiter. The camera's dust, belt.js)
   // and the rim: a ring of ice right round the edge of the map (layout.js's RIM)
   const rim = createBelt({ small: Math.min(window.innerWidth, window.innerHeight) < 600, band: RIM, seed: 2049, tones: ['#c9d8e8', '#9fb4c8', '#dfe8f2', '#8ea0b4'], scale: 14, spin: 0.0012, count: 700, tier: device().tier });
   map.add(rim.group);
@@ -642,10 +640,8 @@ export async function create(canvas, ctx) {
   // the debris streams and a world's debris ring (joined once the worlds are
   // built, below), each from the same rocks its mesh draws. A rock
   // the ship's smashed is gone a while (`smashed`: field → index → when it's back)
-  const BELT_SPIN = 0.006;
   const RIM_SPIN = 0.0012;
   const rockFields = [
-    { id: 'belt', grid: rockGrid(belt.rocks), ring: BELT, spin: BELT_SPIN, field: belt },
     { id: 'rim', grid: rockGrid(rim.rocks, 60), ring: RIM, spin: RIM_SPIN, field: rim },
     { id: 'debris', grid: rockGrid(deep.debris.rocks, 20), box: boxOf(deep.debris.rocks), field: deep.debris },
   ];
@@ -6360,7 +6356,7 @@ export async function create(canvas, ctx) {
   // (dustLight.js, lib/three/light/shafts.js): whole in the belt and a nebula's gas, a trace in open space;
   // none on low, over the chart or on foot, and gone at the pace's step 2 (post.js's shafts)
   const dustLit = createDustLight();
-  const dusty = { belt: BELT, sun: SUN.at, clouds: WONDERS.filter((w) => w.kind === 'nebula').map((w) => ({ at: w.at, r: w.cloud ?? w.r })) };
+  const dusty = { sun: SUN.at, clouds: WONDERS.filter((w) => w.kind === 'nebula').map((w) => ({ at: w.at, r: w.cloud ?? w.r })) };
   const shaft = { ndc: [0, 0], size: 0, dist: 0, radius: 0, detail: device().detail, colour: [0, 0, 0] };
   const shaftTint = new THREE.Color();
   let shaftHold = null; // (DEV: the gain held, 0 for none: the same frame with and without)
@@ -7067,7 +7063,6 @@ export async function create(canvas, ctx) {
     if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));
     dust.update(camLocal, dustAmount, drawnAt, dustStar ? dustSun : null);
     const beltFocal = size.h * drawnAt / (2 * tanHalf);
-    belt.update(t, viewProj, beltFocal);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
     rim.update(t, viewProj, beltFocal);
     // the cockpit over the world, once the camera's in the seat
@@ -8541,7 +8536,6 @@ export async function create(canvas, ctx) {
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
       twinkle.dispose();
-      belt.dispose();
       rim.dispose();
       novae.dispose();
       speedFx.dispose();
