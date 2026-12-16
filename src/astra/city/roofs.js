@@ -35,12 +35,12 @@ export function plantOf(width, depth, tiers, id) {
     if (u(0) < 0.6) place(2.4, 2.6, 2.6, u(1), u(2));
     return out;
   }
-  // The plant room round the lift overrun: a third of the roof, taller on a taller tower.
+  // The plant room round the lift overrun: a sixth to a third of the roof each way, bigger and taller on a taller tower.
   const tall = Math.min(1, roof / 200);
-  place(a * (0.22 + 0.2 * u(3)), b * (0.22 + 0.2 * u(4)), 3.4 + 2.2 * u(5) + 3 * tall, 0.3 + 0.4 * u(6), 0.3 + 0.4 * u(7));
+  place(Math.min(a * (0.16 + 0.16 * u(3)), 6 + 14 * tall), Math.min(b * (0.16 + 0.16 * u(4)), 5 + 12 * tall), 2.6 + 1.4 * u(5) + 4 * tall, 0.25 + 0.5 * u(6), 0.25 + 0.5 * u(7));
   // Air handlers and cooling units: more on a bigger roof.
   const units = Math.min(PLANT_MAX - 2, Math.floor(u(8) * (1.5 + (a * b) / 500)));
-  for (let k = 0; k < units; k++) place(2.4 + 3.6 * u(9, k), 2 + 2 * u(10, k), 1.6 + 1.6 * u(11, k), u(12, k), u(13, k));
+  for (let k = 0; k < units; k++) place(2 + 3 * u(9, k), 1.6 + 1.6 * u(10, k), 1.4 + 1.2 * u(11, k), u(12, k), u(13, k));
   // A mast on one tall tower in three.
   if (roof > 140 && u(14) < 0.35) place(1.4, 1.4, 8 + 30 * u(15), 0.35 + 0.3 * u(16), 0.35 + 0.3 * u(17));
   return out;

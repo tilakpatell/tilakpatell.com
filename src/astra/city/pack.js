@@ -34,7 +34,8 @@ export function blockRange(district) {
 
 // `{ dir, dirSize, lots, lotsSize, count, uniforms }`: `dir` is RGBA32F, a texel
 // a block (its first row, its count as above, the highest thing in it, 1 when
-// open plus 2 when its solid under the surface stands); `lots` is RGBA32F,
+// open plus 2 when its solid under the surface stands plus 4 when it is a
+// park); `lots` is RGBA32F,
 // LOTS_WIDE across, `LOT_TEXELS` a row (a lot, its plant or a bridge) in
 // reading order. `count` is how many rows it holds.
 export function packDistrict(district, g, ground) {
@@ -50,7 +51,7 @@ export function packDistrict(district, g, ground) {
       const x = block.p + lot.x0, y = block.q + lot.y0, boxes = lot.plant.map((b) => [x + b[0], y + b[1], b[2], x + b[3], y + b[4], b[5]]);
       for (let k = 0; k < boxes.length; k += PLANT_A_ROW) rows.push(['plant', boxes.slice(k, k + PLANT_A_ROW)]);
     }
-    dir[at] = first; dir[at + 1] = rows.length - first + BRIDGES * bridges.length; dir[at + 2] = block.top; dir[at + 3] = (block.open ? 1 : 0) + (block.base ? 2 : 0);
+    dir[at] = first; dir[at + 1] = rows.length - first + BRIDGES * bridges.length; dir[at + 2] = block.top; dir[at + 3] = (block.open ? 1 : 0) + (block.base ? 2 : 0) + (block.open === 'park' ? 4 : 0);
     for (const bridge of bridges) rows.push([null, bridge]);
   }
   const high = Math.max(1, Math.ceil(rows.length * LOT_TEXELS / LOTS_WIDE));

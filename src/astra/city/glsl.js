@@ -149,7 +149,7 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
     float wlo = mod(cell.x, range.x) == 0. ? grid.w : grid.z, whi = mod(cell.x + 1., range.x) == 0. ? grid.w : grid.z;
     float vlo = mod(cell.y, range.x) == 0. ? grid.w : grid.z, vhi = mod(cell.y + 1., range.x) == 0. ? grid.w : grid.z;
     if (stack.y > 0. && low <= 0.) {
-      if (block.w >= 2.) {
+      if (mod(block.w, 4.) >= 2.) {
         vec3 lo = vec3(cell.x * pitch.x + wlo * .5, cell.y * pitch.y + vlo * .5, -depth), hi = vec3((cell.x + 1.) * pitch.x - whi * .5, (cell.y + 1.) * pitch.y - vhi * .5, 0.);
         float hit = ctBox(o, d, lo, hi);
         if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 1.; bestLot = vec4(0.); bestRect = vec4(lo.xy, hi.xy); bestSpan = vec2(lo.z, 0.); }
@@ -165,7 +165,7 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
         if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 2.; bestLot = vec4(0., 0., 0., ta.y); bestRect = rect; bestSpan = vec2(under, ta.y); }
       }
     }
-    if (uCtLanes > .5 && grid.w != grid.z && block.w >= 2.) {
+    if (uCtLanes > .5 && grid.w != grid.z && mod(block.w, 4.) >= 2.) {
       float until = best >= 0. ? min(leave, best) : leave;
       for (int side = 0; side < 2; side++) for (int band = 0; band < ${LANES.bands}; band++) {
         float h = ${f(LANES.first)} + ${f(LANES.step)} * float(band);

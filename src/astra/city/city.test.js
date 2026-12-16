@@ -437,7 +437,7 @@ describe('a district’s lot table', async () => {
       const rowsOf = (lot) => 1 + Math.ceil(lot.plant.length / PLANT_A_ROW);
       expect(packed.dir[at + 1]).toBe(block.lots.reduce((n, lot) => n + rowsOf(lot), 0));
       expect(packed.dir[at + 2]).toBeCloseTo(block.top, 3);
-      expect(packed.dir[at + 3]).toBe((block.open ? 1 : 0) + (block.base ? 2 : 0));
+      expect(packed.dir[at + 3]).toBe((block.open ? 1 : 0) + (block.base ? 2 : 0) + (block.open === 'park' ? 4 : 0));
       let row = packed.dir[at];
       block.lots.forEach((lot) => {
         const o = row * LOT_TEXELS * 4;
