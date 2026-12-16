@@ -65,8 +65,9 @@ export async function loadSourced(folder,quality=1,anisotropy=8,keep=treeForm){
  const info=await (await fetch(root+'index.json')).json()
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const pieces=sourcedPieces(info),textures=new T.TextureLoader()
+ // (a glTF's UVs read a picture from its top-left corner: three's GLTFLoader sets flipY off, so do these)
  const map=(file,colour)=>textures.loadAsync(root+'maps/'+file).then(t=>{
-  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
+  t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
   if(colour)t.colorSpace=T.SRGBColorSpace
   return t
  })
