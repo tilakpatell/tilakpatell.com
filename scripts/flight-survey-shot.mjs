@@ -8,7 +8,8 @@
 //   QUALITY=low|mid|high|ultra …   (the device tier; high by default)
 //   LABEL=<word> …                 (in the file's name: before, after)
 //   FREEZE=<ms> …                  (the page's clock pinned there, so every run meets the same weather)
-//   DEVELOP=1 …                    (the frame developed though the renderer is software: ?develop)
+//   DEVELOP=1 …                    (the frame developed and shadowed though the renderer is software: ?develop)
+//   PIN=1 …                        (the sun's shadows held on whatever the frames: software GL would shed them)
 //
 //   <planet>@t:noon | t:day | t:dusk | t:midnight   (one spot, where the planet spawns you, its
 //                                  day turned to that hour by __FLIGHT__.day: a planet that turns)
@@ -95,6 +96,7 @@ for (const arg of asks) {
       at = `${ll[0].toFixed(4)},${ll[1].toFixed(4)},0`;
     }
     await open(at);
+    if (process.env.PIN) await page.evaluate(() => window.__FLIGHT__.pinLight?.(true));
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
     if (turned) {
       // (the day walked once for the sun's height at each of 96 moments; the hour asked is the nearest,
