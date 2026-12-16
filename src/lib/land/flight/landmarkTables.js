@@ -124,6 +124,12 @@ const DOME = k('GeodesicDome');
 const TOWER = k('Building_L');
 const BASE = k('Base_Large');
 const STRUT = k('MetalSupport');
+// a model of the site's own by its file (public/models/c137/rm/<name>.glb), its longest side `metres`
+const glb = (name, at, yaw, metres, dir = 'models/c137/rm') => ({ kind: 'rock', url: `/${dir}/${name}.glb`, metres, at, yaw, scale: 1 });
+// (the quiver trees the map's Gazorpazorp landing scatters: games/models/quiver-tree.glb, 5.3 m)
+// (the boulders the walkable site's pit and mesa are made of: ../../../components/rickmorty/planets/catalog.js's)
+const stones = (name, n, r, metres, phase = 0) => ring('rock', n, r, 1, phase).map((t, i) => glb(name, t.at, t.yaw, metres * (0.85 + (i % 3) * 0.15), 'games/models'));
+const quivers = (n, r, phase) => ring('rock', n, r, 1, phase).map((t, i) => glb('quiver-tree', t.at, t.yaw, 4.6 + (i % 3) * 0.7, 'games/models'));
 
 // a town of houses round a square, its trees beyond
 const town = (house, n, r, tree = TREE, scale = 3) => [one('lamp'), ...ring(house, n, r, scale, 0.3), ...ring(tree, n, r * 1.6, 1.4)];
@@ -145,7 +151,12 @@ export const LANDMARKS = {
     temple: [one('lothtemple'), one('stonehead', [30, 10], 2.4), one('ruins', [-28, 16], 0.7)],
     depot: [one('commandpost'), ...ring('impcrate', 8, 60, 1, 0.2), ...ring('empirecrate', 6, 100, 1), ...ring('lamp', 6, 140)],
   },
-  gazorpazorp: { gate: [one(BASE, [0, 0], 0, 4), ...ring(STRUT, 6, 40, 4), ...ring('lamp', 4, 60)], arena: [one('arena'), ...ring('lamp', 6, 90)] },
+  // (the women's gate is the owner's model, as the map's landing stands it, with a Gazorpian ship parked on the flat
+  // outside; the men's pit a ring of the walkable site's boulders; quiver trees as the landing scatters them)
+  gazorpazorp: {
+    gate: [glb('gazorpgate', [0, 0], 0, 16), glb('gazorp-ship', [-46, -38], 2.4, 22), ...stones('boulders', 5, 70, 9.5, 0.4), ...stones('boulder', 4, 48, 4.6, 1.1), ...quivers(6, 95, 0.2)],
+    arena: [...stones('boulder', 10, 16, 4.2), glb('boulders', [-26, -8], 0.9, 9.5, 'games/models'), ...quivers(5, 60, 0.5)],
+  },
   squanch: { venue: [one(TOWER, [0, 0], 0, 5), ...ring(k('House_Cylinder'), 5, 60, 3), ...ring('lamp', 6, 35), one('stall', [20, -20])] },
   birdworld: { nest: [...ring(k('GiantPine_4', 'naturemega'), 7, 45, 2), ...ring('log', 6, 18, 2), one('fire')] },
   gearworld: { monument: [one('statue', [0, 0], 0, 3), ...ring(STRUT, 8, 50, 5), ...ring(k('Roof_Antenna'), 4, 80, 4)] },

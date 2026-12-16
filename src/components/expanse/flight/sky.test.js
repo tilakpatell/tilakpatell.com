@@ -127,7 +127,7 @@ describe('a generated planet’s sky, drawn', () => {
   it('hands the house’s fog the authored horizon in the screen’s numbers too, so no band lies along it', () => {
     // (the fog mixes after the tone map: handed the scene's numbers, the far ground fogged darker
     // than the dome it met. The dome, the light and the scene's fog are the named worlds' own still)
-    const roster = planetsOf().map((w) => planetSpecOf(w.id));
+    const roster = planetsOf().map((w) => planetSpecOf(w.id, { handMade: true }));
     expect(roster.length).toBe(37);
     expect(roster.every((world) => skyLookOf(world, {}) === null)).toBe(true);
     for (const world of roster) {

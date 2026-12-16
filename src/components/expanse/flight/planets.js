@@ -88,9 +88,9 @@ function keep(id, row) {
   while (kept.size > KEPT) kept.delete(kept.keys().next().value);
 }
 
-export function planetSpecOf(id, { row = null, asAstra = false } = {}) {
+export function planetSpecOf(id, { row = null, asAstra = false, handMade = false } = {}) {
   if (row !== null) keep(id, row);
-  return specWith(id, { expanse: expanseRow, asAstra });
+  return specWith(id, { expanse: expanseRow, asAstra, handMade });
 }
 
 export function flightRoute(planet, { search = '', state = null } = {}) {

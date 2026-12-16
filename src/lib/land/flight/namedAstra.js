@@ -212,13 +212,15 @@ export const NAMED_ASTRA = Object.freeze([
   // in radius at 304 K and 1.05 bar, hazy; its dust is the atlas's own orange.
   Object.freeze({
     id: 'gazorpazorp',
-    on: false,
+    on: true,
     ground: 1,
     base: 'u1:mw:4091:4',
     astra: Object.freeze({ r: 5768, tint: 0xdc9030 }),
     spot: Object.freeze({ lat: 12, lon: -170 }),
     style: 'rick-and-morty',
-    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'its giant red-brown neighbour in the sky: the base has no such companion (the sky lane)']),
+    // (on since 2026-12-16: its picture on Astra's ground is better than the hand-made one. What it still lacks, the
+    // red-brown giant in its sky and the women's walls, is in docs/superpowers/left/c137/gazorpazorp-on-astra.md)
+    needs: Object.freeze([]),
   }),
   // Bird World: a flooded basin of tall rock and nests. Its base is a temperate ocean world of an M star, 6,415 km
   // in radius at 295 K and 1.48 bar; Astra makes no wet world under 55 % sea, so it is wetter than the atlas says.

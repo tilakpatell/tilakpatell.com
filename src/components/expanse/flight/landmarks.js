@@ -89,7 +89,8 @@ const spec4 = (t, at, y) => {
   // (solid as its own model is: walked round, flown into; the owner, 2026-12-15, nothing phased through)
   const out = { kind: t.kind, at, y, yaw: t.yaw ?? 0, scale: t.scale ?? 1, abs: true };
   if (t.solid != null) out.solid = t.solid;
-  for (const k of ['model', 'opts', 'pitch', 'roll']) if (t[k] != null) out[k] = t[k];
+  // (`url` and `metres`: a model of the site's own by its file, the placer's url row)
+  for (const k of ['model', 'opts', 'pitch', 'roll', 'url', 'metres']) if (t[k] != null) out[k] = t[k];
   return out;
 };
 

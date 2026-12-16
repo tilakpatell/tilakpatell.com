@@ -51,7 +51,7 @@ describe('planetSpecOf', () => {
 
   it('gives every named world three to five biomes, each with a base, and its POIs', () => {
     for (const w of WORLDS) {
-      const s = planetSpecOf(w.id);
+      const s = planetSpecOf(w.id, { handMade: true });
       expect(s.biomes.length, w.id).toBeGreaterThanOrEqual(3);
       expect(s.biomes.length, w.id).toBeLessThanOrEqual(5);
       for (const b of s.biomes) {
@@ -145,7 +145,7 @@ describe('planetSpecOf', () => {
 const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc' };
 function groundHash() {
   let h = 0x811c9dc5;
-  const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
+  const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id, { handMade: true })).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(16).padStart(8, '0');
 }
@@ -179,7 +179,7 @@ const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
   const text = JSON.stringify(WORLDS.map(({ id }) => {
-    const s = planetSpecOf(id);
+    const s = planetSpecOf(id, { handMade: true });
     const f = planetField(s);
     // (a landmark part may name its ultra cut, the same model's file with its own maps at their own size, 2026-12-15:
     // that name is left out here, so the lock still holds every authored world exactly as it was measured)
@@ -254,12 +254,12 @@ describe('ids, moons and the build flag', () => {
     }
     expect(solids).toBe(10);
     expect(looks.size).toBe(10); // three old indices wrap onto the first three worlds
-    for (const { id } of WORLDS) expect(planetSpecOf(id).astra).toBeUndefined();
+    for (const { id } of WORLDS) expect(planetSpecOf(id, { handMade: true }).astra).toBeUndefined();
   });
 
   it('keeps the same buildable addresses and the authored world defaults', () => {
     for (const { id } of PLANETS) expect(planetSpecOf(id).buildable, id).toBe(true);
-    for (const { id } of WORLDS) expect(planetSpecOf(id), id).toMatchObject(ROSTER_EXTRA);
+    for (const { id } of WORLDS) expect(planetSpecOf(id, { handMade: true }), id).toMatchObject(ROSTER_EXTRA);
   });
 
   it('resolves a moon and preserves the original address of a moon wrapped onto its planet', () => {
