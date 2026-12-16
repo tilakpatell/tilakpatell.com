@@ -1,0 +1,3 @@
+# The rock light shots, repeatable
+
+Left by the environment and reflections lane (2026-12-16), on `claude/rock-shots-repeatable` (head cd1cd465, no PR). `scripts/rock-light-shots.mjs` was found not repeatable on the owner's GPU (the same view's rock read 485, 1453, 4092 and 781 px). The branch holds `Date.now()` (`page.clock.setFixedTime`), takes WIDTH/HEIGHT and masks the rock by painting its field magenta, but two runs on one build still disagree (716 vs 188 px) and most masks come back empty. Next: place by `holdPose` (it holds the worlds' clock) and read the mask from a frame drawn without the post chain, or take `scripts/ship-light-measure.mjs`'s flat-colour mask, which works.

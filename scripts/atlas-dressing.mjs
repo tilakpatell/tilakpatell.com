@@ -45,6 +45,14 @@ export const DRESSING = {
   'kelvane-lampmast': made('kelvane', 'a lamp mast with a marker flag', 'A single tall polar camp lamp mast: a slim tapering lattice pole of galvanised steel about eight metres high on a square timber sled base weighted with two ice blocks, guyed with three thin wires to ice screws, a crossarm at the top carrying two caged lamps glowing warm amber, a small faded orange wind pennant, a cable looping down to a junction box, rime ice built up on the windward side of the lattice.', 'Dull galvanised steel lattice with white rime ice, grey timber base, blue-white ice blocks, amber glowing lamp glass in black wire cages, faded orange pennant.', { glow: true, top: { faces: 36000, tex: 2048 } }),
   'kelvane-watertower': made('kelvane', 'a meltwater tank tower', 'A meltwater tank tower in a polar camp: a round insulated tank clad in riveted grey tin panels standing on four braced steel legs, a conical snow-covered lid with a vent, a ladder with a safety cage up one side, a lagged pipe wrapped in canvas running down to a heated pump hut the size of a cupboard with a small glowing amber window and a stove pipe, long icicles hanging from the tank rim and the pipe joints, a frozen overflow of blue ice spilling down one leg to the ground.', 'Dull grey riveted tin with rust at the seams, dark braced steel legs with frost, canvas pipe lagging, clear icicles and blue frozen overflow ice, amber window glow, white snow on the lid.', { glow: true }),
   'kelvane-ice-forms': scan('kelvane', 'ice formations, scanned at Ice Castles, New York', '293eff95dafc409f8d203374e0ff45be', 'Katie Alois (kalois)', 'CC BY 4.0', 'https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be'),
+  'thalmere-sailhall': made('thalmere', 'a harbour hall under an upturned hull, with two rotor-sail towers', 'A seafaring people’s harbour hall standing on a low quay of pale coral stone blocks: a long hall whose roof is a great upturned boat hull clad in overlapping verdigris green copper scales, its keel the ridge, round porthole windows along the stone walls, a carved timber double door at one gable end, two tall slim cylindrical rotor-sail towers of white painted steel with a faded teal spiral stripe rising beside it, fishing nets drying on timber racks, stacked wicker crab pots, coiled rope on iron bollards, lanterns of sea-green glass on poles, barnacles and dark weed along the foot of the quay.', 'Verdigris green weathered copper scales with brown streaks, pale cream coral limestone blocks with salt stains, bleached grey timber, white painted steel with rust runs and a faded teal stripe, sea-green glass.'),
+  'thalmere-beacon': made('thalmere', 'a tide beacon of stacked coral-stone drums under a copper cap', 'A tall tide beacon tower: a tapering tower of seven stacked drums of pale coral stone, each drum a little narrower than the one below, a ring gallery with an iron rail near the top, a glass lantern room holding a large faceted lens, a domed cap of overlapping verdigris green copper scales with a wind vane shaped like a fish, an open stone stair winding round the outside of the tower, a small arched door at the foot, a base stained dark with weed and barnacles, rusted mooring rings.', 'Pale cream coral limestone with salt and rust stains, verdigris green copper scales, dark iron rail and rings, clear glass with a sea-green tint.'),
+  'thalmere-stacks': scan('thalmere', 'sea stacks, scanned in Altanwinny Bay, Donegal', '2ed0cf52a4f543b4b4f628da8e676650', 'Carraig Nua Geoscience (Gweedore)', 'CC BY 4.0', 'https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650'),
+  // (Thalmere's harbour, laid out by hand round the Sailhalls: real things of a fishing shore, credited scans)
+  'thalmere-fishhouse': scan('thalmere', 'a fish-house on stilts with its jetty', '9528bbe1ecb04ea8bae283c773e1fcb5', 'pixol3d', 'CC BY 4.0', 'https://sketchfab.com/3d-models/dock-pier-9528bbe1ecb04ea8bae283c773e1fcb5', { top: { faces: 110000 } }),
+  'thalmere-lakehouse': scan('thalmere', 'a tall timber house on piles green with weed', 'e628862beddc4bb294d31e2515f1bf31', 'aagames', 'CC BY 4.0', 'https://sketchfab.com/3d-models/medieval-lake-village-house-4-with-interiors-e628862beddc4bb294d31e2515f1bf31', { top: { faces: 18166 } }),
+  'thalmere-skiff': scan('thalmere', 'an old green-painted clinker skiff', 'a9ce4ca0cac14f448c72bb94ad193437', 'donnichols', 'CC BY 4.0', 'https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437', { top: { faces: 8358 } }),
+  'thalmere-raft': scan('thalmere', 'a log raft with its gear', '48fb810caf0941328a6619a9a948b565', '_SeF_', 'CC BY 4.0', 'https://sketchfab.com/3d-models/raft-48fb810caf0941328a6619a9a948b565'),
 };
 
 // (`glow`: a thing with lamps of its own keeps its emission map, which 8K maps would drop: meshy-spec.mjs)
@@ -87,10 +95,16 @@ async function waitFor(id, label) {
 // A model as the flight stands it (flight/module.js's placeLandmark: its foot on y = 0, its middle over the place):
 // a generated model and a scan both come centred on their own middle, or wherever their author left them
 async function stood(raw) {
-  const { getBounds } = await import('@gltf-transform/functions');
+  const { getBounds, metalRough } = await import('@gltf-transform/functions');
   const { io } = await import('./gen3d/web.mjs');
   const nio = await io();
   const doc = await nio.read(raw);
+  // (a scan made in the older specular-glossiness way, as one of Thalmere's is: turned to metal-roughness, the
+  // maps the publisher knows how to scale; a 8K map it cannot scale would leave a cut over its budget)
+  await doc.transform(metalRough());
+  // (and its specular colour dropped, which the conversion keeps as an extension whose maps the publisher leaves as
+  // PNG; with it the IOR the conversion sets to 1000 to defer to that colour, which alone draws the house mirror-white)
+  for (const e of doc.getRoot().listExtensionsUsed()) if (['KHR_materials_specular', 'KHR_materials_ior'].includes(e.extensionName)) e.dispose();
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
   const { min, max } = getBounds(scene);
   const foot = doc.createNode('stood').setTranslation([-(min[0] + max[0]) / 2, -min[1], -(min[2] + max[2]) / 2]);

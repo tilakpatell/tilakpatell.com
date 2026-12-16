@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC, LANES, NATIVE, isSettled, owner, verdict, parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, usable } from './judge-run.mjs';
+import { DIAGNOSTIC, LANES, NATIVE, isSettled, owner, verdict, parseFrames, parseSize, plan, WATER_VIEWS, waterPlan, settleExpression, settleLimitMs, sizeLabel, usable } from './judge-run.mjs';
 
 // what the browser would do with the expression: evaluate it with nothing in scope but `window`
 const inPage = (expression, judge) => new Function('window', `return (${expression});`)({ judge });
@@ -102,6 +102,17 @@ describe('the judge’s run', () => {
     expect(p).toHaveLength(10);
     expect(new Set(p.map((s) => s.view))).toEqual(new Set(['orbit', 'high']));
     expect(p.some((s) => s.name)).toBe(false);
+  });
+
+  it('waterPlan: the sea from orbit, at 1 km, at 20 m and on the beach, at noon on Ultra and Low, and dusk on Ultra from the sea and the beach', () => {
+    const p = waterPlan();
+    expect(WATER_VIEWS).toEqual(['orbit', 'coast-1km', 'sea-20m', 'beach']);
+    expect(p.filter((s) => s.time === 'noon').map((s) => `${s.quality}-${s.view}`)).toEqual([
+      ...WATER_VIEWS.map((v) => `ultra-${v}`),
+      ...WATER_VIEWS.map((v) => `low-${v}`),
+    ]);
+    expect(p.filter((s) => s.time === 'dusk').map((s) => `${s.quality}-${s.view}`)).toEqual(['ultra-sea-20m', 'ultra-beach']);
+    expect(new Set(p.map((s) => `${s.quality}-${s.view}-${s.time}`)).size).toBe(p.length);
   });
 
   it('usable: a shot that was not captured, or was captured before it settled, is not measured', () => {
