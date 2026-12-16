@@ -66,7 +66,7 @@ test('What a world carries comes from what its height is asked with, and only wi
  assert.equal(formsOf(2,5,6000,1500),null,'a lava world has no old craters')
  assert.equal(formsOf(2,5,6000,600).rills,1)
  assert.equal(formUniforms(null).uLandform[3],1,'gullies stay where no forms are laid')
- assert.deepEqual(formUniforms(moon).uLandform,[moon.craters,0,5,0])
+ assert.deepEqual(formUniforms(moon).uLandform,[moon.craters,0,5*1024,0])
  setElevations([])
 })
 test('Craters: present at the asked share of corners, four times as many each halving of size',()=>{

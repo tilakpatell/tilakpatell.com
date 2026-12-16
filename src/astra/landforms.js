@@ -145,7 +145,7 @@ const hash01=seed=>{const x=sin(seed*12.9898+78.233)*43758.5453;return x-floor(x
 // null where there is nothing to lay (a world with a water cycle, a molten one, or the switch off).
 export function formsOf(kind,seed,radiusKm,climate){
  if(!landformsOn())return null
- const r=hash01(seed+3.7),s=floor(abs(seed))%65536
+ const r=hash01(seed+3.7),s=floor(abs(seed)*1024)%16777216
  // Airless rock: from a young lava plain's few to a saturated highland.
  if(kind===0)return {craters:.3+.35*r,ice:0,seed:s,rills:0}
  // Ice shells run from young and all but unmarked (Europa) to ancient and cratered (Callisto).
