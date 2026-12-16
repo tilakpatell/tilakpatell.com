@@ -95,6 +95,7 @@ export async function make(job, root, { log = console.log } = {}) {
   const manifest = JSON.parse(readFileSync(join(root, 'public', 'audio', 'voiced', 'manifest.json'), 'utf8'));
   const total = Object.keys(manifest.lines ?? {}).length;
   git(root, 'add', 'public/audio/voiced');
+  if (existsSync(join(root, 'scripts', 'voices', 'remake.json'))) git(root, 'add', 'scripts/voices/remake.json'); // (what was made again leaves the list)
   const changed = git(root, 'status', '--porcelain', 'public/audio/voiced').split('\n').filter(Boolean).length;
   if (!changed) return { nothing: `Nothing to make: every line ${job.only ? `of ${job.only.join(', ')} ` : ''}already has a recording (${total} in the manifest).${s.noVoice.length ? `\n\nNo voice yet for: ${s.noVoice.join(', ')}.` : ''}` };
   git(root, '-c', 'core.safecrlf=false', 'commit', '-q', '-m', `Voice lines from issue #${job.number}: ${s.made} made\n\n${changed} files; manifest at ${total} lines.\n\nCo-Authored-By: voices runner <noreply@tilakpatell.com>`);

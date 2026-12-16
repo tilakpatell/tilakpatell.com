@@ -80,6 +80,20 @@ python scripts/voices/generate.py             # make everything that's missing
 `--takes 6` more takes to choose from, `--force` makes lines again. Both
 scripts cache what they've done, so a rerun picks up where one stopped.
 
+## Listening to what was made
+
+`generate.py`'s judge hears the words, the likeness and how natural a take is, but not its edges or the room under it. After a run (and before the made lines are committed):
+
+```
+npm run voices:lines                                          # lines.json, for the words a line has
+node scripts/voices/audit.mjs --json audit.json               # every made line, measured
+node scripts/voices/clean.mjs --audit audit.json [--dry-run]  # save what can be saved, list the rest
+```
+
+`audit.mjs` decodes each mp3 and names its problems: `quiet` or `loud` (its speech over 6 dB off the median of all of them), `clipping`, `cut-start` or `cut-end` (sound at full strength in the first or last 20 ms: a word cut, and a click), `slow-start` (over 0.6 s before the speech), `long-tail` (over 1 s after it), `noise` (the pauses louder than −40 dBFS: the worst tenth), `dragged` or `rushed` (too long or too short for its words). `clean.mjs` brings a line's level to the median (up to 12 dB), trims a slow start or a long tail to a breath, fades a cut edge, and writes the line back as `generate.py` does. A cut word or a level too far off goes on `remake.json` (not noise, which is listed and left: a denoiser moved it 2 dB, so it is mostly breath and the room cloned from the voice's reference, which a new take clones again; a cleaner reference is `grab.py`'s, judged by ear), and the next run (a `voices` job included) makes those lines again with new takes, takes them off the list and commits both. What each found last: `docs/superpowers/evidence/voice-lines/`.
+
+`generate.py` keeps 0.12 s before a take's speech and 0.25 s after, and fades both ends (`LEAD`, `TAIL`, `FADE_IN`, `FADE_OUT`): the 0.05 s it kept before cut the first sound off soft starts.
+
 ## Getting a voice right
 
 - **A character with no voice to clone** (the site's own villagers, say):
