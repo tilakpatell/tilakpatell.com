@@ -1,7 +1,7 @@
 // Manual check, not in npm test (needs Chromium): node src/astra/tests/thaw-gpu.mjs
 // The shader's wmMottle against the CPU's wetmottle.js at random ground-anchored points, wetness, scan heights,
 // slopes, smoothness and footprints, across the tile coordinate's whole wrap. Fails (exit 1) over 0.01.
-const S = new URL('../surface/', import.meta.url).href;
+const S = new URL('./', import.meta.url).href;
 const { mottleGLSL, mottleAt } = await import(S + 'wetmottle.js');
 const { groundNoiseGLSL } = await import(S + 'groundnoise.js');
 const { chromium } = await import('playwright-core');
