@@ -10,7 +10,7 @@
 // Shots are <step>-<what>-<quality>-<tag>.jpg; the rows (the ship's numbers at each) go to report-<quality>-<tag>.json.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 
@@ -27,7 +27,7 @@ const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
 const screen = { width: sw || 1280, height: sh || 720 };
 await mkdir(out, { recursive: true });
 
-const { createServer } = await import(join(HERE, 'node_modules/vite/dist/node/index.js'));
+const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href); // (a file URL: a bare path is no import on Windows, where the desktop's proofs run)
 process.chdir(HERE);
 const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
@@ -185,7 +185,7 @@ try {
     hold(await room('battery'), 'the battery’s view loads');
     await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
     const g0 = await guns();
-    hold(g0.manned === 'heavy-s1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
+    hold(g0.manned === 'starboard-1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
     await page.waitForTimeout(4000);
     await shot('battery', 'sight', { manned: g0.manned, line: g0.ships, foes: g0.foes });
     await keys(['Space'], true);

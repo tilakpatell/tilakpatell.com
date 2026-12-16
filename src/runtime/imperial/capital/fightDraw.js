@@ -15,6 +15,9 @@
 //     a mark struck white-hot on the plating where it landed, cooling as it rides with the ship (a
 //     ripple in its place while the shields stand: lib/three/fx/hullScars.js), a burst there, and a
 //     fire that keeps burning, with its light, on every system knocked out (lib/capital/systems.js's scarsOf)
+//     with `model` (the hull lane's root) too, the hull's eight turrets are turned, recoiled and fired
+//     from (./turretsAim.js), and each new mark of scarsOf is burnt into the plating by the hull
+//     lane's scar (lib/three/hullSurface.js)
 //   FIRE_EVERY: seconds between a burning system's bursts
 
 import * as T from 'three';
@@ -23,7 +26,9 @@ import { createExplosions } from '../../../lib/three/explosions';
 import { createHullScars, scarTexture } from '../../../lib/three/fx/hullScars';
 import { choose, createLightPool } from '../../../lib/three/light/lightPool';
 import { scarsOf } from '../../../lib/capital/systems';
+import { scar } from '../../../lib/three/hullSurface';
 import { mountsOf } from './damageRules';
+import { createTurretsAim } from './turretsAim';
 import { fromShip } from './space';
 
 // A bolt is coloured by whose it is, as the films': Imperial fire green, Rebel fire red, and ion fire
@@ -74,7 +79,7 @@ const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNo
     gl_FragColor = vec4(vec3(0.5, 0.85, 1.6) * light * (0.55 + rim), 1.0);
   }`;
 
-export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null }) {
+export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null }) {
   const { battle } = fight;
   const meshes = {};
   const counts = {};
@@ -100,6 +105,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28 }) : null;
   const at = new T.Vector3(), out = new T.Vector3();
   let burn = 0;
+  // the hull's own turrets worked, and its standing damage burnt into its plating (the hull lane's scar)
+  const turrets = model && watch ? createTurretsAim({ model, watch, fight }) : null;
+  const scarred = new Set();
   const glows = [];
   const eye = new T.Vector3();
   let dead = false;
@@ -135,6 +143,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
 
   return {
     update(dt, camera, height = 720) {
+      turrets?.update(dt);
       // the enemy, where the battle has them, each heading the way it moves
       for (const foe of battle.foes) {
         if (!drawn.has(foe.id)) add(foe);
@@ -213,7 +222,11 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
       if (watch && burn <= 0) {
         burn = FIRE_EVERY;
         const ship = watch.ship();
-        for (const s of scarsOf(ship.systems, mountsOf(ship, fight.mounts))) if (s.kind === 'fire') blasts.burst(way.fromArray(fromShip(watch.pose, s.at)), Math.min(60, s.size * 0.5), [1.6, 0.7, 0.3]);
+        for (const s of scarsOf(ship.systems, mountsOf(ship, fight.mounts))) {
+          // (a mark is burnt in once, when it first shows: the plating keeps it)
+          if (model && !scarred.has(`${s.id}:${s.kind}`) && scar(model, { kind: s.kind, at: [...s.at], size: s.size })) scarred.add(`${s.id}:${s.kind}`);
+          if (s.kind === 'fire') blasts.burst(way.fromArray(fromShip(watch.pose, s.at)), Math.min(60, s.size * 0.5), [1.6, 0.7, 0.3]);
+        }
       }
       blasts.update(dt);
       blasts.glows(glows);
