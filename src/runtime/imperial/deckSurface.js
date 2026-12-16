@@ -12,11 +12,12 @@
 //     far the paint's colour drifts sheet to sheet; kick: the scuffing at a
 //     boot's height over each floor; hand: the polish at a hand's height
 //   surfaceOf(kind) → its row (the painted row for a kind not listed)
-//   dress(material, kind, { scan, floors, shade }) → material
+//   dress(material, kind, { scan, floors, shade, channel }) → material
 //     patches a MeshStandardMaterial (instanced or not). `floors`: the heights
 //     of the room's walked floors (up to two); `shade`: a room's own GLSL run
 //     on `outgoingLight` before it is written, with `deckWorld` (the point, in
-//     the room's metres) in scope, for the contact shading it knows by plan.
+//     the room's metres) in scope, for the contact shading it knows by plan;
+//     `channel`: which of the scan's channels is its height ('r' unless said).
 //   dressed(material) → kind | null   what a material was dressed as (the checks read it)
 
 export const SURFACES = Object.freeze({
@@ -27,17 +28,17 @@ export const SURFACES = Object.freeze({
 });
 export const surfaceOf = (kind) => SURFACES[kind] ?? SURFACES.painted;
 
-const HEAD = `
+const head = (channel) => `
 varying vec3 deckWorld;
 uniform sampler2D deckScan;
 uniform vec4 deckKind;   // relief, grain, rough, tone
 uniform vec4 deckWear;   // kick, hand, floor a, floor b
 float deckHeight(vec2 uv) {
-  return texture2D(deckScan, uv).r;
+  return texture2D(deckScan, uv).${channel};
 }
 `;
 
-export function dress(material, kind, { scan, floors = [0], shade = '' } = {}) {
+export function dress(material, kind, { scan, floors = [0], shade = '', channel = 'r' } = {}) {
   const row = surfaceOf(kind);
   material.userData.deckSurface = kind;
   material.onBeforeCompile = (shader) => {
@@ -52,7 +53,7 @@ export function dress(material, kind, { scan, floors = [0], shade = '' } = {}) {
       #endif
       deckWorld = (modelMatrix * deckAt).xyz;
     `);
-    shader.fragmentShader = HEAD + shader.fragmentShader
+    shader.fragmentShader = head(channel) + shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', `
         #include <roughnessmap_fragment>
         // the face's own plane: the scan is laid in metres on it
@@ -65,7 +66,7 @@ export function dress(material, kind, { scan, floors = [0], shade = '' } = {}) {
         float deckH = deckHeight(deckUv);
         float deckE = 0.0035;
         vec2 deckSlope = (vec2(deckHeight(deckUv + vec2(deckE, 0.)), deckHeight(deckUv + vec2(0., deckE))) - deckH) / deckE;
-        float deckSheet = texture2D(deckScan, deckUv * 0.043 + 0.17).r;
+        float deckSheet = deckHeight(deckUv * 0.043 + 0.17);
         float deckScratch = deckH - 0.3;
         // boots and carts scuff the foot of every wall; hands polish what they reach
         float deckUp = min(abs(deckWorld.y - deckWear.z), abs(deckWorld.y - deckWear.w));
@@ -88,7 +89,7 @@ export function dress(material, kind, { scan, floors = [0], shade = '' } = {}) {
       `);
   };
   // (one program a kind and a room's shade: three caches by this key)
-  material.customProgramCacheKey = () => `deck:${kind}:${shade.length}:${floors.join()}`;
+  material.customProgramCacheKey = () => `deck:${kind}:${channel}:${shade.length}:${floors.join()}`;
   material.needsUpdate = true;
   return material;
 }

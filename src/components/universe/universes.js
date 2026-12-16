@@ -251,7 +251,11 @@ const FANDOMS = [
   {
     id: 'travel',
     air: { colour: '#8fc1ff', density: 2.2, top: 1.05 },
-    label: 'Travel',
+    // (the planet is Earth by name wherever a player reads it, its label, the map, the way there and the toast; the
+    // portfolio's Travel section is what you find there, `page`: the owner, 2026-12-16, "which is named travel
+    // shoukld name it just earth")
+    label: 'Earth',
+    page: 'Travel',
     world: 'Earth',
     place: 'Earth',
     to: '/earth',
