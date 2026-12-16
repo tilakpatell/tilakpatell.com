@@ -1,3 +1,4 @@
+/* global window, document, requestAnimationFrame */
 // The Star Destroyer walked as one ship, driven in a browser: from the bridge's command walk, aft
 // through its door into the passage and back, on foot, by the keys alone.
 //   node scripts/imperial-walk-check.mjs [--quality high] [--out lab/imperial-walk] [--port 5297] [--size 1280x720]
@@ -51,7 +52,7 @@ const shot = (name) => page.screenshot({ path: join(out, `${name}-${quality}.jpg
 
 // Stand at a point of the room facing a heading, hold W until the room changes; count the frames a
 // loading notice was up and the frames from the first step to the far side.
-async function walkThrough(from, to, at, yaw) {
+async function walkThrough(from, to, at, yaw, deep = 4.5) {
   await hook(([x, z, heading]) => {
     const c = window.__imperialTour.camera();
     c.position.x = x;
@@ -83,7 +84,7 @@ async function walkThrough(from, to, at, yaw) {
   report.steps.push(row);
   if (after.room !== to) fails.push(`${from} → ${to}: still in ${after.room} after ${seen.ms} ms of walking at the door`);
   if (seen.loading) fails.push(`${from} → ${to}: a loading notice showed for ${seen.loading} frames`);
-  if (moved === null || moved > 4.5) fails.push(`${from} → ${to}: came out ${moved} m away in the hull (a doorway is under 3 m deep, and the walk to it under 1.5)`);
+  if (moved === null || moved > deep) fails.push(`${from} → ${to}: came out ${moved} m away in the hull (a doorway is under 3 m deep, a lift’s lobby under 4, and the walk to it under 1.5)`);
   if (row.turned > 0.01) fails.push(`${from} → ${to}: the heading turned ${row.turned} rad in the doorway`);
   return row;
 }
@@ -99,6 +100,54 @@ try {
   const end = await state();
   report.built = end.built;
   if (!end.built.includes('bridge') || !end.built.includes('corridor')) fails.push(`both rooms should stand built at the door: ${end.built}`);
+  // the lift: down the passage, into the car by its aft door, a deck chosen at the wall panel, the
+  // ride, and out onto the flight deck
+  await walkThrough('bridge', 'corridor', [0.3, 7.2], Math.PI);
+  await page.waitForFunction(() => window.__imperialTour.built().includes('lift'), null, { timeout: wait, polling: 250 }).catch(() => fails.push('the car was not built while the walker stood in the passage'));
+  await walkThrough('corridor', 'lift', [0.2, 16.4], Math.PI, 5.5);
+  const ride = await hook(async (limit) => {
+    const t = window.__imperialTour;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    const c = t.camera();
+    c.position.set(0, 1.62, 0.25);
+    c.rotation.set(Math.atan2(1.26 - 1.62, 1.2), Math.PI / 2, 0);
+    for (let i = 0; i < 4; i++) await frame();
+    const prompt = [...document.querySelectorAll('.imperial-tour button')].map((b) => b.textContent).find((text) => /Ride to/.test(text)) ?? null;
+    const from = t.where().at;
+    t.enter();
+    const t0 = performance.now();
+    let loading = 0, top = 0, rode = 0, last = t.where().at, half = null;
+    while (!(t.car.phase === 'docked' && t.car.deck === 'flight') && performance.now() - t0 < limit) {
+      await frame();
+      if (document.querySelector('.imperial-status')) loading++;
+      // (a software frame is seconds long and the tour caps a frame's step, so the check runs the
+      // car's own clock on between frames, to the last of its run; the tour brings it in)
+      if (t.car.share() < 0.985) t.car.step(0.4, t.built().includes('hangar'));
+      top = Math.max(top, Math.hypot(...t.car.velocity()));
+      rode += Math.hypot(...t.where().at.map((v, i) => v - last[i]));
+      last = t.where().at;
+      if (!half && t.car.share() > 0.5) half = { built: t.built(), phase: t.car.phase };
+    }
+    return { prompt, from, to: t.where().at, seconds: Math.round((performance.now() - t0) / 100) / 10, loading, top: Math.round(top * 10) / 10, rode: Math.round(rode), half, phase: t.car.phase, deck: t.car.deck, built: t.built() };
+  }, 240000);
+  report.ride = ride;
+  await shot('lift-at-the-flight-deck');
+  for (const [name, at, yaw, pitch] of [['lift-door', [0.25, 1.62, 0.8], 0.12, 0], ['lift-aft', [-0.3, 1.62, -0.75], Math.PI - 0.5, -0.08]]) {
+    await hook(([p, y, x]) => {
+      const c = window.__imperialTour.camera();
+      c.position.fromArray(p);
+      c.rotation.set(x, y, 0);
+    }, [at, yaw, pitch]);
+    await page.waitForTimeout(1500);
+    await shot(name);
+  }
+  if (!/flight deck/i.test(ride.prompt ?? '')) fails.push(`the panel’s flight row gave no prompt to ride there: ${ride.prompt}`);
+  if (ride.phase !== 'docked' || ride.deck !== 'flight') fails.push(`the car did not reach the flight deck in 240 s: ${ride.phase} for ${ride.deck}`);
+  if (ride.loading) fails.push(`a loading notice showed for ${ride.loading} frames of the ride`);
+  if (!ride.built.includes('hangar')) fails.push(`the hangar was not built by the time the car reached its deck: ${ride.built}`);
+  if (ride.built.includes('bridge')) fails.push(`the bridge still stood built on the flight deck: ${ride.built}`);
+  await walkThrough('lift', 'hangar', [0.2, -0.4], 0, 5.5);
+  await walkThrough('hangar', 'lift', [0.2, 30.1], Math.PI, 5.5);
 } catch (err) {
   fails.push(String(err));
 }

@@ -20,7 +20,10 @@ const names = {
   control: 'Flight control',
 };
 // the stations' views are reached from their stations, not from the rooms' row
-const all = { ...names, ...STATION_NAMES };
+const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
+// what the one prompt says: a station's verb, a ride to a deck from the lift's panel, a fighter boarded, a door
+const DECK_NAMES = { command: 'command deck', battery: 'battery deck', flight: 'flight deck' };
+const verbOf = (door) => STATION_VERBS[door] ?? (door.startsWith('ride:') ? 'Ride to the ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
 const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
@@ -125,7 +128,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </div>
           )}
           {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
-          {ui.door && !ui.busy && <Prompt touch={touch} verb={STATION_VERBS[ui.door] ?? (ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[ui.door].toLowerCase())} onClick={() => view.current?.enter()} />}
+          {ui.door && !ui.busy && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
         </>}
       >
         {ui.room === 'deck' && !ui.busy && (
