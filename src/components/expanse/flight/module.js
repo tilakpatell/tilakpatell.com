@@ -70,6 +70,7 @@ import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposu
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
+import { createSnowAir } from './snowAir';
 import { createHostedAstra } from './hosted/astra';
 import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
@@ -243,6 +244,8 @@ export default {
     const water = hosted ? null : createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
     const weather = hosted ? null : createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    // (an authored snow world's falling snow and spindrift, lit: ./snowAir.js)
+    const snowAir = hosted ? null : createSnowAir(view.scene, spec, { tier });
     let clock = 0; // s, the weather's
     let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
@@ -406,6 +409,7 @@ export default {
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
+      snowAir?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
       if (climate && view.climate) {
         view.climate(climate, dt, view.eventLight);
         // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
@@ -889,6 +893,8 @@ export default {
         get t() {
           return clock;
         },
+        // (an authored snow world's air: the wind with its gusts, the spindrift's share, each part's count)
+        snow: () => snowAir?.stats() ?? null,
         at(t) {
           if (Number.isFinite(t)) clock = t;
         },
@@ -946,6 +952,7 @@ export default {
         ground.dispose();
         water?.dispose();
         weather?.dispose();
+        snowAir?.dispose();
         light.dispose();
         post?.dispose();
         view.dispose();
