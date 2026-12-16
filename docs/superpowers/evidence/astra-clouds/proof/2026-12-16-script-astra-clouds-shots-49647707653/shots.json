@@ -1,0 +1,448 @@
+{
+ "size": [
+  3840,
+  2160
+ ],
+ "frames": 24,
+ "switches": {
+  "old": [],
+  "new": [
+   "air",
+   "clouds"
+  ]
+ },
+ "pictures": [
+  {
+   "file": "old.orbit-noon.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "orbit-noon",
+   "shows": "the planet from orbit at noon: the decks, the fronts and the clear air between",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779047740860.9258,
+    "hour": 0,
+    "sunAzimuth": -3.5149413353899157e-11,
+    "sunAltitude": 1.4014845267123173,
+    "h": 10601.344000000001,
+    "look": 0,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "old.flight-over-cumulus-9km.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "flight-over-cumulus-9km",
+   "shows": "broken cumulus from flight height, across the sun: lit tops, shaded sides and their shadows on the ground",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 9,
+    "look": -0.3,
+    "heading": 3.0619172258711647
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 3368
+  },
+  {
+   "file": "old.ground-looking-up.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "ground-looking-up",
+   "shows": "cumulus from the ground at eye level, looking up at the bases with the sun behind the camera",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 0.0017,
+    "look": 0.5,
+    "heading": 4.632713552666061
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 1
+  },
+  {
+   "file": "old.ground-horizon.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "ground-horizon",
+   "shows": "the ground at eye level, level with the horizon: the air between here and the far land",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 0.0017,
+    "look": 0.03,
+    "heading": 3.0619172258711647
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 1
+  },
+  {
+   "file": "old.low-sun-toward.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "low-sun-toward",
+   "shows": "cumulus against a sun 8 degrees up: lit rims, dark bodies",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779116942782.2134,
+    "hour": 1.5850206245282779,
+    "sunAzimuth": 1.8660153282679792,
+    "sunAltitude": 0.13962633687254794,
+    "h": 0.6,
+    "look": 0.12,
+    "heading": 1.8660153282679792
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "old.low-sun-away.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "low-sun-away",
+   "shows": "cumulus with a sun 8 degrees up behind the camera: the lit faces warm, the shade grey-violet",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779116942782.2134,
+    "hour": 1.5850206245282779,
+    "sunAzimuth": 1.8660153282679792,
+    "sunAltitude": 0.13962633687254794,
+    "h": 0.6,
+    "look": 0.12,
+    "heading": 5.007607981857772
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "old.above-the-deck-60km.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "above-the-deck-60km",
+   "shows": "an overcast deck from 60 km, the judge's camera over the taiga",
+   "at": "u1:mw:0:2",
+   "site": [
+    -140.64,
+    -47.8
+   ],
+   "spot": {
+    "date": 1779042712381.4746,
+    "hour": 0,
+    "sunAzimuth": 4.3026012430744115e-12,
+    "sunAltitude": 1.0592141370717842,
+    "h": 60,
+    "look": -0.45,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "old.inside-the-cloud-2km.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "inside-the-cloud-2km",
+   "shows": "inside the deck at 2 km over the tundra",
+   "at": "u1:mw:0:2",
+   "site": [
+    -152.64,
+    -49.75
+   ],
+   "spot": {
+    "date": 1779045797337.9453,
+    "hour": 0,
+    "sunAzimuth": -5.5937253169615545e-12,
+    "sunAltitude": 1.025294275056311,
+    "h": 2,
+    "look": -0.1,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 2
+  },
+  {
+   "file": "new.orbit-noon.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "orbit-noon",
+   "shows": "the planet from orbit at noon: the decks, the fronts and the clear air between",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779047740860.9258,
+    "hour": 0,
+    "sunAzimuth": -3.5149413353899157e-11,
+    "sunAltitude": 1.4014845267123173,
+    "h": 10601.344000000001,
+    "look": 0,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.flight-over-cumulus-9km.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "flight-over-cumulus-9km",
+   "shows": "broken cumulus from flight height, across the sun: lit tops, shaded sides and their shadows on the ground",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 9,
+    "look": -0.3,
+    "heading": 3.0619172258711647
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.ground-looking-up.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "ground-looking-up",
+   "shows": "cumulus from the ground at eye level, looking up at the bases with the sun behind the camera",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 0.0017,
+    "look": 0.5,
+    "heading": 4.632713552666061
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 1
+  },
+  {
+   "file": "new.ground-horizon.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "ground-horizon",
+   "shows": "the ground at eye level, level with the horizon: the air between here and the far land",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 0.0017,
+    "look": 0.03,
+    "heading": 3.0619172258711647
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 19
+  },
+  {
+   "file": "new.low-sun-toward.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "low-sun-toward",
+   "shows": "cumulus against a sun 8 degrees up: lit rims, dark bodies",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779116942782.2134,
+    "hour": 1.5850206245282779,
+    "sunAzimuth": 1.8660153282679792,
+    "sunAltitude": 0.13962633687254794,
+    "h": 0.6,
+    "look": 0.12,
+    "heading": 1.8660153282679792
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 1
+  },
+  {
+   "file": "new.low-sun-away.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "low-sun-away",
+   "shows": "cumulus with a sun 8 degrees up behind the camera: the lit faces warm, the shade grey-violet",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779116942782.2134,
+    "hour": 1.5850206245282779,
+    "sunAzimuth": 1.8660153282679792,
+    "sunAltitude": 0.13962633687254794,
+    "h": 0.6,
+    "look": 0.12,
+    "heading": 5.007607981857772
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 1
+  },
+  {
+   "file": "new.flight-over-cumulus-9km.low.png",
+   "set": "new",
+   "level": "low",
+   "view": "flight-over-cumulus-9km",
+   "shows": "broken cumulus from flight height, across the sun: lit tops, shaded sides and their shadows on the ground",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779036815386.5693,
+    "hour": 0.741737004666364,
+    "sunAzimuth": 1.491120899076268,
+    "sunAltitude": 0.8726646278684588,
+    "h": 9,
+    "look": -0.3,
+    "heading": 3.0619172258711647
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.above-the-deck-60km.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "above-the-deck-60km",
+   "shows": "an overcast deck from 60 km, the judge's camera over the taiga",
+   "at": "u1:mw:0:2",
+   "site": [
+    -140.64,
+    -47.8
+   ],
+   "spot": {
+    "date": 1779042712381.4746,
+    "hour": 0,
+    "sunAzimuth": 4.3026012430744115e-12,
+    "sunAltitude": 1.0592141370717842,
+    "h": 60,
+    "look": -0.45,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.above-the-deck-60km.low.png",
+   "set": "new",
+   "level": "low",
+   "view": "above-the-deck-60km",
+   "shows": "an overcast deck from 60 km, the judge's camera over the taiga",
+   "at": "u1:mw:0:2",
+   "site": [
+    -140.64,
+    -47.8
+   ],
+   "spot": {
+    "date": 1779042712381.4746,
+    "hour": 0,
+    "sunAzimuth": 4.3026012430744115e-12,
+    "sunAltitude": 1.0592141370717842,
+    "h": 60,
+    "look": -0.45,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.inside-the-cloud-2km.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "inside-the-cloud-2km",
+   "shows": "inside the deck at 2 km over the tundra",
+   "at": "u1:mw:0:2",
+   "site": [
+    -152.64,
+    -49.75
+   ],
+   "spot": {
+    "date": 1779045797337.9453,
+    "hour": 0,
+    "sunAzimuth": -5.5937253169615545e-12,
+    "sunAltitude": 1.025294275056311,
+    "h": 2,
+    "look": -0.1,
+    "heading": 0
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  }
+ ]
+}

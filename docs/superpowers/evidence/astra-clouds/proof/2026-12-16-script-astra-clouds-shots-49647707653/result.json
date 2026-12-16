@@ -1,0 +1,160 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T07:16:55.653Z",
+ "minutes": 8.3,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49647707653",
+ "commit": "96d57dc4277c5f6ddf36c6f00457288bfc32b789",
+ "plan": {
+  "ref": "claude/astra-haze-chroma",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "astra-clouds",
+  "pr": true,
+  "script": {
+   "name": "astra-clouds-shots",
+   "file": "scripts/astra-clouds-shots.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [],
+   "env": {
+    "SIZE": "3840x2160"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 1482
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\astra-clouds-shots.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "new.above-the-deck-60km.low.png",
+   "bytes": 55226,
+   "blank": false
+  },
+  {
+   "file": "new.above-the-deck-60km.ultra.png",
+   "bytes": 108416,
+   "blank": false
+  },
+  {
+   "file": "new.flight-over-cumulus-9km.low.png",
+   "bytes": 57812,
+   "blank": false
+  },
+  {
+   "file": "new.flight-over-cumulus-9km.ultra.png",
+   "bytes": 87130,
+   "blank": false
+  },
+  {
+   "file": "new.ground-horizon.ultra.png",
+   "bytes": 424674,
+   "blank": false
+  },
+  {
+   "file": "new.ground-looking-up.ultra.png",
+   "bytes": 335704,
+   "blank": false
+  },
+  {
+   "file": "new.inside-the-cloud-2km.ultra.png",
+   "bytes": 39490,
+   "blank": false
+  },
+  {
+   "file": "new.low-sun-away.ultra.png",
+   "bytes": 32682,
+   "blank": false
+  },
+  {
+   "file": "new.low-sun-toward.ultra.png",
+   "bytes": 62452,
+   "blank": false
+  },
+  {
+   "file": "new.orbit-noon.ultra.png",
+   "bytes": 204674,
+   "blank": false
+  },
+  {
+   "file": "old.above-the-deck-60km.ultra.png",
+   "bytes": 74930,
+   "blank": false
+  },
+  {
+   "file": "old.flight-over-cumulus-9km.ultra.png",
+   "bytes": 85454,
+   "blank": false
+  },
+  {
+   "file": "old.ground-horizon.ultra.png",
+   "bytes": 405292,
+   "blank": false
+  },
+  {
+   "file": "old.ground-looking-up.ultra.png",
+   "bytes": 314526,
+   "blank": false
+  },
+  {
+   "file": "old.inside-the-cloud-2km.ultra.png",
+   "bytes": 8820,
+   "blank": false
+  },
+  {
+   "file": "old.low-sun-away.ultra.png",
+   "bytes": 23662,
+   "blank": false
+  },
+  {
+   "file": "old.low-sun-toward.ultra.png",
+   "bytes": 46880,
+   "blank": false
+  },
+  {
+   "file": "old.orbit-noon.ultra.png",
+   "bytes": 260490,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 1505,
+  "vramFreeStartMb": 31102,
+  "vramPeakMb": 13210,
+  "hostFreeMinMb": 96777,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 13164,
+  "adapterSharedPeakMb": 5537,
+  "browserDedicatedPeakMb": 11748,
+  "browserSharedPeakMb": 5472,
+  "vramAddedMb": 11705,
+  "hostUsedMb": 97328
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
