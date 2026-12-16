@@ -85,6 +85,15 @@ function besideRickAndMorty() {
 // was in the Core.
 const spread = (w) => (memberAt(w.id) ? { ...w, at: memberAt(w.id) } : w.sector || w.kind === 'portal' ? w : { ...w, at: [w.at[0] * SPREAD, w.at[1], w.at[2] * SPREAD] });
 
+// At their true sizes the two nebulae would swallow hand-made worlds where the layout puts them (the Veil Middle-earth,
+// Auryn and Vesper; the Cradle Music and Chorus), and the owner's worlds keep their own skies. So each lies in open
+// space: the nearest point to its old place, on a 5,000 grid, whose clear ball (the Veil 120,000, the Cradle 65,000)
+// misses every laid place by three times its reach, every other wonder by six times its radius, the Sun by ten radii,
+// home's 160,000 and the other cloud (the real-galaxy lane's search, 2026-12-16, on main; the layout's
+// hand-made places do not move in its relayout). Generated systems lie inside them and have the gas for their sky.
+const NEBULA_AT = Object.freeze({ veil: Object.freeze([-390000, -250, 75000]), cradle: Object.freeze([-115000, 175, 290000]) });
+const inOpenSpace = (w) => (NEBULA_AT[w.id] ? { ...w, at: [...NEBULA_AT[w.id]] } : w);
+
 export const WONDERS = [
   { id: 'aurelia', kind: 'gas-giant', name: 'Aurelia', at: [-2230, 135, -2835], r: 140, ring: true, colors: ['#e9c592', '#b9814d', '#f5e6c8', '#8f5a35'] },
   // (Glacia laid out past Aurelia, 2026-12-06, 26,500 from the home sun where it was 21,800: the two go round it, and
@@ -180,7 +189,7 @@ export const WONDERS = [
   // In no region and on no lane: regions.js leaves it out)
   { id: 'vault', kind: 'vault', name: 'The Vault', at: [492, 200, 344], r: 120, color: '#ffb347' },
   { id: 'graveyard', kind: 'graveyard', name: 'The Graveyard', at: [-6400, 160, -1600], r: 14, color: '#dfe8ff', field: 190 },
-].map(spread).map(grown);
+].map(spread).map(grown).map(inOpenSpace);
 
 // The trench run model (public/models/universe/trench.glb), as measured:
 // its trench runs along x, 24.71 long, 6.6 wide (z −15…−8.4) and 7.1 deep

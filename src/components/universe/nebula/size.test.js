@@ -21,13 +21,10 @@ describe('a nebula’s size', () => {
     expect(cradle).toBeLessThanOrEqual(SPACINGS.birth[1]);
   });
 
-  it('holds systems: a named star inside each, and every other named place outside its gas', () => {
+  it('lies in open space: no hand-made place inside its gas, each clear by three times its reach (deep.js NEBULA_AT)', () => {
     for (const id of ['veil', 'cradle']) {
       const n = wonder(id);
-      const others = WONDERS.filter((w) => w.id !== id && (!w.sector || w.sector === 'main'));
-      const within = others.filter((w) => dist(w.at, n.at) < n.cloud).map((w) => w.kind);
-      expect(within.length).toBeGreaterThan(0);
-      expect(within.every((k) => k === 'star')).toBe(true);
+      for (const w of WONDERS.filter((x) => x.id !== id && (!x.sector || x.sector === 'main'))) expect(dist(w.at, n.at), `${id} and ${w.id}`).toBeGreaterThan(n.cloud + (w.cloud ?? w.r));
     }
   });
 });
