@@ -66,6 +66,7 @@ Three pages hold a world, and a world passes all three. [The world audit](WORLD-
 ### 12. Proof
 - [ ] **From scratch against the current, compared.** For each part a lane changes, the from-scratch way was built or measured beside the current one and the choice written down (a decision or a research note), as the owner asked: “RIP APART THE CURRENT STUFF SND SEE FROM SCRATCH VS ADDING TO CURRENT AND COMAPRE TO SEE WHATS BEST”.
 - [ ] **Old and new at the same cameras**: orbit, 2 km, 100 m, 8 m and standing, low sun and noon, Ultra and Low, asked for by a **PICTURE REQUEST** line in the lane's comment on the coordination issue and judged by the owner.
+- [ ] **Seen in the site's own flight.** Whatever a proof page or a script shows (`scripts/astra-cover-proof.mjs`, `scripts/astra-hosted-orbit.mjs`, the judge) is also opened by its route on the site, `/#/fly/<the world>`, with the switches as `src/lib/space/astraSwitches.js` sets them, and comes up with no error in the console: a proof page names its own pictures and sets its own switches, so it can draw what no visitor can (on 16 December every proof of `cover` passed while every hosted flight with it on stopped before its first frame).
 - [ ] **The judge has run** (`scripts/astra-judge.mjs`, its method in `docs/superpowers/evidence/astra-judge/README.md`) with no high fault.
 
 ### 13. The joins, and what is streamed
