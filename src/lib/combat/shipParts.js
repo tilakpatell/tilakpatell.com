@@ -47,7 +47,7 @@
 //   gaps(kinds) → the kinds asked for that have no measured row yet (the sphere still stands in)
 
 import { HEAVY_BATTERIES, TURRET } from '../capital/destroyerHardpoints';
-import { CAPITAL_FIT, CAPITALS } from './shipPartsCapitals';
+import { CAPITAL_FIT, CAPITALS, thirds } from './shipPartsCapitals';
 import { FIGHTER_FIT, FIGHTERS } from './shipPartsFighters';
 import { AFT, BY_HAND, FWD, box, r3 } from './shipPartsFrame';
 
@@ -209,6 +209,8 @@ const destroyer = {
     { id: 'hangar', kind: 'hangar', box: box([0, -0.112, 0], [0.04, 0.01, 0.06]), material: 'panel', from: BY_HAND },
     { id: 'tractor', kind: 'tractor', box: box([0, -0.1, 0.2], [0.03, 0.01, 0.03]), material: 'panel', from: BY_HAND },
     { id: 'sensors', kind: 'sensors', box: box([0, 0.105, -0.3], [0.03, 0.012, 0.02]), material: 'panel', from: BY_HAND },
+    // its three sections, as the seven capitals' (lib/combat/shipPartsCapitals.js): the model's vertices in each third
+    ...thirds([-0.303, -0.152, -0.5, 0.303, 0.152, -0.167], [-0.238, -0.152, -0.167, 0.239, 0.061, 0.167], [-0.126, -0.099, 0.167, 0.127, -0.028, 0.5]),
     { id: 'body', kind: 'body', box: [-0.303, -0.14, -0.5, 0.303, 0.153, 0.5], material: 'plating', from: 'node Hull' },
   ],
   // nothing forward at all (§4.6): its guns are its batteries

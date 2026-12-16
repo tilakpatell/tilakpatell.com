@@ -75,7 +75,8 @@ describe('shipParts, class by class', () => {
 
   it('capitals and corvettes: the seven in sections, every systems.js id placed, a battery a system of its own', () => {
     const SEVEN = ['venator', 'lucrehulk', 'acclamator', 'munificent', 'providence', 'hammerhead', 'interdictor'];
-    for (const kind of SEVEN) {
+    // the Destroyer reads the same way: all eight in sections
+    for (const kind of [...SEVEN, 'destroyer']) {
       const row = partsOf(kind);
       expect(row, kind).not.toBe(null);
       expect(['capital', 'corvette']).toContain(classOf(kind));
@@ -96,6 +97,12 @@ describe('shipParts, class by class', () => {
     // the Venator's eight turrets are its own mesh's, four a side; the Lucrehulk is a ring round a core
     expect(partsOf('venator').turrets.filter((t) => t.pivot[0] > 0)).toHaveLength(4);
     expect(partsOf('lucrehulk').parts.filter((p) => p.kind === 'section').map((p) => p.id).sort()).toEqual(['section-core', 'section-ring-port', 'section-ring-starboard']);
+    expect(partsOf('destroyer').parts.filter((p) => p.kind === 'section').map((p) => p.id)).toEqual(['section-aft', 'section-mid', 'section-fore']);
+    // the Interdictor's wells are sensors parts, both inside the sensors system's box
+    const wells = partsOf('interdictor').parts.filter((p) => p.id.startsWith('well-'));
+    expect(wells.map((p) => p.kind)).toEqual(['sensors', 'sensors']);
+    const sb = partsOf('interdictor').systems.sensors.box;
+    for (const w of wells) for (let k = 0; k < 3; k++) expect(w.box[k] >= sb[k] && w.box[k + 3] <= sb[k + 3]).toBe(true);
     expect(kindsOf('capital').sort()).toEqual(['destroyer', 'interdictor', 'lucrehulk', 'munificent', 'providence', 'venator']);
   });
 });

@@ -22,7 +22,7 @@ const mid = (b) => [0, 1, 2].map((k) => r3((b[k] + b[k + 3]) / 2));
 
 // a section of the hull; `join` the middle of the face it breaks away at
 const section = (id, b, join, from = THIRDS) => ({ id: `section-${id}`, kind: 'section', box: b, root: join, material: 'plating', from });
-const thirds = (aft, midB, fore) => [
+export const thirds = (aft, midB, fore) => [
   section('aft', aft, [0, r3((aft[1] + aft[4]) / 2), aft[5]]),
   section('mid', midB, [0, r3((midB[1] + midB[4]) / 2), 0]),
   section('fore', fore, [0, r3((fore[1] + fore[4]) / 2), fore[2]]),
@@ -38,7 +38,9 @@ const battery = (id, at, kind, from, reach = 0.012) => {
   };
 };
 // a row from its parts, batteries and systems' places; every systems.js id gets its { at, box }
-function capital({ file, nose, sections, bridge, shields, engines, hangars, sensors, tractor, batteries, body, extra = [] }) {
+function capital({ file, nose, sections, bridge, shields, engines, hangars, sensors: sensorParts, tractor, batteries, body, extra = [] }) {
+  // one sensors part, or several that are all the sensors system (the Interdictor's wells)
+  const sensorList = [].concat(sensorParts);
   const sys = (parts, extraSys = {}) => {
     const span = (ps) => [0, 1, 2].map((k) => Math.min(...ps.map((p) => p.box[k]))).concat([0, 1, 2].map((k) => Math.max(...ps.map((p) => p.box[k + 3]))));
     return {
@@ -46,13 +48,13 @@ function capital({ file, nose, sections, bridge, shields, engines, hangars, sens
       shields: { at: mid(span(shields)), box: span(shields), from: `the ${shields.length > 1 ? `${shields.length} shield parts` : 'shield part'}` },
       engines: { at: engines[0].at, box: span(engines), axis: AFT, from: `the ${engines.length} engine parts` },
       hangar: { at: mid(hangars[0].box), box: span(hangars), axis: hangars[0].axis, width: r3(hangars[0].box[3] - hangars[0].box[0]), height: r3(hangars[0].box[5] - hangars[0].box[2]), from: hangars[0].from },
-      sensors: { at: mid(sensors.box), box: sensors.box, from: sensors.from },
+      sensors: { at: mid(span(sensorList)), box: span(sensorList), from: sensorList.length > 1 ? `the ${sensorList.length} ${sensorList.map((p) => p.id).join(' and ')} parts` : sensorList[0].from },
       tractor: { at: mid(tractor.box), box: tractor.box, from: tractor.from },
       ...extraSys,
       ...Object.fromEntries(batteries.map((b) => [`battery:${b.turret.id}`, { at: b.turret.pivot, box: b.part.box, from: b.turret.from }])),
     };
   };
-  const parts = [...sections, bridge, ...shields, ...engines, ...hangars.map((h) => { const { axis, ...rest } = h; return axis ? rest : h; }), sensors, tractor, ...batteries.map((b) => b.part), ...extra, { id: 'body', kind: 'body', box: body, material: 'plating', from: 'the whole model' }];
+  const parts = [...sections, bridge, ...shields, ...engines, ...hangars.map((h) => { const { axis, ...rest } = h; return axis ? rest : h; }), ...sensorList, tractor, ...batteries.map((b) => b.part), ...extra, { id: 'body', kind: 'body', box: body, material: 'plating', from: 'the whole model' }];
   return { file, nose, parts, mounts: [], turrets: batteries.map((b) => b.turret), systems: sys(parts) };
 }
 const part = (id, kind, b, material, from) => ({ id, kind, box: b, material, from });
@@ -136,7 +138,7 @@ const providence = capital({
 });
 
 // the Interdictor (600 m, one mesh): an Imperial dagger, its wide command block aft and two risers astern of
-// it (the gravity-well projectors, read as sensors: their domes are not distinct in this mesh), three bells
+// it (the gravity-well projectors, well-1 and well-2, parts of the sensors system: the mesh draws two, not four), three bells
 const interdictor = capital({
   file: 'models/galaxy/interdictor.glb',
   nose: 0,
@@ -145,7 +147,10 @@ const interdictor = capital({
   shields: [part('shield', 'shield', box([0, 0.11, -0.365], [0.03, 0.006, 0.02]), 'shield-emitter', `the command block's top, ${BY_HAND}`)],
   engines: bells([[0.061, -0.092, 0.078, 0.03], [-0.045, -0.094, 0.11, 0.037], [-0.005, 0.046, 0.082, 0.077]], ['port', 'starboard', 'upper']),
   hangars: [hangar('hangar', box([0, -0.07, -0.05], [0.06, 0.006, 0.12]), DOWN, `the keel amidships, ${BY_HAND}`)],
-  sensors: part('sensors', 'sensors', [-0.026, 0.053, -0.457, 0.02, 0.091, -0.392], 'panel', 'the two risers astern of the command block, clustered from above'),
+  sensors: [
+    part('well-1', 'sensors', [0.011, 0.054, -0.449, 0.02, 0.091, -0.392], 'panel', 'the port riser astern of the command block, clustered from above'),
+    part('well-2', 'sensors', [-0.026, 0.053, -0.457, -0.012, 0.091, -0.392], 'panel', 'the starboard riser astern of the command block, clustered from above'),
+  ],
   tractor: part('tractor', 'tractor', box([0, -0.075, 0.25], [0.02, 0.006, 0.02]), 'panel', `the keel at the bow, ${BY_HAND}`),
   batteries: [0, -0.15].flatMap((z, i) => [1, -1].map((s) => battery(`${s > 0 ? 'port' : 'starboard'}-${i + 1}`, [r3(s * 0.17), 0.03, z], 'heavy', `the edge of the deck, ${BY_HAND}`))),
   body: [-0.261, -0.113, -0.5, 0.261, 0.113, 0.5],
