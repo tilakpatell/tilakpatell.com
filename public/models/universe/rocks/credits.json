@@ -30,5 +30,13 @@
       "R. Gaskell, J. Saito, M. Ishiguro, T. Kubota, D. Scheeres; ISAS/JAXA (Hayabusa), via PDS and NAIF"
     ],
     "license": "ISAS/JAXA: free to use with the credit (https://global.jaxa.jp/policy.html)"
+  },
+  "pallas": {
+    "source": "https://sketchfab.com/3d-models/2-pallas-mpcd-model-59c1ec418b2f4f13bc182633a2cddc66",
+    "name": "2 Pallas, the shape model from VLT/SPHERE imaging (Marsset et al. 2020) via the MPCD (45,056 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "marin (https://sketchfab.com/marin14), from Marsset et al. 2020 (VLT/SPHERE) via the MPCD"
+    ],
+    "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
   }
 }

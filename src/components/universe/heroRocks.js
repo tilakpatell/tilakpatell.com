@@ -58,6 +58,19 @@ export function heroFrom(gltf) {
 // (the far batches: every tier, the ladder's last rung, 246 triangles and its own 512-pixel maps)
 export const HERO_FAR = 250;
 
+// loadBody(id, { detail, loader }) → the same as loadHero's close part at the level's rung or, where the body's ladder
+//   stops short of it (a source of fewer triangles than the rung: Pallas has no 150,000), the next one down; null where
+//   none came
+export async function loadBody(id, { detail = 'high', loader } = {}) {
+  const rungs = Object.values(HERO_LEVEL).sort((a, b) => b - a);
+  const from = HERO_LEVEL[detail] ?? HERO_LEVEL.high;
+  for (const rung of rungs.filter((r) => r <= from)) {
+    const hero = heroFrom(await loadGLTF(heroUrl(id, rung), { loader }));
+    if (hero) return { ...hero, rung };
+  }
+  return null;
+}
+
 export async function loadHero(id, { detail = 'high', far: withFar = true, loader } = {}) {
   const [close, far] = await Promise.all([loadGLTF(heroUrl(id, HERO_LEVEL[detail] ?? HERO_LEVEL.high), { loader }), withFar ? loadGLTF(heroUrl(id, HERO_FAR), { loader }) : null]);
   const near = heroFrom(close);
