@@ -5,8 +5,10 @@
 // it passes; hits as fireballs (lib/three/explosions.js) with their own light; and a hit on a
 // shield drawn on the shield's own shape, a shell round the ship that shows only where it is struck.
 //
-//   BOLT_LOOK: each kind's colour (linear, past white), size (metres), light (candela, reach)
-//   boltLights(bolts, cap) → candidates for the pool (pure): the newest `cap` bolts of each kind
+//   BOLT_LOOK: each kind's size (metres) and light (candela, reach); SIDE_COLOUR, ION_COLOUR, colourOf:
+//     its colour (linear, past white) by whose it is; sideOf(bolt, sides) → 'empire' | 'rebel'
+//   boltLights(bolts, cap, sides) → candidates for the pool (pure): the newest `cap` bolts of each kind,
+//     each lighting in its own side's colour
 //   shieldSize(metres) → [x, y, z] the shell's half sizes for a ship that long (pure)
 //   createFightDraw({ scene, fight, loadFoe, tier, hull, watch }) → { update(dt, camera, height), dispose() }
 //     with `hull` (the ship's own drawn frame) and `watch`, the enemy's hits on the ship are drawn too:
@@ -24,24 +26,31 @@ import { scarsOf } from '../../../lib/capital/systems';
 import { mountsOf } from './damageRules';
 import { fromShip } from './space';
 
+// A bolt is coloured by whose it is, as the films': Imperial fire green, Rebel fire red, and ion fire
+// blue-white whoever's (the owner, 2026-12-15: "make sure the actual bullets and stuff are correct").
+export const SIDE_COLOUR = Object.freeze({ empire: Object.freeze([0.35, 6.5, 0.55]), rebel: Object.freeze([6.5, 0.4, 0.3]) });
+export const ION_COLOUR = Object.freeze([1.6, 3.4, 6.5]);
 export const BOLT_LOOK = Object.freeze({
-  heavy: Object.freeze({ colour: [0.35, 6.5, 0.55], radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
-  defence: Object.freeze({ colour: [0.3, 5, 0.5], radius: 0.45, length: 22, max: 384, candela: 9000, reach: 90, blast: 7 }),
-  ion: Object.freeze({ colour: [1.1, 2.6, 6.5], radius: 2.2, length: 46, max: 96, candela: 70000, reach: 300, blast: 42 }),
-  // the ship's own fighters' guns
-  fighter: Object.freeze({ colour: [0.3, 5, 0.5], radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
+  heavy: Object.freeze({ radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
+  defence: Object.freeze({ radius: 0.45, length: 22, max: 384, candela: 9000, reach: 90, blast: 7 }),
+  ion: Object.freeze({ radius: 2.2, length: 46, max: 96, candela: 70000, reach: 300, blast: 42 }),
+  // a fighter's own guns
+  fighter: Object.freeze({ radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
 });
+// whose a bolt is: the ship's own and her squadron's are hers; the enemy's are the other side's
+export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' ? own : enemy);
+export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLOUR[side] ?? SIDE_COLOUR.empire);
 export const FIRE_EVERY = 0.7;
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
-export function boltLights(bolts, cap = 12) {
+export function boltLights(bolts, cap = 12, sides = undefined) {
   const out = [];
   const seen = { heavy: 0, defence: 0, ion: 0, fighter: 0 };
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i];
     if (seen[b.kind]++ >= cap) continue;
     const look = BOLT_LOOK[b.kind];
-    out.push({ at: { x: b.at[0], y: b.at[1], z: b.at[2] }, colour: look.colour.map((c) => c / 6.5), strength: look.candela, reach: look.reach });
+    out.push({ at: { x: b.at[0], y: b.at[1], z: b.at[2] }, colour: colourOf(b.kind, sideOf(b, sides)).map((c) => c / 6.5), strength: look.candela, reach: look.reach });
   }
   return out;
 }
@@ -68,15 +77,21 @@ const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNo
 export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null }) {
   const { battle } = fight;
   const meshes = {};
+  const counts = {};
   const dummy = new T.Object3D();
   const way = new T.Vector3();
+  // one instanced draw a kind and a side (an ion bolt is one colour, so one draw)
+  const sides = { own: fight.side ?? 'empire', enemy: fight.enemy ?? 'rebel' };
+  const keyOf = (b) => (b.kind === 'ion' ? 'ion' : `${b.kind}:${sideOf(b, sides)}`);
   for (const [kind, look] of Object.entries(BOLT_LOOK)) {
-    const mesh = new T.InstancedMesh(boltGeometry(look.radius, look.length), boltMaterials(new T.Color(...look.colour)), look.max);
-    mesh.count = 0;
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 4;
-    scene.add(mesh);
-    meshes[kind] = mesh;
+    for (const side of kind === 'ion' ? [null] : Object.keys(SIDE_COLOUR)) {
+      const mesh = new T.InstancedMesh(boltGeometry(look.radius, look.length), boltMaterials(new T.Color(...colourOf(kind, side))), look.max);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 4;
+      scene.add(mesh);
+      meshes[side ? `${kind}:${side}` : kind] = mesh;
+    }
   }
   const pool = createLightPool(scene, POOL[tier] ?? 8);
   const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
@@ -184,17 +199,18 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
         row.shell.visible = live;
       }
       // every bolt of a kind, one draw
-      const n = { heavy: 0, defence: 0, ion: 0, fighter: 0 };
+      for (const key of Object.keys(meshes)) counts[key] = 0;
       for (const b of battle.bolts) {
-        const mesh = meshes[b.kind];
-        if (n[b.kind] >= mesh.instanceMatrix.count) continue;
+        const key = keyOf(b);
+        const mesh = meshes[key];
+        if (counts[key] >= mesh.instanceMatrix.count) continue;
         dummy.position.fromArray(b.at);
         dummy.lookAt(way.fromArray(b.velocity).add(dummy.position));
         dummy.updateMatrix();
-        mesh.setMatrixAt(n[b.kind]++, dummy.matrix);
+        mesh.setMatrixAt(counts[key]++, dummy.matrix);
       }
-      for (const [kind, mesh] of Object.entries(meshes)) {
-        mesh.count = n[kind];
+      for (const [key, mesh] of Object.entries(meshes)) {
+        mesh.count = counts[key];
         mesh.instanceMatrix.needsUpdate = true;
       }
       marks?.update(dt);
@@ -209,7 +225,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
       blasts.glows(glows);
       camera.getWorldPosition(eye);
       const focal = height / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
-      pool.set(choose([...boltLights(battle.bolts), ...glows.map((g) => ({ at: g.at, colour: g.colour, strength: g.strength * 40000, reach: g.size * 6 }))], pool.lights.length, { eye, focal }));
+      pool.set(choose([...boltLights(battle.bolts, 12, sides), ...glows.map((g) => ({ at: g.at, colour: g.colour, strength: g.strength * 40000, reach: g.size * 6 }))], pool.lights.length, { eye, focal }));
     },
     dispose() {
       dead = true;
