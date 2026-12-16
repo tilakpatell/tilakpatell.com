@@ -158,6 +158,9 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     // an inner face: it looks at the axis, or out of the mouth
     float facing = max(dot(bankN, aft), -dot(bankN, across / max(rho * r, 1e-6)));
     float inner = max(uBankLayer, smoothstep(0.0, ${GLOW.facing.toFixed(2)}, facing));
+    // (well inside the mouth and down the bell, a face is the nozzle's inside whichever way it looks: a lighter cut
+    // of a model closes its can with a few flat faces, and by their normals most of them stayed dark)
+    inner = max(inner, step(rho, 0.92) * step(0.05, down));
     if (inner <= 0.0) continue;
     bankInside = max(bankInside, inner);
     float deep = clamp(down / max(depth, 1e-3), 0.0, 1.0);
