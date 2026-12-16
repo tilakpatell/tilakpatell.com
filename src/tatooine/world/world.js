@@ -7,7 +7,11 @@
 import * as THREE from 'three'
 import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
-import { fly, lookDirection } from './view.js'
+import { loadSurfaces } from '../land/surfaceTextures.js'
+import { layersOf } from '../land/surfaces.js'
+import { placeProps } from '../land/props.js'
+import { createProps } from '../land/propsDraw.js'
+import { fly, lookDirection, walk, WALK } from './view.js'
 
 // the light lane's module, if it is in this build (an empty map until it lands)
 const SKY = import.meta.glob('../sky/light.js')
@@ -40,15 +44,27 @@ export async function createTatooineWorld({ canvas, view }) {
   })
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
+  // the scanned surfaces stream in after the first frames; the ground draws plain till then
+  if (ground.classes) {
+    loadSurfaces(`${import.meta.env?.BASE_URL ?? '/'}textures/tatooine/`, layersOf(ground.classes.names), view.quality)
+      .then((s) => {
+        drawn.setSurfaces(s)
+        state.surfaces = true
+      })
+      .catch((e) => console.warn(e.message))
+  }
 
   const load = SKY['../sky/light.js']
   // The sky's instant is the world's, shared by every player: seconds since the
   // epoch, or a proof's own instant (?t=) running on from when the page opened.
   const opened = performance.now()
-  const worldTime = () => (view.t ?? null) !== null ? view.t + (performance.now() - opened) / 1000 : Date.now() / 1000
+  const worldTime = () => (view.t ?? null) !== null ? view.t + (view.after ?? 0) + (performance.now() - opened) / 1000 : Date.now() / 1000
   // a proof's moment (?pin=noon|low|sunset|night), at the same instant update is given
   const pinOf = view.pin && SKY_STATE['../sky/state.js'] ? (await SKY_STATE['../sky/state.js']()).proofPin : null
-  const pin = pinOf ? pinOf(view.pin, worldTime(), 'tatooine') : undefined
+  // the pin is set at the proof's own instant; t0 holds a storm's front where
+  // the proof put it, however late the first frame comes
+  const pinAt = (view.t ?? null) !== null ? view.t : worldTime()
+  const pin = pinOf ? { ...pinOf(view.pin, pinAt, 'tatooine'), t0: pinAt } : undefined
   const light = load
     ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine', ...(pin ? { pin } : {}) })
     : standInLight(scene)
@@ -66,12 +82,21 @@ export async function createTatooineWorld({ canvas, view }) {
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
     : null
 
-  const state = { ...view }
+  // the rocks, the homestead, the vaporators, the sandcrawler and the houses (props.js)
+  const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
+  const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  const props = ground.classes
+    ? createProps({ scene, light, placements: placeProps(ground.share, ground.seed), ground, quality: view.quality, manifest, base })
+    : null
+
+  const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }
   const keys = new Set()
   const at = [0, 0, 0, 0]
+  const sampleAt = (x, z) => ground.sample(x, z)
   const place = () => {
     ground.sample(state.x, state.z, at)
-    camera.position.set(state.x, at[0] + state.eye, state.z)
+    const eye = state.mode === 'walk' ? WALK.eye + state.bob : state.eye
+    camera.position.set(state.x, at[0] + eye, state.z)
     const d = lookDirection(state.yaw, state.pitch)
     camera.lookAt(camera.position.x + d[0], camera.position.y + d[1], camera.position.z + d[2])
   }
@@ -85,11 +110,27 @@ export async function createTatooineWorld({ canvas, view }) {
   resize()
   window.addEventListener('resize', resize)
 
-  const down = (e) => keys.add(e.code)
+  // F switches between walking on the ground and flying over it; walking
+  // looks round with the pointer locked, as a game does
+  const down = (e) => {
+    keys.add(e.code)
+    if (e.code === 'KeyF' && !e.repeat) {
+      state.mode = state.mode === 'walk' ? 'fly' : 'walk'
+      if (state.mode === 'fly') document.exitPointerLock?.()
+    }
+  }
   const up = (e) => keys.delete(e.code)
   let drag = null
-  const press = (e) => (drag = [e.clientX, e.clientY])
+  const press = (e) => {
+    if (state.mode === 'walk') canvas.requestPointerLock?.()
+    else drag = [e.clientX, e.clientY]
+  }
   const move = (e) => {
+    if (document.pointerLockElement === canvas) {
+      state.yaw += e.movementX * 0.12
+      state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - e.movementY * 0.12))
+      return
+    }
     if (!drag) return
     state.yaw += (e.clientX - drag[0]) * 0.15
     state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - (e.clientY - drag[1]) * 0.15))
@@ -116,12 +157,19 @@ export async function createTatooineWorld({ canvas, view }) {
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
+    if (state.mode === 'walk') {
+      const s = walk(state, keys, dt, sampleAt)
+      state.x = s.x
+      state.z = s.z
+      state.stride = s.stride
+      state.bob = s.bob
+    } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     place()
     const t = worldTime()
     light.update(t, dt)
     life?.update(t, dt, camera, light.state, light.heat)
     hook.patches = drawn.update(camera)
+    props?.update(camera)
     renderer.render(scene, camera)
     hook.frames++
     hook.ready = hook.frames > 2
@@ -137,6 +185,7 @@ export async function createTatooineWorld({ canvas, view }) {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
       life?.dispose()
+      props?.dispose()
       light.dispose?.()
       drawn.dispose()
       renderer.dispose()
