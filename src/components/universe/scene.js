@@ -326,7 +326,9 @@ import { PLANET_KEY } from './cataclysm/arms';
 import { createUniqueArms } from './uniqueArms';
 import { chargeFor, picksFor } from './shipPowers';
 import { canPower, mixPost } from './powerSeams';
-import { createBolts, createFlashes } from '../galaxy/shared/fx';
+import { LASER, createBolts, createFlashes } from '../galaxy/shared/fx';
+import { foeSide, loadFoe } from '../galaxy/shared/capital';
+import { createCapitalRoam } from './capitalRoam';
 import { coneFor } from '../../lib/combat/aim';
 import { flownInto, wayIn, worldName } from './landings/wayin';
 import { figureVoice } from './landings/voicelines';
@@ -3043,6 +3045,9 @@ export async function create(canvas, ctx) {
   // look, not the 2017 game's.
   const powerBolts = createBolts(map, { count: 48 });
   const powerFlashes = createFlashes(map, { count: 24, look: null });
+  // the other side's capital ships, while you fly one (capitalRoam.js): their own models, their bolts the galaxy's
+  const roamBolts = reduced ? null : createBolts(map, { count: 64 });
+  const capitalRoam = reduced ? null : createCapitalRoam({ parent: map, load: (kind) => loadFoe(kind), side: (side) => foeSide(undefined, { side }), bolts: roamBolts, colourOf: (fire) => LASER[fire] ?? LASER.rebel });
   // (Force Focus's look, mixed into the map's own as finish() writes it: powerSeams.js)
   const powerLook = { aberration: 0, exposure: 1 };
   const ownLook = { aberration: 0, exposure: 1 };
@@ -3499,7 +3504,17 @@ export async function create(canvas, ctx) {
     if (h.broke) state.note = { text: h.broke, until: wall() + 3 };
     return h;
   };
-  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, removerHits, trafficHits, leviathanHits, eventHits, rockHits, oreHits];
+  // the other side's capital ships after you (capitalRoam.js): a spark where it met the hull, a fireball as one goes
+  const roamHits = (from, to, shot) => {
+    const r = capitalRoam?.hit(from, to, shot.punch ?? 1);
+    if (!r) return null;
+    state.hitMark = 1;
+    if (r.down) state.killMark = 1;
+    hitFx.strike({ point: r.at, normal: shotNormal(shot), size: 0.6 });
+    if (round) boom(round, r.at, r.down);
+    return r;
+  };
+  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, roamHits, removerHits, trafficHits, leviathanHits, eventHits, rockHits, oreHits];
   const UNIQUE_HITS = BOLT_HITS.filter((s) => s !== heardHits && s !== pilotHits && s !== trafficHits); // (pilots: the arsenal spec; traffic: lane 4's)
   // a round's step (rounds.js flies it): true when it's spent
   const missileHit = (m, from, to) => {
@@ -4565,6 +4580,20 @@ export async function create(canvas, ctx) {
   let capFight = null; // { interdict, said, hurt } while one's here
   const capAt = new THREE.Vector3(); // (where it last blew)
   let capBlast = 1; // (and how big: the last of it is a few of those)
+  const roamEvent = (e) => {
+    if (e.type === 'hit') {
+      hurt(e.damage, null, false, e.from); // (a heavy bolt of theirs on your hull)
+      if (!reduced) state.shake = Math.max(state.shake, 0.35);
+    } else if (e.type === 'arrive') {
+      state.note = { text: 'Enemy capital ship closing to fire', until: wall() + 4 };
+    } else if (e.type === 'down') {
+      const at = new THREE.Vector3(e.at.x, e.at.y, e.at.z);
+      pops.hit({ point: at, normal: popDir.set(0, 1, 0), radius: e.size * 0.4 });
+      burn(at, e.size * 0.5);
+      state.heat += 2;
+      emit({ type: 'kill', kind: e.kind });
+    }
+  };
   const capitalEvent = (e, live) => {
     const side = sideHere();
     if (e.type === 'launch') {
@@ -4623,6 +4652,11 @@ export async function create(canvas, ctx) {
     // (the fight round the ship on the ship's clock: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
     fightSteps(dt, state.catchUp, fightStep);
     if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, flownFor(powers.shipFor(live)), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
+    // (the other side's capital ships while you fly one, and what they did: capitalRoam.js)
+    if (capitalRoam && !props.frozen) {
+      for (const e of capitalRoam.update(dt, { flying: Boolean(live) && outsized() && state.view !== 'map', kind: state.kind, ship: live, radius: flownR() })) roamEvent(e);
+      roamBolts.update(dt);
+    }
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
@@ -7913,6 +7947,7 @@ export async function create(canvas, ctx) {
       hold();
       return b.key;
     } };
+    window.__universeDebug.capitalRoam = capitalRoam; // (the other side's capital ships while you fly one: capitalRoam.js; soon() brings them)
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
     window.__universeDebug.falconWalk = falconWalk; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
@@ -8589,6 +8624,8 @@ export async function create(canvas, ctx) {
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
+      roamBolts?.dispose();
+      capitalRoam?.dispose();
       shots.dispose();
       powerFlashes.dispose();
       stopVoiced(); // (anyone down on a planet, mid-line)
