@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, SHOTS, WHEN, plan } from './astra-surface-slab.mjs';
+import { LEVELS, SHOTS, WHEN, plan, sunOf } from './astra-surface-slab.mjs';
 import { SLAB, fieldsAt, heightAt } from './astra-surface-slab/slab.js';
 
 describe('the ground material’s test slab', () => {
@@ -26,5 +26,9 @@ describe('the ground material’s test slab', () => {
   });
   it('places every camera over the ground', () => {
     for (const [name, s] of Object.entries(SHOTS)) expect(s.eye[1], name).toBeGreaterThan(heightAt(s.eye[0], s.eye[2]) + 1);
+  });
+  it('takes a low sun from SUN, and leaves the host’s own without it', () => {
+    expect(sunOf({ SUN: '-0.742,0.423,-0.520' })).toEqual({ sun: [-0.742, 0.423, -0.52] });
+    expect(sunOf({})).toEqual({});
   });
 });
