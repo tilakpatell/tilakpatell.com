@@ -70,6 +70,7 @@ export const SUITE = [
   'routes.mjs',
   'shade.mjs',
   'sourced.mjs',
+  'stones.mjs',
   'sky-locations.mjs',
   'splashes.mjs',
   'stand.mjs',
