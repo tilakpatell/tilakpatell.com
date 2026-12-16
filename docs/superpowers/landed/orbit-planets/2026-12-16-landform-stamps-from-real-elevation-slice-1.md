@@ -7,11 +7,11 @@
   - Mars, from MOLA: Olympus Mons, Valles Marineris, Gale;
   - the Moon, from LOLA: Tycho, Copernicus.
 
-  They are credited in `src/astra/CREDITS.md`.
+  They are credited in `src/astra/CREDITS.md`, published on R2 (`tilak-assets`, about 4.4 MB in all) and named in `src/astra/stamps/library.json`.
 - **The rules.** `placeStamps` reads the world preset's `landforms` list in the shape the baked-geology lane proposed (7776957086, reconciled in 7777127484). Rules by kind decide where each goes. Each placement is set to enter at the level of the bake's chain that holds it.
 - **The blend.** `blendStamps` sets each placement on the local level: added, or set with a share of the ground's relief kept, with a warped outline.
 - **Measured.**
   - A stamp cleans in 320 to 580 ms from a 1,024² window.
   - Placement and blend use only integer hashes, `+ − × ÷` and `sqrt`; a test bars `Math`'s transcendentals from them.
 - **Seen.** CPU shaded relief of every stamp, and five stamps set into a 400 km patch and eroded again: `docs/superpowers/evidence/landform-stamps/`. The first run showed a full-window stamp as a square, which was fixed before landing.
-- **Tests.** `src/astra/stamps/*.test.js`, 36.
+- **Tests.** `src/astra/stamps/*.test.js`, 39.
