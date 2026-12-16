@@ -38,6 +38,17 @@ describe('the ground drawn', () => {
     expect(MORPH_VERTEX).toContain('(1.0 - uMu) * uRange');
   });
 
+  it('hands the lanes the shader after the morph is in (the ground layers\' surface, the air\'s aerial perspective)', () => {
+    let seen = null;
+    const ground = createGround({ world: W, profile: {}, elevate: [], makeWorker: fakeWorker, workers: 1, extend: (sh) => { seen = sh.vertexShader; } });
+    ground.update({ eye: [0, 0, W.R + 500], camera: new PerspectiveCamera(60, 1, 0.1, 1e7), heightPx: 600 });
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: '' };
+    ground.levelMaterial(3).onBeforeCompile(shader);
+    expect(seen).toContain('mix(position, morphTarget, cdlodK)');
+    expect(shader.uniforms.uRange.value).toBeGreaterThan(0);
+    ground.dispose();
+  });
+
   it('comes down to the eye\'s own ground, each chunk placed at its centre less the eye', async () => {
     const workers = [];
     const ground = createGround({ world: W, profile: {}, elevate: [], makeWorker: () => { const w = fakeWorker(); workers.push(w); return w; }, workers: 2, maxInFlight: 24, uploads: 64 });

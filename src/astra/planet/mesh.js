@@ -13,10 +13,12 @@
 // scene's own lights and environment): the ground-layers lane's surface
 // replaces its fragment stage (design, section 3).
 //
-//   createGround({ world, profile, elevate, makeWorker, workers, tau, maxResident, maxInFlight, uploads, material })
-//     → { group, update({ eye, camera, heightPx }), groundAt(dir), stats(), dispose() }
+//   createGround({ world, profile, elevate, makeWorker, workers, tau, maxResident, maxInFlight, uploads, material, extend })
+//     → { group, update({ eye, camera, heightPx }), groundAt(dir), levelMaterial(L), stats(), dispose() }
 //     world: ./astraWorld.js's (the main thread's, for collision); profile and elevate: what each worker
-//     makes its own from; camera: the host's, at the origin; heightPx: the drawing buffer's height
+//     makes its own from; camera: the host's, at the origin; heightPx: the drawing buffer's height;
+//     extend(shader): the lanes' own GLSL, put in after the morph (the ground layers' surface, the air's
+//     aerial perspective: three's vViewPosition is the fragment's place, camera-relative, in metres)
 //   gridIndex() → the triangles of a chunk's (N+1)² grid, each cell cut (X, Y) to (X+1, Y+1), as ./lattice.js's
 //   MORPH_VERTEX → the vertex shader's morph (a chunk replacing three's begin and normal chunks)
 
@@ -54,7 +56,7 @@ const BEGIN = /* glsl */ `
   #endif
 `;
 
-function levelMaterial(base, range) {
+function levelMaterial(base, range, extend) {
   const m = base.clone();
   // level 0 never morphs: an infinite range, held finite for the GPU
   m.userData.uRange = { value: Number.isFinite(range) ? range : 1e30 };
@@ -66,6 +68,7 @@ function levelMaterial(base, range) {
       .replace('#include <common>', '#include <common>\nattribute vec3 morphTarget;\nattribute vec3 morphNormal;\nuniform float uRange;\nuniform float uMu;')
       .replace('#include <beginnormal_vertex>', MORPH_VERTEX)
       .replace('#include <begin_vertex>', BEGIN);
+    extend?.(shader);
   };
   m.customProgramCacheKey = () => 'astra-planet-cdlod';
   return m;
@@ -73,7 +76,7 @@ function levelMaterial(base, range) {
 
 export function createGround({
   world, profile, elevate, makeWorker, workers = 4, tau = 1, maxResident = 3000, maxInFlight = 12, uploads = 24,
-  material = new MeshStandardMaterial({ color: 0x8a7f72, roughness: 0.9, metalness: 0 }),
+  material = new MeshStandardMaterial({ color: 0x8a7f72, roughness: 0.9, metalness: 0 }), extend = null,
 }) {
   const group = new Group();
   group.name = 'astra-planet-ground';
@@ -114,7 +117,7 @@ export function createGround({
     const K = lensK(heightPx, camera.fov);
     if (!materials || Math.abs(K - lastK) > 1e-6) {
       const r = ranges({ R: world.R, K, tau });
-      if (!materials) materials = Array.from(r, (range) => levelMaterial(material, range));
+      if (!materials) materials = Array.from(r, (range) => levelMaterial(material, range, extend));
       else materials.forEach((m, L) => { m.userData.uRange.value = Number.isFinite(r[L]) ? r[L] : 1e30; });
       materials.ranges = r;
       lastK = K;
@@ -157,6 +160,7 @@ export function createGround({
     group,
     update,
     groundAt: (dir) => latticeGround(world, dir),
+    levelMaterial: (L) => materials?.[L] ?? null,
     stats: () => ({ drawn: drawnCount, resident: stream.resident(), inFlight: stream.inFlight(), waiting: arrived.length, meshes: meshes.size, frameMs }),
     dispose() {
       for (const p of pool) p.w.terminate();
