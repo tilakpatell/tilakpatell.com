@@ -44,6 +44,7 @@
 //   shields −14").
 
 import { CONTACT, bodyRadius, closingSpeed, contact, shove, touchAt } from '../../lib/combat/contact';
+import { impact, spin } from '../../lib/combat/flight/impact';
 import { hullContact, probeSphere } from '../../lib/combat/hulls';
 import { flightVelocity } from './flightPath';
 import { SHIP } from './ship';
@@ -56,10 +57,26 @@ const GLANCE = { kind: 'glance', damage: 0, punch: 0, keep: CONTACT.glance };
 const WIDE = 1.5;
 const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
+// The crash as a body's: your ship's mass (ship.js's SHIP.mass, the hit law's), a fighter's length the masses are
+// measured by, and how hard your ship is to turn by a blow off its middle (so a square ram at the boost spins it
+// about a turn a second)
+const MASS = 50;
+const FIGHTER = 0.36;
+const INERTIA = 20;
+const LONG = 2.5;
+
 export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHIP.radius } = {}) {
   const met = new Map(); // key → when it was last met
   const all = [];
   const vYou = [0, 0, 0];
+  // (the crash's scratch: impact.js reads arrays)
+  const nArr = [0, 0, 0];
+  const vThemArr = [0, 0, 0];
+  const arm = [0, 0, 0];
+  const centre = [0, 0, 0];
+  const kick = [0, 0, 0];
+  const meA = { mass: MASS, vel: vYou };
+  const meB = { mass: MASS, vel: vThemArr };
   const probe = probeSphere(radius); // (your ship against a hull: a ball of its body)
   const you = { at0: [0, 0, 0], at1: [0, 0, 0], basis: I, scale: 1 };
 
@@ -146,7 +163,40 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
 
     if (met.size >= KEEP) for (const [old, when] of met) if (now - when >= cool) met.delete(old);
     met.set(best.key, now);
-    return { body: best, k, at, place, touch, normal, into, outcome, push };
+    // The crash as a body's (lib/combat/flight/impact.js, the crash design's §1): your mass against its, by its
+    // size beside a fighter's cubed; whether it was a scrape or a square hit, what of it goes through to the system
+    // the contact faces whatever the shields say (`damage`), and the turn it gives your ship, struck off its middle
+    // (`yaw`, about the map's up, and `roll`, about your nose: radians a second, none with motion reduced, the
+    // scene's to add)
+    const them = MASS * Math.max(0.05, (best.size / FIGHTER) ** 3);
+    nArr[0] = nx;
+    nArr[1] = ny;
+    nArr[2] = nz;
+    vThemArr[0] = vThem.x;
+    vThemArr[1] = vThem.y;
+    vThemArr[2] = vThem.z;
+    meB.mass = them;
+    const hit = impact(meA, meB, nArr);
+    // (where it struck you: on a body longer than it is wide, LONG times its radius along the nose, so a blow that
+    // comes in aslant of the nose lands off the middle and turns the ship; a ball's would pass through it and turn nothing)
+    const cp = Math.cos(after.pitch || 0);
+    const fx = -Math.sin(after.heading || 0) * cp;
+    const fy = Math.sin(after.pitch || 0);
+    const fz = -Math.cos(after.heading || 0) * cp;
+    const along = nx * fx + ny * fy + nz * fz;
+    arm[0] = after.x - (fx * along * LONG + (nx - fx * along)) * radius;
+    arm[1] = after.y - (fy * along * LONG + (ny - fy * along)) * radius;
+    arm[2] = after.z - (fz * along * LONG + (nz - fz * along)) * radius;
+    centre[0] = after.x;
+    centre[1] = after.y;
+    centre[2] = after.z;
+    kick[0] = (hit.a.vel[0] - vYou[0]) * MASS;
+    kick[1] = (hit.a.vel[1] - vYou[1]) * MASS;
+    kick[2] = (hit.a.vel[2] - vYou[2]) * MASS;
+    const turn = spin(arm, centre, kick, INERTIA);
+    const roll = turn[0] * fx + turn[1] * fy + turn[2] * fz;
+    const crash = { kind: hit.kind, square: hit.square, energy: hit.energy, damage: best.side === 'friend' ? 0 : hit.a.damage, yaw: turn[1], roll };
+    return { body: best, k, at, place, touch, normal, into, outcome, push, crash };
   }
 
   return { sweep, sources };

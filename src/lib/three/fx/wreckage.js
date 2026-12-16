@@ -42,6 +42,7 @@ import { LIVE, MODELS, STUB, burnOf, createPieceState, fadeAt, fitTo, heatAt, is
 
 const HOT = new THREE.Color(1, 0.55, 0.18); // (the glow's colour at its hottest: white-orange, over the bloom's line)
 const COOL = new THREE.Color(0.7, 0.08, 0.01); // (and as it goes out: a dull red)
+const TINT = new THREE.Color();
 const GLOW = 2.5; // the glow's strength at its hottest, in whites (over the bloom's line, on the darkest of the maps only)
 
 const defaultLoad = (name, level) =>
@@ -49,25 +50,62 @@ const defaultLoad = (name, level) =>
     .then((url) => loadGltf(url))
     .then((m) => m?.scene ?? null);
 
-// the hot metal: the model's own darks (charred and torn) glow by uHeat
+// the hot metal: the model's own darks (the charred and the torn) glow, never
+// the paint. No shader of its own (a GLSL site the WebGPU port would have to
+// remove): the darks are read off the model's colour map once, on the CPU,
+// into a mask that is its emissive map, and the heat is its emissive colour.
+const masks = new WeakMap(); // a colour map → its char mask (null where it can't be read)
+const MASK = 512; // the mask's size: a glow needs no finer
+function charMask(map) {
+  if (!map?.image) return null;
+  if (masks.has(map)) return masks.get(map);
+  let mask = null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = MASK;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(map.image, 0, 0, MASK, MASK);
+    const px = g.getImageData(0, 0, MASK, MASK);
+    const d = px.data;
+    for (let i = 0; i < d.length; i += 4) {
+      // (the map is sRGB: its luminance squared is near enough linear for a threshold)
+      const l = ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255) ** 2.2;
+      const t = Math.min(1, Math.max(0, (0.09 - l) / 0.07));
+      const v = Math.round(t * t * (3 - 2 * t) * 255);
+      d[i] = d[i + 1] = d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    g.putImageData(px, 0, 0);
+    mask = new THREE.CanvasTexture(c);
+    mask.flipY = map.flipY;
+    mask.channel = map.channel;
+  } catch {
+    mask = null; // (no DOM, or a map not yet decoded: no glow on it)
+  }
+  masks.set(map, mask);
+  return mask;
+}
+
 function heated(material) {
   const m = material.clone();
-  m.userData.heat = { value: 0 };
-  m.userData.heatColour = { value: new THREE.Color() };
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uHeat = m.userData.heat;
-    shader.uniforms.uHeatColour = m.userData.heatColour;
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uHeat;\nuniform vec3 uHeatColour;')
-      .replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n\tif (uHeat > 0.0) totalEmissiveRadiance += uHeatColour * uHeat * smoothstep(0.09, 0.02, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));',
-      );
-  };
-  m.customProgramCacheKey = () => 'wreckage-heat';
-  m.transparent = false;
   m.side = THREE.DoubleSide; // (a torn shell is open: from inside, its far wall shows, lit, never a black cage)
+  m.transparent = false;
+  const mask = charMask(material.map);
+  m.userData.glows = Boolean(mask);
+  if (mask) {
+    m.emissiveMap = mask;
+    m.emissive = new THREE.Color(0, 0, 0);
+    m.emissiveIntensity = 0;
+  }
   return m;
+}
+
+// how hot a heated material is: its emissive, where it has a mask to glow through
+function setHeat(m, heat, colour) {
+  if (m.userData.setHeat) return m.userData.setHeat(heat, colour); // (an own part's glow layer: ./ownParts.js)
+  if (!m.userData.glows) return;
+  m.emissive.copy(colour);
+  m.emissiveIntensity = heat;
 }
 
 export function createWreckage(parent, { level = 'high', smoke = null, load = defaultLoad } = {}) {
@@ -202,10 +240,7 @@ export function createWreckage(parent, { level = 'high', smoke = null, load = de
         if (!d) return;
         holder.add(d.inner);
         holder.userData.materials = d.materials;
-        for (const m of d.materials) {
-          m.userData.heat.value = 0.4 * GLOW;
-          m.userData.heatColour.value.copy(COOL);
-        }
+        for (const m of d.materials) setHeat(m, 0.4 * GLOW, COOL);
       };
       if (ready.has(STUB)) put();
       else want(STUB).then(put);
@@ -233,8 +268,7 @@ export function createWreckage(parent, { level = 'high', smoke = null, load = de
         const heat = heatAt(age);
         const fade = fadeAt(age);
         for (const m of p.materials) {
-          m.userData.heat.value = heat * GLOW;
-          m.userData.heatColour.value.copy(COOL).lerp(HOT, heat);
+          setHeat(m, heat * GLOW, TINT.copy(COOL).lerp(HOT, heat));
           const fading = fade < 1;
           if (m.transparent !== fading) {
             m.transparent = fading;

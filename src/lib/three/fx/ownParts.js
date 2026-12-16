@@ -24,36 +24,61 @@ import { cornersOf, edgeOf, splitTriangles } from './ownPartsPlan';
 
 const EDGE = 0.035; // the torn edge's width, a share of the ship's length
 
-function edged(material, edge) {
-  const m = material.clone();
-  m.side = THREE.DoubleSide; // (a cut shell is open: its inside shows)
-  m.userData.heat = { value: 0 };
-  m.userData.heatColour = { value: new THREE.Color() };
-  const at = { value: new THREE.Vector3(...edge.at) };
-  const normal = { value: new THREE.Vector3(...edge.normal) };
-  const width = { value: edge.width };
-  m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uHeat: m.userData.heat, uHeatColour: m.userData.heatColour, uEdgeAt: at, uEdgeNormal: normal, uEdgeWidth: width });
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCut;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCut = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCut;\nuniform float uHeat;\nuniform vec3 uHeatColour;\nuniform vec3 uEdgeAt;\nuniform vec3 uEdgeNormal;\nuniform float uEdgeWidth;')
-      .replace(
-        '#include <emissivemap_fragment>',
-        [
-          '#include <emissivemap_fragment>',
-          '\tif (uHeat > 0.0) {',
-          '\t\tfloat d = abs(dot(vCut - uEdgeAt, uEdgeNormal)) / uEdgeWidth;',
-          // (ragged: the edge's reach wanders with a cheap hash of the place)
-          '\t\tfloat n = fract(sin(dot(floor(vCut / uEdgeWidth * 3.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);',
-          '\t\tfloat g = smoothstep(0.6 + 0.6 * n, 0.0, d);',
-          '\t\tdiffuseColor.rgb *= mix(1.0, 0.15, smoothstep(1.6, 0.3, d));',
-          '\t\ttotalEmissiveRadiance += uHeatColour * uHeat * g * g;',
-          '\t}',
-        ].join('\n'),
-      );
+// the torn edge, with no shader of its own (a GLSL site the WebGPU port would
+// remove): the piece's triangles near the cut, copied as two thin layers over
+// it, a soot layer and a glow layer, each corner's strength a vertex colour by
+// its distance from the cut, broken up by a hash of its place
+const SOOT = 1.0; // the soot's reach, in edge widths
+const GLOW_REACH = 0.9; // the glow's
+const hashOf = (x, y, z) => {
+  const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
+  return v - Math.floor(v);
+};
+const fall = (d, reach) => {
+  const t = Math.min(1, Math.max(0, 1 - d / reach));
+  return t * t * (3 - 2 * t);
+};
+
+function edgeLayers(geometry, corners, edge) {
+  const pos = geometry.attributes.position;
+  const [ax, ay, az] = edge.at;
+  const [nx, ny, nz] = edge.normal;
+  const near = [];
+  const dist = (i) => Math.abs((pos.getX(i) - ax) * nx + (pos.getY(i) - ay) * ny + (pos.getZ(i) - az) * nz) / edge.width;
+  for (let t = 0; t < corners.length; t += 3) {
+    if (Math.min(dist(corners[t]), dist(corners[t + 1]), dist(corners[t + 2])) < SOOT) near.push(corners[t], corners[t + 1], corners[t + 2]);
+  }
+  if (!near.length) return null;
+  const n = near.length;
+  const at = new Float32Array(n * 3);
+  const soot = new Float32Array(n * 4);
+  const glow = new Float32Array(n * 3);
+  near.forEach((i, k) => {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    at.set([x, y, z], k * 3);
+    const ragged = 0.6 + 0.8 * hashOf(Math.floor(x / edge.width * 3), Math.floor(y / edge.width * 3), Math.floor(z / edge.width * 3));
+    const d = dist(i) / ragged;
+    soot.set([0.02, 0.018, 0.015, 0.4 * fall(d, SOOT)], k * 4);
+    const g = fall(d, GLOW_REACH);
+    glow.set([g * g, g * g, g * g], k * 3);
+  });
+  const make = (colour, size) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(at, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(colour, size));
+    return g;
   };
-  m.customProgramCacheKey = () => 'own-part-edge';
-  return m;
+  const sootMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, color: 0x000000 });
+  // (./wreckage.js's heat: the glow layer's colour, as bright as it is hot)
+  glowMat.userData.setHeat = (heat, colour) => glowMat.color.copy(colour).multiplyScalar(heat);
+  const s = new THREE.Mesh(make(soot, 4), sootMat);
+  const g = new THREE.Mesh(make(glow, 3), glowMat);
+  s.renderOrder = 4;
+  g.renderOrder = 5;
+  return { meshes: [s, g], materials: [sootMat, glowMat] };
 }
 
 export function createCutter(model, toUnit, { length = 1 } = {}) {
@@ -97,16 +122,24 @@ export function createCutter(model, toUnit, { length = 1 } = {}) {
         pg.setIndex(new THREE.BufferAttribute(cornersOf(index, inside, m.count), 1));
         const edge = edgeOf(root, seam, toUnitInv.copy(m.unit).invert().elements, EDGE);
         const one = (mat) => {
-          const e = edged(mat, edge);
+          const e = mat.clone();
+          e.side = THREE.DoubleSide; // (a cut shell is open: its inside shows)
           materials.push(e);
           return e;
         };
         const mesh = new THREE.Mesh(pg, Array.isArray(m.o.material) ? m.o.material.map(one) : one(m.o.material));
-        mesh.matrixAutoUpdate = false;
-        mesh.matrix.copy(m.own);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        piece.add(mesh);
+        const layers = edgeLayers(pg, pg.index.array, edge);
+        const holder = new THREE.Group();
+        holder.matrixAutoUpdate = false;
+        holder.matrix.copy(m.own);
+        holder.add(mesh);
+        if (layers) {
+          holder.add(...layers.meshes);
+          materials.push(...layers.materials);
+        }
+        piece.add(holder);
       }
       if (!piece.children.length) return null;
       // the piece's origin at the collider's middle: its meshes moved back by it

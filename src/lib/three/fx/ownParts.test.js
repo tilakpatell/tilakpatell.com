@@ -23,14 +23,19 @@ describe('createCutter', () => {
     const cut = createCutter(model, toUnit, { length: 10 });
     const piece = cut.cut(WING.box, WING);
     expect(piece.children).toHaveLength(1);
-    const taken = piece.children[0].geometry.index.count / 3;
+    const taken = piece.children[0].children[0].geometry.index.count / 3;
     expect(taken).toBe(12); // (the wing box's twelve)
     expect(cut.left()).toBe(before - 12);
     expect(model.children[0].geometry.index.count / 3).toBe(before - 12);
     // the model every ship shares is left whole
     expect(shared.index.count / 3).toBe(before);
-    expect(piece.userData.materials.length).toBe(1);
+    // its own material, then the torn edge's soot and glow layers (vertex colours: no shader of their own)
+    expect(piece.userData.materials.length).toBe(3);
     expect(piece.userData.materials[0].side).toBe(THREE.DoubleSide);
+    const glow = piece.userData.materials[2];
+    glow.userData.setHeat(2, new THREE.Color(1, 0.5, 0.2));
+    expect(glow.color.r).toBeCloseTo(2, 6);
+    expect(piece.children[0].children).toHaveLength(3);
   });
 
   it('never takes a triangle twice, and gives nothing for an empty box', () => {
@@ -39,14 +44,14 @@ describe('createCutter', () => {
     expect(cut.cut(WING.box, WING)).toBeNull();
     expect(cut.cut([2, 2, 2, 3, 3, 3], WING)).toBeNull();
     const rest = cut.cut([-1, -1, -1, 1, 1, 1], { ...WING, at: [0, 0, 0] });
-    expect(rest.children[0].geometry.index.count / 3).toBe(12);
+    expect(rest.children[0].children[0].geometry.index.count / 3).toBe(12);
     expect(cut.left()).toBe(0);
   });
 
   it('sets the piece about the collider’s middle', () => {
     const piece = createCutter(ship(), toUnit).cut(WING.box, WING);
     // (the piece keeps the mesh's vertices and draws only its own triangles: the middle of those)
-    const g = piece.children[0].geometry;
+    const g = piece.children[0].children[0].geometry;
     const pos = g.attributes.position;
     const b = new THREE.Box3();
     for (const i of g.index.array) b.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));

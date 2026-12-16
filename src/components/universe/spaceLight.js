@@ -52,6 +52,7 @@
 //     (key: the key's whole light, before a world's shadow on the ship took any:
 //     what a world's day side has; the key itself if not given);
 //   engine() → the exhaust ({ plume, colour }); blasts: lib/three/explosions' pool;
+//   glints(into) → into with more of the pool's candidates ({ at, colour, strength, reach }): bolts and hits (lib/three/fx/hitFx.js);
 //   skyLevel() → the sky's own light, linear [r, g, b], or null: given, the probe takes its level from it
 //     in space (not the ambient, which may then be gone: ambient null) and the cube round the ship lights
 //     reflections only (FINISH.uSlEnvDiffuse 0), so a shade is lit once; house: the house look or the
@@ -143,7 +144,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse(), skyLevel = null, station = () => null }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -424,6 +425,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           candidates.push(engineLight);
         }
         if (shining) for (const g of blasts.glows(glows)) candidates.push({ at: g.at, colour: g.colour, strength: BLAST_K * g.strength * g.size * g.size, reach: BLAST_REACH * g.size });
+        if (shining && glints) glints(candidates); // (bolts in flight and hits' flashes, in the pool's own units: lib/three/fx/hitFx.js)
         placeNow(map, eyeAt.set(0, 0, 0), eyeAt); // (the map's place now: the camera's, in its axes, is its inverse)
         const eye = inv.copy(chain).invert();
         eyeAt.setFromMatrixPosition(eye);
