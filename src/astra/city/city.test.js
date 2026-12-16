@@ -7,6 +7,7 @@ import { JITTER as LOT_JITTER, frontage, lotAt } from './lots.js';
 import { CEILING, buildingOn, heightOf, massOf, meanRoof, roofAt, slenderness } from './massing.js';
 import { LAMP_LIT_SHARE, filterWeight, filtered, lampOf, litShare, skyShare } from './lights.js';
 import { OPEN_BLOCKS, WHOLE_BLOCKS, cityAt } from './city.js';
+import { PLANT_A_ROW, plantTop } from './roofs.js';
 
 // A fixed stream of directions spread over the sphere.
 function directions(count, seed = 1) {
@@ -202,7 +203,7 @@ describe('heights and massing', () => {
   });
   it('never raises a needle: a building is at most twelve times its least width', () => {
     for (let k = 0; k < 4000; k++) {
-      const w = 6 + unit(k, 1) * 90, d = 12 + unit(k, 2) * 80, b = buildingOn(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), w, d, k);
+      const w = 6 + unit(k, 1) * 90, d = 12 + unit(k, 2) * 80, b = buildingOn(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), w, d, Infinity, k);
       expect(slenderness(k)).toBeGreaterThanOrEqual(6); expect(slenderness(k)).toBeLessThanOrEqual(12);
       expect(b.height).toBeLessThanOrEqual(Math.max(5, Math.min(w, d) * slenderness(k)) + 1e-9);
       expect(b.height).toBeLessThanOrEqual(heightOf(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), k).height);
@@ -311,6 +312,29 @@ describe('the city function', () => {
     }
     expect(towers).toBeGreaterThan(50);
   });
+  it('lists no building in a hub’s basin or a trench, so the walk and the city function agree there', async () => {
+    const { blockOf } = await import('./tables.js');
+    const { blockRange } = await import('./pack.js');
+    let checked = 0, kept = 0;
+    for (let k = 0; k < 400 && checked < 6; k++) {
+      const h = hubAt(cubePoint(k % 6, 1 + (hash(k, 3) % (g.ns - 1)), 1 + (hash(k, 4) % (g.ns - 1)), g.ns), g);
+      if (!h) continue;
+      // The district just past the basin's rim, which a trench may leave by.
+      const out = h.direction.map((x, n) => x + (n === 0 ? 1 : 0) * (h.basin + 600) / g.radius), l = Math.hypot(...out), d = districtAt(out.map((x) => x / l), g).district;
+      if (!d.pattern) continue;
+      checked++;
+      const range = blockRange(d), c = Math.cos(d.pattern.angle), sn = Math.sin(d.pattern.angle);
+      for (let j = 0; j < range.nj; j += 3) for (let i = 0; i < range.ni; i += 3) for (const lot of blockOf(d, range.bi0 + i, range.bj0 + j, g).lots) {
+        const block = blockOf(d, range.bi0 + i, range.bj0 + j, g), mp = block.p + lot.x0 + lot.width / 2, mq = block.q + lot.y0 + lot.depth / 2;
+        const v = [0, 1, 2].map((n) => d.centre[n] + ((mp * c - mq * sn) * d.e1[n] + (mp * sn + mq * c) * d.e2[n]) / g.radius), lv = Math.hypot(...v), at = v.map((x) => x / lv);
+        expect(basinAt(at, g)).toBeNull();
+        expect(trenchAt(at, g)).toBeNull();
+        kept++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
+    expect(kept).toBeGreaterThan(300);
+  });
   it('leaves a block in twenty-five open and gives one in fourteen to a single building', () => {
     let open = 0, whole = 0, blocks = 0;
     const seen = new Set();
@@ -382,7 +406,9 @@ describe('a block listed whole, and a ray through a district', async () => {
       const c = cityAt(toDirection(district, x, y), g);
       if (c.kind !== district.kind) continue;
       const hit = castDistrict(district, g, [x, y, 3000], [0, 0, -1]);
-      if (c.roof > 0) { expect(hit, 'a roof is met').toBeTruthy(); expect(3000 - hit.t).toBeCloseTo(c.roof, 6); expect(hit.normal[2]).toBe(1); hits++; }
+      // The roof, or what stands on it: the lot's own plant, no higher than its top.
+      if (c.roof > 0 && hit?.kind === 'plant') { expect(3000 - hit.t).toBeGreaterThan(c.roof); expect(3000 - hit.t).toBeLessThanOrEqual(plantTop(hit.lot.plant) + 1e-6); expect(hit.normal[2]).toBe(1); hits++; }
+      else if (c.roof > 0) { expect(hit, 'a roof is met').toBeTruthy(); expect(3000 - hit.t).toBeCloseTo(c.roof, 6); expect(hit.normal[2]).toBe(1); hits++; }
       else { expect(hit).toBeNull(); misses++; }
     }
     expect(hits).toBeGreaterThan(600);
@@ -398,12 +424,12 @@ describe('a block listed whole, and a ray through a district', async () => {
       if (!hit) continue;
       const p = [o[0] + dir[0] * hit.t, o[1] + dir[1] * hit.t, o[2] + dir[2] * hit.t];
       expect(p[2]).toBeGreaterThanOrEqual(-1e-6);
-      expect(p[2]).toBeLessThanOrEqual(hit.lot.height + 1e-6);
+      expect(p[2]).toBeLessThanOrEqual(Math.max(hit.lot.height, plantTop(hit.lot.plant)) + 1e-6);
       // The hit faces the ray.
       expect(hit.normal[0] * dir[0] + hit.normal[1] * dir[1] + hit.normal[2] * dir[2]).toBeLessThan(0);
       // A step back along the ray is in the open air: over a street, an open block or above the roof there.
       const q = [p[0] - dir[0] * 0.5, p[1] - dir[1] * 0.5, p[2] - dir[2] * 0.5];
-      if (districtAt(toDirection(district, q[0], q[1]), g).district === district) { const c = cityAt(toDirection(district, q[0], q[1]), g); if (c.kind === district.kind) expect(c.roof).toBeLessThanOrEqual(q[2] + 1e-6); }
+      if (hit.kind === 'lot' && districtAt(toDirection(district, q[0], q[1]), g).district === district) { const c = cityAt(toDirection(district, q[0], q[1]), g); if (c.kind === district.kind) expect(c.roof).toBeLessThanOrEqual(q[2] + 1e-6); }
       if (hit.normal[2] === 0) walls++;
     }
     expect(walls).toBeGreaterThan(200);
@@ -430,16 +456,29 @@ describe('a district’s lot table', async () => {
     let lots = 0;
     for (let k = 0; k < 400; k++) {
       const i = hash(k, 1) % ni, j = hash(k, 2) % nj, at = (j * ni + i) * 4, block = blockOf(district, range.bi0 + i, range.bj0 + j, g);
-      expect(packed.dir[at + 1]).toBe(block.lots.length);
+      // A row a lot, then a row for every two boxes of its roof's plant.
+      const rowsOf = (lot) => 1 + Math.ceil(lot.plant.length / PLANT_A_ROW);
+      expect(packed.dir[at + 1]).toBe(block.lots.reduce((n, lot) => n + rowsOf(lot), 0));
       expect(packed.dir[at + 2]).toBeCloseTo(block.top, 3);
-      expect(packed.dir[at + 3]).toBe(block.open ? 1 : 0);
-      block.lots.forEach((lot, n) => {
-        const o = (packed.dir[at] + n) * LOT_TEXELS * 4;
+      expect(packed.dir[at + 3]).toBe((block.open ? 1 : 0) + (block.base ? 2 : 0) + (block.open === 'park' ? 4 : 0));
+      let row = packed.dir[at];
+      block.lots.forEach((lot) => {
+        const o = row * LOT_TEXELS * 4;
+        row += rowsOf(lot);
         expect(packed.lots[o]).toBeCloseTo(block.p + lot.x0, 2);
         expect(packed.lots[o + 3] - packed.lots[o + 1]).toBeCloseTo(lot.depth, 2);
         expect(lot.tiers.length).toBeLessThanOrEqual(TIERS);
         lot.tiers.forEach((t, m) => { expect(packed.lots[o + 4 + 2 * m]).toBeCloseTo(t.inset, 3); expect(packed.lots[o + 5 + 2 * m]).toBeCloseTo(t.top, 3); });
         expect(packed.lots[o + 13]).toBeCloseTo(lot.height, 3);
+        expect(packed.lots[o + 15] % 4).toBe(rowsOf(lot) - 1);
+        expect(Math.floor(packed.lots[o + 15] / 4)).toBeGreaterThanOrEqual(plantTop(lot.plant));
+        // Each box of the plant, in the grid frame, in its row.
+        lot.plant.forEach((b, k) => {
+          const r = o + (1 + Math.floor(k / PLANT_A_ROW)) * LOT_TEXELS * 4, slot = k % PLANT_A_ROW;
+          expect(packed.lots[r + 4 * slot]).toBeCloseTo(block.p + lot.x0 + b[0], 2);
+          expect(packed.lots[r + 4 * slot + 3]).toBeCloseTo(block.q + lot.y0 + b[4], 2);
+          expect(packed.lots[r + 8 + 2 * slot + 1]).toBeCloseTo(b[5], 3);
+        });
         lots++;
       });
     }
@@ -475,5 +514,202 @@ describe('a district’s lot table', async () => {
     expect(all.uniforms.uCtGrid.length).toBe(near.length * 4);
     expect(all.dirSize[1]).toBe(near.reduce((s, n) => s + packDistrict(n.district, g).dirSize[1], 0));
     expect(all.count).toBe(near.reduce((s, n) => s + packDistrict(n.district, g).count, 0));
+  });
+});
+
+describe('a capital, its precincts and the map', async () => {
+  const { ageAt, ceilingAt, forecourtAt, CAPITAL_REACH } = await import('./districts.js');
+  const { sectorName } = await import('./lattice.js');
+  const { blockOf } = await import('./tables.js');
+  const capital = (() => { const v = [0.43, 0.5, -0.75], l = Math.hypot(...v); return v.map((x) => x / l); })();
+  // A monument 1,400 m from the capital's middle, in a precinct of 1,200 m with a court of 250 m.
+  const side = (() => { const v = [capital[1], -capital[0], 0], l = Math.hypot(...v); return v.map((x) => x / l); })();
+  const monument = (() => { const v = capital.map((x, k) => x + 1400 / 6120000 * side[k]), l = Math.hypot(...v); return v.map((x) => x / l); })();
+  const profile = { ...PLANET, rise: 4, capital: { direction: capital, precincts: [{ direction: monument, radius: 1200, court: 250, low: 20, rim: 400 }] } };
+  const g = gridOf(profile, R), plain = gridOf({ ...PLANET, rise: 4 }, R);
+  const toward = (from, to, m) => { const v = from.map((x, k) => x + m / g.radius * to[k]), l = Math.hypot(...v); return v.map((x) => x / l); };
+
+  it('raises the land round the capital and leaves the far side as it was', () => {
+    expect(valueAt(capital, g)).toBeGreaterThan(0.95);
+    expect(valueAt(capital, g)).toBeGreaterThan(valueAt(capital, plain));
+    const far = capital.map((x) => -x);
+    expect(valueAt(far, g)).toBe(valueAt(far, plain));
+    const edge = toward(capital, side, (CAPITAL_REACH + 5) * 1000);
+    expect(valueAt(edge, g)).toBeCloseTo(valueAt(edge, plain), 12);
+  });
+  it('ages the city with distance from the capital', () => {
+    expect(ageAt(capital, g)).toBeCloseTo(0.7, 9);
+    expect(ageAt(capital.map((x) => -x), g)).toBeCloseTo(0.94, 9);
+    expect(ageAt(side, g)).toBeGreaterThan(ageAt(capital, g));
+    expect(ageAt(side, plain)).toBe(0.7);
+  });
+  it('holds roofs low round a monument, lowest at its foot, and keeps its court clear', () => {
+    expect(ceilingAt(toward(monument, side, 300), g)).toBeCloseTo(20 + 380 / 16, 3);
+    expect(ceilingAt(toward(monument, side, 1300), g)).toBe(Infinity);
+    expect(forecourtAt(toward(monument, side, 200), g)).toBe(true);
+    expect(forecourtAt(toward(monument, side, 300), g)).toBe(false);
+    let low = 0, court = 0, tall = 0;
+    for (let k = 0; k < 6000; k++) {
+      const a = unit(k, 1) * 2 * Math.PI, r = Math.sqrt(unit(k, 2)) * 2600;
+      const up = [capital[1] * side[2] - capital[2] * side[1], capital[2] * side[0] - capital[0] * side[2], capital[0] * side[1] - capital[1] * side[0]];
+      const d = toward(toward(monument, side, Math.cos(a) * r), up, Math.sin(a) * r), c = cityAt(d, g), m = angleBetween(d, monument) * g.radius;
+      if (m < 250) { expect(c.kind).toBe('court'); expect(c.roof).toBe(0); court++; continue; }
+      if (!c.lot) continue;
+      // A lot is judged at its middle, which is within its own half-diagonal of the point.
+      if (m < 900) { expect(c.lot.height).toBeLessThanOrEqual(20 + 380 * ((m + 150) / 1200) ** 2 + 4); low++; }
+      if (m > 1500 && c.lot.height > 300) tall++;
+    }
+    expect(court).toBeGreaterThan(20);
+    expect(low).toBeGreaterThan(300);
+    expect(tall).toBeGreaterThan(30);
+  });
+  it('lists a precinct’s lots as the city function answers them', () => {
+    const at = districtAt(toward(monument, side, 500), g), where = streetAt(at.x, at.y, at.district.pattern);
+    if (where.street) return;
+    const c = cityAt(toward(monument, side, 500), g), block = blockOf(at.district, where.bi, where.bj, g);
+    if (c.lot) expect(block.lots.find((l) => l.id === c.lot.id).height).toBe(c.lot.height);
+  });
+  it('names every sector as a chart names its squares', () => {
+    expect(sectorName(0, 0, 0, 64)).toBe('A-1');
+    expect(sectorName(0, 7, 45, 64)).toBe('H-46');
+    expect(sectorName(0, 26, 0, 64)).toBe('AA-1');
+    const names = new Set();
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) names.add(sectorName(f, i, j, 64));
+    expect(names.size).toBe(6 * 64 * 64);
+  });
+});
+
+describe('a vertical city: decks, bridges, shafts and lanes', async () => {
+  const { BRIDGE_FILL, LANES, LANE_MEAN, SHAFT_SHARE, SLOT, bridgeAt, laneGlow, laneHeading, laneHeight, shaftOf, stackOf } = await import('./decks.js');
+  const { castDistrict } = await import('./walk.js');
+  const { shaftIn } = await import('./city.js');
+  const tall = { ...PLANET, rise: 2, levels: 150, shafts: true, skylanes: true };
+  const g = gridOf(tall, R), flat = gridOf({ ...PLANET, rise: 2 }, R);
+  const built = [];
+  for (const d of directions(30000, 41)) { const at = districtAt(d, g).district; if (at.law.built && !built.includes(at)) built.push(at); if (built.length > 400) break; }
+  const toDirection = (district, x, y) => { const v = [0, 1, 2].map((k) => district.centre[k] + (x * district.e1[k] + y * district.e2[k]) / g.radius), l = Math.hypot(...v); return v.map((a) => a / l); };
+
+  it('gives a district as many levels down as its law says, and none to a city with one ground', () => {
+    expect(stackOf(tall, LAWS.core)).toEqual({ pitch: 150, levels: 4, depth: 600 });
+    expect(stackOf(tall, LAWS.works).depth).toBe(150);
+    expect(stackOf(tall, LAWS.park).levels).toBe(0);
+    expect(stackOf(PLANET, LAWS.core)).toEqual({ pitch: 0, levels: 0, depth: 0 });
+    for (const law of Object.values(LAWS)) if (law.built) expect(law.sunk).toBeGreaterThanOrEqual(1);
+  });
+  it('bridges under a third of a canyon’s slots, never half, each inside its slot', () => {
+    let some = 0;
+    const n = 20000;
+    for (let k = 0; k < n; k++) {
+      const b = bridgeAt(99, k % 2, (k % 37) - 18, k - 9000, k % 4);
+      if (!b) continue;
+      some++;
+      const slot = k - 9000;
+      expect(b.centre - b.width / 2).toBeGreaterThan(slot * SLOT);
+      expect(b.centre + b.width / 2).toBeLessThan((slot + 1) * SLOT);
+      expect(b.width).toBeGreaterThanOrEqual(10); expect(b.width).toBeLessThan(24);
+    }
+    expect(BRIDGE_FILL).toBeLessThanOrEqual(0.5);
+    expect(some / n).toBeGreaterThan(BRIDGE_FILL - 0.02); expect(some / n).toBeLessThan(BRIDGE_FILL + 0.02);
+  });
+  it('cuts a shaft through one built district in eight, inside the district, and no lot stands in it', () => {
+    const drawn = built.filter((d) => shaftOf(d, tall)), with_ = built.filter((d) => shaftIn(d, g));
+    expect(drawn.length / built.length).toBeGreaterThan(SHAFT_SHARE * 0.5); expect(drawn.length / built.length).toBeLessThan(SHAFT_SHARE * 1.7);
+    // Most of those lie wholly on their own district's ground and are kept; the rest are let go.
+    expect(with_.length).toBeGreaterThan(drawn.length * 0.4); expect(with_.length).toBeLessThanOrEqual(drawn.length);
+    for (const d of with_) expect(drawn).toContain(d);
+    expect(shaftOf(built[0], PLANET)).toBeNull();
+    for (const district of with_.slice(0, 12)) {
+      const sh = shaftIn(district, g);
+      expect(sh.radius).toBeGreaterThanOrEqual(180); expect(sh.radius).toBeLessThan(500); expect(sh.depth).toBeGreaterThanOrEqual(900);
+      expect(Math.hypot(sh.x, sh.y) + sh.radius).toBeLessThan(0.5 * Math.min(district.width, district.depth));
+      for (let k = 0; k < 40; k++) {
+        const a = unit(k, 1) * 2 * Math.PI, r = Math.sqrt(unit(k, 2)) * sh.radius * 0.98, c = cityAt(toDirection(district, sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r), g);
+        expect(c.district).toBe(district);
+        expect(c.kind).toBe('shaft'); expect(c.roof).toBe(0); expect(c.floor).toBe(-sh.depth);
+      }
+      // A ray straight down the shaft's middle meets nothing on the way.
+      expect(castDistrict(district, g, [sh.x, sh.y, 2000], [0, 0, -1])).toBeNull();
+      // One across it from inside, below the surface, meets the far wall facing back into the shaft.
+      const hit = castDistrict(district, g, [sh.x, sh.y, -40], [1, 0, 0], { reach: 3000 });
+      if (hit && hit.kind === 'base') { expect(hit.t).toBeGreaterThanOrEqual(sh.radius - 1e-6); expect(hit.normal[0]).toBeLessThan(0); }
+    }
+  });
+  it('makes a street a canyon as deep as the stack, walled by the blocks’ own solids', () => {
+    let canyons = 0, walls = 0, decks = 0;
+    for (const district of built.slice(0, 30)) {
+      const stack = stackOf(tall, district.law);
+      for (let k = 0; k < 60; k++) {
+        const x = (unit(k, district.id, 1) - 0.5) * 2400, y = (unit(k, district.id, 2) - 0.5) * 2400, d = toDirection(district, x, y);
+        if (districtAt(d, g).district !== district) continue;
+        const c = cityAt(d, g);
+        if (c.kind !== district.kind) continue;
+        if (c.street) { expect(c.floor).toBe(-stack.depth); canyons++; }
+        // Straight down from the air: a roof, a block's top at the surface, a bridge, or the canyon's floor (no hit).
+        const hit = castDistrict(district, g, [x, y, 3000], [0, 0, -1]);
+        if (c.roof > 0 && hit.kind === 'plant') expect(3000 - hit.t).toBeGreaterThan(c.roof);
+        else if (c.roof > 0) expect(3000 - hit.t).toBeCloseTo(c.roof, 6);
+        else if (hit) { expect(['base', 'bridge']).toContain(hit.kind); expect(3000 - hit.t).toBeLessThanOrEqual(1e-6); if (hit.kind === 'base') { expect(3000 - hit.t).toBeCloseTo(0, 6); decks++; } }
+        // Sideways along a canyon wall's height: something solid is met below the surface.
+        const side = castDistrict(district, g, [x, y, -stack.depth / 2], [0.8, 0.6, 0], { reach: 1500 });
+        if (c.street && side) { expect(['base', 'bridge']).toContain(side.kind); walls++; }
+      }
+    }
+    expect(canyons).toBeGreaterThan(200); expect(walls).toBeGreaterThan(150); expect(decks).toBeGreaterThan(50);
+    // A city with one ground is untouched: nothing is met below its surface.
+    const one = districtAt(built[0].centre, flat).district;
+    expect(castDistrict(one, flat, [3, 3, -10], [0.8, 0.6, 0], { reach: 500 })).toBeNull();
+  });
+  it('flies its traffic in bands, neighbours opposed, with the same light near and far', () => {
+    expect(laneHeight(0)).toBe(LANES.first); expect(laneHeight(3)).toBe(LANES.first + 3 * LANES.step);
+    expect(laneHeading(4, 0)).toBe(-laneHeading(4, 1)); expect(laneHeading(-3, 0)).toBe(-laneHeading(-2, 0));
+    // Along a lane the blobs average to their steady share; far off the lane is that share itself.
+    let near = 0;
+    const n = 20000;
+    for (let k = 0; k < n; k++) near += laneGlow(5, 0, 8, 1, k * 0.731, 0, 0, 2.5);
+    expect(near / n).toBeCloseTo(LANE_MEAN, 2);
+    expect(laneGlow(5, 0, 8, 1, 123, LANES.far, 0, 2.5)).toBeCloseTo(LANE_MEAN * LANES.size / (LANES.size + LANES.spread * LANES.far), 9);
+    expect(laneGlow(5, 0, 8, 1, 123, 100, 40, 2.5)).toBe(0);
+    // It moves: the same place a moment later is a different point of the stream.
+    expect(laneGlow(5, 0, 8, 1, 10, 0, 0, 0)).not.toBe(laneGlow(5, 0, 8, 1, 10, 0, 0, 0.2));
+    // A ray across a district gathers lane light only when the city has lanes.
+    const district = built.find((d) => d.pattern.collector !== d.pattern.local);
+    const light = { toward: 0, away: 0 }, dark = { toward: 0, away: 0 };
+    for (let k = 0; k < 200; k++) {
+      const a = k * 0.37, dir = [Math.cos(a) * 0.98, Math.sin(a) * 0.98, -0.2];
+      castDistrict(district, g, [0, 0, 500], dir, { light, time: 1 });
+      castDistrict(districtAt(district.centre, flat).district, flat, [0, 0, 500], dir, { light: dark, time: 1 });
+    }
+    expect(light.toward + light.away).toBeGreaterThan(0.01);
+    expect(light.toward).toBeGreaterThan(0); expect(light.away).toBeGreaterThan(0);
+    expect(dark.toward + dark.away).toBe(0);
+  });
+});
+
+describe('a district’s table as a file', async () => {
+  const { RULES, decodeTable, encodeTable, tableName } = await import('./store.js');
+  const { packDistrict } = await import('./pack.js');
+  const g = gridOf({ ...PLANET, levels: 150, shafts: true }, R);
+  let district = null;
+  for (const d of directions(4000, 51)) { const at = districtAt(d, g).district; if (at.kind === 'mid') { district = at; break; } }
+  it('reads back exactly as written, and names itself by world, rules and address', () => {
+    const packed = packDistrict(district, g), file = encodeTable(packed, district, 'somewhere'), back = decodeTable(file);
+    expect(back.count).toBe(packed.count);
+    expect(back.dirSize).toEqual(packed.dirSize);
+    expect(back.lotsSize).toEqual(packed.lotsSize);
+    expect(back.uniforms).toEqual(packed.uniforms);
+    expect(back.at).toEqual([district.f, district.i, district.j]);
+    expect(Array.from(back.dir)).toEqual(Array.from(packed.dir));
+    expect(Array.from(back.lots)).toEqual(Array.from(packed.lots));
+    expect(tableName('somewhere', district)).toBe(`somewhere/r${RULES}/${district.f}-${district.i}-${district.j}.cty`);
+    // No slack is written: the file is its header, the directory and the lots in use.
+    expect(file.byteLength).toBeLessThan(600 + packed.dir.byteLength + packed.count * 64);
+  });
+  it('refuses what is not a table, or one written by other rules', () => {
+    expect(decodeTable(new ArrayBuffer(4))).toBeNull();
+    expect(decodeTable(new Uint8Array(64).buffer)).toBeNull();
+    const file = encodeTable(packDistrict(district, g), district), text = new TextDecoder().decode(new Uint8Array(file, 8, 20));
+    expect(text.startsWith(`{"rules":${RULES},`)).toBe(true);
+    new Uint8Array(file)[8 + 9] = 0x39; // the rules' number becomes another
+    expect(decodeTable(file)).toBeNull();
   });
 });

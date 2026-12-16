@@ -7,16 +7,16 @@ const {reliefGLSL,reliefPhase}=await import(R+'relief.js')
 const {formsAt,basinsAt,formUniforms}=await import(R+'landforms.js')
 const {chromium}=await import('playwright-core')
 let s=12345;const rnd=()=>((s=Math.imul(s^(s>>>15),0x2c1b3c6d)+0x9e3779b9>>>0)/4294967296)
-const worlds=[{craters:.6,ice:0,seed:4242,rills:0},{craters:.15,ice:1,seed:977,rills:0}]
+const worlds=[{craters:.6,ice:0,seed:4242,rills:0,maria:.33,ridgePole:[.36,.48,.8]},{craters:.15,ice:1,seed:977,rills:0,wind:.8,stretch:[.6,.48,.64]}]
 const cases=[],M=2425840
 for(let i=0;i<96;i++){
  const forms=worlds[i%2],y=2*rnd()-1,a=6.283*rnd(),h=Math.sqrt(1-y*y),up=[h*Math.cos(a),y,h*Math.sin(a)]
  const x0=up.map(v=>v*M)
  const t=[rnd()-.5,rnd()-.5,rnd()-.5],d=t[0]*up[0]+t[1]*up[1]+t[2]*up[2]
- const rel=t.map((v,k)=>(v-d*up[k])*6000*rnd())
- const amp=60*rnd(),p=x0.map((v,k)=>v+rel[k]),l=Math.hypot(...p),u=p.map(v=>v/l)
+ const reach=i%3===0?60:6000,rel=t.map((v,k)=>(v-d*up[k])*reach*rnd())
+ const amp=i%4===1?8*rnd():60*rnd(),p=x0.map((v,k)=>v+rel[k]),l=Math.hypot(...p),u=p.map(v=>v/l)
  const uniforms=formUniforms(forms)
- cases.push({phase:Array.from(reliefPhase(...x0)),rel,up:u,amp,land:uniforms.uLandform,poles:uniforms.uIcePoles,
+ cases.push({phase:Array.from(reliefPhase(...x0)),rel,up:u,amp,land:uniforms.uLandform,poles:uniforms.uIcePoles,cold:uniforms.uCold,mare:uniforms.uMare,
   cpu:formsAt(reliefPhase(...p),u,forms,amp),basin:basinsAt(...u,forms,M/1000)})
 }
 const frag=`#version 300 es
@@ -43,7 +43,7 @@ const out=await page.evaluate(({frag,cases,M})=>{
  for(const k of cases){
   gl.uniform3fv(at('uReliefPhase'),new Float32Array(k.phase))
   gl.uniform3fv(at('R0'),k.rel);gl.uniform3fv(at('U0'),k.up);gl.uniform1f(at('A0'),k.amp);gl.uniform1f(at('M0'),M/1000)
-  gl.uniform4fv(at('uLandform'),k.land);gl.uniform3fv(at('uIcePoles'),k.poles)
+  gl.uniform4fv(at('uLandform'),k.land);gl.uniform3fv(at('uIcePoles'),k.poles);gl.uniform4fv(at('uCold'),k.cold);gl.uniform4fv(at('uMare'),k.mare)
   gl.drawArrays(gl.POINTS,0,1);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,buf);res.push([buf[0],buf[1]])
  }
  return res
