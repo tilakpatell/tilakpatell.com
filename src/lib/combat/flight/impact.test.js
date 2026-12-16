@@ -155,3 +155,22 @@ describe('an impact', () => {
     expect(spin([2, 0, 0], [0, 0, 0], [0, 0, 1], Infinity)).toEqual([0, 0, 0]);
   });
 });
+
+describe('bodies that are no bodies', () => {
+  const n = [1, 0, 0];
+  it('a body with no mass, or a mass that is no number, is nothing to hit: nothing moves, nothing is hurt, no number is lost', () => {
+    for (const mass of [0, -3, NaN, undefined]) {
+      const r = impact({ mass, vel: [-5, 0, 0] }, { mass: 2, vel: [5, 0, 0] }, n);
+      expect(r.kind).toBe('none');
+      expect([r.a.damage, r.b.damage, r.energy]).toEqual([0, 0, 0]);
+      expect(r.a.vel).toEqual([-5, 0, 0]);
+      expect(r.b.vel).toEqual([5, 0, 0]);
+    }
+  });
+  it('two bodies that cannot be moved do not move, and hurt nothing', () => {
+    const r = impact({ mass: Infinity, vel: [-1, 0, 0] }, { mass: Infinity, vel: [1, 0, 0] }, n);
+    expect(r.kind).toBe('none');
+    expect(Number.isNaN(r.a.damage) || Number.isNaN(r.b.damage)).toBe(false);
+    expect(r.a.vel).toEqual([-1, 0, 0]);
+  });
+});

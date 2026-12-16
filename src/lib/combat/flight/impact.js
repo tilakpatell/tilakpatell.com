@@ -63,10 +63,11 @@ export function impact(a, b, normal) {
   const square = squareness(a.vel, b.vel, normal);
   const va = [a.vel[0], a.vel[1], a.vel[2]];
   const vb = [b.vel[0], b.vel[1], b.vel[2]];
-  if (close === 0) {
+  const mu = reducedMass(a.mass, b.mass);
+  // (parting; or a body with no mass, which is nothing to hit; or two that cannot be moved, which do not move)
+  if (close === 0 || !(mu > 0) || !Number.isFinite(mu)) {
     return { kind: 'none', closing: 0, square, energy: 0, a: { vel: va, damage: 0 }, b: { vel: vb, damage: 0 } };
   }
-  const mu = reducedMass(a.mass, b.mass);
   const energy = 0.5 * mu * close * close;
   const kind = square >= IMPACT.square ? 'square' : 'scrape';
   const ia = Number.isFinite(a.mass) ? 1 / a.mass : 0;
