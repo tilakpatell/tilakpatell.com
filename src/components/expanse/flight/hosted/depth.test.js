@@ -69,6 +69,9 @@ describe('the screen’s face: the sun’s shadow on Astra’s depth', () => {
     expect(s.update({ groundDepth: { texture, planes: [1, 48000], size: [960, 540] } }, camera)).toBe(true);
     expect(s.mesh.visible).toBe(true);
     expect(s.material.depthTest).toBe(false);
+    // (drawn before everything of the site's: it multiplies Astra's colour, not the ship over it)
+    const others = [new THREE.Mesh(), Object.assign(new THREE.Mesh(), { renderOrder: 1000 }), Object.assign(new THREE.Mesh(), { renderOrder: -1000 })];
+    for (const o of others) expect(s.mesh.renderOrder).toBeLessThan(o.renderOrder);
     expect(s.update({ groundDepth: null }, camera)).toBe(false);
     expect(s.mesh.visible).toBe(false);
     s.dispose();

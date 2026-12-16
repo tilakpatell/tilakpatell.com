@@ -118,7 +118,9 @@ export function hostedScreen(radius, { groundDepthOf }) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   mesh.name = 'flight-ground-screen';
   mesh.frustumCulled = false;
-  mesh.renderOrder = 1e6;
+  // (first of all: it multiplies Astra's colour alone, and the site's things draw over it, never darkened by
+  // the shade of the ground behind them; no depth test, so nothing it draws over hides it)
+  mesh.renderOrder = -1e6;
   mesh.receiveShadow = true;
   mesh.userData.receiveOnly = true;
   mesh.visible = false;
