@@ -46,6 +46,7 @@ export const SUITE = [
   'flight.mjs',
   'flowers.mjs',
   'fog.mjs',
+  'squall.mjs',
   'generate.mjs',
   'geology.mjs',
   'giant.mjs',
