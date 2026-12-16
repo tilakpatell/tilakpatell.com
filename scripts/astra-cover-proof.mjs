@@ -10,7 +10,8 @@
 //   node scripts/astra-cover-proof.mjs <subject> [SIZE=3840x2160] [ONLY=forest-foot,forest-60m] [FRAMES=40]
 //   subjects: plants (trees at their kind's height, the sward, light in shade),
 //             cover (the near ground's scanned layers), relief (the ground's detail),
-//             drainage (relief and rivers), together (cover, plants and relief: the set
+//             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
+//             world-cover (a world's own layers and rules), together (cover, plants and relief: the set
 //             proposed as every level's default)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
@@ -34,6 +35,8 @@ import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/ph
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PELARA = 'u1:mw:0:2';
 // Astra's own surveyed biome sites on Pelara (src/astra/biomes.js), in degrees
+// where Ossa's dunes stand tallest along a parallel (found on the CPU with terrainHeight, dunes on less off)
+const ERG = [90, 50];
 const COAST = [-54.099336, -15.125088], FOREST = [-160.2, -28.2], GRASS = [-151.2, -27.91], SWAMP = [-146.47621, 23.98206], TAIGA = [-140.64, -47.8], ALPINE = [-34.56, -11.14], JUNGLE = [-56.045, 6.18];
 const foot = (site, heading = 0) => ({ site, km: 0.0017, look: 0.03, heading });
 export const SUBJECTS = {
@@ -90,6 +93,21 @@ export const SUBJECTS = {
       'grassland-on-foot': foot(GRASS),
       'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
       'alpine-on-foot': foot(ALPINE),
+    },
+  },
+  // wind-laid sand on a dry world's flat ground (relief.js's duneAt): Ossa, a desert world whose share is all sand
+  dunes: {
+    at: 'u1:mw:0:1', old: ['relief'], new: ['relief', 'dunes'], low: 'dunes-from-300m',
+    shots: {
+      'dune-sea-from-orbit': { site: ERG, orbit: 1.6 },
+      'dune-sea-from-60km': { site: ERG, km: 60, look: -0.45 },
+      'dune-sea-from-2km': { site: ERG, km: 2, look: -0.28, shimmer: true },
+      'dunes-from-300m': { site: ERG, km: 0.3, look: -0.3 },
+      'dunes-from-300m-across-the-wind': { site: ERG, km: 0.3, look: -0.3, heading: 1.57 },
+      'dunes-on-foot': foot(ERG),
+      'dunes-on-foot-at-dusk': { ...foot(ERG, 1.57), time: 'dusk' },
+      'sand-close-ground': { site: ERG, km: 0.0017, look: -0.9 },
+      'second-place-from-2km': { site: [150, -30], km: 2, look: -0.28 },
     },
   },
   relief: {
@@ -157,8 +175,8 @@ async function main() {
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   const exe = process.env.CHROME ?? findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
   const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-  const warned = [];
-  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, materials: S.materials ?? null, warned, pictures: [] };
+  const warned = [], broken = [];
+  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, materials: S.materials ?? null, warned, broken, pictures: [] };
   for (const side of (process.env.SIDES ?? 'old,new').split(',')) {
     // the page and its copy of Astra, with this side's switches written in before its modules load
     rmSync(HOST, { recursive: true, force: true });
@@ -169,6 +187,8 @@ async function main() {
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+    // a program that did not compile draws nothing true: the run fails and says which
+    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); } });
     // what the page warned of (a world's materials refused, a map that did not load), kept with the result
     page.on('console', (m) => { if (m.type() === 'warning' && /^Astra: /.test(m.text())) { warned.push(`${side}: ${m.text()}`); console.log(side, m.text()); } });
     await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}${side === 'new' && S.materials ? `&materials=${encodeURIComponent(JSON.stringify(S.materials))}` : ''}`);
@@ -219,7 +239,8 @@ async function main() {
   await browser.close();
   await server.close();
   rmSync(HOST, { recursive: true, force: true });
-  if (result.pictures.some((p) => !p.ok || !p.settled)) process.exit(1);
+  if (broken.length) console.error(`a program did not compile:\n${broken[0]}`);
+  if (broken.length || result.pictures.some((p) => !p.ok || !p.settled)) process.exit(1);
 }
 
 // run as a script (a test imports the plan alone; a path compared with argv would differ on the desktop's Windows)
