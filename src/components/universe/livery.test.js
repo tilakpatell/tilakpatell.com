@@ -171,4 +171,18 @@ describe('the hull’s maps at the picture’s mip bias', () => {
     setSpatialScale(1);
     expect(SPATIAL.value).toBe(0);
   });
+  it('lights a hull’s shade with its own fill in space, and none elsewhere', async () => {
+    const { HULL_FILL } = await import('./liveryCore');
+    const livery = createLivery();
+    const mat = new THREE.MeshStandardMaterial();
+    const root = new THREE.Mesh(new THREE.BoxGeometry(), mat);
+    livery.apply(root, { mid: 0.5, marks: [0.2, 0.4], keep: 0.1 });
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    mat.onBeforeCompile(shader, {});
+    expect(shader.fragmentShader).toMatch(/totalEmissiveRadiance \+= diffuseColor\.rgb \* uHullFill \* saturate\(0\.5 \+ 0\.5 \* dot\(normal, rimV\)\)/);
+    livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, -1, 0], shade: 1 });
+    expect(shader.uniforms.uHullFill.value).toBeCloseTo(HULL_FILL / Math.PI, 12);
+    livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, -1, 0] });
+    expect(shader.uniforms.uHullFill.value).toBe(0);
+  });
 });

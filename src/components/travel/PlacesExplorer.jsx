@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
-import { COUNTRY_COUNT, HOME, HOME_CITY, PLACES, distanceKm } from '../../data/places';
+import { COUNTRY_COUNT, HOME_CITY, PLACES } from '../../data/places';
 import { use3D } from '../../lib/gpu';
 import { useAchievements } from '../Achievements';
+import { countWord, distanceLine } from './placeWords';
 import '../../styles/lazy/travel.css';
 
 // The globe and its data load only when this section is near the screen.
@@ -14,17 +15,6 @@ const Globe3D = lazy(() => import('./globe3d/Globe3D'));
 const BROKEN = new Set(['failed', 'slow']); // 'slow' only from an older kit; scenes step down instead
 
 const REGIONS = [...new Set(PLACES.map((p) => p.region))];
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
-// eslint-disable-next-line react-refresh/only-export-components
-export const countWord = (n) => WORDS[n] ?? String(n);
-const num = new Intl.NumberFormat('en-US');
-const roundTo = (n, step) => Math.round(n / step) * step;
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function distanceLine(place) {
-  const d = distanceKm(HOME.at, place.at);
-  return `About ${num.format(roundTo(d, 10))} km (${num.format(roundTo(d * 0.621371, 10))} miles) from ${HOME_CITY}`;
-}
 
 function PlaceInfo({ place }) {
   if (!place) {

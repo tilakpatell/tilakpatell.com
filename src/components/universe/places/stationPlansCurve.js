@@ -6,7 +6,8 @@
 // CURVE: { [model]: (hull) → { mouth, rocks } } (stationPlans.js's PLANS takes them in)
 // saucer(h, R, hgt, { color, rim })   a saucer about y: its hull turned from a lens's profile, a rim band
 
-import { LIGHT, PAINT, approach, bayHousing, dish, drum, habBlock, mast, navLight, pipe, pod, tank, turret, windowRing } from './stationParts';
+import { LIGHT, PAINT, approach, dish, drum, habBlock, mast, navLight, pipe, pod, tank, turret, windowRing } from './stationParts';
+import { hangarBay } from './stationHangars';
 import { dome } from './stationPlansWeathered';
 
 const HALF = Math.PI / 2;
@@ -32,11 +33,11 @@ export function saucer(h, R, hgt, { color = CREAM, rim = VIOLET } = {}) {
   h.ring('worn', R + 0.2, 1.2, hgt * 0.16, { seg: 48, color: rim });
 }
 
-// The hangar every one of them has: a bay in a painted shell, lime strips, its approach.
-function hangar(h, at, rot, { paint = CREAM, accent = VIOLET } = {}) {
+// The hangar every one of them has: a bay in a painted shell fitted out for its `kind` (stationHangars.js), lime strips, its approach.
+function hangar(h, at, rot, { paint = CREAM, accent = VIOLET, kind } = {}) {
   let mouth = null;
   h.at(at, rot, (q) => {
-    mouth = bayHousing(q, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent, strip: LIGHT.lime });
+    mouth = hangarBay(q, kind, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent, strip: LIGHT.lime });
     q.at([0, -5.8, 0.5], null, (m) => approach(m, 17, 9, { light: LIGHT.lime }));
     for (const s of [-1, 1]) q.at([s * 12.6, 7.6, -1], null, (m) => navLight(m, s < 0 ? LIGHT.red : LIGHT.green));
     // (a sign over its mouth, lit)
@@ -74,7 +75,7 @@ function rmMining(h) {
   h.beam('dark', [-30, 22, -22], [-30, -8, -22], 0.12, { seg: 5, color: PAINT.steel });
   h.at([-30, -9, -22], null, (q) => q.cyl('dark', 1.4, 3, { seg: 12, r2: 0.2, color: PAINT.graphite }));
   pipe(h, [[10, 1.2, 14], [10, -2, 26], [4, -10, 30]], 0.6, { color: VIOLET });
-  const mouth = hangar(h, [0, -3, 40], null);
+  const mouth = hangar(h, [0, -3, 40], null, { kind: 'mining' });
   return { mouth, rocks: [rock] };
 }
 
@@ -108,7 +109,7 @@ function rmIndustry(h) {
     });
   }
   for (const s of [-1, 1]) h.at([s * 12, -20, -5], null, (q) => tank(q, 3, 9, { color: CREAM }));
-  const mouth = hangar(h, [0, -R - 2, 18], null);
+  const mouth = hangar(h, [0, -R - 2, 18], null, { kind: 'industry' });
   return { mouth };
 }
 
@@ -136,7 +137,7 @@ function rmFarming(h) {
     h.at([Math.sin(a) * R * 1.05, -24.6, Math.cos(a) * R * 1.05], null, (q) => q.cyl('dark', 2.6, 1.2, { seg: 16, color: PAINT.graphite }));
     h.at([Math.sin(a + 0.8) * R * 0.6, -18, Math.cos(a + 0.8) * R * 0.6], null, (q) => tank(q, 2, 5, { color: TEAL }));
   }
-  const mouth = hangar(h, [0, -9, R + 13], null);
+  const mouth = hangar(h, [0, -9, R + 13], null, { kind: 'farming' });
   return { mouth };
 }
 
@@ -158,7 +159,7 @@ function rmResearch(h) {
     h.at([Math.sin(a) * 20, -9, Math.cos(a) * 20], null, (q) => pod(q, 3, 7, { paint: [VIOLET, TEAL][i % 2] }));
     h.beam('worn', [Math.sin(a) * 18, -4, Math.cos(a) * 18], [Math.sin(a) * 20, -6, Math.cos(a) * 20], 0.6, { square: true, color: PAINT.steel });
   }
-  const mouth = hangar(h, [0, 0, 40], null, { accent: TEAL });
+  const mouth = hangar(h, [0, 0, 40], null, { kind: 'research', accent: TEAL });
   return { mouth };
 }
 
@@ -182,7 +183,7 @@ function rmMilitary(h) {
   }
   h.at([0, -5, 0], null, (q) => q.cyl('dark', 10, 3, { seg: 32, r2: 6, color: PAINT.graphite }));
   for (const s of [-1, 1]) h.at([s * (R + 1.4), 0, 0], [0, 0, -s * HALF], (q) => navLight(q, LIGHT.white));
-  const mouth = hangar(h, [0, 0, R + 10], null, { accent: PAINT.red });
+  const mouth = hangar(h, [0, 0, R + 10], null, { kind: 'military', accent: PAINT.red });
   return { mouth };
 }
 
@@ -209,7 +210,7 @@ function rmFrontier(h) {
     });
   }
   h.at([0, 14, -4], null, (q) => mast(q, 16, { r: 0.9, light: LIGHT.lime }));
-  const mouth = hangar(h, [0, -6, 24], null, { paint: PAINT.steel, accent: ORANGE });
+  const mouth = hangar(h, [0, -6, 24], null, { kind: 'frontier', paint: PAINT.steel, accent: ORANGE });
   return { mouth, rocks: [rock] };
 }
 

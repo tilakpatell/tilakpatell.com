@@ -67,14 +67,14 @@ describe('the fight the tour holds', () => {
     fight.arm(side, { squadron: 0, range: 3000 });
     w.spawn('command');
     fight.nextTarget();
-    const row = fight.bearing['heavy-s1'];
+    const row = fight.bearing['starboard-1'];
     for (let t = 0; t < 6; t += 0.05) {
       w.step(0.05);
       fight.step(0.05);
     }
-    expect(fight.bearing['heavy-s1']).toBe(row);
+    expect(fight.bearing['starboard-1']).toBe(row);
     expect(row.bears).toBe(true);
     expect(row.heat).toBeGreaterThan(0);
-    expect(fight.bearing['heavy-p1'].bears).toBe(false);
+    expect(fight.bearing['port-1'].bears).toBe(false);
   });
 });

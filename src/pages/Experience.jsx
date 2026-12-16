@@ -10,7 +10,8 @@ import RouteLine from '../components/RouteLine';
 import Motif from '../components/Motifs';
 import CompanyLogo from '../components/CompanyLogo';
 import AwsLogoAnimated from '../components/AwsLogoAnimated';
-import { Bullets, Chips, Reveal, Saber, useFitTitle, Waypoint } from '../components/ui';
+import { Bullets, Chips, Reveal, Saber, Waypoint } from '../components/ui';
+import { useFitTitle } from '../components/uiHooks';
 import '../styles/lazy/experience.css';
 
 const OpeningCrawl = lazy(() => import('../components/experience/OpeningCrawl'));
