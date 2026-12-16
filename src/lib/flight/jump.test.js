@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DROP, GLIDE, LAUNCH, LENGTH, alignInput, dropAt, glideAt, launchAt, launchTime, lengthOf, paceOf } from './jump';
+import { CLEAR, DROP, GLIDE, LAUNCH, LENGTH, alignInput, clearLine, dropAt, glideAt, launchAt, launchTime, lengthOf, paceOf } from './jump';
 
 // each map's own drive, as speedFeel.test.js has them
 const UNIVERSE = { cruise: 3.3, boost: 12, top: 900 };
@@ -154,5 +154,74 @@ describe('the jump: out of a crew’s door', () => {
     // well clear of the chase camera (1.1 behind the ship, in a ship of 0.26)
     expect(GLIDE.back * 0.26).toBeLessThan(0.7);
     expect(glideAt(Number.NaN).back).toBeCloseTo(GLIDE.back, 9);
+  });
+});
+
+describe('the jump: the line it launches up, clear of what stands on it', () => {
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const len = (a) => Math.hypot(...a);
+  // how far the line from `from` along `dir` passes from a body's middle, in its radii
+  const miss = (from, dir, body) => {
+    const c = body.at.map((v, i) => v - from[i]);
+    const along = dot(c, dir);
+    return Math.sqrt(Math.max(0, dot(c, c) - along * along)) / body.r;
+  };
+  const sun = { id: 'sun', at: [0, 0, -1000], r: 100 };
+  const ahead = [0, 0, -1];
+
+  it('keeps the line, the same array, with nothing on it', () => {
+    expect(clearLine([0, 0, 0], ahead, [])).toBe(ahead);
+    expect(clearLine([0, 0, 0], ahead, [{ id: 'off', at: [900, 0, -1000], r: 100 }])).toBe(ahead);
+    expect(clearLine([0, 0, 0], ahead, null)).toBe(ahead);
+  });
+
+  it('comes off a sun standing on it, by its disc and the margin, and no further than it must', () => {
+    const dir = clearLine([0, 0, 0], ahead, [sun]);
+    expect(dir).not.toBe(ahead);
+    expect(len(dir)).toBeCloseTo(1, 9);
+    expect(miss([0, 0, 0], dir, sun)).toBeGreaterThanOrEqual(CLEAR.margin - 1e-6);
+    // (the disc's edge with its margin and the least gap past it, no more)
+    expect(Math.acos(dot(dir, ahead))).toBeCloseTo(Math.asin((sun.r * CLEAR.margin) / 1000) + CLEAR.least, 6);
+  });
+
+  it('turns the short way: off the side the line already leans to', () => {
+    const lean = [0.05, 0, -1].map((v) => v / Math.hypot(0.05, 1));
+    const dir = clearLine([0, 0, 0], lean, [sun]);
+    expect(dir[0]).toBeGreaterThan(lean[0]);
+    expect(Math.abs(dir[1])).toBeLessThan(1e-9);
+    const other = clearLine([0, 0, 0], [-lean[0], 0, lean[2]], [sun]);
+    expect(other[0]).toBeCloseTo(-dir[0], 9);
+  });
+
+  it('dead on, it goes the way the nose already leans, or over it', () => {
+    const over = clearLine([0, 0, 0], ahead, [sun]);
+    expect(over[1]).toBeGreaterThan(0);
+    expect(Math.abs(over[0])).toBeLessThan(1e-9);
+    const right = clearLine([0, 0, 0], ahead, [sun], { nose: [1, 0, 0] });
+    expect(right[0]).toBeGreaterThan(0);
+    expect(Math.abs(right[1])).toBeLessThan(1e-9);
+  });
+
+  it('leaves alone what is behind, what the ship is inside, and what stands past where it is going', () => {
+    expect(clearLine([0, 0, 0], ahead, [{ id: 'behind', at: [0, 0, 1000], r: 100 }])).toBe(ahead);
+    expect(clearLine([0, 0, 0], ahead, [{ id: 'in', at: [0, 0, -50], r: 100 }])).toBe(ahead);
+    // (the world it parks short of is on the line, and is where it is going)
+    expect(clearLine([0, 0, 0], ahead, [sun], { far: 800 })).toBe(ahead);
+    expect(clearLine([0, 0, 0], ahead, [sun], { far: 5000 })).not.toBe(ahead);
+  });
+
+  it('clears every body, not only the first: two side by side are gone round both', () => {
+    const pair = [sun, { id: 'twin', at: [0, 260, -1000], r: 100 }];
+    const dir = clearLine([0, 0, 0], ahead, pair);
+    for (const b of pair) expect(miss([0, 0, 0], dir, b)).toBeGreaterThanOrEqual(CLEAR.margin - 1e-6);
+    // (over the sun runs into its twin: it goes round another way)
+    expect(dir[1]).toBeLessThan(0.2);
+  });
+
+  it('skips what is no ball (a hull, a box) and never gives a line that is not a number', () => {
+    expect(clearLine([0, 0, 0], ahead, [{ id: 'hull' }, { id: 'nan', at: [0, 0, NaN], r: 5 }, { id: 'flat', at: [0, 0, -10], r: 0 }])).toBe(ahead);
+    const close = clearLine([0, 0, 0], ahead, [{ id: 'close', at: [0, 0, -101], r: 100 }]);
+    expect(close.every(Number.isFinite)).toBe(true);
+    expect(len(close)).toBeCloseTo(1, 9);
   });
 });
