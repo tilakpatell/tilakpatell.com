@@ -10,7 +10,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 // a view that keeps what it was asked to wear, and a hero ship that keeps what it was told
 function fakes({ whole = Promise.resolve(true) } = {}) {
   const worn = { fit: vi.fn(), off: vi.fn() };
-  const view = { wear: vi.fn(() => worn), hideStandIn: vi.fn() };
+  const view = { wear: vi.fn(() => worn), hideStandIn: vi.fn(), showStandIn: vi.fn() };
   const hero = { kind: 'cruiser', group: { name: 'hero' }, whole, park: vi.fn(), seated: vi.fn(), setThrottle: vi.fn(), update: vi.fn(), dispose: vi.fn() };
   const face = { loadHeroShip: vi.fn(async () => hero) };
   return { worn, view, hero, face };
@@ -32,30 +32,37 @@ describe('the flown ship’s numbers', () => {
 });
 
 describe('the flown ship', () => {
-  it('wears the map’s ship in the wedge’s place once its shaders are made, at the size it is beside a walker', async () => {
-    const { view, hero, face } = fakes({ whole: new Promise(() => {}) });
-    const order = [];
-    const warm = vi.fn(async (o) => void order.push(o));
-    view.wear.mockImplementation(() => (order.push('worn'), { fit: vi.fn(), off: vi.fn() }));
+  it('wears the map’s ship in the wedge’s place only once its own model is on: never the wedge, never the built hull first', async () => {
+    let mount;
+    const { view, hero, face } = fakes({ whole: new Promise((r) => (mount = r)) });
+    const warm = vi.fn(async () => {});
     const flown = createFlownShip(view, { load: async () => face, warm });
+    // (the wedge hidden at once)
+    expect(view.hideStandIn).toHaveBeenCalledTimes(1);
     expect(flown.kind).toBeNull();
-    expect(await flown.ready).toBe(true);
-    // (the model's own shaders are the loader's to ask for, through `ready`)
+    await tick();
+    // (its model's shaders are the loader's to ask for, through `ready`)
     expect(face.loadHeroShip).toHaveBeenCalledWith({ ready: warm });
-    expect(order).toEqual([hero.group, 'worn']);
+    expect(view.wear).not.toHaveBeenCalled();
+    mount(true);
+    expect(await flown.ready).toBe(true);
     expect(view.wear).toHaveBeenCalledWith(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: CHASE });
     expect(flown.kind).toBe('cruiser');
+    expect(view.showStandIn).not.toHaveBeenCalled();
   });
 
-  it('stands it on the ground again when its own model takes the stand-in’s place', async () => {
-    let mount;
-    const { worn, view, face } = fakes({ whole: new Promise((r) => (mount = r)) });
-    const flown = createFlownShip(view, { load: async () => face });
-    await flown.ready;
-    expect(worn.fit).not.toHaveBeenCalled();
-    mount(true);
+  it('flies on its built hull, warmed first, where its model never comes; and the wedge only where no ship does', async () => {
+    const order = [];
+    const { view, hero, face } = fakes({ whole: Promise.resolve(false) });
+    view.wear.mockImplementation(() => (order.push('worn'), { fit: vi.fn(), off: vi.fn() }));
+    const flown = createFlownShip(view, { load: async () => face, warm: async (o) => void order.push(o) });
+    expect(await flown.ready).toBe(true);
+    expect(order).toEqual([hero.group, 'worn']);
+    const none = fakes();
+    const lost = createFlownShip(none.view, { load: async () => null });
+    expect(await lost.ready).toBe(false);
     await tick();
-    expect(worn.fit).toHaveBeenCalledTimes(1);
+    expect(none.view.showStandIn).toHaveBeenCalledTimes(1);
   });
 
   it('glows with its speed, goes out when parked, and puts its crew away while someone walks', async () => {

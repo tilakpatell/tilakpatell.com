@@ -7,3 +7,4 @@
 - The galaxy veils a ship changed in flight as the map does (`veilShip`), lifted as its model mounts; before, the built hull showed and the file popped over it.
 - Checked: the hyperspace jump and the Star Wars gate in an X-wing in software GL (`scripts/crossings-check.mjs --ship xwing --only jump,gate --quality low`), both arrive, no page errors.
 - The Star Wars gate's ring is grey again. The owner, 2026-12-16: “I dont like the gate the old gate was good.” The hull weathering of 2026-12-15 (`0a49640c`) had aged it toward tan; `galaxy/gateRing.js`'s `GATE_GRIME` is 0, its plating and relief kept.
+- The planet flight (`expanse/flight/flownShip.js`, the planet-flight lane's yes) hides its wedge from the start and wears the ship you fly only once its own model is mounted: before, the wedge flew, then the built hull, then the model popped over it. The wedge comes back only where no ship can be had; the built hull flies only where the model never comes.
