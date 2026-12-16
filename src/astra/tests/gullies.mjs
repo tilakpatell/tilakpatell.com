@@ -1,13 +1,12 @@
-// Gullies: the relief's water-cut gullies are cut where the ground already falls, read in metres a metre,
+// Gullies: the relief's water-cut gullies are cut where the ground already falls for its octave's scale,
 // so a plain carries none and a hillside keeps them; where a cell's corners disagree the gully fades out.
 // Nothing moves with the switch off.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations,elevated,TERRAIN_ELEVATIONS,terrainVersion} from '../elevate.js'
-import {reliefAt,reliefPhase,GULLY_SLOPE,GULLY_AGREE} from '../relief.js'
+import {reliefAt,reliefPhase,GULLY_SLOPE,GULLY_AGREE,gullyStart} from '../relief.js'
 
 const lattice=(i,j)=>{const x=Math.sin((i&511)*127.1+(j&511)*311.7)*43758.5453;return x-Math.floor(x)}
-const deg=t=>Math.atan(t)*180/Math.PI
 const at=(x,y,z,character)=>{const p=[x,y,z],l=Math.hypot(...p);return reliefAt(reliefPhase(x,y,z),lattice,character,p.map(v=>v/l))}
 const M=3.6e6
 
@@ -18,8 +17,13 @@ test('The switch moves the ground, so it names a ground version of its own',()=>
  assert.ok(elevated('gullies'))
  setElevations([])
 })
-test('Gullies begin at 8 degrees of slope and are whole by 24; they need the corners to agree',()=>{
- assert.ok(deg(GULLY_SLOPE[0])>7&&deg(GULLY_SLOPE[0])<9&&deg(GULLY_SLOPE[1])>23&&deg(GULLY_SLOPE[1])<26)
+test('The slope a gully needs grows with the octave, from plains\' to steep ground\'s',()=>{
+ // the measured medians of the running slope: plains 0.016 at the 768 m octave (k = 3), 0.04 at 24 m (k = 8);
+ // steep ground 0.056 and 0.21
+ assert.ok(gullyStart(3)>.016*2&&gullyStart(3)<.056,`${gullyStart(3)} at 768 m`)
+ assert.ok(gullyStart(8)>.04*2&&gullyStart(8)<.21,`${gullyStart(8)} at 24 m`)
+ for(let k=1;k<14;k++)assert.ok(gullyStart(k)>gullyStart(k-1))
+ assert.ok(GULLY_SLOPE[2]>1)
  assert.ok(GULLY_AGREE[0]>0&&GULLY_AGREE[1]<1&&GULLY_AGREE[0]<GULLY_AGREE[1])
 })
 test('A plain carries no gully: the ground is the plain octaves alone',()=>{
