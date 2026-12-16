@@ -52,3 +52,29 @@ A full frame takes 245 to 285 ms on the M3 Pro, so the viewer draws a half-size 
 - Up close, the pillar cores are smooth: the detail erodes only the edges, and Hubble shows structure through the bodies too.
 - The towers on a Carina crest are rounded lumps, not Mystic Mountain's thin, tattered spires.
 - A Carina wall seen whole is a block in space. It needs a bigger cloud round it, which in the site is the nebula itself.
+
+## In the site: the Cradle with the pillars, at Ultra
+
+These are frames from the live universe, `main` plus branch `claude/houdini-space-in-site`:
+- **The page:** the dev server at `?quality=ultra&houdini=pillars-1#/universe`, at 3840×2880 on the M3 Pro's GPU.
+- **The pose:** the site's own DEV hook `pose('veil-side')`, moved to the Cradle as `scripts/nebula-look.mjs` moves it.
+- **The capture:** the canvas read within the frame it was drawn in, so no HUD shows. The files here are those frames reduced to 1920×1440.
+- **Before and after:** each "off" frame is the same frame with `uShapeReady` set to 0.
+
+| file | view |
+| --- | --- |
+| `site-pillars-off.jpg`, `site-pillars-on.jpg` | 1.6 radii out, before and after |
+| `site-pillars-side-off.jpg`, `site-pillars-side-on.jpg` | 55° round: the columns move against each other, because they are a volume |
+| `site-pillars-near-on.jpg` | 1.15 radii out, a little above |
+
+**How the brick goes in.** Behind `NEB_SHAPE` (`nebula/houdiniShape.js`, `nursery.js`), the brick fills the cloud's glowing heart (`uShapeTune.w` 1.6).
+- **Form:** where the brick has gas or dust, it gives the form, and the march's own noise still grains it.
+- **Light:** the brick's lines take the cloud's own palette, by how ionised the gas is. Its dust is lit where its baked skin is, and the cloud's star no longer lights every column.
+- **Shadow:** the light march toward the star crosses the brick's dust.
+- **Round it:** the cloud's own gas stays as the glow.
+- **Debug:** `uShapeTune.z < 0` draws the brick alone, to see where it sits.
+
+**Still short of M16:**
+- The columns are smoother than the site's own filaments. The march's noise should erode the brick's edges, as the viewer's detail volume does.
+- The lit floor reads as a flat orange shelf.
+- The rims take the cloud's palette warmer than Hubble's Hα pink.

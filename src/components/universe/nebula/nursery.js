@@ -75,6 +75,20 @@ export const NURSERY = /* glsl */ `
 #ifdef ASTRA_NURSERY
 uniform highp sampler3D uNurseryNoise;
 uniform float uNurseryReady;
+#ifdef NEB_SHAPE
+// (a preview behind ?houdini=: a Houdini brick, the cloud's own box -1..1 in
+// its outline's space; r gas and g dust as sqrt(v / top), b how ionised)
+uniform highp sampler3D uShape;
+uniform float uShapeReady;
+uniform vec2 uShapeTop;
+uniform vec4 uShapeTune; // (the brick's gas and dust against the march's, its light, and how much of the cloud it fills: 1 all, 1.6 its glowing heart)
+vec3 nebShapeAt(vec3 local) {
+  vec3 u = local * uShapeTune.w * .5 + .5;
+  if (any(lessThan(u, vec3(0.))) || any(greaterThan(u, vec3(1.)))) return vec3(0.);
+  vec4 s = textureLod(uShape, u, 0.);
+  return vec3(s.r * s.r, s.g * s.g, s.b);
+}
+#endif
 vec4 nurseryNoise(vec3 p) {
   vec4 field = vec4(.5);
   if (uNurseryReady > .5) field = textureLod(uNurseryNoise,p,0.);
@@ -149,6 +163,12 @@ vec3 nebTurned(int form, vec3 p, vec3 seed) {
 // sample and the star that lights it.
 float nebShade(int form, vec3 p, vec3 seed, vec3 offset, vec3 aStar, vec3 bStar, vec3 cStar) {
   float reach = nebReach(p, seed);
+  #ifdef NEB_SHAPE
+  if (uShapeReady > .5 && form != 1) {
+    vec3 sh = nebShapeAt(p / (nebBreath(seed) * reach));
+    if (sh.y > .01) return sh.y * uShapeTune.y;
+  }
+  #endif
   float edge = nebEnvelope(form, p / (nebBreath(seed) * reach));
   if (edge <= 0.) return 0.;
   vec3 q = nebTurned(form, p, seed);
@@ -178,6 +198,16 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   if (form == 1) local *= nebSet(p, seed);
   float edge = nebEnvelope(form, local);
   if (form == 1) edge *= nebArcs(p, seed);
+  #ifdef NEB_SHAPE
+  // (a Houdini brick, where one is bound: its form is the cloud's, not clipped by the outline)
+  vec3 sh = vec3(0.);
+  float there = 0.;
+  if (uShapeReady > .5 && form != 1) {
+    sh = nebShapeAt(local);
+    there = smoothstep(0., .05, sh.x + sh.y);
+    edge = max(edge, there);
+  }
+  #endif
   if (edge <= 0.) { field=vec3(0.); colour=vec3(0.); return; }
   vec3 offset = seed + nebFlow(seed);
   ${sourceGLSL}
@@ -217,6 +247,18 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
     fill *= .7 + .45*thread;
   }
   float dust=smoothstep(-.015,.126,front)*fill*(.027+smoothstep(.025,.505,contrast));
+  #ifdef NEB_SHAPE
+  // (where the brick has gas or dust it gives the form: its dust the columns or
+  // the wall, its ionisation the fronts this cloud's palette lights; the march's
+  // own noise breaks it at fine scale. Round it, the cloud's own gas is the glow
+  // the columns stand in)
+  if (there > 0.) {
+    float grain = exp2(clamp((.55*contrast + .4*filament) * .5, -1., .8));
+    fill = mix(fill, (.3 + uShapeTune.x*sh.x + 1.2*sh.y) * grain, there);
+    dust = mix(dust, sh.y * uShapeTune.y * grain, there);
+    front = mix(front, mix(.32, -.28, sh.z) + .1*filament, there);
+  }
+  #endif
   vec3 db=p-bStar, dc=p-cStar;
   float lit = 1.;
   #ifdef NEB_LIGHT_STEPS
@@ -276,6 +318,24 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   // emissivity by the optical depth of the emitting gas in each step.
   field=vec3(.5*fill,front,dust);
   colour=emission*(light*3.3);
+  #ifdef NEB_SHAPE
+  if (there > 0. && uShapeTune.z >= 0.) {
+    // (the brick's own light where it has gas or dust: its lines in this cloud's
+    // palette by how ionised the gas is, hydrogen's red at the fronts and
+    // oxygen's teal in the open; and its dust lit by the cluster, reddened, so
+    // a column's lit face is brown and its body dark)
+    float gasB = .5 * (.012 + sh.x * uShapeTune.x);
+    float dustB = sh.y * uShapeTune.y;
+    vec3 lines = mix(hydrogen, oxygen, smoothstep(.25, .9, sh.z)) * (1.4 + thread);
+    // (the faces the brick's own cluster lights are where its skin of ionised gas
+    // is; this cloud's star sits elsewhere, so its light march would light them all)
+    vec3 scatter = vec3(1., .64, .4) * dustB * .14 * smoothstep(.0, .25, sh.x);
+    field = mix(field, vec3(gasB, front, dustB), there);
+    colour = mix(colour, (lines * gasB + scatter) / max(gasB, 1e-3) * 3.3 * uShapeTune.z, there);
+  }
+  // (uShapeTune.z < 0: the brick alone, its dust as a glow, to see where it sits)
+  if (uShapeTune.z < 0. && form != 1) { field = vec3(2.*(sh.y + sh.x), .5, 0.); colour = vec3(.2 + sh.x * 4., sh.y, sh.z) * 3.; }
+  #endif
 }
 #endif
 `;

@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { createHoudiniShape, houdiniMember, shapeSize } from './houdiniShape.js';
+
+describe('houdiniMember', () => {
+  it('reads a member from the preview switch, and nothing else', () => {
+    expect(houdiniMember('?houdini=pillars-1')).toBe('pillars-1');
+    expect(houdiniMember('?quality=ultra&houdini=walls-12')).toBe('walls-12');
+    expect(houdiniMember('')).toBeNull();
+    expect(houdiniMember('?houdini=../../etc')).toBeNull();
+    expect(houdiniMember('?houdini=pillars')).toBeNull();
+  });
+});
+
+describe('shapeSize', () => {
+  it('is the same form on every level, smaller on the lighter ones', () => {
+    expect([shapeSize('low'), shapeSize('mid'), shapeSize('high'), shapeSize('ultra')]).toEqual([64, 128, 128, 256]);
+    expect(shapeSize('unknown')).toBe(128);
+  });
+});
+
+describe('createHoudiniShape', () => {
+  const meta = { tiers: [{ size: 256, gasMax: 0.9, dustMax: 1.2 }, { size: 128, gasMax: 0.8, dustMax: 1.1 }] };
+
+  it('loads the level’s cube once, then binds it with its scales', async () => {
+    const made = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+    const load = vi.fn(() => ({ promise: Promise.resolve(made), cancel: vi.fn() }));
+    const shape = createHoudiniShape('pillars-1', 'ultra', { load, fetchJson: async () => meta });
+    expect(shape.uniforms.uShapeReady.value).toBe(0);
+    await shape.load();
+    expect(shape.load()).toBeNull();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledWith('/houdini-space/pillars-1/atlas-256.webp', 256);
+    expect(shape.uniforms.uShape.value).toBe(made);
+    expect(shape.uniforms.uShapeTop.value.toArray()).toEqual([0.9, 1.2]);
+    expect(shape.uniforms.uShapeReady.value).toBe(1);
+    shape.dispose();
+    expect(shape.uniforms.uShapeReady.value).toBe(0);
+  });
+
+  it('stays off with no member, and when the bake is missing', async () => {
+    const load = vi.fn();
+    expect(createHoudiniShape(null, 'high', { load }).load()).toBeNull();
+    const missing = createHoudiniShape('walls-1', 'low', { load, fetchJson: async () => meta });
+    await missing.load();
+    expect(load).not.toHaveBeenCalled();
+    expect(missing.uniforms.uShapeReady.value).toBe(0);
+  });
+});

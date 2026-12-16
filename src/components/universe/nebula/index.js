@@ -49,6 +49,7 @@ import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
 import { SHADE, SHARP, nurserySources } from './nursery';
 import { createNurseryTexture } from './nurseryTexture';
+import { createHoudiniShape, houdiniMember } from './houdiniShape';
 
 
 // a colour at full strength: its hue is the palette's, how bright is the gas's
@@ -68,6 +69,8 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   group.name = 'nebulae';
   const volume = volumeTexture(row.volume);
   const nurseryTexture = createNurseryTexture(volume);
+  // (a preview, off unless the page asks: ?houdini=<member> gives the clouds a Houdini brick's form, houdiniShape.js)
+  const houdini = createHoudiniShape(houdiniMember(), tier);
   renderer?.initTexture?.(volume);
 
   // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
@@ -89,13 +92,13 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     return { geo: g, at };
   };
   const { geo, at: A } = instanced(cap);
-  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_LIGHT_EVERY: LIGHT_EVERY, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1 };
+  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_LIGHT_EVERY: LIGHT_EVERY, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1, ...(houdini.member && { NEB_SHAPE: 1 }) };
   // (one set of uniforms, the frame's draw and the slots' both read it; the
   // scene's depth and the slot's size the slots' alone: a frame with no depth
   // of its own reads `farthest`, one texel at the far plane)
   const farthest = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   farthest.needsUpdate = true;
-  const shared = { uDepth: { value: farthest }, uNearFar: { value: new THREE.Vector2(0.1, 1000) }, uSlotSize: { value: new THREE.Vector2(1, 1) }, uVolume: { value: volume }, ...nurseryTexture.uniforms, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 }, uGain: { value: 1 }, uSlots: { value: 1 }, uStepCap: { value: row.nearSteps } };
+  const shared = { uDepth: { value: farthest }, uNearFar: { value: new THREE.Vector2(0.1, 1000) }, uSlotSize: { value: new THREE.Vector2(1, 1) }, uVolume: { value: volume }, ...nurseryTexture.uniforms, ...houdini.uniforms, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 }, uGain: { value: 1 }, uSlots: { value: 1 }, uStepCap: { value: row.nearSteps } };
   const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
   const mat = new THREE.ShaderMaterial({
     vertexShader: CLOUD_VERT,
@@ -340,7 +343,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         }
       }
       n++;
-      if (ionised) nurseryTexture.load();
+      if (ionised) {
+        nurseryTexture.load();
+        houdini.load();
+      }
       const light = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? size : 0;
       if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
@@ -417,6 +423,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       farthest.dispose();
       volume.dispose();
       nurseryTexture.dispose();
+      houdini.dispose();
     },
   };
 }
