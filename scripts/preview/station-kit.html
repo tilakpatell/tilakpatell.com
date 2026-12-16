@@ -31,7 +31,7 @@
          The picture is the map's in space (scene.js): its film at its one exposure (createPost's `film`,
          filmTone's exposureOf), no fill and no ambient, the sky's own light in the shade (skyLevel.js),
          and the key's shadow from the station on itself (a box round it, the level's map: 4,096 on High
-         and Ultra, 1,024 on Mid, 512 on Low; &shadow=0 for none). &grime=0 … 2 sets every hull material's
+         and Ultra, 1,024 on Mid, 512 on Low; &shadow=0 for none). &fine=0: the plating read once, with no finer read close to. &grime=0 … 2 sets every hull material's
          weathering (0: the hull before it was weathered); left out, each keeps its family's.
          info() gives the size the scene was last drawn at (`target`) and the canvas's own (`buffer`),
          which a capture checks (scripts/station-grime-shots.mjs). -->
@@ -236,6 +236,8 @@
       }
       // (&grime: every hull material's weathering set to it, 0 the hull as it was before)
       if (q.get('grime') !== null) scene.traverse((o) => o.material?.grime && (o.material.grime.value = Number(q.get('grime'))));
+      // (&fine=0: a station's plating read once, as it was before its finer read close to; set before the first draw compiles it)
+      if (q.get('fine') !== null) scene.traverse((o) => o.material?.grime && (o.material.fine = Number(q.get('fine'))));
       const rad = (d) => (d * Math.PI) / 180;
       const dir = (az, el) => new THREE.Vector3(Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), Math.cos(rad(az)) * Math.cos(rad(el)));
       let envNow = null;

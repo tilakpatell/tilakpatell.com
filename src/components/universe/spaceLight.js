@@ -39,7 +39,7 @@
 // (3); the trace a world fewer at steps 1 and 2, never fewer than one.
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
-//   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel, station }) → {
+//   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel, station, fleet }) → {
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
@@ -49,10 +49,14 @@
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out besides it;
 //   station(out) → the nearest planned station's sphere where it is drawn (`out`'s at and r filled), or null;
+//   fleet(p, r) → the fleet's ships within `r` of `p` (the map's space), as traffic.js's near ([{ ref: { model: { group } } }]):
+//     with no station by the ship, the nearest of them within STATION_REACH of its radii shares the key's map, casting
+//     on itself and the ship and taking the ship's (shadowRoles, as the hero's own meshes);
 //   worlds: { near() → [{ p }] nearest first, sun(id), lit(id), albedo(id), key? }
 //     (key: the key's whole light, before a world's shadow on the ship took any:
 //     what a world's day side has; the key itself if not given);
 //   engine() → the exhaust ({ plume, colour }); blasts: lib/three/explosions' pool;
+//   glints(into) → into with more of the pool's candidates ({ at, colour, strength, reach }): bolts and hits (lib/three/fx/hitFx.js);
 //   skyLevel() → the sky's own light, linear [r, g, b], or null: given, the probe takes its level from it
 //     in space (not the ambient, which may then be gone: ambient null) and the cube round the ship lights
 //     reflections only (FINISH.uSlEnvDiffuse 0), so a shade is lit once; house: the house look or the
@@ -65,7 +69,7 @@
 import * as THREE from 'three';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
-import { SHADOW_TYPE, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
+import { SHADOW_TYPE, STATION_REACH, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
 import { angularRadius, teachPcss } from '../../lib/three/light/starShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
@@ -78,7 +82,9 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 512, probe: true, lights: 1, trace: TRACE.tier.low }, // (one light: the nozzle that shows most, so Low's stern is lit by its engines as Ultra's is, 2026-12-15)
+  // (the near worlds' light on the probe on every level, 2026-12-16: without it Low's hull in a world's light was the sky's
+  // shade alone; it is two worlds' 128 rays on the CPU a frame, and nothing drawn)
+  low: { worlds: true, shadow: 512, probe: true, lights: 1, trace: TRACE.tier.low }, // (one light: the nozzle that shows most, so Low's stern is lit by its engines as Ultra's is, 2026-12-15)
   // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame; and the cube round the ship, small and slow (skyReflect.js's low): with no fill and no ambient in space, what it reflects is most of the light in a hull's shade, and without it Low's ship is a different picture)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
@@ -145,7 +151,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse(), skyLevel = null, station = () => null }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [] }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -266,6 +272,48 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const centre = new THREE.Vector3();
   const fitAt = new THREE.Vector3();
   const stationNow = { at: new THREE.Vector3(), r: 0 }; // (station(out) fills it: the nearest planned station's sphere where it's drawn, or null)
+  const wingNow = { at: new THREE.Vector3(), r: 0 }; // (wing(): the nearest fleet ship's sphere where it's drawn)
+  const seenWing = new WeakSet(); // (the fleet ships whose meshes were given their shadow roles)
+  const localAt = new THREE.Vector3();
+  const sphereOf = new WeakMap(); // (a fleet ship's sphere in its own frame, found once: its parts don't change)
+  // the nearest fleet ship by the ship you fly, its meshes given the key's shadow (cast and take) once, or null
+  const wing = (at, r) => {
+    if (!map) return null;
+    localAt.copy(at);
+    map.worldToLocal(localAt);
+    const scale = map.matrixWorld.getMaxScaleOnAxis() || 1;
+    let best = null;
+    let bestD = Infinity;
+    for (const s of fleet(localAt, (r * (STATION_REACH + 1)) / scale) ?? []) {
+      const g = s.ref?.model?.group;
+      if (!g?.visible) continue;
+      const d = g.position.distanceToSquared(localAt);
+      if (d < bestD) (best = g), (bestD = d);
+    }
+    if (!best) return null;
+    let own = sphereOf.get(best);
+    if (!own) {
+      best.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(best);
+      const sph = box.isEmpty() ? new THREE.Sphere() : box.getBoundingSphere(new THREE.Sphere());
+      const inv = best.matrixWorld.clone().invert();
+      own = { at: sph.center.clone().applyMatrix4(inv), r: sph.radius / (best.matrixWorld.getMaxScaleOnAxis() || 1) };
+      sphereOf.set(best, own);
+    }
+    if (!(own.r > 0)) return null;
+    if (!seenWing.has(best)) {
+      seenWing.add(best);
+      best.traverse((o) => {
+        if (!o.isMesh) return;
+        const roles = shadowRoles(o.material);
+        o.castShadow = roles.cast;
+        o.receiveShadow = roles.receive;
+      });
+    }
+    wingNow.at.copy(own.at).applyMatrix4(best.matrixWorld);
+    wingNow.r = own.r * best.matrixWorld.getMaxScaleOnAxis();
+    return wingNow;
+  };
   const eyeAt = new THREE.Vector3();
   const size = new THREE.Vector2();
 
@@ -396,8 +444,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         placeNow(group, b.at, centre);
         // (and round a planned station by it, so it shadows itself, its hangar and the ship: the map grown on
         // High while it does, the ship's texels kept near where they were; lib/three/light/heroShadow.js's fitOf)
-        const st = station(stationNow);
-        const f = fitOf({ at: [centre.x, centre.y, centre.z], r: b.reach * group.matrixWorld.getMaxScaleOnAxis() }, st ? { at: [st.at.x, st.at.y, st.at.z], r: st.r } : null);
+        // (with none, round the nearest fleet ship by it the same way, so a wingman and the ship shade each other)
+        const own = b.reach * group.matrixWorld.getMaxScaleOnAxis();
+        const st = station(stationNow) ?? (on.shadow ? wing(centre, own) : null);
+        const f = fitOf({ at: [centre.x, centre.y, centre.z], r: own }, st ? { at: [st.at.x, st.at.y, st.at.z], r: st.r } : null);
         shadow.setSize(sizeFor(now.shadow, f.both));
         shadow.fit(fitAt.set(f.at[0], f.at[1], f.at[2]), f.r);
       }
@@ -434,6 +484,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           candidates.push(engineLight);
         }
         if (shining) for (const g of blasts.glows(glows)) candidates.push({ at: g.at, colour: g.colour, strength: BLAST_K * g.strength * g.size * g.size, reach: BLAST_REACH * g.size });
+        if (shining && glints) glints(candidates); // (bolts in flight and hits' flashes, in the pool's own units: lib/three/fx/hitFx.js)
         placeNow(map, eyeAt.set(0, 0, 0), eyeAt); // (the map's place now: the camera's, in its axes, is its inverse)
         const eye = inv.copy(chain).invert();
         eyeAt.setFromMatrixPosition(eye);

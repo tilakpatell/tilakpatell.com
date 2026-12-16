@@ -33,6 +33,7 @@ import { speedShown, speedText } from './speedShown.js';
 import { createPresence } from '../presence.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
+import { LAMPS, lampOf } from './frame.js';
 
 // how fast the pip's halves follow the lead's worth, a second: they breathe, never flick (the design's §3.4)
 export const PIP_RATE = 6;
@@ -85,7 +86,6 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       nav: q('.universe-nav'),
       navName: q('.universe-nav-name'),
       navDist: q('.universe-nav-dist'),
-      threats: all('.universe-threat'),
       mates,
       pod: q('.universe-pod'),
       podName: q('.universe-pod-name'),
@@ -94,6 +94,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       speed: p('.fc-speed'),
       speedN: p('.fc-speed-n'),
       kills: p('.fc-kills-n'),
+      lamps: p('.fc-lamps'),
+      lamp: map ? [...map.querySelectorAll('.fc-lamp')].map(box) : [],
+      lampsWord: p('.fc-lamps-word'),
       target: p('.fc-target'),
       tName: p('.fc-target-name'),
       tDist: p('.fc-target-dist'),
@@ -169,6 +172,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   const str = (el, k) => (el.textContent = String(k));
   // (k: the speed's tenths, or below nothing the speed set's, -1 - k, while the touch stick moves it)
   const spd = (el, k) => (el.textContent = speedText(k));
+  // (k: a system's place in LAMPS × 1000 and its share in hundredths: its word and what it has left)
+  const lampWord = (el, k) => (el.textContent = k < 0 ? '' : `${LAMPS[Math.floor(k / 1000)][1]} ${k % 1000}%`);
   const bounty = (el, k) => (el.textContent = k ? priced(k) : ''); // (in the ship's money: lib/money.js)
   const fiftieths = (el, k) => el.style.setProperty('--v', String(k / 50));
   const setMark = (el, k) => el.style.setProperty('--set', String(k / 50));
@@ -224,6 +229,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         // (its tag on the side with room: left of the mark in the right of the view; the mark itself says nothing of a
         // shot that will land: the reticle alone does)
         flag(e.lock, 'data-left', Boolean(f.rect) && lock.x > f.rect.x + f.rect.w * 0.72);
+        // (off the screen, its tag kept on it: set in from a side edge, and over the arrow by the foot)
+        const out = Boolean(f.rect) && !onScreen(lock, f.rect);
+        flag(e.lock, 'data-east', out && edge.x > f.rect.x + f.rect.w * 0.8);
+        flag(e.lock, 'data-west', out && edge.x < f.rect.x + f.rect.w * 0.2);
+        flag(e.lock, 'data-south', out && edge.y > f.rect.y + f.rect.h - LOW);
         // (its side by the bracket's shape as well as its colour: flight.css)
         flag(e.lock, 'data-friend', lock.side === 'friend');
         flag(e.lock, 'data-neutral', lock.side === 'neutral');
@@ -268,13 +278,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       }
       flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
     }
-    if (f.threats) {
-      for (let i = 0; i < e.threats.length; i++) {
-        const on = i < f.threats.n;
-        flag(e.threats[i], 'data-on', on);
-        if (on) mark(e.threats[i], f.threats.at[i], f.rect, false);
-      }
-    }
+    // (what is after you and off the screen has no arrow of its own: the sight takes it when nothing is ahead, so the
+    // pick's one arrow points at it, and a hit's arc and the radar say the rest. The record's count still feeds the
+    // quiet HUD's presence, below)
     if (f.mates) {
       for (let i = 0; i < e.mates.length; i++) {
         const on = i < f.mates.n;
@@ -360,6 +366,27 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         put(e.speedN, 'spn', n, spd);
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
+      // the four systems' lamps: each by what it has left, the row out only while one is hurt, the worst one's word
+      // beside it while that one is amber or worse (whole numbers compared: no string made on a frame that changes none)
+      const dm = f.damage;
+      if (dm && e.lamps) {
+        let hurt = false;
+        let worst = -1;
+        let least = 1;
+        for (let i = 0; i < e.lamp.length && i < LAMPS.length; i++) {
+          const h = dm[LAMPS[i][0]];
+          const level = lampOf(h);
+          flag(e.lamp[i], 'data-amber', level === 1);
+          flag(e.lamp[i], 'data-red', level === 2);
+          if (h < 1) hurt = true;
+          if (level > 0 && h < least) {
+            least = h;
+            worst = i;
+          }
+        }
+        flag(e.lamps, 'data-on', hurt);
+        put(e.lampsWord, 'word', worst < 0 ? -1 : worst * 1000 + Math.max(0, Math.round(least * 100)), lampWord);
+      }
       const t = f.target;
       flag(e.target, 'data-on', Boolean(t));
       if (t) {

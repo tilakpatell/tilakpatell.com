@@ -56,3 +56,8 @@ await b.close()
 let worst=0,amp=0
 out.forEach((g,i)=>{const e=Math.abs(g-cases[i].cpu);worst=Math.max(worst,e/cases[i].ch[0]);if(i<6)console.log(cases[i].cpu.toFixed(3),g.toFixed(3))})
 console.log('worst |gpu-cpu| / amp:',worst.toExponential(2))
+// The tolerance the relief's page gives (docs/stack/astra.md): 6e-5 of the
+// amplitude. Over it, this check fails; it does not only say so.
+const TOLERANCE=6e-5
+if(!(worst<=TOLERANCE)){console.error('FAIL: over the tolerance of',TOLERANCE.toExponential(0),'of the amplitude');process.exit(1)}
+console.log('ok: within',TOLERANCE.toExponential(0),'of the amplitude at',cases.length,'points')

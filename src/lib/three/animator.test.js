@@ -641,3 +641,18 @@ describe('the arm layers', () => {
     expect(C.rig.bones.RightArm.quaternion.angleTo(B.rig.bones.RightArm.quaternion)).toBeGreaterThan(half * 0.5);
   });
 });
+
+// (the census of 16 December 2026: the Invincible cast's walk ended 17° from
+// where it began at the knee, a hitch every step; loopSeam.js closes it)
+describe('a looping cycle with a seam', () => {
+  it('is closed before it plays: the walk’s last frame meets its first', () => {
+    const rig = meshyRig();
+    const walk = swingClip(rig, 'walk', 1, (n, t) => (n === 'LeftLeg' ? 0.6 * Math.sin(2 * Math.PI * t) + 0.3 * t ** 6 : 0));
+    const track = walk.tracks.find((t) => t.name === 'LeftLeg.quaternion');
+    const first = () => new THREE.Quaternion().fromArray(track.values, 0);
+    const last = () => new THREE.Quaternion().fromArray(track.values, track.values.length - 4);
+    expect((first().angleTo(last()) * 180) / Math.PI).toBeGreaterThan(15);
+    createAnimator(rig.model, { clips: { ...rig.clips, walk }, hipsY: rig.hipsY, seed: 1 });
+    expect((first().angleTo(last()) * 180) / Math.PI).toBeLessThan(0.01);
+  });
+});

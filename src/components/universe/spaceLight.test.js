@@ -105,7 +105,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -147,7 +147,7 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
     detail,
     hero: () => ship,
     hide: () => [],
-    worlds: { near: () => (also ? [world, also] : [world]), sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
+    worlds: { near: () => (none ? [] : also ? [world, also] : [world]), sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
     engine: () => exhaust,
     blasts,
     reflect,
@@ -159,8 +159,18 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
 }
 
 describe('the space light on the map', () => {
+  it('takes a near world’s light on its probe on every level, Low too', () => {
+    for (const detail of ['low', 'mid', 'high', 'ultra']) {
+      const dark = setUp(detail, { none: true });
+      dark.light.frame({ yaw: 0 });
+      const lit = setUp(detail);
+      lit.light.frame({ yaw: 0 });
+      const mean = (l) => shMean(l.probe.sh.coefficients.map((v) => v.toArray()))[1];
+      expect(mean(lit.light)).toBeGreaterThan(mean(dark.light));
+    }
+  });
   it('lights by its probe at the ambient’s level, the ambient kept as a value', () => {
-    const { scene, ambient, light } = setUp('low');
+    const { scene, ambient, light } = setUp('low', { none: true });
     expect(scene.children).toContain(light.probe);
     light.frame({ yaw: 0 });
     expect(ambient.visible).toBe(false);

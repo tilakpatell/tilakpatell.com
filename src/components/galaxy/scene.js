@@ -125,7 +125,10 @@ import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { createHullShadow } from './hullShadow';
 import { ARRIVAL, HUNTER_GLB, createModels, finishShip } from './models';
 import { hunterModels } from './imperialFleet';
+import { plateHull } from '../../lib/three/hullSurface';
+import { ASTRA } from '../../lib/three/filmTone';
 import { createSky } from './sky';
+import { createLiveSky } from './liveSky';
 import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
@@ -215,8 +218,9 @@ const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay 
 // the wall clock, in seconds: every pilot's set pieces keep the same time
 const wall = () => Date.now() / 1000;
 
-// what metal reflects in a system: its star, a little of the sky
-function systemEnvironment(renderer, sys) {
+// what metal reflects in a system until the live sky's first capture (./liveSky.js): its star, a little of the sky;
+// made at the live sky's PMREM size, so the swap to it compiles nothing (the cube-UV shaders are sized by it)
+function systemEnvironment(renderer, sys, size = 256) {
   const env = new THREE.Scene();
   const made = [];
   const add = (geo, mat, pos) => {
@@ -229,7 +233,7 @@ function systemEnvironment(renderer, sys) {
   sys.suns.forEach((s, i) => add(new THREE.SphereGeometry(i ? 1.1 : 1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(s.color).multiplyScalar(i ? 5 : 8) }), new THREE.Vector3(...s.dir).normalize().multiplyScalar(7)));
   add(new THREE.SphereGeometry(2.4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.38, 0.9) }), new THREE.Vector3(...s3(sys.suns[0].dir)).multiplyScalar(-7));
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(env, 0.02);
+  const rt = pmrem.fromScene(env, 0.02, 0.1, 100, { size });
   pmrem.dispose();
   for (const x of made) x.dispose();
   return rt;
@@ -347,6 +351,9 @@ export async function create(canvas, ctx) {
   // sky.js's setDeep, the galaxy's own content kept)
   sky.setDeep(GALAXY_DEEP);
   scene.add(sky.group);
+  // what metal and glass mirror: the scene drawn into a cube at the ship, a face a frame, prefiltered (./liveSky.js;
+  // on Low once a system); stepped just after the frame is drawn
+  const liveSky = createLiveSky({ renderer, sky: sky.group, root: scene, level: device().detail, coarse });
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
   const homeGate = createHomeGate({ small });
@@ -365,7 +372,9 @@ export async function create(canvas, ctx) {
   const dust = createDust({ small });
   scene.add(dust.points);
 
-  const models = createModels({ prepare: (o) => warm(o) });
+  // (the Star Destroyer's paint at the flown one's level, by the map's light: lib/three/hullSurface.js)
+  const paintHull = (hull) => plateHull(hull, { white: ASTRA.exposure });
+  const models = createModels({ prepare: (o) => warm(o), plate: paintHull });
   const bolts = createBolts(scene, { count: small ? 90 : 180 });
   const flashes = createFlashes(scene, { count: small ? 32 : 56 });
   const crashFx = createCrash(scene);
@@ -592,8 +601,9 @@ export async function create(canvas, ctx) {
     if (envOf === sys) return;
     envOf = sys;
     env?.dispose();
-    env = systemEnvironment(renderer, sys);
+    env = systemEnvironment(renderer, sys, liveSky.size);
     scene.environment = env.texture;
+    liveSky.soon();
   };
   // The system built: its world, its space, its lights, its models asked for.
   // Not its sky's bake and its environment (dressSystem): those are a good few
@@ -783,7 +793,7 @@ export async function create(canvas, ctx) {
     dress();
     if (SHIP_MODELS[kind]) {
       const model = state.model;
-      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]))
+      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: paintHull, white: ASTRA.exposure })
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
         .then((m) => {
           if (!m) return;
@@ -1496,6 +1506,10 @@ export async function create(canvas, ctx) {
     pops.hit({ point: new THREE.Vector3(h.at.x, h.at.y, h.at.z), normal: popDir.set(h.normal.x, h.normal.y, h.normal.z), radius: 0.3 });
     if (state.clock >= state.safeUntil) hurt(outcome.damage);
     if (!state.ship || state.crash) return; // (that was the last of the shields)
+    // the crash as a body's (shipHits.js, lib/combat/flight/impact.js): the system it struck takes its share
+    // whatever the shields hold, and the ship is spun by a blow off its middle (not with motion reduced)
+    if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
+    if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
       state.shake = Math.max(state.shake, 0.9);
       state.kick = Math.max(state.kick, 0.6);
@@ -2409,6 +2423,7 @@ export async function create(canvas, ctx) {
     frame.cluster = clusterPart;
     frame.speed = speedPart;
     frame.kills = state.kills;
+    frame.damage = struck.damage(); // (the four systems' lamps: runtime/hud/flight)
     frame.alt = null; // (the galaxy's space has no floor or ceiling)
     frame.wanted = null; // (nor its law)
     cluster.buffs(props.buffs?.current ?? null, on ? buffsNow() : NO_BUFFS);
@@ -2846,6 +2861,19 @@ export async function create(canvas, ctx) {
     else hullShadow.sleep();
     renderer.info.reset();
     post.render(size.w, size.h);
+    // a face of the live sky, from the ship as it was just drawn (none inside a level's own area, whose look owns
+    // the environment, nor through a jump's tunnel, nor once the scene has been told to give up quality)
+    const mirrored = liveSky.step(dt, {
+      ready: Boolean(envOf) && sky.group.visible && !areaLook?.on && !capDetail,
+      at: state.model?.group.position ?? camera.position,
+      hide: [state.model?.group, dust.points, engines.mesh, engines.flames, ...(exhaust.meshes ?? []), exhaust.sparks?.mesh, speedFx.group],
+    });
+    if (mirrored) {
+      // (the stand-in is done with: freed, and a new system makes its own)
+      scene.environment = mirrored;
+      env?.dispose();
+      env = null;
+    }
     if (first) {
       first = false;
       emit({ type: 'ready' });
@@ -3281,7 +3309,7 @@ export async function create(canvas, ctx) {
       const [fx, fz] = forward(s.heading);
       return pickups.drop({ x: s.x + fx * gap, y: s.y, z: s.z + fz * gap }, { ace: true, kind, shield: state.shield });
     };
-    window.__galaxyDebug = { engine: () => engine, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
+    window.__galaxyDebug = { liveSky, engine: () => engine, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
       // one of the system's hunters (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -3575,6 +3603,7 @@ export async function create(canvas, ctx) {
       disposeTree(scene);
       post.dispose();
       env?.dispose();
+      liveSky.dispose();
       renderer.info.autoReset = autoReset;
       canvas.removeAttribute('aria-hidden');
       canvas.style.cursor = '';

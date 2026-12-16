@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_SHIPS, ALL_THINGS, HOME_SHIPS, HOME_THINGS, REACH, SHIPS, SPILL, THINGS, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
+import { ALL_SHIPS, ALL_THINGS, HOME_SHIPS, HOME_THINGS, NEAR, REACH, RIFT_THINGS, SHIPS, SPILL, THINGS, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
 import { WONDERS, reachOf } from './deep';
 import { POSITIONS } from './layout';
 import { portalById } from './portals';
@@ -31,7 +31,7 @@ describe('what comes out of the Curve Rift’s portal', () => {
         expect(pool).toHaveLength(most);
         pool.forEach((x, j) => {
           if (!x) return;
-          expect(THINGS).toContain(x.kind);
+          expect(RIFT_THINGS).toContain(x.kind); // (the rift's things and the nine models)
           const was = seen.get(x.slot);
           if (was) {
             expect(was[0]).toBe(j); // (it keeps its place in the pool)
@@ -94,6 +94,32 @@ describe('what comes out of the Curve Rift’s portal', () => {
       expect(Math.hypot(...thingPath(seed, 1).at)).toBeGreaterThan(1.8);
       expect(Math.hypot(thingPath(seed, 1).at[0], thingPath(seed, 1).at[1])).toBeLessThanOrEqual(REACH);
     }
+  });
+
+  it('flings NEAR’s share of the things past the eye, a few ship lengths off, when the eye is near enough', () => {
+    const r = 55;
+    const eye = 12;
+    let near = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const p = thingPath(seed, NEAR.at, eye, r);
+      if (!p.near) {
+        expect(thingPath(seed, NEAR.at)).toEqual(p); // (the rest as ever)
+        continue;
+      }
+      near++;
+      // at NEAR.at it is level with the eye, `miss` off it
+      expect(p.at[2]).toBeCloseTo(eye, 6);
+      const off = Math.hypot(p.at[0], p.at[1]) * r;
+      expect(off).toBeGreaterThanOrEqual(NEAR.miss[0] - 1e-9);
+      expect(off).toBeLessThanOrEqual(NEAR.miss[1] + 1e-9);
+      // it comes out of the face and goes on past
+      expect(Math.hypot(...thingPath(seed, 0, eye, r).at)).toBeLessThan(0.3);
+      expect(thingPath(seed, 0.95, eye, r).at[2]).toBeGreaterThan(eye);
+      // from too far off, none is flung at the eye
+      expect(thingPath(seed, 0.5, NEAR.within + 1, r).near).toBeUndefined();
+    }
+    expect(near / 200).toBeGreaterThan(NEAR.share - 0.1);
+    expect(near / 200).toBeLessThan(NEAR.share + 0.1);
   });
 
   it('noses a ship out, holds it a breath, then sends it away the way it points, out of the face', () => {
