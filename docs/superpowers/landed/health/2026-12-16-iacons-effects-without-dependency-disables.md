@@ -1,0 +1,3 @@
+# Iacon's effects without dependency disables
+
+**Iacon's effects without dependency disables** (2026-12-16, `claude/iacon-effects`, #2798). `src/components/cybertron/Iacon.jsx` had two `react-hooks/exhaustive-deps` disables: the decryption timer called `settle` and the reveal timer called `advance`, both re-made each render. The effects now call them through refs kept current in a layout effect (`settleRef`, `advanceRef`, and `roundRef` for the round the timer checks), so they run on exactly the same changes as before: the timer on `[stage, roundI]` (`roundI = round?.i`), the reveal on `[stage]`. `lint-disables` 47 → 45, its budget lowered to 45. The 387 tests under `src/components/cybertron` pass unchanged.

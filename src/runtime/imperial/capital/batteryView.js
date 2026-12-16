@@ -19,6 +19,9 @@ import { whyWords } from './words';
 // how far over the plating a gun's muzzle stands, and the gunner's eye over the muzzle (metres)
 export const MUZZLE_UP = 7;
 export const EYE_UP = 3.2;
+// (over and behind the gun house, so its barrels lie along the bottom of the sight)
+export const TURRET_EYE = 13;
+export const TURRET_BACK = 10;
 
 const spots = [{ name: 'Sight', position: [0, 0, 0], target: [0, 0, -1] }];
 
@@ -67,10 +70,12 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
   const out = await buildOutside({ renderer, watch });
   watch.stand('gunnery');
   const tier = detailLevel();
-  const draw = createFightDraw({ scene: out.scene, fight, loadFoe, tier, hull: out.hull, watch });
+  const draw = createFightDraw({ scene: out.scene, fight, loadFoe, tier, hull: out.hull, watch , model: out.model });
   out.sync();
-  fight.mounts = mountsOn(out.hull, out.hull.children[0], watch.ship());
-  let id = fight.manned && watch.ship().batteries[fight.manned] ? fight.manned : 'heavy-s1';
+  // (the heavy guns' muzzles are their turrets' barrels, kept by the fight's drawing: the rest by a ray)
+  fight.mounts = { ...mountsOn(out.hull, out.model, watch.ship()), ...fight.mounts };
+  fight.laid = {};
+  let id = fight.manned && watch.ship().batteries[fight.manned] ? fight.manned : 'starboard-1';
   if (!watch.ship().batteries[id]) id = Object.keys(watch.ship().batteries)[0];
   fight.manned = id;
 
@@ -95,7 +100,10 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
   function take(next) {
     id = fight.manned = next;
     const b = watch.ship().batteries[id];
-    seat.position.fromArray(muzzleOf(b, fight.mounts)).y += EYE_UP;
+    // a turret's gunner sits over its house, the barrels under their eye; any other gun's over its muzzle
+    if (b.kind === 'heavy') seat.position.fromArray(b.at).y += TURRET_EYE;
+    else seat.position.fromArray(muzzleOf(b, fight.mounts)).y += EYE_UP;
+    fight.laid = {};
     camera.rotation.set(0.05, -b.facing, 0);
     note = '';
   }
@@ -134,6 +142,7 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
       const dir = layIn(b, lookOf(r.y, r.x));
       const laid = turnOf(dir);
       r.set(laid.pitch, laid.yaw, 0);
+      fight.laid[id] = dir;
       if (held.has('Space') || key('Space')) {
         const shot = fireByHand(watch, fight.battle, id, dir, fight.mounts);
         if (shot.ok) kick = 1;
@@ -141,14 +150,15 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
         note = shot.ok || shot.why === 'reload' ? '' : whyWords(shot.why);
       }
       kick = Math.max(0, kick - dt * 4);
-      camera.position.set(0, 0, kick * 0.6);
+      camera.position.set(0, 0, kick * 0.6 + (b.kind === 'heavy' ? TURRET_BACK : 0));
       gauge.set(gaugeOf(b, watch.now));
       const from = fromShip(watch.pose, muzzleOf(b, fight.mounts));
       const foe = markedFoe(fight.battle, from, turnFromShip(watch.pose, dir), { small: KINDS[b.kind].small });
       // (the lead is the sensors' work: past what they still see, or blind, the gunner has their eye alone)
       const seen = foe && Math.hypot(foe.at[0] - from[0], foe.at[1] - from[1], foe.at[2] - from[2]) <= sensorReach(ship);
       const aim = seen ? leadOn(watch, b, foe, fight.mounts) : null;
-      mark.visible = Boolean(aim);
+      // (the mark is the gunner's own: a picture taken from outside the ship has none)
+      mark.visible = Boolean(aim) && !out.look;
       if (aim) {
         mark.position.fromArray(aim.at);
         mark.scale.setScalar(Math.hypot(aim.at[0] - from[0], aim.at[1] - from[1], aim.at[2] - from[2]) * 0.012);
@@ -163,6 +173,7 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
     dispose() {
       events.abort();
       fight.manned = null;
+      fight.laid = {};
       draw.dispose();
       gauge.dispose();
       mark.geometry.dispose();
