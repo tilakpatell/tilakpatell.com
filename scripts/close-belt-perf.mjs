@@ -14,7 +14,7 @@ function times(samples) {
 try {
   const { createBelt } = await server.ssrLoadModule('/src/components/universe/belt.js');
   const { HOME_SPREAD } = await server.ssrLoadModule('/src/components/universe/scale.js');
-  const { BELT } = await server.ssrLoadModule('/src/components/universe/layout.js');
+  const { HOME_BAND } = await server.ssrLoadModule('/src/components/universe/layout.js');
   const { disposeTree } = await server.ssrLoadModule('/src/lib/three/renderer.js');
   const options = { tier: 'low', count: Math.round(3200 * HOME_SPREAD) };
   // Earlier checkouts release their belt with the rest of the scene.
@@ -32,7 +32,7 @@ try {
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.08, 45000);
   const focal = 360 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const view = new THREE.Matrix4();
-  for (const [pose, radius] of [['distant', BELT.outer * 8], ['through belt', (BELT.outer + BELT.inner) / 2]]) {
+  for (const [pose, radius] of [['distant', HOME_BAND.outer * 8], ['through belt', (HOME_BAND.outer + HOME_BAND.inner) / 2]]) {
     const samples = [];
     for (let frame = 0; frame < 1440; frame++) {
       const angle = frame / 360;
