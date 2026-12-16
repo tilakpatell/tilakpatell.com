@@ -4,7 +4,8 @@
 // 2026-12-15: “proper lighting in the exhaust directly mapped to the model
 // area, not just a round light”. Pure: numbers in, numbers out; tested.
 //
-// A nozzle is { at: [x, y, z], aft: [x, y, z], r, depth? }: the middle of its
+// A nozzle is { at: [x, y, z], aft: [x, y, z], r, depth?, side?, wide? } (`side` and `wide` for a slot: the way it
+// runs, unit, and its half-length; the Falcon's grille is thirteen end to end): the middle of its
 // mouth (the plane of its lip), the way its exhaust leaves (unit), its
 // mouth's radius, and how far down the bell its throat is, in radii (DEPTH
 // by default). A point's place in it is its radius from the axis in mouth
@@ -25,7 +26,7 @@
 //   empty space, or a mount that does not fit its model
 
 export const DEPTH = 1.4;
-export const SLACK = Object.freeze({ rho: 1.06, out: 0.12, in: 0.25 });
+export const SLACK = Object.freeze({ rho: 1.06, out: 0.12, in: 0.25, span: 1.02 });
 
 export function placeIn(p, n) {
   const dx = p[0] - n.at[0];
@@ -35,12 +36,18 @@ export function placeIn(p, n) {
   const rx = dx - along * n.aft[0];
   const ry = dy - along * n.aft[1];
   const rz = dz - along * n.aft[2];
-  return { rho: Math.hypot(rx, ry, rz) / n.r, down: -along / n.r };
+  // (a slot: `side` the way it runs, `wide` its half-length; its radius is then across it alone, and `span` is the
+  // point's place along it, 1 at either end)
+  if (n.wide > 0 && n.side) {
+    const u = rx * n.side[0] + ry * n.side[1] + rz * n.side[2];
+    return { rho: Math.hypot(rx - u * n.side[0], ry - u * n.side[1], rz - u * n.side[2]) / n.r, down: -along / n.r, span: Math.abs(u) / n.wide };
+  }
+  return { rho: Math.hypot(rx, ry, rz) / n.r, down: -along / n.r, span: 0 };
 }
 
 export function inside(p, n) {
-  const { rho, down } = placeIn(p, n);
-  return rho <= SLACK.rho && down >= -SLACK.out && down <= (n.depth ?? DEPTH) + SLACK.in;
+  const { rho, down, span } = placeIn(p, n);
+  return rho <= SLACK.rho && span <= SLACK.span && down >= -SLACK.out && down <= (n.depth ?? DEPTH) + SLACK.in;
 }
 
 export function nearest(p, nozzles) {

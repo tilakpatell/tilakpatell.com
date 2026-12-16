@@ -493,7 +493,7 @@ describe('every kind the galaxy flies has a hull', () => {
       expect(facing(Float32Array.from(own.flatMap((x) => [...x.points])), drawnPoints(doc, frame)).better, key).toBeNull();
       n++;
     }
-    expect(n).toBe(25); // (the 18, and the Star Destroyer and the six TIEs of public/models/imperial/)
+    expect(n).toBe(27); // (the 18, the Delta-7's and IG-2000's close-up cuts, and the Star Destroyer and the six TIEs of public/models/imperial/)
   }, 120000);
 
   it('a kind the game has, drawn on the site’s hull, says why and keeps the game’s property', () => {

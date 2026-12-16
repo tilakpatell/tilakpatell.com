@@ -6,6 +6,7 @@
 // same sun, at Ultra and at Low, in scripts/preview/station-kit.html?prop=…
 //
 //   node scripts/station-props-shots.mjs [--levels ultra,low] [--kinds mine,cache,buoy,engine,hulk,derelict]
+//     [--tags old,new] [--views near,far,close] [--suffix <word>: files named …-<word>.jpg in place of …-<tag>.jpg]
 //     [--out docs/superpowers/evidence/space-exteriors] [--port 5335]
 //
 // Every frame is the canvas's own 3,840 × 2,160 pixels, held to that size and saved under a megabyte as
@@ -30,6 +31,9 @@ const levels = String(args.levels ?? 'ultra,low').split(',');
 const kinds = String(args.kinds ?? 'mine,cache,buoy,engine').split(',');
 const out = resolve(ROOT, String(args.out ?? 'docs/superpowers/evidence/space-exteriors'));
 const port = Number(args.port ?? 5335);
+const tags = String(args.tags ?? 'old,new').split(',');
+const only = args.views ? String(args.views).split(',') : null;
+const suffix = args.suffix ? String(args.suffix) : null;
 const OLD_MINE = 'ff767fe1^:public/models/universe/props/mine.glb'; // (the commit that took it out, its parent)
 const OLD_DERELICT = 'c0900bd4:public/models/universe/props/derelict.glb'; // (main before it was taken out)
 
@@ -40,8 +44,10 @@ export const VIEWS = [
   { id: 'far', view: { az: 35, el: 18, dist: 8, sun: [80, 35] } },
 ];
 // (a long ship is judged close too: its hull at the scale it has beside the ship, looking along its back)
-const CLOSE = { id: 'close', view: { az: 20, el: 24, dist: 0.42, sun: [80, 30], look: [-0.14, 0.03, 0] } };
-const viewsOf = (kind) => (kind === 'hulk' || kind === 'derelict' ? [...VIEWS, CLOSE] : VIEWS);
+// (and any thing close when asked: its plating at the scale it has in flight)
+const LONG = (kind) => kind === 'hulk' || kind === 'derelict';
+const closeOf = (kind) => ({ id: 'close', view: { az: 20, el: 24, dist: 0.42, sun: [80, 30], look: LONG(kind) ? [-0.14, 0.03, 0] : [0.1, 0.1, 0.1] } });
+const viewsOf = (kind) => [...VIEWS, ...(LONG(kind) || only?.includes('close') ? [closeOf(kind)] : [])].filter((v) => !only || only.includes(v.id));
 
 await mkdir(out, { recursive: true });
 await mkdir(join(ROOT, 'scripts/.cache/old'), { recursive: true });
@@ -64,7 +70,7 @@ const browser = await chromium.launch({ executablePath: findChromium(), args: la
 try {
   for (const kind of kinds) {
     for (const level of levels) {
-      for (const tag of ['old', 'new']) {
+      for (const tag of tags) {
         const page = await open(browser, `prop=${kind}&level=${level}${tag === 'old' ? '&old=1' : ''}`, port);
         // (the kit's maps are laid on as they come: wait until the count of textures stands still)
         let last = -1;
@@ -85,7 +91,7 @@ try {
           const hull = await rgbOf((await draw(page, v.view)).png);
           await page.evaluate(() => window.__kit.sky(true));
           const { px, w, h } = await rgbOf(png);
-          const file = `props-${kind}-${v.id}-${level}-${tag}.jpg`;
+          const file = `props-${kind}-${v.id}-${level}-${suffix ?? tag}.jpg`;
           const saved = await saveUnder(png, join(out, file), { w, h });
           numbers[file] = { kind: tag, thing: kind, level, view: v.view, size: [w, h], target: info.target, buffer: info.buffer, triangles, ...saved, ...numbersOf(px, w, h, hull.px) };
           console.log(file, saved.bytes, 'bytes, quality', saved.quality, triangles, 'triangles', JSON.stringify(numbersOf(px, w, h, hull.px)));

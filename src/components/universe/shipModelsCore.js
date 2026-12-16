@@ -313,9 +313,29 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // file: each can's opening is 0.26 across its radius with its mouth at z 5.52, and its engine layer
 // ('xwingEngineGlow', the sleeve round its throat, 0.115 in radius) runs down to z 5.111, 1.6 radii in
 // (heroMounts.test.js holds them to the file).
+// What a ship's bank is told beside its nozzles. The Falcon's file paints its grille's blue in its picture and
+// leaves the material's own emissive white, so the light it throws on the hull takes the colour the grille shows
+// on screen (exhaustSpec.js); and a grille is a sheet of light where a bell has a throat: brighter by `gain`.
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 } };
+function FALCON_GRILLE() {
+  const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
+  const arc = Math.asin(9 / R);
+  const step = (2 * arc) / sections;
+  return Array.from({ length: sections }, (_, i) => {
+    const a = -arc + (i + 0.5) * step;
+    const out = [Math.sin(a), 0, -Math.cos(a)];
+    return { at: [R * out[0] + 0.06 * out[0], y, cz + R * out[2] + 0.06 * out[2]], aft: out, r: half * 1.08, depth: 0.12, side: [Math.cos(a), 0, Math.sin(a)], wide: (R * step) / 2 };
+  });
+}
 export const HERO_NOZZLES = {
   xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.52], aft: [0, 0, 1], r: 0.26, depth: 1.6 }))),
   destroyer: imperialNozzles('destroyer'),
+  // The Falcon's sublight grille is one curved slot, not bells: thirteen sections end to end round its stern,
+  // each a slot as high as the file's own 'Drive' strip (1.0, its middle 0.6 under the hull's plane) and as long
+  // as its share of the arc. The strip lies on a circle 12.1 in radius about z −3.8 (its ends at x ±9, z −11.9;
+  // its middle at z −15.9), in arrivals/falcon.glb's own frame, stern −z. The strip is the throat itself: a
+  // mouth a hair aft of it, a throat a hair deep.
+  falcon: FALCON_GRILLE(),
 };
 // The part a model's file lays across each mouth (the X-wing's 'xwingEngineGlowTrans'): the owner's own, so it
 // stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
@@ -490,7 +510,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // The Star Destroyer's and the X-wing's engines are a bank on the model itself (lib/three/engineBank.js): the
       // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
-      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: HERO_NOZZLES[kind] })) : null;
+      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: HERO_NOZZLES[kind], ...HERO_BANK[kind] })) : null;
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
