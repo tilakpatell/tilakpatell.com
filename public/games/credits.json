@@ -9004,5 +9004,15 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "cockpit/switches": {
+    "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
+    "id": "b01232380685412a8485c5dd3be4265a",
+    "name": "Industrial Switches Apollo Command Module, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
+    "authors": [
+      "ntilted"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the side consoles’ switch panels (the Apollo command module’s)"
   }
 }
