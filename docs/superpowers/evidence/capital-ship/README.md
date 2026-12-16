@@ -96,3 +96,7 @@ A full battle runs by itself from a battery’s seat (the enemy’s line of four
 | MC80, Arquitens, CR90, Nebulon-B, Gozanti, Hammerhead, Interdictor, Acclamator, Munificent, Providence | no part named for a gun (several are one mesh) | their gun positions wait for the pictures (`scripts/capital-refs.mjs`); the CR90’s turret drums were seen in one Low frame |
 
 The frames differ a file (the Venator’s bow is toward +z in its own file, its turrets aft of the middle at −z): a mount is carried into the fight’s frame by the same turn `capitalFoes.js`’s `loadFoe` gives the model.
+
+## What the first desktop runs taught (2026-12-16)
+
+The angles run (49653970266) passed on the RTX 5090 and handed back no picture: the check wrote its shots to its own folder, and the proof runner collects only what a script writes under the `OUT` it is given. The reference run (49654982757) was stopped at the runner’s forty minutes with twelve kinds asked. Both scripts now write to `OUT` where it is set, and the reference script is asked six kinds a run (still nine angles each). Asked again: the angles (49700675298) and the first six kinds (49700678466). No picture from the desktop has been seen yet.
