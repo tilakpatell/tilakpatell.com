@@ -11,7 +11,7 @@
 // line.
 
 import { PALETTE } from '../palette';
-import { reachOf, shellArcs } from './outline';
+import { reachOf, shellArcs, shellSet } from './outline';
 
 // a cloud is near (marched finely, its young stars in) within NEAR_UNITS
 // of its edge, and never further than NEAR radii: a small cloud from a
@@ -114,7 +114,7 @@ const smoothstep = (a, b, x) => {
 export function envelope(form, p, seed = null) {
   const f = FORMS[form] ?? FORMS.cloud;
   const k = seed ? 1 / reachOf(form === 'vortex' || form === 'rift' ? [p[0], 0, p[2]] : p, seed) : 1;
-  const rho = k * Math.hypot(p[0], p[1] / f.flat, p[2]);
+  const rho = k * (seed && form === 'shell' ? shellSet(p, seed) : 1) * Math.hypot(p[0], p[1] / f.flat, p[2]);
   if (rho >= 1) return 0;
   const gas = (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
   return seed && form === 'shell' ? gas * shellArcs(p, seed) : gas;

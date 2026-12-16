@@ -1,7 +1,7 @@
 // A host for Astra's renderer: the site's side makes the WebGLRenderer and
 // hands it over; Astra's orbit program draws a literal Astra address from a
 // free camera; then the host draws a thing of its own into the same frame.
-//   ?at=u1:mw:0:2&round=0.45&up=0.12&off=2.6&fov=43&thing=1 (&ground=1&km=&look=&heading=&lon=&lat=; &quality=0.22&graphics=Eco for Astra's Eco, 1 and Ultra by default; &elevate=lava, read by src/elevate.js)
+//   ?at=u1:mw:0:2&round=0.45&up=0.12&off=2.6&fov=43&thing=1 (&ground=1&km=&look=&heading=&lon=&lat=; &clouds=0 for a clear sky, to see the ground; &quality=0.22&graphics=Eco for Astra's Eco, 1 and Ultra by default; &elevate=lava, read by src/elevate.js)
 import * as T from 'three';
 import { renderer, assets } from './src/render.js';
 import { catalogs, earth, all } from './src/catalog.js';
@@ -27,7 +27,7 @@ try {
   const tables = catalogs(assets);
   const view = await renderer(canvas, { gl, noEarth: true, beforeResolve: () => hosted.hook++ });
   hosted.hook = 0;
-  const s = { o: earth, date: startDate, rate: 0, stars: 1.55, exposure: 0.84, quality: num('quality', 1), dpr: 1, clouds: true, fov: num('fov', 43), speed: 1, offset: 0, labels: false, orbits: false, graphics: q.get('graphics') ?? 'Ultra', motion: 'Still', saved: [], log: [], worlds: true, audio: false, hidden: true };
+  const s = { o: earth, date: startDate, rate: 0, stars: 1.55, exposure: 0.84, quality: num('quality', 1), dpr: 1, clouds: num('clouds', 1) !== 0, fov: num('fov', 43), speed: 1, offset: 0, labels: false, orbits: false, graphics: q.get('graphics') ?? 'Ultra', motion: 'Still', saved: [], log: [], worlds: true, audio: false, hidden: true };
   const app = { state: s, canvas, view, all, sound: { chime() {}, update() {} } };
   const nav = (app.nav = makeNav(app));
   await tables;

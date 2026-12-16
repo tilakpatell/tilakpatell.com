@@ -1,0 +1,193 @@
+// The main belt and the Trojans, drawn (mainBelt.js says where their orbits are; solarSystem.js's SOLAR_MINOR where
+// Ceres, Vesta, Pallas and Hygiea are).
+//
+// From afar the belt is a band: thousands of its orbits, each a point at its place on its ellipse, faint and many,
+// so the thick torus reads as a cloud round the Sun and the Trojans as two clouds on Jupiter's orbit. Close in a
+// point is not drawn (a body there is a rock or nothing). Round the ship the belt is rocks, as sparse as the belt
+// is there: a tile of rocks repeated in a 3 × 3 × 3 block about the ship (the block steps a tile at a time, and the
+// tile is the same in every step, so nothing seen moves), each rock shown only where a draw against the density at
+// its place on the map says a body is (densityField: the belt's middle the fullest, its edges and out of its
+// thickness next to none, the Trojans' clouds about L4 and L5). The rocks are belt.js's (its shapes, the hero rocks,
+// their spin and light), the four largest bodies spheres of their measured size, flattening and albedo.
+//
+// createMainBelt(map, { tier, small, jupiterAt, sunAt }) → { group, rocks, field, frame, update(cam, t, viewProjection,
+//   focal), dispose() }: `rocks` and `frame` are the rock field the ship can hit (rockHits.js), `field` the
+//   rocks' draw (hide, show)
+// tileRocks({ size, count, seed }) → the tile's rocks, in the block's 27 copies (pure)
+// MAIN_TILE: the tile's side and rocks per tile; BAND_POINTS: the far band's points by level
+
+import * as THREE from 'three';
+import { createBelt, TONES } from './belt';
+import { densityField, eclipticAt, onMap, sampleBelt, sampleTrojans, longitudeOnMap, seeded } from './mainBelt';
+import { SOLAR_MINOR } from './solarSystem';
+import { SKY_FAR } from './deepspace';
+import { sphereGeometry } from '../../lib/three/sphere';
+
+// (a tile 4,000 units on a side with 60 rocks: one about every 1,000 units where the belt is fullest, about a
+// million kilometres on the site's law at 2.7 AU, as far apart as the kilometre-sized bodies are there)
+export const MAIN_TILE = Object.freeze({ size: 4000, count: 60 });
+export const BAND_POINTS = Object.freeze({ low: 16000, mid: 28000, high: 40000, ultra: 60000 });
+// the bodies' shapes, flattened at the pole as measured (polar over equatorial axis)
+const FLAT = { ceres: 892 / 964, vesta: 223 / 286, pallas: 448 / 550, hygiea: 0.96 };
+
+export function tileRocks({ size = MAIN_TILE.size, count = MAIN_TILE.count, seed = 2026 } = {}) {
+  const rand = seeded(seed);
+  const tile = [];
+  for (let i = 0; i < count; i++) {
+    const shape = i % 40 === 39 ? 3 : i % 20 < 8 ? 0 : i % 20 < 15 ? 1 : 2;
+    const grow = shape === 3 ? 2 : 1;
+    const s = (0.15 + rand() ** 4 * 1.9) * 3 * grow;
+    tile.push({ x: (rand() - 0.5) * size, y: (rand() - 0.5) * size, z: (rand() - 0.5) * size, s, sy: 0.7 + rand() * 0.6, sz: 0.8 + rand() * 0.4, rx: rand() * 6.3, ry: rand() * 6.3, rz: rand() * 6.3, shape, tone: Math.floor(rand() * TONES.length), tint: 0.75 + rand() * 0.45 });
+  }
+  const rocks = [];
+  for (let ix = -1; ix <= 1; ix++)
+    for (let iy = -1; iy <= 1; iy++)
+      for (let iz = -1; iz <= 1; iz++)
+        for (const o of tile) {
+          // (each copy its own draw against the density: `u`, so a copy is not its neighbour's twin in what shows)
+          const u = rand();
+          rocks.push({ x: o.x + ix * size, y: o.y + iy * size, z: o.z + iz * size, sx: o.s, sy: o.s * o.sy, sz: o.s * o.sz, rx: o.rx, ry: o.ry, rz: o.rz, shape: o.shape, tone: o.tone, tint: o.tint, r: o.s * Math.max(1, o.sy, o.sz) * 0.9, u });
+        }
+  return rocks;
+}
+
+const BAND_VERT = `
+uniform vec3 uCam;
+uniform float uDpr;
+uniform float uSky;
+attribute float aTone;
+varying float vA;
+varying float vTone;
+void main() {
+  float d = length(position - uCam);
+  // (none close in, where a body is a rock or nothing; fainter with distance, as a body's light falls)
+  vA = smoothstep(9000.0, 30000.0, d) * clamp(70000.0 / d, 0.0, 1.0);
+  vTone = aTone;
+  // (past the sky's distance a point rides in along its own direction, as deepspace.js's far places do: the camera's
+  // far plane is 45,000 units, and the belt is 80,000 and more from Earth; its place on the sky is kept)
+  vec3 rel = position - uCam;
+  vec3 at = d > uSky ? uCam + rel * (uSky / d) : position;
+  vec4 mv = modelViewMatrix * vec4(at, 1.0);
+  gl_PointSize = 1.5 * uDpr;
+  gl_Position = projectionMatrix * mv;
+}`;
+const BAND_FRAG = `
+uniform float uAmount;
+varying float vA;
+varying float vTone;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float a = (1.0 - smoothstep(0.2, 0.5, length(c))) * vA * uAmount;
+  if (a < 0.002) discard;
+  gl_FragColor = vec4(mix(vec3(0.46, 0.44, 0.41), vec3(0.62, 0.59, 0.53), vTone) * a, 1.0);
+}`;
+
+const beltOrbits = ({ count, jupiterAt, sunAt }) => {
+  const trojans = Math.round(count * 0.25);
+  return [...sampleBelt(count - trojans, 4021), ...sampleTrojans(trojans, 4022, longitudeOnMap(jupiterAt, sunAt))];
+};
+// orbits' points, faint and many, as a band seen from afar (the Kuiper belt's too: outerDraw.js)
+export function bandPoints(orbits, sunAt) {
+  const pos = new Float32Array(orbits.length * 3);
+  const tone = new Float32Array(orbits.length);
+  const rand = seeded(4023);
+  orbits.forEach((o, i) => {
+    pos.set(onMap(eclipticAt(o), sunAt), i * 3);
+    tone[i] = rand();
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aTone', new THREE.BufferAttribute(tone, 1));
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: BAND_VERT,
+    fragmentShader: BAND_FRAG,
+    uniforms: { uCam: { value: new THREE.Vector3() }, uDpr: { value: 1 }, uSky: { value: SKY_FAR }, uAmount: { value: 0.55 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(g, mat);
+  points.name = 'main-belt-band';
+  points.frustumCulled = false;
+  return points;
+}
+
+function minorBodies(tier) {
+  const seg = tier === 'low' ? [48, 32] : tier === 'ultra' ? [160, 100] : [96, 64];
+  return SOLAR_MINOR.map((b) => {
+    // (airless: lit by the Sun alone, no sky fill, as belt.js's rocks)
+    const material = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.97, metalness: 0, envMapIntensity: 0 });
+    const mesh = new THREE.Mesh(sphereGeometry(b.r, ...seg), material);
+    mesh.name = 'minor-' + b.id;
+    mesh.scale.y = FLAT[b.id] ?? 1;
+    return { body: b, mesh };
+  });
+}
+
+export function createMainBelt(map, { tier = 'high', small = false, jupiterAt, sunAt, dpr = 1 } = {}) {
+  const group = new THREE.Group();
+  group.name = 'main-belt';
+  map.add(group);
+  const band = bandPoints(beltOrbits({ count: small ? BAND_POINTS.low : BAND_POINTS[tier] ?? BAND_POINTS.high, jupiterAt, sunAt }), sunAt);
+  band.material.uniforms.uDpr.value = dpr;
+  group.add(band);
+  const bodies = minorBodies(tier);
+  for (const { mesh } of bodies) group.add(mesh);
+  const density = densityField({ samples: small ? 30000 : 60000, jupiterAt, sunAt });
+  const rocks = tileRocks();
+  const field = createBelt({ rocks, spin: 0, tier, detail: tier, small, heroes: true });
+  field.group.name = 'main-belt-rocks';
+  group.add(field.group);
+  const corner = new THREE.Vector3(Infinity, 0, 0);
+  const culled = new Uint8Array(rocks.length);
+  const S = MAIN_TILE.size;
+  // (re-dealt only as the block steps: which of its rocks a body is, by the density at each one's place)
+  const deal = () => {
+    let any = false;
+    for (let i = 0; i < rocks.length; i++) {
+      const o = rocks[i];
+      const off = o.u >= density.at(corner.x + o.x, corner.y + o.y, corner.z + o.z);
+      if (off !== Boolean(culled[i])) (off ? field.hide : field.show)(i);
+      culled[i] = off ? 1 : 0;
+      if (!off) any = true;
+    }
+    field.group.visible = any;
+  };
+  // (the rock field's frame for the ship's sweep: the block's own, its middle at `corner`)
+  const frame = {
+    local: (p) => ({ x: p.x - corner.x, y: p.y - corner.y, z: p.z - corner.z }),
+    back: (p) => ({ x: p.x + corner.x, y: p.y + corner.y, z: p.z + corner.z }),
+    near: (from) => field.group.visible && Math.abs(from.x - corner.x) < 1.5 * S && Math.abs(from.y - corner.y) < 1.5 * S && Math.abs(from.z - corner.z) < 1.5 * S,
+    culled: (i) => culled[i] === 1,
+  };
+  return {
+    group,
+    rocks,
+    field,
+    frame,
+    density,
+    update(cam, t, viewProjection, focal) {
+      band.material.uniforms.uCam.value.copy(cam);
+      for (const { body, mesh } of bodies) mesh.position.fromArray(body.at);
+      const x = Math.round(cam.x / S) * S;
+      const y = Math.round(cam.y / S) * S;
+      const z = Math.round(cam.z / S) * S;
+      if (x !== corner.x || y !== corner.y || z !== corner.z) {
+        corner.set(x, y, z);
+        field.group.position.copy(corner);
+        deal();
+      }
+      if (field.group.visible) field.update(t, viewProjection, focal);
+    },
+    dispose() {
+      field.dispose();
+      band.geometry.dispose();
+      band.material.dispose();
+      for (const { mesh } of bodies) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      group.removeFromParent();
+    },
+  };
+}

@@ -7,7 +7,7 @@
 // so its own shadow moves down its decks as the helm comes round.
 //
 //   buildOutside({ renderer, watch }) → Promise<{
-//     scene, hull (the ship's frame: add what rides the ship), sun,
+//     scene, hull (the ship's frame: add what rides the ship), model (the hull lane's own root), sun,
 //     sync()        the hull at the watch's pose, the key's shadow kept on it
 //     shade()       the shadow owed again (something small moved by the hull)
 //     draw(camera)  the frame, through the bloom and the picture's film
@@ -26,6 +26,7 @@ import { detailLevel } from '../../../lib/detail';
 import { BLOOM } from '../../../lib/three/bloom';
 import { HouseBloomPass } from '../../../lib/three/bloomPass';
 import { lightDestroyer, loadDestroyer } from '../../../lib/three/destroyer';
+import { plateHull } from '../../../lib/three/hullSurface';
 import { lightImperial } from '../../../lib/three/imperial';
 import { createDeckShadow } from '../../../lib/three/light/detailShadow';
 import { aoOf, teachFinish } from '../../../lib/three/light/finish';
@@ -89,7 +90,8 @@ function sky(count) {
 
 export async function buildOutside({ renderer, watch }) {
   const tier = detailLevel();
-  const [model, glow] = await Promise.all([loadDestroyer(), new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'textures/universe/sky-glow-sm.webp')]);
+  // (the hull lane's paint at the ship's size, and its gun houses on the hull's eight turret stacks)
+  const [model, glow] = await Promise.all([loadDestroyer(undefined, { plate: plateHull, turrets: true }), new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'textures/universe/sky-glow-sm.webp')]);
   if (!model) throw new Error('Could not load the Imperial hull');
   // (three takes a quarter of an equirect's width for each cube face)
   fitTexture(glow, 4 * envSize(tier));
@@ -141,7 +143,7 @@ export async function buildOutside({ renderer, watch }) {
   const witness = new T.PerspectiveCamera(40, 1, 1, 90000);
   const seenFrom = new T.Vector3(), seenTo = new T.Vector3();
   const self = {
-    scene, hull, sun,
+    scene, hull, sun, model,
     look: null,
     sync() {
       const { at, yaw, pitch } = watch.pose;
