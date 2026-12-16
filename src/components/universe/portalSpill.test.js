@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GLOW, createPortalSpill, glowAt } from './portalSpill';
 import { SHIPS, SPILL, THINGS, shipAt } from './portalSpillPlan';
+import { METRES } from './portalSpillProps';
+import { STUFF } from './portalSpillMaterials';
+import { METRE } from './foot';
 
 const AT = [-3000, 40, 900];
 const R = 55;
@@ -14,7 +17,9 @@ const setup = (o = {}) => {
     made.push(model);
     return model;
   };
-  const spill = createPortalSpill(parent, { at: AT, r: R, make, ...o });
+  const asked = [];
+  const load = (url) => (asked.push(url), Promise.resolve(new THREE.Texture()));
+  const spill = createPortalSpill(parent, { at: AT, r: R, make, load, ...o });
   const camera = new THREE.PerspectiveCamera();
   const from = (far) => {
     camera.position.set(AT[0] + far * 0.6, AT[1], AT[2] + far * 0.8);
@@ -24,7 +29,7 @@ const setup = (o = {}) => {
   };
   const things = () => spill.group.children.filter((o) => o.isMesh);
   const berth = () => spill.group.children.find((o) => !o.isMesh);
-  return { parent, spill, made, gone, from, things, berth };
+  return { parent, spill, made, gone, from, things, berth, asked };
 };
 
 describe('what comes out of the portal, drawn', () => {
@@ -72,7 +77,8 @@ describe('what comes out of the portal, drawn', () => {
         for (const m of out) {
           expect(m.position.dot(new THREE.Vector3(0.6, 0, 0.8))).toBeGreaterThan(0);
           expect(m.position.length()).toBeLessThan(R * 9);
-          expect(m.scale.x).toBeLessThan(R * SPILL.thing.size[1] * 1.35); // (its size, and the pop as it comes out)
+          // (its true size, a metre the map's, and the pop as it comes out: never the portal's size)
+          expect(m.scale.x).toBeLessThan(Math.max(...Object.values(METRES)) * METRE * 1.35);
           kinds.add(m.geometry.uuid);
         }
         seen = Math.max(seen, out.length);
@@ -90,10 +96,22 @@ describe('what comes out of the portal, drawn', () => {
     spill.update(0.4, from(600));
     const couch = things()[SPILL.thing.most];
     expect(couch.visible).toBe(true);
-    expect(couch.material.color.g).toBeGreaterThan(1.2);
+    for (const m of couch.material) expect(m.color.g).toBeGreaterThan(1.2);
     spill.update(5, from(600));
-    expect(couch.material.color.g).toBeCloseTo(1);
-    expect(couch.material.vertexColors).toBe(true);
+    // a thing that is there: a physical surface a kind of stuff, lit by the scene and the portal, at a couch's length
+    expect(couch.material).toHaveLength(STUFF.length);
+    for (const m of couch.material) {
+      expect(m.color.g).toBeCloseTo(1);
+      expect(m.vertexColors).toBe(true);
+      expect(m).toBeInstanceOf(THREE.MeshStandardMaterial);
+      expect(m.toneMapped).toBe(true);
+      expect(m.emissive.getHex()).toBe(0);
+    }
+    // its parts in groups by their stuff: the couch's cover is fabric, its feet wood
+    const used = new Set(couch.geometry.groups.map((g) => STUFF[g.materialIndex]));
+    expect(used.has('fabric')).toBe(true);
+    expect(used.has('wood')).toBe(true);
+    expect(couch.scale.x / (METRES.couch * METRE)).toBeCloseTo(1, 3);
     spill.update(SPILL.thing.life + 0.5, from(600));
     expect(couch.visible).toBe(false);
   });
@@ -180,19 +198,31 @@ describe('what comes out of the portal, drawn', () => {
     const out = things().filter((m) => m.visible);
     expect(out.length).toBeGreaterThan(0);
     for (const m of out) {
-      const u = m.material.userData.portal.value;
+      const u = m.userData.portal.value;
+      for (const mat of m.material) expect(mat.userData.portal).toBe(m.userData.portal); // (one way to the portal, every stuff of the thing)
       // the way back to the portal (the group's origin), in the thing's own frame
       const back = new THREE.Vector3(u.x, u.y, u.z).applyQuaternion(m.quaternion);
       expect(back.length()).toBeCloseTo(1, 5);
       expect(back.dot(m.position.clone().normalize())).toBeCloseTo(-1, 5);
       expect(u.w).toBeCloseTo(glowAt(m.position.length() / R), 6);
-      expect(m.material.onBeforeCompile).toBeTypeOf('function');
-      // its shader takes the light on the faces turned that way, over its painted tones, and none on the ink (no normal)
-      const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
-      m.material.onBeforeCompile(shader);
-      expect(shader.uniforms.uPortal).toBe(m.material.userData.portal);
+      const mat = m.material[0];
+      expect(mat.onBeforeCompile).toBeTypeOf('function');
+      // its shader takes the portal's green as light on the faces turned that way, reflected by the thing's
+      // colour, and each part's own surface (roughness, metal, its glow from inside) from the geometry
+      const shader = {
+        uniforms: {},
+        vertexShader: '#include <common>\n#include <begin_vertex>',
+        fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <emissivemap_fragment>',
+      };
+      mat.onBeforeCompile(shader);
+      expect(shader.uniforms.uPortal).toBe(m.userData.portal);
+      expect(shader.uniforms.uGrime.value).toBeInstanceOf(THREE.DataTexture); // (the wear, over every stuff)
       expect(shader.vertexShader).toContain('vPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
-      expect(shader.fragmentShader).toContain('diffuseColor.rgb *= 1.0 + vec3(0.13, 1.00, 0.09) * vPortal;');
+      expect(shader.vertexShader).toContain('vSurface = surface;');
+      expect(shader.fragmentShader).toContain('totalEmissiveRadiance += diffuseColor.rgb * (vSurface.z + vec3(0.13, 1.00, 0.09) * vPortal);');
+      expect(shader.fragmentShader).toContain('float roughnessFactor = vSurface.x *');
+      expect(shader.fragmentShader).toContain('texture2D( roughnessMap, vRoughnessMapUv ).g');
+      expect(shader.fragmentShader).toContain('float metalnessFactor = vSurface.y;');
     }
   });
 
@@ -204,10 +234,30 @@ describe('what comes out of the portal, drawn', () => {
     const geo = things().find((m) => m.visible).geometry;
     let freed = 0;
     geo.addEventListener('dispose', () => freed++);
-    for (const m of things()) m.material.addEventListener('dispose', () => freed++);
+    for (const m of things()) for (const mat of m.material) mat.addEventListener('dispose', () => freed++);
     spill.dispose();
-    expect(freed).toBe(1 + things().length);
+    expect(freed).toBe(1 + things().length * STUFF.length);
     expect(gone).toContain('zigerion');
     expect(parent.children).toHaveLength(0);
+  });
+});
+
+describe('the stuff’s maps', () => {
+  it('asks for each kind’s set at the level’s size once a thing is thrown, and lays it on', async () => {
+    const { spill, from, things, asked } = setup({ level: 'low' });
+    spill.update(0, from(SPILL.see * 1.2));
+    expect(asked).toHaveLength(0); // (nothing asked for from across the map)
+    spill.throwOut('couch');
+    spill.update(0.4, from(600));
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((u) => /^\/textures\/space\/hull\/[a-z]+-(color|normal|arm)-1k\.ktx2$/.test(u))).toBe(true);
+    for (const set of ['fabric', 'wood', 'composite', 'dark', 'worn']) expect(asked.some((u) => u.includes(`/${set}-`))).toBe(true);
+    await new Promise((go) => setTimeout(go, 0));
+    const couch = things()[SPILL.thing.most];
+    const fabric = couch.material[STUFF.indexOf('fabric')];
+    expect(fabric.map).toBeTruthy();
+    expect(fabric.normalMap).toBeTruthy();
+    expect(fabric.roughnessMap).toBe(fabric.metalnessMap);
+    expect(fabric.aoMap).toBe(fabric.roughnessMap);
   });
 });

@@ -12,6 +12,9 @@
 //   bridge(h, w, hgt, d, { paint, lit })   a bridge tower: a block, a band of windows forward, a mast
 //   containers(h, n, { box, colors })   a row of shipping containers on a deck
 //   WRECK_SHIPS: { frigate, freighter, gunship }: the field's three, each a plan (hull) → nothing
+//   dreadnought(h): a capital ship's hulk, ninety long and eight across (a giant's, things/gargantuans.js):
+//       its back broken amidships, the stern drifting off its line; slim enough to lie in the capsule its
+//       solid and its far image are (a radius of 0.14 of its half-length)
 
 import { LIGHT, PAINT, truss, turret, windows } from './stationParts';
 
@@ -242,6 +245,23 @@ function gunship(h) {
     q.box('worn', [12, 0.4, 7], { bevel: 0.08, color: times(GUNMETAL, 0.3) });
     q.at([0, 0.2, 0], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', 11.6, 6.6, { min: 2.4, color: GUNMETAL, gap: 0.14, lift: 0.12, thick: 0.08 }));
     for (const z of [-2, 2]) q.beam('dark', [-6, -0.3, z], [6, -0.3, z], 0.2, { square: true, color: PAINT.graphite });
+  });
+}
+
+// A capital ship's hulk, its prow to -x: a long prow, the fore hull broken open amidships with its bridge
+// and gun houses along its back, and the stern drifted off its line behind it with its engines.
+export function dreadnought(h) {
+  const [w, hgt] = [8, 6];
+  h.at([-12, 0, 0], null, (q) => {
+    q.at([-15, 0, 0], null, (p) => prow(p, 18, w, hgt, { paint: GUNMETAL, keel: 0.18 }));
+    section(q, 30, w, hgt, { paint: GUNMETAL, open: '+x', decks: 2, tear: 8 });
+    q.at([-2, hgt / 2 + 1.2, 0], null, (p) => bridge(p, w * 0.45, 2.2, 7, { paint: GUNMETAL, lit: 0 }));
+    for (const x of [-12, -7, 6]) q.at([x, hgt / 2 + 0.3, 0], null, (p) => turret(p, 1.3, { color: PAINT.graphite }));
+  });
+  // the stern, its keel bent off line where the back broke
+  h.at([18, -0.6, 0.5], [0.05, 0.08, -0.04], (q) => {
+    section(q, 24, w, hgt, { paint: GUNMETAL, open: '-x', decks: 2, tear: 6 });
+    q.at([12, 0, 0], null, (p) => engines(p, w * 0.95, hgt * 0.9, { paint: PAINT.steel, bells: 3, len: 8 }));
   });
 }
 

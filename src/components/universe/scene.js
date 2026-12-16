@@ -889,7 +889,7 @@ export async function create(canvas, ctx) {
   podMark.visible = false;
   podMark.name = 'cargo-pod';
   map.add(podMark);
-  upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, from mid up: meshyProps.js)
+  upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, on every tier: meshyProps.js)
   // (the space a pod goes down in: null for the shared universe, a pocket's seed and its name)
   const podHere = () => (universe === UNIVERSE ? null : String(universe));
   // (this crew's pod, in this space: the one a course, a mark or a tag is for)
@@ -1576,7 +1576,7 @@ export async function create(canvas, ctx) {
   let spottedAt = -1e9;
   const pieces = createSetPieces(map, { small, fleet, solids: () => solidsNow, hulls: hitHulls, engines });
   // the odd things near the two great gates (oddityScene.js): what spills out of the Curve Rift's portal and the way home's, and what the crew say of it and of the fleet at the hyperspace gate
-  const oddities = createOddityScene(map, { small, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: (id) => sectorPortals.burp(id), portals: (points) => pieces.portals(points) });
+  const oddities = createOddityScene(map, { small, level: device().detail, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: (id) => sectorPortals.burp(id), portals: (points) => pieces.portals(points) });
   // the Federation's NX-5 Planet Remover, Rick's universe's (remover.js has
   // the rules, removerView.js draws it): one at a time, and the planets it's
   // removed (planet id → the clock it's back at)

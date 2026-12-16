@@ -96,7 +96,7 @@ export const spec = {
   title: 'Ships rebuilt from the bucket at their best cut, every layer kept',
   vram: 0,
   columns: ['name', 'route', 'fixes', 'url'],
-  needs: () => [{ name: "the bucket's keys", keys: true, fix: "R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in the runner's .env (~\\actions-runner\\.env), then restart the runner" }],
+  needs: () => [{ name: "the bucket's keys", keys: true, fix: "R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (or ACCESS_KEY and SECRET_ACCESS_KEY) in the runner's .env (~\\actions-runner\\.env), then restart the runner" }],
   async plan() {
     return {
       items: ITEMS.map((i) => ({ ...i, find: i.find ? String(i.find) : undefined })),

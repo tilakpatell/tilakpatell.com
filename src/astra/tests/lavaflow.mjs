@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {lookup} from '../expedition.js'
 import {terrainHeight} from '../terrain.js'
 import {volcanoesNear,nearestVolcano} from '../volcano.js'
-import {traceFlow,ventFlows,lavaFrame,lavaRaster,lavaAt,lavaEnvironment,LAVA_FAMILIES,CRUST,crustSurfaceT,crustThickness,crustAge} from '../lavaflow.js'
+import {traceFlow,ventFlows,lavaFrame,lavaRaster,lavaAt,lavaEnvironment,LAVA_FAMILIES,CRUST,crustSurfaceT,crustThickness,crustAge,LAVA_FINE,lavaFinePack} from '../lavaflow.js'
 
 const vey=lookup('u1:mw:0:0')
 const dir=(lon,lat)=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;return {x:Math.cos(a)*Math.cos(b),y:Math.sin(b),z:Math.sin(a)*Math.cos(b)}}
@@ -171,6 +171,25 @@ test('A crust cools on top as it thickens: glowing for minutes, dark within the 
   return .5*(lo+hi)
  }
  for(const t of [5,60,3600,36000])assert.ok(Math.abs(glsl(1420,t,250)-crustSurfaceT(1420,t,250))<2)
+})
+
+test('Round a walker the fine raster puts the channel where the trace does, to a few metres',()=>{
+ const f=ventFlows(vey,shield)[0],q=f.nodes.find((q,i)=>i>40&&!q.pool&&!q.tube&&q.w>15)
+ const F=lavaFrame(vey,q.p,LAVA_FINE.size),r=lavaRaster(vey,F),N=F.N,texel=F.size/N
+ assert.ok(texel<5,'texel '+texel+' m')
+ const P=lavaFinePack(r,N)
+ const at=(x,y,c)=>(P[(y*N+x)*4+c]+P[(y*N+x+1)*4+c]+P[((y+1)*N+x)*4+c]+P[((y+1)*N+x+1)*4+c])/4
+ let lit=0,wrong=0,missed=0
+ for(let y=0;y<N-1;y+=2)for(let x=0;x<N-1;x+=2){
+  const drawn=Math.max(Math.abs(at(x,y,0))-at(x,y,1),at(x,y,2)-.75*texel)<0
+  const u=((x+1)/N-.5)*F.size/F.R,v=((y+1)/N-.5)*F.size/F.R
+  const e=lavaAt(vey,{x:F.c.x+u*F.X.x+v*F.Y.x,y:F.c.y+u*F.X.y+v*F.Y.y,z:F.c.z+u*F.X.z+v*F.Y.z}).edge
+  if(drawn){lit++;if(e>2*texel)wrong++}
+  else if(e<-2*texel)missed++
+ }
+ assert.ok(lit>100,'drawn: '+lit)
+ assert.equal(wrong,0,wrong+' drawn away from lava')
+ assert.ok(missed<lit*.02,missed+' of '+lit+' missed inside lava')
 })
 
 // The shader's fit to Planck's law through the CIE observer.

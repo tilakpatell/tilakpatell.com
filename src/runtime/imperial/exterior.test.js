@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { loadDestroyer } from '../../lib/three/destroyer';
+import { bankOf } from '../../lib/three/engineBank';
+import { taughtNozzles } from '../../lib/three/nozzleGlow';
 import { SUN } from '../../lib/three/pictureRules';
 import { exterior } from './exterior';
 
@@ -35,8 +37,12 @@ it('lights the exterior tour with the sky and both shadow maps and gives its ren
   expect(scene.environmentIntensity).toBeGreaterThan(0);
   const disposed = vi.spyOn(sky, 'dispose');
   expect(scene.getObjectByName('Ventral bay').isPointLight).toBe(true);
-  expect(scene.getObjectByName('Ion exhaust').isMesh).toBe(true);
-  expect(ship.children.some((o) => o.isPointLight && o.position.z === 830 && o.intensity > 0)).toBe(true);
+  // its engines are a bank on its own hull (lib/three/engineBank.js): a light a nozzle for all seven bells, in the
+  // hull's own shader on every level, and no point light standing aft of a mouth
+  expect(scene.getObjectByName('Engine bank').isMesh ?? false).toBe(false);
+  expect(bankOf(ship).lights()).toHaveLength(7);
+  expect(taughtNozzles(plate.material)?.count).toBe(7);
+  expect(ship.children.some((o) => o.isPointLight && o.position.z > 700)).toBe(false);
   expect(plate.material.emissiveMap).toBeNull();
   expect(plate.material.emissive.getHex()).toBe(0);
   const lights = scene.children.filter((o) => o.isLight);

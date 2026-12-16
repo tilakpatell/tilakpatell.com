@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { ENGINE_KINDS, LEVELS, brightness } from '../flight/engineKinds';
+import { thrust } from '../flight/nozzle';
+import { inside } from './nozzleFaces';
+import { taughtNozzles } from './nozzleGlow';
+import { LIGHT_K, bankOf, createEngineBank, depthsOf, lightsOf, stateOf, uniformsOf } from './engineBank';
+import { imperialNozzles } from './imperial';
+
+// a hull with two bells: a stern plate, and in each bell a throat plate two units down it
+function model() {
+  const root = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(20, 6, 30), new THREE.MeshStandardMaterial({ name: 'hull' }));
+  const throats = new THREE.Group();
+  const core = new THREE.MeshStandardMaterial({ name: 'Engine core', emissive: new THREE.Color(1, 1, 1), emissiveMap: new THREE.Texture() });
+  for (const x of [-5, 5]) {
+    const plate = new THREE.Mesh(new THREE.CircleGeometry(1.9, 12), core);
+    plate.position.set(x, 0, 13);
+    throats.add(plate);
+  }
+  root.add(hull, throats);
+  root.updateMatrixWorld(true);
+  return { root, hull, core };
+}
+const nozzles = [-5, 5].map((x) => ({ at: [x, 0, 15], aft: [0, 0, 1], r: 2 }));
+
+describe('a ship’s engines as one bank on its own model', () => {
+  it('makes a light a nozzle, each in the middle of its own mouth, inside its bounds', () => {
+    for (const table of [nozzles, imperialNozzles('destroyer')]) {
+      const lights = lightsOf(table, 'destroyer', LEVELS.cruise);
+      expect(lights).toHaveLength(table.length);
+      for (const [i, l] of lights.entries()) {
+        expect(inside(l.at, table[i])).toBe(true);
+        for (const [j, other] of table.entries()) if (j !== i) expect(inside(l.at, other)).toBe(false);
+        expect(l.reach).toBe(ENGINE_KINDS.ion.light.reach * table[i].r);
+        expect(l.colour[2]).toBeGreaterThan(l.colour[0]); // (a Star Destroyer's blue-white)
+      }
+    }
+  });
+
+  it('follows thrust: idle dull, cruise steady, boost brightest, the light with the glow', () => {
+    const [idle, cruise, boost] = [thrust(0, 0), thrust(1, 0), thrust(1, 1)].map((k) => lightsOf(nozzles, 'destroyer', k)[0].strength);
+    expect(idle).toBeGreaterThan(0);
+    expect(idle).toBeLessThan(cruise * 0.25);
+    expect(cruise).toBeLessThan(boost * 0.6);
+    expect(boost).toBe(LIGHT_K);
+    const u = [LEVELS.idle, LEVELS.cruise, LEVELS.boost].map((k) => uniformsOf('destroyer', stateOf('destroyer', k)));
+    expect(u[0].glow[0]).toBeLessThan(u[1].glow[0]);
+    expect(u[1].glow[0]).toBeLessThan(u[2].glow[0]);
+    expect(u[2].glow[0]).toBe(ENGINE_KINDS.ion.glow.throat);
+    expect(u[2].light[0]).toBe(LIGHT_K);
+    expect(u[2].glow[3]).toBe(ENGINE_KINDS.ion.flicker.depth);
+    expect(lightsOf(nozzles, 'destroyer', 0)[0].strength).toBe(0);
+  });
+
+  it('cools after shutdown: the glow in the kind’s time, the bell’s metal more slowly, and neither steps', () => {
+    let s = stateOf('destroyer', LEVELS.boost);
+    expect(s.glow).toBe(1);
+    for (let i = 0; i < 60; i++) s = stateOf('destroyer', LEVELS.boost, s, 1 / 30); // (two seconds at boost: the metal is hot)
+    expect(s.heat).toBeGreaterThan(0.99);
+    const cool = ENGINE_KINDS.ion.cool;
+    let last = s;
+    for (let i = 0; i < Math.round(cool * 30); i++) {
+      s = stateOf('destroyer', 0, s, 1 / 30);
+      expect(s.glow).toBeLessThanOrEqual(last.glow);
+      expect(last.glow - s.glow).toBeLessThan(0.05);
+      expect(s.heat).toBeGreaterThanOrEqual(s.glow);
+      last = s;
+    }
+    expect(s.glow).toBeCloseTo(Math.exp(-3), 2);
+    expect(s.heat).toBeGreaterThan(0.3);
+    // it lights again at once (the spool is the caller's), and one long step is as many short ones
+    expect(stateOf('destroyer', LEVELS.cruise, s, 1 / 30).glow).toBe(brightness('ion', LEVELS.cruise));
+    expect(stateOf('destroyer', 0, { glow: 1, heat: 1 }, cool).glow).toBeCloseTo(Math.exp(-3), 6);
+  });
+
+  it('takes each bell’s depth from the faces found in it', () => {
+    expect(depthsOf([0.55, 0], nozzles)).toEqual([0.55, 0.35]);
+    expect(depthsOf([9, 0.2], nozzles)).toEqual([3, 0.35]);
+    expect(depthsOf([1, 1], [{ ...nozzles[0], depth: 2 }, nozzles[1]])).toEqual([2, 1]);
+  });
+
+  it('maps its nozzles onto the model’s own faces, and says which found none', () => {
+    const { root, hull, core } = model();
+    const bank = createEngineBank(root, { kind: 'destroyer', nozzles: [...nozzles, { at: [0, 40, 15], aft: [0, 0, 1], r: 2 }] });
+    expect(bank.nozzles).toHaveLength(3);
+    expect(bank.found.count[0]).toBeGreaterThan(0);
+    expect(bank.found.count[1]).toBeGreaterThan(0);
+    expect(bank.found.unmapped).toEqual([2]);
+    // each bell as deep as its throat plate: two units down a bell two units across
+    expect(bank.nozzles[0].depth).toBeCloseTo(1, 1);
+    // the model's own engine layer gives way to the bank's glow; the hull is taught the light
+    // (it stays exactly as its file made it, colour, map and strength: the shader draws the glow in place of its flat emissive, in its own colour)
+    expect(core.userData.engineLayer).toBe(true);
+    expect(core.emissiveIntensity).toBe(1);
+    expect(core.emissive.getHex()).toBe(0xffffff);
+    expect(core.emissiveMap).not.toBeNull();
+    expect(bank.authored).toEqual([1, 1, 1]);
+    expect(taughtNozzles(core).uniforms.uBankColour.value.toArray()).toEqual([1, 1, 1]);
+    // a colour the caller names is taken over the file's; a model with no layer takes its kind's
+    expect(createEngineBank(model().root, { kind: 'destroyer', nozzles, colour: '#ff0000' }).driver.parent.children[0].material.userData.engineBank.uniforms.uBankColour.value.toArray()).toEqual([1, 0, 0]);
+    expect(taughtNozzles(hull.material)?.count).toBe(3);
+    expect(taughtNozzles(core)?.count).toBe(3);
+    expect(hull.material.userData.engineLayer).toBeUndefined();
+    expect(createEngineBank(root, { kind: 'destroyer', nozzles: [] })).toBeNull();
+  });
+
+  it('adds no mesh, light, sprite, plane or cone to the ship: one mark that draws nothing', () => {
+    const { root, hull } = model();
+    const before = [];
+    root.traverse((o) => before.push(o));
+    const bank = createEngineBank(root, { kind: 'destroyer', nozzles });
+    const added = [];
+    root.traverse((o) => !before.includes(o) && added.push(o));
+    expect(added).toEqual([bank.driver]);
+    expect(bank.driver.isMesh ?? false).toBe(false);
+    expect(bank.driver.isLight ?? false).toBe(false);
+    expect(bank.driver.userData.imperialExhaust).toBe(true);
+    // (for a caller that frees or fades the part it is handed: a geometry and a material of nothing)
+    expect(bank.driver.geometry.isBufferGeometry).toBe(true);
+    expect(bank.driver.material.visible).toBe(false);
+    expect(bankOf(root)).toBe(bank);
+    // its clock is stepped as one of its own materials is drawn
+    expect(Object.hasOwn(hull.material, 'onBeforeRender')).toBe(true);
+    bank.dispose();
+    expect(bankOf(root)).toBeNull();
+    expect(root.children).not.toContain(bank.driver);
+  });
+
+  it('steps once a frame by its clock, and writes what the shader reads', () => {
+    const { root, hull } = model();
+    const bank = createEngineBank(root, { kind: 'destroyer', nozzles, level: LEVELS.cruise });
+    let t = 10;
+    bank.clock = () => t;
+    const glow = taughtNozzles(hull.material).uniforms.uBankGlow.value;
+    const light = taughtNozzles(hull.material).uniforms.uBankLight.value;
+    bank.step();
+    expect(glow.x).toBeCloseTo(ENGINE_KINDS.ion.glow.throat * brightness('ion', LEVELS.cruise));
+    bank.set(LEVELS.boost);
+    t += 1 / 60;
+    hull.material.onBeforeRender();
+    hull.material.onBeforeRender(); // (drawn twice in a frame: one step)
+    expect(glow.x).toBeCloseTo(ENGINE_KINDS.ion.glow.throat);
+    expect(light.x).toBeCloseTo(LIGHT_K);
+    bank.set(0);
+    t += ENGINE_KINDS.ion.cool;
+    bank.step();
+    expect(glow.x).toBeCloseTo(ENGINE_KINDS.ion.glow.throat * Math.exp(-3), 3);
+    expect(glow.z).toBeGreaterThan(0); // (the metal still warm)
+  });
+
+  it('gives a copy of the model its own materials and its own thrust, and teaches what a livery copied', () => {
+    const { root, hull } = model();
+    const bank = createEngineBank(root, { kind: 'destroyer', nozzles });
+    const copy = root.clone();
+    expect(bankOf(copy)).toBe(bank); // (a plain clone shares its template's)
+    const own = bank.copy(copy);
+    expect(bankOf(copy)).toBe(own);
+    expect(own.driver.parent).toBe(copy); // (where the template's driver was: the nozzles' own frame)
+    const copied = copy.children[0].material;
+    expect(copied).not.toBe(hull.material);
+    expect(copied.onBeforeCompile).toBe(hull.material.onBeforeCompile);
+    expect(taughtNozzles(copied).uniforms.uBankGlow).not.toBe(taughtNozzles(hull.material).uniforms.uBankGlow);
+    expect(taughtNozzles(copied).uniforms.uBankAt).toBe(taughtNozzles(hull.material).uniforms.uBankAt);
+    let t = 1;
+    own.clock = bank.clock = () => t;
+    own.set(LEVELS.boost);
+    bank.set(LEVELS.idle);
+    own.step();
+    bank.step();
+    t += 60; // (long enough for the template's bells to cool from cruise to idle)
+    own.step();
+    bank.step();
+    expect(taughtNozzles(copied).uniforms.uBankGlow.value.x).toBeGreaterThan(taughtNozzles(hull.material).uniforms.uBankGlow.value.x * 10);
+    // what the copy's shader is given is the copy's own
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    copied.onBeforeCompile(sh, null);
+    expect(sh.uniforms.uBankGlow).toBe(taughtNozzles(copied).uniforms.uBankGlow);
+    // a livery that copies the hull's material leaves an untaught copy: teach() takes it in
+    hull.material = hull.material.clone();
+    expect(taughtNozzles(hull.material)).toBeNull();
+    expect(bank.teach()).toBe(1);
+    expect(taughtNozzles(hull.material).uniforms.uBankGlow).toBe(taughtNozzles(root.children[1].children[0].material).uniforms.uBankGlow);
+    expect(bank.teach()).toBe(0);
+  });
+});
