@@ -51,3 +51,20 @@ The strips and the heat maps (each pixel that reversed, in red) are on `claude/p
 
 Measured: the Veil on Low only, in software GL. The rule (one count, one slot size, from 12 radii in) is the same for every cloud and every level and is held so by the test; the Cradle, the spirals and the other levels are not filmed here.
 
+
+## From the RTX 5090, and two causes more
+
+The orchestrator passed on the owner's desktop's numbers for `main` at `675faa2b`: Ultra at 3840 × 2160, vsync off, frame times over 6 s at each place, the ship 12, 3, 1 and 0.3 of a cloud's radius off its middle.
+
+- **The lag is stalls, on Ultra only.** Most frames take 0.3 to 4 ms. At the Veil's edge, the 99th percentile frame is 930 ms and the worst 1,303 ms; deep inside it, the worst is 2,224 ms. The Cradle inside is the one place the steady frame is slow (17.5 ms in the middle, 2,608 ms at worst). Draw calls (84 to 87) and triangles (1.28 M) are the same inside and out. The textures in memory climb from 335 to 374 over the run. Low is fine everywhere.
+- **With the ship still, the frame changes.** Two pictures two frames apart differ by up to 9.6 of 255 at the Veil's edge on Ultra.
+- **The figure rearranges.** The shell's knots and gaps at 2.2 radii are not the same ones at 2.0.
+
+What fits:
+
+- **The figure moved with the clock.** `shaders.js`'s `nebFlow` slid the gas's noise 0.011 a second and `nebBreath` moved its reach 3.5 % in and out. Two looks seconds apart showed different gas, and flying in showed it rearranging. Now the gas is still: its figure is where in it a point is, nothing else. A spiral still turns (`nebVortex`).
+- **The pace re-made the slot.** Near a cloud the gas makes a frame late. The pace steps down, which takes the near steps down, and the slot's share with them (`slotShare(paced, …)`). On Ultra that is a target near 4K made again, which is a stall, so the next frames are late too. Then the pace climbs back and makes the target once more. Each step re-slices the gas, which is the flicker with the ship still. The slot is now one size whatever the pace's step (`slotShare(row, row.nearSteps)`), so no target is made again near a cloud. Since this branch's first fix, distance never resized it either.
+
+Tested: `nebula/index.test.js`, "keeps its slot one size whatever the pace's step" (Mid, High and Ultra) and "draws a cloud's gas as a function of where in it a point is, never of the clock".
+
+Not measured here. The desktop is asked to run its walk and its frame times on this branch.

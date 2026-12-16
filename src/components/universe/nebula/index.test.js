@@ -396,3 +396,30 @@ it('keeps a slotted cloud’s steps and its slot’s size as the eye comes in fr
     n.dispose();
   }
 });
+
+it('keeps its slot one size whatever the pace’s step, so no target is made again near a cloud', () => {
+  for (const tier of ['mid', 'high', 'ultra']) {
+    const { n } = made(tier);
+    n.add({ ...VEIL, form: 'nursery', at: [0, 0, -1500] });
+    const camera = cam([0, 0, 0], [0, 0, -1]);
+    const sizes = new Set();
+    const r = { getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, getClearAlpha: () => 1, getClearColor: (c) => c, setClearColor() {}, clear() {}, render() {}, autoClear: false, xr: { enabled: false }, shadowMap: { autoUpdate: true }, info: { autoReset: true }, getDrawingBufferSize: (v) => v.set(1280, 720) };
+    for (const step of [0, 1, 2, 3, 2, 1, 0]) {
+      n.setLevel(step);
+      n.update(camera);
+      clouds(n).onBeforeRender({ ...r, getRenderTarget: () => ({ width: 1280, height: 720, depthTexture: { isDepthTexture: true } }) }, null, camera);
+      const slot = clouds(n).material.uniforms.uMarch0.value;
+      sizes.add(`${slot.image.width}x${slot.image.height}`);
+    }
+    expect([...sizes]).toHaveLength(1);
+    n.dispose();
+  }
+});
+
+it('draws a cloud’s gas as a function of where in it a point is, never of the clock (a spiral alone turns)', () => {
+  const frag = clouds(made().n).material.fragmentShader;
+  const flow = frag.match(/vec3 nebFlow\(vec3 seed\) \{([^}]*)\}/)[1];
+  const breath = frag.match(/float nebBreath\(vec3 seed\) \{([^}]*)\}/)[1];
+  expect(flow).not.toContain('uTime');
+  expect(breath).not.toContain('uTime');
+});

@@ -321,7 +321,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         // (the same cloud, alone, for its slot's draw; the more steps it takes, the smaller its slot)
         const one = slots[slot];
         one.used = true;
-        one.share = slotShare(paced, steps);
+        // (one size whatever the pace's step: the pace stepping down near a cloud took the near steps down, and the
+        // slot with them, a target near 4K made again; late frames stepped it again, and back. The RTX 5090 on Ultra:
+        // stalls of up to 2.6 s at the edge and inside, the textures in memory climbing)
+        one.share = slotShare(row, row.nearSteps);
         for (const [name, width] of ATTRIBUTES) {
           one.at[name].array.set(A[name].array.subarray(n * width, (n + 1) * width));
           one.at[name].needsUpdate = true;
