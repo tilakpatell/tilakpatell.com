@@ -1,0 +1,84 @@
+// Aerial perspective in a material: the GLSL of aerial.js, put into any
+// three.js material after its lighting and before the tone map. The uniforms
+// are shared with the sky (light.js keeps them current), so the ground, the
+// rocks and the sky always see the same air.
+import { DUST_SCALE_HEIGHT, RAYLEIGH_SCALE_HEIGHT, SECOND_DUST } from '../sky/air.js'
+
+const f = (x) => (Number.isInteger(x) ? `${x}.0` : String(x))
+
+export const AERIAL_GLSL = /* glsl */ `
+uniform vec3 tAirRayleigh;
+uniform vec3 tAirDustScatter;
+uniform vec3 tAirDustAbsorb;
+uniform float tAirG;
+uniform vec3 tAirSunDir[2];
+uniform vec3 tAirSunLight[2]; // colour × illuminance at the ground, pre-exposed
+uniform vec3 tAirSecond;      // the secondary source, pre-exposed
+varying vec3 vTatWorld;
+vec3 tatooineAir(vec3 color, vec3 worldPos) {
+  vec3 v = worldPos - cameraPosition;
+  float d = length(v);
+  if (d < 1e-3) return color;
+  vec3 dir = v / d;
+  float h = max(0.5 * (worldPos.y + cameraPosition.y), 0.0);
+  float rm = exp(-h / ${f(RAYLEIGH_SCALE_HEIGHT)});
+  float rd = exp(-h / ${f(DUST_SCALE_HEIGHT)});
+  vec3 sigma = tAirRayleigh * rm + (tAirDustScatter + tAirDustAbsorb) * rd;
+  vec3 s = tAirSecond * (tAirRayleigh * rm + ${f(SECOND_DUST)} * tAirDustScatter * rd);
+  float g2 = tAirG * tAirG;
+  for (int i = 0; i < 2; i++) {
+    if (tAirSunDir[i].y < -0.05) continue;
+    float c = dot(dir, tAirSunDir[i]);
+    float pr = 3.0 / (16.0 * 3.141592653589793) * (1.0 + c * c);
+    float pm = 3.0 * (1.0 - g2) * (1.0 + c * c) / (8.0 * 3.141592653589793 * (2.0 + g2) * pow(1.0 + g2 - 2.0 * tAirG * c, 1.5));
+    s += tAirSunLight[i] * (tAirRayleigh * rm * pr + tAirDustScatter * rd * pm);
+  }
+  vec3 t = exp(-sigma * d);
+  return color * t + s / sigma * (1.0 - t);
+}
+`
+
+/** Fresh uniforms for the air in materials; light.js updates them each frame. */
+export function aerialUniforms(THREE) {
+  return {
+    tAirRayleigh: { value: new THREE.Vector3() },
+    tAirDustScatter: { value: new THREE.Vector3() },
+    tAirDustAbsorb: { value: new THREE.Vector3() },
+    tAirG: { value: 0.76 },
+    tAirSunDir: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
+    tAirSunLight: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    tAirSecond: { value: new THREE.Vector3() },
+  }
+}
+
+/**
+ * Puts the air into a built-in material (MeshStandardMaterial, MeshPhysicalMaterial…),
+ * keeping any onBeforeCompile it already has. Call once per material.
+ * @param {import('three').Material} material
+ * @param {ReturnType<typeof aerialUniforms>} uniforms the shared set from light.js
+ */
+export function applyAir(material, uniforms) {
+  const before = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    before?.call(material, shader, renderer)
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTatWorld;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+  #ifdef USE_INSTANCING
+    vTatWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
+    vTatWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif`,
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${AERIAL_GLSL}`)
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = tatooineAir(gl_FragColor.rgb, vTatWorld);')
+  }
+  const key = material.customProgramCacheKey?.bind(material)
+  material.customProgramCacheKey = () => `${key ? key() : ''}|tatooine-air`
+  material.needsUpdate = true
+  return material
+}

@@ -4,7 +4,7 @@
 import { skyTime } from './clock.js'
 import { sunPositions } from './suns.js'
 import { weatherAt } from './weather.js'
-import { airParams, opticalDepths, skyRadiance, transmittanceAt } from './air.js'
+import { airParams, diffuseField, opticalDepths, skyRadiance, transmittanceAt } from './air.js'
 import { blackbodyColor, filteredSun, luminance } from './spectrum.js'
 import { ev100FromIlluminance, ev100FromLuminance } from './exposure.js'
 
@@ -12,9 +12,12 @@ import { ev100FromIlluminance, ev100FromLuminance } from './exposure.js'
 const TOA = new Map()
 const toaColor = (k) => TOA.get(k) ?? TOA.set(k, blackbodyColor(k)).get(k)
 
-/** The sky's illuminance on level ground, from a few samples of its radiance. */
-function skyIlluminance(suns, air) {
-  let sum = 0
+/** The sand's albedo, linear sRGB: quartz with an iron-oxide coat (the Namib, southern Tunisia). */
+export const SAND_ALBEDO = Object.freeze([0.52, 0.4, 0.27])
+
+/** The sky's illuminance on level ground, linear sRGB lux, from a few samples of its radiance. */
+function skyIlluminance(suns, air, second) {
+  const sum = [0, 0, 0]
   let n = 0
   for (const elev of [12, 40, 70]) {
     for (let a = 0; a < 360; a += 90) {
@@ -22,12 +25,13 @@ function skyIlluminance(suns, air) {
       const z = (a * Math.PI) / 180
       const v = [Math.cos(e) * Math.sin(z), Math.sin(e), -Math.cos(e) * Math.cos(z)]
       // weight by cos for the irradiance, sin(e) here, over a band of the hemisphere
-      sum += luminance(skyRadiance(v, suns, air, { steps: 12, lightSteps: 6 })) * Math.sin(e) * Math.cos(e)
+      const l = skyRadiance(v, suns, air, { steps: 16, second })
+      for (let c = 0; c < 3; c++) sum[c] += l[c] * Math.sin(e) * Math.cos(e)
       n++
     }
   }
   // the mean of L·sinE·cosE over the hemisphere's elevations, times 2π·(π/2), integrates L·cos over it
-  return (sum / n) * Math.PI * Math.PI
+  return sum.map((x) => (x / n) * Math.PI * Math.PI)
 }
 
 /**
@@ -42,7 +46,7 @@ export function tatooineSky(tSeconds, seed, pin = {}) {
   const air = airParams({ aod: weather.aod, absorption: weather.absorption })
   const suns = sunPositions(time).map((s) => {
     const top = toaColor(s.temperatureK)
-    const depths = opticalDepths(0, s.direction[1], 24)
+    const depths = opticalDepths(0, s.direction[1])
     const f = filteredSun(s.temperatureK, (nm) => transmittanceAt(nm, depths, air))
     return {
       ...s,
@@ -53,14 +57,20 @@ export function tatooineSky(tSeconds, seed, pin = {}) {
       illuminance: s.illuminanceLux * f.fraction,
     }
   })
-  const direct = suns.reduce((e, s) => e + s.illuminance * Math.max(0, s.direction[1]), 0)
-  const sky = skyIlluminance(suns, air)
+  const directRgb = [0, 1, 2].map((c) => suns.reduce((e, s) => e + s.color[c] * s.illuminance * Math.max(0, s.direction[1]), 0))
+  // the diffuse field in two passes: the sky lit by the suns and their bounce, then by its own light too
+  const first = skyIlluminance(suns, air, undefined)
+  const second = diffuseField(first, directRgb, SAND_ALBEDO)
+  const skyRgb = skyIlluminance(suns, air, second)
+  const direct = luminance(directRgb)
+  const sky = luminance(skyRgb)
   return {
     time,
     weather,
     air,
     suns,
-    illuminance: { direct, sky, total: direct + sky },
+    second,
+    illuminance: { direct, sky, total: direct + sky, skyRgb, directRgb },
     ev100: ev100FromIlluminance(direct + sky),
   }
 }
@@ -89,7 +99,7 @@ export function keyHours(day = 0, yearFraction = 0) {
  * @param {number[]} forward the camera's unit forward direction
  * @param {number[]} [sand] the sand's albedo, linear
  */
-export function meterView(sky, forward, sand = [0.52, 0.4, 0.27]) {
+export function meterView(sky, forward, sand = SAND_ALBEDO) {
   const sandL = luminance(sand) / Math.PI * sky.illuminance.total
   const f = forward
   // two axes across the forward direction
@@ -101,7 +111,7 @@ export function meterView(sky, forward, sand = [0.52, 0.4, 0.27]) {
     const d = [0, 1, 2].map((i) => f[i] + a * side[i] + b * up[i])
     const l = Math.hypot(...d)
     const v = d.map((x) => x / l)
-    sum += v[1] > 0 ? luminance(skyRadiance(v, sky.suns, sky.air, { steps: 12, lightSteps: 6 })) : sandL
+    sum += v[1] > 0 ? luminance(skyRadiance(v, sky.suns, sky.air, { steps: 16, second: sky.second })) : sandL
     n++
   }
   return ev100FromLuminance(sum / n)

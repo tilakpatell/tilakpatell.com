@@ -29,7 +29,7 @@ describe('the weather', () => {
     expect(peak).toBeGreaterThan(0)
     expect(maxStep).toBeLessThan(0.15)
     const w = weatherAt(0, 'x', { storm: 1 })
-    expect(w.aod).toBeGreaterThan(3)
+    expect(w.aod).toBeGreaterThan(6)
     expect(w.windSpeed).toBeGreaterThan(15)
   })
 

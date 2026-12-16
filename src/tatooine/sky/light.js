@@ -5,13 +5,17 @@
 //
 //   const light = createTatooineLight({ renderer, scene, camera, quality: 'ultra', seed })
 //   each frame: light.update(nowSeconds, dt)   // nowSeconds: the shared clock
+//   for each ground or prop material: light.applyAir(material)   // aerial perspective
+//   light.heat.shimmer: the heat shimmer's strength for the composer's pass (air/shimmer.js)
 import * as THREE from 'three'
-import { meterView, tatooineSky } from './state.js'
-import { coefficientsRGB, groundIrradiance, secondarySource } from './air.js'
+import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
+import { coefficientsRGB } from './air.js'
 import { blackbodyColor } from './spectrum.js'
 import { adaptEV, preExposure } from './exposure.js'
 import { levelOf } from './quality.js'
 import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX } from './skyShader.js'
+import { aerialUniforms, applyAir } from '../air/aerialShader.js'
+import { heatAt } from '../air/heat.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
 export const WHITE = (() => {
@@ -19,8 +23,6 @@ export const WHITE = (() => {
   return c.map((v) => 1 / v)
 })()
 
-/** The sand's colour (linear albedo) for the light it bounces into the shade and the air. */
-export const SAND_ALBEDO = [0.52, 0.4, 0.27]
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2])
 
@@ -36,7 +38,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   renderer.toneMappingExposure = 1
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap
 
   // the sky table
   const lut = new THREE.WebGLRenderTarget(level.lut[0], level.lut[1], {
@@ -114,27 +116,33 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   let state = null
   const centre = new THREE.Vector3()
 
+  // the air in the ground's and the props' materials
+  const aerial = aerialUniforms(THREE)
+
   function setAir(s, exposure) {
     const k = coefficientsRGB(s.air)
     airUniforms.uRayleigh.value.fromArray(k.rayleigh)
     airUniforms.uDustScatter.value.fromArray(k.dustScatter)
     airUniforms.uDustAbsorb.value.fromArray(k.dustAbsorb)
     airUniforms.uG.value = s.air.g
-    const second = [0, 0, 0]
-    const sand = [0, 0, 0]
+    aerial.tAirRayleigh.value.fromArray(k.rayleigh)
+    aerial.tAirDustScatter.value.fromArray(k.dustScatter)
+    aerial.tAirDustAbsorb.value.fromArray(k.dustAbsorb)
+    aerial.tAirG.value = s.air.g
+    const second = s.second.map((c, j) => c * WHITE[j])
+    // the far sand below the horizon: lit by the suns and the sky
+    const sand = [0, 1, 2].map((j) => ((s.illuminance.directRgb[j] + s.illuminance.skyRgb[j]) * SAND_ALBEDO[j] * WHITE[j]) / Math.PI)
     s.suns.forEach((sun, i) => {
       airUniforms.uSunDir.value[i].fromArray(sun.direction)
       airUniforms.uSunRGB.value[i].fromArray(sun.rgb.map((c, j) => c * WHITE[j]))
-      const g = groundIrradiance(sun, s.air)
-      for (let j = 0; j < 3; j++) {
-        second[j] += g[j] * secondarySource(s.air) * WHITE[j]
-        sand[j] += (g[j] * SAND_ALBEDO[j] * WHITE[j]) / Math.PI
-      }
       const solid = Math.PI * sun.angularRadius * sun.angularRadius
       domeUniforms.uSunDisc.value[i].fromArray(sun.color.map((c, j) => (c * WHITE[j] * sun.illuminance) / solid))
       domeUniforms.uSunRadius.value[i] = sun.angularRadius
+      aerial.tAirSunDir.value[i].fromArray(sun.direction)
+      aerial.tAirSunLight.value[i].fromArray(sun.color.map((c, j) => c * WHITE[j] * sun.illuminance * exposure))
     })
     airUniforms.uSecond.value.fromArray(second)
+    aerial.tAirSecond.value.fromArray(second.map((c) => c * exposure))
     domeUniforms.uGround.value.fromArray(sand)
     domeUniforms.uExposure.value = exposure
   }
@@ -209,6 +217,13 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     dispose,
     suns,
     dome,
+    /** Aerial perspective for a ground or prop material (keeps its own onBeforeCompile). */
+    applyAir: (material) => applyAir(material, aerial),
+    aerialUniforms: aerial,
+    /** The sand's heat and the shimmer's strength now (air/heat.js). */
+    get heat() {
+      return state ? heatAt(state) : null
+    },
     get state() {
       return state
     },

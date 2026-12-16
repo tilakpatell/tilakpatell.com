@@ -44,11 +44,35 @@ export function secondarySource(params) {
  */
 export const SECOND_DUST = 0.3
 
+/** The secondary source from the direct sun alone: a first guess, before the sky's own light is known. */
+export function defaultSecond(suns, params) {
+  const second = [0, 0, 0]
+  const k = secondarySource(params)
+  for (const sun of suns) {
+    const e = groundIrradiance(sun, params)
+    for (let c = 0; c < 3; c++) second[c] += e[c] * k
+  }
+  return second
+}
+
+/**
+ * The secondary source from the whole diffuse field: the mean radiance round a
+ * point near the ground, half sky (its illuminance over π) and half sand
+ * (albedo times everything that falls on it, over π). Inside a sandstorm,
+ * where no sun gets through, this is nearly all the light there is.
+ * @param {number[]} skyRgb the sky's illuminance on level ground, linear sRGB lux
+ * @param {number[]} directRgb the suns' illuminance on level ground
+ * @param {number[]} albedo the sand's
+ */
+export function diffuseField(skyRgb, directRgb, albedo) {
+  return [0, 1, 2].map((c) => 0.5 * (skyRgb[c] / Math.PI + (albedo[c] * (directRgb[c] + skyRgb[c])) / Math.PI))
+}
+
 /** Each sun's colour times illuminance on level ground (lux, linear sRGB), for the secondary source. */
 export function groundIrradiance(sun, params) {
   const mu = sun.direction[1]
   if (mu <= 0) return [0, 0, 0]
-  const depths = opticalDepths(0, mu, 16)
+  const depths = opticalDepths(0, mu)
   return [0, 1, 2].map((c) => sun.rgb[c] * mu * transmittanceAt(RGB_NM[c], depths, params))
 }
 
@@ -88,18 +112,55 @@ export function hitsGround(r, mu) {
 }
 
 /**
+ * The column of an exponential layer of scale height H, from a height toward a
+ * direction, in metres at sea-level density: the Chapman function in its
+ * large-X form, √(πX/2)·e^(Xμ²/2)·erfc(μ√(X/2)), which holds the planet's
+ * curvature. Closed form, so a thin dense layer (a storm's dust) is never
+ * stepped over.
+ */
+export function chapmanColumn(height, mu, H) {
+  const X = (PLANET_RADIUS + Math.max(0, height)) / H
+  const h = Math.max(0, height) / H
+  if (mu >= 0) return H * Math.exp(-h) * chapman(X, mu)
+  // below the local horizontal: twice the column from the tangent point, less the upward half
+  const s = Math.sqrt(1 - mu * mu)
+  const ht = X * s - (PLANET_RADIUS / H)
+  return H * (2 * Math.exp(-Math.max(0, ht)) * chapman(X * s, 0) - Math.exp(-h) * chapman(X, -mu))
+}
+
+/** exp(y²)·erfc(y) for y ≥ 0, to about 1% (a two-sided bound's mean). */
+export function erfcx(y) {
+  return 2 / (Math.sqrt(Math.PI) * (y + Math.sqrt(y * y + 4 / Math.PI)))
+}
+
+/** The Chapman function for a large X (radius over scale height), μ ≥ 0: √(πX/2)·erfcx(√(X/2)·μ). */
+export function chapman(X, mu) {
+  return Math.sqrt((Math.PI * X) / 2) * erfcx(Math.sqrt(X / 2) * mu)
+}
+
+/**
  * Density-weighted path lengths (metres at sea-level density) of molecules and
  * dust from a height toward a direction, to space. Infinity when the ground is in the way.
+ * Closed form (chapmanColumn); opticalDepthsMarched is the numerical check.
  */
-export function opticalDepths(height, mu, steps = 32) {
+export function opticalDepths(height, mu) {
+  const r = PLANET_RADIUS + height
+  if (hitsGround(r, mu)) return [Infinity, Infinity]
+  return [chapmanColumn(height, mu, RAYLEIGH_SCALE_HEIGHT), chapmanColumn(height, mu, DUST_SCALE_HEIGHT)]
+}
+
+/** The same, marched with steps that grow with distance: for tests. */
+export function opticalDepthsMarched(height, mu, steps = 4096) {
   const r = PLANET_RADIUS + height
   if (hitsGround(r, mu)) return [Infinity, Infinity]
   const len = toTop(r, mu)
-  const ds = len / steps
   let m = 0
   let d = 0
   for (let i = 0; i < steps; i++) {
-    const t = (i + 0.5) * ds
+    const a0 = len * (i / steps) ** 2
+    const a1 = len * ((i + 1) / steps) ** 2
+    const ds = a1 - a0
+    const t = 0.5 * (a0 + a1)
     const h = Math.sqrt(r * r + t * t + 2 * r * t * mu) - PLANET_RADIUS
     const [a, b] = densities(h)
     m += a * ds
@@ -130,9 +191,11 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
  * @param {{ direction: number[], rgb: number[] }[]} suns each sun's direction and its
  *   colour times illuminance above the air (linear sRGB, lux)
  * @param {{ aod: number, g: number }} params
+ *   opts.second: the secondary source's radiance (state.js's diffuseField); by default
+ *   the sand's bounce of the direct sun alone
  * @returns {number[]} linear sRGB radiance, cd/m² per channel
  */
-export function skyRadiance(view, suns, params, { height = 0, steps = 24, lightSteps = 8 } = {}) {
+export function skyRadiance(view, suns, params, { height = 0, steps = 24, second: given } = {}) {
   const k = coefficientsRGB(params)
   const ext = [0, 1, 2].map((i) => ({ m: k.rayleigh[i], d: k.dustScatter[i] + k.dustAbsorb[i] }))
   const r0 = PLANET_RADIUS + height
@@ -143,42 +206,43 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, lightS
     const disc = r0 * r0 * (mu * mu - 1) + PLANET_RADIUS * PLANET_RADIUS
     len = -r0 * mu - Math.sqrt(disc)
   } else len = toTop(r0, mu)
-  const ds = len / steps
+  // steps grow with distance (t = len·(i/n)²): the near air, where a thick
+  // dust load's light all comes from, is sampled finely
+  const at = (i) => len * (i / steps) ** 2
   const out = [0, 0, 0]
-  const second = [0, 0, 0]
-  const kSecond = secondarySource(params)
-  for (const sun of suns) {
-    const e = groundIrradiance(sun, params)
-    for (let c = 0; c < 3; c++) second[c] += e[c] * kSecond
-  }
+  const second = given ?? defaultSecond(suns, params)
   let depthM = 0
   let depthD = 0
+  // each step integrated exactly for its own extinction (Hillaire 2020): the
+  // light scattered in a step and dimmed within it is S·(1 − e^(−σΔ))/σ
   for (let i = 0; i < steps; i++) {
-    const t = (i + 0.5) * ds
+    const ds = at(i + 1) - at(i)
+    const t = 0.5 * (at(i) + at(i + 1))
     const p = [view[0] * t, r0 + view[1] * t, view[2] * t]
     const rp = Math.hypot(p[0], p[1], p[2])
     const [a, b] = densities(rp - PLANET_RADIUS)
-    const midM = depthM + 0.5 * a * ds
-    const midD = depthD + 0.5 * b * ds
-    depthM += a * ds
-    depthD += b * ds
-    for (let c = 0; c < 3; c++) {
-      const tr = Math.exp(-(ext[c].m * midM + ext[c].d * midD))
-      out[c] += second[c] * tr * (k.rayleigh[c] * a + SECOND_DUST * k.dustScatter[c] * b) * ds
-    }
     const up = [p[0] / rp, p[1] / rp, p[2] / rp]
+    const src = [0, 1, 2].map((c) => second[c] * (k.rayleigh[c] * a + SECOND_DUST * k.dustScatter[c] * b))
     for (const sun of suns) {
       const muS = dot(up, sun.direction)
-      const toSun = opticalDepths(rp - PLANET_RADIUS, muS, lightSteps)
+      const toSun = opticalDepths(rp - PLANET_RADIUS, muS)
       if (!Number.isFinite(toSun[0])) continue
       const cos = dot(view, sun.direction)
       const pr = rayleighPhase(cos)
       const pm = miePhase(cos, params.g)
       for (let c = 0; c < 3; c++) {
-        const tr = Math.exp(-(ext[c].m * (midM + toSun[0]) + ext[c].d * (midD + toSun[1])))
-        out[c] += sun.rgb[c] * tr * (k.rayleigh[c] * a * pr + k.dustScatter[c] * b * pm) * ds
+        const tr = Math.exp(-(ext[c].m * toSun[0] + ext[c].d * toSun[1]))
+        src[c] += sun.rgb[c] * tr * (k.rayleigh[c] * a * pr + k.dustScatter[c] * b * pm)
       }
     }
+    for (let c = 0; c < 3; c++) {
+      const sigma = ext[c].m * a + ext[c].d * b
+      const toCam = Math.exp(-(ext[c].m * depthM + ext[c].d * depthD))
+      const within = sigma > 0 ? (1 - Math.exp(-sigma * ds)) / sigma : ds
+      out[c] += toCam * src[c] * within
+    }
+    depthM += a * ds
+    depthD += b * ds
   }
   return out
 }

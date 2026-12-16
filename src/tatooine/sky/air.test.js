@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { airParams, opticalDepths, skyRadiance, transmittanceAt, RAYLEIGH_SCALE_HEIGHT } from './air.js'
+import { airParams, opticalDepths, opticalDepthsMarched, skyRadiance, transmittanceAt, RAYLEIGH_SCALE_HEIGHT } from './air.js'
 import { luminance } from './spectrum.js'
 
 const norm = (v) => {
@@ -16,15 +16,28 @@ const saturation = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c)
 
 describe('the air', () => {
   it('has a molecular column of one scale height straight up', () => {
-    const [m] = opticalDepths(0, 1, 256)
+    const [m] = opticalDepths(0, 1)
     expect(m / RAYLEIGH_SCALE_HEIGHT).toBeCloseTo(1, 1)
   })
 
   it('is far longer toward the horizon than overhead (about 38 air masses)', () => {
-    const up = opticalDepths(0, 1, 256)[0]
-    const flat = opticalDepths(0, 0, 512)[0]
+    const up = opticalDepths(0, 1)[0]
+    const flat = opticalDepths(0, 0)[0]
     expect(flat / up).toBeGreaterThan(25)
     expect(flat / up).toBeLessThan(45)
+  })
+
+  it('has a closed-form column within 1% of a fine march with the sun above 17°, and 6% at a graze', () => {
+    for (const h of [0, 500, 3000, 12000]) {
+      for (const mu of [1, 0.7, 0.3, 0.1, 0.02, 0, -0.02]) {
+        const a = opticalDepths(h, mu)
+        const b = opticalDepthsMarched(h, mu)
+        if (!Number.isFinite(b[0])) continue
+        const tol = mu >= 0.3 ? 0.01 : 0.06
+        expect(Math.abs(a[0] / b[0] - 1)).toBeLessThan(tol)
+        expect(Math.abs(a[1] / b[1] - 1)).toBeLessThan(tol)
+      }
+    }
   })
 
   it('blocks a sun below the horizon', () => {

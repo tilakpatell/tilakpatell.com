@@ -6,6 +6,11 @@
 //   ?view=ground|sunset|high|tele     the camera (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { HeatShimmerShader } from '../../../src/tatooine/air/shimmer.js'
 import { createTatooineLight } from '../../../src/tatooine/sky/light.js'
 import { keyHours } from '../../../src/tatooine/sky/state.js'
 import { skyTime } from '../../../src/tatooine/sky/clock.js'
@@ -66,10 +71,36 @@ camera.position.set(v.at[0], height(v.at[0], v.at[2]) + v.at[1], v.at[2])
 camera.lookAt(v.look[0], height(v.look[0], v.look[2]) + v.look[1], v.look[2])
 
 const light = createTatooineLight({ renderer, scene, camera, quality, pin, seed })
+for (const m of [sand, rockMat]) light.applyAir(m)
+
+// far casters, so the air between shows: a ridge of rock knolls a few kilometres off
+for (let i = 0; i < 14; i++) {
+  const k = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), rockMat)
+  const x = -1800 + i * 260 + 90 * Math.sin(i * 7.1)
+  const z = -1500 - 600 * Math.abs(Math.sin(i * 2.3))
+  k.scale.set(140 + 60 * Math.sin(i), 60 + 50 * Math.abs(Math.cos(i * 1.7)), 120)
+  k.position.set(x, height(x, z) - 10, z)
+  k.castShadow = true
+  scene.add(k)
+}
+
+// the composer: the scene with a depth texture, the heat shimmer, then the film (tone map, sRGB)
+const target = new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 })
+target.depthTexture = new THREE.DepthTexture(target.width, target.height)
+const composer = new EffectComposer(renderer, target)
+composer.addPass(new RenderPass(scene, camera))
+const shimmer = new ShaderPass(HeatShimmerShader)
+shimmer.uniforms.tDepth.value = target.depthTexture
+shimmer.uniforms.cameraNear.value = camera.near
+shimmer.uniforms.cameraFar.value = camera.far
+shimmer.uniforms.uResolution.value = [target.width, target.height]
+composer.addPass(shimmer)
+composer.addPass(new OutputPass())
 const hook = (window.__tatooineSky__ = { ready: false, state: null, ev100: NaN, frames: 0 })
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight)
+  composer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
 })
@@ -93,6 +124,9 @@ renderer.setAnimationLoop((now) => {
     hook.state = light.update(t, 10)
   }
   hook.ev100 = light.ev100
-  renderer.render(scene, camera)
+  shimmer.uniforms.uStrength.value = light.heat?.shimmer ?? 0
+  shimmer.uniforms.uTime.value = now / 1000
+  hook.heat = light.heat
+  composer.render()
   if (++hook.frames > 3) hook.ready = true
 })
