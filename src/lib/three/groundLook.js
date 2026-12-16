@@ -208,7 +208,12 @@ ${NOISE}${snow ? SNOW_PARS : ''}`,
   c = mix(c, uAccent, smoothstep(1.0 - uHeights.w, 1.0 - uHeights.w + 0.12, nBig * 0.7 + nMid * 0.45) * step(0.001, uHeights.w));
   c = mix(c, uDeep, smoothstep(0.62, 0.8, nMid) * 0.35 * uGrain.z);${tint('\n  // the biome\'s tint, over the palette\'s patches (a forest\'s accent covers most of its land)\n  c = mix(c, sRGBTransferEOTF(vec4(vTint.rgb, 1.0)).rgb, vTint.a);')}
   // rock where it's steep
-  float rock = smoothstep(uHeights.z, uHeights.z + 0.14, slope + (nMid - 0.5) * 0.16);${snow ? SNOW_LEDGE : ''}
+  // (by the pixel's size: the noise that breaks the rock's edge goes where it is finer than a pixel,
+  // and the edge widens by how fast the slope turns across one and by the pixel's size on the ground
+  // (5 cm of slope a metre), so the zigzag a far leaf's coarse triangles and their interpolated
+  // normals give the rim is blended out; close to, the edge is as it was)
+  float rockFoot = length(fwidth(vGround.xz));
+  float rock = smoothstep(uHeights.z, uHeights.z + 0.14 + min(0.4, max(2.5 * fwidth(slope), 0.05 * rockFoot)), slope + (nMid - 0.5) * 0.16 * (1.0 - smoothstep(1.5, 8.0, rockFoot)));${snow ? SNOW_LEDGE : ''}
   vec3 rockC = uRock * (0.78 + 0.4 * gTex(vec2(xz.x * 0.004 + xz.y * 0.003, vGround.y * 0.035)).b); // strata
   c = mix(c, rockC, rock);
   // darker toward the water's edge
