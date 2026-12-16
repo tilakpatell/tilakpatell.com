@@ -25,9 +25,12 @@ Not yet ruled out: the painting’s crossfade (1.5 to 3 radii, `rules.js`’s `p
 
 ## The fix
 
-- The march takes a part of a step (`rules.js`’s `stepsAt` unrounded, `index.js` passes it as it is, `shaders.js`’s `nebMarch` takes `ceil(steps)` steps of the chord over `steps`, the last only what is left): a count grown by a hair adds a step a hair long and moves every other sample a hair. The cost is the same (a part of a step costs a whole one, as a rounded count up did).
-- The pace’s step is eased (`index.js`’s `EASE`, a step a frame): High’s 146 near steps to 128 over 18 frames, never at once.
+A first try made the count continuous (a part of a step, the last one shorter). It took the spikes away and put the flicker on every frame between: the steps’ spacing changed a little each frame, and the samples at a ray’s far end moved by most of a step each time. In the near window, the 95th percentile frame went from 7,797 reversals to 19,452. A march re-slices the gas whenever its count changes, however it changes.
 
-Tested: `nebula/index.test.js`, “takes a part of a step as the eye comes in” (no two neighbouring frames’ counts a whole step apart, the shader has no rounding) and “marches fewer steps near at the pace’s softer steps” (eased, never more than `EASE` a frame).
+So the count does not change. A cloud with a slot (from 12 radii in, `rules.js`’s `MID_OUT`) is marched at its near steps all the way to its heart (`index.js`), and its slot’s share of the frame is the one those steps give (`rules.js`’s `slotShare`), so the slot is never resized as the eye comes in either. It costs no more than being inside the cloud: a march costs its steps over the pixels the cloud covers, and a cloud far off covers few. The count changes once, where a cloud is first given its slot, 12 radii out, where it is small and the landmarks’ painting is all of it (`paintAt`, from 3 radii out).
+
+What is left changing the count is the pace (`lib/three/pace.js`, a level at a time, an eighth of the near steps each: `budget.js`’s `nebulaAtStep`). It moves rarely, and never back and forth (it waits twice as long after a climb the late frames follow), so a change is one frame, as before.
+
+Tested: `nebula/index.test.js`, “keeps a slotted cloud’s steps and its slot’s size as the eye comes in from 12 radii to its heart” (every level), and the slot’s target the same size at four radii as at one.
 
 ## After

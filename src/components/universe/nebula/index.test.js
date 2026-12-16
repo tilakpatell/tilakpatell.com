@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { EASE, createNebulae } from './index';
+import { createNebulae } from './index';
 import { SHADE, SHARP } from './nursery';
 import { FORMS, MID_OUT, MID_STEPS, midSteps, slotShare } from './rules';
 
@@ -187,35 +187,8 @@ it('marches fewer steps near at the pace’s softer steps, and breathes on the c
   expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
   expect(clouds(n).material.uniforms.uTime.value).toBe(12.5);
   n.setLevel(4);
-  // (eased there, never a jump: EASE steps a frame, each frame's count between the last and the pace's)
-  let was = attr(n, 'aSteps', 0)[0];
-  for (let i = 0; i < 200; i++) {
-    n.update(cam([0, 0, 0], [0, 0, -1]));
-    const now = attr(n, 'aSteps', 0)[0];
-    expect(was - now).toBeGreaterThanOrEqual(0);
-    expect(was - now).toBeLessThanOrEqual(EASE + 1e-6);
-    was = now;
-  }
-  expect(was).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
-  expect(n.group.userData.level()).toBe(4);
-});
-
-it('takes a part of a step as the eye comes in, so no frame re-slices the gas', () => {
-  const { n } = made('low');
-  n.add({ ...VEIL, at: [0, 0, 0] });
-  const counts = [];
-  for (let k = 3; k > 1.5; k *= 0.995) { // (VEIL's near reach, 1,900, less and more its fade, in radii: 1.7 to 2.5)
-    n.update(cam([0, 0, VEIL.r * k], [0, 0, 0]));
-    counts.push(attr(n, 'aSteps', 0)[0]);
-  }
-  // (more than a whole step's change over the band, never more than a share of one between neighbouring frames)
-  expect(counts.at(-1) - counts[0]).toBeGreaterThan(4);
-  expect(counts.some((c) => !Number.isInteger(c))).toBe(true);
-  for (let i = 1; i < counts.length; i++) expect(Math.abs(counts[i] - counts[i - 1])).toBeLessThan(1);
-  // (the march: a part of a step taken, its last step only what is left of the chord)
-  const frag = clouds(n).material.fragmentShader;
-  expect(frag).toContain('float whole = ceil(steps - 1e-4);');
-  expect(frag).not.toContain('floor(vSteps + .5)');
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
 });
 
 it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the current quality step', form => {
@@ -227,17 +200,16 @@ it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the 
       n.update(cam([0, 0, VEIL.r * radii], [0, 0, 0]));
       return attr(n, 'aSteps', 0)[0];
     };
-    // (the one cloud in view has a slot: a third of the near steps while it fills the view)
+    // (the one cloud in view has a slot from 12 radii in, and its near steps all the way: never a count that grows)
     expect(samples(1)).toBe(row.nearSteps);
-    expect(samples(4)).toBe(midSteps(row, true));
-    expect(samples(8)).toBeGreaterThan(row.farSteps);
-    expect(samples(8)).toBeLessThan(midSteps(row, true));
+    expect(samples(4)).toBe(row.nearSteps);
+    expect(samples(8)).toBe(row.nearSteps);
+    expect(samples(11.5)).toBe(row.nearSteps);
     expect(samples(15)).toBe(row.farSteps);
     n.setLevel(4);
-    for (let i = 0; i < 300; i++) samples(1); // (eased to the pace's step: EASE a frame)
     const reduced = nebulaAtStep(row, 4);
     expect(samples(1)).toBe(reduced.nearSteps);
-    expect(samples(4)).toBe(midSteps(reduced, true));
+    expect(samples(4)).toBe(reduced.nearSteps);
     expect(samples(15)).toBe(reduced.farSteps);
     expect(clouds(n).material.fragmentShader).not.toContain('steps = max(steps,');
     n.dispose();
@@ -315,12 +287,12 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
   expect(calls.filter((c) => c[0] === 'target').at(-1)).toEqual(['target', frame, 3]);
   expect(target).toBe(frame);
   expect(r).toMatchObject({ autoClear: false, xr: { enabled: true }, shadowMap: { autoUpdate: true }, info: { autoReset: true } });
-  // seen whole from four radii off, a quarter of the near steps: the larger share (0.55), the same target resized
+  // seen whole from four radii off: the same steps and the same share, the target never resized as the eye comes in
   n.update(cam([0, 0, -1500 + 4 * VEIL.r], [0, 0, -1500]));
-  expect(attr(n, 'aSteps', 0)[0]).toBe(midSteps(nebulaBudget('high'), true));
+  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
   clouds(n).onBeforeRender(r, null, camera);
   expect(u.uMarch0.value).toBe(slot);
-  expect([slot.image.width, slot.image.height]).toEqual([704, 396]);
+  expect([slot.image.width, slot.image.height]).toEqual([474, 266]);
   // a probe's capture (a cube's face) has no slots: its clouds marched in its own pixels, in fewer steps, the slot left alone
   calls.length = 0;
   target = { width: 256, height: 256, isWebGLCubeRenderTarget: true };
@@ -328,7 +300,7 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
   expect(calls).toEqual([]);
   expect([u.uSlots.value, u.uStepCap.value]).toEqual([0, MID_STEPS]);
   expect(u.uViewport.value.toArray()).toEqual([256, 256]);
-  expect([slot.image.width, slot.image.height]).toEqual([704, 396]);
+  expect([slot.image.width, slot.image.height]).toEqual([474, 266]);
   // and the frame's next draw has them again
   target = frame;
   clouds(n).onBeforeRender(r, null, camera);
@@ -409,4 +381,18 @@ it('lists every cloud it draws, a copy, and nothing once disposed', () => {
   expect(n.list().map((c) => c.id)).toEqual(['puff']);
   n.dispose();
   expect(n.list()).toEqual([]);
+});
+
+it('keeps a slotted cloud’s steps and its slot’s size as the eye comes in from 12 radii to its heart', () => {
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
+    const { n } = made(tier);
+    n.add({ ...VEIL, form: 'shell', at: [0, 0, 0] });
+    const seen = new Set();
+    for (let k = 11.5; k > 0.3; k *= 0.97) {
+      n.update(cam([0, 0, VEIL.r * k], [0, 0, 0]));
+      if (attr(n, 'aSlot', 0)[0] >= 0) seen.add(attr(n, 'aSteps', 0)[0]);
+    }
+    expect([...seen]).toEqual([nebulaBudget(tier).nearSteps]);
+    n.dispose();
+  }
 });

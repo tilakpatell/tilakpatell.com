@@ -425,14 +425,10 @@ float nebUAt(float t, float middle, float reach) {
   return clamp(u, -1., 1.);
 }
 vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0, float t1) {
-  // (a part of a step too, never a whole count: ceil(steps) steps of du, the last of them only what is left of the
-  // chord, so a count growing by a hair adds a step of a hair's length and moves the rest a hair: no frame re-slices
-  // the gas as the eye comes in, rules.js's stepsAt)
-  float steps = clamp(vSteps, 1., max(uStepCap, 1.));
+  float steps = max(min(floor(vSteps + .5), uStepCap), 1.);
   float u0 = nebUAt(t0, middle, reach);
   float u1 = t1 < middle + reach ? nebUAt(t1, middle, reach) : 1.;
   float du = (u1 - u0) / steps;
-  float whole = ceil(steps - 1e-4);
   float jitter = nebJitter(gl_FragCoord.xy);
   #ifdef ASTRA_NURSERY
   // Astra centres samples with a small dither. A full-step shift makes
@@ -446,14 +442,13 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   nebBefore = 1e9;
   nebThreadWas = 1e9;
   for (int i = 0; i < MAX_STEPS; i++) {
-    if (float(i) >= whole || trans < 0.01) break;
+    if (float(i) >= steps || trans < 0.01) break;
     float u = u0 + du * float(i);
-    float end = min(u + du, u1);
-    float next = nebAt(end);
+    float next = nebAt(u + du);
     // (the step's own length, in radii: the steps add up to the chord)
     float dtR = (next - at) * reach / vRadius;
     at = next;
-    vec3 p = o + dirMap * (middle + reach * nebAt(u + (end - u) * jitter));
+    vec3 p = o + dirMap * (middle + reach * nebAt(u + du * jitter));
     vec3 f, c;
     nebSample(form, p, vSeed.xyz, vDetail, vC0, vC1, vC2, f, c);
     #ifdef ASTRA_NURSERY
