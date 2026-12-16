@@ -19,7 +19,9 @@ const quality = opt('quality', 'ultra,low');
 const out = process.env.OUT ?? 'lab/home-system-proof';
 const here = (name) => fileURLToPath(new URL(`./${name}`, import.meta.url));
 const run = (script, more) => {
-  const r = spawnSync(process.execPath, [here(script), ...more], { stdio: 'inherit', env: process.env });
+  // (with the parent's own node flags: on the desktop that is the proof's hook, `--import proof-hook.mjs`, which moves
+  // each browser onto the chip and records its renderer; a child without it draws in software and the run fails)
+  const r = spawnSync(process.execPath, [...process.execArgv, here(script), ...more], { stdio: 'inherit', env: process.env });
   if (r.status !== 0) throw new Error(`${script} ended ${r.status}`);
 };
 run('home-system-perf.mjs', ['--quality', quality, '--size', size, '--shots', '--drawn', '--out', join(out, 'system')]);
