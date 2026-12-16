@@ -35,9 +35,12 @@ export const BACK = 0.55;
 // so it starts as a hairline), times the surface's albedo, times
 // BACK_EDGE: matched so a backlit X-wing's box reads no darker than the old
 // wide term (graze⁴, colourless) did, till the ship-light lane's key and exposure
-// work lets it come down (scripts measure: the X-wing at `far-rim`, High).
+// work lets it come down. Measured 2026-12-16 on main after #2890: the X-wing at
+// `far-rim`, High, the camera turned to face the star (camera·key 0.99), the
+// ship's box mean (Rec. 709 of the sRGB bytes) 0.162 old, 0.144 at 2.4, 0.152
+// at 4.8, 0.159 at 8, 0.162 at 9.5; front-lit, 0.148 at every value.
 export const EDGE_FROM = 0.74;
-export const BACK_EDGE = 2.4;
+export const BACK_EDGE = 9.5;
 
 // The key's opposite hue at the key's own brightness: 1 − the key (taken at
 // its brightest channel, so a dim key isn't read as a dark one), scaled back
