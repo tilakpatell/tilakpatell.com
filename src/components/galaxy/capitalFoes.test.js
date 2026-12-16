@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { KIT_MOUNTS } from './capitalKitMounts';
 import { HULLS } from '../../data/hulls';
 import { fireOf, foeSide, metresOf } from './capitalFoes';
 import { gunsOf, HARDPOINTS } from './capitalHardpoints';
@@ -8,7 +9,7 @@ describe('who a flown capital ship fights', () => {
   it('is a side of the galaxy’s own battle, each ship at its true length and with a model', () => {
     const side = foeSide('tatooine');
     expect(side.name).toBe('The Battle of Tatooine');
-    expect(side.ships[0]).toEqual({ kind: 'moncal', metres: 1200, name: null, guns: null, fire: 'rebel' });
+    expect(side.ships[0]).toEqual({ kind: 'moncal', metres: 1200, name: null, guns: KIT_MOUNTS.moncal.map((m) => m.at), fire: 'rebel' });
     expect(side.ships.map((s) => s.name)).toContain('Tantive IV');
     for (const s of [...side.ships, ...side.fighters]) {
       expect(MODELS[s.kind].url).toMatch(/\.glb$/);
@@ -62,8 +63,9 @@ describe('a capital ship’s own guns', () => {
     for (const p of g) expect(Math.hypot(p[0], p[2])).toBeGreaterThan(0.38);
   });
 
-  it('a ship whose model names no gun has no mounts yet', () => {
-    expect(gunsOf('moncal')).toBeNull();
-    expect(gunsOf('corvette')).toBeNull();
+  it('a ship whose model names no gun fires from the site’s gun kit stood on it', () => {
+    expect(gunsOf('moncal')).toEqual(KIT_MOUNTS.moncal.map((m) => m.at));
+    expect(gunsOf('corvette')).toEqual(KIT_MOUNTS.corvette.map((m) => m.at));
+    expect(gunsOf('no-such-ship')).toBeNull();
   });
 });

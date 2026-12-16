@@ -1,0 +1,8 @@
+# The gun kit stands on ten capital ships
+
+On 2026-12-16, `claude/capital-gun-mounts` (stacked on the ship-models lane's #3090, the gun kit) mounted the site's own gun designs on the ten capital ships whose models name no gun: moncal, providence, munificent, acclamator, interdictor, lightcruiser, hammerhead, nebulon, corvette, gozanti. The owner asked for them at 09:24; the brief is on issue #2900.
+
+- `scripts/capital-kit-mounts.mjs` reads each ship's own model file and, for each place in the brief's plan (heavy guns in pairs on the flanks of the hull's middle, point defence from bow to stern on alternate sides, ion guns on the spine aft), drops a ray straight down onto the hull so the gun stands on the plating; a ray that meets nothing is tried halfway in, then on the spine. It writes `src/components/galaxy/capitalKitMounts.js` in the fight's frame. All 76 places found plating (moncal 16, providence 16, munificent 12, acclamator 10, interdictor 10, lightcruiser 6, hammerhead 6, nebulon 6, corvette 3, gozanti 2).
+- `capitalHardpoints.js`'s `gunsOf` falls back to those places, so the fight fires from them; `capitalFoes.js`'s `kitTurrets` stands each gun on its place, scaled to the brief's width, its `turret` node the part the fight turns (`rest` −z, the kit's barrels).
+- Tests: one per ship (its counts, every gun inside its own box), the ships with their own guns untouched, and `kitTurrets` with a stubbed file. Two older tests that held "no mounts yet" now hold the kit.
+- Not seen in a browser or on a graphics card: whether each gun sits right on its plating, and how it looks there, are for the PICTURE REQUESTs on #2900. The barrels' pitch is not driven yet (only the turret's yaw).
