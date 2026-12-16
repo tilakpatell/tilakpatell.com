@@ -196,3 +196,40 @@ describe('the star’s shadow edge, an option of the finish', () => {
     expect(on.userData.maskSafe).toBe(true); // (the maskSafe rule kept: nothing moved or discarded)
   });
 });
+
+describe('parts of the finish, for a material that wants only some (the galaxy’s ships)', () => {
+  it('makes only the swaps asked for: the traced eclipse alone, nothing of the look', () => {
+    const all = finishShader(physical());
+    const traced = finishShader(physical(), THREE.ShaderChunk, { parts: ['traced'] });
+    expect(traced.swapped).toEqual({ burley: false, glint: false, f90: false, ao: false, shade: false, traced: true, reflected: false, envDiffuse: false });
+    expect(traced.fragmentShader).toContain('slEclipse( geometryPosition )');
+    expect(traced.fragmentShader).not.toContain('slBurley( slNV');
+    // (nor the glint's disc: a part of its own, `glint`, asked for or not)
+    expect(traced.fragmentShader).not.toContain('slDiscRough( material.roughness, slDisc )');
+    const glint = finishShader(physical(), THREE.ShaderChunk, { parts: ['glint'] });
+    expect(glint.swapped).toEqual({ burley: false, glint: true, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false });
+    expect(glint.fragmentShader).toContain('slDisc = ( uSlTrace.x > 0.0');
+    expect(glint.fragmentShader).not.toContain('slEclipse( geometryPosition )');
+    // (no parts given: every swap, the shader as it was)
+    expect(finishShader(physical(), THREE.ShaderChunk, {}).fragmentShader).toBe(all.fragmentShader);
+  });
+
+  it('is taught by teachFinish, named in the program key, and keeps the star’s edge beside it', () => {
+    const compile = (m) => {
+      const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {}, defines: {} };
+      m.onBeforeCompile(sh, null);
+      return { sh, key: m.customProgramCacheKey() };
+    };
+    const whole = new THREE.MeshStandardMaterial();
+    teachFinish(whole);
+    const some = new THREE.MeshStandardMaterial();
+    teachFinish(some, { parts: ['traced'], pcss: 'ultra' });
+    const a = compile(whole);
+    const b = compile(some);
+    expect(b.key).toBe(`${a.key}|parts:traced|pcss16.32`);
+    expect(b.sh.fragmentShader).toContain('slEclipse( geometryPosition )');
+    expect(b.sh.fragmentShader).not.toContain('slBurley( slNV');
+    expect(b.sh.defines).toMatchObject({ SL_PCSS: '' });
+    expect(b.sh.uniforms.uSlTrace).toBeDefined();
+  });
+});

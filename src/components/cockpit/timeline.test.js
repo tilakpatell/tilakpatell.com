@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRUISE_CADENCE, CRUISE_MOST, PLANS, cruiseCadence, cruiseLeft, flashAt, phaseAt, plan, skipTo, throttleAt } from './timeline';
+import { CRUISE_MOST, PLANS, cruiseCadence, cruiseLeft, flashAt, phaseAt, plan, skipTo, throttleAt } from './timeline';
 import { VEHICLES, firstVehicle, parseVehicle, stepVehicle, vehicleById } from './vehicles';
 
 describe('launch timeline', () => {
@@ -100,14 +100,8 @@ describe('vehicles', () => {
     expect(stepVehicle(VEHICLES[VEHICLES.length - 1].id, 1)).toBe('falcon');
   });
 
-  it('in a cruise, draws a beat less often only while its frames are held up, and never past CRUISE_CADENCE', () => {
-    const beat = 1000 / 60;
-    expect(cruiseCadence(beat, beat, 1)).toBe(1);
-    expect(cruiseCadence(beat * 1.4, beat, 1)).toBe(1);
-    expect(cruiseCadence(beat * 1.6, beat, 1)).toBe(2);
-    expect(cruiseCadence(beat * 2, beat, 2)).toBe(2);
-    expect(cruiseCadence(280, beat, 2)).toBe(3);
-    expect(cruiseCadence(280, beat, CRUISE_CADENCE)).toBe(CRUISE_CADENCE);
+  it('in a cruise, draws at the launch’s own rate, never thinned for the universe being made underneath', () => {
+    for (const cadence of [1, 2]) expect(cruiseCadence(cadence)).toBe(cadence);
   });
 });
 
