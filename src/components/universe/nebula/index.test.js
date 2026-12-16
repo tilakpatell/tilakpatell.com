@@ -368,3 +368,17 @@ it('marches the same gas on the smallest tier, in fewer steps', () => {
   expect(attr(n, 'aKind', 1)[0]).toBe(2); // (an ionising star, as on every level)
   n.dispose();
 });
+it('lists every cloud it draws, a copy, and nothing once disposed', () => {
+  const { n } = made();
+  expect(n.list()).toEqual([]);
+  const h = n.add(VEIL);
+  n.add({ id: 'puff', at: [0, 0, -5000], r: 300, colors: ['#ffffff', '#888888'], seed: 3n });
+  const seen = n.group.userData.list();
+  expect(seen).toEqual([{ id: 'veil', at: VEIL.at, r: 900, form: 'shell' }, { id: 'puff', at: [0, 0, -5000], r: 300, form: 'cloud' }]);
+  seen[0].at[0] = 0;
+  expect(n.list()[0].at[0]).toBe(1e6);
+  n.remove(h);
+  expect(n.list().map((c) => c.id)).toEqual(['puff']);
+  n.dispose();
+  expect(n.list()).toEqual([]);
+});

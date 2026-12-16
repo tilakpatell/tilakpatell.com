@@ -34,7 +34,7 @@
 // modelViewMatrix, made in doubles, carries them camera-relative). One past
 // the far plane is pulled in along its own direction and shrunk with it.
 //
-// createNebulae({ renderer, tier }) → { group, add(desc) → handle, remove(handle), move(handle, at), update(camera, t), setLevel(step), inside(position) → { id, depth } | null, dispose() }
+// createNebulae({ renderer, tier }) → { group, add(desc) → handle, remove(handle), move(handle, at), update(camera, t), setLevel(step), inside(position) → { id, depth } | null, list() → [{ id, at, r, form }], dispose() }
 //   desc: { id, at: [x, y, z], r, colors: string[], seed, form?: 'cloud' | 'shell' | 'nursery' }
 //   The same id added twice draws once, until each handle is removed; a
 //   stale handle, or anything after dispose(), does nothing. The group goes
@@ -354,6 +354,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // in the page (scripts/nebula-check.mjs's `heart` finds where the gas begins on its way in)
   const inside = (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form, seed: e.seed })), position) : lastInside);
   group.userData.inside = inside;
+  // every cloud drawn, a copy of what it was added with (scripts/nebula-sheet.mjs finds each one by it to frame it)
+  const list = () => (disposed ? [] : [...entries.values()].map((e) => ({ id: e.desc.id, at: [...e.desc.at], r: e.desc.r, form: e.desc.form ?? 'cloud' })));
+  group.userData.list = list;
 
   return {
     group,
@@ -370,6 +373,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       paced = nebulaAtStep(row, step);
     },
     inside,
+    list,
     dispose() {
       if (disposed) return;
       disposed = true;
