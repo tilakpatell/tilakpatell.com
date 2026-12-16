@@ -239,18 +239,24 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     const m=radiusKm*1000,cut=drainageCut(drainageTable(seed,radiusKm),x,y,z,h*H*m,m,tide,smooth(.105,.47,h))
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
+  if(kind===1&&!mapped&&!regional&&!building&&!streaming&&h>0&&elevated('streams')){
+    // Streams (streams.js): the valleys of the levels below the network,
+    // cut before relief, which fades on their floors by the bank.
+    const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m)
+    h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
+  }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
-  if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return streamed(base,kind,x,y,z,seed,radiusKm,mapped,regional)
-  return streamed(base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate)).h/(radiusKm*1000),kind,x,y,z,seed,radiusKm,mapped,regional)
+  if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
 }
 // Elevation 'streams' (streams.js): the levels of drainage below the
-// network's, cut into a wet world's land last, after relief. Their nodes
-// stand on the same ground with the streams off.
+// network's. Their nodes stand on the ground as the network left it, without
+// relief and without themselves.
 let streaming=0
 const streamSets=new Map()
 function streamsOf(seed,radiusKm){
-  const key=groundKey(seed,radiusKm)+(elevated('relief')?'/relief':'')+(elevated('drainage')?'/drainage':'')
+  const key=groundKey(seed,radiusKm)+(elevated('drainage')?'/drainage':'')
   let set=streamSets.get(key)
   if(!set){
     const m=radiusKm*1000
@@ -259,11 +265,6 @@ function streamsOf(seed,radiusKm){
     streamSets.set(key,set)
   }
   return set
-}
-function streamed(h,kind,x,y,z,seed,radiusKm,mapped,regional){
-  if(kind!==1||mapped||regional||plain||building||streaming||h<=0||!elevated('streams'))return h
-  const m=radiusKm*1000
-  return h-streamsOf(seed,radiusKm).cut(x,y,z,h*m).depth/m
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
