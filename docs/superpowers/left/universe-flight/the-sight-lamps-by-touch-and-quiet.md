@@ -1,0 +1,3 @@
+# Show the system lamps by touch and on the quiet HUD
+
+The four system lamps (`.fc-lamps` in `src/runtime/hud/flight/FlightHud.jsx`, styled in `flight.css`) sit under the speed in the ship’s block. On a coarse pointer that block shows only the deflectors, and on the quiet HUD (`quiet.css`, `src/runtime/hud/presence.js`) it is put away outside a fight, so a tablet’s pilot and a quiet one may not see a damaged system. Put the row over the deflectors by touch, bring it out on the quiet HUD while any system is under 0.6 (a mark like `data-low`), and run `scripts/hud-overlap-check.mjs` and `scripts/touch-flight-check.mjs` at a tablet’s size with a system damaged. An icon a system, drawn for the house set, would replace the letters.

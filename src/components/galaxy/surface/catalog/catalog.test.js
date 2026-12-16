@@ -130,6 +130,9 @@ describe('the surface models', () => {
       if (!m.ultra) continue;
       // (a native one may be the same mesh as the plain, with the game's maps at their own size, not cut down)
       if (m.native) expect(m.ultra.tris, `${kind}.ultra.tris`).toBeGreaterThanOrEqual(m.tris ?? 0);
+      // (richer than the plain cut: more triangles, or, where the source has no more to give, the same mesh with
+      // larger maps: a kitbash piece of 5,000 triangles whose own maps are 4,096 px. Never the same on both)
+      else if (m.ultra.tris === m.tris) expect(m.ultra.tex, `${kind}.ultra.tex against its plain cut's`).toBeGreaterThan(m.tex ?? 0);
       else expect(m.ultra.tris, `${kind}.ultra.tris`).toBeGreaterThan(m.tris ?? 0);
       // (and at most four times the catalogue's cut, where the entry has one: ./ultra.js)
       if (m.tris) expect(m.ultra.tris, `${kind}.ultra.tris`).toBeLessThanOrEqual(CUT.factor * m.tris);

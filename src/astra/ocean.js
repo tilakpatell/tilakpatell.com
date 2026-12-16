@@ -407,28 +407,73 @@ vec3 oceanColor(vec3 n,vec3 rd,vec3 sunDir,float dist,float pixel,float nv,float
  vec3 body=mix(deep,shelf,shallow*(.52+.46*stream));
  if(inland)body=mix(vec3(.006,.047,.071),vec3(.024,.183,.151),.65*shallow+.22*stream);
  else body=mix(body,albedo,.14+.26*(1.-close));
- body*=clamp(.91+.23*filaments+.11*whorl,.56,1.42);
+ body*=clamp(.91+.23*filaments+.11*whorl,.56,1.42);${elevated('sea-optics')?`
+ // Elevation 'sea-optics': the bed seen through the water, down and back
+ // (Beer-Lambert). Diffuse attenuation a metre in red, green and blue runs
+ // from clear tropical ocean (Jerlov type I, about .36, .062, .024) to green
+ // coastal water (type 3, about .46, .11, .10), chosen by the water's
+ // warmth less its plankton bloom. A warm sea over pale carbonate sand
+ // reads turquoise in its first ten metres and deep blue past thirty; a
+ // cool or blooming one green and murky within a few. Deep water keeps the
+ // body above. Rivers and lakes keep lakes.js's silt and current.
+ if(!inland){
+  float clear=clamp(warm-.6*bloom,0.,1.);
+  vec3 kd=mix(vec3(.46,.11,.10),vec3(.36,.062,.024),clear);
+  vec3 through=exp(-2.*kd*max(depth,0.));
+  vec3 sand=mix(albedo,vec3(.62,.60,.52),.55*clear);
+  float caustic=1.;
+#ifndef ASTRA_ORBIT
+  // Near the eye the waves focus the sun on the bed into a moving net of
+  // bright lines, strongest under a high sun in clear shallows.
+  if(close>0.){
+   vec2 at=trOffset(rd)*dist*uRadius*1000.;
+   float a=trField(at*.9+uTime*vec2(.31,.17)),b=trField(at*1.31-uTime*vec2(.23,.29)+vec2(37.,11.));
+   float web=pow(1.-.5*abs(a-b),9.);
+   caustic=mix(1.,.62+1.9*web,close*through.g*clamp(3.*mu,0.,1.));
+  }
+#endif
+  body=body*(1.-through)+sand*through*caustic;
+ }`:``}
  float F=trFresnel(max(.0,dot(-rd,normal)),.02037);
  vec3 reflected=reflect(rd,normal);
  float elev=clamp(dot(reflected,n),0.,1.);
  float cSky=clamp(elev+.015,0.,1.);
  float path=1./sqrt(.026+cSky*cSky);
  // Reflect lit clouds at the same spherical layer used in the atmosphere.
- vec3 sky=(1.-exp(-uRay*path))*vec3(.48,.60,.91);
+ vec3 sky=(1.-exp(-uRay*path))*vec3(.48,.60,.91);${elevated('sea-optics')?`
+ // Elevation 'sea-optics': the sky's colour along the reflected ray is the
+ // same air's as the ground's skylight (terrain.js skyDiffuse, its column
+ // at this ray's path), whiter toward the horizon. The old tint scattered
+ // blue twice: chroma 40 to 50 and violet, where photographs of the open
+ // sea from 60 km measure 11 to 20. The level stays the old one's.
+ vec3 airy=.023+.39*(1.-exp(-uRay*path));
+ // Low in the sky that light is the low sun's, scattered once: it takes the
+ // sun's colour as the sun reaches the sea (white at noon, gold at dusk).
+ // The zenith keeps the air's own blue.
+ float sunLum=dot(sun,vec3(.2126,.7152,.0722));
+ if(sunLum>1.e-5)airy*=mix(vec3(1.),sun/sunLum,1.-cSky);
+ sky=airy*(dot(sky,vec3(.2126,.7152,.0722))/max(dot(airy,vec3(.2126,.7152,.0722)),1.e-6));`:``}
  float forward=max(0.,dot(reflected,sunDir));
- sky+=sun*(.052+.28*pow(forward,12.))*(1.-elev);
- if(uCloud>0.&&elev>0.){
+ ${elevated('sea-optics')?`// (sea-optics: the glow round the sun is kept apart and added after the
+ // hour's dimming below. sun has already come through the air, reddened and
+ // dimmed at a low sun; dimming it again left the dusk horizon a dark
+ // grey-blue under a warm sky.)
+ vec3 glow=sun*(.052+.28*pow(forward,12.))*(1.-elev);`:`sky+=sun*(.052+.28*pow(forward,12.))*(1.-elev);`}
+${elevated('sea-optics')?` float cloudCover=0.;
+`:``} if(uCloud>0.&&elev>0.){
    float t=airH()/(sqrt(elev*elev+airH())+elev);
    vec3 p=normalize(n+reflected*t);
    float cloud=airWeather(p,log2(1.+pixel*140.+t*22.)).x;
    float cover=smoothstep(.34,.77,cloud+.15*trN(p*163.));
-   sky=mix(sky,vec3(.45,.51,.58)+.19*sun,.78*cover);
+   sky=mix(sky,vec3(.45,.51,.58)+.19*sun,.78*cover);${elevated('sea-optics')?`
+   cloudCover=cover;`:``}
  }
  // A reflection ray aimed below the local horizon sees intervening
  // waves. The visible fraction of the sky falls on the lee faces.
  float visible=smoothstep(-.087,.055,dot(reflected,n));
  sky*=${elevated('air')?`(uAir>0.?airSkyLight(mu)/max(airSkyLight(1.),vec3(1.e-6)):vec3(light*(.15+.85*sqrt(max(0.,mu)))))`:`light*(.15+.85*sqrt(max(0.,mu)))`}*mix(.26,1.,visible);
- if(inland)sky*=mix(.67,1.,smoothstep(.01,.34,elev));
+${elevated('sea-optics')?` sky+=glow*mix(.26,1.,visible)*(uCloud>0.?1.-.78*cloudCover:1.);
+`:``} if(inland)sky*=mix(.67,1.,smoothstep(.01,.34,elev));
  float sigma=mix(.081+.098*chop,microWidth,close);
  float spec=trSpec(normal,-rd,sunDir,sigma,.02037);
  vec3 transmission=body*(direct*max(.0,mu)+ambient+vec3(.0003))*(1.-.34*trough);

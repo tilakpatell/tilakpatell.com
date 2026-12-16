@@ -4,13 +4,20 @@
 // step that is still running when the time is up, that fails or that gives nothing gives up the whole
 // arrival, and so does the world being let go between steps (`alive`). The flight then starts as it
 // always has, at ARRIVE, and the console is told why once a visit.
+// A world made behind the map's dive has no cover to keep short: the dive holds for as long as the world is
+// coming (universe/landing/sceneLanding.js's keep). There the steps are given no time between them but a
+// stall, `stall` ms with no step ended and no word from a step that it is still coming (its `beat`): a slow
+// machine's arrival is waited for, and only one that has stopped is given up.
 // Pure: the timers are the caller's.
 //
 //   WITHIN → ms: all the steps together wait at most this
-//   readyArrival(steps, { within, wait, log, alive, progress, from, to }) → Promise<value of the last
+//   readyArrival(steps, { within, stall, wait, log, alive, progress, from, to }) → Promise<value of the last
 //     step | null>
-//     steps: [{ name, run: (got, signal) → value | Promise<value> }], run in order, each handed what
-//       the one before gave, and a signal that aborts once it is settled (a step that loops stops on it)
+//     steps: [{ name, run: (got, signal, beat) → value | Promise<value> }], run in order, each handed what
+//       the one before gave, a signal that aborts once it is settled (a step that loops stops on it) and
+//       beat(), to call as it gets on (it counts only with `stall`)
+//     stall: ms; given, `within` is not read: the steps are given up after at least that long, and under
+//       twice it, with no step ended and no beat
 //     wait(ms, signal) → Promise that settles after ms (setTimeout's, for the page), its timer
 //       cleared once `signal` aborts: the time is let go as soon as it is settled
 //     log(text): told once a visit, when it gives up
@@ -47,13 +54,31 @@ export async function readyArrival(steps, opts = {}) {
   }
 }
 
-async function ready(steps, { within = WITHIN, wait = waitFor, log = (t) => console.info(t), alive = () => true, progress = null, from = 0, to = 1 }, signal) {
+async function ready(steps, { within = WITHIN, stall = 0, wait = waitFor, log = (t) => console.info(t), alive = () => true, progress = null, from = 0, to = 1 }, signal) {
   // (one time for all of them: each step races what is left of it)
   let over = false;
-  const out = wait(within, signal).then(() => {
+  let beats = 0;
+  const beat = () => {
+    beats++;
+  };
+  // (a stall: a wait of `stall` in which nothing got on; any beat in it and the wait is taken again)
+  const stalled = async () => {
+    for (;;) {
+      const seen = beats;
+      await wait(stall, signal);
+      if (signal.aborted) return new Promise(() => {});
+      if (beats === seen) break;
+    }
     over = true;
     return TIMED_OUT;
-  });
+  };
+  const out = stall > 0
+    ? stalled()
+    : wait(within, signal).then(() => {
+        over = true;
+        return TIMED_OUT;
+      });
+  const late = (name) => (stall > 0 ? `the arrival stopped coming for over ${stall} ms, at ${name}` : `the arrival took over ${within} ms, at ${name}`);
   const give = (reason) => {
     why = reason;
     if (!said) {
@@ -66,16 +91,17 @@ async function ready(steps, { within = WITHIN, wait = waitFor, log = (t) => cons
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
     if (!alive()) return give('the world was let go');
-    if (over) return give(`the arrival took over ${within} ms, at ${step.name}`);
+    if (over) return give(late(step.name));
     let r;
     try {
-      r = await Promise.race([Promise.resolve().then(() => step.run(got, signal)), out]);
+      r = await Promise.race([Promise.resolve().then(() => step.run(got, signal, beat)), out]);
     } catch (e) {
       return give(`${step.name} failed: ${e?.message ?? e}`);
     }
-    if (r === TIMED_OUT) return give(`the arrival took over ${within} ms, at ${step.name}`);
+    if (r === TIMED_OUT) return give(late(step.name));
     if (r == null) return give(`${step.name} gave nothing`);
     got = r;
+    beat();
     progress?.(from + ((to - from) * (i + 1)) / steps.length, step.name);
   }
   if (!alive()) return give('the world was let go');

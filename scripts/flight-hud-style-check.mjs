@@ -16,7 +16,7 @@
 // galaxy's `.galaxy-page > .universe-map.galaxy-map[data-ship='xwing']`.
 //
 // States: the overlay's 64 (each of data-static; data-off; data-hot; the
-// threats' data-on; data-way with data-hit; data-tough with data-kill, on
+// lock's data-friend; data-way with data-hit; data-tough with data-kill, on
 // or off), the cluster's 16 (.hud-cluster[data-on], .fc-target[data-on],
 // .fc-speed[data-boost], .hud-vitals[data-low]). For each, at 1440×900,
 // 390×844 and 844×390, with motion reduced and not: every element's
@@ -152,9 +152,9 @@ function measure({ part, states }) {
   const SET = {
     overlay: [
       ['static', [['.universe-hud', 'data-static']]],
-      ['off', [['.universe-lock', 'data-off'], ['.universe-threat', 'data-off'], ['.universe-mate', 'data-off']]],
+      ['off', [['.universe-lock', 'data-off'], ['.universe-mate', 'data-off']]],
       ['hot', [['.universe-lock', 'data-hot'], ['.universe-reticle', 'data-hot'], ['.universe-lead', 'data-hot']]],
-      ['threats', [['.universe-threat', 'data-on']]],
+      ['friend', [['.universe-lock', 'data-friend']]],
       ['way-hit', [['.universe-nav', 'data-way'], ['.universe-reticle', 'data-hit']]],
       ['tough-kill', [['.universe-lock', 'data-tough'], ['.universe-reticle', 'data-kill']]],
     ],

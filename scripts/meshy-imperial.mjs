@@ -52,8 +52,8 @@ const key = () => {
   if (!k) throw new Error('no Meshy key in the environment (meshy or MESHY_API_KEY)');
   return k;
 };
-async function api(method, path, body) {
-  const res = await fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${key()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+async function api(method, path, body, base = API) {
+  const res = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${key()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
   return JSON.parse(text);
@@ -155,10 +155,51 @@ async function retexture(name, mesh, style) {
   console.log(`${name}: ${raw}`);
 }
 
+// The Star Destroyer's gun houses (2026-12-15). The owner's hull has its eight heavy turrets as stacks of drums
+// with no gun on them; a gun house with its twin barrels is an addition that sits on a drum, his mesh untouched.
+// Nothing on Sketchfab matched (the turbolaser turrets found there are untextured grey boxes of 2,400 to 7,500
+// faces), so it is Text to 3D, in our own words, at the spec's settings. `turret <name>` makes the task once and
+// keeps its id; the fetch, the cut into a house and a barrel group and the mounting follow in their own change.
+export const TURRETS = {
+  'turbolaser-gun': {
+    prompt: 'A heavy twin-barrel laser cannon gun house for a science-fiction capital warship, the turret head alone: a low, wide, angular armoured housing, octagonal in plan, with flat sloped faceted armour plates and a raised sighting hood on its roof, and two thick short parallel cannon barrels side by side projecting from its front face, each barrel a stepped cylinder with a wide collar at its root and a muzzle ring. A flat underside to sit on a round turntable. No pedestal, no base, no ground.',
+    texture: 'Matte pale cool grey painted steel armour plate with fine recessed panel lines, small rivets and access hatches, light weathering and grime along the edges; the two barrels a darker gunmetal with heat discolouration at the muzzles. Physically based materials, no lighting or shadow painted into the colour.',
+  },
+};
+TURRETS['turbolaser-octuple'] = {
+  // (the owner, 2026-12-15, asked for it with eight: an Imperial II's flank turret is an octuple barbette)
+  prompt: 'A heavy eight-barrel laser cannon gun house for a science-fiction capital warship, the turret head alone: a low, wide, angular armoured housing, octagonal in plan, with flat sloped faceted armour plates and a raised sighting hood on its roof, and eight short thick parallel cannon barrels projecting from its front face in two level rows of four, one row above the other, evenly spaced, each barrel a stepped cylinder with a wide collar at its root and a muzzle ring. A flat underside to sit on a round turntable. No pedestal, no base, no ground.',
+  texture: TURRETS['turbolaser-gun'].texture.replace('the two barrels', 'the eight barrels'),
+};
+export const turretBody = (name) => {
+  const t = TURRETS[name];
+  if (!t) throw new Error(`no turret ${name}`);
+  return modelBody({ prompt: t.prompt, texture_prompt: t.texture, close: true });
+};
+async function turret(names) {
+  const s = await load();
+  for (const n of names) {
+    const key = `turret:${n}`;
+    if (s[key]?.task) {
+      console.log(`${n}: task ${s[key].task} already made`);
+      continue;
+    }
+    const body = turretBody(n);
+    const { balance } = await api('GET', '/balance');
+    console.log(`balance ${balance}, this step ${credits({ close: true })}`);
+    if (balance < credits({ close: true })) throw new Error('the balance is short');
+    const { result } = await api('POST', '/text-to-3d', body, 'https://api.meshy.ai/openapi/v2');
+    s[key] = { task: result, words: true, model: body.ai_model, settings: { geometry_resolution: body.geometry_resolution, should_remesh: body.should_remesh, texture_model: body.texture_model, texture_resolution: body.texture_resolution, enable_pbr: body.enable_pbr } };
+    await save(s);
+    console.log(`${n}: task ${result}`);
+  }
+}
+
 const main = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 const [step, ...names] = main ? process.argv.slice(2) : [];
 if (step === 'balance') console.log((await api('GET', '/balance')).balance);
 else if (step === 'make') await make(names);
 else if (step === 'fetch') await fetchAll(names);
 else if (step === 'retexture') await retexture(...names);
+else if (step === 'turret') await turret(names);
 else if (step) throw new Error(`no step ${step}: views (by hand), make, fetch, retexture <name> <mesh.glb> <style.jpg | "style text">, balance`);

@@ -781,6 +781,19 @@ body:has(.universe-panel) .guide-btn { display: none; }
   transition: opacity 0.25s;
 }
 .universe-prompt[data-on] { opacity: 1; }
+.capital-prompt {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--hud-edge, 16px));
+  padding: 12px;
+  border-radius: var(--r-panel);
+  text-align: center;
+  pointer-events: auto;
+}
+.capital-prompt strong { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; }
+.capital-prompt .chip { min-height: 44px; justify-content: center; }
 /* the key first, a real <kbd> the scene writes in (scene.js), so a screen
    reader hears it; a touch screen has no key to press */
 .universe-prompt-key { margin-right: 0.5em; }

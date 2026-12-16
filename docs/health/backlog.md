@@ -5,7 +5,7 @@ What the steward repairs next when nothing is over budget: the first unchecked i
 ## Boundaries
 
 - [ ] **`src/lib/view.js` imports from `src/components`.** Move what it needs down or invert the dependency. Done: `boundary-breaks` counts one fewer; `/`, `/home` and `/universe` unchanged in the browser.
-- [ ] **`src/lib/seeded.test.js` imports from `src/components`.** A test under `lib` that needs a component's data belongs beside that component, or the data belongs in `src/data`.
+- [x] **src/lib/seeded.test.js imports from `src/components`.** A test under `lib` that needs a component's data belongs beside that component, or the data belongs in `src/data`. Done (2026-12-15): the test moved whole to src/components/middleearth/shire/seeded.test.js, its body unchanged and its two imports rewritten; `boundary-breaks` 475 → 474, its budget lowered to match.
 
 ## Big files (one a run, biggest first; the recipe is in `RULES.md`)
 

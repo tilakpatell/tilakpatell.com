@@ -5,13 +5,14 @@ import { LIFE, expanseLife } from '../../../lib/land/flight/lifeTables';
 import { SITE_GROUND, SITE_LAYERS } from '../../../lib/land/flight/planetTables';
 import { makeSector } from '../gen/sector.js';
 import { UNIVERSE, hash64 } from '../gen/seed.js';
-import { moonsOf } from '../gen/systems.js';
+import { familyOf } from '../../../lib/land/flight/astraSpec';
 import { FIGURES, GALAXY_KINDS, SURFACE_MODELS } from '../../galaxy/shared/models';
 import { SITES } from '../../galaxy/shared/ground';
 import { BUILT_KINDS } from '../../universe/shared/flying';
 import { chartedAt } from '../../../lib/land/flight/generated';
-import { planetField } from '../../../lib/land/flight/field';
 import { sphereField } from '../../../lib/land/flight/sphereField';
+import { planetField } from '../../../lib/land/flight/field';
+import { worldOf, heightOf } from '../../../lib/space/world';
 import { astraOf } from '../../../lib/space/astra';
 import { rogueTypeOf } from '../../../lib/space/planetLook';
 import { WONDER_DRAWN } from '../gen/tables';
@@ -83,31 +84,30 @@ describe('the flight’s planets, composed', () => {
     expect(expanseRow('E:1,0,0:0:1')).toEqual(expanseRow('e:1,0:0:1'));
   });
 
-  it('lands any moon the generator makes, and refuses one past the count', () => {
+  it('lands any moon the generator makes, wrapping saved moon indices past the count', () => {
     const p = makeSector(UNIVERSE, 3, -2).systems.flatMap((s) => s.planets).find((q) => q.moons > 0);
     const row = expanseRow(`${p.id}:0`);
     expect(row).toMatchObject({ id: `${p.id.toLowerCase()}:0`, parent: p.id.toLowerCase() });
-    expect(['rocky', 'icy']).toContain(row.type);
+    expect(planetSpecOf(row.id).type).toBe(familyOf(worldOf(row.id)));
     expect(planetSpecOf(row.id)).toMatchObject({ kind: 'moon', buildable: false });
-    // (past every moon it has: a giant's outer ones too)
-    expect(expanseRow(`${p.id}:${moonsOf(p).length}`)).toBeNull();
+    expect(planetSpecOf(`${p.id}:${p.moons}`).address).toBe(row.address);
   });
 
-  it('keeps each mined moon’s own relief from orbit through landing and a direct visit', () => {
+  it('keeps each moon’s relief from orbit through landing and a direct visit', () => {
     const heights = [];
-    for (const id of ['e:1,0:4:2:0', 'e:1,0:5:2:1', 'e:1,0:5:4:3']) {
-      const moon = placeOf(UNIVERSE, id).row;
-      expect(moon.mined).toBe(true);
-      const row = expanseRow(id);
+    const moons = fullSector(UNIVERSE, 1, 0, 0).systems.flatMap(s => s.planets.flatMap(p => p.moonList ?? [])).slice(0, 3);
+    expect(moons).toHaveLength(3);
+    for (const moon of moons) {
+      const row = expanseRow(moon.id);
       expect(row.seed).toBe(String(moon.seed));
       const search = '?at=17,-43,51';
-      const typed = flightRoute(id, { search });
-      const { spec, landing } = flightRoute(id, { search, state: { row } });
+      const typed = flightRoute(moon.id, { search });
+      const { spec, landing } = flightRoute(moon.id, { search, state: { row } });
       expect(spec).toEqual(typed.spec);
       expect(spec.kind).toBe('moon');
       expect(spec.astra).toEqual(astraOf(row));
       const height = planetField(spec).heightAt(...landing.start);
-      expect(height).toBeCloseTo(sphereField(spec).heightAt(dirOfLatLon(17, -43)), 5);
+      expect(height).toBeCloseTo(heightOf(worldOf(moon.id), dirOfLatLon(17, -43)), 5);
       heights.push(height);
     }
     expect(new Set(heights).size).toBe(heights.length);
@@ -285,34 +285,40 @@ describe('the row the universe sends, and the spot', () => {
     expect(r.spec).toBe(r.landing.spec);
     const c = chartCellOf(12, -40, plain.round.radius);
     expect(r.spec.pois[0].at).toEqual(chartedAt(plain, dirOfLatLon(c.lat, c.lon)).pois[0].at);
-    expect(r.spec.pois[0].at).not.toEqual(plain.pois[0].at);
+    expect(r.spec.pois[0].dir).not.toEqual(plain.pois[0].dir);
     expect(markersOf({ spec: r.spec }).filter((m) => m.kind === 'poi').map((m) => m.at)).toEqual(r.spec.pois.map((p) => p.at));
     expect(flightRoute(id, { search: '' }).spec).toEqual(plain);
   });
 });
 
-describe('with Astra’s worlds on (the switch, or ?astra=1 for the checks)', () => {
-  it('is off until the map’s systems are Astra’s: the planet seen is the planet landed on', async () => {
-    const { ASTRA_WORLDS } = await import('../../../lib/land/flight/planetSpec');
-    expect(ASTRA_WORLDS).toBe(false);
-    expect(planetSpecOf('e:2,1:3:0').address).toBeUndefined();
+describe('Astra’s worlds, the default flight', () => {
+  it('opens old saves on the same worlds as the map and ignores stale planet data', () => {
+    for (const row of EXPANSE) {
+      const spec = flightRoute(row.id, { state: { row: { ...row, name: 'Obsolete', seed: '42', address: undefined } } }).spec;
+      const world = worldOf(row.id);
+      expect(spec).toMatchObject({ id: row.id, address: world.id, name: world.name, seed: world.seed, type: familyOf(world), buildable: true });
+      expect(expanseRow(row.id)).toEqual(row);
+      expect(spec.astra).toEqual(astraOf(row));
+      expect(spec.name).toBe(row.name);
+      expect(spec.type).toBe(row.type);
+      expect(planetSpecOf(world.id)).toMatchObject({ ...spec, id: world.id, buildable: false });
+    }
   });
 
-  it('flies Astra’s world at the old id’s address, and an Astra address as it is', async () => {
-    const { worldOf } = await import('../../../lib/space/world');
-    const spec = planetSpecOf('e:2,1:3:0', { astra: true });
+  it('flies legacy ids and native addresses without a switch, keeping authored worlds separate', () => {
+    const spec = planetSpecOf('e:2,1:3:0');
     expect(spec.address).toBe(worldOf('e:2,1:3:0').id);
     expect(spec.id).toBe('e:2,1:3:0');
     expect(spec.hosted).toBeTruthy();
-    expect(planetSpecOf('u1:mw:42:1', { astra: true }).name).toBe(worldOf('u1:mw:42:1').name);
-    // an authored world is as it was
-    expect(planetSpecOf('hoth', { astra: true })).toEqual(planetSpecOf('hoth'));
+    expect(planetSpecOf('u1:mw:42:1').name).toBe(worldOf('u1:mw:42:1').name);
+    for (const bad of ['u1:mw:42:1234', 'u1:mw:42', 'u1:mw:00:1', 'u1:mw:-1:0']) expect(flightRoute(bad)).toBeNull();
+    expect(planetSpecOf('hoth').address).toBeUndefined();
+    expect(flightRoute('e:2,1:3:0', { search: '?astra=0' }).spec).toEqual(spec);
   });
 
-  it('hands the page one spec, its places travelling with the spot landed at, as far off as they were', async () => {
-    const { chartedAt } = await import('../../../lib/land/flight/generated');
-    const hosted = planetSpecOf('e:2,1:3:0', { astra: true });
-    const r = flightRoute('e:2,1:3:0', { search: '?at=12,-40,90&astra=1' });
+  it('hands the page one spec, its places travelling with the spot landed at, as far off as they were', () => {
+    const hosted = planetSpecOf('e:2,1:3:0');
+    const r = flightRoute('e:2,1:3:0', { search: '?at=12,-40,90' });
     expect(r.spec).toBe(r.landing.spec);
     expect(r.spec.hosted).toEqual(hosted.hosted);
     const c = chartCellOf(12, -40, hosted.round.radius);

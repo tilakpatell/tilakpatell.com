@@ -1,0 +1,9 @@
+# The dive holds for as long as its ground is coming, and with less motion too
+
+2026-12-15 on `claude/no-cover-after-descent`: planet flight’s second pull request, begun on `claude/descent-no-cover` and made again on today’s `main`, where the entry’s shots and the first-draw release had since landed. [The decision](../../../decisions/2026-12-15-no-cover-after-the-descent.md).
+
+- **A fixed limit gave slow machines up.** A held dive was given up 150 s past its hand-off however fast its world was coming: on a software renderer the flight had drawn behind the dive and the dive was cancelled all the same. Now each word of the world’s progress keeps the hold 20 s more (`sceneLanding.js`’s `keep`, `HELD.stall`; `descent.js` listens to the runtime’s `prepare` events and stops when the descent ends), and only a stall gives it up.
+- **A held frame is not a stall.** The hold’s clock spends a second at most on one frame (`HELD.frame`): a frame five minutes late, a driver compiling the ground’s program, no longer ends the dive before the next word can come.
+- **Less motion takes the same way.** The dive used to hand off at once to the route and its cloud cover. It is held now, its view still (no shots, no show), the flight made with less motion behind it, and it goes whole the moment the flight has drawn.
+- `scripts/fly-entry-check.mjs` (with `scripts/lib/fly-entry.mjs`, tested) samples the way down every 100 ms and fails on a card, a cover, a moment with no world drawing or a ship not drawn.
+- Tested: `sceneLanding.hold.test.js` (kept by progress, given up on a stall, a held frame, less motion) and `descent.test.js` (the world made with less motion, the hold kept by `prepare`, the listener let go). Not run here: the browser check, which a software renderer takes minutes over. [What is left](../../left/universe-flight/no-cover-after-the-descent.md).

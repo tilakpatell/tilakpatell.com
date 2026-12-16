@@ -25,8 +25,10 @@ export const tracked = (root, dir = 'public') => String(execFileSync('git', ['-C
 export const stem = (f) => f.replace(/\.(hq|lo|lod1|far|ultra)\.glb$/, '.glb').replace(/\.[^./]+$/, '');
 // a smaller copy in lod/ or sm/ is credited as the original one folder up;
 // and a hero cut in hero/ (galaxy/models.js's hero ships: its far copy is
-// lod/<kind>.glb beside it, docs/assets/hero-ships.md) is that original too
-const original = (f) => f.replace(/\/(lod|sm|hero)\/([^/]+)$/, '/$2');
+// lod/<kind>.glb beside it, docs/assets/hero-ships.md) is that original too,
+// as is a close-up cut in lod/hq/ (the galaxy's lod/hq/<kind>.glb at its
+// original's maps, two folders below the original it was cut from)
+const original = (f) => f.replace(/\/(lod\/hq|lod|sm|hero)\/([^/]+)$/, '/$2');
 
 export function credits(root) {
   const json = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));

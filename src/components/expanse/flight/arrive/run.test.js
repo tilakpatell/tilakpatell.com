@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { astraSpecOf } from '../../../../lib/land/flight/astraSpec';
 import { createArrivalRun } from './run.js';
 import { forgetGivenUp } from './prepare.js';
 import { clearingOf } from './plan.js';
@@ -44,6 +45,20 @@ describe('the arrival in the flight: readied, or the old start', () => {
     expect(run.focus(ship, 'down')).toBe(ship);
     run.dispose();
     expect(scene.getObjectByName('flight-arrival')).toBeUndefined();
+  });
+
+  it('hands off on hosted terrain with distant depth meshes pending, once the strike and plough are covered', async () => {
+    const ground = { ...groundOf(), stats: () => ({ under: true, leaves: 7, holes: 18 }) };
+    // An actual hosted spec has an Astra character, not the legacy
+    // terrain layers the old ground-paint sampler expects.
+    const spec = astraSpecOf('u1:mw:0:2');
+    for (const [want, kind] of [['crash', 'crash'], ['smooth', 'land']]) {
+      const run = make({ spec, ground, want, groundAt: () => 60 });
+      expect((await run.ready())?.kind).toBe(kind);
+      expect(run.info().drawn).toBe(true);
+      expect(ground.update).not.toHaveBeenCalled();
+      run.dispose();
+    }
   });
 
   it('gives the arrival up when the strike’s finest ground never comes: the old start, said once, the asking stopped', async () => {
@@ -150,5 +165,48 @@ describe('the arrival in the flight: readied, or the old start', () => {
     // (while it flies, the chase eases by the arrival's own seconds, however long the frame was capped to)
     run.step(0.05, at, { t: 2, camera: null });
     expect(run.step(0.05, at, { t: 2.4, camera: null }).dt).toBeCloseTo(0.4, 6);
+  });
+});
+
+describe('the capital flight prepared under the same cover', () => {
+  const flown = () => ({ ready: Promise.resolve(true), deploy: vi.fn(), chase: 120 });
+  it('uses the terrain worker, explains the fallback and keeps the fighter after handover', async () => {
+    const site = { mode: 'hover', x: 0, z: 0, heading: 0, keel: 700 };
+    const workers = { request: vi.fn(async () => ({ site })) };
+    const tell = vi.fn();
+    const pilot = flown();
+    const run = make({ want: 'smooth', capital: 'setdown', workers, tell, flown: pilot });
+    const a = await run.ready();
+    expect(workers.request).toHaveBeenCalledWith('flight-terrain', expect.objectContaining({ mode: 'setdown', type: 'berth' }));
+    expect(pilot.deploy).toHaveBeenCalledWith(site);
+    expect(a.kind).toBe('hover');
+    expect(a.end.phase).toBe('fly');
+    run.step(0, [0, 0, 0], { t: 0, camera: a.at(0).camera });
+    expect(tell).not.toHaveBeenCalled();
+    expect(run.step(0.1, [0, 0, 0], { t: 0.1, camera: a.at(0.1).camera }).look).toBeTruthy();
+    expect(run.step(0.1, [0, 0, 0], null).snap).toBe(true);
+    expect(tell).toHaveBeenCalledWith('toast', expect.objectContaining({ text: expect.stringMatching(/holding/i) }));
+    run.dispose();
+  });
+
+  it('comes to rest even on a reload without a spot and releases the settling dust', async () => {
+    const scene = new THREE.Group();
+    const run = make({ capital: 'setdown', want: null, landing: null, scene, groundAt: () => 20, flown: flown() });
+    const a = await run.ready();
+    expect(a.kind).toBe('setdown');
+    expect(a.end.phase).toBe('down');
+    const shade = scene.getObjectByName('flight-keel-shade');
+    expect(shade.position.y).toBeGreaterThanOrEqual(20);
+    expect(shade.material.depthWrite).toBe(false);
+    run.step(0.1, [0, 0, 0], { t: 0 }, a.at(0).ship);
+    const high = shade.material.uniforms.uRise.value;
+    run.step(0.1, [0, 0, 0], { t: a.T * 0.9 }, a.at(a.T * 0.9).ship);
+    expect(shade.material.uniforms.uRise.value).toBeLessThan(high);
+    expect(scene.getObjectByName('landing:puffs').count).toBeGreaterThan(0);
+    run.step(4, [0, 0, 0], null);
+    expect(scene.getObjectByName('landing:puffs')).toBeUndefined();
+    expect(scene.getObjectByName('flight-keel-shade')).toBe(shade);
+    run.dispose();
+    expect(scene.getObjectByName('flight-keel-shade')).toBeUndefined();
   });
 });

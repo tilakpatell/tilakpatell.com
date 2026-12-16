@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { POI_NAMES, chartedAt, groundRadius } from './generated';
 import { sphereField } from './sphereField';
 import { angleBetween, dirOfUv } from './sphere';
-import { planetSpecOf as specWith } from './planetSpec';
+import { rowSpecOf as specWith } from './planetSpec';
 import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated';
-import { EXPANSE, planetSpecOf } from './fixtures/expanse.js';
+import { SAMPLE as EXPANSE, rowSpecOf as planetSpecOf } from './fixtures/expanse.js';
 import { TYPE_LOOK } from './planetTables';
 import { generatedSpecOf } from './generated';
 import { planetLook } from '../../space/planetLook.js';
@@ -47,7 +47,7 @@ describe('generatedSpecOf', () => {
     }
   });
 
-  it('uses the same seeded geography and places on the thirteen buildable Expanse worlds', () => {
+  it('uses the same seeded geography and places on the historical buildable sample', () => {
     let places = 0;
     for (const row of EXPANSE) {
       const s = planetSpecOf(row.id);
