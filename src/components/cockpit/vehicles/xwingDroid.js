@@ -1,9 +1,11 @@
 // Behind the X-wing's canopy (./xwing.js): the fuselage running back from
 // the seat, the canopy's back glass and its hoop, and the droid's socket in
-// the deck with the ship's droid in it: Artoo (the site's own r2d2.glb, as
-// the Death Star has him), up out of the socket where you see him when you
-// look round and back over your shoulder, his dome split from his body as he
-// loads so it turns on its own now and then to look somewhere new. Until he
+// the deck with the ship's droid in it: Artoo (the 2017 game's astromech,
+// GAME_ARTOO, his own body and maps on his own skeleton, his dome turned by
+// its joint; where that file won't come, the site's r2d2.glb, his dome split
+// from his body as he loads), up out of the socket where you see him when you
+// look round and back over your shoulder, his dome turning now and then to
+// look somewhere new. Until he
 // lands (or where he won't load) a droid built here stands in: a brushed
 // dome on a ribbed collar with one amber eye and two status lamps that
 // blink. Both are lit by the cabin's key, as everything inside is.
@@ -16,12 +18,17 @@
 //     the stand-in's four draws (its metal, its dark parts, its band, its
 //     lamps), then Artoo's two (his body, his dome) once `model` (a promise
 //     of ARTOO's glTF) lands; artoo() → whether he has
+//   fitGameArtoo(gltf, { R, base, face }) → { group, dome, dispose } or null:
+//     the game's astromech copied with his skeleton, turned to face the seat,
+//     scaled so his dome is `R` across the middle, its foot `base` over the
+//     deck; `dome` an Object3D whose rotation.y turns his head joint
 //   fitArtoo(gltf, { R, base, floor, face }) → { group, dome, dispose } or null:
 //     his one mesh copied, its dome (over SEAM of his height) a mesh of its
 //     own on a pivot, scaled so the dome is `R` across the middle, its foot
 //     `base` over the deck, nothing kept of him lower than `floor`
 
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { roundedBox } from '../kit';
 import { unify } from './xwingDetail';
 
@@ -31,6 +38,12 @@ const DECK = 0.86;
 const BACK = 3.0; // where the deck ends, behind the wings' roots
 const RIM = 0.235; // the socket's hole
 export const ARTOO = '/models/galaxy/surface/r2d2.glb';
+// the game's astromech (src/lib/cast/bodies.js's `astromech`, from the bucket):
+// his colour, normal and roughness at 2,048 on 12,157 triangles, where
+// r2d2.glb is one 512 colour map on 3,150 (the characters census, 2026-12-16)
+export const GAME_ARTOO = '/models/galaxy/bf2017/crew/astromech.glb';
+// the game's figures face +z once their trajectory node is turned (lib/three/walrus.js's faceAlongZ)
+const AITRAJECTORY_TURN = [0, -Math.SQRT1_2, 0, Math.SQRT1_2];
 // where his dome meets his body, of his height (r2d2.glb's own: a gap in the
 // mesh from 0.79 to 0.815 of 1.09 m, measured)
 export const SEAM = 0.737;
@@ -167,7 +180,7 @@ export function droid(mats, { model = null } = {}) {
   model
     ?.then((gltf) => {
       if (gone || !gltf) return;
-      artoo = fitArtoo(gltf, { R, base: 0.08 });
+      artoo = gltf.scene?.getObjectByName?.('Head') ? fitGameArtoo(gltf, { R, base: 0.08 }) : fitArtoo(gltf, { R, base: 0.08 });
       if (!artoo) return;
       group.add(artoo.group);
       collar.visible = false;
@@ -186,7 +199,10 @@ export function droid(mats, { model = null } = {}) {
         next = t + 2.2 + ((t * 3.7) % 3.5);
       }
       dome.rotation.y += (aim - dome.rotation.y) * Math.min(1, dt * 3);
-      if (artoo) artoo.dome.rotation.y = dome.rotation.y;
+      if (artoo) {
+        artoo.dome.rotation.y = dome.rotation.y;
+        artoo.dome.onTurn?.();
+      }
       else lit.set(t, reduced);
     },
     dispose() {
@@ -276,6 +292,55 @@ export function fitArtoo(gltf, { R = 0.2, base = 0.08, floor = -0.05, face = 0 }
       g.dispose();
       // (his picture is the cache's: lib/three/gltfCache.js)
       mat.dispose();
+    },
+  };
+}
+
+// the game's astromech: his own skinned body, his head joint his dome's pivot
+export function fitGameArtoo(gltf, { R = 0.2, base = 0.08, face = Math.PI } = {}) {
+  if (!gltf?.scene) return null;
+  const body = cloneSkinned(gltf.scene);
+  body.getObjectByName('AITrajectory')?.quaternion.fromArray(AITRAJECTORY_TURN);
+  body.updateMatrixWorld(true);
+  const head = body.getObjectByName('Head');
+  if (!head) return null;
+  const seam = head.getWorldPosition(new THREE.Vector3()).y;
+  // his dome's width: the points of him over the head joint, as he stands bound
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  const p = new THREE.Vector3();
+  body.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false; // (skinned: his bounds are his bind pose's)
+    const pos = o.geometry.attributes.position;
+    // (a skinned point where his bones put it, then into the world)
+    const at = o.isSkinnedMesh ? (i) => o.getVertexPosition(i, p) : (i) => p.fromBufferAttribute(pos, i);
+    for (let i = 0; i < pos.count; i++) {
+      at(i).applyMatrix4(o.matrixWorld);
+      if (p.y < seam) continue;
+      x0 = Math.min(x0, p.x);
+      x1 = Math.max(x1, p.x);
+    }
+  });
+  if (!(x1 > x0)) return null;
+  const s = R / ((x1 - x0) / 2);
+  const group = new THREE.Group();
+  group.scale.setScalar(s);
+  group.position.y = base - seam * s;
+  group.rotation.y = face;
+  group.add(body);
+  // the dome's turn about the world's up, which is his head joint's own x
+  const rest = head.quaternion.clone();
+  const turn = new THREE.Quaternion();
+  const X = new THREE.Vector3(1, 0, 0);
+  const dome = new THREE.Object3D();
+  dome.onTurn = () => head.quaternion.copy(rest).multiply(turn.setFromAxisAngle(X, dome.rotation.y));
+  return {
+    group,
+    dome,
+    // (his geometry and maps are the cache's: lib/three/gltfCache.js)
+    dispose() {
+      body.traverse((o) => o.skeleton?.dispose?.());
     },
   };
 }

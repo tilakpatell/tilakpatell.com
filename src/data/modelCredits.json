@@ -1676,7 +1676,7 @@
     "also": [
       "galaxy"
     ],
-    "note": "The author's mesh and textures, rigged on a humanoid skeleton with Meshy (meshy.ai) so it can walk."
+    "note": "Made with Meshy AI (meshy.ai, multi-image to 3D, meshy-7.5, 4K geometry, 8K PBR maps; task 01a27db4-87c4-76e0-b923-b600512c49ff) from pictures of the author's model above (front, side and back) and the prompt 'pilot', remeshed to 300,000 triangles and rigged on a humanoid skeleton with Meshy at 1.80 m, cut to 60,000 triangles and 2,048 colour, normal and roughness-metal maps (16 December 2026). The author's model, which it replaces, was 6,008 triangles with one 512 colour map."
   },
   "crew-vader": {
     "title": "Darth Vader",
@@ -6920,6 +6920,160 @@
       "galaxy"
     ]
   },
+  "astra-rocks-granite-big-grey": {
+    "title": "Gray Big Rock",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/big-grey.near.glb"
+  },
+  "astra-rocks-granite-grey-block": {
+    "title": "Granite stone grey 02",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/grey-block.near.glb"
+  },
+  "astra-rocks-granite-pink-granite": {
+    "title": "Granite stone pink 01",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/pink-granite.near.glb"
+  },
+  "astra-rocks-granite-weathered": {
+    "title": "Weathered stone",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/506f25b6a2724f8ba67ab26cff66bdf3",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/weathered.near.glb"
+  },
+  "astra-rocks-basalt-black-1": {
+    "title": "Stone black 1",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/738c91671bf2440e9b4e15477874cbc1",
+    "where": "universe",
+    "as": "Black stone stone on generated planets",
+    "file": "/astra/rocks/basalt/black-1.near.glb"
+  },
+  "astra-rocks-basalt-black-2": {
+    "title": "Stone black 2",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/357eec738391460dac2567eb27461b26",
+    "where": "universe",
+    "as": "Black stone stone on generated planets",
+    "file": "/astra/rocks/basalt/black-2.near.glb"
+  },
+  "astra-rocks-basalt-black-3": {
+    "title": "Stone black 3",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/8a08e2306d4341998760a80bde04a099",
+    "where": "universe",
+    "as": "Black stone stone on generated planets",
+    "file": "/astra/rocks/basalt/black-3.near.glb"
+  },
+  "astra-rocks-sandstone-yellow-granite": {
+    "title": "Granite stone yello 01",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/feba4a4b232e4e848df6a5a775eb26cb",
+    "where": "universe",
+    "as": "Yellow sandstone stone on generated planets",
+    "file": "/astra/rocks/sandstone/yellow-granite.near.glb"
+  },
+  "astra-rocks-sandstone-yellow-2": {
+    "title": "Yello rock 2",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/b50074c7ae6f4b30931c5d3f45f34f4a",
+    "where": "universe",
+    "as": "Yellow sandstone stone on generated planets",
+    "file": "/astra/rocks/sandstone/yellow-2.near.glb"
+  },
+  "astra-rocks-sandstone-yellow-3": {
+    "title": "Yello rock 3",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/ef0e5c67c9934c34988036161bac620b",
+    "where": "universe",
+    "as": "Yellow sandstone stone on generated planets",
+    "file": "/astra/rocks/sandstone/yellow-3.near.glb"
+  },
+  "astra-rocks-sandstone-brown-granite": {
+    "title": "Granite stone brown 02",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/585b09b796e745be960f80fdb6bcd4a0",
+    "where": "universe",
+    "as": "Yellow sandstone stone on generated planets",
+    "file": "/astra/rocks/sandstone/brown-granite.near.glb"
+  },
+  "astra-rocks-gazorp-red-rawscan-14": {
+    "title": "Rock Stone 14 .::RAWscan::.",
+    "author": "spogna",
+    "authorUrl": "https://sketchfab.com/spogna",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/3b8de09bc6344f46a493d86e4e4d9678",
+    "where": "universe",
+    "as": "Orange desert boulders stone on generated planets",
+    "file": "/astra/rocks/gazorp-red/rawscan-14.near.glb"
+  },
+  "astra-rocks-gazorp-red-red-rock": {
+    "title": "Red Rock Photo-scan Gameready",
+    "author": "klessgyzen",
+    "authorUrl": "https://sketchfab.com/klessgyzen",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/66b9ecc1a1a14a2e8e7234e9363b7360",
+    "where": "universe",
+    "as": "Orange desert boulders stone on generated planets",
+    "file": "/astra/rocks/gazorp-red/red-rock.near.glb"
+  },
+  "astra-rocks-gazorp-red-red-big": {
+    "title": "Red Big Stone",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/82ed6e8d09b140b9816c39dc17946932",
+    "where": "universe",
+    "as": "Orange desert boulders stone on generated planets",
+    "file": "/astra/rocks/gazorp-red/red-big.near.glb"
+  },
   "astra-plants-red-oak-forest-1": {
     "title": "Realistic HD Northern red oak (76/138)",
     "author": "PlantCatalog",
@@ -7007,5 +7161,93 @@
     "where": "universe",
     "as": "Northern red oak, stump and roots, on generated planets",
     "file": "/astra/plants/red-oak/stump.near.glb"
+  },
+  "astra-plants-black-spruce-forest-1": {
+    "title": "Realistic HD Black spruce (17/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/61f8684460e84642828926daa0669e7f",
+    "where": "universe",
+    "as": "Black spruce, juvenile tree in a closed stand, on generated planets",
+    "file": "/astra/plants/black-spruce/forest-1.near.glb"
+  },
+  "astra-plants-black-spruce-forest-2": {
+    "title": "Realistic HD Black spruce (18/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/97d859df746444629e0a404de2948981",
+    "where": "universe",
+    "as": "Black spruce, adult tree in a closed stand, on generated planets",
+    "file": "/astra/plants/black-spruce/forest-2.near.glb"
+  },
+  "astra-plants-black-spruce-forest-3": {
+    "title": "Realistic HD Black spruce (19/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/3232c3022f2947b7999de0941ede5653",
+    "where": "universe",
+    "as": "Black spruce, mature tree in a closed stand, on generated planets",
+    "file": "/astra/plants/black-spruce/forest-3.near.glb"
+  },
+  "astra-plants-black-spruce-forest-4": {
+    "title": "Realistic HD Black spruce (20/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/6d5a1c8af0c14b329e9ed22b8f3bcbb1",
+    "where": "universe",
+    "as": "Black spruce, old tree in a closed stand, on generated planets",
+    "file": "/astra/plants/black-spruce/forest-4.near.glb"
+  },
+  "astra-plants-black-spruce-forest-5": {
+    "title": "Realistic HD Black spruce (15/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/427c20903d2244a08579a5c35d2fc96b",
+    "where": "universe",
+    "as": "Black spruce, old boreal tree, on generated planets",
+    "file": "/astra/plants/black-spruce/forest-5.near.glb"
+  },
+  "astra-plants-black-spruce-open-5": {
+    "title": "Realistic HD Black spruce (5/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/8ebbff34d0be40498308eeca5b6ddb2f",
+    "where": "universe",
+    "as": "Black spruce, old open-grown tree, on generated planets",
+    "file": "/astra/plants/black-spruce/open-5.near.glb"
+  },
+  "astra-plants-black-spruce-snag": {
+    "title": "Realistic HD Black spruce (34/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/005a861735254a8fb416c7deb58a3198",
+    "where": "universe",
+    "as": "Black spruce, standing dead mature tree, on generated planets",
+    "file": "/astra/plants/black-spruce/snag.near.glb"
+  },
+  "astra-plants-black-spruce-stump": {
+    "title": "Realistic HD Black spruce (37/38)",
+    "author": "PlantCatalog",
+    "authorUrl": "https://sketchfab.com/PlantCatalog",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/8422cbfa49cd4e258ab93f072cd1b9d5",
+    "where": "universe",
+    "as": "Black spruce, broken trunk base, on generated planets",
+    "file": "/astra/plants/black-spruce/stump.near.glb"
   }
 }

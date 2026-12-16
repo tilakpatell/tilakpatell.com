@@ -16,14 +16,21 @@
 //     a ship within GUN_RANGE fires a heavy bolt every FOE_RELOAD seconds at one of the ship's
 //     systems, taken in turn down AIMS (the shields first, then what flies and fights her), from
 //     one of its own guns where its model has them (the nearest few to the ship, in turn: nearGun); a
-//     fighter within FIGHTER_RANGE fires its own guns at the nearest battery or the sensors
-//   strikes(watch, fight) → [event]   the enemy's bolts that have reached the system they were laid
-//     on, taken out of flight and their hits taken: { type: 'struck', system, at, kind, shield }
+//     fighter within FIGHTER_RANGE fires its own guns at the nearest battery or the sensors, or, while the
+//     ship's own fighter is out (watch.fighter) and within FIGHTER_RANGE of it, at that fighter, led
+//     where it will be (lib/combat/aim.js's lead)
+//   strikes(watch, fight, dt) → [event]   the enemy's bolts that have reached the system they were laid
+//     on, taken out of flight and their hits taken: { type: 'struck', system, at, kind, shield }; a bolt
+//     laid on the flown fighter that passed within FIGHTER_REACH of it over its last step (dt) is
+//     { type: 'fighter-hit', at, kind, damage, from, by } (from: where it was fired, metres in space),
+//     one that missed flies on, laid on nothing
 //   outWords(ship) → what is knocked out, in a line ('' when nothing is)
 
 import { BOLTS, gunAt, gunWorks } from './battle';
 import { effectsOf } from '../../../lib/capital/systems';
 import { fromShip } from './space';
+import { lead } from '../../../lib/combat/aim';
+import { velocityOfFighter } from './sortieRules';
 
 export const MOUNTS = Object.freeze({
   shields: Object.freeze({ at: Object.freeze([0, 120, 250]), size: 160 }),
@@ -44,6 +51,8 @@ export const FOE_RELOAD = 9;
 export const FIGHTER_RELOAD = 2;
 export const AIMS = Object.freeze(['shields', 'engines', 'bridge', 'hangar', 'sensors']);
 export const REACHED = 45;
+// how near a bolt laid on the flown fighter must pass it to hit (the TIE Advanced is about 9 m long)
+export const FIGHTER_REACH = 8;
 
 export function mountsOf(ship, guns = null) {
   const out = { ...MOUNTS };
@@ -96,6 +105,16 @@ export function enemyFire(watch, fight, cursor, slice = 2) {
   for (let n = 0; n < Math.min(slice, foes.length); n++, at = (at + 1) % foes.length) {
     const foe = foes[at];
     if (fight.battle.time < (foe.next ?? 0)) continue;
+    const own = foe.small && watch.fighter;
+    if (own && Math.hypot(own.at[0] - foe.at[0], own.at[1] - foe.at[1], own.at[2] - foe.at[2]) <= FIGHTER_RANGE) {
+      // the flown fighter first: led where it will be, if it holds its course
+      const to = lead(own.at, velocityOfFighter(own), foe.at, BOLTS.fighter.speed);
+      const d = [to[0] - foe.at[0], to[1] - foe.at[1], to[2] - foe.at[2]];
+      const len = Math.hypot(d[0], d[1], d[2]) || 1;
+      foe.next = fight.battle.time + FIGHTER_RELOAD;
+      fight.battle.bolts.push({ kind: 'fighter', at: [...foe.at], velocity: d.map((v) => (v / len) * BOLTS.fighter.speed), by: foe.id, aim: 'fighter', from: [...foe.at], flown: 0 });
+      continue;
+    }
     const range = Math.hypot(foe.at[0] - watch.pose.at[0], foe.at[1] - watch.pose.at[1], foe.at[2] - watch.pose.at[2]);
     if (range > (foe.small ? FIGHTER_RANGE : GUN_RANGE)) continue;
     let aim;
@@ -123,11 +142,40 @@ export function enemyFire(watch, fight, cursor, slice = 2) {
   return at;
 }
 
-export function strikes(watch, fight) {
+// the least distance from p to the segment a → b
+function passed(p, a, b) {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+  const t = l2 > 0 ? Math.min(1, Math.max(0, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l2)) : 0;
+  return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t);
+}
+
+function atFighter(watch, bolt, dt, events) {
+  const f = watch.fighter;
+  if (!f) {
+    bolt.aim = null;
+    return;
+  }
+  const back = [bolt.at[0] - bolt.velocity[0] * dt, bolt.at[1] - bolt.velocity[1] * dt, bolt.at[2] - bolt.velocity[2] * dt];
+  if (passed(f.at, back, bolt.at) <= FIGHTER_REACH) {
+    events.push({ type: 'fighter-hit', at: [...f.at], kind: bolt.kind, damage: BOLTS[bolt.kind].damage, from: bolt.from ?? back, by: bolt.by });
+    return true;
+  }
+  // gone by it: a miss flies on, laid on nothing
+  const d = [f.at[0] - bolt.at[0], f.at[1] - bolt.at[1], f.at[2] - bolt.at[2]];
+  if (d[0] * bolt.velocity[0] + d[1] * bolt.velocity[1] + d[2] * bolt.velocity[2] <= 0) bolt.aim = null;
+}
+
+export function strikes(watch, fight, dt = 0) {
   const events = [];
   const mounts = mountsOf(watch.ship(), fight.mounts);
   const kept = [];
   for (const bolt of fight.battle.bolts) {
+    if (bolt.aim === 'fighter') {
+      if (!atFighter(watch, bolt, Math.max(0, dt), events)) kept.push(bolt);
+      continue;
+    }
     const m = bolt.aim && mounts[bolt.aim];
     if (!m) {
       kept.push(bolt);

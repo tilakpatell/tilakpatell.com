@@ -1,12 +1,12 @@
 /* global window, KeyboardEvent, document, requestAnimationFrame */
 // The walk aboard the Falcon (src/components/universe/aboard/), shot in a browser against a dev server already up:
-// the universe map flown in the Falcon, V into the pilot's seat, E to stand up, then the walk put at each place
-// and shot; last, E at the seat to sit back down, and the flight's HUD checked back.
+// the universe map flown in the Falcon, V straight onto your feet inside her, then the walk put at each place and
+// shot; then E at the seat to sit back down, and last V from the seat back out behind the ship.
 //
 //   node scripts/falcon-tour-shots.mjs [--url http://127.0.0.1:5188] [--out dir] [--quality high] [--tablet]
 //
 // Writes <out>/<place>.png for each of PLACES. Each finding is a line, `ok   …` or `FAIL …`; the exit code is how
-// many FAILs. --tablet: a 1024 × 768 touch tablet, the stand up and the sit down by a tap on the prompt.
+// many FAILs. --tablet: a 1024 × 768 touch tablet, the ladder and the sit down by a tap on the prompt.
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { openUniverse } from './lib/flight-open.mjs';
@@ -58,15 +58,10 @@ const tapPrompt = async () => {
 const promptText = () => page.evaluate(() => document.querySelector('.universe-prompt')?.textContent ?? '');
 try {
   await page.waitForSelector('.universe-reticle', { timeout: 300000 });
+  // V from behind the ship: straight up on your feet inside her (insideOf.js), once her inside has built
   await press('v');
-  await page.waitForFunction(() => window.__universe().cab === 'falcon', null, { timeout: 600000, polling: 500 });
-  await page.waitForFunction(() => window.__universeDebug?.falconWalk?.ready(), null, { timeout: 600000, polling: 1000 });
-  await page.waitForFunction(() => /Stand up/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, { timeout: 120000, polling: 500 });
-  say(true, `in the seat, the prompt: “${await promptText()}”`);
-  if (tablet) await tapPrompt();
-  else await press('e');
-  await page.waitForFunction(() => window.__universeDebug?.falconWalk?.hides(), null, { timeout: 60000, polling: 250 });
-  say(true, 'stood up: aboard');
+  await page.waitForFunction(() => window.__universeDebug?.falconWalk?.hides(), null, { timeout: 600000, polling: 1000 });
+  say(true, 'V: on your feet aboard');
   for (const p of PLACES) {
     await page.evaluate((q) => window.__universeDebug.falconWalk.put(q), p);
     await frames(4);
@@ -101,6 +96,10 @@ try {
   await page.waitForFunction(() => !window.__universeDebug?.falconWalk?.hides(), null, { timeout: 30000, polling: 250 });
   const back = await page.waitForFunction(() => window.__universe?.()?.cab === 'falcon' && window.__universe().view === 'cockpit', null, { timeout: 60000, polling: 250 }).then(() => 'cockpit', () => page.evaluate(() => window.__universe?.()?.view ?? 'none'));
   say(/Take the controls/.test(sitLine) && back === 'cockpit', `at the seat, “${sitLine}”; sat down, flying from the ${back}`);
+  // V in the seat: back out behind her
+  await press('v');
+  const outside = await page.waitForFunction(() => window.__universe?.()?.view === 'chase', null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+  say(outside, `V in the seat: ${outside ? 'back behind the ship' : 'still in the seat'}`);
   if (errors.length) say(false, `page errors: ${errors.slice(0, 3).join(' | ')}`);
 } catch (e) {
   say(false, String(e).slice(0, 300));

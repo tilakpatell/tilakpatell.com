@@ -8,6 +8,7 @@
 //   retarget, invalidate, reduced, onFoot, wall, settle })
 //   resolve(id) → Destination | null: a generated place among the sectors
 //     the scene has (places/resolve.js, never building one)
+//   solids() → the frame's solids ({ at, r }), which a jump's line comes off (optional)
 //   fetch(id) → Promise<Destination | null>, missing(id) → true when the
 //     id's sector isn't at hand: the worker pool's, optional
 //   → { travel(id, drive), stopHops(), continueHops(), dropAuto(), arriveAt(park), navTo(id),
@@ -27,9 +28,10 @@
 // A trip's end is state.arrived, a new object each time.
 
 import { HYPER, driveById, hyperState, legOf, parkFor } from './nav';
+import { clearLine } from '../../lib/flight/jump';
 import { jumpOrbit } from './jumpOrbit';
 import { portalById } from './portals';
-import { OPEN_SPACE, headingTo, isGoal } from './ship';
+import { OPEN_SPACE, headingTo, isGoal, noseOf } from './ship';
 import { atTime, canonicalPlace } from './places/ids';
 import { followPark, parkPlace, placeSpace } from './places/park';
 import { REAIM_MS, parkBehind, pilotId, pilotSpace, reached } from './pilotGoal';
@@ -169,7 +171,10 @@ export function createTrips(deps) {
       const l = Math.hypot(dx, dy, dz) || 1;
       deps.powers().cancel();
       deps.unique().clear();
-      state.jump = { id, park, phase: 'align', age: 0, dir: [dx / l, dy / l, dz / l], at: Infinity, name: pose?.name ?? null, place, world };
+      // (the line it comes round onto, off any star or world standing between: past the Sun's limb, never into
+      // its disc, lib/flight/jump.js's clearLine)
+      const dir = clearLine([s.x, s.y, s.z], [dx / l, dy / l, dz / l], deps.solids?.(), { far: l, nose: noseOf(s) });
+      state.jump = { id, park, phase: 'align', age: 0, dir, at: Infinity, name: pose?.name ?? null, place, world };
     } else {
       if (hyper) {
         // (not yet: on super speed instead, and the HUD says why)

@@ -15,6 +15,15 @@ import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
 import { createFight } from './capital/fight';
+import { createBridgeGlass } from './capital/bridgeGlass';
+import { outsideFor } from './capital/space';
+import { setShip } from './shipState';
+import { setOutside, STANDING } from './outsideState';
+import { plan } from '../../lib/rooms/stream';
+import { arrive, crossing, JOINS, layoutOf, toHull, walked } from './shipWalk';
+import { createCar, DECKS, DOORS } from './liftCar';
+import { createPeople } from './people';
+import { createPerson, stoodAt } from './deckPerson';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -31,6 +40,8 @@ const rooms = {
   training: [() => import('./training'), 'corridor-wear'],
   gunnery: [() => import('./gunnery'), 'bridge-metal'],
   control: [() => import('./control'), 'bridge-metal', 'corridor-wear'],
+  // the lift's car, ridden between the decks (./liftCar.js)
+  lift: [() => import('./lift'), 'bridge-metal'],
   // the capital ship's stations taken: views that draw themselves (./capital/)
   ...STATION_ROOMS,
 };
@@ -71,7 +82,14 @@ export function create(canvas, ctx) {
   const watch = ctx.watch ?? createWatch();
   // the fight round it (./capital/fight.js): the enemy's line is one of the galaxy's own battles,
   // lent by the page (ctx.loadFoes: the galaxy's shared face), laid out once it has come
-  const fight = createFight(watch);
+  // (ctx.onFighterHit: the page's, told when an enemy bolt meets the flown fighter)
+  const fight = createFight(watch, { onFighterHit: (hit) => ctx.onFighterHit?.(hit) });
+  // the decks read the one ship and what lies outside her as she heads now (./shipState.js, ./outsideState.js)
+  const unstep = watch.onStep(({ ship, pose }) => {
+    setShip(ship);
+    setOutside(outsideFor(pose, STANDING));
+  });
+  let glass = null;
   fight.standing = TOUR_WORLD;
   let loadFoe = null;
   ctx.loadFoes?.().then((galaxy) => {
@@ -82,6 +100,38 @@ export function create(canvas, ctx) {
   }, () => {});
   let viaDeck = false, pending = null, said, helm = false, aimed = '', rows = '', attacks = null;
   let current, busy = false, drag, active = true, door, entering, held, error;
+  // the rooms that stand built (./shipWalk.js's SHIP, by lib/rooms/stream.js's plan): the one drawn,
+  // and those a doorway from it, so a door is walked through and nothing loads
+  const built = new Map(), making = new Map();
+  let streaming = 0;
+  // the lift's car (./liftCar.js): its door is a doorway of the deck it stands at, or is bound for
+  const car = createCar();
+  // the two people the ship is walked as (./people.js): the one walked now, and where the other was left
+  const people = createPeople();
+  // the one not walked, stood where he was left (./deckPerson.js): one figure, in whatever room's scene that is
+  let figure = null, figureJob = null;
+  function staff() {
+    const at = current && stoodAt(people, current.id);
+    if (!at) return figure?.away();
+    if (figure) return figure.put({ ...at, floor: current.floor ?? 0 }, current.scene);
+    figureJob ??= createPerson(at.who).then((made) => {
+      if (!active) return made?.dispose();
+      figure = made;
+      if (figure) staff();
+    }, () => {});
+  }
+  // a room walked on a person's own feet (not a view from outside, a seat, or a deck with a walker of its own)
+  const onFoot = (room) => Boolean(room?.bounds) && !room.draw && !room.advance && room.id !== 'cockpit' && room.id !== 'exterior';
+  const doorsNow = () => [...JOINS, DOORS.find((d) => d.deck === car.deck)];
+  const byLift = (a, b) => DOORS.some((d) => d.a.room === a) && DOORS.some((d) => d.a.room === b);
+  const roomOf = (deck) => DECKS.find((d) => d.deck === deck).room;
+  function ride(deck) {
+    if (!car.ride(deck)) return;
+    // (the deck it is bound for is built on the way, and the one left is freed)
+    stream();
+    door = null;
+    inform();
+  }
   let width = 1, height = 1;
 
   function stop() {
@@ -105,7 +155,8 @@ export function create(canvas, ctx) {
   }
   const caster = () => ({ at: current.camera.position.toArray(), facing: facingOf(current.camera) });
   function power(name) {
-    if (!force || !current || busy) return { ok: false, why: 'unready' };
+    // (the Force is Vader's alone)
+    if (!force || !current || busy || !people.has(name)) return { ok: false, why: 'unready' };
     const out = force.cast(name, caster(), performance.now() / 1000);
     ctx.onPower?.(name, out);
     invalidate();
@@ -140,6 +191,7 @@ export function create(canvas, ctx) {
       destinations: current?.destinations,
       note: current?.note?.() || said || null,
       helm,
+      who: people.who,
       attacks: helm ? attacks : null,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
@@ -147,10 +199,20 @@ export function create(canvas, ctx) {
   function nearby() {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
-    if (current.nearby) return current.nearby();
+    // (the hull seen from outside is left by going back aboard)
+    if (id === 'exterior') return 'aboard';
+    if (current.nearby) {
+      // (a hatch that leads to a deck the lift serves is walked: the car is at its door)
+      const hatch = current.nearby();
+      if (hatch) return byLift(id, hatch) ? null : hatch;
+      // (no door here: a station standing in the room is still offered, the gunnery room's)
+      return stationNear(id, x, z, camera.rotation.y);
+    }
     if (helm) return 'helm-off';
-    const next = destination(id, x, z, camera.rotation.y, berths) ?? stationNear(id, x, z, camera.rotation.y);
-    return id === 'hangar' && viaDeck && next === 'corridor' ? 'deck' : next;
+    // (a doorway that is walked has no prompt: the walker goes through it)
+    const way = destination(id, x, z, camera.rotation.y, berths);
+    if (id === 'hangar' && viaDeck && way === 'corridor') return 'deck';
+    return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y);
   }
   function place(index = 0, from) {
     const { id, camera, spots } = current;
@@ -159,6 +221,8 @@ export function create(canvas, ctx) {
     camera.rotation.order = 'YXZ';
     camera.position.fromArray(view.position);
     camera.lookAt(...view.target);
+    // (a room is entered at the eye of whoever walks it: the room's other views are its own)
+    if (onFoot(current) && (index === 0 || from)) camera.position.y = people.eye(current.floor);
     current.select?.(view);
     if (id === 'corridor' && from) {
       camera.position.z = from === 'bridge' ? -14.8 : 14.8;
@@ -193,63 +257,184 @@ export function create(canvas, ctx) {
     inform();
     invalidate();
   }
+  // A room built and kept: its module, its scans, its scene. One build a room at a time.
+  function make(id) {
+    if (making.has(id)) return making.get(id);
+    const job = (async () => {
+      const [load, ...names] = id === 'deck' ? [ctx.loadDeck] : rooms[id];
+      const loader = new T.TextureLoader();
+      const maps = new Map();
+      try {
+        const prefix = import.meta.env.BASE_URL + 'models/imperial/interior/';
+        const [module] = await Promise.all([load(), ...names.map(async (name) => {
+          maps.set(name, await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp')));
+        })]);
+        if (!active) throw new Error('The tour was left');
+        const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, fight, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), go: (to) => change(to, true), car, ride });
+        const room = { ...next, id, maps, fov: next.camera.fov };
+        if (!active) {
+          release(room);
+          return null;
+        }
+        maps.forEach((map) => { map.anisotropy = aniso; });
+        built.set(id, room);
+        return room;
+      } catch (err) {
+        maps.forEach((map) => map.dispose());
+        throw err;
+      } finally {
+        making.delete(id);
+      }
+    })();
+    making.set(id, job);
+    return job;
+  }
+  // The rooms round the walker: a room a doorway away is built before it is reached, and one out
+  // of reach is freed. A view outside the ship's plan (the hull, a cockpit, a station taken) stands alone.
+  function stream() {
+    const here = current.id;
+    const ship = layoutOf(doorsNow());
+    const want = plan(ship, here, () => false, built.keys());
+    for (const [id, room] of [...built]) {
+      if (id === here || !(want.free.has(id) || !ship.rooms.has(here))) continue;
+      // (whoever stands in it is not the room's to free)
+      if (figure?.root.parent === room.scene) figure.away();
+      built.delete(id);
+      release(room);
+    }
+    // (a freed room hands the renderer's clipping back as it found it: the rooms that stand still clip)
+    if ([...built.values()].some((room) => room.bow || room.id === 'control')) frame.renderer.localClippingEnabled = true;
+    clearTimeout(streaming);
+    // (after the room just entered has drawn its first frames)
+    streaming = setTimeout(() => {
+      if (!active || current?.id !== here) return;
+      for (const id of want.build) if (!built.has(id)) make(id).catch((err) => import.meta.env.DEV && console.error('A room ahead could not be built', err));
+    }, 500);
+  }
+  // The room drawn from now on.
+  function show(room) {
+    current = room;
+    const shadows = frame.renderer.shadowMap;
+    shadows.enabled = ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(room.id);
+    shadows.type = T.PCFShadowMap;
+    dress(current);
+    sizePicture();
+    arm(current);
+    // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js)
+    glass?.dispose();
+    glass = room.id === 'bridge' ? createBridgeGlass({ room, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail }) : null;
+  }
   async function change(id, viaDoor = false) {
     if (busy || !active) return;
     stop();
     // In flight the actual command deck is held at the lift below this view.
     if (id === 'deck' && ctx.aboard) return onLeave();
     if (current?.id === id) return place();
-    busy = true;
-    error = null;
-    entering = id;
-    door = null;
-    inform();
-    const [load, ...names] = id === 'deck' ? [ctx.loadDeck] : rooms[id];
-    const loader = new T.TextureLoader();
-    const maps = new Map();
-    let cancelled = false;
-    try {
-      const [module] = await Promise.all([load(), ...names.map(async (name) => {
-        const prefix = import.meta.env.BASE_URL + 'models/imperial/interior/';
-        const tex = await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp'));
-        if (!active || cancelled) tex.dispose();
-        else maps.set(name, tex);
-      })]);
-      if (!active) return;
-      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, fight, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), go: (to) => change(to, true) });
-      if (!active) return release({ ...next, maps });
-      maps.forEach((map) => { map.anisotropy = aniso; });
-      const from = viaDoor && current?.id;
-      const berth = from === 'hangar' && id === 'cockpit' ? current.camera.position.clone() : null;
-      const initial = !current && id === ctx.entry.room && ctx.entry.spot;
-      if (id === 'hangar' && from !== 'cockpit') viaDeck = from === 'deck' || (!current && ctx.aboard);
-      const spot = from === 'hangar' && id === 'deck' ? 'Hangar lift' : initial;
-      const index = spot ? next.spots.findIndex((view) => view.name === spot) : 0;
-      release(current);
-      current = { ...next, id, maps, fov: next.camera.fov };
-      const shadows = frame.renderer.shadowMap;
-      shadows.enabled = ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(id);
-      shadows.type = T.PCFShadowMap;
-      busy = false;
-      pace.reset();
-      frame.setRatio(ratio());
-      dress(current);
-      sizePicture();
-      arm(current);
-      place(Math.max(0, index), from);
-      held = berth;
-    } catch (err) {
-      cancelled = true;
-      maps.forEach((map) => map.dispose());
-      busy = false;
-      if (active) {
-        if (import.meta.env.DEV) console.error('Interior unavailable', err);
-        error = true;
-        inform();
+    let next = built.get(id);
+    if (!next) {
+      busy = true;
+      error = null;
+      entering = id;
+      door = null;
+      inform();
+      try {
+        next = await make(id);
+      } catch (err) {
+        busy = false;
+        if (active) {
+          if (import.meta.env.DEV) console.error('Interior unavailable', err);
+          error = true;
+          inform();
+        }
+        return;
       }
+      if (!active || !next) return;
     }
+    const from = viaDoor && current?.id;
+    const berth = from === 'hangar' && id === 'cockpit' ? current.camera.position.clone() : null;
+    const initial = !current && id === ctx.entry.room && ctx.entry.spot;
+    if (id === 'hangar' && from !== 'cockpit') viaDeck = from === 'deck' || (!current && ctx.aboard);
+    const spot = from === 'hangar' && id === 'deck' ? 'Hangar lift' : initial;
+    const index = spot ? next.spots.findIndex((view) => view.name === spot) : 0;
+    busy = false;
+    pace.reset();
+    frame.setRatio(ratio());
+    show(next);
+    place(Math.max(0, index), from);
+    held = berth;
+    // (a walker who came another way finds the car at this deck's door)
+    const lobby = DOORS.find((d) => d.a.room === id);
+    if (lobby) car.call(lobby.deck);
+    staff();
+    stream();
+  }
+  // A doorway walked through (./shipWalk.js): the same place in the ship on its far side, the
+  // same heading, no prompt and nothing to wait for. A room not yet built keeps its door shut a
+  // moment; one that could not be built ahead is loaded as a room always was.
+  function pass({ from, to }) {
+    const next = built.get(to.room);
+    if (!next) {
+      if (!making.has(to.room)) change(to.room, true);
+      return;
+    }
+    const eye = current.camera;
+    const at = arrive(to, from, eye.position.x);
+    const [left, right] = next.bounds;
+    next.camera.rotation.order = 'YXZ';
+    next.camera.rotation.set(eye.rotation.x, eye.rotation.y, 0);
+    // (every deck's floor is level across a doorway: the eye of whoever walks, whatever the room's views stood at)
+    next.camera.position.set(clamp(at.x, left, right), people.eye(next.floor), at.z);
+    show(next);
+    watch.stand(null);
+    helm = false;
+    said = null;
+    fit();
+    door = nearby();
+    inform();
+    invalidate();
+    staff();
+    stream();
+  }
+  // The other of the two is walked from here on: the one left stands where he was, and the eye
+  // goes to where the other was left, in whatever room that is.
+  async function swap() {
+    if (!current || busy || helm || !onFoot(current)) return;
+    const eye = current.camera;
+    const to = people.swap({ room: current.id, x: eye.position.x, z: eye.position.z, yaw: eye.rotation.y, pitch: eye.rotation.x });
+    stop();
+    await stand(to);
+  }
+  // The walker stood at a place of a room (loaded, if it does not stand built), at his own eye.
+  async function stand(to) {
+    if (to.room !== current.id) await change(to.room);
+    if (!active || current?.id !== to.room) return inform();
+    const c = current.camera;
+    c.rotation.order = 'YXZ';
+    c.position.set(to.x, people.eye(current.floor), to.z);
+    c.rotation.set(to.pitch, to.yaw, 0);
+    staff();
+    door = nearby();
+    inform();
+    invalidate();
+  }
+  // The ship seen from outside, and back aboard where the walker stood. The one view that is not
+  // walked to: it is no place in the ship.
+  let inside = null;
+  function outside() {
+    if (!current || busy || helm) return;
+    if (current.id === 'exterior') return aboard();
+    if (!onFoot(current)) return;
+    const eye = current.camera;
+    inside = { room: current.id, x: eye.position.x, z: eye.position.z, yaw: eye.rotation.y, pitch: eye.rotation.x };
+    change('exterior');
+  }
+  function aboard() {
+    const to = inside ?? people.at(people.who);
+    inside = null;
+    return stand({ ...to });
   }
   function enter() {
+    if (door === 'aboard') return aboard();
     // (a view may take the prompt itself: the fighter's landing is an order, not a door)
     // the helm is taken where it stands: the player stays on the bridge, their keys the wheel
     if (door === 'helm' || door === 'helm-off') {
@@ -303,7 +488,8 @@ export function create(canvas, ctx) {
   const listen = (el, event, fn) => el.addEventListener(event, fn, { signal: signal.signal });
   listen(canvas, 'pointerdown', (e) => {
     if (!current || busy || current.id === 'exterior' || drag || e.button !== 0) return;
-    canvas.setPointerCapture(e.pointerId);
+    // (a pointer already gone, or a synthetic one, has no capture to take: the drag still works without it)
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* no active pointer */ }
     canvas.focus({ preventScroll: true });
     drag = e;
   });
@@ -335,6 +521,10 @@ export function create(canvas, ctx) {
     }
     if (!current || busy) return;
     if (e.code === 'KeyE' && !e.repeat) return enter();
+    // V: the other of the two people is walked
+    if (e.code === 'KeyV' && !e.repeat && !helm) return swap();
+    // O: the ship from outside, and back
+    if (e.code === 'KeyO' && !e.repeat && !helm) return outside();
     // at the helm, T lays the ship's batteries on the next ship of the enemy's line
     if (helm && e.code === 'KeyT' && !e.repeat) return target();
     // P lays them on the target's own guns, one after another, to take it apart
@@ -351,6 +541,9 @@ export function create(canvas, ctx) {
     e.preventDefault();
     invalidate();
   });
+  // where the walker stands in the ship: the room, and the point in the hull's own frame (null in a
+  // room with no true place yet)
+  const where = () => (current ? { room: current.id, at: current.at ? current.camera.position.toArray().map((v, i) => v + current.at()[i]) : toHull(current.id, current.camera.position.toArray()) } : null);
   if (ctx.station && watch.spawn(ctx.station)) spawn(ctx.station);
   else change(ctx.entry.room);
   if (import.meta.env.DEV && window.__imperialTour) {
@@ -371,11 +564,22 @@ export function create(canvas, ctx) {
       attack,
       ground,
       change,
+      // (the rooms that stand built, and where the walker is in the hull's own frame: scripts/imperial-walk-check.mjs)
+      built: () => [...built.keys()],
+      where,
+      car,
+      people,
+      swap,
+      figure: () => figure,
+      // (a room's own views, for scripts/imperial-tour-check.mjs: no button reaches them)
+      spots: () => current?.spots.map((s) => s.name) ?? [],
+      place,
+      outside,
     });
   }
 
   return {
-    change, enter, place, power, spawn, watch, target, part, attack, ground,
+    change, enter, place, power, spawn, swap, outside, watch, target, part, attack, ground, where,
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
@@ -440,16 +644,26 @@ export function create(canvas, ctx) {
       look.set(x, 0, z).clampLength(0, 1).applyAxisAngle(vertical, camera.rotation.y);
       const changing = current.advance?.(look, run, dt);
       if (moving && !current.advance) {
-        const speed = (id === 'hangar' || id === 'training' ? 4 : 2.7) * (run ? 2.65 : 1);
+        const speed = people.speed(run);
         look.multiplyScalar(speed * dt);
         walk(current, camera.position, look.x, look.z);
+        // a doorway of the ship's plan is walked through: the next room is the one drawn from here
+        const out = car.phase === 'docked' ? crossing(id, camera.position.x, camera.position.z, look.z, doorsNow()) : crossing(id, camera.position.x, camera.position.z, look.z);
+        if (out) {
+          pass(out);
+          return true;
+        }
       }
       const next = nearby();
       if (door !== next) {
         door = next;
         inform();
       }
+      // the car runs while it is ridden; its door opens once the deck it comes to stands built
+      if (id === 'lift' && car.step(dt, built.has(roomOf(car.deck))) === 'arrived') stream();
       current.update?.(dt);
+      figure?.update(dt);
+      glass?.update(dt, camera, height);
       if (force) {
         // (the Force's one clock, the same its casts are timed by)
         const t = performance.now() / 1000;
@@ -468,8 +682,15 @@ export function create(canvas, ctx) {
     dispose() {
       active = false;
       signal.abort();
+      clearTimeout(streaming);
+      figure?.dispose();
       force?.dispose();
-      release(current);
+      glass?.dispose();
+      unstep();
+      setShip(null);
+      setOutside(null);
+      built.forEach(release);
+      built.clear();
       picture.dispose();
       frame.dispose();
     },

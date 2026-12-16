@@ -16,7 +16,7 @@ What they say so far:
 - The scratch lights put far more light on the hull beside the engines: what the owner's GPU found missing on all eight ships.
 - But a real light set aft of the mouth shines into its own bell, and three.js's lights cannot leave the bell's inside out without a shadow map, so the bell's wall loses its fall from throat to rim, and on the Destroyer (seven big bells close together) everything saturates at any strength tried (0.3 to 60). The bank's shader light skips the inside, which is why its bells fall off properly.
 
-The hybrid, measured (`renderer=hybrid`, the bank's glow with its light on the hull six times as strong), then made the bank's own (`engineBank.js`'s `LIGHT_K` 14 to 84; the Falcon's grille, flush in its hull, at a third through the bank's new `light` option, since at the full strength the plating beside it bloomed):
+The hybrid, measured (`renderer=hybrid`, the bank's glow with its light on the hull six times as strong), then made the bank's own (`engineBank.js`'s `LIGHT_K` 14 to 84; the Falcon's grille, flush in its hull, at 0.12 through the bank's new `light` option (a third before the light went as the thrust, #3020), since at the full strength the plating beside it bloomed):
 
 | ship | state | centre | hull beside, bank → hybrid | faults, bank → hybrid |
 | --- | --- | --- | --- | --- |

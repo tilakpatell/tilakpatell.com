@@ -30,8 +30,11 @@
 //   FINISH                 the uniforms every taught material shares (1 on, 0 the material as it was)
 //   FILL                   { colour, cap }: how much of the probe's colour the fill keeps (the rest its
 //                          grey); the shade with its fill at most `cap` of the full light, by luma
-//   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
-//   teachFinish(material, { ao, lift, detailShadow }) → whether it was taught (once each)
+//   finishShader(shaders, chunks, { parts }) → { vertexShader, fragmentShader, swapped }   pure strings (`parts`:
+//                          the swaps wanted, by their names in `swapped`; none, every one)
+//   teachFinish(material, { ao, lift, detailShadow, pcss, parts }) → whether it was taught (once each); `pcss` a level's
+//     detail for the star's shadow edge (./starShadow.js), or set later by its teachPcss; off by default; `parts`
+//     as finishShader's (the galaxy's ships: ['traced'] and the star's edge, nothing of the look)
 //   (and ./traced.js's shadow and reflection, traced against the nearest worlds as spheres, its TRACED uniforms
 //   shared too: off till the scene turns them on, components/universe/spaceLight.js on High and Ultra)
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
@@ -46,6 +49,7 @@ import * as THREE from 'three';
 import { luma } from '../../colour';
 import { liftFor } from './aoBake';
 import { DIRECT_FROM, REFLECT_FROM, TRACED, TRACE_DIRECT, TRACE_PARS, TRACE_REFLECT } from './traced';
+import { pcssKey, pcssPatch } from './starShadow';
 
 export const FINISH = {
   uSlBurley: { value: 1 },
@@ -174,7 +178,9 @@ const SHADE_TO = 'lkAlbedo * slShade( normal, uLookShadow, uLookRef ) * slMultiB
 export const ENV_DIFFUSE_FROM = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
 const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse;';
 
-export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk) {
+export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk, { parts = null } = {}) {
+  // (a material may want only some of the swaps: `parts`, by their names in `swapped`; none given, all of them)
+  const want = (p) => !parts || parts.includes(p);
   const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
   let vs = vertexShader;
   let fs = fragmentShader;
@@ -182,32 +188,32 @@ export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.Sh
   vs = vs.replace('#include <common>', `#include <common>${VS_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VS_MAIN}`);
   fs = fs.replace('#include <common>', `#include <common>${FS_PARS}${TRACE_PARS}`);
   const pars = chunks.lights_physical_pars_fragment;
-  if (fs.includes('#include <lights_physical_pars_fragment>') && pars?.includes(BURLEY_FROM)) {
+  if (want('burley') && fs.includes('#include <lights_physical_pars_fragment>') && pars?.includes(BURLEY_FROM)) {
     // (expanded here, so its direct diffuse line can be reached)
     fs = fs.replace('#include <lights_physical_pars_fragment>', pars.replace(BURLEY_FROM, BURLEY_TO));
     swapped.burley = true;
   }
   // (the key's shadow traced from each point, and the worlds traced into a reflection: ./traced.js)
   const begin = chunks.lights_fragment_begin;
-  if (fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
+  if (want('traced') && fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
     fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, TRACE_DIRECT));
     swapped.traced = true;
   }
   const maps = chunks.lights_fragment_maps;
-  if (fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
+  if (want('reflected') && fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
     fs = fs.replace('#include <lights_fragment_maps>', maps.replace(REFLECT_FROM, TRACE_REFLECT).replace(ENV_DIFFUSE_FROM, ENV_DIFFUSE_TO));
     swapped.reflected = true;
     swapped.envDiffuse = maps.includes(ENV_DIFFUSE_FROM);
   }
-  if (fs.includes('#include <lights_physical_fragment>')) {
+  if (want('f90') && fs.includes('#include <lights_physical_fragment>')) {
     fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${F90}`);
     swapped.f90 = true;
   }
-  if (fs.includes('#include <aomap_fragment>')) {
+  if (want('ao') && fs.includes('#include <aomap_fragment>')) {
     fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
     swapped.ao = true;
   }
-  if (fs.includes(SHADE_FROM) && fs.includes('#include <lights_pars_begin>')) {
+  if (want('shade') && fs.includes(SHADE_FROM) && fs.includes('#include <lights_pars_begin>')) {
     fs = fs.replace(SHADE_FROM, SHADE_TO).replace('#include <lights_pars_begin>', `#include <lights_pars_begin>${SHADE_FN}`);
     swapped.shade = true;
   }
@@ -226,7 +232,7 @@ const LIT = (m) => m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || 
 // `ao`: the model it's on carries a baked `_ao`; `lift`: how far its ambient
 // is raised for it (aoBake.js's aoLevel). Call after the house look's adopt,
 // before the material is first drawn.
-export function teachFinish(material, { ao = false, lift = 1, detailShadow = null } = {}) {
+export function teachFinish(material, { ao = false, lift = 1, detailShadow = null, pcss = null, parts = null } = {}) {
   if (!LIT(material) || material.userData.spaceLight) return false;
   const before = material.onBeforeCompile;
   // (it moves no vertex and discards nothing, so a material lib/three/depthMask.js
@@ -245,16 +251,18 @@ export function teachFinish(material, { ao = false, lift = 1, detailShadow = nul
   material.onBeforeCompile = function (sh, r) {
     before?.call(this, sh, r);
     Object.assign(sh.uniforms, FINISH, TRACED, own);
-    const out = finishShader(sh);
+    const out = finishShader(sh, THREE.ShaderChunk, { parts });
     sh.vertexShader = out.vertexShader;
     sh.fragmentShader = out.fragmentShader;
     detailShadow?.patch(sh);
+    if (material.userData.slPcss) pcssPatch(sh, material.userData.slPcss);
   };
   material.customProgramCacheKey = function () {
-    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}`;
+    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}${parts ? `|parts:${parts.join(',')}` : ''}${pcssKey(material.userData.slPcss)}`;
   };
   if (maskSafe) material.userData.maskSafe = true;
   if (ao) material.defines = { ...material.defines, SL_AO: '' };
+  if (pcss) material.userData.slPcss = pcss;
   // (not enumerable: Material.copy carries userData through JSON, and a copy isn't taught)
   Object.defineProperty(material.userData, 'spaceLight', { value: own, enumerable: false, configurable: true });
   material.needsUpdate = true;

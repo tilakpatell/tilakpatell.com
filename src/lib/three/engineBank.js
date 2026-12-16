@@ -58,7 +58,7 @@ export function dimsOf(count, health = 1) {
 export function lightsOf(nozzles, kind, level) {
   const row = rowOf(kind);
   const colour = linearOf(exhaustOf(kind).rim);
-  const strength = LIGHT_K * brightness(kindOf(kind) ?? 'ion', level);
+  const strength = LIGHT_K * Math.sqrt(brightness(kindOf(kind) ?? 'ion', level)); // (as the thrust: uniformsOf's light)
   // (a slot's section lights as a disc of its own area: its height by its length)
   return nozzles.map((n) => {
     const r = n.wide > 0 ? Math.sqrt(n.r * n.wide) : n.r;
@@ -85,7 +85,9 @@ export function uniformsOf(kind, state, gain = 1, light = 1) {
   const row = rowOf(kind);
   return {
     glow: [gain * row.glow.throat * state.glow, row.glow.lip * state.glow, GLOW.heat * Math.sqrt(Math.max(0, state.heat)), row.flicker.depth],
-    light: [gain * light * LIGHT_K * state.glow, row.light.reach, row.flicker.hz, 0],
+    // (the light on the hull goes as the thrust itself, the glow's square root: the bell's look goes as its square, but
+    // at idle and cruise that left the hull beside it unlit, the owner's RTX 5090 on all eight ships, 2026-12-16)
+    light: [gain * light * LIGHT_K * Math.sqrt(Math.max(0, state.glow)), row.light.reach, row.flicker.hz, 0],
   };
 }
 
