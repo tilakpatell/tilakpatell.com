@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MACRO, macroAt, macroGLSL } from './macro.js';
+import { groundGLSL } from './ground.js';
 
 const field = (fn, n = 80, step = 5) => {
   const out = [];
@@ -71,5 +72,13 @@ describe('the GLSL twin', () => {
     expect(macroGLSL).toContain('vec4 mcMacro(vec3 tile,float scan,float moisture,float foot,out float bare)');
     for (const k of ['amp', 'dark', 'sky']) expect(macroGLSL).toContain(String(MACRO[k]));
     expect(macroGLSL.replace(/\/\/.*$/gm, '')).not.toMatch(/\b(patch|sample|filter|input|output|common|partition|active|resource)\b/);
+  });
+});
+
+describe('in the ground’s composite', () => {
+  it('gives bare patches to the sediment’s earth, and the tone, clumps and darks to the cover’s share', () => {
+    expect(groundGLSL).toContain('w[3]+=w[4]*bare;w[4]*=1.-bare;');
+    expect(groundGLSL).toContain('vec4 mc=mcMacro(g.tile,height,moisture,g.footprint,');
+    expect(groundGLSL).toContain('o.ao=mix(1.,mc.w,cover)*');
   });
 });
