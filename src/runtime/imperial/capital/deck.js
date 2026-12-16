@@ -15,11 +15,9 @@
 
 import { TOUR_DECK as DECK } from '../deckStations';
 
-// The deck is the deck lane's own table (../deckStations.js: its rooms, doors, lift, and where the
-// command and hangar stations stand in the rooms it builds), with the gunnery's place added here
-// until its room stands: the rail over the bridge's port crew pit.
-export const GUNNERY_FOR_NOW = Object.freeze({ room: 'bridge', x: -0.8, z: 1.2, yaw: Math.PI / 2 });
-export const TOUR_DECK = Object.freeze({ ...DECK, stations: Object.freeze({ gunnery: GUNNERY_FOR_NOW, ...DECK.stations }) });
+// The deck is the deck lane's own table, whole (../deckStations.js: its rooms, doors, lift, and where
+// every station stands in the rooms it builds, the gunnery's in its battery control room).
+export const TOUR_DECK = DECK;
 
 export const VIEW_OF = Object.freeze({ command: 'helm', gunnery: 'battery', hangar: 'sortie' });
 export const STATION_OF_VIEW = Object.freeze({ helm: 'command', battery: 'gunnery', sortie: 'hangar' });

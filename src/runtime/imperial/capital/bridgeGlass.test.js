@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Group, Vector3 } from 'three';
-import { spaceInShip } from './bridgeGlass';
+import { createBridgeGlass, spaceInShip } from './bridgeGlass';
+
+// (the fight's own drawing wants a page: here only where its group hangs is asked)
+vi.mock('./fightDraw', () => ({ createFightDraw: () => ({ update() {}, dispose() {} }) }));
 import { toShip } from './space';
 
 const OFFSET = new Vector3(0, -285, -498.5);
@@ -35,5 +38,19 @@ describe('the fight beyond the bridge glass', () => {
     const far = seen({ at: [0, 0, 0], yaw: 0, pitch: 0 }, [0, 0, -6000]);
     const nearer = seen({ at: [0, 0, -2000], yaw: 0, pitch: 0 }, [0, 0, -6000]);
     expect(nearer[2]).toBeCloseTo(far[2] + 2000, 6);
+  });
+
+  it('hangs the fight in the deck lane’s own space outside, and takes it down again', () => {
+    const outside = new Group();
+    const room = { bow: { root: new Group(), space: outside }, scene: new Group() };
+    const fight = { drain: () => [], battle: { foes: [], bolts: [], friends: [] } };
+    const glass = createBridgeGlass({ room, fight, watch: { pose: { at: [0, 0, 0], yaw: 0, pitch: 0 } }, loadFoe: null, tier: 'low' });
+    expect(glass.space.parent).toBe(outside);
+    glass.dispose();
+    expect(outside.children).toHaveLength(0);
+  });
+
+  it('draws nothing in a room with no bow', () => {
+    expect(createBridgeGlass({ room: { scene: new Group() }, fight: {}, watch: {} })).toBeNull();
   });
 });
