@@ -56,9 +56,21 @@ export function createLightPool(parent, n) {
           continue;
         }
         const { candidate } = c;
+        // (a light handed a colour or a place that is not a number goes dark: one NaN light blackens every lit surface)
+        const col = candidate.colour;
+        const ok = [candidate.at.x, candidate.at.y, candidate.at.z, candidate.reach, candidate.strength * c.k].every(Number.isFinite) && (!Array.isArray(col) || col.every(Number.isFinite));
+        if (!ok) {
+          l.intensity = 0;
+          continue;
+        }
         l.position.set(candidate.at.x, candidate.at.y, candidate.at.z);
         if (Array.isArray(candidate.colour)) l.color.setRGB(candidate.colour[0], candidate.colour[1], candidate.colour[2]);
         else l.color.set(candidate.colour);
+        if (!(Number.isFinite(l.color.r) && Number.isFinite(l.color.g) && Number.isFinite(l.color.b))) {
+          l.color.setRGB(1, 1, 1);
+          l.intensity = 0;
+          continue;
+        }
         l.distance = candidate.reach;
         l.intensity = candidate.strength * c.k;
       }

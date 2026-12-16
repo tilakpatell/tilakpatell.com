@@ -69,6 +69,9 @@ import { castMaterial } from '../../lib/three/castLookNodes';
 import { scorchScars } from '../../lib/three/castMarks';
 import { hurtOf } from '../../lib/three/fx/hurtLook';
 import { createHurtSmoke } from '../../lib/three/fx/hurtSmoke';
+import { createWreckage } from '../../lib/three/fx/wreckage';
+import { pieceOf, shed } from '../../lib/combat/flight/breakup';
+import { partsOf } from '../../lib/combat/shipParts';
 
 export { FACTIONS, HUNTER_KINDS, NAMES };
 
@@ -92,6 +95,32 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   // a hurt one's smoke and fire, from where it was last hit (lib/three/fx/hurtSmoke.js): its health read from
   // the rules (h.hp / h.type.hp, or the damage contract's systems once a hunter carries them), kept nowhere here
   const smoke = createHurtSmoke(parent, { level: detail });
+  // one shot down comes apart (lib/combat/flight/breakup.js, the crash design's §2): the parts `shed` picks leave as
+  // pieces with its way and its turn, drawn by lib/three/fx/wreckage.js as the wreckage models, burning through its
+  // smoke; a kind the parts table has no row for goes up as it always did
+  const wreck = createWreckage(parent, { level: detail, smoke });
+  const wq = [0, 0, 0, 1];
+  const wv = new THREE.Vector3();
+  const breakUp = (h) => {
+    const row = partsOf(h.kind) ?? partsOf(drawnAs(h.kind));
+    const g = h.view?.group;
+    if (!row || !g || !g.visible) return;
+    const size = h.type.size;
+    const ship = {
+      at: (l) => (wv.set(l[0] * size, l[1] * size, l[2] * size).applyQuaternion(g.quaternion), [h.pos.x + wv.x, h.pos.y + wv.y, h.pos.z + wv.z]),
+      way: (d) => (wv.set(d[0], d[1], d[2]).applyQuaternion(g.quaternion).normalize(), [wv.x, wv.y, wv.z]),
+      vel: [h.vel.x, h.vel.y, h.vel.z],
+      spin: [0, 0, 0],
+      metres: size,
+      mass: 50,
+    };
+    g.quaternion.toArray(wq);
+    // (a dying blow's energy past the parts' own: they come off, pushed out along their seams)
+    for (const part of shed(row, { death: 'burn' })) {
+      const piece = pieceOf(part, ship, { energy: 900 });
+      if (piece) wreck.add(piece, { q: wq, key: `${h.id}:${part.id}` });
+    }
+  };
   const smokeAt = new THREE.Vector3();
   const hitAt = (h, at) => {
     const m = h?.view;
@@ -181,8 +210,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const look = new THREE.Vector3();
   const answer = (r) => {
     if (!r) return null;
-    if (r.down) give(r.hunter);
-    else hitAt(r.hunter, r.at);
+    if (r.down) {
+      breakUp(r.hunter);
+      give(r.hunter);
+    } else hitAt(r.hunter, r.at);
     // (normal: the way the plating it met faces, where the hit was on its hull)
     return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, on: r.down ? null : (r.hunter.view?.group ?? null), faction: r.hunter.pack.faction, prey: Boolean(r.hunter.pack.prey && !r.hunter.pack.angry), ...(r.normal ? { normal: new THREE.Vector3(r.normal[0], r.normal[1], r.normal[2]) } : null), ...(r.zone ? { zone: r.zone, crit: r.crit } : null) };
   };
@@ -287,6 +318,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         // hurt: smoke from where it was hit, thickening as it weakens, burning under a quarter
         if (h.hp < h.type.hp && g.visible && !jumping.has(h) && !h.falling && h.view.size) smoke.feed(h.id, g, h.view.size, hurtOf(h.systems ?? h.hp / h.type.hp), drawnDt, { seed: h.id, sites: h.smokeSite ? { hull: h.smokeSite } : null });
       }
+      wreck.update(drawnDt);
       smoke.step(drawnDt, typeof camera === 'function' ? camera() : camera);
       flashes.sweep();
       hunt.lasers.forEach((l, i) => {
@@ -323,7 +355,11 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       hunt.clear();
       for (const m of beams) m.visible = false;
       smoke.clear();
+      wreck.clear();
     },
+
+    // the broken pieces still hot, for the light pool beside the blasts' (wreckage.js's glows: it adds to `into`)
+    wreckGlows: (into) => wreck.glows(into),
 
     // the bolts in flight, for the light they throw: { at, colour } (lib/three/fx/hitFx.js)
     *bolts() {
@@ -369,6 +405,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       for (const m of [...Object.values(laserMats), ionMat, missileMat].flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
       flashes.dispose();
+      wreck.dispose();
       smoke.dispose();
     },
   };
