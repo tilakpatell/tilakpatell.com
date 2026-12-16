@@ -26,7 +26,10 @@
 // a painted texture for the ground"): detail from 6 km to 0.75 m, sand seas on dry worlds, and the near ground's
 // scanned layers by slope, height and wetness. `relief` and `dunes` move the ground, so they are on for every
 // level and thread here, and the ground's version (TERRAIN_VERSION) went to 9 with them.
-export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'cover']);
+// `air` is off (2026-12-16): in the site's hosted flight it drew Astra's whole frame, ground and sky, black
+// (Astra's own proof pages draw it), so it stays off until it is seen drawing on the site's own route (#3116's
+// decision). The clouds keep Astra's baseline air for their light.
+export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'clouds', 'relief', 'dunes', 'cover']);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)
 if (globalThis.__ASTRA_ELEVATE__ == null) globalThis.__ASTRA_ELEVATE__ = [...ELEVATE];
