@@ -14,10 +14,11 @@ const pelara=lookup('u1:mw:0:2')
 const C=await import('../terrain.js?order=cold')
 const D=await import('../terrain.js?order=warm')
 
-// Points clustered as a walker's chunks are: 12 spots, 10 points within about 1 km of each.
+// Points clustered as a walker's chunks are: 40 spots, 10 points within about 1 km of each (17 of these
+// 400 moved on main, 8 with streams.js's half of the fix alone; 120 points missed that).
 let st=99;const rnd=()=>((st=(Math.imul(st,1664525)+1013904223)>>>0)/4294967296)
 const points=[]
-for(let i=0;i<12;i++){
+for(let i=0;i<40;i++){
  const z=2*rnd()-1,a=6.283185307179586*rnd(),r=Math.sqrt(1-z*z)
  for(let j=0;j<10;j++)points.push({x:r*Math.cos(a)+3e-4*(rnd()-.5),y:z+3e-4*(rnd()-.5),z:r*Math.sin(a)+3e-4*(rnd()-.5)})
 }

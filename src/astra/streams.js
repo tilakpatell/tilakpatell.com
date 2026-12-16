@@ -108,13 +108,13 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
  // The ground at a direction with levels below `upto` cut.
  // The ground at a direction with levels below `upto` cut, and the bank of
  // the nearest channel among them (and the network's, when `bank` says it).
+ // (the bank is summed in a local: a cut below builds other nodes, whose own
+ // groundAt would otherwise leave theirs in parentBank)
  let parentBank=4
  function groundAt(x,y,z,upto){
-  // (the bank is held here, not in parentBank, until the end: cutLevel can make nodes, and each
-  // new node's groundAt sets parentBank for itself)
-  let g=ground(x,y,z),kept=bank?bank():4
-  for(let k=0;k<upto&&g>sea;k++){const c=cutLevel(k,x,y,z,g);g-=c.depth;kept=min(kept,c.bank)}
-  parentBank=kept
+  let g=ground(x,y,z),own=bank?bank():4
+  for(let k=0;k<upto&&g>sea;k++){const c=cutLevel(k,x,y,z,g);g-=c.depth;own=min(own,c.bank)}
+  parentBank=own
   return g
  }
  function node(k,f,i,j){
