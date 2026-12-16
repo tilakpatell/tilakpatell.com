@@ -26,12 +26,17 @@ export function runsOf(env = {}) {
   }));
 }
 
+/** A run's node arguments: this process's own flags first (the desktop's --import of its hook), then the script. */
+export const childArgs = (execArgv, subject) => [...execArgv, join(ROOT, 'scripts/astra-cover-proof.mjs'), subject];
+
 function main() {
   let failed = 0;
   for (const run of runsOf(process.env)) {
     mkdirSync(run.env.OUT, { recursive: true });
     console.log(`--- ${run.subject}`);
-    const r = spawnSync(process.execPath, [join(ROOT, 'scripts/astra-cover-proof.mjs'), run.subject], { stdio: 'inherit', env: { ...process.env, ...run.env } });
+    // (the node flags this one was started with go to each run: on the desktop they carry the proof's hook,
+    // which puts the browser on the graphics chip and records its renderer; without them nothing draws)
+    const r = spawnSync(process.execPath, childArgs(process.execArgv, run.subject), { stdio: 'inherit', env: { ...process.env, ...run.env } });
     if (r.status !== 0) { failed += 1; console.error(`${run.subject}: exit ${r.status}`); }
   }
   // a world that failed to draw is reported, and the others' pictures are kept

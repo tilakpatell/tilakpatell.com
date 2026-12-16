@@ -50,10 +50,12 @@ async function main() {
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   const exe = process.env.CHROME ?? findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
   const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-  const result = { size: [W, H], pictures: [], errors: [] };
+  const result = { size: [W, H], pictures: [], errors: [], warnings: [] };
   for (const level of [...new Set(rows.map((r) => r.level))]) {
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
-    page.on('console', (m) => { if (m.type() === 'error') result.errors.push(m.text().slice(0, 800)); });
+    // a program that did not compile, or a page error, fails the run; a resource the browser asked for and did
+    // not get (its favicon) is only kept (a scan that does not load fails through slab.errors)
+    page.on('console', (m) => { if (m.type() === 'error') (/Failed to load resource/.test(m.text()) ? result.warnings : result.errors).push(m.text().slice(0, 800)); });
     page.on('pageerror', (e) => result.errors.push(String(e.message ?? e)));
     await page.goto(`${base}/scripts/astra-surface-slab/index.html?quality=${LEVELS[level]}`);
     const up = await page.waitForFunction(() => window.slab?.ready || window.slab?.errors?.length, null, { timeout: 1200000, polling: 500 }).then(() => true).catch(() => false);
