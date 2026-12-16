@@ -132,6 +132,7 @@ import { createSolarBodies } from './solarDraw';
 import { SOLAR_SOLIDS } from './solarGoals';
 import { SOLAR_BODIES, SOLAR_PLANETS } from './solarSystem';
 import { createMainBelt } from './mainBeltDraw';
+import { createOuterSystem } from './outerDraw';
 import { MAP_LENS, aberrationFor, createPost, createSpaceEnvironment } from './post';
 import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
@@ -503,6 +504,8 @@ export async function create(canvas, ctx) {
   // the main belt round the Sun, between Mars and Jupiter, and the Trojans on Jupiter's orbit: a band of bodies from
   // afar, rocks round the ship as sparse as the belt is where it flies, Ceres, Vesta, Pallas and Hygiea (mainBeltDraw.js)
   const mainBelt = createMainBelt(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
+  // and past Neptune, the Kuiper belt and the scattered disc, a faint thick ring from afar (outerDraw.js)
+  const outerSys = createOuterSystem(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   const dust = createDust({ small: Math.min(window.innerWidth, window.innerHeight) < 600 });
   map.add(dust.points);
   const camLocal = new THREE.Vector3();
@@ -7092,6 +7095,7 @@ export async function create(canvas, ctx) {
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
     rim.update(t, viewProj, beltFocal);
     mainBelt.update(camLocal, t, viewProj, beltFocal);
+    outerSys.update(camLocal);
     // the cockpit over the world, once the camera's in the seat
     const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown && !ride.gunner());
     if (showCab) cabFrame(dt, t);
@@ -8565,6 +8569,7 @@ export async function create(canvas, ctx) {
       twinkle.dispose();
       rim.dispose();
       mainBelt.dispose();
+      outerSys.dispose();
       novae.dispose();
       speedFx.dispose();
       traffic?.dispose();
