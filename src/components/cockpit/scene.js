@@ -23,8 +23,8 @@
 // made while you fly. A vehicle is told (`cruise`: ms into it, or null;
 // `cruised`: it had one), and so is the overlay (onCruise), which shows the
 // universe's progress and has the page underneath read it in at full speed.
-// Frames held up while it cruises (the chip saturated) are drawn less often
-// (./timeline.js's cruiseCadence), so the making has the chip between.
+// It draws at the screen's rate all the while (./timeline.js's cruiseCadence:
+// never thinned), the making taking its slices between its frames.
 //
 // run(canvas, opts) → { pick(id), go(), skip({ out }), look…, stop() }
 //   opts: { vehicle, veil, reduced, onBoarded(id), onReveal, onPeak, onDone,
@@ -609,14 +609,9 @@ export function run(canvas, opts) {
         const want = gpuMs.length >= 3 && median(gpuMs) < HEADROOM * (beat ?? 1000 / 60) ? 1 : rung;
         if (loop.cadence !== want) loop.setCadence(want);
       } else if (cruise.on) {
-        // in a cruise, room for the universe being made underneath: frames
-        // held up drawn less often, judged afresh after each change
-        cruise.drawn.push(real);
-        if (cruise.drawn.length >= 6) {
-          const want = cruiseCadence(median(cruise.drawn), loop.beat ?? 1000 / 60, loop.cadence);
-          cruise.drawn.length = 0;
-          if (loop.cadence !== want) loop.setCadence(want);
-        }
+        // in a cruise, the screen's rate as the launch had it: never thinned for the making underneath
+        const want = cruiseCadence(cruise.was);
+        if (loop.cadence !== want) loop.setCadence(want);
       }
     } else {
       renderer.clear();
