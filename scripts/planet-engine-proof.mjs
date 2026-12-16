@@ -8,6 +8,8 @@
 //
 //   node scripts/desktop/proof.mjs script --ref <branch> --script planet-engine-proof --serve none --args "temperate"
 //   node scripts/planet-engine-proof.mjs <temperate|ice> [SIZE=3840x2160] [ONLY=from-2km,standing] [LEVELS=ultra,low] [SIDES=old,new] [FRAMES=40] [CLOUDS=1]
+//   … CLIP=120 [CLIP_SIZE=1280x720]   (and a flown dive: CLIP frames from 6,000 km to 2 m over the first site,
+//                                      heights in equal shares, <world>.dive.<level>.<side>.<nnn>.png, for a clip)
 //
 // Writes to OUT (the proof job's folder; lab/planet-engine-proof/<world> by
 // hand): <world>.<angle>.<level>.<old|new>.png, and result.json: for every
@@ -106,6 +108,21 @@ async function main() {
     const up = await page.waitForFunction(() => window.proof?.ready || window.proof?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);
     const failed = await page.evaluate(() => window.proof?.errors ?? ['the page never made window.proof']).catch((e) => [String(e)]);
     if (!up || failed.length) { result.pictures.push({ side, level, error: failed.join('; ') || 'not up', pageErrors: errors.slice(0, 6) }); await page.context().close(); continue; }
+    // the dive: the same cameras on both sides, a frame each, after the stream has settled a little
+    for (let n = 0; n < Number(process.env.CLIP ?? 0); n++) {
+      const t = n / Math.max(1, Number(process.env.CLIP) - 1);
+      const km = 6000 * (0.002 / 6000) ** t;
+      const shot = { site: Object.values(W0.shots)[0].site, km, look: -0.1 - 0.25 * Math.min(1, Math.log10(1 + km) / 3), quality: level === 'low' ? 0.5 : 1 };
+      await page.evaluate((x) => window.proof.place(x), shot);
+      let calm = 0;
+      for (let k = 0; k < 400 && calm < 3; k++) { await page.waitForTimeout(100); calm = (await page.evaluate(() => window.proof.terrain !== false && window.proof.settled())) ? calm + 1 : 0; }
+      const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
+      if (url) {
+        const file = `${world}.dive.${level}.${side}.${String(n).padStart(3, '0')}.png`;
+        const [cw, ch] = (process.env.CLIP_SIZE ?? '1280x720').split('x').map(Number);
+        writeFileSync(join(OUT, file), await sharp(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')).resize(cw, ch).png().toBuffer());
+      }
+    }
     for (const shot of rows.filter((r) => r.level === level)) {
       const file = `${world}.${shot.name}.${level}.${side}.png`;
       const spot = await page.evaluate((s) => window.proof.place(s), shot);
