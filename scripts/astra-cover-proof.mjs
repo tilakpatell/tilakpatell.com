@@ -225,7 +225,9 @@ export const SUBJECTS = {
   // against the same with relief, dunes and cover. An ice world (Kora) and a temperate one.
   // every switch on (the owner, 2026-12-16: "nothing should be switched off"): the visitors' list before it against
   // the site's list (src/lib/space/astraSwitches.js), a world of each kind, from orbit, from 10 km and near the ground, Ultra and Low each
-  ...Object.fromEntries([['dry', 'u1:mw:0:1', [150, -30], ERG], ['ice', 'u1:mw:0:6', [40, 20], [-120, -35]], ['rock', 'u1:mw:8:0', [20, 30], [-120, -35]], ['lava', 'u1:mw:0:0', [150, -30], [-60, 10]], ['wet', PELARA, ALPINE, FOREST]].map(([kind, at, site, second]) => [`every-switch-${kind}`, {
+  // (each world's highest ground and its next belt, found on the CPU twin with these switches on: Ossa 7.6 km with
+  // 5.1 km of relief within half a degree, Kora 3.7 km, the rock world 2.4 km, Vey 6.9 km, Pelara 8.7 km)
+  ...Object.fromEntries([['dry', 'u1:mw:0:1', [-58.5, -1], [84, -4]], ['ice', 'u1:mw:0:6', [60, -49], [-82.5, 66.5]], ['rock', 'u1:mw:8:0', [-106.5, 17], [150, 38]], ['lava', 'u1:mw:0:0', [93, -16], [141, -29.5]], ['wet', PELARA, [-99, 60.5], [-55.5, 0.5]]].map(([kind, at, site, second]) => [`every-switch-${kind}`, {
     at, old: VISITORS_BEFORE, new: [...ELEVATE], low: 'from-100m', lows: ['from-orbit', 'from-10km', 'from-100m'],
     shots: { 'from-orbit': { site, orbit: 1.6 }, 'from-10km': { site, km: 10, look: -0.35 }, 'from-100m': { site, km: 0.1, look: -0.2 }, standing: foot(site), 'second-place-from-10km': { site: second, km: 10, look: -0.35 } },
   }])),
