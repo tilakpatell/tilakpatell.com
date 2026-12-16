@@ -313,6 +313,10 @@ const levelShips = () =>
 // And Earth, the travel world, went home on 2026-12-14, to the middle of the stations' ring (layout.js's EARTH,
 // the real-galaxy lane): the lanes laid about it, the fourth ship's local and departing lanes, and those alone,
 // were taken again that day, stored where they are laid now; every other lane came out as it was.
+// And the Curve's worlds were drawn at their own worlds' sizes on 2026-12-16 (universes.js's MOONS, the size audit),
+// their spiral spread to keep them apart (layout.js's SECTOR_STEP and SECTOR_HEIGHT): the lanes laid about one of
+// them (the fifth and sixth ships' local and departing lanes, the seventh to tenth ships' docking lanes), and those
+// alone, were taken again that day; every other lane came out as it was.
 const ADDED = new Set(['lodestar', 'vault', 'brio', 'volt', 'auryn', 'laurel', 'maris', 'solano']);
 const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218], caribbean: [4156, 0, 5610] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));

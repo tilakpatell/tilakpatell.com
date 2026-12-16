@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { createHeroShadow, SOFT } from './heroShadow';
 
 const READ = 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )';
-const WHEN = '#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )';
+const WHEN = '#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SL_PCSS ) )'; // (./starShadow.js's kernel has the comparing read too)
 const VERTEX = `
 ${WHEN}
 uniform mat4 uDetailMatrix;
