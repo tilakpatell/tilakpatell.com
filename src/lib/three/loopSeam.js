@@ -9,7 +9,9 @@
 //   loopGap(clip) → { degrees, bone }: the worst turn between a clip's first and last frame
 //   closeLoop(clip, { tolerance = 3, most = 90 }) → whether it changed anything:
 //     the rotations parted by more than `tolerance` and no more than `most`
-//     degrees eased in place (idempotent: a clip that loops is left alone)
+//     degrees eased in place; a cycle with a bone parted by more than `most`
+//     (another pose, not a seam: easing it would spin the bone) played forward
+//     then back instead, its duration doubled (idempotent: a clip that loops is left alone)
 import * as THREE from 'three';
 
 const a = new THREE.Quaternion();
@@ -32,16 +34,52 @@ export function loopGap(clip) {
   return { degrees, bone };
 }
 
+// a cycle played forward then back: every track's keys followed by their
+// mirror about the clip's end, so the clip ends where it began and moves the
+// whole way, with no seam and no spin (the duration doubles)
+function palindrome(clip) {
+  const D = clip.duration;
+  const tracks = clip.tracks.map((t) => {
+    const n = t.times.length;
+    const k = t.values.length / n;
+    const times = new Float32Array(n * 2 - 1);
+    const values = new Float32Array((n * 2 - 1) * k);
+    times.set(t.times);
+    values.set(t.values);
+    for (let i = 1; i < n; i++) {
+      const from = n - 1 - i;
+      times[n - 1 + i] = 2 * D - t.times[from];
+      for (let j = 0; j < k; j++) values[(n - 1 + i) * k + j] = t.values[from * k + j];
+    }
+    return new t.constructor(t.name, times, values);
+  });
+  clip.tracks = tracks;
+  clip.duration = 2 * D;
+  clip.userData = { ...clip.userData, palindrome: true };
+}
+
 export function closeLoop(clip, { tolerance = 3, most = 90 } = {}) {
   if (!clip?.tracks) return false;
   const span = Math.min(0.25, clip.duration * 0.2);
+  // a cycle with a bone ending over `most` from where it began (the B2's menu
+  // idle turns his hand 178°) is played forward then back, not eased
+  const wild = rotations(clip).some((t) => {
+    const n = t.times.length;
+    a.fromArray(t.values, 0);
+    b.fromArray(t.values, (n - 1) * 4);
+    const end = t.times[n - 1];
+    return a.angleTo(b) * DEG > most && t.times.filter((x) => end - x <= span).length >= 3;
+  });
+  if (wild) {
+    palindrome(clip);
+    return true;
+  }
   let changed = false;
   for (const t of rotations(clip)) {
     const v = t.values;
     const n = t.times.length;
     a.fromArray(v, 0);
     b.fromArray(v, (n - 1) * 4);
-    // (over `most` apart is another pose, not a seam: the B2's menu idle turns its hand 178°, and easing that would spin it)
     const gap = a.angleTo(b) * DEG;
     if (gap <= tolerance || gap > most) continue;
     const end = t.times[n - 1];

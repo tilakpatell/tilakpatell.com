@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THAW, PERIOD, noiseAt, thawShare, thawGLSL } from './thaw.js';
+import { groundGLSL } from './ground.js';
 
 describe('the thaw’s noise, anchored to the ground', () => {
   it('is smooth: no step at any lattice line, so no patch has a square edge', () => {
@@ -96,5 +97,13 @@ describe('the GLSL twin', () => {
     expect(thawGLSL).toContain('float twThaw(float depth,vec3 tile,float scan,float sunward,float foot)');
     for (const k of ['stone', 'sunBump', 'deep', 'edge']) expect(thawGLSL).toContain(String(THAW[k]).replace(/^0\./, '0.'));
     expect(thawGLSL.replace(/\/\/.*$/gm, '')).not.toMatch(/\b(patch|sample|filter|input|output|common|partition|active|resource)\b/);
+  });
+});
+
+describe('in the ground’s composite', () => {
+  it('jitters the snow and the splat by the smooth noise, not a hash of 7 m cells (the square thaw holes)', () => {
+    expect(groundGLSL).toContain('twNoiseAt(g.tile,g.footprint,');
+    expect(groundGLSL).not.toMatch(/floor\(g\.tile\/7\.\)/);
+    expect(groundGLSL.indexOf('float gnGradient(')).toBeLessThan(groundGLSL.indexOf('float twNoiseAt('));
   });
 });

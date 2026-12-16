@@ -9,3 +9,4 @@ Each measurement is a dated file here:
 - [2026-12-16: no water shapes the ground below 2 km](2026-12-16-no-water-below-2-km.md)
 - [2026-12-16: streams, first measure: valleys where there were none; the numbers not yet a proof](2026-12-16-streams-first-measure.md)
 - [2026-12-16: the measure calibrated on real ground: streams match real hollows, and real θ at 320 m](2026-12-16-calibrated-on-real-ground.md)
+- [2026-12-16: streams drawn: the first frames, and what they cost in the march](2026-12-16-streams-drawn-first-frames.md)
