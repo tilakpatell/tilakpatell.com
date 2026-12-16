@@ -607,7 +607,8 @@ describe('the galaxy’s models', () => {
         expect(existsSync(file), kind).toBe(true);
         // (the Star Destroyer's far mesh is 8,742 triangles, 145 KB: it is also the hull a Low device sees close)
         // (and the five remade TIEs' are 12,000 to 16,000 triangles, 180 to 280 KB: cut further, the simplifier prunes their pylons' ends, scripts/imperial-cuts.mjs)
-        expect(statSync(file).size, kind).toBeLessThan((REMADE_TIES.includes(kind) ? 300 : kind === 'destroyer' ? 160 : 120) * 1024);
+        // (and the A-wing's, textured, 6,000 triangles with its maps at 512: scripts/galaxy-lod.mjs's TEXTURED)
+        expect(statSync(file).size, kind).toBeLessThan((REMADE_TIES.includes(kind) ? 300 : kind === 'destroyer' || kind === 'awing' ? 160 : 120) * 1024);
         expect(primitives(file), kind).toBe(1);
       }
       // (the kits' plain and ultra cuts and the fighters' light and plain cuts
@@ -900,5 +901,24 @@ describe('the galaxy’s models', () => {
         for (const box of boxes) expect((type.size * fitScale(kind, box) * Math.max(box.x, box.y, box.z)) / 2, kind).toBeLessThanOrEqual(hitRadius(type));
       }
     });
+  });
+});
+
+describe('the textured far copies', () => {
+  // (scripts/galaxy-lod.mjs's TEXTURED: at the switch a fighter is still about 70 px long at 4K, so its far copy keeps its maps)
+  const json = (url) => {
+    const data = readFileSync(`public${url}`);
+    return JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
+  };
+  for (const kind of ['awing']) {
+    it(`${kind}: its far copy carries a colour map and UVs, at a few thousand triangles`, () => {
+      const g = json(lodUrl(kind));
+      expect(g.materials.some((m) => m.pbrMetallicRoughness?.baseColorTexture), kind).toBe(true);
+      expect(g.meshes.every((m) => m.primitives.every((p) => p.attributes.TEXCOORD_0 !== undefined)), kind).toBe(true);
+    });
+  }
+  it('keeps a far copy’s own material when it has a colour map, and dresses the rest in the shared one', () => {
+    const code = readFileSync('src/components/galaxy/models.js', 'utf8');
+    expect(code).toMatch(/if \(!o\.material\?\.map\) o\.material = lodMaterial;/);
   });
 });
