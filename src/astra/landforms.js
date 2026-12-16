@@ -52,6 +52,17 @@ export function hashWide(x,y,z,seed){
 }
 const again=h=>{h=(h+0x9e3779b9)|0;h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0}
 const octaveSeed=(seed,k)=>(seed+Math.imul(k,1664525))|0
+// The bearing's cosines to a crater's two own directions (from its hash): d is the point from the site,
+// less its part along up, over its length rho.
+const bearing=[0,0]
+function bearingOf(dx,dy,dz,lift,ux,uy,uz,rho,c){
+ if(rho<1e-9){bearing[0]=bearing[1]=0;return bearing}
+ const tx=(dx-lift*ux)/rho,ty=(dy-lift*uy)/rho,tz=(dz-lift*uz)/rho
+ const ax=(c&1023)/1023-.5,ay=((c>>>10)&1023)/1023-.5,az=(c>>>20)/4095-.5
+ bearing[0]=2*(tx*ax+ty*ay+tz*az)*INV_ROOT3;bearing[1]=2*(tx*ay+ty*az+tz*ax)*INV_ROOT3
+ return bearing
+}
+const INV_ROOT3=1/sqrt(3)
 
 // Craters. Octaves CRATER_FIRST..CRATER_LAST of the relief's lattices: cells of 6,144 m down to 6 m.
 export const CRATER_FIRST=0,CRATER_LAST=10
@@ -65,18 +76,37 @@ export const CRATER_REACH=[.25,.45]
 export const CRATER_DEPTH=.196,CRATER_RIM=.036
 // Ejecta ends between these radii (in rim radii): the continuous blanket.
 export const CRATER_EJECTA=[1.5,2]
+// The crest is rounded over this share of the radius each side of the rim.
+export const CRATER_CREST=.05
 // Height over the diameter at x rim radii from the centre, for an age 0 (fresh) to 1 (worn down).
 //  depth, rim  rim-to-floor depth and rim height over the diameter (a simple crater's: CRATER_DEPTH, CRATER_RIM)
 //  flat        the flat floor's radius in rim radii (0: a bowl)
 //  peak        a central peak's height over the diameter (0: none)
 export function craterProfile(x,age,depth=CRATER_DEPTH,rim=CRATER_RIM,flat=0,peak=0){
- const wear=sqrt(age),lip=rim*(1-.8*wear),floorDepth=(depth-rim)*(1-.75*wear)
+ const wear=sqrt(age),lip=rim*(1-.8*wear),floorDepth=(depth-rim)*(1-.75*wear),e=CRATER_CREST
+ if(abs(x-1)<e){
+  // The crest is rounded: a cubic from the wall to the ejecta, meeting each in height and slope.
+  const s0=(1-e-flat)/(1-flat),x1=1+e,t=(x-1+e)/(2*e)
+  const a=-floorDepth+(floorDepth+lip)*s0*s0,da=2*(floorDepth+lip)*s0/(1-flat),b=lip/(x1*x1*x1),db=-3*b/x1
+  return (2*t*t*t-3*t*t+1)*a+(t*t*t-2*t*t+t)*2*e*da+(3*t*t-2*t*t*t)*b+(t*t*t-t*t)*2*e*db
+ }
  if(x<1){
   const s=max(0,(x-flat)/(1-flat))
   return -floorDepth+(floorDepth+lip)*s*s+peak*(1-.6*wear)*Math.exp(-x*x*70)
  }
  return lip/(x*x*x)*(1-smooth(CRATER_EJECTA[0],CRATER_EJECTA[1],x))
 }
+// How freshly dug the ground is at x rim radii from a crater of an age: 1 on a new crater's walls and
+// rim, thinning over its ejecta, nothing by a third of a crater's life (space weathering darkens it).
+export function craterFresh(x,age){
+ const young=max(0,1-3*age)
+ return young*young*(x<1?.5+.5*x:1-smooth(1,CRATER_EJECTA[1],x))
+}
+// A rim is not a true circle: its radius is drawn in by up to CRATER_WOBBLE of itself, by the bearing from
+// the centre (an egg and a two-lobed part, each crater's own). c1 and c2: the bearing's cosines to two of
+// the crater's own directions. Never under 1, so a crater never reaches past its lattice's neighbours.
+export const CRATER_WOBBLE=.24
+export const craterWobble=(c1,c2)=>1+CRATER_WOBBLE*(.5+.25*c1+.25*(2*c2*c2-1))
 // Large craters, in the base ground: BASIN_OCTAVES lattices on the unit sphere, cells of 12.3 km doubling
 // (rims 2.5 to 118 km across where the world is big enough to hold them). Over a width that falls with
 // gravity a crater is complex (Pike 1977): depth grows only as D^0.301 and the rim as D^0.399, the floor
@@ -115,7 +145,8 @@ export function basinsAt(x,y,z,forms,radiusKm){
    if(near<=0)continue
    const D=2*radius*cell
    craterShape(D,turn,shape)
-   h+=near*D*craterProfile(sqrt(max(0,across2))/radius,present/forms.craters,shape[0],shape[1],shape[2],shape[3])
+   const rho=sqrt(max(0,across2)),w=bearingOf(dx,dy,dz,lift,x,y,z,rho,again(b))
+   h+=near*D*craterProfile(rho/radius*craterWobble(w[0],w[1]),present/forms.craters,shape[0],shape[1],shape[2],shape[3])
   }
  }
  return h
@@ -137,6 +168,33 @@ export function iceProfile(t,halfWidth,profile){
  const c=cos(.5*PI*u)
  return profile===1?c*c:-c*c
 }
+// Chaos, on ice: where the shell broke up and froze again (Europa's Conamara). A raft is the ground nearest
+// one of a lattice's sites (a site a cell, anywhere in it), lifted and tilted by its site's hash and sunk
+// to nothing where a second site is as near, so rafts have every outline and a low matrix lies between.
+//  [octave, a raft's greatest lift in metres, its greatest tilt (rise over run)]
+export const CHAOS_RAFTS=[[4,24,.12],[6,5,.15]]
+// A raft's edge: its height rises as the second-nearest site falls behind the nearest by these (cells).
+export const CHAOS_EDGE=[.03,.16]
+// Chaos covers this share of the ice, by a slow field on CHAOS_FIELD's octave; the matrix lies this far under.
+export const CHAOS_SHARE=.22,CHAOS_FIELD=1,CHAOS_SUNK=3
+// The most a raft stands over the plain, metres (its lift and its tilt across the furthest it reaches).
+export const chaosBound=()=>CHAOS_RAFTS.reduce((n,[k,lift,tilt])=>n+.65*lift+1.5*tilt*TOP/2**k,0)
+// One lattice's rafts: the height in metres at a lattice position, for the lattice's seed and cell size.
+// raft.mask is left as how far onto a raft the point is, 0 (matrix) to 1.
+export function raftAt(px,py,pz,seed,lift,tilt,wave){
+ const ix=floor(px),iy=floor(py),iz=floor(pz)
+ let d1=9,d2=9,g1=0,ox=0,oy=0,oz=0
+ for(let j=0;j<27;j++){
+  const cx=j%3-1,cy=floor(j/3)%3-1,cz=floor(j/9)-1,g=hashCorner(ix+cx,iy+cy,iz+cz,seed)
+  const dx=px-ix-cx-(g&1023)/1023,dy=py-iy-cy-((g>>>10)&1023)/1023,dz=pz-iz-cz-(g>>>20)/4095
+  const d=sqrt(dx*dx+dy*dy+dz*dz)
+  if(d<d1){d2=d1;d1=d;g1=g;ox=dx;oy=dy;oz=dz}else if(d<d2)d2=d
+ }
+ const mask=smooth(CHAOS_EDGE[0],CHAOS_EDGE[1],d2-d1),g2=again(g1)
+ raft.mask=mask
+ return mask*(((g2&1023)/1023-.35)*lift+tilt*wave*((((g2>>>10)&1023)/1023-.5)*ox+((g2>>>20)/4095-.5)*oy+((again(g2)&1023)/1023-.5)*oz))
+}
+const raft={mask:0}
 const hash01=seed=>{const x=sin(seed*12.9898+78.233)*43758.5453;return x-floor(x)}
 // What a world's ground carries, from the arguments its height is asked with (as dunes.js reads its sand):
 //  craters  the share of lattice corners that hold a crater, 0..1
@@ -167,18 +225,25 @@ export function formBound(forms){
  // rims stacked at every octave, and both ridge trains
  let rims=0
  for(let k=CRATER_FIRST;k<=CRATER_LAST;k++)rims+=CRATER_RIM*2*(CRATER_SMALL+CRATER_SPAN)*TOP/2**k
- return (forms.craters>0?rims:0)+drylandBound(forms)+forms.ice*ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)
+ return (forms.craters>0?rims:0)+drylandBound(forms)+forms.ice*(ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)+chaosBound())
 }
 const corner={h:0}
 // The forms' height in metres at a point given as the relief's per-octave lattice positions
 // (relief.js's reliefPhase), on ground whose outward normal is up.
 //  amp        the relief's amplitude there, metres at its 6 km octave: rough provinces keep more craters
 //  footprint  metres a pixel covers there; forms under two pixels fade
-export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
+//  marks      if given, takes where the point stands on the ice's forms: ridge, crack, chaos (broken ground), matrix (between its rafts) and fresh (a young crater's
+//             walls and ejecta, the brightest ground on an old surface), each 0..1 (what the
+//             drawing colours by, so paint follows form: the shader's trIce gives the same)
+export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null){
+ if(marks)marks.ridge=marks.crack=marks.chaos=marks.matrix=marks.fresh=0
  if(!forms)return 0
- const density=forms.craters*(.45+.55*smooth(8,40,amp))
+ // A crater is there or not by the world's share alone: a share that varied over the ground would cut a
+ // crater in two along the line where it crossed. The province (the relief's amplitude) sets how deep
+ // craters stand: flat provinces are mantled plains, rough ones keep theirs.
+ const density=forms.craters,mantle=.45+.55*smooth(8,40,amp)
  const poles=forms.ice>0?icePoles(forms.seed):null
- let h=0,ux=up[0],uy=up[1],uz=up[2],wave=TOP
+ let h=0,ux=up[0],uy=up[1],uz=up[2],wave=TOP,chaos=0
  // the poles in the octave's frame, turned with up
  const P=poles?poles.map(p=>p.slice()):null
  for(let k=0;k<=CRATER_LAST;k++){
@@ -197,13 +262,17 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
     if(across2>=CRATER_EJECTA[1]*CRATER_EJECTA[1]*radius*radius)continue
     const near=1-smooth(CRATER_REACH[0],CRATER_REACH[1],abs(lift))
     if(near<=0)continue
-    h+=see*near*2*radius*wave*craterProfile(sqrt(max(0,across2))/radius,present/density)
+    const rho=sqrt(max(0,across2)),w=bearingOf(dx,dy,dz,lift,ux,uy,uz,rho,again(b))
+    const xr=rho/radius*craterWobble(w[0],w[1]),age=present/density
+    h+=mantle*see*near*2*radius*wave*craterProfile(xr,age)
+    if(marks)marks.fresh+=see*near*craterFresh(xr,age)
    }
   }
   if(P)for(let i=0;i<ICE_TRAINS.length;i++){
    const [octave,crests,height,halfWidth,profile,share]=ICE_TRAINS[i]
    if(octave!==k)continue
-   const spacing=wave/crests,see=1-smooth(.5*spacing,1.1*spacing,footprint/halfWidth)
+   // (a form is its two half-widths across: it fades between six pixels across and three)
+   const spacing=wave/crests,see=1-smooth(.5*spacing,1.1*spacing,1.5*footprint/halfWidth)
    if(see<=0)continue
    // Ridges run along circles round a stress pole: the wave travels along the meridian toward it.
    const A=P[i%2],along=A[0]*ux+A[1]*uy+A[2]*uz
@@ -221,7 +290,30 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
     C+=w*cos(a);S+=w*sin(a);field+=w*(g>>>16)/65535
    }
    const t=atan2(S,C)/TAU+.5
-   h+=see*polar*forms.ice*height*smooth(1-share-ICE_EDGE,1-share+ICE_EDGE,field)*iceProfile(t-floor(t),halfWidth,profile)
+   const v=see*polar*forms.ice*smooth(1-share-ICE_EDGE,1-share+ICE_EDGE,field)*iceProfile(t-floor(t),halfWidth,profile)
+   h+=height*v
+   if(marks){if(v>0)marks.ridge=max(marks.ridge,v);else marks.crack=max(marks.crack,-v)}
+  }
+  if(P){
+   if(k===CHAOS_FIELD){
+    // The slow field that says where the shell is chaos: a number a corner, blended.
+    const u0=fx*fx*(3-2*fx),u1=fy*fy*(3-2*fy),u2=fz*fz*(3-2*fz),fieldSeed=octaveSeed(seed,71)
+    let field=0
+    for(let j=0;j<8;j++){
+     const cx=j&1,cy=(j>>1)&1,cz=j>>2
+     field+=(cx?u0:1-u0)*(cy?u1:1-u1)*(cz?u2:1-u2)*(hashCorner(ix+cx,iy+cy,iz+cz,fieldSeed)>>>16)/65535
+    }
+    chaos=forms.ice*smooth(1-CHAOS_SHARE-.08,1-CHAOS_SHARE+.08,field)
+    h-=CHAOS_SUNK*chaos
+    if(marks)marks.chaos=chaos
+   }
+   if(chaos>0)for(const [octave,lift,tilt] of CHAOS_RAFTS){
+    if(octave!==k)continue
+    const see=1-smooth(.5*wave,1.1*wave,4*footprint)
+    if(see<=0)continue
+    h+=see*chaos*raftAt(px,py,pz,octaveSeed(seed,73),lift,tilt,wave)
+    if(marks&&octave===CHAOS_RAFTS[0][0])marks.matrix=see*chaos*(1-raft.mask)
+   }
   }
   // The next octave's frame.
   const vx=R[0]*ux+R[1]*uy+R[2]*uz,vy=R[3]*ux+R[4]*uy+R[5]*uz,vz=R[6]*ux+R[7]*uy+R[8]*uz
@@ -232,6 +324,7 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
   }
   wave*=.5
  }
+ if(marks)marks.fresh=min(1,marks.fresh)
  return h
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
@@ -257,13 +350,26 @@ uint trFormAgain(uint h){
 }
 float trCraterProfile(float x,float age,vec4 shape){
   float wear=sqrt(age),lip=shape.y*(1.-.8*wear),floorDepth=(shape.x-shape.y)*(1.-.75*wear);
+  const float e=${f(CRATER_CREST)};
+  if(abs(x-1.)<e){
+    float s0=(1.-e-shape.z)/(1.-shape.z),x1=1.+e,t=(x-1.+e)/(2.*e);
+    float a=-floorDepth+(floorDepth+lip)*s0*s0,da=2.*(floorDepth+lip)*s0/(1.-shape.z),b=lip/(x1*x1*x1),db=-3.*b/x1;
+    return (2.*t*t*t-3.*t*t+1.)*a+(t*t*t-2.*t*t+t)*2.*e*da+(3.*t*t-2.*t*t*t)*b+(t*t*t-t*t)*2.*e*db;
+  }
   if(x<1.){
     float s=max(0.,(x-shape.z)/(1.-shape.z));
     return -floorDepth+(floorDepth+lip)*s*s+shape.w*(1.-.6*wear)*exp(-x*x*70.);
   }
   return lip/(x*x*x)*(1.-smoothstep(${f(CRATER_EJECTA[0])},${f(CRATER_EJECTA[1])},x));
 }
-float trCraters(ivec3 cell,vec3 fr,vec3 up,uint seed,float density){
+// A rim's radius drawn in by the bearing from the centre: landforms.js's craterWobble.
+float trCraterWobble(vec3 d,float lift,vec3 up,float rho,uint c){
+  if(rho<1e-9)return ${f(1+CRATER_WOBBLE*.25)};
+  vec3 t=(d-lift*up)/rho,a=vec3(float(c&1023u)/1023.,float((c>>10)&1023u)/1023.,float(c>>20)/4095.)-.5;
+  float c1=2.*dot(t,a)*${f(1/Math.sqrt(3))},c2=2.*dot(t,a.yzx)*${f(1/Math.sqrt(3))};
+  return 1.+${f(CRATER_WOBBLE)}*(.5+.25*c1+.25*(2.*c2*c2-1.));
+}
+float trCraters(ivec3 cell,vec3 fr,vec3 up,uint seed,float density,inout float fresh){
   float h=0.;
   for(int j=0;j<8;j++){
     ivec3 o=ivec3(j&1,(j>>1)&1,j>>2);
@@ -277,7 +383,10 @@ float trCraters(ivec3 cell,vec3 fr,vec3 up,uint seed,float density){
     if(across2>=${f(CRATER_EJECTA[1]*CRATER_EJECTA[1])}*radius*radius)continue;
     float near=1.-smoothstep(${f(CRATER_REACH[0])},${f(CRATER_REACH[1])},abs(lift));
     if(near<=0.)continue;
-    h+=near*2.*radius*trCraterProfile(sqrt(max(0.,across2))/radius,present/density,vec4(${f(CRATER_DEPTH)},${f(CRATER_RIM)},0.,0.));
+    float rho=sqrt(max(0.,across2));
+    float xr=rho/radius*trCraterWobble(d,lift,up,rho,trFormAgain(b)),age=present/density,young=max(0.,1.-3.*age);
+    h+=near*2.*radius*trCraterProfile(xr,age,vec4(${f(CRATER_DEPTH)},${f(CRATER_RIM)},0.,0.));
+    fresh+=near*young*young*(xr<1.?.5+.5*xr:1.-smoothstep(1.,${f(CRATER_EJECTA[1])},xr));
   }
   return h;
 }
@@ -301,35 +410,97 @@ float trIceProfile(float t,float halfWidth,int profile){
   float c=cos(${f(.5*PI)}*u);
   return profile==1?c*c:-c*c;
 }
-// rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
-float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
-  if(uLandform.x<=0.&&uLandform.y<=0.)return 0.;
-  float density=uLandform.x*(.45+.55*smoothstep(8.,40.,amp));
+// One lattice's rafts (landforms.js's raftAt): x the height in metres, y how far onto a raft the point is.
+vec2 trRaft(ivec3 cell,vec3 fr,uint seed,float lift,float lean){
+  float d1=9.,d2=9.;
+  uint g1=0u;
+  vec3 off=vec3(0.);
+  for(int j=0;j<27;j++){
+    ivec3 o=ivec3(j%3-1,(j/3)%3-1,j/9-1);
+    uint g=trFormHash(cell+o,seed);
+    vec3 d=fr-vec3(o)-vec3(float(g&1023u)/1023.,float((g>>10)&1023u)/1023.,float(g>>20)/4095.);
+    float l=length(d);
+    if(l<d1){d2=d1;d1=l;g1=g;off=d;}else if(l<d2)d2=l;
+  }
+  float mask=smoothstep(${f(CHAOS_EDGE[0])},${f(CHAOS_EDGE[1])},d2-d1);
+  uint g2=trFormAgain(g1);
+  vec3 tip=vec3(float((g2>>10)&1023u)/1023.,float(g2>>20)/4095.,float(trFormAgain(g2)&1023u)/1023.)-.5;
+  return vec2(mask*((float(g2&1023u)/1023.-.35)*lift+lean*dot(tip,off)),mask);
+}
+// The ice's height in metres (trains and chaos), and where the point stands on them (x on a ridge, y in a
+// crack, z on the matrix between chaos rafts, each 0..1): what the drawing colours by, so paint follows form. The same sum as formsAt's.
+float trIce(vec3 rel,vec3 up,float footprint,out vec3 marks){
+  marks=vec3(0.);
+  if(uLandform.y<=0.)return 0.;
   uint world=uint(uLandform.z);
   vec3 r=rel/${f(TOP)},p0=uIcePoles[0],p1=uIcePoles[1];
-  float h=0.,wave=${f(TOP)};
-  for(int k=0;k<=${CRATER_LAST};k++){
+  float h=0.,wave=${f(TOP)},chaos=0.;
+  for(int k=0;k<=${Math.max(...ICE_TRAINS.map(t=>t[0]),...CHAOS_RAFTS.map(t=>t[0]))};k++){
     vec3 p=uReliefPhase[k]+r,cellf=floor(p),fr=p-cellf;
     ivec3 cell=ivec3(cellf);
     uint seed=world+uint(k)*1664525u;
-    if(density>0.&&k>=${CRATER_FIRST}){
-      float see=1.-smoothstep(.25*wave,.55*wave,2.*footprint);
-      if(see>0.&&.1*wave>=tolerance)h+=see*wave*trCraters(cell,fr,up,seed,density);
-    }
 ${ICE_TRAINS.map(([octave,crests,height,halfWidth,profile,share],i)=>`    if(k==${octave}&&uLandform.y>0.){
-      float spacing=wave/${f(crests)},see=1.-smoothstep(.5*spacing,1.1*spacing,footprint/${f(halfWidth)});
+      float spacing=wave/${f(crests)},see=1.-smoothstep(.5*spacing,1.1*spacing,1.5*footprint/${f(halfWidth)});
       vec3 A=${i%2?'p1':'p0'};
       float along=dot(A,up),polar=1.-smoothstep(.9,.985,abs(along));
       vec3 s=A-along*up;
       float el=length(s);
       if(see>0.&&el>1e-6&&polar>0.){
         vec2 w=trIceTrain(cell,fr,s/el,${f(crests)},seed+${37+i}u*1664525u);
-        h+=see*polar*uLandform.y*${f(height)}*smoothstep(${f(1-share-ICE_EDGE)},${f(1-share+ICE_EDGE)},w.x)*trIceProfile(w.y,${f(halfWidth)},${profile});
+        float v=see*polar*uLandform.y*smoothstep(${f(1-share-ICE_EDGE)},${f(1-share+ICE_EDGE)},w.x)*trIceProfile(w.y,${f(halfWidth)},${profile});
+        h+=${f(height)}*v;marks.xy=max(marks.xy,vec2(v,-v));
+      }
+    }
+`).join('')}    if(k==${CHAOS_FIELD}){
+      vec3 u=fr*fr*(3.-2.*fr);
+      float field=0.;
+      for(int j=0;j<8;j++){
+        ivec3 o=ivec3(j&1,(j>>1)&1,j>>2);
+        vec3 m=mix(1.-u,u,vec3(o));
+        field+=m.x*m.y*m.z*float(trFormHash(cell+o,seed+71u*1664525u)>>16)/65535.;
+      }
+      chaos=uLandform.y*smoothstep(${f(1-CHAOS_SHARE-.08)},${f(1-CHAOS_SHARE+.08)},field);
+      h-=${f(CHAOS_SUNK)}*chaos;
+    }
+${CHAOS_RAFTS.map(([octave,lift,tilt],i)=>`    if(k==${octave}&&chaos>0.){
+      float see=1.-smoothstep(.5*wave,1.1*wave,4.*footprint);
+      if(see>0.){
+        vec2 raft=trRaft(cell,fr,seed+73u*1664525u,${f(lift)},${f(tilt)}*wave);
+        h+=see*chaos*raft.x;${i===0?`
+        marks.z=see*chaos*(1.-raft.y);`:``}
       }
     }
 `).join('')}    up=trReliefTurn*up;p0=trReliefTurn*p0;p1=trReliefTurn*p1;
     r=2.*(trReliefTurn*r);wave*=.5;
   }
+  return h;
+}
+// rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
+float trFormsMarked(vec3 rel,vec3 up,float amp,float footprint,float tolerance,out vec4 marks);
+float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
+  vec4 marks;
+  return trFormsMarked(rel,up,amp,footprint,tolerance,marks);
+}
+// marks: x on an ice ridge, y in a crack, z on the matrix between chaos rafts, w freshly dug by a young
+// crater; each 0..1. What the drawing colours by: formsAt's marks.
+float trFormsMarked(vec3 rel,vec3 up,float amp,float footprint,float tolerance,out vec4 marks){
+  float density=uLandform.x,mantle=.45+.55*smoothstep(8.,40.,amp);
+  uint world=uint(uLandform.z);
+  vec3 r=rel/${f(TOP)};
+  vec3 ice;
+  float h=trIce(rel,up,footprint,ice),wave=${f(TOP)},fresh=0.;
+  for(int k=0;k<=${CRATER_LAST};k++){
+    vec3 p=uReliefPhase[k]+r,cellf=floor(p),fr=p-cellf;
+    ivec3 cell=ivec3(cellf);
+    uint seed=world+uint(k)*1664525u;
+    if(density>0.&&k>=${CRATER_FIRST}){
+      float see=1.-smoothstep(.25*wave,.55*wave,2.*footprint);
+      if(see>0.&&.1*wave>=tolerance){float f0=0.;h+=mantle*see*wave*trCraters(cell,fr,up,seed,density,f0);fresh+=see*f0;}
+    }
+    up=trReliefTurn*up;
+    r=2.*(trReliefTurn*r);wave*=.5;
+  }
+  marks=vec4(ice,min(1.,fresh));
   return h;
 }
 // The large craters in the base ground, metres at a unit direction: the same sum as basinsAt.
@@ -365,7 +536,8 @@ float trBasins(vec3 n,float radiusKm){
         shape.x=${f(CRATER_DEPTH)}*pow(q,-.699);shape.y=${f(CRATER_RIM)}*pow(q,-.601);
         shape.z=.55*smoothstep(1.,2.,q);shape.w=.25*shape.x*smoothstep(1.5,3.,q);
       }
-      h+=near*D*trCraterProfile(sqrt(max(0.,across2))/radius,present/uLandform.x,shape);
+      float rho=sqrt(max(0.,across2));
+      h+=near*D*trCraterProfile(rho/radius*trCraterWobble(d,lift,n,rho,trFormAgain(b)),present/uLandform.x,shape);
     }
     size*=2.;
   }

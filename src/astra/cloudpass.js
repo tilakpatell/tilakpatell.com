@@ -60,6 +60,7 @@ uniform mat3 uCloudView;
 uniform vec3 uCloudEye;
 uniform vec3 uCloudLens;
 uniform float uCloudKeep;
+const float OWN=.75;
 vec3 clipRange(vec3 lo,vec3 hi,vec3 q){
  vec3 c=.5*(hi+lo),e=.5*(hi-lo)+1.e-7,v=q-c;
  vec3 a=abs(v/e);
@@ -112,12 +113,14 @@ void main(){
    kept=true;
   }
  }
- // The pixel marched this frame is exact.
+ // The pixel marched this frame is exact along its own ray, but one march
+ // is one jittered sample of the cloud: it takes a quarter of the pixel
+ // (it took half, and a thin cloud showed each frame's marches as dots).
  ivec2 mine=pixel-ivec2(uCloudJitter);
  if((mine.x&3)==0&&(mine.y&3)==0&&all(lessThanEqual(mine/4,last))){
   vec4 g=texelFetch(uCloudLow,mine/4,0);
   vec3 t=texelFetch(uCloudLowT,mine/4,0).rgb;
-  if(kept){glow=mix(g.rgb,glow,.5*uCloudKeep);through=mix(t,through,.5*uCloudKeep);}
+  if(kept){glow=mix(g.rgb,glow,OWN*uCloudKeep);through=mix(t,through,OWN*uCloudKeep);}
   else{glow=g.rgb;through=t;}
  }else if(!ranged&&!kept){
   // A ground edge no march stands on and no past covers: the clear air.
@@ -156,12 +159,35 @@ void main(){
   col+=uFlash*(vec3(.095,.14,.245)*flashReach+col*vec3(.48,.63,.95));
  }
  float vignette=smoothstep(.28,1.4,length(st*2.-1.));
- frag=vec4(film(col)*mix(1.,.83,vignette),1.);
+ // A sky's slow gradient crosses fewer than 256 levels in places (dusk, a
+ // thin air): half a level of noise either way before the eight bits take it.
+ float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+ frag=vec4(film(col)*mix(1.,.83,vignette)+grain/255.,1.);
  gl_FragDepth=texelFetch(uCloudDepth,pixel,0).r;
 }`
 export const cloudFrags={get march(){return marchFrag},get resolve(){return resolveFrag},get final(){return finalFrag}}
-// The 4 x 4 order: each step lands far from the last few.
-const ORDER=[0,10,2,8,5,15,7,13,1,11,3,9,4,14,6,12]
+// The 4 x 4 order: each step lands far from the last few. It is the ordered
+// dither's: the pixel at (x, y) of a block is marched on frame k of sixteen,
+// k its threshold in the 4 x 4 Bayer matrix.
+export const ORDER=[0,10,2,8,5,15,7,13,1,11,3,9,4,14,6,12]
+// The share of a step added to every marched pixel's jitter on a frame. A
+// pixel is marched once in sixteen frames, always on the same one of the
+// sixteen, so what a pixel's jitter is turns on what this gives that frame:
+//  - across a block, in one round of sixteen, the sixteen pixels take the
+//    sixteen sixteenths (SHARE, by frame), laid out so that no row, column,
+//    diagonal or 2 x 2 square of pixels, round the block's edges too, holds
+//    together (found by search; the ordered dither's own layout pairs its
+//    columns);
+//  - from one round to the next every pixel moves on by the golden ratio, so
+//    a pixel's own samples cover the step evenly in a few visits.
+// Until 2026-12-16 this was frame x 0.618: a pixel's jitter then moved 0.11
+// of a step a visit (16 x 0.618 = 9.89), and the rows of a block held
+// together, rows 0 and 3 half a step from rows 1 and 2, for seconds. A thin
+// cloud seen along the horizon, where one step is longer than the cloud is
+// deep, drew as stripes four pixels apart.
+const GOLDEN=.6180339887498949
+const SHARE=[11,3,5,13,7,15,1,9,0,8,6,14,2,10,12,4]
+export const airJitter=frame=>(SHARE[frame&15]/16+(frame>>4)*GOLDEN)%1
 
 export function createCloudPass(T,u,quad,cam){
  const U=value=>({value})
@@ -196,7 +222,7 @@ export function createCloudPass(T,u,quad,cam){
   gl.setRenderTarget(sceneRT);gl.clear();gl.render(scene,cam)
   const step=ORDER[frame&15]
   own.uCloudFull.value.set(w,h);own.uCloudJitter.value.set(step&3,step>>2)
-  u.uAirFrame.value=frame&1023
+  u.uAirFrame.value=airJitter(frame&16383)
   own.uView.value.copy(view)
   gl.setRenderTarget(lowRT);gl.render(march.scene,cam)
   own.uCloudPast.value=past.textures[0];own.uCloudPastT.value=past.textures[1]
