@@ -4,6 +4,7 @@ import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
+import {haloGLSL} from './halo.js'
 // A periodic weather map shares one sampler with a small volume of smooth
 // turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
 // a wrapping border for hardware bilinear filtering across tile boundaries.
@@ -294,7 +295,7 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`+cloudLightGLSL+precipGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+`+cloudLightGLSL+precipGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -466,7 +467,10 @@ bool airClear=false;
           +.4*cloudBody(airDensity(p*(1.+H*.32/r),h+.32,4.*footprint,false));
         vec3 ambient=${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
-        source+=dC*(direct*lit+ambient);
+        // The cirrus is ice: its first scattering throws the halos (halo.js),
+        // as bright as the sun's column to it lets them be.
+        float ice=smoothstep(.92,1.05,h);
+        source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient);
         extinction+=dC;
       }
       // What falls under the cloud (precip.js): rain and snow are a medium
