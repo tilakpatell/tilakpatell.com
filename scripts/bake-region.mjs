@@ -10,7 +10,7 @@
 //
 // Writes <out>/wide.f32, <out>/near.f32 (heights, metres, row by row) and
 // <out>/regions.json (their frames, sizes and the drained area's cells).
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { worldOf } from '../src/lib/space/world.js'
 import { createGrid } from '../src/astra/bake/grid.js'
@@ -27,6 +27,12 @@ const band = dry ? [300, 4000] : [1500, 6000], valleyBand = dry ? [-400, 2500] :
 const R = (arg('r') ? +arg('r') : o.r) * 1000
 const heights = new Float32Array(readFileSync(arg('bake')).buffer.slice(0))
 const read = sampler(N, heights)
+// A dry world's tablelands (bake-world.mjs's -plateau.u8 beside the bake), read
+// smoothly 0..1; and its rock in beds (canyon country).
+const plateauFile = arg('bake').replace(/\.f32$/, '-plateau.u8')
+const plateau = dry && existsSync(plateauFile) ? Float32Array.from(readFileSync(plateauFile)) : null
+const caprock = plateau ? sampler(N, plateau) : null
+const strata = dry ? { period: 150, share: 0.3, hard: 0.2 } : null
 const g = createGrid(N)
 // The centre: the land texel with the most relief round it (highest minus
 // lowest within two rings of neighbours) among those in the height band (1.5 to
@@ -35,6 +41,7 @@ const g = createGrid(N)
 let top = -1, most = 0
 for (let k = 0; k < g.n; k++) {
   if (heights[k] < band[0] || heights[k] > band[1]) continue
+  if (plateau) { let edge = false; for (let t = 0; t < g.count[k]; t++) if (plateau[g.nbr[k * 8 + t]] !== plateau[k]) edge = true; if (!edge) continue }
   let lo = heights[k], hi = heights[k]
   for (let t = 0; t < g.count[k]; t++) {
     const q = g.nbr[k * 8 + t]
@@ -47,7 +54,7 @@ const centre = [g.pos[top * 3], g.pos[top * 3 + 1], g.pos[top * 3 + 2]]
 
 const wideKm = +arg('wide-km', 160), wideM = +arg('wide-m', 200)
 let t0 = performance.now()
-const W = refineRegion(read, { centre, sizeM: wideKm * 1000, M: Math.round(wideKm * 1000 / wideM), radiusM: R, sea })
+const W = refineRegion(read, { centre, sizeM: wideKm * 1000, M: Math.round(wideKm * 1000 / wideM), radiusM: R, sea, caprock: caprock && ((x, y, z) => Math.min(1, Math.max(0, caprock(x, y, z)))), strata })
 console.log(`wide: ${W.M}² at ${W.cell} m in ${((performance.now() - t0) / 1000).toFixed(0)} s`)
 
 // The valley: among cells 0.8 to 3.5 km up, away from the rim, the river
@@ -66,7 +73,7 @@ const a = ((bi + 0.5) / W.M - 0.5) * W.sizeM / R, b = ((bj + 0.5) / W.M - 0.5) *
 const vc = [c[0] + a * e1[0] + b * e2[0], c[1] + a * e1[1] + b * e2[1], c[2] + a * e1[2] + b * e2[2]]
 const nearKm = +arg('near-km', 16), nearM = +arg('near-m', 25)
 t0 = performance.now()
-const V = refineRegion(regionReader(W), { centre: vc, sizeM: nearKm * 1000, M: Math.round(nearKm * 1000 / nearM), radiusM: R, steps: 200, reach: 16, seed: 2, sea })
+const V = refineRegion(regionReader(W), { centre: vc, sizeM: nearKm * 1000, M: Math.round(nearKm * 1000 / nearM), radiusM: R, steps: 200, reach: 16, seed: 2, sea, strata })
 console.log(`near: ${V.M}² at ${V.cell} m in ${((performance.now() - t0) / 1000).toFixed(0)} s, round a valley ${W.h[best].toFixed(0)} m up draining ${(W.A[best] / 1e6).toFixed(0)} km², ridges ${score.toFixed(0)} m over it`)
 
 mkdirSync(out, { recursive: true })

@@ -10,6 +10,11 @@
 // read(x, y, z) gives the coarser ground's height in metres at a unit
 // direction (baked.js's sampler, or another region's reader). sea: the sea's
 // level (-1e9 on a dry world, whose tile drains across its held rim alone).
+// caprock(x, y, z) → 0..1: where the coarser bake's tablelands are (their
+// caprock wears at strata.hard of the rock round it). strata: layered rock,
+// { period, share, hard }: a hard bed `share` of every `period` metres of
+// height wears at `hard` of the soft beds between, so a cut through them steps
+// into cliffs and benches (canyon country). Both null for one rock.
 import { createLandscape, step } from './erode.js'
 
 function hash(i, j, s) {
@@ -30,7 +35,7 @@ export function frameAt(c) {
   return { n, e1, e2 }
 }
 
-export function refineRegion(read, { centre, sizeM, M, radiusM, steps = 250, dt = 1e4, K = 6e-5, hold = 0.1, reach = 12, seed = 1, jitter = 0.45, rough = 0.3, sea = 0 }) {
+export function refineRegion(read, { centre, sizeM, M, radiusM, steps = 250, dt = 1e4, K = 6e-5, hold = 0.1, reach = 12, seed = 1, jitter = 0.45, rough = 0.3, sea = 0, caprock = null, strata = null }) {
   const { n: c, e1, e2 } = frameAt(centre)
   const cell = sizeM / M, n = M * M
   const pos = new Float64Array(n * 3), area = new Float64Array(n).fill((cell / radiusM) * (cell / radiusM))
@@ -66,7 +71,20 @@ export function refineRegion(read, { centre, sizeM, M, radiusM, steps = 250, dt 
     if (i < 2 || j < 2 || i >= M - 2 || j >= M - 2) { L.fixed[k] = 1; L.h[k] = coarse[k] }
   }
   const U = new Float64Array(n), want = blur(coarse, M, reach), got = new Float64Array(n)
+  const cap = new Float64Array(n)
+  if (caprock) for (let k = 0; k < n; k++) cap[k] = caprock(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2])
+  if (caprock || strata) L.hard = new Float64Array(n).fill(1)
   for (let s = 0; s < steps; s++) {
+    if (L.hard) for (let k = 0; k < n; k++) {
+      let r = 1
+      if (strata) {
+        // where the texel stands in its bed: a hard bed is the top `share` of each period
+        const p = L.h[k] / strata.period, f = p - Math.floor(p)
+        if (f > 1 - strata.share) r = strata.hard
+      }
+      if (caprock) r *= 1 - (1 - (strata ? strata.hard : 0.25)) * cap[k]
+      L.hard[k] = r
+    }
     step(L, U, { K, dt, sea })
     // Lift back toward the coarser ground at long wavelengths only.
     got.set(L.h)

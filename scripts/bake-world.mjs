@@ -96,6 +96,8 @@ const name = `${(preset ? preset.id : o.id).replace(/[^a-z0-9]+/gi, '-')}-bake-$
 const top = draw(today), bottom = draw(baked)
 await sharp(Buffer.concat([top, bottom]), { raw: { width: W, height: 2 * H, channels: 3 } }).png().toFile(join(out, name + '.png'))
 writeFileSync(join(out, name + '.f32'), Buffer.from(new Float32Array(B.h).buffer))
+// A dry world's tablelands, a byte a texel (the region refine's caprock).
+if (B.tectonics.plateau && B.tectonics.plateau.includes(1)) writeFileSync(join(out, name + '-plateau.u8'), Buffer.from(B.tectonics.plateau.buffer))
 console.log('wrote', join(out, name + '.png'))
 
 if (process.argv.includes('--write')) {
