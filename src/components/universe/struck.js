@@ -14,7 +14,8 @@
 // - Once the shields are low, the system that faced the shot (engines from astern, a wing from abeam, the guns from
 //   ahead, the generator from above or below: lib/combat/flight/shipDamage.js), which the ship then flies, turns,
 //   fires and mends by until the crew bring it back.
-//   → { laser(e, scale) → the damage taken, mark(from), ionHeld(), update(dt), clear(pivot), dispose(),
+//   `reaches` (true): laser() itself takes the hit on to the systems; false where the scene's `hurt` calls reach()
+//   → { reach(from, taken), laser(e, scale) → the damage taken, mark(from), ionHeld(), update(dt), clear(pivot), dispose(),
 //     worn() → what is left of the ship, damage(), worst(), mend(dt, k), repair() }   (state.ship: where the ship is)
 
 import * as THREE from 'three';
@@ -28,7 +29,7 @@ import { createDamage, effectsOf, hitPart, mend, partFacing, worst } from '../..
 // what the HUD says of the system a hit got through to
 const WORDS = { engines: 'Engines hit', wings: 'Wing hit', guns: 'Guns hit', shields: 'Shield generator hit' };
 
-export function createStruck({ parent, flashes, reduced, state, hurt, note = () => {}, scars = null }) {
+export function createStruck({ parent, flashes, reduced, state, hurt, note = () => {}, scars = null, reaches = true }) {
   const ownHull = createOwnHull();
   const bucket = createBucket();
   const at = new THREE.Vector3();
@@ -39,12 +40,12 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
   const damage = createDamage();
   const fx = effectsOf(damage, {});
   const way = [0, 0, 0];
-  const reach = (e, taken) => {
+  const reach = (from, taken) => {
     const s = state.ship;
-    if (!s || !e.from || !(taken > 0)) return;
-    way[0] = e.from.x - s.x;
-    way[1] = e.from.y - s.y;
-    way[2] = e.from.z - s.z;
+    if (!s || !from || !(taken > 0)) return;
+    way[0] = from.x - s.x;
+    way[1] = from.y - s.y;
+    way[2] = from.z - s.z;
     const [x, y, z] = rotate(conj(fromAngles(s.heading || 0, s.pitch || 0, s.bank || 0)), way);
     const part = partFacing(x, y, z);
     if (hitPart(damage, part, taken, state.shield) > 0) {
@@ -75,7 +76,7 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
     laser(e, scale = 1) {
       const taken = bucket.take(e.damage * scale, state.clock);
       if (taken > 0) hurt(taken, e.from ?? null); // (and where it met you: the HUD's arc, lane 2's slice 7)
-      reach(e, taken); // (and, the shields low, the system that faced it)
+      if (reaches) reach(e.from, taken); // (and, the shields low, the system that faced it; a scene whose every hit takes one road, its `hurt`, calls reach there)
       mark(e.from);
       state.hitBy = e.by ?? null;
       if ((e.bomb || e.missile || e.ram) && !reduced) state.shake = Math.max(state.shake, e.ram ? 0.8 : 0.5);
@@ -92,6 +93,10 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
     },
     // what battle damage has left of the ship: { speed, accel, turn, roll, boost, cadence, regen } (the same object,
     // kept up to date), and the systems themselves for a readout
+    // any hit that met you at `from` and cost `taken`: the system that faced it, the shields low. A scene calls this
+    // from the one place every hit passes (its `hurt`: a hunter's shot, another pilot's, a turbolaser's, a
+    // character's bolt, a rock), and makes the sight with `reaches: false` so a hunter's is not counted twice
+    reach,
     worn: () => fx,
     damage: () => damage,
     worst: () => worst(damage),
