@@ -313,13 +313,16 @@ const ENV = { destroyer: 1 };
 const LIGHTS = { xwing: /EngineGlow/ };
 // A model's nozzles in its own file's frame, for its engines' bank (lib/three/engineBank.js): each mouth's middle,
 // the way its exhaust leaves, its radius. The X-wing's four are measured on galaxy/hero/xwing.glb's own engine
-// file: each can's opening is 0.26 across its radius with its mouth at z 5.52, and its engine layer
-// ('xwingEngineGlow', the sleeve round its throat, 0.115 in radius) runs down to z 5.111, 1.6 radii in
-// (heroMounts.test.js holds them to the file).
+// file: each can's pipe ends at z 5.98, 0.24 across its radius, and its engine layer ('xwingEngineGlow', the
+// sleeve round its throat) runs down to z 5.111, 3.6 radii in
+// (heroMounts.test.js holds them to the file). The mouth was first put at z 5.52, half a metre inside the pipe:
+// the faces a pilot sees from the chase seat were then outside the nozzle, unlit, mirroring the sky.
 // What a ship's bank is told beside its nozzles. The Falcon's file paints its grille's blue in its picture and
 // leaves the material's own emissive white, so the light it throws on the hull takes the colour the grille shows
 // on screen (exhaustSpec.js); and a grille is a sheet of light where a bell has a throat: brighter by `gain`.
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 } };
+// A fighter's cans are a few pixels across from the chase seat: at a bell's radiance its thrust did not read as it
+// flew, cruise and boost alike. Its drive burns hotter for its size than a capital ship's bells: three times.
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 }, xwing: { gain: 9 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);
@@ -331,7 +334,7 @@ function FALCON_GRILLE() {
   });
 }
 export const HERO_NOZZLES = {
-  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.52], aft: [0, 0, 1], r: 0.26, depth: 1.6 }))),
+  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.98], aft: [0, 0, 1], r: 0.24, depth: 3.7 }))),
   destroyer: imperialNozzles('destroyer'),
   // The Falcon's sublight grille is one curved slot, not bells: thirteen sections end to end round its stern,
   // each a slot as high as the file's own 'Drive' strip (1.0, its middle 0.6 under the hull's plane) and as long
@@ -339,11 +342,16 @@ export const HERO_NOZZLES = {
   // its middle at z −15.9), in arrivals/falcon.glb's own frame, stern −z. The strip is the throat itself: a
   // mouth a hair aft of it, a throat a hair deep.
   falcon: FALCON_GRILLE(),
+  // the RV's two jets, in its own file's frame (its nose is +x): each pod under a wing ends in an open ring at
+  // x -0.301, 0.047 in radius, about y -0.136 and z 0.51 either side, the pod's works a radius and a third inside
+  // (heroMounts.test.js holds them to the three cuts of the file)
+  rv: [-1, 1].map((sz) => ({ at: [-0.301, -0.136, sz * 0.51], aft: [-1, 0, 0], r: 0.047 })),
 };
 // The part a model's file lays across each mouth (the X-wing's 'xwingEngineGlowTrans'): the owner's own, so it
 // stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
 // white (the starburst over each engine): the nozzle's light is the bank's.
 const MOUTH_CARD = { xwing: /^xwingEngineGlowTrans$/ };
+const MOUTH_GLOW = 1.8; // (its emissive at full thrust: over the film's white, so it blooms a little; under the starburst's 3.3)
 // where a model sits once it's centred (BUILT units): the Falcon's saucer
 // on the stand-in's, so the parts and the exhaust are where they should be
 const SHIFT = { falcon: [0, 0, -0.047] };
@@ -528,6 +536,16 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
+          // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,
+          // bright at full thrust, never the 3.3 times white the throttle drove it to. And it is a light, not a
+          // mirror: on the map it reflected the sky, a blue pane over each engine that hid the glow behind it
+          // and looked the same at cruise and at boost.
+          if (banked && MOUTH_CARD[kind]?.test(m.name) && !m.userData.follows) {
+            m.userData.follows = true;
+            if ('envMapIntensity' in m) m.envMapIntensity = 0;
+            Object.assign(m, { metalness: 0, roughness: 1 });
+            banked.follow(m, 0.15, MOUTH_GLOW);
+          }
           // (a model's engine layer that a bank has taken is the bank's to light, not this glow's)
           if (kind !== 'destroyer' && m.emissive && !m.userData.engineLayer && !(banked && MOUTH_CARD[kind]?.test(m.name)) && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
         }

@@ -162,3 +162,21 @@ describe('every hit takes one road (reach, for a scene whose hurt calls it)', ()
     expect(struck.worst()).toBeNull();
   });
 });
+
+describe('a crash is no respecter of shields (crash)', () => {
+  it('reaches the system the contact faced with the shields whole, and says so', () => {
+    const state = { clock: 0, shield: 100, model: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const notes = [];
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, note: (t) => notes.push(t), reaches: false });
+    expect(struck.crash({ x: 0.2, y: 0, z: 0 }, 30)).toBe('wings');
+    expect(struck.worn().turn).toBeLessThan(1);
+    expect(notes[0]).toMatch(/^Wing hit: \d+%$/);
+  });
+  it('is nothing for a crash that cost nothing, or with nowhere it struck', () => {
+    const state = { clock: 0, shield: 100, model: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, reaches: false });
+    expect(struck.crash({ x: 1, y: 0, z: 0 }, 0)).toBeNull();
+    expect(struck.crash(null, 30)).toBeNull();
+    expect(struck.worst()).toBeNull();
+  });
+});
