@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BIASED, biased, complement, createLivery } from './livery';
 import { SPATIAL, setSpatialScale } from '../../lib/three/mipBias';
-import { BACK } from './liveryCore';
+import { BACK, BACK_EDGE, EDGE_FROM } from './liveryCore';
 
 const FIT = { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 };
 // what three hands a MeshStandardMaterial's onBeforeCompile
@@ -99,7 +99,9 @@ describe('the hull’s light ratio', () => {
     const livery = createLivery();
     livery.apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
     const shader = compiled(m);
-    expect(shader.fragmentShader).toContain('uBackColour * edge * graze * saturate(-dot(backV, eyeV))');
+    // (a thin Fresnel edge in the hull's own colour: the last of grazing from EDGE_FROM, squared, times albedo and BACK_EDGE)
+    expect(shader.fragmentShader).toContain(`float thin = smoothstep(${EDGE_FROM.toFixed(3)}, 1.0, graze);`);
+    expect(shader.fragmentShader).toContain(`uBackColour * ${BACK_EDGE.toFixed(3)} * diffuseColor.rgb * thin * thin * saturate(-dot(backV, eyeV))`);
     // (bare metal takes it by 1 − metalness, its reflection already drawing that edge;
     // only a standard material has a metalness to read)
     expect(shader.fragmentShader).toMatch(/#ifdef STANDARD\s+backPaint = 1\.0 - metalnessFactor;\s+#endif/);
