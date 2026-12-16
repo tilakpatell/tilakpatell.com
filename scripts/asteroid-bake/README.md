@@ -56,6 +56,14 @@ Nothing is baked into colour here either: flat base colour, roughness 1, metal 0
 
 To try a change of parameters without a nine-minute bake, run `bake.py generate` on a plan and draw the source itself: the generation takes half a minute, and a ray-traced picture of the full mesh is within a hair of the baked 150,000-triangle level’s. Generator 2’s parameters were chosen that way, against generator 1’s look (clay skin, pumice holes, contour lines).
 
+## A shape model from a mesh
+
+```
+node scripts/asteroid-bake.mjs vesta --fetch
+```
+
+A rock in `ROCKS` with `kind: 'mesh'` is a body measured by someone else and published as a mesh, not a kernel: the belt’s big bodies, Ceres, Vesta and Pallas, from Sketchfab under CC BY 4.0. `--fetch` asks Sketchfab’s download API for the model’s GLB (the environment’s proxy signs the request) and writes it to `src/<id>/`; its hash must match the one in `ROCKS`. `meshSource` (Node, gltf-transform) lays every triangle of every mesh in the file in one list, each node’s world matrix taken and glTF’s +y made the body’s +z, and writes the arrays raw beside a record of the file. `bake.py mesh` reads them and ends as a kernel does (`write_source`). A mesh’s units are its maker’s, so the body is sized by its measured mean radius (`meanRadiusM` in `ROCKS`, with its paper). Only the shape is used: a texture in the file is not, as nothing is baked into colour (the site colours a body by its type). A source with fewer triangles than a rung gets no such rung (Pallas, 45,056: no 150,000); the site takes the next one down (`heroRocks.js`’s `loadBody`).
+
 ## A picture to judge by
 
 ```

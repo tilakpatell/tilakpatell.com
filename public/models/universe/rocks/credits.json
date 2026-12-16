@@ -38,5 +38,13 @@
       "marin (https://sketchfab.com/marin14), from Marsset et al. 2020 (VLT/SPHERE) via the MPCD"
     ],
     "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
+  },
+  "vesta": {
+    "source": "https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0",
+    "name": "4 Vesta, a shape model from NASA Dawn’s HAMO imaging (256,000 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "brainbaker (https://sketchfab.com/brainbaker), from NASA Dawn data"
+    ],
+    "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
   }
 }

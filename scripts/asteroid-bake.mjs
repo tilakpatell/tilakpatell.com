@@ -278,6 +278,24 @@ export const ROCKS = {
       license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
     },
   },
+  // Ceres, the dwarf planet: a photogrammetric model from NASA's images of it (its maker's tags: photogrammetry,
+  // RealityCapture, NASA); its source is less fully documented than Vesta's and Pallas's, and its credit says so
+  ceres: {
+    name: '1 Ceres',
+    kind: 'mesh',
+    source: { uid: 'ea5b948e5144448c816e1b65e2ca92d5', file: 'ceres.glb', page: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5', sha256: 'c35a9c25d066d11fc95d8e2b044c9c23b4db63f016e3d604be069c8540ad3110' },
+    // (Park et al. 2016, Nature, from Dawn: a mean radius of 469.7 km)
+    meanRadiusM: 469700,
+    licence: 'CC-BY-4.0',
+    licenceUrl: 'http://creativecommons.org/licenses/by/4.0/',
+    credit: 'Shape model: 1 Ceres, “Ceres” by Reverse Imagineering (wesleymjames) on Sketchfab (CC BY 4.0), photogrammetry from NASA imagery',
+    credits: {
+      source: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5',
+      name: '1 Ceres, a photogrammetric model from NASA imagery (235,158 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['Reverse Imagineering (https://sketchfab.com/wesleymjames), from NASA imagery'],
+      license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
+    },
+  },
   pallas: {
     name: '2 Pallas',
     kind: 'mesh',

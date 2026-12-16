@@ -116,7 +116,7 @@ export function bandPoints(orbits, sunAt) {
 // the bodies drawn from a measured shape model, baked by scripts/asteroid-bake.mjs (public/models/universe/rocks/<id>-*):
 // worn once its file comes, in the body's own colour, its geometry a unit sphere of equal volume scaled by its radius;
 // the rest a sphere of their size, flattened as measured
-export const BODY_MODELS = Object.freeze(['vesta', 'pallas']);
+export const BODY_MODELS = Object.freeze(['ceres', 'vesta', 'pallas']);
 
 function minorBodies(tier, detail) {
   const seg = tier === 'low' ? [48, 32] : tier === 'ultra' ? [160, 100] : [96, 64];
