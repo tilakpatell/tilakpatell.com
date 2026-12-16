@@ -29,9 +29,10 @@ export function heightOf(law, value, rise, ...lot) {
 export const slenderness = (...lot) => 6 + 6 * unit(...lot, 9) ** 2;
 
 // The building a lot of `width` by `depth` metres carries: `heightOf`, held to
-// what its footprint can stand.
-export function buildingOn(law, value, rise, width, depth, ...lot) {
-  const free = heightOf(law, value, rise, ...lot), most = Math.min(width, depth) * slenderness(...lot);
+// what its footprint can stand and to the `ceiling` its place allows (Infinity
+// where nothing holds it down).
+export function buildingOn(law, value, rise, width, depth, ceiling, ...lot) {
+  const free = heightOf(law, value, rise, ...lot), most = Math.min(ceiling, Math.min(width, depth) * slenderness(...lot));
   if (free.height <= most) return free;
   const storeys = Math.max(1, Math.floor((most - GROUND_FLOOR) / law.storey) + 1);
   return { storeys, height: GROUND_FLOOR + (storeys - 1) * law.storey };
