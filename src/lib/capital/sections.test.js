@@ -10,11 +10,16 @@ describe('a capital ship’s sections', () => {
   });
 
   it('cuts a hull that names no sections in thirds along its length, aft to fore', () => {
-    expect(destroyer.hull.map((s) => s.id)).toEqual(CUT);
-    const [aft, midship, fore] = destroyer.hull;
+    const bare = sectionsOf({ parts: [{ id: 'body', kind: 'body', box: [-0.2, -0.1, -0.5, 0.2, 0.1, 0.5] }] });
+    expect(bare.hull.map((s) => s.id)).toEqual(CUT);
+    const [aft, midship, fore] = bare.hull;
     expect(aft.box[5]).toBeCloseTo(midship.box[2], 9);
     expect(midship.box[5]).toBeCloseTo(fore.box[2], 9);
     expect(fore.at[2]).toBeGreaterThan(aft.at[2]);
+  });
+
+  it('gives the Star Destroyer a fore, a mid and an aft section, by its own row or cut', () => {
+    expect(destroyer.hull.map((s) => s.id).sort()).toEqual([...CUT].sort());
   });
 
   it('takes a row’s own sections where it measures them', () => {
@@ -33,9 +38,9 @@ describe('a capital ship’s sections', () => {
   });
 
   it('finds the section a hit falls in, or the nearest along the length', () => {
-    const [aft, , fore] = destroyer.hull;
-    expect(sectionAt(destroyer, fore.at)).toBe('section-fore');
-    expect(sectionAt(destroyer, [0, 5, aft.at[2]])).toBe('section-aft');
+    const by = (id) => destroyer.hull.find((s) => s.id === id);
+    expect(sectionAt(destroyer, by('section-fore').at)).toBe('section-fore');
+    expect(sectionAt(destroyer, [0, 5, by('section-aft').at[2]])).toBe('section-aft');
   });
 
   it('breaks a hull section once, the first time it reaches nothing', () => {
@@ -49,7 +54,7 @@ describe('a capital ship’s sections', () => {
 
   it('sets a section’s blasts at its middle and along its top, all inside its box', () => {
     const pts = blastPoints(destroyer, 'section-fore');
-    const b = destroyer.hull[2].box;
+    const b = destroyer.hull.find((s) => s.id === 'section-fore').box;
     expect(pts).toHaveLength(5);
     for (const p of pts) for (let i = 0; i < 3; i++) {
       expect(p[i]).toBeGreaterThanOrEqual(b[i] - 1e-9);
