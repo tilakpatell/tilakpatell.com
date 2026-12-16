@@ -1,6 +1,6 @@
 /* global window */
-// Tatooine's light and air, shot for the owner: noon, a low sun and the
-// binary sunset, each at Ultra and Low, from the light's stand-in scene
+// Tatooine's light and air, shot for the owner: noon, a low sun, the binary
+// sunset, a sandstorm and a moonlit night, each at Ultra and Low, from the light's stand-in scene
 // (scripts/tatooine/sky/standin.html) until the land lane's ground lands.
 // Runs on the owner's desktop as a script proof:
 //   node scripts/desktop/proof.mjs script --ref <branch> --script tatooine-sky-shots
@@ -21,6 +21,8 @@ const SHOTS = [
   { name: 'low-sun', q: `moment=low&view=sunset` },
   { name: 'binary-sunset', q: `moment=sunset&view=tele` },
   { name: 'binary-sunset-wide', q: `moment=sunset&view=sunset` },
+  { name: 'sandstorm', q: `moment=noon&view=ground&storm=0.6` },
+  { name: 'moonlit-night', q: `hour=0.5&view=sky`, t: 1800248400 },
 ];
 const LEVELS = ['ultra', 'low'];
 
@@ -33,7 +35,8 @@ const page = await browser.newPage({ viewport: { width: w, height: h } });
 const report = [];
 for (const shot of SHOTS) {
   for (const level of LEVELS) {
-    const url = `${base}/scripts/tatooine/sky/standin.html?${shot.q}&quality=${level}&storm=0&t=${T}`;
+    const storm = shot.q.includes('storm=') ? '' : '&storm=0';
+    const url = `${base}/scripts/tatooine/sky/standin.html?${shot.q}&quality=${level}${storm}&t=${shot.t ?? T}`;
     await page.goto(url);
     await page.waitForFunction(() => window.__tatooineSky__?.ready, null, { timeout: 300000 });
     await page.waitForTimeout(2000);
