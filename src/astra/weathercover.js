@@ -34,12 +34,24 @@ export function coverFrame(patch,eye){
   return {rot:[ex.dot(east),ex.dot(across),ez.dot(east),ez.dot(across)],ex,ez}
 }
 
+// The camera the map is drawn with: straight down from COVER.above, its picture's right the grove's +x
+// and its up the grove's -z, so a point (x, z) lies at st = (.5 + x / 2 half, .5 - z / 2 half), as
+// weather.js reads it (tests/weathercover.mjs projects through it to hold the two together).
+export function coverCamera(T){
+  const cam=new T.OrthographicCamera(-COVER.half,COVER.half,COVER.half,-COVER.half,.1,COVER.above+COVER.below+.1)
+  cam.position.set(0,COVER.above,0)
+  cam.up.set(0,0,-1)
+  cam.lookAt(0,0,0)
+  cam.updateMatrixWorld()
+  return cam
+}
+
 export function createWeatherCover(T,{size=256}={}){
   const target=new T.WebGLRenderTarget(size,size,{depthBuffer:true})
   target.depthTexture=new T.DepthTexture(size,size)
   target.depthTexture.type=T.UnsignedIntType
   target.texture.generateMipmaps=false
-  const cam=new T.OrthographicCamera(-COVER.half,COVER.half,COVER.half,-COVER.half,.1,COVER.above+COVER.below+.1)
+  const cam=coverCamera(T)
   const depth=new T.MeshDepthMaterial()
   let frame=0,cover=null
   return {
@@ -50,10 +62,6 @@ export function createWeatherCover(T,{size=256}={}){
       // (the grove's frame: its ground under the camera at y 0 there, the camera at altitude)
       const top=COVER.above
       if(cover&&frame++%COVER.every)return {...cover,rot:coverFrame(patch,v.eye).rot}
-      cam.position.set(0,top,0)
-      cam.up.set(0,0,-1)
-      cam.lookAt(0,0,0)
-      cam.updateMatrixWorld()
       const prev=gl.getRenderTarget(),over=scene.overrideMaterial,auto=gl.autoClear
       scene.overrideMaterial=depth
       gl.autoClear=true

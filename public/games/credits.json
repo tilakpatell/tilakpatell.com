@@ -9004,5 +9004,25 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "cockpit/switches": {
+    "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
+    "id": "b01232380685412a8485c5dd3be4265a",
+    "name": "Industrial Switches Apollo Command Module, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
+    "authors": [
+      "ntilted"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the side consoles’ switch panels (the Apollo command module’s)"
+  },
+  "cockpit/frame-paint": {
+    "source": "https://ambientcg.com/a/PaintedMetal004",
+    "id": "PaintedMetal004",
+    "name": "ambientCG's PaintedMetal004, its colour made grey (the normal and ARM maps as they are), at 2K and 512",
+    "authors": [
+      "ambientCG"
+    ],
+    "license": "CC0 1.0 (public domain), https://docs.ambientcg.com/license/",
+    "as": "the X-wing cockpit's struts, canopy ring and cowl: chipped, rubbed paint"
   }
 }

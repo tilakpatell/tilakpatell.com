@@ -282,7 +282,7 @@ try {
   if (handling.glanceShip) {
     const { glanceShip, GLANCE } = handling;
     const { beltRocks } = await load('/src/components/universe/belt.js');
-    const { BELT } = await load('/src/components/universe/layout.js');
+    const { HOME_BAND } = await load('/src/components/universe/layout.js');
     const { ROCK_HIT, rockGrid, sweep } = await load('/src/components/universe/rockHits.js');
     const rocks = beltRocks();
     const grid = rockGrid(rocks);
@@ -293,14 +293,14 @@ try {
     const dt = shipDt(FPS);
     for (let n = 0; n < 300; n++) {
       const a = rnd() * Math.PI * 2;
-      const y = (rnd() - 0.5) * BELT.height * 0.8;
-      const r0 = BELT.inner - 6;
+      const y = (rnd() - 0.5) * HOME_BAND.height * 0.8;
+      const r0 = HOME_BAND.inner - 6;
       let s = { ...spawn(null, { x: Math.cos(a) * r0, y, z: Math.sin(a) * r0, heading: ship.headingTo(Math.cos(a), Math.sin(a)) }), speed: SHIP.cruise, y };
       let glances = 0;
       let touch = null;
       const broke = new Set();
       let t = 0;
-      for (; t < 60 && Math.hypot(s.x, s.z) < BELT.outer + 6; t += 1 / FPS) {
+      for (; t < 60 && Math.hypot(s.x, s.z) < HOME_BAND.outer + 6; t += 1 / FPS) {
         const from = s;
         s = step(s, { throttle: 1 }, dt, []).ship;
         const h = sweep(grid, from, s, SHIP.radius, broke);
@@ -321,7 +321,7 @@ try {
         s = m.ship;
         touch = h.i;
       }
-      rows.push({ glances, broke: broke.size, crossed: Math.hypot(s.x, s.z) >= BELT.outer + 6, speed: s.speed, t });
+      rows.push({ glances, broke: broke.size, crossed: Math.hypot(s.x, s.z) >= HOME_BAND.outer + 6, speed: s.speed, t });
     }
     const sorted = (k) => rows.map((r) => r[k]).sort((a, b) => a - b);
     const at = (k, p) => sorted(k)[Math.min(rows.length - 1, Math.floor(p * rows.length))];

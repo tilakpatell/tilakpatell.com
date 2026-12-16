@@ -1,0 +1,31 @@
+{
+  "id": "ceres",
+  "source": {
+    "file": "Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif",
+    "url": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif",
+    "md5": "6c11580eaa3aac698db295474414c279",
+    "licence": "NASA science data (public domain)",
+    "credit": "Ceres global mosaic, Dawn Framing Camera: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; mosaic by T. Roatsch, DLR (October 2015), via USGS Astrogeology"
+  },
+  "projection": {
+    "kind": "equirectangular",
+    "longitude": "east, 0 at the left edge",
+    "latitude": "planetocentric, 90 at the top"
+  },
+  "west": 0,
+  "mean": 0.5126,
+  "levels": [
+    {
+      "file": "ceres-albedo-4096.jpg",
+      "width": 4096,
+      "height": 2048,
+      "bytes": 1943609
+    },
+    {
+      "file": "ceres-albedo-2048.jpg",
+      "width": 2048,
+      "height": 1024,
+      "bytes": 581865
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BELT, CORONA, EARTH, HOME_AT, HOME_OUT, HOME_RADIUS, LAID, MOON, REACH, RING, RING_CLEAR, RING_OUT, SUN } from './layout';
+import { HOME_BAND, CORONA, EARTH, HOME_AT, HOME_OUT, HOME_RADIUS, LAID, MOON, REACH, RING, RING_CLEAR, RING_OUT, SUN } from './layout';
 import { EARTH_R, orbitOf } from '../../lib/space/milkyway';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { hotEdge } from './starHeat';
@@ -61,16 +61,16 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
   });
 
   it('keeps the belt outside the ring by a station’s reach again, as thick with rocks (belt_clear, Home.belt_kept)', () => {
-    expect(BELT.inner - (RING + reach)).toBeGreaterThan(reach);
-    expect(BELT.inner).toBeCloseTo(130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 9);
+    expect(HOME_BAND.inner - (RING + reach)).toBeGreaterThan(reach);
+    expect(HOME_BAND.inner).toBeCloseTo(130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 9);
     expect(HOME_OUT).toBeCloseTo(39 / 28, 12);
     expect(HOME_SPREAD).toBeGreaterThan(1.44);
     // (scene.js sows HOME_OUT² more over a band HOME_OUT times as wide: the same rocks a unit of it)
-    const was = { inner: BELT.inner / HOME_OUT, outer: BELT.outer / HOME_OUT };
+    const was = { inner: HOME_BAND.inner / HOME_OUT, outer: HOME_BAND.outer / HOME_OUT };
     const area = (b) => Math.PI * (b.outer ** 2 - b.inner ** 2);
-    expect((HOME_OUT ** 2 * 3200) / area(BELT)).toBeCloseTo(3200 / area(was), 9);
-    expect(BELT.height).toBeLessThan(SHIP.ceiling);
-    expect(BELT.outer).toBeLessThan(HOME_RADIUS);
+    expect((HOME_OUT ** 2 * 3200) / area(HOME_BAND)).toBeCloseTo(3200 / area(was), 9);
+    expect(HOME_BAND.height).toBeLessThan(SHIP.ceiling);
+    expect(HOME_BAND.outer).toBeLessThan(HOME_RADIUS);
   });
 
   it('spaces the six so no two reach each other, nor sit in each other’s Hill spheres (chord_six, spaced, hill_apart)', () => {
@@ -107,7 +107,7 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     for (const id of STATIONS) expect(shareOf(sun, LAID[id]), id).toBe(1);
     expect(lightAt(LAID[STATIONS[0]]).key).toMatchObject({ id: 'sun', strength: KEY });
     // whole to the belt's far edge, and reaching the whole system, out to the heliopause
-    expect(FULL.sun).toBeGreaterThan(d(HOME_AT) + BELT.outer);
+    expect(FULL.sun).toBeGreaterThan(d(HOME_AT) + HOME_BAND.outer);
     expect(sun.reach).toBeCloseTo(orbitOf(120), 6);
   });
 
