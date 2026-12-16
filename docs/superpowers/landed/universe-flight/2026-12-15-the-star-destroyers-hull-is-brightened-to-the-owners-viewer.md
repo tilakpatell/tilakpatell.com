@@ -1,0 +1,5 @@
+# The Star Destroyer’s hull is brightened to the owner’s viewer
+
+On 2026-12-15, `claude/hull-viewer-level` gave the flown hull and the tour’s outside the level the owner asked for (“brighten just the hull to match my viewer make it dyanmic”; [the decision](../../../decisions/2026-12-15-the-hull-is-brightened-to-the-owners-viewer-by-the-scenes-light.md)). `src/lib/three/hullLevel.js` works the gain out from the scene’s light: his viewer’s white face (5.15 / π = 1.64) over the scene’s (0.84 on the map), 1.95, eased under 0.82. `plateHull(root, { white })` and `setHullLight(root, white)` carry it as a live uniform a hull; the ports keep half of the brightened plate (0.097 to 0.19 on the map).
+
+Measured on a flat plate of his mean paint, compiled and drawn in software GL under a key that shows white at 0.84: 0.21 as the file has it, 0.40 on the map (1.905 times, grime included), and 0.21 again in a scene as bright as his viewer; blue over red 1.063 before and 1.066 after, so the hue holds. Not seen on the hull or on his chip: a seven-view set is asked of his desktop.

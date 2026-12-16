@@ -15,10 +15,13 @@
 
 import { bakeOrbitMap, bakeOrbitStrip } from './orbitMap.js';
 import { planetSpecOf } from './planetSpec.js';
+import { TYPE_BIOMES, familyOf } from './planetTables.js';
 
 const specOfRow = (row) => {
   try {
-    return typeof row?.id === 'string' ? planetSpecOf(row.id, { expanse: [row] }) : null;
+    // Astra can resolve the id alone. Keep rejecting malformed worker rows.
+    if (typeof row?.id !== 'string' || typeof row.seed !== 'string' || !/^\d+$/.test(row.seed) || !Object.hasOwn(TYPE_BIOMES, familyOf(row.type))) return null;
+    return planetSpecOf(row.id, { expanse: [row] });
   } catch {
     return null;
   }
@@ -32,13 +35,13 @@ self.onmessage = (e) => {
   if (!msg || msg.type === 'cancel') return;
   const { key, width, height } = msg;
   const strip = msg.rows > 0;
-  const same = strip && active && active.id === msg.row?.id && active.seed === msg.row?.seed;
+  const same = strip && active && active.id === msg.row?.id && active.seed === msg.row?.seed && active.type === msg.row?.type;
   const spec = same ? active.spec : 'row' in msg ? specOfRow(msg.row) : msg.spec;
   if (!spec) {
     self.postMessage({ key, width, height, rgba: null }, []);
     return;
   }
-  if (strip && msg.row) active = { id: msg.row.id, seed: msg.row.seed, spec };
+  if (strip && msg.row) active = { id: msg.row.id, seed: msg.row.seed, type: msg.row.type, spec };
   // Sample spherical previews once per texel, like the 2K and 4K passes.
   // Hand-painted worlds and cloud decks retain their own sampling paths.
   const map = strip ? bakeOrbitStrip(spec, msg)

@@ -12,7 +12,7 @@
 // half its cover, the share of the land those patches take on the whole.
 // The shader's fine grain and scans, close-up texture, aren't in a texel.
 //
-// Three kinds of spec: a round one (a generated planet's: its sphere, ./sphereField.js);
+// A round spec reads Astra's heights (./hosted.js) or the site's field (./sphereField.js);
 // a gas giant (bands, as a cloud deck's plane is one colour); any other plane
 // (an authored world: a window around the flight's origin, its edges not
 // meeting, which is accepted).
@@ -50,6 +50,8 @@
 
 import { LINEAR, byteOf, linearOf } from '../../colour.js';
 import { planetField } from './field.js';
+import { heightOn } from './hosted.js';
+import { hostedMapColour } from './hostedMap.js';
 import { paintOf, soilPalette } from './biomeTint.js';
 import { noise3For } from './fnl.js';
 import { dirOfUv } from './sphere.js';
@@ -143,7 +145,7 @@ const looksFor = (spec) => {
   return L;
 };
 
-export const groundColour = (spec, { h, slope, tint = null }) => colourWith(looksFor(spec), h, slope, tint);
+export const groundColour = (spec, { h, slope, tint = null }) => spec.hosted ? hostedMapColour(spec, h) : colourWith(looksFor(spec), h, slope, tint);
 
 function bands(spec) {
   const n = noise3For(spec.seed, { frequency: 2.2, octaves: 4, warp: 0.25 });
@@ -216,8 +218,8 @@ export function bakeOrbitStrip(spec, { width, height, start, rows, skinReady = f
   const rowAt = (j) => (skinReady ? end - 1 - j : j - start) * width;
   const wet = skinReady ? 255 : 0;
   const { east, north, wraps } = spacingOf(spec, width, height);
-  const land = wraps ? sphereField(spec) : planetField(spec);
-  const look = looksFor(spec);
+  const land = spec.hosted ? null : wraps ? sphereField(spec) : planetField(spec);
+  const look = spec.hosted ? null : looksFor(spec);
   for (let j = top; j < bottom; j++) {
     const v = (j + 0.5) / height;
     const border = j < start || j >= end;
@@ -226,7 +228,9 @@ export function bakeOrbitStrip(spec, { width, height, start, rows, skinReady = f
       const u = (i + 0.5) / width;
       const index = (j - top) * width + i;
       const k = offset + i;
-      if (wraps) {
+      if (spec.hosted) {
+        heights[index] = heightOn(spec.hosted, dirOfUv(u, v));
+      } else if (wraps) {
         const g = land.groundAt(dirOfUv(u, v), north);
         heights[index] = g.h;
         if (border) continue;
@@ -247,7 +251,7 @@ export function bakeOrbitStrip(spec, { width, height, start, rows, skinReady = f
       }
     }
   }
-  const tint = wraps ? [0, 0, 0, 0] : null;
+  const tint = wraps && !spec.hosted ? [0, 0, 0, 0] : null;
   for (let j = start; j < end; j++) {
     const dE = east(j);
     const offset = rowAt(j);
@@ -270,7 +274,7 @@ export function bakeOrbitStrip(spec, { width, height, start, rows, skinReady = f
         tint[2] = rgba[k + 2];
         tint[3] = rgba[k + 3] / 255;
       }
-      const { rgb, water } = colourWith(look, heights[q], 1 - 1 / Math.sqrt(1 + gx * gx + gz * gz), tint);
+      const { rgb, water } = spec.hosted ? hostedMapColour(spec, heights[q]) : colourWith(look, heights[q], 1 - 1 / Math.sqrt(1 + gx * gx + gz * gz), tint);
       rgba[k] = rgb[0];
       rgba[k + 1] = rgb[1];
       rgba[k + 2] = rgb[2];
@@ -310,6 +314,10 @@ function reliefOf(spec, heights, width, height) {
 }
 
 export function bakeOrbitMap(spec, { width = 256, height = 128 } = {}) {
+  if (spec.hosted) {
+    const { rgba, biome, relief } = bakeOrbitStrip(spec, { width, height, start: 0, rows: height });
+    return { width, height, rgba, biome, relief };
+  }
   const at = spec.round ? sphereOf(spec, (Math.PI * spec.round.radius) / height) : spec.type === 'gas' || spec.type === 'ringed' ? bands(spec) : planeWindow(spec);
   const rgba = new Uint8ClampedArray(width * height * 4);
   const biome = new Uint8Array(width * height);

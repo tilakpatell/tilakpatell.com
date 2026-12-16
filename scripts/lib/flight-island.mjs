@@ -51,6 +51,9 @@ export const ISLAND = {
     'scripts/ground-seat-check.mjs',
     // (the way out's check, and its judge: one flight up, one ship drawn throughout)
     'scripts/fly-exit-check.mjs',
+    'scripts/fly-entry-check.mjs',
+    'scripts/lib/fly-entry.mjs',
+    'scripts/lib/fly-entry.test.mjs',
     'scripts/lib/fly-exit.mjs',
     'scripts/lib/fly-exit.test.mjs',
     // (the generated arrivals' check, and its matrix and gates)

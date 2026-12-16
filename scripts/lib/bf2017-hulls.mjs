@@ -234,6 +234,8 @@ export function hunterCuts(HUNTER_GLB, galaxy) {
   const out = [];
   for (const [kind, def] of Object.entries(HUNTER_GLB)) {
     if (!Object.hasOwn(galaxy.MODELS, kind)) continue;
+    // (a kind's close-up cut, models.js HQ, is its own: its hull is hq/<kind>)
+    if (galaxy.HQ?.[kind]?.url === def.url) continue;
     if (!cutsOf(galaxy, kind).some((c) => c.url === def.url)) out.push({ kind, url: def.url, nose: def.nose ?? 0 });
   }
   return out;

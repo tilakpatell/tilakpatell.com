@@ -6891,5 +6891,33 @@
     "where": "universe",
     "as": "the X-wings crossing the universe map",
     "file": "/models/universe/xwing-traffic.glb"
+  },
+  "galaxy-delta7hq": {
+    "title": "Delta-7 Aethersprite-class Light Interceptor",
+    "author": "DrEgguin",
+    "authorUrl": "https://sketchfab.com/DrEgguin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/delta-7-aethersprite-class-light-interceptor-b4a8ad8a1e8b4e5b961cf4726d8a8646",
+    "where": "galaxy",
+    "as": "the Jedi starfighters, close up",
+    "file": "/models/galaxy/hq/delta7.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-ig2000hq": {
+    "title": "IG-2000",
+    "author": "CorelliaStar Shipyards",
+    "authorUrl": "https://sketchfab.com/corelliastarshipyards",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/ig-2000-527958c20fdb4d4d9f3e858db62e6139",
+    "where": "galaxy",
+    "as": "IG-88’s IG-2000, close up",
+    "file": "/models/galaxy/hq/ig2000.glb",
+    "also": [
+      "galaxy"
+    ]
   }
 }
