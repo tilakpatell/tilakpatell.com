@@ -14,6 +14,8 @@
 //
 // Writes <OUT>/<world>.<view>.<level>.png and <OUT>/<world>-sheet.<level>.jpg.
 
+// (Astra's switches first, as every site file that reaches Astra: the ground measured is the ground the site draws)
+import '../src/lib/space/astraSwitches.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -358,6 +358,8 @@ float airPhase(float cosine,float g) {
 ${elevated('clouds')?`
 // Elevation 'clouds': the march runs in its own pass (cloudpass.js). It leaves
 // what the air lets through in airThrough; airClear marches the air alone.
+// uAirFrame: this frame's share of a step added to every pixel's jitter
+// (cloudpass.js's airJitter).
 uniform float uAirFrame;
 uniform int uCloudTaps;
 vec3 airThrough=vec3(1.);
@@ -385,7 +387,7 @@ bool airClear=false;
   float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
   float mie=airMie();${elevated('air')?`
   vec3 dustTint=airDustTint(mie);`:``}
-  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame*.61803399`:``})-.5;
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame`:``})-.5;
   float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
   vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
   // Three ordered intervals: thin high atmosphere, dense lower atmosphere,

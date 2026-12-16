@@ -32,6 +32,11 @@
 //   disk its disk): the Maw's, or a generated one's, the scene's from what's drawn near
 //   (things/gargantuans.js's holes()); `k` how much of it, as far as it's faded in
 // weightOf(star, point) → its weight there
+// keyEase({ dt, from, to, first, reduced }) → how far the key may change toward its star this frame: the turn of the
+//   key and the fill (radians), and the step of their colours and of the key's strength, scene.js's (Infinity:
+//   at once): eased, 2 a second, as the camera flies from one star's light into another's; at once at the start, for
+//   reduced motion, and where the camera leapt further in one frame than any flight goes (KEY_LEAP: a jump's arrival,
+//   a pose, a teleport), so the place arrived at is not lit from the last star's side while the key comes round
 // shareOf(star, point) → how much of the key's full strength the star gives there, 0 … 1:
 //   by the square past its `full` (a star with none, a generated one handed in without it or
 //   a nova: by its weight against the home sun's far out, as the map always had it)
@@ -256,4 +261,12 @@ export function daySideApproach(at, sunDir, radius, from, { dist = 2.2 } = {}) {
     d = len(rim) > 1e-6 * (len(v) || 1) ? unit(rim) : unit(Math.abs(s[1]) < 0.9 ? [-s[2], 0, s[0]] : [1, 0, 0]);
   }
   return [at[0] + d[0] * dist * radius, at[1] + d[1] * dist * radius, at[2] + d[2] * dist * radius];
+}
+
+// (5,000 map units in one frame: the pulse drive, the fastest flight, goes 300 a second)
+export const KEY_LEAP = 5000;
+export function keyEase({ dt, from = null, to = null, first = false, reduced = false }) {
+  if (first || reduced) return Infinity;
+  if (from && to && Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) > KEY_LEAP) return Infinity;
+  return 2 * dt;
 }

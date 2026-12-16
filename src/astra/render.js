@@ -25,6 +25,7 @@ import {climateAt} from './climate.js'
 import {eventPower} from './events.js'
 import {applyStorm} from './storms.js'
 import {createWeather} from './weather.js'
+import {createWeatherCover} from './weathercover.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
 import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
@@ -107,6 +108,8 @@ export async function renderer(canvas,host={}){
  if(elevated('clouds'))u.uFog=uniform(new T.Vector4())
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
+ // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
+ if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)])}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
@@ -189,7 +192,7 @@ export async function renderer(canvas,host={}){
  craft.update(v.time,v.thrust,v,{gl,cs,cc,cl,ambient})
  gl.clearDepth();gl.render(cs,cc)
  }
- let grove,thumb,weather,rocks
+ let grove,thumb,weather,rocks,weatherCover
  // The cover elevation's layer array. Its size follows the quality level;
  // a change of level rebuilds it once the level has held for two seconds.
  const coverOn=elevated('cover')
@@ -417,10 +420,11 @@ export async function renderer(canvas,host={}){
  else gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
  if(surfaceReady&&o.k===1)drawIcebergs(gl,v)
  if(woods)grove.draw(gl)
- if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
+ if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
+ if(snowDrift)v.weatherCover=woods&&surfaceReady?(weatherCover??=createWeatherCover(T)).update(gl,v,grove.scene):null
  if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
