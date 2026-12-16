@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "seed": 1977,
+ "size": 24576,
+ "n": 2049,
+ "m": 1025,
+ "lo": -8,
+ "hi": 232,
+ "classes": [
+  "pan",
+  "hardpan",
+  "reg",
+  "sand",
+  "softRock",
+  "sandstone",
+  "damp",
+  "town"
+ ],
+ "dunes": {
+  "tile": 256,
+  "cell": 24,
+  "up": 2,
+  "sweeps": 1500,
+  "seas": {
+   "barchan": {
+    "supply": 0.8,
+    "regime": [
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "linear": {
+    "supply": 2.5,
+    "regime": [
+     [
+      0,
+      0.5
+     ],
+     [
+      1,
+      0.5
+     ]
+    ]
+   }
+  }
+ }
+}

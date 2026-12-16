@@ -18,7 +18,7 @@ export const VERSION = 1
 export const KINDS = [
   'canyon', 'caldera', 'stratovolcano', 'shield', 'volcanic-chain', 'fjord', 'glacial-valley', 'cirque',
   'alpine-range', 'mesa', 'badlands', 'dunes-linear', 'dunes-star', 'dunes-barchan', 'karst-towers',
-  'delta', 'alluvial-fan', 'salt-pan', 'crater-central-peak', 'rift',
+  'delta', 'alluvial-fan', 'salt-pan', 'crater-central-peak', 'rift', 'chaos-terrain',
 ]
 export const BODIES = ['earth', 'mars', 'moon', 'icy']
 const HEADER_KEYS = ['id', 'kind', 'body', 'source', 'footprintKm', 'reliefM', 'cellM', 'axis', 'lo', 'hi', 'N']

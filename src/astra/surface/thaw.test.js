@@ -106,4 +106,10 @@ describe('in the ground’s composite', () => {
     expect(groundGLSL).not.toMatch(/floor\(g\.tile\/7\.\)/);
     expect(groundGLSL.indexOf('float gnGradient(')).toBeLessThan(groundGLSL.indexOf('float twNoiseAt('));
   });
+  it('thaws the snow’s joined share round the stones of the layer under it, after the height join', () => {
+    const body = groundGLSL.slice(groundGLSL.indexOf('GroundOut groundSurface('));
+    expect(body).toMatch(/float s2=twThaw\(s,g\.tile,cu\.a,/);
+    expect(body.indexOf('j/=j.x+j.y+j.z;')).toBeLessThan(body.indexOf('twThaw('));
+    expect(body.indexOf('twThaw(')).toBeLessThan(body.indexOf('vec3 albedo=pow('));
+  });
 });

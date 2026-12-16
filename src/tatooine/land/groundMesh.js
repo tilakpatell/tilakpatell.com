@@ -5,7 +5,7 @@
 // The shadow pass lifts the same vertices, so the ground shades itself.
 
 import * as THREE from 'three'
-import { ALBEDO } from './albedo.js'
+import { ALBEDO, CLASS_ALBEDO } from './albedo.js'
 import { FIELD_GLSL, rimHeight } from './field.js'
 import { DETAIL, DETAIL_FINE } from './ground.js'
 import { MORPH_START, RANGE, selectPatches } from './lod.js'
@@ -57,21 +57,36 @@ function liftVertex(shader, seed, uniforms) {
     .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
 }
 
-function shadeFragment(shader, seed) {
+// the albedo from the baked classes: two RGBA8 textures of four shares each
+function classAlbedo(names) {
+  const term = (i) => {
+    const c = CLASS_ALBEDO[names[i]] ?? ALBEDO.hardpan
+    return `${i < 4 ? 'ca' : 'cb'}.${'rgba'[i & 3]} * ${vec3(c)}`
+  }
+  return `
+vec2 classUv = (vGroundXZ + 0.5 * uFieldInfo.y) / uFieldInfo.y;
+vec4 ca = texture(uClassA, classUv), cb = texture(uClassB, classUv);
+vec3 albedo = (${names.slice(0, 8).map((_, i) => term(i)).join(' + ')}) / max(1e-3, dot(ca, vec4(1.0)) + dot(cb, vec4(1.0)));`
+}
+
+const DISTANCE_ALBEDO = `
+float far = length(vGroundXZ);
+float sandy = smoothstep(5000.0, 7000.0, far);
+vec3 albedo = mix(${vec3(ALBEDO.hardpan)}, ${vec3(ALBEDO.sand)}, sandy);
+albedo = mix(albedo, ${vec3(ALBEDO.oldSand)}, sandy * smoothstep(9000.0, 12000.0, far) * 0.6);`
+
+function shadeFragment(shader, seed, names) {
   const F = DETAIL_FINE
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nin highp vec2 vGroundXZ;\n${groundGLSL(seed)}`)
+    .replace('#include <common>', `#include <common>\nin highp vec2 vGroundXZ;\n${names ? 'uniform sampler2D uClassA, uClassB;' : ''}\n${groundGLSL(seed)}`)
     .replace(
       'vec4 diffuseColor = vec4( diffuse, opacity );',
       /* glsl */ `
 float foot = max(length(fwidth(vGroundXZ)), 1e-4);
 vec3 gg = tgGround(vGroundXZ, foot) + tnFbm(vGroundXZ, ${seed + 101}, ${F.top.toFixed(3)}, ${F.amp.toFixed(4)}, ${F.octaves}, ${F.gain.toFixed(3)}, foot);
 vec3 groundN = normalize(vec3(-gg.y, 1.0, -gg.z));
-float far = length(vGroundXZ);
-float sandy = smoothstep(5000.0, 7000.0, far);
+${names ? classAlbedo(names) : DISTANCE_ALBEDO}
 float rocky = smoothstep(0.35, 0.7, 1.0 - groundN.y);
-vec3 albedo = mix(${vec3(ALBEDO.hardpan)}, ${vec3(ALBEDO.sand)}, sandy);
-albedo = mix(albedo, ${vec3(ALBEDO.oldSand)}, sandy * smoothstep(9000.0, 12000.0, far) * 0.6);
 albedo = mix(albedo, ${vec3(ALBEDO.softRock)}, rocky);
 // patchiness: the pan's crust and the sand's lag, a few percent either way
 albedo *= 1.0 + 0.07 * tnFbm(vGroundXZ, ${seed + 202}, 180.0, 1.0, 5, 0.55, foot).x;
@@ -127,12 +142,29 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     uMorphStart: { value: MORPH_START },
     uGrid: { value: cells },
   }
+  const names = ground.classes?.names ?? null
+  const classTextures = []
+  if (names) {
+    const { m, data } = ground.classes
+    for (const half of [0, 1]) {
+      const texels = new Uint8Array(m * m * 4)
+      for (let k = 0; k < m * m; k++) for (let c = 0; c < 4; c++) texels[k * 4 + c] = data[k * 8 + half * 4 + c]
+      const t = new THREE.DataTexture(texels, m, m, THREE.RGBAFormat, THREE.UnsignedByteType)
+      t.minFilter = THREE.LinearMipmapLinearFilter
+      t.magFilter = THREE.LinearFilter
+      t.generateMipmaps = true
+      t.needsUpdate = true
+      classTextures.push(t)
+    }
+    uniforms.uClassA = { value: classTextures[0] }
+    uniforms.uClassB = { value: classTextures[1] }
+  }
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 })
   material.onBeforeCompile = (shader) => {
     liftVertex(shader, seed, uniforms)
-    shadeFragment(shader, seed)
+    shadeFragment(shader, seed, names)
   }
-  material.customProgramCacheKey = () => `tatooine-ground-${seed}`
+  material.customProgramCacheKey = () => `tatooine-ground-${seed}-${names ? 'baked' : 'test'}`
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
   depth.onBeforeCompile = (shader) => liftVertex(shader, seed, uniforms)
   depth.customProgramCacheKey = () => `tatooine-ground-depth-${seed}`
@@ -179,6 +211,7 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     material.dispose()
     depth.dispose()
     tex.dispose()
+    for (const t of classTextures) t.dispose()
   }
 
   return { mesh, material, update, dispose, uniforms }

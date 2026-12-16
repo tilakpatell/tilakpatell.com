@@ -1,7 +1,6 @@
 {
   "about": "The landform stamp library on R2 (tilak-assets, ASSET_BASE): each stamp at <hash12>/astra/stamps/<id>.asts.gz, made by scripts/stamps/build.mjs from scripts/stamps/recipes.json and sent by scripts/bucket-put.mjs.",
   "version": 1,
-  "N": 256,
   "stamps": {
     "grand-canyon": {
       "path": "972c8dc6e36b/astra/stamps/grand-canyon.asts.gz",
@@ -14,7 +13,8 @@
         0.6244,
         0.7811
       ],
-      "gzBytes": 219801
+      "gzBytes": 219801,
+      "N": 256
     },
     "crater-lake": {
       "path": "72420c735c73/astra/stamps/crater-lake.asts.gz",
@@ -27,7 +27,8 @@
         0.8718,
         0.4899
       ],
-      "gzBytes": 198898
+      "gzBytes": 198898,
+      "N": 256
     },
     "fuji": {
       "path": "cffb6d882618/astra/stamps/fuji.asts.gz",
@@ -40,7 +41,8 @@
         0.7585,
         0.6516
       ],
-      "gzBytes": 216397
+      "gzBytes": 216397,
+      "N": 256
     },
     "sognefjord": {
       "path": "2693996e4fa1/astra/stamps/sognefjord.asts.gz",
@@ -53,7 +55,8 @@
         0.9679,
         -0.2514
       ],
-      "gzBytes": 225220
+      "gzBytes": 225220,
+      "N": 256
     },
     "olympus-mons": {
       "path": "f94db9a35b9e/astra/stamps/olympus-mons.asts.gz",
@@ -66,7 +69,8 @@
         0.6826,
         0.7308
       ],
-      "gzBytes": 190539
+      "gzBytes": 190539,
+      "N": 256
     },
     "tycho": {
       "path": "85568caaa515/astra/stamps/tycho.asts.gz",
@@ -79,7 +83,8 @@
         1,
         0.0003
       ],
-      "gzBytes": 217833
+      "gzBytes": 217833,
+      "N": 256
     },
     "ethiopian-rift": {
       "path": "838c7ab1f269/astra/stamps/ethiopian-rift.asts.gz",
@@ -92,7 +97,8 @@
         0.7489,
         -0.6627
       ],
-      "gzBytes": 222971
+      "gzBytes": 222971,
+      "N": 256
     },
     "bernese-alps": {
       "path": "07c087c03cd3/astra/stamps/bernese-alps.asts.gz",
@@ -105,7 +111,8 @@
         0.849,
         -0.5284
       ],
-      "gzBytes": 234220
+      "gzBytes": 234220,
+      "N": 256
     },
     "yosemite-valley": {
       "path": "111cedf2b5d0/astra/stamps/yosemite-valley.asts.gz",
@@ -118,7 +125,8 @@
         0.9963,
         0.086
       ],
-      "gzBytes": 225102
+      "gzBytes": 225102,
+      "N": 256
     },
     "matterhorn": {
       "path": "6b03949c95e1/astra/stamps/matterhorn.asts.gz",
@@ -131,7 +139,8 @@
         0.7115,
         -0.7027
       ],
-      "gzBytes": 216536
+      "gzBytes": 216536,
+      "N": 256
     },
     "aso": {
       "path": "a661a1c7747a/astra/stamps/aso.asts.gz",
@@ -144,7 +153,8 @@
         -0.2945,
         0.9556
       ],
-      "gzBytes": 225542
+      "gzBytes": 225542,
+      "N": 256
     },
     "virunga": {
       "path": "a8de5ffb1ae9/astra/stamps/virunga.asts.gz",
@@ -157,7 +167,8 @@
         0.0964,
         0.9953
       ],
-      "gzBytes": 218256
+      "gzBytes": 218256,
+      "N": 256
     },
     "monument-valley": {
       "path": "ee965cae1036/astra/stamps/monument-valley.asts.gz",
@@ -170,7 +181,8 @@
         0.0279,
         0.9996
       ],
-      "gzBytes": 217211
+      "gzBytes": 217211,
+      "N": 256
     },
     "guilin": {
       "path": "9265ef5cfe0c/astra/stamps/guilin.asts.gz",
@@ -183,7 +195,8 @@
         0.2665,
         0.9638
       ],
-      "gzBytes": 231523
+      "gzBytes": 231523,
+      "N": 256
     },
     "badain-jaran": {
       "path": "e37c4a18cbf6/astra/stamps/badain-jaran.asts.gz",
@@ -196,7 +209,8 @@
         0.5632,
         0.8263
       ],
-      "gzBytes": 226049
+      "gzBytes": 226049,
+      "N": 256
     },
     "namib": {
       "path": "4ed2a15b6bc1/astra/stamps/namib.asts.gz",
@@ -209,7 +223,8 @@
         0.7944,
         -0.6074
       ],
-      "gzBytes": 235844
+      "gzBytes": 235844,
+      "N": 256
     },
     "death-valley-fans": {
       "path": "d5c9787f8f65/astra/stamps/death-valley-fans.asts.gz",
@@ -222,7 +237,8 @@
         0.0171,
         0.9999
       ],
-      "gzBytes": 189474
+      "gzBytes": 189474,
+      "N": 256
     },
     "badwater": {
       "path": "511666247210/astra/stamps/badwater.asts.gz",
@@ -235,7 +251,8 @@
         0.1642,
         0.9864
       ],
-      "gzBytes": 190299
+      "gzBytes": 190299,
+      "N": 256
     },
     "valles-marineris": {
       "path": "5656fb7d5064/astra/stamps/valles-marineris.asts.gz",
@@ -248,7 +265,8 @@
         0.537,
         0.8436
       ],
-      "gzBytes": 221985
+      "gzBytes": 221985,
+      "N": 256
     },
     "gale": {
       "path": "51f98beabec8/astra/stamps/gale.asts.gz",
@@ -261,7 +279,8 @@
         0.9123,
         0.4096
       ],
-      "gzBytes": 214090
+      "gzBytes": 214090,
+      "N": 256
     },
     "copernicus": {
       "path": "cd180add40be/astra/stamps/copernicus.asts.gz",
@@ -274,7 +293,8 @@
         0.2431,
         0.97
       ],
-      "gzBytes": 210072
+      "gzBytes": 210072,
+      "N": 256
     }
   }
 }
