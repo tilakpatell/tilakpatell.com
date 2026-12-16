@@ -82,7 +82,7 @@ export function partOf(ship, foe) {
   return i != null && foe?.guns?.[i] && gunWorks(foe, i) ? i : null;
 }
 
-export function shipFire(watch, battle, cursor, { manned = null, mounts = null, slice = SLICE, bearing = null } = {}) {
+export function shipFire(watch, battle, cursor, { manned = null, mounts = null, slice = SLICE, bearing = null, marked = null } = {}) {
   const ship = watch.ship();
   const ids = Object.keys(ship.batteries);
   if (!ids.length) return 0;
@@ -98,7 +98,9 @@ export function shipFire(watch, battle, cursor, { manned = null, mounts = null, 
     }
     if (battery.id === manned) continue;
     const small = KINDS[battery.kind].small;
-    const foe = small ? nearest(battle, eye, (f) => f.small) : target && !target.small ? target : null;
+    // (point defence takes the fighter the player has marked first, while it lives; else the nearest)
+    const mark = small && marked ? foeById(battle, marked) : null;
+    const foe = small ? (mark?.small && mark.hull > 0 ? mark : nearest(battle, eye, (f) => f.small)) : target && !target.small ? target : null;
     // (laid on one of its guns where the command station's target names one)
     const part = foe && !small ? partOf(ship, foe) : null;
     const aim = foe ? leadOn(watch, battery, foe, mounts, part) : null;

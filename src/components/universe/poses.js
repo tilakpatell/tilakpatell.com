@@ -82,7 +82,8 @@ export const POSES = {
   // the Veil `out` off, on the home side, looking `aside` of it as the
   // Maw's pose does: the cloud a little right of the middle, for the
   // parallax and roll the nebula check measures (scripts/nebula-check.mjs)
-  'veil-side': { nebula: 'veil', out: 20000, aside: 0.105, back: 1.6, rise: 0.3 },
+  // (`out` in its gas's radii: 3.6, where 20,000 was when the Veil was 5,500 across; nebula/size.js)
+  'veil-side': { nebula: 'veil', out: 3.6, aside: 0.105, back: 1.6, rise: 0.3 },
   // falcon-sun from out in the belt, low over its plane: the sun behind the ship, the belt's rocks across
   // it, in the belt's dust (dustLight.js: where the star's glare is strongest)
   'belt-sun': { sunward: orbitOf(BELT_AU), up: 0.04, back: 1.2, side: 0.2, turn: Math.PI / 4 },
@@ -341,8 +342,9 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
       const heading = headingOf(unit([w.at[0] - at[0], 0, w.at[2] - at[2]]));
       return { name, nebula: w.id, at, heading, ...chase(at, heading, { back: p.back, rise: p.rise, look: w.at }) };
     }
-    const at = add(w.at, home, p.out);
-    const look = add(w.at, turnY(home, -Math.PI / 2), p.out * p.aside);
+    const out = p.out * (w.cloud ?? w.r);
+    const at = add(w.at, home, out);
+    const look = add(w.at, turnY(home, -Math.PI / 2), out * p.aside);
     const heading = headingOf(unit(sub(look, at)));
     return { name, nebula: w.id, at, heading, ...chase(at, heading, { back: p.back, rise: p.rise, look }) };
   }
