@@ -35,23 +35,31 @@ export const COLLAPSE = [4500, 9000]
 // (baked.js's sampler) and runs REFINE more steps at the end of the run,
 // lifted by its own plates read finer, so its rivers cut the valleys the
 // coarser texels could not hold (Cordonnier et al. 2016 refine the same way).
-export const COARSE = 512
-export const REFINE = 60
+export const COARSE = 128
+// Stream power's relief grows with the grid's resolution at a fixed K (a
+// texel's channel head is steeper the smaller the texel): measured on Pelara
+// at K 5e-7, the land's 90th-percentile height was 1,224 m at 128 a face,
+// 1,635 m at 256 and 2,153 m at 512, about 1.33 times a doubling. So each
+// level's K is K times (N/512)^(1/4) (two square roots, nothing an engine may
+// round its own way), holding every level to 512's hypsometry.
+export const kOf = (k, N) => k * Math.sqrt(Math.sqrt(N / 512))
+export const REFINE = 30
+export const REFINE_K = 0.3
 
-export function bakeWorld(world, { N = 256, steps = STEPS, refine = REFINE, coarse = COARSE, dt = DT, K: k = K } = {}) {
+export function bakeWorld(world, { N = 256, steps = STEPS, refine = REFINE, coarse = COARSE, dt = DT, K: k = K, refineK = REFINE_K } = {}) {
   let size = N
   while (size > coarse) size >>= 1
   let grid = createGrid(size), T = tectonicsOf(grid, world)
   let L = createLandscape(grid, world.radiusKm * 1000)
   L.h.set(T.h0)
-  run(L, T, grid, 0, 1, steps, dt, k)
+  run(L, T, grid, 0, 1, steps, dt, kOf(k, size))
   while (size < N) {
     const read = sampler(size, Float32Array.from(L.h))
     size <<= 1
     grid = createGrid(size); T = tectonicsOf(grid, world)
     L = createLandscape(grid, world.radiusKm * 1000)
     for (let i = 0; i < grid.n; i++) L.h[i] = read(grid.pos[i * 3], grid.pos[i * 3 + 1], grid.pos[i * 3 + 2])
-    run(L, T, grid, 1 - refine / steps, 1, refine, dt, k)
+    run(L, T, grid, 1 - refine / steps, 1, refine, dt, kOf(k, size) * refineK)
   }
   const lake = settle(L, 0)
   return { world, grid, tectonics: T, h: L.h, A: L.A, rec: L.rec, lake }

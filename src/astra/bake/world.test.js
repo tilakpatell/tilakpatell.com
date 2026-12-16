@@ -36,7 +36,9 @@ describe('a world baked: its plates lift it and its rivers wear it', () => {
 
   it('refines coarse to fine: a finer bake starts from the coarser and keeps its land and its drainage', async () => {
     const { COARSE } = await import('./world.js')
-    expect(COARSE).toBeGreaterThanOrEqual(256)
+    // The chain starts small, so a first visitor's browser has the world's
+    // coarse level in seconds (about 10 s at 128 a face, measured).
+    expect(COARSE).toBe(128)
     const coarse = bakeWorld(WORLD, { N: 32, steps: 60 })
     const fine = bakeWorld(WORLD, { N: 64, steps: 60, refine: 20, coarse: 32 })
     const share = B2 => { let s = 0, a = 0; for (let k = 0; k < B2.grid.n; k++) { a += B2.grid.area[k]; if (B2.h[k] > 0) s += B2.grid.area[k] } return s / a }
@@ -48,5 +50,19 @@ describe('a world baked: its plates lift it and its rivers wear it', () => {
       for (let t = 0; t < fine.grid.count[k]; t++) if (fine.h[fine.grid.nbr[k * 8 + t]] < fine.h[k]) lower = true
       expect(lower).toBe(true)
     }
+  })
+
+  it('holds each level of the chain to the one before: the same world, sharper, not a different one', () => {
+    const q = (B2, p) => { const land = []; for (let k = 0; k < B2.grid.n; k++) if (B2.h[k] > 0) land.push(B2.h[k]); land.sort((a, b) => a - b); return land[Math.floor(p * (land.length - 1))] }
+    const a = bakeWorld(WORLD, { N: 32, coarse: 32 }), b = bakeWorld(WORLD, { N: 64, coarse: 32 })
+    for (const p of [0.5, 0.9]) expect(Math.abs(q(b, p) / q(a, p) - 1)).toBeLessThan(0.25)
+    // and the finer level is the coarser one refined: its ground, read coarse, is the coarser ground
+    let same = 0, all = 0
+    for (let k = 0; k < a.grid.n; k++) {
+      const i = k % 32, j = ((k / 32) | 0) % 32, f = (k / 1024) | 0
+      const fine = b.h[f * 4096 + (2 * j) * 64 + 2 * i]
+      all++; if ((fine > 0) === (a.h[k] > 0)) same++
+    }
+    expect(same / all).toBeGreaterThan(0.9)
   })
 })
