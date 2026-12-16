@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiArrowRightLine } from 'react-icons/ri';
 import Photo from '../Photo';
 import { PLACES } from '../../data/places';
-import { distanceLine } from './PlacesExplorer';
+import { distanceLine } from './placeWords';
 import { Waypoint } from '../ui';
 import { prefersReducedMotion, useRowEnds } from '../../lib/hooks';
 import '../../styles/lazy/travel.css';

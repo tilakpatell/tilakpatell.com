@@ -54,6 +54,7 @@ import { cloneScene, loadGLTF } from './gltfCache';
 import { findBones } from './rig';
 import { PACK_DIR, clipsFor as walrusClipsFor, loadWalrusPacks } from './walrus';
 import { OWN_RIGS } from './walrusClips';
+import { closeLoop } from './loopSeam';
 
 const boneOf = (track) => track.name.slice(0, track.name.lastIndexOf('.'));
 
@@ -141,6 +142,8 @@ export async function loadOwnRigFigure(url, { rig, tall = null, packs = [], bone
   function toBase(name) {
     const clip = clipOf(name);
     if (!clip || st.base === clip) return Boolean(clip);
+    // (a cycle whose last frame is not its first hitches once a turn: loopSeam.js; the bantha's walk parts by 21°)
+    closeLoop(clip);
     const a = actionOf(clip);
     a.reset().setLoop(THREE.LoopRepeat, Infinity).setEffectiveWeight(1);
     if (st.base) a.crossFadeFrom(actionOf(st.base), FADE, false);

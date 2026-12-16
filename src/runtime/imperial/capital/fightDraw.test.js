@@ -21,6 +21,10 @@ describe('a bolt’s colour is whose it is', () => {
     expect(sideOf({ by: 'strike' })).toBe('empire');
     expect(sideOf({ by: 'moncal-1' })).toBe('rebel');
     expect(sideOf({ by: 'ship' }, { own: 'rebel', enemy: 'empire' })).toBe('rebel');
+    // a foe whose side the galaxy names fires in its own colour: Republic blue
+    expect(sideOf({ by: 'venator-1', side: 'republic' })).toBe('republic');
+    expect(most(colourOf('heavy', 'republic'))).toBe(2);
+    expect(most(colourOf('heavy', 'separatist'))).toBe(0);
     expect(sideOf({ by: 'destroyer-1' }, { own: 'rebel', enemy: 'empire' })).toBe('empire');
   });
 
