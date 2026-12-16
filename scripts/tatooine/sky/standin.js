@@ -11,6 +11,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { HeatShimmerShader } from '../../../src/tatooine/air/shimmer.js'
+import { createLife } from '../../../src/tatooine/life/draw.js'
 import { createTatooineLight } from '../../../src/tatooine/sky/light.js'
 import { keyHours } from '../../../src/tatooine/sky/state.js'
 import { skyTime } from '../../../src/tatooine/sky/clock.js'
@@ -76,6 +77,7 @@ const light = createTatooineLight({ renderer, scene, camera, quality, pin, seed 
 light.applyAir(sand, { ground: true })
 light.applyAir(rockMat)
 light.setGround(height)
+const life = createLife({ scene, light, seed, quality, groundHeight: height })
 
 // far casters, so the air between shows: a ridge of rock knolls a few kilometres off
 for (let i = 0; i < 14; i++) {
@@ -131,6 +133,8 @@ renderer.setAnimationLoop((now) => {
   shimmer.uniforms.uStrength.value = light.heat?.shimmer ?? 0
   shimmer.uniforms.uTime.value = now / 1000
   hook.heat = light.heat
+  life.update(t, Number.isFinite(pin.hour) ? 1 : dt, camera, hook.state, light.heat)
+  hook.life = life.count
   composer.render()
   if (++hook.frames > 3) hook.ready = true
 })
