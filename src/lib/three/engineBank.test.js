@@ -38,11 +38,14 @@ describe('a ship’s engines as one bank on its own model', () => {
     }
   });
 
-  it('follows thrust: idle dull, cruise steady, boost brightest, the light with the glow', () => {
+  it('follows thrust: idle dull, cruise steady, boost brightest, the light as the thrust itself', () => {
     const [idle, cruise, boost] = [thrust(0, 0), thrust(1, 0), thrust(1, 1)].map((k) => lightsOf(nozzles, 'destroyer', k)[0].strength);
     expect(idle).toBeGreaterThan(0);
-    expect(idle).toBeLessThan(cruise * 0.25);
-    expect(cruise).toBeLessThan(boost * 0.6);
+    // (the light goes as the thrust, the glow as its square: the hull beside a nozzle takes its light at idle and cruise)
+    expect(idle).toBeCloseTo(LIGHT_K * LEVELS.idle);
+    expect(cruise).toBeCloseTo(LIGHT_K * LEVELS.cruise);
+    expect(idle).toBeLessThan(cruise * 0.4);
+    expect(cruise).toBeLessThan(boost * 0.65);
     expect(boost).toBe(LIGHT_K);
     const u = [LEVELS.idle, LEVELS.cruise, LEVELS.boost].map((k) => uniformsOf('destroyer', stateOf('destroyer', k)));
     expect(u[0].glow[0]).toBeLessThan(u[1].glow[0]);
