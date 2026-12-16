@@ -109,6 +109,10 @@ async function cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality,
       if (triangles(doc) <= cut.faces * 1.04) break;
       await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: (cut.faces / triangles(doc)) * 0.98, error }));
     }
+    // last: where seams still hold it over (a scan's thousands of UV islands,
+    // the sandcrawler's parts), meshoptimizer's sloppy simplifier, which
+    // keeps a subset of the vertices (so their UVs) and ignores the seams
+    if (triangles(doc) > cut.faces * 1.04) sloppy(doc, (cut.faces / triangles(doc)) * 0.97);
   }
   const largest = Math.max(...root.listTextures().map((t) => Math.max(...(t.getSize() ?? [0, 0]))), 0);
   const px = Math.min(cut.tex, largest || cut.tex);
@@ -118,16 +122,39 @@ async function cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality,
   return { placed, before, px, bytes: (await stat(file)).size, tris: Math.round(triangles(doc)), quality };
 }
 
-export async function pack(raw, name, { metres, along = 'w', faces = ULTRA.faces, tex = ULTRA.tex, sink = 0, yaw = 0, upz = false }) {
+function sloppy(doc, ratio) {
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of [...mesh.listPrimitives()]) {
+      const indices = prim.getIndices();
+      const pos = prim.getAttribute('POSITION');
+      // (triangles only: a line or point primitive, a cable, is left as it is)
+      if (!indices || !pos || prim.getMode() !== 4 || indices.getCount() % 3) continue;
+      const src = Uint32Array.from(indices.getArray());
+      const target = Math.max(3, Math.floor((src.length * ratio) / 3) * 3);
+      // (a quantized position is padded to four components: its stride is the accessor's)
+      const positions = Float32Array.from(pos.getArray());
+      const [out] = MeshoptSimplifier.simplifySloppy(src, positions, pos.getElementSize(), null, target, 1);
+      // (a small part it empties goes: an accessor of nothing stops the encoder)
+      if (out.length < 3) {
+        prim.dispose();
+        continue;
+      }
+      indices.setArray(pos.getCount() > 65535 ? out : Uint16Array.from(out));
+    }
+  }
+}
+
+export async function pack(raw, name, { metres, along = 'w', faces = ULTRA.faces, tex = ULTRA.tex, texAt = {}, sink = 0, yaw = 0, upz = false }) {
   const { default: sharp } = await import('sharp');
   const io = await getIO();
   await mkdir(MODELS, { recursive: true });
   const entry = { metres, along, sink, cuts: {} };
-  for (const cut of cutsOf(faces, tex)) {
+  // (`texAt`: a level's maps smaller still, for a model of many part maps)
+  for (const cut of cutsOf(faces, tex).map((c) => (texAt[c.tier] ? { ...c, tex: Math.min(c.tex, texAt[c.tier]) } : c))) {
     // (a cut over its cap is made again with its maps squeezed harder: a
     // model of many part maps, the sandcrawler's 42, is mostly maps)
     let made = null;
-    for (const quality of cut.tier === 'lo' ? [80, 72, 64] : [86, 78, 70]) {
+    for (const quality of cut.tier === 'lo' ? [80, 72, 64, 56] : [86, 78, 70, 62, 55]) {
       made = await cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality, sharp, io });
       if (made.bytes <= cut.bytes) break;
     }

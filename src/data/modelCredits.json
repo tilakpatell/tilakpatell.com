@@ -7271,5 +7271,82 @@
     "where": "tatooine",
     "as": "a house of the domed towns, scanned on the film set",
     "file": "/models/tatooine/espahouse.glb"
+  },
+  "tatooine-boulder1": {
+    "title": "Photogrammetric Rock Scan, Judean Desert, Israel",
+    "author": "Doron Altaratz",
+    "authorUrl": "https://sketchfab.com/doron_altaratz",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/photogrammetric-rock-scan-judean-desert-israel-8f9f49e44b6648febbb553090607743a",
+    "where": "tatooine",
+    "as": "a pale desert boulder (scanned in the Judean Desert)",
+    "file": "/models/tatooine/boulder1.glb"
+  },
+  "tatooine-boulder2": {
+    "title": "Desert Rock Formation, Makhtesh Ramon, Israel",
+    "author": "Doron Altaratz",
+    "authorUrl": "https://sketchfab.com/doron_altaratz",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/desert-rock-formation-makhtesh-ramon-israel-b2c2ed2d5dee4362ace6ec38338da284",
+    "where": "tatooine",
+    "as": "a rounded weathered desert rock (scanned at Makhtesh Ramon)",
+    "file": "/models/tatooine/boulder2.glb"
+  },
+  "tatooine-honeycomb": {
+    "title": "Miller's Cows (Heavily Eroded Sandstone)",
+    "author": "gallopingold",
+    "authorUrl": "https://sketchfab.com/gallopingold",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millers-cows-heavily-eroded-sandstone-9068689ad69f43ec917d46076f755853",
+    "where": "tatooine",
+    "as": "a heavily eroded honeycombed sandstone outcrop",
+    "file": "/models/tatooine/honeycomb.glb"
+  },
+  "tatooine-tafoni": {
+    "title": "Tafoni from lower Owens River gorge",
+    "author": "Karl A. Lang",
+    "authorUrl": "https://sketchfab.com/karllang",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/tafoni-from-lower-owens-river-gorge-852d3b2b53a14ef6b84f3964aa7d8bb7",
+    "where": "tatooine",
+    "as": "a tafoni-pitted rock face (scanned in the Owens River gorge)",
+    "file": "/models/tatooine/tafoni.glb"
+  },
+  "tatooine-talus1": {
+    "title": "Rock Pile Scan Dry 1",
+    "author": "Pers Scans",
+    "authorUrl": "https://sketchfab.com/perz_scans",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/rock-pile-scan-dry-1-5206d4d96c2d428b9c1f7ee0e13bcffb",
+    "where": "tatooine",
+    "as": "a dry rock pile, talus at a cliff’s foot",
+    "file": "/models/tatooine/talus1.glb"
+  },
+  "tatooine-talus2": {
+    "title": "Free rock pile scan",
+    "author": "svivancom",
+    "authorUrl": "https://sketchfab.com/svivanco",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/free-rock-pile-scan-36eedbf03e064f8490d891f4b8338dc9",
+    "where": "tatooine",
+    "as": "a smaller pile of loose rock",
+    "file": "/models/tatooine/talus2.glb"
+  },
+  "tatooine-sandcrawler": {
+    "title": "Star Wars Sandcrawler (exterior)",
+    "author": "tegnemaskin",
+    "authorUrl": "https://sketchfab.com/tegnemaskin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-sandcrawler-exterior-b0d602dd705240638d09500054d67d66",
+    "where": "tatooine",
+    "as": "the Jawas’ sandcrawler",
+    "file": "/models/tatooine/sandcrawler.glb"
   }
 }

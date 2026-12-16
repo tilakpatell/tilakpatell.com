@@ -37,7 +37,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PUBLIC, bucketEnv, objectUrl } from '../lib/bucket.mjs';
-import { bakeSheet, repeatsFor, stretch } from './bake.mjs';
+import { bakeSheet, inpaint, junkMask, repeatsFor, stretch } from './bake.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LEVEL = join(ROOT, 'public', 'models', 'galaxy', 'bf2017', 'levels', 'tatooine');
@@ -121,12 +121,43 @@ async function readGeometry(io, buf) {
   return io.readJSON({ json, resources: { '@glb.bin': new Uint8Array(bin) } });
 }
 
+// an image as raw RGBA, enlarged to `size` with its colour and its alpha
+// apart: the sheets keep smoothness in alpha, and a resize premultiplies by
+// it, so where the plaster is rough (alpha near 0) the colour was lost
 async function rgba(buf, size) {
   const { default: sharp } = await import('sharp');
-  const img = sharp(buf, { limitInputPixels: false }).ensureAlpha();
-  const r = size ? img.resize(size, size) : img;
-  const { data, info } = await r.raw().toBuffer({ resolveWithObject: true });
-  return { w: info.width, h: info.height, data };
+  const src = sharp(buf, { limitInputPixels: false });
+  const meta = await src.metadata();
+  const w = size ?? meta.width;
+  const h = size ?? meta.height;
+  const rgb = await sharp(buf, { limitInputPixels: false }).removeAlpha().resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer();
+  const alpha = meta.hasAlpha ? await sharp(buf, { limitInputPixels: false }).extractChannel(3).resize(w, h, { kernel: 'lanczos3' }).raw().toBuffer() : null;
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    data[i * 4] = rgb[i * 3];
+    data[i * 4 + 1] = rgb[i * 3 + 1];
+    data[i * 4 + 2] = rgb[i * 3 + 2];
+    data[i * 4 + 3] = alpha ? alpha[i] : 255;
+  }
+  return { w, h, data };
+}
+
+// a master with the export's padding inpainted from its plaster, at its own
+// size (colour and normal share the colour's mask, scaled to the normal's size)
+async function cleaned(colourBuf, normalBuf) {
+  const { default: sharp } = await import('sharp');
+  const colour = await rgba(colourBuf);
+  // (its bare strips found by their alpha row by row, its odd texels by colour)
+  const mask = junkMask(colour, 2, 120, (await sharp(colourBuf).metadata()).hasAlpha);
+  const fixed = inpaint(colour, mask);
+  const png = (img) => sharp(Buffer.from(img.data), { raw: { width: img.w, height: img.h, channels: 4 } }).png().toBuffer();
+  let normal = null;
+  if (normalBuf) {
+    const n = await rgba(normalBuf);
+    const m = n.w === colour.w && n.h === colour.h ? mask : new Uint8Array(await sharp(Buffer.from(mask), { raw: { width: colour.w, height: colour.h, channels: 1 } }).resize(n.w, n.h, { kernel: 'nearest' }).raw().toBuffer());
+    normal = await png(inpaint(n, m));
+  }
+  return { colour: await png(fixed), normal };
 }
 
 const scans = {};
@@ -184,9 +215,10 @@ async function bakeMaterial(doc, mat, source, size) {
   const key = `${colour}|${use.scan}`;
   if (!sheets.has(key)) {
     const flat = await sharp({ create: { width: 4, height: 4, channels: 4, background: { r: 200, g: 190, b: 170, alpha: 0.4 } } }).png().toBuffer();
+    const clean = colourBuf ? await cleaned(colourBuf, normalBuf) : { colour: flat, normal: normalBuf };
     const unique = {
-      color: await rgba(colourBuf ?? flat, size),
-      normal: normalBuf ? await rgba(normalBuf, size) : null,
+      color: await rgba(clean.colour, size),
+      normal: clean.normal ? await rgba(clean.normal, size) : null,
       alpha: !!colourBuf,
     };
     const detail = await scan(use.scan);

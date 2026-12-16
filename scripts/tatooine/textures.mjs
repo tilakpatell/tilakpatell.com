@@ -43,6 +43,15 @@ export const MATERIALS = {
   stucco: { scan: 'white_stucco_02', role: 'sun-bleached limewashed plaster on domes and walls' },
   paintedmetal: { scan: 'rusty_metal_02', role: 'painted metal with flaking paint and rust (vaporators, sandcrawler, wrecks)' },
   baremetal: { scan: 'rusty_metal_03', role: 'bare weathered and pitted metal (wrecks, machinery)' },
+  // the landing's flat pan and its gully (the owner's pictures, #3001 7775621704)
+  saltcrust: { scan: 'mud_cracked_dry_03', role: 'the salt pan’s crust polygons, toned grey-beige (no CC0 salt-pan scan exists: a dry crust, recoloured)', tone: { sat: 0.25, gain: 1.18, tint: [1.0, 0.98, 0.93] } },
+  saltmargin: { scan: 'mud_cracked_dry_03', role: 'the pan’s damp margin: the crust darker and less rough', tone: { sat: 0.35, gain: 0.72, tint: [0.98, 0.96, 0.92] }, damp: 0.55 },
+  mudstone: { scan: 'rock_boulder_dry', role: 'soft, rounded, pale mudstone with pitting and honeycomb hollows (the gully)' },
+  softrock: { scan: 'rock_surface', role: 'smooth wind-worn soft sandstone faces' },
+  bedded: { scan: 'cliff_side', role: 'bedded sandstone cliff with visible strata, toned from red to pale ochre', tone: { sat: 0.55, gain: 1.25, tint: [1.0, 0.95, 0.86] } },
+  badlands: { scan: 'dirt_aerial_02', role: 'badlands clay cut by rills' },
+  lag: { scan: 'coast_sand_05', role: 'coarse lag sand and grit in the dune troughs' },
+  pavement: { scan: 'rocks_ground_03', role: 'desert pavement: a packed floor of small stones' },
 };
 
 // the sizes made of every map, by level, and their file names
@@ -54,8 +63,8 @@ export const SIZES = [
 export const MAPS = ['color', 'normal', 'arm', 'height'];
 // Poly Haven's name for each of our maps
 const SOURCE = { color: 'Diffuse', normal: 'nor_gl', arm: 'arm', height: 'Displacement' };
-// (the scans come as JPEG: a higher WebP quality only keeps their noise)
-const QUALITY = { color: 85, normal: 82, arm: 80, height: 85 };
+// (high on the lead's word: Ultra loads the WebP itself at full size)
+const QUALITY = { color: 92, normal: 95, arm: 90, height: 95 };
 
 // every file a material is packed into, in the order they are made
 export function filesOf(name, material = MATERIALS[name]) {
@@ -72,6 +81,14 @@ export function metresOf(info) {
   const m = Math.max(w, h) / 1000;
   return m > 0 ? Math.round(m * 100) / 100 : null;
 }
+
+// a scan recoloured: desaturated toward its own grey by `sat` (1 keeps it),
+// brightened by `gain`, multiplied by `tint` (pure in its numbers: tested)
+export function toneMatrix({ sat = 1, gain = 1, tint = [1, 1, 1] }) {
+  const w = [0.2126, 0.7152, 0.0722];
+  return [0, 1, 2].map((r) => [0, 1, 2].map((c) => ((r === c ? sat : 0) + (1 - sat) * w[c]) * gain * tint[r]));
+}
+const toned = (img, tone) => img.recomb(toneMatrix(tone));
 
 async function json(url) {
   const res = await fetch(url, { headers: { 'User-Agent': 'tilakpatell.com asset fetch' } });
@@ -105,6 +122,8 @@ async function pack(name) {
     if (meta.width < px) throw new Error(`${material.scan} ${map}: ${meta.width} px, under ${px} (never enlarged)`);
     let img = sharp(raw, { limitInputPixels: false }).resize(px, px, { kernel: 'lanczos3' });
     if (map === 'height') img = img.toColourspace('b-w');
+    if (map === 'color' && material.tone) img = toned(img, material.tone);
+    if (map === 'arm' && material.damp) img = img.linear([1, material.damp, 1], [0, 0, 0]);
     const target = join(dir, file);
     await img.webp({ quality: QUALITY[map], effort: 5, smartSubsample: map === 'color' }).toFile(target);
     const bytes = (await stat(target)).size;
@@ -118,6 +137,8 @@ async function pack(name) {
     authors: Object.keys(info.authors ?? {}),
     licence: 'CC0',
     role: material.role,
+    ...(material.tone ? { toned: material.tone } : {}),
+    ...(material.damp ? { damp: material.damp } : {}),
     metres: metresOf(info),
     files: out,
   };

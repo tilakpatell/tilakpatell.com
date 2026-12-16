@@ -14,85 +14,85 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 2114014
+        "bytes": 4475024
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 583088
+        "bytes": 1196520
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 137620
+        "bytes": 275648
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 3125346
+        "bytes": 7267252
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 833258
+        "bytes": 1834210
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 224960
+        "bytes": 485018
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 781984
+        "bytes": 1842872
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 236144
+        "bytes": 569346
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 63778
+        "bytes": 154508
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 199464
+        "bytes": 429236
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 81694
+        "bytes": 180498
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 34012
+        "bytes": 83028
       },
       {
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 6753640
+        "bytes": 13525576
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 12997810
+        "bytes": 28775598
       }
     ]
   },
@@ -111,73 +111,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 761626
+        "bytes": 1357132
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 258478
+        "bytes": 501472
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 66008
+        "bytes": 140422
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 1396472
+        "bytes": 2872676
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 591376
+        "bytes": 1253400
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 198620
+        "bytes": 416522
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1627172
+        "bytes": 3180568
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 424274
+        "bytes": 928984
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 117010
+        "bytes": 238070
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 850540
+        "bytes": 1652914
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 293312
+        "bytes": 682378
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 106740
+        "bytes": 217548
       }
     ]
   },
@@ -196,73 +196,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 5391054
+        "bytes": 7946736
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 1393420
+        "bytes": 2068294
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 316670
+        "bytes": 485570
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 6047568
+        "bytes": 10381276
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 1723136
+        "bytes": 2787484
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 362046
+        "bytes": 621212
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2052608
+        "bytes": 4054262
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 544004
+        "bytes": 1133420
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 105866
+        "bytes": 245602
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 554788
+        "bytes": 1339356
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 218320
+        "bytes": 593986
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 66788
+        "bytes": 186598
       }
     ]
   },
@@ -281,73 +281,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 5953384
+        "bytes": 8177662
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 1382934
+        "bytes": 2011222
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 316554
+        "bytes": 465324
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 3627124
+        "bytes": 7062402
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 861184
+        "bytes": 1915206
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 192444
+        "bytes": 468680
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2298310
+        "bytes": 4029118
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 528202
+        "bytes": 1114086
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 124168
+        "bytes": 238332
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 232212
+        "bytes": 516472
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 95000
+        "bytes": 220488
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 37290
+        "bytes": 85980
       }
     ]
   },
@@ -367,85 +367,85 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 3182822
+        "bytes": 5418294
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 875646
+        "bytes": 1479106
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 227552
+        "bytes": 384120
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 2146008
+        "bytes": 6003208
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 596232
+        "bytes": 1561164
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 175554
+        "bytes": 412184
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 604140
+        "bytes": 1583546
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 177828
+        "bytes": 482470
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 50818
+        "bytes": 135356
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 164718
+        "bytes": 370248
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 75512
+        "bytes": 170780
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 33612
+        "bytes": 70898
       },
       {
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 9597182
+        "bytes": 16151612
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 7920530
+        "bytes": 21056440
       }
     ]
   },
@@ -464,73 +464,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 5343934
+        "bytes": 7774490
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 1398638
+        "bytes": 2052072
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 330120
+        "bytes": 484266
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 3661042
+        "bytes": 7098016
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 1318746
+        "bytes": 2366814
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 371802
+        "bytes": 633500
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2111752
+        "bytes": 3729872
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 691848
+        "bytes": 1285536
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 181270
+        "bytes": 330126
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 384050
+        "bytes": 773582
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 173010
+        "bytes": 378564
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 69870
+        "bytes": 151104
       }
     ]
   },
@@ -549,73 +549,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 7153296
+        "bytes": 9396226
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 1927754
+        "bytes": 2567912
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 477514
+        "bytes": 637322
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 6585500
+        "bytes": 10907676
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 1909624
+        "bytes": 2944440
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 442948
+        "bytes": 709238
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3021164
+        "bytes": 4867814
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 923532
+        "bytes": 1573686
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 241598
+        "bytes": 403858
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 645616
+        "bytes": 1377676
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 265542
+        "bytes": 596802
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 102564
+        "bytes": 213328
       }
     ]
   },
@@ -634,73 +634,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 387510
+        "bytes": 1294264
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 53316
+        "bytes": 157598
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 9842
+        "bytes": 22138
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 1635718
+        "bytes": 5694820
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 480154
+        "bytes": 1555970
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 106738
+        "bytes": 395880
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 180676
+        "bytes": 438542
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 48054
+        "bytes": 122174
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 13596
+        "bytes": 33280
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 379024
+        "bytes": 901036
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 157628
+        "bytes": 361056
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 60112
+        "bytes": 129630
       }
     ]
   },
@@ -719,73 +719,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 2310680
+        "bytes": 4469380
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 658862
+        "bytes": 1234860
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 155114
+        "bytes": 300276
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 4477398
+        "bytes": 8679948
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 1301294
+        "bytes": 2353226
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 373198
+        "bytes": 632234
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1719198
+        "bytes": 3323346
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 583838
+        "bytes": 1090474
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 178760
+        "bytes": 321756
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 525090
+        "bytes": 1068222
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 227260
+        "bytes": 464418
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 96234
+        "bytes": 197266
       }
     ]
   },
@@ -804,73 +804,73 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 2033502
+        "bytes": 3383276
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 605466
+        "bytes": 1025496
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 186124
+        "bytes": 293918
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 510788
+        "bytes": 1809940
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 179318
+        "bytes": 745840
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 45674
+        "bytes": 253266
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2060578
+        "bytes": 3916120
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 460796
+        "bytes": 1054268
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 88790
+        "bytes": 217346
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 421034
+        "bytes": 1023582
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 156418
+        "bytes": 462930
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 49010
+        "bytes": 147568
       }
     ]
   },
@@ -889,73 +889,787 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 1761744
+        "bytes": 3475038
       },
       {
         "file": "color.2k.webp",
         "map": "color",
         "px": 2048,
-        "bytes": 561640
+        "bytes": 1014764
       },
       {
         "file": "color.1k.webp",
         "map": "color",
         "px": 1024,
-        "bytes": 194322
+        "bytes": 323972
       },
       {
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 1266810
+        "bytes": 4966084
       },
       {
         "file": "normal.2k.webp",
         "map": "normal",
         "px": 2048,
-        "bytes": 268924
+        "bytes": 1099016
       },
       {
         "file": "normal.1k.webp",
         "map": "normal",
         "px": 1024,
-        "bytes": 44548
+        "bytes": 192972
       },
       {
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 474180
+        "bytes": 1193664
       },
       {
         "file": "arm.2k.webp",
         "map": "arm",
         "px": 2048,
-        "bytes": 139848
+        "bytes": 352790
       },
       {
         "file": "arm.1k.webp",
         "map": "arm",
         "px": 1024,
-        "bytes": 36916
+        "bytes": 94478
       },
       {
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 248308
+        "bytes": 661208
       },
       {
         "file": "height.2k.webp",
         "map": "height",
         "px": 2048,
-        "bytes": 81942
+        "bytes": 235884
       },
       {
         "file": "height.1k.webp",
         "map": "height",
         "px": 1024,
-        "bytes": 24842
+        "bytes": 70868
+      }
+    ]
+  },
+  "saltcrust": {
+    "scan": "mud_cracked_dry_03",
+    "url": "https://polyhaven.com/a/mud_cracked_dry_03",
+    "name": "Mud Cracked Dry 03",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "licence": "CC0",
+    "role": "the salt pan’s crust polygons, toned grey-beige (no CC0 salt-pan scan exists: a dry crust, recoloured)",
+    "toned": {
+      "sat": 0.25,
+      "gain": 1.18,
+      "tint": [
+        1,
+        0.98,
+        0.93
+      ]
+    },
+    "metres": 1.5,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 6533318
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1744866
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 426438
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 9338820
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 2497716
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 652686
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2770636
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 811700
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 248740
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 1052908
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 452514
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 174626
+      }
+    ]
+  },
+  "saltmargin": {
+    "scan": "mud_cracked_dry_03",
+    "url": "https://polyhaven.com/a/mud_cracked_dry_03",
+    "name": "Mud Cracked Dry 03",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "licence": "CC0",
+    "role": "the pan’s damp margin: the crust darker and less rough",
+    "toned": {
+      "sat": 0.35,
+      "gain": 0.72,
+      "tint": [
+        0.98,
+        0.96,
+        0.92
+      ]
+    },
+    "damp": 0.55,
+    "metres": 1.5,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 5008110
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1335260
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 330206
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 9338820
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 2497716
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 652686
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2309930
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 761314
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 247096
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 1052908
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 452514
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 174626
+      }
+    ]
+  },
+  "mudstone": {
+    "scan": "rock_boulder_dry",
+    "url": "https://polyhaven.com/a/rock_boulder_dry",
+    "name": "Rock Boulder Dry",
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "licence": "CC0",
+    "role": "soft, rounded, pale mudstone with pitting and honeycomb hollows (the gully)",
+    "metres": 1.8,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 6661624
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1595626
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 394072
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 6280110
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1566672
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 365358
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 3505204
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 839798
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 216450
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 341944
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 134968
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 61144
+      }
+    ]
+  },
+  "softrock": {
+    "scan": "rock_surface",
+    "url": "https://polyhaven.com/a/rock_surface",
+    "name": "Rock Surface",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "licence": "CC0",
+    "role": "smooth wind-worn soft sandstone faces",
+    "metres": 2,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 6510256
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1864312
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 427048
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 7988328
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 2377540
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 588468
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2434808
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 821932
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 215188
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 880480
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 420644
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 152148
+      }
+    ]
+  },
+  "bedded": {
+    "scan": "cliff_side",
+    "url": "https://polyhaven.com/a/cliff_side",
+    "name": "Cliff Side",
+    "authors": [
+      "James Ray Cock",
+      "Jenelle van Heerden",
+      "Dario Barresi"
+    ],
+    "licence": "CC0",
+    "role": "bedded sandstone cliff with visible strata, toned from red to pale ochre",
+    "toned": {
+      "sat": 0.55,
+      "gain": 1.25,
+      "tint": [
+        1,
+        0.95,
+        0.86
+      ]
+    },
+    "metres": 1.83,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 5411270
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1528684
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 409300
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 5254160
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1510694
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 460742
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 1154086
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 321006
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 99126
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 282644
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 114220
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 53260
+      }
+    ]
+  },
+  "badlands": {
+    "scan": "dirt_aerial_02",
+    "url": "https://polyhaven.com/a/dirt_aerial_02",
+    "name": "Dirt Aerial 02",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "badlands clay cut by rills",
+    "metres": 20,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 3623500
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1283196
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 323154
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 6512186
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1697708
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 428280
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 3357618
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 1044410
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 258606
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 585716
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 271848
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 111604
+      }
+    ]
+  },
+  "lag": {
+    "scan": "coast_sand_05",
+    "url": "https://polyhaven.com/a/coast_sand_05",
+    "name": "Coast Sand 05",
+    "authors": [
+      "Rob Tuytel",
+      "Dario Barresi"
+    ],
+    "licence": "CC0",
+    "role": "coarse lag sand and grit in the dune troughs",
+    "metres": 25,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 4452822
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1547592
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 416236
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 6135376
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 2319124
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 702762
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2754440
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 955452
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 306826
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 960472
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 434906
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 183464
+      }
+    ]
+  },
+  "pavement": {
+    "scan": "rocks_ground_03",
+    "url": "https://polyhaven.com/a/rocks_ground_03",
+    "name": "Rocks Ground 03",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "desert pavement: a packed floor of small stones",
+    "metres": 3,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 9038572
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 2396032
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 590028
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 11016048
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 2927404
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 709470
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 4311218
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 1401472
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 360070
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 1039798
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 455252
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 172494
       }
     ]
   }

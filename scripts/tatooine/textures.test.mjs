@@ -19,6 +19,16 @@ describe('Tatooine’s surfaces', () => {
   it('covers sand, sandstone, adobe plaster and weathered metal', () => {
     for (const name of ['sand', 'sandstone', 'adobe', 'paintedmetal', 'baremetal']) expect(MATERIALS[name]).toBeTruthy();
   });
+  it('has the landing’s pan and gully: salt crust and its damp margin, mudstone', () => {
+    for (const name of ['saltcrust', 'saltmargin', 'mudstone', 'bedded', 'badlands', 'lag', 'pavement']) expect(MATERIALS[name]).toBeTruthy();
+    expect(MATERIALS.saltmargin.damp).toBeLessThan(1);
+  });
+  it('tones a scan: full saturation keeps it, none makes it grey', async () => {
+    const { toneMatrix } = await import('./textures.mjs');
+    expect(toneMatrix({ sat: 1 })).toEqual([[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+    const grey = toneMatrix({ sat: 0 });
+    for (const row of grey) expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+  });
   it('reads a scan’s size in metres from its millimetres', () => {
     expect(metresOf({ dimensions: [2000, 2000] })).toBe(2);
     expect(metresOf({ dimensions: [1500, 3000] })).toBe(3);

@@ -25,11 +25,19 @@ const CREDITS = join(ROOT, 'src', 'data', 'modelCredits.json');
 export const SOURCES = {
   // the Jawas' sandcrawler, rusted and dented, tracks and all (the films' is about 36 m long;
   // 56 maps of its own, one a part, so 2048 at most even on Ultra, to stay under its 24 MB)
-  sandcrawler: { uid: 'b0d602dd705240638d09500054d67d66', metres: 36, along: 'w', tex: 2048, as: 'the Jawas’ sandcrawler' },
+  sandcrawler: { uid: 'b0d602dd705240638d09500054d67d66', metres: 36, along: 'w', tex: 2048, texAt: { mid: 1024, lo: 512 }, as: 'the Jawas’ sandcrawler' },
   // a moisture vaporator as on the Lars farm (about 4.5 m tall with its mast)
   vaporator: { uid: 'acf6211d84eb4a46bb38c9a321771826', metres: 4.6, along: 'h', as: 'the moisture vaporators on the farms' },
   // a house of the Mos Espa set in Tunisia, scanned where it stands (photogrammetry)
   espahouse: { uid: '3e6cb7d8ba3c45909787dbfba47e067d', metres: 14, along: 'w', as: 'a house of the domed towns, scanned on the film set' },
+  // the gully's soft pale rock (the owner's Kenobi picture): real scans, set
+  // a little into the ground so their scanned foot is under the sand
+  boulder1: { uid: '8f9f49e44b6648febbb553090607743a', metres: 3.2, along: 'w', sink: 0.25, as: 'a pale desert boulder (scanned in the Judean Desert)' },
+  boulder2: { uid: 'b2c2ed2d5dee4362ace6ec38338da284', metres: 6, along: 'w', sink: 0.4, as: 'a rounded weathered desert rock (scanned at Makhtesh Ramon)' },
+  honeycomb: { uid: '9068689ad69f43ec917d46076f755853', metres: 12, along: 'w', sink: 0.5, as: 'a heavily eroded honeycombed sandstone outcrop' },
+  tafoni: { uid: '852d3b2b53a14ef6b84f3964aa7d8bb7', metres: 5, along: 'w', sink: 0.3, as: 'a tafoni-pitted rock face (scanned in the Owens River gorge)' },
+  talus1: { uid: '5206d4d96c2d428b9c1f7ee0e13bcffb', metres: 7, along: 'w', sink: 0.2, as: 'a dry rock pile, talus at a cliff’s foot' },
+  talus2: { uid: '36eedbf03e064f8490d891f4b8338dc9', metres: 4, along: 'w', sink: 0.15, as: 'a smaller pile of loose rock' },
 };
 
 const API = 'https://api.sketchfab.com/v3';

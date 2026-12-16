@@ -1,4 +1,86 @@
 {
+  "boulder1": {
+    "metres": 3.2,
+    "along": "w",
+    "sink": 0.25,
+    "cuts": {
+      "ultra": {
+        "file": "boulder1.ultra.glb",
+        "tris": 234842,
+        "tex": 8192,
+        "bytes": 3856460
+      },
+      "hq": {
+        "file": "boulder1.hq.glb",
+        "tris": 119993,
+        "tex": 4096,
+        "bytes": 1703300
+      },
+      "mid": {
+        "file": "boulder1.glb",
+        "tris": 59993,
+        "tex": 2048,
+        "bytes": 809644
+      },
+      "lo": {
+        "file": "boulder1.lo.glb",
+        "tris": 19345,
+        "tex": 1024,
+        "bytes": 263084
+      }
+    },
+    "size": [
+      3.2,
+      3.32,
+      3.09
+    ],
+    "footprint": 2.22,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/photogrammetric-rock-scan-judean-desert-israel-8f9f49e44b6648febbb553090607743a",
+    "author": "Doron Altaratz",
+    "license": "CC Attribution"
+  },
+  "boulder2": {
+    "metres": 6,
+    "along": "w",
+    "sink": 0.4,
+    "cuts": {
+      "ultra": {
+        "file": "boulder2.ultra.glb",
+        "tris": 60236,
+        "tex": 8192,
+        "bytes": 3972736
+      },
+      "hq": {
+        "file": "boulder2.hq.glb",
+        "tris": 60236,
+        "tex": 4096,
+        "bytes": 1827984
+      },
+      "mid": {
+        "file": "boulder2.glb",
+        "tris": 60236,
+        "tex": 2048,
+        "bytes": 972796
+      },
+      "lo": {
+        "file": "boulder2.lo.glb",
+        "tris": 19600,
+        "tex": 1024,
+        "bytes": 287448
+      }
+    },
+    "size": [
+      6,
+      3.67,
+      4.62
+    ],
+    "footprint": 3.79,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/desert-rock-formation-makhtesh-ramon-israel-b2c2ed2d5dee4362ace6ec38338da284",
+    "author": "Doron Altaratz",
+    "license": "CC Attribution"
+  },
   "courtyard": {
     "metres": 22,
     "along": "w",
@@ -313,6 +395,47 @@
     "from": "meshy",
     "made": "lifted from a still (homesun)"
   },
+  "honeycomb": {
+    "metres": 12,
+    "along": "w",
+    "sink": 0.5,
+    "cuts": {
+      "ultra": {
+        "file": "honeycomb.ultra.glb",
+        "tris": 293342,
+        "tex": 8192,
+        "bytes": 24688352
+      },
+      "hq": {
+        "file": "honeycomb.hq.glb",
+        "tris": 119487,
+        "tex": 4096,
+        "bytes": 7609176
+      },
+      "mid": {
+        "file": "honeycomb.glb",
+        "tris": 57588,
+        "tex": 2048,
+        "bytes": 2024012
+      },
+      "lo": {
+        "file": "honeycomb.lo.glb",
+        "tris": 18832,
+        "tex": 1024,
+        "bytes": 565752
+      }
+    },
+    "size": [
+      12,
+      1.9,
+      11.18
+    ],
+    "footprint": 8.2,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/millers-cows-heavily-eroded-sandstone-9068689ad69f43ec917d46076f755853",
+    "author": "gallopingold",
+    "license": "CC Attribution"
+  },
   "junk": {
     "metres": 4,
     "along": "w",
@@ -430,6 +553,47 @@
     "from": "meshy",
     "made": "drawn from words"
   },
+  "sandcrawler": {
+    "metres": 36,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "sandcrawler.ultra.glb",
+        "tris": 309357,
+        "tex": 2048,
+        "bytes": 19700448
+      },
+      "hq": {
+        "file": "sandcrawler.hq.glb",
+        "tris": 112104,
+        "tex": 2048,
+        "bytes": 10038496
+      },
+      "mid": {
+        "file": "sandcrawler.glb",
+        "tris": 55678,
+        "tex": 1024,
+        "bytes": 4085584
+      },
+      "lo": {
+        "file": "sandcrawler.lo.glb",
+        "tris": 16500,
+        "tex": 512,
+        "bytes": 1500784
+      }
+    },
+    "size": [
+      12.64,
+      17.55,
+      36
+    ],
+    "footprint": 19.08,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/star-wars-sandcrawler-exterior-b0d602dd705240638d09500054d67d66",
+    "author": "tegnemaskin",
+    "license": "CC Attribution"
+  },
   "stall": {
     "metres": 5,
     "along": "w",
@@ -468,6 +632,129 @@
     "footprint": 2.95,
     "from": "meshy",
     "made": "drawn from words"
+  },
+  "tafoni": {
+    "metres": 5,
+    "along": "w",
+    "sink": 0.3,
+    "cuts": {
+      "ultra": {
+        "file": "tafoni.ultra.glb",
+        "tris": 299999,
+        "tex": 8192,
+        "bytes": 2188164
+      },
+      "hq": {
+        "file": "tafoni.hq.glb",
+        "tris": 119990,
+        "tex": 4096,
+        "bytes": 1044596
+      },
+      "mid": {
+        "file": "tafoni.glb",
+        "tris": 58669,
+        "tex": 2048,
+        "bytes": 591240
+      },
+      "lo": {
+        "file": "tafoni.lo.glb",
+        "tris": 19424,
+        "tex": 1024,
+        "bytes": 218964
+      }
+    },
+    "size": [
+      5,
+      3.63,
+      1.57
+    ],
+    "footprint": 2.62,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/tafoni-from-lower-owens-river-gorge-852d3b2b53a14ef6b84f3964aa7d8bb7",
+    "author": "Karl A. Lang",
+    "license": "CC Attribution"
+  },
+  "talus1": {
+    "metres": 7,
+    "along": "w",
+    "sink": 0.2,
+    "cuts": {
+      "ultra": {
+        "file": "talus1.ultra.glb",
+        "tris": 91825,
+        "tex": 4096,
+        "bytes": 7045584
+      },
+      "hq": {
+        "file": "talus1.hq.glb",
+        "tris": 84898,
+        "tex": 4096,
+        "bytes": 6962944
+      },
+      "mid": {
+        "file": "talus1.glb",
+        "tris": 58798,
+        "tex": 2048,
+        "bytes": 3006280
+      },
+      "lo": {
+        "file": "talus1.lo.glb",
+        "tris": 19593,
+        "tex": 1024,
+        "bytes": 826008
+      }
+    },
+    "size": [
+      7,
+      0.85,
+      4.8
+    ],
+    "footprint": 4.24,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/rock-pile-scan-dry-1-5206d4d96c2d428b9c1f7ee0e13bcffb",
+    "author": "Pers Scans",
+    "license": "CC Attribution"
+  },
+  "talus2": {
+    "metres": 4,
+    "along": "w",
+    "sink": 0.15,
+    "cuts": {
+      "ultra": {
+        "file": "talus2.ultra.glb",
+        "tris": 40249,
+        "tex": 4096,
+        "bytes": 7630828
+      },
+      "hq": {
+        "file": "talus2.hq.glb",
+        "tris": 40249,
+        "tex": 4096,
+        "bytes": 7630828
+      },
+      "mid": {
+        "file": "talus2.glb",
+        "tris": 40249,
+        "tex": 2048,
+        "bytes": 2790508
+      },
+      "lo": {
+        "file": "talus2.lo.glb",
+        "tris": 19598,
+        "tex": 1024,
+        "bytes": 814620
+      }
+    },
+    "size": [
+      4,
+      0.83,
+      3.34
+    ],
+    "footprint": 2.61,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/free-rock-pile-scan-36eedbf03e064f8490d891f4b8338dc9",
+    "author": "svivancom",
+    "license": "CC Attribution"
   },
   "tanks": {
     "metres": 5,

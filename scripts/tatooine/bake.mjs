@@ -17,6 +17,11 @@
 //   share of the colour; relief: how deep the scan's normal is laid) → { color, normal, orm } RGBA
 //   unique: { color, normal, alpha } images already at `size`; detail: the scan
 //   { color, normal, arm, mean } (each image { w, h, data: Uint8Array RGBA })
+// junk(r, g, b) → whether a sheet texel is the export's padding (saturated
+//   pinks and greens, or near black)
+// junkMask(img, grow, jump, hasAlpha) → the padding as a mask at the sheet's size
+// inpaint(img, mask) → the masked texels filled from the plaster round them, so a
+//   strip of padding a mesh samples reads as the plain plaster the game showed
 // rnm(a, b): two tangent-space normals combined (reoriented normal mapping)
 
 export function densities(pos, uv, idx) {
@@ -109,6 +114,82 @@ export function stretch(pos, uv, idx) {
   }
   const med = (x) => (x.length ? x.sort((p, q) => p - q)[Math.floor(x.length / 2)] : 4);
   return { u: med(us), v: med(vs) };
+}
+
+export function junk(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const sat = max ? (max - min) / max : 0;
+  return max < 24 || sat > 0.42;
+}
+
+// a sheet's padding as a mask at its own size (255 padding, 0 plaster): its
+// saturated or black texels, its streaks, and (`hasAlpha`) where its alpha is all but 0,
+// widened by `grow` texels, so its edges, which an enlargement smears into
+// the plaster, are covered too
+export function junkMask({ w, h, data }, grow = 3, jump = 120, hasAlpha = false) {
+  let m = new Uint8Array(w * h);
+  // padding is saturated or black, or streaked: it jumps from texel to texel
+  // (summed RGB over `jump`), where plaster stains change by 15 to 30
+  const diff = (i, j) => Math.abs(data[i * 4] - data[j * 4]) + Math.abs(data[i * 4 + 1] - data[j * 4 + 1]) + Math.abs(data[i * 4 + 2] - data[j * 4 + 2]);
+  for (let y = 0; y < h; y++) {
+    // a trim sheet's bare strip: a row whose smoothness is all but nil across
+    // most of it (the export's padding at alpha 0, the game's terrain-blend
+    // band). One texel's low alpha is only rough plaster, so rows, not texels.
+    let bare = 0;
+    if (hasAlpha) for (let x = 0; x < w; x++) bare += data[(y * w + x) * 4 + 3] < 24 ? 1 : 0;
+    const strip = hasAlpha && bare > 0.4 * w;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      let streak = false;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && diff(i, j) > jump) streak = true;
+      m[i] = strip || streak || junk(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) ? 255 : 0;
+    }
+  }
+  for (let g = 0; g < grow; g++) {
+    const n = m.slice();
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (m[y * w + x]) continue;
+        if ((x > 0 && m[y * w + x - 1]) || (x < w - 1 && m[y * w + x + 1]) || (y > 0 && m[(y - 1) * w + x]) || (y < h - 1 && m[(y + 1) * w + x])) n[y * w + x] = 255;
+      }
+    m = n;
+  }
+  return m;
+}
+
+export function inpaint({ w, h, data }, mask, radius = 24) {
+  // a normalised box blur of the plaster alone (wrapping, as the sheet tiles),
+  // run three times (near a gaussian): each masked texel takes the plain
+  // plaster tone round it, with no streak carried in from a neighbour column
+  const keep = Float32Array.from(mask, (v) => (v ? 0 : 1));
+  let acc = new Float32Array(w * h * 5);
+  for (let i = 0; i < w * h; i++) {
+    for (let c = 0; c < 4; c++) acc[i * 5 + c] = data[i * 4 + c] * keep[i];
+    acc[i * 5 + 4] = keep[i];
+  }
+  const box = (src, horiz) => {
+    const out = new Float32Array(src.length);
+    const n = horiz ? w : h, lines = horiz ? h : w;
+    const wrap = (k, m) => ((k % m) + m) % m;
+    const at = (line, k) => (horiz ? line * w + wrap(k, w) : wrap(k, h) * w + line);
+    for (let line = 0; line < lines; line++) {
+      const sum = [0, 0, 0, 0, 0];
+      for (let k = -radius; k <= radius; k++) for (let c = 0; c < 5; c++) sum[c] += src[at(line, k) * 5 + c];
+      for (let k = 0; k < n; k++) {
+        for (let c = 0; c < 5; c++) out[at(line, k) * 5 + c] = sum[c];
+        for (let c = 0; c < 5; c++) sum[c] += src[at(line, k + radius + 1) * 5 + c] - src[at(line, k - radius) * 5 + c];
+      }
+    }
+    return out;
+  };
+  for (let pass = 0; pass < 3; pass++) acc = box(box(acc, true), false);
+  const out = new Uint8Array(data);
+  for (let i = 0; i < w * h; i++) {
+    if (!mask[i]) continue;
+    const wgt = acc[i * 5 + 4];
+    for (let c = 0; c < 4; c++) out[i * 4 + c] = wgt > 1e-6 ? Math.round(acc[i * 5 + c] / wgt) : data[i * 4 + c];
+  }
+  return { w, h, data: out };
 }
 
 export const repeatsFor = (k, tileMetres) => Math.max(1, Math.round(k / tileMetres));

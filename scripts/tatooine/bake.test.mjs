@@ -1,9 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { bakeSheet, repeatsFor, rnm, sample, stretch } from './bake.mjs';
+import { bakeSheet, junk, junkMask, repeatsFor, rnm, sample, stretch } from './bake.mjs';
 
 const img = (w, h, rgba) => ({ w, h, data: new Uint8Array(Array.from({ length: w * h }, () => rgba).flat()) });
 
 describe('the layer bake', () => {
+  it('tells the export’s padding from plaster', () => {
+    expect(junk(200, 190, 170)).toBe(false);
+    expect(junk(230, 40, 200)).toBe(true);
+    expect(junk(40, 210, 60)).toBe(true);
+    expect(junk(5, 5, 5)).toBe(true);
+  });
+  it('fills the padding from the plaster round it', async () => {
+    const { inpaint } = await import('./bake.mjs');
+    const im = img(3, 1, [200, 190, 170, 255]);
+    im.data.set([230, 40, 200, 0], 4);
+    const out = inpaint(im, Uint8Array.from([0, 255, 0]));
+    expect([...out.data.slice(4, 8)]).toEqual([200, 190, 170, 255]);
+  });
+  it('widens the padding’s mask over its smeared edge', () => {
+    const im = img(5, 1, [200, 190, 170, 255]);
+    im.data.set([230, 40, 200, 255], 0);
+    expect([...junkMask(im, 2)]).toEqual([255, 255, 255, 255, 0]);
+  });
+  it('takes a bare strip for padding, never one rough texel', () => {
+    const im = img(3, 2, [200, 190, 170, 200]);
+    im.data[7] = 0; // one rough texel in the first row
+    for (const i of [3, 4, 5]) im.data[i * 4 + 3] = 0; // the whole second row bare
+    expect([...junkMask(im, 0, 120, true)]).toEqual([0, 0, 0, 255, 255, 255]);
+    expect([...junkMask(im, 0, 120, false)]).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+  it('finds the streaked padding however plain its colours', () => {
+    const im = img(4, 1, [200, 190, 170, 255]);
+    im.data.set([60, 55, 50, 255], 8);
+    expect([...junkMask(im, 0)]).toEqual([0, 255, 255, 255]);
+  });
   it('lays the scan a whole number of times, at least once', () => {
     expect(repeatsFor(12, 2)).toBe(6);
     expect(repeatsFor(13, 2)).toBe(7);
