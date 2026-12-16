@@ -45,6 +45,10 @@ describe('a desktop proof on the chip', () => {
     const chip = { renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11, D3D11)' };
     expect(verdict({ renderers: [chip], lost: [{ where: '/universe ultra' }] }).why).toEqual(['GL context lost (/universe ultra)']);
     expect(verdict({ renderers: [chip], blank: ['universe.ultra'] }).why).toEqual(['blank picture: universe.ultra']);
+    // a script that exits 0 having written nothing where the runner looks is no pass
+    expect(verdict({ renderers: [chip], pictures: 0 }).why).toEqual(['no pictures: a script writes its pictures under process.env.OUT, where the runner collects them']);
+    expect(verdict({ renderers: [chip], pictures: 3 }).pass).toBe(true);
+    expect(verdict({ renderers: [], draws: false, pictures: 0 }).pass).toBe(true); // a measure-only script draws nothing
   });
   it('knows a flat picture from a scene', () => {
     expect(isBlank({ channels: [{ stdev: 0 }, { stdev: 0.4 }, { stdev: 1 }, { stdev: 0 }] })).toBe(true);

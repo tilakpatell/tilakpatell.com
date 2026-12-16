@@ -294,7 +294,7 @@ export async function prove(opts = {}) {
   }
   const lost = [...(r.lost ?? []), ...r.rows.filter((x) => x.contextLost).map((x) => ({ where: `${x.route} ${x.level}` }))];
   const blank = [...r.rows.filter((x) => x.blank).map((x) => x.name), ...(r.pictures ?? []).filter((p) => p.blank).map((p) => p.file)];
-  const v = verdict({ renderers: r.renderers, rows: r.rows, exit: r.exit ?? 0, draws: plan.proof !== 'script' || plan.script.draws, lost, blank });
+  const v = verdict({ renderers: r.renderers, rows: r.rows, exit: r.exit ?? 0, draws: plan.proof !== 'script' || plan.script.draws, lost, blank, pictures: plan.proof === 'script' ? (r.pictures ?? []).length : null });
   let commit = null;
   try {
     commit = execFileSync('git', ['-C', subject, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
