@@ -50,12 +50,14 @@ describe('the rock a broken world throws', () => {
     rocks.dispose();
   });
 
-  it('draws the stone on the low tier, one draw, nothing fetched and no finer relief', () => {
+  // (the finer relief is the shader's whatever its strength: the low tier had it at 0, leaving it out for nothing;
+  // the owner's rule, 2026-12-14: nothing left out at any level)
+  it('draws the stone on the low tier, one draw, nothing fetched, with its finer relief', () => {
     const asked = [];
     const rocks = createRocks(5, { tier: 'low', load: (n) => asked.push(n), now: () => undefined });
     expect(rocks.parts).toHaveLength(1);
     expect(rocks.parts[0].mesh.count).toBe(5);
-    expect(rocks.material.uniforms.uBump.value).toBe(0);
+    expect(rocks.material.uniforms.uBump.value).toBeGreaterThan(0);
     rocks.commit();
     expect(asked).toEqual([]);
     expect(rocks.material.defines?.MAPS).toBeUndefined();

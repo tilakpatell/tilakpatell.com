@@ -462324,8 +462324,8 @@
     "tier": "surface"
   },
   "models/galaxy/hq/nebulon.glb": {
-    "hash": "5d308368847d",
-    "bytes": 476056,
+    "hash": "f8733a13d414",
+    "bytes": 10489028,
     "from": "objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_mesh",
     "tier": "surface"
   },

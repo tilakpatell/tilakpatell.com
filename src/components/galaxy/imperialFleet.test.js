@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { imperialHull } from '../../lib/three/imperial';
-import { hunterModels, imperialCuts } from './imperialFleet';
+import { FLEET_KEY, hunterModels, imperialCuts, imperialModel } from './imperialFleet';
+import { portGlow } from '../../lib/three/destroyer';
 import { HUNTER_GLB, LOD_FAR, LOD_NEAR, MODELS, createModels, farCut } from './models';
 import { surfaceShip } from './surface/ships';
 
@@ -77,6 +78,38 @@ describe('Imperial ships in flight and over a landing', () => {
     expect(gltf.scene.children[0].material.color.getHex()).toBe(0xffffff);
     models.dispose();
     expect(release).toHaveBeenCalledOnce();
+  });
+
+  it('gives the fleet’s Star Destroyer the flown one’s ports and no fill, its far mesh and a fighter as they were', async () => {
+    const destroyer = () => {
+      const scene = new THREE.Group();
+      scene.name = 'Imperial Star Destroyer';
+      for (const [name, strength] of [['Painted alloy', 1], ['Warm lights', 2.5], ['Cool lights', 2.5]]) scene.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial({ name, emissiveIntensity: strength })));
+      return { scene };
+    };
+    const file = destroyer();
+    const mat = (model, name) => model.holder.getObjectByProperty('isMesh', true).parent.children.find((o) => o.material?.name === name).material;
+    const close = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 0 }, async () => file);
+    expect(mat(close, 'Warm lights').emissiveIntensity).toBeCloseTo(portGlow(FLEET_KEY), 12);
+    expect(mat(close, 'Cool lights').emissiveIntensity).toBeCloseTo(portGlow(FLEET_KEY), 12);
+    // no fill on the Destroyer's paint; a fighter's keeps its own
+    expect(mat(close, 'Painted alloy').emissiveMap).toBeNull();
+    expect(mat(close, 'Painted alloy').emissive.getHex()).toBe(0);
+    // (the cached file is left as it came)
+    expect(file.scene.children[1].material.emissiveIntensity).toBe(2.5);
+    const far = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 90 }, async () => destroyer());
+    expect(mat(far, 'Warm lights').emissiveIntensity).toBe(2.5);
+    const tie = await imperialModel('tie', { url: 'x', nose: 0, distance: 0 }, async () => destroyer());
+    expect(mat(tie, 'Warm lights').emissiveIntensity).toBe(2.5);
+    const painted = () => {
+      const f = destroyer();
+      f.scene.children[0].material.map = new THREE.Texture();
+      return f;
+    };
+    const lit = await imperialModel('tie', { url: 'x', nose: 0, distance: 0 }, async () => painted());
+    expect(mat(lit, 'Painted alloy').emissiveMap).toBe(mat(lit, 'Painted alloy').map);
+    const bare = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 0 }, async () => painted());
+    expect(mat(bare, 'Painted alloy').emissiveMap).toBeNull();
   });
 
   it('retains the small cut when the master fails', async () => {

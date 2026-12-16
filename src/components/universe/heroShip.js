@@ -36,6 +36,7 @@ import { CREW_INK, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { HERO_MAPS } from './shipDress';
 import { readSaves } from './shipyard/yardPage';
 import { plateHull } from '../../lib/three/hullSurface';
+import { ASTRA } from '../../lib/three/filmTone';
 
 export { HERO_MAPS };
 
@@ -49,7 +50,7 @@ export function heroFit(kind, saves) {
 export function takePlain(kind) {
   // (the cruiser's code a chunk of its own: only its pilots fetch it)
   if (kind === 'cruiser') return import('../rickmorty/shared/plain').then((m) => m.buildPlainCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK }));
-  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: plateHull, turrets: true });
+  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: (hull) => plateHull(hull, { white: ASTRA.exposure }), white: ASTRA.exposure, turrets: true });
   return Promise.resolve(null);
 }
 
