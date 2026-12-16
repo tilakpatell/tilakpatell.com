@@ -87,11 +87,12 @@ export const ASSIST_BY = {
 // own apparent radius (half its length, at its distance) so many times over, plus the hand's floor: all the bend
 // inside `full` radii and the floor, none past `edge` radii and twice the floor. The floors are set so that at 20
 // units a fighter is hot where ASSIST_BY had it hot and not where it had it not (scripts/fight-aim-check.mjs's
-// angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, it is more.
+// angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, a mouse's and a pad's
+// are more.
 export const HELP_BY = {
   mouse: { floor: 0.007, full: 1, edge: 1.8, nudge: false },
-  pad: { floor: 0.0384, full: 1.6, edge: 3.2, nudge: true },
-  touch: { floor: 0.0663, full: 2.2, edge: 4.2, nudge: true },
+  pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true },
+  touch: { floor: 0.087, full: 0, edge: 0, nudge: true }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
 };
 // the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge }, as ASSIST_BY's rows (into `out`)
 export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: false }) {

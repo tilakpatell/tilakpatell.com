@@ -70,6 +70,24 @@ float lavaPlates(vec2 p){
  }
  return .5*(f2-f1);
 }
+// The same plates, with what relief needs: x the distance to the nearest
+// boundary (as lavaPlates), yz its gradient in p, w a number of the plate's
+// own in [0,1) for its tilt and tone. Gradient of half (F2 - F1): each
+// distance's gradient is the unit vector from its cell's point.
+vec4 lavaPlateField(vec2 p){
+ vec2 c=floor(p),f=p-c;
+ float f1=9.,f2=9.,id=0.;
+ vec2 p1=vec2(0.),p2=vec2(0.);
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 g=vec2(float(i),float(j)),k=mod(c+g,289.);
+  vec2 h=fract(sin(vec2(dot(k,vec2(127.1,311.7)),dot(k,vec2(269.5,183.3))))*43758.5453);
+  vec2 pt=g+.15+.7*h;
+  float d=length(pt-f);
+  if(d<f1){f2=f1;p2=p1;f1=d;p1=pt;id=h.x;}else if(d<f2){f2=d;p2=pt;}
+ }
+ vec2 grad=.5*((f-p2)/max(f2,1e-4)-(f-p1)/max(f1,1e-4));
+ return vec4(.5*(f2-f1),grad,id);
+}
 float vcEruptionT(float m){
  int f=vcType(m);
  return f==0?${LAVA_FAMILIES[0].T0}.:f==1?${LAVA_FAMILIES[1].T0}.:f==2?${LAVA_FAMILIES[2].T0}.:f==3?${LAVA_FAMILIES[3].T0}.:${LAVA_FAMILIES[4].T0}.;
@@ -446,7 +464,9 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  // share is the open share; at a distance, that share as a mean), and the
  // plates between the cracks are as hot as a crust of their age is on top.
  float lfSkinT=0.;
- vec3 lfOpen=vec3(0.);
+ vec3 lfOpen=vec3(0.),lfPlate=vec3(0.);
+ vec2 lfRelief=vec2(0.);
+ float lfTone=1.,lfAge=0.;
  if(lfIn){
    float across=lfPool?0.:clamp(abs(delta)/max(.5,.5*width),0.,1.);
    float cover=mix(min(lfCrust,.995),1.,smoothstep(.55,1.,across));
@@ -456,18 +476,40 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // thinner than a pixel keeps its share of light; past a quarter of a
    // plate a pixel sees the share itself.
    float L=clamp(.1*width,.8,4.);
-   vec2 skinAt=q-lfDir*lfSpeed*uTime;
+   // How the channel moves: a plug down its middle, where the crust rides
+   // as rigid rafts at the surface speed, and shear zones at its margins,
+   // where the speed falls to nothing at the levee (a Bingham fluid's
+   // profile; Kilauea's channels: Lipman and Banks 1987). The rafts are
+   // carried by the plug's speed; the shear zones add the difference in a
+   // two-phase cycle, crossfaded so the strain never runs away, a few
+   // plates' slip a cycle. In the plug the two phases are the same picture.
+   float m2=clamp((across-.5)/.5,0.,1.);
+   float slip=lfSpeed*m2*m2;
+   vec2 carried=q-lfDir*lfSpeed*uTime;
+   float cycle=clamp(4.*L/max(lfSpeed,.05),4.,60.);
+   float ph=fract(uTime/cycle);
+   vec4 P=lavaPlateField((carried+lfDir*slip*ph*cycle)/L);
+   if(m2>0.){
+     float ph2=fract(uTime/cycle+.5);
+     vec4 P2=lavaPlateField((carried+lfDir*slip*ph2*cycle)/L);
+     P=mix(P,P2,abs(2.*ph-1.));
+   }
    // Seams open widest where the crust is stretched: along the centre
    // line, where the stream is fastest across a shear.
    float W=(1.-cover)*L*.5*(1.6-1.2*across);
-   // At a grazing angle a pixel covers 1/cos of its width along the view.
-   float pxG=px/max(.06,abs(dot(rd,n)));
-   float seam=lavaPlates(skinAt/L)*L;
+   // A pixel's footprint on the ground: 1/cos of its width along the view,
+   // its width across. Taken as their geometric mean, the cracks that lie
+   // across the view stay resolved at a grazing look instead of melting
+   // into their mean share a few metres off.
+   float pxG=px/sqrt(max(.06,abs(dot(rd,n))));
+   float seam=P.x*L;
    float crack=clamp((.5*W-seam)/max(pxG,.02)+.5,0.,1.);
-   molten=mix(crack,1.-cover,smoothstep(.15*L,.6*L,pxG));
+   float far=smoothstep(.15*L,.6*L,pxG);
+   molten=mix(crack,1.-cover,far);
    crust=max(crust,cover*.8);
    float Te=lavaGround(n);
-   lfSkinT=lavaCrustT(lfT,lavaCrustAge(cover,lfSpeed,across),Te);
+   float aCentre=lavaCrustAge(cover,lfSpeed,across);
+   lfSkinT=lavaCrustT(lfT,aCentre,Te);
    // The melt in a crack near the margin has crept there through cooler
    // walls: a little cooler than at the centre line.
    lfT-=60.*across*across;
@@ -479,16 +521,49 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // mean of the radiance across the crack (Simpson's rule over T falling
    // as the square of the distance from the middle), never the mean
    // temperature's radiance, which is far dimmer and redder.
-   float Twall=max(Te,lavaCrustT(lfT,1.+60.*across*across,Te));
+   float aRim=1.+60.*across*across;
+   float Twall=max(Te,lavaCrustT(lfT,aRim,Te));
    float u=clamp(seam/max(.5*W,.001),0.,1.);
    vec3 sharp=lavaPlanck(mix(lfT,Twall,u*u));
    vec3 mean=(lavaPlanck(lfT)+4.*lavaPlanck(mix(lfT,Twall,.25))+lavaPlanck(Twall))/6.;
    lfOpen=mix(sharp,mean,smoothstep(.25*W,W,pxG));
+   // A plate's own surface. New crust forms at the seams and spreads away
+   // from them as they open, so a plate is youngest at its rim and oldest
+   // in its middle: its rim glows and its middle is dark (the glowing
+   // edges of every raft in a night photograph of a channel). The age runs
+   // from the seam's wall to the plate's middle as the square of the way
+   // in; past a pixel's reach, the plate's mean radiance, weighted by the
+   // area at each distance from its rim.
+   float x=clamp((seam-.5*W)/max(.45*L-.5*W,.05),0.,1.);
+   vec3 rimSharp=lavaPlanck(max(Te,lavaCrustT(lfT,mix(aRim,aCentre,x*x),Te)));
+   vec3 rimMean=(lavaPlanck(Twall)+2.*lavaPlanck(max(Te,lavaCrustT(lfT,mix(aRim,aCentre,.25),Te))))/3.;
+   lfPlate=mix(rimSharp,rimMean,far);
+   // Relief: plates are slabs standing a few centimetres to a decimetre
+   // proud of the seams between them (thicker as they age), each tilted a
+   // little its own way, with the ropy skin's wrinkles (the texture's
+   // gradient, carried with the plug) on top. A height gradient in the
+   // raster's frame, faded as the plates fall under a pixel.
+   float slab=.03+.07*sqrt(clamp(aCentre/3600.,0.,1.));
+   float rise=clamp((seam-.5*W)/max(.2*L,.05),0.,1.);
+   vec2 relief=slab*6.*rise*(1.-rise)/max(.2*L,.05)*P.yz;
+   float tilt=6.2832*fract(P.w*7.31);
+   relief+=(.02+.06*fract(P.w*13.7))*vec2(cos(tilt),sin(tilt))*smoothstep(0.,.3,rise);
+   lfRelief=relief*(1.-far);
+   lfTone=.75+.5*fract(P.w*3.17);
+   lfAge=aCentre;
  }
  lavaGloss=heat*min(.92,.32+.48*molten+.36*crust)*(1.-.56*shelf)*(1.-.7*clinker);
- micro=mix(micro,gradient.x*uVentX+gradient.y*uVentY,heat*.91);
- rough=mix(rough,.72,heat);
- vec3 glass=mix(vec3(.004,.004,.005),vec3(.081,.071,.069),crust);
+ // A traced flow's skin lies in the raster's frame (uBasins[1..2], east
+ // and north at its centre): its relief is turned into the world there.
+ // (The vent's chart axes are scaled and are zero away from a vent: read
+ // for a traced flow they flattened its whole surface.)
+ vec3 gx=lfIn?uBasins[1].xyz:uVentX,gy=lfIn?uBasins[2].xyz:uVentY;
+ vec2 hgrad=lfIn?gradient+lfRelief:gradient;
+ micro=mix(micro,hgrad.x*gx+hgrad.y*gy,heat*.91);
+ // Young crust is glass, smooth and bright to a grazing look; it dulls as
+ // it ages and frosts with vesicles.
+ rough=mix(rough,lfIn?mix(.42,.72,smoothstep(60.,3600.,lfAge)):.72,heat);
+ vec3 glass=mix(vec3(.004,.004,.005),vec3(.081,.071,.069),crust)*lfTone;
  albedo=mix(albedo,glass*(1.-.73*molten),heat);
  // Emission is added after the stellar extinction and shadow terms.
  // Emission by temperature: the open melt at the core's temperature, the
@@ -501,7 +576,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  float skin=lfIn?max(lavaGround(n),lfSkinT)
    :localVent?max(lavaGround(n),780.+120.*(1.-crust))
    :max(lavaGround(n),lavaCrustT(core,1800.*(1.+crust),lavaGround(n)));
- vec3 melt=heat*adapt*(molten*(lfIn?lfOpen:lavaPlanck(core))+(1.-molten)*lavaPlanck(skin));
+ vec3 melt=heat*adapt*(molten*(lfIn?lfOpen:lavaPlanck(core))+(1.-molten)*(lfIn?lfPlate:lavaPlanck(skin)));
  trEmission=mix(trEmission,melt+vec3(.008,.0005,.0001)*haze*adapt/41.5,coverage)
             +lavaLight*(1.-heat*.89);
  if(coverage<1.)trEmission=mix(melt,trEmission,coverage);

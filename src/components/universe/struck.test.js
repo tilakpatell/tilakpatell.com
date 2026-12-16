@@ -144,3 +144,21 @@ describe('battle damage: a hit that gets past the shields reaches the system tha
     expect(struck.worst()).toBeNull();
   });
 });
+
+describe('every hit takes one road (reach, for a scene whose hurt calls it)', () => {
+  it('with reaches off, a laser takes shields through the scene’s hurt and the systems only when the scene says', () => {
+    const state = { clock: 0, shake: 0, static: 0, shield: 10, model: null, hitBy: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, reaches: false });
+    struck.laser({ damage: 20, from: { x: 0, y: 0, z: 9 } });
+    expect(struck.worst()).toBeNull();
+    struck.reach({ x: 0, y: 0, z: 9 }, 20); // (the scene’s hurt: another pilot’s shot, a turbolaser’s, a rock)
+    expect(struck.worst().part).toBe('engines');
+  });
+  it('reaches nothing for a hit that cost nothing or came from nowhere', () => {
+    const state = { clock: 0, shield: 10, model: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, reaches: false });
+    struck.reach({ x: 0, y: 0, z: 9 }, 0);
+    struck.reach(null, 20);
+    expect(struck.worst()).toBeNull();
+  });
+});
