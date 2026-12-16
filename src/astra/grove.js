@@ -304,6 +304,7 @@ export function createGrove(texture){
   if(map)map.colorSpace=T.SRGBColorSpace
   const wax=key==='under'||key==='flower'||key==='vine'
   const mat=new T.MeshStandardMaterial({vertexColors:!own,roughness:own?own.roughness:key==='pad'?.30:key==='crystal'?.22:bark?.94:.85,side:T.DoubleSide,map,alphaTest:bark||!map?0:.34,normalMap:own?own.normal:bark?norm:null,flatShading:key==='crystal'})
+  if(own?.colour)mat.color.setRGB(...own.colour)
   mat.alphaToCoverage=!!map&&!bark
   mat.onBeforeCompile=shader=>{
     shader.uniforms.groveSun={value:shadowTarget.depthTexture}
@@ -783,7 +784,7 @@ export function createGrove(texture){
         if(row&&row.every(p=>p.count<p.instanceMatrix.count)){
          for(const piece of row)place(piece,yaw,pick.scale,m,.9+.1*tone,1)
          if(range<51)emitters.push({id:v.obj.id+'@'+missing+':'+a+':'+b,x:m.x,y:m.y,z:m.z,height:tall,
-          radius:.5*own.info.forms[pick.name].spread*pick.scale,family:'deciduous'})
+          radius:.5*own.info.forms[pick.name].spread*pick.scale,family:treeForms[which].conifer?'conifer':'deciduous'})
          return
         }
        }
