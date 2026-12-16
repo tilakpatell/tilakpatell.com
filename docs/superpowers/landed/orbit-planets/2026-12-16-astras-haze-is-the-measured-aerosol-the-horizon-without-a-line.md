@@ -12,7 +12,7 @@
   - `airtables.js`'s model takes it, with the spectrum, `mieTint`.
   - The march's `airMie` takes it under `air`, with `airHazeTint` for the background's share; dust and rain stay grey.
   - The path tracer (`tests/air-reference.mjs`) and its reference (`tests/air-reference.json`, re-traced) take it too.
-  - So do the flight's `aerial.js`, `astraAir.js` and `skyLook.js`.
+  - So do the flight's `aerial.js`, `astraAir.js` and `skyLook.js` (held by `aerial.test.js`) and the galaxy's orbit shell `astraShell.js` (held by `astraOrbit.test.js`).
   - With the switch off, the baseline text stands.
 - **Tests restated, not loosened.**
   - Noon overhead stays within 6 % of the old picture, and is 1.019 of it. Toward the horizon it is 1.15 to 1.27 times as bright, and as blue or bluer.

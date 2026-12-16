@@ -21,7 +21,7 @@ The tables, their path-traced reference, the march, and the flight's dome, sky a
 - **Noon.** Overhead, the noon sky stays within 2 % of the old picture and as blue. Toward the horizon it is 1.15 to 1.27 times as bright: paler, as a hazy horizon is. The noon sky light falls from 3.6 to 2.3 times as blue as red.
 - **Other worlds.** Mars's haze of 0.51 gives a column of 0.34, within what its rovers measure between storms.
 - **The baseline.** With the switch off nothing changes (the a9405ee baseline).
-- **Two old copies remain** in other lanes' files: the galaxy's orbit shell (`src/components/galaxy/astraShell.js`) and the lava lane's `src/astra/basalt.js`. Until their owners take the column, the orbit shell's haze is the old one.
+- **The galaxy's orbit shell** (`src/components/galaxy/astraShell.js`, which no live lane holds) takes the same column, held by its own test. **One old copy remains**, in the lava lane's `src/astra/basalt.js`, until its owner takes the column.
 - **Not taken:** a near-ground haze layer of its own over the old column. It would leave the sun's light and the sky's tables to a cleaner air than the one drawn.
 
 ## Revisit when
