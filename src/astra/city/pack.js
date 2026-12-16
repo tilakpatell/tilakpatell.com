@@ -38,7 +38,8 @@ export function blockRange(district) {
 // park); `lots` is RGBA32F,
 // LOTS_WIDE across, `LOT_TEXELS` a row (a lot, its plant or a bridge) in
 // reading order. `count` is how many rows it holds.
-export function packDistrict(district, g, ground) {
+// `skip`: the ids of lots the walk leaves out, because something else stands there (kit.js).
+export function packDistrict(district, g, ground, skip) {
   const range = blockRange(district), { bi0, bj0, ni, nj } = range;
   const dir = new Float32Array(ni * nj * 4), rows = [], stack = stackOf(g.profile, district.law);
   for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
@@ -47,6 +48,7 @@ export function packDistrict(district, g, ground) {
     const bridges = block.base && stack.levels ? cellBridges(district.id, district.pattern, stack, bi0 + i, bj0 + j) : [];
     const first = rows.length;
     for (const lot of block.lots) {
+      if (skip?.has(lot.id)) continue;
       rows.push([block, lot]);
       const x = block.p + lot.x0, y = block.q + lot.y0, boxes = lot.plant.map((b) => [x + b[0], y + b[1], b[2], x + b[3], y + b[4], b[5]]);
       for (let k = 0; k < boxes.length; k += PLANT_A_ROW) rows.push(['plant', boxes.slice(k, k + PLANT_A_ROW)]);
@@ -124,8 +126,9 @@ export function nearDistricts(g, eye, count, districtAt, ground) {
 
 // Several districts' tables as one pair of textures, with the uniforms as
 // arrays in the same order: `{ dir, dirSize, lots, lotsSize, count, uniforms }`.
-export function packNear(near, g, ground) {
-  const parts = near.map((n) => packDistrict(n.district, g, ground));
+// `skip` (a Map from a district's id to a set of lot ids) leaves lots out.
+export function packNear(near, g, ground, skip) {
+  const parts = near.map((n) => packDistrict(n.district, g, ground, skip?.get(n.district.id)));
   const wide = Math.max(...parts.map((p) => p.dirSize[0])), high = parts.reduce((s, p) => s + p.dirSize[1], 0);
   const dir = new Float32Array(wide * high * 4), total = parts.reduce((s, p) => s + p.count, 0);
   const lotsHigh = Math.max(1, Math.ceil(total * LOT_TEXELS / LOTS_WIDE)), lots = new Float32Array(LOTS_WIDE * lotsHigh * 4);

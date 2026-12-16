@@ -73,6 +73,18 @@ These live outside this folder and are not public domain.
 
 In `../models/sketchfab/`. Each is its author's, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and changed for the web by `scripts/sketchfab-import.mjs` (textures resized and re-encoded as WebP, meshes simplified and Meshopt-compressed, stood on the ground at the size the scene wants). The Albuquerque and Cybertron pages credit them too.
 
+- `../astra/city/kit/walk-up.glb`: [Old Residential Building [4k]](https://sketchfab.com/models/dd400ed693cf416e940c5b8e3107205e) by Andrej Grave. A five-storey walk-up of the old and middle districts, in Astra's cities.
+- `../astra/city/kit/tenement.glb`: [Procedural Hong Kong building](https://sketchfab.com/models/528a732e84c44fd49c4726f341014a23) by uday. A seven-storey tenement with its shops, air conditioners and washing lines, in Astra's cities.
+- `../astra/city/kit/panel-block.glb`: [nine-story building of the post soviet](https://sketchfab.com/models/33a2b2901adc4b38ab83021b0837cd10) by vladySLAVE. A nine-storey panel block, in Astra's cities.
+- `../astra/city/kit/stucco-house.glb`: [Building - Neo Modular](https://sketchfab.com/models/1497bbc4fed94f87895cc9b922d16691) by Sweet. A stuccoed apartment house, in Astra's cities.
+- `../astra/city/kit/ornate-house.glb`: [Building - Historical](https://sketchfab.com/models/f0004e373fb346cc81b5a35a22bd4986) by Sweet. An ornamented apartment house with a copper roof, in Astra's cities.
+- `../astra/city/kit/brick-house.glb`: [Building - New York](https://sketchfab.com/models/4a358ac1b28c4b449335892cb19408cb) by Sweet. A brick building (its billboard and its sign taken off), in Astra's cities.
+- `../astra/city/kit/brick-works.glb`: [Old Industrial Building](https://sketchfab.com/models/0dafa7aaadfd4666bb4a32776c84b14e) by Hrvoje Wächter. A brick works building, in Astra's cities.
+- `../astra/city/kit/stone-office.glb`: [[FREE] London, Kinnaird House](https://sketchfab.com/models/ff13d8c9407f4796886a689a758dc862) by 99.Miles. A stone office building of the core, in Astra's cities.
+- `../astra/city/kit/office-tower.glb`: [Singapore Office Skyscraper [FREE]](https://sketchfab.com/models/2305f0fe03ba44229a1f768dcb48bd8f) by 99.Miles. An office tower of the core, in Astra's cities.
+- `../astra/city/kit/glass-tower.glb`: [[FREE] London Skyscraper](https://sketchfab.com/models/52b73f6ea18a440cb42734840d5edc72) by 99.Miles. A glass tower of the core, in Astra's cities.
+- `../astra/city/kit/office-slab.glb`: [[FREE] Atlanta, Corperate Office Building](https://sketchfab.com/models/d96380fb001345cca9a9be121f3e43d5) by 99.Miles. An office slab of the core (its rooftop billboard taken off), in Astra's cities.
+- `../astra/city/kit/old-block.glb`: [Cityblock - tenement in Zamosc old town](https://sketchfab.com/models/ffa8ecd3e3a647ccb00ebd5c965ea5e0) by Hubert Małyszek. A whole old-town block, scanned, in Astra's cities.
 - `rv.glb`: [Fleetwood Bounder - Breaking Bad](https://sketchfab.com/models/85ea7208651a47f6a3b2924dadaeb955) by Zack_Hawley. The RV out past To'hajiilee.
 - `esteem.glb`: [Suzuki Esteem 1998 (Saul Goodman version)](https://sketchfab.com/models/72f36689982a4066b4382a7c2b5ecaa4) by temp0.crazy. Parked beside Saul's office.
 - `tank.glb`: [Railway tank](https://sketchfab.com/models/c87b96181fd249ae8de1ac14575ec475) by dmitriev_nd. The freight train's tank cars.
