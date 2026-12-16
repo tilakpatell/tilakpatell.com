@@ -165,7 +165,12 @@ varying vec3 vDir;
 void main() {
   vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   vec4 p = projectionMatrix * viewMatrix * vec4((modelMatrix * vec4(position, 1.0)).xyz, 1.0);
-  gl_Position = p.xyww; // on the far plane
+  // on the far plane: z = w, or 0 with a reversed depth buffer (the land lane's renderer)
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    gl_Position = vec4(p.xy, 0.0, p.w);
+  #else
+    gl_Position = p.xyww;
+  #endif
 }
 `
 
@@ -234,7 +239,11 @@ void main() {
   // radiance at the peak of a Gaussian of unit integral spread over uSigma pixels
   vColor = tint * lux * through * uExposure / (uPixelSolidAngle * 2.0 * PI * uSigma * uSigma);
   vec4 p = projectionMatrix * viewMatrix * vec4(cameraPosition + dir * 1000.0, 1.0);
-  gl_Position = p.xyww;
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    gl_Position = vec4(p.xy, 0.0, p.w);
+  #else
+    gl_Position = p.xyww;
+  #endif
   gl_PointSize = 6.0 * uSigma;
 }
 `

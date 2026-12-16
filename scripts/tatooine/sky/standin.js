@@ -31,7 +31,8 @@ const moments = (() => {
 const pin = { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm'), kind: q.get('kind') ?? undefined }
 const quality = q.get('quality') ?? 'high'
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+// ?reversed=1: a reversed depth buffer, as the land lane's renderer has
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: q.get('reversed') === '1' })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.setSize(innerWidth, innerHeight)
 document.body.appendChild(renderer.domElement)

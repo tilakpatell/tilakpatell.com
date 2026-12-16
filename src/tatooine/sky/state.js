@@ -16,8 +16,12 @@ const MOONLIGHT_K = 4800
 const TOA = new Map()
 const toaColor = (k) => TOA.get(k) ?? TOA.set(k, blackbodyColor(k)).get(k)
 
-/** The sand's albedo, linear sRGB: quartz with an iron-oxide coat (the Namib, southern Tunisia). */
-export const SAND_ALBEDO = Object.freeze([0.52, 0.4, 0.27])
+/**
+ * The ground's albedo round the landing, linear sRGB: the land lane's pale pan and hardpan
+ * (about 0.56/0.50/0.41, a mean near 0.49, after the owner's reference pictures), which the
+ * meter, the sand's bounce and the far ground below the horizon all use.
+ */
+export const SAND_ALBEDO = Object.freeze([0.56, 0.5, 0.41])
 
 /** The sky's illuminance on level ground, linear sRGB lux, from a few samples of its radiance. */
 function skyIlluminance(suns, air, second) {

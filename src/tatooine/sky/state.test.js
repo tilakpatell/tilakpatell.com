@@ -52,10 +52,12 @@ describe('the sky at an instant', () => {
 })
 
 describe('the camera meter', () => {
-  it('at noon, looking over the sand, agrees with the incident meter within a stop and a quarter', async () => {
+  it('at noon, looking over pale ground, reads one to two stops over the incident meter (the +1 EV compensation answers it)', async () => {
     const { meterView } = await import('./state.js')
     const s = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0, kind: 'clear' })
-    expect(Math.abs(meterView(s, [0, -0.1, -0.995]) - s.ev100)).toBeLessThan(1.25)
+    const over = meterView(s, [0, -0.1, -0.995]) - s.ev100
+    expect(over).toBeGreaterThan(0.5)
+    expect(over).toBeLessThan(2)
   })
 
   it('at the binary sunset, looking into the suns, exposes for the sky (two stops or more under incident)', async () => {
