@@ -8,7 +8,8 @@
 // mid (120 m) and far (360 m), each farther box's flakes drawn bigger, so
 // the fall has depth from the cockpit and on foot. Spindrift is grains and
 // veils (wide, faint puffs that make the sheets read from the chase seat),
-// standing on the ground under the camera, dense at the surface and thinning
+// standing on the ground under the camera, streamed along the wind (each an ellipse
+// whose long axis is the wind's way across the screen), dense at the surface and thinning
 // with height on its scale height, carried at most of the wind's speed.
 //
 // Lit, not flat white: each flake takes the sun's light by how much it
@@ -29,9 +30,11 @@ import { LEVELS, airOf, driftHeight, driftOf, sizeScale, windNow } from './snowA
 const VERT = /* glsl */ `
 attribute vec4 aSeed;
 uniform vec3 uBox, uOffset, uCam, uSunDir, uSunCol, uSkyCol;
-uniform float uSize, uScale, uShare, uLow, uH0, uGround, uTime, uWobble, uFrom;
+uniform float uSize, uScale, uShare, uLow, uH0, uGround, uTime, uWobble, uFrom, uStretch;
+uniform vec3 uAlong;
 varying vec3 vLight;
 varying float vAlpha;
+varying vec2 vDir;
 void main() {
   vec3 p = aSeed.xyz * uBox + uOffset * (0.8 + 0.4 * aSeed.w);
   p.x += sin(uTime * 1.3 + aSeed.z * 50.0) * uWobble;
@@ -41,6 +44,10 @@ void main() {
   if (uLow > 0.5) p.y = uGround - uH0 * log(1.0 - aSeed.y * 0.97);
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
+  // (the wind's way across the screen, for a streamed puff: its long axis)
+  vec4 ahead = projectionMatrix * (mv + viewMatrix * vec4(uAlong, 0.0));
+  vec2 sd = ahead.xy / ahead.w - gl_Position.xy / gl_Position.w;
+  vDir = length(sd) > 1e-5 ? normalize(vec2(sd.x, -sd.y)) : vec2(1.0, 0.0);
   float px = uSize * uScale / max(0.05, -mv.z);
   float drawn = max(px, 1.5);
   gl_PointSize = drawn;
@@ -60,12 +67,15 @@ void main() {
 }`;
 
 const FRAG = /* glsl */ `
-uniform float uAlpha;
+uniform float uAlpha, uStretch;
 varying vec3 vLight;
 varying float vAlpha;
+varying vec2 vDir;
 void main() {
   vec2 q = gl_PointCoord - 0.5;
-  float d = dot(q, q) * 4.0;
+  // (streamed along the wind: as long as the sprite, 1/uStretch as wide)
+  vec2 r = vec2(dot(q, vDir), dot(q, vec2(-vDir.y, vDir.x)) * uStretch);
+  float d = dot(r, r) * 4.0;
   if (d > 1.0) discard;
   gl_FragColor = vec4(vLight, (1.0 - d) * (1.0 - d) * uAlpha * vAlpha);
   #include <tonemapping_fragment>
@@ -78,8 +88,8 @@ const PARTS = {
   near: { box: [30, 22, 30], size: 0.022, alpha: 1, wobble: 0.25 },
   mid: { box: [120, 70, 120], size: 0.06, alpha: 0.9, wobble: 0.5, from: 13 },
   far: { box: [360, 160, 360], size: 0.2, alpha: 0.7, wobble: 1, from: 52 },
-  grains: { box: [70, 1, 70], size: 0.03, alpha: 0.9, wobble: 0.15, low: true },
-  veils: { box: [110, 1, 110], size: 1.6, alpha: 0.16, wobble: 0.6, low: true },
+  grains: { box: [70, 1, 70], size: 0.05, alpha: 0.9, wobble: 0.15, low: true, stretch: 3 },
+  veils: { box: [110, 1, 110], size: 2.4, alpha: 0.13, wobble: 0.6, low: true, stretch: 5 },
 };
 
 function part(name, level, seed) {
@@ -110,6 +120,8 @@ function part(name, level, seed) {
     uTime: { value: 0 },
     uWobble: { value: k.wobble },
     uFrom: { value: k.from ?? 0 },
+    uStretch: { value: k.stretch ?? 1 },
+    uAlong: { value: new THREE.Vector3(1, 0, 0) },
     uAlpha: { value: k.alpha },
   };
   const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: false });
@@ -166,6 +178,7 @@ export function createSnowAir(scene, spec, { tier = 'high' } = {}) {
       for (const p of parts) {
         const u = p.uniforms;
         u.uTime.value = t;
+        u.uAlong.value.copy(along);
         u.uScale.value = scale;
         u.uCam.value.copy(camera.position);
         if (sun) {
