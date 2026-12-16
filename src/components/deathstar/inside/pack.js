@@ -42,6 +42,9 @@ export const PACK = {
     '/models/universe/death-star.hq.glb',
     '/models/galaxy/deathstar2.glb',
     '/models/galaxy/deathstar2.hq.glb',
+    '/models/galaxy/bf2017/crew/officer.glb', // the decks' crew (runtime/imperial/deckCrew.js)
+    '/models/galaxy/bf2017/crew/stormtrooper.glb',
   ], // single files
-  globs: ['/models/imperial/interior/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb'], // folders: `*` within a folder, `**` any depth
+  globs: ['/models/imperial/interior/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb', '/models/gen3d/deck-imperial-*.glb', '/models/gen3d/crew-admiral-piett*.glb'], // folders: `*` within a folder, `**` any depth
+  computed: ['/models/gen3d'], // folders the source only builds paths in: deckFittings.js's `deck-imperial-` + name, taken by the glob above
 };
