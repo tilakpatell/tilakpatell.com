@@ -17,6 +17,7 @@
 import { createGrid } from './grid.js'
 import { tectonicsOf } from './tectonics.js'
 import { createLandscape, step, settle } from './erode.js'
+import { sampler } from './baked.js'
 
 export const STEPS = 300
 export const DT = 1e5
@@ -29,15 +30,40 @@ export const ISOSTASY = 0.5
 // COLLAPSE[0] to nothing at COLLAPSE[1], and a belt widens into a plateau.
 export const COLLAPSE = [4500, 9000]
 
-export function bakeWorld(world, { N = 256, steps = STEPS, dt = DT, K: k = K, grid = createGrid(N) } = {}) {
-  const T = tectonicsOf(grid, world)
-  const L = createLandscape(grid, world.radiusKm * 1000)
+// Coarse to fine: the whole run on a grid of at most COARSE a face, then each
+// finer grid (twice the last) starts from the coarser ground read smoothly
+// (baked.js's sampler) and runs REFINE more steps at the end of the run,
+// lifted by its own plates read finer, so its rivers cut the valleys the
+// coarser texels could not hold (Cordonnier et al. 2016 refine the same way).
+export const COARSE = 512
+export const REFINE = 60
+
+export function bakeWorld(world, { N = 256, steps = STEPS, refine = REFINE, coarse = COARSE, dt = DT, K: k = K } = {}) {
+  let size = N
+  while (size > coarse) size >>= 1
+  let grid = createGrid(size), T = tectonicsOf(grid, world)
+  let L = createLandscape(grid, world.radiusKm * 1000)
   L.h.set(T.h0)
-  const U = new Float64Array(grid.n), took = new Float64Array(grid.n), spread = new Float64Array(grid.n)
+  run(L, T, grid, 0, 1, steps, dt, k)
+  while (size < N) {
+    const read = sampler(size, Float32Array.from(L.h))
+    size <<= 1
+    grid = createGrid(size); T = tectonicsOf(grid, world)
+    L = createLandscape(grid, world.radiusKm * 1000)
+    for (let i = 0; i < grid.n; i++) L.h[i] = read(grid.pos[i * 3], grid.pos[i * 3 + 1], grid.pos[i * 3 + 2])
+    run(L, T, grid, 1 - refine / steps, 1, refine, dt, k)
+  }
+  const lake = settle(L, 0)
+  return { world, grid, tectonics: T, h: L.h, A: L.A, rec: L.rec, lake }
+}
+
+// Steps from the share `from` of the run to `to`, each dt years.
+function run(L, T, grid, from, to, steps, dt, k) {
   const { n, nbr, count } = grid
+  const U = new Float64Array(n), took = new Float64Array(n), spread = new Float64Array(n)
   for (let s = 0; s < steps; s++) {
-    const t = s / steps
-    for (let i = 0; i < grid.n; i++) {
+    const t = from + (to - from) * s / steps
+    for (let i = 0; i < n; i++) {
       U[i] = T.U[i] + (t < T.until[i] ? T.Uold[i] : 0)
       const c = (L.h[i] - COLLAPSE[0]) / (COLLAPSE[1] - COLLAPSE[0])
       if (U[i] > 0 && c > 0) U[i] *= c >= 1 ? 0 : 1 - c * c * (3 - 2 * c)
@@ -56,6 +82,4 @@ export function bakeWorld(world, { N = 256, steps = STEPS, dt = DT, K: k = K, gr
     }
     for (let i = 0; i < n; i++) if (T.crust[i] === 1 && L.h[i] < COLLAPSE[1]) L.h[i] += ISOSTASY * took[i]
   }
-  const lake = settle(L, 0)
-  return { world, grid, tectonics: T, h: L.h, A: L.A, rec: L.rec, lake }
 }

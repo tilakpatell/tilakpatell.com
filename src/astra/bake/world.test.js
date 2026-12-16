@@ -33,4 +33,20 @@ describe('a world baked: its plates lift it and its rivers wear it', () => {
     const again = bakeWorld(WORLD, { N: 32, steps: 150 })
     expect(Array.from(again.h)).toEqual(Array.from(B.h))
   })
+
+  it('refines coarse to fine: a finer bake starts from the coarser and keeps its land and its drainage', async () => {
+    const { COARSE } = await import('./world.js')
+    expect(COARSE).toBeGreaterThanOrEqual(256)
+    const coarse = bakeWorld(WORLD, { N: 32, steps: 60 })
+    const fine = bakeWorld(WORLD, { N: 64, steps: 60, refine: 20, coarse: 32 })
+    const share = B2 => { let s = 0, a = 0; for (let k = 0; k < B2.grid.n; k++) { a += B2.grid.area[k]; if (B2.h[k] > 0) s += B2.grid.area[k] } return s / a }
+    expect(fine.grid.N).toBe(64)
+    expect(Math.abs(share(fine) - share(coarse))).toBeLessThan(0.08)
+    for (let k = 0; k < fine.grid.n; k++) {
+      if (fine.h[k] <= 0) continue
+      let lower = false
+      for (let t = 0; t < fine.grid.count[k]; t++) if (fine.h[fine.grid.nbr[k * 8 + t]] < fine.h[k]) lower = true
+      expect(lower).toBe(true)
+    }
+  })
 })
