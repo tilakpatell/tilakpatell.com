@@ -1,0 +1,3 @@
+# Generated systems as volumes
+
+The owner asked that generated systems (Astra’s and the galaxy’s) be laid out by the same physics as the home system: a disc with real scatter, tilted and eccentric orbits, belts where resonances allow, and debris and comet clouds as shells, never everything on one plane. Astra’s planets already carry their inclination (`expanse/gen/astraSystems.js`), but the height is capped at 40 units, and the generated belts are flat bands 5 to 16 units thick (`expanse/gen/belts.js`). Both files are fingerprinted and belong to the real galaxy lane’s generator, so the change is that lane’s or must be agreed with it. `mainBelt.js` and `outerSystem.js` hold the laws to reuse: Kepler sampling, resonance gaps and shells.

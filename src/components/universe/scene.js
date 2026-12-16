@@ -120,7 +120,7 @@ import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, EARTH, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BODIES, EARTH, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
@@ -130,7 +130,9 @@ import { buildSun } from './sun';
 import { placeSun } from './solarLimb';
 import { createSolarBodies } from './solarDraw';
 import { SOLAR_SOLIDS } from './solarGoals';
-import { SOLAR_PLANETS } from './solarSystem';
+import { SOLAR_BODIES, SOLAR_PLANETS } from './solarSystem';
+import { createMainBelt } from './mainBeltDraw';
+import { createOuterSystem } from './outerDraw';
 import { MAP_LENS, aberrationFor, createPost, createSpaceEnvironment } from './post';
 import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
@@ -285,6 +287,7 @@ import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSo
 import { createRingPasses } from './ringScene';
 import { AIM, aimHand, convergeFrom, nose, sideOf as sideToYou } from './targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
+import { rockCrash, speedAfter } from '../../lib/combat/flight/debris';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
@@ -493,14 +496,17 @@ export async function create(canvas, ctx) {
 
   const rings = orbits();
   map.add(rings);
-  // the asteroid belt, and dust round the camera to feel the speed by (belt.js)
-  // (more rocks for the wider band the home system grew to, scale.js: not
-  // the band's whole growth in area, so the triangles grow less than it)
-  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * (SUN_SCALE * HOME_OUT) ** 2), tier: device().tier, detail: device().detail }); // (as thick with rocks, the belt grown about the sun, scale.js's SUN_SCALE, and moved out with the ring, layout.js's HOME_OUT)
-  map.add(belt.group);
+  // (no rocks round Earth: the home belt that ringed the stations is gone, the owner, 2026-12-16: "having rocks
+  // around earth … should not be there but instead we should have the actual asteriod belt". Near Earth there are
+  // the Moon and the stations; the main belt is round the Sun, between Mars and Jupiter. The camera's dust, belt.js)
   // and the rim: a ring of ice right round the edge of the map (layout.js's RIM)
   const rim = createBelt({ small: Math.min(window.innerWidth, window.innerHeight) < 600, band: RIM, seed: 2049, tones: ['#c9d8e8', '#9fb4c8', '#dfe8f2', '#8ea0b4'], scale: 14, spin: 0.0012, count: 700, tier: device().tier });
   map.add(rim.group);
+  // the main belt round the Sun, between Mars and Jupiter, and the Trojans on Jupiter's orbit: a band of bodies from
+  // afar, rocks round the ship as sparse as the belt is where it flies, Ceres, Vesta, Pallas and Hygiea (mainBeltDraw.js)
+  const mainBelt = createMainBelt(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
+  // and past Neptune, the Kuiper belt and the scattered disc, a faint thick ring from afar (outerDraw.js)
+  const outerSys = createOuterSystem(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   const dust = createDust({ small: Math.min(window.innerWidth, window.innerHeight) < 600 });
   map.add(dust.points);
   const camLocal = new THREE.Vector3();
@@ -577,7 +583,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null, fleet: (p, r) => traffic?.near(p, r) ?? [] }); // (each thunk reads a name declared further down)
   // (drawn at the same Ultra target as the map's canvas, including on rotation:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -644,11 +650,10 @@ export async function create(canvas, ctx) {
   // the debris streams and a world's debris ring (joined once the worlds are
   // built, below), each from the same rocks its mesh draws. A rock
   // the ship's smashed is gone a while (`smashed`: field → index → when it's back)
-  const BELT_SPIN = 0.006;
   const RIM_SPIN = 0.0012;
   const rockFields = [
-    { id: 'belt', grid: rockGrid(belt.rocks), ring: BELT, spin: BELT_SPIN, field: belt },
     { id: 'rim', grid: rockGrid(rim.rocks, 60), ring: RIM, spin: RIM_SPIN, field: rim },
+    { id: 'main-belt', grid: rockGrid(mainBelt.rocks, 60), frame: mainBelt.frame, field: mainBelt.field },
     { id: 'debris', grid: rockGrid(deep.debris.rocks, 20), box: boxOf(deep.debris.rocks), field: deep.debris },
   ];
   const smashed = new Map(rockFields.map((f) => [f.id, new Map()]));
@@ -3958,13 +3963,14 @@ export async function create(canvas, ctx) {
   let rockSaidAt = -1e9;
   const rockMap = new THREE.Vector3();
   const rockShip = new THREE.Vector3();
+  const rockVel = [0, 0, 0];
   const rocksHit = (from, to, t, dt) => {
     for (const f of rockFields) {
       const gone = smashed.get(f.id);
       for (const [i, back] of gone) {
         if (state.clock < back) continue;
         gone.delete(i);
-        f.field.show(i);
+        if (!f.frame?.culled?.(i)) f.field.show(i);
       }
     }
     let hit = null;
@@ -3985,7 +3991,8 @@ export async function create(canvas, ctx) {
         b = { x: to.x - d.x, y: to.y - d.y, z: to.z - d.z };
         if (!nearBox(a, b, f.box)) continue;
       }
-      const h = sweep(f.grid, a, b, SHIP.radius, smashed.get(f.id));
+      const gone = smashed.get(f.id);
+      const h = sweep(f.grid, a, b, SHIP.radius, f.frame?.culled ? { has: (i) => gone.has(i) || f.frame.culled(i) } : gone);
       if (h && (!hit || h.t < hit.t)) hit = { ...h, f };
     }
     if (!hit) return;
@@ -4025,11 +4032,20 @@ export async function create(canvas, ctx) {
       emit({ type: 'bump', id: 'rock', hard: false, speed, force });
       return;
     }
+    // past the boost, the rock is also met as a body (lib/combat/flight/debris.js through impact.js, the crash
+    // design's §1), as a ram is: the shields pay the rock's law (rockDamage) as before; the system the contact faced
+    // takes the crash's share whatever they hold (its mass by its size, a scrape or a square hit, how fast they
+    // close); your way after it is the crash's, and a blow off your middle turns you (not with motion reduced)
+    flightVelocity(to, rockVel);
+    const crash = rockCrash(to, rockVel, { at: [rockMap.x, rockMap.y, rockMap.z], r: o.r }, [rockShip.x, rockShip.y, rockShip.z], SHIP.radius);
     if (state.clock >= state.safeUntil) hurt(damage);
     if (!state.ship || state.crash) return;
+    if (crash && crash.kind !== 'none' && state.clock >= state.safeUntil) struck.crash(rockShip, crash.damage);
     if (!reduced) state.shake = Math.max(state.shake, 0.9);
     state.flare = Math.max(state.flare, 1.6);
-    state.ship = { ...state.ship, speed: Math.sign(state.ship.speed || 1) * Math.max(SHIP.boost, speed * ROCK_HIT.slow) };
+    const after = crash && crash.kind !== 'none' ? speedAfter(state.ship, state.ship.speed, crash.vel, SHIP.boost) : Math.sign(state.ship.speed || 1) * Math.max(SHIP.boost, speed * ROCK_HIT.slow);
+    state.ship = { ...state.ship, speed: after };
+    if (crash && !reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + crash.yaw, rollRate: (state.ship.rollRate || 0) + crash.roll };
     state.note = { text: `Hit a rock at speed: shields −${Math.round(damage)}`, until: wall() + 2.5 };
     if (state.clock - rockSaidAt > 8) {
       rockSaidAt = state.clock;
@@ -6378,7 +6394,7 @@ export async function create(canvas, ctx) {
   // (dustLight.js, lib/three/light/shafts.js): whole in the belt and a nebula's gas, a trace in open space;
   // none on low, over the chart or on foot, and gone at the pace's step 2 (post.js's shafts)
   const dustLit = createDustLight();
-  const dusty = { belt: BELT, sun: SUN.at, clouds: WONDERS.filter((w) => w.kind === 'nebula').map((w) => ({ at: w.at, r: w.cloud ?? w.r })) };
+  const dusty = { sun: SUN.at, clouds: WONDERS.filter((w) => w.kind === 'nebula').map((w) => ({ at: w.at, r: w.cloud ?? w.r })) };
   const shaft = { ndc: [0, 0], size: 0, dist: 0, radius: 0, detail: device().detail, colour: [0, 0, 0] };
   const shaftTint = new THREE.Color();
   let shaftHold = null; // (DEV: the gain held, 0 for none: the same frame with and without)
@@ -7086,9 +7102,10 @@ export async function create(canvas, ctx) {
     if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));
     dust.update(camLocal, dustAmount, drawnAt, dustStar ? dustSun : null);
     const beltFocal = size.h * drawnAt / (2 * tanHalf);
-    belt.update(t, viewProj, beltFocal);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
     rim.update(t, viewProj, beltFocal);
+    mainBelt.update(camLocal, t, viewProj, beltFocal);
+    outerSys.update(camLocal);
     // the cockpit over the world, once the camera's in the seat
     const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown && !ride.gunner());
     if (showCab) cabFrame(dt, t);
@@ -7096,6 +7113,7 @@ export async function create(canvas, ctx) {
     const gunSeat = ride.gunner() && state.view !== 'map' ? ride.frame(dt, t, camera, { key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }) : null;
     post.overlay(gunSeat ? gunSeat.scene : showCab ? cab.scene : null, gunSeat ? gunSeat.cam : camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
+    exhaust.damaged(struck.damage().engines); // (a hit astern dims the nozzles: engineBank.js's dim)
     exhaust.update(dt, plasmaTime, camera);
     hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: !reduced && flying() && !onFoot() && state.view !== 'map' && !seat.inside }); // (the Engine burn's heat behind it)
     engines.update(plasmaTime, camera, size.h * drawnAt);
@@ -8560,8 +8578,9 @@ export async function create(canvas, ctx) {
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
       twinkle.dispose();
-      belt.dispose();
       rim.dispose();
+      mainBelt.dispose();
+      outerSys.dispose();
       novae.dispose();
       speedFx.dispose();
       traffic?.dispose();

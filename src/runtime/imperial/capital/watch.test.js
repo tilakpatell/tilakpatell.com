@@ -112,6 +112,16 @@ describe('the tour’s hold on the flown ship', () => {
     expect(seen[0].pose).toEqual({ at: [0, 0, 0], yaw: 0, pitch: 0 });
   });
 
+  it('gives the Destroyer her own guns: the hull’s eight heavy turrets, four a beam, with the rules’ ion and point-defence', () => {
+    const ids = Object.keys(createWatch().ship().batteries);
+    const heavy = Object.values(createWatch().ship().batteries).filter((b) => b.kind === 'heavy');
+    expect(heavy.map((b) => b.id).sort()).toEqual(['port-1', 'port-2', 'port-3', 'port-4', 'starboard-1', 'starboard-2', 'starboard-3', 'starboard-4']);
+    expect(heavy.every((b) => (b.id.startsWith('port') ? b.at[0] < 0 && b.facing < 0 : b.at[0] > 0 && b.facing > 0))).toBe(true);
+    expect(ids.filter((id) => id.startsWith('ion')).length).toBe(2);
+    expect(ids.filter((id) => id.startsWith('defence')).length).toBe(4);
+    expect(createWatch().ship().systems['battery:starboard-4'].health).toBeGreaterThan(0);
+  });
+
   it('is the same ship from two watches of the one hull', () => {
     const a = createWatch();
     const b = createWatch();
