@@ -80,7 +80,7 @@ test('Sastrugi lie on flat ice where the wind blows, and not on a world without 
  assert.ok(any>.2,`sastrugi stand ${any} m`)
  assert.equal(still,0,'no wind, no sastrugi; flat ice, no crevasses')
 })
-test('Maria: a share of a rock world, sunk below its highlands, with fewer small craters and wrinkle ridges',()=>{
+test('Maria: a share of a rock world, sunk below its highlands, its small craters shallower, with wrinkle ridges',()=>{
  assert.equal(mareAt(1,0,0,{seed:1}),0)
  // the level puts about the share's field over it, across worlds
  let over=0,n=0,s=7
@@ -100,9 +100,10 @@ test('Maria: a share of a rock world, sunk below its highlands, with fewer small
  assert.ok(sea&&land)
  const deep=basinsAt(...sea,rock,1700)
  assert.ok(deep<-.8*MARE_DEPTH,`a mare lies low: ${deep}`)
- // fewer craters on the mare
- const count=u=>{let c=0;const m=1.7e6;for(let i=0;i<400;i++){const h=formsAt(reliefPhase(u[0]*m+i*7.3,u[1]*m+i*3.1,u[2]*m-i*5.9),u,{...rock,ridgePole:null},20);c+=h<-.5}return c}
- assert.ok(count(sea)<count(land),`${count(sea)} on the mare, ${count(land)} on the highland`)
+ // the same craters stand shallower on the mare (a crater is there or not by the world's share alone, so none is cut at a mare's edge)
+ const rms=(u,forms)=>{let t=0;const m=1.7e6;for(let i=0;i<400;i++){const h=formsAt(reliefPhase(u[0]*m+i*7.3,u[1]*m+i*3.1,u[2]*m-i*5.9),u,forms,20);t+=h*h}return Math.sqrt(t/400)}
+ const flooded=rms(sea,{...rock,ridgePole:null}),dry=rms(sea,{...rock,maria:0,ridgePole:null})
+ assert.ok(flooded<.5*dry&&flooded>.1*dry,`${flooded} on the mare against ${dry} without it`)
  // the ridge: a broad arch with a narrow crest, low and wide
  const [, , arch,archWidth,crest]=WRINKLE
  assert.ok(Math.abs(wrinkleProfile(.5)-arch-crest)<1e-9&&wrinkleProfile(.5+archWidth*1.01)===0)

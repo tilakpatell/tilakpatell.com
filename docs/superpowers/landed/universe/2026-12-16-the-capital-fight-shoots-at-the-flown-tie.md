@@ -1,0 +1,9 @@
+# The capital fight shoots at the flown TIE, and tells the page
+
+On 2026-12-16, `claude/capital-fighter-hit` (from `main`, beside the capital stack #2807 → #2815 → #2839 → #2869) built the first line of [the shared damage note](../../left/universe/capital-shared-damage-and-destruction.md)’s “a hit on the player’s fighter”, which until then was only agreed: the enemy fired at the ship’s systems alone and nothing shot at the fighter.
+
+- `src/runtime/imperial/capital/damageRules.js`: an enemy fighter within `FIGHTER_RANGE` (1,200 m) of the flown TIE Advanced (`watch.fighter`, out on a sortie) fires at it instead of at the ship, its bolt led where the TIE will be if it holds its course (`lib/combat/aim.js`’s `lead`). `strikes(watch, fight, dt)` takes a bolt laid on the fighter as a hit when its last step passed within `FIGHTER_REACH` (8 m) of it, so a fast bolt at a slow frame does not tunnel through; one the fighter jinked out of the way of, or laid on it after it landed, flies on laid on nothing.
+- `fight.js`: `createFight(watch, { onFighterHit })` calls it with `{ damage, from, kind, by }` (`from`: where the bolt was fired, metres in space) and keeps the event, `{ type: 'fighter-hit' }`, for whatever draws; `fightDraw.js` draws it as a small burst on the TIE, and no longer reads a foe off an event that has none.
+- `tour.js` takes it from `ctx.onFighterHit`, `Interior.jsx` from its prop of that name. `DeathStarInside.jsx` lends none yet: nothing on that page keeps the tour’s TIE hurt, and `src/components/universe/struck.js` is the map’s, wired when a map mounts the capital fight.
+
+Six new tests in `damageRules.test.js` (aimed at the fighter not the ship, led, one hit told once with its damage and origin, a jink misses, a landed fighter is not hit, no fighter out leaves the ship the target). Nothing drawn was looked at: the burst is the fight’s own `blasts`, at half a fighter bolt’s size.

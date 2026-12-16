@@ -1509,7 +1509,10 @@ ${elevated('lava')?`        // Basalt: dark grey, 0.07 to 0.14 in linear reflect
     float width=min(.55,footprint*29.);
     float crack=(1.-smoothstep(.009,.083+width,narrow))*(.083/(.083+width));
     float scar=(1.-smoothstep(.012,.21+width,narrow))*(.21/(.21+width));
-    float stain=smoothstep(-.7,.43,broad+geology*.78+.22*detail);
+${elevated('landforms')&&elevated('relief')?`    // Elevation 'landforms': the shell's cracks and ridges are height (landforms.js) and are coloured where
+    // they stand (trIce, below); the painted ones go.
+    crack=0.;scar=0.;
+`:``}    float stain=smoothstep(-.7,.43,broad+geology*.78+.22*detail);
     ice=clamp(.97-.63*crack-.18*stain,0.,1.);
     vec3 frost=mix(uColor*vec3(.74,.91,1.03),vec3(.84,.88,.91),.61-.5*stain);
     vec3 mineral=mix(vec3(.077,.164,.218),vec3(.27,.087,.03),smoothstep(-.16,.06,uColor.r-uColor.b));
@@ -1520,7 +1523,8 @@ ${elevated('lava')?`        // Basalt: dark grey, 0.07 to 0.14 in linear reflect
     float lens=smoothstep(.12,.79,belt+.2*broad);
     float layer=sin(phase.x*2.2+2.4*warp.z+.38*geology)*.51;
     layer+=.28*sin(phase.x*4.3+2.8*warp.z)+.21*geology;
-    vec3 core=mix(vec3(.21,.42,.57),vec3(.69,.83,.9),.5+.46*layer);
+${elevated('landforms')&&elevated('relief')?`    layer*=.3;
+`:``}    vec3 core=mix(vec3(.21,.42,.57),vec3(.69,.83,.9),.5+.46*layer);
     frost=mix(frost,core,lens*.81);
     frost+=vec3(.11)*exp(-abs(belt-.19)*10.)*stain;
     float salt=(.17*scar+.38*crack)*(.16+.84*stain)+.37*stain;
@@ -1834,7 +1838,15 @@ ${elevated('cover')?'    cover=clamp(cover+scan*(.5-cvLift)*1.6*min(cover,1.-cov
   }
 #endif
   glacierMaterial(n,rd,dist,pixel,h/H,water,rock,ice,albedo,macro,micro,rough,puddle);
-  lavaMaterial(n,rd,dist,pixel,albedo,macro,micro,rock,rough);
+${elevated('landforms')&&elevated('relief')?`  if(uKind==6.&&uLandform.y>0.&&uMapped<.5){
+    // Paint follows form: an open crack shows the dark ice under the frost, a ridge's crest keeps the brightest.
+    vec2 marks;
+    trIce(trReliefOffset(rd,dist,H),n,pixel*uRadius*1000.,marks);
+    albedo=mix(albedo,vec3(.06,.19,.27),.85*marks.y);
+    albedo=mix(albedo,vec3(.86,.9,.94),.45*marks.x);
+    rough=mix(rough,.3,.5*marks.y);
+  }
+`:``}  lavaMaterial(n,rd,dist,pixel,albedo,macro,micro,rock,rough);
   // Match the colour of the grass beyond the last clumps to the
   // local soil, with sun-dried stands and greener sheltered hollows.
   if(uHerbs>.0&&uKind==1.&&water<.9){

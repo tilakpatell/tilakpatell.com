@@ -111,12 +111,12 @@ export function craterOutline(vx,vy,vz,ux,uy,uz,c){
  const e=CRATER_WANDER[0]+(CRATER_WANDER[1]-CRATER_WANDER[0])*(c&255)/255
  return 1+e*(.6*(c2*cos(p2)+s2*sin(p2))+.4*(c3*cos(p3)+s3*sin(p3)))
 }
-// How much of the older ground a crater wipes at x rim radii, for its age: all of it inside the rim when
-// fresh, less as it wears and is filled from round about, nothing past the rim's outer slope.
 // A crater wipes the last octave's craters by its radius over theirs: not at all under the first, wholly over the second.
 export const CRATER_OVER=[.35,.7]
 // The square of the widest a wandering crater's ejecta reaches, in mean rim radii: past it nothing is laid.
 const OUTER=(CRATER_EJECTA[1]*(1+CRATER_WANDER[1]))**2
+// How much of the older ground a crater wipes at x rim radii, for its age: all of it inside the rim when
+// fresh, less as it wears and is filled from round about, nothing past the rim's outer slope.
 export const craterErase=(x,age)=>(1-.7*sqrt(age))*(1-smooth(.85,1.25,x))
 // The large craters' height in metres at a unit direction, for a world's forms and radius.
 export function basinsAt(x,y,z,forms,radiusKm){
@@ -173,6 +173,7 @@ const hash01=seed=>{const x=sin(seed*12.9898+78.233)*43758.5453;return x-floor(x
 //  rills    1 where running water cuts the relief's gullies (relief.js), 0 on ground no water ran on
 //  wind     0..1, the wind on an ice world's ground (coldforms.js: sastrugi); 0 where there is no air to blow
 //  stretch  a unit direction an ice world's ice is stretched along (coldforms.js: crevasses open across it)
+//  maria    the share of an airless rock world that is lava plain (maria.js), and ridgePole the pole its wrinkle ridges ring
 // null where there is nothing to lay (a world with a water cycle, a molten one, or the switch off).
 export function formsOf(kind,seed,radiusKm,climate){
  if(!landformsOn())return null
@@ -186,7 +187,7 @@ export function formsOf(kind,seed,radiusKm,climate){
  return null
 }
 // A rock world's maria (maria.js): the share of it that is lava plain (none on a quarter of them, up to
-// the Moon's near side's third) and the pole its wrinkle ridges ring.
+// about a quarter) and the pole its wrinkle ridges ring.
 export function rockMaria(seed){
  const r=hash01(seed+29.3)
  return {maria:r<.25?0:.04+.2*(r-.25)/.75,ridgePole:icePoles(seed+53.9)[1]}
@@ -215,11 +216,17 @@ const corner={h:0}
 // (relief.js's reliefPhase), on ground whose outward normal is up.
 //  amp        the relief's amplitude there, metres at its 6 km octave: rough provinces keep more craters
 //  footprint  metres a pixel covers there; forms under two pixels fade
-export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
+//  marks      if given, takes where the point stands on the ice's forms: ridge and crack, each 0..1 (what the
+//             drawing colours by, so paint follows form: the shader's trIce gives the same)
+export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null){
+ if(marks)marks.ridge=marks.crack=0
  if(!forms)return 0
- // a mare's younger plain keeps fewer of the small craters
+ // A crater is there or not by the world's share alone: a share that varied over the ground would cut a
+ // crater in two along the line where it crossed. The province (the relief's amplitude) sets how deep
+ // craters stand: flat provinces are mantled plains, rough ones keep theirs.
+ // A mare's younger plain is mantled the same way: its small craters stand shallower (maria.js).
  const mare=mareAt(up[0],up[1],up[2],forms)
- const density=forms.craters*(.45+.55*smooth(8,40,amp))*(1-(1-MARE_YOUNG)*mare)
+ const density=forms.craters,mantle=(.45+.55*smooth(8,40,amp))*(1-(1-MARE_YOUNG)*mare)
  const poles=forms.ice>0?icePoles(forms.seed):null
  let h=0,ux=up[0],uy=up[1],uz=up[2],wave=TOP
  // The last octave's craters, held back one octave so the next can overprint them; rp: the radius in
@@ -254,12 +261,13 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
     const rule=near*(1-smooth(1,1.6,x))
     wk+=rule;lk+=rule*Math.log(rm)
    }
-   h+=hp;hp=see*hk;wp=wk;rp=wk>0?Math.exp(lk/wk):1
+   h+=hp;hp=mantle*see*hk;wp=wk;rp=wk>0?Math.exp(lk/wk):1
   }
   if(P)for(let i=0;i<ICE_TRAINS.length;i++){
    const [octave,crests,height,halfWidth,profile,share]=ICE_TRAINS[i]
    if(octave!==k)continue
-   const spacing=wave/crests,see=1-smooth(.5*spacing,1.1*spacing,footprint/halfWidth)
+   // (a form is its two half-widths across: it fades between six pixels across and three)
+   const spacing=wave/crests,see=1-smooth(.5*spacing,1.1*spacing,1.5*footprint/halfWidth)
    if(see<=0)continue
    // Ridges run along circles round a stress pole: the wave travels along the meridian toward it.
    const A=P[i%2],along=A[0]*ux+A[1]*uy+A[2]*uz
@@ -277,7 +285,9 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
     C+=w*cos(a);S+=w*sin(a);field+=w*(g>>>16)/65535
    }
    const t=atan2(S,C)/TAU+.5
-   h+=see*polar*forms.ice*height*smooth(1-share-ICE_EDGE,1-share+ICE_EDGE,field)*iceProfile(t-floor(t),halfWidth,profile)
+   const v=see*polar*forms.ice*smooth(1-share-ICE_EDGE,1-share+ICE_EDGE,field)*iceProfile(t-floor(t),halfWidth,profile)
+   h+=height*v
+   if(marks){if(v>0)marks.ridge=max(marks.ridge,v);else marks.crack=max(marks.crack,-v)}
   }
   // The next octave's frame.
   const vx=R[0]*ux+R[1]*uy+R[2]*uz,vy=R[3]*ux+R[4]*uy+R[5]*uz,vz=R[6]*ux+R[7]*uy+R[8]*uz
@@ -288,7 +298,7 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
   }
   wave*=.5
  }
- // Elevation 'landforms' on ice: what wind and flow make (coldforms.js).
+ // Elevation 'landforms' on ice: what wind and flow make (coldforms.js); on a rock world's maria, their wrinkle ridges.
  return h+hp+coldAt(phase,up,forms,amp,footprint)+wrinkleAt(phase,up,forms,mare,footprint)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
@@ -380,15 +390,44 @@ float trIceProfile(float t,float halfWidth,int profile){
   float c=cos(${f(.5*PI)}*u);
   return profile==1?c*c:-c*c;
 }
-// rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
-${coldGLSL}${mareGLSL}
-float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
-  if(uLandform.x<=0.&&uLandform.y<=0.)return 0.;
-  vec3 up0=up;
-  float mare=trMare(up),density=uLandform.x*(.45+.55*smoothstep(8.,40.,amp))*(1.-${f(1-MARE_YOUNG)}*mare);
+// The ice trains' height in metres, and where the point stands on them (x on a ridge, y in a crack,
+// each 0..1): what the drawing colours by, so paint follows form. The same sum as formsAt's.
+float trIce(vec3 rel,vec3 up,float footprint,out vec2 marks){
+  marks=vec2(0.);
+  if(uLandform.y<=0.)return 0.;
   uint world=uint(uLandform.z);
   vec3 r=rel/${f(TOP)},p0=uIcePoles[0],p1=uIcePoles[1];
-  float h=0.,wave=${f(TOP)},hp=0.,rp=1.,wp=0.;
+  float h=0.,wave=${f(TOP)};
+  for(int k=0;k<=${Math.max(...ICE_TRAINS.map(t=>t[0]))};k++){
+    vec3 p=uReliefPhase[k]+r,cellf=floor(p),fr=p-cellf;
+    ivec3 cell=ivec3(cellf);
+    uint seed=world+uint(k)*1664525u;
+${ICE_TRAINS.map(([octave,crests,height,halfWidth,profile,share],i)=>`    if(k==${octave}&&uLandform.y>0.){
+      float spacing=wave/${f(crests)},see=1.-smoothstep(.5*spacing,1.1*spacing,1.5*footprint/${f(halfWidth)});
+      vec3 A=${i%2?'p1':'p0'};
+      float along=dot(A,up),polar=1.-smoothstep(.9,.985,abs(along));
+      vec3 s=A-along*up;
+      float el=length(s);
+      if(see>0.&&el>1e-6&&polar>0.){
+        vec2 w=trIceTrain(cell,fr,s/el,${f(crests)},seed+${37+i}u*1664525u);
+        float v=see*polar*uLandform.y*smoothstep(${f(1-share-ICE_EDGE)},${f(1-share+ICE_EDGE)},w.x)*trIceProfile(w.y,${f(halfWidth)},${profile});
+        h+=${f(height)}*v;marks=max(marks,vec2(v,-v));
+      }
+    }
+`).join('')}    up=trReliefTurn*up;p0=trReliefTurn*p0;p1=trReliefTurn*p1;
+    r=2.*(trReliefTurn*r);wave*=.5;
+  }
+  return h;
+}
+${coldGLSL}${mareGLSL}
+// rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
+float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
+  vec3 up0=up;
+  float mare=trMare(up),density=uLandform.x,mantle=(.45+.55*smoothstep(8.,40.,amp))*(1.-${f(1-MARE_YOUNG)}*mare);
+  uint world=uint(uLandform.z);
+  vec3 r=rel/${f(TOP)};
+  vec2 marks;
+  float h=trIce(rel,up,footprint,marks),wave=${f(TOP)},hp=0.,rp=1.,wp=0.;
   for(int k=0;k<=${CRATER_LAST};k++){
     vec3 p=uReliefPhase[k]+r,cellf=floor(p),fr=p-cellf;
     ivec3 cell=ivec3(cellf);
@@ -397,20 +436,9 @@ float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
       float see=1.-smoothstep(.25*wave,.55*wave,2.*footprint);
       float hk=0.,rk=1.,wk=0.;
       if(see>0.&&.1*wave>=tolerance)hk=trCraters(cell,fr,up,seed,density,wave,see,hp,rp,wp,rk,wk);
-      h+=hp;hp=see*hk;rp=rk;wp=wk;
+      h+=hp;hp=mantle*see*hk;rp=rk;wp=wk;
     }
-${ICE_TRAINS.map(([octave,crests,height,halfWidth,profile,share],i)=>`    if(k==${octave}&&uLandform.y>0.){
-      float spacing=wave/${f(crests)},see=1.-smoothstep(.5*spacing,1.1*spacing,footprint/${f(halfWidth)});
-      vec3 A=${i%2?'p1':'p0'};
-      float along=dot(A,up),polar=1.-smoothstep(.9,.985,abs(along));
-      vec3 s=A-along*up;
-      float el=length(s);
-      if(see>0.&&el>1e-6&&polar>0.){
-        vec2 w=trIceTrain(cell,fr,s/el,${f(crests)},seed+${37+i}u*1664525u);
-        h+=see*polar*uLandform.y*${f(height)}*smoothstep(${f(1-share-ICE_EDGE)},${f(1-share+ICE_EDGE)},w.x)*trIceProfile(w.y,${f(halfWidth)},${profile});
-      }
-    }
-`).join('')}    up=trReliefTurn*up;p0=trReliefTurn*p0;p1=trReliefTurn*p1;
+    up=trReliefTurn*up;
     r=2.*(trReliefTurn*r);wave*=.5;
   }
   return h+hp+trCold(rel,up0,amp,footprint)+trWrinkle(rel,up0,mare,footprint);

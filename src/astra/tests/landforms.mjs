@@ -106,6 +106,27 @@ test('The ground is continuous across cells and under its bound',()=>{
  assert.equal(formsAt(reliefPhase(m,0,0),[1,0,0],null),0)
  assert.equal(formBound(null),0)
 })
+test('A crater is whole: the province deepens or mantles it and never cuts it',()=>{
+ const m=2.4e6
+ for(let d=0;d<4000;d+=37){
+  const p=reliefPhase(m,d,d*.4),rough=formsAt(p,[1,0,0],rock,60),flat=formsAt(p,[1,0,0],rock,5)
+  assert.ok(Math.abs(flat-.45*rough)<1e-9,'the same craters, mantled')
+ }
+})
+test('Paint follows form: where the ice stands on a ridge or in a crack is given with its height',()=>{
+ const marks={ridge:0,crack:0}
+ let ridges=0,cracks=0,plain=0
+ for(let d=0;d<40000;d+=5){
+  const h=formsAt(reliefPhase(2.4e6,d,d*.3),[1,0,0],ice,0,0,0,marks)
+  assert.ok(marks.ridge>=0&&marks.ridge<=1&&marks.crack>=0&&marks.crack<=1)
+  if(marks.ridge>.5){ridges++;if(marks.crack<.2)assert.ok(h>0)}
+  if(marks.crack>.5)cracks++
+  if(marks.ridge===0&&marks.crack===0){plain++;assert.equal(h,0)}
+ }
+ assert.ok(ridges>100&&cracks>20&&plain>1000,`${ridges} on ridges, ${cracks} in cracks, ${plain} on plain ice`)
+ formsAt(reliefPhase(2.4e6,0,0),[1,0,0],null,0,0,0,marks)
+ assert.deepEqual(marks,{ridge:0,crack:0})
+})
 test('A form under two pixels fades, and a coarser one is not moved by that',()=>{
  const p=reliefPhase(2.4e6,1234,5678)
  assert.equal(formsAt(p,[1,0,0],rock,30,1e6),0)
