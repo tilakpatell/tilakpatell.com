@@ -17,9 +17,11 @@
 //     place across the ship, just inside the far room's threshold
 //   gap(join) → metres of the hull between the two thresholds (the doorway's own depth, crossed in the step)
 //   walked(a, b) → bool   whether two rooms are joined by a doorway that is walked
-//   SHIP: the placed rooms and their walked doorways in lib/rooms/stream.js's shape (rooms, doors),
+//   layoutOf(joins) → the placed rooms and those doorways in lib/rooms/stream.js's shape (rooms, doors),
 //     for plan(): a room a doorway away is built before it is reached, one out of reach is freed.
-//     A lift is no door (the decks it joins are far apart), as the streamer has it.
+//     SHIP: the layout of JOINS alone. A lift's ride is no door (the decks it joins are far apart),
+//     as the streamer has it: the car (./liftCar.js) is a room with the one door, at the deck it
+//     stands at or is bound for.
 
 import { ROOMS } from './shipPlan';
 
@@ -47,10 +49,10 @@ export function crossing(room, x, z, dz, joins = JOINS) {
   return null;
 }
 
+// (the two thresholds' middles are one line across the ship, so the walker keeps their place across it)
 export function arrive(to, from, x) {
-  const hull = toHull(from.room, [x, 0, from.z]);
-  const local = hull && toRoom(to.room, hull);
-  return { room: to.room, x: local ? local[0] : to.x + (x - from.x), z: to.z - to.out * INSIDE };
+  const tidy = (v) => Math.round(v * 1e6) / 1e6;
+  return { room: to.room, x: tidy(to.x + (x - from.x)), z: tidy(to.z - to.out * INSIDE) };
 }
 
 export function gap(join) {
@@ -61,13 +63,16 @@ export function gap(join) {
 
 export const walked = (a, b, joins = JOINS) => joins.some((j) => (j.a.room === a && j.b.room === b) || (j.a.room === b && j.b.room === a));
 
-export const SHIP = (() => {
+export function layoutOf(joins = JOINS) {
   const rooms = new Map(Object.keys(ROOMS).map((id) => [id, { id, kind: 'room', doors: [] }]));
   const doors = new Map();
-  for (const j of JOINS) {
+  for (const j of joins) {
     doors.set(j.id, { id: j.id, kind: j.kind, a: j.a.room, b: j.b.room });
-    rooms.get(j.a.room).doors.push(j.id);
-    rooms.get(j.b.room).doors.push(j.id);
+    for (const id of [j.a.room, j.b.room]) {
+      if (!rooms.has(id)) rooms.set(id, { id, kind: 'room', doors: [] });
+      rooms.get(id).doors.push(j.id);
+    }
   }
   return Object.freeze({ rooms, doors });
-})();
+}
+export const SHIP = layoutOf();
