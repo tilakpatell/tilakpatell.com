@@ -228,7 +228,7 @@ import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
 import { createArrivalHold } from './arrivalHold';
 import { createUnderStill } from './underStill';
-import { createCoverSkip, setScreenCover } from '../../lib/screenCover';
+import { setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { PORTALS, curveHold, portalHit, transit } from './portals';
@@ -682,7 +682,6 @@ export async function create(canvas, ctx) {
   const arrival = createArrivalHold();
   const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
   const underStill = createUnderStill(); // (the menu's still over the map, props.covered: stepped, not drawn, ./underStill.js)
-  const coverSkip = createCoverSkip(); // (under a jump's tunnel or a crossing that hides the page whole: drawn every fourth beat, stepped every beat)
   const stillCover = {}; // (and lib/screenCover's owner for it: a beat not drawn is not judged)
   let sized = false; // the drawing buffer sized again since the last beat (cleared: drawn even under the still)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
@@ -1656,7 +1655,8 @@ export async function create(canvas, ctx) {
   // the other pilots, once online (with reduced motion too: they're people)
   const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS, hulls: hitHulls });
   // every other small ship, to fly into (shipHits.js)
-  const shipHits = createShipHits({ sources: [() => hunters?.bodies, () => wingmen?.bodies, () => far.bodies, () => npcs?.count && npcs.bodies, () => pilots.bodies, () => traffic?.bodies(state.ship, 6 + wayNow)] });
+  // (your own body by the size the hull flown is drawn: a capital ship is met where it is, not as a fighter's ball)
+  const shipHits = createShipHits({ radius: () => flownR(), sources: [() => hunters?.bodies, () => wingmen?.bodies, () => far.bodies, () => npcs?.count && npcs.bodies, () => pilots.bodies, () => traffic?.bodies(state.ship, 6 + wayNow)] });
   let wayNow = 0; // (how far the ship went this frame: a long frame's traffic is looked for along all of it)
   let rammedDownAt = -Infinity; // (a ram's last kill: the pack cleared by it gets the crew's ram line)
   const pilotRammedAt = new Map(); // (another pilot's id → when you last rammed them: shot down by it, said as a ram)
@@ -2006,6 +2006,10 @@ export async function create(canvas, ctx) {
   // whatever the guns are locked on
   // how many times the map's ship length (LENGTH) the hull flown is: its true length (scale.js's SHIP_SIZE, hulls.js)
   const hullSize = () => state.model?.size ?? 1;
+  // your ship's body for a hit or a ram, by the hull flown: a fighter's SHIP.radius, as many times bigger as it is drawn
+  const flownR = () => SHIP.radius * Math.max(1, hullSize());
+  // (the ship the hunters' bolts aim at, with its body's size when it is bigger than a fighter's: hunterRules.js's hitR)
+  const flownFor = (ship) => (ship && hullSize() > 1 ? { ...ship, hitR: flownR() } : ship);
   // A ship too big for any bay holds outside. A generated world can offer
   // the pilot a choice of descents from there (landing/sceneLanding.js).
   // what it says holding off a body: a station's dock, a world's landing (the map's or a generated one's), anything else
@@ -4618,7 +4622,7 @@ export async function create(canvas, ctx) {
     // so a fight would end, and its lock with it, at every look at the menu)
     // (the fight round the ship on the ship's clock: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
     fightSteps(dt, state.catchUp, fightStep);
-    if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, powers.shipFor(live), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
+    if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, flownFor(powers.shipFor(live)), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
@@ -7196,7 +7200,7 @@ export async function create(canvas, ctx) {
     // (not on a beat the runtime says nobody sees, three in four under a jump's total dark: the map has stepped,
     // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
     // (aboard the Falcon, the inside through the Star Destroyer decks' chain once it has loaded: aboard/falconWalk.js's draw)
-    if (under.draw && (!unseen || under.lifted) && !coverSkip()) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
