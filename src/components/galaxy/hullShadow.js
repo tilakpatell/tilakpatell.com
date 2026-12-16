@@ -1,11 +1,19 @@
-// The system’s first sun, using the map’s ship-sized PCF shadow. A capital
+// The system’s first sun, using the map’s ship-sized shadow. A capital
 // beside the camera gets the same light and depth pass as the ship you fly.
 // Fit after both have moved, before the space pass. Neither the sun’s
 // position nor the direction read by the cockpit and the house look moves.
+// Three's PCF: the star's true-size edge (lib/three/light/starShadow.js) rides
+// lib/three/light/finish.js's compile hook, which the galaxy's hulls do not take
+// (`sunAngle` is kept for when they do).
 import * as THREE from 'three';
 import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { SIZE } from './battles';
+
+// the sun's angular radius as the sky draws it: a disc 0.06 to 0.075 of the half-side (sky.js's SUN_FRAG,
+// its middle 0.0675) on a quad SUN_R · 0.11 · size across each half, SUN_R away
+export const SUN_DISC = 0.0675 * 0.11;
+export const sunAngle = (size = 1) => Math.atan(SUN_DISC * Math.max(0, size));
 
 const SIZES = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
 const takes = (o) => shadowRoles(o.material).receive;
@@ -13,7 +21,7 @@ const takes = (o) => shadowRoles(o.material).receive;
 // (the Star Destroyer's hull reads open, 11% of its edges a single triangle's,
 // so the sheet rules would cast all of it from both sides: unmeasured on a hull
 // that size, so it keeps three's back faces until its own lane measures it)
-function dress(group, { sheets = true } = {}) {
+function dress(group, detail, { sheets = true } = {}) {
   group.traverse((o) => {
     if (!o.isMesh) return;
     const { cast, receive } = shadowRoles(o.material);
@@ -62,7 +70,7 @@ export function createHullShadow(renderer, key, detail) {
       of = hero;
       signature = sig;
       age = 0;
-      dress(hero);
+      dress(hero, detail);
       heroSphere(hero, bounds, takes);
     }
     if (!bounds.reach) return null;
@@ -85,7 +93,7 @@ export function createHullShadow(renderer, key, detail) {
       best = { at: sphere.center.toArray(), r: sphere.radius, model: slot.model, kind: slot.kind };
     }
     if (best && !dressed.has(best.model)) {
-      dress(best.model, { sheets: best.kind !== 'destroyer' }); // includes every LOD, and the next cut when it arrives
+      dress(best.model, detail, { sheets: best.kind !== 'destroyer' }); // includes every LOD, and the next cut when it arrives
       dressed.add(best.model);
     }
     return best;
@@ -98,7 +106,8 @@ export function createHullShadow(renderer, key, detail) {
 
   return {
     sleep,
-    frame(camera, hero, slots) {
+    // sun: the first sun's size (systems.js's `size`), for its edge
+    frame(camera, hero, slots, sun = 1) {
       const own = fighter(hero);
       const hull = capital(camera, slots);
       if (!own && !hull) return sleep();
@@ -107,6 +116,7 @@ export function createHullShadow(renderer, key, detail) {
       maps.type = THREE.PCFShadowMap;
       maps.needsUpdate = true;
       shadow.setSize(size);
+      shadow.star(sunAngle(sun));
       shadow.fit(centre.fromArray(fit.at), fit.r);
       depth.intensity = 1;
       depth.needsUpdate = true;
