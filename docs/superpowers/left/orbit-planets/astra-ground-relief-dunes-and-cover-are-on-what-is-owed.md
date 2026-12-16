@@ -1,0 +1,9 @@
+# Astra's ground: relief, dunes and cover are on, what is owed
+
+`relief`, `dunes` and `cover` are on at every level since 2026-12-16 (`src/lib/space/astraSwitches.js`; the ground's version is 9). Owed:
+
+- **Frame time on a graphics chip**, by level, old against new: `node scripts/astra-cover-proof.mjs flight-ice` and `flight-temperate` (seven heights from orbit to standing, Ultra and one on Low), and the real flight (`scripts/flight-survey-shot.mjs`). Software GL counted no new draw call or triangle and cannot time the ground program. If Low falls under its budget it gets fewer march steps and octaves, never the baseline.
+- **`drainage`** stays off until #2745 has landed (it re-keys the river table); then `relief,drainage` against `relief`.
+- **The leaves are coarser than the ground drawn.** A ship and a walker now touch Astra's own height (`hosted/contact.js`). Still on the leaf (4 m a triangle on High and Ultra, 8 m on Low and Mid, off the true ground by up to 1.2 m and 2.3 m at an edge's middle with relief on): where the site's clutter and landmarks are seated, the tops the chase camera is kept over (`topUnder`), and the line along which a hill hides the site's things (`hosted/depth.js`). Next in the design's order (`docs/superpowers/specs/2026-12-16-one-planet-from-orbit-to-standing-design.md`, step 5): bases seated on the height itself, Astra's own depth for hiding.
+- **An ice world barely changes** with the three on (software frames of Kora, `u1:mw:0:6`, at 2 km, 100 m and 8 m: the same white sheet with dark painted meanders; shimmer from 2 km 12.6% against 13.1%). Its markings are shading, not height, and its cover table is two rows: the surface and landforms lanes' work.
+- **The orbit map's bake** reads the height a texel wide, so relief finer than the map is left out; its time with relief on is not measured on a 4,096 px bake.

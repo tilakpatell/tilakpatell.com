@@ -57,7 +57,8 @@ function tint(mesh, colour, k) {
   if (colour) mesh.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
 }
 
-export function createSpaceEnvironment(renderer, sky, { joined = false, size = 256 } = {}) {
+// (`star`: the key's star painted in even when joined: the light from scratch, lightMode.js, where a plate catches it)
+export function createSpaceEnvironment(renderer, sky, { joined = false, size = 256, star: starOn = false } = {}) {
   const env = new THREE.Scene();
   const made = [];
   const add = (geo, mat) => {
@@ -128,8 +129,8 @@ export function createSpaceEnvironment(renderer, sky, { joined = false, size = 2
       last = { light, colour, second };
       tint(star, colour, 1);
       star.position.copy(light).normalize().multiplyScalar(7);
-      star.visible = !joined;
-      twin.visible = !joined && Boolean(second?.light);
+      star.visible = !joined || starOn;
+      twin.visible = (!joined || starOn) && Boolean(second?.light);
       if (twin.visible) {
         tint(twin, second.colour ?? null, Math.max(0, Math.min(1, second.strength ?? 1)));
         twin.position.copy(second.light).normalize().multiplyScalar(7);

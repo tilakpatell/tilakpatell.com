@@ -38,7 +38,8 @@ function teach(material, uniforms) {
       const lum = dot(bare, vec3(0.2126, 0.7152, 0.0722));
       const top = max(bare.r, max(bare.g, bare.b));
       const sat = select(top.greaterThan(0.0001), min(bare.r, min(bare.g, bare.b)).div(top).oneMinus(), 0);
-      const marked = max(smoothstep(u.paintFit.y, u.paintFit.z, sat), u.paintDark.z.mul(smoothstep(u.paintDark.x, u.paintDark.y, lum).oneMinus()));
+      const redLead = select(top.greaterThan(0.0001), bare.r.sub(max(bare.g, bare.b)).div(top), 0);
+      const marked = max(max(smoothstep(u.paintFit.y, u.paintFit.z, sat), smoothstep(u.paintRed.x, u.paintRed.y, redLead)), u.paintDark.z.mul(smoothstep(u.paintDark.x, u.paintDark.y, lum).oneMinus()));
       const shade = clamp(pow(lum.div(u.paintFit.x), 0.7), 0.3, 1.5);
       const coat = min(mix(u.paintHull, u.paintTrim, marked).mul(shade), vec3(1));
       return select(u.paintOn.greaterThan(0), mix(bare, coat, u.paintOn.mul(smoothstep(u.paintFit.w.mul(0.5), u.paintFit.w, lum))), bare);
