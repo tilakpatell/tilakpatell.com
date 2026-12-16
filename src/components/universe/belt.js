@@ -133,8 +133,8 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   if (home) extras.push(createBeltDust({ band }));
   if (extras.length) belt.group.children[0].add(...extras);
   // and its rocks as baked hero rocks (heroRocks.js), four bodies, measured and generated, dealt across its
-  // shapes, once the files are in: the close rocks on the level's rung, the far on the last. The shader's finer
-  // cracks and grit still go over them; its painted pits do not (paint 0), as the baked maps shade the rock's own.
+  // shapes, once the files are in: the close rocks on the level's rung, the far on the last. rock.js's
+  // regolith (craters at every scale, boulders) goes over them; the noise's pits, cracks and grit do not.
   // In two steps (heroSteps): the lowest rung and the far one first, 1.2 MB for the four, so the stand-in shapes
   // are gone in a second or so on any line; then the level's own rung, worn over them when it comes (Ultra's is
   // 25 MB). Each step is all four or none, so the belt never wears two rungs at once.
