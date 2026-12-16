@@ -327,7 +327,7 @@ import { createUniqueArms } from './uniqueArms';
 import { chargeFor, picksFor } from './shipPowers';
 import { canPower, mixPost } from './powerSeams';
 import { LASER, createBolts, createFlashes } from '../galaxy/shared/fx';
-import { foeSide, loadFoe } from '../galaxy/capitalFoes';
+import { foeSide, loadFoe } from '../galaxy/shared/capital';
 import { createCapitalRoam } from './capitalRoam';
 import { coneFor } from '../../lib/combat/aim';
 import { flownInto, wayIn, worldName } from './landings/wayin';
