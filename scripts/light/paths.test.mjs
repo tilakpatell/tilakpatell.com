@@ -48,7 +48,7 @@ describe('the light bench’s paths', () => {
     const page = read('scripts/preview/light-bench.html');
     for (const call of ['createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) })', 'createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem })', 'maker.setSky(reflect.texture, SKY_REFLECT.gain)', 'createHeroShadow(light, { size: 2048 })']) expect(page.includes(call), call).toBe(true);
     const scene = read('src/components/universe/scene.js');
-    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
+    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, star: LIT.star, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
     for (const line of ['renderer.shadowMap.type = THREE.PCFShadowMap;', 'createHeroShadow(key, { size: plan.shadow })']) expect(read('src/components/universe/spaceLight.js').includes(line), line).toBe(true);
   });
   it('builds every path it names', () => {
