@@ -4,10 +4,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations} from '../elevate.js'
-import {coldAt,coldBound,ridgeProfile,runProfile,slotProfile,windAt,COLD_ROT,SASTRUGI,CREVASSE,COLD_TOP} from '../coldforms.js'
+import {coldAt,coldBound,glacierOf,ridgeProfile,runProfile,slotProfile,windAt,COLD_ROT,SASTRUGI,CREVASSE,COLD_TOP,FLOW_SLOPE,ICEFALL_SLOPE,MORAINE} from '../coldforms.js'
 import {mareAt,mareField,mareLevel,wrinkleAt,wrinkleProfile,WRINKLE,WRINKLE_BOUND,MARE_DEPTH} from '../maria.js'
 import {formsOf,formsAt,formBound,basinsAt,iceWind} from '../landforms.js'
-import {reliefPhase,RELIEF_ROT,RELIEF_TOP} from '../relief.js'
+import {reliefPhase,RELIEF_ROT,RELIEF_TOP,FALL_BACK,FALL_LAST} from '../relief.js'
 
 setElevations('relief,landforms')
 const ice={craters:0,ice:1,seed:977,rills:0,wind:1,stretch:[.6,.48,.64]}
@@ -109,4 +109,38 @@ test('Maria: a share of a rock world, sunk below its highlands, its small crater
  assert.ok(Math.abs(wrinkleProfile(.5)-arch-crest)<1e-9&&wrinkleProfile(.5+archWidth*1.01)===0)
  assert.equal(WRINKLE_BOUND,arch+crest)
  assert.equal(wrinkleAt(reliefPhase(1.7e6,0,0),[1,0,0],rock,0),0,'none off the mare')
+})
+test('Glaciers: ice flows down the fall line, cracks across it, breaks into an icefall where steep, and leaves a moraine at its edge',()=>{
+ const flat=glacierOf([0,0,0],ice,0)
+ assert.equal(flat.flow,0);assert.equal(flat.crack,0);assert.equal(flat.edge,0)
+ const steep=[.3,0,0],g=glacierOf(steep,ice,0)
+ assert.equal(g.flow,1);assert.ok(g.crack===1&&g.fall>0&&g.fall<1)
+ assert.ok(Math.abs(g.dir[0]-1)<1e-12,'crevasses open across the flow: their wave runs down the fall line')
+ const half=glacierOf([(FLOW_SLOPE[0]+FLOW_SLOPE[1])/2,0,0],ice,0)
+ assert.ok(half.edge>.5,'a moraine where flowing ice meets still ice')
+ assert.ok(glacierOf([Math.tan(25*Math.PI/180),0,0],ice,0).fall===1,'an icefall past 20 degrees')
+ assert.ok(ICEFALL_SLOPE[0]>FLOW_SLOPE[1])
+ // without the fall line, the old crevasse fields on rough provinces
+ assert.equal(glacierOf(null,ice,40).crack,1)
+ assert.equal(glacierOf(null,ice,0).crack,0)
+ // slots run across the flow: along the fall line the height changes slot by slot, across it far less
+ const m=2.4e6,up=[1,0,0]
+ // (the fall line is +y here; walking down it crosses slot after slot)
+ const down=d=>coldAt(reliefPhase(m,d,0),up,{...ice,wind:0},0,0,[0,.2,0]),side=d=>coldAt(reliefPhase(m,0,d),up,{...ice,wind:0},0,0,[0,.2,0])
+ let vd=0,vs=0
+ for(let d=0;d<600;d+=.5){vd+=Math.abs(down(d+.5)-down(d));vs+=Math.abs(side(d+.5)-side(d))}
+ assert.ok(vd>2*vs,`down the fall line ${vd.toFixed(1)} m of change, across it ${vs.toFixed(1)}`)
+ assert.ok(coldBound(ice)>=MORAINE[1])
+})
+test('The fall line is turned back to the world: each octave frame undone by its own rotation',()=>{
+ for(let k=0;k<=FALL_LAST;k++){
+  const B=FALL_BACK[k]
+  // B is (R^T)^k: orthonormal, and B times R^k is the identity
+  let M=[1,0,0,0,1,0,0,0,1]
+  for(let i=0;i<k;i++){const n=new Array(9);for(let r=0;r<3;r++)for(let c=0;c<3;c++)n[3*r+c]=RELIEF_ROT[3*r]*M[c]+RELIEF_ROT[3*r+1]*M[3+c]+RELIEF_ROT[3*r+2]*M[6+c];M=n}
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+   const v=B[3*r]*M[c]+B[3*r+1]*M[3+c]+B[3*r+2]*M[6+c]
+   assert.ok(Math.abs(v-(r===c?1:0))<1e-5,`octave ${k}`)
+  }
+ }
 })

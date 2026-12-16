@@ -197,10 +197,25 @@ export function duneAt(phase,lattice,up,share,footprint=0){
  }
  return h*share*polar
 }
+// The fall line: the octaves of FALL_LAST and coarser (cells of 384 m and up) give the relief's slope at the
+// scale ice flows over, summed in the world's frame (FALL_BACK[k] turns octave k's frame back) for the forms.
+export const FALL_LAST=4
+export const FALL_BACK=Array.from({length:FALL_LAST+1},(_,k)=>{
+ let m=[1,0,0,0,1,0,0,0,1]
+ for(let i=0;i<k;i++){
+  const n=new Array(9)
+  // m times R transposed
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)n[3*r+c]=m[3*r]*R[3*c]+m[3*r+1]*R[3*c+1]+m[3*r+2]*R[3*c+2]
+  m=n
+ }
+ return m
+})
 export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
  const {amp,crease,fine}=character
  const flat=1-abs(crease),vmin=-1+max(crease,0),span=2-abs(crease),wear=.12+.34*min(1,max(0,-crease))
  let h=0,weight=1,a=amp,wave=RELIEF_TOP,dx=0,dy=0,dz=0,ux=up[0],uy=up[1],uz=up[2]
+ // Elevation 'landforms': the relief's slope in the world's frame, metres a metre, for the forms.
+ const grade=character.forms?[0,0,0]:null
  for(let k=0;k<RELIEF_OCTAVES;k++){
   const see=1-smooth(.5*wave,1.1*wave,2*footprint)
   if(see<=0||a<tolerance)break
@@ -225,6 +240,10 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
    // Gully lines where the wave crosses zero; round ribs between.
    v+=gate*(RELIEF_RILL_DEPTH*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v)
   }
+  if(grade&&k<=FALL_LAST){
+   const g=a*weight*see*dv/(wave*(1+wear*(dx*dx+dy*dy+dz*dz))),B=FALL_BACK[k]
+   grade[0]+=g*(B[0]*n.x+B[1]*n.y+B[2]*n.z);grade[1]+=g*(B[3]*n.x+B[4]*n.y+B[5]*n.z);grade[2]+=g*(B[6]*n.x+B[7]*n.y+B[8]*n.z)
+  }
   h+=a*weight*see*(wave<100?fine:1)*v/(1+wear*(dx*dx+dy*dy+dz*dz))
   weight*=1-RELIEF_WEIGHT+RELIEF_WEIGHT*min(1,max(0,1.5*(v-vmin)/span))
   // Add this octave's gradient and turn the sum into the next frame.
@@ -237,7 +256,12 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
  // Elevation 'dunes': sand lies over the relief of a dry world's flat provinces.
  if(character.sand>0)h+=duneAt(phase,lattice,up,duneShare(character.sand,amp),footprint)
  // Elevation 'landforms': craters and ice tectonics (landforms.js) stand on the relief.
- if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance)
+ if(character.forms){
+  // the slope's part along the ground
+  const t=grade[0]*up[0]+grade[1]*up[1]+grade[2]*up[2]
+  grade[0]-=t*up[0];grade[1]-=t*up[1];grade[2]-=t*up[2]
+  h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,null,grade)
+ }
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
@@ -312,7 +336,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   float amp=character.x,crease=character.y;
   float flatness=1.-abs(crease),vmin=-1.+max(crease,0.),span=2.-abs(crease),wear=.12+.34*clamp(-crease,0.,1.);
   float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;${elevated('dunes')||elevated('landforms')?`
-  vec3 rel0=rel,up0=up;`:``}
+  vec3 rel0=rel,up0=up;`:``}${elevated('landforms')?`
+  vec3 grade=vec3(0.);mat3 back=mat3(1.);`:``}
   const float rill=${f(2*PI*RELIEF_RILLS)};
   vec3 r=rel/wave,D=vec3(0.);
   vec4 lo,hi;
@@ -334,7 +359,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
       float sum=dot(wx,c0)*(1.-u.z)+dot(wx,c1)*u.z;
       v+=gate*(${f(RELIEF_RILL_DEPTH)}*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v);
     }
-    h+=a*weight*see*(wave<100.?character.z:1.)*v/(1.+wear*dot(D,D));
+${elevated('landforms')?`    if(k<=${FALL_LAST}){grade+=back*(a*weight*see*dv/(wave*(1.+wear*dot(D,D)))*n.xyz);back=back*transpose(trReliefTurn);}
+`:``}    h+=a*weight*see*(wave<100.?character.z:1.)*v/(1.+wear*dot(D,D));
     weight*=${f(1-RELIEF_WEIGHT)}+${f(RELIEF_WEIGHT)}*clamp(1.5*(v-vmin)/span,0.,1.);
     D=trReliefTurn*(D+dv*n.xyz);
     up=trReliefTurn*up;
@@ -342,7 +368,7 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
     r=2.*(trReliefTurn*r);
   }${elevated('dunes')?`
   h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
-  h+=trForms(rel0,up0,amp,footprint,tolerance);`:``}
+  h+=trForms(rel0,up0,amp,footprint,tolerance,grade-dot(grade,up0)*up0);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three

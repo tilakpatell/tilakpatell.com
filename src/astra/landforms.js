@@ -218,7 +218,8 @@ const corner={h:0}
 //  footprint  metres a pixel covers there; forms under two pixels fade
 //  marks      if given, takes where the point stands on the ice's forms: ridge and crack, each 0..1 (what the
 //             drawing colours by, so paint follows form: the shader's trIce gives the same)
-export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null){
+//  fall       the relief's slope along the ground, world frame, metres a metre (relief.js): ice flows down it
+export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null,fall=null){
  if(marks)marks.ridge=marks.crack=0
  if(!forms)return 0
  // A crater is there or not by the world's share alone: a share that varied over the ground would cut a
@@ -299,7 +300,7 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null)
   wave*=.5
  }
  // Elevation 'landforms' on ice: what wind and flow make (coldforms.js); on a rock world's maria, their wrinkle ridges.
- return h+hp+coldAt(phase,up,forms,amp,footprint)+wrinkleAt(phase,up,forms,mare,footprint)
+ return h+hp+coldAt(phase,up,forms,amp,footprint,fall)+wrinkleAt(phase,up,forms,mare,footprint)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
 export function formUniforms(forms){
@@ -421,7 +422,7 @@ ${ICE_TRAINS.map(([octave,crests,height,halfWidth,profile,share],i)=>`    if(k==
 }
 ${coldGLSL}${mareGLSL}
 // rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
-float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
+float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance,vec3 fall){
   vec3 up0=up;
   float mare=trMare(up),density=uLandform.x,mantle=(.45+.55*smoothstep(8.,40.,amp))*(1.-${f(1-MARE_YOUNG)}*mare);
   uint world=uint(uLandform.z);
@@ -441,7 +442,7 @@ float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
     up=trReliefTurn*up;
     r=2.*(trReliefTurn*r);wave*=.5;
   }
-  return h+hp+trCold(rel,up0,amp,footprint)+trWrinkle(rel,up0,mare,footprint);
+  return h+hp+trCold(rel,up0,amp,footprint,fall)+trWrinkle(rel,up0,mare,footprint);
 }
 // The large craters in the base ground, metres at a unit direction: the same sum as basinsAt.
 uint trFormHashWide(ivec3 c,uint seed){
