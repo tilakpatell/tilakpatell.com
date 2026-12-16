@@ -25,6 +25,7 @@ import { MARCH_CORE, MARCH_NEWTON, MID_OUT, VORTEX } from './rules';
 import { NURSERY } from './nursery';
 import { REACH_MID, REACH_SPAN, SHELL_GAPS, SHELL_SET, WAVES } from './outline';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
+import { NATURAL } from './tone';
 
 // (exported: the sky's gas is marched by this same field, ../sky/gasPass.js)
 export const FIELD = /* glsl */ `
@@ -136,6 +137,11 @@ vec3 nebColour(int form, vec3 p, vec3 f, vec3 c0, vec3 c1, vec3 c2) {
 
 ${NURSERY}
 ${ASTRA_SKY_LIGHT}
+// (the gas as the eye takes it: tone.js's NATURAL, its light and its colour brought down, the cloud's shape kept)
+vec4 nebNatural(vec4 c) {
+  float y = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+  return vec4(mix(vec3(y), c.rgb, ${NATURAL.sat.toFixed(3)}) * ${NATURAL.light.toFixed(3)}, c.a);
+}
 void nebSample(int form, vec3 p, vec3 seed, float detail, vec3 c0, vec3 c1, vec3 c2, out vec3 field, out vec3 colour) {
   #ifdef ASTRA_NURSERY
   if (form <= 2) {
@@ -602,7 +608,7 @@ void main() {
     vec3 onPlane = toMap * (rd * (dot(vCentre, dir) / max(dot(rd, dir), 1e-4)) - vCentre) * k;
     painted = form >= 3 ? nebSpiral(o, normalize(toMap * rd) * k, vC0, vC1, vC2, vSeed.x * 7.0, float(form - 3), vSeed.xyz) : nebPainted(vec2(dot(onPlane, rightMap), dot(onPlane, upMap)), vC0, vC1, vC2, vSeed.x * 7.0);
     if (far > 0.999) {
-      gl_FragColor = painted;
+      gl_FragColor = nebNatural(painted);
       #include <colorspace_fragment>
       return;
     }
@@ -614,7 +620,7 @@ void main() {
     if (vSlot < 0.5) marched = nebSlot(uMarch0, uv);
     else marched = nebSlot(uMarch1, uv);
   } else marched = nebMarch(form, o, dirMap, b, sq, t0, t1);
-  gl_FragColor = mix(marched, painted, far);
+  gl_FragColor = nebNatural(mix(marched, painted, far));
   #endif
   #include <colorspace_fragment>
 }`;

@@ -145,3 +145,32 @@ test('With sea-optics the sea reflects the same air the ground is lit by, and wi
   assert.ok(on.includes('sky=airy*(dot(sky,vec3(.2126,.7152,.0722))/max(dot(airy,vec3(.2126,.7152,.0722)),1.e-6));'))
  }finally{setElevations([])}
 })
+
+test('With sea-optics the dusk glow is dimmed once, low sky takes the sun’s colour, and a clear sea shows its bed by depth',async()=>{
+ const {setElevations}=await import('../elevate.js')
+ const off=(await import('../ocean.js')).waterGLSL
+ setElevations(['sea-optics'])
+ try{
+  const on=(await import('../ocean.js?sea-dusk')).waterGLSL
+  // the glow is added after the hour's dimming of the scattered sky, not before it
+  const dim=on.indexOf('sky*=light*(.15+.85*sqrt(max(0.,mu)))'),glow=on.indexOf('sky+=glow*')
+  assert.ok(dim>0&&glow>dim)
+  assert.ok(!on.includes('sky+=sun*(.052+.28*pow(forward,12.))*(1.-elev);'))
+  assert.ok(off.includes('sky+=sun*(.052+.28*pow(forward,12.))*(1.-elev);'))
+  assert.ok(on.includes('airy*=mix(vec3(1.),sun/sunLum,1.-cSky);'))
+  // two-way Beer-Lambert to the bed, clear (Jerlov I) to coastal (type 3)
+  assert.ok(on.includes('vec3 through=exp(-2.*kd*max(depth,0.));'))
+  assert.ok(on.includes('mix(vec3(.46,.11,.10),vec3(.36,.062,.024),clear)'))
+  assert.ok(on.includes('body=body*(1.-through)+sand*through*caustic;'))
+  assert.ok(!off.includes('vec3 through='))
+ }finally{setElevations([])}
+})
+
+test('Clear tropical water shows a pale bed at ten metres where green coastal water has lost it',()=>{
+ // the same constants as the shader's kd, two ways through the water
+ const through=(kd,d)=>kd.map(k=>Math.exp(-2*k*d))
+ const tropical=through([.36,.062,.024],10),coastal=through([.46,.11,.10],10)
+ assert.ok(tropical[2]>.6&&tropical[1]>.25&&tropical[0]<.001)   // blue and green reach the sand: turquoise
+ assert.ok(coastal[2]<.15&&coastal[1]<.15)                      // the bed is gone in ten metres
+ assert.ok(through([.36,.062,.024],40)[1]<.01)                    // past forty metres even clear water is deep blue
+})

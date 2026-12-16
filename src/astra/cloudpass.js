@@ -135,10 +135,17 @@ uniform mat3 uView;
 uniform vec2 uScale;
 uniform vec3 uEye;
 uniform float uShift,uExposure,uFlash;
+// The planet program's film curve, applied channel by channel, desaturates a
+// bright colour toward white at its shoulder: a gold cloud at low sun came out
+// cream. Here most of it follows the brightest channel instead (the others keep
+// their ratio to it), as film and a camera's tone curve keep a highlight's hue;
+// a little of the channel-wise curve stays, so the sun still burns to white.
+vec3 aces(vec3 a){return a*(2.51*a+.03)/(a*(2.43*a+.59)+.14);}
 vec3 film(vec3 a){
  a=max(vec3(0.),a*uExposure);
- a=a*(2.51*a+.03)/(a*(2.43*a+.59)+.14);
- return pow(clamp(a,0.,1.),vec3(.46));
+ float m=max(a.r,max(a.g,a.b));
+ vec3 kept=m>1.e-6?a*(aces(vec3(m)).r/m):vec3(0.);
+ return pow(clamp(mix(aces(a),kept,.6),0.,1.),vec3(.46));
 }
 void main(){
  ivec2 pixel=ivec2(gl_FragCoord.xy);

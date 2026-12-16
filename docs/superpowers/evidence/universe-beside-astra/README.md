@@ -21,7 +21,7 @@ The map on `main` at `75c465b2` (the film curve and fixed exposure in, #2458; th
 
 ## What differs, by the picture
 
-- **The sky’s level and colour.** A 300 px square of sky with no body in it, mean r/g/b of 255: Astra 39/39/42, neutral; the map beside a world 71/52/63, and toward the heart 111/73/91: two to three times as bright, and magenta. The map’s overview, away from any region’s gas, is 20/19/20. The gas of a region is what colours the frame, not the stars.
+- **The sky’s level and colour.** A 300 px square of sky with no body in it, mean r/g/b of 255 (corrected 2026-12-15: the first figures here were the means of whole pictures; [the squares](../universe-empty-sky/README.md)): Astra’s dark sky 10/9/9 to 17/15/15 and its band 34/29/28, neutral; the map beside a world 97/63/68, and toward the heart 106/74/109: several times as bright, and magenta. The gas of a region is what colours the frame, not the stars.
 - **The stars.** Astra’s are a fine dust of points, most at the edge of sight, on a band of faint light with dark lanes. The map’s bright stars are discs several pixels across with a halo; toward the heart they are white blobs.
 - **The planet.** Astra’s: a thin blue limb a pixel or two wide, cloud in layers with a cyclone and its own shadow, a terminator that falls to black. The map’s: a wide violet rim, cloud as flat white shapes, a sun’s glint as a white star on the sea, a night half still lit (until #2480), a marker drawn in the picture (the Ring).
 - **What is the same now.** The tone: both are mapped through a film curve at one exposure, so a lit face and a sun sit at like levels.

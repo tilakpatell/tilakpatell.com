@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, REACH, nose } from './targeting';
+import { AIM, ASSIST_BY, REACH, intercept, nose } from './targeting';
 import { TRACK_AFTER_SHOT, createSight } from './sight';
-import { DT, T, feed, fight, fresh, ship } from './fixtures/fight';
+import { DT, T, feed, fight, fresh, ship, v } from './fixtures/fight';
 
 const atLeast = (seen, min) => Object.entries(min).forEach(([k, n]) => expect(seen[k], k).toBeGreaterThanOrEqual(n)); // (the fight took every branch)
 
@@ -120,6 +120,41 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
     const fromMiddle = sight.aim(nose(ship), ship, 1);
     const fromMuzzle = sight.aim(nose(ship), muzzle, 1);
     expect(miss(muzzle, fromMuzzle)).toBeLessThan(miss(muzzle, fromMiddle) * 0.5);
+  });
+
+  it('leads a turning target round its turn once it has watched it, and trusts a jinking one less', () => {
+    const o = by('mouse');
+    // (a target flown along `path(t)` → [x, z], its velocity the path's own slope)
+    const fly = (path, frames = 150) => {
+      const st = fresh();
+      const sight = createSight(st);
+      const tgt = T('a', 0, 0, -30);
+      let q = 1;
+      for (let f = 0; f <= frames; f++) {
+        const [x, z] = path(f * DT);
+        const [x1, z1] = path(f * DT + 1e-4);
+        tgt.at = v(x, 0, z);
+        tgt.vel = v((x1 - x) / 1e-4, 0, (z1 - z) / 1e-4);
+        sight.update(ship, [tgt], DT, o);
+        if (f > 60) q = Math.min(q, sight.quality());
+      }
+      return { st, sight, tgt, q };
+    };
+    // (a steady turn: round a circle at 9 a second, 2.5 rad/s)
+    const R = 9 / 2.5;
+    const steady = fly((t) => [R * Math.sin(2.5 * t), -30 + R * (1 - Math.cos(2.5 * t))]);
+    const line = intercept(ship, AIM.bolt, steady.tgt.at, steady.tgt.vel);
+    expect(Math.hypot(steady.st.lead.x - line.x, steady.st.lead.z - line.z)).toBeGreaterThan(0.3); // (off the straight line, toward the inside of the turn)
+    expect(steady.q).toBeGreaterThan(0.8);
+    // (a jink: on at 9 a second, thrown 14 a second to one side and then the other, half a second each, as a hunter's is)
+    const tri = (t) => Math.abs(((t + 0.25) % 1) - 0.5) * 2 - 0.5; // (a zig-zag between −0.5 and 0.5)
+    const jink = fly((t) => [9 * t, -30 + 7 * tri(t)]);
+    expect(jink.q).toBeLessThan(0.3);
+    // (straight on: the straight line’s lead, wholly trusted)
+    const straight = fly((t) => [9 * t, -30]);
+    const want = intercept(ship, AIM.bolt, straight.tgt.at, straight.tgt.vel);
+    expect(Math.hypot(straight.st.lead.x - want.x, straight.st.lead.z - want.z)).toBeLessThan(0.01);
+    expect(straight.q).toBeGreaterThan(0.95);
   });
 
   it('gives no help on a slipping lock, and fades past the guns’ effective reach', () => {
