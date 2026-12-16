@@ -863,6 +863,7 @@ export function createGrove(texture){
    }
    // A world's own herbs: one a cell of the side its density asks, nearest first, where its row's dryness and slope
    // allow; each the level its distance asks, sunk a little, turned and sized at random.
+   const herbsPlanted={}
    for(const rule of alt<120?herbRules:[]){
     const kind=herbal[rule.species]
     if(!kind)continue
@@ -881,13 +882,14 @@ export function createGrove(texture){
      if(!pools.length||pools.some(m=>m.count>=m.instanceMatrix.count))return
      const m=point(x,z,.04),yaw=tau*rnd(a,b,salt+7),size=(.8+.4*rnd(a,b,salt+9))*clamp01((reach-range)/8),tone=.88+.2*rnd(a,b,salt+11)
      for(const piece of pools)place(piece,yaw,size,m,tone,1)
+     herbsPlanted[rule.species]=(herbsPlanted[rule.species]||0)+1
     })
    }
    if(tufts){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.
     for(let k=0;k<herbs.count;k++){herbs.getMatrixAt(k,temp.matrix);const e=temp.matrix.elements;tufts.push([e[12],e[14],.23*Math.hypot(e[0],e[2])])}
     const near=tufts.slice(tufts.length-herbs.count)
-    globalThis.__ASTRA_SWARD__={cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
+    globalThis.__ASTRA_SWARD__={sourcedHerbs:herbsPlanted,habitat:biome??'forest',dry:+dry.toFixed(2),cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
      nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count,herbs:herbs.count}
    }
    for(const m of all){
