@@ -26,7 +26,10 @@
 //
 //   buildChunk(world, face, L, i, j) → { key, face, level, i, j, centre: [x, y, z] (metres, float64),
 //     position, target, normal, targetNormal (Float32Array, (N+1)²·3; position and target from the centre),
-//     hmin, hmax (metres), boxMin, boxMax ([x, y, z] float64: every P and T inside), samples }
+//     hmin, hmax (metres), boxMin, boxMax ([x, y, z] float64: every P and T inside), samples,
+//     tileOrigin: the centre modulo TILE metres, made in float64 (the ground's grain is anchored to the planet by it:
+//     the ground layers' tilePosition = tileOrigin + the vertex, exact to microns, every material's period dividing TILE) }
+//   TILE → 4096 metres
 //   morphK(d, range, mu) → 0…1: how far a vertex at d metres from the eye is morphed, in a level whose
 //     range is `range` (morphing over its last 1 − mu)
 //   drawnVertex(chunk, index, eye, range, mu, out) → out [x, y, z]: where a vertex is drawn, in float64
@@ -36,6 +39,8 @@ import { nodeKey } from './cubeface.js';
 import { N, pointAt } from './lattice.js';
 
 export const VERTS = N + 1;
+export const TILE = 4096;
+const wrap = (x) => x - TILE * Math.floor(x / TILE);
 
 export function morphK(d, range, mu) {
   if (!(range < Infinity)) return 0;
@@ -124,6 +129,7 @@ export function buildChunk(world, face, L, i, j) {
     key: nodeKey(face, L, i, j), face, level: L, i, j, centre,
     position, target, normal, targetNormal, hmin, hmax, boxMin, boxMax,
     samples: fine.w * fine.w + (coarse ? coarse.w * coarse.w : 0),
+    tileOrigin: [wrap(centre[0]), wrap(centre[1]), wrap(centre[2])],
   };
 }
 
