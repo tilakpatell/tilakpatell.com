@@ -174,7 +174,8 @@ describe('TERRAIN_VERSION', () => {
 // the original fields, life and clutter kits for each handcrafted map.
 // (Measured again, 081c4df7 before, when the row `cronenberg` took its atlas
 // name, Earth C-137: its one changed field; no ground, life or kit moved.)
-const ROSTER_LOCK = 'ce7b8115';
+// (2026-12-16, at the owner's word, "coruscant at night": Coruscant's two sky colours alone moved, dusk's to night's)
+const ROSTER_LOCK = 'dfee1ba2';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {

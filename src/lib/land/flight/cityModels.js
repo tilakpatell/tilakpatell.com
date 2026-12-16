@@ -11,6 +11,7 @@
 // CITY_MODELS → { <world id>: { <kind>: { near?, mid?, far? } } }, each a model's { url, hq? }
 // cityModelsOf(id) → a world's, or null
 // CITY_RINGS → the rings, nearest first
+// cityLanesOf(id) → its air traffic's lanes, { heights (m over its ground) }, or null (flight/cityTraffic.js draws them)
 
 export const CITY_RINGS = Object.freeze(['near', 'mid', 'far']);
 
@@ -22,3 +23,7 @@ export const CITY_MODELS = Object.freeze({
 });
 
 export const cityModelsOf = (id) => CITY_MODELS[id] ?? null;
+
+// (Coruscant's lanes at five heights among its towers: the city's floor is near 300 m, its roofs 460 to 920 m)
+const CITY_LANES = Object.freeze({ coruscant: Object.freeze({ heights: Object.freeze([350, 420, 500, 590, 690]) }) });
+export const cityLanesOf = (id) => CITY_LANES[id] ?? null;

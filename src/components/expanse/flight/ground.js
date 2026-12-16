@@ -37,7 +37,8 @@ import { astraSurface, scanFor, soilFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
-import { CITY_RINGS } from '../../../lib/land/flight/cityModels';
+import { CITY_RINGS, cityLanesOf } from '../../../lib/land/flight/cityModels';
+import { createCityTraffic } from './cityTraffic';
 import { litWindows } from './cityGlow';
 import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
@@ -372,6 +373,10 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   // near (the 256 m leaves), mid (the 512 m ones), far (the rest). A tower wears its ring's model, or the next
   // further one's while its own is not in, or the code-built shape while none is
   const cityPools = new Map();
+  // (and its air traffic, lanes of lights along the lot grid's streets: ./cityTraffic.js)
+  const lots = (spec.clutter ?? []).find((c) => c.grid);
+  const lanes = city && lots && !cloudWorld(spec) ? cityLanesOf(spec.id) : null;
+  const traffic = lanes ? createCityTraffic(root, { grid: lots.grid, heights: lanes.heights, seed: spec.seed, tier }) : null;
   let cityEpoch = 0;
   const cityOf = (name, d) => {
     const from = d === MAX_DEPTH ? 0 : d === MAX_DEPTH - 1 ? 1 : 2;
@@ -494,7 +499,10 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
     moveTo(at) {
       root.position.set(-at[0], -at[1], -at[2]);
     },
-    tick: (ship) => kits?.update(ship),
+    tick: (ship) => {
+      kits?.update(ship);
+      traffic?.update(ship, performance.now() / 1000);
+    },
     kitOf: (pack, name) => kits?.kit?.(pack, name) ?? null,
     kitStats: () => kits?.stats() ?? null,
     // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
@@ -521,6 +529,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       for (const p of new Set(pools)) p?.dispose();
       // (the hero's geometry is ours, its material the loaded model's: the asset cache's to free)
       if (hero) hero.mesh.geometry.dispose();
+      traffic?.dispose();
       material.dispose();
     },
   };

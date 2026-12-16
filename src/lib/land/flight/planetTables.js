@@ -270,8 +270,11 @@ const GALAXY = [
       biome('plateau', [0.3, 0.7], 0, [level(), mesas(1200, 30, 0.5, 0.02)]),
     ],
     pois: [poi('senate', 'The Senate', [0, 0], 300, 120, -30), poi('jedi-temple', 'The Jedi Temple', [1400, -600], 260, 100, 50), poi('platform', 'A landing platform', [-800, 500], 60, 30, 100)],
-    palette: { low: '#4a3a3e', high: '#6a5a5e', rock: '#3a2e30', accent: '#ff9a50', skyLow: '#f0a070', skyHigh: '#4a3a5a' },
-    suns: [{ az: -1.9, el: 0.07, color: '#ffb072', size: 0.03 }],
+    // (met at night, the owner, 2026-12-16: "fix the lighting and coruscant at night? It's also a enucompolis": the
+    // sky near black over a horizon the city's own glow lifts, a moon for the key, and the city the light)
+    palette: { low: '#4a3a3e', high: '#6a5a5e', rock: '#3a2e30', accent: '#ff9a50', skyLow: '#4a3226', skyHigh: '#060912' },
+    suns: [{ az: -1.9, el: 0.55, color: '#c9d6ff', size: 0.011 }],
+    night: { sky: '#3d4a70', ground: '#4c4038', skyStrength: 0.85, moon: 1.1 },
     fog: { near: 600, far: 13000 },
     clutter: [{ kinds: ['tower', 'slab', 'needle'], grid: 150, cover: 0.82, scale: [1.6, 6.2], depth: 3 }],
     // the galaxy's film-made models (galaxy/surface/catalog), standing at their places; `hq` is the

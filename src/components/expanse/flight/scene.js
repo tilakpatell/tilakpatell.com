@@ -163,15 +163,19 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const sightFor = (r) => visibility(spec, r, Math.min(38000, range * .93), range > 24576);
   const sight = sightFor(reach);
   scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), sight.near, sight.far);
+  const night = skyLook ? null : (spec.night ?? null);
   const hemi = skyLook
     ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
-    : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
+    : night
+      ? // (an authored world met at night: a dim cool sky over the warm light its city throws up from below)
+        new THREE.HemisphereLight(new THREE.Color(night.sky), new THREE.Color(night.ground), night.skyStrength)
+      : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
   // (the sky's light strong enough that a mountain's face turned from the sun
   // still shows its rock: at 1.1 the Misty Mountains' shade was near black)
   scene.add(hemi);
   const sun = skyLook
     ? new THREE.DirectionalLight(new THREE.Color(skyLook.light.colour), skyLook.light.strength)
-    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
+    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), night ? night.moon : 2.2);
   // low and to one side: long light across the ridges (or where the world's own sun is; on a
   // generated planet, where its hour puts it, the moons' light by night)
   const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
