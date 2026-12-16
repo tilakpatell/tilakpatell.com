@@ -31,6 +31,8 @@ it('leaves a named world’s scatter to the owner’s clutter and a generated wo
   const base = lookup(namedRow('hoth').base);
   expect(base?.k).toBeTypeOf('number');
   expect(astraScatters(base)).toBe(true);
+  // (a named world whose row names Astra's stones for it keeps them)
+  expect(astraScatters(Object.assign(Object.create(hoth), { cover: { stones: 'gazorp-red' } }))).toBe(true);
 });
 
 it('names a switch a level asked for that Astra does not have on, and leaves clouds to Astra’s own gate', async () => {
