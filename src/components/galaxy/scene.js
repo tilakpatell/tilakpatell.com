@@ -2651,7 +2651,9 @@ export async function create(canvas, ctx) {
   let first = true;
   let lastNow = 0;
   let lastFrame = 0; // (the wall clock at the last frame: the catch-up)
-  function render(ms, now) {
+  // (`unseen`: a beat under a cover that hides the page whole, which the runtime says nobody sees (runtime.js):
+  // stepped, its picture left out, as the universe map does)
+  function render(ms, now, unseen = false) {
     if (import.meta.env.DEV) {
       // (the gap between this frame and the last, as the page saw it: a tab that was hidden shows as one long frame)
       if (lastNow) longest = Math.max(longest, now - lastNow);
@@ -2885,7 +2887,8 @@ export async function create(canvas, ctx) {
     if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots);
     else hullShadow.sleep();
     renderer.info.reset();
-    post.render(size.w, size.h);
+    // (not on a beat nobody sees, three in four under a jump's or a crossing's whole cover; its first frame always)
+    if (first || !unseen) post.render(size.w, size.h);
     // a face of the live sky, from the ship as it was just drawn (none inside a level's own area, whose look owns
     // the environment, nor through a jump's tunnel, nor once the scene has been told to give up quality)
     const mirrored = liveSky.step(dt, {
