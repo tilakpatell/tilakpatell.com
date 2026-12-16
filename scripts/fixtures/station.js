@@ -32,6 +32,7 @@ import projects from '../../src/components/universe/places/home/station/projects
 const STATIONS = {
   projects: async () => ({ module: projects, models: {} }),
   home: async (tier) => ({ module: (await import('../../src/components/universe/places/home/station/home/station.js')).default, models: { statue: `/models/universe/home/home/bronze${tier === 'low' ? 'lo' : tier === 'mid' ? '' : 'hq'}.glb` } }),
+  experience: async () => ({ module: (await import('../../src/components/universe/places/home/station/experience/station.js')).default, models: {} }),
 };
 
 const q = new URLSearchParams(location.search);
