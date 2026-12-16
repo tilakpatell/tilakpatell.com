@@ -904,11 +904,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       syncOcclusion();
     },
     // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas
-    // (0…1, y up), poured back toward (vx, vy), where the flight heads
-    rush(k, x = 0.5, y = 0.5, vx = x, vy = y) {
+    // (0…1, y up), poured back toward (vx, vy), where the flight heads; the
+    // ship's own disc there, `r` its radius as a share of the height, never
+    // smeared (0: none)
+    rush(k, x = 0.5, y = 0.5, vx = x, vy = y, r = 0) {
       grade.uniforms.uRush.value = k;
       grade.uniforms.uCenter.value.set(x, y);
       grade.uniforms.uVanish.value.set(vx, vy);
+      grade.uniforms.uShip.value.set(x, y, Number.isFinite(r) && r > 0 ? r : 0);
     },
     // the heat haze behind boosting engines (./rush.js), 0…1: a band on the
     // canvas from [ax, ay] (the stern) to [bx, by] (the flame's end), `width`
