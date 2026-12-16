@@ -47,7 +47,18 @@
       import { SKY_REFLECT, createSkyReflect, reflectTier } from '/src/components/universe/skyReflect.js';
       import { createSpaceEnvironment } from '/src/components/universe/spaceEnvironment.js';
       import { SHADOW_TYPE, createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
-      import { teachPcss } from '/src/lib/three/light/starShadow.js';
+      import { pcssKey, pcssPatch } from '/src/lib/three/light/starShadow.js';
+// (the bench's own hook for the star's edge: on the site it rides finish.js's compile hook, which the bench's
+// plain materials do not take; starShadow.js's pcssPatch is the same kernel)
+const pcssOn = (m, detail) => {
+  if (!m || m.userData.slPcss) return;
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { before?.call(this, sh, r); pcssPatch(sh, detail); };
+  m.customProgramCacheKey = function () { return `${key ? key.call(this) : ''}${pcssKey(detail)}`; };
+  m.userData.slPcss = detail;
+  m.needsUpdate = true;
+};
       import { SPACE } from '/src/lib/light/physics.js';
       import { keyOffsets } from '/src/lib/three/pictureRules.js';
 
@@ -198,7 +209,7 @@
           const { cast, receive } = shadowRoles(o.material);
           o.castShadow = cast;
           o.receiveShadow = receive;
-          if (receive) for (const m of [o.material].flat()) teachPcss(m, tier);
+          if (receive) for (const m of [o.material].flat()) pcssOn(m, tier);
         });
       };
       // The sky a hull mirrors as the universe map makes it (scene.js:568 and 625–628): the sky drawn into a cube

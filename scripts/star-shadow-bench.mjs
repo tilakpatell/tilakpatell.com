@@ -64,13 +64,24 @@ const BOX_R = ${BOX_R.toString()};
 const FOOT_R = ${FOOT_R};
 import * as THREE from 'three';
 import { createHeroShadow, SHADOW_TYPE } from '/src/lib/three/light/heroShadow';
-import { teachPcss } from '/src/lib/three/light/starShadow'; // (the specifier heroShadow's own import has: one module, one set of uniforms)
+import { pcssKey, pcssPatch } from '/src/lib/three/light/starShadow'; // (the specifier heroShadow's own import has: one module, one set of uniforms)
+// (the bench's own hook for the star's edge: on the site it rides finish.js's compile hook, which the bench's
+// plain materials do not take; starShadow.js's pcssPatch is the same kernel)
+const pcssOn = (m, detail) => {
+  if (!m || m.userData.slPcss) return;
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { before?.call(this, sh, r); pcssPatch(sh, detail); };
+  m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + pcssKey(detail); };
+  m.userData.slPcss = detail;
+  m.needsUpdate = true;
+};
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = new URLSearchParams(location.search).has('pcf') ? THREE.PCFShadowMap : SHADOW_TYPE;
-const lit = () => { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); teachPcss(m, 'ultra'); return m; };
+const lit = () => { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); pcssOn(m, 'ultra'); return m; };
 function read() {
   const gl = renderer.getContext();
   const px = new Uint8Array(${N} * ${N} * 4);

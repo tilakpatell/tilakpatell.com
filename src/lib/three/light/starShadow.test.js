@@ -75,12 +75,19 @@ describe('the kernel in three’s chunk', () => {
     expect(pcssChunk(chunk)).toBe(chunk);
     expect(pcssChunk('nothing to hang on')).toBeNull();
   });
-  it('is taught once, keeps what was taught before and names its taps in the program key', () => {
+  it('rides the finish’s one compile hook: taught once, only on a finished material, its taps in the program key', async () => {
+    const { teachFinish } = await import('./finish');
+    const bare = new THREE.MeshStandardMaterial();
+    expect(teachPcss(bare, 'ultra')).toBe(false); // (no finish, no second hook)
     const m = new THREE.MeshStandardMaterial();
     let before = 0;
     m.onBeforeCompile = () => (before += 1);
+    m.userData.maskSafe = true;
+    expect(teachFinish(m)).toBe(true);
+    const hook = m.onBeforeCompile;
     expect(teachPcss(m, 'ultra')).toBe(true);
     expect(teachPcss(m, 'ultra')).toBe(false);
+    expect(m.onBeforeCompile).toBe(hook); // (no hook of its own)
     const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {}, defines: {} };
     m.onBeforeCompile(shader, null);
     expect(before).toBe(1);

@@ -31,7 +31,8 @@
 //   DENSITY: the classes' sizes (m) a texel is stated for; densityTable(sizes) → texel (m) a class a level
 //   PCSS_UNIFORMS: the shared uniforms (the key is one light); setStar(theta, { depth, width })
 //   pcssChunk(chunk) → three's shadowmap_pars_fragment with the kernel in, or null if it moved
-//   teachPcss(material, detail) → whether it was taught (once each)
+//   pcssPatch(shader, detail) → the kernel put into a compiling shader; pcssKey(detail) → its program key's part
+//   teachPcss(material, detail) → whether a material ./finish.js taught now takes the edge (once each)
 
 import * as THREE from 'three';
 
@@ -196,23 +197,23 @@ export function pcssChunk(chunk = THREE.ShaderChunk.shadowmap_pars_fragment) {
 }
 
 const PARS = '#include <shadowmap_pars_fragment>';
-export function teachPcss(material, detail) {
-  if (!material || material.userData?.slPcss) return false;
+// the kernel put into a shader three hands a material's compile hook (./finish.js's, the one hook a taught
+// material has: teachFinish(material, { pcss }) reads the detail teachPcss leaves); a shader with no shadow
+// chunk is left alone
+export function pcssPatch(shader, detail) {
   const chunk = pcssChunk();
-  if (!chunk) return false;
+  if (!chunk || !shader.fragmentShader.includes(PARS)) return false;
   const row = pcssOf(detail);
-  const before = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
-  material.onBeforeCompile = function (shader, renderer) {
-    before?.call(this, shader, renderer);
-    if (!shader.fragmentShader.includes(PARS)) return;
-    shader.fragmentShader = shader.fragmentShader.replace(PARS, chunk);
-    shader.defines = { ...shader.defines, SL_PCSS: '', SL_PCSS_SEARCH: row.search, SL_PCSS_FILTER: row.filter };
-    shader.uniforms.uSlPenumbra = PCSS_UNIFORMS.uSlPenumbra;
-  };
-  material.customProgramCacheKey = function () {
-    return `${key ? key.call(this) : ''}|pcss${row.search}.${row.filter}`;
-  };
+  shader.fragmentShader = shader.fragmentShader.replace(PARS, chunk);
+  shader.defines = { ...shader.defines, SL_PCSS: '', SL_PCSS_SEARCH: row.search, SL_PCSS_FILTER: row.filter };
+  shader.uniforms.uSlPenumbra = PCSS_UNIFORMS.uSlPenumbra;
+  return true;
+}
+export const pcssKey = (detail) => (detail ? `|pcss${pcssOf(detail).search}.${pcssOf(detail).filter}` : '');
+// a material ./finish.js has taught takes the edge from its next compile; one it has not is left as it is
+// (its shadow then three's own filter: no second compile hook on a material, the GLSL sites' budget)
+export function teachPcss(material, detail) {
+  if (!material?.userData?.spaceLight || material.userData.slPcss || !pcssChunk()) return false;
   material.userData.slPcss = detail;
   material.needsUpdate = true;
   return true;

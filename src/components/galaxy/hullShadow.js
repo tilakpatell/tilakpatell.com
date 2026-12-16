@@ -2,12 +2,12 @@
 // beside the camera gets the same light and depth pass as the ship you fly.
 // Fit after both have moved, before the space pass. Neither the sun’s
 // position nor the direction read by the cockpit and the house look moves.
-// Its edge is the sun's true size (lib/three/light/starShadow.js): the
-// angle the sky draws its disc at (sky.js's SUN_FRAG, `sunAngle`).
+// Three's PCF: the star's true-size edge (lib/three/light/starShadow.js) rides
+// lib/three/light/finish.js's compile hook, which the galaxy's hulls do not take
+// (`sunAngle` is kept for when they do).
 import * as THREE from 'three';
-import { SHADOW_TYPE, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
-import { teachPcss } from '../../lib/three/light/starShadow';
 import { SIZE } from './battles';
 
 // the sun's angular radius as the sky draws it: a disc 0.06 to 0.075 of the half-side (sky.js's SUN_FRAG,
@@ -27,7 +27,6 @@ function dress(group, detail, { sheets = true } = {}) {
     const { cast, receive } = shadowRoles(o.material);
     o.castShadow = cast;
     o.receiveShadow = receive;
-    if (receive) for (const m of Array.isArray(o.material) ? o.material : [o.material]) teachPcss(m, detail);
   });
   if (sheets) castBothSides(group);
 }
@@ -59,7 +58,7 @@ export function createHullShadow(renderer, key, detail) {
   let of, signature, age = 0, size = base;
 
   maps.enabled = true;
-  maps.type = SHADOW_TYPE;
+  maps.type = THREE.PCFShadowMap;
   depth.autoUpdate = false;
   depth.intensity = 0;
   depth.needsUpdate = true; // initialise the sampler in the warm-up draw
@@ -114,7 +113,7 @@ export function createHullShadow(renderer, key, detail) {
       if (!own && !hull) return sleep();
       const fit = own && hull ? fitOf(own, hull, { reach: Infinity }) : own ?? hull;
       maps.enabled = true;
-      maps.type = SHADOW_TYPE;
+      maps.type = THREE.PCFShadowMap;
       maps.needsUpdate = true;
       shadow.setSize(size);
       shadow.star(sunAngle(sun));
