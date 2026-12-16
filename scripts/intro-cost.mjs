@@ -15,6 +15,7 @@
 // With the dev server up (npx vite --port 5199 --strictPort --host 127.0.0.1):
 //   node scripts/intro-cost.mjs [vehicle] [quality]     (falcon, low by default)
 //   BASE, CHROME, CPU (the processor's throttle, 4 by default: a mid-range machine's, on this one), OUT (every frame, JSON),
+//   WAIT=built (launched once the map's construction is done, its prepare still to come: a first visit's usual case),
 //   PROFILE (a file: the processor's profile from Space till the cockpit is gone, a .cpuprofile for Chrome's tools)
 // In software GL a frame's time is mostly drawing; the counts compare one
 // build against another on the same machine, not against a budget.
@@ -96,6 +97,9 @@ if (process.argv[1]?.endsWith('intro-cost.mjs')) {
       await page.waitForTimeout(1000);
     }
     await page.waitForSelector('.cockpit[data-ready]', { timeout: 600000 });
+    // (WAIT=built: launched once the map's own construction is done, its prepare still to come, as a first visit
+    // through the welcome, the tour and the crawl most often finds it; else at once, the skipper's and the replay's)
+    if (process.env.WAIT === 'built') await page.waitForFunction(() => Boolean(window.__universeDebug), null, { timeout: 600000, polling: 500 });
     await page.waitForTimeout(1500);
     await page.evaluate(() => (window.__introCost.marks.launch = window.performance.now()));
     if (process.env.PROFILE) {
