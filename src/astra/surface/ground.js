@@ -95,7 +95,7 @@ GroundOut groundSurface(GroundIn g){
   gsSplat(steep,crest,flow,moisture,g.height,g.lat,sunward,uGroundClock.z,noise,plants,w);
   // the flats: bare patches take a share of the cover to the soil
   float bareM=0.;vec4 mc=vec4(1.,0.,1.,1.);
-  if((uGroundFix&4)!=0){mc=mcMacro(g.tile,.5,moisture,g.footprint,bareM);w[2]+=w[4]*bareM;w[4]*=1.-bareM;}
+  if((uGroundFix&4)!=0){mc=mcMacro(g.tile,.5,moisture,g.footprint,bareM);w[3]+=w[4]*bareM;w[4]*=1.-bareM;}
   // the strata's relief: the eye's ray into it, the sun and sky past its ledges
   LedgeOut L;L.offset=vec3(0.);L.normal=geo;L.sun=1.;L.sky=1.;
   if((uGroundFix&1)!=0)L=lgLedges(g.rel,geo,g.up,g.height+g.lift,normalize(uGroundSun),g.footprint,w[0]*smoothstep(.35,.75,sqrt(1.-c*c)),uGroundLayers>2?24:12);
@@ -137,8 +137,8 @@ GroundOut groundSurface(GroundIn g){
   float coverJ=(k0==4?j.x:0.)+(k1==4?j.y:0.)+(k2==4?j.z:0.);
   if((uGroundFix&4)!=0){
     float b2;vec4 m2=mcMacro(g.tile,height,moisture,g.footprint,b2);
-    vec3 straw=albedo*vec3(1.35,1.12,.62);
-    albedo=mix(albedo,mix(albedo,straw,m2.y)*m2.x*m2.z,coverJ);
+    float lum=dot(albedo,vec3(.2126,.7152,.0722));vec3 straw=lum*vec3(1.45,1.08,.62)*1.25;
+    albedo=mix(albedo,mix(albedo,straw,.6*m2.y)*m2.x*m2.z,coverJ);
     mc.w=mix(1.,m2.w,coverJ);
   }
   float wetHere=cav.z*(1.-w[5]);
