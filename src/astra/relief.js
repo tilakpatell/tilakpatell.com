@@ -21,6 +21,7 @@
 import {elevated} from './elevate.js'
 import {formsAt,landformGLSL} from './landforms.js'
 import {drylandAt,STRATA_FINE} from './drylands.js'
+import {lavafieldsGLSL} from './lavafields.js'
 const {floor,abs,min,max,sqrt,PI}=Math
 export const RELIEF_OCTAVES=14
 export const RELIEF_TOP=6144
@@ -367,8 +368,9 @@ vec3 trReliefSlope(vec3 rel,vec3 up,vec3 character,float footprint){
   float centre=trReliefDetail(rel,up,character,footprint,0.);
   return (east*(trReliefDetail(rel+east*reach,up,character,footprint,0.)-centre)+north*(trReliefDetail(rel+north*reach,up,character,footprint,0.)-centre))/reach;
 }
-// The same rule as reliefCharacter on the CPU.
-vec3 trReliefCharacter(float kind,float z,float mountain,float region){
+${elevated('lavafields')?lavafieldsGLSL:``}// The same rule as reliefCharacter on the CPU (and, on a molten world, lavafields.js's lavaCharacter).
+vec3 trReliefCharacter(float kind,float z,float mountain,float region){${elevated('lavafields')?`
+  if(kind==2.&&uClimate>1100.)return trLavaCharacter(z,mountain,region);`:``}
   float province=.3+2.3*smoothstep(-.45,.55,region);
   if(kind==1.){
     float shore=smoothstep(0.,.012,z),up=smoothstep(.03,.16,z);
