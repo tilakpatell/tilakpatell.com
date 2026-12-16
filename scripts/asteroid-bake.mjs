@@ -309,6 +309,22 @@ export const ROCKS = {
       license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
     },
   },
+  // Lutetia, Rosetta's: Farnham's shape model from the OSIRIS cameras' images of the 2010 flyby, about 1.6 million
+  // plates. On the belt it is drawn at the belt's own sizes, a name for its shape, as Eros is.
+  lutetia: {
+    name: '21 Lutetia',
+    source: { file: 'ro-a-osinac_osiwac-5-lutetia-shape-v1_0_002m.bds', url: NAIF_ASTEROIDS + 'lutetia/a_old_versions/', sha256: 'e0a1a5b747088e5cf4e474cb322ccef0928c6bbc9d963061db84ff1eaec54346' },
+    small: { file: 'ro-a-osinac_osiwac-5-lutetia-shape-v1_0_006k.bds', url: NAIF_ASTEROIDS + 'lutetia/a_old_versions/' },
+    licence: 'PDS archive data, free to use with the credit',
+    licenceUrl: 'https://pds-smallbodies.astro.umd.edu/',
+    credit: 'Shape model: T. L. Farnham, from ESA/Rosetta OSIRIS images (MPS for the OSIRIS team), via the PDS Small Bodies Node and NAIF',
+    credits: {
+      source: `${NAIF_ASTEROIDS}lutetia/a_old_versions/ro-a-osinac_osiwac-5-lutetia-shape-v1_0_002m.bds`,
+      name: '21 Lutetia, Farnham’s shape model from Rosetta’s OSIRIS images (about 1.6 million plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['T. L. Farnham; ESA/Rosetta, MPS for the OSIRIS team; via the PDS Small Bodies Node and NAIF'],
+      license: 'PDS archive data, free to use with the credit',
+    },
+  },
   // A rock nobody measured: a collisional fragment, an S-type a few hundred
   // metres across, made by `bake.py generate` from the plan rockPlan() draws
   // from this seed. Its size is a name for it, not a measurement.
