@@ -32,7 +32,7 @@ geo.computeVertexNormals();
 const SKY = new T.Color(0.42, 0.55, 0.75);
 const uniforms = {
   uGroundScans: { value: null }, uGroundSize: { value: [] }, uGroundClock: { value: new T.Vector4() }, uGroundSeed: { value: 7 },
-  uGroundSun: { value: new T.Vector3() }, uGroundLayers: { value: 3 },
+  uGroundSun: { value: new T.Vector3() }, uGroundLayers: { value: 3 }, uGroundFix: { value: 15 },
   uEye: { value: new T.Vector3() }, uPixel: { value: 0.001 }, uLat: { value: 0.6 }, uMoisture: { value: 0.55 }, uPlants: { value: 0.8 },
   uSunColor: { value: new T.Vector3(3.2, 3.0, 2.7) }, uSky: { value: new T.Vector3(SKY.r, SKY.g, SKY.b) },
 };
@@ -60,7 +60,7 @@ void main(){
   float d=a*a/(3.14159*pow(nh*nh*(a*a-1.)+1.,2.)),k=a*.5,vis=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)+1e-4);
   float F=.04+.96*pow(1.-max(dot(h,v),0.),5.);
   F=mix(F,.02+.98*pow(1.-max(dot(h,v),0.),5.),o.wet);
-  vec3 c=(o.albedo/3.14159*(1.-F)+d*vis*F/4.)*uSunColor*nl;
+  vec3 c=(o.albedo/3.14159*(1.-F)+d*vis*F/4.)*uSunColor*nl*o.sun;
   // the sky's light, less where the ground sees less of it; the ground's own bounce from below
   c+=o.albedo*o.ao*(uSky*(.55+.45*n.y)+vec3(.25,.22,.18)*(.5-.5*n.y))*.9;
   c+=o.ao*uSky*.6*pow(1.-nv,5.)*(1.-o.roughness);
@@ -85,8 +85,9 @@ try {
   slab.errors.push(String(e?.stack ?? e));
 }
 
-slab.shoot = ({ eye, at, clock = null, quality = 1, lat = 0.6, moisture = 0.55, plants = 0.8, sun = [0.55, 0.62, 0.35] }) => {
-  const u = groundUniforms({ clock, seed: 7, sun, quality });
+slab.shoot = ({ eye, at, clock = null, quality = 1, lat = 0.6, moisture = 0.55, plants = 0.8, sun = [0.55, 0.62, 0.35], fix = 15 }) => {
+  const u = groundUniforms({ clock, seed: 7, sun, quality, fix });
+  uniforms.uGroundFix.value = u.uGroundFix;
   uniforms.uGroundSize.value = u.uGroundSize;
   uniforms.uGroundClock.value.set(...u.uGroundClock);
   uniforms.uGroundSun.value.set(...u.uGroundSun).normalize();

@@ -60,7 +60,7 @@ async function main() {
     if (!up) { result.errors.push(`${level}: the page never came up`); await page.context().close(); continue; }
     for (const r of rows.filter((x) => x.level === level)) {
       const t0 = Date.now();
-      await page.evaluate((a) => window.slab.shoot(a), { ...SHOTS[r.shot], clock: WEATHER(r.when), quality: LEVELS[level] });
+      await page.evaluate((a) => window.slab.shoot(a), { ...SHOTS[r.shot], clock: WEATHER(r.when), quality: LEVELS[level], ...(process.env.SUN ? { sun: process.env.SUN.split(',').map(Number) } : {}), fix: Number(process.env.FIX ?? 15) });
       const png = await page.screenshot({ type: 'png' });
       writeFileSync(join(OUT, r.file), png);
       result.pictures.push({ ...r, ms: Date.now() - t0 });

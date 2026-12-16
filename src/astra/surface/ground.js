@@ -21,12 +21,17 @@ import { tileSize, tilingGLSL } from './tiling.js';
 import { lookGLSL } from './look.js';
 import { cliffBandsGLSL } from '../cliffbands.js';
 import { COVER_SIZE } from '../cover.js';
+import { groundNoiseGLSL } from './groundnoise.js';
+import { ledgesGLSL } from './ledges.js';
+import { thawGLSL } from './thaw.js';
+import { macroGLSL } from './macro.js';
+import { mottleGLSL } from './wetmottle.js';
 
 // Astra's six Poly Haven scans (public/astra/cover/, 2048 px), in cover.js's order, at their published sizes
 export const SCANS = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand'].map((name, i) => ({ name, maps: `/astra/cover/cover_${name}`, size: COVER_SIZE[i] })));
 export const SCAN_OF = Object.freeze({ bedrock: 0, scree: 1, soil: 2, sediment: 5, cover: 3, snow: 4 });
 
-export function groundUniforms({ clock = null, seed = 0, sun = [0, 1, 0], quality = 1 } = {}) {
+export function groundUniforms({ clock = null, seed = 0, sun = [0, 1, 0], quality = 1, fix = 15 } = {}) {
   const c = clock ?? { wet: 0, puddle: 0, snow: 0, fresh: 0 };
   return {
     uGroundSize: LAYERS.map((l) => tileSize(SCANS[SCAN_OF[l]].size)),
@@ -34,6 +39,7 @@ export function groundUniforms({ clock = null, seed = 0, sun = [0, 1, 0], qualit
     uGroundSeed: seed,
     uGroundSun: sun,
     uGroundLayers: quality < 0.5 ? 2 : 3,
+    uGroundFix: fix,
   };
 }
 
@@ -45,6 +51,7 @@ uniform vec4 uGroundClock;
 uniform float uGroundSeed;
 uniform vec3 uGroundSun;
 uniform int uGroundLayers;
+uniform int uGroundFix;
 struct GroundIn{
   vec3 rel;        // camera-relative position, m
   vec3 tile;       // planet-anchored position, wrapped at 4096 m (the engine's uTileOrigin + the chunk's offset)
@@ -56,8 +63,10 @@ struct GroundIn{
   vec4 fields;     // crest (-1..1), flow, moisture, plants (0..1)
   float lift;      // m the strata are lifted here (their dip, worked out per chunk in float64); 0 without
 };
-struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;};
-${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}
+struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;float sun;};
+${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}${macroGLSL}${mottleGLSL}
+vec4 lgBed(float z){vec4 b=cbBed(z,fract(uGroundSeed*.6180339)*97.);return vec4(b.x,b.y,b.z,b.w);}
+${ledgesGLSL}
 const float gsScanOf[6]=float[6](${scanIndex});
 // One scan layer, triplanar: colour and height (c), tangent normals carried to the planet frame and roughness (n).
 void gsScan(int layer,vec3 tile,vec3 tri,vec3 geo,out vec4 c,out vec4 n){
@@ -80,9 +89,17 @@ GroundOut groundSurface(GroundIn g){
   float c=clamp(dot(geo,g.up),.02,1.),steep=sqrt(1.-c*c)/c;
   float crest=g.fields.x,flow=g.fields.y,moisture=g.fields.z,plants=g.fields.w;
   float noise=gsHash(dot(floor(g.tile/7.),vec3(1.,57.,113.))+uGroundSeed)*.5+.25*gsHash(dot(floor(g.tile/1.9),vec3(1.,57.,113.)))+.125;
+  float spreadN;if((uGroundFix&2)!=0)noise=twNoiseAt(g.tile,g.footprint,spreadN);
   float sunward=dot(normalize(geo-g.up*dot(geo,g.up)+1e-6),normalize(uGroundSun-g.up*dot(uGroundSun,g.up)+1e-6))*min(1.,steep*3.);
   float w[6];
   gsSplat(steep,crest,flow,moisture,g.height,g.lat,sunward,uGroundClock.z,noise,plants,w);
+  // the flats: bare patches take a share of the cover to the soil
+  float bareM=0.;vec4 mc=vec4(1.,0.,1.,1.);
+  if((uGroundFix&4)!=0){mc=mcMacro(g.tile,.5,moisture,g.footprint,bareM);w[2]+=w[4]*bareM;w[4]*=1.-bareM;}
+  // the strata's relief: the eye's ray into it, the sun and sky past its ledges
+  LedgeOut L;L.offset=vec3(0.);L.normal=geo;L.sun=1.;L.sky=1.;
+  if((uGroundFix&1)!=0)L=lgLedges(g.rel,geo,g.up,g.height+g.lift,normalize(uGroundSun),g.footprint,w[0]*smoothstep(.35,.75,sqrt(1.-c*c)),uGroundLayers>2?24:12);
+  vec3 tileL=g.tile+L.offset;float heightL=g.height+dot(L.offset,g.up);
   // the three heaviest layers
   int k0=0,k1=1,k2=2;
   for(int i=0;i<6;i++)if(w[i]>w[k0])k0=i;
@@ -90,9 +107,9 @@ GroundOut groundSurface(GroundIn g){
   k2=-1;if(uGroundLayers>2)for(int i=0;i<6;i++)if(i!=k0&&i!=k1&&w[i]>.02&&(k2<0||w[i]>w[k2]))k2=i;
   vec3 tri=gsTriplanar(geo);
   vec4 c0,n0,c1=vec4(0.),n1=vec4(0.),c2=vec4(0.),n2=vec4(0.);
-  gsScan(k0,g.tile,tri,geo,c0,n0);
-  if(w[k1]>.02)gsScan(k1,g.tile,tri,geo,c1,n1);
-  if(k2>=0)gsScan(k2,g.tile,tri,geo,c2,n2);
+  gsScan(k0,tileL,tri,geo,c0,n0);
+  if(w[k1]>.02)gsScan(k1,tileL,tri,geo,c1,n1);
+  if(k2>=0)gsScan(k2,tileL,tri,geo,c2,n2);
   // join by height: the higher surface shows within a band
   float a0=gsJoinTop(w[k0],c0.a),a1=gsJoinTop(w[k1]>.02?w[k1]:0.,c1.a),a2=gsJoinTop(k2>=0?w[k2]:0.,c2.a);
   float top=max(a0,max(a1,a2))-${'0.2'};
@@ -104,7 +121,7 @@ GroundOut groundSurface(GroundIn g){
   vec3 bump=j.x*n0.xyz+j.y*n1.xyz+j.z*n2.xyz;
   // strata on bare bedrock
   float rock=(k0==0?j.x:0.)+(k1==0?j.y:0.)+(k2==0?j.z:0.),lean;
-  float band=cbBands(g.height,g.lift,g.footprint,vec2(0.),uGroundSeed,lean);
+  float band=cbBands(heightL,g.lift,g.footprint,vec2(0.),uGroundSeed,lean);
   // a hard bed is a warmer sandstone, a soft one a cooler shale; a cut-back bed is in its ledge's shade
   vec3 hue=band>1.?mix(vec3(1.),vec3(1.06,1.,.9),band-1.):mix(vec3(1.),vec3(.92,.97,1.05),1.-band);
   albedo*=mix(vec3(1.),band*hue,rock);
@@ -116,15 +133,29 @@ GroundOut groundSurface(GroundIn g){
   // share, and only on near-level ground and out of the crests
   float level=.32*uGroundClock.y;
   float pool=step(.001,uGroundClock.y)*smoothstep(level+.04,level-.04,height)*(1.-smoothstep(.06,.18,steep))*(1.-smoothstep(0.,.4,crest))*(1.-w[5]);
-  gsWet(albedo,rough,cav.z*(1.-w[5]),pool,porosity,sheen);
+  // the flats' tone, clumps and their darks, on the cover's share
+  float coverJ=(k0==4?j.x:0.)+(k1==4?j.y:0.)+(k2==4?j.z:0.);
+  if((uGroundFix&4)!=0){
+    float b2;vec4 m2=mcMacro(g.tile,height,moisture,g.footprint,b2);
+    vec3 straw=albedo*vec3(1.35,1.12,.62);
+    albedo=mix(albedo,mix(albedo,straw,m2.y)*m2.x*m2.z,coverJ);
+    mc.w=mix(1.,m2.w,coverJ);
+  }
+  float wetHere=cav.z*(1.-w[5]);
+  if((uGroundFix&8)!=0){
+    vec2 m=wmMottle(wetHere,g.tile,height,steep,1.-rough,g.footprint);
+    gsWet(albedo,rough,m.x,pool,porosity,sheen*m.y/max(m.x,1e-3));
+    wetHere=m.x;
+  }else gsWet(albedo,rough,wetHere,pool,porosity,sheen);
   GroundOut o;
   o.albedo=albedo;
-  o.normal=normalize(geo+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
+  o.normal=normalize(L.normal+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
   o.roughness=clamp(rough,.03,1.);
   o.metalness=0.;
   // the scans' own cavities, faded where a pixel spans more than a stone
-  o.ao=ledge*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
-  o.wet=max(cav.z*(1.-w[5]),pool);
+  o.ao=((uGroundFix&1)!=0?1.:ledge)*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint))*L.sky*mc.w;
+  o.sun=L.sun;
+  o.wet=max(wetHere,pool);
   return o;
 }
 `;
