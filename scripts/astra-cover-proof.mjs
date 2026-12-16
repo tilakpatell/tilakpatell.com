@@ -11,7 +11,8 @@
 //   subjects: plants (trees at their kind's height, the sward, light in shade),
 //             cover (the near ground's scanned layers), relief (the ground's detail),
 //             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
-//             world-cover (a world's own layers and rules), together (cover, plants and relief: the set
+//             world-cover (a world's own layers and rules), flight-ice and flight-temperate (a planet from orbit
+//             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
 //             proposed as every level's default)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
@@ -39,6 +40,18 @@ const PELARA = 'u1:mw:0:2';
 const ERG = [90, 50];
 const COAST = [-54.099336, -15.125088], FOREST = [-160.2, -28.2], GRASS = [-151.2, -27.91], SWAMP = [-146.47621, 23.98206], TAIGA = [-140.64, -47.8], ALPINE = [-34.56, -11.14], JUNGLE = [-56.045, 6.18];
 const foot = (site, heading = 0) => ({ site, km: 0.0017, look: 0.03, heading });
+// the switches a hosted flight draws at every level (src/components/expanse/flight/hosted/levels.js)
+const HOSTED = ['plants', 'sea-optics', 'air', 'clouds'];
+// one site from orbit to standing: the heights a planet is held to a photograph at
+const descent = (site) => ({
+  'from-orbit': { site, orbit: 1.6 },
+  'from-60km': { site, km: 60, look: -0.45 },
+  'from-10km': { site, km: 10, look: -0.35 },
+  'from-2km': { site, km: 2, look: -0.28, shimmer: true },
+  'from-100m': { site, km: 0.1, look: -0.2 },
+  'from-8m': { site, km: 0.008, look: -0.12 },
+  'standing': foot(site),
+});
 export const SUBJECTS = {
   plants: {
     at: PELARA, old: [], new: ['plants'], low: 'forest-on-foot',
@@ -133,6 +146,10 @@ export const SUBJECTS = {
       'jungle-on-foot': foot(JUNGLE),
     },
   },
+  // a planet as it is flown, height by height: what a hosted flight draws today (hosted/levels.js's switches)
+  // against the same with the ground's own two, relief and cover. An ice world (Kora) and a temperate one.
+  'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'cover'], low: 'from-8m', shots: descent([40, 20]) },
+  'flight-temperate': { at: PELARA, old: HOSTED, new: [...HOSTED, 'relief', 'cover'], low: 'from-8m', shots: descent(GRASS) },
 };
 
 /** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */
