@@ -212,6 +212,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # a failed proof says so in one line on the ref's open pull request (scripts/desktop/proof.mjs failed)
+  tell:
+    needs: [plan, preflight, proof]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Tell the lane
+        run: node scripts/desktop/proof.mjs failed --ref "$PROOF_REF" --run "$GITHUB_RUN_ID" --step "$STEP"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STEP: ${{ needs.plan.result == 'failure' && 'the plan (its inputs)' || needs.preflight.result == 'failure' && 'the preflight (Windows)' || 'the proof on the desktop' }}
+
   # the evidence, as a pull request to the ref, made here and not on the desktop
   evidence:
     needs: proof

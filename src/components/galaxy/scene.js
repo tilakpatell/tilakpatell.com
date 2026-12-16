@@ -2409,6 +2409,7 @@ export async function create(canvas, ctx) {
     frame.cluster = clusterPart;
     frame.speed = speedPart;
     frame.kills = state.kills;
+    frame.damage = struck.damage(); // (the four systems' lamps: runtime/hud/flight)
     frame.alt = null; // (the galaxy's space has no floor or ceiling)
     frame.wanted = null; // (nor its law)
     cluster.buffs(props.buffs?.current ?? null, on ? buffsNow() : NO_BUFFS);
@@ -2499,6 +2500,7 @@ export async function create(canvas, ctx) {
     v.lockText = null;
     v.bracket = undefined;
     v.lead = state.lead;
+    v.quality = sight.quality(); // (how far the lead is trusted: the pip's two halves, runtime/hud/flight)
     v.life = sightIn.life;
     v.missile = state.missile;
     v.incoming = state.incoming ?? null;

@@ -16,6 +16,8 @@ const names = {
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
   training: 'Training room',
+  gunnery: 'Gunnery',
+  control: 'Flight control',
 };
 // the stations' views are reached from their stations, not from the rooms' row
 const all = { ...names, ...STATION_NAMES };

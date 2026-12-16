@@ -1,0 +1,122 @@
+// The decks' crew: unnamed Imperial officers and stormtroopers, the owner's
+// own 2017 bodies with the game's own clips (lib/three/walrus, animator),
+// standing their posts and walking their beats in the walked rooms. An
+// addition beside each room, never part of it: nothing of the room moves
+// for them. By the living cast's rules they have no names and no lines.
+//
+//   posts: [{ id, kind: 'officer' | 'trooper', at: [x, z], y?, yaw?, beat?: [[x, z], …], pace? }]
+//     a post with no beat stands at ease facing `yaw` (0 the bow, −z); one
+//     with a beat walks it end to end and back, waiting WAIT seconds at each end
+//   beatAt(post, seconds) → { x, z, yaw, speed }   where a post's figure is (pure)
+//   lengthOf(beat) → metres (pure)
+//   createCrew(scene, posts, { level, camera }) → Promise<{ figures, update(dt), dispose() }>
+//     every figure loaded before it resolves (the loader waits for the room);
+//     a body that will not load leaves its post empty and is named in `missing`
+
+import * as T from 'three';
+import { createAnimator } from '../../lib/three/animator';
+import { createAnimBudget } from '../../lib/three/animBudget';
+import { cutFor, faceAlongZ, loadWalrusBody, packUrls } from '../../lib/three/walrus';
+
+export const BODIES = Object.freeze({
+  officer: '/models/galaxy/bf2017/crew/officer.glb',
+  trooper: '/models/galaxy/bf2017/crew/stormtrooper.glb',
+});
+export const WAIT = 4; // seconds stood at each end of a beat
+export const PACE = 1.15; // metres a second: a watch-keeper's walk
+// The game's own unarmed clips (lib/three/walrusSets/npc.js): hands empty, never a rifle's hold.
+export const STAND = 'idle.patrol';
+export const WALK = 'loco.patrol';
+
+export const lengthOf = (beat = []) => beat.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - beat[i][0], p[1] - beat[i][1]), 0);
+
+export function beatAt(post, seconds = 0) {
+  const beat = post.beat;
+  if (!beat || beat.length < 2) return { x: post.at[0], z: post.at[1], yaw: post.yaw ?? 0, speed: 0 };
+  const pace = post.pace ?? PACE;
+  const length = lengthOf(beat);
+  const leg = length / pace + WAIT;
+  const t = ((seconds % (2 * leg)) + 2 * leg) % (2 * leg);
+  const back = t >= leg;
+  const along = Math.min(length, (back ? t - leg : t) * pace);
+  const walking = along < length;
+  // the way out, or the same way back
+  let left = back ? length - along : along;
+  let i = 0;
+  while (i < beat.length - 2 && left > Math.hypot(beat[i + 1][0] - beat[i][0], beat[i + 1][1] - beat[i][1])) {
+    left -= Math.hypot(beat[i + 1][0] - beat[i][0], beat[i + 1][1] - beat[i][1]);
+    i++;
+  }
+  const [ax, az] = beat[i], [bx, bz] = beat[i + 1];
+  const span = Math.hypot(bx - ax, bz - az) || 1;
+  const k = Math.min(1, left / span);
+  const sign = back ? -1 : 1;
+  // yaw 0 faces −z: the heading of the leg, turned about at its far end
+  const yaw = Math.atan2(-(bx - ax) * sign, -(bz - az) * sign);
+  return { x: ax + (bx - ax) * k, z: az + (bz - az) * k, yaw, speed: walking ? pace : 0 };
+}
+
+export async function createCrew(scene, posts, { level = 'high', camera = null } = {}) {
+  const packs = packUrls(null);
+  const root = new T.Group();
+  root.name = 'deck-crew';
+  const missing = [];
+  const figures = (await Promise.all(posts.map(async (post, n) => {
+    const url = BODIES[post.kind];
+    const body = await loadWalrusBody(cutFor(url, level), { packs })
+      .catch(() => loadWalrusBody(cutFor(url, 'low'), { packs }))
+      .catch(() => null);
+    if (!body) {
+      missing.push(post.id);
+      return null;
+    }
+    faceAlongZ(body.model);
+    const holder = new T.Group();
+    holder.add(body.model);
+    holder.userData.crew = post.id;
+    body.model.traverse((o) => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = true;
+    });
+    root.add(holder);
+    const anim = createAnimator(body.model, { clips: body.clips, library: false, seed: 17 + n * 31 });
+    if (anim.has(STAND)) anim.base(STAND, { fade: 0 });
+    return { post, holder, anim, walking: false };
+  }))).filter(Boolean);
+  scene.add(root);
+  const budget = createAnimBudget({ near: 14, far: 40, max: 12 });
+  let clock = 0;
+  function place() {
+    for (const { post, holder } of figures) {
+      const at = beatAt(post, clock + (post.offset ?? 0));
+      holder.position.set(at.x, post.y ?? 0, at.z);
+      // (a 2017 body faces +z: half a turn puts it on the deck's yaw, whose 0 is the bow)
+      holder.rotation.y = at.yaw + Math.PI;
+    }
+  }
+  place();
+  return {
+    root, figures, missing,
+    update(dt) {
+      clock += dt;
+      budget.frame();
+      for (const f of figures) {
+        const at = beatAt(f.post, clock + (f.post.offset ?? 0));
+        f.holder.position.set(at.x, f.post.y ?? 0, at.z);
+        f.holder.rotation.y = at.yaw + Math.PI;
+        const walking = at.speed > 0;
+        if (walking !== f.walking) {
+          f.walking = walking;
+          const clip = walking ? WALK : STAND;
+          if (f.anim.has(clip)) f.anim.base(clip, { fade: 0.35 });
+        }
+        f.anim.locomote({ move: walking ? 0.5 : 0, speed: at.speed, side: 0, turn: 0, down: 0, air: 0 });
+        f.anim.update(dt, { lodRate: budget.rate(f.holder.position, camera) });
+        f.anim.post?.(dt);
+      }
+    },
+    dispose() {
+      for (const f of figures) f.anim.dispose?.();
+      root.parent?.remove(root);
+    },
+  };
+}

@@ -58,8 +58,7 @@ export function boltFrom(watch, battery, dir, mounts) {
 export function fireByHand(watch, battle, id, dir, mounts) {
   const battery = watch.ship().batteries[id];
   if (!battery) return { ok: false, why: 'battery' };
-  // (a point-defence gun laid by hand is laid on fighters: what its bolt can harm is the bolt's own rule)
-  const r = watch.give({ type: 'fire', battery: id, target: { dir, small: KINDS[battery.kind].small } });
+  const r = watch.give({ type: 'fire', battery: id, target: { dir } });
   if (r.ok) spawnBolt(battle, { ...boltFrom(watch, battery, dir, mounts), by: 'ship' });
   return r;
 }

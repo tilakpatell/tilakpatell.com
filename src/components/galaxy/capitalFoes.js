@@ -22,10 +22,8 @@ import { templateFor } from './battles';
 import { gunsOf } from './capitalHardpoints';
 import { finishShip, MODELS } from './models';
 
-// a kind's true length: the hull table's, or the battles' own where that table has none
-// (./battles.js's SIZE, in metres as written there)
-export const BATTLE_METRES = Object.freeze({ venator: 1137, acclamator: 752, munificent: 825, providence: 1088, lucrehulk: 3170, interdictor: 600, hammerhead: 315 });
-export const metresOf = (kind) => HULLS[kind]?.metres ?? BATTLE_METRES[kind] ?? null;
+// a kind's true length: the hull table's (src/data/hulls.js, the one table)
+export const metresOf = (kind) => HULLS[kind]?.metres ?? null;
 // whose fire a kind's is, for its bolts' colour
 export const FIRE = Object.freeze({ venator: 'republic', acclamator: 'republic', lucrehulk: 'separatist', munificent: 'separatist', providence: 'separatist', destroyer: 'empire', lightcruiser: 'empire', gozanti: 'empire', interdictor: 'empire' });
 export const fireOf = (kind) => FIRE[kind] ?? 'rebel';

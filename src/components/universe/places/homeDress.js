@@ -14,7 +14,7 @@
 // name, fetched with the station, so a station’s set pieces are in no other
 // station’s download): what moves or is built in code there beyond the
 // models and panels the plan places. It exports
-//   createScene({ id, tier, accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
+//   createScene({ id, tier, detail (the quality level in force, where tier is the renderer’s), accent, plan, things, words, inRoom(room, object) → object, keep(disposable)
 //     → it, load, url(piece), shows(room), doing }) → { ready?, update?(dt, me), use?(spot, me),
 //     offers?(spot), flags?(), lit?(), dispose?() } | null
 // inRoom: the object drawn only while its room is (as the panels are); keep: disposed with the station;
@@ -28,7 +28,7 @@
 //
 //   homeUrl(piece, tier) → a model’s file: its high-detail cut on high and ultra (Meshy’s own 2,048 maps), its
 //     full one on mid (1,024) and its light one on low (512, fewer triangles)
-//   createHomeDress(id, { tier, accent, load, forget, scenes, things, stage }) → {
+//   createHomeDress(id, { tier, detail?, accent, load, forget, scenes, things, stage }) → {
 //     root, ready (the models, the pictures and the station’s own scene in hand, or given up), shows(fn),
 //     folk (who is in it: homeFolk.js’s, or null for nobody),
 //     update(dt, me),
@@ -91,7 +91,7 @@ function quad(p, cell, size) {
   return g;
 }
 
-export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = loadGLTF, forget = forgetGLTF, scenes = SCENES, things: given = null, stage = null } = {}) {
+export function createHomeDress(id, { tier = 'high', detail = tier, accent = '#cfe8ff', load = loadGLTF, forget = forgetGLTF, scenes = SCENES, things: given = null, stage = null } = {}) {
   const u = byId(id);
   const root = new THREE.Group();
   root.name = 'home-things';
@@ -349,7 +349,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
   const sceneIn = Promise.resolve(scenes[`./home/${id}Scene.js`]?.())
     .then((m) => {
       if (gone || !m?.createScene) return null;
-      mine = m.createScene({ id, tier, accent, plan: homeInteriorOf(id), things, words, inRoom, add: (o) => (root.add(o), o), stage, keep, load: (url) => (urls.add(url), load(url)), url: (piece) => homeUrl(piece, tier), shows: (room) => showsFn(room), doing }) ?? null;
+      mine = m.createScene({ id, tier, detail, accent, plan: homeInteriorOf(id), things, words, inRoom, add: (o) => (root.add(o), o), stage, keep, load: (url) => (urls.add(url), load(url)), url: (piece) => homeUrl(piece, tier), shows: (room) => showsFn(room), doing }) ?? null;
       return mine?.ready;
     })
     .catch(() => null);
