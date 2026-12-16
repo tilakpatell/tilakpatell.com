@@ -23,3 +23,10 @@ describe('the Falcon’s rooms for the walk', () => {
     expect(airOf().beams).toEqual([]);
   });
 });
+
+describe('the air’s exposure', () => {
+  it('names the exposure a build’s lamps were set for, and none when it is the walk’s own', () => {
+    expect(airOf({ lamps: [] }, { exposure: 1 }).exposure).toBe(1);
+    expect('exposure' in airOf({ lamps: [] })).toBe(false);
+  });
+});

@@ -22,6 +22,7 @@ import { buildCabin } from '../../falcon/cockpit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FALCON, PARTS, RING } from './falcon';
 import { finishRoom } from './rooms/finish';
+import { airOf } from './rooms/air';
 import { bakeStationAO, withAO } from '../stationFinish';
 import { teachFinish } from '../../../lib/three/light/finish';
 import { liftFor } from '../../../lib/three/light/aoBake';
@@ -335,6 +336,7 @@ export async function buildInside({ tier = 'high' } = {}) {
     },
     glass,
     ao,
+    air: airOf({ lamps }), // (the shafts and haze under its ceiling lamps, for the walk's picture)
     emissives: [...k.emissives, ...cabin.emissives],
     solids: [{ box: table }, { box: station }],
     dispose() {

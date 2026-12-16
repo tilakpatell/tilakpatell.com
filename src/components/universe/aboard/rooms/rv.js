@@ -16,10 +16,12 @@ import { boxUV, bakeStationAO, withAO } from '../../stationFinish';
 import { teachFinish } from '../../../../lib/three/light/finish';
 import { liftFor } from '../../../../lib/three/light/aoBake';
 import { COACH, RV } from './rvPlan';
-import { airOf as falconAir } from './falcon';
+import { airOf } from './air';
 
 export const plan = RV;
-export const airOf = falconAir;
+export { airOf };
+// (the coach's lamps were set under the picture's one exposure, not the walk's own: its air says so)
+export const RV_EXPOSURE = 1;
 
 const W = COACH.width / 2;
 const H = COACH.height;
@@ -257,6 +259,7 @@ export async function buildInside({ tier = 'high' } = {}) {
     sun,
     glass,
     ao,
+    air: airOf({ lamps }, { exposure: RV_EXPOSURE }),
     solids: [],
     aim(dir) {
       star.position.set(dir.x * 280, dir.y * 280, 2 + dir.z * 280);
