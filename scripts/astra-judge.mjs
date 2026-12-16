@@ -18,10 +18,12 @@
 //                  frame. 3840x2160 is the owner's proof size (minutes a frame in software GL: name the shots).
 //   --jobs n       worlds drawn at once (default 2; 1 on a shared machine)
 //   --keep         leave a world whose <out>/<world>/shots.json exists as it is
-//   --only a,b     these worlds (ids of worlds.json), in this order      --shots a,b   these shots (ultra-low-noon, shimmer-a, ...)
+//   --only a,b     these worlds (ids of worlds.json), in this order; given more than once, the lists join      --shots a,b   these shots (ultra-low-noon, shimmer-a, ...)
 //   --src dir      another checkout's src/astra (a lane's worktree), read only
 //   --elevate a,b  Astra's switches (src/astra/elevate.js) set for the run; none by default
 //   --frames n     frames drawn after a camera is placed before its capture (default 3)
+//   --minutes n    start no world n minutes after the run began (a desktop script stops at 40: --minutes 34,
+//                  then the next run with --keep and the same --out resumes); no limit by default
 //   --out dir      default lab/astra-judge/shots (git-ignored: pictures are remade, not committed)
 //
 // Writes <out>/<world>/<quality>-<view>-<time>.jpg (JPEG at 95; a PNG at 3840 wide or more, and for the shimmer triple) and
@@ -37,7 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
-import { parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel } from './lib/judge-run.mjs';
+import { mayStart, parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel } from './lib/judge-run.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
@@ -50,7 +52,8 @@ const SIZE = parseSize(arg('size'));
 const { width: W, height: H } = SIZE;
 const JOBS = Number(arg('jobs', '2'));
 const FRAMES = parseFrames(arg('frames')); // frames drawn after a camera is placed (and its ground is ready) before the capture
-const only = arg('only', '')?.split(',').filter(Boolean);
+// --only may be given more than once (the desktop's runner takes an argument of at most 200 characters): the lists join in order
+const only = process.argv.flatMap((a, i) => (a === '--only' ? (process.argv[i + 1] ?? '').split(',') : [])).filter(Boolean);
 const shotsOnly = arg('shots', '')?.split(',').filter(Boolean); // e.g. ultra-low-noon, for a timing run
 const { worlds } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-judge/worlds.json'), 'utf8'));
 // --only keeps its own order (the worlds wanted first, when a long run may be stopped); an id that is not a world is refused
@@ -131,9 +134,17 @@ async function survey(w) {
 
 console.log(`astra-judge: ${list.length} worlds at ${sizeLabel(SIZE)}, ${JOBS} at a time, ${FRAMES} frames a settle (limit ${Math.round(LIMIT / 1000)} s)`);
 const queue = list.filter((w) => !process.argv.includes('--keep') || !existsSync(join(OUT, w.id, 'shots.json')));
+const began = Date.now();
+const MINUTES = arg('minutes');
+mayStart(began, began, MINUTES); // a bad --minutes is refused before any world
 await Promise.all(Array.from({ length: JOBS }, async () => {
-  while (queue.length) await survey(queue.shift()).catch((e) => console.error('world failed', e));
+  while (queue.length && mayStart(began, Date.now(), MINUTES)) await survey(queue.shift()).catch((e) => console.error('world failed', e));
 }));
+// what the budget left: the same command with --keep and the same --out draws these next
+const left = queue.map((w) => w.id);
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, 'left.json'), `${JSON.stringify({ minutes: MINUTES ?? null, left }, null, 1)}\n`);
+if (left.length) console.log(`astra-judge: the budget of ${MINUTES} minutes left ${left.length} worlds: ${left.join(',')}`);
 await browser.close();
 await server.close();
 rmSync(HOST, { recursive: true, force: true });

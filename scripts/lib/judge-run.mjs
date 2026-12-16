@@ -9,6 +9,18 @@ export const DIAGNOSTIC = Object.freeze({ width: 512, height: 288 });
 /** The owner's size for a proof frame. */
 export const NATIVE = Object.freeze({ width: 3840, height: 2160 });
 
+/**
+ * `--minutes n`: whether a new world may start, n minutes after the run began. A desktop script is stopped at 40
+ * minutes, so a long survey starts no world past its budget, writes what it reached, and the next run resumes with
+ * `--keep`. No budget (null, 0 or absent) is no limit.
+ */
+export function mayStart(startMs, nowMs, minutes) {
+  if (minutes == null || minutes === '') return true;
+  const m = Number(minutes);
+  if (!Number.isFinite(m) || m < 0) throw new Error(`--minutes wants a number of minutes, 0 for no limit; got "${minutes}"`);
+  return m === 0 || nowMs - startMs < m * 60000;
+}
+
 /** `--size WxH` as { width, height }; the diagnostic size when it is not given. */
 export function parseSize(text) {
   if (text === undefined) return { ...DIAGNOSTIC };
