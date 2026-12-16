@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { HARDPOINTS, HEAVY_BATTERIES, TURRET, aimTurret, muzzleOf, loadTurrets, mountTurrets, recoilTurret, turretAt, turretFile } from './destroyerTurrets';
 
 // The gun house as its file has it: a house and its barrels along −Z, the barrels' pitch axis in the top node's extras.
@@ -8,7 +8,7 @@ function gun() {
   const scene = new THREE.Group();
   const top = new THREE.Group();
   top.name = 'Imperial_turbolaser';
-  top.userData.pivot = [0, 0.34, -0.55];
+  top.userData.pitchAt = [0, 0.34, -0.55];
   const house = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 1.4), new THREE.MeshStandardMaterial());
   house.name = 'House';
   house.position.y = 0.35;
@@ -106,13 +106,16 @@ describe('the hull’s eight heavy turrets', () => {
     const m = turretAt(root, 'starboard-1');
     const [hx, hy, hz] = HARDPOINTS['starboard-1'];
     const k = TURRET.span / 1.4;
-    // at rest, laid to the bow: ahead of the house, above the drum, the pair either side of the turret's middle
+    // at rest, laid to the bow: ahead of the house, above the drum; eight mouths, two rows of four about the middle
     const a = muzzleOf(m, 0);
-    const b = muzzleOf(m, 1);
+    const b = muzzleOf(m, 3);
     expect(a.z).toBeCloseTo(hz - 0.95 * k, 6);
-    expect(a.y).toBeCloseTo(hy + 0.34 * k, 6);
+    expect(a.y).toBeCloseTo(hy + (0.34 + 0.05) * k, 6);
+    expect(muzzleOf(m, 4).y).toBeCloseTo(hy + (0.34 - 0.05) * k, 6);
     expect((a.x + b.x) / 2).toBeCloseTo(hx, 6);
-    expect(b.x - a.x).toBeCloseTo(0.25 * k, 6);
+    expect(b.x - a.x).toBeCloseTo(3 * 0.125 * k, 6);
+    expect(muzzleOf(m, 8).distanceTo(a)).toBeLessThan(1e-9); // (taken round)
+    expect(m.userData.gun.mouth).toHaveLength(8);
     // laid to starboard, the mouths are outboard of the mount
     aimTurret(m, -Math.PI / 2, 0);
     expect(muzzleOf(m, 0).x).toBeGreaterThan(hx + 10);
@@ -144,6 +147,14 @@ describe('the hull’s eight heavy turrets', () => {
       const f = new URL(`../../../public${turretFile(level)}`, import.meta.url);
       expect(existsSync(f), turretFile(level)).toBe(true);
       expect(statSync(f).size).toBeLessThan(most);
+      // the file's own top node: a House and its Barrels, the pitch axis as `pitchAt` (never `pivot`, which the shared
+      // loader takes for its own use and moves the parts by)
+      const bytes = readFileSync(f);
+      const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
+      const top = json.nodes.find((n) => n.name === 'Imperial turbolaser');
+      expect(top.extras.pitchAt).toHaveLength(3);
+      expect(top.extras.pivot).toBeUndefined();
+      expect(json.nodes.map((n) => n.name).sort()).toEqual(['Barrels', 'House', 'Imperial turbolaser']);
     }
   });
   it('leaves the hull as it was when the file will not load', async () => {

@@ -57,7 +57,8 @@
 //   near() → [{ id, at, r, air }]: every generated body and rogue world near, the top of its air with it (holdOff.js)
 //   capitalOffer() → { id, name } | null at a landable world within reach of a capital ship
 //   capital(id, mode) → true when the ship began its chosen descent from the hold
-//   hold(id): play the entry shots while the world is prepared. skip(id):
+//   hold(id): play the entry shots while the world is prepared (with less motion, the view held still). keep(id):
+//   the world is still coming, so the hold is kept HELD.stall more. skip(id):
 //     cut to the site. release(id): let the site shot finish when ready.
 //   shot() → the camera view for this frame, or null for the usual chase
 //   ride(dt, t) → true while it dives; diving() → the body's id, or null
@@ -441,7 +442,7 @@ export function createSceneLanding(deps = {}) {
     // frame behind, it jumped on the screen as the dive began)
     m?.group.position.set(s.x, s.y, s.z);
     const from = { q: m ? m.group.quaternion.clone() : null, pivot: m?.pivot ? m.pivot.quaternion.clone() : null, bank: s.bank ?? 0, lean: s.lean ?? 0, heading: s.heading ?? 0 };
-    const d = { id: b.id, size, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : why === 'hot' ? roughFx : diveHeldFx, cloud, air, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity, hold: false, release: null, whole: false, route: null };
+    const d = { id: b.id, size, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : why === 'hot' ? roughFx : diveHeldFx, cloud, air, start: clock(), tau: 0, waited: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity, hold: false, release: null, whole: false, route: null };
     // a generated planet's show is its own air's, and holds in its cloud while the page makes its
     // ground behind it (hold()); never held, it goes whole from the hand-off, as the dive always has
     if (how === 'land')
@@ -515,8 +516,9 @@ export function createSceneLanding(deps = {}) {
     }
     // (held for its ground: no route goes. It holds in its cloud till the page lets it go, release(),
     // and says so, for the page to put its panels away; with less motion there is no show to hold in)
-    if (d.hold && !reduced) {
-      d.giveAt = d.tau + HELD.most;
+    if (d.hold) {
+      // (on the hold's own clock, which a held frame spends a second of at most: ride())
+      d.giveAt = d.waited + HELD.most;
       emit({ type: 'land', what: 'hold', id: d.id });
       return;
     }
@@ -535,9 +537,10 @@ export function createSceneLanding(deps = {}) {
   const heldDive = (id) => (dive && dive.id === id && dive.how === 'land' && dive.hold ? dive : null);
   function hold(id) {
     const d = dive;
-    if (!d || d.id !== id || d.how !== 'land' || !d.route || reduced || d.handed) return false;
+    // (with less motion too: the view holds still while the world is made, and never a cover)
+    if (!d || d.id !== id || d.how !== 'land' || !d.route || d.handed) return false;
     d.hold = true;
-    if (d.air) d.shots ??= link?.shots?.(d.of, { passed: () => d.ready }, d.size / MAP_METRE);
+    if (d.air && !reduced) d.shots ??= link?.shots?.(d.of, { passed: () => d.ready }, d.size / MAP_METRE);
     return true;
   }
   function skip(id) {
@@ -553,6 +556,16 @@ export function createSceneLanding(deps = {}) {
     if (!d) return false;
     d.ready = true;
     if (!d.shots) d.release ??= Math.max(d.tau, DIVE.hand);
+    // (with less motion there is no show to go whole: the still view is the world's to change at once)
+    if (reduced) wholeNow(d);
+    return true;
+  }
+  // the ground is still coming (the page's, at each word of the world's progress): the hold is kept
+  // HELD.stall past now, never shortened. A hold ends on a stall, not on how long a slow machine takes
+  function keep(id) {
+    const d = heldDive(id);
+    if (!d || !d.handed || d.whole) return false;
+    d.giveAt = Math.max(d.giveAt, d.waited + HELD.stall);
     return true;
   }
   function free(id) {
@@ -573,6 +586,8 @@ export function createSceneLanding(deps = {}) {
       d.frame = d.shots.step(tau - d.tau, { skip: d.skip });
       if (d.frame.control) d.release ??= tau;
     }
+    // (the hold's clock: the wall's, less whatever one frame took past HELD.frame)
+    d.waited += Math.min(HELD.frame, Math.max(0, tau - d.tau));
     d.tau = tau;
     d.at = whereIs(d) ?? d.at; // (the body goes on round its star; gone, where it last was)
     if (!reduced) glide(d, tau, t);
@@ -583,7 +598,7 @@ export function createSceneLanding(deps = {}) {
     }
     if (d.handed) d.after++;
     else if (d.frame?.still || tau >= DIVE.hand) hand(d);
-    if (dive === d && tau >= d.giveAt && d.after >= GIVE_UP_FRAMES) cancel();
+    if (dive === d && (d.hold && d.handed && !d.whole ? d.waited : tau) >= d.giveAt && d.after >= GIVE_UP_FRAMES) cancel();
     return true;
   }
 
@@ -725,6 +740,7 @@ export function createSceneLanding(deps = {}) {
     skip,
     shot: () => dive?.view ?? null,
     release,
+    keep,
     free,
     // the flight's world for a route of a dive's (the link's: none with no flight), and its code ahead
     world: (to, state, opts) => link?.world?.(to, state, opts) ?? Promise.resolve(null),

@@ -1,9 +1,10 @@
 // The Star Destroyer's gun house, from Meshy's raw model to the two files the
 // site serves (scripts/meshy-imperial.mjs's `turret` made the task; its raw
-// GLB is lab/meshy/imperial/raw/turbolaser-gun.glb, not shipped). An addition
+// GLB is lab/meshy/imperial/raw/turbolaser-octuple.glb, not shipped: the eight-barrel house the owner asked
+// for on 2026-12-15, an Imperial II's octuple barbette; the twin made first is turbolaser-gun.glb). An addition
 // that sits on the owner's own turret drums; his hull's file is not touched.
 //
-//   node scripts/imperial-turret.mjs [raw.glb]
+//   node scripts/imperial-turret.mjs [raw.glb] [task id]
 //
 // The raw model has its barrels along −X and its middle at the origin. Here
 // it is turned so the barrels point to the bow (−Z, as the hull's), stood on
@@ -19,7 +20,8 @@ import { fileURLToPath } from 'node:url';
 import { io, webReady } from './gen3d/web.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const RAW = process.argv[2] ?? join(ROOT, 'lab/meshy/imperial/raw/turbolaser-gun.glb');
+const RAW = process.argv[2] ?? join(ROOT, 'lab/meshy/imperial/raw/turbolaser-octuple.glb');
+const TASK = process.argv[3] ?? '01a27b85-9a68-71f6-845a-6230575d3cab';
 const OUT = join(ROOT, 'public/models/imperial/turrets');
 export const FRONT = -0.55; // the house's front face, in the raw model's units along the barrels
 export const CUTS = [['turbolaser.glb', 24000, 4096], ['turbolaser.lo.glb', 6000, 1024]];
@@ -72,13 +74,14 @@ async function build(file, tris, tex) {
     top0.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(part)));
   }
   for (const m of root.listMaterials()) m.setName('Turbolaser armour');
-  // (where the barrels pitch: the middle of their height, at the house's front)
-  top0.setExtras({ pivot: [0, +((top + low) / 2).toFixed(4), FRONT], source: 'Meshy text to 3D, meshy-7.5, task 01a27b63-65e8-7024-81b7-c59c19e359ae' });
+  // (where the barrels pitch: the middle of their height, at the house's front. Not named `pivot`: the shared
+  // loader takes an extra of that name for its own use and moves the parts by it)
+  top0.setExtras({ pitchAt: [0, +((top + low) / 2).toFixed(4), FRONT], source: `Meshy text to 3D, meshy-7.5, task ${TASK}` });
   prim.dispose();
   const { before, after } = await webReady(doc, { tris, tex, acrossSeams: true });
   await mkdir(OUT, { recursive: true });
   await gio.write(join(OUT, file), doc);
-  console.log(file, `${Math.round(before)} → ${Math.round(after)} triangles`, `${(await stat(join(OUT, file))).size} bytes`, JSON.stringify(top0.getExtras().pivot), `house ${house.length / 3} barrels ${barrels.length / 3} raw`);
+  console.log(file, `${Math.round(before)} → ${Math.round(after)} triangles`, `${(await stat(join(OUT, file))).size} bytes`, JSON.stringify(top0.getExtras().pitchAt), `house ${house.length / 3} barrels ${barrels.length / 3} raw`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) for (const cut of CUTS) await build(...cut);

@@ -3,6 +3,8 @@ import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { deckLight } from './deckLight'
 import { createCrew } from './deckCrew'
+import { beamsOf, createLamps } from './deckLamps'
+import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -32,9 +34,16 @@ export const HANGAR_PROPS = Object.freeze([
   { kind: 'crate', x: 14.6, z: 26, yaw: 0.2 }, { kind: 'crate', x: 15.7, z: 26.4, yaw: -0.3 }, { kind: 'crate', x: 15.1, z: 27.5, yaw: 0.9 },
   { kind: 'crate', x: -4.6, z: 18.5, yaw: 0.4 }, { kind: 'crate', x: 4.8, z: 6.5, yaw: -0.6 }, { kind: 'barrel', x: 5.4, z: 7.3 },
 ])
+// The hangar's fittings (./deckLamps.js): the two banks of strip lamps, each
+// three tubes abreast over eleven bays, an area light the bank's size; the
+// marker lamps let into the deck along each flight line.
+export const HANGAR_FIXTURES = Object.freeze([
+  ...[-1, 1].map((s) => ({ id: s < 0 ? 'bank-port' : 'bank-starboard', kind: 'bank', at: [s * 6.64, 19.74, 0], size: [2.6, 65.3], colour: [0.75, 0.857, 1], power: 15 })),
+  ...[-1, 1].flatMap((s) => [-20, 0, 20].map((z, i) => ({ id: `line-${s < 0 ? 'port' : 'starboard'}-${i}`, kind: 'glow', at: [s * 4.83, 0.25, z], size: [0.25, 0.25], power: 3, reach: 7 }))),
+])
 export const HANGAR_AIR = Object.freeze({
-  beams: [-1, 1].map((s) => ({ at: [s * 6.64, 19.79, 0], size: [2.6, 65.3], drop: 19.8, spread: 3.6, colour: [0.74, 0.85, 1], strength: 0.55 })),
-  haze: [0.02, 0.026, 0.036], sigma: 0.022, reach: 60, exposure: DECK_EXPOSURE,
+  beams: beamsOf(HANGAR_FIXTURES, { drop: 19.8, spread: 3.6, strength: 0.4 }),
+  haze: [0.0125, 0.013, 0.014], sigma: 0.016, reach: 60, exposure: DECK_EXPOSURE,
 })
 
 // The flight deck's crew (./deckCrew.js), an addition beside the room: a
@@ -71,7 +80,7 @@ export async function hangar(texture){
   env.needsUpdate=true
   scene.environment=env
   scene.environmentIntensity=.71
-  scene.add(new T.HemisphereLight(0xb5cdff,0x455c78,.36))
+  const lamps=createLamps(scene,HANGAR_FIXTURES)
   const light = (x,y,z,c,l) => {
     const d=new T.DirectionalLight(c,l)
     d.position.set(x,y,z)
@@ -80,12 +89,6 @@ export async function hangar(texture){
   }
   // Sunlight cuts through the launch aperture, grazing each row in turn.
   const key=light(7,12,-54,0xc6deff,3.1)
-  light(-4,5,4,0xfff7ef,1.06)
-  for(const z of [-19,-6,7,20]){
-    const p=new T.PointLight(0xd1e2ff,197,24)
-    p.position.set(0,9,z)
-    scene.add(p)
-  }
   const plate = new T.MeshStandardMaterial({color:0xffffff,metalness:.58,roughness:.274})
   const glass = new T.MeshStandardMaterial({color:0x283953,metalness:.94,roughness:.096,envMapIntensity:.68,transparent:true,opacity:.32,depthWrite:false})
   const glow = new T.MeshBasicMaterial()
@@ -651,6 +654,12 @@ export async function hangar(texture){
   const crew=await createCrew(scene,HANGAR_CREW,{camera})
   const unshadow=deckLight(scene,key,34)
   crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
-  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR,props:HANGAR_PROPS,crew,
-    update(dt){ crew.update(dt) }, dispose(){ unshadow(); crew.dispose() }}
+  let clock=0
+  return {
+    scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR,props:HANGAR_PROPS,
+    fixtures:HANGAR_FIXTURES, lamps, crew,
+    // the banks drop on the ship's alarm (the capital lane's ship: ./shipState.js)
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    dispose(){ unshadow(); crew.dispose(); lamps.dispose() }
+  }
 }

@@ -3,8 +3,10 @@ import { LAMP_RED, LAMP_WHITE, beamsOf, lightsOf, unlit } from './deckLamps';
 import { BRIDGE_AIR, BRIDGE_FIXTURES } from './bridge';
 import { GUNNERY_AIR, GUNNERY_FIXTURES } from './gunnery';
 import { CONTROL_FIXTURES } from './control';
+import { HANGAR_AIR, HANGAR_FIXTURES } from './hangar';
 
-const ROOMS = { bridge: BRIDGE_FIXTURES, gunnery: GUNNERY_FIXTURES, control: CONTROL_FIXTURES };
+const ROOMS = { bridge: BRIDGE_FIXTURES, hangar: HANGAR_FIXTURES, gunnery: GUNNERY_FIXTURES, control: CONTROL_FIXTURES };
+const AIR = { bridge: BRIDGE_AIR, hangar: HANGAR_AIR };
 
 describe('a deck’s lamps', () => {
   it('makes an area light of a bank and a point light of a glow, in the lamps’ white unless the row says', () => {
@@ -30,10 +32,12 @@ describe('a deck’s lamps', () => {
     for (const f of fixtures) expect(f.at.every(Number.isFinite)).toBe(true);
     expect(fixtures.filter((f) => f.kind === 'bank').every((f) => f.at[1] > 3)).toBe(true);
   });
-  it('gives the air a beam under every bank and under nothing else', () => {
-    const banks = BRIDGE_FIXTURES.filter((f) => f.kind === 'bank');
-    expect(BRIDGE_AIR.beams.length).toBe(banks.length);
-    expect(BRIDGE_AIR.beams.map((b) => b.at)).toEqual(banks.map((f) => f.at));
+  it.each(Object.keys(AIR))('%s: the air has a beam under every bank and under nothing else', (room) => {
+    const banks = ROOMS[room].filter((f) => f.kind === 'bank');
+    expect(AIR[room].beams.length).toBe(banks.length);
+    expect(AIR[room].beams.map((b) => b.at)).toEqual(banks.map((f) => f.at));
+  });
+  it('makes no beam of a glow', () => {
     expect(beamsOf([{ id: 'g', kind: 'glow', at: [0, 1, 0], size: [1, 1], power: 1 }])).toEqual([]);
   });
   it('lights the battle lamps only by the alarm: there is one on the bridge', () => {

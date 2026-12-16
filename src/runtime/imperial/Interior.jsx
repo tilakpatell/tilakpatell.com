@@ -3,6 +3,8 @@ import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
 import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
+import { STATIONS } from '../../lib/capital/stations';
+import { STATION_NAMES, STATION_VERBS } from './capital/deck';
 import './tour.css';
 
 const load = () => import('./tour');
@@ -17,8 +19,15 @@ const names = {
   gunnery: 'Gunnery',
   control: 'Flight control',
 };
+// the stations' views are reached from their stations, not from the rooms' row
+const all = { ...names, ...STATION_NAMES };
+const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
+const HINTS = {
+  sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
+  battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
+};
 
-export default function Interior({ onLeave, way, start, loadDeck, aboard = false }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, aboard = false }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -30,9 +39,10 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, loadDeck, aboard, onForce } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, aboard, onForce } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   const outside = ui.room === 'exterior';
+  const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   return (
@@ -47,10 +57,15 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
               disabled={ui.busy} onClick={() => view.current?.change(id)}>{name}</button>
           ))}
           </nav>
+          <nav aria-label="Stations" className="imperial-rooms">
+            {STATIONS.map(({ id, label, does }) => (
+              <button key={id} type="button" className="hud-btn" title={does} disabled={ui.busy} onClick={() => view.current?.spawn(id)}>{label}</button>
+            ))}
+          </nav>
           {!ui.busy && !ui.error && (
             <p className="imperial-hint hud-chip" aria-live="polite">
-              {outside ? orbitHint : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
-              {walked && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
+              {walked && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
             </p>
           )}
           {walked && !ui.busy && (
@@ -66,7 +81,25 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
         </>}
         thumbs={ui.room && !outside && ui.room !== 'cockpit' && <>
           <Stick onMove={(x, y) => view.current?.move(x, y)} />
-          {walked && touch && (
+          {ui.helm && touch && (
+            <div className="imperial-powers">
+              <TouchButton size={64} aria-label="Engines ahead" onPress={() => view.current?.press('KeyW', true)} onRelease={() => view.current?.press('KeyW', false)}>Ahead</TouchButton>
+              <TouchButton size={64} aria-label="Engines astern" onPress={() => view.current?.press('KeyS', true)} onRelease={() => view.current?.press('KeyS', false)}>Astern</TouchButton>
+              <TouchButton size={52} aria-label="Next target" onPress={() => view.current?.target()}>Target</TouchButton>
+            </div>
+          )}
+          {ui.room === 'battery' && touch && (
+            <div className="imperial-powers">
+              <TouchButton size={76} aria-label="Fire" onPress={() => view.current?.press('Space', true)} onRelease={() => view.current?.press('Space', false)}>Fire</TouchButton>
+              <TouchButton size={52} aria-label="Next battery" onPress={() => view.current?.next()}>Next</TouchButton>
+            </div>
+          )}
+          {ui.room === 'sortie' && touch && (
+            <div className="imperial-powers">
+              <TouchButton size={64} aria-label="Boost" onPress={() => view.current?.press('ShiftLeft', true)} onRelease={() => view.current?.press('ShiftLeft', false)}>Boost</TouchButton>
+            </div>
+          )}
+          {walked && !ui.helm && touch && (
             <div className="imperial-powers">
               {[['push', 'Push'], ['pull', 'Pull'], ['grip', 'Grip'], ['slam', 'Slam'], ['sense', 'Sense']].map(([name, label]) => (
                 <TouchButton key={name} size={52} aria-label={label} onPress={() => view.current?.power(name)}>{label}</TouchButton>
@@ -81,7 +114,18 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
                 aria-pressed={ui.spot === index} onClick={() => view.current?.place(index)}>{name}</button>
             ))}
           </div>
-          {ui.door && !ui.busy && <Prompt touch={touch} verb={ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + names[ui.door].toLowerCase()} onClick={() => view.current?.enter()} />}
+          {ui.helm && ui.attacks && !ui.busy && (
+            <div className="imperial-views" role="group" aria-label="Heavy attacks">
+              {ui.attacks.map(({ id, label, wait }, i) => (
+                <button key={id} type="button" className="hud-btn" disabled={wait > 0} onClick={() => view.current?.attack(id)}>
+                  {touch ? label : `${i + 1} ${label}`}{wait > 0 ? ` · ${wait} s` : ''}
+                </button>
+              ))}
+              <button type="button" className="hud-btn" onClick={() => view.current?.ground()}>{touch ? 'Ground target' : 'G Ground target'}</button>
+            </div>
+          )}
+          {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
+          {ui.door && !ui.busy && <Prompt touch={touch} verb={STATION_VERBS[ui.door] ?? (ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[ui.door].toLowerCase())} onClick={() => view.current?.enter()} />}
         </>}
       >
         {ui.room === 'deck' && !ui.busy && (
@@ -101,7 +145,7 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
             {!failed && <button className="hud-btn" type="button" onClick={() => view.current?.change(ui.entering)}>Retry</button>}
           </div>
         ) : ui.busy ? (
-          <p className="imperial-status hud-chip" role="status">Loading {names[ui.entering]}…</p>
+          <p className="imperial-status hud-chip" role="status">Loading {all[ui.entering]}…</p>
         ) : null}
       </Hud>
     </section>
