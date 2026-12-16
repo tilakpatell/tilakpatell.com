@@ -43,7 +43,6 @@ import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 import { dressShip } from '../../lib/three/shipLook';
 import { dressDeathStar } from './deathStarTrench';
-import { seatDish } from './deathStarDish';
 import { paintCapital } from '../../lib/three/capitalPaint';
 import { plateShip } from './hullPlates';
 
@@ -473,11 +472,7 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
   // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
-  if (kind === 'deathstar') {
-    dressDeathStar(root);
-    // (the dish made for it, in his dish's socket, a cut a level: deathStarDish.js)
-    await seatDish(root, device().detail, loadGLTF);
-  }
+  if (kind === 'deathstar') dressDeathStar(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
