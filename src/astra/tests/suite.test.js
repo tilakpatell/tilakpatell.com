@@ -76,6 +76,7 @@ export const SUITE = [
   'sky-locations.mjs',
   'splashes.mjs',
   'stand.mjs',
+  'strata.mjs',
   'streams.mjs',
   'storms.mjs',
   'sward.mjs',
