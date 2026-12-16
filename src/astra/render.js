@@ -25,6 +25,7 @@ import {climateAt} from './climate.js'
 import {eventPower} from './events.js'
 import {applyStorm} from './storms.js'
 import {createWeather} from './weather.js'
+import {createWeatherCover} from './weathercover.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
 import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
@@ -36,6 +37,7 @@ import {createCover,coverLevel,coverMaterials,coverRows,COVER_SIZE,COVER_DEPTH,C
 import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
+import {fogUniform} from './fog.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -103,6 +105,7 @@ export async function renderer(canvas,host={}){
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
+ if(elevated('clouds'))u.uFog=uniform(new T.Vector4())
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
@@ -129,6 +132,7 @@ export async function renderer(canvas,host={}){
  const reflectGrove=createBackwater()
  // Elevation 'clouds': the air and cloud march in its own target.
  const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam):null
+ const fogBase={world:null,km:0,at:0}
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
@@ -188,7 +192,7 @@ export async function renderer(canvas,host={}){
  craft.update(v.time,v.thrust,v,{gl,cs,cc,cl,ambient})
  gl.clearDepth();gl.render(cs,cc)
  }
- let grove,thumb,weather,rocks
+ let grove,thumb,weather,rocks,weatherCover
  // The cover elevation's layer array. Its size follows the quality level;
  // a change of level rebuilds it once the level has held for two seconds.
  const coverOn=elevated('cover')
@@ -340,6 +344,15 @@ export async function renderer(canvas,host={}){
  if(v.storm){v.flash=v.storm.flash;v.thunder=v.storm.thunder}
  const region=new T.Vector4(),weatherInfo=new T.Vector2()
  if(u.uPrecip)precipUniform(v,o,climate,1,u.uPrecip.value)
+ // Fog on the ground (fog.js). Its base is the ground about the eye, followed
+ // slowly so the layer lies still while the eye crosses rough ground.
+ if(u.uFog){
+  const H=o===earth?8:Math.max((o.air||0)*.10,1e-6)*o.r,groundKm=(eye.length()-1-Math.max(0,v.clearance))*o.r,now=performance.now()
+  if(fogBase.world!==o||!(now-fogBase.at<2000))fogBase.km=groundKm
+  else fogBase.km+=(groundKm-fogBase.km)*(1-Math.exp(-(now-fogBase.at)/20000))
+  fogBase.world=o;fogBase.at=now
+  fogUniform(v,o,climate,weight,H,fogBase.km,u.uFog.value)
+ }
  if(climate){
   region.set(climate.snow*weight,climate.jungle*weight,precip,clamp((climate.humidity-.53)*1.8,0,1)*weight)
   weatherInfo.set(((climate.cloud-.41)*.54+precip*.32)*weight,clamp(climate.wind/9,0,2))
@@ -407,10 +420,11 @@ export async function renderer(canvas,host={}){
  else gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
  if(surfaceReady&&o.k===1)drawIcebergs(gl,v)
  if(woods)grove.draw(gl)
- if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
+ if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
+ if(snowDrift)v.weatherCover=woods&&surfaceReady?(weatherCover??=createWeatherCover(T)).update(gl,v,grove.scene):null
  if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)

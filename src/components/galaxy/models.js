@@ -684,7 +684,8 @@ export function createModels({ prepare = null, plate = null, load: fetchModel = 
         root.traverse((o) => {
           if (!o.isMesh) return;
           if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-          o.material = lodMaterial;
+          // (a far copy with its own maps keeps its material: scripts/galaxy-lod.mjs's TEXTURED)
+          if (!o.material?.map) o.material = lodMaterial;
         });
         lods.set(kind, root);
         return fitLod(kind);

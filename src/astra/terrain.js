@@ -164,7 +164,9 @@ function crater(x,y,z,scale,seed,c=2) {
   return (a*read(v,w,c)+b*read(w,u,c)+g*read(u,v,c))/(a+b+g)-128/255
 }
 // The measured Earth surface is shared with the planet renderer.
-export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide=0,dry=false,regional=false) {
+// footprint: metres one sample stands for (a map's texel, a coarse leaf's step). Relief under two of them
+// fades out, as it does under a pixel in the shader; 0 asks for the ground itself.
+export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide=0,dry=false,regional=false,footprint=0) {
   if(kind===3 || kind===4 || kind===5 || kind===7) return 0
   bake()
   const l=Math.hypot(direction.x,direction.y,direction.z)
@@ -242,16 +244,18 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     const m=radiusKm*1000,cut=drainageCut(drainageTable(seed,radiusKm),x,y,z,h*H*m,m,tide,smooth(.105,.47,h))
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
-  if(kind===1&&!mapped&&!regional&&!building&&!streaming&&h>0&&elevated('streams')){
+  if(kind===1&&!mapped&&!regional&&!building&&!streaming&&h>0&&elevated('streams')&&elevated('drainage')){
     // Streams (streams.js): the valleys of the levels below the network,
-    // cut before relief, which fades on their floors by the bank.
+    // cut before relief, which fades on their floors by the bank. They need
+    // the network: their coarsest rivers end on its floors, where they would
+    // otherwise be followed to the sea.
     const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m)
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
   if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),formsOf(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint,formsOf(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
 }
 // Elevation 'streams' (streams.js): the levels of drainage below the
 // network's. Their nodes stand on the ground as the network left it, without
@@ -314,7 +318,7 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,forms=null) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,forms=null) {
   const zr=base/H,m=radiusKm*1000
   const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
   character.amp*=smooth(.072,1.68,groundBank)
@@ -322,7 +326,7 @@ function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,forms=null) {
   character.sand=sand
   // Elevation 'landforms': what the world's ground carries (landforms.js).
   character.forms=forms
-  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z]),character}
+  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z],footprint),character}
 }
 function baseHeight(n,o,tide) {
   plain++
@@ -433,7 +437,7 @@ export function terrainPatch(v) {
   const fade=dryWeight*edge*(1-smooth(H*.013,H*.025,v.clearance))
   // Relief detail at a point less its value under the eye, unfaded: the
   // same ground the shader draws at that point.
-  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)).h
+  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)).h
   const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100)
   const here=reliefOn?reliefH(up):0
   const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
@@ -545,7 +549,7 @@ export function reliefUniforms(v) {
   const base=baseHeight({x,y,z},o,v.tide||0)
   const sand=worldSand(o.k,o.seed,o.r,o.eq||o.temp||0)
   const forms=formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)
-  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand,forms)
+  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand,0,forms)
   const c=here.character
   return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080),uReliefSand:sand,...formUniforms(forms)}
 }
@@ -556,7 +560,7 @@ export function reliefSlope(direction,o,tide=0,footprint=0) {
   if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return {x:0,y:0,z:0}
   const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
-  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),formsOf(o.k,o.seed,o.r,o.eq||o.temp||0))
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0))
   let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
   const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
   const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z]
