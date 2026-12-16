@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SUBJECTS, plan } from './astra-cover-proof.mjs';
 import { ELEVATIONS } from '../src/astra/elevate.js';
+import { ELEVATE } from '../src/lib/space/astraSwitches.js';
 
 describe('the cover proof’s plan', () => {
   it('gives every subject five angles or more, an orbit, a flight height, an eye height and a second place', () => {
@@ -22,6 +23,14 @@ describe('the cover proof’s plan', () => {
       for (const sw of [...s.old, ...s.new]) expect(ELEVATIONS, name).toContain(sw);
       // the new side differs from the old: by a switch, or by a world's own materials
       expect(s.new.length > s.old.length || !!s.materials, name).toBe(true);
+    }
+  });
+  it('draws the ground in layers’ four heights on Ultra and on Low, the visitors’ list before 2026-12-16 against the site’s', () => {
+    for (const kind of ['temperate', 'dry', 'ice', 'airless']) {
+      const rows = plan(`layers-${kind}`, ['from-2km', 'from-200m', 'from-20m', 'from-2m']);
+      expect(rows.map((r) => `${r.name}.${r.level}`)).toEqual(['from-2km', 'from-200m', 'from-20m', 'from-2m'].flatMap((n) => [`${n}.ultra`]).concat(['from-2km', 'from-200m', 'from-20m', 'from-2m'].map((n) => `${n}.low`)));
+      expect(rows.map((r) => r.km)).toEqual([2, 0.2, 0.02, 0.002, 2, 0.2, 0.02, 0.002]);
+      expect(SUBJECTS[`layers-${kind}`].new).toEqual([...ELEVATE]);
     }
   });
   it('keeps only the angles asked for, and refuses a subject it does not know', () => {

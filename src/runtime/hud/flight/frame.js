@@ -7,10 +7,11 @@
 //
 //   createFrame() → the record, made once and filled in place every frame:
 //     { on, static, rect, h and tanHalf (the view's height in px and the lens's half angle's tangent, for a mark
-//       drawn in the scene: sightLayer.js), layered (the pick's corners are drawn there this frame: the overlay's are put away), foot (on foot: none drawn there),
-//       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
+//       drawn in the scene: sightLayer.js), layered (the pick's mark is drawn there this frame: the overlay's is put away), pipLayered (the lead pip likewise), ringLayered (the missile's ring likewise), reticleLayered (the reticle and its ticks likewise), accent (the map's --hot, as the writer
+//       read it off the overlay: the locked ring's colour in the scene), foot (on foot: none drawn there),
+//       reticle: { on, x, y, z (its depth in front), hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
 //       lock:    { on, x, y, z, r (its size on the screen, px), hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
-//       lead:    { on, x, y, hot, q (0–1: how far the rules trust it, sight.quality(); 1 where a map says none),
+//       lead:    { on, x, y, z (its depth in front), hot, eased (q as the writer draws it, eased: flightHud.js), q (0–1: how far the rules trust it, sight.quality(); 1 where a map says none),
 //                  cut (motion reduced: the pip's halves are set, not eased) },
 //       incoming: { on, x, y, z, dist, shaken }: the nearest missile on you (lane 2, slice 6), its mark or its arrow;
 //         shaken: one just thrown off, none on you now (the warning says so in its place)
@@ -84,11 +85,15 @@ export function createFrame() {
     h: 0,
     tanHalf: 1,
     layered: false,
+    pipLayered: false,
+    ringLayered: false,
+    reticleLayered: false,
+    accent: '',
     foot: false,
-    reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
+    reticle: { on: false, x: 0, y: 0, z: 0, hot: false, hit: false, kill: false, crit: false },
     path: { on: false, x: 0, y: 0, danger: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe', missile: 'none', acq: 0 },
-    lead: { on: false, x: 0, y: 0, hot: false, q: 1, cut: false },
+    lead: { on: false, x: 0, y: 0, z: 0, hot: false, q: 1, cut: false, eased: 1 },
     incoming: { on: false, x: 0, y: 0, z: 0, dist: 0, shaken: false },
     arc: { on: false, angle: 0 },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
@@ -167,7 +172,10 @@ export function fillFlight(frame, v, project) {
   frame.h = v.h;
   frame.tanHalf = v.tanHalf;
   frame.foot = Boolean(v.foot);
-  frame.layered = false; // (a scene with the sight's layer says so after this: sightLayer.js)
+  frame.layered = false;
+  frame.pipLayered = false;
+  frame.ringLayered = false;
+  frame.reticleLayered = false; // (a scene with the sight's layer says so after this: sightLayer.js)
   // the gun line: out along the nose, where the guns meet
   const ret = frame.reticle;
   const reach = v.reach ?? 6;
@@ -177,6 +185,7 @@ export function fillFlight(frame, v, project) {
     project(s.x + gun[0] * reach, s.y + gun[1] * reach, s.z + gun[2] * reach, pt);
     ret.x = pt.x;
     ret.y = pt.y;
+    ret.z = pt.z;
     ret.hot = v.hot;
     ret.hit = v.hit;
     ret.kill = v.kill;
@@ -280,6 +289,7 @@ export function fillFlight(frame, v, project) {
     lead.on = onScreen(pt, v.rect, 8);
     lead.x = pt.x;
     lead.y = pt.y;
+    lead.z = pt.z;
     lead.hot = v.hot;
     const q = v.quality ?? 1;
     lead.q = q < 0 ? 0 : q > 1 ? 1 : q;
