@@ -18,9 +18,11 @@ import { astraOf } from '../../../lib/space/astra';
 import { GLARE, descentAir } from '../../../lib/space/descentAir';
 import * as face from './flight';
 import { createFlightLink } from './flight';
+import { pageAhead } from '../../../lib/pageAhead.js';
 
 // every spec made on this thread, counted: the face must make none
 const made = vi.hoisted(() => ({ specs: 0 }));
+vi.mock('../../../lib/pageAhead.js', () => ({ pageAhead: vi.fn(() => Promise.resolve()) }));
 vi.mock('../../../lib/land/flight/planetSpec', async (importOriginal) => {
   const real = await importOriginal();
   return {
@@ -58,6 +60,12 @@ const SEEDED = 13; // (sector (1, 0)'s first thirteen planets are the roster's)
 describe('the flight’s face for the universe', () => {
   it('lends the link and nothing else', () => {
     expect(Object.keys(face)).toEqual(['createFlightLink']);
+  });
+
+  it('asks for the flight’s page ahead with its code, so the hand-back waits on no chunk', () => {
+    pageAhead.mockClear();
+    createFlightLink({}).ahead();
+    expect(pageAhead).toHaveBeenCalledWith('/fly');
   });
 
   it('makes one row for a planet and a moon', () => {
@@ -373,6 +381,7 @@ describe('the face stays light', () => {
       'src/lib/land/flight/orbitMaps.js',
       'src/lib/land/flight/sphere.js',
       'src/lib/land/flight/spot.js',
+      'src/lib/pageAhead.js',
       'src/lib/seeded.js',
       'src/lib/space/address.js',
       'src/lib/space/astra.js',

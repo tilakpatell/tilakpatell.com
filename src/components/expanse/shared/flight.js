@@ -38,7 +38,9 @@
 //       and the props the flight's own page would give it (pages/Fly.jsx, which then adopts it). Null
 //       for a route it can't read. The flight's code is fetched at the first ask, never with the map's
 //     warm(of): prepare the shared Astra renderer near an Astra body
-//     ahead(): that code asked for ahead, as the ship comes to a world it can land on
+//     ahead(): that code asked for ahead, as the ship comes to a world it can land on, and the flight's
+//       page with it (lib/pageAhead.js's '/fly'): else the route waits on the page's chunk after the
+//       hand-back, the map's HUD standing over the flight's world and the flight's own controls not there
 //     route(of, { dir, track, sun, arrival }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>[,<noon lat>,<noon
 //       lon>]', state: { from: 'universe', row, cover, arrival? } } | null. arrival, 'smooth' or
 //       'crash', is the way in the flight flies (a calm dive's, a hot one's), kept only when it is
@@ -58,6 +60,7 @@ import { hasFirstMap } from '../../../lib/land/flight/orbitMapSize.js';
 import { varietyOf } from '../../../lib/space/variety.js';
 import { familyOf } from '../../../lib/space/worldTables.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
+import { pageAhead } from '../../../lib/pageAhead.js';
 import { astraOf } from '../../../lib/space/astra.js';
 import { descentAir } from '../../../lib/space/descentAir.js';
 
@@ -163,6 +166,7 @@ export function createFlightLink({ renderer = null, workers = null, tier = 'mid'
     },
     ahead() {
       load().catch(() => {});
+      void pageAhead('/fly');
     },
     route(of, { dir, track, sun = null, arrival = null } = {}) {
       const row = rowFor(of);
