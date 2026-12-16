@@ -74,6 +74,8 @@ describe('the flight HUD’s writer', () => {
     hud.place(root, f);
     hud.place(null, f);
     expect([calls, root.at['data-layered']]).toEqual([['place', 'hide'], true]);
+    // (placed once the record is whole: the pip's halves as the overlay drew them handed on)
+    expect(f.lead.eased).toBe(1);
   });
   it('draws the missile lock’s ring: filling as it acquires, whole once locked', () => {
     const { $, f, again } = setUp();

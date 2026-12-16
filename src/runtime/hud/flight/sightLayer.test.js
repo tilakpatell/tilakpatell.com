@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STEPS, createFrame, hudZoom } from './frame.js';
-import { QUADS, cornerQuads, createSightLayer, markSize } from './sightLayer.js';
+import { ARC, GLOW, QUADS, RING, SIDE_INK, TRACK, cornerQuads, createSightLayer, markQuads, markSize, pipQuads, ringQuads } from './sightLayer.js';
 
 const css = readFileSync(new URL('./flight.css', import.meta.url), 'utf8');
 
@@ -15,13 +15,13 @@ describe('the pick’s mark in the scene', () => {
     expect([[0, 1], [36, 1], [200, 1], [36, 2]].map(([r, u]) => markSize(r, u)).map((m) => [m.side, m.arm, m.line])).toEqual([[18, 5, 1.5], [44, 8.8, 1.5], [208, 14, 1.5], [52, 10.4, 3]]);
   });
   it('is eight quads, two arms a corner, inside the mark’s box and a line wide', () => {
-    const q = cornerQuads(44, 8.8, 1.5);
-    expect(q.length).toBe(QUADS * 12);
+    const q = cornerQuads(44, 8.8, 1.5, new Float32Array(8 * 12));
+    expect(QUADS).toBe(4 * ARC);
     const xs = [...q].filter((_, i) => i % 3 === 0);
     const ys = [...q].filter((_, i) => i % 3 === 1);
     expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([-22, 22, -22, 22]);
     // (each quad: one side an arm long, the other the line's width)
-    for (let i = 0; i < QUADS; i++) {
+    for (let i = 0; i < 8; i++) {
       const o = i * 12;
       const w = Math.abs(q[o + 3] - q[o]);
       const h = Math.abs(q[o + 10] - q[o + 1]);
@@ -80,10 +80,38 @@ describe('the pick’s mark in the scene', () => {
     const depth = -mid.applyMatrix4(camera.matrixWorldInverse).z;
     expect(+depth.toFixed(3)).toBe(+(40 - 22 * ((2 * 40 * Math.tan(Math.PI / 6)) / 900)).toFixed(3));
   });
-  it('draws a foe’s on the screen only: a friend’s, a neutral’s, one off the screen or behind stay the overlay’s', () => {
+  it('tells its side by shape as the sheet does: a friend’s corners rounded, a neutral’s four flat ticks', () => {
+    const size = markSize(36, 1);
+    const at = (kind) => {
+      const q = new Float32Array(QUADS * 12);
+      const n = markQuads(size.side, kind, size, q);
+      const pts = [];
+      for (let i = 0; i < n * 4; i++) pts.push([q[i * 3], q[i * 3 + 1]]);
+      return { n, pts, rest: [...q.slice(n * 12)].every((v) => v === 0) };
+    };
+    const h = size.side / 2;
+    const foe = at('foe');
+    expect([foe.n, foe.rest]).toEqual([8, true]);
+    // (a friend: a quarter ring a corner, every point the arc's radius from its middle, the line's width about it)
+    const friend = at('friend');
+    expect([friend.n, friend.rest]).toEqual([4 * ARC, true]);
+    const r = size.arm - size.line / 2;
+    for (const [x, y] of friend.pts) {
+      const d = Math.hypot(Math.abs(x) - (h - size.arm), Math.abs(y) - (h - size.arm));
+      expect(Math.abs(d - r)).toBeLessThanOrEqual(size.line / 2 + 1e-4);
+    }
+    // (a neutral: four ticks at the middles of the sides, none in a corner)
+    const neutral = at('neutral');
+    expect([neutral.n, neutral.rest]).toEqual([4, true]);
+    for (const [x, y] of neutral.pts) expect(Math.min(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(size.arm / 2 + size.line);
+    expect(css).toContain('--hud-friend: #6dff9a');
+    expect(css).toContain('--hud-neutral: #c9d2dc');
+    expect(SIDE_INK).toEqual({ foe: 0xffffff, friend: 0x6dff9a, neutral: 0xc9d2dc });
+  });
+  it('draws the pick on the screen only, whatever its side, in its side’s ink: one off the screen or behind stays the overlay’s', () => {
     const { layer, frame } = setUp();
-    const at = (o) => (Object.assign(frame.lock, { side: 'foe', x: 800, y: 450, z: 40, on: true }, o), layer.place(frame), [frame.layered, layer.mesh.visible]);
-    expect([at({}), at({ side: 'friend' }), at({ side: 'neutral' }), at({ x: 1700 }), at({ z: -3 }), at({ on: false })]).toEqual([[true, true], [false, false], [false, false], [false, false], [false, false], [false, false]]);
+    const at = (o) => (Object.assign(frame.lock, { side: 'foe', x: 800, y: 450, z: 40, on: true }, o), layer.place(frame), [frame.layered, layer.mesh.visible, layer.mesh.material.color.getHex()]);
+    expect([at({}), at({ side: 'friend' }), at({ side: 'neutral' }), at({ x: 1700 }), at({ z: -3 }), at({ on: false })]).toEqual([[true, true, 0xffffff], [true, true, 0x6dff9a], [true, true, 0xc9d2dc], [false, false, 0xc9d2dc], [false, false, 0xc9d2dc], [false, false, 0xc9d2dc]]); // (hidden: its ink left as it was)
   });
   it('rewrites its corners only when the mark’s size changes, and grows with the HUD’s scale', () => {
     let zoom = 1;
@@ -109,9 +137,83 @@ describe('the pick’s mark in the scene', () => {
     layer.hide();
     expect(layer.mesh.visible).toBe(false);
   });
+  it('draws the lead pip as the sheet does: two half rings of five units, pushed apart by (1 − q) × 6 units', () => {
+    expect(css).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0');
+    expect(css).toContain('width: calc(var(--sight-u) * 5)');
+    const span = (q, u) => {
+      const p = pipQuads(q, u);
+      const xs = [...p].filter((_, i) => i % 3 === 0);
+      return [Math.min(...xs), Math.max(...xs)].map((v) => +v.toFixed(3)); // (six strokes a half ring: chords a hair inside the circle, within 2%)
+    };
+    // (closed, the two make one ring 10 units across; open, each moves 6 units out)
+    const near = (got, want) => got.forEach((v, i) => expect(Math.abs(v - want[i]) / Math.abs(want[i])).toBeLessThan(0.02));
+    near(span(1, 1), [-5, 5]);
+    near(span(0, 1), [-11, 11]);
+    near(span(0.5, 2), [-16, 16]);
+    // (nothing at the middle: the lead is seen through it)
+    const p = pipQuads(1, 1);
+    for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i], p[i + 1])).toBeGreaterThan(3);
+  });
+  it('stands the pip at the lead’s own depth and place, and puts it away with the lead', () => {
+    const { camera, layer, frame } = setUp();
+    Object.assign(frame.lead, { on: true, x: 900, y: 400, z: 35, eased: 0.5 });
+    layer.place(frame);
+    expect([frame.pipLayered, layer.pip.visible]).toEqual([true, true]);
+    const mid = new THREE.Vector3().applyMatrix4(layer.pip.matrix);
+    const p = mid.clone().project(camera);
+    expect([((p.x + 1) / 2) * 1600, ((1 - p.y) / 2) * 900].map((v) => +v.toFixed(2))).toEqual([900, 400]);
+    expect(+(-mid.applyMatrix4(camera.matrixWorldInverse).z).toFixed(3)).toBe(35);
+    frame.lead.on = false;
+    layer.place(frame);
+    expect([frame.pipLayered, layer.pip.visible]).toEqual([false, false]);
+  });
+  it('draws the missile ring’s arc from the top, clockwise, as far round as the lock has come', () => {
+    expect(css).toContain('inset: calc(var(--sight-u) * -5)');
+    const q = new Float32Array(RING * 12);
+    expect([0, 0.25, 0.4, 1].map((k) => ringQuads(10, 1.5, k, q))).toEqual([0, RING / 4, Math.ceil(RING * 0.4), RING]);
+    // (a quarter: from the top round to the right, never past it, every point the ring's radius out)
+    const n = ringQuads(10, 1.5, 0.25, q);
+    const pts = [];
+    for (let i = 0; i < n * 4; i++) pts.push([q[i * 3], q[i * 3 + 1]]);
+    for (const [x, y] of pts) {
+      expect(x).toBeGreaterThanOrEqual(-0.76);
+      expect(y).toBeGreaterThanOrEqual(-0.76);
+      expect(Math.abs(Math.hypot(x, y) - 10)).toBeLessThanOrEqual(0.76);
+    }
+    expect([...q.slice(n * 12)].every((v) => v === 0)).toBe(true);
+  });
+  it('rings the mark while a missile locks, round it five units out; once locked, whole in the accent, over the film’s white', () => {
+    const { layer, frame } = setUp();
+    frame.accent = '#ff6a52';
+    Object.assign(frame.lock, { missile: 'acquiring', acq: 0.5 });
+    layer.place(frame);
+    expect([frame.ringLayered, layer.ring.visible, layer.track.visible, layer.track.material.opacity]).toEqual([true, true, true, TRACK]);
+    // (the mark 44 across at the unit: the ring's middle 22 + 5 − 0.75 out)
+    const p = layer.ring.geometry.attributes.position.array;
+    expect(+Math.hypot(p[0] + p[3], p[1] + p[4]).toFixed(2) / 2).toBeCloseTo(26.25, 1);
+    expect(layer.ring.material.color.getHex()).toBe(0xffffff);
+    Object.assign(frame.lock, { missile: 'locked', acq: 1 });
+    layer.place(frame);
+    expect([layer.ring.visible, layer.track.visible]).toEqual([true, false]);
+    const c = layer.ring.material.color;
+    const want = new THREE.Color('#ff6a52').multiplyScalar(GLOW);
+    expect([c.r, c.g, c.b].map((v) => +v.toFixed(4))).toEqual([want.r, want.g, want.b].map((v) => +v.toFixed(4)));
+    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
+    Object.assign(frame.lock, { missile: 'none' });
+    layer.place(frame);
+    expect([frame.ringLayered, layer.ring.visible, layer.track.visible]).toEqual([false, false, false]);
+  });
+  it('draws no ring where the mark is not drawn in the scene', () => {
+    const { layer, frame } = setUp();
+    Object.assign(frame.lock, { missile: 'acquiring', acq: 0.5, x: 1700 });
+    layer.place(frame);
+    expect([frame.ringLayered, layer.ring.visible]).toEqual([false, false]);
+  });
   it('goes with its scene', () => {
     const { parent, layer } = setUp();
     expect(parent.children).toContain(layer.mesh);
+    expect(parent.children).toContain(layer.pip);
+    expect(parent.children).toContain(layer.ring);
     layer.dispose();
     expect(parent.children).toEqual([]);
   });

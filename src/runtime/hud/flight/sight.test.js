@@ -99,7 +99,7 @@ describe('the pick’s mark', () => {
 describe('the lead pip', () => {
   const pip = rules(flat).filter((r) => r.sel.includes('.universe-lead'));
   it('is two half rings in the sight’s line, pushed apart by what the lead lacks', () => {
-    const half = pip.find((r) => r.sel.endsWith('.universe-lead > i')).decls;
+    const half = pip.find((r) => r.sel === ':where(.universe-hud) .universe-lead > i').decls;
     expect(half).toEqual(expect.arrayContaining(['border: var(--sight-line) solid var(--sight-ink)', 'height: calc(var(--sight-u) * 10)']));
     expect(pip.find((r) => r.sel.endsWith('> i:nth-child(1)')).decls).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0');
     expect(pip.find((r) => r.sel.endsWith('> i:nth-child(2)')).decls).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * 6) 0');
@@ -183,5 +183,13 @@ describe('the HUD’s scale', () => {
   it('grows the overlay’s marks and words by the same scale', () => {
     expect(css).toContain('--sight-u: calc(1px * var(--hud-zoom))');
     expect(css).toContain('--hud-fs-label: calc(0.75rem * var(--hud-zoom))');
+  });
+});
+
+describe('the overlay while the scene draws the sight', () => {
+  it('puts away its own mark, pip and ring, each only while the scene draws it', () => {
+    for (const r of ['.universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }', '.universe-hud[data-pip-layered] > .universe-lead > i { display: none; }', '.universe-hud[data-ring-layered] > .universe-lock:not([data-off])::after { content: none; }']) expect(css).toContain(r);
+    // (the ring's rule after the overlay's own, of the same weight, so it wins)
+    expect(css.indexOf('[data-ring-layered]')).toBeGreaterThan(css.indexOf('.universe-lock[data-missile]:not([data-off])::after'));
   });
 });
