@@ -19,6 +19,7 @@ import { FACE, LAMP, createKit } from './deckKit';
 import { beamsOf, createLamps, lampEnv } from './deckLamps';
 import { createDisplays } from './deckDisplays';
 import { createCrew } from './deckCrew';
+import { RAIL } from './deckKit';
 import { loadFittings } from './deckFittings';
 import { device } from '../../lib/device';
 import { createSky } from './deckSky';
@@ -173,11 +174,11 @@ export async function gunnery(texture, { renderer }) {
   box(m.trim, 0, dais.rise + 0.004, dais.z - dais.depth / 2 + 0.06, dais.half * 2 - 0.1, 0.01, 0.07);
   for (const s of [-1, 1]) {
     // a rail each side and across the front, open at the middle
-    kit.pipe([s * dais.half, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
-    kit.pipe([s * dais.half, dais.rise, dais.z + dais.depth / 2 - 0.1], [s * dais.half, dais.rise + 0.95, dais.z + dais.depth / 2 - 0.1], 0.025, m.trim);
-    kit.pipe([s * dais.half, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + 0.95, dais.z + dais.depth / 2 - 0.1], 0.03, m.gun);
-    kit.pipe([s * dais.half, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], 0.03, m.gun);
-    kit.pipe([s * 0.9, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
+    kit.pipe([s * dais.half, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
+    kit.pipe([s * dais.half, dais.rise, dais.z + dais.depth / 2 - 0.1], [s * dais.half, dais.rise + RAIL, dais.z + dais.depth / 2 - 0.1], 0.025, m.trim);
+    kit.pipe([s * dais.half, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + RAIL, dais.z + dais.depth / 2 - 0.1], 0.03, m.gun);
+    kit.pipe([s * dais.half, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], 0.03, m.gun);
+    kit.pipe([s * 0.9, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
   }
   frame(0, dais.rise, dais.z - 0.2, 0, () => {
     box(m.dark, 0, 0.42, 0, 1.2, 0.84, 0.8, { shape: 'soft' });
