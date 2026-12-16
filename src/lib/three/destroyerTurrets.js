@@ -5,7 +5,7 @@
 // bow). On it sits a gun house of our own (public/models/imperial/turrets/,
 // made with Meshy: scripts/meshy-imperial.mjs's `turret`, cut by
 // scripts/imperial-turret.mjs), an addition to his model that changes none
-// of it: a house that turns and a pair of barrels that pitch and recoil.
+// of it: a house that turns and eight barrels that pitch and recoil.
 //
 //   HARDPOINTS                    id → [x, y, z]: 'port-1' … 'port-4', 'starboard-1' … 'starboard-4', bow to stern
 //   turretAt(root, id)            the mount (made once), or null for any other id
@@ -15,7 +15,8 @@
 //   aimTurret(mount, yaw, pitch)  turns the house and pitches the barrels (radians; yaw 0 to the bow, + to port;
 //                                 pitch held within TURRET.pitch) → the [yaw, pitch] it took
 //   recoilTurret(mount, k)        the barrels run back k · TURRET.recoil metres (k 0 … 1)
-//   muzzleOf(mount, barrel, out) the mouth of barrel 0 (port of the pair) or 1, in the hull's metres, as the gun is
+//   muzzleOf(mount, barrel, out) the mouth of barrel 0 … 7 (two rows of four, the upper row first, port to starboard;
+//                                 any whole number, taken round), in the hull's metres, as the gun is
 //                                 laid now: where a bolt leaves, so fire comes off the barrels and not out of the plating
 //   HEAVY_BATTERIES               the hull's own table for the capital rules (lib/capital/batteries.js's createBattery):
 //                                 its eight heavy turbolasers, each at its hardpoint, facing its own beam
@@ -40,8 +41,9 @@ export function turretAt(root, id) {
   return mount;
 }
 
-// The house is 26 m across its flats: inside the 30 m top drum of his stack.
-export const TURRET = Object.freeze({ span: 26, pitch: Object.freeze([-0.09, 1.05]), recoil: 2.4 });
+// The house is 26 m on its longer side: inside the 30 m top drum of his stack. Eight barrels, an Imperial II's
+// octuple barbette.
+export const TURRET = Object.freeze({ barrels: Object.freeze([4, 2]), span: 26, pitch: Object.freeze([-0.09, 1.05]), recoil: 2.4 });
 export const turretFile = (level = detailLevel()) => `/models/imperial/turrets/turbolaser${level === 'low' || level === 'mid' ? '.lo' : ''}.glb`;
 
 export function mountTurrets(root, gun) {
@@ -49,13 +51,17 @@ export function mountTurrets(root, gun) {
   const barrels = gun?.getObjectByName?.('Barrels');
   if (!root?.isObject3D || !house || !barrels) return 0;
   const top = gun.getObjectByName('Imperial_turbolaser') ?? gun.getObjectByName('Imperial turbolaser') ?? gun;
-  const pivot = new THREE.Vector3().fromArray(top.userData?.pivot ?? [0, 0.34, -0.55]);
-  const width = new THREE.Box3().setFromObject(house).getSize(new THREE.Vector3()).x || 1;
+  const pivot = new THREE.Vector3().fromArray(top.userData?.pitchAt ?? [0, 0.31, -0.55]);
+  // (its longer side: the house is longer than it is wide, and must stand inside the drum both ways)
+  const footprint = new THREE.Box3().setFromObject(house).getSize(new THREE.Vector3());
+  const width = Math.max(footprint.x, footprint.z) || 1;
   const k = TURRET.span / width;
-  // (the barrels' mouths, in the file's frame: the pair's forward end, a quarter of its width either side of the middle)
+  // (the barrels' mouths, in the file's frame: eight, in two rows of four across the barrels' forward end, the
+  // upper row first, each row from port to starboard)
   const span = new THREE.Box3().setFromObject(barrels);
   const mid = span.getCenter(new THREE.Vector3());
-  const mouth = [-1, 1].map((side) => new THREE.Vector3(mid.x + (side * (span.max.x - span.min.x)) / 4, mid.y, span.min.z));
+  const [cols, rows] = TURRET.barrels;
+  const mouth = Array.from({ length: cols * rows }, (_, i) => new THREE.Vector3(mid.x + ((i % cols) - (cols - 1) / 2) * ((span.max.x - span.min.x) / cols), mid.y + ((rows - 1) / 2 - Math.floor(i / cols)) * ((span.max.y - span.min.y) / rows), span.min.z));
   let n = 0;
   for (const id of Object.keys(HARDPOINTS)) {
     const mount = turretAt(root, id);
@@ -106,7 +112,7 @@ export function muzzleOf(mount, barrel = 0, out = new THREE.Vector3()) {
   const gun = mount?.userData?.gun;
   if (!gun || !mount.parent) return null;
   // the mouth in the file's frame → the pitch group's (which sits at the pivot) → up through the yaw and the mount
-  spot.copy(gun.mouth[barrel ? 1 : 0]).sub(gun.pitch.position).add(gun.barrels.position).sub(gun.rest);
+  spot.copy(gun.mouth[((Math.trunc(barrel) % gun.mouth.length) + gun.mouth.length) % gun.mouth.length]).sub(gun.pitch.position).add(gun.barrels.position).sub(gun.rest);
   gun.pitch.updateMatrix();
   gun.yaw.updateMatrix();
   mount.updateMatrix();

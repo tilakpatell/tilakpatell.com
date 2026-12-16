@@ -21,7 +21,7 @@
            ?model=st-own-mining&level=high&far=0&w=1280&h=720   or   ?thing=outpost&level=high
            or ?gate=1&level=high (the Star Wars gate's ring, galaxy/gateRing.js, its mouth a station's size)
            or ?wreck=0&level=high (one of the wreck field's ships, universe/wrecks.js, a station's size)
-           or ?prop=mine|cache|buoy|engine&level=ultra (a small thing an event brings, built from the kit:
+           or ?prop=mine|cache|buoy|engine|hulk|derelict&level=ultra (a small thing an event brings, built from the kit:
               universe/mineHull.js, universe/things/kitProps.js; a station's size across, and with no shadow
               of its own, as the map draws it). &old=1: the shape it replaced, kept here only so the pair can
               be shot again (the primitives every level had; from Mid up Meshy's canister for the cache, and
@@ -48,7 +48,8 @@
       import { SPAN } from '/src/components/universe/places/stationKit.js';
       import { builtParts } from '/src/components/universe/things/built.js';
       import { buildRing } from '/src/components/galaxy/gateRing.js';
-      import { wreckParts } from '/src/components/universe/wrecks.js';
+      import { wreckMesh, wreckParts } from '/src/components/universe/wrecks.js';
+      import { WRECK_SHIPS, dreadnought } from '/src/components/universe/places/shipWrecks.js';
       import { loadGLTF } from '/src/lib/three/gltfCache.js';
       import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
       import { GRIME, hullGeometry, hullMaterialsNow } from '/src/lib/three/hull/materials.js';
@@ -129,11 +130,33 @@
       // (?prop=: a small thing an event brings, as it is built now or, &old=1, the shape it replaced)
       const prop = q.get('prop');
       const level = q.get('level') ?? 'high';
-      const PROP_SIZE = { mine: 1.6, ...Object.fromEntries(Object.entries(KIT_PROPS).map(([k, v]) => [k, v.size])) };
+      const PROP_SIZE = { mine: 1.6, hulk: 92, derelict: 64, ...Object.fromEntries(Object.entries(KIT_PROPS).map(([k, v]) => [k, v.size])) };
       const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 16), mat);
       async function oldProp(kind) {
         const g = new THREE.Group();
-        if (kind === 'mine') {
+        if (kind === 'hulk' || kind === 'derelict') {
+          // (main's giant's hulk: a grey spine, ribs and glowing boxes for windows, two long; a fight's derelict the
+          // same built stand-in on Low, 1.6 long, and Meshy's derelict from Mid up, put back from the history)
+          const hulk = kind === 'hulk';
+          const model = hulk || level === 'low' ? null : await loadGLTF('/scripts/.cache/old/derelict.glb').catch(() => null);
+          const long = hulk ? 2 : 1.6;
+          if (model) {
+            const box = new THREE.Box3().setFromObject(model.scene);
+            model.scene.scale.setScalar(long / Math.max(...box.getSize(new THREE.Vector3()).toArray()));
+            g.add(model.scene);
+          } else if (hulk) {
+            const hull = new THREE.MeshStandardMaterial({ color: '#5b5550', roughness: 0.8, metalness: 0.5 });
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2, 28, 6).rotateZ(Math.PI / 2), hull));
+            for (let i = 0; i < 9; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, (0.2 + 0.012 * i) * 0.6, 0.2 + 0.012 * i).translate((i / 8 - 0.5) * 1.8, 0, 0), hull));
+            for (let i = 0; i < 24; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.01, 0.01).translate((((i * 0.37) % 1) - 0.5) * 1.8, 0.13, (((i * 0.61) % 1) - 0.5) * 0.25), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a3c').multiplyScalar(i % 3 ? 0.4 : 2), toneMapped: false })));
+          } else {
+            const grey = new THREE.MeshStandardMaterial({ color: '#5b5550', roughness: 0.55, metalness: 0.6 });
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.6, 20, 1).rotateZ(Math.PI / 2), grey));
+            g.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.26).translate(-0.35, 0.28, 0), grey));
+            g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.05).translate(0.45, -0.1, 0.3), grey));
+          }
+          g.scale.setScalar(PROP_SIZE[kind] / long);
+        } else if (kind === 'mine') {
           const model = level === 'low' ? null : await loadGLTF('/scripts/.cache/old/mine.glb').catch(() => null); // (the site's own loader: its decoders)
           if (model) {
             const box = new THREE.Box3().setFromObject(model.scene);
@@ -177,10 +200,13 @@
         return g;
       }
       function newProp(kind) {
+        // (a giant's hulk and a fight's derelict, as their scenes build them, in their plan's units: the plating on its plates)
+        if (kind === 'hulk') return wreckMesh(dreadnought, { level, scale: 1, repeat: 12, dead: true, seed: 'hulk-7' }).group;
+        if (kind === 'derelict') return wreckMesh(WRECK_SHIPS.frigate, { level, scale: 1, repeat: 12, seed: 'derelict' }).group;
         if (kind !== 'mine') return kitProp(kind, { level, grime: kind === 'engine' ? GRIME.wreck : GRIME.thing }).group;
         // (as universe/mines.js draws one: a mesh a slot, the kit's materials, its lamp in the housing on its pole)
         const g = new THREE.Group();
-        const mats = hullMaterialsNow({ level: level === 'ultra' ? 'high' : level, live: true, grime: GRIME.thing });
+        const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
         for (const [slot, b] of Object.entries(buildMine({ detail: { low: 0.3, mid: 0.6 }[level] ?? 1 }).slots)) if (mats[slot] && b.position.length) g.add(new THREE.Mesh(hullGeometry(b), mats[slot]));
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.35, 0.2), toneMapped: false }));
         lamp.position.y = 0.56;

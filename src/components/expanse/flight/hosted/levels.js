@@ -21,10 +21,27 @@
 // draws is counted in docs/superpowers/landed/orbit-planets/; its frame
 // time is the desktop run's to say.
 //
+// `sea-optics` (2026-12-15, on the owner's instruction, through the
+// orchestrator, that Astra replaces every generated planet and the parity
+// gate yields to that): the sea reflects its own air, a warm horizon at dusk,
+// and clear-to-green water over its bed by depth (src/astra/ocean.js). It
+// changes no height, so it is not a ground switch.
+//
 //   LEVEL → { low, mid, high, ultra }: { quality, elevate }
 //   levelOf(tier) → the row for a site tier (Mid's for one it does not know)
 
-const ELEVATE = Object.freeze(['plants']);
+//
+// `air` and `clouds` (2026-12-15, on the owner's word through the
+// orchestrator): the air's scattering tables, so dust, rain and humid haze
+// are aerosol the ground is seen through and never a flat blend over it; and
+// the cloud march in its own pass, with cumulus that have a body, a deck
+// white on top and grey beneath (src/astra/cloudlight.js), cloud shadows on
+// the ground and what falls as a lit volume (src/astra/precip.js). They
+// change no height. Cost, counted from the code: about 115 density
+// evaluations a pixel a frame in cloud at Ultra against the baseline's 135;
+// the sun taps fall with Astra's quality (3 on Low), and a device without
+// half-float targets keeps the baseline march (src/astra/cloudgate.js).
+const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds']);
 
 export const LEVEL = Object.freeze({
   low: Object.freeze({ quality: 0.5, elevate: ELEVATE }),

@@ -21,6 +21,10 @@ describe('what each level asks of Astra', () => {
       expect(new Set(row.elevate).size).toBe(row.elevate.length);
     }
     expect(LEVEL.ultra.elevate).toContain('plants');
+    expect(LEVEL.ultra.elevate).toContain('sea-optics');
+    // the air's tables and the cloud pass go together: the clouds' light reads the tables
+    expect(LEVEL.ultra.elevate).toContain('air');
+    expect(LEVEL.ultra.elevate).toContain('clouds');
     expect(levelOf('nope')).toBe(LEVEL.mid);
   });
 
