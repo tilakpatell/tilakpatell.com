@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { lookup } from '../../../astra/expedition.js';
 import { GENTLE, heightOn } from './hosted.js';
 import { chartOf } from './sphere.js';
-import { NAMED_ASTRA, namedRow } from './namedAstra.js';
+import { NAMED_ASTRA, namedRow, namedSiteOf } from './namedAstra.js';
 import { namedAddress, namedAstraSpecOf, namedWorldOf } from './namedSpec.js';
 import { TERRAIN_VERSION, groundVersionOf, planetSpecOf } from './planetSpec.js';
 import { WORLDS } from './planetTables.js';
 
-const tableRow = (id) => WORLDS.find((w) => w.id === id);
+// (a world's hand-made half: its row in the site's table, or, for a world new to the site, its own `site`)
+const tableRow = (id) => WORLDS.find((w) => w.id === id) ?? namedSiteOf(id);
+const OWN = new Set(NAMED_ASTRA.filter((r) => r.site).map((r) => r.id));
 
 describe('the named worlds’ table', () => {
   it('names only worlds the site has, each once, each on a real Astra world, with its switch and its ground', () => {
@@ -29,7 +31,7 @@ describe('the named worlds’ table', () => {
 });
 
 describe('a named world with its switch off', () => {
-  it.each(NAMED_ASTRA.filter((r) => !r.on).map((r) => r.id))('%s is the hand-made spec, with nothing of Astra’s', (id) => {
+  it.each(NAMED_ASTRA.filter((r) => !r.on && !r.site).map((r) => r.id))('%s is the hand-made spec, with nothing of Astra’s', (id) => {
     const spec = planetSpecOf(id);
     expect(namedAstraSpecOf(tableRow(id))).toBeNull();
     expect(spec.address).toBeUndefined();
@@ -37,6 +39,16 @@ describe('a named world with its switch off', () => {
     expect(spec.biomes.length).toBeGreaterThan(0);
     expect(spec.round).toBeNull();
     expect(groundVersionOf(spec)).toBe(TERRAIN_VERSION);
+  });
+});
+
+describe('a world new to the site, Astra’s alone', () => {
+  it.each([...OWN])('%s is no row of the site’s table: off it flies nothing, asked for it is Astra’s', (id) => {
+    const row = namedRow(id);
+    expect(WORLDS.some((w) => w.id === id)).toBe(false);
+    if (!row.on) expect(planetSpecOf(id)).toBeNull();
+    expect(planetSpecOf(id, { asAstra: true })).toMatchObject({ id, address: `n1:${id}`, name: row.site.name, type: row.site.type });
+    expect(planetSpecOf(id.toUpperCase(), { asAstra: true })?.id).toBe(id);
   });
 });
 

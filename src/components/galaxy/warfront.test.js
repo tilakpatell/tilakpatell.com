@@ -922,7 +922,7 @@ describe('the Starfighter Assault’s stand-ins on the game’s hulls', () => {
   const GAME = ['destroyer', 'moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser'];
 
   it('flies every ship a level names on the game’s file, bow to +z, credited to the game, but the Star Destroyer, the site’s own', async () => {
-    const { modelsAt } = await import('./models');
+    const { modelsAt, REMADE, REMADE_ON, remadeUrl } = await import('./models');
     const MODELS = modelsAt('mid'); // (a laptop's rows: on a desktop the kits' are their ultra cuts and the fighters' the game's plain surface cuts)
     const credits = (await import('../../data/modelCredits.json')).default;
     for (const level of ['sb_endor', 'sb_kamino', 'sb_droidbattleship', 'sb_fondor']) {
@@ -935,7 +935,9 @@ describe('the Starfighter Assault’s stand-ins on the game’s hulls', () => {
           expect(credits['galaxy-destroyer'], level).toBeUndefined();
           continue;
         }
-        expect(MODELS[s.kind].url, `${level}: ${s.kind}`).toBe(`/models/galaxy/${s.kind}.glb`);
+        // (a kind made again with Meshy, the Arquitens, flies its remake while REMADE_ON; the game's file stays its row's own)
+        if (REMADE_ON && REMADE[s.kind]) expect(MODELS[s.kind].url, `${level}: ${s.kind}`).toBe(remadeUrl(s.kind, 'mid'));
+        else expect(MODELS[s.kind].url, `${level}: ${s.kind}`).toBe(`/models/galaxy/${s.kind}.glb`);
         expect(credits[`galaxy-${s.kind}`]?.author, `${level}: ${s.kind}`).toBe('EA DICE');
       }
     }

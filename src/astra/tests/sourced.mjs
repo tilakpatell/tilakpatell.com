@@ -19,7 +19,8 @@ test('Each sourced kind names a packed species with every file the loader reads'
    for(const level of LEVELS)assert.ok(existsSync(new URL(`.${species}/${name}.${level}.glb`,root)),`${species} ${name} ${level}`)
   for(const p of sourcedPieces(info))for(const q of [1,.4]){
    const size=sourcedMapSize(p.sizes,q)
-   assert.ok(existsSync(new URL(`.${species}/maps/${p.name}.${size}.webp`,root)),`${p.name} ${size}`)
+   if(p.colour)assert.ok(p.colour.length===3&&p.normal,`${p.name}: a flat colour and a normal map`)
+   else assert.ok(existsSync(new URL(`.${species}/maps/${p.name}.${size}.webp`,root)),`${p.name} ${size}`)
    if(p.normal)assert.ok(existsSync(new URL(`.${species}/maps/${p.name}_n.${size}.webp`,root)),`${p.name} normal ${size}`)
   }
  }
