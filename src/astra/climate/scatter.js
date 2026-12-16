@@ -9,6 +9,15 @@
 //       unit direction at (u, v) ∈ [0, 1]² across the cell, sizeM: its side in metres}
 //     the engine hands its own cubeface.js cells; any planet-fixed lattice works.
 //   KINDS: what each kind is (tree or not), for the drawing to choose its models.
+//
+// For the engine's plant pass (src/astra/planet/, the engine lead's DECISION on #3001,
+// 7778014737), a lattice cell's plants as typed arrays a worker moves:
+//   plantLevel(R, metres = 8) → the lattice level whose spacing is nearest (named by spacing)
+//   scatterCell(world, life, face, L, X, Y) → {count, centre: Float64Array(3) (metres from the
+//     planet's centre, on the ground), positions: Float32Array(3·count) (each plant's foot less the
+//     centre, seated on lattice.js's groundAt), species: Uint8Array (index into KIND_NAMES),
+//     scale (height, m), crown (radius, m), yaw, rank: Float32Array, id: Uint32Array}
+//     world: the engine's {R, heightFn, seed}; life: fields.js's lifeFields for it
 //   A plant: kind; dir (unit, on the planet: its foot); height and crown (radius) in metres;
 //   yaw (0…1 of a turn); rank (0…1, a stable order to thin by, or to fade in by);
 //   id (a 32-bit integer, the plant's own seed for its model, its lean, its colour).
@@ -20,6 +29,7 @@
 // Only + − × ÷ and sqrt and integer hashes: deterministic as the fields are.
 
 import { BIOMES } from './biomefield.js';
+import { groundAt, latticeDir, spacing } from '../planet/lattice.js';
 
 const { floor, max, min, sqrt } = Math;
 
@@ -35,6 +45,7 @@ const TREES = {
   tundra: [1, 0, 0, 0], alpine: [1, 0, 0, 0], desert: [0, 0, 0, 1], ice: [1, 0, 0, 0],
 };
 const TREE_KINDS = ['conifer', 'broadleaf', 'tropical', 'acacia'];
+export const KIND_NAMES = Object.freeze(Object.keys(KINDS));
 // A crown's width to its height by kind, for shrubs only (a tree's crown comes from its stand).
 const SLOTS = 4;
 
@@ -95,4 +106,33 @@ export function plantsInCell(fieldsFn, cell, seed) {
     out.push({ kind, dir, height, crown: max(0.2, r), yaw: unit(mix(id, 8, 0, 0)), rank: unit(mix(id, 9, 0, 0)), id });
   }
   return out;
+}
+
+export function plantLevel(R, metres = 8) {
+  let L = 0;
+  while (spacing(R, L + 1) > metres || metres - spacing(R, L + 1) < spacing(R, L) - metres) L++;
+  return L;
+}
+
+export function scatterCell(world, life, face, L, X, Y) {
+  const R = world.R;
+  const cell = {
+    key: [face, X, Y],
+    dirAt: (u, v, out = [0, 0, 0]) => latticeDir(face, L, X + u, Y + v, out),
+    sizeM: spacing(R, L),
+  };
+  const plants = plantsInCell(life.fieldsFn, cell, world.seed);
+  const d = latticeDir(face, L, X + 0.5, Y + 0.5), rc = R + groundAt(world, d);
+  const centre = Float64Array.of(d[0] * rc, d[1] * rc, d[2] * rc), n = plants.length;
+  const positions = new Float32Array(3 * n), species = new Uint8Array(n), scale = new Float32Array(n);
+  const crown = new Float32Array(n), yaw = new Float32Array(n), rank = new Float32Array(n), id = new Uint32Array(n);
+  for (let k = 0; k < n; k++) {
+    const p = plants[k], r = R + groundAt(world, p.dir);
+    positions[3 * k] = p.dir[0] * r - centre[0];
+    positions[3 * k + 1] = p.dir[1] * r - centre[1];
+    positions[3 * k + 2] = p.dir[2] * r - centre[2];
+    species[k] = KIND_NAMES.indexOf(p.kind); scale[k] = p.height; crown[k] = p.crown;
+    yaw[k] = p.yaw; rank[k] = p.rank; id[k] = p.id;
+  }
+  return { count: n, centre, positions, species, scale, crown, yaw, rank, id };
 }

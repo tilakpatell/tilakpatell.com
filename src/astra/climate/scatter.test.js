@@ -89,3 +89,51 @@ describe('scatter', () => {
     }
   });
 });
+
+describe('scatterCell, for the engine’s plant pass', async () => {
+  const { scatterCell, plantLevel, KIND_NAMES } = await import('./scatter.js');
+  const { spacing, groundAt, latticeDir } = await import('../planet/lattice.js');
+  const { faceOf } = await import('../planet/cubeface.js');
+  const R = WORLD.radiusKm * 1000;
+  const world = { R, seed: WORLD.seed, heightFn: (d) => heightFn(d), hmin: -3000, hmax: 200 };
+  const L = plantLevel(R);
+  const M = 32 * 2 ** L;
+  const at = (lat, lon) => {
+    const f = faceOf([Math.cos(lat * deg) * Math.cos(lon * deg), Math.sin(lat * deg), Math.cos(lat * deg) * Math.sin(lon * deg)]);
+    return [f.face, Math.floor(((f.s + 1) / 2) * M), Math.floor(((f.t + 1) / 2) * M)];
+  };
+
+  it('names its level by spacing: the lattice level nearest 8 m', () => {
+    expect(Math.abs(spacing(R, L) - 8)).toBeLessThan(Math.abs(spacing(R, L + 1) - 8));
+    expect(Math.abs(spacing(R, L) - 8)).toBeLessThan(Math.abs(spacing(R, L - 1) - 8));
+    expect(spacing(1.7e6, plantLevel(1.7e6))).toBeGreaterThan(5);
+    expect(spacing(1.7e6, plantLevel(1.7e6))).toBeLessThan(12);
+  });
+
+  it('hands typed arrays a worker can move, relative to the cell’s centre, each plant on the ground', () => {
+    const [f, X, Y] = at(62, 30);
+    const c = scatterCell(world, life, f, L, X, Y);
+    expect(c.count).toBeGreaterThan(0);
+    for (const k of ['positions', 'species', 'scale', 'crown', 'yaw', 'rank', 'id', 'centre']) expect(ArrayBuffer.isView(c[k])).toBe(true);
+    expect(c.positions.length).toBe(3 * c.count);
+    expect(c.centre).toBeInstanceOf(Float64Array);
+    for (let n = 0; n < c.count; n++) {
+      const p = [c.centre[0] + c.positions[3 * n], c.centre[1] + c.positions[3 * n + 1], c.centre[2] + c.positions[3 * n + 2]];
+      const r = Math.hypot(...p), dir = p.map((v) => v / r);
+      expect(Math.abs(r - (R + groundAt(world, dir)))).toBeLessThan(0.01);   // seated on the finest triangles
+      expect(Math.hypot(c.positions[3 * n], c.positions[3 * n + 1], c.positions[3 * n + 2])).toBeLessThan(spacing(R, L) * 1.5);
+      expect(KIND_NAMES[c.species[n]]).toBeDefined();
+    }
+    const d = latticeDir(f, L, X + 0.5, Y + 0.5);
+    expect(Math.hypot(c.centre[0] - d[0] * R, c.centre[1] - d[1] * R, c.centre[2] - d[2] * R)).toBeLessThan(300);
+  });
+
+  it('is the same cell whoever asks', () => {
+    const [f, X, Y] = at(46, 30);
+    const a = scatterCell(world, life, f, L, X, Y);
+    scatterCell(world, life, f, L, X + 7, Y - 3);
+    const b = scatterCell(world, life, f, L, X, Y);
+    expect(Array.from(b.id)).toEqual(Array.from(a.id));
+    expect(Array.from(b.positions)).toEqual(Array.from(a.positions));
+  });
+});
