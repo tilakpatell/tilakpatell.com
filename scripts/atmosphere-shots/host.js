@@ -48,10 +48,7 @@ void main() {
     float muS = dot(n, uAtmSun);
     vec3 E = atmSunTransmittance(b, muS) * max(0., muS) + uSkyLight * (.5 + .5 * dot(n, uAtmUp));
     vec3 ground = .18 / 3.14159265 * E;
-    vec3 through, glow;
-    if (uAtmAlt > uAtmRadii.y - b) glow = atmMarch(uAtmUp, uAtmAlt, dir, uAtmSun, km, 32, through);
-    else atmAerial(uv, km, through, glow);
-    col = ground * through + glow;
+    col = applyAir(ground, dir, km);
   } else {
     col = atmSky(dir);
     float cosSun = dot(dir, uAtmSun);

@@ -37,5 +37,7 @@ describe('the GLSL', () => {
     expect(AERIAL_FRAG).toMatch(/atmMarchTo\([^)]*false/);
     expect(ATMOSPHERE_READ_GLSL).toContain('vec3 atmSky(vec3 dir)');
     expect(ATMOSPHERE_READ_GLSL).toContain('void atmAerial(vec2 uv, float km, out vec3 through, out vec3 glow)');
+    // the engine lead's call (#3001, 7774674478)
+    expect(ATMOSPHERE_READ_GLSL).toContain('vec3 applyAir(vec3 c, vec3 ray, float km)');
   });
 });

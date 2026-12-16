@@ -41,6 +41,7 @@ uniform sampler2D uAtmSkyView, uAtmAerialGlow, uAtmAerialThrough;
 uniform vec3 uAtmUp, uAtmSun;
 uniform float uAtmAlt, uAtmReach;
 uniform vec2 uAtmAerialGrid;        // tile size, slices
+uniform vec2 uAtmFrame;             // the frame's size in pixels (applyAir's screen position)
 vec3 atmSky(vec3 dir) {
   float r = uAtmRadii.x + uAtmAlt;
   if (r >= uAtmRadii.y - .001) { vec3 t; return atmMarch(uAtmUp, uAtmAlt, dir, uAtmSun, 1e9, 24, t); }
@@ -76,6 +77,15 @@ void atmAerial(vec2 uv, float km, out vec3 through, out vec3 glow) {
   vec4 w = vec4(-.5 * f3 + f2 - .5 * f, 1.5 * f3 - 2.5 * f2 + 1., -1.5 * f3 + 2. * f2 + .5 * f, .5 * f3 - .5 * f2);
   glow = max(vec3(0.), w.x * g0 + w.y * g1 + w.z * g2 + w.w * g3);
   through = clamp(w.x * t0 + w.y * t1 + w.z * t2 + w.w * t3, 0., 1.);
+}
+// The engine's call (its DESIGN, #3001 7774674478): a thing of colour 'c' (scene light, before the
+// film) seen along 'ray' (world, unit) 'km' away, as the air leaves it. From orbit, or past the
+// volume's reach, the ray is marched itself.
+vec3 applyAir(vec3 c, vec3 ray, float km) {
+  vec3 through, glow;
+  if (uAtmAlt > uAtmRadii.y - uAtmRadii.x || km > uAtmReach) glow = atmMarch(uAtmUp, uAtmAlt, ray, uAtmSun, km, 24, through);
+  else atmAerial(gl_FragCoord.xy / uAtmFrame, km, through, glow);
+  return c * through + glow;
 }
 `;
 
@@ -119,6 +129,7 @@ export function createAtmosphere(air, { level = 'ultra' } = {}) {
     uAtmAlt: { value: 0.002 },
     uAtmReach: { value: 32 },
     uAtmAerialGrid: { value: new THREE.Vector2(L.aerial, L.slices) },
+    uAtmFrame: { value: new THREE.Vector2(1, 1) },
     // the passes' own
     uAtmEyeR: { value: air.bottom },
     uAtmSunMu: { value: 1 },
@@ -153,6 +164,7 @@ export function createAtmosphere(air, { level = 'ultra' } = {}) {
     uniforms.uAtmSunMu.value = uniforms.uAtmSun.value.dot(uniforms.uAtmUp.value);
     uniforms.uAtmReach.value = reachKm(altKm, air);
     camera.updateMatrixWorld();
+    renderer.getDrawingBufferSize(uniforms.uAtmFrame.value);
     ndc.forEach(([x, y], i) => {
       v.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
       uniforms.uAtmCorner.value[i].copy(v);
