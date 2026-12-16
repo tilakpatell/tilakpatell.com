@@ -12,6 +12,7 @@
 //     shadowed as a white face, it writes the share of light kept (in shadow: the sky's share; in sun:
 //     1) and is multiplied into Astra's colour, so the site's things shade Astra's ground by the sun
 //     they take from it and no more (Astra's own relief shade stays Astra's: the leaves cast nothing)
+//   shadeShader(shader, radius) → three's Lambert shader text with the fall and KEPT, the patch hostedShade uses
 //   FALL → the vertex sum, for the checks; KEPT → the share-of-light line
 
 import * as THREE from 'three';
@@ -44,24 +45,28 @@ export const KEPT = `vec3 flightFull = reflectedLight.indirectDiffuse;
   gl_FragColor = vec4( clamp( flightLit / max( flightFull, vec3( 1e-4 ) ), 0.0, 1.0 ), 1.0 );
   return; // (a share, not a colour: no tone map, no encoding, no fog after it)`;
 
+// (three's Lambert shader, given the planet's fall and the light-kept output: pure, on the shader's text)
+export function shadeShader(shader, radius) {
+  shader.uniforms.uRadius = { value: radius };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uRadius;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+  {
+    vec4 w = modelMatrix * vec4(transformed, 1.0);
+    ${FALL}
+    transformed.y = (inverse(modelMatrix) * w).y;
+  }`);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', KEPT);
+  return shader;
+}
+
 export function hostedShade(radius) {
   const m = new THREE.MeshLambertMaterial({ name: 'flight-ground-hosted', color: 0xffffff });
   m.blending = THREE.CustomBlending;
   m.blendEquation = THREE.AddEquation;
   m.blendSrc = THREE.ZeroFactor;
   m.blendDst = THREE.SrcColorFactor;
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uRadius = { value: radius };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uRadius;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-  {
-    vec4 w = modelMatrix * vec4(transformed, 1.0);
-    ${FALL}
-    transformed.y = (inverse(modelMatrix) * w).y;
-  }`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', KEPT);
-  };
+  m.onBeforeCompile = (shader) => shadeShader(shader, radius);
   m.customProgramCacheKey = () => 'flight-ground-hosted-shade';
   return m;
 }

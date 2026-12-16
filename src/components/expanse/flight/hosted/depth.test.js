@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { FALL, KEPT, hostedDepth, hostedShade } from './depth';
+import { FALL, KEPT, hostedDepth, hostedShade, shadeShader } from './depth';
 import { dropAt } from './frame';
 
 describe('a hosted planet’s leaves in the depth alone', () => {
@@ -31,9 +31,7 @@ describe('a hosted planet’s leaves with the sun’s shadow on Astra’s ground
     expect(m.name).toBe('flight-ground-hosted');
   });
   it('falls with Astra’s sphere and writes the light kept, nothing after it', () => {
-    const m = hostedShade(3.1e6);
-    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
-    m.onBeforeCompile(shader);
+    const shader = shadeShader({ uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }, 3.1e6);
     expect(shader.uniforms.uRadius.value).toBe(3.1e6);
     expect(shader.vertexShader).toContain(FALL);
     expect(shader.fragmentShader).toContain(KEPT);
