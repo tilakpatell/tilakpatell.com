@@ -133,6 +133,6 @@ describe('in the ground’s composite', () => {
     expect(groundGLSL).toContain('gsScan(k0,tile,');
     expect(groundGLSL).toMatch(/struct GroundOut\{[^}]*float sun;/);
     expect(groundGLSL).toContain('o.sun=L.sun;');
-    expect(groundGLSL).toContain('o.ao=L.sky*');
+    expect(groundGLSL).toMatch(/o\.ao=[^;]*L\.sky\*/);
   });
 });

@@ -24,6 +24,7 @@ import { COVER_SIZE } from '../cover.js';
 import { groundNoiseGLSL } from './groundnoise.js';
 import { thawGLSL } from './thaw.js';
 import { ledgesGLSL } from './ledges.js';
+import { macroGLSL } from './macro.js';
 
 // Astra's six Poly Haven scans (public/astra/cover/, 2048 px), in cover.js's order, at their published sizes
 export const SCANS = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand'].map((name, i) => ({ name, maps: `/astra/cover/cover_${name}`, size: COVER_SIZE[i] })));
@@ -60,7 +61,7 @@ struct GroundIn{
   float lift;      // m the strata are lifted here (their dip, worked out per chunk in float64); 0 without
 };
 struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;float sun;};
-${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}
+${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}${macroGLSL}
 vec4 lgBed(float z){return cbBed(z,fract(uGroundSeed*.6180339)*97.);}
 ${ledgesGLSL}
 const float gsScanOf[6]=float[6](${scanIndex});
@@ -89,6 +90,8 @@ GroundOut groundSurface(GroundIn g){
   float sunward=dot(normalize(geo-g.up*dot(geo,g.up)+1e-6),normalize(uGroundSun-g.up*dot(uGroundSun,g.up)+1e-6))*min(1.,steep*3.);
   float w[6];
   gsSplat(steep,crest,flow,moisture,g.height,g.lat,sunward,uGroundClock.z,noise,plants,w);
+  // the flats (macro.js): bare patches give a share of the cover to the sediment's bare earth
+  float bare;mcMacro(g.tile,.5,moisture,g.footprint,bare);w[3]+=w[4]*bare;w[4]*=1.-bare;
   // the three heaviest layers
   int k0=0,k1=1,k2=2;
   for(int i=0;i<6;i++)if(w[i]>w[k0])k0=i;
@@ -117,6 +120,11 @@ GroundOut groundSurface(GroundIn g){
   // a hard bed is a warmer sandstone, a soft one a cooler shale; its shade is the relief's own (L), not painted
   vec3 hue=band>1.?mix(vec3(1.),vec3(1.06,1.,.9),band-1.):mix(vec3(1.),vec3(.92,.97,1.05),1.-band);
   albedo*=mix(vec3(1.),band*hue,rock);
+  // the flats' tone, their clumps and the darks between them, on the cover's share (macro.js)
+  float cover=(k0==4?j.x:0.)+(k1==4?j.y:0.)+(k2==4?j.z:0.),bare2;
+  vec4 mc=mcMacro(g.tile,height,moisture,g.footprint,bare2);
+  vec3 straw=dot(albedo,vec3(.2126,.7152,.0722))*vec3(1.81,1.35,.78);
+  albedo=mix(albedo,mix(albedo,straw,.6*mc.y)*mc.x*mc.z,cover);
   // crevices and ridges, then the water: in the hollows first, pools in the low parts of the scans
   vec3 cav=gsCavity(crest,uGroundClock.x);
   albedo*=cav.x;
@@ -131,7 +139,7 @@ GroundOut groundSurface(GroundIn g){
   o.roughness=clamp(rough,.03,1.);
   o.metalness=0.;
   // the scans' own cavities, faded where a pixel spans more than a stone
-  o.ao=L.sky*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
+  o.ao=mix(1.,mc.w,cover)*L.sky*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
   o.wet=max(cav.z*(1.-w[5]),pool);
   o.sun=L.sun; // the sun the strata's ledges let through: multiplies the engine's own sun shadow
   return o;
