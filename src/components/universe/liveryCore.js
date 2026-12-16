@@ -93,6 +93,9 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
         ...shared,
         paintFit: { value: new THREE.Vector4(fit.mid, fit.marks[0], fit.marks[1], fit.keep) },
         paintDark: { value: new THREE.Vector4(...(fit.dark ?? [0, 0.001, 0]), 0) },
+        // (how far red leads green and blue, of the brightest, where a texel becomes a marking: the X-wing's pale
+        // stripe texels are too washed out for the saturation's band; none past 1, so a fit without it is as it was)
+        paintRed: { value: new THREE.Vector2(...(fit.red ?? [2, 3])) },
       };
       const one = (m) => {
         if (taught.has(m)) return taught.get(m);

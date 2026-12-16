@@ -88,11 +88,14 @@ describe('the layer in three’s own physical shader', () => {
 describe('teaching a hull', () => {
   it('teaches the paint and the casings, once, and nothing else', () => {
     const { root, mats } = hull();
-    expect(plateHull(root)).toBe(2);
+    expect(plateHull(root)).toBe(3);
     expect(plateHull(root)).toBe(0);
     expect(mats['Painted alloy'].userData.hullSurface).toBeTruthy();
     expect(mats['Drive casings'].userData.hullSurface).toBeTruthy();
-    expect(mats['Service galleries'].userData.hullSurface).toBeUndefined();
+    // (the galleries take the level alone: his paint's level beside the plating, no fields on their instanced boxes)
+    expect(mats['Service galleries'].userData.hullSurface.uHsLayer.value).toBe(0);
+    expect(mats['Painted alloy'].userData.hullSurface.uHsLayer.value).toBe(1);
+    expect(mats['Service galleries'].userData.hullSurface.uHsGain).toBe(mats['Painted alloy'].userData.hullSurface.uHsGain);
     expect(mats['Warm lights'].customProgramCacheKey()).not.toContain('hullSurface');
     expect(mats['Painted alloy'].customProgramCacheKey()).toContain('|hullSurface');
     // (a copy's userData does not carry it: a copy is taught again)

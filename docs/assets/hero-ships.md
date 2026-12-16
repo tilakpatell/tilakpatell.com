@@ -13,8 +13,8 @@ Both are credited in `src/data/modelCredits.json` (`galaxy-xwinghd`, `galaxy-eta
 
 | File | Triangles | Draws | Maps | Bytes | Drawn |
 | --- | --- | --- | --- | --- | --- |
-| `public/models/galaxy/hero/xwing.glb` | 620,145 | 27 | colour 2,048 ×2 | 8.5 MB | High, Ultra, within 6 lengths |
-| `public/models/galaxy/hero/xwing.lo.glb` | 153,860 | 11 | colour 1,024 ×2 | 2.7 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
+| `public/models/galaxy/hero/xwing.glb` | 620,145 | 27 | colour 2,048, normal 4,096, occlusion-metal-rough 2,048 ×2 | 12.0 MB | High, Ultra, within 6 lengths |
+| `public/models/galaxy/hero/xwing.lo.glb` | 156,277 | 11 | colour, occlusion-metal-rough 1,024 ×2 | 2.9 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
 | `public/models/galaxy/lod/xwing.glb`, `xwing65.glb` | 3,999 | 1 | none (vertex colour) | 26 KB | past 45 lengths |
 | `public/models/galaxy/hero/eta2.glb` | 369,032 | 2 | colour, metal-roughness, normal: 2,048 and 1,024 | 6.0 MB | High, Ultra, within 6 lengths |
 | `public/models/galaxy/hero/eta2.lo.glb` | 73,798 | 2 | all at 1,024 | 1.9 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
@@ -42,11 +42,12 @@ The Eta-2’s light cut is made apart, from the committed `eta2.glb` alone (`--e
 
 ## The materials
 
-The X-wing came from an OBJ. Only its two colour maps are bound; every other surface was a flat MTL colour at roughness 0.6 and no metal. Each is given its physical values by name and renamed (`XWING`), so the galaxy’s `tune` leaves the painted hull alone: it makes any material named “engine” glow. The source has no normal or roughness maps, and none are made up.
+The X-wing came from an OBJ. Only its two colour maps are bound; every other surface was a flat MTL colour at roughness 0.6 and no metal. Each is given its physical values by name and renamed (`XWING`), so the galaxy’s `tune` leaves the painted hull alone: it makes any material named “engine” glow. The source has no normal or roughness maps; its hull’s are baked from the original and read from its own colour ([below](#the-baked-maps)).
 
 | Surfaces | Metal | Roughness | Else |
 | --- | --- | --- | --- |
-| hull: `xwing_fuselage`, `xwing_wings`, `xwing_nose`, `xwing_canopy_frame` | 0 | 0.5 (frame 0.45) | the paint a livery takes (`PAINTABLE`) |
+| hull: `xwing_fuselage`, `xwing_wings` | its map (paint 0, worn specks to 0.8) | its map (paint 0.6) | normal (full cut) and occlusion baked; the paint a livery takes (`PAINTABLE`) |
+| hull: `xwing_nose`, `xwing_canopy_frame` | 0 | 0.5 (frame 0.45) | the paint a livery takes (`PAINTABLE`) |
 | `xwing_glass` | 0 | 0.04 | dark, 35% opaque, blended: it takes the sky’s reflection |
 | `xwing_fittings` | 0.7 | 0.35 | |
 | cockpit aluminium, steel, stick | 1, 1, 0.8 | 0.35, 0.3, 0.4 | |
@@ -54,9 +55,27 @@ The X-wing came from an OBJ. Only its two colour maps are bound; every other sur
 | cockpit lamps and screens | 0 | 0.3, 0.15 | glow in their colour |
 | `xwingEngineGlow`, `xwingEngineGlowTrans` | 0 | 0.5 | glow, by name (`shipModelsCore.js`’s `LIGHTS`) |
 
-As the ship you fly, the X-wing is `AS_MADE` (`shipModelsCore.js`). Its paint takes the livery’s finish; the ship profile’s satin and metal leave its other surfaces alone.
+As the ship you fly, the X-wing is `AS_MADE` (`shipModelsCore.js`). Its hull takes `FINISH`’s flat paint (metal 0, roughness 0.6) only where its file carries no metal-rough map: one it carries is kept, no longer thrown away. Under a chosen paint, its markings are the texels saturated past 0.5 or with red leading green and blue by 0.18 of the brightest (its fit’s `red`, `livery.js`): its own colour maps put 56% of the fuselage’s red texels and 40% of the wings’ under the 0.62 the saturation alone asked, and the paint turned them hull. With the band at 0.5 and red’s lead, 82% and 97% are marks, and 0.06% and 0.3% of the plain hull’s texels.
 
 The Eta-2’s maps are colour (sRGB), metal-roughness (green roughness, mean 0.48 and 0.50; blue metal, 0.51 and 0.40) and normal, with its own tangents. Its normal maps read green down the picture (`scripts/lib/normal-handed.mjs`), and so do its tangents’ bitangents, `cross(N, T) × w`, measured on 14,053 of 14,064 sampled triangles. Map and tangents agree, so it is drawn as it came. The cut keeps the tangents; dropped, three would derive its own, green up, and the relief would light inside out.
+
+## The baked maps
+
+The owner: “x wing is missing color and layers”. Its two painted surfaces, `xwing_fuselage` and `xwing_wings`, carry three maps more, all on the colour’s own UV. The full cut went from 8.47 MB to 12.04, and the galaxy’s first arrival at High and Ultra from 28.1 MB to 31.7: the owner raised its cap from 28 to 32 (2026-12-16, “Raise the arrival cap”; `galaxy/models.test.js`).
+
+| Map | Made from | Full cut | Light cut |
+| --- | --- | --- | --- |
+| normal | the original, 1,003,732 faces: rays from the cut’s hull to its surface (`scripts/xwing-maps/bake.py`, Blender’s Cycles) | 4,096 | 1,024 |
+| occlusion (red) | the cut’s own geometry, rays to 0.8; never darker than the share of 64 rays that leave the ship from 2 mm off each face (`bake.py --expo`: a face with a coplanar twin a hair above it was black to Cycles’ rays, which start at the surface) | 2,048 | 1,024 |
+| roughness (green), metal (blue) | its own colour map (`scripts/xwing-maps.mjs`’s `orm`): paint at the ship profile’s 0.6, grime darker than the panel round it to 0.85, brown dirt likewise, a small grey speck brighter than what is round it worn through to metal (0.8, roughness 0.35) | 2,048 | 1,024 |
+
+Occlusion, roughness and metal are one map in glTF’s order. Nothing is bigger than it was made: the colour maps are 2,048, so the maps read from them are too; the normal map is the bake’s own 4,096. The light cut’s stay at 1,024, the size its devices keep. Mid counts the light cut twice (as the lighter cut and as its row’s `mid`, one URL), so under its 9 MB the light cut carries its occlusion-metal-rough at WebP quality 75 and no normal map (Mid 8.99 MB).
+
+The cut’s colour UV gives one texel to more than one face: a plate’s outer and inner faces share theirs (the closed foils’ inner faces sit in the gap between them), and the mirrored wings share theirs. A bake writes the last face to reach a texel, so the faces bake least exposed first (how many of 64 rays from each leave the ship): the face that is seen is the one a shared texel keeps. Faces no ray leaves are taken out of the occlusion’s rays once baked, since a coplanar twin would black out the face it lies on. Faces wound against their own normals (13% of the fuselage’s) are rewound for the bake; the files keep theirs.
+
+The light cut’s nose: its simplifier had taken the `xwing_nose` surface (the power coupling behind the cockpit and the cap on the nose’s tip) from 2,456 faces to 41. It now carries the full cut’s own (153,860 triangles became 156,277).
+
+To make them: decode `hero/xwing.glb`, `hero/xwing.lo.glb` and the source (above) to plain glTF, run `bake.py` as its header says (and again with `--expo`), then `node scripts/xwing-maps.mjs <folder of bakes>`. The bakes themselves are kept on the branch `claude/xwing-bakes` (never merged). The tangents are three’s own, from the screen; none are stored.
 
 ## Fit and engines
 
@@ -66,7 +85,9 @@ The X-wing comes 12.262 long on z, nose to −z, 10.98 across the foils. The gal
 
 - The pilot’s seat still shows the game’s cockpit, fitted to the game’s exterior (`galaxy/cabs.js`, `cockpit/vehicles/game.js`). Seating it in this model’s own cockpit is not done.
 - The universe map’s X-wing traffic is still the game’s light cut (`universe/glbFleet.js`’s `GLB.xwing`; not done here).
-- No normal or roughness maps for the X-wing.
+- A thin dark sliver by the canopy’s base in the occlusion (software drawing; not yet seen on a graphics chip).
+- The X-wing’s `xwing_canopy_frame` and `xwing_nose` have no colour UV, so no maps: their faces are flat paint.
+- The 12,422-face fuselage pieces on the foils’ mesh have no colour UV either.
 - Frame times on a graphics chip.
 
 ## Measured

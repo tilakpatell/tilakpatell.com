@@ -16,6 +16,7 @@ import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plate
 import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
 import {worldSand} from './dunes.js'
+import {formsOf,formUniforms,basinsAt} from './landforms.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 import {createStreams} from './streams.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
@@ -163,9 +164,10 @@ function crater(x,y,z,scale,seed,c=2) {
   const u=(x*scale+seed)*SIZE-.5,v=(y*scale+seed)*SIZE-.5,w=(z*scale+seed)*SIZE-.5
   return (a*read(v,w,c)+b*read(w,u,c)+g*read(u,v,c))/(a+b+g)-128/255
 }
-
 // The measured Earth surface is shared with the planet renderer.
-export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide=0,dry=false,regional=false) {
+// footprint: metres one sample stands for (a map's texel, a coarse leaf's step). Relief under two of them
+// fades out, as it does under a pixel in the shader; 0 asks for the ground itself.
+export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide=0,dry=false,regional=false,footprint=0) {
   if(kind===3 || kind===4 || kind===5 || kind===7) return 0
   bake()
   const l=Math.hypot(direction.x,direction.y,direction.z)
@@ -212,7 +214,10 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
       h=.21*shelf+.08*N(63)
       if(kind===0 || kind===6 || kind===2) {
         const mult=kind===0?1:kind===6?.39:.23
-        h+=mult*(1.3*crater(x,y,z,.011/H,s)+.24*crater(x,y,z,.073/H,s))
+        // Elevation 'landforms': craters by a law (landforms.js's basinsAt) in place of the two atlases, whose
+        // 8-bit steps are a facet a texel: creases a kilometre apart on the far ground and 160 m apart near.
+        if((elevated('landforms')&&elevated('relief')))h+=basinsAt(x,y,z,formsOf(kind,seed,radiusKm,climate),radiusKm)/(H*radiusKm*1000)
+        else h+=mult*(1.3*crater(x,y,z,.011/H,s)+.24*crater(x,y,z,.073/H,s))
       }
       if(belt)h+=plateVigor(kind)*(.26*belt.lift-.34*belt.rift+.05*belt.shoulder)
     }
@@ -251,7 +256,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
   if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint,formsOf(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
 }
 // Elevation 'streams' (streams.js): the levels of drainage below the
 // network's. Their nodes stand on the ground as the network left it, without
@@ -314,13 +319,15 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,forms=null) {
   const zr=base/H,m=radiusKm*1000
   const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
   character.amp*=smooth(.072,1.68,groundBank)
   // Elevation 'dunes': the world's share of sand sea (dunes.js), which relief.js lays on its flat provinces.
   character.sand=sand
-  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z]),character}
+  // Elevation 'landforms': what the world's ground carries (landforms.js).
+  character.forms=forms
+  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z],footprint),character}
 }
 function baseHeight(n,o,tide) {
   plain++
@@ -431,7 +438,7 @@ export function terrainPatch(v) {
   const fade=dryWeight*edge*(1-smooth(H*.013,H*.025,v.clearance))
   // Relief detail at a point less its value under the eye, unfaded: the
   // same ground the shader draws at that point.
-  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0)).h
+  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)).h
   const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100)
   const here=reliefOn?reliefH(up):0
   const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
@@ -532,7 +539,7 @@ export function plateUniforms(o) {
   const set=plateSet(o.seed,o.r,o.k)
   return {uPlateSite:set.site,uPlateSpin:set.spin,uPlateCount:set.count}
 }
-const reliefStill={uReliefPhase:new Float32Array(RELIEF_OCTAVES*3),uReliefCharacter:[0,0,1],uReliefGround:0,uReliefPixel:.001,uReliefSand:0}
+const reliefStill={uReliefPhase:new Float32Array(RELIEF_OCTAVES*3),uReliefCharacter:[0,0,1],uReliefGround:0,uReliefPixel:.001,uReliefSand:0,...formUniforms(null)}
 // The point of the datum under the eye: each octave's lattice position
 // there in doubles, and the detail's character and height there.
 export function reliefUniforms(v) {
@@ -542,9 +549,10 @@ export function reliefUniforms(v) {
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r),level=(v.tide||0)/m
   const base=baseHeight({x,y,z},o,v.tide||0)
   const sand=worldSand(o.k,o.seed,o.r,o.eq||o.temp||0)
-  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand)
+  const forms=formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)
+  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand,0,forms)
   const c=here.character
-  return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080),uReliefSand:sand}
+  return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080),uReliefSand:sand,...formUniforms(forms)}
 }
 // The slope of the relief detail at a planet-local direction, metres per
 // metre along the ground, as a vector tangent to it: the CPU twin of
@@ -553,7 +561,7 @@ export function reliefSlope(direction,o,tide=0,footprint=0) {
   if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return {x:0,y:0,z:0}
   const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
-  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0))
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0))
   let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
   const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
   const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z]
@@ -744,10 +752,12 @@ ${elevated('plates')?`      if(shelf>=.13){
       }
 `:``}    } else {
       vec3 w=trWeights(n);
-      float impact=1.3*(trTri(w,n*(.011/H)+seed,0.).x-128./255.)
+${(elevated('landforms')&&elevated('relief'))?`      float impact=0.;
+`:`      float impact=1.3*(trTri(w,n*(.011/H)+seed,0.).x-128./255.)
                  +.24*(trTri(w,n*(.073/H)+seed,0.).x-128./255.);
-      h=.21*shelf+.08*trN(n*63.+off)+impact*(uKind==0.?1.:uKind==6.?.39:.23);
-${elevated('plates')?`      h+=(uKind==2.?.75:uKind==6.?.4:.15)*(.26*belt.x-.34*belt.z+.05*belt.w);
+`}      h=.21*shelf+.08*trN(n*63.+off)+impact*(uKind==0.?1.:uKind==6.?.39:.23);
+${(elevated('landforms')&&elevated('relief'))?`      if(uKind!=1.)h+=trBasins(n,uRadius)/(H*uRadius*1000.);
+`:``}${elevated('plates')?`      h+=(uKind==2.?.75:uKind==6.?.4:.15)*(.26*belt.x-.34*belt.z+.05*belt.w);
 `:``}    }
   }
   float rugged=uKind==1.?(uMapped>.5?0.:smoothstep(0.,.18,h)):(.26+.74*smoothstep(-.08,.22,h));
@@ -1083,7 +1093,7 @@ ${elevated('relief')?`    if(reliefOn){
       // envelope is subtracted, which keeps the step safe and cheap.
       float metres=uRadius*1000.;
       vec3 character=mix(reliefFar,uReliefCharacter,local);
-      float bound=${RELIEF_BOUND.toFixed(1)}*character.x${elevated('dunes')?`+trDuneBound()`:``};
+      float bound=${RELIEF_BOUND.toFixed(1)}*character.x${elevated('dunes')?`+trDuneBound()`:``}${(elevated('landforms')&&elevated('relief'))?`+trFormBound()`:``};
       if(d*metres>2.*bound)d-=bound/metres;
       else{
         vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
@@ -1298,7 +1308,9 @@ vec4 trStone(vec3 n,vec3 weights,vec3 travel,float pixel,float mountain) {
   float color=0.;
   vec3 slope=vec3(0.);
   float lunar=uKind==0.?1.:uKind==6.?.46:.12;
-  // Offset the atlas by a much broader non-periodic 3D field. The same
+${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': the craters are height now (landforms.js); the tiled picture of them is not laid over.
+  if(uLandform.x>0.)lunar=0.;
+`:``}  // Offset the atlas by a much broader non-periodic 3D field. The same
   // phase is used at every height, independent of resolution or quality.
   vec3 arc=n*freq*.84+fract(uSeed*.073);
   vec3 warp=.36*vec3(trN(arc),trN(arc.yzx+3.1),trN(arc.zxy-7.9));
@@ -1529,7 +1541,10 @@ ${elevated('lava')?`        // Basalt: dark grey, 0.07 to 0.14 in linear reflect
     float width=min(.55,footprint*29.);
     float crack=(1.-smoothstep(.009,.083+width,narrow))*(.083/(.083+width));
     float scar=(1.-smoothstep(.012,.21+width,narrow))*(.21/(.21+width));
-    float stain=smoothstep(-.7,.43,broad+geology*.78+.22*detail);
+${elevated('landforms')&&elevated('relief')?`    // Elevation 'landforms': the shell's cracks and ridges are height (landforms.js) and are coloured where
+    // they stand (trIce, below); the painted ones go.
+    crack=0.;scar=0.;
+`:``}    float stain=smoothstep(-.7,.43,broad+geology*.78+.22*detail);
     ice=clamp(.97-.63*crack-.18*stain,0.,1.);
     vec3 frost=mix(uColor*vec3(.74,.91,1.03),vec3(.84,.88,.91),.61-.5*stain);
     vec3 mineral=mix(vec3(.077,.164,.218),vec3(.27,.087,.03),smoothstep(-.16,.06,uColor.r-uColor.b));
@@ -1540,7 +1555,8 @@ ${elevated('lava')?`        // Basalt: dark grey, 0.07 to 0.14 in linear reflect
     float lens=smoothstep(.12,.79,belt+.2*broad);
     float layer=sin(phase.x*2.2+2.4*warp.z+.38*geology)*.51;
     layer+=.28*sin(phase.x*4.3+2.8*warp.z)+.21*geology;
-    vec3 core=mix(vec3(.21,.42,.57),vec3(.69,.83,.9),.5+.46*layer);
+${elevated('landforms')&&elevated('relief')?`    layer*=.3;
+`:``}    vec3 core=mix(vec3(.21,.42,.57),vec3(.69,.83,.9),.5+.46*layer);
     frost=mix(frost,core,lens*.81);
     frost+=vec3(.11)*exp(-abs(belt-.19)*10.)*stain;
     float salt=(.17*scar+.38*crack)*(.16+.84*stain)+.37*stain;
@@ -1854,7 +1870,22 @@ ${elevated('cover')?'    cover=clamp(cover+scan*(.5-cvLift)*1.6*min(cover,1.-cov
   }
 #endif
   glacierMaterial(n,rd,dist,pixel,h/H,water,rock,ice,albedo,macro,micro,rough,puddle);
-  lavaMaterial(n,rd,dist,pixel,albedo,macro,micro,rock,rough);
+${elevated('landforms')&&elevated('relief')?`  if((uLandform.x>0.||uLandform.y>0.)&&uMapped<.5){
+    // Paint follows form (landforms.js): colour is taken where the forms stand.
+    vec4 marks;
+    trFormsMarked(trReliefOffset(rd,dist,H),n,0.,pixel*uRadius*1000.,0.,marks);
+    // A young crater's walls and ejecta are freshly dug: brighter than the weathered ground round them.
+    albedo*=1.+.38*marks.w*(1.-water);
+    if(uKind==6.){
+      // An open crack shows the dark ice under the frost, a ridge's crest keeps the brightest, and the
+      // matrix between chaos rafts is the darker, salt-stained ice that welled up.
+      albedo=mix(albedo,vec3(.4,.34,.3),.4*marks.z);
+      albedo=mix(albedo,vec3(.06,.19,.27),.85*marks.y);
+      albedo=mix(albedo,vec3(.86,.9,.94),.45*marks.x);
+      rough=mix(rough,.3,.5*marks.y);
+    }
+  }
+`:``}  lavaMaterial(n,rd,dist,pixel,albedo,macro,micro,rock,rough);
   // Match the colour of the grass beyond the last clumps to the
   // local soil, with sun-dried stands and greener sheltered hollows.
   if(uHerbs>.0&&uKind==1.&&water<.9){
