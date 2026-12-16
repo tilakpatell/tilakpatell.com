@@ -23,7 +23,11 @@
 // falling or not (weather.js, drawn from render.js). It changes no height.
 // 'variants' changes no picture: the ground program compiled for one world's kind and one level's
 // quality (render.js's variant), so a world builds only the shader it draws.
-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','lavafields','dunefields','true-ground'])
+// 'exact-taps' changes no height on the CPU: the shader's own height reads its noise interpolated in full
+// precision (texelFetch) and not through the GPU's filter, whose 8-bit weights drew another ground on every
+// machine that has them (terrain.js's trN, trTriH and the watershed's grit; tests/height-gpu.mjs). It moves
+// the picture onto the CPU's ground, so it is not in TERRAIN_ELEVATIONS.
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','lavafields','dunefields','true-ground','exact-taps'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
 // 'dunes' lays wind-blown sand over the relief of a dry world's flat provinces (relief.js); it rides the
