@@ -592,6 +592,89 @@ vec3 csFarGround(vec3 eye, vec3 d, float t) {
   return col;
 }
 
+// ---- the far city's relief: a coarse walk past the near districts, each block one box at a height
+// hashed round its district's median, so the far city has a skyline. Steps grow with distance; a step
+// finds its district through the far twin, kept while the lattice cell is the same.
+float csFarTop; vec3 csFarN; float csFarKind; float csFarId; float csFarBlock;
+float csFarBlockAt(vec3 p, CfDistrict r, out vec2 gg, out vec2 face) {
+  // The height of the block under p (0 in a street or an open block); gg its place in the block, face its edge.
+  vec3 dir = normalize(uCsEyeDir * (uCfRadius + p.z) + p.x * uCsE1 + p.y * uCsE2);
+  uint ph = cfStep(cfStep(cfStart(), r.hid), ${32}u);
+  float angle = cfUnit(cfStep(ph, 2u)) * 1.5707963, q = dot(dir, r.centre);
+  int bk = r.kind * 3 + int(ctMix(cfStep(ph, 1u)) % uint(CS_BLOCK_COUNT[r.kind]));
+  vec2 blk = CS_BLOCKS[bk]; vec3 st = CS_STREETS[r.kind];
+  vec2 xy = vec2(dot(dir, r.e1), dot(dir, r.e2)) / q * uCfRadius;
+  vec2 g = vec2(xy.x * cos(angle) + xy.y * sin(angle), -xy.x * sin(angle) + xy.y * cos(angle));
+  vec2 pitch = blk + st.x, cell = floor(g / pitch), at = g - cell * pitch;
+  float wx0 = mod(cell.x, st.z) == 0. ? st.y : st.x, wx1 = mod(cell.x + 1., st.z) == 0. ? st.y : st.x;
+  float wy0 = mod(cell.y, st.z) == 0. ? st.y : st.x, wy1 = mod(cell.y + 1., st.z) == 0. ? st.y : st.x;
+  vec4 e = vec4(at.x - wx0 * .5, pitch.x - wx1 * .5 - at.x, at.y - wy0 * .5, pitch.y - wy1 * .5 - at.y);
+  float lo = min(min(e.x, e.y), min(e.z, e.w));
+  float bh = csHash(r.id, cell.x, cell.y);
+  csFarBlock = bh; gg = at;
+  // The nearest edge, as a direction in the grid: for a wall's normal.
+  face = e.x == lo ? vec2(-1., 0.) : e.y == lo ? vec2(1., 0.) : e.z == lo ? vec2(0., -1.) : vec2(0., 1.);
+  face = vec2(face.x * cos(angle) - face.y * sin(angle), face.x * sin(angle) + face.y * cos(angle));
+  if (lo <= 0. || csHash(r.id, cell.x + 7., cell.y) < .04) return 0.;
+  return CF_MEDIAN[r.kind] * uCsRise * (.45 + 1.2 * bh * bh);
+}
+float csFarRelief(vec3 eye, vec3 d, float tEnd) {
+  vec3 C = vec3(0., 0., -uCfRadius), oc = eye - C;
+  float hmax = 420. * uCsRise, b = dot(oc, d), top = uCfRadius + hmax, c = dot(oc, oc) - top * top, disc = b * b - c;
+  if (disc <= 0.) return -1.;
+  float t = max(-b - sqrt(disc), 1.), tPrev = t;
+  vec3 lastCell = vec3(-1.); CfDistrict r; bool have = false; float above = 1.;
+  for (int n = 0; n < 160; n++) {
+    if (t >= tEnd) break;
+    vec3 p = eye + d * t; float alt = length(p - C) - uCfRadius;
+    bool near = false;
+    for (int i = 0; i < ${count}; i++) { vec4 m = uCtTurn[i]; vec2 q = vec2(m.x * p.x + m.y * p.y + uCtAt[i].x, m.z * p.x + m.w * p.y + uCtAt[i].y); if (length(q) < uCtDirSize[i].w * .5) near = true; }
+    if (!near && alt < hmax) {
+      vec3 dir = normalize(uCsEyeDir * (uCfRadius + p.z) + p.x * uCsE1 + p.y * uCsE2);
+      vec3 cell = cfFace(dir, uCfNs * 32.); cell.yz = floor(cell.yz);
+      if (!have || cell != lastCell) { r = cfDistrict(dir); lastCell = cell; have = true; }
+      vec2 gg, face;
+      float H = r.on < .5 ? csFarBlockAt(p, r, gg, face) : 0.;
+      // A district's cell can hold a basin or a trench: the point itself must be in neither.
+      if (alt < H && cfDistrict(dir).on > .5) H = 0.;
+      if (alt < H) {
+        // Back to where it went in, a few halvings.
+        float a = tPrev, z = t;
+        for (int k = 0; k < 5; k++) { float m = .5 * (a + z); vec3 pm = eye + d * m; vec2 g2, f2; float hm = csFarBlockAt(pm, r, g2, f2); if (length(pm - C) - uCfRadius < hm) z = m; else a = m; }
+        vec3 ph = eye + d * z; vec2 g3, f3; float hh = csFarBlockAt(ph, r, g3, f3);
+        float altH = length(ph - C) - uCfRadius;
+        vec3 up = normalize(ph - C);
+        // A roof when it came down through the top, else the wall of the nearest edge.
+        vec3 planetN = altH > hh - 1.5 ? vec3(0.) : f3.x * r.e1 + f3.y * r.e2;
+        vec3 vn = vec3(dot(planetN, uCsE1), dot(planetN, uCsE2), dot(planetN, uCsEyeDir));
+        csFarN = altH > hh - 1.5 ? up : normalize(vn); csFarTop = hh; csFarKind = float(r.kind); csFarId = r.id;
+        return z;
+      }
+    }
+    tPrev = t;
+    t += max(12., t * .006);
+  }
+  return -1.;
+}
+// A far building, lit: its walls a mean of the kind's facades and their windows, its roof a roof.
+vec3 csFarBuilding(vec3 eye, vec3 d, float t) {
+  vec3 p = eye + d * t, C = vec3(0., 0., -uCfRadius), up = normalize(p - C), n = csFarN;
+  float el = dot(up, uCsSun), lampsOn = 1. - smoothstep(-.05, .12, el), bh = csFarBlock;
+  vec3 sun = vec3(1., .985, .96) * 1.12 * csTrans(el), skyUp = csSkyUp() * clamp((el + .1) / (uCsSun.z + .1 + 1e-3), 0., 3.);
+  int kind = int(csFarKind + .5);
+  bool roof = dot(n, up) > .5;
+  vec3 wall = bh < .3 ? vec3(.28, .16, .11) : bh < .6 ? vec3(.38, .35, .3) : bh < .85 ? vec3(.3, .3, .3) : vec3(.18, .2, .22);
+  vec3 albedo = roof ? vec3(.2, .2, .19) * (.8 + .4 * bh) : wall * .8;
+  float ln = max(dot(n, uCsSun), 0.);
+  vec3 col = albedo * (sun * ln + skyUp * (roof ? 1. : .5) * (roof ? 1. : .5 + .5 * smoothstep(0., 60., csFarTop)));
+  // Windows: their glass gives back the sky by day; by night the hour's share of them is lit.
+  if (!roof) {
+    float share = mix(uCsLit.y, uCsLit.x, CF_HOMES[kind]);
+    col = mix(col, csSky(reflect(d, n)) * .12, .3) + vec3(1., .82, .6) * share * .3 * 5.e-4 * lampsOn;
+  }
+  return col;
+}
+
 // A hub's basin, a trench's floor or its wall.
 vec3 csHubGround(vec3 eye, vec3 d, float t, out float shadowOut) {
   vec3 p = eye + d * t, v = -d, sun = csSunLight(), skyUp = csSkyUp(), n = vec3(0., 0., 1.);
@@ -797,6 +880,9 @@ vec3 csShade(vec3 eye, vec3 d, out float dist) {
   } else if (tg > 0.) {
     dist = tg; vec3 p = eye + d * tg;
     float s;
+    // Past the near districts the far city stands up from its ground.
+    float tf = csFloorKind > 3.5 ? csFarRelief(eye, d, tg) : -1.;
+    if (tf > 0.) { dist = tf; col = csAir(csFarBuilding(eye, d, tf), eye, d, tf); return col; }
     col = csGround(eye, d, tg, s);
     if (uCsLit.z > .05 && csFloorShaft < .5 && csFloorKind < .5 && length(csFloorG) < uCtDirSize[csFloorK].w * .5) {
       // A wet street mirrors what stands over it: sharp in the puddles, smeared where it is only damp.
