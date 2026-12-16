@@ -92,7 +92,8 @@ try {
       const sky = air.skyLight(normalWorld).mul(material.colorNode ?? tsl.materialColor).mul(float(SUN / Math.PI));
       material.emissiveNode = sky;
       // the ground's shadow on itself dims the sun alone (what is lit less the sky's light), never the sky's
-      const lit = output.rgb.sub(sky).mul(shadow.terrainSun(positionWorld)).add(sky);
+      const sunSeen = q.get('shadow') === '0' ? float(1) : shadow.terrainSun(positionWorld);
+      const lit = output.rgb.sub(sky).mul(sunSeen).add(sky);
       material.outputNode = vec4(air.applyAir(lit.div(float(SUN)), normalize(positionWorld), length(positionWorld).div(1000)).mul(float(SUN)), output.a);
       // the field of heights: the chunks as they are drawn (their morph), each texel the ground's height there
       heightMaterial = new MeshBasicNodeMaterial();
