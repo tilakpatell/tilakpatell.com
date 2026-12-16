@@ -1,0 +1,962 @@
+{
+  "sand": {
+    "scan": "dense_sand",
+    "url": "https://polyhaven.com/a/dense_sand",
+    "name": "Dense Sand",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "licence": "CC0",
+    "role": "the fine wind-packed sand of the dune seas and the flats",
+    "metres": 1.8,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 2114014
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 583088
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 137620
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 3125346
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 833258
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 224960
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 781984
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 236144
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 63778
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 199464
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 81694
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 34012
+      },
+      {
+        "file": "color.8k.webp",
+        "map": "color",
+        "px": 8192,
+        "bytes": 6753640
+      },
+      {
+        "file": "normal.8k.webp",
+        "map": "normal",
+        "px": 8192,
+        "bytes": 12997810
+      }
+    ]
+  },
+  "ripples": {
+    "scan": "aerial_beach_01",
+    "url": "https://polyhaven.com/a/aerial_beach_01",
+    "name": "Aerial Beach 01",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "wind ripples on the dunes’ windward faces",
+    "metres": 30,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 761626
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 258478
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 66008
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 1396472
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 591376
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 198620
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 1627172
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 424274
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 117010
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 850540
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 293312
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 106740
+      }
+    ]
+  },
+  "gravel": {
+    "scan": "sandy_gravel_02",
+    "url": "https://polyhaven.com/a/sandy_gravel_02",
+    "name": "Sandy Gravel 02",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "licence": "CC0",
+    "role": "the stony desert floor between dunes and under the towns",
+    "metres": 2.53,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 5391054
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1393420
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 316670
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 6047568
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1723136
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 362046
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2052608
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 544004
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 105866
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 554788
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 218320
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 66788
+      }
+    ]
+  },
+  "hardpan": {
+    "scan": "dry_ground_01",
+    "url": "https://polyhaven.com/a/dry_ground_01",
+    "name": "Dry Ground 01",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "cracked dry flats (the Jundland’s salt pans and old water beds)",
+    "metres": 4,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 5953384
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1382934
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 316554
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 3627124
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 861184
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 192444
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2298310
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 528202
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 124168
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 232212
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 95000
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 37290
+      }
+    ]
+  },
+  "sandstone": {
+    "scan": "worn_rock_natural_01",
+    "url": "https://polyhaven.com/a/worn_rock_natural_01",
+    "name": "Worn Rock Natural 01",
+    "authors": [
+      "Rob Tuytel",
+      "Dimitrios Savva"
+    ],
+    "licence": "CC0",
+    "role": "the sandstone cliffs, mesas and canyon walls",
+    "metres": 2,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 3182822
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 875646
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 227552
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 2146008
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 596232
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 175554
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 604140
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 177828
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 50818
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 164718
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 75512
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 33612
+      },
+      {
+        "file": "color.8k.webp",
+        "map": "color",
+        "px": 8192,
+        "bytes": 9597182
+      },
+      {
+        "file": "normal.8k.webp",
+        "map": "normal",
+        "px": 8192,
+        "bytes": 7920530
+      }
+    ]
+  },
+  "outcrop": {
+    "scan": "sandstone_cracks",
+    "url": "https://polyhaven.com/a/sandstone_cracks",
+    "name": "Sandstone Cracks",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "sand-scoured sandstone outcrops and boulders",
+    "metres": 2,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 5343934
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1398638
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 330120
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 3661042
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1318746
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 371802
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2111752
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 691848
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 181270
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 384050
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 173010
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 69870
+      }
+    ]
+  },
+  "rubble": {
+    "scan": "dry_ground_rocks",
+    "url": "https://polyhaven.com/a/dry_ground_rocks",
+    "name": "Dry Ground Rocks",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "scree and rubble at the foot of cliffs",
+    "metres": 4,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 7153296
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 1927754
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 477514
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 6585500
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1909624
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 442948
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 3021164
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 923532
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 241598
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 645616
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 265542
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 102564
+      }
+    ]
+  },
+  "adobe": {
+    "scan": "clay_plaster",
+    "url": "https://polyhaven.com/a/clay_plaster",
+    "name": "Clay Plaster",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "licence": "CC0",
+    "role": "the towns’ and homesteads’ rough adobe plaster",
+    "metres": 2,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 387510
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 53316
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 9842
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 1635718
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 480154
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 106738
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 180676
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 48054
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 13596
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 379024
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 157628
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 60112
+      }
+    ]
+  },
+  "stucco": {
+    "scan": "white_stucco_02",
+    "url": "https://polyhaven.com/a/white_stucco_02",
+    "name": "White Stucco 02",
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "licence": "CC0",
+    "role": "sun-bleached limewashed plaster on domes and walls",
+    "metres": 1.8,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 2310680
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 658862
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 155114
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 4477398
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 1301294
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 373198
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 1719198
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 583838
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 178760
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 525090
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 227260
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 96234
+      }
+    ]
+  },
+  "paintedmetal": {
+    "scan": "rusty_metal_02",
+    "url": "https://polyhaven.com/a/rusty_metal_02",
+    "name": "Rusty Metal 02",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "licence": "CC0",
+    "role": "painted metal with flaking paint and rust (vaporators, sandcrawler, wrecks)",
+    "metres": 1,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 2033502
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 605466
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 186124
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 510788
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 179318
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 45674
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 2060578
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 460796
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 88790
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 421034
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 156418
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 49010
+      }
+    ]
+  },
+  "baremetal": {
+    "scan": "rusty_metal_03",
+    "url": "https://polyhaven.com/a/rusty_metal_03",
+    "name": "Rusty Metal 03",
+    "authors": [
+      "Amal Kumar"
+    ],
+    "licence": "CC0",
+    "role": "bare weathered and pitted metal (wrecks, machinery)",
+    "metres": 1.35,
+    "files": [
+      {
+        "file": "color.webp",
+        "map": "color",
+        "px": 4096,
+        "bytes": 1761744
+      },
+      {
+        "file": "color.2k.webp",
+        "map": "color",
+        "px": 2048,
+        "bytes": 561640
+      },
+      {
+        "file": "color.1k.webp",
+        "map": "color",
+        "px": 1024,
+        "bytes": 194322
+      },
+      {
+        "file": "normal.webp",
+        "map": "normal",
+        "px": 4096,
+        "bytes": 1266810
+      },
+      {
+        "file": "normal.2k.webp",
+        "map": "normal",
+        "px": 2048,
+        "bytes": 268924
+      },
+      {
+        "file": "normal.1k.webp",
+        "map": "normal",
+        "px": 1024,
+        "bytes": 44548
+      },
+      {
+        "file": "arm.webp",
+        "map": "arm",
+        "px": 4096,
+        "bytes": 474180
+      },
+      {
+        "file": "arm.2k.webp",
+        "map": "arm",
+        "px": 2048,
+        "bytes": 139848
+      },
+      {
+        "file": "arm.1k.webp",
+        "map": "arm",
+        "px": 1024,
+        "bytes": 36916
+      },
+      {
+        "file": "height.webp",
+        "map": "height",
+        "px": 4096,
+        "bytes": 248308
+      },
+      {
+        "file": "height.2k.webp",
+        "map": "height",
+        "px": 2048,
+        "bytes": 81942
+      },
+      {
+        "file": "height.1k.webp",
+        "map": "height",
+        "px": 1024,
+        "bytes": 24842
+      }
+    ]
+  }
+}

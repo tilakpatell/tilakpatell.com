@@ -7249,5 +7249,27 @@
     "where": "universe",
     "as": "Black spruce, broken trunk base, on generated planets",
     "file": "/astra/plants/black-spruce/stump.near.glb"
+  },
+  "tatooine-vaporator": {
+    "title": "Star Wars Moisture Vaporator",
+    "author": "tegnemaskin",
+    "authorUrl": "https://sketchfab.com/tegnemaskin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-moisture-vaporator-acf6211d84eb4a46bb38c9a321771826",
+    "where": "tatooine",
+    "as": "the moisture vaporators on the farms",
+    "file": "/models/tatooine/vaporator.glb"
+  },
+  "tatooine-espahouse": {
+    "title": "Mos Espa Tunisia Starwars Location Film House",
+    "author": "ThomasNicodeme Studio design 3D",
+    "authorUrl": "https://sketchfab.com/ThomasNicodeme",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/mos-espa-tunisia-starwars-location-film-house-3e6cb7d8ba3c45909787dbfba47e067d",
+    "where": "tatooine",
+    "as": "a house of the domed towns, scanned on the film set",
+    "file": "/models/tatooine/espahouse.glb"
   }
 }

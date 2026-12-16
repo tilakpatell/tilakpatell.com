@@ -1,0 +1,68 @@
+# Tatooine’s models and surfaces
+
+What the standalone Tatooine world draws with (the owner’s ruling of 16 Dec on #3001: Tatooine is built from scratch, its own page and scene; this lane makes only its models and maps). Everything is fetched or made ahead, committed and credited; the site never calls Meshy, Sketchfab or Poly Haven at run time. The tooling is `scripts/tatooine/`, held by `scripts/tatooine/*.test.mjs`.
+
+## Models: `public/models/tatooine/`
+
+Every model is four cuts of one source, the same thing at every level, lighter (`docs/health/RULES.md`: Low is the same picture, made to run), to the gen3d budgets (`scripts/gen3d/budget.mjs`):
+
+| file | level | most triangles | largest map | most bytes |
+| --- | --- | --- | --- | --- |
+| `<name>.ultra.glb` | Ultra | 300,000 | 8,192 | 24 MB |
+| `<name>.hq.glb` | High | 120,000 | 4,096 | 10 MB |
+| `<name>.glb` | Mid | 60,000 | 2,048 | 4 MB |
+| `<name>.lo.glb` | Low | 20,000 | 1,024 | 1.5 MB |
+
+Each cut is simplified from the raw source (never from the cut above), its maps WebP and never enlarged past the source’s own, meshopt-compressed. The frame is the world’s: y up, metres, the footprint’s middle at x = z = 0, the lowest point at y = −`sink` (a buried skeleton, a homestead’s pit and a docking bay sit below the ground line), its front to +z. `manifest.json` says, for each, its size (`size`, metres x, y, z), what `metres` measured (`along`: `w` width, `h` height, `l` length), `sink`, its `footprint` radius, each cut’s file, triangles, map size and bytes, and where it came from.
+
+`node scripts/tatooine/pack.mjs <raw.glb> <name> --metres m [--along w|h|l] [--sink m] [--yaw deg]` packs any source.
+
+### From Sketchfab
+
+`node scripts/tatooine/sketchfab.mjs [name …]`. Downloaded as the glTF archive, not the GLB (Sketchfab’s GLB cuts every map to 1,024; the archive keeps the author’s own). Credited in `src/data/modelCredits.json` under `tatooine-<name>`.
+
+| name | what | source | licence |
+| --- | --- | --- | --- |
+| `sandcrawler` | not shipped yet: its 877k-triangle mesh of many small parts stops at 256k triangles when cut for High (120k); it needs a bake onto a decimated shell first. 36 m long, 42 part maps, so 2,048 at most | [Star Wars Sandcrawler (exterior)](https://sketchfab.com/3d-models/star-wars-sandcrawler-exterior-b0d602dd705240638d09500054d67d66), tegnemaskin | CC BY 4.0 |
+| `vaporator` | a moisture vaporator, 4.6 m tall | [Star Wars Moisture Vaporator](https://sketchfab.com/3d-models/star-wars-moisture-vaporator-acf6211d84eb4a46bb38c9a321771826), tegnemaskin | CC BY 4.0 |
+| `espahouse` | a house of the Mos Espa set in Tunisia, scanned where it stands (photogrammetry), 14 m | [Mos Espa Tunisia Starwars Location Film House](https://sketchfab.com/3d-models/mos-espa-tunisia-starwars-location-film-house-3e6cb7d8ba3c45909787dbfba47e067d), ThomasNicodeme Studio design 3D | CC BY 4.0 |
+
+### From Meshy
+
+`node scripts/tatooine/meshy.mjs <lift|images|models|fetch|sheet|balance> [name …]`. A reference still (a film or show frame from Wookieepedia, fetched into `lab/refs/` by `scripts/galaxy-refs.mjs`, never committed), cropped and lifted onto a plain background in midday light by Meshy’s image model; or, where no still shows the thing whole, a concept picture drawn from words. Then image to 3D at Meshy’s most: 300,000 triangles and 8K PBR maps (colour, normal, metal-roughness). Prompts never name the films and ask for no lettering (`RULES.md`: lettering is the site’s own). Task ids are in `scripts/tatooine/meshy-tasks.json`, so no step pays twice. Credited in `public/games/credits.json` under `tatooine/<name>`.
+
+| name | what | from |
+| --- | --- | --- |
+| `homestead` | the sunken homestead’s domed entrance hut, 9 m | the Lars homestead at sunset, lifted into daylight |
+| `courtyard` | the homestead’s sunken courtyard, a 22 m pit, 7 m deep | drawn |
+| `eisleydome` | a block of domed adobe buildings with a tapering tower, 26 m | Mos Eisley from above |
+| `eisleytower` | the tall capped round tower, 20 m | Mos Eisley from above |
+| `eisleyarch` | a building with a deep round-arched doorway, 14 m | a Mos Eisley street |
+| `dockingbay` | a round open docking bay, 42 m | Mos Eisley from above |
+| `krayt` | a krayt dragon’s skeleton, 46 m, set 1.2 m into the sand | the bones in the dunes |
+| `tusktent` | a Tusken tent of hide over poles, 9 m | a Tusken camp |
+| `tuskshelter` | a small hide-and-bone shelter, 6 m | drawn |
+| `wreckhull` | a torn hull section of a crashed ship, 30 m | drawn |
+| `podengine` | a wrecked racing engine, 8 m | drawn |
+| `stall` | a market stall under a patched awning, 5 m | drawn |
+| `junk` | a heap of scrap, droid parts and barrels, 4 m | drawn |
+| `tanks` | four water tanks with pipes on a pad, 5 m | drawn |
+| `gx8` | a GX-8 moisture vaporator, 4.6 m | a vaporator on the farm |
+
+## Surfaces: `public/textures/tatooine/<material>/`
+
+`node scripts/tatooine/textures.mjs [material …]`. Scanned CC0 sets from Poly Haven, each four maps, every one the scan’s own: `color` (sRGB), `normal` (OpenGL, y up), `arm` (occlusion, roughness, metalness in R, G, B, glTF’s packing) and `height` (grey). At 4,096 (`<map>.webp`, Ultra and High), 2,048 (`<map>.2k.webp`, Mid) and 1,024 (`<map>.1k.webp`, Low); `sand` and `sandstone` also have their colour and normal at 8,192 (`<map>.8k.webp`) for Ultra’s near ground. `index.json` says each one’s scan, authors, real size in metres (one repeat of the map) and files. Credited in `public/cc0/README.md`.
+
+| material | scan | on Tatooine |
+| --- | --- | --- |
+| `sand` | [Dense Sand](https://polyhaven.com/a/dense_sand) | the fine wind-packed sand of the dune seas and flats |
+| `ripples` | [Aerial Beach 01](https://polyhaven.com/a/aerial_beach_01) | wind ripples on the dunes’ windward faces |
+| `gravel` | [Sandy Gravel 02](https://polyhaven.com/a/sandy_gravel_02) | the stony desert floor |
+| `hardpan` | [Dry Ground 01](https://polyhaven.com/a/dry_ground_01) | cracked dry flats |
+| `sandstone` | [Worn Rock Natural 01](https://polyhaven.com/a/worn_rock_natural_01) | cliffs, mesas and canyon walls |
+| `outcrop` | [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks) | sand-scoured outcrops and boulders |
+| `rubble` | [Dry Ground Rocks](https://polyhaven.com/a/dry_ground_rocks) | scree at the foot of cliffs |
+| `adobe` | [Clay Plaster](https://polyhaven.com/a/clay_plaster) | rough adobe plaster |
+| `stucco` | [White Stucco 02](https://polyhaven.com/a/white_stucco_02) | limewashed plaster on domes and walls |
+| `paintedmetal` | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | painted metal, flaking and rusted |
+| `baremetal` | [Rusty Metal 03](https://polyhaven.com/a/rusty_metal_03) | bare weathered, pitted metal |

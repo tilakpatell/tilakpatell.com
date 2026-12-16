@@ -1,0 +1,669 @@
+{
+  "courtyard": {
+    "metres": 22,
+    "along": "w",
+    "sink": 7,
+    "cuts": {
+      "ultra": {
+        "file": "courtyard.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 10740076
+      },
+      "hq": {
+        "file": "courtyard.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 4646692
+      },
+      "mid": {
+        "file": "courtyard.glb",
+        "tris": 62710,
+        "tex": 2048,
+        "bytes": 1668788
+      },
+      "lo": {
+        "file": "courtyard.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 467980
+      }
+    },
+    "size": [
+      21.98,
+      5.97,
+      22
+    ],
+    "footprint": 15.55,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "dockingbay": {
+    "metres": 42,
+    "along": "w",
+    "sink": 2,
+    "cuts": {
+      "ultra": {
+        "file": "dockingbay.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 12761660
+      },
+      "hq": {
+        "file": "dockingbay.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 5277796
+      },
+      "mid": {
+        "file": "dockingbay.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1707152
+      },
+      "lo": {
+        "file": "dockingbay.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 464412
+      }
+    },
+    "size": [
+      42,
+      11.63,
+      41.5
+    ],
+    "footprint": 29.52,
+    "from": "meshy",
+    "made": "lifted from a still (eisley)"
+  },
+  "eisleyarch": {
+    "metres": 14,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "eisleyarch.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 14185660
+      },
+      "hq": {
+        "file": "eisleyarch.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 5832092
+      },
+      "mid": {
+        "file": "eisleyarch.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1707796
+      },
+      "lo": {
+        "file": "eisleyarch.lo.glb",
+        "tris": 19994,
+        "tex": 1024,
+        "bytes": 421368
+      }
+    },
+    "size": [
+      14,
+      9.47,
+      8.43
+    ],
+    "footprint": 8.17,
+    "from": "meshy",
+    "made": "lifted from a still (eisleystreet)"
+  },
+  "eisleydome": {
+    "metres": 26,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "eisleydome.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 10159584
+      },
+      "hq": {
+        "file": "eisleydome.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 4491852
+      },
+      "mid": {
+        "file": "eisleydome.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1620176
+      },
+      "lo": {
+        "file": "eisleydome.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 439256
+      }
+    },
+    "size": [
+      25.92,
+      11.74,
+      26
+    ],
+    "footprint": 18.36,
+    "from": "meshy",
+    "made": "lifted from a still (eisley)"
+  },
+  "eisleytower": {
+    "metres": 20,
+    "along": "h",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "eisleytower.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 5357592
+      },
+      "hq": {
+        "file": "eisleytower.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 2340740
+      },
+      "mid": {
+        "file": "eisleytower.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 999524
+      },
+      "lo": {
+        "file": "eisleytower.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 333936
+      }
+    },
+    "size": [
+      9.65,
+      20,
+      9.65
+    ],
+    "footprint": 6.82,
+    "from": "meshy",
+    "made": "lifted from a still (eisley)"
+  },
+  "espahouse": {
+    "metres": 14,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "espahouse.ultra.glb",
+        "tris": 301652,
+        "tex": 4096,
+        "bytes": 3913268
+      },
+      "hq": {
+        "file": "espahouse.hq.glb",
+        "tris": 124031,
+        "tex": 4096,
+        "bytes": 2999956
+      },
+      "mid": {
+        "file": "espahouse.glb",
+        "tris": 59348,
+        "tex": 2048,
+        "bytes": 1177324
+      },
+      "lo": {
+        "file": "espahouse.lo.glb",
+        "tris": 19853,
+        "tex": 1024,
+        "bytes": 336092
+      }
+    },
+    "size": [
+      14,
+      8.3,
+      10.24
+    ],
+    "footprint": 8.67,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/mos-espa-tunisia-starwars-location-film-house-3e6cb7d8ba3c45909787dbfba47e067d",
+    "author": "ThomasNicodeme Studio design 3D",
+    "license": "CC Attribution"
+  },
+  "gx8": {
+    "metres": 4.6,
+    "along": "h",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "gx8.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 10448168
+      },
+      "hq": {
+        "file": "gx8.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 5331696
+      },
+      "mid": {
+        "file": "gx8.glb",
+        "tris": 59998,
+        "tex": 2048,
+        "bytes": 2041492
+      },
+      "lo": {
+        "file": "gx8.lo.glb",
+        "tris": 19600,
+        "tex": 1024,
+        "bytes": 538240
+      }
+    },
+    "size": [
+      1.74,
+      4.6,
+      1.62
+    ],
+    "footprint": 1.19,
+    "from": "meshy",
+    "made": "lifted from a still (gx8)"
+  },
+  "homestead": {
+    "metres": 9,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "homestead.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 6098404
+      },
+      "hq": {
+        "file": "homestead.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 2778744
+      },
+      "mid": {
+        "file": "homestead.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1161608
+      },
+      "lo": {
+        "file": "homestead.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 378728
+      }
+    },
+    "size": [
+      8.03,
+      4.41,
+      9
+    ],
+    "footprint": 6.03,
+    "from": "meshy",
+    "made": "lifted from a still (homesun)"
+  },
+  "junk": {
+    "metres": 4,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "junk.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 16394116
+      },
+      "hq": {
+        "file": "junk.hq.glb",
+        "tris": 117600,
+        "tex": 4096,
+        "bytes": 7588480
+      },
+      "mid": {
+        "file": "junk.glb",
+        "tris": 58796,
+        "tex": 2048,
+        "bytes": 2899076
+      },
+      "lo": {
+        "file": "junk.lo.glb",
+        "tris": 20476,
+        "tex": 1024,
+        "bytes": 857840
+      }
+    },
+    "size": [
+      4,
+      1.82,
+      3.03
+    ],
+    "footprint": 2.51,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "krayt": {
+    "metres": 46,
+    "along": "w",
+    "sink": 1.2,
+    "cuts": {
+      "ultra": {
+        "file": "krayt.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 15245800
+      },
+      "hq": {
+        "file": "krayt.hq.glb",
+        "tris": 119998,
+        "tex": 4096,
+        "bytes": 7460044
+      },
+      "mid": {
+        "file": "krayt.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 2758720
+      },
+      "lo": {
+        "file": "krayt.lo.glb",
+        "tris": 19998,
+        "tex": 1024,
+        "bytes": 715400
+      }
+    },
+    "size": [
+      35.38,
+      10.41,
+      46
+    ],
+    "footprint": 29.02,
+    "from": "meshy",
+    "made": "lifted from a still (kraytbones)"
+  },
+  "podengine": {
+    "metres": 8,
+    "along": "w",
+    "sink": 0.4,
+    "cuts": {
+      "ultra": {
+        "file": "podengine.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 15585608
+      },
+      "hq": {
+        "file": "podengine.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 7391048
+      },
+      "mid": {
+        "file": "podengine.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 2640748
+      },
+      "lo": {
+        "file": "podengine.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 747496
+      }
+    },
+    "size": [
+      8,
+      3.85,
+      4.09
+    ],
+    "footprint": 4.49,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "stall": {
+    "metres": 5,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "stall.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 19182664
+      },
+      "hq": {
+        "file": "stall.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 8489544
+      },
+      "mid": {
+        "file": "stall.glb",
+        "tris": 59986,
+        "tex": 2048,
+        "bytes": 2938696
+      },
+      "lo": {
+        "file": "stall.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 809884
+      }
+    },
+    "size": [
+      5,
+      4.18,
+      3.14
+    ],
+    "footprint": 2.95,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "tanks": {
+    "metres": 5,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "tanks.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 12905616
+      },
+      "hq": {
+        "file": "tanks.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 6001216
+      },
+      "mid": {
+        "file": "tanks.glb",
+        "tris": 58800,
+        "tex": 2048,
+        "bytes": 2189980
+      },
+      "lo": {
+        "file": "tanks.lo.glb",
+        "tris": 19598,
+        "tex": 1024,
+        "bytes": 621140
+      }
+    },
+    "size": [
+      5,
+      4.69,
+      3.98
+    ],
+    "footprint": 3.2,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "tuskshelter": {
+    "metres": 6,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "tuskshelter.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 13440540
+      },
+      "hq": {
+        "file": "tuskshelter.hq.glb",
+        "tris": 125952,
+        "tex": 4096,
+        "bytes": 5933124
+      },
+      "mid": {
+        "file": "tuskshelter.glb",
+        "tris": 59982,
+        "tex": 2048,
+        "bytes": 2071360
+      },
+      "lo": {
+        "file": "tuskshelter.lo.glb",
+        "tris": 19996,
+        "tex": 1024,
+        "bytes": 589928
+      }
+    },
+    "size": [
+      5.17,
+      3.75,
+      6
+    ],
+    "footprint": 3.96,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "tusktent": {
+    "metres": 9,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "tusktent.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 9836596
+      },
+      "hq": {
+        "file": "tusktent.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 4404292
+      },
+      "mid": {
+        "file": "tusktent.glb",
+        "tris": 59998,
+        "tex": 2048,
+        "bytes": 1576460
+      },
+      "lo": {
+        "file": "tusktent.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 453544
+      }
+    },
+    "size": [
+      8.45,
+      4.39,
+      9
+    ],
+    "footprint": 6.17,
+    "from": "meshy",
+    "made": "lifted from a still (tuskentribe)"
+  },
+  "vaporator": {
+    "metres": 4.6,
+    "along": "h",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "vaporator.ultra.glb",
+        "tris": 34981,
+        "tex": 4096,
+        "bytes": 2707000
+      },
+      "hq": {
+        "file": "vaporator.hq.glb",
+        "tris": 34981,
+        "tex": 4096,
+        "bytes": 2707000
+      },
+      "mid": {
+        "file": "vaporator.glb",
+        "tris": 34981,
+        "tex": 2048,
+        "bytes": 1349532
+      },
+      "lo": {
+        "file": "vaporator.lo.glb",
+        "tris": 19999,
+        "tex": 1024,
+        "bytes": 584260
+      }
+    },
+    "size": [
+      0.84,
+      4.6,
+      0.84
+    ],
+    "footprint": 0.59,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/star-wars-moisture-vaporator-acf6211d84eb4a46bb38c9a321771826",
+    "author": "tegnemaskin",
+    "license": "CC Attribution"
+  },
+  "wreckhull": {
+    "metres": 30,
+    "along": "w",
+    "sink": 1.5,
+    "cuts": {
+      "ultra": {
+        "file": "wreckhull.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 16756668
+      },
+      "hq": {
+        "file": "wreckhull.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 8029664
+      },
+      "mid": {
+        "file": "wreckhull.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 3122604
+      },
+      "lo": {
+        "file": "wreckhull.lo.glb",
+        "tris": 19998,
+        "tex": 1024,
+        "bytes": 897468
+      }
+    },
+    "size": [
+      30,
+      10.9,
+      10.5
+    ],
+    "footprint": 15.89,
+    "from": "meshy",
+    "made": "drawn from words"
+  }
+}
