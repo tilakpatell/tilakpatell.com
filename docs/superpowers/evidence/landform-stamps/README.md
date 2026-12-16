@@ -24,6 +24,31 @@ Each stamp is 256 × 256, cleaned by `scripts/stamps/build.mjs` from a window fe
   - Fuji, Olympus Mons and Tycho end at their recipe's radius, so the ranges beside Fuji and the craters round Tycho are not part of them.
   - Sognefjord's form fills its window, so it fades over its outer half-radius, round.
 
+## Fifteen more, the same day
+
+![twenty-one stamps, shaded relief](2026-12-16-twenty-one-stamps.webp)
+
+The recipes in `scripts/stamps/recipes.json`, cleaned the same way.
+- **Earth, from Copernicus GLO-90:**
+  - the Main Ethiopian Rift (rift, 160 km);
+  - the Bernese Alps (alpine range, 110 km);
+  - Yosemite Valley (glacial valley, 30 km);
+  - the Matterhorn (cirques and arêtes, 16 km);
+  - Aso (caldera, 34 km);
+  - the Virunga volcanoes (volcanic chain, 80 km);
+  - Monument Valley (mesas and buttes, 28 km);
+  - Guilin (karst towers, 24 km);
+  - Badain Jaran (star dunes, 40 km);
+  - the Namib (linear dunes, 40 km);
+  - Death Valley's fans (alluvial fans, 24 km);
+  - Badwater Basin (salt pan, 30 km).
+- **Mars, from MOLA:** Valles Marineris (600 km) and Gale (230 km).
+- **The Moon, from LOLA:** Copernicus (150 km).
+
+**What is weak:**
+- The detail stamps (the Matterhorn, Guilin, Monument Valley, the dunes) are upsampled from GLO-90. GLO-30 is the right source for them, and HiRISE DTMs for Mars's small forms.
+- The Ethiopian Rift's window sits mostly on the rift floor; a wider window would show both shoulders.
+
 ## Set into a ground, and eroded again
 
 ![left: the ground; middle: five stamps set in; right: after 25 steps of stream power](2026-12-16-blend-cpu.webp)

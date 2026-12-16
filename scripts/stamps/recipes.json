@@ -64,6 +64,144 @@
       "footprintKm": 170,
       "photo": "https://commons.wikimedia.org/wiki/File:Tycho_crater_on_the_Moon.jpg",
       "radius": 0.62
+    },
+    {
+      "id": "ethiopian-rift",
+      "kind": "rift",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 8.0,
+      "lon": 39.2,
+      "footprintKm": 160
+    },
+    {
+      "id": "bernese-alps",
+      "kind": "alpine-range",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 46.52,
+      "lon": 8.0,
+      "footprintKm": 110
+    },
+    {
+      "id": "yosemite-valley",
+      "kind": "glacial-valley",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 37.74,
+      "lon": -119.58,
+      "footprintKm": 30
+    },
+    {
+      "id": "matterhorn",
+      "kind": "cirque",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 45.98,
+      "lon": 7.66,
+      "footprintKm": 16
+    },
+    {
+      "id": "aso",
+      "kind": "caldera",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 32.88,
+      "lon": 131.08,
+      "footprintKm": 34,
+      "radius": 0.85
+    },
+    {
+      "id": "virunga",
+      "kind": "volcanic-chain",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": -1.45,
+      "lon": 29.45,
+      "footprintKm": 80
+    },
+    {
+      "id": "monument-valley",
+      "kind": "mesa",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 36.99,
+      "lon": -110.1,
+      "footprintKm": 28
+    },
+    {
+      "id": "guilin",
+      "kind": "karst-towers",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 24.78,
+      "lon": 110.45,
+      "footprintKm": 24
+    },
+    {
+      "id": "badain-jaran",
+      "kind": "dunes-star",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 39.75,
+      "lon": 102.4,
+      "footprintKm": 40
+    },
+    {
+      "id": "namib",
+      "kind": "dunes-linear",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": -24.6,
+      "lon": 15.35,
+      "footprintKm": 40
+    },
+    {
+      "id": "death-valley-fans",
+      "kind": "alluvial-fan",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 36.2,
+      "lon": -116.95,
+      "footprintKm": 24
+    },
+    {
+      "id": "badwater",
+      "kind": "salt-pan",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 36.25,
+      "lon": -116.82,
+      "footprintKm": 30
+    },
+    {
+      "id": "valles-marineris",
+      "kind": "canyon",
+      "body": "mars",
+      "source": "mola-megdr128",
+      "lat": -8.0,
+      "lon": 290.0,
+      "footprintKm": 600
+    },
+    {
+      "id": "gale",
+      "kind": "crater-central-peak",
+      "body": "mars",
+      "source": "mola-megdr128",
+      "lat": -5.4,
+      "lon": 137.8,
+      "footprintKm": 230,
+      "radius": 0.7
+    },
+    {
+      "id": "copernicus",
+      "kind": "crater-central-peak",
+      "body": "moon",
+      "source": "lola-gdr64",
+      "lat": 9.62,
+      "lon": -20.08,
+      "footprintKm": 150,
+      "radius": 0.7
     }
   ]
 }
