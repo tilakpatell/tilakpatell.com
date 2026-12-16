@@ -116,14 +116,18 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
       shared.paintTrim.value.set(paint.trim);
     },
     // the light on its edges (lighting.js's fill), each frame
-    rim({ colour, dir, key, back = null, shade = 0 }) {
+    // (`there`: how much of a fill there is to light an edge, 0 … 1. The key's complement is that fill's tint, so
+    // with no fill, one star out in space, it lights nothing: at 1 whatever the fill it drew cyan faces on a hull
+    // under a warm key, from the way of a light that was not there)
+    rim({ colour, dir, key, back = null, shade = 0, there = 1 }) {
       shared.uHullFill.value = (HULL_FILL / Math.PI) * Math.max(0, shade);
       if (Array.isArray(colour)) shared.uRimColour.value.setRGB(colour[0], colour[1], colour[2]);
       else shared.uRimColour.value.copy(colour);
       if (key) {
         const c = complement(Array.isArray(key) ? key : [key.r, key.g, key.b]);
         const r = shared.uRimColour.value;
-        r.setRGB((r.r + c[0]) / 2, (r.g + c[1]) / 2, (r.b + c[2]) / 2);
+        const t = Math.max(0, Math.min(1, there));
+        r.setRGB((r.r + c[0] * t) / 2, (r.g + c[1] * t) / 2, (r.b + c[2] * t) / 2);
       }
       // (greyed as the fill is, by light.grey: half the fill's colour and half the key's cool complement, it was the
       // blue a capital ship's underside took, its whole face grazing toward the fill seen from below)

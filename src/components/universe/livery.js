@@ -33,13 +33,14 @@
 // draw it twice; paint (metalness 0) keeps all of it.
 //
 // createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
-//   rim({ colour, dir, key, back }), dispose() }
+//   rim({ colour, dir, key, back, shade, there }), dispose() }
 // light: { key, fill, rim, back }, how the hull takes the light (SHIP_PROFILE.light
 //   when none is given; a capital ship's is capitalLight.js's)
 // rim: colour (a THREE.Color or linear [r, g, b]: the fill's), dir (the way
 //   toward the fill, in the world) and key (the key's colour, optional: the
-//   rim is the fill's colour alone without it), each frame; the paint's
-//   uniforms are untouched
+//   rim is the fill's colour alone without it), each frame; `there` (0 … 1,
+//   how much of a fill there is: the key's complement is scaled by it, so
+//   with no fill no edge is lit); the paint's uniforms are untouched
 // complement(key) → [r, g, b]: 1 − the key, at the key's luminance
 // fit: { mid, marks: [from, to], dark: [from, to, how much], keep } (linear
 //   luminance and saturation): the luminance of a plain panel, where the
