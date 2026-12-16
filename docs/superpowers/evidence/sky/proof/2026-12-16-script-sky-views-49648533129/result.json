@@ -1,0 +1,78 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T08:17:16.207Z",
+ "minutes": 2,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49648533129",
+ "commit": "a0d06c2054a502bb384a007076fce719045caf45",
+ "plan": {
+  "ref": "claude/sky-pitch-black",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "sky",
+  "pr": true,
+  "script": {
+   "name": "sky-views",
+   "file": "scripts/sky-views.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [
+    "--quality",
+    "ultra",
+    "--pose",
+    "far-rim",
+    "--size",
+    "3840x2160",
+    "--seen",
+    "0,0,1,1:2,0,0.7,0.65",
+    "--out",
+    "lab/sky-views"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 7061
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\sky-views.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 7061,
+  "vramFreeStartMb": 25546,
+  "vramPeakMb": 15284,
+  "hostFreeMinMb": 91218,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 15258,
+  "adapterSharedPeakMb": 3643,
+  "browserDedicatedPeakMb": 8181,
+  "browserSharedPeakMb": 3535,
+  "vramAddedMb": 8223,
+  "hostUsedMb": 102887
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
