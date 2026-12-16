@@ -1,6 +1,6 @@
 // The clouds elevation: off unless asked for; on, the air and cloud march
 // leaves the planet program for its own pass (cloudpass.js), which costs the
-// planet program no sampler unit and two uniforms.
+// planet program no sampler unit and three uniforms.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {elevated,setElevations} from '../elevate.js'
@@ -30,7 +30,8 @@ test('The clouds elevation is off unless asked for, and then moves the march out
     assert.ok(units(main)<=16&&units(main)===units(air),'no sampler unit is added')
     const added=names(airGLSL).filter(n=>!names(airOnly).includes(n))
     assert.equal(units(airGLSL),units(airOnly))
-    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps'])
+    // the frame's count, the sun taps, and what falls (precip.js): no texture among them
+    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps','uPrecip'])
   }finally{setElevations([])}
 })
 

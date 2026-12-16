@@ -8,6 +8,7 @@ import { noseOf } from '../ship';
 import { SIDES } from '../sides';
 import { EVENT } from '../words';
 import { DERELICT, WAYLAY, bodiesOf } from './fights';
+import { HullMaterial } from '../../../lib/three/hull/materials';
 import { createFightsPlay } from './playFights';
 
 // The fights played, with fakes for the scene's hunters, traffic, places and
@@ -291,10 +292,11 @@ describe('the law after a runner', () => {
 });
 
 describe('a derelict wakes', () => {
+  // (what is drawn: visible, and every parent up to the group too, as three draws it)
   const shown = (group) => {
     const out = [];
-    group.traverse((o) => {
-      if (o !== group && o.visible && (o.isMesh || o.isSprite)) out.push(o);
+    group.traverseVisible((o) => {
+      if (o !== group && (o.isMesh || o.isSprite)) out.push(o);
     });
     return out;
   };
@@ -327,8 +329,10 @@ describe('a derelict wakes', () => {
       const nose = noseOf(none.st.ship);
       const p = at(none);
       expect((p[0] - none.st.ship.x) * nose[0] + (p[1] - none.st.ship.y) * nose[1] + (p[2] - none.st.ship.z) * nose[2]).toBeCloseTo(900, 6);
-      const hulk = shown(none.group).find((o) => o.isMesh);
-      expect(hulk).toBeDefined();
+      // (the hulk is the wreck field's frigate, a group of the kit's part meshes, in its weathered materials)
+      const hulk = none.group.getObjectByName('derelict hulk');
+      expect(hulk?.visible).toBe(true);
+      expect(shown(hulk).filter((o) => o.isMesh && o.material instanceof HullMaterial).length).toBeGreaterThan(2);
       expect(xyz(hulk.position)).toEqual(p);
       expect(none.deps.prepare).toHaveBeenCalled();
     }

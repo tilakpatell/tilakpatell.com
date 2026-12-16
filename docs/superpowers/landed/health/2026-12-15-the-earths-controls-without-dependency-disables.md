@@ -1,0 +1,3 @@
+# The Earth's controls without dependency disables
+
+**The Earth's controls without dependency disables** (2026-12-15, `qwen/earth-world-callbacks`, issue #2732). In `src/components/earth/EarthWorld.jsx`, `api` (the Earth world, or null when another module is up) is now a `useCallback` on `[rt]`; `dive`, `rise`, `toggleSun`, `toggleCam` and `goTo` depend on `[api]` and lose their five `react-hooks/exhaustive-deps` disables. `rt` is a ref, so `api` is made once and the callbacks are as stable as before. The file's three other disables stay. `lint-disables` 52 → 47, its budget lowered from 54 to 47. The 6 test files under `src/components/earth/` (58 tests) pass. Written by the desktop's worker through the orchestrator's pool, checked there and again here.

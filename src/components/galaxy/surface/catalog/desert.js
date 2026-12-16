@@ -37,10 +37,13 @@ export const MODELS = {
   // the pieces of a Tatooine town (chuckcg's kitbash, each on its own): the
   // great buttressed tower, the arch, two houses (its spire and its stall
   // are the audit lane's now, catalog/audit.js)
-  mostower: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^SW tower /, as: 'the towers of Mos Eisley', metres: 30, along: 'y', yaw: 0, tris: 20000, tex: 1024, detail: 'adobe' },
-  mosarch: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^swarch/, as: 'the arches of Mos Eisley', metres: 10, along: 'x', yaw: 0, tris: 8000, tex: 1024, detail: 'adobe', recolor: [{ material: '^SWarch_mat$', to: '#8e8170', amount: 1 }] },
-  moshouse: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^(SW house 1|door1_door_mat_0)/, as: 'the houses of Mos Eisley', metres: 8, along: 'max', yaw: 0, tris: 8000, tex: 1024, detail: 'adobe', recolor: [{ material: '^SWhouse1_mat$', to: '#bbb09e', amount: 1 }] },
-  moshut: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^(SW house 2|door1\.001_door)/, as: 'the huts of Mos Eisley', metres: 6.5, along: 'max', yaw: 0, tris: 6000, tex: 1024, detail: 'adobe', recolor: [{ material: '^SWhouse2_mat$', to: '#ada18e', amount: 1 }] },
+  // (the kit's own meshes are small, 3,000 to 5,100 triangles a piece, and are kept whole at every level: `tris` is
+  // what each has. Their ultra cuts are the same meshes with the kit's own maps at their own size, 4,096 px, from the
+  // owner's download of the whole kit, 2026-12-15)
+  mostower: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^SW tower /, as: 'the towers of Mos Eisley', metres: 30, along: 'y', yaw: 0, tris: 5118, tex: 1024, detail: 'adobe', ultra: { tris: 5118, tex: 4096 } },
+  mosarch: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^swarch/, as: 'the arches of Mos Eisley', metres: 10, along: 'x', yaw: 0, tris: 3012, tex: 1024, detail: 'adobe', recolor: [{ material: '^SWarch_mat$', to: '#8e8170', amount: 1 }], ultra: { tris: 3012, tex: 4096 } },
+  moshouse: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^(SW house 1|door1_door_mat_0)/, as: 'the houses of Mos Eisley', metres: 8, along: 'max', yaw: 0, tris: 4506, tex: 1024, detail: 'adobe', recolor: [{ material: '^SWhouse1_mat$', to: '#bbb09e', amount: 1 }], ultra: { tris: 4506, tex: 4096 } },
+  moshut: { uid: 'b5a2140fa2264bac8a4b6de3693272b6', pick: /^(SW house 2|door1\.001_door)/, as: 'the huts of Mos Eisley', metres: 6.5, along: 'max', yaw: 0, tris: 6000, tex: 1024, detail: 'adobe', recolor: [{ material: '^SWhouse2_mat$', to: '#ada18e', amount: 1 }], ultra: { tris: 7604, tex: 2048 } },
   // a block of Mos Eisley: a sloped-walled house, its domed rooftop, the
   // vaporators beside it
   mosblock: { uid: 'e5c41d421d284ffea6fa82516a0a35e5', as: 'the blocks of Mos Eisley', metres: 11, along: 'max', yaw: 0, tris: 10500, tex: 1024, detail: 'adobe', recolor: [{ material: '^M_(wall_Bat|pillard_Cracked)$', to: '#c9bfad', amount: 1 }, { material: '^M_container_Cylindrique$', to: '#b9ae99', amount: 1 }], look: { metalness: 0, roughness: 0.95, roughnessMap: null } },

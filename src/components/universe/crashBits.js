@@ -521,9 +521,9 @@ export function flakeMeshes(parent, { make, tier = 'mid', upgrade = null, props 
     chunks,
     meshes,
     ready: (prop) => have.has(prop),
-    // (the models fetched once, after the map has come: none on the low tier)
+    // (the models fetched once, after the map has come, on every tier: meshyProps.js)
     prime() {
-      if (primed || !upgrade || tier === 'low') return;
+      if (primed || !upgrade) return;
       primed = true;
       for (const [prop, mesh] of Object.entries(chunks)) {
         upgrade(mesh, prop, { tier, adopt: true, free: true }).then((ok) => {
