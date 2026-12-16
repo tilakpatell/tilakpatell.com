@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHARED_KEYS, createSharedWorld } from './shared';
+import { SHARED_KEYS, createSharedWorld, groundIdsOf } from './shared';
 import { TERRAIN_VERSION, planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { planetField } from '../../../lib/land/flight/field';
 import { flightRoute } from './planets';
@@ -129,6 +129,35 @@ describe('building', () => {
     expect(w.toasts()[0]).toMatch(/under 60 m/);
   });
 
+  it('reads what was built under a seeded id that wrapped onto this ground, beside its own', async () => {
+    // (Astra's e:1,0:0 holds four planets where the old generator made seven: e:1,0:0:5 opens e:1,0:0:1's world)
+    const spec = planetSpecOf('e:1,0:0:1');
+    expect(groundIdsOf(spec)).toEqual(['e:1,0:0:1', 'e:1,0:0:5']);
+    expect(groundIdsOf(planetSpecOf('e:1,0:0:5'))).toEqual(['e:1,0:0:1', 'e:1,0:0:5']);
+    expect(groundIdsOf(planetSpecOf('e:1,0:1:1'))).toEqual(['e:1,0:1:1']);
+    expect(groundIdsOf({ id: 'hoth' })).toEqual(['hoth']);
+    const loaders = {};
+    const draw = fakeDraw();
+    const shared = createSharedWorld({
+      parent: null, spec, palette: [], groundAt: () => 0, tell: () => {}, durable: {}, signIn: async () => 'me',
+      makeLoader: ({ planetId }) => (loaders[planetId] = fakeLoader()), makeOnline: () => fakeOnline(), ...draw,
+    });
+    shared.join('Alpha');
+    await flush();
+    expect(Object.keys(loaders)).toEqual(['e:1,0:0:1', 'e:1,0:0:5']);
+    const turret = (id) => ({ id, type: 'turret', owner: 'me', x: 0, y: 0, z: 0, rot: [0, 0, 0], hp: 100, terrainVersion: TERRAIN_VERSION });
+    loaders['e:1,0:0:5'].emit({ type: 'add', entity: turret('old') });
+    expect(draw.structures.has('old')).toBe(true);
+    // (taken down where it is kept; a new one is placed under the ground's own id)
+    shared.step(0.016, low(), snap(['KeyX']));
+    await flush();
+    expect(loaders['e:1,0:0:5'].removed).toEqual(['old']);
+    shared.step(0.016, low(), snap(['KeyB']));
+    await flush();
+    expect(loaders['e:1,0:0:1'].placed).toHaveLength(1);
+    expect(loaders['e:1,0:0:5'].placed).toHaveLength(0);
+  });
+
   it('builds nothing on a cloud deck, whose ground is fog', async () => {
     const w = world({ spec: { id: 'bespin', pois: [], soft: true } });
     await flush();
@@ -136,6 +165,25 @@ describe('building', () => {
     await flush();
     expect(w.loader.placed).toHaveLength(0);
     expect(w.toasts()).toEqual(['Nothing stands on a cloud deck.']);
+  });
+
+  it('keeps what was built before a world became a giant, unshown, and says so once', async () => {
+    // (e:1,0:0:0, e:1,0:0:4 and e:1,0:2:0 were rock under the old generator and are giants under Astra's)
+    const spec = planetSpecOf('e:1,0:0:4');
+    expect(spec).toMatchObject({ soft: true, buildable: true });
+    const w = world({ spec });
+    await flush();
+    const turret = (id) => ({ id, type: 'turret', owner: 'me', x: 5, y: 2, z: 5, rot: [0, 0, 0], hp: 100, terrainVersion: 7 });
+    w.loader.emit({ type: 'add', entity: turret('a') });
+    w.loader.emit({ type: 'add', entity: turret('b') });
+    expect(w.draw.structures.size).toBe(0);
+    expect(w.shared.adrift().map((e) => e.id)).toEqual(['a', 'b']);
+    expect(w.toasts()).toEqual(['The ground built on here is gone: what was built is kept, not shown.']);
+    // (none of it fires, and none of it is taken down from a cloud deck)
+    expect(w.shared.prompt(low({ x: 5, z: 5 }))).toMatchObject({ build: false, unbuild: false });
+    w.shared.step(0.016, low({ x: 5, z: 5 }), snap(['KeyX']));
+    await flush();
+    expect(w.loader.removed).toEqual([]);
   });
 
   it('with no durable layer, says so once and builds a turret of this visit’s own', async () => {

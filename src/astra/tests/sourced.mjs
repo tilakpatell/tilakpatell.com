@@ -1,0 +1,45 @@
+// The sourced plants (sourced.js): a stand's tree takes the grown form
+// nearest its height, the level its distance asks, the map size its quality
+// reads; and every packed species' index lists what the loader reads.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,existsSync} from 'node:fs'
+import {SOURCED,LEVELS,sourcedLevel,sourcedForm,sourcedMapSize,sourcedPieces} from '../sourced.js'
+import {treeForms} from '../woodland.js'
+
+const root=new URL('../../../public/',import.meta.url)
+const index=folder=>JSON.parse(readFileSync(new URL('.'+folder+'/index.json',root),'utf8'))
+
+test('Each sourced kind names a packed species with every file the loader reads',()=>{
+ for(const [form,species] of Object.entries(SOURCED)){
+  assert.ok(treeForms[form],'form '+form)
+  const info=index(species)
+  assert.ok(info.author&&info.licence,species+' is credited')
+  for(const name of Object.keys(info.forms).filter(n=>/^(forest|open)-/.test(n)))
+   for(const level of LEVELS)assert.ok(existsSync(new URL(`.${species}/${name}.${level}.glb`,root)),`${species} ${name} ${level}`)
+  for(const p of sourcedPieces(info))for(const q of [1,.4]){
+   const size=sourcedMapSize(p.sizes,q)
+   assert.ok(existsSync(new URL(`.${species}/maps/${p.name}.${size}.webp`,root)),`${p.name} ${size}`)
+   if(p.normal)assert.ok(existsSync(new URL(`.${species}/maps/${p.name}_n.${size}.webp`,root)),`${p.name} normal ${size}`)
+  }
+ }
+})
+test('A tree takes the grown form nearest its height, open ground the open-grown one',()=>{
+ const {forms}=index('/astra/plants/red-oak')
+ assert.equal(sourcedForm(forms,5).name,'forest-1')
+ assert.equal(sourcedForm(forms,15).name,'forest-2')
+ assert.equal(sourcedForm(forms,26).name,'forest-5')
+ assert.equal(sourcedForm(forms,15,true).name,'open-5')
+ assert.equal(sourcedForm(forms,5,true).name,'forest-1','a sapling in the open is still a sapling')
+ // Every height a stand plants (0.045 to 1.28 of the form, grove.js) is drawn within 1.7 times its form’s height either way: the widest gap is between the 5.5 m sapling and the 14.9 m young tree.
+ for(let h=6;h<=30;h+=.5){const p=sourcedForm(forms,h);assert.ok(p.scale>.59&&p.scale<1.7,h+' '+JSON.stringify(p))}
+ assert.ok(['snag','stump'].every(n=>![5,10,20].some(h=>sourcedForm(forms,h).name===n)),'dead forms are not living trees')
+})
+test('Levels go by distance and down one under Mid; maps the largest at High and Ultra',()=>{
+ assert.deepEqual([0,35,36,79,80,200].map(r=>sourcedLevel(r)),[0,0,1,1,2,2])
+ assert.deepEqual([0,50,100].map(r=>sourcedLevel(r,.4)),[1,2,2])
+ assert.equal(sourcedMapSize([4096,2048],1),4096)
+ assert.equal(sourcedMapSize([4096,2048],.4),2048)
+ assert.equal(sourcedMapSize([2048],.4),2048)
+ assert.equal(sourcedMapSize([1024],.4),1024)
+})

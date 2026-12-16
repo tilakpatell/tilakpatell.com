@@ -82,7 +82,8 @@ export const RUSH_GLSL = /* glsl */ `
       vec2 ba = (uHaze.zw - uHaze.xy) * a;
       float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);
       float r = length(pa - ba * h) / (uHazeW * (1.0 + ${glsl(HAZE.widen - 1)} * h));
-      float m = exp(-r * r) * (1.0 - h);
+      // (from just past the mouth, not over the stern it leaves: the hull itself is never wavered)
+      float m = exp(-r * r) * (1.0 - h) * smoothstep(0.02, 0.14, h);
       if (m < 0.01) return uv;
       // (carried down the flame, away from the stern)
       vec2 q = uv * a * 38.0 - normalize(ba + vec2(1e-6)) * uTime * 7.0;

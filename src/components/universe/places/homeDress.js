@@ -390,6 +390,8 @@ export function createHomeDress(id, { tier = 'high', detail = tier, accent = '#c
     view: (camera, more) => mine?.view?.(camera, more),
     // what the scene keeps out of the contact shade (its glass, its dust), or null (dockScene.js’s occlusion())
     noAO: () => mine?.noAO?.() ?? null,
+    // the station’s own say on its floor for the walker, or null (dockScene.js’s stepBody ground: home/station/scene.js)
+    ground: () => mine?.ground?.() ?? null,
     // the flags the station’s scene has set: its doors locked by `flag:<name>` open to them (dockScene.js’s doors)
     flags: () => mine?.flags?.() ?? null,
     // what the station’s scene says its lamps read: its clock, a flag, a carrier’s place (homeLamps.js)
