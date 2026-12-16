@@ -11,7 +11,7 @@
 //   off: the distance in `unit` (stops: |log2| of the ratio; duv: CIE u′v′); pass: off ≤ target
 // The real side is src/lib/light/realStar.js; the site's side is the code the map lights with.
 
-import { starSpectrum } from '../../lib/space/starSpectrum';
+import { starHex, starSpectrum } from '../../lib/space/starSpectrum';
 import { linearOf } from '../../lib/colour';
 import { CLASS_KELVIN, D65, EARTHSHINE, SHADE, adapt, discRadiusAtEqualLight, duv, irradiance, starColour, xyzOfLinear } from '../../lib/light/realStar';
 import { SPACE as REAL, angularRadius } from '../../lib/light/physics';
@@ -28,16 +28,16 @@ const abs2 = (r) => Math.abs(Math.log2(r));
 const row = (c) => ({ ...c, pass: c.off <= c.target });
 
 // the colour of a star's light, by class: the key a ship is lit by (starSpectrum, lighting.js's
-// `incident`), and the disc drawn for it (tables.js's STAR_CLASSES colour, near.js's star material)
+// `incident`), and the disc drawn for it (starHex of tables.js's row, near.js's star material)
 function colours() {
   const out = [];
   for (const [cls, kelvin] of Object.entries(CLASS_KELVIN)) {
     const real = starColour(kelvin);
     const key = starSpectrum(cls);
-    const disc = linearOf(STAR_CLASSES.find((s) => s.class === cls).color);
+    const disc = linearOf(starHex(STAR_CLASSES.find((s) => s.class === cls)));
     out.push(row({ id: `colour-key-${cls}`, group: 'colour', what: `${cls} star (${kelvin} K): the light on a ship`, site: key, real, off: duv(xyz(key), xyz(real)), unit: 'duv', target: TARGET.duv, owner: 'lib/space/starSpectrum.js' }));
-    out.push(row({ id: `colour-disc-${cls}`, group: 'colour', what: `${cls} star: its drawn disc`, site: disc, real, off: duv(xyz(disc), xyz(real)), unit: 'duv', target: TARGET.duv, owner: 'expanse/gen/tables.js' }));
-    out.push(row({ id: `colour-same-${cls}`, group: 'colour', what: `${cls} star: disc and light one colour`, site: disc, real: key, off: duv(xyz(disc), xyz(key)), unit: 'duv', target: TARGET.duv, owner: 'expanse/gen/tables.js' }));
+    out.push(row({ id: `colour-disc-${cls}`, group: 'colour', what: `${cls} star: its drawn disc`, site: disc, real, off: duv(xyz(disc), xyz(real)), unit: 'duv', target: TARGET.duv, owner: 'lib/space/starSpectrum.js (starHex)' }));
+    out.push(row({ id: `colour-same-${cls}`, group: 'colour', what: `${cls} star: disc and light one colour`, site: disc, real: key, off: duv(xyz(disc), xyz(key)), unit: 'duv', target: TARGET.duv, owner: 'lib/space/starSpectrum.js' }));
   }
   const sun = linearOf(STARS[0].colour);
   out.push(row({ id: 'colour-sun', group: 'colour', what: 'the Sun, white-balanced to itself', site: sun, real: [1, 1, 1], off: duv(xyz(sun), D65), unit: 'duv', target: TARGET.duv, owner: 'universe/lighting.js' }));

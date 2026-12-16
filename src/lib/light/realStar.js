@@ -15,8 +15,8 @@
 // starColour(kelvin, { white }) → the colour a camera white-balanced to a black body at `white` (the Sun:
 //   5,772 K, IAU 2015 B3) records for a star of `kelvin`, linear Rec. 709 at a luminance of 1. The Sun is
 //   white, an M dwarf the orange of a tungsten lamp under daylight film, an O star pale blue
-// CLASS_KELVIN: each class's representative effective temperature (Pecaut and Mamajek 2013, the middle
-//   of each class; the Sun's for G)
+// CLASS_KELVIN: each class's representative effective temperature on the main sequence (Pecaut and
+//   Mamajek 2013, near the middle of each class; the Sun's for G)
 // irradiance(d, d0) → the light at `d` as a share of that at `d0`: (d0 / d)², the inverse-square law
 // stops(a, b) → log2(a / b)
 // discRadiusAtEqualLight(kelvin) → the angular radius, in radians, of a star whose light on a face equals
@@ -85,7 +85,7 @@ export function adapt(xyz, fromWhite, toWhite) {
 }
 
 export const SUN_KELVIN = 5772;
-export const CLASS_KELVIN = Object.freeze({ O: 38000, B: 17000, A: 8750, F: 6600, G: SUN_KELVIN, K: 4600, M: 3300 });
+export const CLASS_KELVIN = Object.freeze({ O: 35000, B: 16000, A: 8500, F: 6600, G: SUN_KELVIN, K: 4500, M: 3200 });
 
 const lumaOf = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 export function starColour(kelvin, { white = SUN_KELVIN } = {}) {

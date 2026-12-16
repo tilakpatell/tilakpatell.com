@@ -60,7 +60,7 @@ import { beltOf } from '../gen/belts';
 import { sectorAt } from '../../../lib/space/address.js';
 import { generatedRegion } from '../../../lib/space/regions';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
-import { starSpectrum } from '../../../lib/space/starSpectrum';
+import { starHex, starSpectrum } from '../../../lib/space/starSpectrum';
 import { fullOf, lightShare } from '../../../lib/space/starlight';
 
 // (the fixed looks generated planets wore before each had its own, planetLook.js: still the
@@ -138,7 +138,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     g.name = `system:${s.id}`;
     group.add(g);
     // (the star and its corona are one draw: lib/three/starSurface.js's shell, fewer triangles than the ball was)
-    const starMat = createStarMaterial({ colour: s.star.color, seed: starSeed(s.id), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[s.star.class] ?? 0 });
+    const starMat = createStarMaterial({ colour: starHex(s.star), seed: starSeed(s.id), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[s.star.class] ?? 0 });
     const star = new THREE.Mesh(starShell(), starMat);
     star.name = `star:${s.id}`;
     star.position.set(...s.at);
@@ -148,7 +148,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     if (!s.host) g.add(star);
     const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0, full: fullOf(s.star) };
     if (!s.host) show(star, sys, () => (sys.starReady = true));
-    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full, system: s };
+    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: starHex(s.star), strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full, system: s };
     sys.solid = { id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 };
     if (!s.host) sys.solids.push(sys.solid);
     sys.heat = 0;
@@ -156,7 +156,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
     sys.companions = companionsOf(s).map((c) => {
-      const mat = createStarMaterial({ colour: c.color, seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[c.class] ?? 0 });
+      const mat = createStarMaterial({ colour: starHex(c), seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[c.class] ?? 0 });
       const ball = new THREE.Mesh(starShell(), mat);
       ball.name = `companion:${s.id}:${c.k}`;
       ball.scale.setScalar(c.size);
@@ -380,7 +380,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
                 }
               }
               second.dir.subVectors(best.ball.position, b.body.group.position).transformDirection(group.matrixWorld);
-              second.color.set(best.c.color).multiplyScalar(b.share * COMPANION_LIGHT * Math.min(1, disc * distance / s.star.size));
+              second.color.set(starHex(best.c)).multiplyScalar(b.share * COMPANION_LIGHT * Math.min(1, disc * distance / s.star.size));
               second.disc = Math.min(.3, disc);
               sources = pair;
             }
