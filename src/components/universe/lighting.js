@@ -32,7 +32,8 @@
 //   disk its disk): the Maw's, or a generated one's, the scene's from what's drawn near
 //   (things/gargantuans.js's holes()); `k` how much of it, as far as it's faded in
 // weightOf(star, point) → its weight there
-// keyEase({ dt, from, to, first, reduced }) → how far the key may turn toward its star this frame (radians; Infinity:
+// keyEase({ dt, from, to, first, reduced }) → how far the key may change toward its star this frame: the turn of the
+//   key and the fill (radians), and the step of their colours and of the key's strength, scene.js's (Infinity:
 //   at once): eased, 2 a second, as the camera flies from one star's light into another's; at once at the start, for
 //   reduced motion, and where the camera leapt further in one frame than any flight goes (KEY_LEAP: a jump's arrival,
 //   a pose, a teleport), so the place arrived at is not lit from the last star's side while the key comes round
