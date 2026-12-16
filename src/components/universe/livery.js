@@ -70,7 +70,8 @@ uniform float uRimStrength;
 uniform vec3 uBackColour;
 uniform vec3 uBackDir;
 uniform float uFillScale;
-uniform float uFillGrey;`;
+uniform float uFillGrey;
+uniform float uHullFill;`;
 
 // after the texture's been read into diffuseColor (linear)
 const PAINT = `
@@ -102,6 +103,9 @@ const RIM = `
   #endif
   float thin = smoothstep(${EDGE_FROM.toFixed(3)}, 1.0, graze);
   totalEmissiveRadiance += uBackColour * ${BACK_EDGE.toFixed(3)} * diffuseColor.rgb * thin * thin * saturate(-dot(backV, eyeV)) * saturate(dot(normal, backV) + 0.35) * backPaint;
+  // (the hull's own light in its shade, liveryCore.js's HULL_FILL: from the fill's way, wrapped to none on the far
+  // side; on paint and metal alike, as a lit room is in both, so a cannon barrel is not black)
+  totalEmissiveRadiance += diffuseColor.rgb * uHullFill * saturate(0.5 + 0.5 * dot(normal, rimV));
 }`;
 
 // in three's light loop, as each directional light's info is read: the one
