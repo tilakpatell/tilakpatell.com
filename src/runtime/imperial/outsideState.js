@@ -46,7 +46,7 @@ export function setOutside(outside) {
     return;
   }
   const world = outside.world === null ? null : { ...STANDING.world, ...outside.world, dir: normal(outside.world?.dir ?? STANDING.world.dir) };
-  given = { sun: normal(outside.sun ?? STANDING.sun), world };
+  given = { sun: normal(outside.sun ?? STANDING.sun), world };  // (a new object each time it is told: a room that reads it each frame sees that it changed)
 }
 
 const linear = (hex) => {
