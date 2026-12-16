@@ -364,6 +364,12 @@ describe('the flight module', () => {
     expect(modelSources(m, { strong: true })).toEqual(['/models/a.ultra.glb', '/models/a.lod1.glb']);
     expect(modelSources(m, { strong: false })).toEqual(['/models/a.lod1.glb']);
     expect(modelSources({ url: '/models/b.glb' }, { strong: true })).toEqual(['/models/b.glb']);
+    // (a part's ultra cut, at the ultra level alone and before everything else; High never asks for it)
+    const u = { url: '/models/c.glb', ultra: 'models/c.ultra.glb' };
+    expect(modelSources(u, { strong: true, ultra: true })).toEqual(['/models/c.ultra.glb', '/models/c.glb']);
+    expect(modelSources(u, { strong: true })).toEqual(['/models/c.glb']);
+    expect(modelSources(u, { strong: true, ultra: false })).toEqual(['/models/c.glb']);
+    expect(modelSources({ ...m, ultra: 'models/a.4k.glb' }, { strong: true, ultra: true })).toEqual(['/models/a.4k.glb', '/models/a.ultra.glb', '/models/a.lod1.glb']);
   });
 
   it('scales a landmark to its metres along its axis, its foot where it stood', () => {

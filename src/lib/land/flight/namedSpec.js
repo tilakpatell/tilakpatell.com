@@ -25,6 +25,7 @@ import { coloursOf, familyOf, profileOf } from './astraSpec.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 import { namedRow } from './namedAstra.js';
 import { chartOf } from './sphere.js';
+import { styleOf } from './worldStyles.js';
 
 export const NAMED = 'n1:';
 export const namedAddress = (id) => `${NAMED}${id}`;
@@ -38,8 +39,12 @@ export function namedWorldOf(row) {
   const base = lookup(row.base);
   if (!base || base.k === 7) return null;
   // (the base's own object underneath: what Astra moves on it, its place and its star's, is read through)
-  const world = Object.assign(Object.create(base), row.astra, { id: address, named: row.id, base: row.base });
-  if (row.astra.world) world.world = { ...base.world, ...row.astra.world };
+  // (a world with an art style: the style's colours, air and ground rules first, ./worldStyles.js, then what the row
+  // itself says, which is the last word)
+  const styled = styleOf(row, base);
+  const world = Object.assign(Object.create(base), styled?.astra, row.astra, { id: address, named: row.id, base: row.base });
+  if (styled?.astra.world || row.astra.world) world.world = { ...base.world, ...styled?.astra.world, ...row.astra.world };
+  if (styled?.materials) world.materials = styled.materials;
   all.set(address, world);
   return world;
 }
@@ -48,7 +53,11 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
   if (!row || !(row.on || force)) return null;
   const o = namedWorldOf(row);
   if (!o) return null;
-  const { palette, sky } = coloursOf(o);
+  const colours = coloursOf(o);
+  // (the style's own colours for the site's things on the ground: its rock and the colour of its cloud)
+  const styled = styleOf(row, o)?.site;
+  const palette = styled?.rock ? { ...colours.palette, rock: styled.rock } : colours.palette;
+  const sky = styled?.cloudColour ? { ...colours.sky, cloudColour: styled.cloudColour } : colours.sky;
   const wet = o.k === 1 || (o.ocean ?? 0) > 0;
   const astra = profileOf(o);
   const common = {

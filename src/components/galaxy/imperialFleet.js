@@ -5,6 +5,10 @@
 import * as THREE from 'three';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+import { dimPorts } from '../../lib/three/destroyer';
+
+// The galaxy's key (scene.js's first DirectionalLight): what a Star Destroyer's ports are set against.
+export const FLEET_KEY = 2.2;
 
 // Close ships use the cut of this device’s level (lib/three/imperial.js):
 // the master on High and Ultra. The small file is for glints beyond
@@ -43,7 +47,16 @@ export async function imperialModel(kind, cut, load = loadGLTF, powered = true) 
   // Every Imperial ship here is fitted by its nose-to-tail length.
   const k = 1 / Math.max(size.z, 1e-6);
   // The far mesh stays a single draw, with no separate light.
-  if (powered && !cut.distance) lightImperial(kind, root);
+  // The Star Destroyer carries no fill (the Photoreal rule): its paint as its own emissive map was 0.04 to 0.06, a
+  // quarter of its sunlit plate, on every face, lit or not. The galaxy's sky (scene.environment) and its ambient
+  // light its shade now. The fighters keep theirs till they are looked at.
+  if (powered && !cut.distance) lightImperial(kind, root, { fill: kind !== 'destroyer' });
+  // One ship, one look: the fleet's Star Destroyer has the flown one's ports (lib/three/destroyer.js). Its far mesh has
+  // no such material, and is left. The paint's layer (hullSurface.js) is GLSL and this file is reached by the
+  // surface's node scene, which may reach none: it is not taught here.
+  if (kind === 'destroyer' && !cut.distance) {
+    dimPorts(root, FLEET_KEY);
+  }
   turn.position.copy(box.getCenter(new THREE.Vector3())).negate();
   const holder = new THREE.Group();
   holder.add(turn);

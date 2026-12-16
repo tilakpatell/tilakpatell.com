@@ -14,7 +14,8 @@
 //   spot    { lat, lon } in degrees: where the world's origin, the visitor's old (0, 0), stands on the sphere
 //   afloat  true for a world whose origin and places stand over open water (Kamino's platforms): none is moved
 //           to land, and its spot is chosen over the sea
-//   style   a style layer's name (./worldStyles.js, when a world has an art style), or null: photoreal
+//   style   a style layer's name (when a world has an art style: 'rick-and-morty'), or null: photoreal. The
+//           layer itself is not built yet: a world that names one says so in its needs
 //   needs   what Astra cannot draw yet for it, each a line naming the lane: a world with a need stays off
 //
 // NAMED_ASTRA → the rows; namedRow(id) → a world's row, or null
@@ -204,6 +205,128 @@ export const NAMED_ASTRA = Object.freeze([
     spot: Object.freeze({ lat: 10, lon: -170 }),
     style: null,
     needs: Object.freeze(['cooled black flows, crust plates and steam vents (the lava lane)']),
+  }),
+  // The Rick and Morty worlds (the weather lane's table, docs/superpowers/evidence/rm-astra-rows/: each the world in
+  // Astra's catalogue nearest its atlas entry). Each keeps its show's art direction as a style on Astra's ground.
+  // Gazorpazorp: a level dust plain with mesas under an amber sky. Its base is a desert planet of a K star, 5,768 km
+  // in radius at 304 K and 1.05 bar, hazy; its dust is the atlas's own orange.
+  Object.freeze({
+    id: 'gazorpazorp',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:4091:4',
+    astra: Object.freeze({ r: 5768, tint: 0xdc9030 }),
+    spot: Object.freeze({ lat: 12, lon: -170 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'its giant red-brown neighbour in the sky: the base has no such companion (the sky lane)']),
+  }),
+  // Bird World: a flooded basin of tall rock and nests. Its base is a temperate ocean world of an M star, 6,415 km
+  // in radius at 295 K and 1.48 bar; Astra makes no wet world under 55 % sea, so it is wetter than the atlas says.
+  Object.freeze({
+    id: 'birdworld',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:7195:1',
+    astra: Object.freeze({ r: 6415 }),
+    spot: Object.freeze({ lat: 12, lon: -170 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'one large pale banded moon twice its sun across: the base has none (the sky lane)']),
+  }),
+  // Earth C-137, the Cronenberg world: an Earth. Its base is a temperate ocean world of an M star, 6,000 km in
+  // radius at 288 K and 0.96 bar; the atlas gives it one moon and a G-type sun, which the base has not.
+  Object.freeze({
+    id: 'cronenberg',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:16470:3',
+    astra: Object.freeze({ r: 6371 }),
+    spot: Object.freeze({ lat: 12, lon: -170 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'a G-type sun and one moon: its base goes round an M dwarf with none (a named world\'s own star and moons in its row)']),
+  }),
+  // Planet Squanch: warm sea and soft green land. Its base is a temperate ocean world of an M star with one moon,
+  // 6,079 km in radius at 300 K and 0.81 bar.
+  Object.freeze({
+    id: 'squanch',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:13483:3',
+    astra: Object.freeze({ r: 6079 }),
+    spot: Object.freeze({ lat: 12, lon: -147 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)']),
+  }),
+  // Pluto: 2,376 km across, nitrogen ice under a thread of air. Astra's smallest frozen planet is 2,864 km in radius;
+  // its base is that one, of a G star with one moon at 56 K, drawn at Pluto's own radius.
+  Object.freeze({
+    id: 'pluto',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:11986:5',
+    astra: Object.freeze({ r: 1188 }),
+    spot: Object.freeze({ lat: 12, lon: -101 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'a world\'s own mass and air in its row: Pluto borrows a planet two and a half times its radius (the named worlds lane)']),
+  }),
+  // Gear World: a city of gears over rust-red ground. Its base is a desert planet of a K star, 6,112 km in radius
+  // at 300 K and 1.75 bar, hazy; no generated world is a city of gears, so the gears are its places and its materials.
+  Object.freeze({
+    id: 'gearworld',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:2869:4',
+    astra: Object.freeze({ r: 6112 }),
+    spot: Object.freeze({ lat: 12, lon: -170 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'a ground of plate and gear teeth as its own materials (the ground and cover lane, a world\'s `materials`)']),
+  }),
+  // The Immortality Field Resort: a cool, mild world of lawns and water. Its base is a temperate ocean world of an
+  // M star with one moon, 6,630 km in radius at 279 K and 0.98 bar.
+  Object.freeze({
+    id: 'resort',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:5932:4',
+    astra: Object.freeze({ r: 6630 }),
+    spot: Object.freeze({ lat: 12, lon: -170 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)']),
+  }),
+  // Nuptia 4: a clear, temperate world. Its base is a temperate ocean world of a G star, 5,955 km in radius at
+  // 290 K and 1.0 bar, its air the clearest of the ten; wetter than the atlas says.
+  Object.freeze({
+    id: 'nuptia',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:3966:5',
+    astra: Object.freeze({ r: 5955 }),
+    spot: Object.freeze({ lat: 12, lon: -147 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)']),
+  }),
+  // The Purge Planet: dry farmland under a pale haze. Its base is a desert planet of an M star with one moon,
+  // 5,901 km in radius at 293 K and 0.79 bar.
+  Object.freeze({
+    id: 'purge',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:18017:1',
+    astra: Object.freeze({ r: 5901 }),
+    spot: Object.freeze({ lat: 12, lon: -170 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)']),
+  }),
+  // Snake Planet: hot jungle and river. Its base is a temperate ocean world of a K star with one moon, 6,647 km in
+  // radius at 305 K and 1.12 bar; wetter than the atlas says.
+  Object.freeze({
+    id: 'snakeplanet',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:16206:2',
+    astra: Object.freeze({ r: 6647 }),
+    spot: Object.freeze({ lat: 12, lon: -147 }),
+    style: 'rick-and-morty',
+    needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'jungle as cover that holds at eye level (the ground and cover lane)']),
   }),
 ]);
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address';
 import { REGION_SPAN, gasNear } from '../../../lib/space/gas';
-import { GAS_MOST, gasFor, gasSize } from './gas';
+import { GAS_MOST, gasFor, gasSize, WITHIN, withinOf } from './gas';
 import { HEART } from './place';
 
 // a place with gas in sight: the nearest body to a point a region out, and a spot outside it
@@ -64,5 +64,29 @@ describe('the gas as it lies from a place', () => {
 
   it('sizes its cube by the tier', () => {
     expect([gasSize({ level: 'ultra' }), gasSize({ level: 'high' }), gasSize({ level: 'mid' }), gasSize({ level: 'low' }), gasSize({ small: true, level: 'high' }), gasSize()]).toEqual([768, 576, 384, 192, 192, 384]);
+  });
+});
+
+describe('a body of gas from inside itself', () => {
+  it('gives all of its glow from outside, its least from inside, eased across its edge and never back', () => {
+    const r = 1000;
+    expect(withinOf(WITHIN.to * r, r)).toBe(1);
+    expect(withinOf(5 * r, r)).toBe(1);
+    expect(withinOf(0, r)).toBeCloseTo(WITHIN.least, 9);
+    expect(withinOf(WITHIN.from * r, r)).toBeCloseTo(WITHIN.least, 9);
+    let last = 0;
+    for (let d = 0; d <= 2 * r; d += 10) {
+      const k = withinOf(d, r);
+      expect(k).toBeGreaterThanOrEqual(WITHIN.least - 1e-12);
+      expect(k).toBeLessThanOrEqual(1);
+      expect(k).toBeGreaterThanOrEqual(last - 1e-12);
+      last = k;
+    }
+  });
+
+  it('has the numbers proofs/Proofs/SkyGas.lean asks of it', () => {
+    expect(WITHIN.least).toBeGreaterThanOrEqual(0);
+    expect(WITHIN.least).toBeLessThanOrEqual(1);
+    expect(WITHIN.from).toBeLessThan(WITHIN.to);
   });
 });
