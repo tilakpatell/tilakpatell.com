@@ -21,6 +21,8 @@ import { tileSize, tilingGLSL } from './tiling.js';
 import { lookGLSL } from './look.js';
 import { cliffBandsGLSL } from '../cliffbands.js';
 import { COVER_SIZE } from '../cover.js';
+import { groundNoiseGLSL } from './groundnoise.js';
+import { thawGLSL } from './thaw.js';
 
 // Astra's six Poly Haven scans (public/astra/cover/, 2048 px), in cover.js's order, at their published sizes
 export const SCANS = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand'].map((name, i) => ({ name, maps: `/astra/cover/cover_${name}`, size: COVER_SIZE[i] })));
@@ -57,7 +59,7 @@ struct GroundIn{
   float lift;      // m the strata are lifted here (their dip, worked out per chunk in float64); 0 without
 };
 struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;};
-${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}
+${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}
 const float gsScanOf[6]=float[6](${scanIndex});
 // One scan layer, triplanar: colour and height (c), tangent normals carried to the planet frame and roughness (n).
 void gsScan(int layer,vec3 tile,vec3 tri,vec3 geo,out vec4 c,out vec4 n){
@@ -79,7 +81,8 @@ GroundOut groundSurface(GroundIn g){
   vec3 geo=normalize(g.normal);
   float c=clamp(dot(geo,g.up),.02,1.),steep=sqrt(1.-c*c)/c;
   float crest=g.fields.x,flow=g.fields.y,moisture=g.fields.z,plants=g.fields.w;
-  float noise=gsHash(dot(floor(g.tile/7.),vec3(1.,57.,113.))+uGroundSeed)*.5+.25*gsHash(dot(floor(g.tile/1.9),vec3(1.,57.,113.)))+.125;
+  // a smooth ground-anchored noise (thaw.js), so the snow's patches and the splat's edges are never square
+  float spreadN,noise=twNoiseAt(g.tile,g.footprint,spreadN);
   float sunward=dot(normalize(geo-g.up*dot(geo,g.up)+1e-6),normalize(uGroundSun-g.up*dot(uGroundSun,g.up)+1e-6))*min(1.,steep*3.);
   float w[6];
   gsSplat(steep,crest,flow,moisture,g.height,g.lat,sunward,uGroundClock.z,noise,plants,w);
