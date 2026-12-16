@@ -25,6 +25,10 @@ const SHOTS = [
   { name: 'haze', q: `moment=low&view=ground&kind=haze` },
   { name: 'overcast', q: `moment=noon&view=ground&kind=overcast` },
   { name: 'sandstorm', q: `moment=noon&view=ground&storm=0.6` },
+  { name: 'haboob-coming', q: `pin=storm&view=storm&hour=9` },
+  { name: 'haboob-arriving', q: `pin=storm&view=storm&after=110` },
+  { name: 'haboob-inside', q: `pin=storm&view=ground&after=200` },
+  { name: 'gale-off-the-crests', q: `pin=gale&view=dunes` },
   { name: 'moonlit-night', q: `hour=0.5&view=sky`, t: 1800248400 },
   { name: 'dust-devil', q: `hour=14&view=devil`, t: 1800007680 },
   { name: 'banthas', q: `hour=10&view=life&kind_of=bantha` },
@@ -58,7 +62,7 @@ const page = await browser.newPage({ viewport: { width: w, height: h } });
 const report = [];
 for (const shot of SHOTS) {
   for (const level of LEVELS) {
-    const storm = (shot.q.includes('storm=') ? '' : '&storm=0') + (shot.q.includes('kind=') ? '' : '&kind=clear');
+    const storm = shot.q.includes('pin=') ? '' : (shot.q.includes('storm=') ? '' : '&storm=0') + (shot.q.includes('kind=') ? '' : '&kind=clear');
     const url = `${base}/scripts/tatooine/sky/standin.html?${shot.q}&quality=${level}${storm}&t=${shot.t ?? T}`;
     // a 4K first load (shaders, 4K maps, 120k-triangle models) can take minutes: wait for the page's own signal
     await page.goto(url, { timeout: 300000 });

@@ -57,7 +57,7 @@ export function dayKind(hours, seed, dayHours = 23) {
  * The weather at an instant.
  * @param {number} tSeconds the shared instant
  * @param {number|string} seed
- * @param {{ storm?: number, kind?: string }} [pin] a pinned storm strength and day kind, for proofs
+ * @param {{ storm?: number, kind?: string, windSpeed?: number }} [pin] a pinned storm strength, day kind and wind, for proofs
  * @returns {{ windFromDeg: number, wind: number[], windSpeed: number, storm: number, aod: number, absorption: number }}
  *   wind: the unit direction the wind blows toward (x east, z south); windSpeed in m/s at 10 m;
  *   aod and absorption: the dust's optical depth at 550 nm and its absorbed share, for the air
@@ -69,7 +69,7 @@ export function weatherAt(tSeconds, seed, pin = {}) {
   // the prevailing wind comes from the west-south-west and wanders
   const windFromDeg = (250 + 90 * (smoothNoise1(hours / 9, `${seed}:wd`) - 0.5) + 360) % 360
   const gust = smoothNoise1(hours / 5, `${seed}:ws`)
-  const windSpeed = 2.5 + 8 * gust * gust + 16 * storm
+  const windSpeed = Number.isFinite(pin.windSpeed) ? pin.windSpeed : 2.5 + 8 * gust * gust + 16 * storm
   const from = (windFromDeg * Math.PI) / 180
   const wind = [-Math.sin(from), 0, Math.cos(from)]
   const haze = smoothNoise1(hours / 7, `${seed}:haze`)

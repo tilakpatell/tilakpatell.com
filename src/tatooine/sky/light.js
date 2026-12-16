@@ -21,6 +21,8 @@ import { heatAt } from '../air/heat.js'
 import { dustDevils, saltation } from '../air/dust.js'
 import { createDevils } from '../air/devils.js'
 import { createHaboobWall } from '../air/haboobWall.js'
+import { createPlumes } from '../air/plumes.js'
+import { crestMask } from '../air/crests.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
 export const DAYLIGHT_WHITE = Object.freeze(blackbodyColor(5600).map((v) => 1 / v))
@@ -171,6 +173,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   Object.assign(envUniforms, aerial)
   const devils = createDevils(scene, aerial)
   const wall = createHaboobWall(scene, aerial, quality)
+  const plumes = createPlumes(scene, aerial, quality)
   let groundHeight = () => 0
 
   function setAir(s, exposure) {
@@ -299,6 +302,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       .sort((a, b) => Math.hypot(a.x - camera.position.x, a.z - camera.position.z) - Math.hypot(b.x - camera.position.x, b.z - camera.position.z))
     devils.update(near, tSeconds % 3600, groundHeight)
     wall.update(state, tSeconds, aerial.tAirGroundY.value, camera.position)
+    // sand off the crests: from a fresh wind upward (Owen's flux), more in a storm
+    plumes.update(Math.min(1, 1.6 * Math.sqrt(aerial.tSalt.value) + state.weather.storm), tSeconds, camera.position)
 
     // the brightest moon up
     const up = state.moons.filter((m) => m.direction[1] > 0).sort((a, b) => b.illuminance * b.direction[1] - a.illuminance * a.direction[1])[0]
@@ -318,6 +323,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   function dispose() {
     devils.dispose()
     wall.dispose()
+    plumes.dispose()
     scene.remove(dome, stars, moonlight, moonlight.target, ...suns, ...suns.map((l) => l.target))
     moonlight.shadow.map?.dispose()
     starGeo.dispose()
@@ -344,6 +350,12 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     setGround: (fn) => {
       groundHeight = fn
     },
+    /**
+     * Where sand blows off the dunes: the land's height over a square, once (crests.js makes the mask).
+     * @param {{ height?: (x: number, z: number) => number, origin: number[], size: number, res?: number }} o
+     *   origin: [x, z] of the square's corner; size: its side, metres; height: the land's (setGround's by default)
+     */
+    setCrests: (o) => plumes.setCrests(crestMask(o.height ?? groundHeight, o.origin, o.size, o.res ?? 512)),
     aerialUniforms: aerial,
     /** The sand's heat and the shimmer's strength now (air/heat.js). */
     get heat() {

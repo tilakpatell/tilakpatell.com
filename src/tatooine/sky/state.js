@@ -142,23 +142,26 @@ export function meterView(sky, forward, sand = SAND_ALBEDO) {
 }
 
 /** The moments a proof shoots, by name, each on a clear day with no storm. */
-export const PROOF_PINS = Object.freeze(['noon', 'low', 'sunset', 'night', 'storm'])
+export const PROOF_PINS = Object.freeze(['noon', 'low', 'sunset', 'night', 'storm', 'gale'])
 
 /**
  * A pin for tatooineSky (and createTatooineLight's `pin`) by name: the day's own noon, low sun
  * or binary sunset (the suns' separation changes by the day), or midnight, always clear; or a
- * clear afternoon with a haboob's front 2 km off and coming (`front`, stood by light.js).
- * @param {'noon'|'low'|'sunset'|'night'|'storm'} name
+ * clear afternoon with a haboob's front 2 km off and coming (`front`, stood by light.js); or a
+ * gale under a low sun (15 m/s), the crests smoking.
+ * @param {'noon'|'low'|'sunset'|'night'|'storm'|'gale'} name
  * @param {number} tSeconds the instant being shot
  * @param {number|string} seed
- * @returns {{ hour: number, storm?: number, kind: string, front?: number }}
+ * @returns {{ hour: number, storm?: number, kind: string, front?: number, windSpeed?: number }}
  */
 export function proofPin(name, tSeconds, seed) {
   const t = skyTime(tSeconds, seed)
   const k = keyHours(t.day, t.yearFraction)
-  const hour = { noon: k.noon, low: k.lowSun, sunset: k.binarySunset, night: 0.5, storm: 15 }[name]
+  const hour = { noon: k.noon, low: k.lowSun, sunset: k.binarySunset, night: 0.5, storm: 15, gale: k.lowSun }[name]
   if (hour === undefined) throw new Error(`proofPin: one of ${PROOF_PINS.join(', ')}, not ${name}`)
   // a storm arriving: a haboob's front 2 km upwind of the camera, coming at it (light.js stands it)
   if (name === 'storm') return { hour, kind: 'clear', front: 2000 }
+  // a gale with no storm: the crests smoke, the sand streams, under a low sun
+  if (name === 'gale') return { hour, storm: 0, kind: 'clear', windSpeed: 15 }
   return { hour, storm: 0, kind: 'clear' }
 }
