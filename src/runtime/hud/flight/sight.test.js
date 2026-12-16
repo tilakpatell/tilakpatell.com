@@ -130,3 +130,29 @@ describe('the edge', () => {
     expect(rules(css).filter((r) => r.decls.includes('content: none') && /\.universe-lock\[data-off\]::after/.test(r.sel))).toEqual([]);
   });
 });
+
+// the missile's ring, a missile on you and a hit's arc (the design's §3.6 and §3.7)
+describe('the missile’s ring, the incoming mark and the hit’s arc', () => {
+  const all = rules(flat);
+  const ring = all.filter((r) => r.sel.includes('.universe-lock') && r.sel.endsWith('::after'));
+  it('draws the ring in the sight’s line, an arc of ink while it acquires', () => {
+    const d = ring[0].decls;
+    expect(d).toEqual(expect.arrayContaining(['inset: calc(var(--sight-u) * -5)', 'background: conic-gradient(var(--sight-ink) calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.2) 0)']));
+    expect(d.find((x) => x.startsWith('mask:'))).toContain('var(--sight-line)');
+  });
+  it('keeps the sight’s one glow for a missile locked, in the accent', () => {
+    const blurred = all.filter((r) => /\.(sight|universe-(reticle|lock|lead|hitarc|incoming))/.test(r.sel) && !r.sel.includes('.universe-lock-tag') && r.decls.some((d) => (d.includes('drop-shadow') && !d.includes('var(--sight-keel)')) || d.startsWith('box-shadow') || d.startsWith('text-shadow')));
+    expect(blurred.map((r) => r.sel)).toEqual([':where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after']);
+    expect(blurred[0].decls).toEqual(['background: var(--hot)', 'filter: drop-shadow(0 0 calc(var(--sight-u) * 4) var(--hot))']);
+  });
+  it('draws a hit’s arc as line: seventy degrees, fading to both ends, in the red of what is on you, at the layout’s radius', () => {
+    const arc = all.find((r) => r.sel.endsWith(' .universe-hitarc')).decls;
+    expect(arc).toEqual(expect.arrayContaining(['width: 132px', 'background: conic-gradient(from calc(var(--a, 0rad) - 35deg), transparent 0deg, var(--sight-warn) 14deg 56deg, transparent 70deg)']));
+    expect(arc.find((x) => x.startsWith('mask:'))).toContain('var(--sight-line) * 2');
+  });
+  it('draws a missile on you as a diamond of line in that red, the one mark that pulses, still with motion reduced', () => {
+    expect(all.find((r) => r.sel.endsWith('.universe-incoming:not([data-off])::before')).decls).toEqual(expect.arrayContaining(['border: var(--sight-line) solid currentColor', 'filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel))']));
+    expect(all.filter((r) => r.decls.some((d) => /^animation:.*infinite/.test(d))).map((r) => r.sel)).toEqual(['.universe-hud[data-static] > span[data-on]', ':where(.universe-hud) .universe-incoming[data-on]']);
+    expect(rules(reduced).find((r) => r.sel.endsWith('.universe-incoming[data-on]')).decls).toEqual(['animation: none']);
+  });
+});
