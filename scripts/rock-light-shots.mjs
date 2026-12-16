@@ -2,7 +2,14 @@
 // The rocks round home, looked at from where their far side shows: the picture the rocks' light
 // is judged by, before and after (docs/superpowers/evidence/rock-light/README.md).
 //
-//   node scripts/rock-light-shots.mjs [--out lab/universe/rock-light/after] [--quality low|mid|high] [--url http://127.0.0.1:5173]
+//   node scripts/rock-light-shots.mjs [--out lab/universe/rock-light/after] [--quality low|mid|high|ultra] [--url http://127.0.0.1:5173]
+//   WIDTH and HEIGHT in the environment set the viewport (1280 x 720 without them)
+//
+// Repeatable (2026-12-16): the page's clock is held at AT (`page.clock.setFixedTime`), so the worlds,
+// their suns and the belt's turn stand where they did on every run and every machine, and the ship is
+// put at its pose from them; and a rock's colour is read through a mask of the rock itself (its field
+// drawn once in flat magenta, the pixels that turn magenta within its disc), not a box that falls on
+// black when the rock is small or off centre. A view whose mask is under MASK_LEAST pixels says so.
 //
 // It puts the ship off a big rock of each field, nose on to it: the home belt with the key behind
 // the rock (its unlit side, `away`), behind the ship (its lit side, `lit`) and across (`edge`), and
@@ -26,6 +33,10 @@ const arg = (name, fallback) => {
 };
 const QUALITY = arg('quality', 'mid');
 const OUT = resolve(ROOT, arg('out', `lab/universe/rock-light/${QUALITY}`));
+const WIDTH = Number(process.env.WIDTH) || 1280;
+const HEIGHT = Number(process.env.HEIGHT) || 720;
+const AT = new Date('2026-12-16T00:00:00Z'); // (the clock every run is held at)
+const MASK_LEAST = 40;
 
 // a field, a rock of it (the n-th biggest), how far off in its radii, and the key's side
 export const VIEWS = [
@@ -48,7 +59,7 @@ if (!base) {
 const exe = findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT } });
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"universe"');
@@ -56,10 +67,11 @@ await ctx.addInitScript(() => {
   window.__tpKeepFrames = true;
 });
 const page = await ctx.newPage();
+await page.clock.setFixedTime(AT);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-await page.goto(`${base}/?quality=${QUALITY}#/universe`);
+await page.goto(`${base}/?quality=${QUALITY}#/universe`, { timeout: 600000 });
 await page.waitForFunction(() => window.__universeDebug?.state?.ship && window.__universe && !document.body.innerText.includes('Charting the universe'), null, { timeout: 1200000, polling: 1000 });
 await page.waitForTimeout(3000);
 
@@ -103,6 +115,36 @@ await page.evaluate(async () => {
     return { world, r, at, toKey };
   };
 });
+
+// the field of the view drawn in flat magenta (on) or as it was (off): the mask's frame
+const paint = (v, on) =>
+  page.evaluate(
+    ({ v, on }) => {
+      const d = window.__universeDebug;
+      const T = d.THREE;
+      const f = d.rockFields.find((o) => o.id === v.field);
+      const roots = [];
+      if (f?.field.group) roots.push(f.field.group);
+      else
+        d.scene.traverse((n) => {
+          if (n.isInstancedMesh && n.count === f?.grid.rocks.length && n.visible) roots.push(n);
+        });
+      window.__rockPaint ??= new T.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false, fog: false });
+      for (const root of roots)
+        root.traverse((m) => {
+          if (!m.isMesh) return;
+          if (on) {
+            m.userData.rockWas ??= m.material;
+            m.material = window.__rockPaint;
+          } else if (m.userData.rockWas) {
+            m.material = m.userData.rockWas;
+            delete m.userData.rockWas;
+          }
+        });
+      return roots.length;
+    },
+    { v, on },
+  );
 
 // the ship put off the rock, nose on to it; → { r } or null
 const put = (v) =>
@@ -151,13 +193,21 @@ for (const v of VIEWS) {
   const name = `${v.field}-${v.view}`;
   const buf = await page.screenshot({ type: 'jpeg', quality: 86 });
   writeFileSync(join(OUT, `${name}.jpg`), buf);
+  // the mask: the same frame with the field in flat magenta (the clock held, nothing else moves)
+  await paint(v, true);
+  await page.evaluate(() => window.__universe().frames(1));
+  const maskBuf = await page.screenshot({ type: 'png' });
+  await paint(v, false);
   const { data, info } = await sharp(buf).raw().toBuffer({ resolveWithObject: true });
-  const h = Math.max(4, Math.min(60, Math.round(where.px * 0.5)));
+  const { data: mk, info: mi } = await sharp(maskBuf).raw().toBuffer({ resolveWithObject: true });
+  const reach = Math.max(6, where.px * 1.15); // (the rock's own disc: its neighbours in the field left out)
   const sum = [0, 0, 0];
   let n = 0;
-  for (let y = Math.round(where.y) - h; y < where.y + h; y++)
-    for (let x = Math.round(where.x) - h; x < where.x + h; x++) {
-      if (x < 0 || y < 0 || x >= info.width || y >= info.height) continue;
+  for (let y = Math.max(0, Math.round(where.y - reach)); y < Math.min(info.height, where.y + reach); y++)
+    for (let x = Math.max(0, Math.round(where.x - reach)); x < Math.min(info.width, where.x + reach); x++) {
+      if ((x - where.x) ** 2 + (y - where.y) ** 2 > reach * reach) continue;
+      const q = (y * mi.width + x) * mi.channels;
+      if (!(mk[q] > 150 && mk[q + 2] > 150 && mk[q + 1] < 110)) continue;
       const k = (y * info.width + x) * info.channels;
       sum[0] += data[k];
       sum[1] += data[k + 1];
@@ -165,11 +215,11 @@ for (const v of VIEWS) {
       n++;
     }
   const rock = sum.map((c) => Math.round(c / Math.max(1, n)));
-  const row = { name, rock, luma: Math.round(0.2126 * rock[0] + 0.7152 * rock[1] + 0.0722 * rock[2]), px: Math.round(where.px), calls: where.calls, tris: where.tris };
+  const row = { name, rock, luma: Math.round(0.2126 * rock[0] + 0.7152 * rock[1] + 0.0722 * rock[2]), px: Math.round(where.px), mask: n, ...(n < MASK_LEAST ? { thin: true } : {}), calls: where.calls, tris: where.tris };
   rows.push(row);
   console.log(`${name.padEnd(22)} ${JSON.stringify(row)}`);
 }
-writeFileSync(join(OUT, 'rows.json'), `${JSON.stringify({ quality: QUALITY, rows, errors: [...new Set(errors)].slice(0, 20) }, null, 1)}\n`);
+writeFileSync(join(OUT, 'rows.json'), `${JSON.stringify({ quality: QUALITY, size: [WIDTH, HEIGHT], at: AT.toISOString(), rows, errors: [...new Set(errors)].slice(0, 20) }, null, 1)}\n`);
 if (errors.length) console.log(`errors: ${[...new Set(errors)].slice(0, 8).join(' | ')}`);
 await browser.close();
 await server?.close();
