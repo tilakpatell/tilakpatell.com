@@ -65,6 +65,13 @@ export async function createTatooineWorld({ canvas, view }) {
     : standInLight(scene)
   light.applyAir(drawn.material, { ground: true })
   light.setGround?.(tatooineHeight)
+  // the brinks, so the storms stream sand off the crests (uv 0,0 at the region's north-west corner, +x right, +z down)
+  if (ground.crests && light.setCrests) {
+    const c = new THREE.DataTexture(ground.crests.data, ground.crests.n, ground.crests.n, THREE.RGFormat, THREE.UnsignedByteType)
+    c.minFilter = c.magFilter = THREE.LinearFilter
+    c.needsUpdate = true
+    light.setCrests({ texture: c, origin: [-ground.field.size / 2, -ground.field.size / 2], size: ground.field.size })
+  }
   const loadLife = load && LIFE['../life/draw.js']
   const life = loadLife
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })

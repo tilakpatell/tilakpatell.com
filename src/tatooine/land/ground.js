@@ -73,6 +73,10 @@ export async function loadGround(base = '/tatooine/land/') {
   const [h, c] = await Promise.all([get('height.bin').then((r) => r.arrayBuffer()), get('classes.bin').then((r) => r.arrayBuffer())])
   const { heights, classes } = decodeLand(meta, new Uint8Array(h), new Uint8Array(c))
   world = createGround({ seed: meta.seed, n: meta.n, size: meta.size, heights, classes })
+  // the brinks sand streams off in a wind, for the light lane's storms (bake/crests.js); optional
+  world.crests = await get('crests.bin')
+    .then(async (r) => ({ n: meta.n, data: new Uint8Array(await r.arrayBuffer()) }))
+    .catch(() => null)
   return world
 }
 
