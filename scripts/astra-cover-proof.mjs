@@ -13,7 +13,8 @@
 //             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
 //             world-cover (a world's own layers and rules), flight-ice and flight-temperate (a planet from orbit
 //             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
-//             proposed as every level's default)
+//             proposed as every level's default), every-switch-<dry|ice|rock|lava|wet> (the visitors' list before
+//             2026-12-16 against every switch, Ultra and Low from orbit, 10 km and 100 m)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -31,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
+import { ELEVATE } from '../src/lib/space/astraSwitches.js';
 import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/photoreal.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -42,6 +44,8 @@ const COAST = [-54.099336, -15.125088], FOREST = [-160.2, -28.2], GRASS = [-151.
 const foot = (site, heading = 0) => ({ site, km: 0.0017, look: 0.03, heading });
 // the switches the site drew on a generated planet before the ground's own went on (2026-12-16)
 const HOSTED = ['plants', 'sea-optics', 'air', 'clouds'];
+// the visitors' list before every switch went on (2026-12-16)
+const VISITORS_BEFORE = ['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'cover', 'weather'];
 // one site from orbit to standing: the heights a planet is held to a photograph at
 const descent = (site, second) => ({
   'from-orbit': { site, orbit: 1.6 },
@@ -203,6 +207,12 @@ export const SUBJECTS = {
   },
   // a planet as it is flown, height by height: what the site drew before the ground's own switches went on
   // against the same with relief, dunes and cover. An ice world (Kora) and a temperate one.
+  // every switch on (the owner, 2026-12-16: "nothing should be switched off"): the visitors' list before it against
+  // the site's list (src/lib/space/astraSwitches.js), a world of each kind, from orbit, from 10 km and near the ground, Ultra and Low each
+  ...Object.fromEntries([['dry', 'u1:mw:0:1', [150, -30], ERG], ['ice', 'u1:mw:0:6', [40, 20], [-120, -35]], ['rock', 'u1:mw:8:0', [20, 30], [-120, -35]], ['lava', 'u1:mw:0:0', [150, -30], [-60, 10]], ['wet', PELARA, ALPINE, FOREST]].map(([kind, at, site, second]) => [`every-switch-${kind}`, {
+    at, old: VISITORS_BEFORE, new: [...ELEVATE], low: 'from-100m', lows: ['from-orbit', 'from-10km', 'from-100m'],
+    shots: { 'from-orbit': { site, orbit: 1.6 }, 'from-10km': { site, km: 10, look: -0.35 }, 'from-100m': { site, km: 0.1, look: -0.2 }, standing: foot(site), 'second-place-from-10km': { site: second, km: 10, look: -0.35 } },
+  }])),
   'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent([40, 20], [-120, -35]) },
   'flight-temperate': { at: PELARA, old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent(GRASS, ALPINE) },
 };
@@ -213,7 +223,8 @@ export function plan(subject, only = []) {
   if (!s) throw new Error(`no such subject: ${subject} (one of ${Object.keys(SUBJECTS).join(', ')})`);
   const names = Object.keys(s.shots).filter((n) => !only.length || only.includes(n));
   const rows = names.map((name) => ({ name, level: 'ultra', quality: 1, ...s.shots[name] }));
-  if (names.includes(s.low)) rows.push({ name: s.low, level: 'low', quality: 0.5, ...s.shots[s.low] });
+  // (Low once, at the subject's `low`, or at each of its `lows`)
+  for (const low of s.lows ?? [s.low]) if (names.includes(low)) rows.push({ name: low, level: 'low', quality: 0.5, ...s.shots[low] });
   return rows;
 }
 

@@ -5,6 +5,7 @@ import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
 import {fogGLSL,FOG} from './fog.js'
+import {aerosolGLSL,aerosolTintGLSL} from './aerosol.js'
 import {haloGLSL} from './halo.js'
 // A number as GLSL writes a float.
 const glf=x=>Number.isInteger(x)?x+'.':String(x)
@@ -129,17 +130,23 @@ uniform sampler2D uAirNoise;
 // atmospheres retain their own generated scale height from the gas model.
 float airH() {return uEarth>.5?8./uRadius:max(uAir*.10,1.e-6);}
 const float airAerosol=6.25;
-float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
+float airMie() {return (${elevated('air')?`${aerosolGLSL}`:`.010+.04*uCirrus.x+.023*uRegion.w`}+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
 // Elevation 'air': rain and the humid air over forest are aerosol in the
 // march too (rain about 0.16 per km near the ground, 1.6 km deep), not a
 // blend toward a flat colour, which hid the ground 12 km off.
 // Desert dust is aerosol in the march, 1.6 km deep on an
 // Earth-like world, about 0.07 per km at the ground in calm air and up to
-// 0.2 in wind (visibility 50 to 20 km). Its share of the aerosol scatters
+// 0.2 in wind; with the background haze (aerosol.js) visibility 26 to 14 km. Its share of the aerosol scatters
 // less blue than it removes (single-scattering albedo near .97, .93, .82).
 vec3 airDustTint(float mie){
   float share=clamp((.10+.10*uWeather.y)*uDesert*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
   return mix(vec3(1.),vec3(.97,.93,.82),share);
+}
+// The background haze's colour (aerosol.js): its share of the column scatters
+// and dims by the Ångström spectrum, blue more than red; dust and rain do not.
+vec3 airHazeTint(float mie){
+  float share=clamp((${aerosolGLSL})*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
+  return mix(vec3(1.),${aerosolTintGLSL},share);
 }`:``}
 
 // Approximate a spherical exponential column along a ray to the sun.
@@ -387,7 +394,7 @@ bool airClear=false;
   float phaseM=1.02*airPhase(muView,.84);
   float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
   float mie=airMie();${elevated('air')?`
-  vec3 dustTint=airDustTint(mie);`:``}
+  vec3 dustTint=airDustTint(mie),hazeTint=airHazeTint(mie);`:``}
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame`:``})-.5;
   float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
   vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
@@ -427,8 +434,8 @@ bool airClear=false;
     ${elevated('air')?`
     // Light scattered once from the sun and, from the planet's table, light
     // scattered more than once. The grade keeps Astra's noon blue.
-    vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
-    vec3 dS=dM*dustTint;${elevated('clouds')?`
+    vec3 extinction=dR+dM*hazeTint+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
+    vec3 dS=dM*dustTint*hazeTint;${elevated('clouds')?`
     // Under the cloud the sun reaches the air through it (airCloudOver):
     // crepuscular rays where it has gaps, a shaded haze under a deck.
     float cloudOver=-1.;

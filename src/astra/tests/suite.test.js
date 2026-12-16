@@ -17,6 +17,7 @@ import { readdirSync } from 'node:fs';
 import { execPath } from 'node:process';
 
 export const SUITE = [
+  'aerosol.mjs',
   'air-tables.mjs',
   'snowlook.mjs',
   'weathercover.mjs',

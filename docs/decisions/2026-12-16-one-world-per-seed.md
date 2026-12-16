@@ -34,7 +34,7 @@ Measured on `main` 7b1a1ae0d (the coordination issue #3001, the MEASURE of 16 De
 
 ## Consequences
 
-- `src/astra/tests/height-gpu.mjs` holds rule 3. It runs in CI's Multiplayer job, on the planet-flight row. The switch `exact-taps` (`elevate.js`) makes it hold; it changes no CPU height, so no ground version.
+- `src/astra/tests/height-gpu.mjs` holds rule 3. It runs in CI's Multiplayer job, on the planet-flight row. The switch `exact-taps` (`elevate.js`, on for every visitor under the owner's "nothing should be switched off") makes it hold; it changes no CPU height, so no ground version.
 - `src/astra/tests/sameworld.mjs` holds rule 6.
 - Each exact read costs four texel fetches where the filter took one. Its frame time is the desktop's to measure before the switch goes on.
 - Rule 4 is held for the engine CI runs (Node 22) by `worldPrint.test.js` (seven worlds' heights and maps pinned to `TERRAIN_VERSION`); a new engine version that moves a bit fails it, which is meant. Across engines it is held for the visitors' ground without `drainage`, by `sameworld.mjs`'s 1-ulp check. With `drainage` on, it waits for the exact maths, the one-world lane's next pull request: a 1-ulp difference in another engine's libm moves 9,802 of the 1.57 M network nodes.

@@ -27,7 +27,7 @@
 // precision (texelFetch) and not through the GPU's filter, whose 8-bit weights drew another ground on every
 // machine that has them (terrain.js's trN, trTriH and the watershed's grit; tests/height-gpu.mjs). It moves
 // the picture onto the CPU's ground, so it is not in TERRAIN_ELEVATIONS.
-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','lavafields','exact-taps'])
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','lavafields','dunefields','exact-taps'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
 // 'dunes' lays wind-blown sand over the relief of a dry world's flat provinces (relief.js); it rides the
@@ -38,7 +38,9 @@ export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cov
 // ends its coarsest rivers on the network's floors, so it does nothing without 'drainage'.
 // 'lavafields' gives a molten world's ground the relief's detail (lavafields.js), held flat at and under its
 // lava seas' level and over its volcanoes' aprons; it rides the relief's lattices, so it needs 'relief'.
-export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','landforms','streams','lavafields']
+// 'dunefields' rides on 'dunes': its sand seas as fields whose crests break, fork and turn with a regional
+// wind (relief.js's dunefieldAt), in place of the two trains; with it off 'dunes' is as it was.
+export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','landforms','streams','lavafields','dunefields']
 const on=Object.create(null)
 for(const name of ELEVATIONS)on[name]=false
 function names(value){
