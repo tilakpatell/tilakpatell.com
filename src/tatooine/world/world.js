@@ -46,13 +46,19 @@ export async function createTatooineWorld({ canvas, view }) {
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
   // the scanned surfaces stream in after the first frames; the ground draws plain till then
+  // (a proof reads which: false while they come, true, or 'missing')
+  let surfaces = false
   if (ground.classes) {
     loadSurfaces(`${import.meta.env?.BASE_URL ?? '/'}textures/tatooine/`, layersOf(ground.classes.names), view.quality)
       .then((s) => {
         drawn.setSurfaces(s)
-        state.surfaces = true
+        surfaces = true
       })
-      .catch((e) => console.warn(e.message))
+      .catch((e) => {
+        // a proof says the ground drew plain, and does not wait for it
+        surfaces = 'missing'
+        console.warn(e.message)
+      })
   }
 
   const load = SKY['../sky/light.js']
@@ -145,7 +151,7 @@ export async function createTatooineWorld({ canvas, view }) {
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', release)
 
-  const hook = { ready: false, frames: 0, patches: 0, view: state }
+  const hook = { ready: false, frames: 0, patches: 0, view: state, get surfaces() { return surfaces } }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
     place()
