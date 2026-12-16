@@ -53,9 +53,24 @@ function axesOf(seed) {
 
 // A remnant's shell broken into arcs (shaders.js's nebArcs): where a second
 // set of the waves (the seed turned by `turn`) reaches less than `from`, no
-// shell; past `to`, all of it. About a third of the shell is gap, as the
-// Veil's arcs leave a third of the Cygnus Loop's ring open.
-export const SHELL_GAPS = Object.freeze({ from: 0.56, to: 0.76, turn: 0.37 });
+// shell; past `to`, all of it. Two thirds of the shell and more is gap: an
+// old remnant shines only where its blast met thicker gas, a few long sheets
+// with dark between (the Cygnus Loop's bright gas covers 0.23 of its own
+// hull in NASA's PIA15415). With a third open, as it was to 2026-12-15, the
+// sheets closed into a loop from every side and its two faces filled it:
+// the owner's "round" (scripts/lib/nebula-colour.mjs's figureOf has the
+// numbers).
+// `from` and `to` are measured from that set's own mean over the sky
+// (reachMean: a seed's waves do not average to REACH_MID, so a plain level
+// lit a quarter of one remnant and a half of another).
+export const SHELL_GAPS = Object.freeze({ from: 0, to: 0.1, turn: 0.37 });
+
+// a seed's reach averaged over every direction: a wave sin(k u + phase) over
+// u from −1 to 1 averages sin(phase) sin(k) / k (shaders.js's nebReachMean)
+export function reachMean(seed) {
+  const axes = waveAxes(seed);
+  return REACH_MID + REACH_SPAN * WAVES.reduce((sum, w, i) => sum + (w.weight * Math.sin(axes[i].phase) * Math.sin(w.k)) / w.k, 0);
+}
 
 // how far the gas reaches toward p (radii from the middle, the map's axes), as a share of the bounding radius; seed: seedOf's three numbers
 export function reachOf(p, seed) {
@@ -152,10 +167,27 @@ export function outlineDeviation(mask, width, { bins = 180, least = 400 } = {}) 
   return n ? sum / n : null;
 }
 
+const fract = (x) => x - Math.floor(x);
+// And its sheets do not lie on one ball. A blast runs fast through thin gas
+// and is held up by thick, so after twenty thousand years its front is
+// nearer the middle one way than another: a third set of the waves sets
+// the sheet toward p in from the cloud's reach, by up to SHELL_SET of it
+// (shaders.js's nebSet: the factor a point's radius is taken by, 1 to
+// 1 + SHELL_SET.depth). With every arc at one radius, however few they
+// were, their limbs joined into one oval on the sky.
+export const SHELL_SET = Object.freeze({ depth: 0.55, from: -0.12, to: 0.12, turn: 0.71 });
+export function shellSet(p, seed) {
+  const turned = [fract(seed[1] + SHELL_SET.turn), fract(seed[2] + SHELL_SET.turn), fract(seed[0] + SHELL_SET.turn)];
+  const r = reachOf(p, turned) - reachMean(turned);
+  return 1 + SHELL_SET.depth * Math.min(1, Math.max(0, (r - SHELL_SET.from) / (SHELL_SET.to - SHELL_SET.from)));
+}
+
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const fract = (x) => x - Math.floor(x);
 // how much of a remnant's shell is there toward p, 0 … 1
-export const shellArcs = (p, seed) => smooth(SHELL_GAPS.from, SHELL_GAPS.to, reachOf(p, [fract(seed[2] + SHELL_GAPS.turn), fract(seed[0] + SHELL_GAPS.turn), fract(seed[1] + SHELL_GAPS.turn)]));
+export function shellArcs(p, seed) {
+  const turned = [fract(seed[2] + SHELL_GAPS.turn), fract(seed[0] + SHELL_GAPS.turn), fract(seed[1] + SHELL_GAPS.turn)];
+  return smooth(SHELL_GAPS.from, SHELL_GAPS.to, reachOf(p, turned) - reachMean(turned));
+}

@@ -23,13 +23,10 @@
 //   develops({ chain, why }) → whether the frame is drawn in scene light and developed by the
 //     runtime's chain (below)
 //
-// The shadow map near the ship (High and Ultra, never by touch):
-//   SHADOW_SPAN: metres each way from its middle, by its size
-//   shadowPlan(row, { coarse }) → { size, span } | null
+// The sun's shadow (every level, and by touch; its squares are ./sunShadowRules.js's):
+//   shadowPlan(row, { why }) → { size, taps, penumbra, split, far, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   skyOf(tier, why?) → that level's row, or SKY.software on a software renderer at Low
-//   texelOf(span, size), snapTo(v, texel)
-//   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
 //
 // The sky as a light (./flightLight.js's measure of the dome):
 //   zenithWeights(size, tanHalf) → each pixel's share of a face's light, looking straight up
@@ -40,6 +37,7 @@
 //     paler than its sky, and the dome alone would flood everything in its red)
 
 import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
+import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 
 export const METER = { key: 0.62, tilt: 0.35 };
 
@@ -110,13 +108,23 @@ export function exposureFor({ base, albedo, light, key = METER.key }) {
   return Math.min(base, key / lit);
 }
 
-// a 2,048 map's texel is 11.7 cm, a 4,096's 7.8: the ship's shadow keeps its wings
-export const SHADOW_SPAN = { 2048: 120, 4096: 160 };
+// The sun's shadow on every level and by touch (the owner: every level the same picture, made to
+// run): two squares in one map (./flightSun.js, ./sunShadowRules.js), each the device row's size
+// (lib/device's BUDGETS.shadowMap, 4,096 down to 512). Every level reaches as far (CASCADE.far)
+// and has the same soft edge on the ground (PENUMBRA metres); a weaker chip pays in coarser texels
+// and fewer samples a pixel (TAPS), never in a shadow left out.
+// the ms a frame over which the ladder sheds the map, and under which it draws it again: the
+// level's own beat (High's 60 a second, Mid's 45, Low's 30), not High's for all
+const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 }, low: { slow: 40, room: 30 } };
 
-export function shadowPlan(row, { coarse = false } = {}) {
-  if (coarse || !row?.shadows || row.tier !== 'high' || !(row.shadowMap >= 2048)) return null;
-  const size = row.shadowMap >= 4096 ? 4096 : 2048;
-  return { size, span: SHADOW_SPAN[size] };
+// Not on a software renderer (lib/device's why says 'software'): there the map's draws and the
+// ground's baked shade are the processor's, and the shared world's check by two such pages
+// (scripts/online-check.mjs --fly) shot the turret down in 35.5 s against 29.1 without them, the
+// floor under Low its developed frame and its samples keep too (./lightRules.js's develops).
+export function shadowPlan(row, { why = [] } = {}) {
+  if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
+  const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
+  return { size, taps: TAPS[size], penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }
 
 // The sky's cube, baked on every level and by touch (the owner: every level the same picture, made
@@ -134,13 +142,6 @@ export const SKY = {
   software: { size: 32, minMs: 60000 },
 };
 export const skyOf = (tier, why = []) => (tier === 'low' && why.includes('software') ? SKY.software : SKY[tier] ?? SKY.low);
-export const texelOf = (span, size) => (2 * span) / size;
-export const snapTo = (v, texel) => Math.round(v / texel) * texel;
-
-// (the ship's shadow lands up / sin(el) down the sun's ray; past a few kilometres it is too
-// small to see, and the depth is not spent on it)
-export const REACH_MAX = 3000;
-export const shadowReach = ({ up, sinEl }) => Math.min(REACH_MAX, Math.max(0, up) / Math.max(0.08, sinEl)) + 200;
 
 export function zenithWeights(size, tanHalf) {
   const w = new Float32Array(size * size);

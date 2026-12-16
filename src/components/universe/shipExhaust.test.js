@@ -1,3 +1,4 @@
+import { ENGINE_KINDS } from '../../lib/flight/engineKinds';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BURN, burnReach, createEngines } from './engines';
@@ -183,7 +184,7 @@ describe('the player ship’s exhaust on the flight maps', () => {
   });
 
   it('says where its flame lies, for the heat haze: from its nozzles, aft, reaching further boosting', () => {
-    const { exhaust, frame, at } = fixture();
+    const { exhaust, engines, frame, at } = fixture();
     exhaust.set(1, 0);
     for (let i = 0; i < 30; i++) frame();
     const cruise = { ...exhaust.plume, from: exhaust.plume.from.clone(), to: exhaust.plume.to.clone() };
@@ -193,11 +194,18 @@ describe('the player ship’s exhaust on the flight maps', () => {
     exhaust.set(1, 1);
     for (let i = 0; i < 60; i++) frame();
     const p = exhaust.plume;
-    expect(p.k).toBeGreaterThan(0.95);
+    // (as hard as its kind shimmers at sea level: an ion drive's half, engineKinds.js)
+    expect(p.k).toBeGreaterThan(0.95 * ENGINE_KINDS.ion.shimmer.air);
+    expect(p.k).toBeLessThanOrEqual(ENGINE_KINDS.ion.shimmer.air + 1e-9);
     // (aft is +z in the pivot: a model's nose is −z there)
     expect(p.to.z).toBeGreaterThan(p.from.z);
     // (as far past the cruise's as the burn reaches: engines.js's burnReach)
-    expect(p.to.distanceTo(p.from) / cruise.to.distanceTo(cruise.from)).toBeCloseTo(burnReach(p.k), 2);
+    expect(p.to.distanceTo(p.from) / cruise.to.distanceTo(cruise.from)).toBeCloseTo(burnReach(p.k / ENGINE_KINDS.ion.shimmer.air), 2);
+    // (in vacuum no engine shimmers: nothing wavers the stern at a boost in space)
+    engines.setAir(0);
+    frame();
+    expect(exhaust.plume.k).toBe(0);
+    engines.setAir(1);
     // (powered down: none)
     exhaust.set(1, 1, 0);
     frame();
