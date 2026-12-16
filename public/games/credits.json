@@ -8715,7 +8715,7 @@
   "gen3d/atlas-kelvane-ice-forms": {
     "source": "https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be",
     "id": "293eff95dafc409f8d203374e0ff45be",
-    "name": "ice formations, scanned at Ice Castles, New York (Sketchfab)",
+    "name": "ice formations, scanned at Ice Castles, New York (Sketchfab); cut for the site by scripts/gen3d",
     "authors": [
       "Katie Alois (kalois)"
     ],

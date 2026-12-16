@@ -52,7 +52,7 @@ export const bodyOf = (name) => modelBody({ prompt: DRESSING[name].prompt, textu
 
 export function creditOf(name, id) {
   const d = DRESSING[name];
-  if (d.uid) return { source: d.page, id: d.uid, name: `${d.what} (Sketchfab)`, authors: [d.by], license: d.licence, derived: 'Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy' };
+  if (d.uid) return { source: d.page, id: d.uid, name: `${d.what} (Sketchfab); cut for the site by scripts/gen3d`, authors: [d.by], license: d.licence, derived: 'Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy' };
   return { source: 'https://www.meshy.ai', id, name: `${d.what}, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner', derived: 'Cut to the site’s four detail levels by scripts/gen3d/web.mjs' };
 }
 
