@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import PUBLISHED from '../../../data/galaxyAssets.json';
 import { bytesOf, onSite } from '../../../../scripts/lib/asset-manifest.mjs';
+import { rowSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { PLANETS, planetSpecOf } from './planets';
 import { WORLD_MB } from '../../worlds/worlds';
 import { PACK } from './pack';
@@ -56,7 +57,7 @@ describe('landmarkFiles', () => {
     // (Noufou, a forest: Fern_1; Nyannee, temperate and dry: Grass_Common_Short; Yeaooei, temperate and wet: Clover_1)
     const want = { 'e:-12,0:2:0': 'fern.glb', 'e:-12,-11:7:0': 'grass.glb', 'e:-12,-9:2:1': 'clover.glb' };
     for (const [id, file] of Object.entries(want)) {
-      const urls = landmarkFiles(planetSpecOf(id), { kits });
+      const urls = landmarkFiles(rowSpecOf(id), { kits });
       expect(urls, id).toContain(`/kit/naturemega/${file}`);
       for (const u of urls) expect(listed.has(u), `${id}: ${u}`).toBe(true);
     }

@@ -38,7 +38,7 @@
 //   stations among them)
 
 import { spaceId } from '../../../lib/space/address';
-import { ARRIVAL_BASE, ARRIVAL_GIANT } from '../../expanse/shared/gen';
+import { ARRIVAL_BASE, ARRIVAL_GIANT } from '../../expanse/shared/arrival';
 import { CHASE, FOV, cover, overviewPitch, overviewYaw, project } from '../flight';
 import { clearance } from '../lanes';
 import { EARTH, HOME_AT, ORDER, POSITIONS, REACH, SUN } from '../layout';

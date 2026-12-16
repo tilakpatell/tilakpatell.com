@@ -61,7 +61,9 @@
 
 import * as THREE from 'three';
 import { FLICKER_GLSL, exhaustOf, plumeIn } from '../../lib/flight/exhaustSpec';
-import { MOUTH, hazeRadii } from '../../lib/flight/nozzle';
+import { ENGINE_KINDS, kindOf } from '../../lib/flight/engineKinds';
+import { MOUTH, hazeRadii, thrust } from '../../lib/flight/nozzle';
+import { bankOf } from '../../lib/three/engineBank';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
 import { DESTROYER_ENGINES, ENGINES as PLUMES } from './shipModels';
 import { LENGTH } from './scale';
@@ -679,7 +681,13 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       // (`long`: the ship's own length in its units, for the cap on its flames)
       const aim = new THREE.Quaternion().setFromUnitVectors(AHEAD, new THREE.Vector3(...aft).normalize());
       const spec = exhaustOf(kind);
-      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, metres: spec.metres, spool: spec.spool, reach: 1, now: null, kick: 0 };
+      // A ship whose engines are a bank on its own model (lib/three/engineBank.js) takes no disc across its
+      // mouths: the glow is on its bells' own faces, and this only tells the bank its thrust. No flame either,
+      // unless its kind of engine has a plume (lib/flight/engineKinds.js).
+      const bank = bankOf(object);
+      const plumed = ENGINE_KINDS[kindOf(kind) ?? 'ion']?.plume !== false;
+      if (bank && !plumed) flame = false;
+      const h = { kind, object, bank, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, metres: spec.metres, spool: spec.spool, reach: 1, now: null, kick: 0 };
       live.add(h);
       return h;
     },
@@ -756,7 +764,8 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         h.kick = Math.max(0, Math.min(1, now.rate.boost / KICK_AT));
         // (how fast the flame is growing, or dying back: its front churns while it grows, and it lifts off its nozzle as it dies)
         h.surge = Math.max(-1, Math.min(1, (now.rate.throttle + now.rate.boost) / KICK_AT));
-        if (!o.parent || !o.visible || !h.list.length || h.power < 0.01) continue;
+        h.bank?.set(thrust(now.throttle, now.boost) * h.power);
+        if (!o.parent || !o.visible || !h.list.length || h.power < 0.01 || (h.bank && !h.flame)) continue;
         // (anywhere up the tree hidden: none of it)
         let shown = true;
         for (let a = o.parent; a && shown; a = a.parent) shown = a.visible;
@@ -788,7 +797,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
           // (the mouth's own disc, never wider than it: the light is inside the nozzle, its brightness the thrust's; till
           // 2026-12-15 it grew to near three radii boosting, a round light over the stern: nozzle.js)
           const half = Math.max(0.004, e.r * MOUTH) * s;
-          m4.compose(p, turn, sc.set(half, half * height, half));
+          m4.compose(p, turn, sc.set(h.bank ? 0 : half, half * height, half)); // (a banked ship's glow is its bank's: no disc)
           mesh.setMatrixAt(n, m4);
           // (how hard it burns: a third at idle, all of it at full throttle, more boosting)
           col.set(h.colour ?? e.colour).multiplyScalar(burn(now.throttle, now.boost));

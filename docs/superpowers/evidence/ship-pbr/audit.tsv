@@ -54,7 +54,7 @@ xwing65	mid	/models/galaxy/xwing65.glb							published only (bucket-best after.t
 deathstar	ultra	/models/universe/death-star.hq.pbr.glb	4096	4096	4096	—	4096	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/3	3/3	none
 deathstar	high	/models/universe/death-star.pbr.glb	2048	1024	2048	—	2048	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/3	3/3	none
 deathstar	mid	/models/universe/death-star.glb	2048	1024	—	—	2048	baseColor:sRGB normal:linear emissive:sRGB	webp	0/3	3/3	metalRough
-nebulon	ultra	/models/galaxy/hq/nebulon.glb	1024	1024	—	—	—	baseColor:sRGB normal:linear	webp	0/3	2/3	metalRough uv
+nebulon	ultra	/models/galaxy/hq/nebulon.glb	2048	2048	2048	2048	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	ktx2	0/3	2/3	uv
 nebulon	mid	/models/galaxy/nebulon.glb	1024	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp+ktx2	0/2	2/2	none
 bwing	ultra	/models/galaxy/bwing.glb	4096	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/2	1/2	uv
 ghost	ultra	/models/galaxy/ghost.glb	1024	512	512	—	1024	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/5	5/5	none
@@ -67,14 +67,16 @@ coreship	ultra	/models/galaxy/coreship.glb	512	—	—	—	—	baseColor:sRGB	we
 munificent	ultra	/models/galaxy/munificent.glb	1536	768	768	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
 acclamator	ultra	/models/galaxy/acclamator.pbr.glb	1024	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/7	3/7	uv
 acclamator	mid	/models/galaxy/acclamator.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/7	3/7	normal metalRough uv
-delta7	ultra	/models/galaxy/delta7.glb	512	256	256	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/11	4/11	uv
+delta7	ultra	/models/galaxy/hq/delta7.glb	2048	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/11	4/11	uv
+delta7	mid	/models/galaxy/delta7.glb	512	256	256	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/11	4/11	uv
 nubian	ultra	/models/galaxy/nubian.glb	1024	512	512	—	—	baseColor:sRGB metalRough:linear normal:linear	webp	0/3	2/3	uv
 razorcrest	ultra	/models/galaxy/surface/razorcrest.glb	1024	512	512	—	1024	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/2	2/2	none
 freighter	ultra	/models/galaxy/freighter.pbr.glb	512	512	512	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/7	4/7	uv
 freighter	mid	/models/galaxy/freighter.glb	512	—	512	—	—	baseColor:sRGB metalRough:linear	webp	0/7	4/7	normal uv
 gunboat	ultra	/models/galaxy/gunboat.glb	4096	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/6	1/6	uv
 transport	ultra	/models/galaxy/transport.glb	512	—	512	—	—	baseColor:sRGB metalRough:linear	webp	0/7	5/7	normal uv
-ig2000	ultra	/models/galaxy/ig2000.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/9	6/9	normal metalRough uv
+ig2000	ultra	/models/galaxy/hq/ig2000.glb	2048	—	—	—	—	baseColor:sRGB	webp	0/9	6/9	normal metalRough uv
+ig2000	mid	/models/galaxy/ig2000.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/9	6/9	normal metalRough uv
 interdictor	ultra	/models/galaxy/interdictor.glb	1536	768	768	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
 deathstar2	ultra	/models/galaxy/deathstar2.hq.glb	4096	2048	1024	1024	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp+ktx2	0/10	10/10	none
 deathstar2	high	/models/galaxy/deathstar2.glb	2048	512	512	512	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp+ktx2	0/10	10/10	none

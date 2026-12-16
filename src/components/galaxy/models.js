@@ -227,8 +227,13 @@ export const HIGH_CUTS = Object.fromEntries(Object.entries(SURFACE_FILES).map(([
 // and hulls (universe/wars.js) are shares of the ship's length, so they hold
 // on either cut. nose: as each comes. (The Star Destroyer's close-up cut was
 // Daniel Andersson's too; it is the kit's ultra cut below since, lane S1.)
+// The Delta-7's and IG-2000's close-up cuts are their Sketchfab originals at
+// the archive's own 2,048 maps (scripts/sketchfab-galaxy.mjs delta7hq,
+// ig2000hq): the same mesh and nose as the plain cuts, whose maps are 512.
 export const HQ = {
   nebulon: { url: '/models/galaxy/hq/nebulon.glb', nose: 0 },
+  delta7: { url: '/models/galaxy/hq/delta7.glb', nose: 0 },
+  ig2000: { url: '/models/galaxy/hq/ig2000.glb', nose: 0 },
 };
 // The kits' ultra cuts (lane S1: scripts/bf2017-space.mjs --fleet --ultra,
 // bf2017-fleet.mjs's `ultra` rows): each capital at its own cap by its length

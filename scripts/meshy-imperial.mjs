@@ -166,6 +166,11 @@ export const TURRETS = {
     texture: 'Matte pale cool grey painted steel armour plate with fine recessed panel lines, small rivets and access hatches, light weathering and grime along the edges; the two barrels a darker gunmetal with heat discolouration at the muzzles. Physically based materials, no lighting or shadow painted into the colour.',
   },
 };
+TURRETS['turbolaser-octuple'] = {
+  // (the owner, 2026-12-15, asked for it with eight: an Imperial II's flank turret is an octuple barbette)
+  prompt: 'A heavy eight-barrel laser cannon gun house for a science-fiction capital warship, the turret head alone: a low, wide, angular armoured housing, octagonal in plan, with flat sloped faceted armour plates and a raised sighting hood on its roof, and eight short thick parallel cannon barrels projecting from its front face in two level rows of four, one row above the other, evenly spaced, each barrel a stepped cylinder with a wide collar at its root and a muzzle ring. A flat underside to sit on a round turntable. No pedestal, no base, no ground.',
+  texture: TURRETS['turbolaser-gun'].texture.replace('the two barrels', 'the eight barrels'),
+};
 export const turretBody = (name) => {
   const t = TURRETS[name];
   if (!t) throw new Error(`no turret ${name}`);

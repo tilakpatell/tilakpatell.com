@@ -1,10 +1,7 @@
 // Astra's climate and bulk properties for the same saved row on the map,
 // in the orbit worker and on the ground. No scene, sector or sibling lookup.
-// The Expanse already picked a family by the star's warmth (starlight.js).
-// Condition formation on that family. The flight also accepts old rows
-// without orbit, parent mass or even a moon radius. The physical size and
-// absorbed flux here are estimates, separate from game distances and the
-// collision sphere. A far disc can therefore ask for a look by id alone.
+// Generated systems supply Astra's actual profile. Rogues, named families
+// and historical rows with no profile still need the estimates below.
 //
 // astraOf(row) → a plain profile. The numeric seed is Astra's terrain seed,
 // massEarth in Earth masses, radiusKm and scaleHeight in km, gravity in m/s²,
@@ -66,6 +63,9 @@ function stellarFlux(type, giant, wet, ice, rnd) {
 }
 
 export function astraOf(row) {
+  // A map row carries the actual atmosphere. Authored families and rogue
+  // worlds without a numbered system still use the family model below.
+  if (row.astra) return row.astra;
   const type = row.type;
   const id = String(row.id).toLowerCase();
   const key = id + '/' + String(row.seed);
