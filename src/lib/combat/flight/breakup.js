@@ -107,3 +107,15 @@ export function halves(row, wreck = { gone: [] }) {
   const aft = [...body.box.slice(0, 5), seam];
   return [{ id: 'fore', box: fore, mass: massOf(true) }, { id: 'aft', box: aft, mass: massOf(false) }];
 }
+
+/**
+ * The parts a ship throws off as it dies: every breakable part when it splits, else each with an even chance and
+ * at least one (a ship that burns still loses something); never more than `most`, in the row's order.
+ */
+export function shed(row, { death: how = 'burn', rand = Math.random, most = 4 } = {}) {
+  const parts = breakables(row);
+  if (!parts.length) return [];
+  let out = how === 'split' ? parts : parts.filter(() => rand() < 0.5);
+  if (!out.length) out = [parts[Math.min(parts.length - 1, Math.floor(rand() * parts.length))]];
+  return out.slice(0, Math.max(0, most));
+}

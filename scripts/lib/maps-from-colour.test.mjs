@@ -84,10 +84,14 @@ describe('a metal-rough map from the colour', () => {
     }
   });
 
-  it('makes a grey plate metal, a red one paint and a dark line a rough recess', () => {
+  it('makes a grey plate paint, a bright speck on it bare metal, a red one paint and a dark line a rough recess', () => {
     const grey = metalRoughFromColour(plate(), W, W);
-    expect(at(grey, 20, 40)[2] / 255).toBeGreaterThan(RANGE.metal.metalness[0] - 0.01);
+    expect(at(grey, 20, 40)[2] / 255).toBeLessThanOrEqual(RANGE.paint.metalness[1] + 0.01);
     expect(at(grey, 32, 40)[1] / 255).toBeGreaterThan(at(grey, 20, 40)[1] / 255);
+    // (worn through: one texel much brighter than the plate round it)
+    const worn = plate();
+    worn.set([250, 250, 250, 255], 4 * (40 * W + 44));
+    expect(at(metalRoughFromColour(worn, W, W), 44, 40)[2] / 255).toBeGreaterThan(0.5);
     const red = metalRoughFromColour(plate({ rgb: [200, 40, 40] }), W, W);
     expect(at(red, 20, 40)[2] / 255).toBeLessThanOrEqual(RANGE.paint.metalness[1] + 0.01);
   });

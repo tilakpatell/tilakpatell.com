@@ -107,7 +107,9 @@ export function fromScene(id, create, { shading = 'glsl', mb = 0, label, ratio, 
         scene,
         resize: (w, h) => scene.resize(w, h),
         draw: (frame) => {
-          more = scene.render(frame.dt * 1000, frame.now) !== false;
+          // (a beat under a cover that hides the page whole, which nobody sees: said to a scene that
+          // can step without its picture, runtime.js's `unseen`)
+          more = (frame.unseen ? scene.render(frame.dt * 1000, frame.now, true) : scene.render(frame.dt * 1000, frame.now)) !== false;
         },
         wants: () => more,
         update: (p) => scene.update?.({ ...p, onEvent: tell }),

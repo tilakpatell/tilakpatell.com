@@ -56,6 +56,7 @@ import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
 import { createSpeedReadout } from '../../runtime/hud/flight/speedShown';
 import { disposeTree, precompilePasses } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
+import { createCoverSkip } from '../../lib/screenCover';
 import { takeEmerge } from '../../lib/emerge';
 import { CURVE_EDGE, PLACES, SUN, crashPlace, placeById, startOf } from './places';
 import { curveSpace } from './space';
@@ -222,6 +223,7 @@ export function create(canvas, ctx) {
   let disposed = false;
   // (prepare waits on it, the veil kept up till it's in: ten seconds at most, as the map waits on its own)
   const shipBy = performance.now() + 10000;
+  const coverSkip = createCoverSkip(); // (drawn every fourth beat under a cover that hides the page whole: lib/screenCover.js)
   const shipIn = takeShip(KIND)
     .then((c) => {
       if (!c?.group) return;
@@ -529,7 +531,8 @@ export function create(canvas, ctx) {
     else if (shot?.portal && !leftHome) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it, till it’s the way home)
     else portalDraw.hide();
     untoned();
-    post.render(size.w, size.h);
+    // (under a crossing that hides the page whole, every fourth beat: lib/screenCover.js; its first frame always)
+    if (!saidReady || !coverSkip()) post.render(size.w, size.h);
     if (!saidReady) {
       saidReady = true;
       emit({ type: 'ready' });

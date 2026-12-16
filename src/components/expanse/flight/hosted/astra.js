@@ -32,8 +32,11 @@
 //     light → the star's direction as a chart vector where the camera last was, or null,
 //     dispose() }
 
+// (first: Astra's switches are set before any of its modules is evaluated)
+import '../../../../lib/space/astraSwitches.js';
 import { Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
+import { passes, things } from '../../../../lib/three/gpuWork';
 import { assetsOf } from './assets';
 import { chartLight, hostedFrame, morningOf } from './frame';
 import { levelOf } from './levels';
@@ -42,15 +45,18 @@ import { BEAT, ahead, nudge } from './progress';
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
 
+// the switches a level names that Astra does not have on (`clouds` is Astra's own to put down)
+export const switchesMissing = (asked, on) => asked.filter((name) => name !== 'clouds' && !on.includes(name));
+
 // Astra's modules, in the order its own page loads them: the assets' names and the level's switches set first
 async function loadAstra(renderer, tier, stage, kind) {
-  globalThis.__ASTRA_ELEVATE__ = [...levelOf(tier).elevate];
   const manifest = await fetch(`${BASE}manifest.json`).then((r) => {
     if (!r.ok) throw new Error(`Astra's pictures are not listed (${r.status})`);
     return r.json();
   });
   window.ASSETS = assetsOf(manifest, BASE);
-  const [render, catalog, expedition, generate, tides, meteorology] = await Promise.all([
+  const [elevate, render, catalog, expedition, generate, tides, meteorology] = await Promise.all([
+    import('../../../../astra/elevate.js'),
     import('../../../../astra/render.js'),
     import('../../../../astra/catalog.js'),
     import('../../../../astra/expedition.js'),
@@ -58,6 +64,11 @@ async function loadAstra(renderer, tier, stage, kind) {
     import('../../../../astra/tides.js'),
     import('../../../../astra/meteorology.js'),
   ]);
+  // (the level's switches were set before Astra's first module loaded: lib/space/astraSwitches.js. One that
+  // did not arrive would draw another picture than the level names, so it stops the load and says so; `clouds`
+  // alone may be put down by Astra itself, on a device without half-float targets: src/astra/cloudgate.js)
+  const missing = switchesMissing(levelOf(tier).elevate, elevate.elevations());
+  if (missing.length) throw new Error(`Astra did not take the switches ${missing.join(', ')}`);
   let hook = null;
   const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, beforeResolve: (gl, v) => hook?.(gl, v) });
   // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
@@ -169,9 +180,11 @@ export function createHostedAstra({ renderer, spec, tier }) {
       };
       astra.meteorology.weatherClock(weather, v);
       light = chartLight(chart, x, z, toward, basis);
-      astra.setHook(hook);
+      // (Astra's own passes are drawn outside the frame guard, the site's things in the hook inside it:
+      // lib/three/gpuWork's passes and things)
+      astra.setHook(hook ? (gl, f) => things(() => hook(gl, f)) : null);
       try {
-        astra.view.draw(v);
+        passes(() => astra.view.draw(v));
       } finally {
         astra.setHook(null);
       }

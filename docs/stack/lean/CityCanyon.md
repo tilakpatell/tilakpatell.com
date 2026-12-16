@@ -1,0 +1,3 @@
+# `proofs/Proofs/CityCanyon.lean`
+
+how much sky a city street sees (`src/astra/city/lights.js`’s `skyShare`). For walls `W > 0` apart and a height `H ≥ 0`, the rule’s two branches agree with `W / √(W² + 4H²)` (`skyShare_of_nonneg`), which is `cos (arctan (2H / W))` (`skyShare_eq_cos`); open ground sees the whole sky (`skyShare_open`); the share lies in (0, 1] (`skyShare_mem`) and falls strictly as the walls rise (`skyShare_anti`); at five deep it is `1 / √101`, under `LAMP_LIT_SHARE`’s tenth (`skyShare_five`), and so is every deeper street’s, which is lamp-lit at noon (`skyShare_deep`). <!-- astra -->

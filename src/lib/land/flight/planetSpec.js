@@ -35,6 +35,7 @@ import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
 import { hash64 } from './hash.js';
 import { generatedSpecOf } from './generated.js';
+import { namedSiteOf } from './namedAstra.js';
 import { namedAstraSpecOf } from './namedSpec.js';
 import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } from './planetTables.js';
 
@@ -127,6 +128,10 @@ export function rowSpecOf(planetId, { expanse = null, asAstra = false, handMade 
   // was. `asAstra` asks for it before its switch is on, for the checks and the shots; `handMade` for the hand-made
   // one after it is on, which the tests that hold every authored world as it was made read)
   if (w) return (handMade ? null : namedAstraSpecOf(w, { force: asAstra })) ?? { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
+  // (a world new to the site, Astra's alone: its row carries its own places and things, ./namedAstra.js's `site`.
+  // With its switch off the site has no such world)
+  const own = namedSiteOf(named);
+  if (own) return namedAstraSpecOf(own, { force: asAstra });
   const id = canonicalId(planetId);
   if (!id) return null;
   const p = expanseLookup(expanse)(id);

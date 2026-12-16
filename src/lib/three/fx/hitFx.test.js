@@ -78,6 +78,20 @@ describe('bolts as light', () => {
     fx.dispose();
   });
 
+  it('reads a bolt’s colour given as a CSS string, as the guns’ looks give it (a NaN light blackened every lit hull)', () => {
+    const parent = new THREE.Group();
+    const camera = new THREE.PerspectiveCamera();
+    parent.add(camera);
+    const fx = createHitFx(parent, { level: 'mid', bolts: () => [{ at: { x: 1, y: 0, z: 0 }, colour: '#ff4a3d' }] });
+    fx.update(1 / 60, camera);
+    const [g] = fx.glows([]);
+    expect(g.colour.every(Number.isFinite)).toBe(true);
+    expect(g.colour[0]).toBeCloseTo(1);
+    fx.strike({ point: new THREE.Vector3(0, 0, 0), normal: up, size: 0.3, colour: '#3dff6a' });
+    for (const c of fx.glows([])) expect(c.colour.every(Number.isFinite)).toBe(true);
+    fx.dispose();
+  });
+
   it('draws its sparks about the eye, so a hit far out on the map keeps its place', () => {
     const parent = new THREE.Group();
     const camera = new THREE.PerspectiveCamera();

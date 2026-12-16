@@ -31,7 +31,7 @@ import { prefetchGameCrew } from '../crew';
 import { loadPilot } from '../pilot';
 import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts, switches, throttleParts, unify } from './xwingDetail';
 import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
-import { ARTOO, droid, rearDeck } from './xwingDroid';
+import { ARTOO, GAME_ARTOO, droid, rearDeck } from './xwingDroid';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 
 const EYE = [0, 1.02, 0.18];
@@ -433,7 +433,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const seatP = seatParts(mats);
   inside.add(seatP.group);
   // the ship's droid, in its socket behind you, seen when you look round
-  const astro = droid(mats, { model: loadGLTF(ARTOO) });
+  // (the game's astromech; the site's r2d2.glb where his file won't come)
+  const astro = droid(mats, { model: loadGLTF(GAME_ARTOO).catch(() => loadGLTF(ARTOO)) });
   inside.add(astro.group);
   blacks.push(rear.socket);
   still.add(new THREE.Mesh(unify(blacks), black));

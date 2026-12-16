@@ -1,0 +1,9 @@
+# Astra snow: Hoth's weather from the forecast
+
+**Astra snow: Hoth's weather from the forecast** (2026-12-16, `claude/astra-snow-weather`, on `claude/astra-snow-air`). The owner asked for weather that changes: a clear day, overcast with flat light, a storm with the sight gone and the sun a disc through cloud. Hoth, an authored world, had none of its own.
+
+- `src/components/expanse/flight/snowAirRules.js`: Hoth's row and climate as the site's one forecast reads them (`FORECAST`: an ice world, kind 6, at 243 K, a column of water 0.06, a mean ground wind of 6 m/s), and `weatherNow(id, ms)`: the fall (1.2 mm/h melted is the whole of it), the wind, the visibility and the cover, which is at least what the snowfall says (a full deck from 0.6 mm/h: snow falls from cloud). Over twenty days of the forecast: more than half the hours clear, about a fifth overcast or snowing, a few a ground blizzard under 1 km of sight (tested). Same second, same sky for everyone.
+- `src/components/expanse/flight/snowAir.js`: the fall and the wind are the forecast's, asked every 20 s of the wall clock and eased over 6 s; the spindrift follows the wind (none below 5 m/s).
+- `src/components/expanse/flight/snowSky.js` (tested): the weather on the authored dome (`dome.js`'s gradient, which `weathering.js`'s step does not reach): horizon and zenith greyed and darkened by `overcastLow`, the sun's light dimmed to a quarter and its disc to a pale one under a full deck while the sky's light stays (flat light), the fog closed to the forecast's visibility in the horizon's grey, the house look's fog sky with it. The first frame is the forecast's own (as `airNow.js`'s), then a front comes over in seconds.
+- Wired in `module.js` beside the snow air; the storm also meets the flight's own event ("A blizzard closes in").
+- Seen in software GL at 1280 x 720, High, the low view at a clear, an overcast and a storm hour (`FREEZE` 1798783200000, 1799337600000, 1799254800000).

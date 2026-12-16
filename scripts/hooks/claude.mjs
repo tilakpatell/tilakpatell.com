@@ -36,8 +36,13 @@ export function brief({ branch = '', behind = 0, dirty = 0, hooks = '' } = {}) {
     'Phones use Classic only. Keep all Universe entry points blocked, including QA and saved visits. Test touch gameplay on a supported tablet (docs/health/RULES.md).',
     '1. Start from today’s main, on your own branch. Read docs/README.md, then your part of the map (docs/architecture.md names it) and its hand-off. What landed is searched for in docs/superpowers/landed/, not read whole.',
     '2. A change leaves its page in the same commits (docs/DOCUMENTING.md says which), or a commit says “Docs: none, <why>”. A push without either is refused. What it adds (what landed, a decision, a proof, a line of what is left) is a new file, never a line added to a shared page (“An entry is a file”).',
-    '3. Before the push: npm run lint, npm test, npm run build, node scripts/health.mjs --check --skip build, node scripts/docs-check.mjs.',
+    // the checks hold the pull request, not each push: item 5 asks for a push
+    // at least every 30 minutes, green or not
+    '3. Before the pull request is marked ready or merged: npm run lint, npm test, npm run build, node scripts/health.mjs --check --skip build, node scripts/docs-check.mjs. An earlier push’s commit says WIP and what was checked.',
     '4. Open a pull request to main, wait for every check (CI, AI, Docs, Worlds), merge with a merge commit. Never push to main, never merge red.',
+    // a session can stop at any moment (a usage limit, a switch of account),
+    // and sessions on other accounts read only what is posted or pushed
+    '5. Post everything to the coordination issue #3001: a CLAIM now, every PR, the owner’s words as received, a STATE comment kept current. Commit and push at every green step, at least every 30 minutes (docs/SESSION.md).',
   ].join('\n');
 }
 

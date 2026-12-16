@@ -4,7 +4,6 @@ import { createBelt } from './belt';
 import { BELT } from './layout';
 import { HOME_SPREAD } from './scale';
 import { FOV } from './flight';
-import { poseFor } from './poses';
 
 const matrix = new THREE.Matrix4();
 
@@ -33,7 +32,12 @@ describe('the belt visible from the ship', () => {
     const parent = new THREE.Group();
     parent.add(group);
     parent.rotation.y = 0.12;
-    const { eye, look } = poseFor('belt');
+    // (an eye in the ring, along it, a little above: the view the home belt's pose gave before the poses moved to the
+    // main belt)
+    const ring = (BELT.inner + BELT.outer) / 2;
+    const a = 2.2;
+    const look = [ring * Math.cos(a), 0, ring * Math.sin(a)];
+    const eye = [look[0] + 6 * Math.sin(a), 2, look[2] - 6 * Math.cos(a)];
     const view = projection(eye, look);
     update(32, view);
     const seen = drawn(group);

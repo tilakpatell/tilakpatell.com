@@ -210,6 +210,12 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           blasts.burst(way.fromArray(e.at), look.blast * (e.shield ? 0.4 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
           continue;
         }
+        if (e.type === 'fighter-hit') {
+          // on the flown fighter: a small burst where it was met
+          blasts.burst(way.fromArray(e.at), look.blast * 0.5, null);
+          continue;
+        }
+        if (!e.foe) continue;
         const row = drawn.get(e.foe.id);
         if (e.type === 'kill') {
           blasts.burst(way.fromArray(e.foe.at), (e.foe.metres ?? 20) * 0.9, null);

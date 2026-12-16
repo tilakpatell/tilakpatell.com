@@ -22,7 +22,9 @@
 //   `ship` (an Object3D) as `camera` draws it, and poured back toward where
 //   `heading` (the camera's space) meets the canvas (vanishAt), or toward
 //   that middle without one; none with neither, or at 0; `least`: never
-//   under it (a scene's own rush, the change of seat's)
+//   under it (a scene's own rush, the change of seat's). Round a ship, the
+//   disc it covers (shipDisc) is held still: its hull never smeared
+// shipDisc(ship, camera) → the radius of the ship's bounding sphere on the canvas, a share of its height
 // hazeFrom(post, plume, { camera, space, t, shown }): the post's heat haze
 //   behind boosting engines (universe/rush.js) from the exhaust's `plume`
 //   ({ from, to, radius, k } in `space`: universe/shipExhaust.js), laid on
@@ -98,6 +100,29 @@ export function hazeFrom(post, plume, { camera, space, t = 0, shown = true } = {
 }
 
 const shipAt = new THREE.Vector3();
+const shipView = new THREE.Vector3();
+const shipBox = new THREE.Box3();
+const shipScale = new THREE.Vector3();
+// a ship's bounding sphere, in its own units (its world scale divided out), measured again now and then
+// (its own model mounted over its stand-in changes it)
+const sizes = new WeakMap();
+function radiusOf(ship) {
+  let s = sizes.get(ship);
+  if (!s || ++s.uses > 120) {
+    shipBox.setFromObject(ship);
+    const scale = ship.getWorldScale(shipScale).x || 1;
+    s = { r: shipBox.isEmpty() ? 0 : shipBox.getSize(shipScale).length() / 2 / scale, uses: 0 };
+    sizes.set(ship, s);
+  }
+  return s.r * (ship.getWorldScale(shipScale).x || 1);
+}
+// the ship's disc on the canvas: its radius as a share of the height (0 behind the camera or none)
+export function shipDisc(ship, camera) {
+  const r = radiusOf(ship);
+  ship.getWorldPosition(shipView).applyMatrix4(camera.matrixWorldInverse);
+  if (!(r > 0) || shipView.z >= -camera.near) return 0;
+  return (r * camera.projectionMatrix.elements[5]) / (-shipView.z * 2);
+}
 export function rushFrom(post, k, { seat = null, ship = null, camera = null, heading = null, least = 0 } = {}) {
   let level = Math.max(k, least);
   let x;
@@ -112,5 +137,6 @@ export function rushFrom(post, k, { seat = null, ship = null, camera = null, hea
   } else level = 0;
   if (!level) return post.rush(0);
   const [vx, vy] = heading && camera ? vanishAt([heading.x, heading.y, heading.z], camera) : [x, y];
-  post.rush(level, x, y, vx, vy);
+  // (the ship's own disc held still: ./rush.js's uShip; none from the seat, where the ship is not seen)
+  post.rush(level, x, y, vx, vy, !seat && ship && camera ? shipDisc(ship, camera) : 0);
 }
