@@ -15,9 +15,8 @@
 //
 // A world: { R (metres), heightFn(dir, footprint) → metres over the datum,
 // hmin, hmax (metres: every height lies inside) }. heightFn takes a unit
-// direction as [x, y, z] (today Astra's terrainHeight, through
-// lib/land/flight/hosted.js's heightOn; the geology bake's bakedHeight plus
-// the runtime detail when `baked` is on).
+// direction as [x, y, z] (today Astra's terrainHeight in metres; the geology
+// bake's bakedHeight plus the runtime detail when `baked` is on).
 //
 // Pure: runs in Node and in a worker.
 //
