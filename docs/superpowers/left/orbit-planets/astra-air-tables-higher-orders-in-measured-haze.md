@@ -17,9 +17,15 @@ With the measured aerosol (`src/astra/aerosol.js`, 0.12 on an Earth-like world),
 - The worst ratio went from 2.48 to 2.30, and the horizon away from the sun gained 0.10 to 0.16 (sunset away 2° up: 0.57 to 0.73; noon toward 2° up: 0.82 to 0.93).
 - But noon looking 20° up away from the sun overshot, 1.11 to 1.26 (the ground's light counted again in the higher orders, which Hillaire's f leaves out), and toward the sun nothing changed (0.64 to 0.66). That is the forward lobe's share.
 
+**Tried again, 2026-12-16 afternoon** (scratch builds against `tests/air-reference.json`):
+- **Iterated orders with the ground's light kept to the second order:** worst 2.42 to 2.36, the day's ground views' worst 1.72 to 1.59. Noon is unchanged, and sunset away 2° up goes 0.58 to 0.63. It is a small gain without the overshoot.
+- **The same with the ground's light in every order:** worst 2.25, the day's ground worst 1.48, but noon looking 20° up away from the sun overshoots to 1.24.
+- **The second order's first scattering given the real phase** (Rayleigh plus the haze's 0.84 lobe, the sun into each direction): no gain, and noon toward the sun 2° up falls from 0.83 to 0.75.
+- **So the gap is the last step:** the light scattered more than once is turned toward the viewer as if evenly every way (`Psi` has no direction), while in a measured haze it is forward-peaked round the sun. Toward the sun the tables read 0.65 to 0.83 whatever the orders.
+
 **To try, in order:**
 1. Iterate the orders over the table, as tried above, with the ground's light kept to the second order as Hillaire's f keeps it.
-2. Give the second order the haze's forward lobe, the phase between the sun and each direction of the inner integral.
-3. Keep a forward share of `Psi` along the sun for the view's own scattering.
+2. Give `Psi` a direction where the view meets it: a forward share scattered toward the viewer with the haze's phase at a reduced g (the octave approach used for clouds; Wrenninge), the rest isotropic, the share fitted to the path tracer toward and away from the sun.
+3. Or a sky-view table per frame (Hillaire's), whose second order carries the view's own phase.
 
 Each is measured against `tests/air-reference.json` and the test's bounds tightened to what it reaches.
