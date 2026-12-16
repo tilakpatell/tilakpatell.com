@@ -29,9 +29,15 @@
 //   heroSignature(group) → a number that changes as a mesh under it comes, goes or is hidden
 //   shadowRoles(material | [materials]) → { cast, receive }: lit and solid casts, lit takes it
 //   softTexels(size) → the edge's radius in texels at a map's size (SOFT of it, a texel and a half at least)
-//   createHeroShadow(light, { size }) → { fit(centre, r), setSize(n), size }
+//   createHeroShadow(light, { size }) → { fit(centre, r), setSize(n), star(theta), size }
+//     star(theta): the key's star's angular radius, for the edge ./starShadow.js draws on a level that
+//     takes it (the renderer's map then three's basic one): the band from the star's true size, not SOFT
+//   SHADOW_TYPE: the renderer's map type the ship's shadow wants (three's basic: ./starShadow.js reads raw depth)
 
 import * as THREE from 'three';
+import { setStar } from './starShadow';
+
+export const SHADOW_TYPE = THREE.BasicShadowMap;
 
 const eye = new THREE.Object3D();
 const at = new THREE.Vector3();
@@ -167,6 +173,12 @@ export function createHeroShadow(light, { size = 2048 } = {}) {
       cam.far = b.far;
       cam.updateProjectionMatrix();
       light.shadow.normalBias = (2 * r * SPARE) / me.size; // (a texel across, in the world's units)
+      setStar(me.theta, { depth: cam.far - cam.near, width: cam.right - cam.left });
+    },
+    theta: 0,
+    // the star's angular radius (radians): the edge's width per metre of gap, from the next fit
+    star(theta) {
+      me.theta = Math.max(0, theta || 0);
     },
     // a sharper or a softer map, at once (nothing recompiles: the old one's freed)
     setSize(n) {

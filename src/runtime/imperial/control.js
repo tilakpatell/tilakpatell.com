@@ -214,6 +214,8 @@ export async function control(texture, opts) {
   let clock = 0;
   return {
     scene, camera, spots, walkable, bounds: [-half + 0.95, half - 0.95, Z + 0.55, Z + depth - 0.5],
+    // (the booth's deck, in the hangar's own frame: whoever walks it stands on this)
+    floor: Y,
     air: { ...bay.air, beams: [...bay.air.beams, ...beamsOf(CONTROL_FIXTURES, { drop: 3.1, spread: 0.9, strength: 0.45 })] },
     fixtures: CONTROL_FIXTURES, lamps, displays, crew, furniture, fittings, live: true,
     // (the way back: the hatch aft leads down to the flight deck)

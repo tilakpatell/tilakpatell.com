@@ -5,7 +5,7 @@
 // Chromium), at the same eye under the same light, then compared in numbers
 // (src/lib/light/compare.js) and side by side as pictures.
 //
-//   node scripts/light/bench.mjs [--quick | --ci | --desktop] [--only xwing,spheres] [--paths universe,galaxy]
+//   node scripts/light/bench.mjs [--quick | --ci | --desktop] [--only xwing,spheres] [--paths universe,galaxy] [--tier low|ultra]
 //
 // --quick: the spheres and the shadow alone, small (a minute). --ci: the same and the four ships, small, and
 // the gate (./gate.mjs) read against what it measures: it exits 1 when a path has drifted. Default: the
@@ -38,6 +38,8 @@ const [W, H, SPP] = SIZE;
 // (the desktop's maps at up to 4,096: an 8,192 map decoded to float light is a gigabyte a map)
 const MAX_TEX = MODE === 'desktop' ? 4096 : 2048;
 const OUT = process.env.OUT ?? join(ROOT, '.scratch', 'light');
+// (--tier low|mid|high|ultra: the level each path is drawn at, the page's `tier`; high when not given)
+const TIER = val('--tier');
 mkdirSync(OUT, { recursive: true });
 const CHROME = process.env.CHROME ?? ['/opt/pw-browsers/chromium', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find((p) => existsSync(p));
 const PORT = 5193;
@@ -107,7 +109,7 @@ async function realtime(browser, c, path, { furnace = false } = {}) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   try {
-    const qs = new URLSearchParams({ subject: c.subject, path, view: c.view, light: c.light, w: W * ss, h: H * ss, ...(c.kind ? { kind: c.kind } : {}), ...(c.frame ? { frame: c.frame } : {}), ...(c.plate ? { plate: 1 } : {}), ...(c.hero ? { shadow: 'hero' } : {}), ...(furnace ? { furnace: 1 } : {}) });
+    const qs = new URLSearchParams({ subject: c.subject, path, view: c.view, light: c.light, w: W * ss, h: H * ss, ...(c.kind ? { kind: c.kind } : {}), ...(c.frame ? { frame: c.frame } : {}), ...(c.plate ? { plate: 1 } : {}), ...(c.hero ? { shadow: 'hero' } : {}), ...(furnace ? { furnace: 1 } : {}), ...(TIER ? { tier: TIER } : {}) });
     await page.goto(`${BASE}/scripts/preview/light-bench.html?${qs}`);
     await page.waitForFunction(() => window.__bench || window.__benchError, null, { timeout: 900000 }).catch((e) => {
       throw new Error(`${c.name}/${path}: ${errors[0] ?? e.message}`);

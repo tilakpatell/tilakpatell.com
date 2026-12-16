@@ -1,0 +1,3 @@
+# Bespin: a cloud deck that wears Astra's giant
+
+For the named worlds lane and the clouds lane, from "Atlas worlds I". Bespin's row is prepared (`src/lib/land/flight/named/bespin.js`, off) on a gas giant of Astra's, `u1:mw:6027:2`, in Bespin's peach. `namedSpec.js` gives no Astra spec for a world with no ground, so the site's `soft` deck is kept whole. What it needs: Astra's giant seen from orbit as the world's planet (its bands and colour), and round the deck in its sky, while the deck itself, Cloud City at 200 m over it and the gas platform stay the owner's as made. Until a deck can wear the giant, its switch stays off.

@@ -5,6 +5,7 @@ import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import { STATIONS } from '../../lib/capital/stations';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
+import { NAMES } from './people';
 import './tour.css';
 
 const load = () => import('./tour');
@@ -44,6 +45,10 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
   };
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
+  // the rooms walked on a person's own feet, where the two people are switched between
+  const afoot = walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift';
+  const vader = ui.who !== 'piett';
+  const other = NAMES[vader ? 'piett' : 'vader'];
   const outside = ui.room === 'exterior';
   const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
@@ -68,10 +73,12 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           {!ui.busy && !ui.error && (
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
-              {walked && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {afoot && !ui.helm && !touch && ` · V walk as ${other}`}
             </p>
           )}
-          {walked && !ui.busy && (
+          {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
+          {walked && vader && !ui.busy && (
             <p className="imperial-force hud-chip" ref={meter}>
               <span>Force</span>
               <span className="imperial-force-bar" aria-hidden="true"><i /></span>
@@ -103,7 +110,12 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
               <TouchButton size={64} aria-label="Boost" onPress={() => view.current?.press('ShiftLeft', true)} onRelease={() => view.current?.press('ShiftLeft', false)}>Boost</TouchButton>
             </div>
           )}
-          {walked && !ui.helm && touch && (
+          {afoot && !ui.helm && touch && (
+            <div className="imperial-powers">
+              <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
+            </div>
+          )}
+          {walked && vader && !ui.helm && touch && (
             <div className="imperial-powers">
               {[['push', 'Push'], ['pull', 'Pull'], ['grip', 'Grip'], ['slam', 'Slam'], ['sense', 'Sense']].map(([name, label]) => (
                 <TouchButton key={name} size={52} aria-label={label} onPress={() => view.current?.power(name)}>{label}</TouchButton>

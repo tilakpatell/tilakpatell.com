@@ -4,17 +4,24 @@
 //
 // DS_TRENCH: the equatorial trench his hull mesh models, measured off
 //   death-star.hq.glb (the hull a sphere of radius 1 in its own space, its
-//   poles its z): the rims at latitude ±0.364° (radius 0.99935), the floor
-//   at radius 0.99205, so 0.0127 wide and 0.0073 deep, 0.43 and 0.25 units
-//   on the galaxy's station of 34. Walls are quads of their own, flat
-//   shaded, their colour-map rows v 0.4902 to 0.4926 (the south, rim to
-//   floor) and 0.4965 to 0.4989 (the north, floor to rim); the floor's rows
-//   0.4926 to 0.4965 carry the lit windows his emissive map paints. `floorR`
-//   is where Ultra puts the floor: as deep as the trench run's own model is
-//   for its width (trench.glb: 7.1 deep, 6.6 wide).
-// deepenTrench(positions, trench) → how many vertices moved: the floor's
-//   vertices (and the walls' feet with them) taken down to `floorR` along
-//   their own radius, in place (positions: xyz floats, the hull's own space).
+//   poles its z; the other cuts are the same mesh): the rims at latitude
+//   ±0.364° (radius 0.99935), the floor at radius 0.99205, so 0.43 units
+//   wide and 0.25 deep on the galaxy's station of 34. Walls are quads of
+//   their own, flat shaded, their colour-map rows v 0.4902 to 0.4926 (the
+//   south, rim to floor) and 0.4965 to 0.4989 (the north, floor to rim); the
+//   floor's rows 0.4926 to 0.4965 carry the lit windows his emissive map
+//   paints.
+// DS_SEGMENTS: the trench run's sections round the galaxy's station.
+// trenchShape(segments) → { halfLat (radians), rimR, floorR }: where his
+//   trench is cut to on every level: the trench the ship flies (universe/
+//   deep.js's trenchOf, the trench run's model laid `segments` sections
+//   round, 1.68 units wide and 2.47 deep on a station of 34) with SLACK more
+//   of each, so up close the trench run's model covers his walls and floor,
+//   and from further off, where it is not drawn, his own are the same trench.
+// reshapeTrench(positions, shape) → how many vertices moved: his trench's
+//   rims, walls and floor moved to the shape (each keeps its longitude; the
+//   floor and the walls' feet go down their radius), in place (positions:
+//   xyz floats, the hull's own space).
 // wallAt(v, trench) → { wall: -1 south | 1 north | 0 not a wall, k }: which
 //   wall a colour-map row is on, and how far down it (0 the rim, 1 the floor).
 //
@@ -31,37 +38,44 @@
 // polarFade(v) → 0 … 1: the detail laid on at a texture row v (the
 //   colour map's equirect squeezes u toward the poles: the panels would).
 
+import { trenchOf } from '../universe/shared/space';
+
 const DEG = Math.PI / 180;
-const RIM_LAT = 0.364;
-const RIM_R = 0.99935;
-const WIDTH = 2 * RIM_LAT * DEG * RIM_R;
 
 export const DS_TRENCH = Object.freeze({
-  rimLat: RIM_LAT,
-  rimR: RIM_R,
+  rimLat: 0.364,
+  rimR: 0.99935,
   modelFloorR: 0.99205,
-  width: WIDTH,
-  floorR: RIM_R - (7.1 / 6.6) * WIDTH,
   south: Object.freeze([0.4902, 0.4926]), // (rows: rim, floor)
   north: Object.freeze([0.4989, 0.4965]),
   windows: Object.freeze([1009 / 2048, 1017 / 2048]), // (his lit windows' rows in the emissive map: the floor's)
   around: 7200, // (windows round the station on each wall: about 0.03 units apart at a radius of 34)
 });
+export const SLACK = Object.freeze({ width: 1.02, depth: 1.03 });
+export const DS_SEGMENTS = 34; // (the trench run's sections round the galaxy's Death Star: galaxy/world.js's station)
 
-export function deepenTrench(positions, trench = DS_TRENCH) {
+export function trenchShape(segments, trench = DS_TRENCH) {
+  const t = trenchOf({ at: [1, 0, 0], r: trench.rimR, trench: { segments } });
+  return { halfLat: (t.width * SLACK.width) / 2 / trench.rimR, rimR: trench.rimR, floorR: trench.rimR - t.depth * SLACK.depth };
+}
+
+export function reshapeTrench(positions, shape, trench = DS_TRENCH) {
   const cut = (trench.rimR + trench.modelFloorR) / 2;
-  const lat = Math.sin((trench.rimLat + 0.1) * DEG);
+  const near = Math.sin((trench.rimLat + 0.1) * DEG);
+  const c = Math.cos(shape.halfLat);
+  const sn = Math.sin(shape.halfLat);
   let moved = 0;
   for (let i = 0; i < positions.length; i += 3) {
     const x = positions[i];
     const y = positions[i + 1];
     const z = positions[i + 2];
     const r = Math.hypot(x, y, z);
-    if (r >= cut || Math.abs(z / r) > lat) continue;
-    const k = trench.floorR / r;
-    positions[i] = x * k;
-    positions[i + 1] = y * k;
-    positions[i + 2] = z * k;
+    if (Math.abs(z / r) > near) continue;
+    const to = r < cut ? shape.floorR : r;
+    const flat = Math.hypot(x, y) || 1;
+    positions[i] = (x / flat) * c * to;
+    positions[i + 1] = (y / flat) * c * to;
+    positions[i + 2] = Math.sign(z) * sn * to;
     moved++;
   }
   return moved;
