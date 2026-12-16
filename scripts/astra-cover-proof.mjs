@@ -1,0 +1,247 @@
+/* global window, document */
+// A proof run for Astra's ground and its cover: one subject (a switch or a
+// set of them), drawn old (the switches off) and new (on) from the same
+// cameras, Ultra at the size asked and Low once, with what each frame costs.
+// Made for the owner's desktop (scripts/desktop/proof.mjs script
+// --script astra-cover-proof --serve none --args "<subject>"), where the
+// browser is on the graphics chip; it runs anywhere, and in software GL a
+// frame's time says nothing of a real chip (its draw calls and triangles do).
+//
+//   node scripts/astra-cover-proof.mjs <subject> [SIZE=3840x2160] [ONLY=forest-foot,forest-60m] [FRAMES=40]
+//   subjects: plants (trees at their kind's height, the sward, light in shade),
+//             cover (the near ground's scanned layers), relief (the ground's detail),
+//             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
+//             world-cover (a world's own layers and rules), together (cover, plants and relief: the set
+//             proposed as every level's default)
+//
+// Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
+// hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
+// no HUD over any, and result.json: the switches, and for every picture its
+// spot, whether its ground had settled, its frame time (median of FRAMES
+// frames, the chip made to finish each), draw calls and triangles; on foot
+// the share of near-black pixels in lit surroundings (leaves crushed black
+// against the sky: scripts/lib/photoreal.mjs's holes); and from 2 km the
+// shimmer a small turn makes (shimmerExcess: the frame, the same camera eight
+// frames on, and the camera turned by the judge's 0.23 degrees at 512 px,
+// scaled to this width so the picture moves the same 2.7 pixels).
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import sharp from 'sharp';
+import { findChromium } from './lib/chromium.mjs';
+import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/photoreal.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const PELARA = 'u1:mw:0:2';
+// Astra's own surveyed biome sites on Pelara (src/astra/biomes.js), in degrees
+// where Ossa's dunes stand tallest along a parallel (found on the CPU with terrainHeight, dunes on less off)
+const ERG = [90, 50];
+const COAST = [-54.099336, -15.125088], FOREST = [-160.2, -28.2], GRASS = [-151.2, -27.91], SWAMP = [-146.47621, 23.98206], TAIGA = [-140.64, -47.8], ALPINE = [-34.56, -11.14], JUNGLE = [-56.045, 6.18];
+const foot = (site, heading = 0) => ({ site, km: 0.0017, look: 0.03, heading });
+export const SUBJECTS = {
+  plants: {
+    at: PELARA, old: [], new: ['plants'], low: 'forest-on-foot',
+    shots: {
+      'forest-from-orbit': { site: FOREST, orbit: 1.6 },
+      'forest-from-2km': { site: FOREST, km: 2, look: -0.28, shimmer: true },
+      'forest-from-60m-trees-meet-cards': { site: FOREST, km: 0.06, look: -0.3 },
+      'forest-on-foot': foot(FOREST),
+      'forest-looking-up-into-crowns': { site: FOREST, km: 0.0017, look: 0.75, heading: 1.3 },
+      'cypress-swamp-on-foot': foot(SWAMP),
+      'taiga-on-foot': foot(TAIGA, 2.1),
+      'grassland-on-foot': foot(GRASS),
+      'grassland-from-20m': { site: GRASS, km: 0.02, look: -0.35 },
+    },
+  },
+  cover: {
+    at: PELARA, old: [], new: ['cover'], low: 'coast-on-foot',
+    shots: {
+      'grassland-from-orbit': { site: GRASS, orbit: 1.6 },
+      'grassland-from-2km': { site: GRASS, km: 2, look: -0.28, shimmer: true },
+      'coast-on-foot': foot(COAST),
+      'coast-on-foot-at-dusk': { ...foot(COAST), time: 'dusk' },
+      'coast-close-ground': { site: COAST, km: 0.0017, look: -0.9 },
+      'grassland-on-foot': foot(GRASS),
+      'alpine-on-foot': foot(ALPINE),
+      'taiga-on-foot': foot(TAIGA, 2.1),
+    },
+  },
+  // the set proposed as every level's default: the near ground's layers, the plants on them, the relief under both
+  together: {
+    at: PELARA, old: [], new: ['cover', 'plants', 'relief'], low: 'forest-on-foot',
+    shots: {
+      'forest-from-orbit': { site: FOREST, orbit: 1.6 },
+      'forest-from-60km': { site: FOREST, km: 60, look: -0.45 },
+      'forest-from-2km': { site: FOREST, km: 2, look: -0.28, shimmer: true },
+      'jungle-from-2km': { site: JUNGLE, km: 2, look: -0.28, shimmer: true },
+      'forest-on-foot': foot(FOREST),
+      'grassland-on-foot': foot(GRASS),
+      'coast-on-foot': foot(COAST),
+      'alpine-on-foot': foot(ALPINE),
+      'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
+    },
+  },
+  // a world's own ground materials (cover.js's coverMaterials): Astra's own scans moved between roles stand in
+  // for a sourced set, rock where sand lies and sand where grass grows, each as its own colour
+  'world-cover': {
+    at: PELARA, old: ['cover'], new: ['cover'], low: 'grassland-on-foot',
+    materials: { layers: [{ as: 'grass', maps: '/astra/cover/cover_sand', size: 3.94, depth: 0.03 }, { as: 'sand', maps: '/astra/cover/cover_rock', size: 2.7, depth: 0.19 }], rules: [{ layer: 'rock', slope: [0.8, 1e9] }, { layer: 'sand', shore: [-1e9, 3] }, { layer: 'grass' }] },
+    shots: {
+      'grassland-from-orbit': { site: GRASS, orbit: 1.6 },
+      'grassland-from-2km': { site: GRASS, km: 2, look: -0.28 },
+      'grassland-on-foot': foot(GRASS),
+      'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
+      'alpine-on-foot': foot(ALPINE),
+    },
+  },
+  // wind-laid sand on a dry world's flat ground (relief.js's duneAt): Ossa, a desert world whose share is all sand
+  dunes: {
+    at: 'u1:mw:0:1', old: ['relief'], new: ['relief', 'dunes'], low: 'dunes-from-300m',
+    shots: {
+      'dune-sea-from-orbit': { site: ERG, orbit: 1.6 },
+      'dune-sea-from-60km': { site: ERG, km: 60, look: -0.45 },
+      'dune-sea-from-2km': { site: ERG, km: 2, look: -0.28, shimmer: true },
+      'dunes-from-300m': { site: ERG, km: 0.3, look: -0.3 },
+      'dunes-from-300m-across-the-wind': { site: ERG, km: 0.3, look: -0.3, heading: 1.57 },
+      'dunes-on-foot': foot(ERG),
+      'dunes-on-foot-at-dusk': { ...foot(ERG, 1.57), time: 'dusk' },
+      'sand-close-ground': { site: ERG, km: 0.0017, look: -0.9 },
+      'second-place-from-2km': { site: [150, -30], km: 2, look: -0.28 },
+    },
+  },
+  relief: {
+    at: PELARA, old: [], new: ['relief'], low: 'grassland-from-2km',
+    shots: {
+      'alpine-from-orbit': { site: ALPINE, orbit: 1.6 },
+      'alpine-from-60km': { site: ALPINE, km: 60, look: -0.45 },
+      'grassland-from-2km': { site: GRASS, km: 2, look: -0.28, shimmer: true },
+      'jungle-from-2km': { site: JUNGLE, km: 2, look: -0.28, shimmer: true },
+      'grassland-on-foot': foot(GRASS),
+      'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
+      'alpine-on-foot': foot(ALPINE),
+    },
+  },
+  drainage: {
+    at: PELARA, old: ['relief'], new: ['relief', 'drainage'], low: 'jungle-from-2km',
+    shots: {
+      'jungle-from-orbit': { site: JUNGLE, orbit: 1.6 },
+      'jungle-from-120km': { site: JUNGLE, km: 120, look: -0.6 },
+      'jungle-from-60km': { site: JUNGLE, km: 60, look: -0.45 },
+      'jungle-from-2km': { site: JUNGLE, km: 2, look: -0.28, shimmer: true },
+      'grassland-from-2km': { site: GRASS, km: 2, look: -0.28, shimmer: true },
+      'jungle-on-foot': foot(JUNGLE),
+    },
+  },
+};
+
+/** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */
+export function plan(subject, only = []) {
+  const s = SUBJECTS[subject];
+  if (!s) throw new Error(`no such subject: ${subject} (one of ${Object.keys(SUBJECTS).join(', ')})`);
+  const names = Object.keys(s.shots).filter((n) => !only.length || only.includes(n));
+  const rows = names.map((name) => ({ name, level: 'ultra', quality: 1, ...s.shots[name] }));
+  if (names.includes(s.low)) rows.push({ name: s.low, level: 'low', quality: 0.5, ...s.shots[s.low] });
+  return rows;
+}
+
+const raw = async (png) => {
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height, data };
+};
+// eight more frames (after a camera is placed, when one is given), then the canvas as raw pixels
+async function grab(page, shot, ground) {
+  if (shot) await page.evaluate((s) => window.proof.place(s), shot);
+  const start = await page.evaluate(() => window.proof.frames);
+  const settled = await page.waitForFunction(([from, g]) => window.proof.frames >= from + 8 && (!g || window.proof.terrain !== false), [start, ground], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
+  const url = settled ? await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null) : null;
+  return url ? raw(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')) : null;
+}
+
+async function main() {
+  const subject = process.argv[2];
+  const S = SUBJECTS[subject];
+  const rows = plan(subject, (process.env.ONLY ?? '').split(',').filter(Boolean));
+  const [W, H] = (process.env.SIZE ?? '3840x2160').split('x').map(Number);
+  const FRAMES = Number(process.env.FRAMES ?? 40);
+  const TURN = (0.004 * 512) / W;
+  const OUT = process.env.OUT ?? join(ROOT, 'lab/astra-cover-proof', subject);
+  mkdirSync(OUT, { recursive: true });
+  const HOST_AT = `lab/astra-cover-proof/host-${process.pid}`;
+  const HOST = join(ROOT, HOST_AT);
+  const { createServer } = await import('vite');
+  const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
+  await server.listen();
+  const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+  const exe = process.env.CHROME ?? findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
+  const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+  const warned = [], broken = [];
+  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, materials: S.materials ?? null, warned, broken, pictures: [] };
+  for (const side of (process.env.SIDES ?? 'old,new').split(',')) {
+    // the page and its copy of Astra, with this side's switches written in before its modules load
+    rmSync(HOST, { recursive: true, force: true });
+    mkdirSync(HOST, { recursive: true });
+    cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes(`${sep}tests`) });
+    cpSync(join(ROOT, 'scripts/astra-cover-proof/host.js'), join(HOST, 'host.js'));
+    writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-cover-proof/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(S[side])};`));
+    const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+    // a program that did not compile draws nothing true: the run fails and says which
+    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); } });
+    // what the page warned of (a world's materials refused, a map that did not load), kept with the result
+    page.on('console', (m) => { if (m.type() === 'warning' && /^Astra: /.test(m.text())) { warned.push(`${side}: ${m.text()}`); console.log(side, m.text()); } });
+    await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}${side === 'new' && S.materials ? `&materials=${encodeURIComponent(JSON.stringify(S.materials))}` : ''}`);
+    const up = await page.waitForFunction(() => window.proof?.ready || window.proof?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);
+    const failed = await page.evaluate(() => window.proof?.errors ?? ['the page never made window.proof']).catch((e) => [String(e)]);
+    if (!up || failed.length) { result.pictures.push({ side, error: failed.join('; ') || 'not up', pageErrors: errors.slice(0, 6) }); await page.context().close(); continue; }
+    for (const shot of rows) {
+      const file = `${subject}.${shot.name}.${shot.level}.${side}.png`;
+      const spot = await page.evaluate((s) => window.proof.place(s), shot);
+      const start = await page.evaluate(() => window.proof.frames);
+      // settled: frames drawn since the camera was placed, and over the ground its tiles ready
+      const settled = await page.waitForFunction(([from, ground]) => window.proof.frames >= from + 8 && (!ground || window.proof.terrain !== false), [start, !shot.orbit], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
+      // a world's own scans are built beside Astra's and swapped in when decoded: wait for them once
+      if (side === 'new' && S.materials && !result.swapped) { await page.waitForTimeout(Number(process.env.SWAP_MS ?? 20000)); result.swapped = true; }
+      const cost = await page.evaluate((n) => window.proof.time(n), FRAMES).catch((e) => ({ error: String(e) }));
+      const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
+      const ok = !!url && url.length > 1000;
+      const measures = {};
+      if (ok) {
+        const png = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+        writeFileSync(join(OUT, file), png);
+        const a = await raw(png);
+        if (!shot.orbit && shot.km < 0.002) {
+          measures.nearBlack = holes(a);
+          // the judge's tiling and straight-line measures, at the judge's size (their limits are tuned to 512 px)
+          const small = await raw(await sharp(png).resize(512).png().toBuffer());
+          const top = aerial(small)?.horizonRow ?? Math.floor(small.height * 0.2);
+          const n = Math.min(256, 2 ** Math.floor(Math.log2(Math.min(small.width, small.height - top))));
+          measures.repetition = repetition(small, { x: Math.floor((small.width - n) / 2), y: Math.max(top, small.height - n), n });
+          const line = straightness(small, { top: top + 12 });
+          measures.straight = { line: line.line, axial: line.axial };
+        }
+        if (shot.shimmer) {
+          const still = await grab(page, null, false);
+          const moved = await grab(page, { ...shot, heading: (shot.heading ?? 0) + TURN }, true);
+          if (still && moved) {
+            const x = shimmerExcess(a, still, moved);
+            measures.shimmer = { turn: TURN, moved: x.moved.ratio, still: x.still.ratio, excess: x.excess, visible: x.moved.visible, measurable: x.measurable };
+          }
+        }
+      }
+      result.pictures.push({ file, side, angle: shot.name, level: shot.level, switches: S[side], spot, settled, ok, ...cost, ...measures });
+      console.log(file, ok ? 'ok' : 'NOT CAPTURED', settled ? 'settled' : 'NOT SETTLED', JSON.stringify({ ...cost, ...measures }));
+    }
+    await page.context().close();
+  }
+  writeFileSync(join(OUT, 'result.json'), `${JSON.stringify(result, null, 1)}\n`);
+  await browser.close();
+  await server.close();
+  rmSync(HOST, { recursive: true, force: true });
+  if (broken.length) console.error(`a program did not compile:\n${broken[0]}`);
+  if (broken.length || result.pictures.some((p) => !p.ok || !p.settled)) process.exit(1);
+}
+
+// run as a script (a test imports the plan alone; a path compared with argv would differ on the desktop's Windows)
+if (!process.env.VITEST) await main();

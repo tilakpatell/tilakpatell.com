@@ -22,7 +22,8 @@ export function buildMine({ detail = 1 } = {}) {
         const a = (i / 8) * (Math.PI / 2);
         arc.push([Math.max(0.2, R * Math.cos(a)), s * (0.3 + R * Math.sin(a) * 0.98)]);
       }
-      q.lathe('dark', s > 0 ? arc : arc.reverse(), { seg: 24, color: PAINT.graphite, soft: true });
+      // (panelled plate: the dark set has no seams to read close by)
+      q.lathe('plating', s > 0 ? arc : arc.reverse(), { seg: 24, color: times(PAINT.graphite, 1.6), soft: true });
     }
     // the bands: the seam's flange, and two at its tropics
     q.ring('worn', R + 0.15, 1.2, 1.4, { seg: 32, color: PAINT.steel });

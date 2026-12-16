@@ -31,6 +31,10 @@ const JSON_OUT = args.includes('--json');
 const ONLY = opt('only', '').split(',').filter(Boolean);
 const HANDS = opt('hands', 'mouse,pad,touch').split(',').filter(Boolean);
 const DT = 1 / 60;
+// the pilot's shields as the map has them on Normal: a hit costs 1.1 of its damage (difficulty.js), and they mend
+// 12 a second once five seconds have gone by without one (scene.js's stats.delay); the first tables took 1 and 3
+const HURT = Number(opt('hurt', 1.1));
+const MEND_AFTER = Number(opt('mend', 5));
 
 // the hands: seconds late, the wander of the aim (radians, about its standard deviation), how near the lead it pulls the trigger (radians)
 export const PILOTS = {
@@ -163,14 +167,14 @@ try {
         if (e.type === 'laser') {
           m.struck += 1;
           m.hurt += e.damage;
-          shield -= e.damage;
+          shield -= e.damage * HURT; // (Normal's share of a hit: difficulty.js)
           sinceHit = 0;
           if (shield <= 0 && m.down === null) m.down = m.t;
         }
       }
-      // (the shields come back as the map's do: 12 a second, three seconds after the last hit)
+      // (the shields come back as the map's do: 12 a second, MEND_AFTER seconds after the last hit)
       sinceHit += DT;
-      if (sinceHit > 3 && shield < 100) shield = Math.min(100, shield + 12 * DT);
+      if (sinceHit > MEND_AFTER && shield < 100) shield = Math.min(100, shield + 12 * DT);
       guns.step(DT, sources);
       // the measures, a frame
       m.fought += DT;

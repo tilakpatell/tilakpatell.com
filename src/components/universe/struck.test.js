@@ -76,3 +76,89 @@ describe('what a hunter’s shot does to you (both maps)', () => {
     expect(struck.ionHeld()).toBe(false);
   });
 });
+
+describe('battle damage: a hit that gets past the shields reaches the system that faced it', () => {
+  // the ship at the middle, nose along −z (heading 0), so +z is astern and +x its right
+  const at = (shield) => {
+    const s = setUp();
+    s.state.ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 };
+    s.state.shield = shield;
+    return s;
+  };
+  it('takes nothing but shields while they hold, wherever the shot comes from', () => {
+    const { struck, notes } = at(100);
+    struck.laser({ damage: 12, from: { x: 0, y: 0, z: 9 } });
+    expect(struck.worn()).toMatchObject({ speed: 1, turn: 1, cadence: 1, regen: 1, boost: true });
+    expect(struck.worst()).toBeNull();
+    expect(notes).toEqual([]);
+  });
+  it('slows the ship when a shot from astern finds the engines, and says so', () => {
+    const { state, struck, notes } = at(20);
+    struck.laser({ damage: 14, from: { x: 0.5, y: 0, z: 9 } });
+    expect(struck.worst().part).toBe('engines');
+    expect(struck.worn().speed).toBeLessThan(1);
+    expect(struck.worn().turn).toBe(1);
+    expect(notes[0]).toMatch(/^Engines hit: \d+%$/);
+    // (shot after shot, a breath apart: slower each time, the boost gone, and never stopped)
+    for (let i = 1; i <= 8; i++) {
+      state.clock = i * 5;
+      struck.laser({ damage: 14, from: { x: 0, y: 0, z: 9 } });
+    }
+    expect(struck.worn().boost).toBe(false);
+    expect(struck.worn().speed).toBeGreaterThan(0.5);
+  });
+  it('a wing from abeam is the turn, the guns from ahead their rate, the generator from above the mending', () => {
+    const cases = [
+      [{ x: 9, y: 0, z: 0 }, 'wings', (w) => w.turn < 1 && w.speed === 1],
+      [{ x: 0, y: 0, z: -9 }, 'guns', (w) => w.cadence > 1 && w.turn === 1],
+      [{ x: 0, y: 9, z: 0 }, 'shields', (w) => w.regen < 1 && w.cadence === 1],
+    ];
+    for (const [from, part, ok] of cases) {
+      const { struck } = at(10);
+      struck.laser({ damage: 20, from });
+      expect(struck.worst().part, part).toBe(part);
+      expect(ok(struck.worn()), part).toBe(true);
+    }
+  });
+  it('reads the shot in the ship’s own frame: the same bolt is astern of a ship turned about', () => {
+    const { state, struck } = at(10);
+    state.ship.heading = Math.PI; // (nose along +z now: a shot from −z is from astern)
+    struck.laser({ damage: 20, from: { x: 0, y: 0, z: -9 } });
+    expect(struck.worst().part).toBe('engines');
+  });
+  it('is mended by the crew once left alone, and made whole by a new ship', () => {
+    const { struck } = at(10);
+    struck.laser({ damage: 30, from: { x: 0, y: 0, z: 9 } });
+    const slow = struck.worn().speed;
+    struck.mend(2);
+    expect(struck.worn().speed).toBe(slow); // (too soon)
+    struck.mend(8);
+    expect(struck.worn().speed).toBeGreaterThan(slow);
+    struck.repair();
+    expect(struck.worst()).toBeNull();
+    expect(struck.worn().speed).toBe(1);
+  });
+  it('a hit with nowhere it came from, or under the biggest in a breath, reaches nothing', () => {
+    const { struck } = at(10);
+    struck.laser({ damage: 20 });
+    expect(struck.worst()).toBeNull();
+  });
+});
+
+describe('every hit takes one road (reach, for a scene whose hurt calls it)', () => {
+  it('with reaches off, a laser takes shields through the scene’s hurt and the systems only when the scene says', () => {
+    const state = { clock: 0, shake: 0, static: 0, shield: 10, model: null, hitBy: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, reaches: false });
+    struck.laser({ damage: 20, from: { x: 0, y: 0, z: 9 } });
+    expect(struck.worst()).toBeNull();
+    struck.reach({ x: 0, y: 0, z: 9 }, 20); // (the scene’s hurt: another pilot’s shot, a turbolaser’s, a rock)
+    expect(struck.worst().part).toBe('engines');
+  });
+  it('reaches nothing for a hit that cost nothing or came from nowhere', () => {
+    const state = { clock: 0, shield: 10, model: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, reaches: false });
+    struck.reach({ x: 0, y: 0, z: 9 }, 0);
+    struck.reach(null, 20);
+    expect(struck.worst()).toBeNull();
+  });
+});

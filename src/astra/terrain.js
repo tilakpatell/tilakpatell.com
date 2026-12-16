@@ -14,6 +14,7 @@ import {elevated} from './elevate.js'
 import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
 import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
+import {worldSand} from './dunes.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
@@ -240,7 +241,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
   if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level).h/(radiusKm*1000)
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
@@ -285,10 +286,12 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0) {
   const zr=base/H,m=radiusKm*1000
   const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
   character.amp*=smooth(.072,1.68,groundBank)
+  // Elevation 'dunes': the world's share of sand sea (dunes.js), which relief.js lays on its flat provinces.
+  character.sand=sand
   return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z]),character}
 }
 function baseHeight(n,o,tide) {
@@ -400,7 +403,7 @@ export function terrainPatch(v) {
   const fade=dryWeight*edge*(1-smooth(H*.013,H*.025,v.clearance))
   // Relief detail at a point less its value under the eye, unfaded: the
   // same ground the shader draws at that point.
-  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius).h
+  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0)).h
   const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100)
   const here=reliefOn?reliefH(up):0
   const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
@@ -501,7 +504,7 @@ export function plateUniforms(o) {
   const set=plateSet(o.seed,o.r,o.k)
   return {uPlateSite:set.site,uPlateSpin:set.spin,uPlateCount:set.count}
 }
-const reliefStill={uReliefPhase:new Float32Array(RELIEF_OCTAVES*3),uReliefCharacter:[0,0,1],uReliefGround:0,uReliefPixel:.001}
+const reliefStill={uReliefPhase:new Float32Array(RELIEF_OCTAVES*3),uReliefCharacter:[0,0,1],uReliefGround:0,uReliefPixel:.001,uReliefSand:0}
 // The point of the datum under the eye: each octave's lattice position
 // there in doubles, and the detail's character and height there.
 export function reliefUniforms(v) {
@@ -510,9 +513,10 @@ export function reliefUniforms(v) {
   const l=Math.hypot(v.eye.x,v.eye.y,v.eye.z),x=v.eye.x/l,y=v.eye.y/l,z=v.eye.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r),level=(v.tide||0)/m
   const base=baseHeight({x,y,z},o,v.tide||0)
-  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level)
+  const sand=worldSand(o.k,o.seed,o.r,o.eq||o.temp||0)
+  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand)
   const c=here.character
-  return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080)}
+  return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080),uReliefSand:sand}
 }
 // The slope of the relief detail at a planet-local direction, metres per
 // metre along the ground, as a vector tangent to it: the CPU twin of
@@ -521,7 +525,7 @@ export function reliefSlope(direction,o,tide=0,footprint=0) {
   if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return {x:0,y:0,z:0}
   const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
-  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m)
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0))
   let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
   const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
   const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z]
@@ -1051,7 +1055,7 @@ ${elevated('relief')?`    if(reliefOn){
       // envelope is subtracted, which keeps the step safe and cheap.
       float metres=uRadius*1000.;
       vec3 character=mix(reliefFar,uReliefCharacter,local);
-      float bound=${RELIEF_BOUND.toFixed(1)}*character.x;
+      float bound=${RELIEF_BOUND.toFixed(1)}*character.x${elevated('dunes')?`+trDuneBound()`:``};
       if(d*metres>2.*bound)d-=bound/metres;
       else{
         vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
@@ -1445,10 +1449,12 @@ ${elevated('lava')?`        // Cracks glow only where melt lies under them: in t
 ${elevated('lava')?`        // Open melt at 1395 K in the share fire of the surface, crust cracks
         // at 1180 K, and the ground's own glow, through the eye's adaptation.
         float adapt=lavaAdapt(n);
-        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*exp(-8.*abs(broken))*lavaPlanck(1180.)
+        // (the crust between cracks is dark: its glow is in the cracks alone)
+        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*fault*lavaPlanck(1180.)
           +(1.-fire)*lavaPlanck(lavaGround(n)));`:`        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
         trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);`}
-        albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));
+${elevated('lava')?`        // Basalt: dark grey, 0.07 to 0.14 in linear reflectance, not brown.
+        albedo=mix(vec3(.07,.068,.066),vec3(.14,.136,.131),smoothstep(-.25,.4,plate+.8*geology+.19*detail));`:`        albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));`}
         albedo*=1.-.87*fire;
         trFire=fire;
       } else {

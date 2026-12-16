@@ -23,6 +23,7 @@ import { SECTOR } from '../../../lib/space/address';
 import { GALAXY_CELL, galaxyCell } from '../../../lib/space/galaxies';
 import { DEEP_GLSL, bandWidth, deepBuild, deepMost, deepRings } from './deep';
 import { HOME_GALAXY } from './place';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 import { ASTRA_SKY_LIGHT } from './astraLight';
 
@@ -94,6 +95,7 @@ void main() {
 
 export const DEEP_FRAG = /* glsl */ `
 uniform float uGain;
+${SEEN_GLSL}
 varying vec2 vUv;
 varying vec4 vShape;
 varying vec3 vOld;
@@ -105,7 +107,7 @@ void main() {
   if (r >= 1.0) discard;
   #ifdef ASTRA_DEEP
   float profile = exp(-r*r*25.) + .13*exp(-r*r*5.5);
-  gl_FragColor = vec4(astraSkyLight(vec3(.87,.81,.74)*profile*vShow) * uGain, 1.);
+  gl_FragColor = vec4(astraSkyLight(vec3(.87,.81,.74)*profile*vShow) * uGain * seenDiffuse(), 1.);
   #else
   float kind = vShape.x;
   float cloud = step(1.5, kind) * step(kind, 2.5);
@@ -124,7 +126,7 @@ void main() {
     float ring = step(2.5, kind) * exp(-rr * rr);
     col += mix(vYoung, vec3(1.0), 0.3) * (disc * arm * arm * arm * (1.0 - step(2.5, kind)) + ring * 0.4) * seen * 0.3;
   }
-  gl_FragColor = vec4(col * vShow * uGain, 1.0);
+  gl_FragColor = vec4(col * vShow * uGain * seenDiffuse(), 1.0);
   #endif
   #include <colorspace_fragment>
 }`;
@@ -157,6 +159,7 @@ export function createDeepField({ small = false, level = null } = {}) {
       uAxis: { value: new THREE.Vector3(0, 1, 0) },
       uBand: { value: 0 },
       uWidth: { value: bandWidth(0) },
+      ...seenUniforms(),
       uGain: { value: 0.55 },
     },
     blending: THREE.AdditiveBlending,

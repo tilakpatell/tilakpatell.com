@@ -155,7 +155,9 @@ export function tinted(root, tint) {
 // high-detail file the site carries (`hq`), then the lighter one for
 // everyone. Both go through the galaxy's loader (rt.assets, lib/three/gltf),
 // which is where any asset host is resolved
-export const modelSources = (m, { strong }) => (strong && m.hq ? [`/${m.hq}`, m.url] : [m.url]);
+// (and at the ultra level alone, a part's ultra cut first where it names one, `ultra`: the same model with its own
+// maps at their own size, catalog/ultra.js's; High and under never fetch it)
+export const modelSources = (m, { strong, ultra = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), m.url];
 
 // a landmark's model scaled so its length along `along` ('x', 'y', 'z', or
 // 'max': its longest) is `metres`, its foot on y = 0 (the galaxy's models
@@ -260,7 +262,7 @@ export default {
       if (!poi) continue;
       const spots = settle(poi, l.parts, seeded(spec.seed ^ l.id.length * 7919));
       for (const part of l.parts) {
-        fetchModel(modelSources(part, { strong })).then((got) => {
+        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra' })).then((got) => {
           if (!got || gone) return;
           const model = part.tint ? tinted(got.scene, part.tint) : got.scene;
           for (const at of spots.filter((x) => x.part === part)) {
@@ -372,6 +374,8 @@ export default {
     // (as `create` made it, for the checks)
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
+    // (a way in that was asked for and could not be made, said on the first live frame: prepare())
+    let missed = null;
     // radians of the sun's way round between two looks at the sky (0.086°: under a second of a day)
     const DAY_STEP = 0.0015;
     let down = false; // crashed: put back up once the ground under it is in
@@ -625,6 +629,8 @@ export default {
         const wait = hosted ? (ms, signal) => arrivalWait(ms, signal, nextFrame, on) : undefined;
         const a = run ? await run.ready({ alive: on, wait, progress, from: 0.05, to: hosted ? 1 : 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
         if (!on()) return;
+        // (a hot entry whose crash could not be readied is told so, plainly: it comes in flying, and not in silence)
+        if (!a && !capital && props.arrival === 'crash') missed = 'The crash could not be made ready here. You come in flying.';
         if (capital) {
           if (!a) throw new Error('The Star Destroyer has no arrival path');
           await requireHull(flown.whole, { frame: nextFrame, alive: on });
@@ -670,6 +676,10 @@ export default {
         if (still.set(on)) rt.invalidate?.();
       },
       step(dt, snap) {
+        if (missed && dt > 0) {
+          tell('toast', { text: missed });
+          missed = null;
+        }
         sync();
         const ui = snap?.tapped?.start ? 'pad-menu' : snap?.tapped?.back ? 'pad-map' : null;
         if (ui) tell(ui, {});

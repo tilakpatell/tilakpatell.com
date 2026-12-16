@@ -143,6 +143,8 @@ describe('the context', () => {
     expect(text).toMatch(/THE PROOF[^\n]*\nnpx vitest run a\.test\.js/);
     expect(text).toMatch(/No page changes: none, a fix/);
     expect(text).toMatch(/a\.js \(start of it\)\n1 export const answer = 41;/);
+    const odd = opening({ text: 'x' }, { files: ['gone'], preview: () => { throw Object.assign(new Error('no'), { code: 'EACCES' }); } });
+    expect(odd).toMatch(/gone \(start of it\)\n\(could not read gone: EACCES\)/);
   });
 });
 

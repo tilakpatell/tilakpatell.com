@@ -565,6 +565,8 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
   out.ship.spun = spun;
   return out;
 }
+// the least a worn system leaves of a speed or a turn, whatever the input says (shipDamage.js's floors are above it)
+const WORN_LEAST = 0.4;
 function stepOnce(s, input, dt, solids, space) {
   const events = [];
   // (the flight assist, handling.js: all of it unless the input says)
@@ -582,15 +584,20 @@ function stepOnce(s, input, dt, solids, space) {
   // the hulls' table, as shares of the map's SHIP; none, SHIP's own)
   const hull = hullK(input.hull);
   const capital = input.hull?.capital;
-  const boost = SHIP.boost * hull.boost * tune.boost * surge * core.engines;
-  const cruise = SHIP.cruise * hull.cruise * tune.cruise * core.engines;
-  const accelK = hull.accel * tune.accel * surge * core.engines;
-  const agileK = tune.agility * core.agility;
+  // (what battle damage has left of it, lib/combat/flight/shipDamage.js's effectsOf: its speed and push with the
+  // engines, its turn and roll with the wings; held to what that rule can ask, so nothing else can stop a ship)
+  const worn = input.worn;
+  const wornSpeed = clamp(worn?.speed ?? 1, WORN_LEAST, 1);
+  const wornAccel = clamp(worn?.accel ?? 1, WORN_LEAST, 1);
+  const boost = SHIP.boost * hull.boost * tune.boost * surge * core.engines * wornSpeed;
+  const cruise = SHIP.cruise * hull.cruise * tune.cruise * core.engines * wornSpeed;
+  const accelK = hull.accel * tune.accel * surge * core.engines * wornAccel;
+  const agileK = tune.agility * core.agility * clamp(worn?.turn ?? 1, WORN_LEAST, 1);
   // (the pulse drive's top, its push and its fall back past it: the space's, a tier's)
   const pulse = space.pulse ?? SHIP.pulse;
   const turnK = clamp(input.turnRate ?? 1, 0.25, 3) * agileK * hull.turn;
   const pitchK = clamp(input.pitchRate ?? 1, 0.25, 3) * agileK * hull.turn;
-  const rollK = clamp(input.rollRate ?? 1, 0.25, 3) * agileK * hull.roll;
+  const rollK = clamp(input.rollRate ?? 1, 0.25, 3) * tune.agility * core.agility * clamp(worn?.roll ?? 1, WORN_LEAST, 1) * hull.roll;
   const levelK = clamp(input.level ?? 1, 0, 3) * tune.level;
   // how far it's held down (hunters' interdiction, a battle), and how open
   // the drive is the way it's going (another map's space: where it is)

@@ -325,7 +325,12 @@ export function opening(task, { files = [], preview = () => null } = {}) {
   if (task.docs) parts.push(`DOCS\n${/^none\b/i.test(task.docs) ? `No page changes: ${task.docs}` : `Update this page in the same change: ${task.docs}`}`);
   let room = 18000;
   for (const f of files) {
-    const p = preview(f);
+    let p;
+    try {
+      p = preview(f);
+    } catch (e) {
+      p = `(could not read ${f}: ${e.code ?? e.message})`; // a name the task gave is never a reason to stop
+    }
     if (!p || room <= 0) continue;
     const shown = cap(p, Math.min(room, 9000));
     room -= shown.length;

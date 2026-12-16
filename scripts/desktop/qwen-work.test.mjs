@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { inputs } from './ask.mjs';
 import { take } from './jobs.mjs';
 import { fakeServer } from './qwen-fake.mjs';
-import { argsOf, commitMessage, make, parseIssue, pipeline, prBody, request } from './qwen-work.mjs';
+import { argsOf, commitMessage, make, parseIssue, pipeline, prBody, preview, request } from './qwen-work.mjs';
 
 const body = `files: src/lib/a.js, src/lib/a.test.js
 proof: npx vitest run src/lib/a.test.js
@@ -231,5 +231,19 @@ writeFileSync(out + '/result.json', JSON.stringify({ pass: true, gpu: 'NVIDIA Ge
   it('says so when the proofs runner is not on main yet', async () => {
     const job = parseIssue({ number: 6, title: 'hoth-sheet', body: 'mode: picture\nref: claude/hoth\npicture: --proof sheet' });
     await expect(make(job, repo(), { publish: false, log: () => {} })).rejects.toThrow(/proof-run\.mjs is not on main yet/);
+  });
+});
+
+describe("what the model is shown of the task's files", () => {
+  it('a folder as its entries and a binary file as one line, not a crash (#2770 named folders)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'qwen-preview-'));
+    mkdirSync(join(root, 'models', 'ships'), { recursive: true });
+    writeFileSync(join(root, 'models', 'a.glb'), Buffer.from([0x67, 0x6c, 0x54, 0x46, 0, 0, 0, 2]));
+    writeFileSync(join(root, 'models', 'b.json'), '{"x": 1}\n');
+    const see = preview(root);
+    expect(see('models')).toBe('(a folder: 3 entries; list_dir for more)\na.glb\nb.json\nships/');
+    expect(see('models/a.glb')).toBe('(a binary file, 8 bytes)');
+    expect(see('models/b.json')).toMatch(/^ {4}1 {2}\{"x": 1\}/);
+    expect(see('nope')).toBe('(nope does not exist yet)');
   });
 });

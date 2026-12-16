@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { paintCapital } from './capitalPaint';
+import { capitalNozzles, paintCapital } from './capitalPaint';
+import { bankOf } from './engineBank';
+import { taughtNozzles } from './nozzleGlow';
 import { dressShip } from './shipLook';
 
 function part(name, params = {}, geometry = new THREE.BoxGeometry()) {
@@ -42,24 +44,35 @@ describe('the galaxy’s capital ships', () => {
     expect(ports.material.userData.plate).toBeUndefined();
   });
 
-  it('puts the glow in the recess, keeps the casings in shadow and preserves the cache', () => {
+  it('puts the glow in the recess as the engines’ bank, keeps the casings in shadow and leaves the cache as it was', () => {
+    // a casing with a throat plate 30 m down the bell whose mouth is at (57.8, −22.9, −559), and plating forward of it
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 40, 0, 0, 0, 10, 0, 0, 0, 130, 12, 0, 130, 0, 12, 130], 3));
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([-5, -5, 7, 5, -5, 7, 0, 5, 7, 0, 0, 130, 12, 0, 130, 0, 12, 130], 3));
     const drive = part('M_VenatorStarDestroyer_Engine_01_lods', { map: new THREE.Texture() }, geometry);
-    drive.position.set(57.8, -22.9, -522);
+    drive.position.set(57.8, -22.9, -536);
     const sister = drive.clone();
     const root = new THREE.Group().add(drive, sister);
     dressShip(paintCapital(root, 'venator'));
-    const uv = drive.geometry.attributes.uv2;
-    expect(uv.getX(0)).toBeCloseTo(0.5);
-    expect(uv.getY(0)).toBeCloseTo(0.5);
-    expect(uv.getX(1)).toBeGreaterThan(1);
-    expect(uv.getX(3)).not.toBeCloseTo(0.5);
+    const bank = bankOf(root);
+    // the kit's ten bells, their exhaust leaving aft, each as deep as its recess was measured
+    expect(bank.nozzles).toHaveLength(10);
+    expect(capitalNozzles('moncal')).toHaveLength(9);
+    for (const n of bank.nozzles) expect(n.aft).toEqual([0, 0, -1]);
+    expect(bank.nozzles[1]).toMatchObject({ at: [57.8, -22.9, -559], r: 20, depth: 2 });
+    // the face down the recess is in the bell; nothing else here answers the other nine
+    expect(bank.found.count[1]).toBe(2);
+    expect(bank.found.unmapped).toHaveLength(9);
+    // no picture projected into the bell, no second UV set, no emissive on the casing: the shader lights its faces
+    expect(drive.geometry).toBe(geometry);
     expect(geometry.attributes.uv2).toBeUndefined();
-    expect(sister.geometry.attributes.uv2.getX(0)).toBeCloseTo(0.5);
-    expect(drive.material.emissiveMap.channel).toBe(2);
-    expect(drive.material.emissiveMap.image.data[0]).toBe(0);
+    expect(drive.material.emissiveMap).toBeNull();
+    expect(drive.material.emissive.getHex()).toBe(0);
+    expect(drive.material.userData.hull).toBe(true);
+    expect(taughtNozzles(drive.material)?.count).toBe(10);
     expect(drive.castShadow && drive.receiveShadow).toBe(true);
+    // painted twice, one bank
+    paintCapital(root, 'venator');
+    expect(bankOf(root)).toBe(bank);
   });
 
   it('gives only the dorsal spine a red tint in a far copy without changing the shared geometry', () => {

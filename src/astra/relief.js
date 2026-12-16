@@ -18,6 +18,7 @@
 //
 // The octave sum with a weight carried from octave to octave follows the
 // weighted-strength fractal of FastNoise2 (MIT; see CREDITS.md).
+import {elevated} from './elevate.js'
 const {floor,abs,min,max,sqrt,PI}=Math
 export const RELIEF_OCTAVES=14
 export const RELIEF_TOP=6144
@@ -124,6 +125,77 @@ export const RELIEF_RILLS=1.7
 // A gully octave is this deep beside a plain octave of the same scale.
 export const RELIEF_RILL_DEPTH=.3
 const TAU=2*PI
+// Elevation 'dunes': wind-laid sand on a dry world's low ground.
+//
+// A dune field is a train of waves across the wind with a gentle windward
+// back and a slip face at the angle sand rests at. Each cell of one of the
+// relief's lattices carries DUNE crests of a plane wave along the wind, and
+// each lattice corner its own phase, blended as the noise is: where the
+// corners agree the crests run straight and tall, and where they disagree
+// they bend, fork and die out, as a field's defects do. The wave's phase
+// (not its cosine) is kept, so the profile can lean: DUNE_LEE of a spacing
+// is slip face. Two trains: dunes about 150 m apart, and small ones about
+// 24 m apart riding their backs.
+//  [octave of the lattice, crests a cell, share of the full height]
+export const DUNE_TRAINS=[[3,5,1],[6,4,.45]]
+export const DUNE_LEE=.22
+// The blended wave's strength (0 where the corners cancel, 1 where they agree) over which a crest rises to its height.
+export const DUNE_FADE=[.1,.5]
+// The steepest a slip face stands, rise over run: 33 degrees, dry sand's angle of repose.
+export const DUNE_REPOSE=Math.tan(33*PI/180)
+// A train's crest height for its spacing, so the slip face's steepest point is at repose
+// (the lee is half a cosine, whose steepest slope is pi/2 of its mean).
+export const duneHeight=spacing=>DUNE_REPOSE*DUNE_LEE*spacing*2/PI
+// The profile across one wave, 0..1 at phase t in 0..1: up the back, down the slip face.
+export function duneProfile(t){
+ const a=1-DUNE_LEE
+ return t<a?.5-.5*Math.cos(PI*t/a):.5+.5*Math.cos(PI*(t-a)/DUNE_LEE)
+}
+// How much of the ground is sand sea, 0..1, from the world's share and the relief's own
+// amplitude there (metres at its 6 km octave): the flattest provinces fill with sand first,
+// and the more sand a world has the higher ground it reaches; mountains stand clear.
+export const duneShare=(sand,amp)=>sand*(1-smooth(8+20*sand,20+40*sand,amp))
+// The relief's turn applied k times: an octave's frame.
+function turned(k){
+ let m=[1,0,0,0,1,0,0,0,1]
+ for(let i=0;i<k;i++){
+  const n=new Array(9)
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)n[3*r+c]=R[3*r]*m[c]+R[3*r+1]*m[3+c]+R[3*r+2]*m[6+c]
+  m=n.map(v=>Math.fround(v))
+ }
+ return m
+}
+export const DUNE_FRAMES=DUNE_TRAINS.map(([k])=>turned(k))
+// The dunes' height in metres at a point (its per-octave lattice positions), on ground whose
+// outward normal is up, for a sand share 0..1.
+export function duneAt(phase,lattice,up,share,footprint=0){
+ if(!(share>0))return 0
+ // The wind blows along the parallels; near a pole it has no direction and the field fades.
+ const el=Math.hypot(up[2],up[0])
+ const polar=1-smooth(.9,.985,abs(up[1]))
+ if(el<1e-6||polar<=0)return 0
+ const ex=up[2]/el,ez=-up[0]/el
+ let h=0
+ for(let i=0;i<DUNE_TRAINS.length;i++){
+  const [k,crests,part]=DUNE_TRAINS[i],F=DUNE_FRAMES[i],spacing=RELIEF_TOP/2**k/crests
+  const see=1-smooth(.5*spacing,1.1*spacing,2*footprint)
+  if(see<=0)continue
+  const sx=F[0]*ex+F[2]*ez,sy=F[3]*ex+F[5]*ez,sz=F[6]*ex+F[8]*ez
+  const n=noise(phase[k*3],phase[k*3+1],phase[k*3+2],lattice),c=n.c
+  const along=TAU*crests*(n.f[0]*sx+n.f[1]*sy+n.f[2]*sz)
+  let C=0,S=0
+  for(let j=0;j<8;j++){
+   const cx=j&1,cy=(j>>1)&1,cz=j>>2
+   const w=(cx?n.u[0]:1-n.u[0])*(cy?n.u[1]:1-n.u[1])*(cz?n.u[2]:1-n.u[2])
+   const a=along-TAU*crests*(cx*sx+cy*sy+cz*sz)+TAU*c[j]
+   C+=w*Math.cos(a);S+=w*Math.sin(a)
+  }
+  const strength=min(1,sqrt(C*C+S*S)),t=Math.atan2(S,C)/TAU
+  // full height wherever the corners' waves mostly agree; a crest sinks to nothing only where they cancel
+  h+=see*part*duneHeight(spacing)*smooth(DUNE_FADE[0],DUNE_FADE[1],strength)*duneProfile(t-floor(t))
+ }
+ return h*share*polar
+}
 export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
  const {amp,crease,fine}=character
  const flat=1-abs(crease),vmin=-1+max(crease,0),span=2-abs(crease),wear=.12+.34*min(1,max(0,-crease))
@@ -161,6 +233,8 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
   ux=vx;uy=vy;uz=vz
   a*=wave>100?RELIEF_GAIN:RELIEF_FINE_GAIN;wave*=.5
  }
+ // Elevation 'dunes': sand lies over the relief of a dry world's flat provinces.
+ if(character.sand>0)h+=duneAt(phase,lattice,up,duneShare(character.sand,amp),footprint)
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
@@ -169,7 +243,9 @@ uniform vec3 uReliefPhase[${RELIEF_OCTAVES}];
 // The character and the detail height (metres) at the point under the eye,
 // and the angle one pixel covers.
 uniform vec3 uReliefCharacter;
-uniform float uReliefGround,uReliefPixel;
+uniform float uReliefGround,uReliefPixel;${elevated('dunes')?`
+// The world's share of sand sea, 0..1 (terrain.js's worldSand).
+uniform float uReliefSand;`:``}
 const mat3 trReliefTurn=mat3(${[0,3,6,1,4,7,2,5,8].map(i=>f(R[i])).join(',')});
 // Value noise and its gradient from four fetches, interpolated in full
 // shader precision. xyz: gradient, w: value in -1..1. lo and hi: the eight
@@ -191,14 +267,49 @@ vec4 trReliefNoise(vec3 p,out vec4 lo,out vec4 hi){
               2.*(y.y-y.x)*6.*f.z*(1.-f.z),
               2.*mix(y.x,y.y,u.z)-1.);
 }
-// character: x amp (metres at the 6 km octave), y crease, z fine.
+${elevated('dunes')?`// Elevation 'dunes': the same trains as duneAt. p: the point's lattice
+// position in the train's octave, s: the wind in that octave's frame.
+float trDuneTrain(vec3 p,vec3 s,float crests,float height){
+  vec4 lo,hi;
+  trReliefNoise(p,lo,hi);
+  vec3 f=fract(p),u=f*f*(3.-2.*f);
+  float k=${f(TAU)}*crests,along=k*dot(f,s);
+  vec4 x=vec4(0.,s.x,s.y,s.x+s.y)*k;
+  vec4 a0=along-x+${f(TAU)}*lo,a1=along-x-k*s.z+${f(TAU)}*hi;
+  vec4 wx=vec4(1.-u.x,u.x,1.-u.x,u.x)*vec4(1.-u.y,1.-u.y,u.y,u.y);
+  float C=dot(wx,cos(a0))*(1.-u.z)+dot(wx,cos(a1))*u.z,S=dot(wx,sin(a0))*(1.-u.z)+dot(wx,sin(a1))*u.z;
+  float strength=min(1.,length(vec2(C,S))),t=fract(atan(S,C)/${f(TAU)});
+  float profile=t<${f(1-DUNE_LEE)}?.5-.5*cos(${f(PI/(1-DUNE_LEE))}*t):.5+.5*cos(${f(PI/DUNE_LEE)}*(t-${f(1-DUNE_LEE)}));
+  return height*smoothstep(${f(DUNE_FADE[0])},${f(DUNE_FADE[1])},strength)*profile;
+}
+// rel and up as trReliefDetail takes them; amp: the relief's amplitude there.
+float trDunes(vec3 rel,vec3 up,float amp,float footprint){
+  float share=uReliefSand*(1.-smoothstep(8.+20.*uReliefSand,20.+40.*uReliefSand,amp));
+  if(share<=0.)return 0.;
+  float el=length(up.zx),polar=1.-smoothstep(.9,.985,abs(up.y));
+  if(el<1e-6||polar<=0.)return 0.;
+  vec3 wind=vec3(up.z,0.,-up.x)/el;
+  float h=0.;
+${DUNE_TRAINS.map(([k,crests,part],i)=>{
+ const spacing=RELIEF_TOP/2**k/crests,F=DUNE_FRAMES[i]
+ return `  {
+    float see=1.-smoothstep(${f(.5*spacing)},${f(1.1*spacing)},2.*footprint);
+    const mat3 frame=mat3(${[0,3,6,1,4,7,2,5,8].map(j=>f(F[j])).join(',')});
+    if(see>0.)h+=see*trDuneTrain(uReliefPhase[${k}]+${f(2**k/RELIEF_TOP)}*(frame*rel),frame*wind,${f(crests)},${f(part*duneHeight(spacing))});
+  }
+`}).join('')}  return h*share*polar;
+}
+// The most the dunes add to the relief's bound, metres.
+float trDuneBound(){return uReliefSand*${f(DUNE_TRAINS.reduce((n,[k,crests,part])=>n+part*duneHeight(RELIEF_TOP/2**k/crests),0))};}
+`:``}// character: x amp (metres at the 6 km octave), y crease, z fine.
 // rel: metres from the datum point under the eye to the point's.
 // up: the planet's outward normal there.
 // Returns the detail's height in metres; the same sum as reliefAt.
 float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float tolerance){
   float amp=character.x,crease=character.y;
   float flatness=1.-abs(crease),vmin=-1.+max(crease,0.),span=2.-abs(crease),wear=.12+.34*clamp(-crease,0.,1.);
-  float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;
+  float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;${elevated('dunes')?`
+  vec3 rel0=rel,up0=up;`:``}
   const float rill=${f(2*PI*RELIEF_RILLS)};
   vec3 r=rel/wave,D=vec3(0.);
   vec4 lo,hi;
@@ -226,7 +337,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
     up=trReliefTurn*up;
     a*=wave>100.?${f(RELIEF_GAIN)}:${f(RELIEF_FINE_GAIN)};wave*=.5;
     r=2.*(trReliefTurn*r);
-  }
+  }${elevated('dunes')?`
+  h+=trDunes(rel0,up0,amp,footprint);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three

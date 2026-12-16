@@ -364,6 +364,12 @@ describe('the flight module', () => {
     expect(modelSources(m, { strong: true })).toEqual(['/models/a.ultra.glb', '/models/a.lod1.glb']);
     expect(modelSources(m, { strong: false })).toEqual(['/models/a.lod1.glb']);
     expect(modelSources({ url: '/models/b.glb' }, { strong: true })).toEqual(['/models/b.glb']);
+    // (a part's ultra cut, at the ultra level alone and before everything else; High never asks for it)
+    const u = { url: '/models/c.glb', ultra: 'models/c.ultra.glb' };
+    expect(modelSources(u, { strong: true, ultra: true })).toEqual(['/models/c.ultra.glb', '/models/c.glb']);
+    expect(modelSources(u, { strong: true })).toEqual(['/models/c.glb']);
+    expect(modelSources(u, { strong: true, ultra: false })).toEqual(['/models/c.glb']);
+    expect(modelSources({ ...m, ultra: 'models/a.4k.glb' }, { strong: true, ultra: true })).toEqual(['/models/a.4k.glb', '/models/a.ultra.glb', '/models/a.lod1.glb']);
   });
 
   it('scales a landmark to its metres along its axis, its foot where it stood', () => {
@@ -584,6 +590,12 @@ describe('a flight sent to a spot', () => {
       expect(world.ship).toEqual(first);
       expect(world.landing.arrival()).toMatchObject({ want: 'crash' });
       expect(log).toHaveBeenCalledWith(expect.stringContaining('a failing run'));
+      // (and the visitor is told, once, on the first frame that runs: a crash asked for is never a quiet start)
+      const toasts = [];
+      rt.events.on('toast', (e) => toasts.push(e.text));
+      world.step(1 / 30, snap());
+      world.step(1 / 30, snap());
+      expect(toasts.filter((t) => /crash could not be made ready/.test(t))).toHaveLength(1);
     } finally {
       arrivalFails.on = false;
       log.mockRestore();

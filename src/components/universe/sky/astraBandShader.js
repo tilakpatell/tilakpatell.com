@@ -2,6 +2,7 @@
 // site's Galactic frame, linear lighting and world-space nebula cubes.
 // The point sources and selectable systems are rendered separately.
 import { ASTRA_SKY_LIGHT } from './astraLight';
+import { SEEN_GLSL } from './seen';
 
 export const ASTRA_BAND = /* glsl */ `
 #include <common>
@@ -9,6 +10,7 @@ varying vec3 vDir;
 uniform mat3 uSpace;
 uniform vec3 uCore;
 uniform float uLit,uBand,uDeep,uGas,uGasMix;
+${SEEN_GLSL}
 uniform samplerCube uGasA,uGasB;
 ${ASTRA_SKY_LIGHT}
 #ifdef SKY_SURVEY
@@ -16,6 +18,7 @@ uniform sampler2D uStars;
 uniform float uSurveyGain,uAllSkyGain;
 
 uniform sampler2D uGalacticDetail;
+const float SURVEY_SOFT=1.6;
 float surveyLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
 vec3 stellarSurvey(vec2 uv,float px){
   float width=float(textureSize(uStars,0).x);
@@ -24,7 +27,11 @@ vec3 stellarSurvey(vec2 uv,float px){
   // Astra's LODs are counted in the mips of its 8192 plate. A smaller plate
   // reads the same angular scales, so many mips less.
   float plate=log2(8192./width);
-  vec3 base=textureLod(uStars,uv,clamp(mip-.12,0.,max(0.,4.-plate))).rgb;
+  // (read SURVEY_SOFT mips coarser than Astra's own, -.12, and without the 16K strip's detail: the
+  // survey is a photograph, and under the map's narrow lens its unresolved stars came out as a grain
+  // over the whole band, thousands of specks a frame; the owner, 2026-12-15: "get rid of the grain".
+  // The lanes and the band's shape are in \`field\` and \`medium\`, and the stars are the catalogue's)
+  vec3 base=textureLod(uStars,uv,max(0.,mip+SURVEY_SOFT)).rgb;
   vec3 field=textureLod(uStars,uv,max(max(0.,2.7-plate),mip+1.47)).rgb;
   float wide=surveyLuma(field);
   float y=surveyLuma(base);
@@ -36,7 +43,7 @@ vec3 stellarSurvey(vec2 uv,float px){
   float overlap=smoothstep(.0012,.012,min(uv.x,1.-uv.x));
   float lod=max(0.,log2(max(.001,px*2607.595)));
   float amount=strip*overlap*(1.-smoothstep(2.4,3.5,lod));
-  if(amount>.0001 && uSurveyGain>0.){
+  if(SURVEY_SOFT<=0. && amount>.0001 && uSurveyGain>0.){
     vec2 p=uv*vec2(16384.,8192.)+vec2(-8.,32.);
     vec2 tile=vec2(8192.,5504.);
     float seam=smoothstep(8180.,8188.,p.x);
@@ -94,6 +101,11 @@ vec3 fieldStars(vec2 uv,float px,float radius,float density,float strength){
   if(h.z>density)return vec3(0.);
   float bright=h.w*h.w;
   bright*=bright;
+  // (kept only if it would still show seenMag() magnitudes fainter, as the sky's other points are,
+  // sky/seen.js: three layers of them, thousands to a frame, were a grain over the band; at SEEN.dim
+  // the brightest of the first layer are left)
+  // (the band's grain keeps its own cut, seen.js's GRAIN, as the sky's points take its dim)
+  if(bright*strength*exp2(-.81*seenGrainMag())<.0115)return vec3(0.);
   vec2 q=fract(p)-.5+(h.xy-.5)*.76;
   float pitch=max(.012,px*radius);
   float width=max(.57*pitch,.028+.017*bright);
@@ -323,15 +335,15 @@ void main() {
     vec3 localSky=regionalSky(uSpace*d,px);
     field=mix(localSky/(1.+.66*localSky),field,home);
   }
-  vec3 image=field*uBand+dustLight(d);
+  vec3 image=seenChroma(field*uBand+dustLight(d))*uSeenBand;
   // Astra's black, .005 .007 .011, lies under its sky before the decode.
   vec3 col=astraSkyLight(vec3(.005,.007,.011)+image);
   if(uGas>0.) {
     vec4 gas=textureCube(uGasB,d);
     if (uGasMix<1.) gas=mix(textureCube(uGasA,d),gas,uGasMix);
-    col=col*(1.-.5*gas.a)+gas.rgb;
+    col=col*(1.-.5*gas.a)+seenChroma(gas.rgb)*uSeenBand;
   }
-  gl_FragColor=vec4(col*uLit*exp2(-uDeep),1.);
+  gl_FragColor=vec4(col*uLit*exp2(-uDeep)*seenLit(),1.);
   #include <colorspace_fragment>
 }
 `;

@@ -23,8 +23,9 @@ import { compactPrimitive, dedup, dequantize, flatten, join, meshopt, metalRough
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { dirname, join as path } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join as path, sep } from 'node:path';
+import { unzipSync } from 'fflate';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path(dirname(fileURLToPath(import.meta.url)), '..');
@@ -99,6 +100,13 @@ export const MODELS = {
   transport: { uid: '071b158d02c044ee9b431aeb28b85b6a', tris: 20000, tex: 1024, as: 'the GR-75 transports' },
   cloudcar: { uid: '9bc20239f9c34ed1baacb9a49ba9377d', tris: 10000, tex: 512, as: 'Bespin’s cloud cars' },
   ig2000: { uid: '527958c20fdb4d4d9f3e858db62e6139', tris: 14000, tex: 1024, as: 'IG-88’s IG-2000' },
+  // The close-up cuts at the original download's own map size (2,048, native,
+  // never upscaled), the same mesh and triangles as the plain cut above: the
+  // ship-layers lane, 2026-12-15. Ultra and High draw these (models.js HQ),
+  // Mid and Low the plain cut. The Delta-7's original ships colour, normal and
+  // metal-rough at 2,048; the IG-2000's colour alone at 2,048.
+  delta7hq: { uid: 'b4a8ad8a1e8b4e5b961cf4726d8a8646', tris: 12000, tex: 2048, maps: 2048, out: 'hq/delta7', as: 'the Jedi starfighters, close up' },
+  ig2000hq: { uid: '527958c20fdb4d4d9f3e858db62e6139', tris: 14000, tex: 2048, maps: 2048, out: 'hq/ig2000', as: 'IG-88’s IG-2000, close up' },
 };
 
 const token = process.env.SKETCHFAB_API_TOKEN;
@@ -111,7 +119,10 @@ const json = async (url, headers = {}) => {
 };
 
 // the download, fetched once
-async function download(kind, uid) {
+// A close-up cut (`maps` over 1,024) reads the glTF archive: the API's GLB
+// caps its maps at 1,024, the archive keeps the original's own size.
+async function download(kind, uid, archive = false) {
+  if (archive) return unpacked(kind, uid);
   const file = path(CACHE, `${kind}.glb`);
   if (existsSync(file)) return file;
   if (!token) throw new Error('SKETCHFAB_API_TOKEN is not set');
@@ -121,6 +132,25 @@ async function download(kind, uid) {
   if (!r.ok) throw new Error(`${kind}: download ${r.status}`);
   await writeFile(file, Buffer.from(await r.arrayBuffer()));
   return file;
+}
+
+async function unpacked(kind, uid) {
+  const dir = path(CACHE, `${kind}.gltf`);
+  const find = () => readdirSync(dir, { recursive: true }).find((f) => f.endsWith('.gltf'));
+  if (existsSync(dir) && find()) return path(dir, find());
+  if (!token) throw new Error('SKETCHFAB_API_TOKEN is not set');
+  const { gltf } = await json(`${API}/${uid}/download`, { Authorization: `Token ${token}` });
+  if (!gltf?.url) throw new Error(`${kind}: no glTF archive to download`);
+  const r = await fetch(gltf.url);
+  if (!r.ok) throw new Error(`${kind}: download ${r.status}`);
+  for (const [name, bytes] of Object.entries(unzipSync(new Uint8Array(await r.arrayBuffer())))) {
+    if (name.endsWith('/')) continue;
+    const to = path(dir, name);
+    if (!to.startsWith(dir + sep)) throw new Error(`${kind}: ${name} leaves the archive`);
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, bytes);
+  }
+  return path(dir, find());
 }
 
 // who made it, from the model's public page
@@ -277,7 +307,7 @@ const simplified = (tris) => (doc) => {
 };
 
 async function bring(io, kind, spec) {
-  const src = await download(kind, spec.uid);
+  const src = await download(kind, spec.uid, (spec.maps ?? 0) > 1024);
   const doc = await io.read(src);
   doc.setLogger(new Logger(Logger.Verbosity.ERROR));
   const root = doc.getRoot();
