@@ -63,13 +63,16 @@ export const skipTo = (p, t, { cruise = false } = {}) => Math.max(t, cruise && p
 export const CRUISE_MOST = 20000;
 export const cruiseLeft = ({ since, now, made }) => (made ? 0 : Math.max(0, CRUISE_MOST - Math.max(0, now - since)));
 
-// How often the cockpit draws in a cruise (in display beats): while its
-// frames come on time, as often as it did; once they're held up (the gap
-// between them half a beat past what was asked, the chip saturated), a beat
-// less often, down to every CRUISE_CADENCE-th, so the universe being made
-// underneath, what the cruise waits on, has the chip between.
-export const CRUISE_CADENCE = 4;
-export const cruiseCadence = (gap, beat, cadence) => (gap > (cadence + 0.5) * beat ? Math.min(CRUISE_CADENCE, cadence + 1) : cadence);
+// How often the cockpit draws in a cruise: as often as the launch did, at
+// the screen's rate, never less. It used to draw a beat less often once its
+// frames were held up, down to every fourth, to give the universe being made
+// underneath the chip between: 15 frames a second in the tunnel, which the
+// owner saw as the lag (2026-12-16, "while they jump and are in hyperspace
+// (which should be smooth no lag it loads the world"). The making takes its
+// slices between the frames instead (universe/prepFrame.js, a step a frame
+// while the cruise waits on it), and a held frame is a held frame, not
+// seconds of a slower tunnel.
+export const cruiseCadence = (cadence) => cadence;
 
 // The flash: up hard in the last moments before the peak, gone by the end.
 export function flashAt(p, t) {
