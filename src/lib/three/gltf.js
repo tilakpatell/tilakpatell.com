@@ -296,17 +296,16 @@ export function tune(material, { roughness = null, metalness = null, metalNames 
 // 0.5: F0 = 0.16 × 0.5² = 0.04; the owner's bf2-web,
 // WebPort/validation/2026-10-16-pbr-material-models; a tenth metallic, as it
 // was, only darkened the paint and tinted its glint); the parts named as
-// metal (not the hull or its plates, which are painted on a ship) metal, 1:
-// a surface is paint or metal, never between (0.65 was a dim mirror with a
-// third of its paint left); and the space round it in the hull the scene's
-// own, 1 (it was 1.3, brighter than the scene, a sky no camera meters). The
-// map's ships are read into these classes by lib/three/shipClass.js, which
-// adds glass and the floors under paint and metal.
+// metal (not the hull or its plates, which are painted on a ship) 0.65; and
+// the space round it in the hull a little brighter than the scene's own,
+// 1.3, so the hull catches the stars. (That last only where a material wears
+// an environment of its own, a station's inside: three r186 gives one lit by
+// scene.environment the scene's environmentIntensity, whatever its own.)
 export const SHIP_PROFILE = {
   roughness: [0.42, 0.6],
-  metalness: { metal: 1, paint: 0 },
+  metalness: { metal: 0.65, paint: 0 },
   metalNames: /metal|steel|iron|chrome|gold|silver|brass|copper|alumin|titan|trim|engine|exhaust|thruster|nozzle|gun|cannon|barrel|pipe/i,
-  envMapIntensity: 1,
+  envMapIntensity: 1.3,
   // The hull's light (livery.js reads it): the key at full, the rim at a
   // half, the fill at 0.6. A quarter made every ship you fly (the RV, the
   // cruiser) black on the side away from its star, which the chase camera

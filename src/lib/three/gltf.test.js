@@ -83,9 +83,9 @@ describe('the hero ships’ finish', () => {
     expect(hull.roughness).toBe(0.6);
     expect(hull.metalness).toBe(0); // (paint: a dielectric)
     expect(trim.roughness).toBe(0.42);
-    expect(trim.metalness).toBe(1); // (metal or paint, never between)
-    expect(hull.envMapIntensity).toBe(1); // (the scene's own sky)
-    expect(trim.envMapIntensity).toBe(1);
+    expect(trim.metalness).toBe(0.65);
+    expect(hull.envMapIntensity).toBe(1.3);
+    expect(trim.envMapIntensity).toBe(1.3);
   });
 
   it('the ship profile’s light: key 1, fill 0.6 (so a ship’s shadow side still reads), rim a half', () => {

@@ -544,10 +544,11 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           // materials is taken for an engine light.
           if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
           // Each read as what it is (lib/three/shipClass.js): paint, bare metal, glass or a light, never a half
-          // metal, glass never rough, black paint never a hole, the sky in it the scene's own. Not a paint this
-          // file has finished above, nor the Star Destroyer's, the captain's own file's paint and steel (AS_MADE).
+          // metal, glass never rough, black paint never a hole, the sky in it the scene's own, 1 (not the ship
+          // profile's half metal 0.65 or its sky at 1.3). Not a paint this file has finished above, nor the Star
+          // Destroyer's, the captain's own file's paint and steel (AS_MADE): those keep their own and the sky at 1.
           if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
-          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
+          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? 1;
           sharpenMaterial(m);
           // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,
           // bright at full thrust, never the 3.3 times white the throttle drove it to. And it is a light, not a
