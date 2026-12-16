@@ -877,7 +877,21 @@ vec3 trPatchAt(vec2 p,float range) {
       height=mix(height,height*.55+dune,uDesert);
     }
     height+=trSand*(wind*.65+wind*wind*.21);
-${elevated('relief')?``:`    height-=abs(ridge+.22*drift)*(.65+4.1*trPeak);
+${elevated('cover')?`    if(uKind==6.){
+      // Sastrugi: snow the wind has cut into ridges a few metres long and a hand or two high, sharp to
+      // windward, their line wandering as the wind does; they lie where the drift is deep and are gone
+      // where the ice is scoured bare (the same drift the cover's layers read: cover.js's coverBare).
+      float turn=fract(uSeed*.137)*6.2831853;
+      vec2 along=vec2(cos(turn),sin(turn));
+      // (the line wanders by an offset across the wind: turning the axes themselves would shear
+      // the whole patch, whose coordinates run to thousands)
+      vec2 s=vec2(dot(p,along),dot(p,vec2(-along.y,along.x))+2.6*broad+1.2*ridge);
+      float cut=trField(vec2(s.x*.21,s.y*.47)+3.7+.8*drift)+.45*trField(vec2(s.x*.52,s.y*1.3)+11.3);
+      float crest=1.-min(1.,abs(cut)*1.25);
+      float deep=1.-smoothstep(-.5,.6,drift);
+      height+=(.17*crest*crest-.05)*deep+.012*trField(vec2(s.x*1.1,s.y*3.4));
+    }
+`:``}${elevated('relief')?``:`    height-=abs(ridge+.22*drift)*(.65+4.1*trPeak);
 `}    float stone=0.;
     if(range<490.) {
       float talus=clamp(.29+.27*ridge+.25*drift-.13*trSand,.075,.65);
@@ -1969,7 +1983,7 @@ ${elevated('cover')?'    pasture*=cvTurf;\n':''}    vec3 field=mix(vec3(.05,.086
   float soil=uKind==0.?.94:uKind==2.?.83:.78;
   float perceptual=mix(mix(soil,.59,rock),.48,ice);
   perceptual=clamp(perceptual-.16*grain.w+.041*drift+.13*trSand,.31,.98);
-  perceptual=mix(perceptual,clamp(finish,.38,.94),.62*scan*(1.-uSoil));
+  perceptual=mix(perceptual,clamp(finish,${elevated('cover')?`.1`:`.38`},.94),.62*scan*(1.-uSoil));
   perceptual=mix(perceptual,.18,clamp(.29*uRegion.z+puddle,0.,.96));
   perceptual=mix(perceptual,.245,lavaGloss);
   float alpha=perceptual*perceptual;
