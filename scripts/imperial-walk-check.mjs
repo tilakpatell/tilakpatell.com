@@ -136,7 +136,7 @@ try {
   // through the opening (src/runtime/imperial/deckDoor.js, doorView.js); a picture each side
   await doorOpen('door-open-from-the-passage', [0.3, -16.3], 0);
   await walkThrough('corridor', 'bridge', [0.3, -17.1], 0);
-  await doorOpen('door-open-from-the-bridge', [0.3, 6.7], Math.PI);
+  await doorOpen('door-open-from-the-bridge', [0.3, 7.1], Math.PI);
   const end = await state();
   report.built = end.built;
   if (!end.built.includes('bridge') || !end.built.includes('corridor')) fails.push(`both rooms should stand built at the door: ${end.built}`);
