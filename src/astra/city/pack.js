@@ -3,7 +3,8 @@
 // Two float textures: a directory with a texel a block, and the lots, four
 // texels each. Everything is in the district's grid frame: metres from the
 // district's centre, turned by the pattern's angle, z up from its ground.
-import { shaftOf, stackOf } from './decks.js';
+import { shaftIn } from './city.js';
+import { stackOf } from './decks.js';
 import { TIERS } from './massing.js';
 import { AVENUE } from './streets.js';
 import { blockOf } from './tables.js';
@@ -43,7 +44,7 @@ export function packDistrict(district, g, ground) {
   const p = district.pattern, cut = p.diagonal !== null && p.diagonal !== undefined;
   // The avenue's normal in the grid frame.
   const a = cut ? p.diagonal - p.angle : 0;
-  const stack = stackOf(g.profile, district.law), shaft = shaftOf(district, g.profile), at = shaft ? toGrid(district, [shaft.x, shaft.y, 0]) : [0, 0];
+  const stack = stackOf(g.profile, district.law), shaft = shaftIn(district, g, ground), at = shaft ? toGrid(district, [shaft.x, shaft.y, 0]) : [0, 0];
   return {
     dir, dirSize: [ni, nj], lots, lotsSize: [LOTS_WIDE, high], count: rows.length,
     uniforms: {

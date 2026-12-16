@@ -140,7 +140,7 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
         float hit = ctBox(o, d, vec3(cell.x * pitch.x + wlo * .5, cell.y * pitch.y + vlo * .5, -depth), vec3((cell.x + 1.) * pitch.x - whi * .5, (cell.y + 1.) * pitch.y - vhi * .5, 0.));
         if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 1.; bestLot = vec4(0.); }
       }
-      for (int side = 0; side < 2; side++) for (int level = 0; level < ${STACK_LEVELS}; level++) {
+      if (block.w >= 2.) for (int side = 0; side < 2; side++) for (int level = 0; level < ${STACK_LEVELS}; level++) {
         if (float(level) >= stack.y) break;
         float top = -float(level) * stack.x;
         if (low > top) continue;
@@ -166,7 +166,7 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
         }
       }
     }
-    if (uCtLanes > .5 && grid.w != grid.z) {
+    if (uCtLanes > .5 && grid.w != grid.z && block.w >= 2.) {
       float until = best >= 0. ? min(leave, best) : leave;
       for (int side = 0; side < 2; side++) for (int band = 0; band < ${LANES.bands}; band++) {
         float h = ${f(LANES.first)} + ${f(LANES.step)} * float(band);
@@ -178,11 +178,14 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
           if (A < 1.e-9) continue;
           float ts = -((oa - centre) * da + (o.z - h) * d.z) / A;
           if (ts < t || ts >= until) continue;
-          float dmin = length(vec2(oa + da * ts - centre, o.z + d.z * ts - h)), heading = mod(line + float(band), 2.) == 0. ? 1. : -1.;
-          float r = 1.5 + .0015 * ts, x = clamp(ts / ${f(LANES.far)}, 0., 1.), w = x * x * (3. - 2. * x);
+          float dmin = length(vec2(oa + da * ts - centre, o.z + d.z * ts - h));
+          float r = ${f(LANES.size)} + ${LANES.spread} * ts;
+          if (dmin > 5. * r) continue;
+          float x = clamp(ts / ${f(LANES.far)}, 0., 1.), w = x * x * (3. - 2. * x);
+          float heading = mod(line + float(band), 2.) == 0. ? 1. : -1.;
           float run = ((ob + db * ts) * heading - ${f(LANES.speed)} * uCtTime) / ${f(LANES.spacing)} + ctUnit4(seed, 81, axis, int(line), band);
           float off = (fract(run) - .5) * ${f(LANES.spacing)}, blob = exp(-(off * off) / ${f(2 * LANES.length * LANES.length)});
-          float glow = mix(blob, ${LANE_MEAN}, w) * exp(-(dmin * dmin) / (2. * r * r)) * (1.5 / r);
+          float glow = mix(blob, ${LANE_MEAN}, w) * exp(-(dmin * dmin) / (2. * r * r)) * (${f(LANES.size)} / r);
           if (heading * db < 0.) ctLanes.x += glow; else ctLanes.y += glow;
         }
       }

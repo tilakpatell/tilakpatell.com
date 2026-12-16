@@ -10,7 +10,7 @@ import { districtAt } from '../districts.js';
 import { cityWalkGLSL } from '../glsl.js';
 import { packDistrict, toGrid } from '../pack.js';
 import { castDistrict } from '../walk.js';
-import { shaftOf } from '../decks.js';
+import { shaftIn } from '../city.js';
 
 const W = 192, H = 108, REACH = 5000;
 // A vertical city: levels of 150 m, shafts, lanes. (A city with one ground is the same walk with the stack empty.)
@@ -23,7 +23,7 @@ const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 for (let k = 0; k < 400000 && found.length < 5; k++) {
   const z = 2 * r() - 1, a = 2 * Math.PI * r(), q = Math.sqrt(1 - z * z), d = districtAt([q * Math.cos(a), z, q * Math.sin(a)], g).district;
   if (!d.pattern || found.includes(d)) continue;
-  const avenue = d.pattern.diagonal !== null, shaft = !!shaftOf(d, g.profile);
+  const avenue = d.pattern.diagonal !== null, shaft = !!shaftIn(d, g);
   if (found.length === 4 && !shaft) continue;
   if (found.length < 4 && found.some((f) => f.kind === d.kind) && !(avenue && !found.some((f) => f.pattern.diagonal !== null))) continue;
   found.push(d);
@@ -49,7 +49,7 @@ await tab.setContent(page);
 let bad = 0, rays = 0, hits = 0;
 for (const district of found) {
   const packed = packDistrict(district, g);
-  const sh = shaftOf(district, g.profile);
+  const sh = shaftIn(district, g);
   // Over the shaft when there is one, looking down into it; else across the district and into its canyons.
   const yaw = 0.7, pitch = sh ? -0.75 : -0.38, eye = sh ? [sh.x - 500, sh.y - 420, 380] : [-900, -700, 420];
   const fwd = [Math.cos(yaw) * Math.cos(pitch), Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)], right = [Math.sin(yaw), -Math.cos(yaw), 0];

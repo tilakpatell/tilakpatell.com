@@ -217,6 +217,7 @@ export function districtAt(direction, g, ground) {
     }
     const s = cellOf(centre, g.ns);
     made = {
+      shaft: undefined,
       f: c.f, i: c.i, j: c.j, id, centre, e1, e2, value, kind, law, pattern, borders,
       width: angleBetween(east, west) * g.radius, depth: angleBetween(north, south) * g.radius,
       age: ageAt(centre, g), lamp: lampOf(ageAt(centre, g), unit(s.f, s.i, s.j, g.seed, SALT.lamp)), sector: [s.f, s.i, s.j],

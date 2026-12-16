@@ -39,17 +39,19 @@ export function shaftOf(district, profile) {
 
 // Traffic that flies keeps to lanes: over every collector street, `bands` lanes
 // one above another, each with one heading, neighbours opposed.
-export const LANES = Object.freeze({ bands: 4, first: 80, step: 110, spacing: 55, speed: 70, length: 4, far: 6000 });
+export const LANES = Object.freeze({ bands: 4, first: 80, step: 110, spacing: 55, speed: 70, length: 2, far: 6000, size: 0.35, spread: 0.0009 });
 export const laneHeight = (band) => LANES.first + LANES.step * band;
 export const laneHeading = (line, band) => ((((line + band) % 2) + 2) % 2 === 0 ? 1 : -1);
 // A lane's light where a ray passes `dmin` metres from it, `t` metres along the
 // ray, at `s` metres along the lane: a blob a craft near by, their steady share
-// far off (the same light in sum), in a glow that widens with distance and
-// thins as it widens.
+// far off (the same light in sum), in a glow a craft's lamp wide that widens with distance and
+// thins as it widens. Nothing past five widths.
 export const LANE_MEAN = LANES.length * Math.sqrt(2 * Math.PI) / LANES.spacing;
 export function laneGlow(seed, axis, line, band, s, t, dmin, time) {
-  const r = 1.5 + 0.0015 * t, x = Math.min(1, Math.max(0, t / LANES.far)), w = x * x * (3 - 2 * x);
+  const r = LANES.size + LANES.spread * t;
+  if (dmin > 5 * r) return 0;
+  const x = Math.min(1, Math.max(0, t / LANES.far)), w = x * x * (3 - 2 * x);
   const along = (s * laneHeading(line, band) - LANES.speed * time) / LANES.spacing + unit(seed, 81, axis, line, band);
   const off = (along - Math.floor(along) - 0.5) * LANES.spacing, blob = Math.exp(-(off * off) / (2 * LANES.length * LANES.length));
-  return (blob + (LANE_MEAN - blob) * w) * Math.exp(-(dmin * dmin) / (2 * r * r)) * (1.5 / r);
+  return (blob + (LANE_MEAN - blob) * w) * Math.exp(-(dmin * dmin) / (2 * r * r)) * (LANES.size / r);
 }

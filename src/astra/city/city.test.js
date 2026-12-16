@@ -543,6 +543,7 @@ describe('a capital, its precincts and the map', async () => {
 describe('a vertical city: decks, bridges, shafts and lanes', async () => {
   const { BRIDGE_FILL, LANES, LANE_MEAN, SHAFT_SHARE, SLOT, bridgeAt, laneGlow, laneHeading, laneHeight, shaftOf, stackOf } = await import('./decks.js');
   const { castDistrict } = await import('./walk.js');
+  const { shaftIn } = await import('./city.js');
   const tall = { ...PLANET, rise: 2, levels: 150, shafts: true, skylanes: true };
   const g = gridOf(tall, R), flat = gridOf({ ...PLANET, rise: 2 }, R);
   const built = [];
@@ -572,16 +573,19 @@ describe('a vertical city: decks, bridges, shafts and lanes', async () => {
     expect(some / n).toBeGreaterThan(BRIDGE_FILL - 0.02); expect(some / n).toBeLessThan(BRIDGE_FILL + 0.02);
   });
   it('cuts a shaft through one built district in eight, inside the district, and no lot stands in it', () => {
-    const with_ = built.filter((d) => shaftOf(d, tall));
-    expect(with_.length / built.length).toBeGreaterThan(SHAFT_SHARE * 0.5); expect(with_.length / built.length).toBeLessThan(SHAFT_SHARE * 1.7);
+    const drawn = built.filter((d) => shaftOf(d, tall)), with_ = built.filter((d) => shaftIn(d, g));
+    expect(drawn.length / built.length).toBeGreaterThan(SHAFT_SHARE * 0.5); expect(drawn.length / built.length).toBeLessThan(SHAFT_SHARE * 1.7);
+    // Most of those lie wholly on their own district's ground and are kept; the rest are let go.
+    expect(with_.length).toBeGreaterThan(drawn.length * 0.4); expect(with_.length).toBeLessThanOrEqual(drawn.length);
+    for (const d of with_) expect(drawn).toContain(d);
     expect(shaftOf(built[0], PLANET)).toBeNull();
     for (const district of with_.slice(0, 12)) {
-      const sh = shaftOf(district, tall);
+      const sh = shaftIn(district, g);
       expect(sh.radius).toBeGreaterThanOrEqual(180); expect(sh.radius).toBeLessThan(500); expect(sh.depth).toBeGreaterThanOrEqual(900);
       expect(Math.hypot(sh.x, sh.y) + sh.radius).toBeLessThan(0.5 * Math.min(district.width, district.depth));
       for (let k = 0; k < 40; k++) {
         const a = unit(k, 1) * 2 * Math.PI, r = Math.sqrt(unit(k, 2)) * sh.radius * 0.98, c = cityAt(toDirection(district, sh.x + Math.cos(a) * r, sh.y + Math.sin(a) * r), g);
-        if (c.district !== district) continue;
+        expect(c.district).toBe(district);
         expect(c.kind).toBe('shaft'); expect(c.roof).toBe(0); expect(c.floor).toBe(-sh.depth);
       }
       // A ray straight down the shaft's middle meets nothing on the way.
@@ -623,7 +627,8 @@ describe('a vertical city: decks, bridges, shafts and lanes', async () => {
     const n = 20000;
     for (let k = 0; k < n; k++) near += laneGlow(5, 0, 8, 1, k * 0.731, 0, 0, 2.5);
     expect(near / n).toBeCloseTo(LANE_MEAN, 2);
-    expect(laneGlow(5, 0, 8, 1, 123, LANES.far, 0, 2.5)).toBeCloseTo(LANE_MEAN * 1.5 / (1.5 + 0.0015 * LANES.far), 9);
+    expect(laneGlow(5, 0, 8, 1, 123, LANES.far, 0, 2.5)).toBeCloseTo(LANE_MEAN * LANES.size / (LANES.size + LANES.spread * LANES.far), 9);
+    expect(laneGlow(5, 0, 8, 1, 123, 100, 40, 2.5)).toBe(0);
     // It moves: the same place a moment later is a different point of the stream.
     expect(laneGlow(5, 0, 8, 1, 10, 0, 0, 0)).not.toBe(laneGlow(5, 0, 8, 1, 10, 0, 0, 0.2));
     // A ray across a district gathers lane light only when the city has lanes.
@@ -634,7 +639,7 @@ describe('a vertical city: decks, bridges, shafts and lanes', async () => {
       castDistrict(district, g, [0, 0, 500], dir, { light, time: 1 });
       castDistrict(districtAt(district.centre, flat).district, flat, [0, 0, 500], dir, { light: dark, time: 1 });
     }
-    expect(light.toward + light.away).toBeGreaterThan(0.5);
+    expect(light.toward + light.away).toBeGreaterThan(0.01);
     expect(light.toward).toBeGreaterThan(0); expect(light.away).toBeGreaterThan(0);
     expect(dark.toward + dark.away).toBe(0);
   });
