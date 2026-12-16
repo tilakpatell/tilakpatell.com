@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
+import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, KEY_LEAP, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, keyEase, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
 import { HOME_RADIUS, POSITIONS, SUN } from './layout';
 
 const FLOOR = 0.9; // (the key's least: lighting.js's)
@@ -333,4 +333,24 @@ it('uses the same adapted stellar spectrum as generated orbit and daylight', () 
   expect(key('M').colour[0]).toBeGreaterThan(key('M').colour[2]);
   expect(key('B').colour[2]).toBeGreaterThan(key('B').colour[0]);
   expect(key('B').strength).toBeCloseTo(key('M').strength);
+});
+
+describe('the key, turning toward its star', () => {
+  it('eases as the camera flies, and turns at once after a leap, at the start and for reduced motion', () => {
+    const at = [1000, 0, -500];
+    // (the pulse drive's 300 a second for a tenth of a second: flown, eased)
+    expect(keyEase({ dt: 0.1, from: at, to: [at[0] + 30, at[1], at[2]] })).toBeCloseTo(0.2, 6);
+    // (a pose or a jump's arrival in the main belt, 300,000 units on: at once)
+    expect(keyEase({ dt: 0.1, from: at, to: [-299268, 0, 205067] })).toBe(Infinity);
+    expect(keyEase({ dt: 0.1, from: at, to: [at[0] + KEY_LEAP + 1, at[1], at[2]] })).toBe(Infinity);
+    expect(keyEase({ dt: 0.1, from: at, to: [at[0] + KEY_LEAP - 1, at[1], at[2]] })).toBeCloseTo(0.2, 6);
+    expect(keyEase({ dt: 0.1, first: true })).toBe(Infinity);
+    expect(keyEase({ dt: 0.1, reduced: true, from: at, to: at })).toBe(Infinity);
+    // (the key's strength steps by the same k, scene.js's clamp: after a leap it is the new place's at once)
+    const step = (from, want, k) => from + Math.max(-k, Math.min(k, want - from));
+    expect(step(2.35, 1.18, keyEase({ dt: 0.1, from: at, to: [-299268, 0, 205067] }))).toBeCloseTo(1.18, 6);
+    expect(step(2.35, 1.18, keyEase({ dt: 0.1, from: at, to: at }))).toBeCloseTo(2.15, 6);
+    // (no place yet: eased)
+    expect(keyEase({ dt: 0.05 })).toBeCloseTo(0.1, 6);
+  });
 });

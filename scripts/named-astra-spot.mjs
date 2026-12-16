@@ -12,6 +12,8 @@
 //   --coast: only spots with sea in view (between a tenth and two thirds of the ring)
 //   --places "x,z,r;x,z,r" with --at: each place's height and its steepest fall across its own r, metres from the spot
 
+// (Astra's switches first, as every site file that reaches Astra: the ground measured is the ground the site draws)
+import '../src/lib/space/astraSwitches.js';
 import { lookup } from '../src/astra/expedition.js';
 import { heightOn, hostedOf } from '../src/lib/land/flight/hosted.js';
 import { chartOf } from '../src/lib/land/flight/sphere.js';
