@@ -30,7 +30,8 @@ export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cov
 // relief's lattices, so it does nothing without 'relief'.
 // 'landforms' lays forms with a cause over the relief (landforms.js: craters by a size law, ice ridges and
 // cracks); it rides the relief's lattices too, so it does nothing without 'relief'.
-// 'streams' cuts the levels of drainage below the network's (streams.js) into a wet world's land.
+// 'streams' cuts the levels of drainage below the network's (streams.js) into a wet world's land; it
+// ends its coarsest rivers on the network's floors, so it does nothing without 'drainage'.
 export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','landforms','streams']
 const on=Object.create(null)
 for(const name of ELEVATIONS)on[name]=false
