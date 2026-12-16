@@ -103,14 +103,17 @@ describe('the new rooms’ watches', () => {
 
 describe('Admiral Piett on the bridge', () => {
   const piett = BRIDGE_CREW.find((p) => p.known === 'piett');
-  it('is the one known person of the watch, on the game’s own officer, at 1.73 m, with no line of his own here', () => {
+  it('is the one known person of the watch, the generated admiral at the 1.73 m he was made at, with no line of his own here', () => {
     expect(BRIDGE_CREW.filter((p) => p.known).length).toBe(1);
-    expect(piett).toMatchObject({ kind: 'officer', height: 1.73 });
+    expect(piett.kind).toBe('admiral');
+    // (his body is made at his height: it is not scaled)
+    expect(piett.height).toBeUndefined();
+    expect(scaleFor(piett.height)).toBe(1);
     expect(piett.line).toBeUndefined();
-    expect(scaleFor(piett.height) * BODY_HEIGHT).toBeCloseTo(1.73);
+    expect(scaleFor(1.73) * BODY_HEIGHT).toBeCloseTo(1.73);
     expect(scaleFor(undefined)).toBe(1);
   });
-  it('wears a fleet officer’s olive-grey over the game’s own cloth: tunic, breeches and cap, nothing else', () => {
+  it('keeps the other body ready: the game’s officer in a fleet officer’s olive-grey (tunic, breeches and cap, nothing else)', () => {
     expect(UNIFORM).toEqual(['M_Torso_05', 'M_Leg_03', 'SP_ImperialOfficer_Hat_mat_hat']);
     const [r, g, b] = [OLIVE_GREY >> 16, (OLIVE_GREY >> 8) & 255, OLIVE_GREY & 255];
     expect(g).toBeGreaterThan(r);
