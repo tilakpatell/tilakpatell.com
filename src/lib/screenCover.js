@@ -34,24 +34,3 @@ export function setScreenCover(owner, on) {
 
 export const screenCovered = () => owners.size > 0;
 
-// A world that draws its own frames (the universe map, the galaxy, the Curve:
-// their step is in their draw, so the runtime's slower beat, runtime/
-// coverBeat.js, passes them by) thins only its render under a whole cover, by
-// the same count: the first beat under it drawn, then every `every`th, and
-// the first beat after it, so what the cover lifts off is fresh. Its step
-// goes on every beat. The jump's tunnel and the great portals' crossings were
-// drawn over a map rendered whole each frame (the owner, 2026-12-16: “the
-// animation tunnels are laggy”).
-//
-// createCoverSkip(every = 4, opaque = screenOpaque) → skip() → true: this beat's render goes by
-export const COVER_SKIP_EVERY = 4;
-export function createCoverSkip(every = COVER_SKIP_EVERY, opaque = screenOpaque) {
-  let n = 0;
-  return () => {
-    if (!opaque()) {
-      n = 0;
-      return false;
-    }
-    return n++ % every !== 0;
-  };
-}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { REACH, apart, clearOf } from './beltSow';
 import { beltRocks } from './belt';
 import { beltRocks as nodeRocks } from './beltNodes';
-import { BELT } from './layout';
+import { HOME_BAND } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { HOME_OUT } from './layout';
 
@@ -20,7 +20,7 @@ const overlaps = (rocks) => {
 
 describe('the belt is sown apart', () => {
   it('leaves no two rocks of the home belt through each other, on any screen', () => {
-    for (const small of [false, true]) expect(overlaps(beltRocks({ small, band: BELT, count: HOME_COUNT })), String(small)).toBe(0);
+    for (const small of [false, true]) expect(overlaps(beltRocks({ small, band: HOME_BAND, count: HOME_COUNT })), String(small)).toBe(0);
   });
 
   it('keeps each rock where it was drawn but for the push, and in its band', () => {

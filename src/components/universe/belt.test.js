@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { beltRocks } from './belt';
 import { DEBRIS_DRIFT, debrisRocks } from './deepspace';
-import { BELT, RIM } from './layout';
+import { HOME_BAND, RIM } from './layout';
 import { ROCK_SCALE } from './scale';
 import { ROCK_HIT } from './rockHits';
 
 // (a band of the belt's place whose rocks haven't grown: what the belt was)
-const UNGROWN = { ...BELT, grow: 1 };
+const UNGROWN = { ...HOME_BAND, grow: 1 };
 
 describe('beltRocks', () => {
   it('places as many rocks as the belt draws, fewer on a small screen', () => {
@@ -41,9 +41,9 @@ describe('beltRocks', () => {
   it('keeps every rock inside its band', () => {
     for (const r of beltRocks()) {
       const d = Math.hypot(r.x, r.z);
-      expect(d).toBeGreaterThanOrEqual(BELT.inner - 1e-6);
-      expect(d).toBeLessThanOrEqual(BELT.outer + 1e-6);
-      expect(Math.abs(r.y)).toBeLessThanOrEqual(BELT.height / 2 + 1e-6);
+      expect(d).toBeGreaterThanOrEqual(HOME_BAND.inner - 1e-6);
+      expect(d).toBeLessThanOrEqual(HOME_BAND.outer + 1e-6);
+      expect(Math.abs(r.y)).toBeLessThanOrEqual(HOME_BAND.height / 2 + 1e-6);
     }
   });
 

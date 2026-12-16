@@ -50,7 +50,9 @@ export default Object.freeze({
       Object.freeze({ id: 'glass-garden', name: 'The Glass Garden', at: Object.freeze([-1500, 0]), r: 160, edge: 70 }),
     ]),
     palette: Object.freeze({ low: '#cfdde8', high: '#f2f6fa', rock: '#6f8296', accent: '#a9d3ea', skyLow: '#dfeaf4', skyHigh: '#3f7fc4' }),
-    clutter: Object.freeze([Object.freeze({ kind: 'rock', perKm2: 26 })]),
+    // (no kit clutter: its rocks are brown boulders of a temperate world, seen at 4K on the ice sheet; what lies
+    // on this ice is the Glass Garden's forms and Astra's own)
+    clutter: Object.freeze([]),
     landmarks: Object.freeze([
       Object.freeze({ id: 'cutting-works', at: 'cutting-works', parts: CAMP }),
       Object.freeze({ id: 'lantern-station', at: 'lantern-station', parts: Object.freeze([model('station', 40, { centre: true, ultra: `${G}-station.ultra.glb` }), made('lampmast', 9, [[30, 25, 0], [-28, 22, 2]], { along: 'y' })]) }),
