@@ -12,7 +12,8 @@
 // It is built the first time you come within NEAR_BUILD of it: the kit's
 // painted surfaces at the level's size (lib/three/built/roomRules.js), its
 // library and the exterior, imported then, so the map's bundle does not
-// carry them. Until then, and where the page has no canvas, a plain box its
+// carry them, and built a step a frame (hullSteps.js: a surface a frame, the
+// pieces, their programs compiled off the frame, then shown). Until then, and where the page has no canvas, a plain box its
 // size stands in. Its materials are the kit's own, lit by the map's light
 // and sky as anything else there is: no room's cube (that is the inside's).
 //
@@ -22,6 +23,7 @@
 import * as THREE from 'three';
 import { METRE } from './foot';
 import { mouthAt, ownDoorAt } from './places/homeBays';
+import { createSteps } from './hullSteps';
 
 // each owner’s station’s hull, fetched as you come near (its module’s `stand` says where it stands in the dock’s frame)
 const EXTERIORS = Object.freeze({
@@ -63,11 +65,13 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
   let made = null; // { maps, L, ticks }
   let making = false;
   let gone = false;
+  let steps = null; // (the build a step a frame: hullSteps.js)
+  let seen = null; // (the camera of the last frame, what its programs are compiled against)
   const make = () => {
     if (making || typeof document === 'undefined') return;
     making = true;
     Promise.all([import('../../lib/three/built/maps'), import('../../lib/three/built/library'), import('../../lib/three/built/roomRules'), (EXTERIORS[u.id] ?? EXTERIORS.projects)()])
-      .then(([{ createMaps }, { createLibrary }, { levelOf }, { buildExterior }]) => {
+      .then(([{ createMaps }, { createLibrary }, { levelOf }, { buildExterior, SURFACES = [] }]) => {
         if (gone) return;
         const level = levelOf(tier);
         const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer });
@@ -76,10 +80,25 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
         ref.rotation.y = own.stand?.turn ?? Math.PI;
         ref.position.set(...(own.stand?.at ?? [0, 0, 0]));
         const ctx = { L, T: new Proxy({}, { get: (_, name) => maps.of(name) }), zones: { ext: { group: ref, tick: [] } }, noAO: [], noProbe: [] };
-        buildExterior(ctx);
-        dock.remove(stand);
-        dock.add(ref);
-        made = { maps, L, ticks: ctx.zones.ext.tick };
+        // (each of its surfaces painted on a frame of its own, then built, its programs compiled off the frame, then
+        // shown: all at once it held one frame 260 ms at Low and 410 at Ultra)
+        const top = () => {
+          let o = group;
+          while (o.parent) o = o.parent;
+          return o;
+        };
+        steps = createSteps(SURFACES, {
+          paint: (name) => maps.of(name),
+          build: () => buildExterior(ctx),
+          compile: renderer?.compileAsync ? () => seen && renderer.compileAsync(ref, seen, top()) : null,
+          show: () => {
+            if (gone) return;
+            dock.remove(stand);
+            dock.add(ref);
+            made = { maps, L, ticks: ctx.zones.ext.tick, ref };
+          },
+        });
+        made = { maps, L, ticks: [], ref }; // (freed with the hull even before it is shown)
       })
       .catch(() => {
         making = false; // (tried again as you come nearer)
@@ -106,6 +125,8 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
     // (its door is a field, always open: no blast doors, no lamps to turn)
     film() {},
     tick(t, camera) {
+      if (camera) seen = camera;
+      if (steps && !steps.shown() && !gone) steps.step();
       for (const f of made?.ticks ?? []) f(t, 1 / 60);
       if (!camera || !p.group.parent) return;
       camera.getWorldPosition(at);
@@ -125,6 +146,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
       for (const x of [standMat, standGeo]) x.dispose();
       // (the exterior's own merged pieces; its materials are the library's)
       dock.traverse((o) => o.geometry?.dispose());
+      if (made?.ref && !made.ref.parent) made.ref.traverse((o) => o.geometry?.dispose());
       made?.maps.dispose();
       made?.L.dispose();
     },

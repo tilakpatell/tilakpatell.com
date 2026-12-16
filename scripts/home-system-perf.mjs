@@ -45,7 +45,14 @@ if (!process.env.BASE) {
 
 // counted in the page: every frame's time, and the renderer's info at a phase's end
 const RECORD = () => {
-  const r = { frames: [], last: performance.now(), on: true };
+  const r = { frames: [], long: [], last: performance.now(), on: true };
+  // (main-thread stalls: what the page's own code held the frame for, the graphics chip apart)
+  try {
+    r.obs = new PerformanceObserver((l) => r.on && r.long.push(...l.getEntries().map((e) => Math.round(e.duration))));
+    r.obs.observe({ type: 'longtask' });
+  } catch {
+    /* no long tasks here */
+  }
   const step = (t) => {
     r.frames.push(t - r.last);
     r.last = t;
@@ -60,6 +67,45 @@ const COUNTS = () => {
   return { calls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries, programs: i.programs?.length ?? 0 };
 };
 
+// what the frame draws, by the scene's top-level things: meshes that pass the camera's frustum, their triangles
+// (instances counted), and those drawn though wholly hidden (opacity 0, or nothing visible under a hidden parent)
+const DRAWN = () => {
+  const d = window.__universeDebug;
+  const { scene, camera, THREE } = d;
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const by = {};
+  const seen = (o) => {
+    for (let p = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!o.isMesh && !o.isPoints && !o.isLine) return;
+    if (!seen(o)) return;
+    // (named by its named ancestors nearest the scene, two deep: the root group is one Group round everything)
+    const names = [];
+    for (let p = o; p && p !== scene; p = p.parent) if (p.name) names.unshift(p.name);
+    const key = names.slice(0, 2).join('/') || o.type;
+    const g = o.geometry;
+    const n = g?.index ? g.index.count / 3 : (g?.attributes?.position?.count ?? 0) / 3;
+    const k = (by[key] ??= { meshes: 0, inView: 0, tris: 0, culledOff: 0, clear: 0 });
+    k.meshes++;
+    if (o.frustumCulled === false) k.culledOff++;
+    if (!g?.boundingSphere) g?.computeBoundingSphere?.();
+    const inView = o.frustumCulled === false || (g?.boundingSphere && frustum.intersectsObject(o));
+    if (!inView) return;
+    k.inView++;
+    k.tris += Math.round(n * (o.isInstancedMesh ? o.count : 1));
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.every((m) => m && (m.opacity === 0 || m.visible === false))) k.clear++;
+  });
+  return Object.entries(by)
+    .filter(([, v]) => v.inView)
+    .sort((a, b) => b[1].tris - a[1].tris)
+    .slice(0, 25)
+    .map(([name, v]) => ({ name, ...v }));
+};
+
 const summary = (frames) => {
   const f = [...frames].sort((a, b) => a - b);
   const at = (q) => +(f[Math.min(f.length - 1, Math.floor(q * f.length))] ?? 0).toFixed(1);
@@ -70,7 +116,22 @@ const browser = await chromium.launch({ executablePath: findChromium() ?? undefi
 const report = { size: [W, H], software: !process.env.CHROME, rows: [] };
 try {
   for (const q of levels) {
-    const page = await browser.newPage({ viewport: { width: W, height: H } });
+    const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+    // (straight onto the map, as the station shots go: no intro, no tour, the map drawn even in software)
+    await ctx.addInitScript(() => {
+      const set = (k, v) => window.localStorage.setItem(k, v);
+      set('tp-intro', '1');
+      set('tp-start', '"universe"');
+      set('tp-sound', 'off');
+      set('tp-worlds', JSON.stringify('load'));
+      set('tp-software', JSON.stringify('on'));
+      set('tp-tour', 'skipped');
+      set('tp-map3d', 'force');
+      set('tp-universe-ship', JSON.stringify('falcon'));
+      set('tp-video', JSON.stringify({ v: 1, universeResolution: 'fixed' }));
+      window.__tpNoShaderChecks = true;
+    });
+    const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log(`[${q}] pageerror ${e.message}`));
     await page.goto(`${base}/?quality=${q}#/universe`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.renderer && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 600000 });
@@ -79,9 +140,10 @@ try {
       await page.evaluate(RECORD);
       if (act) await act();
       await page.waitForTimeout(ms);
-      const frames = await page.evaluate(() => ((window.__hsp.on = false), window.__hsp.frames.slice(1)));
+      const { frames, long } = await page.evaluate(() => ((window.__hsp.on = false), window.__hsp.obs?.disconnect(), { frames: window.__hsp.frames.slice(1), long: window.__hsp.long }));
       const after = await page.evaluate(COUNTS);
-      const row = { quality: q, phase: name, ...summary(frames), ...after, compiled: after.programs - before.programs };
+      const row = { quality: q, phase: name, ...summary(frames), longest: Math.max(0, ...long), stalls: long.length, stalled: long.reduce((a, b) => a + b, 0), ...after, compiled: after.programs - before.programs };
+      if (args.drawn) row.drawn = await page.evaluate(DRAWN);
       report.rows.push(row);
       console.log(JSON.stringify(row));
       if (args.shots) await page.screenshot({ path: join(out, `${q}-${name}.png`) });
@@ -100,23 +162,37 @@ try {
       4000,
     );
     await page.keyboard.up('KeyW');
+    // from ten kilometres out, flown in at the Home station (its hull is built from NEAR_BUILD, 60 hull lengths)
+    await phase(
+      'approach',
+      async () => {
+        await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const at = d.home.at('home');
+          const off = (0.027 * 10000) / Math.SQRT2;
+          d.teleport(at[0] + off, at[1], at[2] + off, Math.PI / 4, 0);
+        });
+        await page.keyboard.down('ShiftLeft');
+        await page.keyboard.down('KeyW');
+      },
+      12000,
+    );
+    await page.keyboard.up('KeyW');
+    await page.keyboard.up('ShiftLeft');
     // up to the Home station's hangar, nose on its door, a few hull lengths out
     await phase(
       'station',
       () =>
         page.evaluate(() => {
           const d = window.__universeDebug;
-          const bay = d.home.bay('home');
-          const m = bay?.mouth?.();
-          const at = m?.at ?? d.home.at('home');
-          const face = m?.face ?? [0, 0, 1];
-          const off = 0.027 * 260;
-          const p = [0, 1, 2].map((i) => at[i] + face[i] * off);
-          d.teleport(p[0], p[1] + 0.027 * 20, p[2], Math.atan2(-face[0], -face[2]), -0.08);
+          const at = d.home.at('home');
+          // 300 m out on a diagonal, nose on the station's middle
+          const off = 0.027 * 300;
+          d.teleport(at[0] + off, at[1] + 0.027 * 40, at[2] + off, Math.PI / 4, -0.1); // (headingTo(−off, −off): ship.js, heading 0 noses down −z)
         }),
       10000,
     );
-    await page.close();
+    await ctx.close();
   }
 } finally {
   await browser.close();
