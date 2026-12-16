@@ -731,13 +731,30 @@ float trCell=1., trSea=0., trSand=0., trPeak=0., trBase=0., trActive=0.${elevate
 float trLimit=1.,trLocalFade=0.;
 ${waveGLSL}
 
+${elevated('exact-taps')?`// Elevation 'exact-taps': the noise the ground's height reads is interpolated here, in full
+// precision, never by the GPU's filter, which cuts each weight to 8 bits on most parts: two
+// machines drew two grounds, up to 114 m apart, and neither was the CPU's (tests/height-gpu.mjs).
+// uv in the texture's units, as textureLod takes it.
+vec4 trTexel(vec2 uv){
+  vec2 p=uv*512.-.5,i=floor(p),f=p-i;
+  ivec2 a=ivec2(i);
+  return mix(mix(texelFetch(uTerrainNoise,a&511,0),texelFetch(uTerrainNoise,(a+ivec2(1,0))&511,0),f.x),
+             mix(texelFetch(uTerrainNoise,(a+ivec2(0,1))&511,0),texelFetch(uTerrainNoise,(a+1)&511,0),f.x),f.y);
+}
 float trN(vec3 p) {
+  vec3 i=floor(p), f=fract(p);
+  f=f*f*(3.-2.*f);
+  ivec2 t=ivec2(i.xy)+ivec2(37,17)*int(mod(i.z,512.));
+  vec2 rg=mix(mix(texelFetch(uTerrainNoise,t&511,0).rg,texelFetch(uTerrainNoise,(t+ivec2(1,0))&511,0).rg,f.x),
+              mix(texelFetch(uTerrainNoise,(t+ivec2(0,1))&511,0).rg,texelFetch(uTerrainNoise,(t+1)&511,0).rg,f.x),f.y);
+  return mix(rg.x,rg.y,f.z)*2.-1.;
+}`:`float trN(vec3 p) {
   vec3 i=floor(p), f=fract(p);
   f=f*f*(3.-2.*f);
   vec2 uv=(i.xy+vec2(37.,17.)*mod(i.z,512.)+f.xy+.5)/512.;
   vec2 rg=textureLod(uTerrainNoise,uv,0.).rg;
   return mix(rg.x,rg.y,f.z)*2.-1.;
-}
+}`}
 vec3 trWeights(vec3 n) {
   vec3 a=n*n;
   a=a*a*a;
@@ -754,7 +771,11 @@ vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y
        + textureLod(uTerrainNoise,uv.xy,lod).ba*w.z;
-}
+}${elevated('exact-taps')?`
+// (the height's own reads of the impact and carving atlases, level 0, interpolated exactly)
+vec2 trTriH(vec3 w,vec3 uv) {
+  return trTexel(uv.yz).ba*w.x+trTexel(uv.zx).ba*w.y+trTexel(uv.xy).ba*w.z;
+}`:``}
 ${earthGLSL}
 float trRelief() {
   float km=uKind==1.?8.5:uKind==2.?10.:6.;
@@ -812,7 +833,7 @@ vec2 trChannel=vec2(0.);
     float v=dot(n,cross(source.xyz,outlet.xyz))/H;
     float phi=fract(uSeed*.0625)*6.+float(i)*3.508;
     float bend=.27*sin(1.31*u+phi)+.133*sin(3.16*u+.64*phi)+.047*sin(6.94*u);
-    float grit=textureLod(uTerrainNoise,vec2(u,v)*.106+phi,0.).a-.55;
+    float grit=${elevated('exact-taps')?`trTexel(vec2(u,v)*.106+phi).a`:`textureLod(uTerrainNoise,vec2(u,v)*.106+phi,0.).a`}-.55;
     float w=v-bend-.078*grit-.019*sin(12.*u+phi);
     float lake=sqrt(u*u*.23+w*w)-.467-.299*grit;
     float pool=length(vec2((u-14.)*.66,w))-.341-.167*grit;
@@ -860,6 +881,8 @@ ${elevated('plates')?`      if(shelf>=.13){
 `:``}    } else {
       vec3 w=trWeights(n);
 ${(elevated('landforms')&&elevated('relief'))?`      float impact=0.;
+`:elevated('exact-taps')?`      float impact=1.3*(trTriH(w,n*(.011/H)+seed).x-128./255.)
+                 +.24*(trTriH(w,n*(.073/H)+seed).x-128./255.);
 `:`      float impact=1.3*(trTri(w,n*(.011/H)+seed,0.).x-128./255.)
                  +.24*(trTri(w,n*(.073/H)+seed,0.).x-128./255.);
 `}      h=.21*shelf+.08*trN(n*63.+off)+impact*(uKind==0.?1.:uKind==6.?.39:.23);
@@ -873,7 +896,7 @@ ${(elevated('landforms')&&elevated('relief'))?`      if(uKind!=1.)h+=trBasins(n,
     float ridge=.45-abs(trN(q*.24+off)+.33*trN(q*.61+off));
     if (uKind==1.&&h>.105) {
       float freq=exp2(floor(log2(max(1.,uRadius*.04))));
-      float carved=trTri(trWeights(n),n*freq+seed,0.).y-128./255.;
+      float carved=${elevated('exact-taps')?`trTriH(trWeights(n),n*freq+seed)`:`trTri(trWeights(n),n*freq+seed,0.)`}.y-128./255.;
       float folded=.36-abs(trN(q*.85+off)+.36*trN(q*2.7+off));
       trCarving=H*smoothstep(.105,.47,h)*.174*carved;
       h+=smoothstep(.105,.47,h)*(.242*ridge+.162*folded+.174*carved);
@@ -1231,14 +1254,12 @@ ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.${e
     float dh=t*(2.*b+t)/(r+pr);
     float local=tangentMix*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,t));
     float d=uClearance+dh-t*dot(rd,trLocalSlope);
-    if(local<1.){
+    if(local<1.${elevated('true-ground')?`||anchored`:``}){
 ${elevated('streams')&&elevated('drainage')?`      // Streams only lower the ground (their fill stays under a few metres),
       // so far above it the plain height bounds it and streams are skipped;
       // near it they are cut at this step's footprint.
       trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uPx;
 `:``}      float offset=trHeight(point/pr,H)*reliefScale;
-    if(local<1.${elevated('true-ground')?`||anchored`:``}){
-      float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
 ${elevated('true-ground')?`      // Near the ground: the world's ground measured from the ground under the
       // eye at every distance, the rule of the close march, never the eye's
