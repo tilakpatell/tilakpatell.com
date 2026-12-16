@@ -359,7 +359,13 @@ const finish = (kind, model) =>
   FINISH[kind] &&
   model.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!PAINTABLE[kind]?.test(m.name) || m.userData.finished) continue;
+      // (the X-wing's High and Ultra files bring their own metal-rough maps, baked: scripts/xwing-layers.mjs;
+      // its light cut has none and takes the paint's finish)
+      if (kind === 'xwing' && (m.roughnessMap || m.metalnessMap)) m.userData.finished = true;
+      else Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    }
   });
 
 // the models that take over from the built ships, when they load (the

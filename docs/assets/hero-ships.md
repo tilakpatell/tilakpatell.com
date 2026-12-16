@@ -13,7 +13,8 @@ Both are credited in `src/data/modelCredits.json` (`galaxy-xwinghd`, `galaxy-eta
 
 | File | Triangles | Draws | Maps | Bytes | Drawn |
 | --- | --- | --- | --- | --- | --- |
-| `public/models/galaxy/hero/xwing.glb` | 620,145 | 27 | colour 2,048 ×2 | 8.5 MB | High, Ultra, within 6 lengths |
+| `public/models/galaxy/hero/xwing.hq.glb` | 620,145 | 27 | colour 2,048 ×2; normal and occlusion-rough-metal 4,096 (the nose’s 2,048), baked | 17.1 MB | Ultra, within 6 lengths |
+| `public/models/galaxy/hero/xwing.glb` | 620,145 | 27 | colour 2,048 ×2; normal and occlusion-rough-metal 2,048 (the nose’s 1,024), baked | 11.6 MB | High, within 6 lengths |
 | `public/models/galaxy/hero/xwing.lo.glb` | 153,860 | 11 | colour 1,024 ×2 | 2.7 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
 | `public/models/galaxy/lod/xwing.glb`, `xwing65.glb` | 3,999 | 1 | none (vertex colour) | 26 KB | past 45 lengths |
 | `public/models/galaxy/hero/eta2.glb` | 369,032 | 2 | colour, metal-roughness, normal: 2,048 and 1,024 | 6.0 MB | High, Ultra, within 6 lengths |
@@ -42,7 +43,7 @@ The Eta-2’s light cut is made apart, from the committed `eta2.glb` alone (`--e
 
 ## The materials
 
-The X-wing came from an OBJ. Only its two colour maps are bound; every other surface was a flat MTL colour at roughness 0.6 and no metal. Each is given its physical values by name and renamed (`XWING`), so the galaxy’s `tune` leaves the painted hull alone: it makes any material named “engine” glow. The source has no normal or roughness maps, and none are made up.
+The X-wing came from an OBJ. Only its two colour maps are bound; every other surface was a flat MTL colour at roughness 0.6 and no metal. Each is given its physical values by name and renamed (`XWING`), so the galaxy’s `tune` leaves the painted hull alone: it makes any material named “engine” glow. The source has no normal or roughness maps. Since 2026-12-16 `scripts/xwing-layers.mjs` bakes them onto the cut from the original’s own OBJ (its surface, occlusion, and metal-rough from the colour maps), and the hull, wings and nose take their metal and roughness from those maps on High and Ultra; the light cut keeps the values below ([what landed](../superpowers/landed/asset-fidelity/2026-12-16-the-xwing-given-its-original-s-surface.md)).
 
 | Surfaces | Metal | Roughness | Else |
 | --- | --- | --- | --- |
@@ -66,7 +67,7 @@ The X-wing comes 12.262 long on z, nose to −z, 10.98 across the foils. The gal
 
 - The pilot’s seat still shows the game’s cockpit, fitted to the game’s exterior (`galaxy/cabs.js`, `cockpit/vehicles/game.js`). Seating it in this model’s own cockpit is not done.
 - The universe map’s X-wing traffic is still the game’s light cut (`universe/glbFleet.js`’s `GLB.xwing`; not done here).
-- No normal or roughness maps for the X-wing.
+- The X-wing’s fittings and 20,608 of its fuselage’s triangles have no UVs, so no baked map ([what is left](../superpowers/left/asset-fidelity/the-xwing-layers-proof-and-finish.md)).
 - Frame times on a graphics chip.
 
 ## Measured

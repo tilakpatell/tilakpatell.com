@@ -28,11 +28,10 @@
  {
   "group": "galaxy",
   "kind": "xwing",
-  "ultra": "/models/galaxy/surface/xwing.glb",
-  "high": "/models/galaxy/surface/xwing.glb",
-  "mid": "/models/galaxy/surface/xwing.lod1.glb",
-  "low": "/models/galaxy/surface/xwing.lod1.glb",
-  "max": "/models/galaxy/surface/xwing.max.glb"
+  "ultra": "/models/galaxy/hero/xwing.hq.glb",
+  "high": "/models/galaxy/hero/xwing.glb",
+  "mid": "/models/galaxy/hero/xwing.glb",
+  "low": "/models/galaxy/hero/xwing.glb"
  },
  {
   "group": "galaxy",
@@ -192,11 +191,10 @@
  {
   "group": "galaxy",
   "kind": "xwing65",
-  "ultra": "/models/galaxy/surface/xwing.glb",
-  "high": "/models/galaxy/surface/xwing.glb",
-  "mid": "/models/galaxy/xwing65.glb",
-  "low": "/models/galaxy/xwing65.glb",
-  "max": "/models/galaxy/surface/xwing.max.glb"
+  "ultra": "/models/galaxy/hero/xwing.hq.glb",
+  "high": "/models/galaxy/hero/xwing.glb",
+  "mid": "/models/galaxy/hero/xwing.glb",
+  "low": "/models/galaxy/hero/xwing.glb"
  },
  {
   "group": "galaxy",

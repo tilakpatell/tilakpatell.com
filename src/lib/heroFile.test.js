@@ -27,7 +27,10 @@ describe('the RV at each level', () => {
     expect(heroFile('rv', file, 'ultra')).toBe('/models/universe/rv-wings.hq.glb');
     for (const level of ['high', 'mid', 'low', undefined]) expect(heroFile('rv', file, level)).toBe(file);
     expect(finest('/models/cockpit/rv-wing.glb', 'ultra')).toBe('/models/cockpit/rv-wing.hq.glb');
+    // (the X-wing's baked layers at 4,096: scripts/xwing-layers.mjs)
+    expect(heroFile('xwing', '/models/galaxy/hero/xwing.glb', 'ultra')).toBe('/models/galaxy/hero/xwing.hq.glb');
+    for (const level of ['high', 'mid', 'low', undefined]) expect(heroFile('xwing', '/models/galaxy/hero/xwing.glb', level)).toBe('/models/galaxy/hero/xwing.glb');
     expect(finest('/models/cockpit/rv-wing.glb', 'high')).toBe('/models/cockpit/rv-wing.glb');
-    expect(heroFile('xwing', '/x.glb', 'ultra')).toBe('/x.glb');
+    expect(heroFile('cruiser', '/x.glb', 'ultra')).toBe('/x.glb');
   });
 });

@@ -10,8 +10,11 @@ export const FAR_FALCON = '/models/galaxy/lod/falcon.glb';
 // gives mid and low its lighter cut (1,024). docs/assets/rv.md has what each costs on the card.
 export const finest = (file, level) => (level === 'ultra' && file ? file.replace(/\.glb$/, '.hq.glb') : file);
 
+// The X-wing's the same way (scripts/xwing-layers.mjs): xwing.hq.glb has its baked normal, occlusion
+// and metal-rough maps at 4,096 for ultra, xwing.glb the same at 2,048 for high; mid and low fetch
+// its light cut (lib/three/lighter.js), which has none.
 export function heroFile(kind, file, level) {
-  if (kind === 'rv') return finest(file, level);
+  if (kind === 'rv' || kind === 'xwing') return finest(file, level);
   if (kind !== 'falcon') return file;
   return level === 'high' || level === 'ultra' ? FULL : SMALL;
 }
