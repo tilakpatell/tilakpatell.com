@@ -40,7 +40,8 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i]
 const ROOT = resolve(String(args.root ?? HERE));
 const quality = String(args.quality ?? 'high');
 const rooms = String(args.rooms ?? 'bridge,corridor,hangar').split(',');
-const out = resolve(HERE, String(args.out ?? 'lab/imperial'));
+// (on the owner's desktop the proof job names the folder: OUT)
+const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial'));
 const port = Number(args.port ?? 5298);
 const tag = String(args.tag ?? 'new');
 const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
@@ -103,11 +104,16 @@ const facts = () =>
     // (the Force's loose things and its flashes are its own: force.js; a light at rest at 0 is not the room's)
     const walk = (o) => {
       if (o.name === 'force-props') return;
-      if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : out.loose++;
-      if (o.isMesh && !o.userData.outside) {
+      // (the crew are people, not the room's metal: counted apart)
+      if (o.name === 'deck-crew') { out.crew = o.children.length; return; }
+      // (flight control stands beside the owner's hangar, whose own lights are his: a room says so with `borrows`)
+      if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : scene.userData.borrows ? 0 : out.loose++;
+      if (o.isMesh && !o.userData.outside && !o.userData.borrowed) {
         out.things++;
         const m = o.material;
-        if (m?.isMeshStandardMaterial) m.userData.deckSurface ? out.dressed++ : out.bare++;
+        // (a fitting is a model with its own maps, not the room's scanned metal)
+        if (o.userData.fitting) out.fittings = (out.fittings ?? 0) + o.count;
+        else if (m?.isMeshStandardMaterial) m.userData.deckSurface ? out.dressed++ : out.bare++;
       }
       o.children.forEach(walk);
     };
@@ -144,6 +150,27 @@ const ANGLES = {
     ['deck-close', [0.3, 0.7, 6.5], [0, 0, 4.8]],
     ['deck-hatch', [0.48, 1.62, -7.5], [2.2, 1.49, -7.5]],
     ['training-hatch', [-0.48, 1.62, 4.5], [-2.2, 1.49, 4.5]],
+  ],
+  gunnery: [
+    ['from-the-hatch', [0, 1.62, 5.75], [0, 1.2, -4.6]],
+    ['gun-layer-seated', [-1.1, 1.22, -2.3], [-1.1, 0.7, -9]],
+    ['at-the-viewport', [1.1, 1.62, -2.0], [-6, 0.2, -14]],
+    ['stations-along-the-slit', [4.6, 1.6, -1.6], [-4, 1.0, -3.6]],
+    ['fire-control', [0, 1.93, 2.95], [0, 1.1, -4]],
+    ['plot-close', [0.5, 1.75, 2.5], [0, 1.25, 1.7]],
+    ['capacitors', [-2.6, 1.6, 3.9], [4.6, 1.4, 6.2]],
+    ['console-close', [-3.0, 1.15, -2.55], [-3.3, 0.9, -3.3]],
+    ['deck-and-roof', [3.2, 0.9, 1.0], [-2, 2.6, -2.5]],
+  ],
+  control: [
+    ['at-the-glass', [2.1, 11.06, 31.45], [0, 2, -12]],
+    ['flight-director', [0, 11.34, 35.95], [0, 5.5, 0]],
+    ['controllers-along-the-glass', [-6.3, 11.02, 33.8], [3, 10.4, 31.9]],
+    ['from-the-hatch', [0, 11.02, 36.65], [0, 10.5, 24.7]],
+    ['seated-at-a-desk', [1.05, 10.62, 32.75], [1.05, 5, 10]],
+    ['plot-close', [0.5, 11.15, 35.55], [0, 10.65, 34.75]],
+    ['status-board', [2.2, 11.0, 34.2], [4.6, 11.1, 37.4]],
+    ['console-close', [3.4, 10.55, 32.5], [3.15, 10.3, 31.8]],
   ],
   hangar: [
     ['flight-line-from-aft', [0, 2.12, 30], [0, 5.64, -14]],

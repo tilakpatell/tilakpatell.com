@@ -1,0 +1,200 @@
+{
+  "size": [
+    3840,
+    2160
+  ],
+  "levels": {
+    "ultra": {
+      "pictures": [
+        {
+          "name": "combat-ultra-01-before.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-02-chase-closing.png",
+          "lock": 1,
+          "hunters": 4,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-03-chase-pass.png",
+          "lock": 2,
+          "hunters": 4,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-04-chase-turning.png",
+          "lock": 3,
+          "hunters": 4,
+          "shield": 60,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-05-chase-fight.png",
+          "lock": 3,
+          "hunters": 4,
+          "shield": 21,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-06-seat-fight.png",
+          "lock": 1,
+          "hunters": 4,
+          "shield": 6,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-07-seat-fight-2.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-08-chase-hurt.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 57,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-09-chase-hurt-2.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 82,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-10-chase-hurt-3.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-ultra-11-eight.png",
+          "lock": 7,
+          "hunters": 4,
+          "shield": 100,
+          "kills": 0
+        }
+      ],
+      "frames": {
+        "four": {
+          "frames": 59,
+          "p50": 2.4,
+          "p95": 880.9,
+          "worst": 8536.7
+        },
+        "eight": {
+          "frames": 72,
+          "p50": 110.1,
+          "p95": 586.8,
+          "worst": 1672.8
+        }
+      },
+      "errors": []
+    },
+    "low": {
+      "pictures": [
+        {
+          "name": "combat-low-01-before.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-02-chase-closing.png",
+          "lock": 1,
+          "hunters": 4,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-03-chase-pass.png",
+          "lock": 2,
+          "hunters": 4,
+          "shield": 100,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-04-chase-turning.png",
+          "lock": 4,
+          "hunters": 4,
+          "shield": 74,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-05-chase-fight.png",
+          "lock": 3,
+          "hunters": 4,
+          "shield": 36,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-06-seat-fight.png",
+          "lock": 3,
+          "hunters": 3,
+          "shield": 29,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-07-seat-fight-2.png",
+          "lock": 3,
+          "hunters": 1,
+          "shield": 20,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-08-chase-hurt.png",
+          "lock": null,
+          "hunters": 1,
+          "shield": 32,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-09-chase-hurt-2.png",
+          "lock": null,
+          "hunters": 1,
+          "shield": 50,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-10-chase-hurt-3.png",
+          "lock": null,
+          "hunters": 0,
+          "shield": 86,
+          "kills": 0
+        },
+        {
+          "name": "combat-low-11-eight.png",
+          "lock": 6,
+          "hunters": 3,
+          "shield": 55,
+          "kills": 1
+        }
+      ],
+      "frames": {
+        "four": {
+          "frames": 666,
+          "p50": 3.8,
+          "p95": 45.8,
+          "worst": 1354.8
+        },
+        "eight": {
+          "frames": 1683,
+          "p50": 3.6,
+          "p95": 12.8,
+          "worst": 379.2
+        }
+      },
+      "errors": []
+    }
+  }
+}

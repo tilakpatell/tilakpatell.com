@@ -2,7 +2,8 @@
 // ground, and the valleys it cuts. Behind the switch 'drainage'.
 //
 // The network. Nodes sit one a cell on a cube-sphere grid (DRAIN_FACE cells
-// a face edge, equal-angle), each jittered inside its cell. Their heights
+// a face edge, equal-angle: 512, a node every 20 km on a world of Earth's
+// size, where 320 gave 32 km), each jittered inside its cell. Their heights
 // are the world's ground (plates and ranges, no relief, no drainage). A
 // priority flood from the sea (Barnes, Lehman and Mulla 2014, method only)
 // fills every closed hollow to its spill height plus a millimetre a step,
@@ -29,8 +30,14 @@
 // cut. Channel width follows hydraulic geometry, 1.2 sqrt(area km2) metres.
 // Each reach bends away from the chord between its nodes and meanders, by up
 // to a fifth of its length, and meets its nodes on the chord.
+//
+// The water in a pixel. The cut also says how far the nearest reach's centre
+// line is and how wide it runs, both in metres, so the shading can ask how
+// much of a pixel lies between the two banks (channelCover) instead of
+// smoothing the bank over a width from another scale: a stream narrower than
+// a pixel is then a thin line of the right weight, not a row of dots.
 const {PI,atan,tan,floor,sqrt,log2,log10,min,max,abs,hypot}=Math
-export const DRAIN_FACE=320
+export const DRAIN_FACE=512
 export const DRAIN_W=DRAIN_FACE*3,DRAIN_H=DRAIN_FACE*2
 // Neighbour order of the receiver index 1..8 (index 0: the sea).
 export const DRAIN_STEPS=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]
@@ -155,10 +162,10 @@ export function buildDrainage(ground,seed,level=0){
 // in units where 0 is the channel's edge and 1.68 the floodplain's.
 //  data: the table; x,y,z: unit direction; ground: metres above the datum;
 //  radius: metres; level: the sea; rise: 0..1, how mountainous the ground is.
-const cut={depth:0,bank:4}
+const cut={depth:0,bank:4,distance:0,width:0}
 const P=[0,0,0],B=[0,0,0],cc={f:0,i:0,j:0},cn={f:0,i:0,j:0},cr={f:0,i:0,j:0}
 export function drainageCut(data,x,y,z,ground,radius,level,rise){
- cut.depth=0;cut.bank=4
+ cut.depth=0;cut.bank=4;cut.distance=0;cut.width=0
  const cell=cellOf(x,y,z,cc),area=(PI*.5*radius/1000/DRAIN_FACE)**2
  const wall=.16+.27*rise
  for(let s=-1;s<8;s++){
@@ -190,14 +197,24 @@ export function drainageCut(data,x,y,z,ground,radius,level,rise){
   const depth=min(cap,max(0,ground-floor_))
   if(depth>cut.depth)cut.depth=depth
   const bank=1.68*(d-.5*width)/plain
-  if(bank<cut.bank)cut.bank=bank
+  if(bank<cut.bank){cut.bank=bank;cut.distance=d;cut.width=width}
  }
  return cut
+}
+// The share of a pixel that is water: the part of a footprint `footprint`
+// metres across, centred `distance` metres from a channel's centre line,
+// that lies between banks `width` metres apart. One when the pixel is inside
+// the river, width/footprint when the river is inside the pixel, and across
+// a row of pixels it adds to the width exactly.
+export function channelCover(distance,width,footprint){
+ const F=max(footprint,.001),d=abs(distance)
+ return min(1,max(0,(min(d+.5*F,.5*width)-max(d-.5*F,-.5*width))/F))
 }
 function smooth(a,b,x){const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 const fx=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 // The shader's twin of drainageCut, reading the table from uDEM.
-// Returns x: depth (metres), y: bank.
+// Returns x: depth (metres), y: bank, and of the reach whose bank is nearest
+// z: metres to its centre line, w: its width in metres (0 with no reach).
 export const drainageGLSL=/* glsl */`
 const int trDrainFace=${DRAIN_FACE};
 const mat3 trDrainFrames[6]=mat3[6](${FACES.map(F=>'mat3('+F.map(a=>a.map(fx).join(',')).join(',')+')').join(',')});
@@ -224,10 +241,15 @@ vec3 trDrainNode(ivec3 c,vec4 t){
   return normalize(F[0]+F[1]*t.x+F[2]*t.z);
 }
 const ivec2 trDrainSteps[8]=ivec2[8](${DRAIN_STEPS.map(s=>'ivec2('+s.join(',')+')').join(',')});
-vec2 trDrainage(vec3 n,float ground,float radius,float level,float rise){
+float trChannelCover(float distance,float width,float footprint){
+  float F=max(footprint,.001),d=abs(distance);
+  return clamp((min(d+.5*F,.5*width)-max(d-.5*F,-.5*width))/F,0.,1.);
+}
+vec4 trDrainage(vec3 n,float ground,float radius,float level,float rise){
   ivec3 cell=trDrainCell(n);
   float area=pow(${fx(PI*.5)}*radius/1000./float(trDrainFace),2.);
   float wall=.16+.27*rise,depth=0.,bank=4.;
+  vec2 channel=vec2(0.);
   for(int s=-1;s<8;s++){
     ivec3 c=s<0?cell:trDrainStep(cell,trDrainSteps[s]);
     vec4 a=texelFetch(uDEM,trDrainTexel(c),0);
@@ -249,8 +271,9 @@ vec2 trDrainage(vec3 n,float ground,float radius,float level,float rise){
     float floor_=water+.01*min(off,plain)+wall*max(0.,off-plain);
     float cap=40.+90.*log(drained)/log(10.);
     depth=max(depth,min(cap,max(0.,ground-floor_)));
-    bank=min(bank,1.68*(d-.5*width)/plain);
+    float edge=1.68*(d-.5*width)/plain;
+    if(edge<bank){bank=edge;channel=vec2(d,width);}
   }
-  return vec2(depth,bank);
+  return vec4(depth,bank,channel);
 }
 `
