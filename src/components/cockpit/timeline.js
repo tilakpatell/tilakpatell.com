@@ -29,6 +29,8 @@ export const PLANS = {
   falcon: { spool: 1000, peak: 3050, end: 3700, cruise: 2520 },
   xwing: { spool: 800, peak: 2850, end: 3500, cruise: 2360 },
   cruiser: { spool: 1500, peak: 3300, end: 3950, cruise: 2900 },
+  // (the bow holds while the great ship spools up; the tunnel later, round it)
+  destroyer: { spool: 1300, peak: 3400, end: 4050, cruise: 2700 },
   rv: { spool: 1100, wings: 3800, jets: 5700, lift: 7900, cut: 9300, peak: 12600, end: 13350 },
 };
 

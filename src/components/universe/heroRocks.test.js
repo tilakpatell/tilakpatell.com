@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createBelt } from './belt';
-import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroMaterial, heroUrl, loadHero } from './heroRocks';
+import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroMaterial, heroSteps, heroUrl, loadHero } from './heroRocks';
 
 // a level as the loader hands it over: whole numbers scaled by their node, tangents and uvs with them
 function level(triangles) {
@@ -78,6 +78,35 @@ describe('the hero rocks', () => {
     expect(new Set(HERO_DEAL).size).toBe(HERO_DEAL.length);
     const credits = JSON.parse(readFileSync(new URL('../../../public/models/universe/rocks/credits.json', import.meta.url), 'utf8'));
     for (const id of HERO_DEAL) expect(credits[id]?.license, id).toBeTruthy();
+    belt.dispose();
+  });
+});
+
+describe('the hero rocks, in two steps', () => {
+  it('wears the lowest rung first, then the level’s own: the stand-ins go on a megabyte, not on Ultra’s 25', () => {
+    expect(heroSteps('low')).toEqual(['low', null]);
+    expect(heroSteps('mid')).toEqual(['low', 'mid']);
+    expect(heroSteps('high')).toEqual(['low', 'high']);
+    expect(heroSteps('ultra')).toEqual(['low', 'ultra']);
+    expect(heroSteps('nonsense')).toEqual(['low', 'high']);
+    // (the first step's files, the four bodies' lowest and far rungs, are small)
+    const bytes = (rung) => [...new Set(HERO_DEAL)].reduce((n, id) => n + statSync(new URL(`../../../public${heroUrl(id, rung)}`, import.meta.url)).size, 0);
+    expect(bytes(HERO_LEVEL.low) + bytes(HERO_FAR)).toBeLessThan(1.5e6);
+  });
+
+  it('wears the level’s rung over the first, close batches only, the far ones kept', async () => {
+    const loader = { loadAsync: async (url) => level(url) };
+    const low = await loadHero('step-rock', { detail: 'low', loader });
+    const high = await loadHero('step-rock', { detail: 'high', far: false, loader });
+    const belt = createBelt({ count: 200 });
+    const far = () => new THREE.MeshStandardMaterial({ vertexColors: true });
+    belt.wear([{ ...low, material: new THREE.MeshStandardMaterial() }], far);
+    const farGeometry = belt.group.children[0].geometry;
+    belt.wear([{ ...high, material: new THREE.MeshStandardMaterial() }], null);
+    for (const mesh of belt.group.children) {
+      expect(mesh.geometry).toBe(farGeometry);
+      expect(mesh.children.find((c) => c.name.startsWith('close belt rock')).geometry).toBe(high.geometry);
+    }
     belt.dispose();
   });
 });

@@ -102,7 +102,9 @@ describe('Astra’s sourced plants', () => {
         }
       }
       for (const [name, m] of Object.entries(index.materials)) for (const size of m.sizes) {
-        expect(existsSync(`${dir}/maps/${name}.${size}.webp`), name).toBe(true);
+        // (a material with no colour map in its source is its `colour` factor and its normal map alone)
+        if (m.colour) expect(m.colour).toHaveLength(3);
+        else expect(existsSync(`${dir}/maps/${name}.${size}.webp`), name).toBe(true);
         if (m.normal) expect(existsSync(`${dir}/maps/${name}_n.${size}.webp`), `${name}_n`).toBe(true);
       }
     }
