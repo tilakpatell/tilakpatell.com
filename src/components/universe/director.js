@@ -92,7 +92,8 @@
 // over what's round the ship).
 //
 // createDirector({ rand, events }) → {
-//   update(dt, { side, heat, busy, travelling, wanted, hurt, zone, pace, big, hazard, near }) → event id or null,
+//   update(dt, { side, heat, busy, travelling, wanted, hurt, zone, pace, big, hazard, near, capital }) → event id or null
+//     (capital: you fly a capital ship, and CAPITAL_TILT weighs what comes),
 //   soon(id, { cause }), foretell(side) → { id, in } | null (what's next, and in how long: then that's what comes), intensity,
 //   arrive(seconds = ARRIVAL.gentle): the gentle minute, from now; arriving (a getter),
 //   allows(id, { side, zone, big }) → whether it would bring that now (a caller starting one itself),
@@ -116,6 +117,11 @@ const CAPITAL = ['place', 'void'];
 const BOTH = ['place', 'void'];
 // each event's needs, weight, heat and zones; then how big it is, whether
 // it's gentle, whether it holds the director and how long it lasts (s)
+// flying a capital ship yourself (`capital`), what comes for you is tilted toward ships of your own size: the
+// enemy's capital ship four times as often (the owner: "make it so capital ships attack vader not small
+// squardans too"); the fighters' hunts still come
+export const CAPITAL_TILT = { destroyer: 4 };
+
 export const EVENTS = {
   hunt: { needs: 'hunt', weight: 3, heat: 1, zones: PLACE, big: true, gentle: false, holds: true, lasts: [40, 90] },
   destroyer: { needs: 'destroyer', weight: 1.3, heat: 0.6, zones: CAPITAL, big: true, gentle: false, holds: true, lasts: [60, 120] },
@@ -251,11 +257,11 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
   // the next event, picked by weight (more hunts the more trouble you've
   // made, and on the way somewhere; and what the region you're in makes likelier, eventFlavour.js; tilted by the system's hazard and
   // what's round you), never the last one again, nor one just refused
-  const choose = (side, { heat = 0, travelling = false, wanted = false, zone = null, big = false, hazard = null, near = [], region = null } = {}) => {
+  const choose = (side, { heat = 0, travelling = false, wanted = false, zone = null, big = false, hazard = null, near = [], region = null, capital = false } = {}) => {
     const choices = Object.entries(events).filter(([id, e]) => fits(e, { side, zone, big }) && id !== last && !(barred.get(id) > clock));
     if (!choices.length) return null;
     const flavour = flavourOf(region);
-    const weight = (id, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * tiltOf(id, { hazard, near }) * flavour(id, e);
+    const weight = (id, e) => e.weight * (1 + e.heat * Math.min(heat, 6) * 0.5) * (travelling && e.heat > 0 ? 2 : 1) * (wanted && e.heat > 0 ? 2 : 1) * tiltOf(id, { hazard, near }) * flavour(id, e) * (capital && id in CAPITAL_TILT ? CAPITAL_TILT[id] : 1);
     let r = rand() * choices.reduce((s, [id, e]) => s + weight(id, e), 0);
     for (const [k, e] of choices) if ((r -= weight(k, e)) <= 0) return k;
     return choices[choices.length - 1][0];
@@ -270,7 +276,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
     // pace: how much sooner things come (difficulty.js: harder, sooner);
     // big: a big event is running, so no other big one; hazard and near:
     // the system's hazard and what's round you, which tilt the pick
-    update(dt, { side, heat = 0, busy = false, travelling = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [], region = null }) {
+    update(dt, { side, heat = 0, busy = false, travelling = false, wanted = false, hurt = 0, zone = null, pace = 1, big = false, hazard = null, near = [], region = null, capital = false }) {
       if (!side) return null;
       clock += dt;
       // the drama's intensity: up with what you take and what you shoot down, fading with time
@@ -309,7 +315,7 @@ export function createDirector({ rand = Math.random, events = EVENTS } = {}) {
           told = null;
         }
       } else told = null;
-      id ??= choose(side, { heat, travelling, wanted, zone, big, hazard, near, region });
+      id ??= choose(side, { heat, travelling, wanted, zone, big, hazard, near, region, capital });
       if (!id) return null;
       picked(id);
       nextAt = clock + between(PACE.gap) / (1 + Math.min(heat, 6) * 0.25) / Math.max(0.25, pace);
