@@ -34,6 +34,12 @@ Three dark, fine-grained stones by 3DHDscan, each scanned whole and laid on its 
 
 Four stones by 3DHDscan, each scanned whole: a yellow granite stone (0.94), two rounded yellow rocks (1.14 and 1.34) and a brown granite block (1.03). A dry world's and a desert's.
 
+## A world's own
+
+A world's row may name its own set (`cover: { stones, keepTint }` on Astra's world object, from a named world's or a style's row): `stonesOf` takes it where `STONE_SETS` has it, and the ground's rock otherwise. With `keepTint` the scans keep the colours they were scanned in, varied only in brightness; without it they wear the world's stone colour like the rest. A set's stone may carry its own `skirt` where the set's trim leaves its ground ring.
+
+**Orange desert boulders** (`gazorp-red`, for Gazorpazorp, asked by the Rick and Morty worlds lane): spogna's Rock Stone 14 RAWscan (0.90 of its half-width high), klessgyzen's Red Rock photo-scan (1.27; 4,000 triangles at every level, as scanned) and 3DHDscan's Red Big Stone (0.83), scanned where it lay, its ground ring cut from its lowest 22%. Ramon Crater's PhotoCatch scan was tried and left out: it has no normal map.
+
 ## Credits
 
 | what | files | source | author | licence |
@@ -49,6 +55,9 @@ Four stones by 3DHDscan, each scanned whole: a yellow granite stone (0.94), two 
 | Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/yellow-2.*.glb` | [Yello rock 2](https://sketchfab.com/3d-models/b50074c7ae6f4b30931c5d3f45f34f4a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/yellow-3.*.glb` | [Yello rock 3](https://sketchfab.com/3d-models/ef0e5c67c9934c34988036161bac620b) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/brown-granite.*.glb` | [Granite stone brown 02](https://sketchfab.com/3d-models/585b09b796e745be960f80fdb6bcd4a0) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Orange desert boulders, weathered desert sandstone and granite | `public/astra/rocks/gazorp-red/rawscan-14.*.glb` | [Rock Stone 14 .::RAWscan::.](https://sketchfab.com/3d-models/3b8de09bc6344f46a493d86e4e4d9678) | [spogna](https://sketchfab.com/spogna) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Orange desert boulders, weathered desert sandstone and granite | `public/astra/rocks/gazorp-red/red-rock.*.glb` | [Red Rock Photo-scan Gameready](https://sketchfab.com/3d-models/66b9ecc1a1a14a2e8e7234e9363b7360) | [klessgyzen](https://sketchfab.com/klessgyzen) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Orange desert boulders, weathered desert sandstone and granite | `public/astra/rocks/gazorp-red/red-big.*.glb` | [Red Big Stone](https://sketchfab.com/3d-models/82ed6e8d09b140b9816c39dc17946932) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## Their use
 

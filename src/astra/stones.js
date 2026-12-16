@@ -5,7 +5,9 @@
 import * as T from 'three'
 
 // the sets packed, by the rock they are; a world's set is the one its ground would break into (stoneSet)
-export const STONE_SETS={granite:'/astra/rocks/granite',basalt:'/astra/rocks/basalt',sandstone:'/astra/rocks/sandstone'}
+export const STONE_SETS={granite:'/astra/rocks/granite',basalt:'/astra/rocks/basalt',sandstone:'/astra/rocks/sandstone',
+ // a world's own, named by its row's cover (stonesOf): Gazorpazorp's orange desert boulders
+ 'gazorp-red':'/astra/rocks/gazorp-red'}
 // An airless rock world's stone is dark and fine-grained, a dry world's or a desert's is sandstone, and everywhere
 // else (wet worlds, ice worlds, alpine and grassland ground) it is granite. `kind` is Astra's (0 rock, 1 wet, 2 dry,
 // 6 ice), `biome` the climate's biome and `desert` its share of desert under the camera.
@@ -48,12 +50,21 @@ export async function loadStones(folder,quality=1,anisotropy=8){
  }))
 }
 
+// A world's stones: its row's own set where it names one (the world object's `cover`, from a named world's or a
+// style's row: { stones, keepTint }), else the rock its ground breaks into. keepTint keeps the scan's own colours,
+// for a world whose stones are drawn as they were scanned; otherwise they wear the world's stone colour.
+export function stonesOf(world,biome,desert=0){
+ const own=world?.cover?.stones
+ if(own&&STONE_SETS[own])return {set:own,keepTint:!!world.cover.keepTint}
+ return {set:stoneSet(world?.k,biome,desert),keepTint:false}
+}
+
 // The scan's own surface under its world's weather: snow lying on its upper faces, the darkening and gloss of a wet
 // stone, a desert's dust in its hollows and on its top. `climate` is rocks.js's (cold, wet, desert).
-export function scannedMaterial(stone,climate){
+export function scannedMaterial(stone,climate,keepTint=false){
  const {colour,normal,rough}=stone.maps
  const material=new T.MeshStandardMaterial({map:colour,normalMap:normal,roughnessMap:rough,roughness:1,metalness:0})
- material.color.setRGB(...stoneGain(stone.mean))
+ if(!keepTint)material.color.setRGB(...stoneGain(stone.mean))
  material.onBeforeCompile=s=>{
   s.uniforms.stoneWeather=climate
   s.vertexShader='varying float stoneUp;\n'+s.vertexShader.replace('#include <begin_vertex>',`
