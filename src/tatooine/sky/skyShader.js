@@ -227,7 +227,9 @@ void main() {
       // the point on the moon's sphere under this pixel, its normal facing us
       vec3 across = (dir - c * cosA) / r;
       vec3 n = normalize(-c * sqrt(max(0.0, 1.0 - d * d)) + across);
-      L = L * smoothstep(0.9, 1.0, d) + uMoonLit[m] * max(dot(n, uSunDir[0]), 0.0) * smoothstep(1.0, 0.94, d);
+      // the air in front of a moon glows as the sky round it does, so its dark side is the sky's
+      // colour and by day its lit side is faint: the moon only adds its own sunlit face
+      L += uMoonLit[m] * max(dot(n, uSunDir[0]), 0.0) * smoothstep(1.0, 0.94, d);
     }
   }
   if (dir.y >= 0.0 && uAerialGround > 0.5) {

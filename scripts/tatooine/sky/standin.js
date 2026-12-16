@@ -5,7 +5,7 @@
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?pin=noon|low|sunset|night  a proof pin: that moment on a clear day (state.js's proofPin)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele|sky|devil|life|km|storm|dunes the camera (storm: upwind, where a haboob comes from) (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky|devil|life|km|storm|dunes|moon the camera (moon: a long lens on ?which=0|1|2) (storm: upwind, where a haboob comes from) (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -152,6 +152,13 @@ renderer.setAnimationLoop((now) => {
     // upwind, where a haboob comes from
     const w = hook.state.weather.wind
     camera.lookAt(camera.position.x - w[0] * 100, camera.position.y + 9, camera.position.z - w[2] * 100)
+  }
+  if (q.get('view') === 'moon' && hook.frames === 0) {
+    // a long lens on one moon: ?which=0|1|2 (Ghomrassen, Guermessa, Chenini)
+    const m = hook.state.moons[num('which') ?? 0]
+    camera.fov = 6
+    camera.updateProjectionMatrix()
+    camera.lookAt(camera.position.x + m.direction[0] * 100, camera.position.y + m.direction[1] * 100, camera.position.z + m.direction[2] * 100)
   }
   if (q.get('view') === 'tele' && hook.frames === 0) {
     aimAtSuns(hook.state)
