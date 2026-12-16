@@ -240,7 +240,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, keyEase as keyTurn, lightAt, sunFor } from './lighting';
 import { readSkyLevel } from './skyLevel';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -6551,7 +6551,12 @@ export async function create(canvas, ctx) {
       env.dispose();
       env = next;
     } else if (lightNow.first) envStar = l.key.id;
-    const k = lightNow.first || reduced ? Infinity : 2 * dt;
+    // (eased as you fly from one star's light into another's; at once after a leap: lighting.js's keyEase)
+    const k = keyTurn({ dt, from: lightNow.at, to: camAt, first: lightNow.first, reduced });
+    lightNow.at = lightNow.at ?? [0, 0, 0];
+    lightNow.at[0] = camAt[0];
+    lightNow.at[1] = camAt[1];
+    lightNow.at[2] = camAt[2];
     lightNow.first = false;
     // (the way toward each light, in the world's axes: back along the way its light goes)
     lightNow.key.copy(turnToward(lightNow.keyMap, lightTo.set(...l.key.dir).negate(), k)).applyAxisAngle(Y_AXIS, state.yaw);
