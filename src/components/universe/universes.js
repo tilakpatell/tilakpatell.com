@@ -321,8 +321,13 @@ export const UNIVERSES = [...CORE, ...FANDOMS];
 // map's order, the mini-map or the pages' links): a kind of their own,
 // 'moon', found by byId, placed by layout.js on the sector's own spiral (in
 // this order), solid and landable through ship.js's PLANETS and the scene's
-// planets. Sizes are a quarter of a fandom planet's.
-const MOON = 7 * 3;
+// planets. Each is drawn at its own world's size (the owner's one true scale, 2026-12-16): the radius its Astra row
+// gives it (the radius its Astra row sets, in km: MOON_KM), on the law the home system's bodies are drawn by
+// (lib/space/milkyway.js's bodyRadius: Earth's radius is 86, a body r Earth radii across is 86 · r^0.6, written out
+// here so the prerender loads this file in Node; sizes.test.js holds the two the same). They were a quarter of a
+// fandom planet's, smaller than a Star Destroyer, and Pluto as big as the rest.
+export const MOON_KM = Object.freeze({ gazorpazorp: 5768, squanch: 6079, birdworld: 6415, gearworld: 6112, pluto: 1188, snakeplanet: 6647, nuptia: 5955, resort: 6630, cronenberg: 6371, purge: 5901 });
+const moonSize = (id) => 86 * (MOON_KM[id] / 6371) ** 0.6;
 export const MOONS = [
   {
     id: 'gazorpazorp',
@@ -337,7 +342,7 @@ export const MOONS = [
     swatch: '#e08a5a',
     accent: '#ffb080',
     rim: '#ffb080',
-    size: 0.42 * MOON,
+    size: moonSize('gazorpazorp'),
     sector: 'rickmorty',
     palette: { base: '#b84a2a', dark: '#6a2a1a', light: '#e08a5a', glow: '#ff9a6a' },
     air: { colour: '#ffb080', density: 1.3, top: 1.06 },
@@ -354,7 +359,7 @@ export const MOONS = [
     swatch: '#d85a4a',
     accent: '#ff9a8a',
     rim: '#7ad2c8',
-    size: 0.4 * MOON,
+    size: moonSize('squanch'),
     sector: 'rickmorty',
     palette: { base: '#b83a3a', dark: '#7a2a2a', light: '#d85a4a', glow: '#7ad2c8' },
     air: { colour: '#7ad2c8', density: 1.6, top: 1.07 },
@@ -372,7 +377,7 @@ export const MOONS = [
     swatch: '#5a6a2a',
     accent: '#9ad86a',
     rim: '#bfe4ff',
-    size: 0.44 * MOON,
+    size: moonSize('birdworld'),
     sector: 'rickmorty',
     // (atlas entry 23: giant-tree forest in olive greens over flooded lowland of tannin water, under humid mint-pale air)
     palette: { base: '#4e5a22', dark: '#2e3a16', light: '#ab8a39', glow: '#f6d68a' },
@@ -390,7 +395,7 @@ export const MOONS = [
     swatch: '#d8aa5a',
     accent: '#ffd080',
     rim: '#ffe0a0',
-    size: 0.38 * MOON,
+    size: moonSize('gearworld'),
     sector: 'rickmorty',
     palette: { base: '#b88a3a', dark: '#6a4a2a', light: '#d8aa5a', glow: '#ffe0a0' },
     air: { colour: '#ffe0a0', density: 1.2, top: 1.05 },
@@ -408,7 +413,7 @@ export const MOONS = [
     swatch: '#a8b8d0',
     accent: '#d8e4f4',
     rim: '#e8f0ff',
-    size: 0.36 * MOON,
+    size: moonSize('pluto'),
     sector: 'rickmorty',
     palette: { base: '#8a9ab0', dark: '#4a5468', light: '#c8d4e4', glow: '#e8f0ff' },
     air: { colour: '#d8e6ff', density: 1.0, top: 1.04 },
@@ -425,7 +430,7 @@ export const MOONS = [
     swatch: '#7ab84a',
     accent: '#c8f08a',
     rim: '#d8f07a',
-    size: 0.4 * MOON,
+    size: moonSize('snakeplanet'),
     sector: 'rickmorty',
     palette: { base: '#5a8a3a', dark: '#2a4a1a', light: '#8ab85a', glow: '#d8f07a' },
     air: { colour: '#c8f08a', density: 1.4, top: 1.06 },
@@ -442,7 +447,7 @@ export const MOONS = [
     swatch: '#e08ac0',
     accent: '#ffc8e8',
     rim: '#ffc8e8',
-    size: 0.38 * MOON,
+    size: moonSize('nuptia'),
     sector: 'rickmorty',
     palette: { base: '#b85a9a', dark: '#5a2a4a', light: '#e08ac0', glow: '#ffc8e8' },
     air: { colour: '#ffc8e8', density: 1.3, top: 1.06 },
@@ -459,7 +464,7 @@ export const MOONS = [
     swatch: '#4ac8c0',
     accent: '#a8f0e8',
     rim: '#fff0b0',
-    size: 0.4 * MOON,
+    size: moonSize('resort'),
     sector: 'rickmorty',
     // (atlas entry 20: an orange dust plain with paler dry pans and red-brown shelves, under amber dust air)
     palette: { base: '#dc9030', dark: '#632010', light: '#eb9e32', glow: '#e9d27e' },
@@ -479,7 +484,7 @@ export const MOONS = [
     swatch: '#5a8c48',
     accent: '#94d5ee',
     rim: '#94d5ee',
-    size: 0.44 * MOON,
+    size: moonSize('cronenberg'),
     sector: 'rickmorty',
     // (an Earth twin: deep blue sea, temperate green land, white cloud, under Rayleigh-blue air)
     palette: { base: '#3a6a9a', dark: '#1e3a5a', light: '#5a8c48', glow: '#e5fdfe' },
@@ -497,7 +502,7 @@ export const MOONS = [
     swatch: '#d8a060',
     accent: '#ffd2a0',
     rim: '#f2a070',
-    size: 0.4 * MOON,
+    size: moonSize('purge'),
     sector: 'rickmorty',
     palette: { base: '#a8804a', dark: '#5a3a2a', light: '#d8b878', glow: '#f2a070' },
     air: { colour: '#f2b890', density: 1.3, top: 1.06 },

@@ -17,14 +17,19 @@
 //   style   a style layer's name (when a world has an art style: 'rick-and-morty'), or null: photoreal. The
 //           layer itself is not built yet: a world that names one says so in its needs
 //   needs   what Astra cannot draw yet for it, each a line naming the lane: a world with a need stays off
+//   site    for a world new to the site, one Astra alone draws (no row in planetTables.js's WORLDS): its own
+//           hand-made half, { name, type, pois, palette, clutter?, pits?, landmarks?, hero?, suns? } as a WORLDS row
+//           writes them. Off, the site has no such world (its id flies nothing); on, or asked for, it is Astra's
 //
 // A world is its own file, ./named/<id>.js (its default export the row); ./named/index.js gathers them, made by
 // `node scripts/named-index.mjs`, never by hand. So adding a world edits no shared line.
 //
 // NAMED_ASTRA → the rows, sorted by id; namedRow(id) → a world's row, or null
+// namedSiteOf(id) → { id, ...site } for a world that carries its own site half, or null
 import { ROWS } from './named/index.js';
 
 export const NAMED_ASTRA = ROWS;
 
 const BY_ID = new Map(NAMED_ASTRA.map((r) => [r.id, r]));
 export const namedRow = (id) => BY_ID.get(id) ?? null;
+export const namedSiteOf = (id) => (BY_ID.get(id)?.site ? { id, ...BY_ID.get(id).site } : null);
