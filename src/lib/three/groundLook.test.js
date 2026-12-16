@@ -138,3 +138,14 @@ describe('snow', () => {
     }
   });
 });
+
+describe('the rock’s edge', () => {
+  it('widens by the slope’s turn across a pixel and drops its noise where a pixel covers metres', () => {
+    const { material } = groundMaterial(site, {});
+    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
+    material.onBeforeCompile(sh);
+    // (no teeth from a far leaf's coarse triangles: Hoth from 2.6 km, desktop run 49700442944)
+    expect(sh.fragmentShader).toContain('uHeights.z + 0.14 + min(0.4, max(2.5 * fwidth(slope), 0.05 * rockFoot))');
+    expect(sh.fragmentShader).toContain('(nMid - 0.5) * 0.16 * (1.0 - smoothstep(1.5, 8.0, rockFoot))');
+  });
+});

@@ -98,8 +98,10 @@ describe('the galaxy’s models', () => {
     const MID = modelsAt('mid');
 
     it('draws the war’s capitals from the space levels’ kits at the fleet’s cut, bow to +z, and the Lucrehulk and the Arquitens as before', () => {
-      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose: 0 });
-      expect(MID.lightcruiser).toEqual({ url: '/models/galaxy/lightcruiser.glb', nose: -Math.PI / 2 });
+      // (a kind made again with Meshy draws its remake's cut while REMADE_ON: the Arquitens)
+      const row = (kind, nose) => (REMADE_ON && REMADE[kind] ? expect(MID[kind], kind).toMatchObject({ url: remadeUrl(kind, 'mid'), nose }) : expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose }));
+      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) row(kind, 0);
+      row('lightcruiser', -Math.PI / 2);
       // (the universe map keeps its own Star Destroyer and Venator: the galaxy's rows are the game's)
       for (const detail of ['low', 'mid', 'high', 'ultra']) {
         // (the Star Destroyer is the site’s own on every level, bow to −z as it comes: lib/three/imperial.js)
@@ -906,7 +908,9 @@ describe('the galaxy’s models', () => {
 });
 
 describe('the ships made again with Meshy', () => {
-  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0 };
+  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lightcruiser: -Math.PI / 2 };
+  it('leave the Lucrehulk on its own file, whose cannon parts are its turrets', () => expect(REMADE.lucrehulk).toBeUndefined());
+
   it('stand in their rows on every level, a cut a level, the old nose kept', () => {
     expect(REMADE_ON).toBe(true);
     for (const kind of Object.keys(REMADE))

@@ -52,7 +52,7 @@ import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -668,8 +668,9 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     renderer.autoClear = true;
     lastFrame = now; // (keep the destination’s arrival for the reveal on a slow but still drawing ride)
     setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
-    // (and whole, the world under it drawn at a slower beat: a jump joined part way, coming up from clear, is not)
-    setScreenOpaque(cover, !cross && join >= 1 && opaqueAt(t));
+    // (and whole, the world under it drawn at a slower beat: a jump joined part way, coming up from clear, is not;
+    // a crossing while its own picture fills the screen, said off OPAQUE_LEAD before it starts to lift)
+    setScreenOpaque(cover, cross ? cross.covered(t) && cross.covered(t + OPAQUE_LEAD) : join >= 1 && opaqueAt(t));
     if (covered) {
       covered = false;
       uncover?.();
