@@ -15,6 +15,6 @@ Every one of the twenty planned stations drew the same bay: one room, one pad, c
 
 The weathered six (`stationPlansWeathered.js`) and the Curve's six (`stationPlansCurve.js`) pass their kind through their own `hangar()`. The own stations' haven and graveyard have the two kinds the families lack.
 
-Measured, in a bay of 20 by 9 by 24 at detail 1: the bare bay is 7,232 triangles. The fit-outs add 1,234 (research) to 4,296 (military), and none reaches past the shell's sides. Every plan stays inside the hero budget of 200,000 (`stationHangars.test.js`). Seen in software GL, through `scripts/preview/station-kit.html`, from the eight own stations' mouths. Nothing has been seen on a real chip.
+Measured, in a bay of 20 by 9 by 24 at detail 1: the bare bay is 7,232 triangles. The fit-outs add 1,234 (research) to 4,296 (military), and none reaches past the shell's sides. Every plan stays inside the hero budget of 200,000 (`stationHangars.test.js`). Seen in software GL, through `scripts/preview/station-kit.html`, from the eight own stations' mouths. Nothing has been seen on a real chip. `scripts/station-hangar-shots.mjs [--models …] [--levels ultra,low] [--views in,out]` shoots each mouth from two cameras on its own way (`planMouth`), into the room and with the hull round it, at native 3,840 × 2,160, writing the numbers to `hangar-numbers.json` (under `OUT` on the desktop).
 
 Left: the haven's rock shows through its bay's back corner (it did before this change). A pair at Ultra and Low on the owner's desktop.
