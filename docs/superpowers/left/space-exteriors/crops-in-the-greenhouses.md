@@ -1,0 +1,3 @@
+# Crops in the greenhouses
+
+The farm’s greenhouses are glazed, and their lit bays open on rooms ([the pair](../../evidence/space-exteriors/2026-12-16-farm-greenhouses.md)), but nothing grows in them: the interior mapping (`materials.js`’s `RoomMaterial`) draws a room’s plain walls, floor and lamp. Owed: a greenhouse kind of room, with rows of crops on its floor and racks up its back wall under the lamps, as a picture the room’s shader reads (a CC0 photograph of a vertical farm, or one generated to order), chosen by a flag the `greenhouse` part sets on its panes. Judged close at Ultra against a photograph of a real vertical farm.
