@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLANETS, lifeFor, planetSpecOf } from './fixtures/expanse.js';
 import { DENSITY, KINDS, LIFE, expanseLife, isDead, kindAt, lifeFor as lifeWith, systemOf } from './lifeTables';
-import { planetSpecOf as specWith } from './planetSpec';
+import { rowSpecOf as specWith } from './planetSpec';
 import { MOONS } from './fixtures/generated';
 
 const BODIES = ['beast', 'person', 'flyer', 'walker', 'speeder', 'drone', 'craft'];
@@ -126,6 +126,17 @@ describe('a generated planet’s fauna', () => {
     expect(ground.map((r) => [r.model, r.perKm2, r.body])).toEqual([['figure', 0.3, 'beast'], ['figure', 0.3, 'flyer']]);
     expect(ground[1].alt).toEqual([6, 50]);
     expect(ground[0].alt).toBeUndefined();
+  });
+
+  it('shares traffic across Astra and map links, and keeps only native fauna off the map', () => {
+    const mapped = planetSpecOf('e:1,0:0:3');
+    const native = planetSpecOf(mapped.address);
+    expect(lifeFor(native)).toEqual(lifeFor(mapped));
+    expect(lifeFor(native).air.length).toBeGreaterThan(0);
+    expect(lifeWith({ ...native, fauna: { density: 1, plans } }).ground).toHaveLength(2);
+    const barren = planetSpecOf('e:1,0:0:1');
+    expect(barren.fauna.plans).toEqual([]);
+    expect(isDead(lifeWith(barren))).toBe(true);
   });
 
   it('has no wild rows with no fauna', () => {

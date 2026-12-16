@@ -51,6 +51,9 @@ export const ISLAND = {
     'scripts/ground-seat-check.mjs',
     // (the way out's check, and its judge: one flight up, one ship drawn throughout)
     'scripts/fly-exit-check.mjs',
+    'scripts/fly-entry-check.mjs',
+    'scripts/lib/fly-entry.mjs',
+    'scripts/lib/fly-entry.test.mjs',
     'scripts/lib/fly-exit.mjs',
     'scripts/lib/fly-exit.test.mjs',
     // (the generated arrivals' check, and its matrix and gates)
@@ -83,6 +86,13 @@ export const ISLAND = {
     'scripts/flight-soils.mjs',
     // (the dive onto a generated planet, filmed: it fails on a loading card)
     'scripts/descent-film.mjs',
+    // (how long the page stops while Astra's programs are built as a flight loads, and whether two of its shots are one picture)
+    'scripts/astra-compile-times.mjs',
+    'scripts/astra-compile-same.mjs',
+    // (candidate Astra worlds for a named world's base, for the flight's table of named worlds)
+    'scripts/named-astra-find.mjs',
+    // (a named world's picture set, old and new from the same places)
+    'scripts/named-world-shots.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',

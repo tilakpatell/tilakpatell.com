@@ -26,6 +26,7 @@
 // The sun's shadow (every level, and by touch; its squares are ./sunShadowRules.js's):
 //   shadowPlan(row, { why }) → { size, taps, penumbra, split, far, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
+//   skyOf(tier, why?) → that level's row, or SKY.software on a software renderer at Low
 //
 // The sky as a light (./flightLight.js's measure of the dome):
 //   zenithWeights(size, tanHalf) → each pixel's share of a face's light, looking straight up
@@ -134,7 +135,14 @@ export const SKY = {
   mid: { size: 128, minMs: 5000 },
   high: { size: 128, minMs: 3000 },
   ultra: { size: 256, minMs: 3000 },
+  // (Low on a software renderer, lib/device's why 'software': the cube still baked, at 32 texels
+  // and once a minute, since there its measure and bake are the processor's. Measured with two
+  // pages on four cores, scripts/online-check.mjs --fly: 33.3 s against main's 29.2 at Low's 64
+  // every 8 s; the floor beside develops' and Low's samples.)
+  software: { size: 32, minMs: 60000 },
 };
+export const skyOf = (tier, why = []) => (tier === 'low' && why.includes('software') ? SKY.software : SKY[tier] ?? SKY.low);
+
 export function zenithWeights(size, tanHalf) {
   const w = new Float32Array(size * size);
   let sum = 0;

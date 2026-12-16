@@ -69,8 +69,16 @@ function floor(scene, wear, high) {
         float band=smoothstep(.02,0.,abs(fract(r/1.5)-.5)-.48);
         float seam=max(spoke,band);
         float fresnel=pow(clamp(1.-1.4/vUv.w,0.,1.),3.);
-        vec3 base=vec3(.022,.026,.032)*(.55+1.3*b);
-        c=base*(1.-.6*seam)+c*(.11+fresnel*.4)*(.55+.45*a)*(1.-.75*seam)/6.;
+        // the deck plate lit as the room lights it (baked): the key's pool from the well,
+        // the ring's cold bounce just round it, and the slots' warm skirt at the walls
+        float pool=exp(-r*r/22.)*1.25;
+        float bounce=exp(-abs(r-${RING.toFixed(2)})*2.6)*.55;
+        float skirt=smoothstep(${(R - 3).toFixed(2)},${(R - 0.4).toFixed(2)},r)*(.35+.65*pow(abs(cos(atan(pos.y,pos.x)*4.)),24.));
+        vec3 lit=vec3(.86,.9,1.)*pool+vec3(.45,.7,1.1)*bounce+vec3(1.,.93,.82)*skirt*.7;
+        vec3 base=vec3(.05,.056,.064)*(.6+1.1*b)*(.35+lit);
+        // a worn tread line along each seam catches the light
+        base+=vec3(.09,.095,.1)*band*(.2+lit)*.6;
+        c=base*(1.-.55*seam)+c*(.09+fresnel*.38)*(.55+.45*a)*(1.-.7*seam)/6.;
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -87,7 +95,7 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   const high = level === 'high' || level === 'ultra'
   const scene = new T.Scene()
   scene.background = new T.Color(0x020306)
-  scene.fog = new T.FogExp2(0x0b1018, 0.018)
+  scene.fog = new T.FogExp2(0x070a10, 0.0075)
   const env = radiance()
   scene.environment = env
   scene.environmentIntensity = 1.05
@@ -206,7 +214,7 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   // light in the air: a soft shaft from the well to the ring, and dust hanging in it
   const shaftGeo = new T.CylinderGeometry(2.3, 3.3, H - 0.2, 48, 1, true)
   shaftGeo.translate(0, (H - 0.2) / 2, 0)
-  const shaftLook = glow('shaft', { tint: new T.Color(0.72, 0.82, 1), strength: 0.16 })
+  const shaftLook = glow('shaft', { tint: new T.Color(0.72, 0.82, 1), strength: 0.1 })
   const shaft = new T.Mesh(shaftGeo, shaftLook)
   shaft.renderOrder = 2
   const motes = level === 'low' ? 500 : level === 'ultra' ? 2400 : 1400

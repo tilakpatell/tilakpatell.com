@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fromEnv, held, labels } from './jobs.mjs';
-import { fields, imageUrls, isImage, localDir, normaliseForm, ready, tail, trusted, urlIn } from './lib.mjs';
+import { fields, imageUrls, isImage, localDir, normaliseForm, ownerName, ready, tail, trusted, urlIn } from './lib.mjs';
 
 describe("an issue's fields", () => {
   it('reads one a line, and several to a line when two spaces part them', () => {
@@ -118,5 +118,14 @@ describe('a job’s name', () => {
     expect(slug('3d-printer')).toBe('3d-printer');
     expect(slug('Voice Box')).toBe('voice-box');
     for (const name of ['Model 627', '3d printer', 'Audio Desk', 'gen3d: X-wing']) expect(slug(slug(name)), name).toBe(slug(name));
+  });
+});
+
+describe('the repository, from its origin', () => {
+  it('reads owner/name from an https, ssh or proxied origin', () => {
+    expect(ownerName('https://github.com/tilakpatell/tilakpatell.com.git')).toBe('tilakpatell/tilakpatell.com');
+    expect(ownerName('git@github.com:tilakpatell/tilakpatell.com.git\n')).toBe('tilakpatell/tilakpatell.com');
+    expect(ownerName('https://github.com/o/r')).toBe('o/r');
+    expect(ownerName('http://127.0.0.1:1234/git/o/r')).toBeNull();
   });
 });

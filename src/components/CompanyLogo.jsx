@@ -11,7 +11,7 @@ const FILES = {
   northeastern: { src: '/logos/northeastern-n.svg', w: 96, h: 75, pad: '10%' },
 };
 
-export default function CompanyLogo({ id, className = '' }) {
+export default function CompanyLogo({ id, className = '', eager = false }) {
   const file = FILES[id];
   if (!file) return null;
   return (
@@ -21,7 +21,7 @@ export default function CompanyLogo({ id, className = '' }) {
         width={file.w}
         height={file.h}
         alt=""
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         className="h-full w-full object-contain"
         style={{ padding: file.pad }}

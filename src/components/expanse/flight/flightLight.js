@@ -47,12 +47,23 @@
 //   meterOf({ renderer, view, palette }) → the exposure it set
 
 import * as THREE from 'three';
+import { heroSphere } from '../../../lib/three/light/heroShadow';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 import { createLadder } from '../../../lib/three/stageLadder';
-import { SKY, albedoOf, envShare, exposureFor, faceLight, lumaOf, zenithMean } from './lightRules';
+import { device } from '../../../lib/device';
+import { albedoOf, envShare, exposureFor, faceLight, lumaOf, skyOf, zenithMean } from './lightRules';
 import { shadowFilter, teachShade } from './flightShade';
 import { reachOf } from './sunShadowRules';
 import { createShadowSun } from './flightSun';
+
+// (what the device says of itself: a software renderer's floor, lightRules' skyOf)
+const deviceWhy = () => {
+  try {
+    return device()?.why ?? [];
+  } catch {
+    return [];
+  }
+};
 
 const lum = (c) => lumaOf([c.r, c.g, c.b]);
 // the measure of the dome: pixels a side, and the lens's half-width (75° from the zenith)
@@ -110,14 +121,24 @@ export function skyLight({ renderer, view, plan }) {
     return u?.uLow && u?.uHigh ? lum(u.uLow.value) + 2 * lum(u.uHigh.value) : 0;
   };
   let envOn = false;
+  const previous = { texture: scene.environment, intensity: scene.environmentIntensity };
+  const restore = () => {
+    if (!envOn) return;
+    scene.environment = previous.texture;
+    scene.environmentIntensity = previous.intensity;
+    hemi.intensity = hemiI;
+    kept = 1;
+    envOn = false;
+  };
   const bake = (force = false) => {
     const now = performance.now();
     const value = tintOf();
-    if (!view.envSky || !env.due(value, now, { force })) return;
+    if (!view.envSky) return restore();
+    if (!env.due(value, now, { force: force || !envOn })) return;
     try {
       const skyUp = lumaOf(measureSky(renderer, view.envSky));
       const { gain, rest } = envShare({ hemiUp, skyUp });
-      if (!(gain > 0)) return;
+      if (!(gain > 0)) return restore();
       under.copy(hemi.groundColor).multiplyScalar(((1 - rest) * hemiI) / Math.PI / gain);
       scene.environment = env.bake(view.envSky, { ground: under, value, now });
       scene.environmentIntensity = gain;
@@ -125,8 +146,8 @@ export function skyLight({ renderer, view, plan }) {
       kept = rest;
       envOn = true;
     } catch {
-      // (a chip that can't read the measure back: the sky light stays as it was)
-      envOn = false;
+      // A failed read must not leave the earlier sky lighting the ship.
+      restore();
     }
   };
   bake(true);
@@ -146,9 +167,8 @@ export function skyLight({ renderer, view, plan }) {
     },
     info: () => ({ env: envOn, gain: scene.environmentIntensity, size: plan.size }),
     dispose() {
-      scene.environment = null;
+      restore();
       env.dispose();
-      hemi.intensity = hemiI;
     },
   };
 }
@@ -157,7 +177,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   const on = Boolean(plan);
   const nothing = () => {};
   // (the sky's plan: as given, else the level's own)
-  const sky = skyLight({ renderer, view, plan: skyAt ?? SKY[tier] ?? SKY.low });
+  const sky = skyLight({ renderer, view, plan: skyAt ?? skyOf(tier, deviceWhy()) });
   if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: (ship, dt) => sky.follow(dt), relight: () => sky.relight(), level: nothing, pin: nothing, info: () => ({ shadows: false, ...sky.info() }), dispose: () => sky.dispose() };
   // ── the sun's shadows ── (a light of their own, black: ./flightSun.js)
   const sun = createShadowSun({ size: plan.size });
@@ -181,6 +201,8 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   };
   bias();
   shadowFilter({ taps: plan.taps, penumbra: plan.penumbra });
+  // (a hull too large for the far square's reach, the Star Destroyer's: measured as it is cast)
+  let large = null;
   let drawn = true;
   // (shed at the level's own beat: plan.slow and plan.room, ./lightRules.js's shadowPlan)
   const ladder = createLadder({ rungs: [{ name: 'full', shadows: true }, { name: 'shadows', shadows: false }], slow: plan.slow ?? 20, room: plan.room ?? 15 });
@@ -225,6 +247,13 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
         [].concat(o.material).forEach((m) => teach(m));
         casters++;
       });
+      // Measure the visible hull in its own frame as it arrives. Its bounds
+      // stay stable as it banks. A held carrier has a separate scene root.
+      if (root === view.ship || root?.name === 'flight-carrier') {
+        const bounds = heroSphere(root, { at: new THREE.Vector3() }, (o) => o.castShadow);
+        if (bounds.reach > plan.far * 0.45) large = { root, ...bounds };
+        else if (large?.root === root) large = null;
+      }
     },
     // the ground takes it and casts none
     receive(root) {
@@ -244,7 +273,11 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
       sun.position.copy(view.sunDir).multiplyScalar(1000);
       if (drawn) {
         // (from high up the far square reaches further, a whole 20 m at a time so its texels hold still)
-        const reach = Math.ceil(reachOf(Number.isFinite(ground) ? ship.y - ground : 0) / 20) * 20;
+        // (and over a hull too large for it, the whole hull's length past the lens, so the hull's
+        // own shadow is whole on it and under it; once a launched fighter clears it, the reach it had)
+        if (large && large.root !== view.ship && !large.root.parent) large = null;
+        const wide = large && (large.root === view.ship || large.root.position.distanceTo(view.ship.position) < large.reach);
+        const reach = Math.ceil(Math.max(reachOf(Number.isFinite(ground) ? ship.y - ground : 0), wide ? large.reach * 2.4 : 0) / 20) * 20;
         if (reach !== sun.shadow.reach) sun.shadow.reach = Math.max(plan.far, reach);
         bias();
       }

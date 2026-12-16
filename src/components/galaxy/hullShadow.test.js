@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { OPEN, SHEET_DEPTH, createHullShadow, openShare, sheetDepthMaterial } from './hullShadow';
+import { OPEN, SHEET_DEPTH, openShare, sheetDepthMaterial } from '../../lib/three/light/sheetShadow';
+import { createHullShadow } from './hullShadow';
 
 function rig(detail = 'high') {
   const scene = new THREE.Scene();
@@ -172,5 +173,20 @@ describe('an open sheet on a ship', () => {
     shadows.frame(camera, hero, []);
     expect(grille.customDepthMaterial).not.toBe(plain.customDepthMaterial);
     expect(twin.customDepthMaterial).toBe(plain.customDepthMaterial);
+  });
+});
+
+describe('the Star Destroyer keeps three’s back faces', () => {
+  it('leaves a destroyer capital’s open parts one-sided, unlike the flown ship’s', () => {
+    const { shadows, camera, hero, capital } = rig();
+    const fin = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial());
+    hero.add(fin);
+    const big = capital(-12);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial());
+    big.model.add(panel);
+    shadows.frame(camera, hero, [big]);
+    expect(fin.material.shadowSide).toBe(THREE.DoubleSide);
+    expect(panel.material.shadowSide).toBeNull();
+    expect(panel.customDepthMaterial).toBeUndefined();
   });
 });

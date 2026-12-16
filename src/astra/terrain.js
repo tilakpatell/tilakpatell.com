@@ -1429,10 +1429,12 @@ ${elevated('lava')?`        // Cracks glow only where melt lies under them: in t
 ${elevated('lava')?`        // Open melt at 1395 K in the share fire of the surface, crust cracks
         // at 1180 K, and the ground's own glow, through the eye's adaptation.
         float adapt=lavaAdapt(n);
-        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*exp(-8.*abs(broken))*lavaPlanck(1180.)
+        // (the crust between cracks is dark: its glow is in the cracks alone)
+        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*fault*lavaPlanck(1180.)
           +(1.-fire)*lavaPlanck(lavaGround(n)));`:`        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
         trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);`}
-        albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));
+${elevated('lava')?`        // Basalt: dark grey, 0.07 to 0.14 in linear reflectance, not brown.
+        albedo=mix(vec3(.07,.068,.066),vec3(.14,.136,.131),smoothstep(-.25,.4,plate+.8*geology+.19*detail));`:`        albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));`}
         albedo*=1.-.87*fire;
         trFire=fire;
       } else {

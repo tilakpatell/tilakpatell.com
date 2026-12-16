@@ -21,11 +21,26 @@
            ?model=st-own-mining&level=high&far=0&w=1280&h=720   or   ?thing=outpost&level=high
            or ?gate=1&level=high (the Star Wars gate's ring, galaxy/gateRing.js, its mouth a station's size)
            or ?wreck=0&level=high (one of the wreck field's ships, universe/wrecks.js, a station's size)
+           or ?prop=mine|cache|buoy|engine|hulk|derelict&level=ultra (a small thing an event brings, built from the kit:
+              universe/mineHull.js, universe/things/kitProps.js; a station's size across, and with no shadow
+              of its own, as the map draws it). &old=1: the shape it replaced, kept here only so the pair can
+              be shot again (the primitives every level had; from Mid up Meshy's canister for the cache, and
+              for the mine its removed model if scripts/station-props-shots.mjs has put it in scripts/.cache/)
          window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }:
-         az and el in degrees round the station, dist in its sizes; sun where the star is. -->
+         az and el in degrees round the station, dist in its sizes; sun where the star is.
+         The picture is the map's in space (scene.js): its film at its one exposure (createPost's `film`,
+         filmTone's exposureOf), no fill and no ambient, the sky's own light in the shade (skyLevel.js),
+         and the key's shadow from the station on itself (a box round it, the level's map: 4,096 on High
+         and Ultra, 1,024 on Mid, 512 on Low; &shadow=0 for none). &grime=0 … 2 sets every hull material's
+         weathering (0: the hull before it was weathered); left out, each keeps its family's.
+         info() gives the size the scene was last drawn at (`target`) and the canvas's own (`buffer`),
+         which a capture checks (scripts/station-grime-shots.mjs). -->
     <script type="module">
       import * as THREE from 'three';
       import { MAP_LENS, createPost, createSpaceEnvironment } from '/src/components/universe/post.js';
+      import { KEY as KEY_FULL } from '/src/components/universe/lighting.js';
+      import { readSkyLevel } from '/src/components/universe/skyLevel.js';
+      import { exposureOf } from '/src/lib/three/filmTone.js';
       import { PHYSICAL, houseOn } from '/src/lib/three/house.js';
       import { loadTextures } from '/src/components/universe/planets.js';
       import { FOV } from '/src/components/universe/flight.js';
@@ -33,7 +48,14 @@
       import { SPAN } from '/src/components/universe/places/stationKit.js';
       import { builtParts } from '/src/components/universe/things/built.js';
       import { buildRing } from '/src/components/galaxy/gateRing.js';
-      import { wreckParts } from '/src/components/universe/wrecks.js';
+      import { wreckMesh, wreckParts } from '/src/components/universe/wrecks.js';
+      import { WRECK_SHIPS, dreadnought } from '/src/components/universe/places/shipWrecks.js';
+      import { loadGLTF } from '/src/lib/three/gltfCache.js';
+      import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+      import { GRIME, hullGeometry, hullMaterialsNow } from '/src/lib/three/hull/materials.js';
+      import { buildMine } from '/src/components/universe/mineHull.js';
+      import { KIT_PROPS, kitProp } from '/src/components/universe/things/kitProps.js';
+      import { upgrade } from '/src/components/universe/meshyProps.js';
 
       const q = new URLSearchParams(location.search);
       const W = Number(q.get('w') ?? 1280);
@@ -44,13 +66,18 @@
       renderer.setSize(W, H);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       document.body.appendChild(renderer.domElement);
+      // (the key's shadow, turned on before anything is compiled, as spaceLight.js does)
+      const SHADOW_MAP = q.get('shadow') === '0' || q.get('prop') ? 0 : ({ low: 512, mid: 1024 }[q.get('level')] ?? 4096);
+      renderer.shadowMap.enabled = SHADOW_MAP > 0;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 60000);
 
       // the map's own light (scene.js): a key from the star, a cool fill from the far side, a little ambient
       const key = new THREE.DirectionalLight('#fff8f0', 2.35);
-      const fill = new THREE.DirectionalLight('#8497e6', 0.36);
-      const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+      // (out in space: no fill with no star behind it and no ambient, the sky's own light in the shade)
+      const fill = new THREE.DirectionalLight('#8497e6', 0);
+      const ambient = new THREE.AmbientLight('#a9b6ea', 0);
       fill.position.set(0.7, -0.4, -0.3).multiplyScalar(50);
       scene.add(key, key.target, fill, ambient);
       const T = await loadTextures({ small: false });
@@ -59,7 +86,35 @@
       const sky = new THREE.Mesh(new THREE.SphereGeometry(40000, 64, 32), new THREE.MeshBasicMaterial({ map: T['sky-glow'], side: THREE.BackSide, depthWrite: false, toneMapped: false }));
       sky.renderOrder = -10;
       scene.add(sky);
-      const post = createPost(renderer, scene, camera, { chain: true });
+      const skyOwn = readSkyLevel(T['sky-glow'], KEY_FULL);
+      if (skyOwn) {
+        ambient.color.setRGB(...skyOwn);
+        ambient.intensity = 1;
+      }
+      if (SHADOW_MAP) {
+        key.castShadow = true;
+        key.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+        const c = key.shadow.camera;
+        c.left = c.bottom = -SIZE * 0.8;
+        c.right = c.top = SIZE * 0.8;
+        c.near = 500 - SIZE * 1.2;
+        c.far = 500 + SIZE * 1.2;
+        c.updateProjectionMatrix();
+        key.shadow.bias = -0.0006;
+        key.shadow.normalBias = 0.02;
+      }
+      // (the size the scene itself is drawn at, whatever the canvas is: a capture checks both)
+      const drawn = { target: [0, 0] };
+      const draw = renderer.render.bind(renderer);
+      renderer.render = (s, c) => {
+        if (s === scene) {
+          const t = renderer.getRenderTarget();
+          drawn.target = t ? [t.width, t.height] : [renderer.domElement.width, renderer.domElement.height];
+        }
+        draw(s, c);
+      };
+      const post = createPost(renderer, scene, camera, { chain: true, film: q.get('film') !== '0' });
+      post.exposure(exposureOf(KEY_FULL));
       post.setToe(...MAP_LENS.toe);
       post.contrast(MAP_LENS.contrast);
 
@@ -72,7 +127,99 @@
         scene.add(gate.group);
       }
       const wreck = q.get('wreck');
-      const built = gate
+      // (?prop=: a small thing an event brings, as it is built now or, &old=1, the shape it replaced)
+      const prop = q.get('prop');
+      const level = q.get('level') ?? 'high';
+      const PROP_SIZE = { mine: 1.6, hulk: 92, derelict: 64, ...Object.fromEntries(Object.entries(KIT_PROPS).map(([k, v]) => [k, v.size])) };
+      const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 16), mat);
+      async function oldProp(kind) {
+        const g = new THREE.Group();
+        if (kind === 'hulk' || kind === 'derelict') {
+          // (main's giant's hulk: a grey spine, ribs and glowing boxes for windows, two long; a fight's derelict the
+          // same built stand-in on Low, 1.6 long, and Meshy's derelict from Mid up, put back from the history)
+          const hulk = kind === 'hulk';
+          const model = hulk || level === 'low' ? null : await loadGLTF('/scripts/.cache/old/derelict.glb').catch(() => null);
+          const long = hulk ? 2 : 1.6;
+          if (model) {
+            const box = new THREE.Box3().setFromObject(model.scene);
+            model.scene.scale.setScalar(long / Math.max(...box.getSize(new THREE.Vector3()).toArray()));
+            g.add(model.scene);
+          } else if (hulk) {
+            const hull = new THREE.MeshStandardMaterial({ color: '#5b5550', roughness: 0.8, metalness: 0.5 });
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2, 28, 6).rotateZ(Math.PI / 2), hull));
+            for (let i = 0; i < 9; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, (0.2 + 0.012 * i) * 0.6, 0.2 + 0.012 * i).translate((i / 8 - 0.5) * 1.8, 0, 0), hull));
+            for (let i = 0; i < 24; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.01, 0.01).translate((((i * 0.37) % 1) - 0.5) * 1.8, 0.13, (((i * 0.61) % 1) - 0.5) * 0.25), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a3c').multiplyScalar(i % 3 ? 0.4 : 2), toneMapped: false })));
+          } else {
+            const grey = new THREE.MeshStandardMaterial({ color: '#5b5550', roughness: 0.55, metalness: 0.6 });
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.6, 20, 1).rotateZ(Math.PI / 2), grey));
+            g.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.26).translate(-0.35, 0.28, 0), grey));
+            g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.05).translate(0.45, -0.1, 0.3), grey));
+          }
+          g.scale.setScalar(PROP_SIZE[kind] / long);
+        } else if (kind === 'mine') {
+          const model = level === 'low' ? null : await loadGLTF('/scripts/.cache/old/mine.glb').catch(() => null); // (the site's own loader: its decoders)
+          if (model) {
+            const box = new THREE.Box3().setFromObject(model.scene);
+            model.scene.scale.setScalar(1.36 / Math.max(...box.getSize(new THREE.Vector3()).toArray()));
+            g.add(model.scene);
+          } else {
+            const parts = [new THREE.IcosahedronGeometry(0.5, 2)];
+            const corners = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
+            const seen = [];
+            const d = new THREE.Vector3();
+            for (let i = 0; i < corners.count; i++) {
+              d.fromBufferAttribute(corners, i).normalize();
+              if (seen.some((v) => v.distanceToSquared(d) < 1e-4)) continue;
+              seen.push(d.clone());
+              const spike = new THREE.CylinderGeometry(0.02, 0.07, 0.36, 12);
+              spike.translate(0, 0.62, 0);
+              spike.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d));
+              parts.push(spike);
+            }
+            g.add(new THREE.Mesh(mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p))), new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.42, metalness: 0.75 })));
+          }
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.35, 0.2), toneMapped: false }));
+          lamp.position.y = 0.51;
+          g.add(lamp);
+        } else if (kind === 'cache') {
+          const boxes = [[new THREE.BoxGeometry(3, 1.9, 1.9), 0], [new THREE.BoxGeometry(3.2, 0.28, 2.06), 0.55], [new THREE.BoxGeometry(3.2, 0.28, 2.06), -0.55]].map(([b, y]) => b.translate(0, y, 0));
+          const mesh = new THREE.Mesh(mergeGeometries(boxes), new THREE.MeshStandardMaterial({ color: '#5b5550', roughness: 0.7, metalness: 0.3 }));
+          g.add(mesh);
+          if (level !== 'low') await upgrade(mesh, 'canister', { tier: 'high', free: true });
+        } else {
+          const towing = kind === 'engine';
+          const colour = towing ? 0xffae60 : 0x69dbff;
+          const section = towing ? [[1.4, -4.1], [2.6, -4.5], [3, -4.1], [2.4, -1.4], [2.4, 0.7], [3.4, 1], [3.4, 1.8], [2.2, 2.1], [1.8, 3.3], [0, 3.3]] : [[0, -5], [1.1, -4], [1.4, -1.6], [3.2, -0.7], [3.2, 0.7], [1.1, 1.8], [0.5, 5.2], [0, 6]];
+          const target = lathe(section, new THREE.MeshStandardMaterial({ color: towing ? 0x8f7768 : 0x738f9c, metalness: 0.45, roughness: 0.52, emissive: colour, emissiveIntensity: 0.18 }));
+          const lamp = new THREE.Mesh(new THREE.TorusGeometry(towing ? 3.43 : 3.28, 0.25, 8, 20), new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }));
+          lamp.rotation.x = Math.PI / 2;
+          lamp.position.y = towing ? 1.4 : 0;
+          target.add(lamp);
+          g.add(target);
+        }
+        return g;
+      }
+      function newProp(kind) {
+        // (a giant's hulk and a fight's derelict, as their scenes build them, in their plan's units: the plating on its plates)
+        if (kind === 'hulk') return wreckMesh(dreadnought, { level, scale: 1, repeat: 12, dead: true, seed: 'hulk-7' }).group;
+        if (kind === 'derelict') return wreckMesh(WRECK_SHIPS.frigate, { level, scale: 1, repeat: 12, seed: 'derelict' }).group;
+        if (kind !== 'mine') return kitProp(kind, { level, grime: kind === 'engine' ? GRIME.wreck : GRIME.thing }).group;
+        // (as universe/mines.js draws one: a mesh a slot, the kit's materials, its lamp in the housing on its pole)
+        const g = new THREE.Group();
+        const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
+        for (const [slot, b] of Object.entries(buildMine({ detail: { low: 0.3, mid: 0.6 }[level] ?? 1 }).slots)) if (mats[slot] && b.position.length) g.add(new THREE.Mesh(hullGeometry(b), mats[slot]));
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.35, 0.2), toneMapped: false }));
+        lamp.position.y = 0.56;
+        g.add(lamp);
+        return g;
+      }
+      let propGroup = null;
+      if (prop) {
+        const g = (propGroup = q.get('old') ? await oldProp(prop) : newProp(prop));
+        g.scale.multiplyScalar(SIZE / PROP_SIZE[prop]);
+        scene.add(g);
+      }
+      const built = gate || prop
         ? { triangles: 0, meshes: [] }
         : wreck
         ? { triangles: 0, meshes: wreckParts({ level: q.get('level') ?? 'high' }).wrecks[Number(wreck)].map((p) => new THREE.InstancedMesh(p.geometry, p.material, 1)) }
@@ -87,6 +234,8 @@
         m.instanceMatrix.needsUpdate = true;
         scene.add(m);
       }
+      // (&grime: every hull material's weathering set to it, 0 the hull as it was before)
+      if (q.get('grime') !== null) scene.traverse((o) => o.material?.grime && (o.material.grime.value = Number(q.get('grime'))));
       const rad = (d) => (d * Math.PI) / 180;
       const dir = (az, el) => new THREE.Vector3(Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), Math.cos(rad(az)) * Math.cos(rad(el)));
       let envNow = null;
@@ -104,7 +253,10 @@
       window.__kit = {
         ready: true,
         view,
-        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures }),
+        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures, target: drawn.target, buffer: [renderer.getContext().drawingBufferWidth, renderer.getContext().drawingBufferHeight], shadow: SHADOW_MAP }),
+        // (the sky drawn or not: with none, what is not black is the thing itself, for a capture's numbers)
+        sky: (on) => (sky.visible = on),
+        prop: propGroup,
         scene,
         renderer,
         built,

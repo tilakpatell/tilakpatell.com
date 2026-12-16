@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { METER, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 import { planetSpecOf } from './planets';
@@ -74,6 +74,16 @@ describe('the sun’s shadow', () => {
       expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
       expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
     }
+  });
+  it('keeps the sky on a software renderer at Low, baked small and seldom, and every chip’s level as it is', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) expect(skyOf(tier)).toEqual(SKY[tier]);
+    expect(skyOf('low', ['software'])).toEqual(SKY.software);
+    // (a level the visitor pinned on a software renderer keeps its own row, as its samples do)
+    expect(skyOf('high', ['software'])).toEqual(SKY.high);
+    expect(SKY.software.size).toBeLessThan(SKY.low.size);
+    expect(SKY.software.minMs).toBeGreaterThan(SKY.low.minMs);
+    expect(Number.isFinite(SKY.software.minMs)).toBe(true);
+    expect(skyOf('nonsense')).toEqual(SKY.low);
   });
 });
 

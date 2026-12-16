@@ -50,6 +50,11 @@ function render(entry) {
 const coverOf = (html) => /<div class="fly-cover"[^>]*>/.exec(html)?.[0] ?? null;
 
 describe('the planet flight’s page', () => {
+  it.each(['hover', 'setdown'])('keeps %s when the flight loads on its own page', (capital) => {
+    render({ pathname: `/fly/${ID}`, search: SEARCH, state: { from: 'universe', arrival: 'smooth', capital } });
+    expect(seen.props[0]).toMatchObject({ arrival: 'smooth', capital });
+  });
+
   it('gives the module and the map one spec', () => {
     const row = expanseRow(ID);
     const html = render({ pathname: `/fly/${ID}`, search: SEARCH, state: { from: 'universe', row, cover: '#ffffff' } });
@@ -89,6 +94,20 @@ describe('the planet flight’s page', () => {
     }
     // (any other way in keeps the veil every world waits under)
     expect(render({ pathname: '/fly/hoth' })).toContain('loading-veil');
+  });
+
+  it('offers a retry or return to orbit on failure and clears the cloud', () => {
+    seen.status = 'failed';
+    try {
+      const failed = render({ pathname: '/fly/hoth', state: { from: 'universe' } });
+      expect(coverOf(failed)).not.toContain('data-on');
+      expect(failed).toContain('role="alert"');
+      expect(failed).toContain('Try again');
+      expect(failed).toContain('Universe map');
+      expect(failed).not.toContain('loading-veil');
+    } finally {
+      seen.status = 'loading';
+    }
   });
 
   it('covers only a flight from the universe while it loads', () => {

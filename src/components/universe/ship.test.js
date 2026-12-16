@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
@@ -1262,6 +1262,26 @@ describe('the ship’s tiers in flight', () => {
     expect(fly(s, { throttle: 1, tune: { core: { engines: 0.1 } } }, 6, []).ship.speed).toBeCloseTo(SHIP.cruise * CORE_CAP.engines[0], 1);
   });
 
+  it('turns the Star Destroyer on its capital helm: a few degrees a second at most, built up over seconds, its crew’s agility a share on top', () => {
+    const deg = (r) => (Math.abs(r) * 180) / Math.PI;
+    const heavy = { engines: 0.7, agility: 0.3 }; // (ships/profiles.js's destroyer, tier 1)
+    const hull = hullFlight('destroyer');
+    expect(hull.helm).not.toBeNull();
+    const s = { ...spawn(null), y: SHIP.ceiling - 6 };
+    const top = fly(s, { throttle: 1, turn: 1, hull, tune: { core: heavy } }, 20, []).ship;
+    expect(deg(top.rate)).toBeCloseTo(3, 1); // (today's was SHIP.turn × 0.04 × 0.3: 1.4° a second)
+    const building = fly(s, { throttle: 1, turn: 1, hull, tune: { core: heavy } }, hull.helm.timeToTurn / 2, []).ship;
+    expect(deg(building.rate) / 3).toBeCloseTo(0.5, 1);
+    // (a better crew turns harder, as a share of tier 1's)
+    const better = fly(s, { throttle: 1, turn: 1, hull, tune: { core: { ...heavy, agility: 0.45 } } }, 20, []).ship;
+    expect(deg(better.rate)).toBeCloseTo(4.5, 1);
+    // (let go, it winds the turn down as slowly as it built it)
+    const easing = fly(top, { throttle: 1, hull, tune: { core: heavy } }, 1, []).ship;
+    expect(deg(easing.rate)).toBeGreaterThan(2.5);
+    // (a fighter keeps its own turns)
+    expect(hullFlight('xwing').helm).toBeNull();
+  });
+
   it('still brings the heaviest hull in on the autopilot: a station along, no bump, in under half a minute', () => {
     const core = { engines: 0.7, agility: 0.3 };
     const order = ORDER.filter((id) => byId(id).kind === 'core');
@@ -1289,5 +1309,28 @@ describe('the ship’s tiers in flight', () => {
     const a = fly(s, { throttle: 1, boost: true, turn: 0.5 }, 3, []).ship;
     const b = fly(s, { throttle: 1, boost: true, turn: 0.5, tune: { core: { engines: 1, agility: 1 } } }, 3, []).ship;
     expect(b).toEqual(a);
+  });
+});
+
+describe('a ship flown on worn systems (input.worn: lib/combat/flight/shipDamage.js)', () => {
+  const fly = (input, secs = 8) => {
+    let s = { ...spawn(null), x: 4000, y: 0, z: 4000, heading: 0, pitch: 0, bank: 0, speed: 0 };
+    for (let t = 0; t < secs; t += 1 / 60) s = step(s, input, 1 / 60, []).ship;
+    return s;
+  };
+  it('cruises and boosts slower with its engines hurt, by the share it is given', () => {
+    const whole = fly({ throttle: 1 });
+    const hurt = fly({ throttle: 1, worn: { speed: 0.55, accel: 0.5, turn: 1, roll: 1 } }, 16);
+    expect(hurt.speed / whole.speed).toBeCloseTo(0.55, 1);
+  });
+  it('turns slower with its wings hurt, and as it always did with none', () => {
+    const turn = (worn) => Math.abs(fly({ throttle: 1, turn: 1, worn }, 1.5).rate);
+    expect(turn({ speed: 1, accel: 1, turn: 0.6, roll: 0.5 }) / turn(undefined)).toBeCloseTo(0.6, 1);
+    expect(turn({ speed: 1, accel: 1, turn: 1, roll: 1 })).toBeCloseTo(turn(undefined), 9);
+  });
+  it('is never stopped by it: a share under the least is held there, and one over 1 gives nothing', () => {
+    const whole = fly({ throttle: 1 });
+    expect(fly({ throttle: 1, worn: { speed: 0, accel: 0, turn: 0, roll: 0 } }, 30).speed).toBeGreaterThan(whole.speed * 0.35);
+    expect(fly({ throttle: 1, worn: { speed: 9, accel: 9, turn: 9, roll: 9 } }).speed).toBeCloseTo(whole.speed, 9);
   });
 });

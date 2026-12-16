@@ -8,13 +8,13 @@ import { detailLevel } from '../../lib/detail';
 import { FAR_FALCON, FULL, SMALL, heroFile as fileAt } from '../../lib/heroFile';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { imperialHull } from '../../lib/three/imperial';
+import { isDestroyer, loadDestroyer } from '../../lib/three/destroyer';
 import { dressShip } from '../../lib/three/shipLook';
 
 export const AGAIN = [1500, 6000]; // ms before the second and the third try
 
 export function heroFile(kind, file, level) {
-  // (the Star Destroyer's cut is the fleet's own rule, lib/three/imperial.js's: its one plain mesh on Low, the
-  // master above it, which the shared loader takes at 1,024 px maps on Mid)
+  // The fleet’s key. For a close view loadDestroyer tries the textured cut before Low’s silhouette.
   if (kind === 'destroyer') return imperialHull(kind, 'near', level ?? detailLevel()).url;
   return fileAt(kind, file, level ?? (kind === 'falcon' || kind === 'rv' ? detailLevel() : undefined));
 }
@@ -28,7 +28,10 @@ async function falcon(file) {
 }
 
 // Each caller gets its own paint, with the geometry and maps shared as usual.
-export async function loadHeroModel(file, { wait = pause } = {}) {
+// `plate`: the Star Destroyer's paint layer (lib/three/hullSurface.js's plateHull), handed in by a scene on the
+// classic renderer; this file is reached by node scenes, which may reach no GLSL.
+export async function loadHeroModel(file, { wait = pause, plate = null, turrets = false, white = null } = {}) {
+  if (isDestroyer(file)) return loadDestroyer(file, { plate, turrets, white });
   if (file !== FULL && file !== SMALL) {
     const model = await loadGLTF(file);
     return model && dressShip(cloneScene(model));

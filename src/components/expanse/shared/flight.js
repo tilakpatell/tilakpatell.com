@@ -11,7 +11,9 @@
 // when it's imported), the bake, the field, the noise or the planet tables.
 // It never makes a spec on the calling thread: the orbit map's worker does.
 //
-//   createFlightLink({ workers, tier = 'mid', maps }) → link (no workers, no maps):
+//   createFlightLink({ renderer, workers, tier = 'mid', maps }) → link (no workers, no maps):
+//     canEnter(kind) → the landing choices for the hull
+//     shots(of, gate, hull) → the descent through the body's air with this hull (metres)
 //     rowFor(of) → the flight's row, or null. `of` is a build's context, the generator's own
 //       rows: { id, row, system } for a planet, and its `planet` too for a moon; for a rogue
 //       world, the context from shared/rogues.js, { id, row, rogue: true, type }. The
@@ -35,6 +37,7 @@
 //       of route()'s, for the page that makes it behind the dive (the runtime's handover): its module,
 //       and the props the flight's own page would give it (pages/Fly.jsx, which then adopts it). Null
 //       for a route it can't read. The flight's code is fetched at the first ask, never with the map's
+//     warm(of): prepare the shared Astra renderer near an Astra body
 //     ahead(): that code asked for ahead, as the ship comes to a world it can land on
 //     route(of, { dir, track, sun, arrival }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>[,<noon lat>,<noon
 //       lon>]', state: { from: 'universe', row, cover, arrival? } } | null. arrival, 'smooth' or
@@ -45,6 +48,9 @@
 //     dispose() → its maps go, and their asks with them
 
 import { moonRowOf, rogueRowOf, rowOf, systemRowOf } from '../flight/rows.js';
+import { HULLS, bayOf } from '../../../data/hulls.js';
+import { canEnter, capitalOf } from '../../../lib/land/flight/entry.js';
+import { createEntryShots } from '../../../lib/land/flight/entryShots.js';
 import { spotQuery } from '../../../lib/land/flight/spot.js';
 import { frameAt, latLonOfDir } from '../../../lib/land/flight/sphere.js';
 import { createOrbitMaps } from '../../../lib/land/flight/orbitMaps.js';
@@ -78,8 +84,8 @@ function bearingOf(dir, track) {
   return (Math.atan2(e, n) * 180) / Math.PI;
 }
 
-export function createFlightLink({ workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers, textureOrder: true }) : null } = {}) {
-  let open = maps;
+export function createFlightLink({ renderer = null, workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers, textureOrder: true }) : null } = {}) {
+  let open = maps, disposed = false, warming = null;
   const kept = new Map(); // id → { row, variety }, the most recent last
 
   function entry(of) {
@@ -123,6 +129,12 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
   return {
     rowFor,
     landable,
+    canEnter: (kind) => canEnter(kind, HULLS, bayOf),
+    shots(of, gate, hull) {
+      const p = astraOf(rowFor(of));
+      const top = p?.air * p?.radiusKm * 1000;
+      return createEntryShots({ gate, hull, air: air(of)?.airless ? 0 : top || undefined });
+    },
     orbit(of) {
       // Mined moons keep the rigs and tailings on top of the same terrain as the landing.
       if (!open || !landable(of)) return null;
@@ -142,6 +154,13 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     cover,
     air,
     world: flightWorld,
+    warm(of) {
+      if (!renderer || disposed || !of?.row?.address) return;
+      warming ??= import('../flight/hosted/astra.js')
+        .then(({ warmAstra }) => !disposed && warmAstra({ renderer, tier }))
+        .catch(() => (warming = null));
+      return warming;
+    },
     ahead() {
       load().catch(() => {});
     },
@@ -156,6 +175,7 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
       return { to, state: { from: 'universe', row, cover: cover(of), ...(arrival === 'smooth' || arrival === 'crash' ? { arrival } : null) } };
     },
     dispose() {
+      disposed = true;
       open?.dispose();
       open = null;
       kept.clear();
@@ -181,5 +201,5 @@ async function flightWorld(to, state = null, { reduced = false } = {}) {
   if (!route) return null;
   const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
   const arrival = ARRIVALS.includes(state?.arrival) ? state.arrival : null;
-  return { module, props: { spec: route.spec, landing: route.landing, from: state?.from === 'universe' ? 'universe' : null, arrival, reduced, cover } };
+  return { module, props: { spec: route.spec, landing: route.landing, from: state?.from === 'universe' ? 'universe' : null, arrival, reduced, cover, capital: capitalOf(state) } };
 }

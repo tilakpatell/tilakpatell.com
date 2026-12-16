@@ -26,6 +26,8 @@
 //   SHIP=<crew> …   (the ship you come down in: xwing unless said; destroyer holds overhead)
 //   MOVE_WAIT=<ms> … (how long the free roam's ground may take to move round
 //                  a view far out, and the living ground to grow in round it)
+//   AT=<ms since 1970> …  (the instant the clock is held at: a site whose weather
+//                  is the forecast's, a Rick and Morty planet, shows that second's)
 // The clock is held and the random numbers seeded as galaxy-check does, so
 // two runs see the same.
 
@@ -44,7 +46,7 @@ const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl
 // (VIEW=640x360: a smaller page, as galaxy-check takes it: a software GL's frame is a quarter the time)
 const asked = /^(\d+)x(\d+)$/.exec(process.env.VIEW ?? '');
 const ctx = await browser.newContext({ viewport: asked ? { width: +asked[1], height: +asked[2] } : { width: 1280, height: 720 } });
-await ctx.addInitScript((ship) => {
+await ctx.addInitScript(([ship, at]) => {
   localStorage.setItem('tp-intro', '1');
   localStorage.setItem('tp-start', '"universe"');
   localStorage.setItem('tp-universe-ship', JSON.stringify(ship)); // (SHIP=destroyer …: the ship you come down in; the X-wing unless said)
@@ -52,11 +54,11 @@ await ctx.addInitScript((ship) => {
   sessionStorage.setItem('tp-galaxy-intro', '1');
   localStorage.setItem('tp-worlds', JSON.stringify('load')); // (the 3D, without the gate's asking)
   localStorage.setItem('tp-software', JSON.stringify('on')); // (past the Star Wars worlds' GPU gate, lib/fit: a software GL is the point here)
-  const held = Date.UTC(2026, 9, 5, 12);
+  const held = at ?? Date.UTC(2026, 9, 5, 12);
   Date.now = () => held;
   let seed = 7;
   Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-}, process.env.SHIP ?? 'xwing');
+}, [process.env.SHIP ?? 'xwing', process.env.AT ? Number(process.env.AT) : null]);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -127,7 +129,7 @@ for (const v of views) {
   // (the frame's draws and triangles, as galaxy-check reads them, and the living ground's tiles)
   const frame = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
     const i = window.__surfaceScene?.renderer?.info?.render;
-    r({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, living: window.__surfaceScene?.living?.() ?? null, roam: window.__surfaceScene?.roam?.() ?? null });
+    r({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, air: window.__surfaceDo?.('air') ?? null, living: window.__surfaceScene?.living?.() ?? null, roam: window.__surfaceScene?.roam?.() ?? null });
   }))));
   console.log('  frame', JSON.stringify(frame));
 }

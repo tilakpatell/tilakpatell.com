@@ -28,6 +28,7 @@ export const systemRowOf = (s) => ({ faction: s.faction ? { id: s.faction.id } :
 // a planet and its system as plain data: what the tables read, and no more
 export const rowOf = (p, s) => ({
   id: p.id.toLowerCase(),
+  ...(p.address && { address: p.address, astra: p.astra }),
   name: p.name,
   type: p.type,
   seed: String(p.seed),
@@ -40,7 +41,7 @@ export const rowOf = (p, s) => ({
 export function moonRowOf(p, system, k) {
   const m = p.moonList?.[k];
   if (!m) return null;
-  return { id: `${p.id.toLowerCase()}:${k}`, name: m.name, type: m.type, seed: String(m.seed), radius: m.radius, system, parent: p.id.toLowerCase() };
+  return { id: `${p.id.toLowerCase()}:${k}`, ...(m.address && { address: m.address, astra: m.astra }), name: m.name, type: m.type, seed: String(m.seed), radius: m.radius, system, parent: p.id.toLowerCase() };
 }
 
 export const ROW_TYPES = new Set(['lava', 'rock', 'desert', 'forest', 'ocean', 'ice', 'gas', 'ringed', 'rocky', 'icy']);

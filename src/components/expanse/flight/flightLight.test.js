@@ -64,6 +64,73 @@ describe('the flight’s light', () => {
     }
   });
 
+  it('follows the live Astra sun between changes of the local sky', () => {
+    const v = view();
+    const light = createFlightLight({ renderer: renderer(), view: v, plan: shadowPlan(BUDGETS.high), tier: 'high' });
+    expect(light.on).toBe(true);
+    v.sunDir.set(-0.8, 0.3, 0.4).normalize();
+    light.follow({ yaw: 0, y: 100 }, 1 / 60, 0);
+    // (the light that casts stands toward the sun from the origin: three's SunLight shines from its place)
+    const ray = v.scene.getObjectByName('flight-shadow-sun').position.clone().normalize();
+    expect(ray.distanceTo(v.sunDir)).toBeLessThan(1e-8);
+    light.dispose();
+  });
+
+  it.each(['flight-ship', 'flight-carrier'])('fits the whole %s into the sunlight, narrowing again when the pilot flies away', (name) => {
+    const v = view();
+    const plan = shadowPlan(BUDGETS.high);
+    const light = createFlightLight({ renderer: renderer(), view: v, plan, tier: 'high' });
+    const caster = v.scene.getObjectByName('flight-shadow-sun');
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(970, 320, 1600), new THREE.MeshStandardMaterial());
+    const root = name === 'flight-ship' ? v.ship : new THREE.Group();
+    root.name = name;
+    root.position.set(50, 400, 200);
+    hull.position.y = 160;
+    root.add(hull);
+    v.scene.add(root, v.sun, v.sun.target);
+    light.cast(root);
+    root.rotation.y = 0.8;
+    light.follow({ yaw: 0, y: 400 }, 1 / 60, 0);
+    v.scene.updateMatrixWorld(true);
+    expect(hull.castShadow && hull.receiveShadow).toBe(true);
+    // (the far square reaches past the whole hull from a lens that chases it: every corner is in its frame)
+    expect(caster.shadow.reach).toBeGreaterThan(1600);
+    const lens = new THREE.PerspectiveCamera(62, 16 / 9, 1, 30000);
+    lens.position.set(50, 420, 1100);
+    lens.lookAt(50, 500, 200);
+    lens.updateMatrixWorld(true);
+    caster.shadow.updateMatrices(caster, lens);
+    for (const x of [-485, 485]) for (const y of [-160, 160]) for (const z of [-800, 800]) {
+      const p = new THREE.Vector3(x, y, z).applyMatrix4(hull.matrixWorld).project(caster.shadow.getCamera(1));
+      expect(Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z))).toBeLessThan(1);
+    }
+    if (root === v.ship) {
+      hull.removeFromParent();
+      light.cast(root);
+    } else v.ship.position.x = 4000;
+    light.follow({ yaw: 0, y: 0 }, 1 / 60, 0);
+    expect(caster.shadow.reach).toBe(plan.far);
+    light.dispose();
+  });
+
+  it('falls back to the hemisphere if a later sky cannot be measured, then recovers', () => {
+    const v = view();
+    const gl = renderer();
+    const read = gl.readRenderTargetPixels;
+    const light = createFlightLight({ renderer: gl, view: v, plan: null, tier: 'low' });
+    expect(v.scene.environment).toBeTruthy();
+    gl.readRenderTargetPixels = () => {};
+    light.follow({}, 1, 0);
+    expect(v.scene.environment).toBeNull();
+    expect(v.hemi.intensity).toBeCloseTo(1.2);
+    expect(light.info().env).toBe(false);
+    gl.readRenderTargetPixels = read;
+    light.follow({}, 1, 0);
+    expect(v.scene.environment).toBeTruthy();
+    expect(v.hemi.intensity).toBeLessThan(1.2);
+    light.dispose();
+  });
+
   it('casts no shadow where the level has no plan for one, and says so', () => {
     const v = view();
     const light = createFlightLight({ renderer: renderer(), view: v, plan: null, tier: 'low' });
