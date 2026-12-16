@@ -1,0 +1,102 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T21:51:17.106Z",
+ "minutes": 2.6,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49911242375",
+ "commit": "d15361e0c482f4208765462f1963827ef944b627",
+ "plan": {
+  "ref": "claude/tatooine-houdini-import",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "tatooine",
+  "pr": true,
+  "script": {
+   "name": "tatooine-shots",
+   "file": "scripts/tatooine-shots.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [],
+   "env": {
+    "VIEWS": "km,near,crest",
+    "PINS": "low,sunset",
+    "Q": "ultra"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 18818
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\tatooine-shots.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "tatooine-crest-low-ultra.png",
+   "bytes": 149110,
+   "blank": false
+  },
+  {
+   "file": "tatooine-crest-sunset-ultra.png",
+   "bytes": 48182,
+   "blank": false
+  },
+  {
+   "file": "tatooine-km-low-ultra.png",
+   "bytes": 48620,
+   "blank": false
+  },
+  {
+   "file": "tatooine-km-sunset-ultra.png",
+   "bytes": 34138,
+   "blank": false
+  },
+  {
+   "file": "tatooine-near-low-ultra.png",
+   "bytes": 228496,
+   "blank": false
+  },
+  {
+   "file": "tatooine-near-sunset-ultra.png",
+   "bytes": 144122,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 18818,
+  "vramFreeStartMb": 13789,
+  "vramPeakMb": 28309,
+  "hostFreeMinMb": 83826,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 27445,
+  "adapterSharedPeakMb": 5210,
+  "browserDedicatedPeakMb": 7707,
+  "browserSharedPeakMb": 4679,
+  "vramAddedMb": 9491,
+  "hostUsedMb": 110279
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
