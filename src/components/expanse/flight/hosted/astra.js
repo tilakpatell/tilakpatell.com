@@ -44,8 +44,9 @@ import { BEAT, ahead, nudge } from './progress';
 
 // Whether Astra scatters its own rocks on a world: not on a named one, whose rocks, debris and spires are the
 // owner's clutter, carried whole and drawn by the flight (lib/land/flight/namedSpec.js), so its ground has one
-// scatter and it is his; a generated world's are Astra's alone (its spec carries no clutter: hosted.js)
-export const astraScatters = (world) => !world?.named;
+// scatter and it is his; unless its row names Astra's stones for it (cover.stones, src/astra/stones.js), as
+// Gazorpazorp's does. A generated world's are Astra's alone (its spec carries no clutter: hosted.js)
+export const astraScatters = (world) => !world?.named || Boolean(world.cover?.stones);
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
@@ -95,7 +96,9 @@ async function loadAstra(renderer, tier, stage, kind) {
     await view.prepareGround((t) => at(t, Math.min(0.9, 0.45 + 0.03 * ++n)));
     at('Drawing the first frame', 0.92);
   })().finally(() => clearInterval(beat));
-  return { view, stage, setHook: (h) => (hook = h), catalog, expedition, generate, tides, meteorology };
+  // (with Astra's 'host-depth' on, it writes its depth between the planes the frame gives: src/astra/depthplanes.js)
+  const depth = elevate.elevated('host-depth');
+  return { view, stage, setHook: (h) => (hook = h), catalog, expedition, generate, tides, meteorology, depth };
 }
 
 // Astra's renderer, programs and ground program begun on a renderer before any planet is asked for: the map
@@ -182,6 +185,8 @@ export function createHostedAstra({ renderer, spec, tier }) {
         pos: f.pos, eye: f.eye, local: f.local, view: f.view, light: toward, scale: f.scale, shift: 0,
         clearance: f.clearance, quality: level.quality, starPower: 1.55, clouds: true, dpr: 1, exposure: 0.84,
         craft: false, thrust: 0, bank: 0, day: f.day,
+        // (the site's camera's planes, m: Astra writes its depth between them, and the hook keeps it: ./hook.js)
+        ...(astra.depth ? { depth: [camera.near, camera.far] } : {}),
       };
       astra.meteorology.weatherClock(weather, v);
       light = chartLight(chart, x, z, toward, basis);
