@@ -42,7 +42,14 @@ const descent = (site, second) => ({
   'standing': { site, km: 0.0017, look: 0.03 },
   'second-place-from-100m': { site: second, km: 0.1, look: -0.2 },
 });
+// over the world's highest ground (the page finds it: proof.highest), looking out over its range
+const range = () => ({
+  'from-10km': { site: 'highest', km: 10, look: -0.35, heading: 0.6 },
+  'from-2km': { site: 'highest', km: 2, look: -0.28, heading: 0.6 },
+  'standing': { site: 'highest', km: 0.0017, look: -0.02, heading: 0.6 },
+});
 export const WORLDS = {
+  mountains: { at: 'u1:mw:0:2', shots: range() },
   temperate: { at: 'u1:mw:0:2', shots: descent([-151.2, -27.91], [-34.56, -11.14]) },
   ice: { at: 'u1:mw:0:6', shots: descent([40, 20], [-120, -35]) },
 };
@@ -109,6 +116,11 @@ async function main() {
     if (!up || failed.length) { result.pictures.push({ side, level, error: failed.join('; ') || 'not up', pageErrors: errors.slice(0, 6) }); await page.context().close(); continue; }
     for (const shot of rows.filter((r) => r.level === level)) {
       const file = `${world}.${shot.name}.${level}.${side}.png`;
+      if (shot.site === 'highest') {
+        result.highest ??= await page.evaluate(() => (window.proof.highest ? window.proof.highest() : null));
+        if (!result.highest) { console.log(`${shot.name}: the old side cannot find the highest ground; skipped`); continue; }
+        shot.site = result.highest.site;
+      }
       const spot = await page.evaluate((s) => window.proof.place(s), shot);
       // settled: Astra's ground ready, and the engine's stream empty for ten checks running
       let calm = 0;

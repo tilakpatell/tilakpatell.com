@@ -12,7 +12,8 @@
 // surface is plugged in.
 //
 //   ?at=<address>&side=new&tier=ultra|low&elevate=<Astra's switches>
-//   window.proof: as ./host.js's (place, settled, time, frames, ready, terrain, errors), and picture() → a PNG data URL
+//   window.proof: as ./host.js's (place, settled, time, frames, ready, terrain, errors), highest(n) → { site, metres }
+//     (the world's highest ground over n directions), and picture() → a PNG data URL
 //     taken in the next frame, right after it is drawn; time(n) → { median (wall ms,
 //     to the chip's finish), gpuMedian (the renderer's timestamp query, ms, or null), frames, calls, triangles, engine }
 import { assets } from './src/render.js';
@@ -23,6 +24,7 @@ import { astraWorld } from './src/planet/astraWorld.js';
 import { createGround } from './src/planet/mesh.js';
 import { airOf } from './src/atmosphere/medium.js';
 import { createAirNodes } from './src/atmosphere/nodes.js';
+import { groundLook } from './surface.js';
 import * as THREE from 'three/webgpu';
 import * as tsl from 'three/tsl';
 
@@ -71,10 +73,17 @@ try {
   dome.frustumCulled = false;
   const skyScene = new Scene();
   skyScene.add(dome);
+  let look = null;
+  const m = o.r * 1000;
   const ground = createGround({
     world: astraWorld(profile), profile, elevate, tau,
     // the ground's only fill is the sky's light on it; the air lies between it and the eye, before the film
-    extend: (material) => {
+    extend: (material, nodes) => {
+      // the ground in layers (./surface.js: a first TSL port of the ground layers' rules and scans)
+      look = groundLook({ THREE, tsl, nodes, R: m });
+      material.colorNode = look.colorNode;
+      material.roughnessNode = look.roughnessNode;
+      material.normalNode = look.normalNode;
       material.emissiveNode = air.skyLight(normalWorld).mul(material.colorNode ?? tsl.materialColor).mul(float(SUN / Math.PI));
       material.outputNode = vec4(air.applyAir(output.rgb.div(float(SUN)), normalize(positionWorld), length(positionWorld).div(1000)).mul(float(SUN)), output.a);
     },
@@ -105,6 +114,17 @@ try {
     proof.spot = { a, b, land: ground.groundAt([...dir(a, b).toArray()]) / 1000, km: at.h, date: s.date };
     return proof.spot;
   };
+  // the world's highest ground, by its collision ground over a Fibonacci set of n directions: [lon, lat] in degrees
+  proof.highest = (n = 20000) => {
+    let best = -Infinity, at = null;
+    for (let k = 0; k < n; k++) {
+      const y = 1 - (2 * k + 1) / n, r = Math.sqrt(1 - y * y), phi = k * 2.399963229728653;
+      const d = [r * Math.cos(phi), y, r * Math.sin(phi)];
+      const h = ground.groundAt(d);
+      if (h > best) { best = h; at = d; }
+    }
+    return { site: [(Math.atan2(at[2], at[0]) * 180) / Math.PI, (Math.asin(at[1]) * 180) / Math.PI], metres: best };
+  };
   proof.settled = () => ground.stats().inFlight === 0 && ground.stats().waiting === 0;
   proof.picture = () => new Promise((done) => { proof.wantPicture = done; });
   proof.time = (n) => new Promise((done) => { proof.timing = { left: n, ms: [], gpu: [], done }; });
@@ -123,8 +143,8 @@ try {
       const dt = Math.min(0.067, Math.max(0, (t - prev) * 0.001));
       prev = t;
       const v = nav.tick(dt);
-      const m = o.r * 1000;
       const eye = [v.eye.x * m, v.eye.y * m, v.eye.z * m];
+      look.update(eye);
       // Astra's view is in space; the engine's frame is the body's (v.local takes space to body)
       m3.copy(v.local);
       m4.setFromMatrix3(v.view);
