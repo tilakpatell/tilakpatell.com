@@ -5,7 +5,7 @@
 import { OPEN_BLOCKS, WHOLE_BLOCKS, lotStands } from './city.js';
 import { hash, unit } from './hash.js';
 import { frontage } from './lots.js';
-import { heightOf, massOf } from './massing.js';
+import { buildingOn, massOf } from './massing.js';
 import { blockRect } from './streets.js';
 
 // The block (bi, bj) of a built district: its rectangle in the grid's own axes
@@ -22,7 +22,7 @@ export function blockOf(district, bi, bj, g, ground) {
   const add = (x0, y0, width, depth, id) => {
     const mp = rect.p + x0 + width / 2, mq = rect.q + y0 + depth / 2;
     if (!lotStands(district, g, mp * c - mq * sn, mp * sn + mq * c, ground)) return;
-    const { height, storeys } = heightOf(law, district.value, rise, id);
+    const { height, storeys } = buildingOn(law, district.value, rise, width, depth, id);
     lots.push({ x0, y0, width, depth, height, storeys, tiers: massOf(width, depth, height, rect.front, law, id), id });
   };
   if (sort < OPEN_BLOCKS + WHOLE_BLOCKS) add(0, 0, rect.w, rect.d, hash(district.id, bi, bj, 62));

@@ -13,7 +13,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
 // their ground. Lengths in metres. `tone` is the albedo the district shows from
 // far off, held to what cities measure (0.12 to 0.16 over a whole city).
 export const LAWS = Object.freeze({
-  core: { built: true, homes: false, median: 110, sigma: 0.55, tail: 0.06, tall: 320, storey: 3.9, lot: 45, depth: 30, blocks: [[61, 200], [80, 240], [113, 113]], local: 18, collector: 30, every: 4, wall: 2, setback: 0, tone: 0.13 },
+  core: { built: true, homes: false, median: 110, sigma: 0.55, tail: 0.03, tall: 320, storey: 3.9, lot: 45, depth: 30, blocks: [[61, 200], [80, 240], [113, 113]], local: 18, collector: 30, every: 4, wall: 2, setback: 0, tone: 0.13 },
   high: { built: true, homes: true, median: 75, sigma: 0.4, tail: 0.02, tall: 220, storey: 3.1, lot: 40, depth: 30, blocks: [[80, 160], [113, 113], [120, 200]], local: 16, collector: 26, every: 4, wall: 1, setback: 2, tone: 0.14 },
   mid: { built: true, homes: true, median: 24, sigma: 0.25, tail: 0.003, tall: 110, storey: 3.1, lot: 18, depth: 22, blocks: [[113, 113], [61, 186], [61, 240]], local: 15, collector: 22, every: 5, wall: 1.5, setback: 0, tone: 0.15 },
   old: { built: true, homes: true, median: 12, sigma: 0.3, tail: 0, tall: 60, storey: 3.1, lot: 7.6, depth: 15, blocks: [[61, 120], [50, 90], [40, 70]], local: 9, collector: 15, every: 6, wall: 2, setback: 0, tone: 0.16 },

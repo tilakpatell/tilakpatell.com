@@ -4,7 +4,7 @@ import { DISTRICTS, JITTER, angleBetween, cellOf, cornersOf, cubeDirection, cube
 import { HUB_REACH, KINDS, LAWS, TOWER_TIERS, arterialAt, basinAt, districtAt, gridOf, hubAt, towerRoof, trenchAt, valueAt, wander } from './districts.js';
 import { streetAt, streetShare } from './streets.js';
 import { JITTER as LOT_JITTER, frontage, lotAt } from './lots.js';
-import { CEILING, heightOf, massOf, meanRoof, roofAt } from './massing.js';
+import { CEILING, buildingOn, heightOf, massOf, meanRoof, roofAt, slenderness } from './massing.js';
 import { LAMP_LIT_SHARE, filterWeight, filtered, lampOf, litShare, skyShare } from './lights.js';
 import { OPEN_BLOCKS, WHOLE_BLOCKS, cityAt } from './city.js';
 
@@ -194,11 +194,20 @@ describe('heights and massing', () => {
     hs.sort((a, b) => a - b);
     expect(hs[10000]).toBeGreaterThan(90); expect(hs[10000]).toBeLessThan(130);
     const over = (m) => hs.filter((h) => h > m).length / hs.length;
-    expect(over(320)).toBeGreaterThan(0.02); expect(over(320)).toBeLessThan(0.12);
+    expect(over(320)).toBeGreaterThan(0.01); expect(over(320)).toBeLessThan(0.08);
     expect(over(640)).toBeLessThan(over(320) / 3);
     // Twice the value, taller; twice the rise, twice the city.
     expect(heightOf(LAWS.mid, 1, 1, 4).height).toBeGreaterThan(heightOf(LAWS.mid, 0.2, 1, 4).height);
     expect(heightOf(LAWS.mid, 0.5, 4, 4).height).toBeGreaterThan(3 * heightOf(LAWS.mid, 0.5, 1, 4).height);
+  });
+  it('never raises a needle: a building is at most twelve times its least width', () => {
+    for (let k = 0; k < 4000; k++) {
+      const w = 6 + unit(k, 1) * 90, d = 12 + unit(k, 2) * 80, b = buildingOn(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), w, d, k);
+      expect(slenderness(k)).toBeGreaterThanOrEqual(6); expect(slenderness(k)).toBeLessThanOrEqual(12);
+      expect(b.height).toBeLessThanOrEqual(Math.max(5, Math.min(w, d) * slenderness(k)) + 1e-9);
+      expect(b.height).toBeLessThanOrEqual(heightOf(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), k).height);
+      expect(b.storeys).toBeGreaterThanOrEqual(1);
+    }
   });
   it('nest each tier inside the last and higher, never over the building’s height', () => {
     for (let k = 0; k < 240; k++) {

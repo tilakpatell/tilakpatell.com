@@ -3,7 +3,7 @@
 import { arterialAt, basinAt, districtAt, gridOf, towerRoof, trenchAt, valueAt } from './districts.js';
 import { hash, unit } from './hash.js';
 import { lotAt } from './lots.js';
-import { heightOf, massOf, roofAt } from './massing.js';
+import { buildingOn, massOf, roofAt } from './massing.js';
 import { streetAt } from './streets.js';
 
 export { gridOf };
@@ -57,7 +57,7 @@ export function cityAt(direction, g, ground) {
   const c = Math.cos(district.pattern.angle), sn = Math.sin(district.pattern.angle);
   const mp = lot.x0 + lot.width / 2 - where.u, mq = lot.y0 + lot.depth / 2 - where.v;
   if (!lotStands(district, g, at.x + mp * c - mq * sn, at.y + mp * sn + mq * c, ground)) return { ...base, street: 30, tone: ROAD_TONE };
-  const { height, storeys } = heightOf(law, district.value, g.profile.rise ?? 1, lot.id);
+  const { height, storeys } = buildingOn(law, district.value, g.profile.rise ?? 1, lot.width, lot.depth, lot.id);
   const tiers = massOf(lot.width, lot.depth, height, where.front, law, lot.id);
   const roof = roofAt(lot.x, lot.y, lot.width, lot.depth, tiers);
   return { ...base, roof, lot: { ...lot, height, storeys, tiers, front: where.front } };

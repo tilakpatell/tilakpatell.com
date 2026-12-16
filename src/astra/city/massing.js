@@ -21,6 +21,20 @@ export function heightOf(law, value, rise, ...lot) {
   return { storeys, height: GROUND_FLOOR + (storeys - 1) * law.storey };
 }
 
+// How many times its own least width a building may rise: 6 for most, up to 12
+// for the slenderest. A taller one needs a wider lot, which is why the very
+// tall stand on merged lots and whole blocks and never as needles.
+export const slenderness = (...lot) => 6 + 6 * unit(...lot, 9) ** 2;
+
+// The building a lot of `width` by `depth` metres carries: `heightOf`, held to
+// what its footprint can stand.
+export function buildingOn(law, value, rise, width, depth, ...lot) {
+  const free = heightOf(law, value, rise, ...lot), most = Math.min(width, depth) * slenderness(...lot);
+  if (free.height <= most) return free;
+  const storeys = Math.max(1, Math.floor((most - GROUND_FLOOR) / law.storey) + 1);
+  return { storeys, height: GROUND_FLOOR + (storeys - 1) * law.storey };
+}
+
 // The mass on a lot of `width` by `depth` metres for a building of `height`
 // facing a street `street` metres wide: tiers `{ inset, top }`, each inside the
 // one before and higher.
