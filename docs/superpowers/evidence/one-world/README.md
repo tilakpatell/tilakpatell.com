@@ -39,3 +39,10 @@ Each `Math.*` result 1 ulp off, as another engine's library can be (3.8 M calls 
 - through `streams`, 2 of 1,350 points moved by up to 13.5 m.
 
 The ground's heaviest maths, in calls over 360 samples on six worlds with every switch on: `tan` 52 M, `hypot` 47 M, `atan` 46 M, `asin` 3.5 M, `log10` 2.8 M, `exp` 2.4 M, `sin` 2.0 M, `log2` 1.8 M, `cos` 0.5 M, `atan2` 0.5 M. `Math.random`: three.js's object ids as it loads, never the ground.
+
+## Chromium against Node
+
+The same code bundled and run in Chromium 158 and in Node 22 (V8 12.4), each on its own `Math`:
+- 200,000 inputs each: `sin`, `cos`, `tan`, `exp`, `log`, `pow`, `atan2`, `asin`, `log10`, `log2` and `cbrt` differ in at least one result; `hypot` agrees;
+- the ground at 300 directions on six worlds: 201 of 1,800 points differ, by at most 2e-9 m (1.8e-9 with `plates`, `drainage`, `streams` and `landforms` on, 180 points); none by a centimetre;
+- `worldPrint`: every height print differs, every map print (8-bit) is the same.

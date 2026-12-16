@@ -10,7 +10,9 @@ import { fnv, printDirections, worldPrint } from './worldPrint.js';
 // Astra's ground or to the map's rule moves a print, and this fails until TERRAIN_VERSION is bumped
 // and the new prints written beside it, as planetSpec.test.js's GROUND does for the specs. That one
 // hashes what the specs say; this hashes the ground itself.
-// (10: recorded 16 Dec on main 7b1a1ae0d with the visitors' switches, ELEVATE below)
+// (10: recorded 16 Dec on main 7b1a1ae0d with the visitors' switches, ELEVATE below, in Node 22 (V8 12.4):
+// Chromium 158 gives the same maps and heights a few ulps apart, which move the height prints. A new Node
+// whose maths moves a bit fails here too, as it should, until the ground's maths is the site's own.)
 const PRINTS = {
   10: {
     'u1:mw:0:2': { heights: 'b2dedfe6', map: 'cef33f1c' }, // wet

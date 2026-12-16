@@ -3,8 +3,11 @@
 // function of its key and its generator's version; its print moves only when one of them does.
 //
 // The directions it reads are a grid on the cube, n × n a face, made with + − × ÷ and √ alone, so
-// every JavaScript engine asks the same points. Each field is hashed as its exact bytes (a height as
-// its float64, little-endian), FNV-1a, eight hex digits.
+// every JavaScript engine asks the same points. The heights there are another matter until the ground
+// takes its sin, exp and the rest from one module of its own: Chromium 158 and Node 22 differ in their
+// last bit (about 2e-9 m at one point in nine), so a height print is one engine version's.
+// Each field is hashed as its exact bytes (a height as its float64, little-endian), FNV-1a, eight hex
+// digits.
 //
 // Pure: runs in Node, a page and a worker.
 //
