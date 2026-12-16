@@ -325,6 +325,10 @@ describe('the key, turning toward its star', () => {
     expect(keyEase({ dt: 0.1, from: at, to: [at[0] + KEY_LEAP - 1, at[1], at[2]] })).toBeCloseTo(0.2, 6);
     expect(keyEase({ dt: 0.1, first: true })).toBe(Infinity);
     expect(keyEase({ dt: 0.1, reduced: true, from: at, to: at })).toBe(Infinity);
+    // (the key's strength steps by the same k, scene.js's clamp: after a leap it is the new place's at once)
+    const step = (from, want, k) => from + Math.max(-k, Math.min(k, want - from));
+    expect(step(2.35, 1.18, keyEase({ dt: 0.1, from: at, to: [-299268, 0, 205067] }))).toBeCloseTo(1.18, 6);
+    expect(step(2.35, 1.18, keyEase({ dt: 0.1, from: at, to: at }))).toBeCloseTo(2.15, 6);
     // (no place yet: eased)
     expect(keyEase({ dt: 0.05 })).toBeCloseTo(0.1, 6);
   });

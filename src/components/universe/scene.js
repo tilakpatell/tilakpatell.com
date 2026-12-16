@@ -6551,7 +6551,8 @@ export async function create(canvas, ctx) {
       env.dispose();
       env = next;
     } else if (lightNow.first) envStar = l.key.id;
-    // (eased as you fly from one star's light into another's; at once after a leap: lighting.js's keyEase)
+    // (eased as you fly from one star's light into another's; at once after a leap: lighting.js's keyEase. The same
+    // step turns the key and the fill, and brings their colours and the key's strength to the new place's)
     const k = keyTurn({ dt, from: lightNow.at, to: camAt, first: lightNow.first, reduced });
     lightNow.at = lightNow.at ?? [0, 0, 0];
     lightNow.at[0] = camAt[0];
