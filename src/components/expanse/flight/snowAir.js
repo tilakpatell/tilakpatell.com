@@ -75,11 +75,11 @@ void main() {
 // each part: its box (m), the flake's drawn size (m), how opaque, its wobble (m), where it starts (m from the
 // eye: inside the nearer box's half-width) and whether it lies on the ground
 const PARTS = {
-  near: { box: [30, 22, 30], size: 0.012, alpha: 0.9, wobble: 0.25 },
-  mid: { box: [120, 70, 120], size: 0.03, alpha: 0.75, wobble: 0.5, from: 13 },
-  far: { box: [360, 160, 360], size: 0.09, alpha: 0.55, wobble: 1, from: 52 },
-  grains: { box: [70, 1, 70], size: 0.02, alpha: 0.8, wobble: 0.15, low: true },
-  veils: { box: [110, 1, 110], size: 1.1, alpha: 0.07, wobble: 0.6, low: true },
+  near: { box: [30, 22, 30], size: 0.022, alpha: 1, wobble: 0.25 },
+  mid: { box: [120, 70, 120], size: 0.06, alpha: 0.9, wobble: 0.5, from: 13 },
+  far: { box: [360, 160, 360], size: 0.2, alpha: 0.7, wobble: 1, from: 52 },
+  grains: { box: [70, 1, 70], size: 0.03, alpha: 0.9, wobble: 0.15, low: true },
+  veils: { box: [110, 1, 110], size: 1.6, alpha: 0.16, wobble: 0.6, low: true },
 };
 
 function part(name, level, seed) {

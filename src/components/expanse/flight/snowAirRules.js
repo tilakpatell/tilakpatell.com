@@ -17,9 +17,9 @@
 //   driftHeight(wind) → m: the spindrift's scale height
 //   LEVELS: each level's counts; sizeScale(level, part) → how much bigger each is drawn for fewer
 
-// Hoth: a steady polar wind and light snow most of the time, gusting into drift.
+// Hoth: a hard polar wind and snow most of the time, its gusts lifting the snow into drift.
 // (the heading: the ground's own ripples' wind, planetTables' SITE_GROUND.hoth)
-export const AIR = { hoth: { fall: 0.3, wind: 9 } };
+export const AIR = { hoth: { fall: 0.5, wind: 12 } };
 
 export function airOf(spec) {
   const a = spec && AIR[spec.id];

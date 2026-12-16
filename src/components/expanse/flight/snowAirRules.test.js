@@ -9,13 +9,13 @@ describe('snow in the air, the rules', () => {
   });
 
   it('gusts about the mean, the same at the same second, never below half', () => {
-    const air = { wind: 9 };
+    const air = { wind: 12 };
     const w = Array.from({ length: 2000 }, (_, i) => windNow(air, i * 0.37));
     const mean = w.reduce((a, b) => a + b) / w.length;
-    expect(mean).toBeGreaterThan(8.3);
-    expect(mean).toBeLessThan(9.7);
-    expect(Math.min(...w)).toBeGreaterThanOrEqual(4.5);
-    expect(Math.max(...w)).toBeGreaterThan(11);
+    expect(mean).toBeGreaterThan(11);
+    expect(mean).toBeLessThan(13);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...w)).toBeGreaterThan(15);
     expect(windNow(air, 123.4)).toBe(windNow(air, 123.4));
   });
 
