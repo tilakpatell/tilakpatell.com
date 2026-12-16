@@ -10,10 +10,17 @@ describe('what saves a line', () => {
   });
 
   test('a quiet line is brought to the median, under a limiter', () => {
-    const p = plan(row({ level: -24, problems: ['quiet'] }), -16);
+    const p = plan(row({ level: -24, peak: -10, problems: ['quiet'] }), -16);
     expect(p.filters).toContain('volume=8.0dB');
     expect(p.filters.at(-1)).toMatch(/^alimiter/);
     expect(p.remake).toBe(false);
+  });
+
+  test('a quiet line with loud peaks is turned up only to 3 dB into the limiter, and made again if that falls short', () => {
+    const p = plan(row({ level: -24, peak: -2.1, problems: ['quiet'] }), -16);
+    expect(p.filters).toContain('volume=3.6dB');
+    expect(p.remake).toBe(true);
+    expect(plan(row({ level: -20, peak: -6, problems: ['quiet'] }), -16)).toMatchObject({ remake: false });
   });
 
   test('a line far too quiet to turn up is made again', () => {
@@ -32,8 +39,8 @@ describe('what saves a line', () => {
     expect(p.remake).toBe(true);
   });
 
-  test('noise is taken down at its own floor', () => {
-    expect(plan(row({ floor: -37.6, problems: ['noise'] }), -16).filters[0]).toBe('afftdn=nr=12:nf=-38');
+  test('noise is listed, not touched: a denoiser barely moved it, and a new take clones it again', () => {
+    expect(plan(row({ floor: -37.6, problems: ['noise'] }), -16)).toEqual({ filters: [], remake: false });
   });
 });
 

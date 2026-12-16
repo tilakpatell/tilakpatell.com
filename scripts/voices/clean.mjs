@@ -2,9 +2,9 @@
 // again: `node scripts/voices/clean.mjs --audit audit.json [--dry-run]` (audit.json from
 // `node scripts/voices/audit.mjs --json audit.json`). Each file with a problem gets `plan`'s ffmpeg
 // chain (pure, tested): its level brought to the median, a slow start or a long tail trimmed, a
-// click at an edge faded, noise under the voice taken down; it is written back as generate.py
+// click at an edge faded (noise is listed, not touched); it is written back as generate.py
 // writes a line (mono mp3 at 96 kb/s, 48 kHz) and measured again. A line whose start or end was cut
-// mid-word (a fade stops the click; the sound is gone), or whose noise is still there, goes on
+// mid-word (a fade stops the click; the sound is gone), or too far off in level, goes on
 // scripts/voices/remake.json, which the next voices job makes again with new takes (generate.py).
 
 import { spawnSync } from 'node:child_process';
@@ -18,6 +18,8 @@ const root = resolve(here, '../..');
 const KEEP_LEAD = 0.12; // s of quiet kept before the speech (generate.py's LEAD)
 const KEEP_TAIL = 0.25; // and after it (generate.py's TAIL)
 const MOST_GAIN = 12; // dB: a line further off than this is made again, not turned up
+const PEAK = -1.5; // dBFS: the highest peak a line has (generate.py's loudnorm)
+const SQUASH = 3; // dB: the most a peak is pressed down by the limiter
 
 // The ffmpeg filters that save a line, from its audit row and the median speech level, and
 // whether it is to be made again all the same.
@@ -30,11 +32,15 @@ export function plan(row, median) {
   if (p.has('slow-start')) start = Math.max(0, row.lead - KEEP_LEAD);
   if (p.has('long-tail')) end = Math.min(row.seconds, row.seconds - row.tail + KEEP_TAIL);
   if (start > 0 || end < row.seconds) filters.push(`atrim=start=${start.toFixed(3)}:end=${end.toFixed(3)}`, 'asetpts=PTS-STARTPTS');
-  if (p.has('noise')) filters.push(`afftdn=nr=12:nf=${Math.max(-80, Math.min(-20, Math.round(row.floor)))}`);
+  // (noise is left as it is: afftdn took the pauses down 2 dB in the median over 765 lines, so what
+  // the audit hears there is mostly breath and the room's tail cloned from the reference, which a new
+  // take would clone again; a cleaner reference is grab.py's, judged by ear)
   if (p.has('quiet') || p.has('loud')) {
-    const gain = median - row.level;
-    if (Math.abs(gain) > MOST_GAIN) remake = true;
-    else filters.push(`volume=${gain.toFixed(1)}dB`);
+    const want = median - row.level;
+    // up only as far as its peaks allow, with 3 dB into the limiter at most (more squashes it)
+    const gain = want > 0 ? Math.min(want, PEAK - row.peak + SQUASH) : want;
+    if (Math.abs(want) > MOST_GAIN || want - gain > SQUASH) remake = true;
+    if (Math.abs(want) <= MOST_GAIN) filters.push(`volume=${gain.toFixed(1)}dB`);
   }
   const length = end - start;
   if (p.has('cut-start')) {
@@ -67,7 +73,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     if (!filters.length || dry) continue;
     const file = join(out, row.file);
     const tmp = `${file}.tmp.mp3`;
-    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-af', filters.join(','), '-ac', '1', '-ar', '48000', '-b:a', '96k', tmp]);
+    // at its own rate, as generate.py wrote it: 48 kHz at 96 kb/s, or 24 kHz at 64 kb/s
+    const rate = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=sample_rate', '-of', 'csv=p=0', file]).stdout.toString().trim();
+    const high = Number(rate) >= 44100;
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-af', filters.join(','), '-ac', '1', '-ar', high ? '48000' : '24000', '-b:a', high ? '96k' : '64k', tmp]);
     if (r.status) throw new Error(`ffmpeg on ${row.file}: ${r.stderr}`);
     renameSync(tmp, file);
     cleaned += 1;

@@ -62,7 +62,7 @@ export function measure(s) {
 }
 
 // What's wrong with a line, by its figures, against the median level of all of them.
-export const LIMITS = { levelOff: 6, clipped: 4, lead: 0.6, tail: 1.0, floor: -45, perWord: 1.2, perWordShort: 0.12 };
+export const LIMITS = { levelOff: 6, clipped: 4, lead: 0.6, tail: 1.0, floor: -40, perWord: 1.2, perWordShort: 0.12 };
 export function problems(m, median, words = 0) {
   const out = [];
   if (Math.abs(m.level - median) > LIMITS.levelOff) out.push(m.level > median ? 'loud' : 'quiet');
@@ -71,7 +71,7 @@ export function problems(m, median, words = 0) {
   if (m.cutEnd) out.push('cut-end');
   if (m.lead > LIMITS.lead) out.push('slow-start');
   if (m.tail > LIMITS.tail) out.push('long-tail');
-  if (m.floor !== null && m.floor > LIMITS.floor) out.push('noise'); // hiss or room in the pauses, 45 dB under full scale or less
+  if (m.floor !== null && m.floor > LIMITS.floor) out.push('noise'); // hiss or room in the pauses, 40 dB under full scale or less (the worst tenth)
   if (words > 0) {
     const per = (m.seconds - m.lead - m.tail) / words;
     if (per > LIMITS.perWord) out.push('dragged'); // a take that rambles, hums or repeats
