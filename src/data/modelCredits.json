@@ -7117,5 +7117,38 @@
     "where": "universe",
     "as": "the refrigerator in the RV's coach",
     "file": "/models/universe/aboard/rv-fridge.glb"
+  },
+  "rv-coach-bed": {
+    "title": "Bed (Кровать)",
+    "author": "VVMGames",
+    "authorUrl": "https://sketchfab.com/vvmgames",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/bed-f3b896148c7846298bd921c9efa2d8ce",
+    "where": "universe",
+    "as": "the bed in the RV's coach",
+    "file": "/models/universe/aboard/rv-bed.glb"
+  },
+  "rv-coach-galley": {
+    "title": "Small Kitchen with Oven",
+    "author": "AleixoAlonso",
+    "authorUrl": "https://sketchfab.com/AleixoAlonso",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/small-kitchen-with-oven-e783d6d64f8c453ab534bdde715b210d",
+    "where": "universe",
+    "as": "the galley in the RV's coach",
+    "file": "/models/universe/aboard/rv-galley.glb"
+  },
+  "rv-coach-vanity": {
+    "title": "Bathroom Sink Cabinet",
+    "author": "jimbogies",
+    "authorUrl": "https://sketchfab.com/jimbogies",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/bathroom-sink-cabinet-e5cf10304ffb4c11bc7841b584ccd706",
+    "where": "universe",
+    "as": "the vanity in the RV's coach",
+    "file": "/models/universe/aboard/rv-vanity.glb"
   }
 }

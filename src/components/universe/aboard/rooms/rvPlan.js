@@ -59,7 +59,7 @@ const SOLIDS = [
   box(0.55, W, 2.9, 3.4, 1.85), // the refrigerator's column
   box(-W, -0.6, 2.1, 3.4, 0.45), // the sofa
   box(-W, -0.75, 3.4, 4.5, 0.85), // the vanity
-  box(-0.68, 0.68, 5.0, COACH.length, 0.58), // the bed, its foot to the passage
+  box(-0.84, 0.84, 4.9, COACH.length, 0.6), // the bed (the model's 1.67 m across), its foot to the passage
   box(-W, W, -1.7, -1.05, 0.95), // the dash
 ];
 

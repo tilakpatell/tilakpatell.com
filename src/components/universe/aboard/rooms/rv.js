@@ -60,6 +60,9 @@ export const LAMPS = Object.freeze([
 export const FITTINGS = Object.freeze([
   { id: 'fridge', file: '/models/universe/aboard/rv-fridge.glb', at: [1.15 - 0.3, 0, 3.15], turn: -Math.PI / 2 },
   { id: 'sofa', file: '/models/universe/aboard/rv-sofa.glb', at: [-1.15 + 0.33, 0, 2.75], turn: Math.PI / 2 },
+  { id: 'galley', file: '/models/universe/aboard/rv-galley.glb', at: [1.15 - 0.31, 0, 2.1], turn: -Math.PI / 2 },
+  { id: 'vanity', file: '/models/universe/aboard/rv-vanity.glb', at: [-1.15 + 0.25, 0, 3.95], turn: Math.PI / 2 },
+  { id: 'bed', file: '/models/universe/aboard/rv-bed.glb', at: [0, 0, 5.75], turn: Math.PI / 2 },
 ]);
 async function loadFitting(f) {
   try {
@@ -188,27 +191,24 @@ export async function buildInside({ tier = 'high' } = {}) {
   }
   soft(M.wood, [0.7, 0.035, 0.7], [-W + 0.37, 0.72, 1.05], 0.012);
   add(M.steel, new THREE.CylinderGeometry(0.03, 0.03, 0.7, 12), [-W + 0.5, 0.35, 1.05]);
-  soft(M.wood, [0.6, 0.86, 1.6], [W - 0.3, 0.43, 2.1], 0.015); // (the galley's base cabinets)
-  for (let z = 1.45; z < 2.8; z += 0.4) soft(M.wood, [0.02, 0.62, 0.36], [W - 0.61, 0.42, z + 0.18], 0.006); // (their doors)
-  soft(M.almond, [0.62, 0.035, 1.62], [W - 0.31, 0.88, 2.1], 0.01); // (the counter)
-  soft(M.steel, [0.42, 0.02, 0.36], [W - 0.33, 0.895, 1.75], 0.02); // (the sink, set in)
-  add(M.steel, new THREE.TorusGeometry(0.11, 0.012, 8, 20).rotateX(Math.PI / 2), [W - 0.33, 0.91, 1.75]);
-  soft(M.rubber, [0.5, 0.02, 0.5], [W - 0.33, 0.9, 2.45], 0.01); // (the hob's top)
-  for (const [dx, dz] of [[-0.12, -0.12], [0.12, 0.12]]) add(M.steel, new THREE.TorusGeometry(0.07, 0.01, 6, 18).rotateX(Math.PI / 2), [W - 0.33 + dx, 0.915, 2.45 + dz]);
-  // the refrigerator and the sofa: Sketchfab models (FITTINGS); the shapes below only where one will not load
-  const [fridge, sofa] = await Promise.all(FITTINGS.map((f) => loadFitting(f)));
-  if (fridge) {
-    root.add(fridge);
-    soft(M.wood, [0.6, H - fridge.userData.height - 0.02, 0.6], [W - 0.3, (H + fridge.userData.height) / 2, 3.15], 0.02); // (the cabinet over it)
-  } else {
-    soft(M.almond, [0.6, 1.82, 0.5], [W - 0.3, 0.91, 3.15], 0.02);
-    add(M.steel, new THREE.BoxGeometry(0.02, 0.5, 0.03), [W - 0.62, 1.2, 2.96]);
+  // the galley, the refrigerator, the sofa, the vanity and the bed: Sketchfab models (FITTINGS), each placed by its
+  // row; the shapes below stand in only for one that will not load
+  const got = Object.fromEntries(FITTINGS.map((f, i) => [f.id, i]));
+  const loaded = await Promise.all(FITTINGS.map((f) => loadFitting(f)));
+  const model = (id) => loaded[got[id]];
+  for (const o of loaded) if (o) root.add(o);
+  if (!model('galley')) {
+    soft(M.wood, [0.6, 0.86, 1.6], [W - 0.3, 0.43, 2.1], 0.015);
+    soft(M.almond, [0.62, 0.035, 1.62], [W - 0.31, 0.88, 2.1], 0.01);
+    soft(M.steel, [0.42, 0.02, 0.36], [W - 0.33, 0.895, 1.75], 0.02);
+    soft(M.rubber, [0.5, 0.02, 0.5], [W - 0.33, 0.9, 2.45], 0.01);
   }
-  if (sofa) root.add(sofa);
-  else {
+  const fridge = model('fridge');
+  if (fridge) soft(M.wood, [0.6, H - fridge.userData.height - 0.02, 0.6], [W - 0.3, (H + fridge.userData.height) / 2, 3.15], 0.02); // (the cabinet over it)
+  else soft(M.almond, [0.6, 1.82, 0.5], [W - 0.3, 0.91, 3.15], 0.02);
+  if (!model('sofa')) {
     soft(M.wood, [0.5, 0.3, 1.3], [-W + 0.25, 0.15, 2.75], 0.02);
     soft(M.fabric, [0.5, 0.14, 1.3], [-W + 0.25, 0.37, 2.75], 0.05);
-    soft(M.fabric, [0.14, 0.45, 1.3], [-W + 0.07, 0.66, 2.75], 0.05);
   }
   // overhead cabinets the length of the saloon (not over the door), rounded, with their doors
   for (const [x, z0, z1] of [[-W + 0.18, 0, 3.35], [W - 0.18, 1.2, 2.85]]) {
@@ -217,17 +217,13 @@ export async function buildInside({ tier = 'high' } = {}) {
   }
 
   // ── the wet bay: the vanity in the passage, the shower room's tray and walls ──
-  soft(M.wood, [0.45, 0.8, 1.0], [-W + 0.225, 0.4, 3.95], 0.015);
-  soft(M.almond, [0.47, 0.03, 1.02], [-W + 0.235, 0.815, 3.95], 0.01);
-  soft(M.steel, [0.3, 0.02, 0.36], [-W + 0.24, 0.83, 3.95], 0.02);
+  if (!model('vanity')) soft(M.wood, [0.45, 0.8, 1.0], [-W + 0.225, 0.4, 3.95], 0.015);
   box(M.almond, [0.02, 0.6, 0.8], [-W + 0.01, 1.3, 3.95]); // (the mirror's backing)
   soft(M.almond, [0.88, 0.12, 1.0], [0.68, 0.06, 3.95], 0.03); // (the moulded tray)
   for (const z of [3.42, 4.48]) box(M.almond, [0.9, 1.7, 0.02], [0.68, 0.97, z]);
 
   // ── the bedroom: the bed with its mattress and blanket, wardrobes either side of its head ──
-  soft(M.wood, [1.4, 0.4, 1.6], [0, 0.2, 5.8], 0.02);
-  soft(M.fabric, [1.37, 0.16, 1.56], [0, 0.48, 5.8], 0.07);
-  soft(M.fabric, [1.4, 0.05, 1.2], [0, 0.575, 5.6], 0.03);
+  if (!model('bed')) soft(M.fabric, [1.4, 0.55, 1.6], [0, 0.275, 5.8], 0.07);
   for (const x of [-0.85, 0.85]) soft(M.wood, [0.6, H - 0.02, 0.5], [x * 1.05, H / 2, L - 0.25], 0.03);
   for (const x of [-W + 0.18, W - 0.18]) soft(M.wood, [0.36, 0.36, 1.4], [x, H - 0.2, 5.6], 0.04);
 
