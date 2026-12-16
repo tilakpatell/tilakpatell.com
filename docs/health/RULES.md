@@ -139,6 +139,8 @@ Every change keeps these, whoever makes it: the owner’s, gathered from the han
 - British spelling, curly quotes (’ “ ”), plain sentences, no run of exclamation marks. Comments say why, in the file’s voice. A commit message opens with one plain sentence about what changed.
 - Don’t touch another session’s open work (an open pull request’s files), and don’t rename or reformat files you aren’t changing.
 
+- **The world audit** (2026-12-16): every planet a visitor can land on, generated, named or hand-made, is held to [the world audit](WORLD-AUDIT.md) before it is switched on: accurate to its source, its biomes dressed with their own assets, every place it already has standing and seated, its life, its light and its proof. A world is not its ground.
+
 ## Never
 
 - Reformat lines you aren't moving.
