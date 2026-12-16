@@ -42,10 +42,11 @@
 //   how much of a fill there is: the key's complement is scaled by it, so
 //   with no fill no edge is lit); the paint's uniforms are untouched
 // complement(key) → [r, g, b]: 1 − the key, at the key's luminance
-// fit: { mid, marks: [from, to], dark: [from, to, how much], keep } (linear
+// fit: { mid, marks: [from, to], dark: [from, to, how much], red: [from, to], keep } (linear
 //   luminance and saturation): the luminance of a plain panel, where the
 //   saturation becomes a marking, where darkness does (and how strongly),
-//   and below which the texel is left as it is.
+//   where red's lead over green and blue does (optional: the X-wing's pale
+//   stripe texels), and below which the texel is left as it is.
 // clone: copy each material before changing it (it's shared with others).
 // only: which materials are the hull's, by name (a model that brings its
 // cockpit, glass and lights as materials of their own keeps those as they are).
@@ -65,6 +66,7 @@ uniform vec3 paintTrim;
 uniform float paintOn;
 uniform vec4 paintFit;
 uniform vec4 paintDark;
+uniform vec2 paintRed;
 uniform vec3 uRimColour;
 uniform vec3 uRimDir;
 uniform float uRimStrength;
@@ -81,7 +83,8 @@ if (paintOn > 0.0) {
   float lum = dot(bare, vec3(0.2126, 0.7152, 0.0722));
   float top = max(bare.r, max(bare.g, bare.b));
   float sat = top > 0.0001 ? 1.0 - min(bare.r, min(bare.g, bare.b)) / top : 0.0;
-  float marked = max(smoothstep(paintFit.y, paintFit.z, sat), paintDark.z * (1.0 - smoothstep(paintDark.x, paintDark.y, lum)));
+  float redLead = top > 0.0001 ? (bare.r - max(bare.g, bare.b)) / top : 0.0;
+  float marked = max(max(smoothstep(paintFit.y, paintFit.z, sat), smoothstep(paintRed.x, paintRed.y, redLead)), paintDark.z * (1.0 - smoothstep(paintDark.x, paintDark.y, lum)));
   float shade = clamp(pow(lum / paintFit.x, 0.7), 0.3, 1.5);
   vec3 coat = min(mix(paintHull, paintTrim, marked) * shade, vec3(1.0));
   diffuseColor.rgb = mix(bare, coat, paintOn * smoothstep(paintFit.w * 0.5, paintFit.w, lum));
