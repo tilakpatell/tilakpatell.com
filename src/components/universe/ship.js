@@ -156,7 +156,7 @@ export const hullFlight = (kind) => {
 // A capital ship still has its own engines when the drive opens. It takes a
 // smaller share of the extra speed and builds it over a much longer burn.
 // The drive helps it stop at a fifth of a fighter's rate under manual control.
-const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2 };
+const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2, stopIn: 3, coastIn: 14 };
 export const pulseLimit = (pulse, boost, hull) => hull?.capital ? boost + (pulse - boost) * CAPITAL.pulse : pulse;
 export const tuned = (tune) => Object.fromEntries(Object.entries(TUNE).map(([k, [lo, hi]]) => [k, clamp(tune?.[k] ?? 1, lo, hi)]));
 // super speed: how many times the pulse drive's speed, at most
@@ -625,6 +625,8 @@ function stepOnce(s, input, dt, solids, space) {
   const target = Math.min(want, next);
   const faster = Math.abs(target) > Math.abs(s.speed) && Math.sign(target) !== -Math.sign(s.speed);
   let accel;
+  // (a capital coming down from past its own speed under the drive's retros: they carry it all the way to what it asked for)
+  let retro = false;
   if (faster) {
     // The short hop's extra thrust and early pulse are for small craft.
     // A capital ship needs the whole opening to reach its full push.
@@ -650,9 +652,16 @@ function stepOnce(s, input, dt, solids, space) {
     const stopping = capital && !input.autopilot ? CAPITAL.stop : 1;
     const brake = capital ? Math.max(hull.brake, stopping) : hull.brake;
     const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
-    accel = Math.max(drive, own);
+    // A capital at its own speed, flown by hand, uses its own retros and its
+    // own coasting wherever it is: out in the open the drive's would stop a
+    // hull that takes seconds to gather way in a frame, the hop. Coming down
+    // from past its own speed, the drive's retros carry on to the end.
+    retro = capital && (Math.abs(s.speed) > boost || !!s.retro);
+    const gentle = capital && !input.autopilot && !retro && own > 0;
+    accel = Math.max(drive, gentle ? (throttle === 0 ? (boost / CAPITAL.coastIn) * coastOf(assist) : boost / CAPITAL.stopIn) : own);
   }
   const speed = s.speed + clamp(target - s.speed, -accel * dt, accel * dt);
+  retro = retro && speed !== target && speed * s.speed > 0;
 
   // the turns, about the ship's own axes, each toward the rate the stick
   // asks for (less of it the faster it goes), with a little inertia either
@@ -851,7 +860,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until
