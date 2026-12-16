@@ -1,11 +1,12 @@
-// The space outside the Projects station: the star dome, the sun’s disc, the
-// planet and its atmosphere’s halo. Part of the owner’s reference station’s
-// world.js, converted one for one onto the site’s kit.
+// The space outside the owner’s stations: the star dome, the sun’s disc, the
+// planet and its atmosphere’s halo, and the sun’s direction (SUN). Part of his
+// world.js, converted one for one onto the site’s kit; every station’s sky
+// (his runner’s takes where a station’s planet hangs).
 
 import * as THREE from 'three';
-import { SUN } from './worldKit';
 
-const PLANET_DIR = new THREE.Vector3(0.15, -0.62, -0.77).normalize();
+export const SUN = new THREE.Vector3(-0.3, 0.3, -0.9).normalize();
+const PLANET_DIR0 = new THREE.Vector3(0.15, -0.62, -0.77).normalize();
 const PLANET_R = 900,
   PLANET_D = PLANET_R / Math.sin((44 * Math.PI) / 180);
 
@@ -19,7 +20,9 @@ const NOISE_GLSL = /* glsl */ `
   float fbm( vec3 p ) { float a = 0.5, s = 0.0; for ( int i = 0; i < 5; i++ ) { s += a * vnoise( p ); p = p * 2.03 + 17.1; a *= 0.5; } return s / 0.96875; }
   float fbm3( vec3 p ) { float a = 0.5, s = 0.0; for ( int i = 0; i < 3; i++ ) { s += a * vnoise( p ); p = p * 2.03 + 17.1; a *= 0.5; } return s / 0.875; }`;
 
-export function buildSky(ctx) {
+// (his runner’s takes where the planet hangs, a station its own: { planetDir: [x, y, z] })
+export function buildSky(ctx, opts = {}) {
+  const PLANET_DIR = opts.planetDir ? new THREE.Vector3(...opts.planetDir).normalize() : PLANET_DIR0;
   const g = new THREE.Group();
   g.name = 'sky';
   ctx.scene.add(g);

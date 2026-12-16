@@ -4,6 +4,7 @@ import { SURFACES } from './maps';
 import { LEVELS, MIRROR, levelOf, mirrorShare } from './roomRules';
 import { STRUCTURE } from './surfaces';
 import { ROOMS } from './surfacesRooms';
+import { HOME } from './surfacesHome';
 
 const HEX = /^#[0-9a-f]{6}$/;
 const cap = (k) => `${k[0].toUpperCase()}${k.slice(1)}`;
@@ -123,10 +124,10 @@ describe('the kit’s looks', () => {
 });
 
 describe('the painted surfaces’ rows', () => {
-  it('are the structure’s and the rooms’ together, no name in both', () => {
-    expect(Object.keys(SURFACES).sort()).toEqual([...Object.keys(STRUCTURE), ...Object.keys(ROOMS)].sort());
-    expect(Object.keys(SURFACES).length).toBe(Object.keys(STRUCTURE).length + Object.keys(ROOMS).length);
-    for (const [name, row] of Object.entries(SURFACES)) expect(row, name).toBe(STRUCTURE[name] ?? ROOMS[name]);
+  it('are the structure’s, the rooms’ and the Home station’s together, no name in two', () => {
+    expect(Object.keys(SURFACES).sort()).toEqual([...Object.keys(STRUCTURE), ...Object.keys(ROOMS), ...Object.keys(HOME)].sort());
+    expect(Object.keys(SURFACES).length).toBe(Object.keys(STRUCTURE).length + Object.keys(ROOMS).length + Object.keys(HOME).length);
+    for (const [name, row] of Object.entries(SURFACES)) expect(row, name).toBe(STRUCTURE[name] ?? ROOMS[name] ?? HOME[name]);
     expect(Object.isFrozen(SURFACES)).toBe(true);
   });
 
@@ -154,6 +155,8 @@ describe('the painted surfaces’ rows', () => {
     expect([SURFACES.wall.size, SURFACES.hull.size, SURFACES.fabric.size, SURFACES.micro.size]).toEqual([1, 0.5, 256, 0.5]);
     // (a room’s walls and floors are two metres a tile at the level’s full size; its ceiling half)
     for (const [name, s] of Object.entries(ROOMS)) expect([s.tile, s.size], name).toEqual([2, name === 'ceil' ? 0.5 : 1]);
+    // (the Home station’s: each at the level’s full size, but the cloth, which the owner painted at 512 whatever the level)
+    for (const [name, s] of Object.entries(HOME)) expect(s.size, name).toBe(name === 'cloth' ? 512 : 1);
   });
 });
 
