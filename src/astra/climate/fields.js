@@ -36,7 +36,10 @@ export function lifeFields(world, heightFn, { face = 64 } = {}) {
     biomeAt(c, { slope, h }, b);
     const sea = h <= 0;
     const mean = sea ? 0 : b.canopy;
-    const st = standAt(x, y, z, R, seed, mean), k = smooth(CLEAR_FROM, CLEAR_TO, footprint);
+    // Forests grow in stands with clearings; open woodland (a savanna, a parkland) has its
+    // trees one by one across the grass, so below 30 % cover the stands fade out.
+    const clumped = smooth(0.2, 0.4, mean), fine = 1 - smooth(CLEAR_FROM, CLEAR_TO, footprint);
+    const st = standAt(x, y, z, R, seed, mean), k = 1 - fine * clumped;
     out.canopy = st.cover + (mean - st.cover) * k;
     out.canopyMean = mean;
     out.edge = st.edge * (1 - k);

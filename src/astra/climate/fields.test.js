@@ -65,6 +65,20 @@ describe('climate fields for the engine', () => {
     expect(sea.canopy + sea.grass + sea.shrub + sea.stems).toBe(0);
   });
 
+  it('spreads a savanna’s trees one by one, never in stands with wide clearings', () => {
+    const base = at(13, -20);
+    let lo = 1, hi = 0, n = 0;
+    for (let k = 0; k < 400; k++) {
+      const d = [base[0] + (k % 20) * 3e-5, base[1] + Math.floor(k / 20) * 3e-5, base[2]];
+      const l = Math.hypot(...d), o = life.fieldsFn(d.map((v) => v / l), 2);
+      if (o.w_savanna < 0.5) continue;
+      n++; lo = Math.min(lo, o.canopy); hi = Math.max(hi, o.canopy);
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(hi - lo).toBeLessThan(0.05);
+    expect(lo).toBeGreaterThan(0.05);
+  });
+
   it('knows a desert from a rainforest and frost from none', () => {
     const desert = life.fieldsFn(at(26, 20), 2), rain = life.fieldsFn(at(1, -40), 2), cold = life.fieldsFn(at(66, 0), 2);
     expect(desert.canopyMean).toBeLessThan(0.05);
