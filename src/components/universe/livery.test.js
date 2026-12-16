@@ -207,3 +207,17 @@ describe('the hull’s maps at the picture’s mip bias', () => {
     expect(shader.uniforms.uHullFill.value).toBe(0);
   });
 });
+
+describe('a livery’s markings by red’s lead', () => {
+  it('a fit that names it sets the band; one that does not leaves it past any texel (no ship changes)', () => {
+    const red = new THREE.MeshStandardMaterial();
+    createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), red), { ...FIT, red: [0.18, 0.26] });
+    const shader = compiled(red);
+    expect(shader.uniforms.paintRed.value.toArray()).toEqual([0.18, 0.26]);
+    expect(shader.fragmentShader).toMatch(/redLead[\s\S]*smoothstep\(paintRed\.x, paintRed\.y, redLead\)/);
+    const plain = new THREE.MeshStandardMaterial();
+    createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), plain), FIT);
+    // (red's lead is at most 1)
+    expect(compiled(plain).uniforms.paintRed.value.x).toBeGreaterThan(1);
+  });
+});
