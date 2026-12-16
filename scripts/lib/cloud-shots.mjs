@@ -38,7 +38,7 @@ export const VIEWS = Object.freeze([
   ...[0.008, 0.06, 0.3].flatMap((h) => [
     ['clear', { perKm: 0 }, 'the same view without fog: the pair\'s other half'],
     ['fog', { perKm: 12, depth: 120, cover: 0.7 }, 'a dense dawn fog in banks, lit through the cloud above in shafts, glowing toward the low sun'],
-  ].map(([kind, fog, shows]) => ({ name: `dawn-${Math.round(h * 1000)}m-${kind}`, shows: `${shows}, from ${Math.round(h * 1000)} m`, at: PELARA, site: FOREST, h, look: h < 0.05 ? 0.03 : -0.08, sunUp: 3, face: 'toward', fog }))),
+  ].map(([kind, fog, shows]) => ({ name: `dawn-${Math.round(h * 1000)}m-${kind}`, shows: `${shows}, from ${Math.round(h * 1000)} m over the open tundra`, at: PELARA, site: TUNDRA, h, look: h < 0.05 ? 0.03 : -0.08, sunUp: 3, face: 'toward', fog }))),
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */
