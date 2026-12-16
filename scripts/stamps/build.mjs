@@ -2,7 +2,13 @@
 // (src/astra/stamps/clean.js), writes it gzipped by its hash, a manifest of
 // what was built, and a shaded-relief preview of each stamp for the PICTURE.
 //
-//   node scripts/stamps/build.mjs --in <fetch dir> --out <dir> [--N 256] [ids...]
+//   node scripts/stamps/build.mjs --in <fetch dir> --out <dir> [--N 256] [--houdini <dir>] [--recipes <file>] [ids...]
+//
+// A recipe whose source is 'houdini' is read by houdini.mjs: from
+// <dir>/<id>/ when --houdini is given (a copy of the output branch), else
+// from R2's astra/houdini/<id>/. It keeps its own base (no tilt taken out)
+// and its own form mask, and its stamp is as fine as its source (stampN:
+// up to 1024). Other recipes are 256 unless --N or the recipe's N says.
 //
 // The stamps go to R2 by hash (scripts/assets-publish.mjs), never into git.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
@@ -13,20 +19,23 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import { cleanStamp } from '../../src/astra/stamps/clean.js'
 import { encodeStamp, decodeStamp } from '../../src/astra/stamps/format.js'
+import { loadHoudini, stampN } from './houdini.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2), ids = []
-let input, out, N = 256
+let input, out, N = null, houdini = null, recipesFile = join(here, 'recipes.json')
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--in') input = args[++i]
   else if (args[i] === '--out') out = args[++i]
   else if (args[i] === '--N') N = +args[++i]
+  else if (args[i] === '--houdini') houdini = args[++i]
+  else if (args[i] === '--recipes') recipesFile = args[++i]
   else ids.push(args[i])
 }
-if (!input || !out) { console.error('usage: build.mjs --in <fetch dir> --out <dir> [--N 256] [ids...]'); process.exit(1) }
+if (!input || !out) { console.error('usage: build.mjs --in <fetch dir> --out <dir> [--N 256] [--houdini <dir>] [--recipes <file>] [ids...]'); process.exit(1) }
 mkdirSync(out, { recursive: true })
-const { stamps } = JSON.parse(readFileSync(join(here, 'recipes.json'), 'utf8'))
-const manifest = { version: 1, N, stamps: {} }
+const { stamps } = JSON.parse(readFileSync(recipesFile, 'utf8'))
+const manifest = { version: 1, stamps: {} }
 
 // Shaded relief: light from the north-west, 45 degrees up, exaggerated x2.
 export function shade(height, N, cellM, reliefM) {
@@ -41,24 +50,34 @@ export function shade(height, N, cellM, reliefM) {
   return px
 }
 
-for (const rec of stamps) {
+for (let rec of stamps) {
   if (ids.length && !ids.includes(rec.id)) continue
-  const file = join(input, `${rec.id}.f32`)
-  if (!existsSync(file)) { console.error(`${rec.id}: not fetched`); continue }
-  const meta = JSON.parse(readFileSync(join(input, `${rec.id}.json`), 'utf8'))
-  const buf = readFileSync(file), data = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4)
+  let dem, n, opts = {}
+  if (rec.source === 'houdini') {
+    const got = await loadHoudini(rec.id, { root: houdini })
+    dem = got.dem; n = N ?? rec.N ?? stampN(dem.w)
+    opts = { detrend: false, form: got.masks.form ?? null }
+    rec = { ...rec, kind: rec.kind ?? got.meta.kind, body: rec.body ?? got.meta.body ?? 'earth' }
+  } else {
+    const file = join(input, `${rec.id}.f32`)
+    if (!existsSync(file)) { console.error(`${rec.id}: not fetched`); continue }
+    const meta = JSON.parse(readFileSync(join(input, `${rec.id}.json`), 'utf8'))
+    const buf = readFileSync(file)
+    dem = { ...meta, data: new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4) }
+    n = N ?? rec.N ?? 256
+  }
   const t0 = performance.now()
-  const s = cleanStamp({ ...meta, data }, { N, kind: rec.kind, body: rec.body, id: rec.id, source: rec.source, radius: rec.radius ?? null })
+  const s = cleanStamp(dem, { N: n, kind: rec.kind, body: rec.body, id: rec.id, source: rec.source, radius: rec.radius ?? null, ...opts })
   const bytes = encodeStamp(s), gz = gzipSync(bytes, { level: 9 })
   const hash = createHash('sha256').update(gz).digest('hex').slice(0, 12)
   writeFileSync(join(out, `${rec.id}.${hash}.asts.gz`), gz)
   const back = decodeStamp(bytes)
-  const img = shade(back.height, N, back.cellM, back.reliefM)
-  await sharp(img, { raw: { width: N, height: N, channels: 1 } }).resize(512, 512, { kernel: 'lanczos3' }).png().toFile(join(out, `${rec.id}.shade.png`))
+  const img = shade(back.height, n, back.cellM, back.reliefM)
+  await sharp(img, { raw: { width: n, height: n, channels: 1 } }).resize(512, 512, { kernel: 'lanczos3' }).png().toFile(join(out, `${rec.id}.shade.png`))
   const mask = Buffer.from(back.mask)
-  await sharp(mask, { raw: { width: N, height: N, channels: 1 } }).resize(512, 512).png().toFile(join(out, `${rec.id}.mask.png`))
+  await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).resize(512, 512).png().toFile(join(out, `${rec.id}.mask.png`))
   manifest.stamps[rec.id] = {
-    file: `${rec.id}.${hash}.asts.gz`, hash, kind: rec.kind, body: rec.body, source: rec.source,
+    file: `${rec.id}.${hash}.asts.gz`, hash, N: n, kind: rec.kind, body: rec.body, source: rec.source,
     footprintKm: s.footprintKm, reliefM: Math.round(s.reliefM), axis: s.axis.map(x => +x.toFixed(4)),
     bytes: bytes.length, gzBytes: gz.length,
   }

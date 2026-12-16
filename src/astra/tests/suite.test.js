@@ -50,6 +50,7 @@ export const SUITE = [
   'dunes.mjs',
   'elevate-baseline.mjs',
   'eruption.mjs',
+  'exactmath.mjs',
   'flight.mjs',
   'flowers.mjs',
   'fog.mjs',
@@ -106,7 +107,7 @@ export const SUITE = [
 describe('Astra’s own suite', () => {
   it('names every test file but the hand-run ones and the shared reference', () => {
     const files = readdirSync('src/astra/tests').filter((f) => f.endsWith('.mjs'));
-    expect([...SUITE, 'air-reference.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs', 'dunes-gpu.mjs', 'landforms-gpu.mjs', 'drylands-gpu.mjs', 'streams-gpu.mjs', 'lavafields-gpu.mjs', 'height-gpu.mjs'].sort()).toEqual(files.sort());
+    expect([...SUITE, 'air-reference.mjs', 'exactmath-prints.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs', 'dunes-gpu.mjs', 'landforms-gpu.mjs', 'drylands-gpu.mjs', 'streams-gpu.mjs', 'lavafields-gpu.mjs', 'height-gpu.mjs'].sort()).toEqual(files.sort());
   });
 
   it('passes', { timeout: 180_000 }, () => {

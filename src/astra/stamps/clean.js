@@ -128,14 +128,18 @@ function fillEnclosed(form, N) {
 
 const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
 
-export function cleanStamp(dem, { N = 256, kind, body, id, source, radius = null }) {
+// Options: `radius` ends an edifice at that share of the half-window;
+// `detrend: false` keeps a hand-made source's own base (Houdini's tiles are
+// level already); `form`, a w x h field 0..1, is the source's own outline
+// of the landform and replaces the one found from the relief.
+export function cleanStamp(dem, { N = 256, kind, body, id, source, radius = null, detrend = true, form: given = null }) {
   const { w, h, cellM } = dem
   const d = Float64Array.from(dem.data)
   // Holes take the window's median: few, and filtered away below.
   const finite = d.filter(Number.isFinite), fill = median(finite)
   for (let k = 0; k < d.length; k++) if (!Number.isFinite(d[k])) d[k] = fill
   const ring = Math.max(2, Math.round(0.06 * Math.min(w, h)))
-  const [a, b, c] = ringPlane(d, w, h, ring)
+  const [a, b, c] = detrend ? ringPlane(d, w, h, ring) : [0, 0, 0]
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) d[j * w + i] -= a + b * (i / w - 0.5) + c * (j / h - 0.5)
   const g = resample(d, w, h, N)
   // Rim at 0: the median of the outer ring after the tilt is gone.
@@ -160,13 +164,17 @@ export function cleanStamp(dem, { N = 256, kind, body, id, source, radius = null
   const wide = boxBlur(abs, N, Math.max(1, Math.round(N / 20)))
   let wmax = 0
   for (const v of wide) wmax = Math.max(wmax, v)
-  const form = new Float32Array(N * N)
-  for (let k = 0; k < N * N; k++) form[k] = smooth((wide[k] / wmax - 0.04) / 0.3)
-  fillEnclosed(form, N)
+  let form
+  if (given) form = resample(Float64Array.from(given), w, h, N)
+  else {
+    form = new Float32Array(N * N)
+    for (let k = 0; k < N * N; k++) form[k] = smooth((wide[k] / wmax - 0.04) / 0.3)
+    fillEnclosed(form, N)
+  }
   // A closed hollow deeper than 2 to 8% of the relief (a caldera's lake, a
   // crater's floor) is the form's own, however flat.
   const { filled } = flood(height, N)
-  for (let k = 0; k < N * N; k++) form[k] = Math.max(form[k], smooth((filled[k] - height[k] - 0.02) / 0.06))
+  if (!given) for (let k = 0; k < N * N; k++) form[k] = Math.max(form[k], smooth((filled[k] - height[k] - 0.02) / 0.06))
   // A form that fills its window fades over its outer half-radius, round, so
   // no window's square shows where it ends.
   const mask = new Uint8Array(N * N), edge = 0.45
