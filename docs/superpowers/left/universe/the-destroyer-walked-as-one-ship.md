@@ -1,6 +1,6 @@
 # The Star Destroyer walked as one ship
 
-2026-12-16, `src/runtime/imperial/shipPlan.js` (the map’s entry: `docs/architecture/runtime.md`). The owner asked for the inside to be walked, not reached by buttons; for Vader and Admiral Piett to be switched between freely; and for the sizing to be correct. The plan and its scale test are in. Left, a pull request each, in order:
+2026-12-16, `src/runtime/imperial/shipPlan.js` (the map’s entry: `docs/architecture/destroyer-tour.md`). The owner asked for the inside to be walked, not reached by buttons; for Vader and Admiral Piett to be switched between freely; and for the sizing to be correct. The plan and its scale test are in. Left, a pull request each, in order:
 
 - **The walk.** One scene frame for every room (each room’s builder drawn at `ROOMS[id].at`), collision that carries across a join, and rooms streamed in and out as the walker moves (`src/lib/rooms/stream.js` is the pattern). Today each room is its own scene in its own frame, changed by loading the next.
 - **The joins.** The tower lift as a car that is ridden (`LIFTS.tower`: 337 m from the bridge’s deck to the flight deck, under half a minute), a lobby at each stop, the flight deck’s and the battery deck’s passages (about 640 m forward to the hangar, 207 m across to the port turret), doors that open as they are reached. The owner’s passage is 36.5 m long and is placed whole; the longer runs are new passages built beside it in its own look.
