@@ -172,9 +172,15 @@ const corner={h:0}
 // (relief.js's reliefPhase), on ground whose outward normal is up.
 //  amp        the relief's amplitude there, metres at its 6 km octave: rough provinces keep more craters
 //  footprint  metres a pixel covers there; forms under two pixels fade
-export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
+//  marks      if given, takes where the point stands on the ice's forms: ridge and crack, each 0..1 (what the
+//             drawing colours by, so paint follows form: the shader's trIce gives the same)
+export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null){
+ if(marks)marks.ridge=marks.crack=0
  if(!forms)return 0
- const density=forms.craters*(.45+.55*smooth(8,40,amp))
+ // A crater is there or not by the world's share alone: a share that varied over the ground would cut a
+ // crater in two along the line where it crossed. The province (the relief's amplitude) sets how deep
+ // craters stand: flat provinces are mantled plains, rough ones keep theirs.
+ const density=forms.craters,mantle=.45+.55*smooth(8,40,amp)
  const poles=forms.ice>0?icePoles(forms.seed):null
  let h=0,ux=up[0],uy=up[1],uz=up[2],wave=TOP
  // the poles in the octave's frame, turned with up
@@ -195,13 +201,14 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
     if(across2>=CRATER_EJECTA[1]*CRATER_EJECTA[1]*radius*radius)continue
     const near=1-smooth(CRATER_REACH[0],CRATER_REACH[1],abs(lift))
     if(near<=0)continue
-    h+=see*near*2*radius*wave*craterProfile(sqrt(max(0,across2))/radius,present/density)
+    h+=mantle*see*near*2*radius*wave*craterProfile(sqrt(max(0,across2))/radius,present/density)
    }
   }
   if(P)for(let i=0;i<ICE_TRAINS.length;i++){
    const [octave,crests,height,halfWidth,profile,share]=ICE_TRAINS[i]
    if(octave!==k)continue
-   const spacing=wave/crests,see=1-smooth(.5*spacing,1.1*spacing,footprint/halfWidth)
+   // (a form is its two half-widths across: it fades between six pixels across and three)
+   const spacing=wave/crests,see=1-smooth(.5*spacing,1.1*spacing,1.5*footprint/halfWidth)
    if(see<=0)continue
    // Ridges run along circles round a stress pole: the wave travels along the meridian toward it.
    const A=P[i%2],along=A[0]*ux+A[1]*uy+A[2]*uz
@@ -219,7 +226,9 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
     C+=w*cos(a);S+=w*sin(a);field+=w*(g>>>16)/65535
    }
    const t=atan2(S,C)/TAU+.5
-   h+=see*polar*forms.ice*height*smooth(1-share-ICE_EDGE,1-share+ICE_EDGE,field)*iceProfile(t-floor(t),halfWidth,profile)
+   const v=see*polar*forms.ice*smooth(1-share-ICE_EDGE,1-share+ICE_EDGE,field)*iceProfile(t-floor(t),halfWidth,profile)
+   h+=height*v
+   if(marks){if(v>0)marks.ridge=max(marks.ridge,v);else marks.crack=max(marks.crack,-v)}
   }
   // The next octave's frame.
   const vx=R[0]*ux+R[1]*uy+R[2]*uz,vy=R[3]*ux+R[4]*uy+R[5]*uz,vz=R[6]*ux+R[7]*uy+R[8]*uz
@@ -299,33 +308,51 @@ float trIceProfile(float t,float halfWidth,int profile){
   float c=cos(${f(.5*PI)}*u);
   return profile==1?c*c:-c*c;
 }
-// rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
-float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
-  if(uLandform.x<=0.&&uLandform.y<=0.)return 0.;
-  float density=uLandform.x*(.45+.55*smoothstep(8.,40.,amp));
+// The ice trains' height in metres, and where the point stands on them (x on a ridge, y in a crack,
+// each 0..1): what the drawing colours by, so paint follows form. The same sum as formsAt's.
+float trIce(vec3 rel,vec3 up,float footprint,out vec2 marks){
+  marks=vec2(0.);
+  if(uLandform.y<=0.)return 0.;
   uint world=uint(uLandform.z);
   vec3 r=rel/${f(TOP)},p0=uIcePoles[0],p1=uIcePoles[1];
   float h=0.,wave=${f(TOP)};
-  for(int k=0;k<=${CRATER_LAST};k++){
+  for(int k=0;k<=${Math.max(...ICE_TRAINS.map(t=>t[0]))};k++){
     vec3 p=uReliefPhase[k]+r,cellf=floor(p),fr=p-cellf;
     ivec3 cell=ivec3(cellf);
     uint seed=world+uint(k)*1664525u;
-    if(density>0.&&k>=${CRATER_FIRST}){
-      float see=1.-smoothstep(.25*wave,.55*wave,2.*footprint);
-      if(see>0.&&.1*wave>=tolerance)h+=see*wave*trCraters(cell,fr,up,seed,density);
-    }
 ${ICE_TRAINS.map(([octave,crests,height,halfWidth,profile,share],i)=>`    if(k==${octave}&&uLandform.y>0.){
-      float spacing=wave/${f(crests)},see=1.-smoothstep(.5*spacing,1.1*spacing,footprint/${f(halfWidth)});
+      float spacing=wave/${f(crests)},see=1.-smoothstep(.5*spacing,1.1*spacing,1.5*footprint/${f(halfWidth)});
       vec3 A=${i%2?'p1':'p0'};
       float along=dot(A,up),polar=1.-smoothstep(.9,.985,abs(along));
       vec3 s=A-along*up;
       float el=length(s);
       if(see>0.&&el>1e-6&&polar>0.){
         vec2 w=trIceTrain(cell,fr,s/el,${f(crests)},seed+${37+i}u*1664525u);
-        h+=see*polar*uLandform.y*${f(height)}*smoothstep(${f(1-share-ICE_EDGE)},${f(1-share+ICE_EDGE)},w.x)*trIceProfile(w.y,${f(halfWidth)},${profile});
+        float v=see*polar*uLandform.y*smoothstep(${f(1-share-ICE_EDGE)},${f(1-share+ICE_EDGE)},w.x)*trIceProfile(w.y,${f(halfWidth)},${profile});
+        h+=${f(height)}*v;marks=max(marks,vec2(v,-v));
       }
     }
 `).join('')}    up=trReliefTurn*up;p0=trReliefTurn*p0;p1=trReliefTurn*p1;
+    r=2.*(trReliefTurn*r);wave*=.5;
+  }
+  return h;
+}
+// rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
+float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
+  float density=uLandform.x,mantle=.45+.55*smoothstep(8.,40.,amp);
+  uint world=uint(uLandform.z);
+  vec3 r=rel/${f(TOP)};
+  vec2 marks;
+  float h=trIce(rel,up,footprint,marks),wave=${f(TOP)};
+  for(int k=0;k<=${CRATER_LAST};k++){
+    vec3 p=uReliefPhase[k]+r,cellf=floor(p),fr=p-cellf;
+    ivec3 cell=ivec3(cellf);
+    uint seed=world+uint(k)*1664525u;
+    if(density>0.&&k>=${CRATER_FIRST}){
+      float see=1.-smoothstep(.25*wave,.55*wave,2.*footprint);
+      if(see>0.&&.1*wave>=tolerance)h+=mantle*see*wave*trCraters(cell,fr,up,seed,density);
+    }
+    up=trReliefTurn*up;
     r=2.*(trReliefTurn*r);wave*=.5;
   }
   return h;
