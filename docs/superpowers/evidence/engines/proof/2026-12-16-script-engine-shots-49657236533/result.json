@@ -1,0 +1,190 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T09:04:31.948Z",
+ "minutes": 1,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49657236533",
+ "commit": "eed8a586fdd96a5aec698858ae4225e371f0c512",
+ "plan": {
+  "ref": "claude/engines-glow",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "engines",
+  "pr": true,
+  "script": {
+   "name": "engine-shots",
+   "file": "scripts/engine-shots.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [
+    "new",
+    "ships=hero:falcon",
+    "levels=ultra",
+    "states=idle,cruise,boost",
+    "tile=1280",
+    "jobs=1",
+    "each=1"
+   ],
+   "env": {
+    "VIEWS": "close,bell,astern,quarter,side,below,far",
+    "W": "3840",
+    "H": "2160"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 2187
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\engine-shots.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "new-hero-falcon-ultra-vacuum.jpg",
+   "bytes": 154194,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-astern-boost-ultra.png",
+   "bytes": 33402,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-astern-cruise-ultra.png",
+   "bytes": 31864,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-astern-idle-ultra.png",
+   "bytes": 29288,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-bell-boost-ultra.png",
+   "bytes": 82492,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-bell-cruise-ultra.png",
+   "bytes": 79586,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-bell-idle-ultra.png",
+   "bytes": 70486,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-below-boost-ultra.png",
+   "bytes": 51814,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-below-cruise-ultra.png",
+   "bytes": 48636,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-below-idle-ultra.png",
+   "bytes": 46202,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-close-boost-ultra.png",
+   "bytes": 39400,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-close-cruise-ultra.png",
+   "bytes": 37012,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-close-idle-ultra.png",
+   "bytes": 34074,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-far-boost-ultra.png",
+   "bytes": 6774,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-far-cruise-ultra.png",
+   "bytes": 6722,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-far-idle-ultra.png",
+   "bytes": 6618,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-quarter-boost-ultra.png",
+   "bytes": 66126,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-quarter-cruise-ultra.png",
+   "bytes": 64752,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-quarter-idle-ultra.png",
+   "bytes": 63312,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-side-boost-ultra.png",
+   "bytes": 28434,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-side-cruise-ultra.png",
+   "bytes": 27698,
+   "blank": false
+  },
+  {
+   "file": "new-new-falcon-hero-side-idle-ultra.png",
+   "bytes": 27780,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 2187,
+  "vramFreeStartMb": 30420,
+  "vramPeakMb": 3983,
+  "hostFreeMinMb": 108851,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 3966,
+  "adapterSharedPeakMb": 377,
+  "browserDedicatedPeakMb": 1788,
+  "browserSharedPeakMb": 312,
+  "vramAddedMb": 1796,
+  "hostUsedMb": 85254
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
