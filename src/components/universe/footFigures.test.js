@@ -88,10 +88,13 @@ describe('footFigures, the crews’ figures without the ground', () => {
     const fig = await loadParty(jesse, null, {});
     expect(fig.model).toBeTruthy();
     expect(seen.dressed).toEqual([]);
-    const artoo = await loadParty(figures.PARTY.xwing[1], null);
+    // (a droid built from shapes: what stands in for Artoo where his file won't come)
+    const artoo = await loadParty({ id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' } }, null);
     expect(artoo.hand).toBe(null);
     expect(artoo.bones).toEqual({});
     expect(artoo.model.isGroup).toBe(true);
+    // Artoo himself is the game's astromech, on his own skeleton, at the film's height (the census, 2026-12-16)
+    expect(figures.PARTY.xwing[1]).toMatchObject({ id: 'artoo', rig: 'own', ownRig: 'astromech', tall: 1.09, src: { url: '/models/galaxy/bf2017/crew/astromech.glb' } });
     expect(partyUrl(figures.PARTY.xwing[1])).toBe(null);
     // (Han is the game's, never a copy made on Rick's clips; Walt is the site's)
     expect(partyUrl(figures.PARTY.falcon[1])).toBe(null);
