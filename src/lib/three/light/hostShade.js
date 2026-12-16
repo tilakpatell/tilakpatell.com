@@ -10,7 +10,7 @@
 // itself follows once the depth texture reaches the host (the coordinator's
 // follow-up to #3141).
 //
-//   metresOf([near, far], depth) → z metres ahead: the inverse of src/astra/depthplanes.js's windowDepth
+//   metresOf([near, far], depth) → z metres ahead: the inverse of windowDepth in #3141's depthplanes.js
 //   pointOf({ ndc: [x, y], z, inverse }) → [x, y, z] the world point at that depth (inverse: the
 //     camera's projection-inverse then world matrix, column-major 16, as three keeps them)
 
