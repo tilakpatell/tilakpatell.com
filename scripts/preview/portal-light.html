@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Portal light</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The Rick portals' face as light (lib/three/rickPortal.js's
+         rickPortalLightFace, as the map draws it: sectorPortalsGlsl.js's
+         FACE_FRAG), on black, through the ACES lens, at four sizes side by
+         side (far, middling, near, filling the view), each with a small
+         dull rock beside it lit by the face's colour as a point light:
+         ?w=1920&h=1080&t=3.2&exposure=1 -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { VERT, FACE_FRAG } from '/src/components/universe/sectorPortalsGlsl.js';
+      import { RICK_PORTAL_REACH } from '/src/lib/three/rickPortal.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 1920);
+      const H = Number(q.get('h') ?? 1080);
+      const T = Number(q.get('t') ?? 3.2);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W, H);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = Number(q.get('exposure') ?? 1);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+
+      const face = () =>
+        new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: T },
+            uSeed: { value: 2.3 },
+            uReach: { value: RICK_PORTAL_REACH },
+            uBurp: { value: 1 },
+            uSpin: { value: T * 0.5 },
+            uSurge: { value: 0 },
+            uArc: { value: 0 },
+            uBolt: { value: 0 },
+          },
+          vertexShader: VERT,
+          fragmentShader: FACE_FRAG,
+          transparent: true,
+          premultipliedAlpha: true,
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneMinusSrcAlphaFactor,
+          depthWrite: false,
+        });
+
+      const scene = new THREE.Scene();
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2 * RICK_PORTAL_REACH, 2 * RICK_PORTAL_REACH), face());
+      scene.add(quad);
+      const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 2), new THREE.MeshStandardMaterial({ color: '#8a8580', roughness: 0.9 }));
+      rock.position.set(1.5, -0.6, 0.5);
+      scene.add(rock);
+      const lamp = new THREE.PointLight('#5cff6a', 6, 0, 2);
+      lamp.position.set(0, 0, 0.3);
+      scene.add(lamp);
+
+      // four views across the canvas: the lip ~2 %, 8 %, 30 % and 95 % of the view's height across
+      const views = [0.02, 0.08, 0.3, 0.95];
+      const cam = new THREE.PerspectiveCamera(40, W / 4 / H, 0.01, 1000);
+      views.forEach((share, i) => {
+        const half = Math.tan((cam.fov * Math.PI) / 360);
+        cam.position.set(0, 0, 1 / (share * half));
+        cam.lookAt(0, 0, 0);
+        cam.updateProjectionMatrix();
+        renderer.setViewport((i * W) / 4, 0, W / 4, H);
+        renderer.setScissor((i * W) / 4, 0, W / 4, H);
+        renderer.render(scene, cam);
+      });
+      window.drawn = true;
+    </script>
+  </body>

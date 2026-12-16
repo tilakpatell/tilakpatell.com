@@ -42,7 +42,7 @@ describe('Rick’s portal as light', () => {
     expect(shown).toBeGreaterThan(0.8);
     expect(RICK_PORTAL_CEILING).toBeLessThan(glareLine(exposure));
     // every part of the gas is under it: the arms, the lip, the ring that runs out, the bolts' own light
-    for (const part of ['1.45 * heat', 'exp(-ld * ld) * 3.0', 'shock * 9.0', 'halo * 1.4']) {
+    for (const part of ['1.45 * heat', 'exp(-ld * ld) * 1.2', 'shock * 9.0', 'halo * 1.4']) {
       const at = RICK_PORTAL_LIGHT.indexOf(part);
       expect(at, part).toBeGreaterThan(0);
       expect(at, part).toBeLessThan(eased);
