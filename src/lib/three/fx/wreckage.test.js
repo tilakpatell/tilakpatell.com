@@ -44,7 +44,8 @@ describe('createWreckage', () => {
     expect(w.count).toBe(LIVE.low);
     w.update(0.1);
     expect(smoke.feed).toHaveBeenCalled();
-    expect(smoke.feed.mock.calls[0][3]).toBeLessThan(0.25); // (burning)
+    expect(smoke.feed.mock.calls[0][3].engines).toBeLessThan(0.25); // (burning, as ./hurtLook.js's hurtOf: a bare number would read as whole)
+    expect(smoke.feed.mock.calls[0][3].hull).toBe(true);
     expect(smoke.forget).toHaveBeenCalledWith('wreck:w0');
     w.dispose();
   });

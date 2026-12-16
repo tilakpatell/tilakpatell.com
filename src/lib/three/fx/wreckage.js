@@ -31,11 +31,12 @@
 import * as THREE from 'three';
 import { gen3dUrlChecked } from '../gen3d';
 import { loadGltf } from '../gltf';
+import { hurtOf } from './hurtLook';
 import { LIVE, MODELS, STUB, burnOf, createPieceState, fadeAt, fitTo, heatAt, isGone, modelFor, stepPiece } from './wreckagePlan';
 
 const HOT = new THREE.Color(1, 0.55, 0.18); // (the glow's colour at its hottest: white-orange, over the bloom's line)
 const COOL = new THREE.Color(0.7, 0.08, 0.01); // (and as it goes out: a dull red)
-const GLOW = 6; // the glow's strength at its hottest, in whites
+const GLOW = 2.5; // the glow's strength at its hottest, in whites (over the bloom's line, on the darkest of the maps only)
 
 const defaultLoad = (name, level) =>
   gen3dUrlChecked(name, level)
@@ -54,7 +55,7 @@ function heated(material) {
       .replace('#include <common>', '#include <common>\nuniform float uHeat;\nuniform vec3 uHeatColour;')
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n\tif (uHeat > 0.0) totalEmissiveRadiance += uHeatColour * uHeat * pow(1.0 - clamp(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), 4.0);',
+        '#include <emissivemap_fragment>\n\tif (uHeat > 0.0) totalEmissiveRadiance += uHeatColour * uHeat * smoothstep(0.09, 0.02, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));',
       );
   };
   m.customProgramCacheKey = () => 'wreckage-heat';
@@ -219,7 +220,7 @@ export function createWreckage(parent, { level = 'high', smoke = null, load = de
         const hurt = burnOf(age);
         if (smoke && hurt !== null) {
           p.group.updateMatrixWorld();
-          smoke.feed(`wreck:${key}`, p.group, p.size, hurt, dt, { seed: key, sites: { hull: [0, 0, 0] } });
+          smoke.feed(`wreck:${key}`, p.group, p.size, hurtOf(hurt), dt, { seed: key, sites: { hull: [0, 0, 0] } });
         }
       }
     },
