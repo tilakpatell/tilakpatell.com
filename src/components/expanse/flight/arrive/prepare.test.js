@@ -123,4 +123,35 @@ describe('the arrival readied under the cover, or given up', () => {
     expect(plan).not.toHaveBeenCalled();
     expect(givenUp()).toBe('the world was let go');
   });
+
+  it('with a stall, waits for as long as a step says it is coming, far past the covered time', async () => {
+    const c = clock();
+    let beat = null;
+    let done = null;
+    const got = readyArrival(
+      [{ name: 'ground', run: (_, signal, b) => ((beat = b), new Promise((r) => (done = r))) }],
+      { stall: 30000, wait: c.wait, log: () => {} },
+    );
+    await flush();
+    // (five minutes of a slow machine's ground, a word every twenty seconds)
+    for (let t = 0; t < 300000; t += 20000) {
+      beat();
+      await c.tick(20000);
+    }
+    done('ground');
+    expect(await got).toBe('ground');
+    expect(givenUp()).toBeNull();
+  });
+
+  it('with a stall, gives up a step that has stopped coming, and says so', async () => {
+    const c = clock();
+    const log = vi.fn();
+    const got = readyArrival([{ name: 'plan', run: () => 'plan' }, { name: 'ground', run: () => new Promise(() => {}) }], { stall: 30000, wait: c.wait, log });
+    await flush();
+    await c.tick(30000);
+    await c.tick(30000);
+    expect(await got).toBeNull();
+    expect(givenUp()).toBe('the arrival stopped coming for over 30000 ms, at ground');
+    expect(log).toHaveBeenCalledTimes(1);
+  });
 });

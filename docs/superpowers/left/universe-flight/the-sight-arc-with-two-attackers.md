@@ -1,0 +1,3 @@
+# Try the hit arc with two attackers, in flight
+
+With the threats’ edge arrows gone (`src/runtime/hud/flight/`), the hit arc is the only word on a second attacker that is not the pick. It shows the last hit’s side for `HIT_ARC` seconds (`src/lib/combat/flight/incoming.js`), one arc. Fly it with two hunters on opposite sides (`scripts/flight-probe.mjs arc` puts one on the left; add a second on the right firing between the first’s bolts) and look at whether the arc, jumping side to side, reads as two attackers or as noise. If noise: keep an arc a side (two records in `frame.js`, the older fading) before anything louder. Also put the incoming missile’s range (`.universe-incoming-dist`) on the HUD’s glass, as the pick’s tag is.

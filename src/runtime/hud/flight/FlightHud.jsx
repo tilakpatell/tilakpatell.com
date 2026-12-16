@@ -45,6 +45,7 @@ import Vitals from '../Vitals.jsx';
 import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
+import { LAMPS } from './frame.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
@@ -111,7 +112,19 @@ const HOME_GLYPH = (
 export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }) {
   return (
     <div ref={hudRef} className="universe-hud" data-quiet={quiet ? '' : undefined} aria-hidden="true">
-      <span className="universe-reticle" />
+      {/* the sight (flight.css, "The sight"): a ring open at the four quarters and a dot; when a shot will land the ring
+          closes and draws in and the dot gives way to four ticks; a hit's, a weak spot's and a kill's ticks outside it.
+          One unit of the viewBox is one --sight-u */}
+      <span className="universe-reticle">
+        <svg className="sight" viewBox="-28 -28 56 56" focusable="false">
+          <circle className="sight-ring" r="13" pathLength="360" />
+          <circle className="sight-dot" r="1" />
+          <path className="sight-now" d="M0-9v3M0 9v-3M-9 0h3M9 0h-3" />
+          <path className="sight-hit" d="M10.6 10.6l3.5 3.5M-10.6 10.6l-3.5 3.5M10.6-10.6l3.5-3.5M-10.6-10.6l-3.5-3.5" />
+          <path className="sight-crit" d="M11.6 9.6l3.5 3.5M9.6 11.6l3.5 3.5M-11.6 9.6l-3.5 3.5M-9.6 11.6l-3.5 3.5M11.6-9.6l3.5-3.5M9.6-11.6l3.5-3.5M-11.6-9.6l-3.5-3.5M-9.6-11.6l-3.5-3.5" />
+          <path className="sight-kill" d="M10.6 10.6l6.4 6.4M-10.6 10.6l-6.4 6.4M10.6-10.6l6.4-6.4M-10.6-10.6l-6.4-6.4M0-15v-9M0 15v9M-15 0h-9M15 0h9" />
+        </svg>
+      </span>
       {/* on foot, the kit's crosshair in the middle: the shot goes down the camera's ray (footAim.js) */}
       {crosshair}
       <span className="universe-lock">
@@ -119,13 +132,12 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
         <i />
         <i />
         <i />
-        <b className="universe-lock-name" />
-        <b className="universe-lock-dist" />
-        <b className="universe-lock-hp" />
+        {/* its name and range, one line on glass off the mark's corner, only while it is the pick (flight.css) */}
+        <span className="universe-lock-tag">
+          <b className="universe-lock-name" />
+          <b className="universe-lock-dist" />
+        </span>
       </span>
-      <span className="universe-threat" />
-      <span className="universe-threat" />
-      <span className="universe-threat" />
       <span className="universe-mate">
         <b className="universe-mate-name" />
       </span>
@@ -142,7 +154,11 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
       <span className="universe-pod">
         <b className="universe-pod-name" />
       </span>
-      <span className="universe-lead" />
+      {/* the lead pip: two half rings that close as the rules trust the lead (--q, flightHud.js; flight.css) */}
+      <span className="universe-lead">
+        <i />
+        <i />
+      </span>
       {/* where a hit came from (lane 2, slice 7): an arc round the reticle on that side, a moment (flightHud.js) */}
       <span className="universe-hitarc" />
       {/* a missile on you (lane 2, slice 6): its mark where it is, or an arrow at the edge, and the warning with what to
@@ -328,6 +344,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   <span className="hud-bar fc-speed">
                     <span />
                   </span>
+                  {/* the four systems (lib/combat/flight/shipDamage.js), a lamp each, out only while one is hurt: sound an
+                      outline, amber under 0.6 (half filled), red under 0.25 (filled, struck through), and the worst one's
+                      word and share beside them (flightHud.js) */}
+                  <div className="fc-lamps">
+                    {LAMPS.map(([part, word]) => (
+                      <i key={part} className="fc-lamp" data-part={part} title={word}>
+                        {word[0]}
+                      </i>
+                    ))}
+                    <b className="fc-lamps-word" />
+                  </div>
                 </>
               )}
             </Vitals>

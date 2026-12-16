@@ -8,8 +8,9 @@
 //   createFrame() → the record, made once and filled in place every frame:
 //     { on, static, rect,
 //       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
-//       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
-//       lead:    { on, x, y, hot },
+//       lock:    { on, x, y, z, r (its size on the screen, px), hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
+//       lead:    { on, x, y, hot, q (0–1: how far the rules trust it, sight.quality(); 1 where a map says none),
+//                  cut (motion reduced: the pip's halves are set, not eased) },
 //       incoming: { on, x, y, z, dist, shaken }: the nearest missile on you (lane 2, slice 6), its mark or its arrow;
 //         shaken: one just thrown off, none on you now (the warning says so in its place)
 //       arc:     { on, angle }: round the reticle toward where the last hit came from (lane 2, slice 7), incoming.js's
@@ -22,6 +23,8 @@
 //       the parts round the overlay, each the scene's but the target's, null where it's left as it is:
 //       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; kills;
 //       alt: { on, alt (−1…1 of the ceiling), moving }; wanted: { on, stars, word, search, bounty };
+//       damage: the ship's four systems, each 1 → 0 ({ engines, wings, guns, shields }: lib/combat/flight/shipDamage.js's
+//         record, the scene's own, read not copied), for the lamps; null on foot;
 //       radar: { points, range, dpr } (a tick's, or null between ticks);
 //       target: { name, dist, tough (it takes a few hits: its bar shows), hp (0–1 while tough) } | null: the card, filled here
 //         from the lock it brackets while the cluster shows, one record kept }
@@ -32,7 +35,7 @@
 //          hot, hit, kill, static, rect, tanHalf, h (the view's height in px),
 //          lock ({ id, at, size, hp?, hpMax?, dist? } | null), lockName, lockText (null: the
 //          distance in the map's unit), bracket ({ k, min, max }: BRACKET by default),
-//          lead ({ x, y, z, t } | null), life (a shot's seconds: the pip's reach), missile (the scene's missile
+//          lead ({ x, y, z, t } | null), quality (0–1, the lead's: sight.js; 1 by default), life (a shot's seconds: the pip's reach), missile (the scene's missile
 //          lock, lib/combat/flight/ordnance.js's record, or null), reduced (motion reduced: the ring's fill in steps),
 //          incoming ({ at: { x, y, z }, dist } | null: the nearest missile after you, incoming.js's nearestOf),
 //          shaken (a missile thrown off a moment ago), hitSide ({ from: { x, y, z }, age } | null: the last hit on you,
@@ -40,13 +43,21 @@
 //          cands (this frame's targets: each with a threat gets an arrow), mates (list | null),
 //          to ({ id, name, at } | null: the pilot flown to), pod ({ at: { x, y, z }, name } | null: your cargo pod), goal ({ at: [x, y, z], reach, way,
 //          name, text, dist? } | null), navMin (34 by default), navMax }
+//   LAMPS        the four systems a lamp each, in the row's order, with the word each is said by
+//   LAMP         { amber: 0.6, red: 0.25 }: a lamp is amber under the first, red under the second
+//   lampOf(h)    0 (sound), 1 (amber) or 2 (red) for a system's share
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
-//   BRACKET      the lock's bracket in flight: ×2.6 its size on screen, 30 to 140 px
+//   BRACKET      the pick's mark in flight: the target's own size on the screen (×1), up to 0.84 of the view's height
+//                (`share`), so a capital ship's corners stay in the picture; the sheet adds the margin round it and the
+//                least it is drawn at, in the sight's unit (flight.css). A map may hand its own { k, min, max } (on foot)
 
 import { nose, onScreen, sideOf } from '../../../lib/combat/flight/targeting.js';
 import { HIT_ARC, hitAngle } from '../../../lib/combat/flight/incoming.js';
 
-export const BRACKET = { k: 2.6, min: 30, max: 140 };
+export const BRACKET = { k: 1, min: 0, share: 0.84 };
+export const LAMPS = Object.freeze([['engines', 'Engines'], ['wings', 'Wings'], ['guns', 'Guns'], ['shields', 'Shields']]);
+export const LAMP = Object.freeze({ amber: 0.6, red: 0.25 });
+export const lampOf = (h) => (h < LAMP.red ? 2 : h < LAMP.amber ? 1 : 0);
 const THREATS = 3;
 const NONE = Object.freeze([]);
 const MATES = 4;
@@ -64,7 +75,7 @@ export function createFrame() {
     reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
     path: { on: false, x: 0, y: 0, danger: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe', missile: 'none', acq: 0 },
-    lead: { on: false, x: 0, y: 0, hot: false },
+    lead: { on: false, x: 0, y: 0, hot: false, q: 1, cut: false },
     incoming: { on: false, x: 0, y: 0, z: 0, dist: 0, shaken: false },
     arc: { on: false, angle: 0 },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
@@ -74,6 +85,7 @@ export function createFrame() {
     cluster: null,
     speed: null,
     kills: null,
+    damage: null,
     target: null,
     radar: null,
     wanted: null,
@@ -178,7 +190,7 @@ export function fillFlight(frame, v, project) {
     lock.x = pt.x;
     lock.y = pt.y;
     lock.z = pt.z;
-    lock.r = clamp(px, b.min, b.max);
+    lock.r = clamp(px, b.min, b.max ?? v.h * b.share);
     lock.hot = v.hot;
     lock.name = v.lockName;
     lock.dist = s ? apart(t.at.x, t.at.y, t.at.z, s.x, s.y, s.z) : t.dist;
@@ -252,6 +264,9 @@ export function fillFlight(frame, v, project) {
     lead.x = pt.x;
     lead.y = pt.y;
     lead.hot = v.hot;
+    const q = v.quality ?? 1;
+    lead.q = q < 0 ? 0 : q > 1 ? 1 : q;
+    lead.cut = Boolean(v.reduced);
   }
   // the nearest missile on you: its mark where it is, or an arrow at the edge the way it's coming from
   const m = v.on ? v.incoming : null;

@@ -50,6 +50,8 @@ import { FALCON } from '../../../../lib/landing';
 
 // the flight's chase, as ../scene.js sits it (CHASE, of a worn ship's ../flownShip.js CHASE), and its lens
 export const CHASE_VIEW = { back: 26 * 0.72, up: 7 * 0.72, fov: 62, near: 1 };
+// ms an arrival made behind the map's dive may stop coming before it is given up (prepare.js's stall)
+export const STALL = 30000;
 const HULL = 17; // m: about the length of a hull the flight wears (the Falcon's FALCON.long)
 const PLOUGH_LOOK = 4; // points along the plough checked for real leaves
 // the furrow's vertices across, each on the ground: the finest leaf's triangles are 8 m, the furrow 9 m
@@ -128,7 +130,7 @@ export function createArrivalRun({ want, capital = null, workers = null, tell = 
       // it and its plough, or a set-down's site; a smooth one flown on, its first pose, 900 m up, with
       // nothing missing in the view
       name: 'ground',
-      run: async (a, signal) => {
+      run: async (a, signal, beat) => {
         const crash = a.kind === 'crash' || a.kind === 'land';
         if (crash) strike = a.hit;
         if (a.kind === 'land') way = a.way;
@@ -143,9 +145,15 @@ export function createArrivalRun({ want, capital = null, workers = null, tell = 
           const { holes, leaves, under } = ground.stats();
           return leaves > 0 && (spec.hosted ? under : holes === 0) && (!crash || groundIn(a));
         };
+        // (each change in what the ground holds is word that it is still coming: prepare.js's stall)
+        let held = '';
         while (!ready()) {
           if (signal?.aborted) return null;
           ground.update(at);
+          const { holes, leaves, under } = ground.stats();
+          const now = `${leaves},${holes},${under}`;
+          if (now !== held) beat?.();
+          held = now;
           await nextFrame();
         }
         if (!crash) return a;
@@ -220,8 +228,10 @@ export function createArrivalRun({ want, capital = null, workers = null, tell = 
       return arrival;
     },
     async ready({ alive = () => true, progress = null, from = 0, to = 0.7, wait } = {}) {
-      const within = spec.hosted || big ? 30000 : WITHIN;
-      let got = await readyArrival(steps, { alive, within, progress, from, to, ...(wait ? { wait } : {}) });
+      // (a hosted world and a Star Destroyer's are made behind the map's dive, which holds while they come: no
+      // time between the steps, only a stall. Any other is readied under the page's own cover, kept short)
+      const time = spec.hosted || big ? { stall: STALL } : { within: WITHIN };
+      let got = await readyArrival(steps, { alive, ...time, progress, from, to, ...(wait ? { wait } : {}) });
       // A missed worker deadline must never put a 1,600 m hull into the
       // ordinary free-flight start. Keep an already checked berth or hold.
       if (!got && big && alive()) {

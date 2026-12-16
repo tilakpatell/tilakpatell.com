@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEEN, SEEN_GLSL, STOPS_PER_MAG, TWINKLE, seenTime, seenUniforms, setSeen } from './seen';
+import { GRAIN, SEEN, SEEN_GLSL, STOPS_PER_MAG, TWINKLE, seenTime, seenUniforms, setSeen } from './seen';
 
 describe("how much of the map's sky is seen", () => {
   it('is a camera exposed for a sunlit hull: the band and gas a stop and more down through the decode, muted, a deep field of points', () => {
@@ -24,6 +24,12 @@ describe("how much of the map's sky is seen", () => {
     expect([a.uSeenLit.value, a.uSeenBand.value, a.uSeenSat.value]).toEqual([0, 0, 1]);
     setSeen(SEEN);
     expect([a.uSeenDim.value, a.uSeenLit.value, a.uSeenBand.value]).toEqual([SEEN.dim, SEEN.lit, SEEN.band]);
+  });
+
+  it('keeps the band’s grain at the Curve’s cut, fainter than the points it lets through', () => {
+    expect(GRAIN).toBe(5.5);
+    expect(GRAIN).toBeGreaterThan(SEEN.dim);
+    expect(SEEN_GLSL).toContain('float seenGrainMag() { return 5.50 + uSeenLit; }');
   });
 
   it('declares the uniforms its GLSL reads', () => {
