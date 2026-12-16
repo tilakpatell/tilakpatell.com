@@ -1,0 +1,116 @@
+{
+  "id": "pallas",
+  "name": "2 Pallas",
+  "source": {
+    "kind": "mesh",
+    "file": "pallas-mpcd.glb",
+    "url": "https://sketchfab.com/3d-models/2-pallas-mpcd-model-59c1ec418b2f4f13bc182633a2cddc66",
+    "bytes": 1083364,
+    "sha256": "5fe023e61e167afd1c8a298052808569beb8015746c29c263e8d1d9b88465e15",
+    "plates": 45056,
+    "vertices": 22530,
+    "licence": "CC-BY-4.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "credit": "Shape model: 2 Pallas from VLT/SPHERE imaging (Marsset et al. 2020) via the MPCD; mesh “(2) Pallas - MPCD model” by marin14 on Sketchfab (CC BY 4.0)"
+  },
+  "meanRadiusM": 255500,
+  "boundingRadius": 1.14908,
+  "extent": [
+    2.21274,
+    1.69292,
+    2.08828
+  ],
+  "principalAxes": [
+    2.21845,
+    2.09187,
+    1.68765
+  ],
+  "principalAxesM": [
+    566813,
+    534473,
+    431194
+  ],
+  "normalMap": "tangent",
+  "levels": [
+    {
+      "file": "pallas-30000.glb",
+      "target": 30000,
+      "triangles": 30000,
+      "vertices": 15727,
+      "bytes": 682800,
+      "uv": "own",
+      "charts": 7,
+      "textures": {
+        "baseColour": 4,
+        "normal": 2048,
+        "orm": 2048,
+        "height": 2048
+      },
+      "height": {
+        "scale": 0.000685215,
+        "offset": -0.000339962
+      },
+      "occlusionMean": 0.998955
+    },
+    {
+      "file": "pallas-6000.glb",
+      "target": 6000,
+      "triangles": 6000,
+      "vertices": 3560,
+      "bytes": 195740,
+      "uv": "shared with 30000",
+      "charts": 7,
+      "textures": {
+        "baseColour": 4,
+        "normal": 1024,
+        "orm": 1024,
+        "height": 1024
+      },
+      "height": {
+        "scale": 0.00471678,
+        "offset": -0.0021088
+      },
+      "occlusionMean": 0.998955
+    },
+    {
+      "file": "pallas-1200.glb",
+      "target": 1200,
+      "triangles": 1200,
+      "vertices": 840,
+      "bytes": 56036,
+      "uv": "shared with 30000",
+      "charts": 7,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.0241971,
+        "offset": -0.0124086
+      },
+      "occlusionMean": 0.998953
+    },
+    {
+      "file": "pallas-250.glb",
+      "target": 250,
+      "triangles": 250,
+      "vertices": 198,
+      "bytes": 36812,
+      "uv": "shared with 30000",
+      "charts": 7,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.0774857,
+        "offset": -0.0193124
+      },
+      "occlusionMean": 0.998943
+    }
+  ]
+}

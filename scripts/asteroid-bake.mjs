@@ -208,6 +208,7 @@ export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
 }
 
 const NAIF_ASTEROIDS = 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/';
+const NAIF_DAWN = 'https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/';
 const NAIF_OREX = 'https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/';
 
 // A rock's source: the kernel the site's rock is baked from, and a small one
@@ -257,6 +258,55 @@ export const ROCKS = {
       name: '25143 Itokawa, Gaskell’s Hayabusa AMICA shape model (3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
       authors: ['R. Gaskell, J. Saito, M. Ishiguro, T. Kubota, D. Scheeres; ISAS/JAXA (Hayabusa), via PDS and NAIF'],
       license: 'ISAS/JAXA: free to use with the credit (https://global.jaxa.jp/policy.html)',
+    },
+  },
+  // The belt's two largest bodies from Dawn: its global shape models of Ceres and of Vesta, implicitly connected
+  // quadrilateral models at q = 512 (3,145,728 plates each, as fine as Eros's), from the mission's camera and radio
+  // science, via NAIF. Their sizes are their kernels' own, in kilometres.
+  ceres: {
+    name: '1 Ceres',
+    source: { file: 'dawn_ceres_grv_icq0512_v2.bds', url: NAIF_DAWN, sha256: '7503298f8f0e469fe5c6af1aef5adabe6ac0ed79a6212d5852fe0097ca419e54' },
+    small: { file: 'dawn_ceres_grv_icq0128_v2.bds', url: NAIF_DAWN },
+    licence: 'CC0-1.0 (NASA science data)',
+    licenceUrl: 'https://science.data.nasa.gov/about/license',
+    credit: 'Shape model: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), global ICQ model, via NAIF',
+    credits: {
+      source: `${NAIF_DAWN}dawn_ceres_grv_icq0512_v2.bds`,
+      name: '1 Ceres, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF'],
+      license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
+    },
+  },
+  vesta: {
+    name: '4 Vesta',
+    source: { file: 'dawn_vesta_grv_icq0512_v1.bds', url: NAIF_DAWN, sha256: 'cc48d28208a4b405687b8ee921749d9392d8c93da8d2eb6c19aa2226666c17d6' },
+    small: { file: 'dawn_vesta_grv_icq0128_v1.bds', url: NAIF_DAWN },
+    licence: 'CC0-1.0 (NASA science data)',
+    licenceUrl: 'https://science.data.nasa.gov/about/license',
+    credit: 'Shape model: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), global ICQ model, via NAIF',
+    credits: {
+      source: `${NAIF_DAWN}dawn_vesta_grv_icq0512_v1.bds`,
+      name: '4 Vesta, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF'],
+      license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
+    },
+  },
+  // A big body from a shape model published as a mesh (kind: 'mesh', meshSource): Pallas, from the VLT's adaptive
+  // optics. It is sized by its measured mean radius, as a mesh's own units are its maker's.
+  pallas: {
+    name: '2 Pallas',
+    kind: 'mesh',
+    source: { uid: '59c1ec418b2f4f13bc182633a2cddc66', file: 'pallas-mpcd.glb', page: 'https://sketchfab.com/3d-models/2-pallas-mpcd-model-59c1ec418b2f4f13bc182633a2cddc66', sha256: '5fe023e61e167afd1c8a298052808569beb8015746c29c263e8d1d9b88465e15' },
+    // (Marsset et al. 2020, Nature Astronomy, from VLT/SPHERE imaging: a diameter of 511 km)
+    meanRadiusM: 255500,
+    licence: 'CC-BY-4.0',
+    licenceUrl: 'http://creativecommons.org/licenses/by/4.0/',
+    credit: 'Shape model: 2 Pallas from VLT/SPHERE imaging (Marsset et al. 2020) via the MPCD; mesh “(2) Pallas - MPCD model” by marin14 on Sketchfab (CC BY 4.0)',
+    credits: {
+      source: 'https://sketchfab.com/3d-models/2-pallas-mpcd-model-59c1ec418b2f4f13bc182633a2cddc66',
+      name: '2 Pallas, the shape model from VLT/SPHERE imaging (Marsset et al. 2020) via the MPCD (45,056 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['marin (https://sketchfab.com/marin14), from Marsset et al. 2020 (VLT/SPHERE) via the MPCD'],
+      license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
     },
   },
   // A rock nobody measured: a collisional fragment, an S-type a few hundred
@@ -572,7 +622,20 @@ export function manifest({ id, rock, source, levels }) {
         vertices: source.vertices,
         licence: rock.licence,
       }
-      : {
+      : rock.kind === 'mesh'
+        ? {
+          kind: 'mesh',
+          file: source.file,
+          url: rock.source.page,
+          bytes: source.bytes,
+          sha256: source.sha256,
+          plates: source.plates,
+          vertices: source.vertices,
+          licence: rock.licence,
+          licenceUrl: rock.licenceUrl,
+          credit: rock.credit,
+        }
+        : {
         file: source.file,
         url: `${rock.source.url}${source.file}`,
         bytes: source.bytes,
@@ -620,24 +683,82 @@ function run(command, args, { capture = false } = {}) {
 
 const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
+/** A shape model published as a GLB, every triangle of every mesh in it laid in one list in the body's own frame:
+ * each node's world matrix taken, then glTF's +y (its up, the pole as such models are laid) made the body's +z, as a
+ * kernel has it, so bake.py's write_source turns it back. `only`: which triangle primitives, by their order in the
+ * file (all where null). → { positions: Float32Array, faces: Uint32Array, meshes } */
+export async function meshSource(file, { only = null } = {}) {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  await MeshoptDecoder.ready;
+  const document = await io.read(file);
+  const positions = [];
+  const faces = [];
+  let meshes = 0;
+  let seen = 0;
+  const at = [0, 0, 0];
+  for (const node of document.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const m = node.getWorldMatrix();
+    for (const primitive of mesh.listPrimitives()) {
+      // (triangles only: points and lines are no surface)
+      if (primitive.getMode() !== 4) continue;
+      const position = primitive.getAttribute('POSITION');
+      if (!position) continue;
+      // (`only`: the primitives taken, in the file's order; a file that holds the body as several overlapping shells,
+      // not pieces of one, gives the bake a surface met from inside another, black slits in its maps)
+      const k = seen++;
+      if (only && !only.includes(k)) continue;
+      meshes++;
+      const base = positions.length / 3;
+      for (let i = 0; i < position.getCount(); i++) {
+        position.getElement(i, at);
+        const [x, y, z] = at;
+        const wx = m[0] * x + m[4] * y + m[8] * z + m[12];
+        const wy = m[1] * x + m[5] * y + m[9] * z + m[13];
+        const wz = m[2] * x + m[6] * y + m[10] * z + m[14];
+        // (glTF's (x, y, z) to the body's (x, −z, y): a turn, so the winding holds)
+        positions.push(wx, -wz, wy);
+      }
+      const index = primitive.getIndices();
+      const count = index ? index.getCount() : position.getCount();
+      for (let i = 0; i < count; i++) faces.push(base + (index ? index.getScalar(i) : i));
+    }
+  }
+  return { positions: Float32Array.from(positions), faces: Uint32Array.from(faces), meshes };
+}
+
 function ready({ id, dir, setup, fetch, small }) {
   const rock = ROCKS[id];
   const venv = path.resolve(dir, 'venv');
   const python = path.join(venv, 'bin', 'python');
   // a generated rock has no kernel to find: the venv is all it needs
   const generated = rock.kind === 'generated';
-  const source = generated ? { file: '', url: '' } : small ? rock.small : rock.source;
+  const source = generated ? { file: '', url: '' } : small ? (rock.small ?? rock.source) : rock.source;
   // each rock's downloads in a folder of their own, with no code beside them
   const file = path.resolve(dir, 'src', id, source.file);
   const commands = {
     setup: [`python3 -m venv ${venv}`, `${path.join(venv, 'bin', 'pip')} install ${REQUIREMENTS.join(' ')}`],
-    fetch: [`mkdir -p ${path.dirname(file)}`, `curl --fail --location --retry 5 --output ${file} ${source.url}${source.file}`],
+    fetch: rock.kind === 'mesh'
+      ? [`node scripts/asteroid-bake.mjs ${id} --fetch (its GLB through Sketchfab's download API, model ${rock.source.uid}, to ${file})`]
+      : [`mkdir -p ${path.dirname(file)}`, `curl --fail --location --retry 5 --output ${file} ${source.url}${source.file}`],
   };
   // -I: the worker's Python takes nothing from the folder it is started in
   const works = () => fs.existsSync(python) && spawnSync(python, ['-I', '-c', `import ${MODULES}`], { stdio: 'ignore' }).status === 0;
   if (!works() && setup) {
     if (!fs.existsSync(python)) run('python3', ['-m', 'venv', venv]);
     run(path.join(venv, 'bin', 'pip'), ['install', '--quiet', ...REQUIREMENTS]);
+  }
+  if (!generated && !fs.existsSync(file) && fetch && rock.kind === 'mesh') {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    // (a Sketchfab model: its download API names a short-lived address for the GLB; the environment's proxy signs the
+    // request. curl, as for a kernel: the file is data, written to disk and read, never run)
+    const answer = spawnSync('curl', ['--fail', '--silent', '--show-error', '--location', '--retry', '5', `https://api.sketchfab.com/v3/models/${rock.source.uid}/download`], { encoding: 'utf8' });
+    if (answer.status !== 0) throw new Error(`Sketchfab's download API refused ${rock.source.uid}: ${answer.stderr}`);
+    const glb = JSON.parse(answer.stdout).glb?.url;
+    if (!glb) throw new Error(`Sketchfab offers no GLB for ${rock.source.uid}`);
+    run('curl', ['--fail', '--silent', '--show-error', '--location', '--retry', '5', '--output', `${file}.part`, glb]);
+    fs.renameSync(`${file}.part`, file);
   }
   if (!generated && !fs.existsSync(file) && fetch) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -648,7 +769,7 @@ function ready({ id, dir, setup, fetch, small }) {
   }
   const missing = [];
   if (!works()) missing.push(`the worker's venv is missing or incomplete. Run with --setup, or:\n  ${commands.setup.join('\n  ')}`);
-  if (!generated && !fs.existsSync(file)) missing.push(`the source kernel is not at ${file}. Run with --fetch, or:\n  ${commands.fetch.join('\n  ')}`);
+  if (!generated && !fs.existsSync(file)) missing.push(`the source ${rock.kind === 'mesh' ? 'mesh' : 'kernel'} is not at ${file}. Run with --fetch, or:\n  ${commands.fetch.join('\n  ')}`);
   if (missing.length) throw new Error(missing.join('\n'));
   if (!generated && source.sha256 && sha256(file) !== source.sha256) throw new Error(`${file} is not the kernel this rock was baked from (sha256 differs): delete it and --fetch again`);
   return { rock, python, file };
@@ -672,6 +793,12 @@ async function main(argv) {
     const plan = rockPlan(rock.seed, small ? { ...rock.parameters, frequency: 64 } : rock.parameters, rock.meanRadiusM);
     fs.writeFileSync(path.join(work, 'plan.json'), `${JSON.stringify(plan)}\n`);
     worker('generate', '--plan', path.join(work, 'plan.json'), '--work', work);
+  } else if (!options.assembleOnly && rock.kind === 'mesh') {
+    const laid = await meshSource(file, { only: rock.source.only ?? null });
+    fs.writeFileSync(path.join(work, 'mesh-positions.f32'), Buffer.from(laid.positions.buffer));
+    fs.writeFileSync(path.join(work, 'mesh-faces.u32'), Buffer.from(laid.faces.buffer));
+    fs.writeFileSync(path.join(work, 'mesh-record.json'), `${JSON.stringify({ file: path.basename(file), bytes: fs.statSync(file).size, sha256: sha256(file), units: 'the maker’s (sized by the measured mean radius)', meshes: laid.meshes })}\n`);
+    worker('mesh', '--positions', path.join(work, 'mesh-positions.f32'), '--faces', path.join(work, 'mesh-faces.u32'), '--record', path.join(work, 'mesh-record.json'), '--mean-radius-m', String(rock.meanRadiusM), '--work', work);
   } else if (!options.assembleOnly) worker('source', '--dsk', file, '--work', work);
   const source = JSON.parse(fs.readFileSync(path.join(work, 'source.json'), 'utf8'));
   clock(`source, ${source.plates} plates`, started);
