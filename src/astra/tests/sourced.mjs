@@ -93,6 +93,7 @@ test('A generated world plants its habitat’s herbs, a named world only its row
  const {HERBS,BIOME_HERBS,herbsFor,herbLevel}=await import('../sourced.js')
  for(const [biome,rules] of Object.entries(BIOME_HERBS))for(const r of rules)assert.ok(HERBS[r.species],biome+' '+r.species+' is packed')
  assert.equal(herbsFor({k:1},null)[0].species,'male-fern','a forest floor has its fern')
+ assert.equal(herbsFor({k:1},'')[0].species,'male-fern','grove.js names a forest by an empty habitat')
  assert.deepEqual(herbsFor({k:1,named:'hoth'},null),[],'a named world plants only what its row names')
  const own=[{species:'yucca-rostrata',per100m2:.15}]
  assert.equal(herbsFor({k:2,named:'gazorpazorp',cover:{herbs:own}},'desert'),own)

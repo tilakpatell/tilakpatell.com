@@ -22,7 +22,7 @@ export const BIOME_HERBS={
 // the herbs a world plants: its row's own, else (on a generated world) its habitat's
 export function herbsFor(world,biome){
  if(world?.cover?.herbs)return world.cover.herbs
- return world?.named?[]:BIOME_HERBS[biome??'forest']??[]
+ return world?.named?[]:BIOME_HERBS[biome||'forest']??[]
 }
 // a herb's level by distance: near to 12 m, mid to 28 m, far beyond; a level down under Mid
 export function herbLevel(range,quality=1){

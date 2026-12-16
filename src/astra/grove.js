@@ -889,7 +889,7 @@ export function createGrove(texture){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.
     for(let k=0;k<herbs.count;k++){herbs.getMatrixAt(k,temp.matrix);const e=temp.matrix.elements;tufts.push([e[12],e[14],.23*Math.hypot(e[0],e[2])])}
     const near=tufts.slice(tufts.length-herbs.count)
-    globalThis.__ASTRA_SWARD__={sourcedHerbs:herbsPlanted,habitat:biome??'forest',dry:+dry.toFixed(2),cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
+    globalThis.__ASTRA_SWARD__={sourcedHerbs:herbsPlanted,habitat:biome||'forest',dry:+dry.toFixed(2),cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
      nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count,herbs:herbs.count}
    }
    for(const m of all){
