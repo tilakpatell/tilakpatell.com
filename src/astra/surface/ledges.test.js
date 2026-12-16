@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { groundGLSL } from './ground.js';
 import { BOTTOM, LEDGE, TOP, frameOf, ledgesGLSL, normalAt, pomHit, reliefAt, skyShare, sunShare } from './ledges.js';
 
 // A cliff of beds 4 m apart: a soft shale from 0 to 2.5 m, a hard sandstone from 2.5 to 4 m, again and again.
@@ -122,5 +123,16 @@ describe('the GLSL twin', () => {
     const lit = (x) => { const t = String(x); return /[.e]/.test(t) ? t : `${t}.`; };
     for (const k of ['standMax', 'stand', 'cutMax', 'cut', 'penumbra', 'reach', 'lip', 'open', 'shelf']) expect(ledgesGLSL).toContain(lit(LEDGE[k]));
     expect(ledgesGLSL.replace(/\/\/.*$/gm, '')).not.toMatch(/\b(patch|sample|filter|input|output|common|partition|active|resource|out)\b(?!_)/);
+  });
+});
+
+describe('in the ground’s composite', () => {
+  it('reads the scans where the eye’s ray met the relief, and hands the ledges’ sun and sky to the light', () => {
+    expect(groundGLSL).toContain('vec4 lgBed(float z){return cbBed(');
+    expect(groundGLSL).toMatch(/LedgeOut L=lgLedges\(g\.rel,geo,g\.up,g\.height\+g\.lift,/);
+    expect(groundGLSL).toContain('gsScan(k0,tile,');
+    expect(groundGLSL).toMatch(/struct GroundOut\{[^}]*float sun;/);
+    expect(groundGLSL).toContain('o.sun=L.sun;');
+    expect(groundGLSL).toContain('o.ao=L.sky*');
   });
 });

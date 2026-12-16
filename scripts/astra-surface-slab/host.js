@@ -60,7 +60,7 @@ void main(){
   float d=a*a/(3.14159*pow(nh*nh*(a*a-1.)+1.,2.)),k=a*.5,vis=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)+1e-4);
   float F=.04+.96*pow(1.-max(dot(h,v),0.),5.);
   F=mix(F,.02+.98*pow(1.-max(dot(h,v),0.),5.),o.wet);
-  vec3 c=(o.albedo/3.14159*(1.-F)+d*vis*F/4.)*uSunColor*nl;
+  vec3 c=(o.albedo/3.14159*(1.-F)+d*vis*F/4.)*uSunColor*nl*o.sun;
   // the sky's light, less where the ground sees less of it; the ground's own bounce from below
   c+=o.albedo*o.ao*(uSky*(.55+.45*n.y)+vec3(.25,.22,.18)*(.5-.5*n.y))*.9;
   c+=o.ao*uSky*.6*pow(1.-nv,5.)*(1.-o.roughness);
