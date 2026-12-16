@@ -33,7 +33,7 @@ import {createCraft} from './craft.js'
 import {vert,skyFrag,mainFrag} from './shader.js'
 import {createGalaxy} from './galaxy.js'
 import {elevated} from './elevate.js'
-import {createCover,coverLevel,coverMaterials,coverRows,COVER_SIZE,COVER_DEPTH,COVER_ROWS} from './cover.js'
+import {COVER_KINDS,createCover,coverLevel,coverMaterials,coverRows,COVER_SIZE,COVER_DEPTH,COVER_ROWS} from './cover.js'
 import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
@@ -108,8 +108,8 @@ export async function renderer(canvas,host={}){
  if(elevated('clouds'))u.uFog=uniform(new T.Vector4())
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
- // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
- if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0))}
+ // Elevation 'landforms': a world's craters, ice tectonics, maria, layered rock and dry lakes (terrain.js's reliefUniforms).
+ if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0));u.uDryland=uniform(new T.Vector4());u.uStrata=uniform(0)}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
@@ -201,13 +201,15 @@ export async function renderer(canvas,host={}){
  // A world whose block is wrong draws Astra's own six, and says why once.
  const worldCover=new Map(),coverNone={key:'',size:COVER_SIZE,depth:COVER_DEPTH,own:COVER_SIZE.map(()=>0),rows:[]}
  const noRows=Array.from({length:3*COVER_ROWS},()=>new T.Vector4())
+ // (a world that brings no ground of its own draws its kind's, where its kind has one: cover.js's COVER_KINDS)
  function materialsOf(o){
-  if(!o||!o.materials)return coverNone
-  let m=worldCover.get(o.materials)
+  const spec=o&&(o.materials||COVER_KINDS[o.k])
+  if(!spec)return coverNone
+  let m=worldCover.get(spec)
   if(!m){
-   try{m=coverMaterials(o.materials)||coverNone}catch(e){console.warn('Astra: '+e.message);m=coverNone}
+   try{m=coverMaterials(spec)||coverNone}catch(e){console.warn('Astra: '+e.message);m=coverNone}
    if(m!==coverNone){const t=coverRows(m);m.vectors=noRows.map((_,i)=>new T.Vector4(t[4*i],t[4*i+1],t[4*i+2],t[4*i+3]))}
-   worldCover.set(o.materials,m)
+   worldCover.set(spec,m)
   }
   return m
  }
@@ -221,7 +223,7 @@ export async function renderer(canvas,host={}){
    if(!other&&!coverSince)coverSince=performance.now()
    else if(other||performance.now()-coverSince>2000){
     const old=layers,next=old.next=createCover(T,gl,assets,quality,world===coverNone?null:world)
-    next.ready.then(()=>{next.loaded=true;if(layers===old){layers=next;old.texture.dispose()}},()=>{old.next=null;if(o&&o.materials)worldCover.set(o.materials,coverNone);console.warn('Astra: a world\'s ground maps did not load; Astra\'s own are drawn')})
+    next.ready.then(()=>{next.loaded=true;if(layers===old){layers=next;old.texture.dispose()}},()=>{old.next=null;const spec=o&&(o.materials||COVER_KINDS[o.k]);if(spec)worldCover.set(spec,coverNone);console.warn('Astra: a world\'s ground maps did not load; Astra\'s own are drawn')})
     coverSince=0
    }
   }else if(!resize)coverSince=0

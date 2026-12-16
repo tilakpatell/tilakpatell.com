@@ -29,3 +29,20 @@ test('takes the patch’s axis as terrainPatch gives it, a letter, and lays its 
     assert.ok(ez.distanceTo(up.clone().cross(grove).normalize())<1e-12,'and its second')
   }
 })
+
+test('the map is drawn where weather.js reads it: a point (x, z) at st = (.5 + x/2h, .5 - z/2h), its depth the height down from the top',async()=>{
+  const {coverCamera}=await import('../weathercover.js')
+  const cam=coverCamera(T)
+  const h=COVER.half
+  for(const [x,y,z] of [[0,0,0],[20,5,0],[0,12,-30],[-40,3,25],[55,-10,-55]]){
+    const p=new T.Vector3(x,y,z).project(cam)
+    // (a render target's texel (0, 0) is clip (-1, -1); its depth 0..1 from near to far, linear for an orthographic camera)
+    const st=[(p.x+1)/2,(p.y+1)/2]
+    assert.ok(Math.abs(st[0]-(.5+x/(2*h)))<1e-9,`s at ${x},${z}`)
+    assert.ok(Math.abs(st[1]-(.5-z/(2*h)))<1e-9,`t at ${x},${z}`)
+    const depth=(p.z+1)/2
+    // (weather.js: the height over the ground is coverK.x - depth*coverK.y, coverK.x the top less the near plane)
+    const top=COVER.above-.1,span=COVER.above+COVER.below
+    assert.ok(Math.abs(top-depth*span-y)<1e-6,`height at ${x},${y},${z}: ${top-depth*span}`)
+  }
+})
