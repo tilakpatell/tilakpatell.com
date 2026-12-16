@@ -75,6 +75,25 @@ describe('the hull’s light ratio', () => {
     expect(shader.uniforms.uRimColour.value.toArray()).toEqual(fill);
   });
 
+  it('lights no edge with the key’s complement where there is no fill to light it (`there` 0: one star, in space)', () => {
+    // (the X-wing's wings glowed cyan between the foils: half the complement of a warm key, on faces grazing the eye,
+    // from the way of a fill that was not there)
+    const m = new THREE.MeshStandardMaterial();
+    const livery = createLivery();
+    livery.apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
+    const rim = compiled(m).uniforms.uRimColour.value;
+    const key = new THREE.Color(1, 0.94, 0.87);
+    const dark = new THREE.Color(0, 0, 0);
+    livery.rim({ colour: dark, dir: [0, 0, 1], key, there: 0 });
+    expect(rim.toArray()).toEqual([0, 0, 0]);
+    livery.rim({ colour: dark, dir: [0, 0, 1], key, there: 0.5 });
+    const half = rim.toArray();
+    livery.rim({ colour: dark, dir: [0, 0, 1], key });
+    const whole = rim.toArray();
+    expect(whole[2]).toBeGreaterThan(0);
+    half.forEach((v, c) => expect(v).toBeCloseTo(whole[c] / 2, 9));
+  });
+
   it('with the key behind, its own light round the edges: the key’s colour, BACK of its strength', () => {
     const m = new THREE.MeshStandardMaterial();
     const livery = createLivery();
