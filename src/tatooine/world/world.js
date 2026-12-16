@@ -1,0 +1,118 @@
+// Tatooine, the standalone world: its renderer, camera, ground and frame
+// loop. Nothing here comes from the site's other worlds (the import fence,
+// fence.test.js). The light, air and life lane's sky lights the scene when
+// it is present (src/tatooine/sky/light.js); until it is, a plain stand-in
+// sun and sky light the ground so the land can be judged.
+
+import * as THREE from 'three'
+import { groundWorld } from '../land/ground.js'
+import { createGroundMesh } from '../land/groundMesh.js'
+import { fly, lookDirection } from './view.js'
+
+// the light lane's module, if it is in this build (an empty map until it lands)
+const SKY = import.meta.glob('../sky/light.js')
+
+function standInLight(scene) {
+  const sun = new THREE.DirectionalLight(0xfff1dc, 3.2)
+  sun.position.set(-0.55, 0.42, -0.72).normalize()
+  const sky = new THREE.HemisphereLight(0xa9c3e6, 0xcdb89a, 0.9)
+  scene.background = new THREE.Color(0x9fb8d6)
+  scene.add(sun, sky)
+  return { update() {}, applyAir() {}, dispose() { scene.remove(sun, sky) } }
+}
+
+export async function createTatooineWorld({ canvas, view }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 60000)
+  const ground = groundWorld()
+  const drawn = createGroundMesh(ground, { quality: view.quality })
+  scene.add(drawn.mesh)
+
+  const load = SKY['../sky/light.js']
+  const light = load
+    ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine' })
+    : standInLight(scene)
+  light.applyAir(drawn.material, { ground: true })
+
+  const state = { ...view }
+  const keys = new Set()
+  const at = [0, 0, 0, 0]
+  const place = () => {
+    ground.sample(state.x, state.z, at)
+    camera.position.set(state.x, at[0] + state.eye, state.z)
+    const d = lookDirection(state.yaw, state.pitch)
+    camera.lookAt(camera.position.x + d[0], camera.position.y + d[1], camera.position.z + d[2])
+  }
+
+  const resize = () => {
+    const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+  }
+  resize()
+  window.addEventListener('resize', resize)
+
+  const down = (e) => keys.add(e.code)
+  const up = (e) => keys.delete(e.code)
+  let drag = null
+  const press = (e) => (drag = [e.clientX, e.clientY])
+  const move = (e) => {
+    if (!drag) return
+    state.yaw += (e.clientX - drag[0]) * 0.15
+    state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - (e.clientY - drag[1]) * 0.15))
+    drag = [e.clientX, e.clientY]
+  }
+  const release = () => (drag = null)
+  window.addEventListener('keydown', down)
+  window.addEventListener('keyup', up)
+  canvas.addEventListener('pointerdown', press)
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', release)
+
+  const hook = { ready: false, frames: 0, patches: 0, view: state }
+  // a proof's picture: a frame drawn and read back at once, before the buffer clears
+  hook.snap = (type = 'image/png') => {
+    place()
+    hook.patches = drawn.update(camera)
+    renderer.render(scene, camera)
+    return canvas.toDataURL(type)
+  }
+  if (import.meta.env?.DEV || /[?&]proof\b/.test(location.hash)) window.__tatooine__ = hook
+
+  let last = performance.now()
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
+    place()
+    light.update(now / 1000, dt)
+    hook.patches = drawn.update(camera)
+    renderer.render(scene, camera)
+    hook.frames++
+    hook.ready = hook.frames > 2
+  })
+
+  return {
+    dispose() {
+      renderer.setAnimationLoop(null)
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      canvas.removeEventListener('pointerdown', press)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', release)
+      light.dispose?.()
+      drawn.dispose()
+      renderer.dispose()
+      if (window.__tatooine__ === hook) delete window.__tatooine__
+    },
+  }
+}
