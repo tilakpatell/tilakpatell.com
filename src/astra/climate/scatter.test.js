@@ -128,6 +128,17 @@ describe('scatterCell, for the engine’s plant pass', async () => {
     expect(Math.hypot(c.centre[0] - d[0] * R, c.centre[1] - d[1] * R, c.centre[2] - d[2] * R)).toBeLessThan(300);
   });
 
+  it('seats on the engine’s own ground when it hands one (heights it has cached), else on groundAt', () => {
+    const [f, X, Y] = at(62, 30);
+    const flat = scatterCell(world, life, f, L, X, Y, () => 0);
+    const seated = scatterCell(world, life, f, L, X, Y);
+    expect(flat.count).toBe(seated.count);
+    for (let n = 0; n < flat.count; n++) {
+      const p = [flat.centre[0] + flat.positions[3 * n], flat.centre[1] + flat.positions[3 * n + 1], flat.centre[2] + flat.positions[3 * n + 2]];
+      expect(Math.abs(Math.hypot(...p) - R)).toBeLessThan(0.01);
+    }
+  });
+
   it('is the same cell whoever asks', () => {
     const [f, X, Y] = at(46, 30);
     const a = scatterCell(world, life, f, L, X, Y);
