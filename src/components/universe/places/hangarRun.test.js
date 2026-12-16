@@ -3,7 +3,7 @@ import { METRE } from '../foot';
 import { SETTLE, settleAt, settleOf } from './bayEntry';
 import { dockPath, dockShipAt, glideAt, inField } from './dockRun';
 import { CLEAR, FIT, HULLS, hangarMouth, hullOf, landsOf, padFor, stageOf, stopOf } from './hangarRun';
-import { BERTH } from './home/station/plan';
+import { BERTH } from './home/station/projects/plan';
 
 const yaw = 0.7;
 const MAP = { at: [40, -12, 90], face: [Math.sin(yaw), 0, Math.cos(yaw)], r: 3.1 };

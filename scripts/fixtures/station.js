@@ -1,13 +1,15 @@
 /* global window, document, location, performance */
-// The Projects station staged alone on the classic renderer
-// (scripts/station-check.mjs shoots it): the site’s conversion of the
-// owner’s reference station (src/components/universe/places/home/station/),
+// One of the owner’s stations staged alone on the classic renderer
+// (scripts/station-check.mjs shoots it): the site’s conversion of his
+// reference station (src/components/universe/places/home/station/<id>/; &station=projects|home, Projects unless said),
 // under the reference’s own post chain (its main.js’s buildComposer: a clamp,
 // GTAO, bloom, ACES, its grade) so a picture here is held against the
 // reference’s own render of the same view, and under the site’s (the map’s
 // film in place of ACES) to see what changes.
-//   ?view=<a stop’s id: hangar|gpu|gameboy|devspace|oss|deck|ext, or a role’s>  or  @x,y,z,yaw,pitch  or  %az,el,r
+//   ?view=<a stop’s id: hangar|gpu|gameboy|devspace|oss|deck|ext, or a role’s>  or  @x,y,z,yaw,pitch  or  ^x,y,z,lx,ly,lz
+//     (an eye and what it looks at, as his stops are written)  or  %az,el,r
 //   &tier=low|mid|high|ultra  &w=&h=  &settle=<frames>  &tex=<texels>&deck=<texels> (the painted maps’ size, over the level’s)
+//   &station=projects|home  (a station but Projects has no stops of its own here: its views are @x,y,z,yaw,pitch)
 //   &turn=1  the station turned half round and moved, as the dock stands it
 //   &tone=aces|film  &bloom=three|r170|off  &ao=on|off  &grade=on|off  &ship=<a GLB’s address>|none
 // window.__STATION__ = { ready, calls, triangles, textures, painted, ms, zone, heap }
@@ -20,9 +22,17 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FILM_GLSL } from '../../src/lib/three/filmTone.js';
+import { loadGLTF } from '../../src/lib/three/gltfCache.js';
 import { levelOf } from '../../src/lib/three/built/roomRules.js';
 import { createStation } from '../../src/components/universe/places/home/station/stage.js';
-import { DECK_C, ROLES, STOPS, rolePos } from '../../src/components/universe/places/home/station/data.js';
+import { DECK_C, ROLES, STOPS, rolePos } from '../../src/components/universe/places/home/station/projects/data.js';
+import projects from '../../src/components/universe/places/home/station/projects/station.js';
+
+// the stations that can be staged here, each its module (and the models it fetches by name, the level’s cut)
+const STATIONS = {
+  projects: async () => ({ module: projects, models: {} }),
+  home: async (tier) => ({ module: (await import('../../src/components/universe/places/home/station/home/station.js')).default, models: { statue: `/models/universe/home/home/bronze${tier === 'low' ? 'lo' : tier === 'mid' ? '' : 'hq'}.glb` } }),
+};
 
 const q = new URLSearchParams(location.search);
 const W = Number(q.get('w') ?? 1120);
@@ -57,7 +67,6 @@ const Film = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uExposure; varying vec2 vUv;
     ${FILM_GLSL}
-    #include <colorspace_pars_fragment>
     void main() { gl_FragColor = sRGBTransferOETF( vec4( film( texture2D( tDiffuse, vUv ).rgb * uExposure ), 1.0 ) ); }`,
 };
 
@@ -160,7 +169,10 @@ async function start() {
   }
   scene.add(root);
   root.updateMatrixWorld(true);
-  const stage = await createStation({ renderer, scene, root, level, ship, act: { role() {}, stop() {}, fly() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
+  const id = opt('station', 'projects');
+  if (!STATIONS[id]) throw new Error(`no station called ${id} here`);
+  const { module, models } = await STATIONS[id](tier);
+  const stage = await createStation({ renderer, scene, root, camera, level, module, models, load: (url) => loadGLTF(url), ship: id === 'projects' ? ship : null, act: { role() {}, stop() {}, fly() {}, card() {}, stations() {}, toast() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
   ms.build = Math.round(performance.now() - t0);
   ms.paint = stage.maps.painted().reduce((s, p) => s + p.ms, 0);
   stage.resize(W, H);
@@ -217,7 +229,14 @@ async function start() {
   // ── the camera, put where a stop or the address says ──
   const view = opt('view', 'hangar');
   let outside = false;
-  if (view[0] === '@') {
+  if (view[0] === '^') {
+    const [x, y, z, lx, ly, lz] = view.slice(1).split(',').map(Number);
+    camera.position.set(x, y, z);
+    const [yaw, pitch] = lookAngles(camera.position, new THREE.Vector3(lx, ly, lz));
+    camera.rotation.set(pitch, yaw, 0);
+    // (an eye in no room is out in space: the hull’s own light and cube)
+    outside = !stage.zoneAt(camera.position);
+  } else if (view[0] === '@') {
     const [x, y, z, yaw, pitch] = view.slice(1).split(',').map(Number);
     camera.position.set(x, y, z);
     camera.rotation.set(pitch, yaw, 0);
@@ -265,7 +284,7 @@ async function start() {
     zone = now.zone;
     renderer.toneMappingExposure = now.exposure;
     if (film) film.uniforms.uExposure.value = now.exposure;
-    const here = (stage.zoneAt(stage.local(camera.position)) ?? stage.zones.hangar).name;
+    const here = (stage.zoneAt(stage.local(camera.position)) ?? stage.zones[module.hub]).name;
     for (const h of stage.ctx.hots) {
       const hot = h.userData.hot;
       const m = hot.marker;
