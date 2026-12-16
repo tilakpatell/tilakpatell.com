@@ -25,6 +25,7 @@ import {climateAt} from './climate.js'
 import {eventPower} from './events.js'
 import {applyStorm} from './storms.js'
 import {createWeather} from './weather.js'
+import {createWeatherCover} from './weathercover.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
 import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
@@ -191,7 +192,7 @@ export async function renderer(canvas,host={}){
  craft.update(v.time,v.thrust,v,{gl,cs,cc,cl,ambient})
  gl.clearDepth();gl.render(cs,cc)
  }
- let grove,thumb,weather,rocks
+ let grove,thumb,weather,rocks,weatherCover
  // The cover elevation's layer array. Its size follows the quality level;
  // a change of level rebuilds it once the level has held for two seconds.
  const coverOn=elevated('cover')
@@ -423,6 +424,7 @@ export async function renderer(canvas,host={}){
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
+ if(snowDrift)v.weatherCover=woods&&surfaceReady?(weatherCover??=createWeatherCover(T)).update(gl,v,grove.scene):null
  if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
