@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations} from '../elevate.js'
-import {setWorldDrylands,drylandsOf,drylandAt,drylandUniform,hashField,PLAYA_LEVEL,STRATA_FINE} from '../drylands.js'
+import {setWorldDrylands,drylandsOf,drylandAt,drylandUniform,hashField,PLAYA_LEVEL,STRATA_FINE,DRY_RILLS} from '../drylands.js'
 import {formsOf,formUniforms,formBound} from '../landforms.js'
 import {strataBound} from '../strata.js'
 import {reliefPhase,reliefAt,reliefCharacter} from '../relief.js'
@@ -40,12 +40,16 @@ test('Only a dry rocky world with air carries layered rock and dry lakes, from w
 test('A named world says its own, as it says its sand; only on a dry world, and checked',()=>{
  const style={strata:.9,playa:.3}
  setWorldDrylands(77001,style)
- assert.deepEqual(drylandsOf(2,77001,5200,500),style)
- const got=drylandsOf(2,77001,5200,500);got.strata=0
- assert.deepEqual(drylandsOf(2,77001,5200,500),style,'the registered style is not handed out to be changed')
+ const own=drylandsOf(2,77001,5200,500)
+ assert.equal(own.strata,.9);assert.equal(own.playa,.3)
+ assert.ok(own.rills>=DRY_RILLS[0]&&own.rills<=DRY_RILLS[0]+DRY_RILLS[1],'the seed\'s gullies where the style says none')
+ own.strata=0
+ assert.equal(drylandsOf(2,77001,5200,500).strata,.9,'the registered style is not handed out to be changed')
+ setWorldDrylands(77004,{...style,rills:0})
+ assert.equal(drylandsOf(2,77004,5200,500).rills,0,'a named world may say it has no gullies at all')
  assert.deepEqual(drylandsOf(2,77001,5200,1500),{strata:0,playa:0},'a lava world lays no beds, named or not')
  assert.notDeepEqual(drylandsOf(2,77002,5200,500),style,'other worlds keep their own')
- for(const bad of [{...style,strata:2},{...style,playa:-1},{strata:.5}])assert.throws(()=>setWorldDrylands(77003,bad))
+ for(const bad of [{...style,strata:2},{...style,playa:-1},{strata:.5},{...style,rills:1.5}])assert.throws(()=>setWorldDrylands(77003,bad))
  setElevations(['relief','landforms'])
  assert.equal(formsOf(2,77001,5200,500).strata,.9)
  setElevations([])
@@ -91,5 +95,15 @@ test('The same ground for every asker: the height function carries mesas and dry
   if(Math.abs(h-g)*5.2e6>20)moved++
  }
  assert.ok(moved>30,`moved by more than 20 m at ${moved} of 300 points`)
+ setElevations([])
+})
+test('A desert\'s slopes carry a share of a wet world\'s gullies: its floods are rare',()=>{
+ setElevations(['relief','landforms'])
+ for(let seed=0;seed<50;seed++){
+  const r=formsOf(2,seed,5200,500).rills
+  assert.ok(r>=DRY_RILLS[0]&&r<=DRY_RILLS[0]+DRY_RILLS[1]&&r<1,`seed ${seed}: ${r}`)
+ }
+ assert.equal(formsOf(2,5,1500,500).rills,0,'a small dry world: none, as before')
+ assert.equal(formsOf(2,5,5200,1500),null,'a lava world: no forms')
  setElevations([])
 })
