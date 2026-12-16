@@ -43,7 +43,7 @@ import { addBodies } from '../gen/systems';
 const MAIN = {
   'E:0,0': { systems: '113:7ba2c347eafd29e6', planets: '688:25f6bec247633540', moons: '774:ca8df0ca7679c106', stations: '50:61f159682ab0d4e4', things: '7853:e92f4e539cab2b12', extras: '53:8ef8ecef54d3fd3e', wonders: '0:4f53cda18c2baa0c' },
   'E:1,0': { systems: '276:35bf6e9f92239c85', planets: '1677:080e5ca82ffec0bb', moons: '1727:8ce3406192df02e6', stations: '87:74461b65515512c5', things: '7882:6d44a281006b2c4e', extras: '235:3f532ce6fe4e7af0', wonders: '0:4f53cda18c2baa0c' },
-  'E:-1,0': { systems: '236:7401f21a7a238c73', planets: '1420:47d462c72b8761ed', moons: '1353:6702a304d3976210', stations: '81:1bc5add852d0bda9', things: '7885:4158735a0246a582', extras: '246:e90ad79c4339d61f', wonders: '2:029c8981959f055d' },
+  'E:-1,0': { systems: '236:aa90ac6f14db78af', planets: '1420:cee3aa7e7bd44d37', moons: '1353:6702a304d3976210', stations: '81:1bc5add852d0bda9', things: '7885:4158735a0246a582', extras: '246:e90ad79c4339d61f', wonders: '2:029c8981959f055d' },
   'E:0,1': { systems: '302:77cd6d7593fca717', planets: '1856:2e22f3397adbb075', moons: '2034:dabcff204c71079f', stations: '101:6750c62c11d0b528', things: '7871:c4991b10734bd4b7', extras: '271:bb09b7282ef2ec08', wonders: '0:4f53cda18c2baa0c' },
   'E:0,-1': { systems: '271:4a02f5893336a8dc', planets: '1626:d715bbd6afe7bc2d', moons: '1635:c61e34d68f31b15b', stations: '90:b870641ef927a13a', things: '7858:edfd03303e1902e2', extras: '278:9d1ee90ff5c0f7c1', wonders: '1:64add61391aa5bab' },
   'E:2,1': { systems: '297:0a3e144e15d78e9c', planets: '1802:957e31dc2e406a33', moons: '1869:51f4e89d24cc5f8f', stations: '106:f9890995dbe0a318', things: '7875:7813e01e47e9e0a2', extras: '296:ad8fb62a42b1fd17', wonders: '1:ca78423a69562a0a' },

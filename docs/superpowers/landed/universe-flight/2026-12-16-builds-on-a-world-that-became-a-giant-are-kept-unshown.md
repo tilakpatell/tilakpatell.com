@@ -1,0 +1,3 @@
+# Builds on a world that became a giant are kept, unshown
+
+**Builds on a world that became a giant are kept, unshown** (2026-12-16, `claude/astra-flip-faults`). Three of the roster’s thirteen seeded worlds had ground under the old generator and are giants under Astra’s (`e:1,0:0:0`, `e:1,0:0:4`, `e:1,0:2:0`). What was built on them was drawn in the cloud deck, its turrets firing from the fog. `src/components/expanse/flight/shared.js` now keeps every build on a cloud deck (`spec.soft`) in the store as it was, unshown, with no turret fire and no take-down, lists it by `adrift()`, and the visit says once: “The ground built on here is gone: what was built is kept, not shown.” As proposed in the flip’s review. `shared.test.js` holds it on `e:1,0:0:4`.
