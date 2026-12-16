@@ -24,7 +24,7 @@
 
 import * as THREE from 'three';
 import { DS_SEGMENTS, DS_TRENCH, reshapeTrench, trenchShape } from './deathStarLook';
-import { TRENCH_PLATING, platingUrls } from '../universe/shared/space';
+import { TRENCH_PLATING, platingUrls } from '../universe/shared/trench';
 import { detailLevel } from '../../lib/detail';
 import { loadTexture } from '../../lib/three/textures';
 
