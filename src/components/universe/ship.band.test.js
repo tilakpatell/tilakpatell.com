@@ -6,9 +6,9 @@ import { ECLIPTIC_TILT, eclipticToMap, mapToEcliptic, orbitOf } from '../../lib/
 // The band a point flies in (ship.js's bandAt): the roof as a band with a middle, so a system laid off the map's
 // plane can have one of its own (the three-dimensional ceiling, step 1). Today there is one band, the map's plane.
 describe('the band a ship flies in', () => {
-  it('is the map’s plane today, as far up and down as the ceiling', () => {
+  it('is the map’s plane, as far up and down as the ceiling, without the ecliptic', () => {
     for (const [x, z] of [[0, 0], [400, -300], [20000, 9000], [-150000, 0]]) {
-      expect(bandAt(x, 0, z)).toEqual({ mid: 0, half: ceilingAt(x, z), up: [0, 1, 0] });
+      expect(bandAt(x, 0, z, { ecliptic: false })).toEqual({ mid: 0, half: ceilingAt(x, z), up: [0, 1, 0] });
     }
   });
 
@@ -35,9 +35,14 @@ describe('the band a ship flies in', () => {
   const SUN_TILTED = eclipticToMap([-orbitOf(1), 0, 0]); // (where the Sun stands once the tilt lands)
   const tilted = (x, y, z) => bandAt(x, y, z, { ecliptic: true, sun: SUN_TILTED });
 
-  it('is off until the tilt lands', () => {
-    expect(ECLIPTIC_BAND).toBe(false);
-    expect(bandAt(...SUN_TILTED)).toEqual({ mid: 0, half: ceilingAt(SUN_TILTED[0], SUN_TILTED[2]), up: [0, 1, 0] });
+  it('is on: the Solar System lies at its tilt, and its band with it', () => {
+    expect(ECLIPTIC_BAND).toBe(true);
+    const atSun = bandAt(...SUN_TILTED);
+    expect(atSun.mid).toBeCloseTo(SUN_TILTED[1], 6);
+  });
+
+  it('keeps the home system level, under its own ceiling', () => {
+    for (const p of [[0, 0, 0], [300, 50, -200], [-500, 100, 100]]) expect(bandAt(...p).up, String(p)).toEqual([0, 1, 0]);
   });
 
   it('switched on, flies the ecliptic from home to the Sun, as thick as deep space, and the map’s plane elsewhere', () => {
