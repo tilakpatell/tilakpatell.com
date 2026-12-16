@@ -74,6 +74,8 @@ export const ISLAND = {
     'scripts/flight-sea-shot.mjs',
     'scripts/flight-ground-life-shot.mjs',
     'scripts/flight-survey-shot.mjs',
+    'scripts/flight-shadow-shots.mjs',
+    'scripts/flight-shadow-sheet.mjs',
     // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
     // Astra's bundled build: both stand on the flight's field and its row maker)
     'scripts/astra-seed-compare.mjs',
@@ -91,6 +93,9 @@ export const ISLAND = {
     'scripts/named-astra-find.mjs',
     // (a named world's picture set, old and new from the same places)
     'scripts/named-world-shots.mjs',
+    // (the named worlds' index, made from their folder, a row a file)
+    'scripts/named-index.mjs',
+    'scripts/lib/named-index.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',
@@ -153,9 +158,12 @@ export const ISLAND = {
     'docs/stack/lean/SeatGap.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
+    'docs/stack/lean/SunShadow.md',
     'docs/stack/lean/Ocean.md',
     // the hosted ground's row in Astra's page
     'docs/stack/astra.md',
+    // the sun's two shadow squares' row in three's page
+    'docs/stack/three.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight

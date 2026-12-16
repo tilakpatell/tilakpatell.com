@@ -31,7 +31,7 @@ const MAIN = process.argv[1] === fileURLToPath(import.meta.url);
 
 // the cockpits' people who are a file of their own, not a row of either table
 export const COCKPIT = [
-  { where: 'cockpit', kind: 'artoo (the X-wing’s socket)', shown: 'site', file: '/models/galaxy/surface/r2d2.glb', standIn: null },
+  { where: 'cockpit', kind: 'artoo (the X-wing’s socket)', shown: 'game', file: '/models/galaxy/bf2017/crew/astromech.glb', standIn: '/models/galaxy/surface/r2d2.glb' },
   { where: 'cockpit', kind: 'chewie (the Falcon’s seat)', shown: 'game', file: '/models/galaxy/bf2017/crew/chewie.glb', standIn: null },
 ];
 
