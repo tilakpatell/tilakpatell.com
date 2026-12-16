@@ -19,6 +19,7 @@ describe('the stamp library on R2', () => {
       expect(s.kind).toBe(r.kind); expect(s.body).toBe(r.body); expect(s.source).toBe(r.source); expect(s.footprintKm).toBe(r.footprintKm)
       expect(KINDS).toContain(s.kind); expect(BODIES).toContain(s.body); expect(RULES[s.kind]).toBeTruthy()
       expect(Math.hypot(...s.axis)).toBeCloseTo(1, 3)
+      expect([256, 512, 1024]).toContain(s.N)
     }
   })
 })

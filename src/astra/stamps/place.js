@@ -40,6 +40,8 @@ export const RULES = {
   'alluvial-fan': { mode: 'add', air: true, score: s => dry(s) > 0.4 ? s.aridity * (s.uplift > 0 ? 1 : 0.6) : 0 },
   'salt-pan': { mode: 'set', keep: 0.1, air: true, score: s => dry(s) > 0.7 ? s.aridity : 0 },
   'crater-central-peak': { mode: 'set', keep: 0.3, score: (s, w) => w.airless ? 1 : s.land ? 0.15 : 0 },
+  // Europa's chaos: an icy crust broken into rafts and ridged by pressure.
+  'chaos-terrain': { mode: 'set', keep: 0.3, score: (s, w) => w.body === 'icy' ? 1 : 0 },
   rift: { lift: true, mode: 'set', keep: 0.5, score: s => s.land && s.boundary === 'divergent' ? 1 : 0 },
 }
 
@@ -48,7 +50,7 @@ export const DEFAULTS = {
   earth: [['alpine-range', 3], ['stratovolcano', 4], ['caldera', 1], ['canyon', 1], ['rift', 1], ['fjord', 2], ['shield', 1], ['delta', 1]],
   mars: [['shield', 3], ['canyon', 1], ['crater-central-peak', 4], ['caldera', 1], ['dunes-barchan', 1]],
   moon: [['crater-central-peak', 6]],
-  icy: [['crater-central-peak', 3], ['rift', 1]],
+  icy: [['crater-central-peak', 3], ['rift', 1], ['chaos-terrain', 2]],
 }
 
 export const GRAVITY = { earth: 9.81, mars: 3.71, moon: 1.62, icy: 1.3 }
