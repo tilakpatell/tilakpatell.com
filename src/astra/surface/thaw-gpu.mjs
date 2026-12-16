@@ -1,7 +1,7 @@
-// Manual check, not in npm test (needs Chromium): node src/astra/tests/thaw-gpu.mjs
+// Manual check, not in npm test (needs Chromium): node src/astra/surface/thaw-gpu.mjs
 // The shader's twThaw and twNoise against the CPU's thaw.js at random ground-anchored points, depths, scan
 // heights, sun turns and footprints, across the tile coordinate's whole wrap. Fails (exit 1) over 0.01.
-const S = new URL('../surface/', import.meta.url).href;
+const S = new URL('./', import.meta.url).href;
 const { thawGLSL, thawShare, noiseAt } = await import(S + 'thaw.js');
 const { groundNoiseGLSL } = await import(S + 'groundnoise.js');
 const { chromium } = await import('playwright-core');
