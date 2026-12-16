@@ -204,7 +204,7 @@
         let whole = false;
         for (let i = 0; i < 24 && !whole; i++) whole = reflect.step(1, { ready: true, hide: [holder] });
         if (!whole) throw new Error('the sky capture never finished');
-        const maker = createSpaceEnvironment(renderer, null, { joined: true });
+        const maker = createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem });
         maker.setSky(reflect.texture, SKY_REFLECT.gain);
         return maker.make().texture;
       };
