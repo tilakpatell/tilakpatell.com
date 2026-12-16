@@ -8781,5 +8781,45 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-kit-ion-cannon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-e235-7026-b301-7a058394a198",
+    "name": "a twin-barrel warship ion cannon turret of the site’s own design, coil-wrapped barrels, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into a base, a turret that yaws, barrels that pitch and a muzzle point a barrel; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-heavy-twin": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-bc87-763c-a955-f37a0928ab36",
+    "name": "a heavy twin-barrel warship turret of the site’s own design, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into a base, a turret that yaws, barrels that pitch and a muzzle point a barrel; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-heavy-twin-sep": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-f475-744e-a402-f55bd666c44a",
+    "name": "a heavy twin-barrel droid-battleship turret of the site’s own design, ribbed shell house, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into a base, a turret that yaws, barrels that pitch and a muzzle point a barrel; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-point-defence": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-ce56-7794-85ee-918aed693a38",
+    "name": "a quad-barrel point-defence turret of the site’s own design with a sensor dome, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into a base, a turret that yaws, barrels that pitch and a muzzle point a barrel; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
   }
 }
