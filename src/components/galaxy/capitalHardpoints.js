@@ -7,8 +7,10 @@
 //
 //   HARDPOINTS: { venator: 8 heavy turrets, four a side beside the bridge (its `Turret_01`),
 //     lucrehulk: 18 cannon round the ring's rim, upper and lower (its `CannonA`) }
-//   gunsOf(kind) → [[x, y, z]] | null   a kind's own mounts; null where its model names no gun (its
-//     fire then leaves its middle, until its guns are placed from pictures)
+//   gunsOf(kind) → [[x, y, z]] | null   a kind's own mounts; where its model names no gun, the places
+//     the site's gun kit stands on it (./capitalKitMounts.js); null for a kind with neither
+
+import { KIT_MOUNTS } from './capitalKitMounts';
 
 export const HARDPOINTS = Object.freeze({
   venator: Object.freeze([
@@ -43,4 +45,5 @@ export const HARDPOINTS = Object.freeze({
   ]),
 });
 
-export const gunsOf = (kind) => HARDPOINTS[kind] ?? null;
+// (a kind whose model names no gun stands the site's gun kit at ./capitalKitMounts.js's places)
+export const gunsOf = (kind) => HARDPOINTS[kind] ?? KIT_MOUNTS[kind]?.map((m) => m.at) ?? null;
