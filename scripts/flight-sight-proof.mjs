@@ -6,7 +6,7 @@
 //   node scripts/desktop/proof.mjs script --script flight-sight-proof --ref <branch>
 //   node scripts/flight-sight-proof.mjs     [ONLY=probe,incoming,touch,shots] [PROBES=sides,lead] [LEVELS=ultra,low] [SIZES=…] BASE=http://127.0.0.1:5173 OUT=<dir>
 //
-// Each check runs as its own process with the same environment; its output is passed through, and a line a check
+// Each check runs as its own process with the same environment and node flags (so the desktop's hook reaches it); its output is passed through, and a line a check
 // says what it ended with. Exit 1 when any check did not pass; every check runs whatever the last one did.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,9 @@ const run = (c) =>
   new Promise((done) => {
     const env = { ...process.env, PORT, BASE, ...c.env };
     if (c.env?.OUT) mkdirSync(c.env.OUT, { recursive: true });
-    const p = spawn(process.execPath, [join(HERE, c.file), ...c.args], { env, stdio: 'inherit' });
+    // (with this process's own node flags: on the desktop, its `--import` of proof-hook.mjs, which moves every browser a
+    // check launches onto the graphics chip and records its renderer; without it the checks drew in software)
+    const p = spawn(process.execPath, [...process.execArgv, join(HERE, c.file), ...c.args], { env, stdio: 'inherit' });
     p.on('close', (code) => done(code ?? 1));
     p.on('error', () => done(1));
   });
