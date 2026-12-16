@@ -1,25 +1,28 @@
-// The first Death Star's equatorial trench given its depth on Ultra, from his
-// own model's trench (deathStarLook.js's DS_TRENCH): the hull mesh models
-// the trench, 0.43 units wide and 0.25 deep on the galaxy's station; Ultra
-// takes its floor down along the radius to as deep as the trench run's own
-// model is for its width (0.46), so the rims stand over a real channel that
-// the scene's sun shades and the shadow map darkens like the rest of the
-// hull. Its walls, two flat bands in his colour map, get plating cut into
-// panels and rows of lit windows, each lit where his emissive map lights his
-// windows, so the trench reads lit from inside as the films' does; the floor
-// keeps his map and his windows painted on it.
+// The first Death Star's equatorial trench, his own model's (deathStarLook.js's
+// DS_TRENCH), cut on every level to the trench the ship flies down: the hull
+// mesh models a trench 0.43 units wide and 0.25 deep on the galaxy's station,
+// where the ship's solid (universe/deep.js's trenchBand) lets it down a band
+// 1.08 wide to 2.02 under the hull, and the trench run's model laid round
+// the station (universe/trench.js) is 1.68 wide and 2.47 deep. His rims, walls
+// and floor are moved out and down to the trench run's channel and a little
+// past it (trenchShape, SLACK), so the hull is closed round the trench run's
+// model where it is drawn (within 110 units of the camera, 75 on a small
+// screen), his own trench is the same trench where it is not, and the ship
+// never passes through what is drawn. His walls, two flat bands in his colour
+// map, get plating cut into panels and rows of lit windows, each lit where his
+// emissive map lights his; the floor keeps his map and his windows.
 //
-// dressDeathStar(root) → the number of meshes dressed: his hull (material
-//   `Death_Star`, with his emissive map). galaxy/models.js's finishShip calls
-//   it for the cut Ultra loads alone (HD_MAPS, his 4,096 maps); High, Mid and
-//   Low load the 2,048 and 1,024 cuts and are left as the file is.
-//   The cost on Ultra: no triangle, texture or draw more; the hull's positions
-//   as floats (9,420 vertices, 113 KB) in place of their packed integers; on
-//   a wall's fragments a dozen ALU and one texture read more.
+// dressDeathStar(root, segments) → the number of meshes dressed: his hull
+//   (material `Death_Star`, with his emissive map), on every level (the cuts
+//   are one mesh, their maps 4,096 to 1,024). galaxy/models.js's finishShip
+//   calls it for the `deathstar` kind.
+//   The cost: no triangle, texture or draw more; the hull's positions as
+//   floats (9,420 vertices, 113 KB) in place of their packed integers; on a
+//   wall's fragments a dozen ALU and one texture read more.
 // WALL_GLSL: the fragment's part, for a test to read.
 
 import * as THREE from 'three';
-import { DS_TRENCH, deepenTrench } from './deathStarLook';
+import { DS_SEGMENTS, DS_TRENCH, reshapeTrench, trenchShape } from './deathStarLook';
 
 const f = (x) => x.toFixed(6);
 const [S0, S1] = DS_TRENCH.south;
@@ -70,26 +73,27 @@ function patch(shader) {
 const HULL = /^Death_Star$/;
 
 // the hull's positions as floats of its own (the file packs them in integers, which can't be moved, and the
-// parse is shared): its trench deepened, its bounds again
-function deepened(geometry) {
+// parse is shared): its trench cut to the shape, its bounds again
+function reshaped(geometry, shape) {
   const g = geometry.clone();
   const a = g.attributes.position;
   const p = new Float32Array(a.count * 3);
   for (let i = 0; i < a.count; i++) p.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
-  deepenTrench(p);
+  reshapeTrench(p, shape);
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   g.computeBoundingSphere();
   g.computeBoundingBox();
   return g;
 }
 
-export function dressDeathStar(root) {
+export function dressDeathStar(root, segments = DS_SEGMENTS) {
+  const shape = trenchShape(segments);
   let dressed = 0;
   root.traverse((o) => {
     const m = o.isMesh && !Array.isArray(o.material) ? o.material : null;
     if (!m || !HULL.test(m.name ?? '') || !m.map || !m.emissiveMap || o.userData.dsTrench) return;
     o.userData.dsTrench = true;
-    o.geometry = deepened(o.geometry);
+    o.geometry = reshaped(o.geometry, shape);
     if (!m.userData.dsTrench) {
       m.userData.dsTrench = true;
       m.onBeforeCompile = patch;
