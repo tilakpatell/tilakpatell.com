@@ -28,7 +28,7 @@ Measured on `main` 7b1a1ae0d (the coordination issue #3001, the MEASURE of 16 De
 4. **The same bits everywhere.**
    - The CPU fields are bit-exact in V8.
    - The ground's transcendental functions go through one module of the site's own, a port of the fdlibm V8 runs, held bit-for-bit to V8's `Math`, so other engines get the same bits.
-   - `drainage` and `streams` do not go on for visitors before that module reaches them, or a bake replaces them.
+   - Until that module reaches `drainage` and `streams`, a river's course can differ between Safari and Chrome at a few places a world. The owner ruled that nothing stays off (#3001, 16 Dec), so they go on, and the module is the next piece of this work.
 5. **One map.** A planet's map is made from the same height function and the same material rule as its ground, and hashed with it.
 6. **The order does not matter.** A lazy structure built inside a height call leaves that call's state as it found it.
 
@@ -37,7 +37,7 @@ Measured on `main` 7b1a1ae0d (the coordination issue #3001, the MEASURE of 16 De
 - `src/astra/tests/height-gpu.mjs` holds rule 3. It runs in CI's Multiplayer job, on the planet-flight row. The switch `exact-taps` (`elevate.js`) makes it hold; it changes no CPU height, so no ground version.
 - `src/astra/tests/sameworld.mjs` holds rule 6.
 - Each exact read costs four texel fetches where the filter took one. Its frame time is the desktop's to measure before the switch goes on.
-- Rules 4 and 5 are not yet held: their checks are the next pull requests of the one-world lane (`worldPrint`, the exact maths). Until then, a 1-ulp difference in another engine's libm can move `drainage`'s rivers.
+- Rule 4 is held in V8 by `worldPrint.test.js` (seven worlds' heights and maps pinned to `TERRAIN_VERSION`), and across engines, for the visitors' ground without `drainage`, by `sameworld.mjs`'s 1-ulp check. With `drainage` on, it waits for the exact maths, the one-world lane's next pull request: a 1-ulp difference in another engine's libm moves 9,802 of the 1.57 M network nodes.
 - The bake (#3001, the baked-geology lane's design, section 4b) keeps the same rules: its key adds the baker's version, its shader reads with `texelFetch`, and it uses the same exact maths.
 
 ## Revisit when

@@ -70,8 +70,8 @@ test('Another engine’s maths, 1 ulp off on a third of its inputs, moves the vi
  // through one exact module of its own (the decision's rule 4), this holds the visitors' ground to
  // a micrometre at 720 points under such a difference: no discrete choice flips where it samples.
  // (`drainage` does not hold: 9,802 of its 1.57 M nodes move, compared table to table on 16 Dec. Those
- // flips are local, and 720 points can miss them, so this is no check of `drainage`: it stays off
- // for visitors until the exact module reaches it.)
+ // flips are local, and 720 points can miss them, so this is no check of `drainage`, which waits for
+ // the exact module.)
  const {ELEVATE}=await import('../../lib/space/astraSwitches.js')
  const worst=moved(groundIn([...ELEVATE],false),groundIn([...ELEVATE],true))
  assert.ok(worst<1e-6,`the ground moved ${worst} m under a 1-ulp difference`)
