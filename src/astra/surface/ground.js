@@ -110,6 +110,17 @@ GroundOut groundSurface(GroundIn g){
   float a0=gsJoinTop(w[k0],c0.a),a1=gsJoinTop(w[k1]>.02?w[k1]:0.,c1.a),a2=gsJoinTop(k2>=0?w[k2]:0.,c2.a);
   float top=max(a0,max(a1,a2))-${'0.2'};
   vec3 j=max(vec3(a0,a1,a2)-top,0.);j/=j.x+j.y+j.z;
+  // the thaw on the snow's share (thaw.js): a thinning pack opens round the stones of the layer under it and on
+  // its sun-facing bumps first, in place of the joined share; the other layers take back what it gives up
+  int ks=k0==5?0:k1==5?1:k2==5?2:-1;
+  if(ks>=0){
+    float s=j[ks];
+    int ku=ks==0?(j.y>=j.z?1:2):ks==1?(j.x>=j.z?0:2):(j.x>=j.y?0:1);
+    vec4 cu=ku==0?c0:ku==1?c1:c2,nu=ku==0?n0:ku==1?n1:n2;
+    vec3 toSun=normalize(uGroundSun-g.up*dot(uGroundSun,g.up)+1e-6);
+    float s2=twThaw(s,g.tile,cu.a,clamp(3.*dot(nu.xyz,toSun),-1.,1.),g.footprint);
+    j*=(1.-s2)/max(1.-s,1e-4);j[ks]=s2;
+  }
   vec3 albedo=pow(j.x*c0.rgb+j.y*c1.rgb+j.z*c2.rgb,vec3(2.2));
   float rough=j.x*n0.w+j.y*n1.w+j.z*n2.w,height=j.x*c0.a+j.y*c1.a+j.z*c2.a;
   float porosity=j.x*gsPorosity[k0]+j.y*gsPorosity[k1]+(k2>=0?j.z*gsPorosity[k2]:0.);
