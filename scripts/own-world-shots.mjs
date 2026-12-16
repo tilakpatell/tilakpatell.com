@@ -7,6 +7,8 @@
 //
 //   node scripts/own-world-shots.mjs WORLD=kelvane [LEVEL=low] [SIZE=960x540] [OUT=lab/own-world-shots]
 //     [VIEWS=arrival,air,near] [PLACES=id,id] [SETTLE=20] [WARM=75] [DEVELOP=1]
+//     [ELEVATE=cover+relief+air]   Astra's lifted picture (its switches, src/astra/elevate.js, joined by +), as
+//     scripts/named-world-shots.mjs asks for it: the ground Astra can already draw, on no level yet
 //   (settings as NAME=value arguments or in the environment; BASE the page's server, CHROME the browser)
 //   posesOf(spec) → [{ name, title, ship }]: where the ship is put for each picture (pure)
 //
@@ -66,7 +68,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('page error', String(e.message ?? e).split('\n')[0]));
   // (`develop`: the frame developed on a software renderer too, as the checks' pictures are: flight/module.js)
-  await page.goto(`${opt('BASE', 'http://127.0.0.1:5173')}/?quality=${level}${opt('DEVELOP', '1') === '1' ? '&develop' : ''}#/fly/${world}?named=1`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.goto(`${opt('BASE', 'http://127.0.0.1:5173')}/?quality=${level}${opt('DEVELOP', '1') === '1' ? '&develop' : ''}${opt('ELEVATE', '') ? `&elevate=${opt('ELEVATE').split('+').join(',')}` : ''}#/fly/${world}?named=1`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => window.__RUNTIME__?.status === 'on' && window.__FLIGHT__?.hosted?.drawn(), null, { timeout: 1500000, polling: 1000 });
   // (the light on what stands there settles over the first minute of a visit: the pictures wait for it)
   await page.waitForTimeout(Number(opt('WARM', 75)) * 1000);
@@ -101,12 +103,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const rows = Math.ceil(shots.length / cols);
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const label = (text, w, h, size) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#0b1118"/><text x="14" y="${Math.round(h * 0.66)}" font-family="sans-serif" font-size="${size}" fill="#e8eef4">${esc(text)}</text></svg>`);
-  const tiles = [{ input: label(`${row.site.name}: ${/^[aeiou]/.test(row.site.type) ? 'an' : 'a'} ${row.site.type} world of the site’s own on Astra’s ground (base ${row.base}), ${level}, ${width}×${height}, ${opt('DRAWN', 'software drawing')}`, width * cols, head, 22), left: 0, top: 0 }];
+  const tiles = [{ input: label(`${row.site.name}: ${/^[aeiou]/.test(row.site.type) ? 'an' : 'a'} ${row.site.type} world of the site’s own on Astra’s ground (base ${row.base}), ${level}, ${width}×${height}, ${opt('DRAWN', 'software drawing')}${opt('ELEVATE', '') ? `, elevate ${opt('ELEVATE')}` : ''}`, width * cols, head, 22), left: 0, top: 0 }];
   shots.forEach((s, i) => {
     const left = (i % cols) * width, top = head + Math.floor(i / cols) * (height + bar);
     tiles.push({ input: label(s.title, width, bar, 18), left, top }, { input: s.file, left, top: top + bar });
   });
-  const sheet = join(out, `${world}-sheet.${level}.jpg`);
+  const sheet = join(out, `${world}-sheet${opt('ELEVATE', '') ? `-${opt('ELEVATE').split('+').join('-')}` : ''}.${level}.jpg`);
   await sharp({ create: { width: width * cols, height: head + rows * (height + bar), channels: 3, background: '#0b1118' } }).composite(tiles).jpeg({ quality: 88 }).toFile(sheet);
   console.log('sheet', sheet);
   process.exit(shots.length === poses.length ? 0 : 1);

@@ -16,7 +16,7 @@ import { chartOf } from '../sphere.js';
 const PUBLIC = fileURLToPath(new URL('../../../../../public/', import.meta.url));
 const credits = JSON.parse(readFileSync(`${PUBLIC}games/credits.json`, 'utf8'));
 // (a part's files: the one every level may load, and its finer cuts)
-const filesOf = (part) => [part.url.replace(/^\//, ''), part.hq, part.ultra].filter(Boolean);
+const filesOf = (part) => [part.url.replace(/^\//, ''), part.hq, part.lo, part.ultra].filter(Boolean);
 
 export function ownWorldChecks(row, { k, temp, star, moonOf = null, spotSlope = 0.06 }) {
   const { id, site } = row;
