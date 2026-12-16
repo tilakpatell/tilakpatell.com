@@ -29,7 +29,7 @@ import {createWeatherCover} from './weathercover.js'
 import {lightningAt,lightningRate} from './lightning.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
-import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
+import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler,streamWindow} from './terrain.js'
 import {createCraft} from './craft.js'
 import {vert,skyFrag,mainFrag} from './shader.js'
 import {createGalaxy} from './galaxy.js'
@@ -112,6 +112,10 @@ export async function renderer(canvas,host={}){
  if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'landforms': a world's craters, ice tectonics, maria, layered rock and dry lakes (terrain.js's reliefUniforms).
  if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0));u.uDryland=uniform(new T.Vector4());u.uStrata=uniform(0)}
+ // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
+ if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0))}
+ // Elevation 'streams' (with 'drainage'): the nodes round the eye (terrain.js's streamWindow).
+ if(elevated('streams')&&elevated('drainage')){u.uStreams=uniform(null);for(const k of ['uStreamCell','uStreamC','uStreamE1','uStreamE2'])u[k]=uniform([0,1,2].map(()=>k==='uStreamCell'?new T.Vector4():new T.Vector3()))}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
@@ -400,6 +404,8 @@ export async function renderer(canvas,host={}){
  // Elevation 'drainage': the world's river network in the uDEM unit, which
  // only Earth's grid reads.
  if(elevated('drainage'))vars.uDEM=drainageSampler(T,o)||grids.global
+ // Elevation 'streams': a world without them still binds a table, with every level's W at 0.
+ if(elevated('streams')&&elevated('drainage'))Object.assign(vars,streamWindow(T,o,eye)||{uStreams:dummy,uStreamCell:[0,1,2].map(()=>new T.Vector4())})
  for(let [k,a] of Object.entries(vars))if(u[k])u[k].value=a
  basis.value.copy(view);planet.value.multiplyMatrices(local,view);u.uInv.value.copy(view).transpose()
  if(sp){
