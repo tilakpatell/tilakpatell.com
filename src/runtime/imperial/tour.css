@@ -201,6 +201,16 @@
   opacity: 0.85;
 }
 .imperial-tour[data-hud='thin'] .imperial-schematic-head h2 { font: inherit; text-transform: uppercase; }
+.imperial-tour[data-hud='thin'] .imperial-schematic .hud-btn {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0.2rem 0.45rem;
+  font: inherit;
+  text-transform: uppercase;
+}
 .imperial-tour[data-hud='thin'] .imperial-schematic text { font-family: var(--hud-num-face, ui-monospace, monospace); font-size: 11px; }
 .imperial-tour[data-hud='thin'] .imperial-schematic-room { fill: none; }
 .imperial-tour[data-hud='thin'] .imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent) 14%, transparent); }
