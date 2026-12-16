@@ -28,7 +28,7 @@ import { plateSet } from '../plates.js'
 export const CRUST = Object.freeze({ ocean: 0, continent: 1 })
 // The fastest lift, metres a year, at a boundary closing at plates.js's
 // 82 mm a year. Mountains stand at the lift over the rocks' erodibility.
-export const LIFT = 2e-3
+export const LIFT = 1e-3
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x)
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
