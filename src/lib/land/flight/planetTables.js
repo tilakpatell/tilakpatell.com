@@ -156,7 +156,7 @@ const GALAXY = [
     palette: { low: '#d9b47a', high: '#efd9a8', rock: '#8a5a3a', accent: '#b8864a', skyLow: '#f6dcb0', skyHigh: '#6fa6d8' },
     suns: [{ az: 0.5, el: 0.3, color: '#fff6e8', size: 0.017 }, { az: 0.66, el: 0.37, color: '#ffe4c4', size: 0.012 }],
     clutter: clutter(['rock', 40], ['debris', 10], ['spire', 4, { size: 0.4 }]),
-    landmarks: [landmark('mos-eisley', 'mos-eisley', [part('moscantina.lod1', 22, 1, { centre: true, tint: '#e2c497' }), part('mosblock', 14, 34, { along: 'max', tint: '#e2c497' }), part('moshut', 8, 46, { along: 'max', tint: '#e2c497' }), part('mosspire', 20, 8, { along: 'y', tint: '#e2c497' }), part('mostower', 30, 5, { along: 'y', tint: '#e2c497' }), part('mosarch', 10, 4, { tint: '#e2c497' })])],
+    landmarks: [landmark('mos-eisley', 'mos-eisley', [part('moscantina.lod1', 22, 1, { centre: true, tint: '#e2c497' }), part('mosblock', 14, 34, { along: 'max', tint: '#e2c497' }), part('moshut', 8, 46, { along: 'max', tint: '#e2c497', ultra: 'models/galaxy/surface/moshut.ultra.glb' }), part('mosspire', 20, 8, { along: 'y', tint: '#e2c497' }), part('mostower', 30, 5, { along: 'y', tint: '#e2c497', ultra: 'models/galaxy/surface/mostower.ultra.glb' }), part('mosarch', 10, 4, { tint: '#e2c497', ultra: 'models/galaxy/surface/mosarch.ultra.glb' })])],
     ground: SITE_GROUND.tatooine,
     water: SITE_WATER.tatooine,
   },
@@ -496,7 +496,7 @@ const SECTOR = [
     water: water('sea', 0),
   },
   {
-    id: 'cronenberg', name: 'Cronenberg World', type: 'temperate',
+    id: 'cronenberg', name: 'Earth C-137', type: 'temperate',
     biomes: ringed([b('suburb', 0, [swell(300, 4), blocks(40, 16, 4, 9, 0.5)]), b('hills', 20, [hills(240, 16)]), b('river', -4, [channels(800, 10, 0.08)])]),
     pois: [poi('street', 'The Smiths’ street', [0, 0], 120, 60)],
     palette: { low: '#5a6a4a', high: '#8a9a6a', rock: '#6a5a5a', accent: '#d8a0a0', skyLow: '#e8d8c8', skyHigh: '#9a7a8a' },

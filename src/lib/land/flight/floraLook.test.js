@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CROWN_DEEP, FLORA_MATERIALS, floraLookOf } from './floraLook';
 import { COVER_KIT, FLORA_TRUNKS, clutterKitOf } from './landmarkTables';
-import { planetSpecOf as specWith } from './planetSpec';
+import { rowSpecOf as specWith } from './planetSpec';
 import { lookupOf, randomSystems } from './fixtures/generated';
-import { planetSpecOf } from './fixtures/expanse.js';
+import { rowSpecOf as planetSpecOf } from './fixtures/expanse.js';
 
 const lin = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 const rows = randomSystems(300, 4).flat();

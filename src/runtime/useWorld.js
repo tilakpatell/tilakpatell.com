@@ -47,7 +47,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { use3D } from '../lib/gpu';
-import { runtime } from './index';
+import { runtime } from './instance';
 import { parks } from './park';
 
 const useBeforePaint = typeof window !== 'undefined' ? useLayoutEffect : useEffect;

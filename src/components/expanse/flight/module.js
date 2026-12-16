@@ -64,6 +64,7 @@ import { createFlightScene } from './scene';
 import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
+import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
 import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
@@ -74,7 +75,7 @@ import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
-import { netKeyOf } from './flightProtocol';
+import { netKeyOf, worldKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
 import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
@@ -92,7 +93,8 @@ import { SHIP_NAMES } from '../../universe/shared/foot';
 import { createStill } from './still';
 import { firstGround } from './firstGround';
 import { createArrivalRun } from './arrive/run';
-import { nextFrame, warmDraw } from '../../../lib/three/gpuWork';
+import { arrivalWait, firstView, loadingClock, requireHull, revealProgress } from './hosted/readiness';
+import { nextFrame, prepareScene, warmDraw } from '../../../lib/three/gpuWork';
 
 // (the ship's keys and the snapshot read into its axes: ./keys.js's, pure, handed out here as ever)
 export { KEYS, AXES, inputOf } from './keys';
@@ -153,7 +155,9 @@ export function tinted(root, tint) {
 // high-detail file the site carries (`hq`), then the lighter one for
 // everyone. Both go through the galaxy's loader (rt.assets, lib/three/gltf),
 // which is where any asset host is resolved
-export const modelSources = (m, { strong }) => (strong && m.hq ? [`/${m.hq}`, m.url] : [m.url]);
+// (and at the ultra level alone, a part's ultra cut first where it names one, `ultra`: the same model with its own
+// maps at their own size, catalog/ultra.js's; High and under never fetch it)
+export const modelSources = (m, { strong, ultra = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), m.url];
 
 // a landmark's model scaled so its length along `along` ('x', 'y', 'z', or
 // 'max': its longest) is `metres`, its foot on y = 0 (the galaxy's models
@@ -198,12 +202,11 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
-    // High and Ultra share a device tier. On desktop use the chosen
-    // detail for Astra’s terrain, vegetation and sky. Tablets keep the
-    // shorter view and lighter materials of their existing tier.
+    // Touch controls and shadow budgets stay independent of the selected
+    // terrain quality. A tablet may choose Ultra just like a desktop.
     const coarse = touchScreen();
     const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
-    const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
+    const tier = spec.astra && rt.quality?.detail === 'ultra' && !handheld() ? 'ultra' : base;
     // The frame is scene light, developed by the runtime's chain (lib/three/light/develop.js: the
     // lens's veil with no threshold, an exposure opened and closed by the neighbourhood, the tone
     // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
@@ -233,7 +236,7 @@ export default {
       shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
     };
     if (turning) shadeNow();
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = hosted ? null : createWater(view.scene, spec, { tier });
@@ -259,7 +262,7 @@ export default {
       if (!poi) continue;
       const spots = settle(poi, l.parts, seeded(spec.seed ^ l.id.length * 7919));
       for (const part of l.parts) {
-        fetchModel(modelSources(part, { strong })).then((got) => {
+        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra' })).then((got) => {
           if (!got || gone) return;
           const model = part.tint ? tinted(got.scene, part.tint) : got.scene;
           for (const at of spots.filter((x) => x.part === part)) {
@@ -353,7 +356,7 @@ export default {
     const casters = () => {
       light.cast(view.ship);
       light.cast(ground.root);
-      for (const o of view.scene.children) if (o.name.startsWith('landmark')) light.cast(o);
+      for (const o of view.scene.children) if (o.name === 'flight-carrier' || o.name.startsWith('landmark')) light.cast(o);
     };
     let castIn = 0;
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
@@ -361,7 +364,10 @@ export default {
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
     // Read crews.js’s saved selection before the model loads so a Destroyer starts at its own pace.
-    const drive = driveOf(local.get('tp-universe-ship'));
+    const savedKind = local.get('tp-universe-ship');
+    const drive = driveOf(savedKind);
+    // (what is flown now: a fighter launched from the Destroyer flies at its own pace, not the carrier's)
+    const driveNow = () => driveOf(flown.kind ?? savedKind);
     const restartSpeed = Math.min(drive.speedMax, Math.max(SHIP.speedMin, 120));
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
     ship.speed = Math.min(ship.speed, drive.speedMax);
@@ -394,7 +400,7 @@ export default {
     };
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
-    const generated = Boolean(canonicalId(spec.id));
+    const generated = Boolean(spec.address || canonicalId(spec.id));
     const walkable = generated && !spec.soft;
     // (the walk's feet on the ground drawn, as the ship's crash is)
     const footing = createFooting(spec, { heightAt: groundAt });
@@ -433,13 +439,14 @@ export default {
     looker?.attach();
     if (looker) lookHost.addEventListener('wheel', onWheel, { passive: false });
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
-    const flown = createFlownShip(view, { load: props.shipFace, warm });
+    const capital = walkable ? props.capital : null;
+    const flown = createFlownShip(view, { capital, load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
     const fx = createFlightFx(view.scene, { spec, tier, reduced: props.reduced });
     let hinted = false;
     // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
     const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;
-    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew(), solidsAt: (x, z, y) => [...(ground.solidsNear?.(x, z, y) ?? []), ...(wonders?.solidsAt?.(x, z, y) ?? []), ...(view.landmarks?.solidsAt(x, z, y) ?? [])] });
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => flown.kind === 'tie' ? 'TIE fighter' : SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew(), solidsAt: (x, z, y) => [...(ground.solidsNear?.(x, z, y) ?? []), ...(wonders?.solidsAt?.(x, z, y) ?? []), ...(view.landmarks?.solidsAt(x, z, y) ?? [])] });
     // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
     // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
     // (with the other one out beside you, the swap is the pair's: you take him from where he stands,
@@ -466,7 +473,7 @@ export default {
       return true;
     };
     // the way in flown, when the universe's dive asked for one (props.arrival: ./arrive/run.js); none, the old start
-    const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene, readied()) }) : null;
+    const run = walkable ? createArrivalRun({ capital, workers: rt.workers, tell, want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene, readied()) }) : null;
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
     // in the ship's words or the walker's
     setFirst(false);
@@ -509,7 +516,7 @@ export default {
     };
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
-    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
+    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(worldKeyOf(spec), props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
     const unOrigin =
       rt.origin?.on?.((shift) => {
         view.shift(shift);
@@ -545,6 +552,7 @@ export default {
       lastHosted = hosted.draw({ camera: c, at, ground: groundAt(c.position.x + at[0], c.position.z + at[2]), time: clock, aspect: size.x / Math.max(1, size.y) }, hook) ?? lastHosted;
     };
     const world = {
+      requirePrepare: Boolean(hosted || capital),
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
       get ship() {
@@ -614,34 +622,47 @@ export default {
         // the arrival readied first (its plan, the ground round where it begins, the hull), or given up for
         // the old start (./arrive/prepare.js); then the first ground under wherever the ship begins
         // (should the readying itself fail, the old start too, said once: the loader never waits on it)
-        const a = run ? await run.ready({ alive: on, progress: onProgress, from: 0.05, to: 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
+        const report = revealProgress(onProgress);
+        const progress = hosted ? (k, step) => report('landing', k, step) : onProgress;
+        const wait = hosted ? (ms, signal) => arrivalWait(ms, signal, nextFrame, on) : undefined;
+        const a = run ? await run.ready({ alive: on, wait, progress, from: 0.05, to: hosted ? 1 : 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
         if (!on()) return;
+        if (capital) {
+          if (!a) throw new Error('The Star Destroyer has no arrival path');
+          await requireHull(flown.whole, { frame: nextFrame, alive: on });
+          if (!on()) return;
+        }
         if (a) {
           if (a.T > 0) landing.arrive(a);
-          else landing.parkAt(a.end.ship);
-          ship = a.T > 0 ? a.at(0).ship : landing.phase === 'down' ? a.end.ship : ship;
+          else if (a.end.phase === 'down') landing.parkAt(a.end.ship);
+          ship = a.T > 0 ? a.at(0).ship : a.end.ship;
           sync();
-          view.place(ship, rt.origin?.at ?? [0, 0, 0]);
+          const at = rt.origin?.at ?? [0, 0, 0];
+          if (a.T > 0) {
+            const shot = run.step(0, at, landing.arriving(), ship);
+            if (shot.look) view.look(shot.look);
+          }
+          view.place(ship, at);
         }
         const ask = () => ground.update(run ? run.focus(ship, landing.phase) : ship);
         // Keep the terrain queue moving while the models and scans arrive.
         // An uncovered tile behind the ship can otherwise leave rocks in midair.
-        const coverWait = spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
-        await Promise.all([
-          firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait }),
-          Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))]),
-        ]);
+        const coverWait = hosted ? 30000 : spec.astra && spec.round && !spec.soft ? KIT_WAIT : 0;
+        const floor = firstGround({ ask, stats: () => ground.stats(), frame: nextFrame, alive: on, coverWait, depthOnly: Boolean(hosted), now: hosted ? loadingClock() : undefined });
+        if (hosted) {
+          report('landing', 1, 'Approach');
+          // Astra owns all terrain textures and vegetation. The flight only
+          // needs its depth mesh, the hull and the objects at the site.
+          await firstView({
+            hosted, ground: floor, hull: flown.whole ?? flown.ready, report, alive: on, frame: nextFrame, now: loadingClock(),
+            prepare: (progress) => prepareScene({ renderer, roots: [view.scene], scene: view.scene, camera: view.camera, alive: on, onProgress: progress, sliceMs: 4 }),
+            draw: () => warmDraw(renderer, () => world.draw(), []),
+          });
+          return;
+        }
+        await Promise.all([floor, Promise.race([ground.kitsIn(), new Promise((r) => setTimeout(r, KIT_WAIT))])]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
-        // a hosted planet: Astra made and its ground program ready, flown through in the descent's cloud
-        if (hosted) {
-          while (!hosted.loaded() && !hosted.failed() && on()) {
-            onProgress?.(0.6 + 0.1 * hosted.progress(), hosted.stage());
-            await nextFrame();
-          }
-          if (!on()) return;
-          if (hosted.failed()) throw hosted.failed();
-        }
         onProgress?.(0.7, 'first draw');
         await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
         onProgress?.(1, 'first draw');
@@ -703,7 +724,7 @@ export default {
         if (landing.phase === 'fly') {
           const input = inputOf(snap);
           input.throttle = Math.max(-1, Math.min(1, input.throttle + touchThrottle));
-          ship = stepShip(ship, input, dt, drive);
+          ship = stepShip(ship, input, dt, driveNow());
         }
         // the ground streams round whoever is out: the walker on foot, where the last step left it,
         // so the step's place for it (`me`, the landing's, worked out once for the figure and the
@@ -795,7 +816,7 @@ export default {
             alt: ship.y - groundAt(ship.x, ship.z),
             heading: headingOf(ship.yaw),
             climb: flying ? (ship.vy ?? 0) : 0,
-            mode: landing.phase === 'fly' ? modeOf(ship, drive) : 'fly', // (an arrival coming to rest is no hover)
+            mode: landing.phase === 'fly' ? modeOf(ship, driveNow()) : 'fly', // (an arrival coming to rest is no hover)
             orbit: generated && props.from === 'universe' ? LEAVE.alt : null,
           });
         }

@@ -1,0 +1,38 @@
+import { lookup } from '/home/user/c137-wt/src/astra/expedition.js';
+// what each atlas entry asks of a generated world: kind, K, bar, sea share, km
+const WANT = {
+  gazorpazorp: { k: 2, temp: 305, pressure: 1.2, ocean: 0, r: 6000, haze: 0.9 },
+  birdworld: { k: 1, temp: 296, pressure: 1.1, ocean: 0.45, r: 6400, haze: 0.6 },
+  cronenberg: { k: 1, temp: 288, pressure: 1, ocean: 0.7, r: 6371, haze: 0.25 },
+  squanch: { k: 1, temp: 299, pressure: 1, ocean: 0.85, r: 6000, haze: 0.4 },
+  pluto: { k: 6, temp: 44, pressure: 0.012, ocean: 0, r: 1188, haze: 0.3 },
+  gearworld: { k: 2, temp: 300, pressure: 1.6, ocean: 0, r: 6400, haze: 1 },
+  resort: { k: 1, temp: 279, pressure: 1, ocean: 0.5, r: 6400, haze: 0.3 },
+  nuptia: { k: 1, temp: 290, pressure: 1, ocean: 0.35, r: 6000, haze: 0.2 },
+  purge: { k: 2, temp: 292, pressure: 1, ocean: 0, r: 6400, haze: 0.8 },
+  snakeplanet: { k: 1, temp: 301, pressure: 1.2, ocean: 0.4, r: 6400, haze: 0.5 },
+};
+const N = Number(process.argv[2] ?? 20000);
+const score = (w, o) => {
+  if (o.k !== w.k || !o.air && w.pressure > 0.001) return Infinity;
+  const p = Math.abs(Math.log10(Math.max(1e-4, o.pressure)) - Math.log10(w.pressure));
+  return Math.abs(o.temp - w.temp) / 12 + p * 3 + Math.abs((o.ocean ?? 0) - w.ocean) / 0.12 + Math.abs(Math.log(o.r / w.r)) * 4 + Math.abs((o.world?.haze ?? 0) - w.haze) / 0.5;
+};
+const best = Object.fromEntries(Object.keys(WANT).map((id) => [id, []]));
+const t0 = Date.now();
+for (let i = 0; i < N; i++) {
+  const sys = lookup(`u1:mw:${i}`);
+  for (const o of sys?.planets ?? []) {
+    for (const [id, w] of Object.entries(WANT)) {
+      const s = score(w, o);
+      if (!Number.isFinite(s)) continue;
+      const b = best[id];
+      if (b.length < 3 || s < b[b.length - 1].s) { b.push({ s, o }); b.sort((x, y) => x.s - y.s); b.length = Math.min(3, b.length); }
+    }
+  }
+}
+for (const [id, b] of Object.entries(best)) {
+  console.log(id);
+  for (const { s, o } of b) console.log('  ', s.toFixed(2), o.id, o.name, `k${o.k}`, o.kind, `T${o.temp.toFixed(0)}`, `p${o.pressure.toFixed(3)}`, `sea${(o.ocean ?? 0).toFixed(2)}`, `ice${(o.ice ?? 0).toFixed(2)}`, `r${o.r.toFixed(0)}`, `g${o.g.toFixed(1)}`, `cloud${(o.cloud ?? 0).toFixed(2)}`, `haze${(o.world?.haze ?? 0).toFixed(2)}`, `hab${(o.habitability ?? 0).toFixed(2)}`, `tint#${o.tint.toString(16)}`, o.composition, '|', o.chemistry, '|', o.geology);
+}
+console.error('ms', Date.now() - t0);

@@ -20,7 +20,9 @@
 // then a line a view, what the
 // frame cost (the renderer's calls, triangles, geometries and textures, every
 // pass), how long the place took to be ready, and how many of its crowd
-// stand; QUALITY=low|mid|high|ultra draws at that level (?quality=, lib/device:
+// stand, the frame's time and, on one of the ten worlds, its weather as drawn;
+// AT=<ms since 1970> sets the wall clock (a landing's weather is the forecast's
+// by the clock); QUALITY=low|mid|high|ultra draws at that level (?quality=, lib/device:
 // headless is low otherwise); STRICT=1 exits 1 on a page error, a file that
 // won't load, or a place slower than READY_S seconds (150) to be ready.
 import { chromium } from 'playwright-core';
@@ -147,6 +149,14 @@ const exe = [
 ].find((p) => p && existsSync(p));
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
 const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+// (AT=<ms since 1970>: the wall clock set to that instant and running on from it, so a
+// landing's weather, the forecast's by the clock, is the one asked for: rickmorty/air.js)
+if (process.env.AT)
+  await ctx.addInitScript((at) => {
+    const real = Date.now.bind(Date);
+    const off = at - real();
+    Date.now = () => real() + off;
+  }, Number(process.env.AT));
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"home"');
@@ -225,8 +235,33 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
   await page.locator('.rm-world-canvas').screenshot({ path: `${OUT}/${name}.png`, timeout: 120000 });
   console.log(`${OUT}/${name}.png`);
   if (INFO) {
-    const info = await page.evaluate((a) => ({ ...window.__C137__.api.info(), crowd: window.__C137__.api.act?.(a, 'crowd') ?? null }), area);
-    console.log(JSON.stringify({ view: name, readyS: Math.round(readyS), calls: info.calls, triangles: info.triangles, geometries: info.geometries, textures: info.textures, quality: info.quality, tier: info.tier, crowd: info.crowd }));
+    // (the busiest of a dozen frames: a level that draws every other frame reads nothing on the frame between)
+    const info = await page.evaluate((a) => new Promise((done) => {
+      let best = null;
+      let n = 0;
+      const tick = () => {
+        const i = window.__C137__.api.info();
+        if (!best || i.calls > best.calls) best = i;
+        if (++n < 12) window.requestAnimationFrame(tick);
+        else done({ ...best, crowd: window.__C137__.api.act?.(a, 'crowd') ?? null });
+      };
+      window.requestAnimationFrame(tick);
+    }), area);
+    // (the frame's time: the median gap of twenty frames drawn there; and the weather as drawn, on one of the ten worlds)
+    const frameMs = await page.evaluate(() => new Promise((done) => {
+      const gaps = [];
+      let last = performance.now();
+      const tick = () => {
+        const now = performance.now();
+        gaps.push(now - last);
+        last = now;
+        if (gaps.length < 20) window.requestAnimationFrame(tick);
+        else done(gaps.sort((a, b) => a - b)[10]);
+      };
+      window.requestAnimationFrame(tick);
+    }));
+    const air = await page.evaluate(() => window.__C137__.api.air?.() ?? null);
+    console.log(JSON.stringify({ view: name, readyS: Math.round(readyS), calls: info.calls, triangles: info.triangles, geometries: info.geometries, textures: info.textures, quality: info.quality, tier: info.tier, crowd: info.crowd, frameMs: Math.round(frameMs * 10) / 10, air }));
   }
   if (BACK) {
     await page.evaluate(() => {

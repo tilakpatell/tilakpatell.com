@@ -33,6 +33,7 @@
 // ownMaterial(m, pictures, metal) → a classic twin | null
 
 import * as THREE from 'three';
+import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on a Star Destroyer's own hull)
 import { lightImperial } from '../../lib/three/imperial';
 import { rampOn } from '../../lib/three/picture';
 
@@ -274,7 +275,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
     exhaust.renderOrder = GLASS;
     materials.push([fadeable(exhaust.material), exhaust.material.opacity]);
     geometries.push(exhaust.geometry);
-    pictures.set(exhaust.material.map, exhaust.material.map);
+    if (exhaust.material.map) pictures.set(exhaust.material.map, exhaust.material.map);
   }
   const size = box.getSize(new THREE.Vector3());
   const length = size.z > 1e-6 ? size.z : Math.max(size.x, size.y, 1e-6);

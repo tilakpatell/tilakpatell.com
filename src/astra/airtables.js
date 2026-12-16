@@ -65,6 +65,21 @@ const smooth=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t)}
 // only absorbs, mixed like the gas. ozone: the column of an absorber layer
 // shaped as a tent, centred `ozoneAt` scale heights up, `ozoneWidth` wide on
 // each side.
+// The ground the many-times-scattered light bounces off: the world's surface
+// without its clouds. A planet's mean with its clouds (0.3) is far brighter
+// than what lies under clear air: open water returns about 0.06, land about
+// 0.18, ice about 0.6. Path-traced (tests/air-reference.mjs, Pelara's air,
+// from 60 km looking 26 degrees below level, the sun at 0.9) the air's own
+// light is 0.061, 0.117, 0.223 over a ground of 0.3 and 0.036, 0.076, 0.161
+// over one of 0.1: a third of the veil over land seen from above is the
+// ground's light, and a table that takes 0.3 lays a cloud deck's brightness
+// under every clear sky.
+export function surfaceAlbedo(o){
+  if(o.albedo!=null)return o.albedo
+  if(o.k!==1||o.ocean==null)return .3
+  const sea=clamp01(o.ocean),ice=clamp01(o.ice||0)
+  return (1-ice)*(.06*sea+.18*(1-sea))+.6*ice
+}
 export function airModel(o,isEarth=false){
   const air=o.air||0,ray=o.ray||[0,0,0]
   const H=isEarth?8/o.r:max(air*.10,1e-6)
@@ -73,7 +88,7 @@ export function airModel(o,isEarth=false){
   const ozone=o.ozone||(isEarth?[.00975,.0282,.0013]:[0,0,0])
   const star=o.star||o.primary?.star
   return {H,top:1+air,ray:[...ray],mie,absorb:[...(o.absorb||[0,0,0])],ozone:[...ozone],ozoneAt:3.125,ozoneWidth:1.875,
-    albedo:o.albedo??.3,sunSize:max(.004,o.sunSize||0)}
+    albedo:isEarth?o.albedo??.3:surfaceAlbedo(o),sunSize:max(.004,o.sunSize||0)}
 }
 export function airModelKey(m){return [m.H,m.top,m.ray,m.mie,m.absorb,m.ozone,m.albedo,Math.round(m.sunSize*200)].join()}
 

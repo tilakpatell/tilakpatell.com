@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {setElevations,elevated} from '../elevate.js'
-import {airModel,airModelKey,buildAirTables,packAirTables,toHalf,airTableGLSL,AIR_GRADE,AIR_ROWS,AIR_T_W,AIR_T_H,AIR_PSI_SCALE} from '../airtables.js'
+import {airModel,airModelKey,surfaceAlbedo,buildAirTables,packAirTables,toHalf,airTableGLSL,AIR_GRADE,AIR_ROWS,AIR_T_W,AIR_T_H,AIR_PSI_SCALE} from '../airtables.js'
 import {CASES} from './air-reference.mjs'
 
 const reference=JSON.parse(fs.readFileSync(new URL('./air-reference.json',import.meta.url),'utf8'))
@@ -195,4 +195,46 @@ test('Under the air elevation the ground is never erased: visibility follows the
   assert.ok(calm>35&&calm<70,'calm desert dust: '+calm)
   assert.ok(windy>12&&windy<30,'blowing dust: '+windy)
   assert.ok(rain>8&&rain<30,'the heaviest local rain: '+rain)
+})
+
+test('The ground the tables bounce light off is the world without its clouds',()=>{
+  // open water 0.06, land 0.18, ice 0.6, by the world's own shares
+  assert.ok(Math.abs(surfaceAlbedo({k:1,ocean:1,ice:0})-.06)<1e-12)
+  assert.ok(Math.abs(surfaceAlbedo({k:1,ocean:0,ice:0})-.18)<1e-12)
+  assert.ok(Math.abs(surfaceAlbedo({k:1,ocean:.5,ice:1})-.6)<1e-12)
+  const pelara={k:1,r:6625.84,air:.015,ray:[.052,.122,.296],ocean:.79,ice:.117}
+  assert.ok(Math.abs(surfaceAlbedo(pelara)-.145)<.005,'Pelara: '+surfaceAlbedo(pelara))
+  assert.equal(airModel(pelara).albedo,surfaceAlbedo(pelara))
+  // a world that says its own, or says nothing of its seas, keeps what it had
+  assert.equal(surfaceAlbedo({k:1,ocean:.7,albedo:.22}),.22)
+  assert.equal(surfaceAlbedo({k:2}),.3)
+  assert.equal(surfaceAlbedo({k:3,ocean:0}),.3,'a giant has no ground under its deck')
+  assert.equal(model.albedo,.3,'the reference sky was traced over 0.3')
+  for(let sea=0;sea<1;sea+=.1)assert.ok(surfaceAlbedo({k:1,ocean:sea+.1})<surfaceAlbedo({k:1,ocean:sea}),'more sea, a darker ground')
+})
+
+test('Looking down through clear air the tables stand by the path tracer over a real ground, and the veil thins with it',()=>{
+  // tests/air-reference.mjs's makeMC, 60,000 paths a channel, on Pelara's air
+  // (H .0015, molecular column .052 .122 .296, aerosol .016), the sun at .9:
+  // the air's own light from 60 km, looking 26 degrees below level and
+  // straight down, over a ground that returns 0.1 and one that returns 0.3.
+  const traced={
+    .1:[[26,[.036,.076,.161]],[90,[.025,.054,.119]]],
+    .3:[[26,[.061,.117,.223]],[90,[.043,.085,.171]]],
+  }
+  const air={r:6625.84,air:.015,ray:[.052,.122,.296]}
+  const look=(t,down)=>{const a=down*Math.PI/180;return t.radiance([0,1+60/air.r,0],[Math.cos(a)+1e-9,-Math.sin(a),0],[Math.sqrt(1-.81),.9,0],{steps:96}).L}
+  const dark=buildAirTables(airModel({...air,albedo:.1})),bright=buildAirTables(airModel({...air,albedo:.3}))
+  for(const [down,ref] of traced[.1]){
+    const L=look(dark,down)
+    for(let k=0;k<3;k++)assert.ok(L[k]/ref[k]>.8&&L[k]/ref[k]<1.05,`over 0.1, ${down} down, channel ${k}: ${(L[k]/ref[k]).toFixed(2)} of the reference`)
+  }
+  // over 0.3 the tables are further under (their higher orders spread the ground's light every way)
+  for(const [down,ref] of traced[.3]){
+    const L=look(bright,down)
+    for(let k=0;k<3;k++)assert.ok(L[k]/ref[k]>.6&&L[k]/ref[k]<.9,`over 0.3, ${down} down, channel ${k}: ${(L[k]/ref[k]).toFixed(2)}`)
+  }
+  // the veil's blue over a clear-sky ground is at least an eighth thinner than over a cloud deck's brightness
+  const thin=look(dark,26)[2]/look(bright,26)[2]
+  assert.ok(thin<.875&&thin>.7,'blue veil over 0.1 against 0.3: '+thin.toFixed(3))
 })

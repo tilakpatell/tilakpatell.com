@@ -155,7 +155,7 @@ describe('a migration, played', () => {
     expect(SPECIES[r.p.herd().species]).toBeTruthy();
   });
 
-  it('from mid up, is its own model in the built body’s place (painted, the belly hidden): one draw call', async () => {
+  it('on every tier, is its own model in the built body’s place (painted, the belly hidden): one draw call', async () => {
     const r = rig({ tier: 'mid', loader: modelLoader() });
     r.p.start('migration', r.ship, r.ctx({ species: 'purrgil' }));
     const [back, belly] = r.meshes();
@@ -173,12 +173,20 @@ describe('a migration, played', () => {
     expect(back.geometry.morphAttributes.position).toHaveLength(2);
     const w = back.morphTexture.source.data.data;
     expect([w[1], w[2]]).not.toEqual([w[4], w[5]]);
-    // (on the low tier, the built body: nothing fetched)
+    // (on the low tier too, its own model, as mid's: every level draws the owner's models, made cheaper,
+    // never the built stand-in, 2026-12-15; meshyProps.js fetches it when it's wanted, with nothing warmed ahead)
     const low = rig({ loader: modelLoader() });
     low.p.start('migration', low.ship, low.ctx({ species: 'purrgil' }));
+    const [lowBack, lowBelly] = low.meshes();
     await settle();
-    expect(low.deps.loader.loadAsync).not.toHaveBeenCalled();
-    expect(low.shown()).toHaveLength(2);
+    // (mid's fetch of it above, kept: meshyProps.js fetches a model once, and one in already is put in place at once)
+    expect(lowBack.userData.prop).toBe('purrgil');
+    expect(lowBack.geometry.getAttribute('color')).toBeTruthy();
+    expect(lowBack.material.vertexColors).toBe(true);
+    low.run(1);
+    expect(lowBack.visible).toBe(true);
+    expect(lowBelly.visible).toBe(false);
+    expect(low.shown()).toHaveLength(1);
   });
 
   it('forced with no room to cross: a note, and nothing', () => {
