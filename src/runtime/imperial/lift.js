@@ -25,7 +25,7 @@ export const LIFT_FIXTURES = Object.freeze([
   { id: 'bank', kind: 'bank', at: [0, height - 0.04, 0.1], size: [1.1, 0.46], colour: LAMP, power: 11 },
   // a lit column let into each corner, floor to roof: what a lift of hers is known by
   ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz], i) => ({ id: 'column-' + i, kind: 'glow', at: [sx * (half - 0.22), 1.5, sz * (half - 0.22)], size: [0.07, 2.3], colour: LAMP, power: 0.6, reach: 3.2 })),
-  { id: 'panel', kind: 'glow', at: [panel.x + 0.35, 1.44, panel.z], size: [0.42, 0.56], colour: AMBER, power: 0.3, reach: 2 },
+  { id: 'panel', kind: 'glow', at: [panel.x + 0.35, panel.mid, panel.z], size: [0.42, panel.tall], colour: AMBER, power: 0.3, reach: 2 },
   { id: 'indicator', kind: 'glow', at: [0, 2.32, -half + 0.16], size: [0.9, 0.16], colour: [0.62, 0.9, 1], power: 0.8, reach: 2.4 },
   { id: 'battle', kind: 'battle', at: [0, height - 0.06, 0.85], size: [0.6, 0.1], power: 9, reach: 4 },
 ]);
@@ -63,7 +63,7 @@ export async function lift(texture, { car, ride }) {
   scene.environment = lampEnv(LAMP);
   scene.environmentIntensity = 0.6;
   const lamps = createLamps(scene, LIFT_FIXTURES, { face: FACE });
-  const deckBoard = board(512, 96), rows = board(256, 384);
+  const deckBoard = board(512, 96), rows = board(256, 480);
 
   // ── the shell: a ribbed plate deck, a dark roof, panelled walls ──
   box(m.deck, 0, -0.05, 0, half * 2, 0.1, half * 2);
@@ -106,9 +106,9 @@ export async function lift(texture, { car, ride }) {
   box(m.black, 0, 2.42, dz + 0.05, 1.06, 0.26, 0.08, { shape: 'soft' });
   box(deckBoard.material, 0, 2.42, dz + 0.095, 0.96, 0.18, 1, { shape: 'flat' });
   // (its housing stands proud of the wall's cladding: the face is at panel.x)
-  box(m.black, (panel.x - half) / 2 - 0.01, 1.44, panel.z, half + panel.x - 0.02, 0.66, 0.5, { shape: 'soft' });
-  box(rows.material, panel.x, 1.44, panel.z, 0.42, 0.56, 1, { shape: 'flat', ry: Math.PI / 2 });
-  frame(panel.x - 0.03, 0.9, panel.z, Math.PI / 2, () => kit.panel(0, 0, 0, 0.42, 0.34));
+  box(m.black, (panel.x - half) / 2 - 0.01, panel.mid, panel.z, half + panel.x - 0.02, panel.tall + 0.1, 0.5, { shape: 'soft' });
+  box(rows.material, panel.x, panel.mid, panel.z, 0.42, panel.tall, 1, { shape: 'flat', ry: Math.PI / 2 });
+  frame(panel.x - 0.03, 0.82, panel.z, Math.PI / 2, () => kit.panel(0, 0, 0, 0.42, 0.3));
 
   // ── the lamps' own fittings ──
   for (const f of LIFT_FIXTURES) {
@@ -193,12 +193,12 @@ export async function lift(texture, { car, ride }) {
       c.fillRect(0, 0, w, h);
       c.textBaseline = 'middle';
       DECKS.forEach((d, i) => {
-        // (the canvas spans the panel's 0.56 m: a row's middle by its height on the wall)
-        const y = ((1.44 + 0.28 - panel.rows[i]) / 0.56) * h, here = d.deck === car.deck;
+        // (the canvas spans the panel's height: a row's middle by its height on the wall)
+        const y = ((panel.mid + panel.tall / 2 - panel.rows[i]) / panel.tall) * h, here = d.deck === car.deck;
         c.fillStyle = c.strokeStyle = here ? tone(alarm) : looked === d.deck && !riding ? '#ffd28a' : '#c07a2a';
         c.lineWidth = looked === d.deck && !riding ? 6 : 3;
-        c.strokeRect(14, y - 40, w - 28, 80);
-        if (here) c.fillRect(22, y - 32, 14, 64);
+        c.strokeRect(14, y - 38, w - 28, 76);
+        if (here) c.fillRect(22, y - 30, 14, 60);
         c.font = 'bold 30px monospace';
         c.fillText(d.deck.toUpperCase(), 50, y - 8);
         c.font = '18px monospace';
@@ -209,7 +209,7 @@ export async function lift(texture, { car, ride }) {
   }
   const looked = () => (car.phase === 'docked' ? pick(camera.position.toArray(), camera.rotation.y, camera.rotation.x) : null);
 
-  const spots = [{ name: 'Lift', position: [0.2, 1.62, 0.45], target: [-1.2, 1.44, 0.25] }];
+  const spots = [{ name: 'Lift', position: [0.2, 1.62, 0.45], target: [-1.2, panel.mid, 0.25] }];
   camera.position.fromArray(spots[0].position);
   camera.lookAt(...spots[0].target);
   paint('none', null);

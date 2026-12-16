@@ -15,7 +15,7 @@
 }
 .imperial-tour canvas:active { cursor: grabbing; }
 .imperial-tour .hud-brand { pointer-events: auto; }
-.imperial-rooms, .imperial-views {
+.imperial-views {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;

@@ -3,7 +3,6 @@ import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
 import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
-import { STATIONS } from '../../lib/capital/stations';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
 import { NAMES } from './people';
 import './tour.css';
@@ -20,11 +19,12 @@ const names = {
   gunnery: 'Gunnery',
   control: 'Flight control',
 };
-// the stations' views are reached from their stations, not from the rooms' row
+// every room's name, for the one prompt and the loading notice (no row of buttons: the ship is walked, its
+// decks reached by the lift, a station taken where it stands)
 const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
 // what the one prompt says: a station's verb, a ride to a deck from the lift's panel, a fighter boarded, a door
-const DECK_NAMES = { command: 'command deck', battery: 'battery deck', flight: 'flight deck' };
-const verbOf = (door) => STATION_VERBS[door] ?? (door.startsWith('ride:') ? 'Ride to the ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
+const DECK_NAMES = { command: 'the command deck', battery: 'the battery deck', control: 'flight control', flight: 'the flight deck' };
+const verbOf = (door) => STATION_VERBS[door] ?? (door === 'aboard' ? 'Go aboard' : door.startsWith('ride:') ? 'Ride to ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
 const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
@@ -54,27 +54,16 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   return (
-    <section className="imperial-tour" aria-label="Star Destroyer tour">
+    <section className="imperial-tour" aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
       <Hud
         touch={touch}
         brand={<>
-          <nav aria-label="Ship views" className="imperial-rooms">
-          {Object.entries(names).map(([id, name]) => (
-            <button key={id} type="button" className="hud-btn" aria-pressed={ui.room === id}
-              disabled={ui.busy} onClick={() => view.current?.change(id)}>{name}</button>
-          ))}
-          </nav>
-          <nav aria-label="Stations" className="imperial-rooms">
-            {STATIONS.map(({ id, label, does }) => (
-              <button key={id} type="button" className="hud-btn" title={does} disabled={ui.busy} onClick={() => view.current?.spawn(id)}>{label}</button>
-            ))}
-          </nav>
           {!ui.busy && !ui.error && (
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
               {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
-              {afoot && !ui.helm && !touch && ` · V walk as ${other}`}
+              {afoot && !ui.helm && !touch && ` · V walk as ${other} · O see her from outside`}
             </p>
           )}
           {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
@@ -113,6 +102,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           {afoot && !ui.helm && touch && (
             <div className="imperial-powers">
               <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
+              <TouchButton size={52} aria-label="See the ship from outside" onPress={() => view.current?.outside()}>Outside</TouchButton>
             </div>
           )}
           {walked && vader && !ui.helm && touch && (
@@ -124,12 +114,6 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           )}
         </>}
         foot={<>
-          <div className="imperial-views">
-            {ui.spots.map((name, index) => (
-              <button key={name} type="button" className="hud-btn" disabled={ui.busy}
-                aria-pressed={ui.spot === index} onClick={() => view.current?.place(index)}>{name}</button>
-            ))}
-          </div>
           {ui.helm && ui.attacks && !ui.busy && (
             <div className="imperial-views" role="group" aria-label="Heavy attacks">
               {ui.attacks.map(({ id, label, wait }, i) => (
