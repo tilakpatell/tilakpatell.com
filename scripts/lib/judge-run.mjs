@@ -1,3 +1,4 @@
+import path from 'node:path';
 // The photoreal judge's run, the parts that need no browser: the size a
 // survey draws at, the shots a world gets, and when a placed camera has
 // settled. Pure; tested in judge-run.test.mjs. scripts/astra-judge.mjs
@@ -96,6 +97,15 @@ export function waterPlan() {
     { quality: 'ultra', view: 'sea-20m', time: 'dusk' },
     { quality: 'ultra', view: 'beach', time: 'dusk' },
   ];
+}
+
+/**
+ * A folder named on the command line: under `root` when relative, as given when absolute. `join` would double an
+ * absolute one (run 49830870904 on the desktop's Windows runner: `subject\\C:\\…\\subject\\lab\\…`). `paths` is
+ * `node:path` (its `win32` in the test).
+ */
+export function dirOf(root, dir, paths = path) {
+  return paths.resolve(root, dir);
 }
 
 /** A shot the measures may read: captured, and not captured before its camera settled. */

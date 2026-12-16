@@ -38,14 +38,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
-import { parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, waterPlan } from './lib/judge-run.mjs';
+import { parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, waterPlan, dirOf } from './lib/judge-run.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
-const OUT = join(ROOT, arg('out', 'lab/astra-judge/shots'));
+const OUT = dirOf(ROOT, arg('out', 'lab/astra-judge/shots'));
 const SIZE = parseSize(arg('size'));
 const { width: W, height: H } = SIZE;
 const JOBS = Number(arg('jobs', '2'));
@@ -66,7 +66,7 @@ const HOST = join(ROOT, HOST_AT);
 rmSync(HOST, { recursive: true, force: true });
 mkdirSync(HOST, { recursive: true });
 // --src judges another checkout's Astra (a lane's branch, e.g. a worktree's src/astra); --elevate names its switches (src/astra/elevate.js)
-const SRC = arg('src') ? join(process.cwd(), arg('src')) : join(ROOT, 'src/astra');
+const SRC = arg('src') ? dirOf(process.cwd(), arg('src')) : join(ROOT, 'src/astra');
 const ELEVATE = (arg('elevate', '') ?? '').split(',').filter(Boolean);
 cpSync(SRC, join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes('/tests') });
 cpSync(join(ROOT, 'scripts/astra-judge/host.js'), join(HOST, 'host.js'));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC, LANES, NATIVE, isSettled, owner, verdict, parseFrames, parseSize, plan, WATER_VIEWS, waterPlan, settleExpression, settleLimitMs, sizeLabel, usable } from './judge-run.mjs';
+import { win32 } from 'node:path';
+import { DIAGNOSTIC, LANES, NATIVE, isSettled, owner, verdict, parseFrames, parseSize, plan, WATER_VIEWS, waterPlan, dirOf, settleExpression, settleLimitMs, sizeLabel, usable } from './judge-run.mjs';
 
 // what the browser would do with the expression: evaluate it with nothing in scope but `window`
 const inPage = (expression, judge) => new Function('window', `return (${expression});`)({ judge });
@@ -113,6 +114,13 @@ describe('the judge’s run', () => {
     ]);
     expect(p.filter((s) => s.time === 'dusk').map((s) => `${s.quality}-${s.view}`)).toEqual(['ultra-sea-20m', 'ultra-beach']);
     expect(new Set(p.map((s) => `${s.quality}-${s.view}-${s.time}`)).size).toBe(p.length);
+  });
+
+  it('dirOf: a relative folder is under the root, an absolute one is kept as given (never doubled, as on the desktop’s Windows runner)', () => {
+    expect(dirOf('/repo', 'lab/x')).toBe('/repo/lab/x');
+    expect(dirOf('/repo', '/elsewhere/runs/before')).toBe('/elsewhere/runs/before');
+    expect(dirOf('C:\\work\\subject', 'C:\\work\\subject\\lab\\runs', win32)).toBe('C:\\work\\subject\\lab\\runs');
+    expect(dirOf('C:\\work\\subject', 'lab\\runs', win32)).toBe('C:\\work\\subject\\lab\\runs');
   });
 
   it('usable: a shot that was not captured, or was captured before it settled, is not measured', () => {
