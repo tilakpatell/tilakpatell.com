@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { houseShader } from '../house';
-import { BURLEY_FROM, ENV_DIFFUSE_FROM, FILL, FINISH, SHADE_FROM, finishShader, shadeLight, teachFinish } from './finish';
+import { BURLEY_FROM, ENV_DIFFUSE_FROM, FILL, FINISH, SHADE_FROM, SPECULAR_FROM, discRough, finishShader, shadeLight, teachFinish } from './finish';
+import { keyRoughness } from '../../light/realStar.js';
 
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
 
@@ -11,7 +12,7 @@ describe('finishShader', () => {
     const housed = houseShader(physical(), { fog: false });
     expect(housed.fragmentShader).toContain(SHADE_FROM);
     const out = finishShader(housed);
-    expect(out.swapped).toEqual({ burley: true, f90: true, ao: true, shade: true, traced: true, reflected: true, envDiffuse: true });
+    expect(out.swapped).toEqual({ burley: true, glint: true, f90: true, ao: true, shade: true, traced: true, reflected: true, envDiffuse: true });
     expect(THREE.ShaderChunk.lights_fragment_maps).toContain(ENV_DIFFUSE_FROM);
     expect(out.fragmentShader).toContain('getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse');
     expect(out.fragmentShader).toContain('slEclipse( geometryPosition )');
@@ -25,9 +26,32 @@ describe('finishShader', () => {
   });
   it('declares everything it uses before it is used', () => {
     const { fragmentShader: fs } = finishShader(houseShader(physical(), { fog: false }));
-    for (const name of ['slBurley(', 'slMultiBounce(', 'slOpen(', 'slLift(', 'slShadeTint(', 'slFill(', 'slShade(', 'slEclipse(', 'slTraced(', 'slCover(']) expect(fs.indexOf(name)).toBeLessThan(fs.lastIndexOf(name));
+    for (const name of ['slBurley(', 'slDiscRough(', 'slMultiBounce(', 'slOpen(', 'slLift(', 'slShadeTint(', 'slFill(', 'slShade(', 'slEclipse(', 'slTraced(', 'slCover(']) expect(fs.indexOf(name)).toBeLessThan(fs.lastIndexOf(name));
     expect(fs.indexOf('vec3 slShadeTint')).toBeGreaterThan(fs.indexOf('#include <lights_pars_begin>'));
     expect(fs.indexOf('vec3 slFill')).toBeGreaterThan(fs.indexOf('#include <lights_pars_begin>'));
+  });
+  it('draws the key’s star as its disc in the direct glint, and no other light', () => {
+    expect(THREE.ShaderChunk.lights_physical_pars_fragment).toContain(SPECULAR_FROM);
+    const { fragmentShader: fs } = finishShader(physical());
+    // (the key alone, told by its way as the traced shadow tells it, takes its star's size at this point)
+    expect(fs).toContain('slDisc = ( uSlTrace.x > 0.0 && dot( directLight.direction, uSlKeyDir ) > 0.999 ) ? min( 1.0, uSlStar.w / max( length( uSlStar.xyz - geometryPosition ), 1e-6 ) ) : 0.0;');
+    expect(fs).not.toContain(SPECULAR_FROM);
+    expect(fs).toContain('slKey.roughness = slDisc > 0.0 ? slDiscRough( material.roughness, slDisc ) : material.roughness;');
+    // (set in the directional loop alone: the point and spot loops come before it and see 0)
+    const begin = fs.indexOf('slDisc = (');
+    expect(fs.indexOf('NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )')).toBeLessThan(begin);
+    expect(fs.indexOf('NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )')).toBeLessThan(begin);
+    expect(fs.indexOf('NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )')).toBeLessThan(begin);
+  });
+  it('widens the key’s lobe by the star light’s rule (lib/light/realStar.js’s keyRoughness)', () => {
+    for (const rough of [0.05, 0.1, 0.3, 0.6, 1]) {
+      for (const [r, d] of [[1437, 150000], [1437, 4 * 1437], [1437, 1.5 * 1437], [1437, 1000]]) {
+        expect(discRough(rough, Math.min(1, r / d)), `${rough} ${r} ${d}`).toBeCloseTo(keyRoughness(rough, r, d), 12);
+      }
+    }
+    // (a star too small to see leaves the glint as it was; a near one widens it)
+    expect(discRough(0.1, 0)).toBeCloseTo(0.1, 12);
+    expect(discRough(0.05, 0.25)).toBeGreaterThan(0.3);
   });
   it('leaves a shader without the material lines as it was', () => {
     const plain = { vertexShader: 'void main() {}', fragmentShader: 'void main() {}' };
@@ -36,7 +60,7 @@ describe('finishShader', () => {
     expect(Object.values(out.swapped).some(Boolean)).toBe(false);
   });
   it('without the house look, keeps all but the shade', () => {
-    expect(finishShader(physical()).swapped).toEqual({ burley: true, f90: true, ao: true, shade: false, traced: true, reflected: true, envDiffuse: true });
+    expect(finishShader(physical()).swapped).toEqual({ burley: true, glint: true, f90: true, ao: true, shade: false, traced: true, reflected: true, envDiffuse: true });
   });
 });
 

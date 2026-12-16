@@ -11,7 +11,6 @@ const STANDING = {
   'square-4': 9.42, 'square-mercury': 1.65, 'square-venus': 0.57, 'square-mars': 0.53, 'square-jupiter': 1.48, 'square-neptune': 4.51, 'square-heliopause': 6.91,
   'shade-rock-deep': 24.78, 'shade-hull-deep': 26.93, 'shade-hull-leo': 0.65,
   'penumbra-M': 1.71, 'penumbra-K': 0.72, 'penumbra-A': 1.21, 'penumbra-B': 3.12, 'penumbra-near-sun': 4.73,
-  'glint-4': 5.0, 'glint-fits-4': 1.83,
 };
 
 describe('the site’s star light against real life', () => {
