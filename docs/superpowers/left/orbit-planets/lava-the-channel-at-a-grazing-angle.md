@@ -1,0 +1,3 @@
+# Judge the channel at a grazing angle on the 4K frames
+
+From 20 m straight down, the channel is dark crust plates with cracks yellow-hot at their middles and orange at their walls. At eye height (1.7 m, the channel 8 m off) in software GL at 640 px, its near part read as a smooth orange sheet. That may be the crust going unresolved at a grazing angle (`molten` falls back to the open share past 0.6 of a plate in `pxG`), or the levee's glow. Look at the eye frames of the desktop run on #2750 at 3,840 px. If the sheet is still there, keep the plates resolved down to a grazing angle (a footprint along the view, not a single scalar), and cool the open share's radiance toward the margins, as the crack profile already does.

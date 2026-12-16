@@ -64,6 +64,7 @@ import { createFlightScene } from './scene';
 import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
+import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
 import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
@@ -74,7 +75,7 @@ import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
-import { netKeyOf } from './flightProtocol';
+import { netKeyOf, worldKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
 import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
@@ -154,7 +155,9 @@ export function tinted(root, tint) {
 // high-detail file the site carries (`hq`), then the lighter one for
 // everyone. Both go through the galaxy's loader (rt.assets, lib/three/gltf),
 // which is where any asset host is resolved
-export const modelSources = (m, { strong }) => (strong && m.hq ? [`/${m.hq}`, m.url] : [m.url]);
+// (and at the ultra level alone, a part's ultra cut first where it names one, `ultra`: the same model with its own
+// maps at their own size, catalog/ultra.js's; High and under never fetch it)
+export const modelSources = (m, { strong, ultra = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), m.url];
 
 // a landmark's model scaled so its length along `along` ('x', 'y', 'z', or
 // 'max': its longest) is `metres`, its foot on y = 0 (the galaxy's models
@@ -199,12 +202,11 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
-    // High and Ultra share a device tier. On desktop use the chosen
-    // detail for Astra’s terrain, vegetation and sky. Tablets keep the
-    // shorter view and lighter materials of their existing tier.
+    // Touch controls and shadow budgets stay independent of the selected
+    // terrain quality. A tablet may choose Ultra just like a desktop.
     const coarse = touchScreen();
     const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
-    const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
+    const tier = spec.astra && rt.quality?.detail === 'ultra' && !handheld() ? 'ultra' : base;
     // The frame is scene light, developed by the runtime's chain (lib/three/light/develop.js: the
     // lens's veil with no threshold, an exposure opened and closed by the neighbourhood, the tone
     // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
@@ -260,7 +262,7 @@ export default {
       if (!poi) continue;
       const spots = settle(poi, l.parts, seeded(spec.seed ^ l.id.length * 7919));
       for (const part of l.parts) {
-        fetchModel(modelSources(part, { strong })).then((got) => {
+        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra' })).then((got) => {
           if (!got || gone) return;
           const model = part.tint ? tinted(got.scene, part.tint) : got.scene;
           for (const at of spots.filter((x) => x.part === part)) {
@@ -372,6 +374,8 @@ export default {
     // (as `create` made it, for the checks)
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
+    // (a way in that was asked for and could not be made, said on the first live frame: prepare())
+    let missed = null;
     // radians of the sun's way round between two looks at the sky (0.086°: under a second of a day)
     const DAY_STEP = 0.0015;
     let down = false; // crashed: put back up once the ground under it is in
@@ -514,7 +518,7 @@ export default {
     };
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
-    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
+    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(worldKeyOf(spec), props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
     const unOrigin =
       rt.origin?.on?.((shift) => {
         view.shift(shift);
@@ -625,6 +629,8 @@ export default {
         const wait = hosted ? (ms, signal) => arrivalWait(ms, signal, nextFrame, on) : undefined;
         const a = run ? await run.ready({ alive: on, wait, progress, from: 0.05, to: hosted ? 1 : 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
         if (!on()) return;
+        // (a hot entry whose crash could not be readied is told so, plainly: it comes in flying, and not in silence)
+        if (!a && !capital && props.arrival === 'crash') missed = 'The crash could not be made ready here. You come in flying.';
         if (capital) {
           if (!a) throw new Error('The Star Destroyer has no arrival path');
           await requireHull(flown.whole, { frame: nextFrame, alive: on });
@@ -670,6 +676,10 @@ export default {
         if (still.set(on)) rt.invalidate?.();
       },
       step(dt, snap) {
+        if (missed && dt > 0) {
+          tell('toast', { text: missed });
+          missed = null;
+        }
         sync();
         const ui = snap?.tapped?.start ? 'pad-menu' : snap?.tapped?.back ? 'pad-map' : null;
         if (ui) tell(ui, {});

@@ -6,15 +6,18 @@
 // luminance from its throat to its rim, what clips past its lip, how far its
 // bloom reaches, the hull's light beside it and 50 m off, the hull's clipped
 // share in the sun, the lights it has and what the frame costs. Drawn by
-// scripts/preview/engines.html in headless Chromium on software GL (said in
-// every sheet's title: no GPU here, so a frame's milliseconds compare one
-// run with another and say nothing of a real chip).
+// scripts/preview/engines.html in headless Chromium. Every sheet's title
+// names what drew it: software GL here (no GPU: a frame's milliseconds then
+// compare one run with another and say nothing of a real chip), or the chip
+// on the owner's desktop (node scripts/desktop/proof.mjs script --script
+// engine-shots --args "new SHIPS=hero:destroyer W=3840 H=2160 TILE=1920 JOBS=1").
 // With the dev server up (npx vite --port 5173):
 //   node scripts/engine-shots.mjs <out dir> [label]
 //     label: old or new (the sheet's title and its folder; old by default)
 //   SHIPS=hero:destroyer,fleet:corvette   which (every ship of both lists by default)
 //   LEVELS=ultra,low   VIEWS=close,quarter,side,below,far   STATES=idle,cruise,boost
-//   AIR=0 (1: at sea level)   SHEETS=1 (0: the numbers alone)   JOBS=3   W=1280 H=720 TILE=480   PORT
+//   AIR=0 (1: at sea level)   SHEETS=1 (0: the numbers alone)   EACH=1 (each picture by itself too, a PNG)
+//   views: close, bell, astern, quarter, side, below, far   JOBS=3   W=1280 H=720 TILE=480   PORT
 // It writes <out>/<label>/<mode>-<kind>-<level>-<vacuum|air>.jpg and <out>/<label>.json
 // ({ made, ships: [{ info, measures: { idle, cruise, boost }, wrong }] }); scripts/engine-table.mjs
 // turns that into the table of docs/superpowers/evidence/engines/.
@@ -22,8 +25,17 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { verdict } from './engine-samples.mjs';
 
-const out = process.argv[2] ?? 'engine-shots';
-const label = process.argv[3] ?? 'old';
+// A setting may also be an argument in lower case (ships=hero:destroyer levels=ultra tile=1920): the desktop's proof
+// job passes a script few settings by name (scripts/desktop/proof-plan.mjs), and any argument.
+const plain = [];
+for (const a of process.argv.slice(2)) {
+  const m = a.match(/^([a-z]+)=(.*)$/);
+  if (m) process.env[m[1].toUpperCase()] = m[2];
+  else plain.push(a);
+}
+// (OUT: where a proof on the owner's desktop wants what is written, scripts/desktop/proof-run.mjs; the label is then the one argument)
+const out = process.env.OUT ?? plain[0] ?? 'engine-shots';
+const label = (process.env.OUT ? plain[0] : plain[1]) ?? 'old';
 const PORT = process.env.PORT ?? '5173';
 const W = Number(process.env.W ?? 1280);
 const H = Number(process.env.H ?? 720);
@@ -62,6 +74,12 @@ async function one(mode, kind, level) {
     const measures = {};
     for (const s of states) measures[s] = await page.evaluate((name) => window.__engines.measure(name), s);
     const info = await page.evaluate(() => window.__engines.info());
+    // what drew it: the chip's own name, so a sheet never passes software GL off as a GPU or the other way
+    drew ??= await page.evaluate(() => {
+      const gl = window.__engines.renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    });
     const wrong = [...new Set(states.flatMap((s) => measures[s].bells.flatMap((b) => verdict(b).map((w) => `${s}: ${w}`))))];
     let file = null;
     if (sheets) {
@@ -70,12 +88,14 @@ async function one(mode, kind, level) {
         for (const s of states) {
           await page.evaluate((a) => window.__engines.shot(...a), [view, s]);
           const jpg = await page.locator('canvas').screenshot({ type: 'jpeg', quality: 88 });
+          // (each picture also by itself at its own size, named for what it shows: a sheet's tiles are too small to judge a bell by)
+          if (process.env.EACH === '1') writeFileSync(`${out}/${label}/${label}-${kind}-${mode}-${view}-${s}-${level}.png`, await page.locator('canvas').screenshot({ type: 'png' }));
           tiles.push({ label: `${view} · ${s}`, src: `data:image/jpeg;base64,${jpg.toString('base64')}` });
         }
       const th = Math.round((TILE * H) / W);
       const cols = states.length;
       const sheet = await browser.newPage({ viewport: { width: TILE * cols, height: 34 + (th + 18) * Math.ceil(tiles.length / cols) }, deviceScaleFactor: 1 });
-      const title = `${label.toUpperCase()} · ${kind} (${mode === 'hero' ? 'the ship you fly' : 'the fleet’s'}) · ${level} · ${medium} · software GL · ${made}`;
+      const title = `${label.toUpperCase()} · ${kind} (${mode === 'hero' ? 'the ship you fly' : 'the fleet’s'}) · ${level} · ${medium} · ${W} × ${H} · ${shortOf(drew)} · ${made}`;
       await sheet.setContent(
         `<body style="margin:0;background:#000;color:#ccc;font:12px sans-serif"><div style="height:34px;font:600 15px sans-serif;line-height:34px;padding-left:8px;color:#fff">${title}</div><div style="display:grid;grid-template-columns:repeat(${cols},${TILE}px)">${tiles.map((t) => `<div><div style="height:18px;padding-left:6px">${t.label}</div><img src="${t.src}" width=${TILE} height=${th}></div>`).join('')}</div></body>`,
       );
@@ -92,6 +112,8 @@ async function one(mode, kind, level) {
 }
 
 const made = new Date().toISOString().slice(0, 10);
+let drew = null;
+const shortOf = (name) => (/swiftshader|llvmpipe|software/i.test(name ?? '') ? 'software GL' : (name ?? 'unknown renderer').replace(/^ANGLE \(|\)$/g, '').split(',').slice(0, 2).join(',').slice(0, 60));
 const ships = [];
 try {
   const todo = (await listed()).flatMap(([mode, kind]) => levels.map((level) => [mode, kind, level]));
@@ -111,5 +133,5 @@ try {
   await browser.close();
 }
 ships.sort((a, b) => `${a.info.mode} ${a.info.kind} ${a.info.level}`.localeCompare(`${b.info.mode} ${b.info.kind} ${b.info.level}`));
-writeFileSync(`${out}/${label}${air > 0 ? '-air' : ''}.json`, `${JSON.stringify({ made, label, medium, renderer: 'headless Chromium, software GL (SwiftShader)', size: [W, H], ships }, null, 1)}\n`);
+writeFileSync(`${out}/${label}${air > 0 ? '-air' : ''}.json`, `${JSON.stringify({ made, label, medium, renderer: drew, size: [W, H], ships }, null, 1)}\n`);
 console.log(`${ships.length} ships: ${out}/${label}${air > 0 ? '-air' : ''}.json`);

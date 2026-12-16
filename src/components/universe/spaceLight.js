@@ -412,7 +412,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
             c.reach = m.reach;
             if (c.strength > 0) candidates.push(c);
           });
-        } else if (ex?.plume?.heat > 0 && b) {
+        } else if (ex?.plume?.heat > 0 && b && !ex.plume.banked) {
           const r = b.r * (group?.matrixWorld.getMaxScaleOnAxis() ?? 1);
           // (a little aft of the nozzles, down the flame: not on the hull itself)
           engineLight.at.subVectors(ex.plume.to, ex.plume.from);

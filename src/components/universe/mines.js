@@ -19,6 +19,7 @@ import { MINE, chainFrom, layMines, mineBlast, mineHit, minefieldLane } from './
 import { SOLIDS } from './ship';
 import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
 import { buildMine } from './mineHull';
+import { detailLevel } from '../../lib/detail';
 
 const LIFE = 75; // seconds a field stays, unless you're long past it
 const GONE = 260; // or once you're this far from it
@@ -31,7 +32,14 @@ const DETAIL = { low: 0.3, mid: 0.6, high: 1, ultra: 1 };
 export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   const MAX = MINE.n;
   // the mine, built from the kit: a mesh a material, each instanced, the materials the hull's (laid on as they come)
-  const level = tier === 'low' ? 'low' : tier === 'high' || tier === 'ultra' ? 'high' : 'mid';
+  // (the device's detail level, so Ultra draws Ultra's maps; a device's tier is never 'ultra'. The tier's,
+  // where there is no device to ask)
+  let level;
+  try {
+    level = detailLevel();
+  } catch {
+    level = tier === 'low' ? 'low' : tier === 'high' ? 'high' : 'mid';
+  }
   const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
   const built = buildMine({ detail: DETAIL[level] }).slots;
   const parts = Object.entries(built)

@@ -13,7 +13,8 @@
 //
 //   PICTURE, pictureFor(level)        what each level spends  (pure)
 //   createPicture(renderer, { level, samples }) → {
-//     room(scene, camera, air)        the room drawn next: its beams and haze (a room's `air`)
+//     room(scene, camera, air)        the room drawn next: its beams and haze (a room's `air`), and what
+//                                     its occlusion leaves out (`air.hide`: the hull beyond the glass)
 //     render(), setSize(w, h, ratio), tick(seconds), dispose() }
 
 import * as T from 'three';
@@ -105,7 +106,7 @@ export function createPicture(renderer, { level = 'high', samples = 0 } = {}) {
     scenePass.camera = camera;
     shocks.length = 0;
     composer.addPass(scenePass);
-    occlusion = createOcclusion(scene, camera, { ...DECK_OCCLUSION, samples: row.occlusion.samples, share: row.occlusion.share, hide: [] });
+    occlusion = createOcclusion(scene, camera, { ...DECK_OCCLUSION, samples: row.occlusion.samples, share: row.occlusion.share, hide: spec?.hide ?? [] });
     composer.addPass(occlusion);
     air = null;
     motes = null;

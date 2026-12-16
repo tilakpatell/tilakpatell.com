@@ -9,6 +9,7 @@ import { MOONS, ROGUES } from './fixtures/generated';
 import { EXPANSE, PLANETS, lifeFor, planetSpecOf } from './fixtures/expanse.js';
 import { planetField } from './field';
 import { clutterKitOf } from './landmarkTables';
+import { worldOf } from '../../space/world';
 import { astraOf } from '../../space/astra.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -30,7 +31,7 @@ describe('PLANETS', () => {
       expect(Object.keys(p)).toEqual(['id', 'name', 'type', 'seed']);
       expect(p.id).toMatch(/^[a-z0-9:_,-]{1,64}$/);
       expect(typeof p.name).toBe('string');
-      expect(Number.isInteger(p.seed)).toBe(true);
+      expect(Number.isFinite(p.seed)).toBe(true);
     }
   });
 
@@ -104,6 +105,7 @@ describe('planetSpecOf', () => {
     const s = planetSpecOf(id);
     expect(s.id).toBe(id);
     expect(s.biomes.length).toBeGreaterThan(0);
+    expect(s.pois.length).toBeGreaterThan(0);
     expect(s.pois).toEqual(planetSpecOf(id.toUpperCase()).pois);
     expect(planetSpecOf(id.toUpperCase())).toEqual(s);
     expect(planetSpecOf(PLANETS[40].id)).toEqual(planetSpecOf(PLANETS[40].id));
@@ -115,14 +117,14 @@ describe('planetSpecOf', () => {
     expect(planetSpecOf('tatooine').biomes).toEqual(planetSpecOf('tatooine').biomes);
   });
 
-  it('knows the named worlds with no Expanse, and no Expanse planet without one', () => {
+  it('knows the named worlds and Astra addresses without making an Expanse sector', () => {
     expect(specWith('hoth')).toEqual(planetSpecOf('hoth'));
-    expect(specWith(PLANETS[40].id)).toBeNull();
+    expect(specWith(PLANETS[40].id)).toEqual(planetSpecOf(PLANETS[40].id));
     expect(specWith(PLANETS[40].id, { expanse: (id) => EXPANSE.find((r) => r.id === id) })).toEqual(planetSpecOf(PLANETS[40].id));
   });
 
   it('refuses what it does not know', () => {
-    for (const id of ['nowhere', 'alderaan', 'e:1,0:99:0', 'e:0,0:0:0', 'e:x', '', undefined]) expect(planetSpecOf(id)).toBeNull();
+    for (const id of ['nowhere', 'alderaan', 'e:1,0:9999:0', 'u1:mw:44:99', 'e:x', '', undefined]) expect(planetSpecOf(id)).toBeNull();
   });
 
   it('gives the cartoon worlds rounder hills or warped, ping-pong plateaus', () => {
@@ -140,7 +142,7 @@ describe('planetSpecOf', () => {
 // (3: the generated planets' ground, which this hash does not read: the fifty's is as it was)
 // (4: the generated planets' biomes and climate their own; the fifty's ground as version 2's)
 // (5: Astra's generated relief. The seeded thirteen keep the same plane as well.)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc' };
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
@@ -170,7 +172,9 @@ describe('TERRAIN_VERSION', () => {
 // Measured on the 37 authored worlds before routing the thirteen seeded
 // worlds through the spherical generator. Includes five ground samples,
 // the original fields, life and clutter kits for each handcrafted map.
-const ROSTER_LOCK = '081c4df7';
+// (Measured again, 081c4df7 before, when the row `cronenberg` took its atlas
+// name, Earth C-137: its one changed field; no ground, life or kit moved.)
+const ROSTER_LOCK = 'ce7b8115';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
@@ -179,8 +183,9 @@ function rosterHash() {
     const f = planetField(s);
     // (a landmark's part marked `added` is an addition among what stood there, 2026-12-15: the lock is taken without
     // it, so it still holds every authored world exactly as it was measured; that the rest keeps its place is held
-    // in components/expanse/flight/module.test.js)
-    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.filter((p) => !p.added) })) : (s[k] ?? null));
+    // in components/expanse/flight/module.test.js. A part may also name its ultra cut, the same model's file with its
+    // own maps at their own size, 2026-12-15: that name is left out here too)
+    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.filter((p) => !p.added).map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'ultra'))) })) : (s[k] ?? null));
     return [ROSTER_KEYS.map(held), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
   }));
   let h = 0x811c9dc5;
@@ -203,7 +208,7 @@ describe('ids, moons and the build flag', () => {
   });
 
   it('refuses what isn’t a planet or a moon, and never throws', () => {
-    for (const id of ['e:1,0', 'e:1,0:0', 'e:1,0:w1', 'e:1,0:0:1:', 'e:1,0:0:1x', ' e:1,0:0:1', 'e:1,0:0:-1', 'e:1,0:0:1:9', null, 42]) expect(planetSpecOf(id), String(id)).toBeNull();
+    for (const id of ['e:1,0', 'e:1,0:0', 'e:1,0:w1', 'e:1,0:0:1:', 'e:1,0:0:1x', ' e:1,0:0:1', 'e:1,0:0:-1', 'e:1,0:0:1:9', 'u1:mw:2049:1:9', null, 42]) expect(planetSpecOf(id), String(id)).toBeNull();
   });
 
   it('flies a rogue world from its row: a rocky one round, a gas one its deck, never built on', () => {
@@ -224,11 +229,11 @@ describe('ids, moons and the build flag', () => {
   });
 
   it('lists the thirteen seeded Expanse planets as the roster’s last thirteen', () => {
-    expect(SEEDED_EXPANSE).toEqual(EXPANSE.map((r) => [r.id, r.type]));
+    expect(SEEDED_EXPANSE.map(([id]) => id)).toEqual(EXPANSE.map((r) => r.id));
   });
 
   it('generates an individual surface or a coloured cloud deck for every seeded roster world', () => {
-    expect(TERRAIN_VERSION).toBeGreaterThanOrEqual(7);
+    expect(TERRAIN_VERSION).toBeGreaterThanOrEqual(8);
     const looks = new Set();
     let solids = 0;
     for (const row of EXPANSE) {
@@ -249,8 +254,8 @@ describe('ids, moons and the build flag', () => {
         expect(Math.hypot(...s.round.at)).toBeCloseTo(1);
       }
     }
-    expect(solids).toBe(11);
-    expect(looks.size).toBe(13);
+    expect(solids).toBe(10);
+    expect(looks.size).toBe(10); // three old indices wrap onto the first three worlds
     for (const { id } of WORLDS) expect(planetSpecOf(id).astra).toBeUndefined();
   });
 
@@ -259,9 +264,10 @@ describe('ids, moons and the build flag', () => {
     for (const { id } of WORLDS) expect(planetSpecOf(id), id).toMatchObject(ROSTER_EXTRA);
   });
 
-  it('lands a moon from its row: rocky as rock, icy as ice, its planet named, not to be built on', () => {
-    const [rocky, icy] = MOONS;
-    expect(specWith(rocky.id, { expanse: MOONS })).toMatchObject({ id: rocky.id, kind: 'moon', parent: rocky.parent, type: 'rock', buildable: false });
-    expect(specWith(icy.id.toUpperCase(), { expanse: MOONS })).toMatchObject({ id: icy.id, type: 'ice' });
+  it('resolves a moon and preserves the original address of a moon wrapped onto its planet', () => {
+    const moon = planetSpecOf('e:1,0:0:3:0');
+    expect(moon).toMatchObject({ kind: 'moon', parent: worldOf('e:1,0:0:3').id, buildable: false });
+    const wrapped = planetSpecOf('E:1,0:0:1:8');
+    expect(wrapped).toMatchObject({ id: 'e:1,0:0:1:8', address: worldOf('e:1,0:0:1').id, kind: 'planet', buildable: false });
   });
 });

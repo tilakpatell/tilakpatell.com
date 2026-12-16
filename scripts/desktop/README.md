@@ -206,6 +206,16 @@ run and what the numbers decide.
 
 ## Proofs on the desktop's GPU
 
+**A script proof's contract** (`node scripts/desktop/proof.mjs` prints it):
+
+1. Write every picture under `process.env.OUT`: the runner collects only those, and a pass with no picture is a failure.
+2. Import local files by file URL (`pathToFileURL`), never a bare Windows path: the desktop is Windows.
+3. Finish inside 40 minutes: the runner stops a script at 40.
+4. Take the browser from `process.env.CHROME` (and `BASE` for the served build): the desktop's own Edge on the GPU.
+5. Check it first: `node scripts/desktop/proof.mjs script --ref <branch> --script <name> --dry-run` runs the Windows preflight here, in seconds.
+
+The workflow keeps only the newest waiting run per ref + proof + script (its concurrency group): asking again replaces the one still waiting. `node scripts/desktop/proof.mjs queue` lists what runs on the desktop and what waits, oldest first; a failed run says so in one line (its run, the step) on the ref's open pull request.
+
 A branch drawn on the RTX 5090 instead of the cloud's software GL: a
 picture at 4K, a frame time, or a lane's own shot or measure script, in Edge
 on the chip (ANGLE on Direct3D 11, WebGPU on). One script does it on the
@@ -333,6 +343,21 @@ node scripts/desktop/ask.mjs qwen ship-lint \
 gh workflow run qwen.yml -f name=… -f task=… -f files=… -f proof="a | b" -f docs="none, …"   # the same, from the Actions tab's form
 ```
 
+Cheaper ways to ask, from any session:
+
+```
+node scripts/desktop/ask.mjs qwen NAME --from task.md --files … --proof … --docs …   # the task's words from a file
+node scripts/desktop/ask.mjs qwen --batch tasks.json                                 # several at once: [{ name, task, files, proof, docs, … }] or JSON lines
+node scripts/desktop/ask.mjs qwen NAME … --wait [MINUTES]                            # follow it and print its end: the PR, the answer or the failure
+```
+
+Two more kinds of task, by `--mode` (or `mode:` in the body):
+
+- **`answer`**: a question only the desktop can answer (the GPU's state, a file there, a quick measurement). The worker looks with the same tools, changes nothing in its checkout, and its answer (with every command it ran) is the issue's closing comment. No proof or docs needed: `ask.mjs qwen gpu-now --mode answer --task "How much VRAM is free, and what holds it?" --wait`.
+- **`picture`**: pictures and numbers on the real GPU, with **no model at all** (no tokens). The job runs `scripts/desktop/proof-run.mjs` (the desktop proofs' runner) with `--ref` and the `--picture` arguments, keeps `result.json` and the pictures as the run's artifact, and comments what it found (pass, the GPU, the renderers, context lost, blank pictures, VRAM, and that a frame time beside the loaded model is not a performance measurement) on the issue and, with `--pr N`, on that lane's pull request. It never judges a picture: the lane does. `ask.mjs qwen hoth-sheet --mode picture --ref claude/x --picture "--proof sheet --routes /universe --levels ultra,low" --pr 2711`.
+
+A code task's draft reads in the reviewer's order: the task as given, what the worker says it did, the diff, the proof's output, the tally, and every command it ran and file it wrote on the desktop (also the run's `commands.log`). `--effort low|medium|high` sets the model's reasoning effort (low by default: it is quicker).
+
 The issue's body, if you write it by hand (label `qwen`): `files:`, one
 `proof:` a line, `docs:`, optional `rules:` lines and `turns: 80  minutes: 50`,
 then a line `task:` and the task in as many lines as it takes. Status:
@@ -373,8 +398,11 @@ machine (a relative one is in the checkout). Publishing stays the job's:
 and gh's token are blanked from anything it is shown.
 
 **Finding the server.** Nothing about it is in the repository, an issue or
-a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the runner's
-environment (its `.env`), else finds the running `llama-server` processes,
+a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the repository's
+Actions variable and secret of those names (Settings, Secrets and variables,
+Actions), or from the runner's environment (its `.env`); an empty one counts
+as unset. With no `QWEN_KEY` it takes llama-server's own `LLAMA_API_KEY`,
+from its environment or the user's and machine's saved ones. Then it finds the running `llama-server` processes,
 tries each port one really listens on (a port set by `LLAMA_ARG_PORT` is not
 on its command line) and the `--port` its command line names, with the
 `--api-key` (or `--api-key-file`) from there or `QWEN_KEY`, on `127.0.0.1`.

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ORBIT_MAP_FIRST, ORBIT_MAP_SIZE, PLANE_WINDOW, RELIEF_GAIN, bakeOrbitMap, bakeOrbitStrip, groundColour, hasFirstMap, orbitMapSize } from './orbitMap';
 import { planetField } from './field';
+import { astraSpecOf } from './astraSpec';
+import { heightOn } from './hosted';
 import { chartedAt } from './generated';
 import { SLOPE_STEP, sphereField } from './sphereField';
 import { dirOfUv, uvOfDir } from './sphere';
-import { planetSpecOf as specWith } from './planetSpec';
+import { rowSpecOf as specWith } from './planetSpec';
 import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated';
-import { EXPANSE, PLANETS, planetSpecOf } from './fixtures/expanse.js';
+import { EXPANSE, PLANETS, SAMPLE, planetSpecOf, rowSpecOf } from './fixtures/expanse.js';
 
 // Recorded before moving the 13 Expanse worlds to generated terrain.
 const AUTHORED_ORBIT = '758ef9b6';
@@ -16,9 +18,31 @@ const lookup = lookupOf(rows);
 const round = rows.filter((r) => ['rock', 'ice', 'ocean', 'forest'].includes(r.type)).slice(0, 4).map((r) => specWith(r.id, { expanse: lookup }));
 
 describe('bakeOrbitMap', () => {
+  it('uses Astra’s own heights for an ocean planet and a moon, including the water at the datum', () => {
+    const width = 48, height = 24;
+    for (const id of ['u1:mw:0:2', 'u1:mw:0:3:0']) {
+      const spec = astraSpecOf(id);
+      const map = bakeOrbitMap(spec, { width, height });
+      let wet = 0;
+      for (let i = 0; i < width * height; i++) {
+        const dir = dirOfUv((i % width + 0.5) / width, (Math.floor(i / width) + 0.5) / height);
+        const h = heightOn(spec.hosted, dir);
+        const water = spec.water && h <= spec.water.level;
+        if (water) wet++;
+        expect(map.rgba[i * 4 + 3]).toBe(water ? 0 : 255);
+        expect(map.biome[i]).toBe(0);
+      }
+      if (spec.water) expect(wet).toBeGreaterThan(0);
+      expect(wet).toBeLessThan(width * height);
+      expect(map.relief.some((v, i) => i % 4 < 2 && v !== 128)).toBe(true);
+      const strip = bakeOrbitStrip(spec, { width, height, start: 7, rows: 4 });
+      for (const k of ['rgba', 'relief']) expect(strip[k]).toEqual(map[k].slice(7 * width * 4, 11 * width * 4));
+    }
+  });
+
   it('samples the actual land in every high-resolution strip, including the seams and both poles', () => {
     const size = { width: 44, height: 22 };
-    for (const spec of [round[0], round[2], planetSpecOf('e:1,0:0:1')]) {
+    for (const spec of [round[0], round[2], rowSpecOf('e:1,0:0:1')]) {
       const reference = bakeOrbitMap(spec, size);
       const all = bakeOrbitStrip(spec, { ...size, start: 0, rows: size.height });
       expect(all.biome).toEqual(reference.biome);
@@ -169,16 +193,35 @@ describe('bakeOrbitMap', () => {
     expect((h >>> 0).toString(16).padStart(8, '0')).toBe(AUTHORED_ORBIT);
   });
 
-  it('bakes unique colours for all thirteen Expanse worlds and distinct relief for every solid world', () => {
+  it('bakes unique colours for the thirteen historical samples and distinct relief for every solid world', () => {
     const colour = new Set(), relief = new Set();
-    for (const { id } of EXPANSE) {
-      const spec = planetSpecOf(id);
+    for (const { id } of SAMPLE) {
+      const spec = rowSpecOf(id);
       const map = bakeOrbitMap(spec, { width: 32, height: 16 });
       colour.add(map.rgba.join(','));
       if (!spec.soft) relief.add(map.relief.join(','));
     }
     expect(colour.size).toBe(13);
     expect(relief.size).toBe(11);
+  });
+
+  it('gives the thirteen saved addresses their Astra maps, sharing only when old slots coincide', () => {
+    const size = { width: 32, height: 16 };
+    const worlds = new Set(), solids = new Set(), colour = new Set(), relief = new Set();
+    expect(EXPANSE).toHaveLength(13);
+    for (const { id } of EXPANSE) {
+      const spec = planetSpecOf(id);
+      const map = bakeOrbitMap(spec, size);
+      expect(map).toEqual(bakeOrbitMap(astraSpecOf(spec.address), size));
+      worlds.add(spec.address);
+      colour.add(map.rgba.join(','));
+      if (!spec.soft) {
+        solids.add(spec.address);
+        relief.add(map.relief.join(','));
+      }
+    }
+    expect(colour.size).toBe(worlds.size);
+    expect(relief.size).toBe(solids.size);
   });
 
   it('shows sea where an ocean world has it, and land too', () => {
@@ -207,8 +250,8 @@ describe('bakeOrbitMap', () => {
   });
 
   it('carries different seas into a native 4K row without moving a coastline or changing land', () => {
-    const spec = planetSpecOf('e:1,0:0:1'); // Selimo
-    const { shallow, deep, clear } = planetSpecOf('e:1,0:1:1').water; // Seritiai
+    const spec = rowSpecOf('e:1,0:0:1'); // Selimo
+    const { shallow, deep, clear } = rowSpecOf('e:1,0:1:1').water; // Seritiai
     const size = { width: 4096, height: 2048, start: 1024, rows: 1, skinReady: true };
     const a = bakeOrbitStrip(spec, size);
     const b = bakeOrbitStrip({ ...spec, water: { ...spec.water, shallow, deep, clear } }, size);
