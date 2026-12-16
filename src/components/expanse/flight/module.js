@@ -332,7 +332,8 @@ export default {
     const albedo = albedoOf(siteOf(spec).ground.palette);
     const exposure0 = renderer.toneMappingExposure;
     // (the light on a sunward face at an hour's look, clear of any weather)
-    const litOf = (look) => faceLight({ sun: lumaOf(linearOf(look.light.colour)) * look.light.strength, sunEl: Math.asin(Math.max(-1, Math.min(1, look.sun.h))), sky: lumaOf(linearOf(look.light.sky)) * look.light.skyStrength });
+    // (a look with no sun, a world with no star of its own: lit as a sun under the horizon, never a failed frame)
+    const litOf = (look) => faceLight({ sun: lumaOf(linearOf(look.light.colour)) * look.light.strength, sunEl: look.sun ? Math.asin(Math.max(-1, Math.min(1, look.sun.h))) : -Math.PI / 2, sky: lumaOf(linearOf(look.light.sky)) * look.light.skyStrength });
     // (the planet's own noon, the spot under the sun: what the day's exposure opens against)
     const noonLit = turning ? litOf(view.lookFor(spec.round.at)) : 0;
     const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
