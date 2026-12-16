@@ -1,0 +1,7 @@
+# A hosted planet's ship and walker touch Astra's own height
+
+**A hosted planet's ship and walker touch Astra's own height** (2026-12-16, `claude/hosted-contact-on-the-height`, on #3042). `src/components/expanse/flight/hosted/contact.js`'s `groundOf` gives the flight its `groundAt`: the leaf drawn where the site draws the ground itself, and on a hosted planet the field, which is Astra's own function, the one its picture is marched from.
+
+- Why. On a hosted planet the leaves are not drawn: they are a coarser copy of Astra's ground (4 m a triangle on High and Ultra, 8 m on Low and Mid). With relief on, the middle of a leaf's edge stands off the true ground by 3 cm (Pelara), 7 cm (Ossa) and 2 cm (Kora) at the median, 39, 54 and 10 cm at the 95th centile and up to 1.19, 1.17 and 0.22 m, at 4 m; at 8 m, up to 2.31, 2.09 and 0.50 m (400 edges a site, `terrainHeight` against the mean of an edge's ends). A walker on the leaf floats or sinks by that much in Astra's picture.
+- The crash, the respawn after one and the dev hooks (`__FLIGHT__.groundUnder`, `landing.walker.under`) read the same ground. On a hosted planet it is always there, so a crash no longer waits for a leaf.
+- Not changed: the site's clutter and landmarks are still seated on the leaf, the camera's floor (`topUnder`) and the hiding (`hosted/depth.js`) still follow it (`docs/superpowers/left/orbit-planets/astra-ground-relief-dunes-and-cover-are-on-what-is-owed.md`).

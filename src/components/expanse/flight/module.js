@@ -73,6 +73,7 @@ import { createPlanetWeather } from './weather';
 import { createSnowAir } from './snowAir';
 import { createSnowSky } from './snowSky';
 import { createHostedAstra } from './hosted/astra';
+import { groundOf } from './hosted/contact';
 import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
@@ -300,10 +301,11 @@ export default {
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
     const field = planetField(spec);
-    const groundAt = (x, z) => {
-      const h = ground.heightUnder(x, z);
-      return Number.isFinite(h) ? h : field.heightAt(x, z);
-    };
+    // (what a ship and a walker touch: the leaf drawn, and on a hosted planet Astra's own height: ./hosted/contact.js)
+    const groundAt = groundOf(spec, ground, field);
+    // (the ground a crash meets and a respawn rises from: what is drawn, which on a hosted planet is Astra's own
+    // height and always there; elsewhere the leaf, NaN until it is in)
+    const drawnUnder = spec.hosted ? groundAt : (x, z) => ground.heightUnder(x, z);
     // the chase camera kept over the ground drawn and the rocks and trees on it, never inside one
     // (CAM_PAD wider than each, for the lens's own reach); where nothing is drawn, the field's ground
     view.setFloor((x, z, y, pad = CAM_PAD) => {
@@ -632,7 +634,7 @@ export default {
           at: () => landing.at(),
           teleport: (x, z) => landing.teleport(x, z),
           depth: () => ground.depthUnder(...here()),
-          under: () => ground.heightUnder(...here()),
+          under: () => drawnUnder(...here()),
         },
       },
       shared,
@@ -752,7 +754,7 @@ export default {
         // where that isn't in yet, the ship holds still a frame and asks again
         if (down) {
           ground.update(ship);
-          const h = ground.heightUnder(ship.x, ship.z);
+          const h = drawnUnder(ship.x, ship.z);
           if (Number.isFinite(h)) {
             ship = { ...ship, y: h + RESPAWN_UP, pitch: 0, roll: 0, speed: restartSpeed };
             down = false;
@@ -782,7 +784,7 @@ export default {
         sync();
         if (!out) ground.update(run ? run.focus(ship, landing.phase) : ship);
         // (a crash only on ground drawn: what isn't in yet can't be hit)
-        const g = ground.heightUnder(ship.x, ship.z);
+        const g = drawnUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
         // (a wonder flown into is a crash as the ground is; through an arch's gap is clear)
         const struck = landing.phase === 'fly' ? (wonders.hit(ship) ?? (view.landmarks?.hit(ship) ? 'A building' : null)) : null;
@@ -930,7 +932,7 @@ export default {
       // (the planet's wonders round the ship: which kinds, how many placed)
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
-      groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      groundUnder: () => drawnUnder(ship.x, ship.z),
       // (the ground drawn at any point, the field's where none is in, and where the scene's origin is:
       // scripts/ground-seat-check.mjs holds everything placed to it)
       heightAt: (x, z) => groundAt(x, z),
