@@ -17,13 +17,16 @@
 // Occlusion, roughness and metal are one map (glTF's order: R, G, B), on the
 // colour's own UV, at the colour's size (2,048; the light cut 1,024): nothing is
 // made bigger than it was made. The normal map is 4,096 on the full cut (the
-// bake's own size) and 1,024 on the light cut.
+// bake's own size); the light cut has none (its budget, below).
 //
 // And the light cut's nose: its simplifier took the xwing_nose surface (the power
 // coupling behind the cockpit and the cap on the nose's tip) from 2,456 faces to
 // 41. It gets the full cut's own back.
 //
-//   node scripts/xwing-maps.mjs <folder of bakes> [hi,lo]
+//   node scripts/xwing-maps.mjs <folder of bakes> [hi,lo] [--nose-only]
+//
+// --nose-only: the light cut's nose and nothing else. The maps wait on the galaxy's arrival budget
+// (models.test.js): High had about 100 KB under its 28 MB, and the full cut's maps are several MB.
 //
 // The folder holds bake.py's PNGs: hi-<material>-{normal,ao,emit}.png (from
 // hero/xwing.glb) and lo-<material>-{normal,ao,emit}.png (from hero/xwing.lo.glb).
@@ -40,7 +43,11 @@ import { GENERATOR } from './lib/lighter-cuts.mjs';
 const ROOT = join(import.meta.dirname, '..');
 const HERO = join(ROOT, 'public/models/galaxy/hero');
 export const HULL = ['xwing_fuselage', 'xwing_wings'];
-export const CUTS = { hi: { file: 'xwing.glb', normal: 4096, orm: 2048 }, lo: { file: 'xwing.lo.glb', normal: 1024, orm: 1024 } };
+// (the light cut within its arrival's budget, models.test.js: 5 MB at Low, 9 at Mid, where it is counted twice,
+// as the lighter cut and as the row's own `mid`, so a byte on it costs two. It keeps its occlusion-metal-rough at
+// 1,024, WebP quality 75 (a mean error under 3 of 255 a channel), the layer that reads at the range it is drawn;
+// a normal map, even at 512 (71 KB), put Mid over. normal 0: none.)
+export const CUTS = { hi: { file: 'xwing.glb', normal: 4096, orm: 2048, q: [95, 92] }, lo: { file: 'xwing.lo.glb', normal: 0, orm: 1024, q: [0, 75] } };
 
 const smooth = (x, lo, hi) => {
   const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
@@ -121,12 +128,12 @@ async function io() {
 }
 
 // one cut's hull dressed in its maps
-async function dress(nio, cut, bakes, nose) {
+async function dress(nio, cut, bakes, nose, { maps = true } = {}) {
   const file = join(HERO, CUTS[cut].file);
   const doc = await nio.read(file);
   await doc.transform(dequantize());
-  const { normal: N, orm: O } = CUTS[cut];
-  for (const m of doc.getRoot().listMaterials().filter((m) => HULL.includes(m.getName()))) {
+  const { normal: N, orm: O, q: [nq, oq] } = CUTS[cut];
+  for (const m of doc.getRoot().listMaterials().filter((m) => maps && HULL.includes(m.getName()))) {
     const name = m.getName();
     const colour = m.getBaseColorTexture();
     const c = await raw(colour.getImage(), O, 3);
@@ -141,12 +148,14 @@ async function dress(nio, cut, bakes, nose) {
       px[i * 3 + 1] = Math.round(rough[i] * 255);
       px[i * 3 + 2] = Math.round(metal[i] * 255);
     }
-    const ormTex = doc.createTexture(`${name}_orm`).setMimeType('image/webp').setImage(await webp(px, O, O, 92));
-    const nm = await raw(await sharp(join(bakes, `${cut}-${name}-normal.png`)).toBuffer(), N, 3);
-    const nTex = doc.createTexture(`${name}_normal`).setMimeType('image/webp').setImage(await webp(nm.data, N, N, 95));
+    const ormTex = doc.createTexture(`${name}_orm`).setMimeType('image/webp').setImage(await webp(px, O, O, oq));
     const uv = m.getBaseColorTextureInfo().getTexCoord();
-    m.setNormalTexture(nTex).setOcclusionTexture(ormTex).setMetallicRoughnessTexture(ormTex);
-    m.getNormalTextureInfo().setTexCoord(uv);
+    if (N) {
+      const nm = await raw(await sharp(join(bakes, `${cut}-${name}-normal.png`)).toBuffer(), N, 3);
+      m.setNormalTexture(doc.createTexture(`${name}_normal`).setMimeType('image/webp').setImage(await webp(nm.data, N, N, nq)));
+      m.getNormalTextureInfo().setTexCoord(uv);
+    }
+    m.setOcclusionTexture(ormTex).setMetallicRoughnessTexture(ormTex);
     m.getOcclusionTextureInfo().setTexCoord(uv);
     m.getMetallicRoughnessTextureInfo().setTexCoord(uv);
     // (the map is the value: the factors multiply it)
@@ -180,7 +189,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const full = await nio.read(join(HERO, CUTS.hi.file));
   await full.transform(dequantize());
   for (const cut of (process.argv[3] ?? 'hi,lo').split(',')) {
-    const { file, bytes } = await dress(nio, cut, bakes, cut === 'lo' ? full : null);
+    const { file, bytes } = await dress(nio, cut, bakes, cut === 'lo' ? full : null, { maps: !process.argv.includes('--nose-only') });
     console.log(`${(bytes / 1e6).toFixed(2)} MB  ${file}`);
   }
 }

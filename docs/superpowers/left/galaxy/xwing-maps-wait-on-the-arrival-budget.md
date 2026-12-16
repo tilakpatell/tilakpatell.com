@@ -1,0 +1,5 @@
+# Put the X-wing's baked maps in its files once the arrival budget allows
+
+The X-wing's hull maps are made ([the asset](../../../assets/hero-ships.md#the-baked-maps)): a normal map baked from charles.woods's 1,003,732-face original (4,096), and occlusion, roughness and metal as one map (2,048), from the cut's own geometry and its own colour. They are not in `hero/xwing.glb` or `hero/xwing.lo.glb`. The galaxy's first arrival (`galaxy/models.test.js`, the Destroyer, the corvette, the X-wing and the interceptor) is held under 28 MB at High and Ultra, which had about 100 KB to spare on 2026-12-16: the light cut's 210 KB of maps alone put High at 28.11 MB. Mid counts the light cut twice, as the lighter cut and as its row's `mid` (one URL, fetched once).
+
+Needs a ruling: the owner raises the High and Ultra cap and Mid's double count goes; or the maps load as a sidecar after the arrival, as the hull plates do. Then `node scripts/xwing-maps.mjs <folder of bakes>` (without `--nose-only`) puts them in, and `FINISH`'s flat paint steps aside on its own (it only takes a hull without a metal-rough map).
