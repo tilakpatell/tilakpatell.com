@@ -1,0 +1,248 @@
+{
+ "species": "Black spruce",
+ "latin": "Picea mariana",
+ "author": "PlantCatalog",
+ "licence": "CC BY 4.0",
+ "sizes": [
+  4096,
+  2048
+ ],
+ "materials": {
+  "bark-1": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 4096,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "branch": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "trunk-cut": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "colour": [
+    0.093,
+    0.0788,
+    0.0687
+   ],
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "fol-1": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "fol-1-dying": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "fol-1-dead": {
+   "cutout": true,
+   "roughness": 1,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "fol-2-long": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "fol-2-short": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "fol-2-short-dying": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "fol-2-short-dead": {
+   "cutout": true,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "brch-dead": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "brch-cut-02": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 512,
+   "sizes": [
+    2048
+   ]
+  },
+  "bark-2": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 4096,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "fol-2-long-dead": {
+   "cutout": true,
+   "roughness": 1,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  }
+ },
+ "forms": {
+  "forest-1": {
+   "role": "juvenile tree in a closed stand",
+   "source": "61f8684460e84642828926daa0669e7f",
+   "triangles": {
+    "near": 73956,
+    "mid": 12899,
+    "far": 2155
+   },
+   "height": 4.08,
+   "spread": 1.27,
+   "foot": 0
+  },
+  "forest-2": {
+   "role": "adult tree in a closed stand",
+   "source": "97d859df746444629e0a404de2948981",
+   "triangles": {
+    "near": 110647,
+    "mid": 19253,
+    "far": 3219
+   },
+   "height": 7.57,
+   "spread": 1.56,
+   "foot": 0
+  },
+  "forest-3": {
+   "role": "mature tree in a closed stand",
+   "source": "3232c3022f2947b7999de0941ede5653",
+   "triangles": {
+    "near": 156444,
+    "mid": 27255,
+    "far": 4517
+   },
+   "height": 11.22,
+   "spread": 1.72,
+   "foot": 0
+  },
+  "forest-4": {
+   "role": "old tree in a closed stand",
+   "source": "6d5a1c8af0c14b329e9ed22b8f3bcbb1",
+   "triangles": {
+    "near": 195773,
+    "mid": 34093,
+    "far": 5690
+   },
+   "height": 13.67,
+   "spread": 1.6,
+   "foot": 0
+  },
+  "forest-5": {
+   "role": "old boreal tree",
+   "source": "427c20903d2244a08579a5c35d2fc96b",
+   "triangles": {
+    "near": 251942,
+    "mid": 46356,
+    "far": 7627
+   },
+   "height": 14.85,
+   "spread": 2.35,
+   "foot": 0
+  },
+  "open-5": {
+   "role": "old open-grown tree",
+   "source": "8ebbff34d0be40498308eeca5b6ddb2f",
+   "triangles": {
+    "near": 252191,
+    "mid": 46399,
+    "far": 7712
+   },
+   "height": 9.55,
+   "spread": 2.79,
+   "foot": -0.03
+  },
+  "snag": {
+   "role": "standing dead mature tree",
+   "source": "005a861735254a8fb416c7deb58a3198",
+   "triangles": {
+    "near": 112539,
+    "mid": 19664,
+    "far": 3060
+   },
+   "height": 9.16,
+   "spread": 1.3,
+   "foot": 0
+  },
+  "stump": {
+   "role": "broken trunk base",
+   "source": "8422cbfa49cd4e258ab93f072cd1b9d5",
+   "triangles": {
+    "near": 5538,
+    "mid": 1089,
+    "far": 580
+   },
+   "height": 0.21,
+   "spread": 0.33,
+   "foot": 0
+  }
+ }
+}
