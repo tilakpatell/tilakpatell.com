@@ -19,3 +19,7 @@
   - The noon sky light is more than twice as blue as red: 2.27, from 3.58.
   - A clear day sees 30 to 60 km, where the old test said past 100 km.
   - The flight's closed-form air keeps over half of a hill 5 km off, as Koschmieder's 0.58 for 36 km says.
+- **Found by it.** In the measured haze, light scattered more than once is most of the low sky: 2.5 times the single at noon near the horizon, and 20 times at sunset looking away. The tables' higher orders give 55 to 85 % of it there. Neither their quadrature nor delta-scaling is the cause.
+  - `tests/air-tables.mjs` holds the measured worsts, so a loss fails: at noon and on the limb within 1.3 and 1.15, a low sun near the horizon within 1.9, below it 2.6.
+  - The fix to try is `docs/superpowers/left/orbit-planets/astra-air-tables-higher-orders-in-measured-haze.md`.
+  - The looking-down references were re-traced on the measured air (the test's own tracer, 60,000 paths a channel).

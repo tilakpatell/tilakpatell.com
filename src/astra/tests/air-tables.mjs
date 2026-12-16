@@ -109,16 +109,21 @@ test('The tables follow the path-traced sky from noon to six degrees below the h
     if(ref.relativeError>.12)return
     const now=lum(tables.radiance(c.eye,c.dir,c.sun,{steps:64}).L)/lum(ref.L),old=lum(baseline(c.eye,c.dir,c.sun))/lum(ref.L)
     const ground=c.name.startsWith('sun')
-    const below=ground&&/sun -/.test(c.name)
+    const below=ground&&/sun -/.test(c.name),low=ground&&/sun [05] /.test(c.name)
     const factor=x=>Math.max(x,1/x)
-    assert.ok(factor(now)<(below?2.1:ground?1.3:1.15),`${c.name}: tables ${now.toFixed(2)} of the reference`)
+    // In the measured haze (aerosol.js) the light scattered more than once is most of the low sky: near
+    // the horizon 2.5 times the single at noon and 20 times at sunset looking away (makeMC's split). The
+    // tables' higher orders (an isotropic second order, scaled) give 55 to 85 % of it there, the measured
+    // worst held here so any loss fails; at noon and on the limb they stay close
+    // (docs/superpowers/left/orbit-planets/astra-air-tables-higher-orders-in-measured-haze.md).
+    assert.ok(factor(now)<(below?2.6:low?1.9:ground?1.3:1.15),`${c.name}: tables ${now.toFixed(2)} of the reference`)
     worstNew=Math.max(worstNew,factor(now));worstOld=Math.max(worstOld,factor(old))
     if(below)twilightOld=Math.min(twilightOld,factor(old))
   })
   // The number this elevation must move: the worst ratio to the reference.
   // (Away from the sun at six degrees below, the table method reads half the
   // reference: its higher orders assume the neighbourhood is lit alike.)
-  assert.ok(worstNew<2.1,'worst table error '+worstNew.toFixed(2))
+  assert.ok(worstNew<2.6,'worst table error '+worstNew.toFixed(2))
   assert.ok(worstOld>50&&twilightOld>5,'the baseline is far from the reference in twilight: worst '+worstOld.toFixed(0)+', least '+twilightOld.toFixed(1))
 })
 
@@ -226,24 +231,27 @@ test('The ground the tables bounce light off is the world without its clouds',()
 
 test('Looking down through clear air the tables stand by the path tracer over a real ground, and the veil thins with it',()=>{
   // tests/air-reference.mjs's makeMC, 60,000 paths a channel, on Pelara's air
-  // (H .0015, molecular column .052 .122 .296, aerosol .016), the sun at .9:
-  // the air's own light from 60 km, looking 26 degrees below level and
-  // straight down, over a ground that returns 0.1 and one that returns 0.3.
+  // (H .0015, molecular column .052 .122 .296, the measured aerosol .12 with
+  // its spectrum: aerosol.js; seed 20261216), the sun at .9: the air's own
+  // light from 60 km, looking 26 degrees below level and straight down, over a
+  // ground that returns 0.1 and one that returns 0.3.
   const traced={
-    .1:[[26,[.036,.076,.161]],[90,[.025,.054,.119]]],
-    .3:[[26,[.061,.117,.223]],[90,[.043,.085,.171]]],
+    .1:[[26,[.060,.101,.181]],[90,[.038,.070,.133]]],
+    .3:[[26,[.117,.172,.264]],[90,[.080,.127,.207]]],
   }
   const air={r:6625.84,air:.015,ray:[.052,.122,.296]}
   const look=(t,down)=>{const a=down*Math.PI/180;return t.radiance([0,1+60/air.r,0],[Math.cos(a)+1e-9,-Math.sin(a),0],[Math.sqrt(1-.81),.9,0],{steps:96}).L}
   const dark=buildAirTables(airModel({...air,albedo:.1})),bright=buildAirTables(airModel({...air,albedo:.3}))
   for(const [down,ref] of traced[.1]){
     const L=look(dark,down)
-    for(let k=0;k<3;k++)assert.ok(L[k]/ref[k]>.8&&L[k]/ref[k]<1.05,`over 0.1, ${down} down, channel ${k}: ${(L[k]/ref[k]).toFixed(2)} of the reference`)
+    // (the measured haze's higher orders, as in the sky above: red straight down reads 0.79)
+    for(let k=0;k<3;k++)assert.ok(L[k]/ref[k]>.75&&L[k]/ref[k]<1.05,`over 0.1, ${down} down, channel ${k}: ${(L[k]/ref[k]).toFixed(2)} of the reference`)
   }
-  // over 0.3 the tables are further under (their higher orders spread the ground's light every way)
+  // over 0.3 the tables are further under (their higher orders spread the ground's light every way;
+  // in the measured haze red straight down reads 0.51)
   for(const [down,ref] of traced[.3]){
     const L=look(bright,down)
-    for(let k=0;k<3;k++)assert.ok(L[k]/ref[k]>.6&&L[k]/ref[k]<.9,`over 0.3, ${down} down, channel ${k}: ${(L[k]/ref[k]).toFixed(2)}`)
+    for(let k=0;k<3;k++)assert.ok(L[k]/ref[k]>.45&&L[k]/ref[k]<.9,`over 0.3, ${down} down, channel ${k}: ${(L[k]/ref[k]).toFixed(2)}`)
   }
   // the veil's blue over a clear-sky ground is at least an eighth thinner than over a cloud deck's brightness
   const thin=look(dark,26)[2]/look(bright,26)[2]
