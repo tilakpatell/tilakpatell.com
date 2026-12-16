@@ -3,6 +3,8 @@
 // Two float textures: a directory with a texel a block, and the lots, four
 // texels each. Everything is in the district's grid frame: metres from the
 // district's centre, turned by the pattern's angle, z up from its ground.
+import { shaftIn } from './city.js';
+import { stackOf } from './decks.js';
 import { TIERS } from './massing.js';
 import { AVENUE } from './streets.js';
 import { blockOf } from './tables.js';
@@ -21,14 +23,14 @@ export function blockRange(district) {
 }
 
 // `{ dir, dirSize, lots, lotsSize, count, uniforms }`: `dir` is RGBA32F, a texel
-// a block (first lot, lot count, tallest roof, open); `lots` is RGBA32F,
+// a block (first lot, lot count, tallest roof, 1 when open plus 2 when its solid under the surface stands); `lots` is RGBA32F,
 // LOTS_WIDE across, `LOT_TEXELS` a lot in reading order.
 export function packDistrict(district, g, ground) {
   const range = blockRange(district), { bi0, bj0, ni, nj } = range;
   const dir = new Float32Array(ni * nj * 4), rows = [];
   for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
     const block = blockOf(district, bi0 + i, bj0 + j, g, ground), at = (j * ni + i) * 4;
-    dir[at] = rows.length; dir[at + 1] = block.lots.length; dir[at + 2] = block.top; dir[at + 3] = block.open ? 1 : 0;
+    dir[at] = rows.length; dir[at + 1] = block.lots.length; dir[at + 2] = block.top; dir[at + 3] = (block.open ? 1 : 0) + (block.base ? 2 : 0);
     for (const lot of block.lots) rows.push([block, lot]);
   }
   const high = Math.max(1, Math.ceil(rows.length * LOT_TEXELS / LOTS_WIDE));
@@ -42,6 +44,7 @@ export function packDistrict(district, g, ground) {
   const p = district.pattern, cut = p.diagonal !== null && p.diagonal !== undefined;
   // The avenue's normal in the grid frame.
   const a = cut ? p.diagonal - p.angle : 0;
+  const stack = stackOf(g.profile, district.law), shaft = shaftIn(district, g, ground), at = shaft ? toGrid(district, [shaft.x, shaft.y, 0]) : [0, 0];
   return {
     dir, dirSize: [ni, nj], lots, lotsSize: [LOTS_WIDE, high], count: rows.length,
     uniforms: {
@@ -51,6 +54,9 @@ export function packDistrict(district, g, ground) {
       uCtDirSize: [ni, nj, 0, 0.5 * Math.hypot(district.width, district.depth) * 1.45 * Math.SQRT2],
       uCtTurn: [1, 0, 0, 1],
       uCtAt: [0, 0],
+      uCtStack: [stack.pitch, stack.levels, shaft ? shaft.radius : 0, shaft ? shaft.depth : 0],
+      uCtShaft: [at[0], at[1]],
+      uCtSeed: [district.id],
     },
   };
 }
@@ -88,7 +94,7 @@ export function packNear(near, g, ground) {
   const wide = Math.max(...parts.map((p) => p.dirSize[0])), high = parts.reduce((s, p) => s + p.dirSize[1], 0);
   const dir = new Float32Array(wide * high * 4), total = parts.reduce((s, p) => s + p.count, 0);
   const lotsHigh = Math.max(1, Math.ceil(total * LOT_TEXELS / LOTS_WIDE)), lots = new Float32Array(LOTS_WIDE * lotsHigh * 4);
-  const uniforms = { uCtGrid: [], uCtRange: [], uCtCut: [], uCtDirSize: [], uCtTurn: [], uCtAt: [] };
+  const uniforms = { uCtGrid: [], uCtRange: [], uCtCut: [], uCtDirSize: [], uCtTurn: [], uCtAt: [], uCtStack: [], uCtShaft: [], uCtSeed: [] };
   let row = 0, base = 0;
   parts.forEach((p, k) => {
     const [ni, nj] = p.dirSize;
@@ -96,6 +102,7 @@ export function packNear(near, g, ground) {
     lots.set(p.lots.subarray(0, p.count * LOT_TEXELS * 4), base * LOT_TEXELS * 4);
     uniforms.uCtGrid.push(...p.uniforms.uCtGrid); uniforms.uCtRange.push(...p.uniforms.uCtRange); uniforms.uCtCut.push(...p.uniforms.uCtCut);
     uniforms.uCtDirSize.push(ni, nj, row, p.uniforms.uCtDirSize[3]); uniforms.uCtTurn.push(...near[k].turn); uniforms.uCtAt.push(...near[k].at);
+    uniforms.uCtStack.push(...p.uniforms.uCtStack); uniforms.uCtShaft.push(...p.uniforms.uCtShaft); uniforms.uCtSeed.push(...p.uniforms.uCtSeed);
     row += nj; base += p.count;
   });
   return { dir, dirSize: [wide, high], lots, lotsSize: [LOTS_WIDE, lotsHigh], count: total, uniforms };

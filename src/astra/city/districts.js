@@ -13,14 +13,14 @@ const smooth = (x) => x * x * (3 - 2 * x);
 // their ground. Lengths in metres. `tone` is the albedo the district shows from
 // far off, held to what cities measure (0.12 to 0.16 over a whole city).
 export const LAWS = Object.freeze({
-  core: { built: true, homes: false, median: 110, sigma: 0.55, tail: 0.03, tall: 320, storey: 3.9, lot: 45, depth: 30, blocks: [[61, 200], [80, 240], [113, 113]], local: 18, collector: 30, every: 4, wall: 2, setback: 0, tone: 0.13 },
-  high: { built: true, homes: true, median: 75, sigma: 0.4, tail: 0.02, tall: 220, storey: 3.1, lot: 40, depth: 30, blocks: [[80, 160], [113, 113], [120, 200]], local: 16, collector: 26, every: 4, wall: 1, setback: 2, tone: 0.14 },
-  mid: { built: true, homes: true, median: 24, sigma: 0.25, tail: 0.003, tall: 110, storey: 3.1, lot: 18, depth: 22, blocks: [[113, 113], [61, 186], [61, 240]], local: 15, collector: 22, every: 5, wall: 1.5, setback: 0, tone: 0.15 },
-  old: { built: true, homes: true, median: 12, sigma: 0.3, tail: 0, tall: 60, storey: 3.1, lot: 7.6, depth: 15, blocks: [[61, 120], [50, 90], [40, 70]], local: 9, collector: 15, every: 6, wall: 2, setback: 0, tone: 0.16 },
-  low: { built: true, homes: true, median: 7, sigma: 0.2, tail: 0, tall: 30, storey: 3.1, lot: 18, depth: 30, blocks: [[61, 186], [80, 200]], local: 15, collector: 22, every: 6, wall: 1, setback: 5, tone: 0.17 },
-  works: { built: true, homes: false, median: 13, sigma: 0.35, tail: 0.01, tall: 90, storey: 9, lot: 90, depth: 80, blocks: [[240, 320], [200, 400]], local: 22, collector: 30, every: 3, wall: 1, setback: 6, tone: 0.2 },
-  port: { built: true, homes: false, median: 9, sigma: 0.3, tail: 0.02, tall: 140, storey: 9, lot: 150, depth: 120, blocks: [[320, 480]], local: 30, collector: 40, every: 2, wall: 1, setback: 20, tone: 0.18 },
-  heat: { built: true, homes: false, median: 26, sigma: 0.15, tail: 0.03, tall: 180, storey: 13, lot: 60, depth: 110, blocks: [[240, 480]], local: 12, collector: 30, every: 4, wall: 4, setback: 4, tone: 0.24 },
+  core: { built: true, sunk: 4, homes: false, median: 110, sigma: 0.55, tail: 0.03, tall: 320, storey: 3.9, lot: 45, depth: 30, blocks: [[61, 200], [80, 240], [113, 113]], local: 18, collector: 30, every: 4, wall: 2, setback: 0, tone: 0.13 },
+  high: { built: true, sunk: 3, homes: true, median: 75, sigma: 0.4, tail: 0.02, tall: 220, storey: 3.1, lot: 40, depth: 30, blocks: [[80, 160], [113, 113], [120, 200]], local: 16, collector: 26, every: 4, wall: 1, setback: 2, tone: 0.14 },
+  mid: { built: true, sunk: 2, homes: true, median: 24, sigma: 0.25, tail: 0.003, tall: 110, storey: 3.1, lot: 18, depth: 22, blocks: [[113, 113], [61, 186], [61, 240]], local: 15, collector: 22, every: 5, wall: 1.5, setback: 0, tone: 0.15 },
+  old: { built: true, sunk: 2, homes: true, median: 12, sigma: 0.3, tail: 0, tall: 60, storey: 3.1, lot: 7.6, depth: 15, blocks: [[61, 120], [50, 90], [40, 70]], local: 9, collector: 15, every: 6, wall: 2, setback: 0, tone: 0.16 },
+  low: { built: true, sunk: 1, homes: true, median: 7, sigma: 0.2, tail: 0, tall: 30, storey: 3.1, lot: 18, depth: 30, blocks: [[61, 186], [80, 200]], local: 15, collector: 22, every: 6, wall: 1, setback: 5, tone: 0.17 },
+  works: { built: true, sunk: 1, homes: false, median: 13, sigma: 0.35, tail: 0.01, tall: 90, storey: 9, lot: 90, depth: 80, blocks: [[240, 320], [200, 400]], local: 22, collector: 30, every: 3, wall: 1, setback: 6, tone: 0.2 },
+  port: { built: true, sunk: 1, homes: false, median: 9, sigma: 0.3, tail: 0.02, tall: 140, storey: 9, lot: 150, depth: 120, blocks: [[320, 480]], local: 30, collector: 40, every: 2, wall: 1, setback: 20, tone: 0.18 },
+  heat: { built: true, sunk: 2, homes: false, median: 26, sigma: 0.15, tail: 0.03, tall: 180, storey: 13, lot: 60, depth: 110, blocks: [[240, 480]], local: 12, collector: 30, every: 4, wall: 4, setback: 4, tone: 0.24 },
   park: { built: false, tone: 0.11 },
   water: { built: false, tone: 0.06 },
   open: { built: false, tone: 0.16 },
@@ -38,7 +38,7 @@ export const HUB_REACH = 0.4;
 // The numbers a world's city is laid out on.
 export function gridOf(profile, radiusKm) {
   const ns = sectorsAcross(radiusKm, profile.sectorKm);
-  return { ns, nd: ns * DISTRICTS, radius: radiusKm * 1000, radiusKm, seed: profile.seed | 0, planet: profile.extent === 'planet', profile, cache: new Map() };
+  return { ns, nd: ns * DISTRICTS, radius: radiusKm * 1000, radiusKm, seed: profile.seed | 0, planet: profile.extent === 'planet', profile, cache: new Map(), capital: profile.capital || null };
 }
 
 export function hubAt(p, g) {
@@ -75,6 +75,8 @@ export function valueAt(d, g) {
     const floor = p.floor ?? 0.32;
     let sum = 0;
     for (const h of hubsNear(d, g)) { const a = angleBetween(d, h.direction); sum += h.weight * Math.exp(-a / h.falloff) * cut(a / h.reach); }
+    // The capital is a hub of its own, wherever the world's row puts it.
+    if (g.capital) { const km = angleBetween(d, g.capital.direction) * g.radiusKm; sum += Math.exp(-km / CAPITAL_FALLOFF) * cut(km / CAPITAL_REACH); }
     return clamp01(floor + (1 - floor) * sum);
   }
   let best = 0;
@@ -99,6 +101,34 @@ export function towerRoof(hub, r) {
   for (let k = 0; k < TOWER_TIERS; k++) { if (r >= hub.foot * (1 - k / (TOWER_TIERS + 1))) break; roof = hub.tower * ((k + 1) / TOWER_TIERS) ** 0.8; }
   return roof;
 }
+
+// A capital raises the land's value round it, falling off over this many km and
+// gone by its reach.
+export const CAPITAL_FALLOFF = 18;
+export const CAPITAL_REACH = 90;
+
+// How old the city is at a direction, 0 (new) to 1 (old and worn): the
+// profile's age at the capital, older with distance from it, oldest on the far
+// side of the world. With no capital, the profile's age everywhere.
+export function ageAt(d, g) {
+  const base = g.profile.age ?? 0.5;
+  return g.capital ? clamp01(base + (1 - base) * 0.8 * angleBetween(d, g.capital.direction) / Math.PI) : base;
+}
+
+// The most a building may rise at a direction because of a place that must
+// command its view: inside a precinct round a monument, roofs are held low at
+// its foot and let go by the precinct's edge. Infinity elsewhere.
+export function ceilingAt(d, g) {
+  let most = Infinity;
+  for (const p of g.capital?.precincts || []) {
+    const r = angleBetween(d, p.direction) * g.radius;
+    if (r < p.radius) most = Math.min(most, p.low + (p.rim - p.low) * (r / p.radius) ** 2);
+  }
+  return most;
+}
+
+// Whether a direction is on the clear ground a monument stands on (no lots).
+export const forecourtAt = (d, g) => (g.capital?.precincts || []).some((p) => angleBetween(d, p.direction) * g.radius < (p.court ?? 0));
 
 // The trench artery a direction lies in, if any: on a planet-wide city, hubs at
 // neighbouring corners of a sector are joined by a straight cut as deep as the
@@ -187,9 +217,10 @@ export function districtAt(direction, g, ground) {
     }
     const s = cellOf(centre, g.ns);
     made = {
+      shaft: undefined,
       f: c.f, i: c.i, j: c.j, id, centre, e1, e2, value, kind, law, pattern, borders,
       width: angleBetween(east, west) * g.radius, depth: angleBetween(north, south) * g.radius,
-      lamp: lampOf(g.profile.age ?? 0.5, unit(s.f, s.i, s.j, g.seed, SALT.lamp)),
+      age: ageAt(centre, g), lamp: lampOf(ageAt(centre, g), unit(s.f, s.i, s.j, g.seed, SALT.lamp)), sector: [s.f, s.i, s.j],
     };
     if (g.cache.size > 4096) g.cache.clear();
     g.cache.set(key, made);
