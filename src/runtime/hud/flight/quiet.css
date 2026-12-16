@@ -93,16 +93,6 @@
   .fc-quiet .fc-home:focus-visible { outline: 2px solid var(--star, #ffd27a); outline-offset: 2px; }
   /* (the button the jump was, over the strip: a touch screen's alone now) */
   :is(.universe-jump, .galaxy-jumpbtn).fc-jump-touch { display: none; }
-
-  /* the target's card: the lock's labels, on glass at the bracket */
-  .universe-hud[data-quiet] :is(.universe-lock-name, .universe-lock-dist) {
-    padding: 3px 7px;
-    border-radius: 4px;
-    background: var(--hud-glass-ui);
-    text-shadow: none;
-  }
-  .universe-hud[data-quiet] .universe-lock-name { font-weight: 600; }
-  .universe-hud[data-quiet] .universe-lock-dist { top: calc(100% + 27px); opacity: 1; color: rgb(217 243 255 / 0.85); }
 }
 
 /* Fight controls keep their slots as they fade. On foot, a touch reveals Switch. */

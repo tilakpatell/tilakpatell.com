@@ -59,3 +59,14 @@ for (const { desc } of collidersOf(model).bodies) physics.add(desc);
 ```
 
 The places in `desc` are relative to the model’s root; a world that stands the model somewhere moves the bodies with it.
+
+## A ship’s parts
+
+A ship is hit, and broken, part by part (`src/lib/combat/shipParts.js`). Where a ship’s file carries its own hit shapes, they are read in place of the measured boxes, so a new or remade ship carries them this way:
+
+- **One body per part**, an empty named `part_<id>_physical_dynamic`, where `<id>` is the part’s id in `shipParts.js` (`foil-upper-port`, `engine-centre`, `turret-top`, `dish`, `shield-port`, `bridge`), and `part_body_physical_fixed` for what is left of the hull.
+- **Its shape** as its children, tight to the drawn part: a `hull` (a convex wrap, under 64 points) for a panel, a bell, a barrel or a dome; several `hull`s for a part that is not convex (a foil with its cannon, a mandible); `cuboid` and `cylinder` where one fits. Never a `trimesh`: a part that breaks off moves.
+- **Where it comes off**: a child empty `root` at the seam, its −Z pointing the way the part leaves.
+- **Its mass**: the body’s `mass` in kilograms, at the ship’s true size (`src/data/hulls.js`’s metres).
+- **What a break shows**: the torn inside of a part (a root, a ruptured bell) is a mesh named `part_<id>_torn`, hidden until the part breaks, as `shipParts.js`’s `EXPOSED` lists them.
+- Model in the ship’s own frame and scale, nose to +Z for the measure (`node scripts/ship-nodes.mjs <file> --match part_` prints them in the hull’s unit frame).

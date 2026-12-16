@@ -1,0 +1,638 @@
+{
+  "plating-panel-low-new.jpg": {
+    "kind": "new",
+    "title": "a roof panel close",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 20,
+      "el": 38,
+      "dist": 0.07,
+      "sun": [
+        75,
+        30
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 835724,
+    "quality": 92,
+    "share": 1,
+    "mean": 54.28,
+    "spread": 14.03,
+    "warmth": 1.24,
+    "white": 0,
+    "black": 0,
+    "texture": 6.58
+  },
+  "plating-panel-low-old.jpg": {
+    "kind": "old",
+    "title": "a roof panel close",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 20,
+      "el": 38,
+      "dist": 0.07,
+      "sun": [
+        75,
+        30
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 418345,
+    "quality": 92,
+    "share": 1,
+    "mean": 54.26,
+    "spread": 12.98,
+    "warmth": 1.24,
+    "white": 0,
+    "black": 0,
+    "texture": 3.03
+  },
+  "plating-panel-ultra-new.jpg": {
+    "kind": "new",
+    "title": "a roof panel close",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 38,
+      "dist": 0.07,
+      "sun": [
+        75,
+        30
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 933502,
+    "quality": 92,
+    "share": 1,
+    "mean": 51.48,
+    "spread": 18.39,
+    "warmth": 1.23,
+    "white": 0,
+    "black": 0.25,
+    "texture": 6.72
+  },
+  "plating-panel-ultra-old.jpg": {
+    "kind": "old",
+    "title": "a roof panel close",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 38,
+      "dist": 0.07,
+      "sun": [
+        75,
+        30
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 594268,
+    "quality": 92,
+    "share": 1,
+    "mean": 51.53,
+    "spread": 17.77,
+    "warmth": 1.23,
+    "white": 0,
+    "black": 0.23,
+    "texture": 3.9
+  },
+  "plating-rivets-low-new.jpg": {
+    "kind": "new",
+    "title": "the same roof closer still, the sun low across it",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 40,
+      "el": 24,
+      "dist": 0.035,
+      "sun": [
+        200,
+        14
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 948344,
+    "quality": 88,
+    "share": 0.99,
+    "mean": 89.15,
+    "spread": 47.85,
+    "warmth": 1.11,
+    "white": 0,
+    "black": 0.29,
+    "texture": 12.15
+  },
+  "plating-rivets-low-old.jpg": {
+    "kind": "old",
+    "title": "the same roof closer still, the sun low across it",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 40,
+      "el": 24,
+      "dist": 0.035,
+      "sun": [
+        200,
+        14
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 729495,
+    "quality": 92,
+    "share": 0.99,
+    "mean": 88.41,
+    "spread": 47.03,
+    "warmth": 1.11,
+    "white": 0,
+    "black": 0.25,
+    "texture": 8.16
+  },
+  "plating-rivets-ultra-new.jpg": {
+    "kind": "new",
+    "title": "the same roof closer still, the sun low across it",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 40,
+      "el": 24,
+      "dist": 0.035,
+      "sun": [
+        200,
+        14
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 787417,
+    "quality": 84,
+    "share": 0.93,
+    "mean": 80.64,
+    "spread": 51.1,
+    "warmth": 1.11,
+    "white": 0,
+    "black": 1.28,
+    "texture": 13.37
+  },
+  "plating-rivets-ultra-old.jpg": {
+    "kind": "old",
+    "title": "the same roof closer still, the sun low across it",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 40,
+      "el": 24,
+      "dist": 0.035,
+      "sun": [
+        200,
+        14
+      ],
+      "look": [
+        0.1,
+        0.045,
+        0.3
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 897846,
+    "quality": 92,
+    "share": 0.93,
+    "mean": 80.25,
+    "spread": 50.43,
+    "warmth": 1.11,
+    "white": 0,
+    "black": 1.07,
+    "texture": 9.19
+  },
+  "plating-wall-low-new.jpg": {
+    "kind": "new",
+    "title": "the ring’s outer wall close",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 150,
+      "el": 4,
+      "dist": 0.6,
+      "sun": [
+        120,
+        28
+      ],
+      "look": [
+        0.2,
+        0,
+        0.25
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 751482,
+    "quality": 92,
+    "share": 0.42,
+    "mean": 51.41,
+    "spread": 31.4,
+    "warmth": 1.29,
+    "white": 0,
+    "black": 0.87,
+    "texture": 8.22
+  },
+  "plating-wall-low-old.jpg": {
+    "kind": "old",
+    "title": "the ring’s outer wall close",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 150,
+      "el": 4,
+      "dist": 0.6,
+      "sun": [
+        120,
+        28
+      ],
+      "look": [
+        0.2,
+        0,
+        0.25
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 613283,
+    "quality": 92,
+    "share": 0.42,
+    "mean": 51.4,
+    "spread": 31.1,
+    "warmth": 1.29,
+    "white": 0,
+    "black": 0.84,
+    "texture": 6.44
+  },
+  "plating-wall-ultra-new.jpg": {
+    "kind": "new",
+    "title": "the ring’s outer wall close",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 150,
+      "el": 4,
+      "dist": 0.6,
+      "sun": [
+        120,
+        28
+      ],
+      "look": [
+        0.2,
+        0,
+        0.25
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 787668,
+    "quality": 92,
+    "share": 0.41,
+    "mean": 56.95,
+    "spread": 31.07,
+    "warmth": 1.26,
+    "white": 0,
+    "black": 0.81,
+    "texture": 8.77
+  },
+  "plating-wall-ultra-old.jpg": {
+    "kind": "old",
+    "title": "the ring’s outer wall close",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 150,
+      "el": 4,
+      "dist": 0.6,
+      "sun": [
+        120,
+        28
+      ],
+      "look": [
+        0.2,
+        0,
+        0.25
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 664478,
+    "quality": 92,
+    "share": 0.41,
+    "mean": 57.05,
+    "spread": 30.68,
+    "warmth": 1.26,
+    "white": 0,
+    "black": 0.81,
+    "texture": 6.79
+  },
+  "plating-whole-low-new.jpg": {
+    "kind": "new",
+    "title": "the whole station, where the finer read is faded out",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 200,
+      "el": 18,
+      "dist": 1.3,
+      "sun": [
+        150,
+        50
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 691540,
+    "quality": 92,
+    "share": 0.19,
+    "mean": 58.69,
+    "spread": 35.81,
+    "warmth": 1.27,
+    "white": 0,
+    "black": 3.03,
+    "texture": 14.79
+  },
+  "plating-whole-low-old.jpg": {
+    "kind": "old",
+    "title": "the whole station, where the finer read is faded out",
+    "model": "st-sw-mining",
+    "level": "low",
+    "view": {
+      "az": 200,
+      "el": 18,
+      "dist": 1.3,
+      "sun": [
+        150,
+        50
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 671184,
+    "quality": 92,
+    "share": 0.19,
+    "mean": 58.81,
+    "spread": 35.69,
+    "warmth": 1.27,
+    "white": 0,
+    "black": 3.04,
+    "texture": 13.88
+  },
+  "plating-whole-ultra-new.jpg": {
+    "kind": "new",
+    "title": "the whole station, where the finer read is faded out",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 200,
+      "el": 18,
+      "dist": 1.3,
+      "sun": [
+        150,
+        50
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 727132,
+    "quality": 92,
+    "share": 0.19,
+    "mean": 58.44,
+    "spread": 37.5,
+    "warmth": 1.28,
+    "white": 0,
+    "black": 2.89,
+    "texture": 16.9
+  },
+  "plating-whole-ultra-old.jpg": {
+    "kind": "old",
+    "title": "the whole station, where the finer read is faded out",
+    "model": "st-sw-mining",
+    "level": "ultra",
+    "view": {
+      "az": 200,
+      "el": 18,
+      "dist": 1.3,
+      "sun": [
+        150,
+        50
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "bytes": 707426,
+    "quality": 92,
+    "share": 0.19,
+    "mean": 58.44,
+    "spread": 37.3,
+    "warmth": 1.28,
+    "white": 0,
+    "black": 2.9,
+    "texture": 16.14
+  }
+}

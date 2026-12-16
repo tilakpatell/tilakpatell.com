@@ -206,6 +206,16 @@ run and what the numbers decide.
 
 ## Proofs on the desktop's GPU
 
+**A script proof's contract** (`node scripts/desktop/proof.mjs` prints it):
+
+1. Write every picture under `process.env.OUT`: the runner collects only those, and a pass with no picture is a failure.
+2. Import local files by file URL (`pathToFileURL`), never a bare Windows path: the desktop is Windows.
+3. Finish inside 40 minutes: the runner stops a script at 40.
+4. Take the browser from `process.env.CHROME` (and `BASE` for the served build): the desktop's own Edge on the GPU.
+5. Check it first: `node scripts/desktop/proof.mjs script --ref <branch> --script <name> --dry-run` runs the Windows preflight here, in seconds.
+
+The workflow keeps only the newest waiting run per ref + proof + script (its concurrency group): asking again replaces the one still waiting. `node scripts/desktop/proof.mjs queue` lists what runs on the desktop and what waits, oldest first; a failed run says so in one line (its run, the step) on the ref's open pull request.
+
 A branch drawn on the RTX 5090 instead of the cloud's software GL: a
 picture at 4K, a frame time, or a lane's own shot or measure script, in Edge
 on the chip (ANGLE on Direct3D 11, WebGPU on). One script does it on the
