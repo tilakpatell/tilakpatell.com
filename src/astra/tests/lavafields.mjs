@@ -4,31 +4,39 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations,elevated,TERRAIN_ELEVATIONS} from '../elevate.js'
-import {lavaHold,lavaCharacter,lavaHeat,LAVA_SEA,LAVA_SHORE,LAVA_APRON,LAVA_FINE} from '../lavafields.js'
+import {lavaHold,lavaCharacter,lavaHeat,lavaSeaNoise,LAVA_SEA_HEAT,LAVA_SHORE,LAVA_APRON,LAVA_FINE} from '../lavafields.js'
 import {volcanoReach} from '../volcano.js'
 import {reliefCharacter} from '../relief.js'
-import {terrainHeight} from '../terrain.js'
+import {terrainHeight,terrainNoise} from '../terrain.js'
 
 const R=5200,M=R*1000,HOT=1500,SEED=4242
+// The shading's sea noise at a direction, as terrain.js's reliefGround takes it.
+const seaAt=d=>{const N=terrainNoise(d,SEED);return lavaSeaNoise(N(5.43),.53*N(27)+.26*N(83)+.17*N(201))}
 const fib=n=>Array.from({length:n},(_,i)=>{const a=i*2.39996,y=1-2*(i+.5)/n,q=Math.sqrt(1-y*y);return {x:q*Math.cos(a),y,z:q*Math.sin(a)}})
 
-test('The hold: nothing at and under the seas, nothing on a volcano\'s apron, all of it on high open ground',()=>{
+test('The hold follows the shading\'s shore: none where it draws a sea, none on an apron, all of it on open crust',()=>{
  for(const climate of [1101,1500,2490]){
-  const top=LAVA_SEA[0]+LAVA_SEA[1]*lavaHeat(climate)
-  assert.equal(lavaHold(top,climate),0,'at the seas\' highest reach')
-  assert.equal(lavaHold(top-.3,climate),0,'under it')
-  assert.equal(lavaHold(top+LAVA_SHORE,climate),1)
-  assert.equal(lavaHold(top+LAVA_SHORE,climate,LAVA_APRON),0,'on the apron')
-  assert.equal(lavaHold(top+LAVA_SHORE,climate,1),1,'at its edge')
-  let prev=0
-  for(let z=top;z<=top+LAVA_SHORE;z+=.001){const h=lavaHold(z,climate);assert.ok(h>=prev-1e-12);prev=h}
+  const heat=LAVA_SEA_HEAT*lavaHeat(climate)
+  for(const sea of [-.15,0,.15]){
+   // s = -z + sea + .22*heat: the sea's first touch is s = .09, the detail term adds up to .031
+   const zAt=s=>-s+sea+heat
+   assert.equal(lavaHold(zAt(.09-.031),climate,Infinity,sea),0,'nothing where the sea can first touch')
+   assert.equal(lavaHold(zAt(.3),climate,Infinity,sea),0,'nothing in the sea')
+   assert.equal(lavaHold(zAt(LAVA_SHORE[0]),climate,Infinity,sea),1,'all of it on open crust')
+   assert.equal(lavaHold(zAt(-.2),climate,LAVA_APRON,sea),0,'nothing on an apron')
+   assert.equal(lavaHold(zAt(-.2),climate,1,sea),1,'all of it at the apron\'s edge')
+   let prev=1
+   for(let t=LAVA_SHORE[0];t<=LAVA_SHORE[1];t+=.001){const h=lavaHold(zAt(t),climate,Infinity,sea);assert.ok(h<=prev+1e-12);prev=h}
+  }
  }
- // a hotter world's seas stand higher
- assert.ok(lavaHold(.1,1200)>lavaHold(.1,2400))
+ // a hotter world's seas stand higher; a noise that raises the sea raises the shore
+ assert.ok(lavaHold(.05,1200)>lavaHold(.05,2400))
+ assert.ok(lavaHold(0,1500,Infinity,-.1)>lavaHold(0,1500,Infinity,.1))
+ assert.equal(lavaSeaNoise(0,0),0)
  const c=lavaCharacter(.5,.4,.3,HOT),plain=reliefCharacter(2,.5,.4,.3)
  assert.ok(c.amp>0&&c.fine===LAVA_FINE&&c.fine>plain.fine,'rubble keeps its roughness under 100 m')
  assert.ok(c.crease<0,'ridges sharper than hollows')
- assert.equal(lavaCharacter(-.2,0,.3,HOT).amp,0)
+ assert.equal(lavaCharacter(-.4,0,.3,HOT).amp,0)
 })
 test('A volcano\'s reach is 0 at its vent, 1 at its apron\'s edge, Infinity where none is near',()=>{
  let near=0,none=0
@@ -54,7 +62,7 @@ test('With the switch off a molten world\'s ground is as it was, and the switch 
  pts.forEach((d,i)=>{
   const dh=Math.abs(after[i]-base[i])*M,z=base[i]/Math.min(.024,10/R)
   if(dh>.01)moved++
-  if(lavaHold(z,HOT)===0&&dh>0)seaMoved++
+  if(lavaHold(z,HOT,Infinity,seaAt(d))===0&&dh>0)seaMoved++
   if(volcanoReach(d.x,d.y,d.z,SEED,R)<LAVA_APRON&&dh>0)ventMoved++
  })
  assert.ok(moved>50,`moved at ${moved} of 300 points`)
@@ -73,7 +81,7 @@ test('On open lava ground the height\'s second difference passes the checklist\'
   let s=0,n=0
   for(const p of fib(3000)){
    setElevations([]);const z=terrainHeight(p,2,SEED,R,false,HOT)/H;setElevations(els)
-   if(lavaHold(z,HOT,volcanoReach(p.x,p.y,p.z,SEED,R))<.999)continue
+   if(lavaHold(z,HOT,volcanoReach(p.x,p.y,p.z,SEED,R),seaAt(p))<.999)continue
    let ex=p.y*.48-p.z*.82,ey=p.z*.31-p.x*.48,ez=p.x*.82-p.y*.31;const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
    const h=k=>terrainHeight({x:p.x+ex*k*L/M,y:p.y+ey*k*L/M,z:p.z+ez*k*L/M},2,SEED,R,false,HOT)*M
    const d=h(-1)-2*h(0)+h(1);s+=d*d;n++

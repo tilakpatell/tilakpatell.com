@@ -14,7 +14,7 @@ import {elevated} from './elevate.js'
 import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
 import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
-import {lavaCharacter,lavaVentHoldGLSL} from './lavafields.js'
+import {lavaCharacter,lavaSeaNoise,lavaVentHoldGLSL} from './lavafields.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
@@ -163,6 +163,13 @@ function crater(x,y,z,scale,seed,c=2) {
   const a=x**6,b=y**6,g=z**6
   const u=(x*scale+seed)*SIZE-.5,v=(y*scale+seed)*SIZE-.5,w=(z*scale+seed)*SIZE-.5
   return (a*read(v,w,c)+b*read(w,u,c)+g*read(u,v,c))/(a+b+g)-128/255
+}
+// The ground's value noise at a unit direction for a world's seed, as terrainHeight reads it (N(f) at
+// frequency f): what the shading's trN reads from the same texture. lavafields.js's tests ask it.
+export function terrainNoise(direction,seed){
+  bake()
+  const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,s=fract(seed*(35/2048))*13
+  return f=>noise(x*f+s,y*f-s,z*f+2*s)
 }
 // The measured Earth surface is shared with the planet renderer.
 // footprint: metres one sample stands for (a map's texel, a coarse leaf's step). Relief under two of them
@@ -323,7 +330,8 @@ function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,form
   const zr=base/H,m=radiusKm*1000
   const mountain=kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),region=noise(x*9+s,y*9-s,z*9+2*s)
   // Elevation 'lavafields': a molten world's ground (lavafields.js), held flat at its seas and on its volcanoes.
-  const character=kind===2&&climate>1100?lavaCharacter(zr,mountain,region,climate,volcanoReach(x,y,z,seed,radiusKm)):reliefCharacter(kind,zr-(kind===1?level/H:0),mountain,region)
+  const N=f=>noise(x*f+s,y*f-s,z*f+2*s)
+  const character=kind===2&&climate>1100?lavaCharacter(zr,mountain,region,climate,volcanoReach(x,y,z,seed,radiusKm),lavaSeaNoise(N(5.43),.53*N(27)+.26*N(83)+.17*N(201))):reliefCharacter(kind,zr-(kind===1?level/H:0),mountain,region)
   character.amp*=smooth(.072,1.68,groundBank)
   // Elevation 'dunes': the world's share of sand sea (dunes.js), which relief.js lays on its flat provinces.
   character.sand=sand
