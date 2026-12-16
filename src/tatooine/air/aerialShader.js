@@ -11,8 +11,8 @@ uniform vec3 tAirRayleigh;
 uniform vec3 tAirDustScatter;
 uniform vec3 tAirDustAbsorb;
 uniform float tAirG;
-uniform vec3 tAirSunDir[2];
-uniform vec3 tAirSunLight[2]; // colour × illuminance at the ground, pre-exposed
+uniform vec3 tAirSunDir[5];
+uniform vec3 tAirSunLight[5]; // colour × illuminance at the ground, pre-exposed: two suns, three moons
 uniform vec3 tAirSecond;      // the secondary source, pre-exposed
 varying vec3 vTatWorld;
 vec3 tatooineAir(vec3 color, vec3 worldPos) {
@@ -26,7 +26,7 @@ vec3 tatooineAir(vec3 color, vec3 worldPos) {
   vec3 sigma = tAirRayleigh * rm + (tAirDustScatter + tAirDustAbsorb) * rd;
   vec3 s = tAirSecond * (tAirRayleigh * rm + ${f(SECOND_DUST)} * tAirDustScatter * rd);
   float g2 = tAirG * tAirG;
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < 5; i++) {
     if (tAirSunDir[i].y < -0.05) continue;
     float c = dot(dir, tAirSunDir[i]);
     float pr = 3.0 / (16.0 * 3.141592653589793) * (1.0 + c * c);
@@ -45,8 +45,8 @@ export function aerialUniforms(THREE) {
     tAirDustScatter: { value: new THREE.Vector3() },
     tAirDustAbsorb: { value: new THREE.Vector3() },
     tAirG: { value: 0.76 },
-    tAirSunDir: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
-    tAirSunLight: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    tAirSunDir: { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 1, 0)) },
+    tAirSunLight: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) },
     tAirSecond: { value: new THREE.Vector3() },
   }
 }

@@ -9,6 +9,9 @@ import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, OZONE_HALF_WIDTH, OZONE_PEAK, PLANET
 /** One table texel holds radiance / LUT_UNIT. */
 export const LUT_UNIT = 1e4
 
+/** What lights the air: Tatoo I and II, then Ghomrassen, Guermessa and Chenini. */
+export const SOURCES = 5
+
 const f = (x) => (Number.isInteger(x) ? `${x}.0` : String(x))
 
 export const AIR_GLSL = /* glsl */ `
@@ -24,8 +27,8 @@ uniform vec3 uOzone;
 uniform vec3 uDustScatter;
 uniform vec3 uDustAbsorb;
 uniform float uG;
-uniform vec3 uSunDir[2];
-uniform vec3 uSunRGB[2];
+uniform vec3 uSunDir[${SOURCES}];
+uniform vec3 uSunRGB[${SOURCES}];
 uniform vec3 uSecond;
 
 float toTop(float r, float mu) {
@@ -101,7 +104,8 @@ vec3 skyRadiance(vec3 view, float h0, int steps, out float pathT) {
     vec3 d = densities(rp - PLANET_R);
     vec3 src = uSecond * (uRayleigh * d.x + ${f(SECOND_DUST)} * uDustScatter * d.y);
     vec3 up = p / rp;
-    for (int s = 0; s < 2; s++) {
+    for (int s = 0; s < ${SOURCES}; s++) {
+      if (uSunRGB[s].g <= 0.0) continue;
       vec3 toSun = opticalDepths(rp - PLANET_R, dot(up, uSunDir[s]));
       if (toSun.x > 1e11) continue;
       float c = dot(view, uSunDir[s]);
@@ -170,9 +174,10 @@ precision highp float;
 ${LUT_MAP_GLSL}
 uniform sampler2D uLut;
 uniform float uExposure;      // multiplies cd/m² into the scene's pre-exposed units
-uniform vec3 uSunDir[2];
-uniform vec3 uSunDisc[2];     // each disc's mean radiance at the ground, cd/m²
-uniform float uSunRadius[2];  // angular radii, radians
+uniform vec3 uSunDir[${SOURCES}];
+uniform vec3 uSunDisc[2];     // each sun disc's mean radiance at the ground, cd/m²
+uniform float uSunRadius[${SOURCES}];  // angular radii, radians
+uniform vec3 uMoonLit[3];     // a moon's radiance where the suns light it square on, through the air
 uniform vec3 uGround;         // the far sand's radiance, cd/m², seen below the horizon through the air
 uniform float uDiscs;         // 0 for the environment bake (the suns are lights there)
 varying vec3 vDir;
@@ -189,6 +194,19 @@ void main() {
       // limb darkening, normalised so the disc's mean is uSunDisc
       float limb = (1.0 - 0.6 * (1.0 - mu)) / 0.8;
       L += uSunDisc[s] * limb * smoothstep(1.0, 0.92, d);
+    }
+  }
+  // the moons: discs lit by the suns from where the suns are, so each shows its phase
+  for (int m = 0; m < 3; m++) {
+    vec3 c = uSunDir[2 + m];
+    float r = uSunRadius[2 + m];
+    float cosA = dot(dir, c);
+    float d = acos(clamp(cosA, -1.0, 1.0)) / r;
+    if (d < 1.0 && uDiscs > 0.5) {
+      // the point on the moon's sphere under this pixel, its normal facing us
+      vec3 across = (dir - c * cosA) / r;
+      vec3 n = normalize(-c * sqrt(max(0.0, 1.0 - d * d)) + across);
+      L = L * smoothstep(0.9, 1.0, d) + uMoonLit[m] * max(dot(n, uSunDir[0]), 0.0) * smoothstep(1.0, 0.94, d);
     }
   }
   gl_FragColor = vec4(L * uExposure, 1.0);

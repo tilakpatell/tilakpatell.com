@@ -11,18 +11,18 @@ import * as THREE from 'three'
 import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
 import { coefficientsRGB } from './air.js'
 import { blackbodyColor } from './spectrum.js'
-import { adaptEV, preExposure } from './exposure.js'
+import { adaptEV, nightVision, preExposure } from './exposure.js'
 import { levelOf } from './quality.js'
-import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX, STARS_FRAGMENT, STARS_VERTEX } from './skyShader.js'
+import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX, SOURCES, STARS_FRAGMENT, STARS_VERTEX } from './skyShader.js'
 import { skyRotation, starCatalogue, starLux } from './stars.js'
 import { aerialUniforms, applyAir } from '../air/aerialShader.js'
 import { heatAt } from '../air/heat.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
-export const WHITE = (() => {
-  const c = blackbodyColor(5600)
-  return c.map((v) => 1 / v)
-})()
+export const DAYLIGHT_WHITE = Object.freeze(blackbodyColor(5600).map((v) => 1 / v))
+
+/** The white balance in use: daylight's, shifted toward blue at night (nightVision). */
+const WHITE = [...DAYLIGHT_WHITE]
 
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2])
@@ -56,8 +56,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     uDustAbsorb: { value: new THREE.Vector3() },
     uOzone: { value: new THREE.Vector3() },
     uG: { value: 0.76 },
-    uSunDir: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
-    uSunRGB: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    uSunDir: { value: Array.from({ length: SOURCES }, () => new THREE.Vector3(0, -1, 0)) },
+    uSunRGB: { value: Array.from({ length: SOURCES }, () => new THREE.Vector3()) },
     uSecond: { value: new THREE.Vector3() },
     uSteps: { value: level.steps },
     uHeight: { value: 2 },
@@ -73,7 +73,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     uExposure: { value: 1 },
     uSunDir: airUniforms.uSunDir,
     uSunDisc: { value: [new THREE.Vector3(), new THREE.Vector3()] },
-    uSunRadius: { value: [0.005, 0.004] },
+    uSunRadius: { value: Array.from({ length: SOURCES }, () => 0.004) },
+    uMoonLit: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
     uGround: { value: new THREE.Vector3() },
     uDiscs: { value: 1 },
   }
@@ -94,9 +95,10 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   // the stars: the seed's catalogue, at their own brightness through the same exposure and air
   const catalogue = starCatalogue(seed)
   const starGeo = new THREE.BufferGeometry()
+  // the stars' own colours under daylight's balance: the night's tint reaches them through the exposure alone
   starGeo.setAttribute('position', new THREE.Float32BufferAttribute(catalogue.flatMap((c) => c.dir), 3))
   starGeo.setAttribute('lux', new THREE.Float32BufferAttribute(catalogue.map((c) => starLux(c.magnitude)), 1))
-  starGeo.setAttribute('tint', new THREE.Float32BufferAttribute(catalogue.flatMap((c) => blackbodyColor(c.temperatureK).map((v, j) => v * WHITE[j])), 3))
+  starGeo.setAttribute('tint', new THREE.Float32BufferAttribute(catalogue.flatMap((c) => blackbodyColor(c.temperatureK).map((v, j) => v * DAYLIGHT_WHITE[j])), 3))
   const starUniforms = {
     uSky: { value: new THREE.Matrix3() },
     uLut: { value: lut.texture },
@@ -142,6 +144,15 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     return l
   })
 
+  // moonlight: the brightest moon in the sky, with its own shadow when the suns are down
+  const moonlight = new THREE.DirectionalLight(0xffffff, 0)
+  moonlight.name = 'moonlight'
+  moonlight.shadow.mapSize.set(level.shadowMap / 2, level.shadowMap / 2)
+  Object.assign(moonlight.shadow.camera, { left: -level.shadowExtent, right: level.shadowExtent, top: level.shadowExtent, bottom: -level.shadowExtent, near: 1, far: 4 * level.shadowExtent })
+  moonlight.shadow.bias = -0.0002
+  moonlight.shadow.normalBias = 0.02
+  scene.add(moonlight, moonlight.target)
+
   let ev = NaN
   let state = null
   const centre = new THREE.Vector3()
@@ -172,6 +183,19 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       aerial.tAirSunDir.value[i].fromArray(sun.direction)
       aerial.tAirSunLight.value[i].fromArray(sun.color.map((c, j) => c * WHITE[j] * sun.illuminance * exposure))
     })
+    s.moons.forEach((moon, m) => {
+      const i = 2 + m
+      airUniforms.uSunDir.value[i].fromArray(moon.direction)
+      airUniforms.uSunRGB.value[i].fromArray(moon.rgb.map((c, j) => c * WHITE[j]))
+      domeUniforms.uSunRadius.value[i] = moon.angularRadius
+      aerial.tAirSunDir.value[i].fromArray(moon.direction)
+      aerial.tAirSunLight.value[i].fromArray(moon.color.map((c, j) => c * WHITE[j] * moon.illuminance * exposure))
+      // a Lambert sphere of geometric albedo A has a surface albedo of 1.5·A
+      const sunLux = s.suns.reduce((e, x) => e + x.illuminanceLux, 0)
+      const through = moon.illuminanceLux > 0 ? moon.illuminance / moon.illuminanceLux : 0
+      const lit = (1.5 * moon.albedo * sunLux * through) / Math.PI
+      domeUniforms.uMoonLit.value[m].fromArray(moon.color.map((c, j) => c * WHITE[j] * lit))
+    })
     airUniforms.uSecond.value.fromArray(second)
     aerial.tAirSecond.value.fromArray(second.map((c) => c * exposure))
     domeUniforms.uGround.value.fromArray(sand)
@@ -192,7 +216,9 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       stateAge = 0
     }
     ev = adaptEV(ev, targetEV, dt)
-    const exposure = preExposure(ev, compensation)
+    const night = nightVision(ev)
+    for (let j = 0; j < 3; j++) WHITE[j] = DAYLIGHT_WHITE[j] * night.tint[j]
+    const exposure = preExposure(ev, compensation - night.stops)
     setAir(state, exposure)
 
     const prev = renderer.getRenderTarget()
@@ -234,11 +260,24 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       l.position.copy(l.target.position).addScaledVector(v3(sun.direction), 2 * level.shadowExtent)
       l.target.updateMatrixWorld()
     })
+    // the brightest moon up
+    const up = state.moons.filter((m) => m.direction[1] > 0).sort((a, b) => b.illuminance * b.direction[1] - a.illuminance * a.direction[1])[0]
+    const sunsUp = state.suns.some((x) => x.direction[1] > 0)
+    moonlight.visible = Boolean(up)
+    if (up) {
+      moonlight.color.setRGB(up.color[0] * WHITE[0], up.color[1] * WHITE[1], up.color[2] * WHITE[2], THREE.LinearSRGBColorSpace)
+      moonlight.intensity = up.illuminance * exposure
+      moonlight.castShadow = !sunsUp
+      moonlight.target.position.copy(suns[0].target.position)
+      moonlight.position.copy(moonlight.target.position).addScaledVector(v3(up.direction), 2 * level.shadowExtent)
+      moonlight.target.updateMatrixWorld()
+    }
     return state
   }
 
   function dispose() {
-    scene.remove(dome, stars, ...suns, ...suns.map((l) => l.target))
+    scene.remove(dome, stars, moonlight, moonlight.target, ...suns, ...suns.map((l) => l.target))
+    moonlight.shadow.map?.dispose()
     starGeo.dispose()
     starMaterial.dispose()
     for (const l of suns) l.shadow.map?.dispose()

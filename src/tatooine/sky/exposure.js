@@ -31,3 +31,18 @@ export function adaptEV(current, target, dt, tau = 1.5) {
   if (!Number.isFinite(current)) return target
   return target + (current - target) * Math.exp(-Math.max(0, dt) / tau)
 }
+
+/**
+ * How the eye sees in dim light, which the film imitates ("day for night"):
+ * it never adapts all the way, so a moonlit desert reads darker than noon,
+ * and its rods shift what colour it keeps toward blue (the Purkinje shift).
+ * From EV 8 (deep dusk) down to EV −3 (starlight) both come in smoothly.
+ * @param {number} ev100 the metered exposure
+ * @returns {{ stops: number, tint: number[] }} stops darker than metered; a white-balance tint
+ */
+export function nightVision(ev100) {
+  const t = Math.min(1, Math.max(0, (8 - ev100) / 11))
+  const s = t * t * (3 - 2 * t)
+  const night = [0.55, 0.85, 1.45]
+  return { stops: 2.2 * s, tint: night.map((c) => 1 + (c - 1) * s) }
+}

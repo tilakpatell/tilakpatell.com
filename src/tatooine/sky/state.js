@@ -3,10 +3,14 @@
 // the camera's exposure. The three.js side (light.js) only draws this. Pure.
 import { skyTime } from './clock.js'
 import { sunPositions } from './suns.js'
+import { moonPositions } from './moons.js'
 import { weatherAt } from './weather.js'
 import { airParams, diffuseField, opticalDepths, skyRadiance, transmittanceAt } from './air.js'
 import { blackbodyColor, filteredSun, luminance } from './spectrum.js'
 import { ev100FromIlluminance, ev100FromLuminance } from './exposure.js'
+
+/** Moonlight's colour temperature: the suns' light reddened a little by the moons' rock. */
+const MOONLIGHT_K = 4800
 
 /** Each sun's colour above the air, unit luminance (cached: it never changes). */
 const TOA = new Map()
@@ -57,11 +61,19 @@ export function tatooineSky(tSeconds, seed, pin = {}) {
       illuminance: s.illuminanceLux * f.fraction,
     }
   })
-  const directRgb = [0, 1, 2].map((c) => suns.reduce((e, s) => e + s.color[c] * s.illuminance * Math.max(0, s.direction[1]), 0))
+  // the moons: sunlight off grey rock, a little warmer than the suns' blend
+  const moons = moonPositions(tSeconds, time).map((m) => {
+    const depths = opticalDepths(0, m.direction[1])
+    const f = filteredSun(MOONLIGHT_K, (nm) => transmittanceAt(nm, depths, air))
+    return { ...m, rgb: toaColor(MOONLIGHT_K).map((c) => c * m.illuminanceLux), color: f.color, illuminance: m.illuminanceLux * f.fraction }
+  })
+  // everything that lights the air: two suns and three moons
+  const sources = [...suns, ...moons]
+  const directRgb = [0, 1, 2].map((c) => sources.reduce((e, s) => e + s.color[c] * s.illuminance * Math.max(0, s.direction[1]), 0))
   // the diffuse field in two passes: the sky lit by the suns and their bounce, then by its own light too
-  const first = skyIlluminance(suns, air, undefined)
+  const first = skyIlluminance(sources, air, undefined)
   const second = diffuseField(first, directRgb, SAND_ALBEDO)
-  const skyRgb = skyIlluminance(suns, air, second)
+  const skyRgb = skyIlluminance(sources, air, second)
   const direct = luminance(directRgb)
   const sky = luminance(skyRgb)
   return {
@@ -69,6 +81,7 @@ export function tatooineSky(tSeconds, seed, pin = {}) {
     weather,
     air,
     suns,
+    moons,
     second,
     illuminance: { direct, sky, total: direct + sky, skyRgb, directRgb },
     ev100: ev100FromIlluminance(direct + sky),
@@ -111,7 +124,7 @@ export function meterView(sky, forward, sand = SAND_ALBEDO) {
     const d = [0, 1, 2].map((i) => f[i] + a * side[i] + b * up[i])
     const l = Math.hypot(...d)
     const v = d.map((x) => x / l)
-    sum += v[1] > 0 ? luminance(skyRadiance(v, sky.suns, sky.air, { steps: 16, second: sky.second })) : sandL
+    sum += v[1] > 0 ? luminance(skyRadiance(v, [...sky.suns, ...sky.moons], sky.air, { steps: 16, second: sky.second })) : sandL
     n++
   }
   return ev100FromLuminance(sum / n)

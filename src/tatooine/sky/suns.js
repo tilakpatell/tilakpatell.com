@@ -33,7 +33,8 @@ export function separationDeg(day) {
 /** Position angle of Tatoo II from Tatoo I, measured from the daily path toward the pole. */
 const POSITION_ANGLE_DEG = 28
 
-function direction(latRad, decRad, hourRad) {
+/** A direction on the sky from a declination and an hour angle, at a latitude (radians). */
+export function direction(latRad, decRad, hourRad) {
   const east = -Math.cos(decRad) * Math.sin(hourRad)
   const north = Math.cos(latRad) * Math.sin(decRad) - Math.sin(latRad) * Math.cos(decRad) * Math.cos(hourRad)
   const up = Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(hourRad)

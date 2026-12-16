@@ -36,3 +36,19 @@ describe('the averaging meter', () => {
     expect(Math.abs(ev100FromLuminance((0.18 * lux) / Math.PI) - ev100FromIlluminance(lux))).toBeLessThan(0.5)
   })
 })
+
+describe('night vision', () => {
+  it('leaves daylight alone', async () => {
+    const { nightVision } = await import('./exposure.js')
+    const n = nightVision(15)
+    expect(n.stops).toBe(0)
+    expect(n.tint).toEqual([1, 1, 1])
+  })
+
+  it('keeps a moonlit desert dark and blue, not a long exposure of day', async () => {
+    const { nightVision } = await import('./exposure.js')
+    const n = nightVision(-1)
+    expect(n.stops).toBeGreaterThan(1.5)
+    expect(n.tint[2]).toBeGreaterThan(n.tint[0] * 1.6)
+  })
+})
