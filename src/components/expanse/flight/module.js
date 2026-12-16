@@ -322,7 +322,10 @@ export default {
     const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
     if (turning) renderer.toneMappingExposure = exposureGoal();
     else meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
-    const light = createFlightLight({ renderer, view, plan, tier });
+    // (the ground's colour, the sky light's lower half: the mean of the palette it is drawn in, ./ground.js's siteOf)
+    const ground0 = siteOf(spec).ground.palette;
+    const groundAlbedo = new THREE.Color(ground0.low).lerp(new THREE.Color(ground0.high ?? ground0.low), 0.5);
+    const light = createFlightLight({ renderer, view, plan, tier, albedo: groundAlbedo });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
     // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
