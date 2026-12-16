@@ -15,6 +15,16 @@ describe('what metal reflects, taken from the sky round the ship', () => {
     expect(SKY_REFLECT.high.size).toBeGreaterThan(SKY_REFLECT.mid.size);
   });
 
+  it('gives Ultra a sharper cube, taken more often, and its environment made at that size', () => {
+    expect(reflectTier({ level: 'ultra' })).toBe(SKY_REFLECT.ultra);
+    expect(reflectTier({ small: true, level: 'ultra' })).toBe(SKY_REFLECT.mid);
+    expect(SKY_REFLECT.ultra.size).toBeGreaterThan(SKY_REFLECT.high.size);
+    expect(SKY_REFLECT.ultra.every).toBeLessThan(SKY_REFLECT.high.every);
+    expect(SKY_REFLECT.ultra.pmrem).toBe(SKY_REFLECT.ultra.size);
+    // (below Ultra the environment stays at fromScene's own 256: no level made more blurred than it was)
+    for (const l of ['high', 'mid', 'low']) expect(SKY_REFLECT[l].pmrem).toBe(256);
+  });
+
   it('draws nothing till the sky is made, then a face a frame at once, whole on the sixth', () => {
     const clock = captureClock({ every: 3 });
     expect(run(clock, 5, 0.016, { ready: false })).toEqual([-1, -1, -1, -1, -1]);

@@ -29,6 +29,8 @@ const rooms = {
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
   training: [() => import('./training'), 'corridor-wear'],
+  gunnery: [() => import('./gunnery'), 'bridge-metal'],
+  control: [() => import('./control'), 'bridge-metal', 'corridor-wear'],
   // the capital ship's stations taken: views that draw themselves (./capital/)
   ...STATION_ROOMS,
 };
@@ -75,7 +77,8 @@ export function create(canvas, ctx) {
   ctx.loadFoes?.().then((galaxy) => {
     if (!active) return;
     loadFoe = galaxy.loadFoe;
-    fight.arm(galaxy.foeSide(ctx.system));
+    // (which battle and which of its sides: the address may name them, &system=, &war= and &against=)
+    fight.arm(galaxy.foeSide(ctx.system, { war: ctx.war, side: ctx.against }));
   }, () => {});
   let viaDeck = false, pending = null, said, helm = false, aimed = '', rows = '', attacks = null;
   let current, busy = false, drag, active = true, door, entering, held, error;
@@ -225,7 +228,7 @@ export function create(canvas, ctx) {
       release(current);
       current = { ...next, id, maps, fov: next.camera.fov };
       const shadows = frame.renderer.shadowMap;
-      shadows.enabled = ['deck', 'hangar', 'bridge', 'training'].includes(id);
+      shadows.enabled = ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(id);
       shadows.type = T.PCFShadowMap;
       busy = false;
       pace.reset();
@@ -263,6 +266,12 @@ export function create(canvas, ctx) {
   function target() {
     const r = fight.nextTarget();
     aimed = r.ok ? `Target · ${r.foe.name ?? r.foe.kind} · ${(Math.hypot(...r.foe.at.map((v, i) => v - watch.pose.at[i])) / 1000).toFixed(1)} km` : whyWords(r.why);
+    invalidate();
+    return r;
+  }
+  function part() {
+    const r = fight.nextPart();
+    aimed = !r.ok ? whyWords(r.why) : r.part == null ? `Target · ${r.foe.name ?? r.foe.kind} · the whole ship` : `Target · ${r.foe.name ?? r.foe.kind} · gun ${r.part + 1} of ${r.of}`;
     invalidate();
     return r;
   }
@@ -328,6 +337,8 @@ export function create(canvas, ctx) {
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // at the helm, T lays the ship's batteries on the next ship of the enemy's line
     if (helm && e.code === 'KeyT' && !e.repeat) return target();
+    // P lays them on the target's own guns, one after another, to take it apart
+    if (helm && e.code === 'KeyP' && !e.repeat) return part();
     // and 1 to 5 ready the ship's heavy attacks; G marks the ground under the keel for the last
     if (helm && /^Digit[1-5]$/.test(e.code) && !e.repeat) return attack(ATTACK_KEYS[e.code]);
     if (helm && e.code === 'KeyG' && !e.repeat) return ground();
@@ -356,6 +367,7 @@ export function create(canvas, ctx) {
       helm: () => helm,
       fight,
       target,
+      part,
       attack,
       ground,
       change,
@@ -363,7 +375,7 @@ export function create(canvas, ctx) {
   }
 
   return {
-    change, enter, place, power, spawn, watch, target, attack, ground,
+    change, enter, place, power, spawn, watch, target, part, attack, ground,
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
