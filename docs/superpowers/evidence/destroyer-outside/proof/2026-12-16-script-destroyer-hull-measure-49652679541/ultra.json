@@ -1,0 +1,844 @@
+{
+ "quality": "ultra",
+ "viewport": [
+  3840,
+  2160
+ ],
+ "views": {
+  "sun": {
+   "pixels": 962197,
+   "share": 0.11600561824845679,
+   "clipped": 0,
+   "crushed": 0.005664120756975963,
+   "p01": 0.0015614642141686395,
+   "p10": 0.004135677803777564,
+   "p50": 0.03933558182940752,
+   "p90": 0.12802992252331008,
+   "p99": 0.3575583356513146,
+   "contrast": 30.95742187806952,
+   "mean": 57.01645413030929,
+   "saturation": 0.2792902042929318,
+   "histogram": [
+    0.1155,
+    0.1164,
+    0.1681,
+    0.2319,
+    0.179,
+    0.0768,
+    0.0433,
+    0.032,
+    0.0173,
+    0.0092,
+    0.0059,
+    0.0034,
+    0.0011,
+    0.0001,
+    0,
+    0
+   ]
+  },
+  "shadow": {
+   "pixels": 2102870,
+   "share": 0.2535288869598765,
+   "clipped": 0,
+   "crushed": 0.2884824073765853,
+   "p01": 0,
+   "p10": 0,
+   "p50": 0.009225027737552488,
+   "p90": 0.21732126340037103,
+   "p99": 0.5604236213658906,
+   "contrast": 890.1478948879197,
+   "mean": 48.37219097591272,
+   "saturation": 0.28309882737659875,
+   "histogram": [
+    0.4376,
+    0.1036,
+    0.0611,
+    0.0672,
+    0.0867,
+    0.0568,
+    0.0529,
+    0.0341,
+    0.0225,
+    0.0057,
+    0.0101,
+    0.0353,
+    0.0257,
+    0.0008,
+    0.0001,
+    0
+   ]
+  },
+  "against": {
+   "pixels": 1917491,
+   "share": 0.23117898823302468,
+   "clipped": 0,
+   "crushed": 0.2268114948127527,
+   "p01": 0,
+   "p10": 0.0003254416317610636,
+   "p50": 0.003993948933878708,
+   "p90": 0.35203172851630465,
+   "p99": 0.6417678553853529,
+   "contrast": 1081.7046565657688,
+   "mean": 36.28612135206716,
+   "saturation": 0.28489606875204293,
+   "histogram": [
+    0.572,
+    0.1991,
+    0.0584,
+    0.0249,
+    0.0132,
+    0.0092,
+    0.0033,
+    0.003,
+    0.0039,
+    0.0129,
+    0.0198,
+    0.0043,
+    0.0633,
+    0.0117,
+    0.001,
+    0
+   ]
+  },
+  "side": {
+   "pixels": 1148483,
+   "share": 0.13846486786265433,
+   "clipped": 0,
+   "crushed": 0.01577298053171009,
+   "p01": 0.0005863534268196443,
+   "p10": 0.005233259425343963,
+   "p50": 0.03020203658386251,
+   "p90": 0.1709999617316993,
+   "p99": 0.3255887723642101,
+   "contrast": 32.67561338609926,
+   "mean": 55.11073474502167,
+   "saturation": 0.2885801518913737,
+   "histogram": [
+    0.1003,
+    0.1836,
+    0.211,
+    0.199,
+    0.1178,
+    0.0514,
+    0.0323,
+    0.0407,
+    0.0435,
+    0.0139,
+    0.0046,
+    0.0015,
+    0.0004,
+    0,
+    0,
+    0
+   ]
+  },
+  "below": {
+   "pixels": 3009118,
+   "share": 0.3627891107253086,
+   "clipped": 0,
+   "crushed": 0.0043454593671634015,
+   "p01": 0.001886905845929703,
+   "p10": 0.0042298102558919115,
+   "p50": 0.02814243160361797,
+   "p90": 0.06521956626992037,
+   "p99": 0.19468499372075299,
+   "contrast": 15.419028827374188,
+   "mean": 43.42179031615244,
+   "saturation": 0.39915637171942026,
+   "histogram": [
+    0.221,
+    0.1542,
+    0.1437,
+    0.2896,
+    0.1388,
+    0.0274,
+    0.0112,
+    0.0061,
+    0.0039,
+    0.002,
+    0.0012,
+    0.0006,
+    0.0002,
+    0,
+    0,
+    0
+   ]
+  },
+  "plates": {
+   "pixels": 5518196,
+   "share": 0.665291763117284,
+   "clipped": 0,
+   "crushed": 0.016847534955264365,
+   "p01": 0.0010189400837734472,
+   "p10": 0.0016698233472955744,
+   "p50": 0.009138116880777649,
+   "p90": 0.060154702872282695,
+   "p99": 0.26472288615585493,
+   "contrast": 36.0245908465159,
+   "mean": 33.4216997675725,
+   "saturation": 0.29195479652174133,
+   "histogram": [
+    0.3734,
+    0.2113,
+    0.1528,
+    0.1392,
+    0.0503,
+    0.0237,
+    0.0176,
+    0.0141,
+    0.0106,
+    0.0047,
+    0.0018,
+    0.0004,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "engines": {
+   "pixels": 4247681,
+   "share": 0.5121143180941358,
+   "clipped": 0,
+   "crushed": 0.24916018881832228,
+   "p01": 0,
+   "p10": 0.0003035269835488375,
+   "p50": 0.004288958592811083,
+   "p90": 0.4885942590312216,
+   "p99": 0.6268127461309407,
+   "contrast": 1609.7226458042626,
+   "mean": 52.40396513040394,
+   "saturation": 0.30360730182466206,
+   "histogram": [
+    0.5388,
+    0.1164,
+    0.0524,
+    0.0231,
+    0.0119,
+    0.01,
+    0.0089,
+    0.0126,
+    0.0479,
+    0.0311,
+    0.0284,
+    0.0323,
+    0.0773,
+    0.0082,
+    0.0005,
+    0
+   ]
+  }
+ },
+ "ship": {
+  "length": 43.2,
+  "meshes": 29,
+  "cast": 28,
+  "take": 28,
+  "materials": [
+   {
+    "name": "",
+    "type": "MeshStandardMaterial",
+    "mesh": "",
+    "color": [
+     0.423,
+     0.456,
+     0.503
+    ],
+    "metalness": 0.3,
+    "roughness": 0.7,
+    "emissive": [
+     0,
+     0,
+     0
+    ],
+    "emissiveIntensity": 1,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": null,
+    "uv": true,
+    "colorAttr": false,
+    "instances": 1
+   },
+   {
+    "name": "",
+    "type": "MeshBasicMaterial",
+    "mesh": "",
+    "color": [
+     0.26,
+     0.388,
+     0.5
+    ],
+    "vertexColors": false,
+    "toneMapped": false,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": null,
+    "uv": true,
+    "colorAttr": false,
+    "instances": 1
+   },
+   {
+    "name": "Drive casings",
+    "type": "MeshStandardMaterial",
+    "mesh": "Reactor_and_bells",
+    "color": [
+     0.43,
+     0.46,
+     0.55
+    ],
+    "metalness": 1,
+    "roughness": 0.8,
+    "emissive": [
+     0,
+     0,
+     0
+    ],
+    "emissiveIntensity": 1,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 0.68,
+    "aoMapIntensity": 1,
+    "map": "8192:srgb:a16",
+    "normalMap": "4096:linear:a16",
+    "roughnessMap": "4096:linear:a16",
+    "metalnessMap": "4096:linear:a16",
+    "aoMap": "4096:linear:a16",
+    "emissiveMap": null,
+    "uv": true,
+    "colorAttr": false,
+    "instances": 1
+   },
+   {
+    "name": "Warm lights",
+    "type": "MeshStandardMaterial",
+    "mesh": "Bridge_windows",
+    "color": [
+     0.015,
+     0.019,
+     0.028
+    ],
+    "metalness": 0,
+    "roughness": 1,
+    "emissive": [
+     1,
+     0.81,
+     0.52
+    ],
+    "emissiveIntensity": 0.09724367022914807,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": null,
+    "uv": false,
+    "colorAttr": false,
+    "instances": 1
+   },
+   {
+    "name": "Painted alloy",
+    "type": "MeshStandardMaterial",
+    "mesh": "Hull",
+    "color": [
+     0.89,
+     0.9,
+     0.95
+    ],
+    "metalness": 1,
+    "roughness": 1,
+    "emissive": [
+     0,
+     0,
+     0
+    ],
+    "emissiveIntensity": 1,
+    "envMapIntensity": 1,
+    "vertexColors": true,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": "8192:srgb:a16",
+    "normalMap": "4096:linear:a16",
+    "roughnessMap": "4096:linear:a16",
+    "metalnessMap": "4096:linear:a16",
+    "aoMap": "4096:linear:a16",
+    "emissiveMap": null,
+    "uv": true,
+    "colorAttr": true,
+    "instances": 1
+   },
+   {
+    "name": "Engine liner",
+    "type": "MeshStandardMaterial",
+    "mesh": "Drive_vanes",
+    "color": [
+     0.015,
+     0.019,
+     0.028
+    ],
+    "metalness": 0,
+    "roughness": 1,
+    "emissive": [
+     0.48,
+     0.73,
+     1
+    ],
+    "emissiveIntensity": 1.2,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": "256:srgb:a16",
+    "uv": true,
+    "colorAttr": false,
+    "instances": 1
+   },
+   {
+    "name": "Engine core",
+    "type": "MeshStandardMaterial",
+    "mesh": "Drives",
+    "color": [
+     0.015,
+     0.019,
+     0.028
+    ],
+    "metalness": 0,
+    "roughness": 1,
+    "emissive": [
+     0.93,
+     1,
+     1
+    ],
+    "emissiveIntensity": 3.6,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": "256:srgb:a16",
+    "uv": true,
+    "colorAttr": false,
+    "instances": 1
+   },
+   {
+    "name": "Service galleries",
+    "type": "MeshStandardMaterial",
+    "mesh": "cast",
+    "color": [
+     0.73,
+     0.75,
+     0.81
+    ],
+    "metalness": 1,
+    "roughness": 1,
+    "emissive": [
+     0,
+     0,
+     0
+    ],
+    "emissiveIntensity": 1,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": "1024:srgb:a16",
+    "normalMap": "1024:linear:a16",
+    "roughnessMap": "1024:linear:a16",
+    "metalnessMap": "1024:linear:a16",
+    "aoMap": "1024:linear:a16",
+    "emissiveMap": null,
+    "uv": true,
+    "colorAttr": false,
+    "instances": 2852
+   },
+   {
+    "name": "Warm lights",
+    "type": "MeshStandardMaterial",
+    "mesh": "Amber_ports",
+    "color": [
+     0.015,
+     0.019,
+     0.028
+    ],
+    "metalness": 0,
+    "roughness": 1,
+    "emissive": [
+     1,
+     0.81,
+     0.52
+    ],
+    "emissiveIntensity": 0.09724367022914807,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": null,
+    "uv": false,
+    "colorAttr": false,
+    "instances": 3514
+   },
+   {
+    "name": "Cool lights",
+    "type": "MeshStandardMaterial",
+    "mesh": "Blue_ports",
+    "color": [
+     0.015,
+     0.019,
+     0.028
+    ],
+    "metalness": 0,
+    "roughness": 1,
+    "emissive": [
+     0.62,
+     0.83,
+     1
+    ],
+    "emissiveIntensity": 0.09724367022914807,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": null,
+    "normalMap": null,
+    "roughnessMap": null,
+    "metalnessMap": null,
+    "aoMap": null,
+    "emissiveMap": null,
+    "uv": false,
+    "colorAttr": false,
+    "instances": 4294
+   },
+   {
+    "name": "Turbolaser armour",
+    "type": "MeshStandardMaterial",
+    "mesh": "House",
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "metalness": 1,
+    "roughness": 1,
+    "emissive": [
+     0,
+     0,
+     0
+    ],
+    "emissiveIntensity": 1,
+    "envMapIntensity": 1,
+    "vertexColors": false,
+    "toneMapped": true,
+    "normalScale": 1,
+    "aoMapIntensity": 1,
+    "map": "4096:srgb:a16",
+    "normalMap": "2048:linear:a16",
+    "roughnessMap": "2048:linear:a16",
+    "metalnessMap": "2048:linear:a16",
+    "aoMap": null,
+    "emissiveMap": null,
+    "uv": true,
+    "colorAttr": false,
+    "instances": 1
+   }
+  ],
+  "lights": [
+   {
+    "type": "PointLight",
+    "name": "",
+    "intensity": 2.187,
+    "color": [
+     0.73,
+     0.88,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "",
+    "intensity": 2.187,
+    "color": [
+     0.73,
+     0.88,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "",
+    "intensity": 2.187,
+    "color": [
+     0.73,
+     0.88,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "",
+    "intensity": 0.735,
+    "color": [
+     0.73,
+     0.88,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "",
+    "intensity": 1.771,
+    "color": [
+     1,
+     0.67,
+     0.39
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "landing-flare",
+    "intensity": 0,
+    "color": [
+     1,
+     0.65,
+     0.15
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "landing-lamp",
+    "intensity": 0,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "landing-lamp",
+    "intensity": 0,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "landing-lamp",
+    "intensity": 0,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "landing-lamp",
+    "intensity": 0,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "Ventral bay",
+    "intensity": 7.636,
+    "color": [
+     0.55,
+     0.78,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "Port watch",
+    "intensity": 0.156,
+    "color": [
+     0.62,
+     0.82,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "PointLight",
+    "name": "Starboard watch",
+    "intensity": 0.156,
+    "color": [
+     1,
+     0.69,
+     0.36
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "DirectionalLight",
+    "name": "",
+    "intensity": 2.35,
+    "color": [
+     1,
+     0.92,
+     0.83
+    ],
+    "visible": true,
+    "castShadow": true,
+    "shadow": {
+     "map": [
+      4096,
+      4096
+     ],
+     "span": 54.7549452297154,
+     "far": -13.247448883448918,
+     "bias": -0.0004,
+     "normalBias": 0.013367906550223487,
+     "radius": 4
+    }
+   },
+   {
+    "type": "DirectionalLight",
+    "name": "",
+    "intensity": 0,
+    "color": [
+     0.23,
+     0.31,
+     0.79
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "AmbientLight",
+    "name": "",
+    "intensity": 0,
+    "color": [
+     0.12,
+     0.15,
+     0.26
+    ],
+    "visible": false,
+    "castShadow": false,
+    "shadow": null
+   },
+   {
+    "type": "Light",
+    "name": "",
+    "intensity": 1,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "visible": true,
+    "castShadow": false,
+    "shadow": null
+   }
+  ],
+  "environment": true,
+  "environmentIntensity": 1,
+  "toneMapping": 7,
+  "exposure": 1,
+  "shadowMap": {
+   "enabled": true,
+   "type": 1
+  },
+  "backend": "webgl",
+  "post": {
+   "on": true,
+   "ratio": 1.5,
+   "sharpness": 1,
+   "flareOn": true
+  },
+  "star": {
+   "at": [
+    -150000,
+    0,
+    0
+   ],
+   "r": 1436.9181625377266
+  },
+  "ship": [
+   1015.8399578429446,
+   324.50213267492546,
+   -590.1837049288021
+  ]
+ }
+}
