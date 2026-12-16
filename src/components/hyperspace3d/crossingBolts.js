@@ -32,7 +32,7 @@
 // rest before the first frame, and unseen till the fire has something to
 // show.
 //
-// warmFoes(look, load) → Promise: the foes’ builder, here (and kept)
+// warmFoes(look, load, loadModel) → Promise: the foes’ builder, here (and kept), and their files (the TIE's, the Gromflomite's: FOE_FILES) through loadModel
 // crossingBolts(look, { make, rand }) → { holder, pictures(), update(s, { target,
 //   firing }), press(s), incoming(), takeEvents(), holding, state, shake, dispose() } | null
 //   `s` the crossing’s seconds from its pull; `target` where the ship is
@@ -42,6 +42,7 @@
 //   or let through, and the way each came), for the ship to answer
 
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { imperialHull } from '../../lib/three/imperial';
 import { copyShip } from './shipCopy';
 import { BACK, FIRE, GUARD, TUMBLE, boltAt, createGuard, foeBank, foeKindOf, foesOf, promptAt, shooterAt, shootersOf, shotsBy, strayAt, straysBy } from './crossingFire';
@@ -51,6 +52,13 @@ import { clamp, ease } from './timeline';
 let built = null; // universe/shared/foes.js’s buildTraffic, once here
 
 let fighter = null; // the page’s parse: the crossing owns only its copy
+
+// The Rift's Gromflomites: the Meshy model of the Federation's fly-headed soldier (the owner, 2026-12-16: "everything
+// has to be proper meshy and sketchfab highest quality textures and models … We are not doing cartoon stuff"), in place
+// of the one built in code, which stays only where the file can't be had. Its own file, skinned; laid head-first along
+// the way it flies, as the built one is.
+export const FOE_FILES = Object.freeze({ gromflomite: '/games/meshy/gromflomite.glb' });
+let figure = null; // (its parse, the page's: the crossing owns only its copy)
 
 export function warmFoes(look, load = () => import('../universe/shared/foes'), loadModel = null) {
   const kind = foeKindOf(look);
@@ -66,7 +74,12 @@ export function warmFoes(look, load = () => import('../universe/shared/foes'), l
         .then((gltf) => { if (gltf?.scene) fighter = gltf.scene; })
         .catch(() => {}) // keep the stand-in
     : null;
-  return Promise.all([standIn, tie]);
+  const grom = FOE_FILES[kind] && !figure && loadModel
+    ? Promise.resolve().then(() => loadModel(FOE_FILES[kind]))
+        .then((gltf) => { if (gltf?.scene) figure = gltf.scene; })
+        .catch(() => {}) // (the built one, only where the file can't be had)
+    : null;
+  return Promise.all([standIn, tie, grom]);
 }
 
 function makeFoe(kind) {
@@ -79,8 +92,31 @@ function makeFoe(kind) {
       return { group: copy.root, update() {}, dispose: copy.dispose };
     }
   }
+  if (figure && FOE_FILES[kind]) {
+    // (its copy, with bones of its own: shipCopy.js's ownBones; upright in its file, laid head-first along +z as it flies)
+    const copy = copyShip(figure);
+    if (copy) {
+      const lying = new THREE.Group();
+      copy.root.rotation.x = Math.PI / 2;
+      copy.root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(copy.root);
+      const size = box.getSize(new THREE.Vector3());
+      const k = 1 / Math.max(size.x, size.y, size.z, 1e-6);
+      lying.add(copy.root);
+      lying.scale.setScalar(k);
+      copy.root.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-1);
+      return { group: lying, update() {}, dispose: copy.dispose, file: FOE_FILES[kind] };
+    }
+  }
   return built?.(kind);
 }
+
+// a foe's copy for each shooter: a skinned one with bones of its own (a plain clone would draw on the first's)
+const foeCopy = (group) => {
+  let skinned = false;
+  group.traverse((o) => (skinned ||= Boolean(o.isSkinnedMesh)));
+  return skinned ? cloneSkinned(group) : group.clone(true);
+};
 
 // light added to what’s there: premultiplied colour, its alpha the canvas’s cover
 const added = {
@@ -473,7 +509,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
     });
     foeShooters.forEach((sh) => {
       const turn = new THREE.Object3D();
-      turn.add(model.group.clone(true));
+      turn.add(foeCopy(model.group));
       const h = new THREE.Object3D();
       h.rotation.order = 'ZYX';
       h.add(turn);
