@@ -31,7 +31,9 @@ describe('what each level asks of Astra', () => {
   it('moves the ground at every level or at none, so every visitor stands on the same ground', () => {
     const moving = (row) => row.elevate.filter((name) => TERRAIN_ELEVATIONS.includes(name)).sort();
     for (const row of Object.values(LEVEL)) expect(moving(row)).toEqual(moving(LEVEL.ultra));
-    // none is on yet: a saved visit still names the baseline ground
-    expect(moving(LEVEL.ultra)).toEqual([]);
+    // relief and the dunes that ride it, since 2026-12-16: a saved visit names that ground (planetSpec.js's TERRAIN_VERSION 9)
+    expect(moving(LEVEL.ultra)).toEqual(['dunes', 'relief']);
+    // the near ground's layers go with the relief they lie on
+    expect(LEVEL.ultra.elevate).toContain('cover');
   });
 });
