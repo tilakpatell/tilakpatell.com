@@ -2,8 +2,8 @@
 // CIE 1931 observer, as a camera white-balanced to the Sun records it (lib/light/realStar.js's starColour),
 // at a luminance of 1, so brightness stays the caller's. The Sun's G is white; an M dwarf's light is the
 // orange of a tungsten lamp on daylight film, an O star's pale blue. Shared by the map's key
-// (universe/lighting.js), a generated system's planets (expanse/scene/near.js) and the flown sky's daylight
-// (expanse/flight/skyLook.js); the disc a class is drawn with (expanse/gen/tables.js) is the same colour.
+// (universe/lighting.js), a generated system's planets (expanse/scene/near.js) and the daylight in a
+// generated world's sky; the disc a class is drawn with (starHex, below) is the same colour.
 // (Till 2026-12-16 a three-band Planck curve taken to the power 0.52, "partially adapted": half as coloured
 // as real life, an M dwarf lighting a ship pale cream; universe/starCases.js measured it.)
 import { CLASS_KELVIN, starColour } from '../light/realStar.js';
