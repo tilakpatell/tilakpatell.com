@@ -18,7 +18,7 @@ Other scans found for ground pieces (CC Attribution): matousekfoto's "Forest pin
 **The rule it is built under.** Astra's own trees and plants are the owner's and are not swapped out: sourced species are additions, each world's stand drawing the sourced model where one exists for the kind it names and Astra's form elsewhere, with the reason stated in the pull request (a scanned-quality model against a few leaf fans).
 
 **The pieces, in order.**
-1. A fetch-ahead script: a species list (uid, author, licence, link, faces, native texture size) to GLBs with meshopt and KTX2 tiers on the bucket, three or four sizes a species as its levels, credits written to the page the site shows. Nothing fetched at run time.
+1. (Done for the red oak, 2026-12-16: `scripts/astra-plants.mjs`, `docs/assets/astra-plants.md`.) A fetch-ahead script: a species list (uid, author, licence, link, faces, native texture size) to GLBs with meshopt and KTX2 tiers on the bucket, three or four sizes a species as its levels, credits written to the page the site shows. Nothing fetched at run time.
 2. A plant kit in `src/astra` that instances a loaded species in place of a form (`grove.js`'s pools), with the leaf light, shade and wind the forms have, and its far card baked from the model itself so the hand-over is the same tree.
 3. Layered ground: litter, seedlings, ferns and herbs by the cover's rule table, dense near the eye.
 4. Shade on the ground and between crowns: with the ground-shadow lane (draft #2843, not merged), asked through the orchestrator.
