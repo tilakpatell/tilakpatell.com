@@ -7,6 +7,8 @@
 // flight) gives its camera's planes as v.depth, [near, far] in metres, and with
 // the elevation 'host-depth' every pass that writes or reads depth takes them,
 // so the host's things are hidden by what Astra drew with no ground of their own.
+// The ground's own depth is handed to the host's hook too, as v.groundDepth
+// ({ texture, planes, size }: render.js), for a pass of its own that reads it.
 //
 //   planesOf(v, near, far) → [near, far] (m): the host's, or the pass's own
 //   windowDepth([near, far], z) → the depth (0…1) a point z metres ahead is written at

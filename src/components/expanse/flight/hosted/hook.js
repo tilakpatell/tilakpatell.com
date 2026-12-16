@@ -19,7 +19,8 @@
 //
 //   hostedHook({ scene, camera, radius, roots }) → hook(gl, frame) (roots: the groups whose children
 //     stand on the ground, each child let down as one; the scene's own children too; frame: the one
-//     Astra drew, its `depth` the planes it wrote its depth between, when it did)
+//     Astra drew, its `depth` the planes it wrote its depth between, when it did, and its `groundDepth`
+//     the ground's depth as a texture, { texture, planes, size }, for a pass that reads it)
 //   fallOf(child, eye, radius) → metres the thing at `child`'s world place is let down
 
 import * as THREE from 'three';

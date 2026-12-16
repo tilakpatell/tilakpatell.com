@@ -237,5 +237,6 @@ export function createCloudPass(T,u,quad,cam){
   frame++
  }
  function compile(gl){return Promise.all([march,resolve,final].map(p=>gl.compileAsync(p.scene,cam)))}
- return {render,compile}
+ // (depth: the planet program's depth, the ground alone, for a host's own pass: render.js's v.groundDepth)
+ return {render,compile,depth:()=>sceneRT.depthTexture}
 }

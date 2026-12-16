@@ -38,3 +38,16 @@ test('the ground, the ice and the splashes write between the host’s planes onl
   for(const f of ['grove.js','rocks.js','mudslide.js','eruption.js','storms.js','weather.js','icebergs.js','splashes.js','render.js'])
     assert.match(read(f),/planesOf\(v,/,`${f} asks planesOf`)
 })
+
+test('the host’s hook is handed the ground’s depth only with the elevation and a host’s planes',async()=>{
+  const fs=await import('node:fs')
+  const read=f=>fs.readFileSync(new URL(`../${f}`,import.meta.url),'utf8')
+  // (the planet program's depth target, which the cloud pass sizes to the frame and the final pass reads)
+  assert.match(read('cloudpass.js'),/return \{render,compile,depth:\(\)=>sceneRT\.depthTexture\}/)
+  // (set just before the hook, from the uniform only 'host-depth' makes, null without a host's planes or the cloud pass)
+  const render=read('render.js')
+  const at=render.indexOf('v.groundDepth=')
+  assert.ok(at>0&&at<render.indexOf('host.beforeResolve?.(gl,v)'),'set before the hook')
+  assert.match(render,/if\(u\.uDepthPlanes\)v\.groundDepth=cloudPass&&u\.uDepthPlanes\.value\.x>0\?\{texture:cloudPass\.depth\(\),planes:\[u\.uDepthPlanes\.value\.x,u\.uDepthPlanes\.value\.y\],size:\[W,H\]\}:null/)
+  assert.match(render,/if\(elevated\('host-depth'\)\)u\.uDepthPlanes=uniform/)
+})

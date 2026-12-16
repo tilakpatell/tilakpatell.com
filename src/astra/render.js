@@ -432,6 +432,9 @@ export async function renderer(canvas,host={}){
  if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
+ // Elevation 'host-depth': the ground's depth as the planet program wrote it between the host's planes, a texture
+ // the size of the frame, for a pass of the host's own in its hook; none without the cloud pass (depthplanes.js).
+ if(u.uDepthPlanes)v.groundDepth=cloudPass&&u.uDepthPlanes.value.x>0?{texture:cloudPass.depth(),planes:[u.uDepthPlanes.value.x,u.uDepthPlanes.value.y],size:[W,H]}:null
  host.beforeResolve?.(gl,v)
  if(v.quality>.39)resolve(gl,W,H,o.k===2&&(o.eq||o.temp)>1100&&v.clearance<.24)
  } finally {
