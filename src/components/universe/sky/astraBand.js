@@ -6,6 +6,7 @@ import { SKY_VERT, skyMaterial } from './shaders';
 import { discWays } from './galaxies';
 import { createSurvey, surveyPlan } from './survey';
 import { ASTRA_BAND } from './astraBandShader';
+import { seenUniforms } from './seen';
 
 // (samples through the disc where the survey does not apply: fewer on a weaker chip, the same sky)
 const STEPS = { low: 3, mid: 5 };
@@ -26,6 +27,7 @@ export function createAstraBand({ renderer, level, small = false, universe = 0n 
     uDustTint: { value: new THREE.Vector4() },
     uBand: { value: 0 }, uLit: { value: 0 }, uDeep: { value: 0 },
     uGasA: { value: null }, uGasB: { value: null }, uGas: { value: 0 }, uGasMix: { value: 0 },
+    ...seenUniforms(),
     ...survey?.uniforms,
   };
   if (survey) {

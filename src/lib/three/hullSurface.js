@@ -3,16 +3,17 @@
 // and it holds no colour: past a close pass it averages to one grey, and
 // nothing but the vertex colours breaks the hull up. This is a layer of our
 // own over the owner's maps, in the hull's own metres, changing none of
-// them: fields of plates a little lighter and darker and a little warmer and
-// cooler than their neighbours, grime drawn aft along the hull, each field
+// them: fields of plates a little lighter and darker than their neighbours, grime drawn aft along the hull, each field
 // with its own roughness so the sun's glint moves from plate to plate as the
-// ship turns, and the marks a hit leaves. The paint's own level and colour
-// are the file's, untouched: every term here is a multiplier round one.
+// ship turns, and the marks a hit leaves. The paint's hue is the file's,
+// untouched; its level is the file's by the scene's light (./hullLevel.js).
 //
 //   SURFACE                the numbers: the fields' sizes and depths
 //   fieldTone(h)           a field's tone from its hash, 0 … 1 → a multiplier round 1
 //   surfaceShader({ vertexShader, fragmentShader }) → { vertexShader, fragmentShader, swapped }   pure strings
-//   plateHull(root)        teaches the layer to the hull's painted materials, once each → how many
+//   plateHull(root, { white })   teaches the layer to the hull's painted materials, once each → how many;
+//       `white`: what a white face square to the scene's key reads there (none: his paint's level as it is)
+//   setHullLight(root, white)    the same, handed in again as a scene's exposure moves → the gain it took
 //   scar(root, { kind: 'scorch' | 'hole' | 'fire', at: [x, y, z], size }) → whether it took
 //       a mark on the paint, `at` in the hull's metres and `size` its radius in metres; the newest SCARS are kept
 //   HARDPOINTS, turretAt(root, id)   the hull's eight heavy turrets, each a mount at the top of the owner's own
@@ -22,10 +23,12 @@
 // material was taught before and under whatever is taught after: the house
 // look, the picture, the space light's finish). A node material ignores it.
 //
-// The file's albedo (its paint map by its factor by its vertex colours, 0.26
-// on the mean) is the owner's colour and is not levelled here: a hull too
-// dark under the map's key is the light's to answer, not the paint's.
+// The level. The file's albedo (its paint map by its factor by its vertex
+// colours, 0.26 on the mean) was made under his viewer's key; the owner asked
+// that the hull be brightened to match that viewer, and that it follow the
+// scene: ./hullLevel.js's paintGain, a live uniform a hull.
 import * as THREE from 'three';
+import { LEVEL, paintGain } from './hullLevel';
 
 export const SCARS = 16;
 export const SURFACE = Object.freeze({
@@ -52,6 +55,7 @@ const FS_PARS = `
 varying vec3 vHsPos;
 varying vec3 vHsNrm;
 uniform float uHsOn;
+uniform float uHsGain;
 uniform vec4 uHsScars[ ${SCARS} ];
 uniform int uHsScarCount;
 float hsHash( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.y ); }
@@ -67,6 +71,13 @@ vec3 hsCell( vec2 q, vec2 size ) {
   c.x += 0.5 * mod( floor( c.y ), 2.0 );
   vec2 w = fwidth( c );
   return vec3( floor( c ), 1.0 - smoothstep( 0.35, 1.0, max( w.x, w.y ) ) );
+}
+// the paint's level against this scene's light (lib/three/hullLevel.js's paintLevel, its twin)
+float hsPaint( float a ) {
+  if ( uHsGain <= 1.0 ) return a;
+  float g = a * uHsGain;
+  if ( g <= ${f(LEVEL.knee)} ) return g;
+  return max( a, ${f(LEVEL.knee)} + ${f(LEVEL.ceiling - LEVEL.knee)} * ( 1.0 - exp( -( g - ${f(LEVEL.knee)} ) / ${f(LEVEL.ceiling - LEVEL.knee)} ) ) );
 }
 // how charred the paint is here: 0 clean, 1 burnt through
 float hsScar() {
@@ -93,7 +104,8 @@ if ( uHsOn > 0.5 ) {
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
   hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)};
   vec3 hsC = diffuseColor.rgb;
-  hsC *= hsTone * ( 1.0 - hsG );
+  float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
+  hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG ); // (its hue as the file has it: the level alone moves)
   hsBurn = hsScar();
   hsC = mix( hsC, vec3( 0.022, 0.02, 0.019 ), hsBurn * 0.94 );
   diffuseColor.rgb = hsC;
@@ -126,12 +138,22 @@ export function surfaceShader({ vertexShader, fragmentShader }) {
 export const SURFACE_ON = { value: 1 };
 const scarsOf = (root) => root?.userData?.hullScars ?? null;
 
-export function plateHull(root) {
+// The hull's level for the light it is drawn in: `white`, what a white face square to the scene's key reads
+// there (0.84 on the map). A live number: a scene whose exposure moves hands in the new one. Returns the gain.
+export function setHullLight(root, white) {
+  const scars = scarsOf(root);
+  if (!scars) return 1;
+  scars.uHsGain.value = paintGain(white);
+  return scars.uHsGain.value;
+}
+
+export function plateHull(root, { white = null } = {}) {
   if (!root?.isObject3D) return 0;
   if (!root.userData.hullScars) {
-    Object.defineProperty(root.userData, 'hullScars', { enumerable: false, configurable: true, value: { uHsScars: { value: Array.from({ length: SCARS }, () => new THREE.Vector4()) }, uHsScarCount: { value: 0 }, next: 0 } });
+    Object.defineProperty(root.userData, 'hullScars', { enumerable: false, configurable: true, value: { uHsGain: { value: 1 }, uHsScars: { value: Array.from({ length: SCARS }, () => new THREE.Vector4()) }, uHsScarCount: { value: 0 }, next: 0 } });
   }
   const scars = root.userData.hullScars;
+  if (white != null) scars.uHsGain.value = paintGain(white);
   let taught = 0;
   root.updateMatrixWorld(true);
   const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -140,7 +162,7 @@ export function plateHull(root) {
     for (const m of [].concat(o.material)) {
       if (!m?.isMeshStandardMaterial || !SURFACE.names.test(m.name ?? '') || m.userData.hullSurface) continue;
       // (the mesh's place in the hull's own metres, whatever the hull is mounted in)
-      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
+      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
       const before = m.onBeforeCompile;
       const key = m.customProgramCacheKey;
       m.onBeforeCompile = function (sh, r) {

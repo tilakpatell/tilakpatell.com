@@ -1,57 +1,64 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { PROPS } from './portalSpillProps';
+import { METRES, PROPS } from './portalSpillProps';
 import { ALL_THINGS as THINGS } from './portalSpillPlan';
 
 describe('the things that come out of the portal, built', () => {
-  it('has one for every kind the spill throws', () => {
+  it('has one for every kind the spill throws, each with its true length', () => {
     expect(Object.keys(PROPS).sort()).toEqual([...THINGS].sort());
+    expect(Object.keys(METRES).sort()).toEqual([...THINGS].sort());
+    for (const kind of THINGS) {
+      expect(METRES[kind], kind).toBeGreaterThan(0.1);
+      expect(METRES[kind], kind).toBeLessThan(2.5); // (somebody's things: nothing bigger than a couch)
+    }
+    expect(METRES.couch).toBeGreaterThan(METRES.telly);
+    expect(METRES.telly).toBeGreaterThan(METRES.pickle);
   });
 
-  it('builds each about a unit across, centred, with its colours on it, and light enough to throw about', () => {
+  it('builds each about a unit across, centred, its faces lit by the scene: normals, UVs for the wear, no ink', () => {
     for (const kind of THINGS) {
       const geo = PROPS[kind]();
       const pos = geo.getAttribute('position');
-      const col = geo.getAttribute('color');
-      expect(col.count, kind).toBe(pos.count);
-      // (painted, and the portal's light falls on it besides: a face's normal is a unit, the ink's is none)
+      for (const name of ['normal', 'uv', 'color', 'surface']) expect(geo.getAttribute(name)?.count, `${kind} ${name}`).toBe(pos.count);
       const nor = geo.getAttribute('normal');
-      expect(nor.count, kind).toBe(pos.count);
-      let faces = 0;
-      let lines = 0;
-      for (let i = 0; i < nor.count; i++) {
-        const l = Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i));
-        if (l === 0) lines++;
-        else {
-          expect(l, kind).toBeCloseTo(1, 4);
-          faces++;
-        }
-      }
-      expect(faces, kind).toBeGreaterThan(0);
-      expect(lines, kind).toBeGreaterThan(0);
+      for (let i = 0; i < nor.count; i++) expect(Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)), kind).toBeCloseTo(1, 3); // (every face takes light: no outline shell)
       const box = new THREE.Box3().setFromBufferAttribute(pos);
       const size = box.getSize(new THREE.Vector3());
       expect(Math.max(size.x, size.y, size.z), kind).toBeCloseTo(1, 5);
       expect(box.getCenter(new THREE.Vector3()).length(), kind).toBeLessThan(1e-6);
-      expect(pos.count / 3, kind).toBeLessThan(1200); // triangles, outline and all
+      expect(pos.count / 3, kind).toBeLessThan(2500); // triangles: a draw each, a few out at once
       for (let i = 0; i < pos.count * 3; i++) expect(Number.isFinite(pos.array[i])).toBe(true);
     }
   });
 
-  it('inks each one’s outline, and lights what is lit from inside over the bloom', () => {
-    const brightest = (kind) => {
-      const col = PROPS[kind]().getAttribute('color');
-      let most = 0;
-      let dark = 0;
-      for (let i = 0; i < col.count; i++) {
-        most = Math.max(most, col.getX(i), col.getY(i), col.getZ(i));
-        if (col.getX(i) + col.getY(i) + col.getZ(i) < 0.05) dark++;
+  it('gives every part a physical surface: its own colour, a roughness, metal or not, and a glow only where lit from inside', () => {
+    const read = (kind) => {
+      const geo = PROPS[kind]();
+      const col = geo.getAttribute('color');
+      const sur = geo.getAttribute('surface');
+      let brightest = 0;
+      let glow = 0;
+      let metal = 0;
+      const roughs = new Set();
+      for (let i = 0; i < sur.count; i++) {
+        brightest = Math.max(brightest, col.getX(i), col.getY(i), col.getZ(i));
+        expect(sur.getX(i), kind).toBeGreaterThan(0.02);
+        expect(sur.getX(i), kind).toBeLessThanOrEqual(1);
+        expect([0, 1, 0.05]).toContain(Math.round(sur.getY(i) * 100) / 100);
+        glow = Math.max(glow, sur.getZ(i));
+        metal = Math.max(metal, sur.getY(i));
+        roughs.add(sur.getX(i).toFixed(2));
       }
-      return { most, dark };
+      return { brightest, glow, metal, roughs: roughs.size };
     };
-    for (const kind of THINGS) expect(brightest(kind).dark, kind).toBeGreaterThan(30);
-    for (const kind of ['telly', 'flask', 'box', 'portalgun']) expect(brightest(kind).most, kind).toBeGreaterThan(1.7);
-    for (const kind of ['couch', 'pickle', 'mailbox', 'plumbus', 'wafers']) expect(brightest(kind).most, kind).toBeLessThanOrEqual(1);
+    for (const kind of THINGS) {
+      const r = read(kind);
+      expect(r.brightest, kind).toBeLessThanOrEqual(1); // (a colour, never a painted light)
+    }
+    for (const kind of ['telly', 'flask', 'box', 'portalgun']) expect(read(kind).glow, kind).toBeGreaterThan(1);
+    for (const kind of ['couch', 'pickle', 'mailbox', 'plumbus', 'wafers']) expect(read(kind).glow, kind).toBe(0);
+    for (const kind of ['telly', 'mailbox', 'portalgun', 'box']) expect(read(kind).metal, kind).toBe(1);
+    for (const kind of ['couch', 'telly', 'box', 'portalgun']) expect(read(kind).roughs, kind).toBeGreaterThan(1); // (more than one material)
   });
 
   it('builds the same thing every time, each a geometry of its own', () => {

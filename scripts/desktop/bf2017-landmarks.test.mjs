@@ -53,7 +53,7 @@ describe('the landmarks job', () => {
 
   it('finds the repository’s landmarks and their maps over 4,096', () => {
     const all = landmarks(REPO);
-    expect(all.length).toBe(13);
+    expect(all.length).toBe(17); // (#2813 adds Mos Eisley's arch, house, hut and tower at Ultra)
     const theed = all.find((l) => l.name === 'theed');
     expect(theed.big).toBeGreaterThan(0);
     const maps = mapsOf(readFileSync(`${REPO}/${theed.file}`));

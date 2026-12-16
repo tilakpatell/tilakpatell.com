@@ -47,6 +47,7 @@
       import { KEY } from '/src/components/universe/lighting.js';
       import { choose, createLightPool } from '/src/lib/three/light/lightPool.js';
       import { imperialEngines } from '/src/lib/three/imperial.js';
+      import { bankOf } from '/src/lib/three/engineBank.js';
       import { exposureOf } from '/src/lib/three/filmTone.js';
       import { exhaustOf } from '/src/lib/flight/exhaustSpec.js';
       import { hullOf } from '/src/data/hulls.js';
@@ -133,9 +134,9 @@
           exhaust.paint(null, 1);
           ship = model.group;
           aft.set(0, 0, 1);
-          drive = (throttle, boost) => {
+          drive = (throttle, boost, power = 1) => {
             model.setThrottle(throttle);
-            exhaust.set(throttle, boost, 1);
+            exhaust.set(throttle, boost, power);
           };
           tick = (dt) => {
             model.update(t);
@@ -167,7 +168,7 @@
           model.group.traverse((o) => o.userData.imperialExhaust && (own = o));
           ship = model.group;
           aft.set(0, 0, -1);
-          drive = (throttle, boost) => engines.set(handle, { throttle, boost });
+          drive = (throttle, boost, power = 1) => engines.set(handle, { throttle, boost, power });
           tick = () => model.update?.(t);
           state.model = Boolean(model.model);
           state.waiting = Boolean(model.waiting);
@@ -214,6 +215,8 @@
         const fit = (r) => r / Math.tan(half) / Math.min(1, camera.aspect);
         const VIEWS = {
           close: [aft.clone(), mid, fit(spread * 1.25)],
+          // (a close pass on one bell, a little off its axis so its wall and its throat both show)
+          bell: [aft.clone().addScaledVector(right, 0.35).addScaledVector(up, 0.2), list[0]?.at ?? mid, fit((list[0]?.r ?? spread) * 1.7)],
           astern: [aft.clone(), centre, fit(whole * 0.75)],
           quarter: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 0.8)],
           side: [right.clone().addScaledVector(aft, 0.12), centre, fit(whole * 0.8)],
@@ -250,12 +253,22 @@
         const lit = name !== 'off';
         engines.mesh.visible = engines.flames.visible = lit;
         const n = Math.ceil(seconds * 30);
+        // (a banked ship's glow is on its own model, lib/three/engineBank.js: its clock the stage's, and out when the engines are)
+        const banks = [];
+        ship.traverse((o) => o.userData.engineBank === true && banks.push(bankOf(o.parent)));
+        for (const b of banks) if (b) b.clock = () => t;
         for (let i = 0; i < n; i++) {
           t += 1 / 30;
-          drive(throttle, boost);
+          drive(throttle, boost, lit ? 1 : 0);
           tick(1 / 30);
           engines.update(t, camera, H);
+          for (const b of banks) b?.step(t);
         }
+        if (!lit) {
+          t += 600; // (long enough for any bell to go cold)
+          for (const b of banks) b?.step(t);
+        }
+        state.banks = banks.filter(Boolean).map((b) => ({ nozzles: b.nozzles.length, lights: b.lights().length, unmapped: b.found.unmapped, faces: b.found.count, level: +b.level.toFixed(3), glow: +b.state.glow.toFixed(4) }));
         if (!lit) engines.mesh.visible = engines.flames.visible = false;
         if (own) own.visible = lit && shells();
         if (exhaust) for (const m of exhaust.meshes) m.visible = lit && m.visible;
@@ -321,7 +334,7 @@
         });
         const metres = hullOf(kind)?.metres ?? exhaustOf(kind).metres;
         measureHull();
-        return { mode, kind, level, model: state.model ?? true, drive: exhaustOf(kind).drive, metres, nozzles: nozzles().length, shells: shells() ? imperialEngines(kind).length : 0, draws, lights, poolLights: plan.lights, glow, size: size.toArray().map((n) => +n.toFixed(4)) };
+        return { mode, kind, level, model: state.model ?? true, drive: exhaustOf(kind).drive, metres, nozzles: nozzles().length, shells: shells() ? imperialEngines(kind).length : 0, draws, lights, poolLights: plan.lights, banks: state.banks ?? [], glow, size: size.toArray().map((n) => +n.toFixed(4)) };
       }
 
       async function measure(name = 'cruise') {

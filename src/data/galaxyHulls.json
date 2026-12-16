@@ -107,6 +107,24 @@
     "from": "/models/galaxy/houndstooth.glb",
     "property": 68
   },
+  "hq/delta7": {
+    "source": "site",
+    "bytes": 17908,
+    "parts": 1,
+    "radius": 0.5011,
+    "from": "/models/galaxy/hq/delta7.glb",
+    "property": 68,
+    "why": "the plain cut's hull: the close-up is the same Sketchfab original, its box the same to the millimetre"
+  },
+  "hq/ig2000": {
+    "source": "site",
+    "bytes": 19228,
+    "parts": 1,
+    "radius": 0.5507,
+    "from": "/models/galaxy/hq/ig2000.glb",
+    "property": 68,
+    "why": "the plain cut's hull: the close-up is the same Sketchfab original, its box the same to the millimetre"
+  },
   "hq/nebulon": {
     "source": "site",
     "bytes": 100036,
