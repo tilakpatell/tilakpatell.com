@@ -5,6 +5,7 @@ import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
 import { NAMES } from './people';
+import { Schematic } from './Schematic';
 import './tour.css';
 
 const load = () => import('./tour');
@@ -12,6 +13,7 @@ const names = {
   exterior: 'Exterior',
   bridge: 'Bridge',
   corridor: 'Corridor',
+  flightway: 'Flight deck passage',
   deck: 'Command deck',
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
@@ -48,7 +50,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
-  const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
+  const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'hangar';
   // the rooms walked on a person's own feet, where the two people are switched between
   const afoot = walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift';
   const vader = ui.who !== 'piett';
@@ -67,7 +69,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
               {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
-              {afoot && !ui.helm && !touch && ` · V walk as ${other} · O see her from outside`}
+              {afoot && !ui.helm && !touch && ` · V walk as ${other} · O see her from outside · M the ship’s plan`}
             </p>
           )}
           {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
@@ -107,6 +109,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             <div className="imperial-powers">
               <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
               <TouchButton size={52} aria-label="See the ship from outside" onPress={() => view.current?.outside()}>Outside</TouchButton>
+              <TouchButton size={52} aria-label="The ship’s plan" onPress={() => view.current?.openPlan()}>Plan</TouchButton>
             </div>
           )}
           {walked && vader && !ui.helm && touch && (
@@ -143,6 +146,8 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </select>
           </MiniMap>
         )}
+        {/* the ship's plan (M): hung under the top row, as the kit hangs what goes there */}
+        {ui.schematic && !ui.busy && <Schematic {...ui.schematic} otherName={other} onClose={() => view.current?.openPlan(false)} />}
         {failed || ui.error ? (
           <div className="imperial-status hud-chip" role="alert">
             {failed ? 'The 3D view is unavailable.' : 'The view couldn’t load.'}

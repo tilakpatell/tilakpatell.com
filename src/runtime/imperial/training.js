@@ -262,6 +262,9 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
     bounds: [-R, R, -R, DOOR.z],
     walkable,
     emitter: { position: new T.Vector3(0, 0, 0), radius: RING, light: ringLight },
+    // its door, the opening in the wall that faces 3π/8 (./shipWalk.js's TRAINING_DOOR): the passage's
+    // C6 hatch, whose leaves the passage draws; the passage is drawn through it (./doorView.js)
+    doors: { 'training-hatch': { leaves: [], half: (2 * R * Math.sin(Math.PI / 8)) / 6 - 0.03, height: DOOR.h } },
     live: true,
     // the room's light moves (the ring's run, the dust): the tour keeps drawing it
     update(dt) {
