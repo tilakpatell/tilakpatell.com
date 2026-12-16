@@ -5,7 +5,7 @@
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?pin=noon|low|sunset|night  a proof pin: that moment on a clear day (state.js's proofPin)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele|sky|devil|life|km the camera (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky|devil|life|km|storm the camera (storm: upwind, where a haboob comes from) (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -29,7 +29,7 @@ const moments = (() => {
   const k = keyHours(t.day, t.yearFraction)
   return { noon: k.noon, low: k.lowSun, sunset: k.binarySunset }
 })()
-const pin = q.has('pin') ? proofPin(q.get('pin'), t0, seed) : { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm'), kind: q.get('kind') ?? undefined }
+const pin = q.has('pin') ? { ...proofPin(q.get('pin'), t0, seed), t0, ...(q.has('hour') ? { hour: num('hour') } : {}) } : { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm'), kind: q.get('kind') ?? undefined }
 const quality = q.get('quality') ?? 'high'
 
 // ?reversed=1: a reversed depth buffer, as the land lane's renderer has
@@ -117,11 +117,13 @@ function aimAtSuns(state) {
 }
 
 let last = performance.now()
+const start = performance.now()
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   // a pinned hour holds still; the adaptation settles at once for a shot
-  const t = num('t') !== undefined ? t0 : Date.now() / 1000
+  // a pinned instant runs on from the page's start, shifted by ?after= seconds (a storm arriving)
+  const t = num('t') !== undefined ? t0 + (num('after') ?? 0) + (q.has('run') ? (now - start) / 1000 : 0) : Date.now() / 1000
   hook.state = light.update(t, Number.isFinite(pin.hour) ? 10 : dt)
   if (q.get('view') === 'life' && hook.frames === 0) {
     camera.position.y = height(0, 0) + 30
@@ -134,6 +136,11 @@ renderer.setAnimationLoop((now) => {
       camera.updateProjectionMatrix()
       camera.lookAt(all[0].x, height(all[0].x, all[0].z) + (all[0].y ?? 1.5), all[0].z)
     }
+  }
+  if (q.get('view') === 'storm' && hook.frames === 0) {
+    // upwind, where a haboob comes from
+    const w = hook.state.weather.wind
+    camera.lookAt(camera.position.x - w[0] * 100, camera.position.y + 9, camera.position.z - w[2] * 100)
   }
   if (q.get('view') === 'tele' && hook.frames === 0) {
     aimAtSuns(hook.state)

@@ -9,6 +9,7 @@
 //   light.heat.shimmer: the heat shimmer's strength for the composer's pass (air/shimmer.js)
 import * as THREE from 'three'
 import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
+import { frontFromPin } from './haboob.js'
 import { coefficientsRGB, secondDust } from './air.js'
 import { blackbodyColor } from './spectrum.js'
 import { adaptEV, nightVision, preExposure } from './exposure.js'
@@ -19,6 +20,7 @@ import { aerialUniforms, applyAir } from '../air/aerialShader.js'
 import { heatAt } from '../air/heat.js'
 import { dustDevils, saltation } from '../air/dust.js'
 import { createDevils } from '../air/devils.js'
+import { createHaboobWall } from '../air/haboobWall.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
 export const DAYLIGHT_WHITE = Object.freeze(blackbodyColor(5600).map((v) => 1 / v))
@@ -168,6 +170,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   Object.assign(domeUniforms, aerial)
   Object.assign(envUniforms, aerial)
   const devils = createDevils(scene, aerial)
+  const wall = createHaboobWall(scene, aerial, quality)
   let groundHeight = () => 0
 
   function setAir(s, exposure) {
@@ -215,20 +218,29 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   }
 
   let stateAge = Infinity
+  let pinnedFront = null
   let targetEV = NaN
   const forward = new THREE.Vector3()
   function update(tSeconds, dt = 1 / 60) {
     // the suns move a degree in about four minutes: the sky's numbers are redone four times a second
     stateAge += dt
     if (stateAge >= 0.25 || !state) {
-      state = tatooineSky(tSeconds, seed, pin)
+      const at = [camera.position.x, camera.position.z]
+      // a proof's storm: a front stood `pin.front` metres upwind of the camera when the proof starts
+      if (Number.isFinite(pin.front) && !pinnedFront) {
+        const w = tatooineSky(tSeconds, seed, { ...pin, storm: 0 }).weather.wind
+        const l = Math.hypot(w[0], w[2]) || 1
+        // stood at the proof's start (pin.t0 when the caller gives one), then it comes on at its own speed
+        pinnedFront = frontFromPin(pin, pin.t0 ?? tSeconds, at, [w[0] / l, w[2] / l])
+      }
+      state = tatooineSky(tSeconds, seed, { ...pin, at, ...(pinnedFront ? { haboob: pinnedFront } : {}) })
       // the camera meters what it looks at, as a real one does
       camera.getWorldDirection(forward)
       targetEV = meterView(state, forward.toArray(), SAND_ALBEDO)
       stateAge = 0
     }
     ev = adaptEV(ev, targetEV, dt)
-    const night = nightVision(ev)
+    const night = nightVision(ev, state.suns.some((x) => x.direction[1] > 0))
     for (let j = 0; j < 3; j++) WHITE[j] = DAYLIGHT_WHITE[j] * night.tint[j]
     const exposure = preExposure(ev, compensation - night.stops)
     setAir(state, exposure)
@@ -278,11 +290,15 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     // the wind's sand and the devils, from the same clock and weather
     const heat = heatAt(state)
     aerial.tSalt.value = saltation(state.weather.windSpeed)
+    // inside a storm, its dust: 0.08 per metre at the ground at full strength, about 50 m of sight
+    aerial.tAirStorm.value = 0.08 * state.weather.storm
+    aerial.tAirGroundY.value = groundHeight(camera.position.x, camera.position.z)
     aerial.tWind.value.set(state.weather.wind[0], state.weather.wind[2])
     aerial.tTime.value = tSeconds % 3600
     const near = dustDevils(tSeconds, seed, heat, state.weather, [camera.position.x, camera.position.z])
       .sort((a, b) => Math.hypot(a.x - camera.position.x, a.z - camera.position.z) - Math.hypot(b.x - camera.position.x, b.z - camera.position.z))
     devils.update(near, tSeconds % 3600, groundHeight)
+    wall.update(state, tSeconds, aerial.tAirGroundY.value, camera.position)
 
     // the brightest moon up
     const up = state.moons.filter((m) => m.direction[1] > 0).sort((a, b) => b.illuminance * b.direction[1] - a.illuminance * a.direction[1])[0]
@@ -301,6 +317,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
 
   function dispose() {
     devils.dispose()
+    wall.dispose()
     scene.remove(dome, stars, moonlight, moonlight.target, ...suns, ...suns.map((l) => l.target))
     moonlight.shadow.map?.dispose()
     starGeo.dispose()

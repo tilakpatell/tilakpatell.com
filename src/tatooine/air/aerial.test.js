@@ -42,3 +42,16 @@ describe('aerial perspective near the ground', () => {
     expect(a.color[0]).toBeGreaterThan(a.color[2])
   })
 })
+
+describe('inside a haboob', () => {
+  it('a full storm leaves about 50 m of sight, and a thing 200 m off is gone in brown', () => {
+    // inside a storm the diffuse light is already reddened by its load
+    const o = { ...opts(), second: [3000, 2200, 1200], storm: 0.08 }
+    const at50 = aerial(rock, 50, view, o).transmittance[1]
+    expect(at50).toBeGreaterThan(0.005)
+    expect(at50).toBeLessThan(0.05)
+    const far = aerial(rock, 200, view, o)
+    expect(far.transmittance[1]).toBeLessThan(1e-6)
+    expect(far.color[0]).toBeGreaterThan(far.color[2])
+  })
+})

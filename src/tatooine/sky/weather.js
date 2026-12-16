@@ -74,8 +74,8 @@ export function weatherAt(tSeconds, seed, pin = {}) {
   const wind = [-Math.sin(from), 0, Math.cos(from)]
   const haze = smoothNoise1(hours / 7, `${seed}:haze`)
   const lifted = 0.012 * Math.max(0, windSpeed - 7) ** 1.5
-  const aod = 0.05 + 0.15 * haze * haze + lifted + day.aod + 8 * storm
+  const aod = 0.05 + 0.15 * haze * haze + lifted + day.aod + 3 * storm
   // a storm's coarse, iron-rich load absorbs more than fine haze
-  const absorption = day.absorption + 0.12 * storm
+  const absorption = day.absorption + 0.03 * storm
   return { windFromDeg, wind, windSpeed, storm, aod, absorption, kind: storm > 0.5 ? 'storm' : day.kind }
 }

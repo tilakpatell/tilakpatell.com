@@ -38,9 +38,12 @@ export function adaptEV(current, target, dt, tau = 1.5) {
  * and its rods shift what colour it keeps toward blue (the Purkinje shift).
  * From EV 8 (deep dusk) down to EV −3 (starlight) both come in smoothly.
  * @param {number} ev100 the metered exposure
+ * @param {boolean} [sunsUp] a sun is above the horizon: no night vision (a storm's gloom stays brown)
  * @returns {{ stops: number, tint: number[] }} stops darker than metered; a white-balance tint
  */
-export function nightVision(ev100) {
+export function nightVision(ev100, sunsUp = false) {
+  // the gloom under a storm by day is not night: the eye keeps its colours
+  if (sunsUp) return { stops: 0, tint: [1, 1, 1] }
   const t = Math.min(1, Math.max(0, (8 - ev100) / 11))
   const s = t * t * (3 - 2 * t)
   const night = [0.55, 0.85, 1.45]

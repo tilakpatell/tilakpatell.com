@@ -15,7 +15,23 @@ uniform vec3 tAirSunDir[5];
 uniform vec3 tAirSunLight[5]; // colour × illuminance at the ground, pre-exposed: two suns, three moons
 uniform vec3 tAirSecond;      // the secondary source, pre-exposed
 uniform float tAirSecondDust; // air.js's secondDust
+uniform float tAirStorm;      // a storm's dust at the ground, extinction per metre (0 in clear air)
+uniform float tAirGroundY;    // the ground's height under the camera
 varying vec3 vTatWorld;
+// a storm's dust: dense near the ground (300 m scale height), browner as it absorbs the blue
+const vec3 STORM_EXT = vec3(0.92, 1.0, 1.12);
+// (the diffuse light inside is already reddened by the storm's load: the dust's own albedo is only a little warm)
+const vec3 STORM_ALBEDO = vec3(0.9, 0.84, 0.74);
+float tatooineStormDust(float h) { return tAirStorm * exp(-max(h - tAirGroundY, 0.0) / 300.0); }
+// the storm's veil over a path of length d whose mean height is h: what is left of color, plus the dust's own glow
+vec3 tatooineStormVeil(vec3 color, float d, float h) {
+  if (tAirStorm <= 0.0) return color;
+  vec3 sigma = tatooineStormDust(h) * STORM_EXT;
+  vec3 t = exp(-sigma * d);
+  // the dust inside a storm is lit by the diffuse light alone: the suns are buried
+  vec3 glow = tAirSecond * STORM_ALBEDO;
+  return color * t + glow * (1.0 - t);
+}
 vec3 tatooineAir(vec3 color, vec3 worldPos) {
   vec3 v = worldPos - cameraPosition;
   float d = length(v);
@@ -35,7 +51,7 @@ vec3 tatooineAir(vec3 color, vec3 worldPos) {
     s += tAirSunLight[i] * (tAirRayleigh * rm * pr + tAirDustScatter * rd * pm);
   }
   vec3 t = exp(-sigma * d);
-  return color * t + s / sigma * (1.0 - t);
+  return tatooineStormVeil(color * t + s / sigma * (1.0 - t), d, h);
 }
 `
 
@@ -50,6 +66,8 @@ export function aerialUniforms(THREE) {
     tAirSunLight: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) },
     tAirSecond: { value: new THREE.Vector3() },
     tAirSecondDust: { value: 0.3 },
+    tAirStorm: { value: 0 },
+    tAirGroundY: { value: 0 },
     tSalt: { value: 0 }, // dust.js's saltation, 0..1
     tWind: { value: new THREE.Vector2(1, 0) }, // the wind's direction over the ground (x, z)
     tTime: { value: 0 },

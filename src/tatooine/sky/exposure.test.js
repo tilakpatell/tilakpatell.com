@@ -52,3 +52,10 @@ describe('night vision', () => {
     expect(n.tint[2]).toBeGreaterThan(n.tint[0] * 1.6)
   })
 })
+
+describe('night vision by day', () => {
+  it('stays off while a sun is up, so the gloom under a storm stays brown', async () => {
+    const { nightVision } = await import('./exposure.js')
+    expect(nightVision(4, true)).toEqual({ stops: 0, tint: [1, 1, 1] })
+  })
+})
