@@ -1,4 +1,4 @@
-/* global window, document, requestAnimationFrame, WebGLRenderingContext, WebGL2RenderingContext */
+/* global window, document, requestAnimationFrame */
 // What a frame costs through a jump: the GL draw calls a frame on the page's
 // own canvas (the world under the tunnel) and on the jump's overlay
 // (hyperspace3d/scene.js's canvas.hyperspace-canvas), counted by wrapping
