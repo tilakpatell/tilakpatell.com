@@ -22,18 +22,34 @@ const prompts = (els) => els.filter((e) => e.type === Prompt).map((e) => [e.prop
 const land = (phase, can = {}, more = {}) => ({ phase, can: { land: false, out: false, in: false, takeoff: false, leave: false, ...can }, back: null, ship: null, ...more });
 
 describe('the flight’s HUD, landing', () => {
-  it('shows today’s prompt with nothing to land on', () => {
-    expect(prompts(hud({ shared: { build: true, unbuild: true } }))).toEqual(['B Build turret', 'X Take down']);
-    expect(prompts(hud({ shared: { build: false, unbuild: false }, landing: land('fly') }))).toEqual([]);
-    expect(prompts(hud({ shared: { build: true, unbuild: false }, landing: land('fly') }))).toEqual(['B Build turret']);
+  it('offers nothing while flying with nothing to land on: the shared world’s turret is B and X, and the Menu’s', () => {
+    expect(prompts(hud({ shared: { build: true, unbuild: true } }))).toEqual([]);
+    expect(prompts(hud({ shared: { build: true, unbuild: false }, landing: land('fly') }))).toEqual([]);
+    const onShared = vi.fn();
+    const items = hud({ onShared, shared: { build: true, unbuild: true }, landing: land('fly') }).filter((e) => e.type === MenuItem);
+    items.find((e) => e.props['aria-keyshortcuts'] === 'B').props.onClick();
+    items.find((e) => e.props['aria-keyshortcuts'] === 'X').props.onClick();
+    expect(onShared.mock.calls).toEqual([['build'], ['unbuild']]);
+    // (on foot the turret is no one's)
+    expect(hud({ shared: { build: true, unbuild: true }, landing: land('walk') }).some((e) => e.type === MenuItem && ['B', 'X'].includes(e.props['aria-keyshortcuts']))).toBe(false);
   });
 
-  it('offers L to land, with the shared world’s one action beside it', () => {
+  it('offers L to land, and nothing beside it', () => {
     expect(prompts(hud({ landing: land('fly', { land: true }) }))).toEqual(['L Land']);
-    expect(prompts(hud({ shared: { build: true, unbuild: false }, landing: land('fly', { land: true }) }))).toEqual(['L Land', 'B Build turret']);
-    expect(prompts(hud({ shared: { build: false, unbuild: true }, landing: land('fly', { land: true }) }))).toEqual(['L Land', 'X Take down']);
-    // (with both of the shared world's, its prompt stands as it is; L still lands)
-    expect(prompts(hud({ shared: { build: true, unbuild: true }, landing: land('fly', { land: true }) }))).toEqual(['B Build turret', 'X Take down']);
+    expect(prompts(hud({ shared: { build: true, unbuild: true }, landing: land('fly', { land: true }) }))).toEqual(['L Land']);
+  });
+
+  it('keeps the picture clean: the speed and the height alone, no name card, no minimap, the map in the Menu', () => {
+    const numbers = { current: {} };
+    const map = { spec: {}, source: () => null, open: false, onOpenChange: vi.fn() };
+    const els = walk(FlightHud({ name: 'Quxiai', planets: [], numbers, map, onLanding: vi.fn(), landing: land('fly') }));
+    const gauge = els.find((e) => e.props.className?.includes?.('fly-gauge'));
+    expect(gauge.props.children.filter((c) => c?.type === 'small').map((c) => c.props.children)).toEqual(['m/s', 'm']);
+    expect(els.find((e) => e.type === 'h1').props.className).toBe('sr-only');
+    els.find((e) => e.type === MenuItem && e.props['aria-keyshortcuts'] === 'M').props.onClick();
+    expect(map.onOpenChange).toHaveBeenCalledWith(true);
+    // (on foot the gauge is put away)
+    expect(walk(FlightHud({ name: 'Quxiai', planets: [], numbers, onLanding: vi.fn(), landing: land('walk') })).some((e) => e.props.className?.includes?.('fly-gauge'))).toBe(false);
   });
 
   it('gets out or takes off once down, and gets back in only by the ship', () => {
@@ -123,7 +139,7 @@ describe('the flight’s HUD, landing', () => {
     expect(still.filter((e) => e.type === TouchButton).every((e) => e.props.size >= 44)).toBe(true);
   });
 
-  it('puts the gauge and the map away while the way in flies itself, and back at the hand-over', () => {
+  it('puts the gauge away while the way in flies itself, and back at the hand-over', () => {
     const root = (landing) => FlightHud({ name: 'Quxiai', planets: [], numbers: { current: {} }, onLanding: vi.fn(), touch: true, landing });
     expect(root(land('arrive')).props['data-arriving']).toBe(true);
     // (a skim's stick to be had, a crash at rest, a smooth arrival flown on, no landing at all)
