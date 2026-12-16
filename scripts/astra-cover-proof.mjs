@@ -162,13 +162,15 @@ export const SUBJECTS = {
     },
   },
   // streams (the drainage below the network, streams.js) over the network alone: a forest's valleys
-  // from 2 km and 100 m, where the coordinator asked frame time old against new, and at 8 m
+  // from 2 km and 100 m, where the coordinator asked frame time old against new, and from orbit to standing
   streams: {
     at: PELARA, old: ['drainage'], new: ['drainage', 'streams'], low: 'forest-from-2km',
     shots: {
+      'forest-from-orbit': { site: FOREST, orbit: 1.6 },
       'forest-from-2km': { site: FOREST, km: 2, look: -0.28, shimmer: true },
       'forest-from-100m': { site: FOREST, km: 0.1, look: -0.2 },
       'forest-from-8m': { site: FOREST, km: 0.008, look: -0.12 },
+      'forest-standing': foot(FOREST),
       'alpine-from-2km': { site: ALPINE, km: 2, look: -0.28 },
     },
   },
