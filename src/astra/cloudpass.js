@@ -18,7 +18,7 @@
 import {elevated} from './elevate.js'
 import {airGLSL} from './air.js'
 import {pre,vert,mainFrag} from './shader.js'
-import {airVolumeGLSL,volumeSize} from './airvolume.js'
+import {airVolumeGLSL,volumeSize,AIR_VOLUME} from './airvolume.js'
 
 // The planet program's own declarations, so the air's text compiles alone.
 const head=mainFrag.slice(pre.length,mainFrag.indexOf(airGLSL))
@@ -229,8 +229,10 @@ export function createCloudPass(T,u,quad,cam,{air=false}={}){
  }
  function compile(gl){return Promise.all([march,resolve,final,volume].filter(Boolean).map(p=>gl.compileAsync(p.scene,cam)))}
  // The volume for a host's materials (airvolume.js's airReadGLSL): the glow
- // in Astra's light before its film, and what comes through; Astra's exposure,
- // to scale the glow to the host's own.
- const volumeOut=volumeRT?{glow:volumeRT.textures[0],through:volumeRT.textures[1],get exposure(){return u.uExposure.value}}:null
+ // in Astra's light before its film, and what comes through; its layout (the
+ // grid, the first slice in metres and the log of the last over it); Astra's
+ // exposure, to scale the glow to the host's own.
+ const G=AIR_VOLUME
+ const volumeOut=volumeRT?{glow:volumeRT.textures[0],through:volumeRT.textures[1],grid:[G.cols,G.rows,G.slices,G.across],range:[G.near,Math.log(G.far/G.near)],get exposure(){return u.uExposure.value}}:null
  return {render,compile,get air(){return volumeOut}}
 }

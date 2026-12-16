@@ -49,3 +49,21 @@ test('The shader holds the same grid and the same spacing',async()=>{
     assert.ok(airGLSL.includes('(airClear||airSteady?0.:.96*jitter)'))
   }finally{setElevations([])}
 })
+
+test('The house look reads the atlas as Astra lays it out',async()=>{
+  // lib/three/house.js's lookAirTexel, which takes the layout as uniforms (it may not import Astra)
+  const {readFileSync}=await import('node:fs')
+  const house=readFileSync(new URL('../../lib/three/house.js',import.meta.url),'utf8')
+  assert.ok(house.includes('vec2 cell = clamp(uv * uLookAirGrid.xy, vec2(0.5), uLookAirGrid.xy - 0.5);'))
+  assert.ok(house.includes('vec2 tile = vec2(mod(k, uLookAirGrid.w), floor(k / uLookAirGrid.w));'))
+  assert.ok(house.includes('return (tile * uLookAirGrid.xy + cell) / (uLookAirGrid.xy * vec2(uLookAirGrid.w, ceil(uLookAirGrid.z / uLookAirGrid.w)));'))
+  assert.ok(house.includes('float s = d < uLookAirRange.x ? d / uLookAirRange.x - 1.0 : min(last, last * log(d / uLookAirRange.x) / uLookAirRange.y);'))
+  // the same numbers as atlasAt, from the formula above
+  const [w,h]=volumeSize()
+  for(const [u,v,k] of [[0,0,0],[.31,.77,13],[1,1,31],[.5,.02,8]]){
+    const cx=Math.min(G.cols-.5,Math.max(.5,u*G.cols)),cy=Math.min(G.rows-.5,Math.max(.5,v*G.rows))
+    const x=((k%G.across)*G.cols+cx)/(G.cols*G.across),y=(Math.floor(k/G.across)*G.rows+cy)/(G.rows*Math.ceil(G.slices/G.across))
+    const [ax,ay]=atlasAt(u,v,k)
+    assert.ok(Math.abs(x-ax)<1e-12&&Math.abs(y-ay)<1e-12&&w===G.cols*G.across&&h===G.rows*Math.ceil(G.slices/G.across))
+  }
+})

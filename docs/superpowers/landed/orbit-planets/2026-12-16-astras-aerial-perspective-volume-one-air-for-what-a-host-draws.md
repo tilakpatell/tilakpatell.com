@@ -12,4 +12,7 @@
   - Through agrees to the third digit from 560 m to 10 km (at 3.1 km, 0.969/0.950/0.904 against 0.968/0.950/0.904).
   - The glow agrees within 1 to 7 % (at 10 km, 0.0232/0.0425/0.0755 against 0.0229/0.0417/0.0739).
 - **Cost.** There is one more program and 32,768 marches a frame (the ground's are W × H / 16: about 130,000 at 1080p), each to its own distance, with its steps where the path is. It is not yet timed on a chip: that is in the lane's PICTURE REQUEST.
-- **Left.** The materials' side: house.js's `look.air` reading the volume in place of the closed form, and the hosted flight asking for it. The owners are asked on #2900 and #3001.
+- **The materials' side.** `src/lib/three/house.js`'s `look.air` reads a volume when `air({ volume, view })` gives one (`lookAirAt`, on the light after `opaque_fragment` and before three's film, in place of the closed form, which stands while none is given).
+  - `src/components/expanse/flight/aerial.js`'s `volumeOf` maps Astra's volume to it. It carries the glow across the two films: three's ACES (Hill's fit, after exposure / 0.6) at `FILM_MATCH` (2.07, fitted in the test) × y is Astra's (Narkowicz's) at y, for a grey, within 4 % from a dark grey to twice white.
+  - `src/astra/tests/air-volume.mjs` holds the house look's read to Astra's layout.
+- **Left.** The call site, the coordinator's to agree: the hosted flight asks Astra for the volume (`hosted/astra.js`: `renderer(…, { air: true })`) and gives it to the house look each frame (`house.air({ volume: volumeOf(view.air, exposure), view: [w, h] })`).
