@@ -257,7 +257,9 @@
    "enable_pbr": true
   },
   "prompt": "The Imperial Lambda-class shuttle parked in landing mode: a boxy cockpit hull with a short angular nose, one tall upright dorsal wing in the middle and two long side wings folded straight up beside it, two engines at the back, landing ramp underneath. Shape exactly as the grey renders.",
-  "texture": "Clean off-white and light grey Imperial painted hull plating with fine engraved panel lines, darker grey vents, intakes and hatches, dark tinted cockpit windows, subtle grime along the wing edges. Physically based materials, no lighting or shadow painted into the colour."
+  "texture": "Clean off-white and light grey Imperial painted hull plating with fine engraved panel lines, darker grey vents, intakes and hatches, dark tinted cockpit windows, subtle grime along the wing edges. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
  },
  "executor": {
   "task": "01a27d65-2b0b-718d-8cb0-f87719b22251",
@@ -277,7 +279,9 @@
    "enable_pbr": true
   },
   "prompt": "The Executor-class Star Dreadnought: an extremely long thin flat dagger-shaped warship, about eight times longer than wide, a sharp pointed bow, a raised city of superstructure along its spine, a command tower with two dome sensors near the stern, a row of thirteen engine nozzles across the flat stern. Shape exactly as the grey renders.",
-  "texture": "Dark blue-grey and medium grey Imperial armour plating in a dense grid of city-block panels and trenches, fine panel lines, darker recessed greebles, tiny lit windows, glowing blue engine nozzles, subtle grime. Physically based materials, no lighting or shadow painted into the colour."
+  "texture": "Dark blue-grey and medium grey Imperial armour plating in a dense grid of city-block panels and trenches, fine panel lines, darker recessed greebles, tiny lit windows, glowing blue engine nozzles, subtle grime. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
  },
  "transport": {
   "task": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
@@ -297,7 +301,9 @@
    "enable_pbr": true
   },
   "prompt": "The Rebel GR-75 medium transport: a long hollow rounded clamshell hull like a split pea pod, its open belly holding many cargo pods, a small cockpit module on top near the bow, engine nozzles at the stern. Shape exactly as the grey renders.",
-  "texture": "Weathered off-white and pale tan hull shell plating with fine panel lines, heavy brown grime streaks and dirt, dark grey cargo pods and pipework inside the open belly, blue-white engine glow. Physically based materials, no lighting or shadow painted into the colour."
+  "texture": "Weathered off-white and pale tan hull shell plating with fine panel lines, heavy brown grime streaks and dirt, dark grey cargo pods and pipework inside the open belly, blue-white engine glow. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
  },
  "coreship": {
   "task": "01a27d65-5735-75c1-984c-e526b41603a8",
@@ -317,7 +323,9 @@
    "enable_pbr": true
   },
   "prompt": "The Separatist core ship: a huge sphere of armour plates with a ring of long jointed landing legs around its lower half and a tall control tower with antennas on top. Shape exactly as the grey renders.",
-  "texture": "Weathered pale tan and grey-beige armour plating in large curved panels with fine panel lines, darker grime in the seams, dark brown-grey mechanical legs. Physically based materials, no lighting or shadow painted into the colour."
+  "texture": "Weathered pale tan and grey-beige armour plating in large curved panels with fine panel lines, darker grime in the seams, dark brown-grey mechanical legs. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
  },
  "gozanti": {
   "task": "01a27d65-6f02-7705-96f5-714d78b286f6",
@@ -337,6 +345,8 @@
    "enable_pbr": true
   },
   "prompt": "The Imperial Gozanti-class cruiser: a long armoured freighter hull with a raised cockpit bridge at the bow, a broad flat rear section with engines, docking clamps underneath for carrying fighters, small turrets. Shape exactly as the grey renders.",
-  "texture": "Light grey and medium grey Imperial painted armour plating with fine engraved panel lines, darker grey underside and docking clamps, small hatches and vents, light grime and carbon scoring. Physically based materials, no lighting or shadow painted into the colour."
+  "texture": "Light grey and medium grey Imperial painted armour plating with fine engraved panel lines, darker grey underside and docking clamps, small hatches and vents, light grime and carbon scoring. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
  }
 }
