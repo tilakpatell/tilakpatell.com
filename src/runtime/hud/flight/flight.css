@@ -149,30 +149,40 @@
 
 /* the crosshair on foot (runtime/hud's Reticle), ringed in the lock's colour */
 :where(.universe-hud) .universe-foot-reticle { --hud-accent: var(--hot); }
-:where(.universe-hud) .universe-lock,
+/* The pick's mark: one, on the one picked target, at its own size on the screen. --r is the hull's size there
+   (frame.js); the mark stands a margin of four units clear of it all round and is never under eighteen across, the
+   least that reads. Four corners in the sight's line, an arm a fifth of the side: no fill, no glow, and nothing of it
+   changes when a shot will land (the reticle's alone does). It settles on once as it is picked. */
 :where(.universe-hud) .universe-nav {
   --r: 40px;
   width: var(--r);
   height: var(--r);
   margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2);
 }
-:where(.universe-hud) .universe-lock { color: var(--hot); }
+:where(.universe-hud) .universe-lock {
+  --r: 40px;
+  --side: max(calc(var(--sight-u) * 18), calc(var(--r) + var(--sight-u) * 8));
+  --arm: clamp(calc(var(--sight-u) * 5), calc(var(--side) / 5), calc(var(--sight-u) * 14));
+  width: var(--side);
+  height: var(--side);
+  margin: calc(var(--side) / -2) 0 0 calc(var(--side) / -2);
+  color: var(--sight-ink);
+}
 :where(.universe-hud) .universe-lock > i {
   position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid currentColor;
-  filter: drop-shadow(0 0 3px rgb(255 106 82 / 0.5));
+  width: var(--arm);
+  height: var(--arm);
+  border: var(--sight-line) solid currentColor;
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
 }
 :where(.universe-hud) .universe-lock > i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
-:where(.universe-hud) .universe-lock[data-on] > i { animation: universe-lock-in 0.3s ease-out; }
-@keyframes universe-lock-in {
-  from { scale: 1.9; opacity: 0; }
+:where(.universe-hud) .universe-lock[data-on]:not([data-off]) { animation: sight-settle 180ms ease-out; }
+@keyframes sight-settle {
+  from { scale: 1.25; }
 }
-:where(.universe-hud) .universe-lock[data-hot] > i { border-color: #fff; border-width: 2px; }
 /* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring round the bracket filling clockwise as it
    acquires, the rest of it faint; whole and white once locked. The fill comes in quarters with motion reduced
    (frame.js), and no fill drawn off the screen (an arrow there) */
@@ -186,18 +196,53 @@
 }
 :where(.universe-hud) .universe-lock[data-missile]::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
 .universe-hud > span.universe-lock[data-off]::after { content: none; }
-/* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend round (the corners bent into
-   a ring, never hot: no help onto it); a neutral a dashed square, its corners put away */
+/* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend four arcs (the corners
+   rounded); a neutral four flat ticks at the middles of its sides, no corner at all */
 :where(.universe-hud) .universe-lock[data-friend] { color: var(--hud-friend); }
-:where(.universe-hud) .universe-lock[data-friend] > i { border-color: var(--hud-friend); border-width: 1.5px; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(1) { border-top-left-radius: 100%; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(2) { border-top-right-radius: 100%; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(3) { border-bottom-right-radius: 100%; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(4) { border-bottom-left-radius: 100%; }
-:where(.universe-hud) .universe-lock[data-neutral] { color: var(--hud-neutral); outline: 1.5px dashed var(--hud-neutral); outline-offset: -1px; }
-:where(.universe-hud) .universe-lock[data-neutral] > i { display: none; }
-:where(.universe-hud) .universe-lock-name,
-:where(.universe-hud) .universe-lock-dist,
+:where(.universe-hud) .universe-lock[data-neutral] { color: var(--hud-neutral); }
+:where(.universe-hud) .universe-lock[data-neutral] > i { border-width: 0; }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(1) { left: calc(50% - var(--arm) / 2); height: 0; border-top-width: var(--sight-line); }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(2) { top: calc(50% - var(--arm) / 2); width: 0; border-right-width: var(--sight-line); }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(3) { right: calc(50% - var(--arm) / 2); height: 0; border-bottom-width: var(--sight-line); }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(4) { bottom: calc(50% - var(--arm) / 2); width: 0; border-left-width: var(--sight-line); }
+/* its tag: the name and the range, one line on the HUD's glass, level with the mark's top and joined to its corner by
+   six units of line; on the mark's left where the right has no room (data-left, flightHud.js). The name in the sans,
+   the figure in the mono. Its state is not said here: the ship shows it, and the card has the numbers */
+:where(.universe-hud) .universe-lock-tag {
+  position: absolute;
+  left: calc(100% + var(--sight-u) * 6);
+  top: 0;
+  translate: 0 -50%;
+  display: flex;
+  gap: 0.45em;
+  align-items: baseline;
+  padding: 2px 7px;
+  border: 1px solid var(--hud-hairline);
+  border-radius: calc(var(--hud-radius, 6px) * 2 / 3);
+  background: var(--hud-glass-ui);
+  box-shadow: var(--hud-lift);
+  color: #fff;
+  font-size: var(--hud-fs-label); /* (the HUD's label: never under its floor) */
+  line-height: 1.35;
+  white-space: nowrap;
+}
+:where(.universe-hud) .universe-lock-tag::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: calc(var(--sight-u) * 6);
+  border-top: var(--sight-line) solid var(--sight-ink);
+}
+:where(.universe-hud) .universe-lock[data-left] .universe-lock-tag { left: auto; right: calc(100% + var(--sight-u) * 6); }
+:where(.universe-hud) .universe-lock[data-left] .universe-lock-tag::before { right: auto; left: 100%; }
+:where(.universe-hud) .universe-lock-name { font-family: var(--font-sans); font-weight: 600; }
+:where(.universe-hud) .universe-lock-dist { font-weight: 500; color: rgb(255 255 255 / 0.78); }
+:where(.universe-hud) .universe-lock-dist:empty { display: none; }
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
 :where(.universe-hud) .universe-mate-name,
@@ -212,8 +257,6 @@
   white-space: nowrap;
   text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
-:where(.universe-hud) .universe-lock-name { top: calc(100% + 5px); }
-:where(.universe-hud) .universe-lock-dist { top: calc(100% + 18px); opacity: 0.75; }
 /* the lead: a small diamond, filled once the nose is on it */
 :where(.universe-hud) .universe-lead {
   width: 9px;
@@ -270,35 +313,13 @@
 }
 .universe-hud > span.universe-lock[data-off][data-friend]::before { border-radius: 50%; }
 .universe-hud > span.universe-lock[data-off][data-neutral]::before { border-style: dashed; }
-.universe-hud > span.universe-lock[data-off][data-neutral] { outline: 0; }
-.universe-hud > span[data-off] .universe-lock-name,
+/* (the pick's tag under its arrow, no line to a corner that is not there) */
+.universe-hud > span.universe-lock[data-off] .universe-lock-tag { left: 50%; right: auto; top: calc(50% + 14px); translate: -50% 0; }
+.universe-hud > span.universe-lock[data-off] .universe-lock-tag::before { content: none; }
 .universe-hud > span[data-off] .universe-nav-name,
 .universe-hud > span[data-off] .universe-mate-name,
 .universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
-.universe-hud > span[data-off] .universe-lock-dist,
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
-/* a tough one's bracket shows what it has left: a bar under its name */
-:where(.universe-hud) .universe-lock-hp {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 32px);
-  width: 34px;
-  height: 3px;
-  margin-left: -17px;
-  display: none;
-  background: rgb(255 106 82 / 0.25);
-}
-:where(.universe-hud) .universe-lock-hp::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  transform-origin: left;
-  scale: var(--hp, 1) 1;
-  transition: scale 0.15s;
-}
-:where(.universe-hud) .universe-lock[data-tough] .universe-lock-hp { display: block; }
-.universe-hud > span[data-off] .universe-lock-hp { top: calc(50% + 41px); }
 /* one coming at you, off the screen: a red arrow at the edge, pulsing */
 /* where a hit came from (lane 2, slice 7): a red arc round the reticle, a quarter of a ring centred on that side (0 at
    the top, ahead; clockwise), at the reticle (flightHud.js moves it there and turns it once a hit), fading as it goes */
@@ -366,8 +387,7 @@
 .universe-hud > span.universe-pod[data-off][data-left] .universe-pod-name { left: 0; translate: 0 0; }
 
 @media (max-width: 767px) {
-  :where(.universe-hud) .universe-lock-name,
-  :where(.universe-hud) .universe-lock-dist,
+  :where(.universe-hud) .universe-lock-tag,
   :where(.universe-hud) .universe-nav-name,
   :where(.universe-hud) .universe-nav-dist { font-size: 0.7rem; }
 }
@@ -375,7 +395,7 @@
 @media (prefers-reduced-motion: reduce) {
   /* (the sight's states are cuts: no draw-in, no ticks going out) */
   .universe-hud .universe-reticle[data-on] .sight :is(.sight-ring, .sight-dot, .sight-now, .sight-hit, .sight-crit, .sight-kill) { animation: none; transition: none; }
-  :where(.universe-hud) .universe-lock[data-on] > i { animation: none; }
+  .universe-hud > span.universe-lock[data-on] { animation: none; }
   :where(.universe-hud) .universe-threat[data-on] { animation: none; }
   :where(.universe-hud) .universe-incoming[data-on] { animation: none; }
   .universe-hud > span { transition: none; }
