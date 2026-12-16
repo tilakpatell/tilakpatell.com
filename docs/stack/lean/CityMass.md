@@ -1,0 +1,3 @@
+# `proofs/Proofs/CityMass.lean`
+
+a lot’s mean roof, the far view’s height (`src/astra/city/massing.js`’s `meanRoof`, for any number of tiers). Tier `k` adds its footprint `(w − 2 a k)(d − 2 a k)` times its rise over the tier below, the ground being nought; for tops that never fall and insets with `0 ≤ 2 a k ≤ min w d`, the mean is never below the ground (`meanRoof_nonneg`) and never above the top tier, so a district seen from afar is no taller than its buildings (`meanRoof_le`: the sum telescopes); with no insets a full-lot box averages to its own height (`meanRoof_flat`). That `meanRoof` is `roofAt`’s mean over the lot is taken from the code, not proved. <!-- astra -->
