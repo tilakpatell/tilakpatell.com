@@ -17,6 +17,7 @@ import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BO
 import {lavaCharacter,lavaSeaNoise,lavaVentHoldGLSL} from './lavafields.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
+import {curveOf,crestOf,rockShare,groundFieldsGLSL} from './groundfields.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 import {createStreams} from './streams.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
@@ -579,6 +580,25 @@ export function reliefSlope(direction,o,tide=0,footprint=0) {
   const c=at(0,0,0),a=(at(ex*reach,ey*reach,ez*reach)-c)/reach,b=(at(nx*reach,ny*reach,nz*reach)-c)/reach
   return {x:ex*a+nx*b,y:ey*a+ny*b,z:ez*a+nz*b}
 }
+// What the ground's shape says at a planet-local direction (groundfields.js): the detail's slope as
+// reliefSlope gives it, how steep that is, its crest (+1 a sharp crest, -1 a sharp hollow), the share of
+// bare rock that follows, and where the point stands on the world's landforms (landforms.js's marks).
+// The CPU twin of the shader's trReliefCurve: five sums a reach apart. Null with relief off.
+const curve=[0,0,0]
+export function reliefFields(direction,o,tide=0,footprint=0) {
+  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))return null
+  const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
+  const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0),o.eq||o.temp||0,o.seed)
+  let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
+  const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
+  const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z],marks={}
+  const at=(dx,dy,dz,into=null)=>reliefAt(reliefPhase(x*m+dx,y*m+dy,z*m+dz,phase64),lattice,character,up,footprint,0,into)
+  const centre=at(0,0,0,marks)
+  curveOf(centre,at(ex*reach,ey*reach,ez*reach),at(-ex*reach,-ey*reach,-ez*reach),at(nx*reach,ny*reach,nz*reach),at(-nx*reach,-ny*reach,-nz*reach),reach,curve)
+  const steep=Math.hypot(curve[0],curve[1]),crest=crestOf(curve[2],reach)
+  return {slope:{x:ex*curve[0]+nx*curve[1],y:ey*curve[0]+ny*curve[1],z:ez*curve[0]+nz*curve[1]},steep,crest,rock:rockShare(steep,crest),marks,reach}
+}
 export function drainage(o) {
   return o.k===1&&!o.map?basins(o.seed,o.r):noRiver
 }
@@ -652,7 +672,7 @@ vec3 trWeights(vec3 n) {
 }
 ${erosionGLSL}
 ${rangeGLSL}
-${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('drainage')?drainageGLSL:``}${marshGLSL}
+${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('landforms')&&elevated('relief')?groundFieldsGLSL:``}${elevated('drainage')?drainageGLSL:``}${marshGLSL}
 vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y

@@ -52,7 +52,7 @@ export const ROOMS = Object.freeze({
   corridor: room([BRIDGE_AT[0], BRIDGE_AT[1], BRIDGE_AT[2] + 9.5 + 18.25], [4.8, 3.6, 36.5], 'command', 'owner'),
   gunnery: room([...GUNNERY_AT], [11.2, 3.3, 11.2], 'battery', 'site'),
   hangar: room(HANGAR_AT, [36.8, 21.5, 60.3], 'flight', 'owner'),
-  control: room([HANGAR_AT[0], HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 30.7 + 3.35], [15, 3.2, 6.7], 'flight', 'site'),
+  control: room([HANGAR_AT[0], HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 30.7 + 3.35], [15, 3.2, 6.7], 'control', 'site'),
 });
 export function roomInHull(id) {
   const r = ROOMS[id];
@@ -74,7 +74,8 @@ export const UNPLACED = Object.freeze({
 // The lifts: a car ridden between decks, and along them. A capital ship's lift runs its shafts
 // both ways, down the tower and forward along the spine, so one car goes from the passage behind
 // the bridge to the turret's stack or to the hangar's own lift door. Each stop is a lobby at its
-// room's door: the passage's aft end, the hatch of the gunnery room, the hangar's aft lift.
+// room's door: the passage's aft end, the hatch of the gunnery room, flight control's hatch, the
+// hangar's aft lift.
 const stop = (deck, at) => Object.freeze({ deck, at: Object.freeze(at) });
 export const LIFTS = Object.freeze({
   tower: Object.freeze({
@@ -82,6 +83,8 @@ export const LIFTS = Object.freeze({
     stops: Object.freeze([
       stop('command', [0, ROOMS.corridor.at[1], ROOMS.corridor.at[2] + 18.25]),
       stop('battery', [GUNNERY_AT[0], GUNNERY_AT[1], GUNNERY_AT[2] + 9.5]),
+      // (flight control's hatch is in the booth's aft wall, 9.4 m over the flight deck: its own lobby)
+      stop('control', [0, HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 38.1]),
       stop('flight', [0, HANGAR_AT[1], HANGAR_AT[2] + 33]),
     ]),
   }),
