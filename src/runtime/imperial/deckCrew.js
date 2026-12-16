@@ -74,6 +74,26 @@ export function beatAt(post, seconds = 0) {
   return { x: ax + (bx - ax) * k, z: az + (bz - az) * k, yaw, speed: walking ? pace : 0 };
 }
 
+// Skin is no metal. The game's head comes with a packed map whose metal channel is not metal at
+// all (it was cut from the game's normal-and-smoothness map), and a face drawn with it mirrors the
+// room's lamps as pale bars across a dark head. On this figure's own copy of the material the
+// metal is taken off; its colour, its relief and its roughness stay the game's.
+export const SKIN = /head/i;
+function skin(model) {
+  const own = new Map();
+  model.traverse((o) => {
+    if (!o.isMesh || !SKIN.test(o.material?.name ?? '')) return;
+    if (!own.has(o.material)) {
+      const copy = o.material.clone();
+      copy.metalness = 0;
+      copy.metalnessMap = null;
+      own.set(o.material, copy);
+    }
+    o.material = own.get(o.material);
+  });
+  return own.size;
+}
+
 function uniform(model) {
   const own = new Map();
   model.traverse((o) => {
@@ -102,6 +122,7 @@ export async function createCrew(scene, posts, { level = 'high', camera = null }
       return null;
     }
     faceAlongZ(body.model);
+    skin(body.model);
     if (post.known === 'piett' && post.kind === 'officer') uniform(body.model);
     const holder = new T.Group();
     holder.add(body.model);
