@@ -194,6 +194,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   let nextHandle = 1;
   let disposed = false;
   let paced = row; // (the row at the quality step: its near steps alone)
+  let pacedStep = 0;
 
   function add(desc) {
     const d = checkDesc(desc);
@@ -357,6 +358,14 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // every cloud drawn, a copy of what it was added with (scripts/nebula-sheet.mjs finds each one by it to frame it)
   const list = () => (disposed ? [] : [...entries.values()].map((e) => ({ id: e.desc.id, at: [...e.desc.at], r: e.desc.r, form: e.desc.form ?? 'cloud' })));
   group.userData.list = list;
+  // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep); on the group too, so a check in the
+  // page can hold a step and read which one it is drawn at (scripts/nebula-approach.mjs)
+  function setLevel(step) {
+    pacedStep = Number.isFinite(step) ? Math.max(0, Math.floor(step)) : 0;
+    paced = nebulaAtStep(row, pacedStep);
+  }
+  group.userData.setLevel = setLevel;
+  group.userData.level = () => pacedStep;
 
   return {
     group,
@@ -369,9 +378,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     },
     update,
     // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep)
-    setLevel(step) {
-      paced = nebulaAtStep(row, step);
-    },
+    setLevel,
     inside,
     list,
     dispose() {
