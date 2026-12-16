@@ -28,15 +28,17 @@ const Y=new V(0,1,0)
 export function squallUniform(v,eye,radiusKm,into){
   const f=v&&v.squall
   if(!f||!(f.power>0)||v.clouds===false||!(radiusKm>0))return into.set(0,0,0,0)
-  // The compass as the shot page and the camera's heading take it: east
-  // round the axis (y), north from it to the right hand's rule with up.
+  // The compass as the camera takes it (nav.js): east round the axis (y);
+  // the body frame is mirrored (catalog.js's frame has determinant -1), so
+  // north in it is east x up, and the right hand of a heading is east turned
+  // by it.
   const up=eye.clone().normalize()
   let east=up.clone().cross(Y)
   if(east.lengthSq()<1e-12)east=new V(0,0,1)
   east.normalize()
-  const north=up.clone().cross(east),along=f.along||0
+  const north=east.clone().cross(up),along=f.along||0
   const d=north.clone().multiplyScalar(cos(along)).addScaledVector(east,sin(along))
-  const right=d.clone().cross(up)
+  const right=east.clone().multiplyScalar(cos(along)).addScaledVector(north,-sin(along))
   const at=up.clone().addScaledVector(right,(f.across||0)/radiusKm).normalize()
   const m=at.clone().cross(d).normalize()
   return into.set(m.x,m.y,m.z,min(1,f.power))

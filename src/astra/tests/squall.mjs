@@ -5,9 +5,11 @@ import assert from 'node:assert/strict'
 import {Vector3 as V,Vector4} from 'three'
 import {setElevations} from '../elevate.js'
 import {SQUALL,squallUniform,squallAt,squallGLSL} from '../squall.js'
+import {frame} from '../catalog.js'
 
 const R=6371,eye=new V(.3,-.5,.8).normalize().multiplyScalar(1.0002)
-const up=eye.clone().normalize(),east=up.clone().cross(new V(0,1,0)).normalize(),north=up.clone().cross(east)
+// the camera's compass in Astra's mirrored body frame (nav.js, catalog.js's frame): north is east x up
+const up=eye.clone().normalize(),east=up.clone().cross(new V(0,1,0)).normalize(),north=east.clone().cross(up)
 const at=(line,dir,km,along=null,runKm=0)=>squallAt(up.clone().addScaledVector(dir,km/R).addScaledVector(along??dir,along?runKm/R:0).normalize(),line,R)
 
 test('The line lies where the host asks: across km to the right of the heading it runs',()=>{
@@ -20,8 +22,26 @@ test('The line lies where the host asks: across km to the right of the heading i
   // a line running north, 25 km to its left: 25 km west
   const north25=squallUniform({squall:{along:0,across:-25,power:.5}},eye,R,new Vector4())
   assert.ok(Math.abs(at(north25,east,-25)-.5)<1e-3,'half power on a line to the west')
-  // the compass is the shot page's: east by north is up
-  assert.ok(east.clone().cross(north).distanceTo(up)<1e-12)
+  // the body frame is mirrored: north by east is up
+  assert.ok(north.clone().cross(east).distanceTo(up)<1e-12)
+})
+
+test('A line put ahead of the camera is ahead of it, as nav.js turns a heading in the mirrored frame',()=>{
+  // nav.js: up, east and north in the world through the body's frame, the camera's forward by its heading
+  const basis=frame({seed:123,spin:20},5),back=basis.clone().transpose()
+  const upW=up.clone().applyMatrix3(basis),eastW=new V(-Math.sin(Math.atan2(up.z,up.x)),0,Math.cos(Math.atan2(up.z,up.x))).applyMatrix3(basis).normalize()
+  const northW=eastW.clone().cross(upW).negate().normalize()
+  for(const heading of [0,1,2.5,-2]){
+    const fwd=northW.clone().multiplyScalar(Math.cos(heading)).addScaledVector(eastW,Math.sin(heading)).applyMatrix3(back).normalize()
+    const rightW=eastW.clone().multiplyScalar(Math.cos(heading)).addScaledVector(northW,-Math.sin(heading)).applyMatrix3(back).normalize()
+    // a line across the view (running to the camera's right), 50 km ahead: 50 km to the left of its own heading
+    const line=squallUniform({squall:{along:heading+Math.PI/2,across:-50,power:1}},eye,R,new Vector4())
+    const there=km=>squallAt(up.clone().addScaledVector(fwd,km/R).normalize(),line,R)
+    assert.ok(there(50)>.999&&there(-50)<1e-6,'ahead, not behind, at heading '+heading)
+    // and a line along the view, 30 km to its right
+    const side=squallUniform({squall:{along:heading,across:30,power:1}},eye,R,new Vector4())
+    assert.ok(squallAt(up.clone().addScaledVector(rightW,30/R).normalize(),side,R)>.999,'to the right at heading '+heading)
+  }
 })
 
 test('Its band is about 50 km across, and nothing without a line',()=>{

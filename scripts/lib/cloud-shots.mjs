@@ -43,7 +43,7 @@ export const VIEWS = Object.freeze([
   // a storm front (src/astra/squall.js): a squall line a host places, its towers reaching the tropopause and
   // spreading into anvils, raining under them; from over the anvils and from the ground ahead of it
   { name: 'storm-front-from-above', shows: 'a squall line 60 km ahead from 14 km, over its anvils: towers through the tropopause, the anvils\' flat tops spreading, the rain under them in the shade', at: PELARA, site: FOREST, h: 14, look: -0.12, sunUp: 35, face: 0, squall: { along: Math.PI / 2, across: -60, power: 1 }, precip: { rate: 0, snow: 0, far: 30 } },
-  { name: 'storm-front-from-below', shows: 'the same line from the ground 30 km ahead of it: the dark base and the rain curtains under it, the anvil overhead reaching toward the camera', at: PELARA, site: FOREST, h: 0.0017, look: 0.12, sunUp: 25, face: Math.PI, squall: { along: Math.PI / 2, across: 30, power: 1 }, precip: { rate: 0, snow: 0, far: 30 } },
+  { name: 'storm-front-from-below', shows: 'a squall line from the open tundra at eye level, 30 km ahead of it: the dark base and the rain curtains under it, the anvil overhead reaching toward the camera', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.12, sunUp: 25, face: Math.PI, squall: { along: Math.PI / 2, across: 30, power: 1 }, precip: { rate: 0, snow: 0, far: 30 } },
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */
