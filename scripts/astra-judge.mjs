@@ -11,6 +11,7 @@
 //   node scripts/astra-judge.mjs                       # all 30 worlds at the diagnostic size, 512x288
 //   node scripts/astra-judge.mjs --jobs 1 --keep       # one world at a time; skip a world whose shots.json is there (resume)
 //   node scripts/astra-judge.mjs --only pelara-taiga,pelara-forest --shots ultra-high-noon,low-high-noon
+//   node scripts/astra-judge.mjs --only gazorpazorp --jobs 1          # a named world (worlds.json's `named` rows: never in the default list)
 //   node scripts/astra-judge.mjs --src ../other/src/astra --elevate air,clouds --out lab/astra-judge/after
 //   node scripts/astra-judge.mjs --size 3840x2160 --only kora --shots ultra-low-noon --out lab/astra-judge/4k
 //
@@ -55,7 +56,8 @@ const { worlds } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-judge/world
 // --only keeps its own order (the worlds wanted first, when a long run may be stopped); an id that is not a world is refused
 const unknown = only.filter((id) => !worlds.some((w) => w.id === id));
 if (unknown.length) throw new Error(`--only: no such world in scripts/astra-judge/worlds.json: ${unknown.join(', ')}`);
-const list = only.length ? only.map((id) => worlds.find((w) => w.id === id)) : worlds;
+// (a named world, `named`, is judged only when asked for by --only: the survey's thirty stay the same list every run)
+const list = only.length ? only.map((id) => worlds.find((w) => w.id === id)) : worlds.filter((w) => !w.named);
 
 // the page and its copy of Astra, a folder a run (two runs at once, a survey and a lane's branch, do not share one)
 const HOST_AT = `lab/astra-judge/host/${process.pid}`;
@@ -94,6 +96,7 @@ async function survey(w) {
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
   const q = new URLSearchParams({ at: w.at, level: 'ultra' });
   if (w.site) q.set('site', w.site.join(','));
+  if (w.named) q.set('named', w.named);
   const t0 = Date.now();
   await page.goto(`${base}/${HOST_AT}/index.html?${q}`);
   const up = await page.waitForFunction(() => window.judge?.ready || window.judge?.errors?.length, null, { timeout: 1200000, polling: 1000 }).then(() => true).catch(() => false);
