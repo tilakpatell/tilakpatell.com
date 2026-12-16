@@ -17,9 +17,9 @@
 //            gone if its moment passes before its turn
 // Then, in order, a line is refused when: its kind spoke within the kind's
 // own gap; any line began within its priority's spacing; or each exchange of
-// its pool was said within its rest (four minutes for chatter, doubling every
-// time the same words come back; the same words are the same line whatever
-// kind asks), or begins with a speaker who spoke within SPEAKER_REST
+// its pool holds a line said within its rest (four minutes for chatter,
+// doubling every time the same words come back; a line is its speaker and its
+// words, whatever exchange or kind it comes in), or begins with a speaker who spoke within SPEAKER_REST
 // (chatter only). Of the exchanges left, the one said longest ago wins (one
 // never said first), and never the kind's last one when there's another.
 //
@@ -61,7 +61,8 @@ export function outranks(a, b) {
   return ra > rb || (ra === rb && ra > 0);
 }
 
-const keyOf = (exchange) => exchange.map((l) => `${l[0]}|${l[1]}`).join('\n');
+const lineKey = (l) => `${l[0]}|${l[1]}`;
+const keyOf = (exchange) => exchange.map(lineKey).join('\n');
 
 export function createCadence({ now = () => performance.now(), spacing = {}, rest = {}, speakerRest = SPEAKER_REST } = {}) {
   const space = { ...SPACING, ...spacing };
@@ -69,16 +70,18 @@ export function createCadence({ now = () => performance.now(), spacing = {}, res
   let lastBegan = -Infinity;
   const kindAt = new Map(); // kind → when it last spoke
   const kindLast = new Map(); // kind → the key of its last exchange
-  const lines = new Map(); // key → { at, times }
+  const lines = new Map(); // a line's key → { at, times }
   const speakers = new Map(); // speaker → when they last began an exchange
 
-  function restOf(key, priority, t) {
-    const l = lines.get(key);
-    if (!l) return true;
+  // every line of the exchange past its own rest (a line is its speaker and words)
+  function restOf(exchange, priority, t) {
     const base = rests[priority] ?? 0;
-    const wait = Math.min(MOST_REST, base * 2 ** (l.times - 1));
-    return t - l.at >= wait;
+    return exchange.every((l) => {
+      const said = lines.get(lineKey(l));
+      return !said || t - said.at >= Math.min(MOST_REST, base * 2 ** (said.times - 1));
+    });
   }
+  const lastAt = (exchange) => Math.max(...exchange.map((l) => lines.get(lineKey(l))?.at ?? -Infinity));
 
   function ask({ kind, priority = 'chatter', pool, gap = 0, about, follow = false } = {}) {
     const t = now();
@@ -88,17 +91,17 @@ export function createCadence({ now = () => performance.now(), spacing = {}, res
       .map((e) => fits(e, { about }))
       .filter(Boolean)
       .map((e) => ({ e, key: keyOf(e) }))
-      .filter((o) => restOf(o.key, priority, t))
+      .filter((o) => restOf(o.e, priority, t))
       .filter((o) => priority !== 'chatter' || t - (speakers.get(o.e[0][0]) ?? -Infinity) >= speakerRest);
     if (!options.length) return null;
     const last = kindLast.get(kind);
     const fresh = options.length > 1 ? options.filter((o) => o.key !== last) : options;
-    fresh.sort((a, b) => (lines.get(a.key)?.at ?? -Infinity) - (lines.get(b.key)?.at ?? -Infinity));
+    fresh.sort((a, b) => lastAt(a.e) - lastAt(b.e));
     const { e, key } = fresh[0];
     lastBegan = t;
     kindAt.set(kind, t);
     kindLast.set(kind, key);
-    lines.set(key, { at: t, times: (lines.get(key)?.times ?? 0) + 1 });
+    for (const l of e) lines.set(lineKey(l), { at: t, times: (lines.get(lineKey(l))?.times ?? 0) + 1 });
     speakers.set(e[0][0], t);
     return e;
   }

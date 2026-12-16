@@ -67,6 +67,15 @@ describe('a line again', () => {
     expect(k.ask({ kind: 'idle', pool: [BOOST] })).toBe(null);
   });
 
+  test('a line heard in one exchange rests in every other', () => {
+    const c = clock();
+    const k = createCadence({ now: c.now });
+    const LAUNCH = [BOOST[0], ['rick', 'Alright Morty, the whole site’s out here.']];
+    k.ask({ kind: 'launch', priority: 'news', pool: [LAUNCH] });
+    c.t = SPACING.chatter + SPEAKER_REST + 1;
+    expect(k.ask({ kind: 'boost', pool: [BOOST] })).toBe(null);
+  });
+
   test('a pool is said round, never the last one twice running', () => {
     const c = clock();
     const k = createCadence({ now: c.now, rest: { chatter: 0 } });
