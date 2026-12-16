@@ -31,7 +31,7 @@ const HINTS = {
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
-export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false, onFighterHit }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -43,7 +43,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   // the rooms walked on a person's own feet, where the two people are switched between
   const afoot = walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift';
