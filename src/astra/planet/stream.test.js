@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildChunk } from './chunk.js';
 import { groundAt, latticeDir } from './lattice.js';
-import { lensK, ranges, select } from './select.js';
+import { frustumPlanes, lensK, ranges, select } from './select.js';
 import { createStream } from './stream.js';
 import { runJob, unpack } from './jobs.js';
 import { testWorld } from './fixtures/world.js';
@@ -9,12 +9,18 @@ import { testWorld } from './fixtures/world.js';
 const W = testWorld(5e3, 400, 0.03);
 
 // the host's loop, with the workers done in place: select, send, take back
+// (until the finest level stands, when `frames` is 'finest', at most 80)
 function fly(stream, eye, frames, perFrame = Infinity) {
   const r = ranges({ R: W.R, K: lensK(1080, 60), tau: 1 });
   let drawn = [];
-  for (let f = 0; f < frames; f++) {
+  const until = frames === 'finest' ? 80 : frames;
+  for (let f = 0; f < until; f++) {
+    if (frames === 'finest' && drawn.some((d) => d.level === 10)) break;
     stream.begin(eye);
-    drawn = select({ eye, R: W.R, ranges: r, bounds: stream.bounds, horizon: W.R + W.hmin });
+    // looking straight down, as a camera on the ground would see it
+    const down = eye.map((v) => -v), side = [down[1], -down[0], 0];
+    const planes = frustumPlanes(eye, down, side, 60, 16 / 9);
+    drawn = select({ eye, R: W.R, ranges: r, bounds: stream.bounds, planes, horizon: W.R + W.hmin });
     let n = 0;
     for (const job of stream.jobs()) if (n++ < perFrame) stream.done(unpack(runJob(W, job).message));
   }
@@ -47,8 +53,8 @@ describe('the stream', () => {
     const s = createStream({ R: W.R, maxResident: 200, maxInFlight: 48 });
     const over = (dir) => dir.map((v) => v * (W.R + groundAt(W, dir) + 2));
     const a = latticeDir(4, 2, 50, 70), b = latticeDir(1, 2, 20, 10);
-    const there = fly(s, over(a), 24).filter((d) => d.level === 10)[0];
-    fly(s, over(b), 24);
+    const there = fly(s, over(a), 'finest').filter((d) => d.level === 10)[0];
+    fly(s, over(b), 'finest');
     // the finest ground under the first place was let go for the second's
     s.begin(over(b));
     expect(s.bounds(there.face, there.level, there.i, there.j)).toBeNull();
