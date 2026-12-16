@@ -11,7 +11,7 @@ function ridge(n, cell) {
 describe('the slip face', () => {
   it('stands the lee at the angle of repose and leaves the windward back gentle', () => {
     const n = 64, cell = 4
-    const h = slipFaces(ridge(n, cell), n, cell, [[1, 0]])
+    const h = slipFaces(ridge(n, cell), n, cell, [[1, 0]], 32, 24, 0.25)
     const east = slopes(h, n, cell, [1, 0])
     expect(east.down).toBeGreaterThan(30)
     expect(east.down).toBeLessThanOrEqual(32.01)

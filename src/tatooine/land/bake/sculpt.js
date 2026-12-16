@@ -56,8 +56,8 @@ export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24, 
     const src = out
     out = Float32Array.from(src)
     for (let row = 0; row < n; row++) {
-      const drop = Math.tan(((deg - 3 * wave(row, 3, 7, 1.3, 4.1)) * Math.PI) / 180) * cell * Math.hypot(dx, dy)
-      const rowToe = toe * (1 + 3 * wave(row, 2, 5, 0.4, 2.7))
+      const drop = Math.tan(((deg - 3 * wave(row, 23, 41, 1.3, 4.1)) * Math.PI) / 180) * cell * Math.hypot(dx, dy)
+      const rowToe = toe * (1 + 3 * wave(row, 17, 29, 0.4, 2.7))
       // the line of cells along the wind, in the order the wind crosses them: a
       // row, a column or a diagonal, each n cells round the periodic grid
       const x0 = dx && !dy ? 0 : row, y0 = dx && !dy ? row : 0
