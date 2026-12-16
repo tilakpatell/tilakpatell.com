@@ -11,7 +11,24 @@ export const SOURCED={0:'/astra/plants/black-spruce',2:'/astra/plants/red-oak'}
 export const LEVELS=['near','mid','far']
 // A world's own ground herbs, named by its row's cover (Astra's world object: cover.herbs, each
 // { species, per100m2, where: { dry: [from, to], slope: [from, to] } }), packed as the trees are; grove.js plants them.
-export const HERBS={'yucca-rostrata':'/astra/plants/yucca-rostrata'}
+export const HERBS={'yucca-rostrata':'/astra/plants/yucca-rostrata','male-fern':'/astra/plants/male-fern'}
+// A generated world's herbs by the habitat under the eye (grove.js's habitat; none is a forest): the male fern
+// on a forest's floor and on moist temperate ground, where it replaces Astra's own fern (`replaces`). `reach`
+// is how far out a herb is planted, in metres.
+export const BIOME_HERBS={
+ forest:[{species:'male-fern',per100m2:3,reach:40,replaces:'fern',where:{dry:[0,.55],slope:[0,.7]}}],
+ temperate:[{species:'male-fern',per100m2:.5,reach:40,replaces:'fern',where:{dry:[0,.4],slope:[0,.7]}}],
+}
+// the herbs a world plants: its row's own, else (on a generated world) its habitat's
+export function herbsFor(world,biome){
+ if(world?.cover?.herbs)return world.cover.herbs
+ return world?.named?[]:BIOME_HERBS[biome||'forest']??[]
+}
+// a herb's level by distance: near to 12 m, mid to 28 m, far beyond; a level down under Mid
+export function herbLevel(range,quality=1){
+ const level=range<12?0:range<28?1:2
+ return Math.min(2,level+(quality<.5?1:0))
+}
 // a stand's tree is a grown form (forest-, open-); a herb is every living form of its species
 export const treeForm=name=>/^(forest|open)-/.test(name)
 export const herbForm=name=>!/^(snag|stump)/.test(name)

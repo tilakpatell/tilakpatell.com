@@ -15,7 +15,7 @@ import {elevated} from './elevate.js'
 import {eachCell} from './cells.js'
 import {coverSampler,coverWeights,coverGrowth,coverMaterials,coverWorldRule} from './cover.js'
 import {surfaceLight} from './photometry.js'
-import {SOURCED,LEVELS,HERBS,loadSourced,sourcedLevel,sourcedForm,herbForm,herbSpacing,herbAt} from './sourced.js'
+import {SOURCED,LEVELS,HERBS,loadSourced,sourcedLevel,sourcedForm,herbForm,herbSpacing,herbAt,herbsFor,herbLevel} from './sourced.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
 const radial=(a,h=0)=>new V(Math.cos(a),h,Math.sin(a))
@@ -522,8 +522,8 @@ export function createGrove(texture){
  // levels, a pool a piece, loaded the first time a world names it.
  const herbal={}
  const HERB_CAP=[60,180,360]
- function loadHerbs(o,quality,gl){
-  for(const rule of o.cover?.herbs??[]){
+ function loadHerbs(rules,quality,gl){
+  for(const rule of rules){
    const folder=HERBS[rule.species]
    if(!folder||herbal[rule.species]!==undefined)continue
    herbal[rule.species]=null
@@ -597,7 +597,6 @@ export function createGrove(texture){
  let standingSite=''
  function prepare(gl,v){
   if(plantsOn)loadSpecies(v.quality??1,gl)
-  if(plantsOn)loadHerbs(v.obj,v.quality??1,gl)
   const patch=terrainPatch(v)
   let {up,height,scale,u,v:w,i,j}=patch
   const altitude=v.clearance*v.obj.r*1000
@@ -642,6 +641,9 @@ export function createGrove(texture){
   const mapCover=v.obj.map&&v.obj.k===1?v.earthCover:null
   const marsh=v.marsh?.weight>0?v.marsh:null
   const biome=marsh?'wetland':mapCover&&v.climate?.water?'ocean':habitat(v.climate)
+  // the herbs this ground plants (sourced.js's herbsFor): its row's own, or its habitat's
+  const herbRules=plantsOn?herbsFor(v.obj,biome):[]
+  if(plantsOn)loadHerbs(herbRules,v.quality??1,gl)
   const showCanopy=!biome||!!marsh||hasWoodland(v)
   const region=jungleRegion(v.obj,v.climate,up,(v.eye.length()-1-v.clearance)*v.obj.r)
   const habitatKey=marsh?.type||biome
@@ -861,10 +863,13 @@ export function createGrove(texture){
    }
    // A world's own herbs: one a cell of the side its density asks, nearest first, where its row's dryness and slope
    // allow; each the level its distance asks, sunk a little, turned and sized at random.
-   for(const rule of plantsOn&&alt<120?v.obj.cover?.herbs??[]:[]){
+   const herbsPlanted={}
+   for(const rule of alt<120?herbRules:[]){
     const kind=herbal[rule.species]
     if(!kind)continue
-    const step=herbSpacing(rule.per100m2),reach=(v.quality??1)<.5?60:95
+    // a herb that stands for one of Astra's own takes its place
+    if(rule.replaces==='fern')fern.count=0
+    const step=herbSpacing(rule.per100m2),reach=(rule.reach??95)*((v.quality??1)<.5?.63:1)
     const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1
     const salt=seed+7*kind.names.length+911
     eachCell(ix,iy,R,(a,b)=>{
@@ -873,17 +878,18 @@ export function createGrove(texture){
      if(range>=reach||range<.8||landAt&&!landAt(x,z))return
      const y0=point(x,z,0).y,slope=Math.hypot(point(x+1,z,0).y-y0,point(x,z+1,0).y-y0)
      if(!herbAt(rule,dry,slope))return
-     const pools=kind.rows[kind.names[Math.floor(rnd(a,b,salt+5)*kind.names.length)]][sourcedLevel(range,v.quality)]
+     const pools=kind.rows[kind.names[Math.floor(rnd(a,b,salt+5)*kind.names.length)]][herbLevel(range,v.quality)]
      if(!pools.length||pools.some(m=>m.count>=m.instanceMatrix.count))return
      const m=point(x,z,.04),yaw=tau*rnd(a,b,salt+7),size=(.8+.4*rnd(a,b,salt+9))*clamp01((reach-range)/8),tone=.88+.2*rnd(a,b,salt+11)
      for(const piece of pools)place(piece,yaw,size,m,tone,1)
+     herbsPlanted[rule.species]=(herbsPlanted[rule.species]||0)+1
     })
    }
    if(tufts){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.
     for(let k=0;k<herbs.count;k++){herbs.getMatrixAt(k,temp.matrix);const e=temp.matrix.elements;tufts.push([e[12],e[14],.23*Math.hypot(e[0],e[2])])}
     const near=tufts.slice(tufts.length-herbs.count)
-    globalThis.__ASTRA_SWARD__={cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
+    globalThis.__ASTRA_SWARD__={sourcedHerbs:herbsPlanted,habitat:biome||'forest',dry:+dry.toFixed(2),cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
      nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count,herbs:herbs.count}
    }
    for(const m of all){

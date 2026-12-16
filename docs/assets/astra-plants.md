@@ -36,6 +36,10 @@ A world's row may name ground herbs on Astra's world object: `cover: { herbs: [{
 
 Three forms of *Yucca rostrata* for Gazorpazorp (asked by the Rick and Morty worlds lane): two rosettes on the ground with their flowering stalks (1.22 and 1.75 m) and a young rosette without one (1.03 m), 84,000, 112,000 and 23,000 triangles near; solid leaves, not cutouts; 5.2 MB in all, maps 0.8 MB.
 
+## Male fern
+
+Four clumps of *Dryopteris filix-mas* (0.36, 0.70, 1.09 and 1.85 m) for the floor of Astra's generated forests, packed lighter than the trees (the species' own `levels`: at most 24,000, 6,000 and 1,200 triangles), since a forest floor plants them by the hundred; fronds at 4,096 and 2,048 px; 13 MB in all. `sourced.js`'s `BIOME_HERBS` plants them three a hundred square metres on a forest's floor and half one on moist temperate ground, out to 40 m (25 m under Mid), in the place of Astra's own fern (`replaces`). A herb's level goes by `herbLevel`: near to 12 m, mid to 28 m. A named world plants only the herbs its row names (`herbsFor`).
+
 ## Credits
 
 | what | files | source | author | licence |
@@ -59,6 +63,10 @@ Three forms of *Yucca rostrata* for Gazorpazorp (asked by the Rick and Morty wor
 | Beaked yucca (*Yucca rostrata*), rosette on the ground with its flowering stalk | `public/astra/plants/yucca-rostrata/rosette-flower-1.*.glb` | [Realistic HD Beaked yucca (1/30)](https://sketchfab.com/3d-models/4007b8fe229d4cc3aeabbf73e564422d) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Beaked yucca (*Yucca rostrata*), rosette on the ground with its flowering stalk | `public/astra/plants/yucca-rostrata/rosette-flower-2.*.glb` | [Realistic HD Beaked yucca (2/30)](https://sketchfab.com/3d-models/cb44128002a145898036dc48c1feba3a) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Beaked yucca (*Yucca rostrata*), young rosette, no flower | `public/astra/plants/yucca-rostrata/rosette.*.glb` | [Realistic HD Beaked yucca (22/30)](https://sketchfab.com/3d-models/1a0da8faf2c54e65a1d8eb39151b914e) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Male fern (*Dryopteris filix-mas*), clump on the forest floor | `public/astra/plants/male-fern/clump-1.*.glb` | [Realistic HD Male fern (6/50)](https://sketchfab.com/3d-models/41ebb0b4e60d4df9894826dde7914ba5) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Male fern (*Dryopteris filix-mas*), clump on the forest floor | `public/astra/plants/male-fern/clump-2.*.glb` | [Realistic HD Male fern (8/50)](https://sketchfab.com/3d-models/f3c8cac4f45b48c88fdb20d1a80133ba) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Male fern (*Dryopteris filix-mas*), clump on the forest floor | `public/astra/plants/male-fern/clump-3.*.glb` | [Realistic HD Male fern (10/50)](https://sketchfab.com/3d-models/5b2ca5a034be4a0cac63fa4e213e9589) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Male fern (*Dryopteris filix-mas*), clump on the forest floor | `public/astra/plants/male-fern/clump-4.*.glb` | [Realistic HD Male fern (33/50)](https://sketchfab.com/3d-models/0a156f4459bf47eba0b8e3520ccf0732) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## Their use
 
