@@ -3618,6 +3618,7 @@ export async function create(canvas, ctx) {
     v.lockText = null;
     v.bracket = undefined;
     v.lead = state.lead;
+    v.quality = sight.quality(); // (how far the lead is trusted: the pip's two halves, runtime/hud/flight)
     v.life = sightIn.life;
     v.missile = state.missile;
     v.incoming = state.incoming ?? null;
@@ -4360,6 +4361,7 @@ export async function create(canvas, ctx) {
     }
     frame.speed = s ? speedPart : null;
     frame.kills = s ? state.kills : null;
+    frame.damage = s ? struck.damage() : null; // (the four systems' lamps: runtime/hud/flight)
     if (c.footInfo && props.abilities?.current) abilitiesWriter.place(props.abilities.current, c.footInfo.abilities);
   };
   // the radar, as the galaxy's (lib/combat/flight/radar.js gathers, the HUD

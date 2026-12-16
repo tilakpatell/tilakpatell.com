@@ -2,6 +2,7 @@ import { fighters } from './fighters'
 import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { deckLight } from './deckLight'
+import { createCrew } from './deckCrew'
 import { beamsOf, createLamps } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -45,7 +46,18 @@ export const HANGAR_AIR = Object.freeze({
   haze: [0.0125, 0.013, 0.014], sigma: 0.016, reach: 60, exposure: DECK_EXPOSURE,
 })
 
-export function hangar(texture){
+// The flight deck's crew (./deckCrew.js), an addition beside the room: a
+// trooper walking each flight line, an officer at ease by the lift and two
+// more by a berth, looking over its fighter.
+export const HANGAR_CREW = Object.freeze([
+  { id: 'line-port', kind: 'trooper', at: [-3.2, 24], beat: [[-3.2, 24], [-3.2, -22]] },
+  { id: 'line-starboard', kind: 'trooper', at: [3.2, -22], beat: [[3.2, -22], [3.2, 24]], offset: 11 },
+  { id: 'lift-officer', kind: 'officer', at: [-2.2, 27.2], yaw: 0.3 },
+  { id: 'berth-officer', kind: 'officer', at: [-4.6, 9.2], yaw: 1.1 },
+  { id: 'berth-trooper', kind: 'trooper', at: [-4.2, 10.6], yaw: 1.4 },
+])
+
+export async function hangar(texture){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, .06, 360)
   const V = (...p) => new T.Vector3(...p), pi = Math.PI, H=pi/2, sides=[-1,1]
@@ -639,13 +651,15 @@ export function hangar(texture){
     }
     return true
   }
+  const crew=await createCrew(scene,HANGAR_CREW,{camera})
   const unshadow=deckLight(scene,key,34)
+  crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
   let clock=0
   return {
     scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR,props:HANGAR_PROPS,
-    fixtures:HANGAR_FIXTURES, lamps,
+    fixtures:HANGAR_FIXTURES, lamps, crew,
     // the banks drop on the ship's alarm (the capital lane's ship: ./shipState.js)
-    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)) },
-    dispose(){ unshadow(); lamps.dispose() }
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    dispose(){ unshadow(); crew.dispose(); lamps.dispose() }
   }
 }
