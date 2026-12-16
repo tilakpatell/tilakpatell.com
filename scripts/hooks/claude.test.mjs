@@ -13,6 +13,14 @@ describe('the Claude Code hooks', () => {
     expect(text).toContain('On claude/a-lane.');
   });
 
+  it('the brief sends a session to the coordination issue, and to push often', () => {
+    const text = brief({ branch: 'claude/a-lane' });
+    expect(text).toContain('coordination issue #3001');
+    expect(text).toContain('CLAIM');
+    expect(text).toContain('STATE');
+    expect(text).toContain('at least every 30 minutes');
+  });
+
   it('the brief says so on main, off a branch, behind, with files about, and with another hooks path', () => {
     expect(brief({ branch: 'main' })).toContain('On main: nothing is committed here');
     expect(brief({ branch: '' })).toContain('Not on a branch');
