@@ -115,10 +115,12 @@ vec3 cfWander(vec3 d) {
 // A district: its kind's place in KINDS, its value, its id as 0..1, its centre
 // and its axes, and the kind of what the direction is on (-1 a district, else
 // 1 a hub's basin, 2 a trench) with how far into it (metres).
-struct CfDistrict { int kind; float value, id, on, into; uint hid; vec3 centre, e1, e2; };
+struct CfDistrict { int kind; float value, id, on, into, edge; uint hid; vec3 centre, e1, e2; };
 CfDistrict cfDistrict(vec3 d) {
   CfDistrict r; float nd = uCfNs * 32.;
   vec3 ft = cfFace(cfWander(d), nd); int face = int(ft.x); float i = min(nd - 1., floor(ft.y)), j = min(nd - 1., floor(ft.z));
+  // How far to the district's nearest border, where its arterial runs (metres, near enough for the far view).
+  vec2 fr = ft.yz - vec2(i, j); r.edge = min(min(fr.x, 1. - fr.x), min(fr.y, 1. - fr.y)) * 1.5707963 / nd * uCfRadius;
   r.centre = cfCubeDir(cfCubePoint(face, i + .5, j + .5, nd), nd);
   vec3 east = cfCubeDir(cfCubePoint(face, i + 1., j + .5, nd), nd), west = cfCubeDir(cfCubePoint(face, i, j + .5, nd), nd);
   vec3 e = east - west; r.e1 = normalize(e - dot(e, r.centre) * r.centre); r.e2 = cross(r.centre, r.e1);

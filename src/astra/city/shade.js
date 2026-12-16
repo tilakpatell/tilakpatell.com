@@ -588,6 +588,13 @@ vec3 csFarGround(vec3 eye, vec3 d, float t) {
     shade = mix(1. - shadowed, 1. - streetShare * clamp(H / max(el, .05) / pitch.x, 0., 1.) * .8, wfar);
     lit *= mix(.4 + 1.2 * step(.4, csHash(r.id, cell.x + 9., cell.y)) + 2. * street, 1., wfar);
   }
+  // Inside a district, ground at the scale of a few blocks (yards, parks, a denser street); on its border,
+  // the arterial; both read from 60 km, where a district alone would be one flat tile.
+  float macro = csFbm(dir * uCfRadius / 900., px / 900.);
+  albedo *= .82 + .36 * macro;
+  float art = (1. - smoothstep(20., 20. + px, r.edge)) * step(r.on, .5);
+  albedo = mix(albedo, vec3(.085, .085, .09), art * (1. - csFade(px / 40.)) + art * .5 * csFade(px / 40.) * clamp(40. / px, 0., 1.));
+  lit *= 1. + 3. * art;
   vec3 col = albedo * (sun * sunN * shade + skyUp * .8) + vec3(1., .8, .58) * lit;
   return col;
 }
