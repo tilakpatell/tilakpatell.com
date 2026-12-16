@@ -7123,7 +7123,8 @@ export async function create(canvas, ctx) {
     const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
     sized = false;
     setScreenCover(stillCover, !under.draw);
-    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    // (aboard the Falcon, the inside through the Star Destroyer decks' chain once it has loaded: aboard/falconWalk.js's draw)
+    if (under.draw) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
