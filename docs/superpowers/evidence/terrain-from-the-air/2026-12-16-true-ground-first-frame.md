@@ -29,3 +29,16 @@ Under a millimetre everywhere with the switch on: **pass on the CPU twin.** The 
 **The dive does not grow the world.** With the switch on, `intersectTerrain` no longer scales the height by distance (1.18 to 1.48 radii before): the relief is whole wherever its height spans half a pixel at the planet's edge (`uPx · sqrt(r² − 1)`) and fades only from half a pixel to a quarter, where it cannot be seen. At 1,080 rows over 43°, the whole relief is drawn below 5.5 radii on Kora (4.4 on Pelara, 5.2 on Ossa, 10.8 on the rock world Neris) and none above 10.9 (8.7, 10.2, 21.5). From 1.6 radii the frames old and new are alike to the eye (the relief is a pixel there); software GL frame median 1.0 old, 1.3 new (one frame of 13), at 2 km 1.1 and 1.1, same 8 calls and 12 triangles. The march now runs for limb rays from much further out: its cost from orbit on a graphics chip is owed with the PICTURE REQUEST.
 
 **Nothing appearing between 80 and 150 m.** Not met by this switch: the near patch's stones are drawn only by the close march, inside a ring round the eye, and fade with the eye's height. Proposed to the Astra coordinator as world-anchored stones in the far march, filtered by their size in pixels (the cover lane's or this lane's, its ruling).
+
+## Again, on main's ground (trains 14 and 15 merged in)
+
+The same subject after #3042, #3052 and #3032 reached `main`, `SIZE=480x270 ONLY=from-30m,from-orbit FRAMES=8`, software GL:
+
+| shot | side | frame median / worst | draw calls | triangles |
+| --- | --- | --- | --- | --- |
+| from orbit (1.6 radii) | old | 1.3 / 2.1 | 8 | 12 |
+| from orbit | new | 1.1 / 1.4 | 8 | 12 |
+| from 30 m | old | 1.8 / 2.4 | 24 | 47,670 |
+| from 30 m | new | 1.5 / 2.9 | 24 | 47,670 |
+
+All four settle. Software GL's times are noise at this size (the new side is faster in two of four); the graphics chip's numbers, above all from orbit, are still owed before the switch goes on. In the site itself, `/?elevate=true-ground#/fly/e:1,0:0:1` reaches "Drawn" at 49 s with `true-ground` among Astra's switches and no console error.
