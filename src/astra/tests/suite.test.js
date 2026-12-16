@@ -52,6 +52,7 @@ export const SUITE = [
   'giant.mjs',
   'glacier.mjs',
   'groundfields.mjs',
+  'halo.mjs',
   'icebergs.mjs',
   'jungle.mjs',
   'lakes.mjs',
