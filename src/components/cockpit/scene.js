@@ -63,6 +63,7 @@ const BUILD = {
   xwing: () => import('./vehicles/xwing'),
   cruiser: () => import('./vehicles/cruiser'),
   rv: () => import('./vehicles/rv'),
+  destroyer: () => import('./vehicles/destroyer'),
 };
 export const preloadVehicle = (id) => BUILD[id]?.().then((m) => m.prefetch?.()).catch(() => {});
 

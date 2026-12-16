@@ -3,11 +3,12 @@ import { LAMP_RED, LAMP_WHITE, beamsOf, lightsOf, unlit } from './deckLamps';
 import { BRIDGE_AIR, BRIDGE_FIXTURES } from './bridge';
 import { GUNNERY_AIR, GUNNERY_FIXTURES } from './gunnery';
 import { CONTROL_FIXTURES } from './control';
+import { LIFT_AIR, LIFT_FIXTURES } from './lift';
 import { HANGAR_AIR, HANGAR_FIXTURES } from './hangar';
 import { CORRIDOR_AIR, CORRIDOR_FIXTURES } from './corridor';
 
-const ROOMS = { bridge: BRIDGE_FIXTURES, corridor: CORRIDOR_FIXTURES, hangar: HANGAR_FIXTURES, gunnery: GUNNERY_FIXTURES, control: CONTROL_FIXTURES };
-const AIR = { bridge: BRIDGE_AIR, corridor: CORRIDOR_AIR, hangar: HANGAR_AIR };
+const ROOMS = { bridge: BRIDGE_FIXTURES, corridor: CORRIDOR_FIXTURES, hangar: HANGAR_FIXTURES, gunnery: GUNNERY_FIXTURES, control: CONTROL_FIXTURES, lift: LIFT_FIXTURES };
+const AIR = { bridge: BRIDGE_AIR, corridor: CORRIDOR_AIR, hangar: HANGAR_AIR, lift: LIFT_AIR };
 
 describe('a deck’s lamps', () => {
   it('makes an area light of a bank and a point light of a glow, in the lamps’ white unless the row says', () => {
