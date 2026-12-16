@@ -35,7 +35,7 @@ describe('the flight HUD’s writer', () => {
   it('writes the gun line and the lock as placeHud did', () => {
     const { $, f, again } = setUp();
     expect($.reticle.at).toEqual({ 'data-on': true, transform: 'translate3d(720.0px, 450.0px, 0)', 'data-hot': true, 'data-hit': false, 'data-kill': true, 'data-crit': false });
-    expect($.lock.at).toEqual({ 'data-on': true, transform: 'translate3d(700.0px, 400.0px, 0)', 'data-off': false, '--r': '94px', 'data-hot': false, 'data-friend': false, 'data-neutral': false, 'data-acquiring': false, 'data-missile': false, 'data-tough': true, '--hp': '0.667' }); // (a foe: neither side's mark; no missile lock)
+    expect($.lock.at).toEqual({ 'data-on': true, transform: 'translate3d(700.0px, 400.0px, 0)', 'data-off': false, '--r': '94px', 'data-left': false, 'data-friend': false, 'data-neutral': false, 'data-acquiring': false, 'data-missile': false, 'data-tough': true, '--hp': '0.667' }); // (a foe: neither side's mark; no missile lock)
     expect([$['lock-name'].at.text, $['lock-dist'].at.text]).toEqual(['TIE', '12']);
     f.lock.dist = 9.96;
     const tenth = [again(), $['lock-dist'].at.text];

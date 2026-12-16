@@ -76,6 +76,7 @@ export const LOOK_FOLDERS = [
   { folder: 'hogwarts', routes: ['/hogwarts'] },
   { folder: 'hogwarts/rooms', routes: ['/hogwarts'] },
   { folder: 'dotmatrix', routes: ['/dot-matrix'] },
+  { folder: 'dotmatrix/gaming', routes: ['/dot-matrix'] },
   { folder: 'mario64', routes: ['/dot-matrix/64'] },
   { folder: 'minecraft', routes: ['/dot-matrix/minecraft'] },
   { folder: 'earth', routes: ['/earth'] },

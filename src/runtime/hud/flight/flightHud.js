@@ -214,7 +214,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       flag(e.lock, 'data-on', lock.on);
       if (lock.on) {
         mark(e.lock, lock, f.rect, true);
-        flag(e.lock, 'data-hot', lock.hot);
+        // (its tag on the side with room: left of the mark in the right of the view; the mark itself says nothing of a
+        // shot that will land: the reticle alone does)
+        flag(e.lock, 'data-left', Boolean(f.rect) && lock.x > f.rect.x + f.rect.w * 0.72);
         // (its side by the bracket's shape as well as its colour: flight.css)
         flag(e.lock, 'data-friend', lock.side === 'friend');
         flag(e.lock, 'data-neutral', lock.side === 'neutral');

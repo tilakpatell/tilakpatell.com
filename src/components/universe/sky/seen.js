@@ -36,6 +36,7 @@
 // SEEN_GLSL → GLSL: float seenMag() (dim + lit), float seenStops() (seenMag in stops of light),
 //   float seenLit() (the light left at `lit`), float seenDiffuse() (the diffuse light's share: band × seenLit),
 //   vec3 seenChroma(vec3) (a colour with `sat` of its chroma kept about its luminance),
+//   float seenGrainMag() (the band's grain's cut: GRAIN + lit),
 //   float seenTwinkle(float seed, float amp) (a star's light this moment over its own: 1 ± its depth)
 
 // (the owner's pick of the choices, 2026-12-15: "Left for sure", the Curve's sky as it is, B: the map's sky shows
@@ -58,6 +59,11 @@ export const SEEN = Object.freeze({ dim: 2, lit: 0, band: 0.7, sat: 0.65 });
 // still field as painted: each star's light wanders a little and slowly, by its own two rates, so no two move
 // together and no beat can be counted; the faint ones most, as the eye's own noise lifts and drops them most.
 export const TWINKLE = Object.freeze({ most: 0.24, least: 0.06, faint: 0.05, bright: 0.6, rates: [[0.45, 1.25], [1.1, 2.6]] });
+// The band's own unresolved stars (astraBandShader.js's fieldStars: three layers of specks a pixel or less
+// across, thousands a frame) are not the sky's stars but its grain: at 4K they lifted the black into a grey
+// speckle (the owner's Ultra frame of the fight, 2026-12-15: "dim and grainy"). So they keep the Curve's cut,
+// GRAIN magnitudes, whatever `dim` lets through of the catalogue's and the neighbours' stars, which are points.
+export const GRAIN = 5.5;
 export const STOPS_PER_MAG = 0.4 * Math.log2(10);
 
 const uniforms = Object.freeze({
@@ -87,6 +93,7 @@ uniform float uSeenSat;
 uniform float uSeenTime;
 uniform float uSeenTwinkle;
 float seenMag() { return uSeenDim + uSeenLit; }
+float seenGrainMag() { return ${GRAIN.toFixed(2)} + uSeenLit; }
 float seenStops() { return seenMag() * ${STOPS_PER_MAG.toFixed(6)}; }
 float seenLit() { return exp2(-uSeenLit * ${STOPS_PER_MAG.toFixed(6)}); }
 float seenDiffuse() { return uSeenBand * seenLit(); }

@@ -16,6 +16,6 @@ describe('the flight HUD’s tints', () => {
   });
   it('the kit takes its face and reticle line from the world', () => {
     for (const p of ['runtime/hud/cluster.css', 'runtime/hud/flight/flight.css']) expect(read(p)).toContain('font-family: var(--hud-flight-face, var(--font-mono))');
-    expect(read('runtime/hud/flight/flight.css')).toContain('border: var(--hud-reticle-line, 1.5px) solid');
+    expect(read('runtime/hud/flight/flight.css')).toContain('stroke-width: var(--hud-reticle-line, 1.5px)'); // (the sight is line: its stroke, not a box's border)
   });
 });

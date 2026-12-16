@@ -374,6 +374,8 @@ export default {
     // (as `create` made it, for the checks)
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
+    // (a way in that was asked for and could not be made, said on the first live frame: prepare())
+    let missed = null;
     // radians of the sun's way round between two looks at the sky (0.086°: under a second of a day)
     const DAY_STEP = 0.0015;
     let down = false; // crashed: put back up once the ground under it is in
@@ -627,6 +629,8 @@ export default {
         const wait = hosted ? (ms, signal) => arrivalWait(ms, signal, nextFrame, on) : undefined;
         const a = run ? await run.ready({ alive: on, wait, progress, from: 0.05, to: hosted ? 1 : 0.6 }).catch((e) => (console.info(`The arrival was skipped: ${e?.message ?? e}. The flight starts as it always has.`), null)) : null;
         if (!on()) return;
+        // (a hot entry whose crash could not be readied is told so, plainly: it comes in flying, and not in silence)
+        if (!a && !capital && props.arrival === 'crash') missed = 'The crash could not be made ready here. You come in flying.';
         if (capital) {
           if (!a) throw new Error('The Star Destroyer has no arrival path');
           await requireHull(flown.whole, { frame: nextFrame, alive: on });
@@ -672,6 +676,10 @@ export default {
         if (still.set(on)) rt.invalidate?.();
       },
       step(dt, snap) {
+        if (missed && dt > 0) {
+          tell('toast', { text: missed });
+          missed = null;
+        }
         sync();
         const ui = snap?.tapped?.start ? 'pad-menu' : snap?.tapped?.back ? 'pad-map' : null;
         if (ui) tell(ui, {});
