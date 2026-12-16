@@ -12,7 +12,7 @@
 // loadHero(id, { detail, far, loader }) → Promise of the same with `far`, the far rung's (or null; not fetched at
 //   `far: false`), or null where the file did not come
 // heroMaterial(hero, { color, still }) → the rock's own material for one: its baked normal and occlusion maps, the
-//   airless light (no environment fill) and the shader's finer cracks and grit, none of its noise pits (paint 0); `still`, rock.js's, for
+//   airless light (no environment fill) and rock.js's regolith (craters, boulders), none of the noise's pits, cracks or grit; `still`, rock.js's, for
 //   a rock that moves
 
 import * as THREE from 'three';
@@ -64,18 +64,10 @@ export async function loadHero(id, { detail = 'high', far: withFar = true, loade
   return near ? { ...near, far: withFar ? heroFrom(far) : null } : null;
 }
 
-// (the rock's surface, while the two are compared: 'regolith', rock.js's from scratch, or the noise's cracks and grit
-// as before; a development key, tp-rock-look, read in a dev build alone: scripts/rock-look-compare.mjs)
-export const ROCK_LOOK = (() => {
-  try {
-    return import.meta.env?.DEV ? (globalThis.localStorage?.getItem('tp-rock-look') ?? 'current') : 'current';
-  } catch {
-    return 'current';
-  }
-})();
-
-export function heroMaterial(hero, { color = null, still = false, look = ROCK_LOOK } = {}) {
-  const material = rockMaterial({ paint: 0, still, regolith: look === 'regolith' });
+export function heroMaterial(hero, { color = null, still = false } = {}) {
+  // (its surface rock.js's regolith: craters at every scale and boulders over the baked shape, none of the noise's
+  // cracks, grit or pits: docs/decisions/2026-12-16-a-hero-rocks-surface-is-regolith-made-from-scratch.md)
+  const material = rockMaterial({ paint: 0, still, regolith: true });
   material.flatShading = false;
   material.normalMap = hero.normalMap;
   material.aoMap = hero.aoMap;
