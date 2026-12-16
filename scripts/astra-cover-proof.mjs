@@ -13,7 +13,8 @@
 //             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
 //             world-cover (a world's own layers and rules), flight-ice and flight-temperate (a planet from orbit
 //             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
-//             proposed as every level's default)
+//             proposed as every level's default), layers-temperate, layers-dry, layers-ice and layers-airless (one world
+//             of each kind as the site draws it against every switch on, from 2 km, 200 m, 20 m and 2 m, Ultra and Low)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -32,6 +33,8 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
 import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/photoreal.mjs';
+import { ELEVATE } from '../src/lib/space/astraSwitches.js';
+import { ELEVATIONS } from '../src/astra/elevate.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PELARA = 'u1:mw:0:2';
@@ -52,6 +55,21 @@ const descent = (site, second) => ({
   'from-8m': { site, km: 0.008, look: -0.12 },
   'standing': foot(site),
   'second-place-from-100m': { site: second, km: 0.1, look: -0.2 },
+});
+// one world of a kind as the site draws it today (its switch list) against every switch on, at the four
+// heights the ground's layers are judged at (2 km, 200 m, 20 m, 2 m), each on Ultra and on Low: the ground
+// in layers lane's measure before it changes anything (2026-12-16)
+const layers = (at, site, second) => ({
+  at, old: [...ELEVATE], new: [...ELEVATIONS], lows: ['from-2km', 'from-200m', 'from-20m', 'from-2m'],
+  shots: {
+    'from-orbit': { site, orbit: 1.6 },
+    'from-2km': { site, km: 2, look: -0.28 },
+    'from-200m': { site, km: 0.2, look: -0.22 },
+    'from-20m': { site, km: 0.02, look: -0.3 },
+    'from-2m': { site, km: 0.002, look: -0.35 },
+    'on-foot': foot(site),
+    'second-place-from-20m': { site: second, km: 0.02, look: -0.3 },
+  },
 });
 export const SUBJECTS = {
   plants: {
@@ -187,15 +205,21 @@ export const SUBJECTS = {
   // against the same with relief, dunes and cover. An ice world (Kora) and a temperate one.
   'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent([40, 20], [-120, -35]) },
   'flight-temperate': { at: PELARA, old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent(GRASS, ALPINE) },
+  // one world of each kind (scripts/astra-judge/worlds.json): its rocky alpine slope beside a grassland, a dry world,
+  // an ice world, an airless one
+  'layers-temperate': layers(PELARA, ALPINE, GRASS),
+  'layers-dry': layers('u1:mw:0:1', [150, -30], ERG),
+  'layers-ice': layers('u1:mw:1:5', [20, 30], [-60, 10]),
+  'layers-airless': layers('u1:mw:8:0', [30, 10], [-100, -20]),
 };
 
-/** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */
+/** The pictures a subject gets: every angle on Ultra, one on Low (or those its `lows` name), each old then new. */
 export function plan(subject, only = []) {
   const s = SUBJECTS[subject];
   if (!s) throw new Error(`no such subject: ${subject} (one of ${Object.keys(SUBJECTS).join(', ')})`);
   const names = Object.keys(s.shots).filter((n) => !only.length || only.includes(n));
   const rows = names.map((name) => ({ name, level: 'ultra', quality: 1, ...s.shots[name] }));
-  if (names.includes(s.low)) rows.push({ name: s.low, level: 'low', quality: 0.5, ...s.shots[s.low] });
+  for (const low of s.lows ?? [s.low]) if (names.includes(low)) rows.push({ name: low, level: 'low', quality: 0.5, ...s.shots[low] });
   return rows;
 }
 
