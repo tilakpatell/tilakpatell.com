@@ -132,6 +132,10 @@ for (const level of LEVELS) {
         d.state.ship = { ...d.state.ship, speed: 0, heading: d.state.ship.heading + 0.7 };
         if (d.throttleSet) d.throttleSet.set = 0;
         d.hunters.clear();
+        // (the pose holds the camera on its own eye: let go, so it comes round behind the ship as turned, or the marks
+        // of anything near ahead sit off its left edge)
+        d.state.held = null;
+        await window.__sight.frame(60);
       });
       await states('chase');
       await page.keyboard.press('v');
@@ -149,9 +153,15 @@ for (const level of LEVELS) {
         await frame();
         const w = d.wingmen.ships.find((x) => x.alive);
         if (!w) return false;
-        // (held there while the picture is taken: a wingman flies its own way between frames)
+        // (held there while the picture is taken: the wing's own rules stood still, as the TIE's are, or it flies its
+        // own way between frames; `prev` too, as the wing draws between the two)
+        const real = d.wingmen.update;
+        d.wingmen.update = (dt, ...rest) => real.call(d.wingmen, 0, ...rest);
+        window.__sight.unwing = () => (d.wingmen.update = real);
         const keep = () => {
-          Object.assign(w.pos, { x: s.x - Math.sin(s.heading) * 14, y: s.y + 1, z: s.z - Math.cos(s.heading) * 14 });
+          const at = { x: s.x - Math.sin(s.heading) * 14, y: s.y + 1, z: s.z - Math.cos(s.heading) * 14 };
+          Object.assign(w.pos, at);
+          Object.assign(w.prev, at);
           d.state.lock = { id: `f:w:${w.id}`, out: 0, manual: true };
           if (window.__sight.friend) requestAnimationFrame(keep);
         };
@@ -161,7 +171,11 @@ for (const level of LEVELS) {
         return true;
       });
       if (friend) await shoot('chase-friend');
-      await page.evaluate(() => (window.__sight.friend = false));
+      await page.evaluate(() => {
+        window.__sight.friend = false;
+        window.__sight.unwing?.();
+        window.__sight.d.wingmen?.clear(); // (or it shoots down the TIEs the pictures after want)
+      });
       // the heavy line: its ring gathering, then locked
       await page.evaluate(() => {
         window.__sight.d.state.lock = null;
@@ -185,18 +199,20 @@ for (const level of LEVELS) {
         }
       });
       await shoot('chase-missile-locked');
-      // the ship's systems hurt: the TIEs let fly again with the shields held down, till a lamp is lit (a hit past
-      // the shields reaches the system that faced it: lib/combat/flight/shipDamage.js)
+      // the ship's systems hurt: a TIE rammed into the nose (the scene's own `ram`, from dead ahead) till a lamp is amber
+      // or red. A hit reaches the system that faced it, here the guns, only with the shields under THROUGH (35:
+      // lib/combat/flight/shipDamage.js), so they are put at 34 before each, under that and far from dying; waiting on
+      // the TIEs' own fire took too long and they left
       await page.evaluate(async () => {
         const { d, frame } = window.__sight;
         d.arms().select(0);
         const h = d.hunters;
         h.clear();
         if (h.update.real) h.update = h.update.real;
-        h.pack('empire', d.state.ship, { size: 2, ace: false, kinds: ['tie', 'tie'], skill: 'regular', more: 0 });
-        for (let i = 0; i < 900 && !document.querySelector('.fc-lamps[data-on]'); i++) {
-          d.state.shield = Math.min(d.state.shield, 8);
-          await frame();
+        for (let k = 0; k < 8 && !document.querySelector('.fc-lamps [data-amber], .fc-lamps [data-red]'); k++) {
+          d.state.shield = 34;
+          d.ram(4);
+          await frame(30);
         }
       });
       await shoot('chase-systems-hurt');
