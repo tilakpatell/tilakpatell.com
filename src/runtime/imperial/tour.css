@@ -113,3 +113,38 @@
 .imperial-powers .hud-touch {
   font-size: var(--hud-fs-label);
 }
+
+/* The thin HUD (docs/health/GRAPHICS.md, "The HUD"): the picture first. No boxes, no glass, no
+   shadows: small monospaced type at low opacity, a hairline under what is pressed. The tour's
+   own rows, unchanged in what they hold; `&hud=boxed` in the address keeps the old look beside
+   it for comparison. Touch controls keep their size (the one thing allowed room). */
+.imperial-tour[data-hud='thin'] .hud-brand .hud-btn,
+.imperial-tour[data-hud='thin'] .hud-foot .hud-btn,
+.imperial-tour[data-hud='thin'] .hud-foot .hud-chip,
+.imperial-tour[data-hud='thin'] .imperial-hint,
+.imperial-tour[data-hud='thin'] .hud-brand .hud-chip {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.2rem 0.45rem;
+  min-height: 0;
+  font: 500 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hud-ink);
+  opacity: 0.62;
+  text-shadow: none;
+}
+.imperial-tour[data-hud='thin'] .hud-btn:hover,
+.imperial-tour[data-hud='thin'] .hud-btn:focus-visible { opacity: 1; background: none; }
+.imperial-tour[data-hud='thin'] .hud-brand [aria-pressed=true],
+.imperial-tour[data-hud='thin'] .hud-foot [aria-pressed=true] {
+  background: none;
+  color: var(--hud-ink);
+  opacity: 1;
+  box-shadow: inset 0 -1px 0 currentColor;
+}
+.imperial-tour[data-hud='thin'] .imperial-rooms,
+.imperial-tour[data-hud='thin'] .imperial-views { gap: 0 0.35rem; }
+.imperial-tour[data-hud='thin'] .imperial-hint { text-transform: none; letter-spacing: 0.02em; opacity: 0.45; }
