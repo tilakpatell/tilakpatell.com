@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { GROUND_AO, METER, albedoOf, bounceOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 import { planetSpecOf } from './planets';
@@ -177,5 +177,32 @@ describe('the frame meter', () => {
   it('eases in stops, as the film’s meter does', () => {
     const e = frameExposure({ light: -40, base: 0.8, last: 0.8, dt: 0.1 });
     expect(e).toBeCloseTo(0.8 * 2 ** (FRAME_METER.rise * 0.1), 6);
+  });
+});
+
+describe('bounceOf: the ground as the sky light\'s lower half', () => {
+  it('sends back its own colour under the sun and the sky, by Lambert', () => {
+    const b = bounceOf({ albedo: [0.8, 0.8, 0.8], sun: [3, 3, 3], sunSin: 0.5, sky: [1, 1, 1] });
+    for (const c of b) expect(c).toBeCloseTo((0.8 * (3 * 0.5 + 1)) / Math.PI, 6);
+  });
+  it('is brighter off sunlit snow than off dark rock, under the same light', () => {
+    const light = { sun: [3, 3, 3], sunSin: 0.3, sky: [0.6, 0.7, 1] };
+    const snow = bounceOf({ albedo: [0.85, 0.88, 0.9], ...light });
+    const rock = bounceOf({ albedo: [0.12, 0.11, 0.1], ...light });
+    snow.forEach((c, i) => expect(c).toBeGreaterThan(5 * rock[i]));
+  });
+  it('takes no sun from under the horizon, and keeps the ground\'s hue', () => {
+    const night = bounceOf({ albedo: [0.9, 0.5, 0.2], sun: [5, 5, 5], sunSin: -0.2, sky: [0.1, 0.1, 0.1] });
+    expect(night[0] / night[2]).toBeCloseTo(0.9 / 0.2, 6);
+    expect(night[0]).toBeCloseTo((0.9 * 0.1) / Math.PI, 6);
+  });
+});
+
+describe('GROUND_AO: the ground\'s contact shade', () => {
+  it('reaches past a rock and a ship\'s skids, and stays a contact shade, not a valley\'s', () => {
+    expect(GROUND_AO.radius).toBeGreaterThanOrEqual(1);
+    expect(GROUND_AO.radius).toBeLessThanOrEqual(3);
+    expect(GROUND_AO.intensity).toBeGreaterThan(0.5);
+    expect(GROUND_AO.intensity).toBeLessThanOrEqual(1);
   });
 });

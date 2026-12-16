@@ -1,3 +1,4 @@
+import { GROUND_AO } from './lightRules';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import flight, { AXES, KEYS, inputOf, modelSources, placeLandmark, settle, spawnOf, tierAt, tinted } from './module';
@@ -305,8 +306,9 @@ describe('the flight module', () => {
     rt.gfx.compile = vi.fn(() => Promise.resolve());
     const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });
     expect(chains.length).toBe(1);
-    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'output']);
-    expect(chains[0][1].develop).toEqual({ level: 'mid' });
+    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'ao', 'output']);
+    expect(chains[0][1]).toMatchObject({ radius: GROUND_AO.radius, intensity: GROUND_AO.intensity });
+    expect(chains[0][2].develop).toEqual({ level: 'mid' });
     // (the dome and the air write light: worked back from this frame's exposure)
     const { scene } = chains[0][0];
     const sky = scene.children.find((o) => o.material?.uniforms?.uShown);

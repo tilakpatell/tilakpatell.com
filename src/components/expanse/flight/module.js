@@ -66,7 +66,7 @@ import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
-import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, GROUND_AO, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -316,7 +316,7 @@ export default {
 
     // (declared before the models' fetches above resolve; assigned here)
     house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, hdr, ...PHYSICAL } });
-    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'output', develop: { level: tier } }]) : null;
+    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'ao', scene: view.scene, camera: view.camera, ...GROUND_AO }, { kind: 'output', develop: { level: tier } }]) : null;
     // (shaders readied for the frame they are drawn into: a target's program maps no tone)
     const readied = () => post?.composer.readBuffer;
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
@@ -337,7 +337,10 @@ export default {
     const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
     if (turning) renderer.toneMappingExposure = exposureGoal();
     else meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
-    const light = createFlightLight({ renderer, view, plan, tier });
+    // (the ground's colour, the sky light's lower half: the mean of the palette it is drawn in, ./ground.js's siteOf)
+    const ground0 = siteOf(spec).ground.palette;
+    const groundAlbedo = new THREE.Color(ground0.low).lerp(new THREE.Color(ground0.high ?? ground0.low), 0.5);
+    const light = createFlightLight({ renderer, view, plan, tier, albedo: groundAlbedo });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
     // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
