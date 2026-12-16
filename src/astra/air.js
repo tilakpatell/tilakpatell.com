@@ -298,13 +298,14 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
     // drawn out along the high wind's fibres; over the strongest towers the
     // tops overshoot it in a dome.
     // Along a line the broad cells feed it unevenly, so its anvils merge and
-    // part; its base is ragged and its top ripples where towers punch it.
+    // part. Each is a wedge, some 2 km deep over its storm and thinning to a
+    // ragged edge; its top ripples where towers punch it.
     float broad=smoothstep(.32,.90,w.y+.53*dot(large,vec2(.326,.188))+.21*uRegion.z);
     if(broad>.45) {
-      float sheet=smoothstep(.75,1.05,broad+.45*large.y+.3*filament.x);
-      float roof=1.4+.06*smoothstep(.9,1.,storm)+.025*cells;
-      float base=1.13+.06*large.y+.04*filament.y;
-      anvil=.36*sheet*smoothstep(base,base+.1,h)*(1.-smoothstep(roof-.02,roof,h));
+      float sheet=smoothstep(.85,1.25,broad+.6*large.y+.35*filament.x);
+      float roof=1.4+.06*smoothstep(.9,1.,storm)+.08*cells*sheet;
+      float base=roof-.04-.24*sheet+.03*filament.y;
+      anvil=.36*smoothstep(0.,.3,sheet)*smoothstep(base,base+.06,h)*(1.-smoothstep(roof-.02,roof,h));
     }`:``}
   }
   return (max(body,${elevated('clouds')?`max(deck,anvil)`:`deck`})+cirrus)*smoothstep(0.,.27,uCloud);
