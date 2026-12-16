@@ -108,6 +108,9 @@ describe('the hero rocks, in two steps', () => {
       expect(mesh.children.find((c) => c.name.startsWith('close belt rock')).geometry).toBe(high.geometry);
     }
     belt.dispose();
+  });
+});
+
 describe('a big body’s model', () => {
   it('takes the level’s rung, or the next one down where its ladder stops short', async () => {
     const asked = [];
