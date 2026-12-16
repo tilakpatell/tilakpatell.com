@@ -228,7 +228,7 @@ import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
 import { createArrivalHold } from './arrivalHold';
 import { createUnderStill } from './underStill';
-import { setScreenCover } from '../../lib/screenCover';
+import { createCoverSkip, setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { PORTALS, curveHold, portalHit, transit } from './portals';
@@ -368,6 +368,7 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seat
 import { createRide } from './ride/ride';
 import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
 import { routeDock } from './aboard/walkRoute';
+import { vPress } from './insideOf';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -504,7 +505,7 @@ export async function create(canvas, ctx) {
   map.add(rim.group);
   // the main belt round the Sun, between Mars and Jupiter, and the Trojans on Jupiter's orbit: a band of bodies from
   // afar, rocks round the ship as sparse as the belt is where it flies, Ceres, Vesta, Pallas and Hygiea (mainBeltDraw.js)
-  const mainBelt = createMainBelt(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
+  const mainBelt = createMainBelt(map, { tier: device().tier, detail: device().detail, prepare: (root) => precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined), small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   // and past Neptune, the Kuiper belt and the scattered disc, a faint thick ring from afar (outerDraw.js)
   const outerSys = createOuterSystem(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   const dust = createDust({ small: Math.min(window.innerWidth, window.innerHeight) < 600 });
@@ -676,6 +677,7 @@ export async function create(canvas, ctx) {
   const arrival = createArrivalHold();
   const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
   const underStill = createUnderStill(); // (the menu's still over the map, props.covered: stepped, not drawn, ./underStill.js)
+  const coverSkip = createCoverSkip(); // (under a jump's tunnel or a crossing that hides the page whole: drawn every fourth beat, stepped every beat)
   const stillCover = {}; // (and lib/screenCover's owner for it: a beat not drawn is not judged)
   let sized = false; // the drawing buffer sized again since the last beat (cleared: drawn even under the still)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
@@ -2944,7 +2946,7 @@ export async function create(canvas, ctx) {
     else if (does === 'power') power('primary');
     else if (does === 'jump') jumpKey();
     else if (does === 'scan') scan();
-    else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
+    else if (does === 'seat') vKey();
     else if (does === 'map') mapKey();
   };
 
@@ -5183,6 +5185,11 @@ export async function create(canvas, ctx) {
   };
 
   const fly = (dt, t) => {
+    if (walkWanted && falconWalk.ready()) {
+      // (V asked to go inside before the inside was built: in now)
+      walkWanted = false;
+      walkIn();
+    }
     if (crossing && !crossing.told && (portalShot.dived || wall() >= crossing.tellBy)) tellCrossing(); // (dived in, or long enough)
     if (crossing && wall() >= crossing.until) crossNow();
     if (state.crash) return (gunTake = null), dock.abort(), crashing(dt);
@@ -5803,6 +5810,45 @@ export async function create(canvas, ctx) {
     state.ship = { ...state.ship, speed: 0 };
     return true;
   };
+  // V, flying the Falcon, behind it or in its seat: straight up on your feet inside her (insideOf.js), the seat
+  // taken first, so E at it is back at the controls. An inside still building is waited for (walkWanted, frame).
+  const walkable = () => Boolean(flying() && !onFoot() && state.kind === 'falcon' && state.view !== 'map' && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  let walkWanted = false;
+  const walkIn = () => {
+    if (!walkable()) return false;
+    falconWalk.want();
+    if (state.seat !== 'cockpit') setSeat('cockpit');
+    const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
+    starAboard.copy(key.position).sub(key.target.position).normalize();
+    if (q) starAboard.applyQuaternion(q.invert());
+    if (!falconWalk.start({ star: starAboard.toArray() })) {
+      walkWanted = true;
+      state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
+      return true;
+    }
+    walkWanted = false;
+    state.ship = { ...state.ship, speed: 0 };
+    return true;
+  };
+  // V: inside your ship and back out (insideOf.js's vPress): the Falcon walked, the Destroyer's decks by turbolift,
+  // the cockpit of a ship too small to stand in; from inside, back behind the ship
+  const ownDecks = () => dock.hides() && dock.info()?.station?.type === 'ship';
+  const vKey = () => {
+    const does = vPress({ kind: state.kind, seat: state.seat, aboard: falconWalk.hides() || ownDecks() });
+    if (does === 'out') {
+      walkWanted = false;
+      if (falconWalk.hides()) {
+        falconWalk.leave();
+        setSeat('chase');
+        return true;
+      }
+      return dock.leave();
+    }
+    if (does === 'walk') return walkIn();
+    if (does === 'decks') return belowPress();
+    if (does === 'cockpit' || does === 'chase') setSeat(does);
+    return Boolean(does);
+  };
   // E there: the dock runs the ship in (its code fetched as you parked; a
   // press before it has come says so, and the next goes in)
   const dockPress = () => {
@@ -6074,6 +6120,12 @@ export async function create(canvas, ctx) {
     if (key === 'e' || key === 'g' || (key === 'enter' && !onControl)) {
       e.preventDefault();
       if (!e.repeat && (dock.board() || openSpot())) heard();
+      return;
+    }
+    if (key === 'v' && (falconWalk.hides() || ownDecks())) {
+      // (aboard your own ship: V is back outside, behind it, insideOf.js)
+      e.preventDefault();
+      if (!e.repeat && vKey()) heard();
       return;
     }
     if (key === 'p' || key === 'v') {
@@ -7127,7 +7179,7 @@ export async function create(canvas, ctx) {
     setScreenCover(stillCover, !under.draw);
     // (not on a beat the runtime says nobody sees, three in four under a jump's total dark: the map has stepped,
     // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
-    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    if (under.draw && (!unseen || under.lifted) && !coverSkip()) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
@@ -7245,10 +7297,10 @@ export async function create(canvas, ctx) {
       return;
     }
     if (key === 'v') {
-      // the other seat: the cockpit, or behind the ship
+      // inside your ship, or back behind it (insideOf.js): walked, its decks, or its cockpit
       e.preventDefault();
       heard();
-      setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
+      if (!e.repeat) vKey();
       return;
     }
     if (key === 'f') {
@@ -8336,7 +8388,7 @@ export async function create(canvas, ctx) {
     // the phone's View button: the other seat (the cockpit, or behind the ship)
     seat() {
       heard();
-      setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
+      vKey();
     },
     // the touch buttons' grid came, went or changed size: the open part again
     refit() {

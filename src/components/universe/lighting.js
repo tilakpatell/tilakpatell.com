@@ -163,7 +163,22 @@ export function worldShare(point, star) {
 function ranked(point, stars) {
   let list = stars.map((s) => ({ s, w: weightOf(s, point) })).filter((x) => x.w > 0);
   if (!list.length) list = stars.map((s) => ({ s, w: s.strength / Math.max(1, len(sub(point, s.at)) ** 2), uncut: true }));
-  return list.sort((a, b) => b.w - a.w);
+  list.sort((a, b) => b.w - a.w);
+  // A generated star (the endless universe's, handed in with its `system`) is weighed against a hand-made one by
+  // the light that arrives, its strength by its share there, not by nearness: the weight takes every star for as
+  // bright as the next, and an M dwarf a few thousand off outweighed the Sun through its own system, 150,000 and
+  // more away, and took the key in the main belt. Where the hand-made star's light is the more it stays first,
+  // and the generated one is the second light, as a second star is.
+  if (list[0].s.system && !list[0].uncut) {
+    const got = (x) => x.s.strength * shareOf(x.s, point);
+    let own = null;
+    for (const x of list) if (!x.s.system && (!own || got(x) > got(own))) own = x;
+    if (own && got(own) > got(list[0])) {
+      list.splice(list.indexOf(own), 1);
+      list.unshift(own);
+    }
+  }
+  return list;
 }
 
 // how far the light of space takes the shade at its most: the ambient's
