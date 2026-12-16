@@ -1,0 +1,3 @@
+# The place words in a module of their own
+
+**The place words in a module of their own** (2026-12-16, `claude/placewords`, #2796). `src/components/travel/PlacesExplorer.jsx` exported two non-components, `countWord` and `distanceLine`, under `react-refresh/only-export-components` disables. They moved verbatim, with `WORDS` and the two helpers `distanceLine` uses, to `src/components/travel/placeWords.js` (pure, no React); `PlacesExplorer.jsx`, `cards.jsx`, `FactCheck.jsx`, `Postcards.jsx` and `pages/Travel.jsx` import them from there. `lint-disables` 47 → 45, its budget lowered to 45. The tests under `src/components/travel`, `interests`, `office` and `pages/Travel` pass unchanged.

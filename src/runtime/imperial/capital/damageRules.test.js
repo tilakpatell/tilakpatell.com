@@ -3,7 +3,7 @@ import { release } from '../../../lib/capital/flown';
 import { BAY } from '../../../lib/capital/hangar';
 import { effectsOf, scarsOf } from '../../../lib/capital/systems';
 import { readyAttack } from './attackRules';
-import { AIMS, enemyFire, GUN_RANGE, mountsOf, MOUNTS, nearestSystem, outWords, sensorReach, SENSORS, SHIELDED, TAKEN, takeHit } from './damageRules';
+import { AIMS, enemyFire, GUN_RANGE, nearGun, mountsOf, MOUNTS, nearestSystem, outWords, sensorReach, SENSORS, SHIELDED, TAKEN, takeHit } from './damageRules';
 import { createFight } from './fight';
 import { fireByHand } from './gunnery';
 import { helmInput, steer } from './helmRules';
@@ -84,6 +84,31 @@ describe('the enemy shoots back', () => {
     expect(alone.w.ship().systems.shields.health).toBeGreaterThan(95);
   });
 
+  it('fires from the ship’s own guns where its model has them: the few nearest, in turn, in its side’s colour', () => {
+    release('destroyer');
+    const w = createWatch();
+    const fight = createFight(w);
+    // a Venator abeam, its turrets as the galaxy measures them
+    const guns = [[0.06, -0.02, 0.03], [-0.06, -0.02, 0.03], [0.07, -0.01, 0.24], [-0.07, -0.01, 0.24]];
+    fight.arm({ ships: [{ kind: 'venator', metres: 1137, guns, fire: 'republic' }], fighters: [] }, { squadron: 0, range: 4000 });
+    const foe = fight.battle.foes[0];
+    const starts = new Set();
+    for (let i = 0; i < 4; i++) {
+      foe.next = 0;
+      enemyFire(w, fight, 0);
+      const bolt = fight.battle.bolts.at(-1);
+      expect(bolt.side).toBe('republic');
+      expect(Math.hypot(bolt.at[0] - foe.at[0], bolt.at[1] - foe.at[1], bolt.at[2] - foe.at[2])).toBeGreaterThan(30);
+      expect(Math.hypot(bolt.at[0] - foe.at[0], bolt.at[1] - foe.at[1], bolt.at[2] - foe.at[2])).toBeLessThan(1137 / 2);
+      starts.add(bolt.at.map((v) => v.toFixed(1)).join());
+    }
+    expect(starts.size).toBe(4);
+    // the first gun taken is the one nearest the ship: on the side that faces her
+    expect(foe.guns[nearGun(foe, w.pose.at, 0)][0]).toBeLessThan(0);
+    // and the bolts still land
+    expect(run(w, fight, 12).some((e) => e.type === 'struck')).toBe(true);
+  });
+
   it('holds its fire out of range, and looks at only a few foes a frame', () => {
     const far = ship({ range: GUN_RANGE + 2000 });
     run(far.w, far.fight, 10);
@@ -148,7 +173,7 @@ describe('a system knocked out takes its ability with it, in the scene', () => {
     fight.step(0.05);
     expect(fight.battle.bolts.filter((b) => b.by === 'ship')).toEqual([]);
     w.stand('gunnery');
-    expect(fireByHand(w, fight.battle, 'heavy-s1', [1, 0, 0]).ok).toBe(true);
+    expect(fireByHand(w, fight.battle, 'starboard-1', [1, 0, 0]).ok).toBe(true);
     expect(sensorReach(createWatch().ship())).toBe(0);
     release('destroyer');
     expect(sensorReach(createWatch().ship())).toBe(SENSORS);
@@ -156,10 +181,10 @@ describe('a system knocked out takes its ability with it, in the scene', () => {
 
   it('a battery: its gun is refused, and the broadside counts one fewer', () => {
     const { w, fight } = ship();
-    w.holder.hurt('battery:heavy-s1', 1000);
+    w.holder.hurt('battery:starboard-1', 1000);
     w.stand('gunnery');
-    expect(fireByHand(w, fight.battle, 'heavy-s1', [1, 0, 0])).toEqual({ ok: false, why: 'out' });
-    expect(effectsOf(w.ship().systems).batteries).not.toContain('heavy-s1');
+    expect(fireByHand(w, fight.battle, 'starboard-1', [1, 0, 0])).toEqual({ ok: false, why: 'out' });
+    expect(effectsOf(w.ship().systems).batteries).not.toContain('starboard-1');
   });
 
   it('shields, bridge and tractor: no shield over a hit, no broadside, no hold', () => {

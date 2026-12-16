@@ -138,7 +138,12 @@ const SOLAR_ABOUT = {
   saturn: 'An oblate gas giant encircled by thin rings of water ice and rock.',
   uranus: 'An ice giant tilted so far that it spins on its side.',
   neptune: 'The outermost planet. One orbit around the Sun takes about 165 Earth years.',
+  ceres: 'The largest body in the main belt, a dwarf planet 940 km across. Its bright spots are salt left by brine.',
+  vesta: 'The brightest asteroid, 525 km across. A giant impact basin flattens its south pole.',
+  pallas: 'A 510 km asteroid on an orbit tilted 35° to the planets’ plane.',
+  hygiea: 'The fourth-largest body in the belt, dark and nearly round, in the belt’s outer part.',
 };
+const SOLAR_TYPE = { sun: 'Star', moon: 'Natural satellite', ceres: 'Dwarf planet', vesta: 'Asteroid', pallas: 'Asteroid', hygiea: 'Asteroid' };
 const wonderColor = (w) => w.color ?? w.colors?.[0] ?? (w.kind === 'black-hole' ? '#ffb070' : '#7fd6ff');
 
 function systemDestination(id, name) {
@@ -172,11 +177,11 @@ export const DESTINATIONS = [
       id,
       name: station ? u.label : u.world,
       kind: station ? 'station' : 'world',
-      type: station ? 'Station' : u.label,
+      type: station ? 'Station' : u.page ? 'Planet' : u.label,
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}. ${systemLine(id)}`.trim() : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
+      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}. ${systemLine(id)}`.trim() : u.page ? `${u.world}. Here you find the ${u.page} page. ${systemLine(id)}`.trim() : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
@@ -205,7 +210,7 @@ export const DESTINATIONS = [
   })),
   ...SOLAR_SOLIDS.map(({ id, name, at, reach, color, park }) => ({
     id, name, at, reach, color, park, kind: 'wonder', solar: true,
-    type: id === 'sun' ? 'Star' : id === 'moon' ? 'Natural satellite' : 'Planet',
+    type: SOLAR_TYPE[id] ?? 'Planet',
     about: SOLAR_ABOUT[id], to: null,
   })),
   ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),

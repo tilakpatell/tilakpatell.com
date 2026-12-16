@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NOISE, TARGET, offBy } from '../../src/lib/light/tolerance.js';
+import { NOISE, NO_EDGE, TARGET, offBy } from '../../src/lib/light/tolerance.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BASELINE = join(HERE, 'baseline.json');
@@ -39,13 +39,27 @@ export function distances(r) {
     out.shadowDark = Math.abs(r.shadow.dark - r.shadow.refDark);
     out.penumbra = offBy(r.shadow.refPenumbra > 0 ? r.shadow.penumbra / r.shadow.refPenumbra : 1);
   }
+  if (r.glints) {
+    out.glint = Math.max(...r.glints.map((g) => offBy(g.energy)));
+    out.peak = Math.max(...r.glints.map((g) => offBy(g.peak)));
+  }
+  if (r.edge) {
+    const none = r.edge.width == null;
+    out.edgeWidth = none ? NO_EDGE : Math.min(NO_EDGE, offBy(r.edge.width / r.edge.refWidth));
+    out.edgeShift = none ? NO_EDGE : Math.min(NO_EDGE, Math.abs(r.edge.at - r.edge.refAt) / r.edge.refWidth);
+  }
+  if (r.stray != null) out.stray = r.stray;
+  if (r.cast) {
+    out.cast = 1 - r.cast.overlap;
+    out.castDark = Math.abs(r.cast.dark - r.cast.refDark);
+  }
   return out;
 }
 
 export function gateOf(report, { baseline = readBaseline(), rebase = process.argv.includes('--rebase'), whole = false } = {}) {
   const failed = [];
   const past = [];
-  const lines = ['| case | path | energy | lit | shade | error | furnace | highlight | shadow |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'];
+  const lines = ['| case | path | energy | lit | shade | error | furnace | highlight | shadow | its own |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |'];
   const next = JSON.parse(JSON.stringify(baseline));
   const seen = new Set();
   // one measure against its line: a number, with a baseline, no worse than it
@@ -72,7 +86,7 @@ export function gateOf(report, { baseline = readBaseline(), rebase = process.arg
         hold(id, k, v, NOISE[k] ?? 0, (base) => `${id} ${k} ${v.toFixed(3)}, worse than its baseline ${base}`);
       }
       const f = (x) => (x == null ? '' : x.toFixed(2));
-      lines.push(`| ${c.name} ${c.light} | ${path} | ${f(r.energy)} | ${f(r.lit)} | ${f(r.shade)} | ${f(Math.max(...r.channel))} | ${f(d.furnace)} | ${d.highlight == null ? '' : `${f(d.highlight)} / ${f(d.lobe)}`} | ${r.shadow ? `${f(r.shadow.dark)} (${f(r.shadow.refDark)}) / ${f(r.shadow.penumbra)} (${f(r.shadow.refPenumbra)})` : ''} |`);
+      lines.push(`| ${c.name} ${c.light} | ${path} | ${f(r.energy)} | ${f(r.lit)} | ${f(r.shade)} | ${f(Math.max(...r.channel))} | ${f(d.furnace)} | ${d.highlight == null ? '' : `${f(d.highlight)} / ${f(d.lobe)}`} | ${r.shadow ? `${f(r.shadow.dark)} (${f(r.shadow.refDark)}) / ${f(r.shadow.penumbra)} (${f(r.shadow.refPenumbra)})` : ''} | ${['glint', 'peak', 'edgeWidth', 'edgeShift', 'stray', 'cast', 'castDark'].filter((k) => d[k] != null).map((k) => `${k} ${d[k].toFixed(k === 'stray' ? 3 : 2)}`).join(', ')} |`);
     }
     for (const [pair, e] of Object.entries(c.agree ?? {})) {
       const v = offBy(e.energy);
@@ -86,7 +100,7 @@ export function gateOf(report, { baseline = readBaseline(), rebase = process.arg
   const markdown = [
     `# Light bench (${report.mode}, ${report.size.join(' × ')}, ${report.spp} samples)`,
     '',
-    'energy, lit, shade: the path’s light ÷ the reference’s over the subject, its brightest third and its darkest third (1 is right); error: the mean absolute error of the worst channel, a share of the subject’s mean light; furnace: how far a white metal sphere under a white sky is from white; highlight: how far the glint sits from the reference’s (sphere radii) / its width’s ratio; shadow: the umbra’s darkness and the penumbra’s width (pixels), the reference’s in brackets.',
+    'energy, lit, shade: the path’s light ÷ the reference’s over the subject, its brightest third and its darkest third (1 is right); error: the mean absolute error of the worst channel, a share of the subject’s mean light; furnace: how far a white metal sphere under a white sky is from white; highlight: how far the glint sits from the reference’s (sphere radii) / its width’s ratio; shadow: the umbra’s darkness and the penumbra’s width (pixels), the reference’s in brackets; its own: a case’s own measures, each a distance from right (glint and peak: a ball’s whole light and its brightest patch, the worst material, in stops; edgeWidth, edgeShift: a close shadow edge’s width in stops and its place in widths; stray: light where the reference has none, a share of the lit side; cast: one less the overlap of a cast shadow with the reference’s; castDark: the light in it).',
     '',
     ...lines,
     '',
