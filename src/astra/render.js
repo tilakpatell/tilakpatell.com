@@ -26,6 +26,7 @@ import {eventPower} from './events.js'
 import {applyStorm} from './storms.js'
 import {createWeather} from './weather.js'
 import {createWeatherCover} from './weathercover.js'
+import {lightningAt,lightningRate} from './lightning.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
 import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
@@ -38,6 +39,7 @@ import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
 import {fogUniform} from './fog.js'
+import {crystals} from './halo.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -105,7 +107,7 @@ export async function renderer(canvas,host={}){
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
- if(elevated('clouds'))u.uFog=uniform(new T.Vector4())
+ if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uFogIce=uniform(new T.Vector2())}
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'landforms': a world's craters, ice tectonics, maria, layered rock and dry lakes (terrain.js's reliefUniforms).
@@ -341,8 +343,15 @@ export async function renderer(canvas,host={}){
  // A slow, single cloud illumination pulse. The same event clock is used
  // by the sound system, offset by the sound travel time.
  const charge=(time+(o.seed%47)*.72)%19.3
+ if(snowDrift){
+  // (the 'weather' switch: flashes at random moments at the rain's rate, each a flicker of strokes: lightning.js)
+  const bolt=lightningAt(time,o.seed|0,lightningRate(precip,climate?.temp))
+  v.thunder=bolt.thunder
+  v.flash=v.reduced?0:.56*bolt.flash
+ }else{
  v.thunder=precip>.71&&climate?.temp>7?charge:-1
  v.flash=!v.reduced&&v.thunder>=0?.56*Math.exp(-((charge-1.37)**2)/.038):0
+ }
  if(v.storm){v.flash=v.storm.flash;v.thunder=v.storm.thunder}
  const region=new T.Vector4(),weatherInfo=new T.Vector2()
  if(u.uPrecip)precipUniform(v,o,climate,1,u.uPrecip.value)
@@ -354,6 +363,9 @@ export async function renderer(canvas,host={}){
   else fogBase.km+=(groundKm-fogBase.km)*(1-Math.exp(-(now-fogBase.at)/20000))
   fogBase.world=o;fogBase.at=now
   fogUniform(v,o,climate,weight,H,fogBase.km,u.uFog.value)
+  // Its crystals in deep cold (halo.js): the forecast's temperature, or the place's.
+  const temp=Number.isFinite(v.fog?.temp)?v.fog.temp:climate?.temp
+  u.uFogIce.value.fromArray(crystals(temp))
  }
  if(climate){
   region.set(climate.snow*weight,climate.jungle*weight,precip,clamp((climate.humidity-.53)*1.8,0,1)*weight)

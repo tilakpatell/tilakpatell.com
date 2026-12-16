@@ -1,0 +1,97 @@
+# Real planets, photographed: references by kind, distance and light
+
+The owner, 2026-12-16, asked for research agents to help make generated worlds real, and every terrain lane is to set its PICTURE beside “a real photograph of the same kind of ground” (#3001, comment 7775228460). These are those photographs: 54 of them, chosen by the kind of world (wet, dry, lava, airless rock, ice), the distance the site draws from (orbit, 10 km, 1 km, 100 m, 2 m) and the light (noon, low sun, overcast). Their numbers are in [the targets](2026-12-16-real-planets-as-targets.md).
+
+**Where they come from.** All 54 are NASA works from the NASA Image and Video Library (`images-api.nasa.gov`), so they are in the public domain under NASA's media guidelines. Each is credited in [`sources.json`](2026-12-16-real-planet-references/sources.json) with its title, centre, date, source page and size. They are references only: nothing under `docs/` is shipped in the site (`RULES.md`, the asset rules). Each is stored at 1,920 px on its long side, or at its library size where that is smaller, as JPEG quality 82. They add to the judge's 60 references at 768 px (`docs/superpowers/evidence/astra-judge/references/`) and do not replace them. Wikimedia Commons and USGS refused this network on the day, as they did for the judge.
+
+**Names.** `<kind>-<distance>-<light>--<NASA id>.jpg`. Distance is the frame's scale: about the width of ground in view, or the camera's height for an oblique view. Mars orbital frames from HiRISE count as 1 km. Rover panoramas count as 100 m.
+
+**How to use them.** A lane posts its PICTURE at the same distance and light beside one of these. The bar's measures (#3001, comment 7774508180: darkest 1%, spread, fine detail at 1,400 px) can be run on both. Low sun is what shows relief: judge relief at low sun, and colour and haze at noon.
+
+## Wet, Earth-like
+
+| distance | light | file | what |
+| --- | --- | --- | --- |
+| orbit | noon | [`wet-orbit-noon--GSFC_20171208_Archive_e001788.jpg`](2026-12-16-real-planet-references/wet-orbit-noon--GSFC_20171208_Archive_e001788.jpg) | Eastern Hemisphere - Blue Marble 2012 (2017) |
+| orbit | low-sun | [`wet-orbit-low-sun--as13-60-8588.jpg`](2026-12-16-real-planet-references/wet-orbit-low-sun--as13-60-8588.jpg) | Photograph of Earth taken from Apollo 13 spacecraft during transearth journey (1970) |
+| 10 km | low-sun | [`wet-10km-low-sun--sts066-208-025.jpg`](2026-12-16-real-planet-references/wet-10km-low-sun--sts066-208-025.jpg) | Mt. Everest as seen from STS-66 shuttle Atlantis (1994) |
+| 10 km | low-sun | [`wet-10km-low-sun--STS066-124-059.jpg`](2026-12-16-real-planet-references/wet-10km-low-sun--STS066-124-059.jpg) | Mount Everest region as seen from the STS-66 orbiter Atlantis (1994) |
+| 10 km | noon | [`wet-10km-noon--iss016e012047.jpg`](2026-12-16-real-planet-references/wet-10km-noon--iss016e012047.jpg) | Earth Observations taken by the Expedition 16 Crew (2007) |
+| 10 km | noon | [`wet-10km-noon--iss018e035716.jpg`](2026-12-16-real-planet-references/wet-10km-noon--iss018e035716.jpg) | Earth Observations taken by the Expedition 18 Crew (2009) |
+| 1 km | noon | [`wet-1km-noon--GSFC_20171208_Archive_e001523.jpg`](2026-12-16-real-planet-references/wet-1km-noon--GSFC_20171208_Archive_e001523.jpg) | Alaska Mountains (2017) |
+| 1 km | low-sun | [`wet-1km-low-sun--GSFC_20171208_Archive_e001911.jpg`](2026-12-16-real-planet-references/wet-1km-low-sun--GSFC_20171208_Archive_e001911.jpg) | SW Greenland Fjord and Mountain (2017) |
+| 1 km | noon | [`wet-1km-noon--GSFC_20171208_Archive_e001611.jpg`](2026-12-16-real-planet-references/wet-1km-noon--GSFC_20171208_Archive_e001611.jpg) | Pensacola Mountains (2017) |
+
+## Dry
+
+| distance | light | file | what |
+| --- | --- | --- | --- |
+| orbit | noon | [`dry-orbit-noon--iss040e089410.jpg`](2026-12-16-real-planet-references/dry-orbit-noon--iss040e089410.jpg) | Earth Observation (2014) |
+| 10 km | noon | [`dry-10km-noon--iss069e005526.jpg`](2026-12-16-real-planet-references/dry-10km-noon--iss069e005526.jpg) | The "Eye of the Sahara" in the African nation of Mauritania (2023) |
+| 10 km | noon | [`dry-10km-noon--iss072e068304.jpg`](2026-12-16-real-planet-references/dry-10km-noon--iss072e068304.jpg) | In Ghar, Algeria, in the Sahara Desert (2024) |
+| 10 km | noon | [`dry-10km-noon--PIA17632.jpg`](2026-12-16-real-planet-references/dry-10km-noon--PIA17632.jpg) | Namib Desert, Namibia (2013) |
+| 1 km | noon | [`dry-1km-noon--PIA18244.jpg`](2026-12-16-real-planet-references/dry-1km-noon--PIA18244.jpg) | The Active Dunes of Nili Patera (2014) |
+| 1 km | low-sun | [`dry-1km-low-sun--PIA21600.jpg`](2026-12-16-real-planet-references/dry-1km-low-sun--PIA21600.jpg) | Windblown Sand in Ganges Chasma (2017) |
+| 1 km | low-sun | [`dry-1km-low-sun--PIA17691.jpg`](2026-12-16-real-planet-references/dry-1km-low-sun--PIA17691.jpg) | Sandstone Cliffs and Hematite Lag Deposits of Ophir Mensa (2013) |
+| 100 m | noon | [`dry-100m-noon--PIA20840.jpg`](2026-12-16-real-planet-references/dry-100m-noon--PIA20840.jpg) | Rover Panorama Taken Amid Murray Buttes on Mars (2016) |
+| 100 m | noon | [`dry-100m-noon--PIA24921.jpg`](2026-12-16-real-planet-references/dry-100m-noon--PIA24921.jpg) | Detailed Panorama of Mars' Jezero Crater Delta (2022) |
+| 2 m | noon | [`dry-2m-noon--PIA20755.jpg`](2026-12-16-real-planet-references/dry-2m-noon--PIA20755.jpg) | Two Sizes of Ripples on Surface of Martian Sand Dune (2016) |
+| 2 m | noon | [`dry-2m-noon--PIA20171.jpg`](2026-12-16-real-planet-references/dry-2m-noon--PIA20171.jpg) | Surface Close-up of a Martian Sand Dune (2015) |
+| 2 m | low-sun | [`dry-2m-low-sun--PIA11242.jpg`](2026-12-16-real-planet-references/dry-2m-low-sun--PIA11242.jpg) | Textures Where Curiosity Rover Studied a Martian Dune (2017) |
+| 2 m | noon | [`dry-2m-noon--PIA25828.jpg`](2026-12-16-real-planet-references/dry-2m-noon--PIA25828.jpg) | Curiosity Finds a Book-Like Rock (2023) |
+
+## Lava and volcanic
+
+| distance | light | file | what |
+| --- | --- | --- | --- |
+| 10 km | noon | [`lava-10km-noon--sts068-214-035.jpg`](2026-12-16-real-planet-references/lava-10km-noon--sts068-214-035.jpg) | Eruption of Kliuchevskoi volcano (1994) |
+| 10 km | noon | [`lava-10km-noon--iss073e0429432.jpg`](2026-12-16-real-planet-references/lava-10km-noon--iss073e0429432.jpg) | Europe's tallest and most active volcano, Mount Etna (2025) |
+| 10 km | noon | [`lava-10km-noon--iss020e009048.jpg`](2026-12-16-real-planet-references/lava-10km-noon--iss020e009048.jpg) | Earth Observations taken by the Expedition 20 crew (2009) |
+| 1 km | noon | [`lava-1km-noon--GSFC_20171208_Archive_e002097.jpg`](2026-12-16-real-planet-references/lava-1km-noon--GSFC_20171208_Archive_e002097.jpg) | Eruption of Eyjafjallajökull Volcano, Iceland (2017) |
+| 1 km | low-sun | [`lava-1km-low-sun--PIA03600.jpg`](2026-12-16-real-planet-references/lava-1km-low-sun--PIA03600.jpg) | Tall Mountain, Tohil Mons, on Io (2001) |
+| 100 m | overcast | [`lava-100m-overcast--GSFC_20171208_Archive_e000660.jpg`](2026-12-16-real-planet-references/lava-100m-overcast--GSFC_20171208_Archive_e000660.jpg) | University Students Join NASA on Trip to Hawaiian Volcano (2017) |
+| 100 m | noon | [`lava-100m-noon--GSFC_20171208_Archive_e000662.jpg`](2026-12-16-real-planet-references/lava-100m-noon--GSFC_20171208_Archive_e000662.jpg) | University Students Join NASA on Trip to Hawaiian Volcano (2017) |
+| 100 m | overcast | [`lava-100m-overcast--jsc2026e405382.jpg`](2026-12-16-real-planet-references/lava-100m-overcast--jsc2026e405382.jpg) | Artemis geology training in Iceland -- jsc2026e405382 (2026) |
+| 100 m | overcast | [`lava-100m-overcast--jsc2024e055198.jpg`](2026-12-16-real-planet-references/lava-100m-overcast--jsc2024e055198.jpg) | Artemis II Crew geology training in Iceland - jsc2024e055198 (2024) |
+| 100 m | overcast | [`lava-100m-overcast--jsc2023e041422.jpg`](2026-12-16-real-planet-references/lava-100m-overcast--jsc2023e041422.jpg) | Artemis II Geology Crew Training in Iceland -- jsc2023e041422 (2022) |
+| 2 m | noon | [`lava-2m-noon--PIA06102.jpg`](2026-12-16-real-planet-references/lava-2m-noon--PIA06102.jpg) | Gusev Rocks Solidified from Lava Approximate True Color (2006) |
+
+## Airless rock
+
+| distance | light | file | what |
+| --- | --- | --- | --- |
+| orbit | noon | [`airless-orbit-noon--GSFC_20171208_Archive_e001861.jpg`](2026-12-16-real-planet-references/airless-orbit-noon--GSFC_20171208_Archive_e001861.jpg) | Full Moon (2017) |
+| 10 km | low-sun | [`airless-10km-low-sun--as17-145-22287.jpg`](2026-12-16-real-planet-references/airless-10km-low-sun--as17-145-22287.jpg) | Oblique view of Copernicus crater (1972) |
+| 10 km | low-sun | [`airless-10km-low-sun--AS12-47-6876.jpg`](2026-12-16-real-planet-references/airless-10km-low-sun--AS12-47-6876.jpg) | Apollo 12 Mission image - High oblique view of crater Copernicus and Carpathian Mt. range  (1969) |
+| 10 km | low-sun | [`airless-10km-low-sun--as16-120-19228.jpg`](2026-12-16-real-planet-references/airless-10km-low-sun--as16-120-19228.jpg) | Apollo 16 Mission image - View of the north rim of the King Crater. (1972) |
+| 1 km | low-sun | [`airless-1km-low-sun--GSFC_20171208_Archive_e001873.jpg`](2026-12-16-real-planet-references/airless-1km-low-sun--GSFC_20171208_Archive_e001873.jpg) | Tycho Crater's Peak (2017) |
+| 1 km | noon | [`airless-1km-noon--GSFC_20171208_Archive_e001828.jpg`](2026-12-16-real-planet-references/airless-1km-noon--GSFC_20171208_Archive_e001828.jpg) | Tycho Central Peak Spectacular (2017) |
+| 100 m | low-sun | [`airless-100m-low-sun--as17-140-21497.jpg`](2026-12-16-real-planet-references/airless-100m-low-sun--as17-140-21497.jpg) | Apollo 17 Mission image - Sta 6,Panoramic,LMP (1972) |
+| 100 m | low-sun | [`airless-100m-low-sun--jsc2011e118360.jpg`](2026-12-16-real-planet-references/airless-100m-low-sun--jsc2011e118360.jpg) | jsc2011e118360 - Panorama view of Station 8 and (Mons) Mt. Hadley taken during the third moonwalk of the Apollo 15 mission. The panoramas were built by combining Apollo 15 images starting with frame AS15-82-11054 thru end frame AS15-82-11058. The panoramic (2011) |
+| 2 m | low-sun | [`airless-2m-low-sun--as14-64-9127.jpg`](2026-12-16-real-planet-references/airless-2m-low-sun--as14-64-9127.jpg) | Close-up view of lunar soil and boot prints made by Apollo 14 crew (1971) |
+| 2 m | low-sun | [`airless-2m-low-sun--as14-68-9448.jpg`](2026-12-16-real-planet-references/airless-2m-low-sun--as14-68-9448.jpg) | View of large boulder found by Apollo 14 crew (1971) |
+| 2 m | low-sun | [`airless-2m-low-sun--as17-140-21438.jpg`](2026-12-16-real-planet-references/airless-2m-low-sun--as17-140-21438.jpg) | View of boulder found at Station 6 by Apollo 16 astronauts (1972) |
+
+## Ice
+
+| distance | light | file | what |
+| --- | --- | --- | --- |
+| orbit | low-sun | [`ice-orbit-low-sun--PIA19048.jpg`](2026-12-16-real-planet-references/ice-orbit-low-sun--PIA19048.jpg) | Europa Stunning Surface (2014) |
+| orbit | low-sun | [`ice-orbit-low-sun--PIA11112.jpg`](2026-12-16-real-planet-references/ice-orbit-low-sun--PIA11112.jpg) | Great Southern Land (2008) |
+| 10 km | low-sun | [`ice-10km-low-sun--GSFC_20171208_Archive_e001775.jpg`](2026-12-16-real-planet-references/ice-10km-low-sun--GSFC_20171208_Archive_e001775.jpg) | Unnamed Glacial Canyon, Northern Greenland (2017) |
+| 10 km | low-sun | [`ice-10km-low-sun--GSFC_20171208_Archive_e001755.jpg`](2026-12-16-real-planet-references/ice-10km-low-sun--GSFC_20171208_Archive_e001755.jpg) | Geikie Plateau Peak (2017) |
+| 10 km | noon | [`ice-10km-noon--GSFC_20171208_Archive_e001754.jpg`](2026-12-16-real-planet-references/ice-10km-noon--GSFC_20171208_Archive_e001754.jpg) | Jakobshavn Calving Front (2017) |
+| 1 km | low-sun | [`ice-1km-low-sun--PIA00542.jpg`](2026-12-16-real-planet-references/ice-1km-low-sun--PIA00542.jpg) | Prominent Doublet Ridges on Europa (1998) |
+| 1 km | low-sun | [`ice-1km-low-sun--PIA20017.jpg`](2026-12-16-real-planet-references/ice-1km-low-sun--PIA20017.jpg) | Enceladus Dalmatian Terrain Close-up (2016) |
+| 1 km | low-sun | [`ice-1km-low-sun--PIA06190.jpg`](2026-12-16-real-planet-references/ice-1km-low-sun--PIA06190.jpg) | Cassini Views Enceladus Up-Close (2005) |
+| 1 km | noon | [`ice-1km-noon--PIA23871.jpg`](2026-12-16-real-planet-references/ice-1km-noon--PIA23871.jpg) | Chaos Transition (2020) |
+| 100 m | noon | [`ice-100m-noon--GSFC_20171208_Archive_e000153.jpg`](2026-12-16-real-planet-references/ice-100m-noon--GSFC_20171208_Archive_e000153.jpg) | Balloons on Ice: Launch # 2 takes flight in Antarctica (2017) |
+
+## Gaps, for a second set
+
+- **Wet, at 100 m and 2 m:** no green hillside, forest floor, river gravel or soil close-up under these terms. The nearest are the lava set's Iceland frames (bare volcanic ground).
+- **Lava from orbit** (Io's whole disc) and **lava at 2 m on Earth** (pahoehoe close up): only Mars's Gusev basalt (`PIA06102`).
+- **Ice at 100 m and 2 m:** one field frame (`e000153`, a balloon launch on the ice shelf). No sastrugi, crevasse or blue-ice close-ups.
+- **Mercury,** at any distance.
+
+These need USGS, Wikimedia Commons (CC or public domain) or Openverse, which were unreachable from this network on 2026-12-16. A session with access fills them by the same names, with each credit in `sources.json`.
