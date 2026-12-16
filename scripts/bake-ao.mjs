@@ -34,6 +34,8 @@ export const MODELS = [
   'public/models/universe/piranha.glb',
   'public/models/universe/trench.glb',
   'public/models/c137/rm/nx5.glb',
+  // the hero Falcon (2026-12-16: its mandibles and dish shade the hull; the box mean, lit side, 0.086 → 0.087 with the lift)
+  'public/models/universe/arrivals/falcon.glb',
 ];
 
 // a column-major 4 × 4 applied to a point, and its upper 3 × 3 (inverse
