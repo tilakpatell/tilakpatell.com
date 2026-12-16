@@ -27,7 +27,10 @@
 //   { kind, nozzles, found: { count, unmapped }, lights(), level, set(level), teach() → how many materials
 //     were taught this time (again after a livery copies them), copy(rootCopy) → a bank of its own for a
 //     copy of the model (its materials copied, so each copy has its own thrust), driver (its mark on the model: an
-//     Object3D that draws nothing), dispose() }
+//     Object3D that draws nothing), dim(index, share) (what is left of one nozzle, 0…1: under 0.5 it stutters, at
+//     0 it is dark), damaged(health) (every nozzle by the ship's engines' health, dimsOf), dims, dispose() }
+// dimsOf(count, health) → each nozzle's share by the engines' health (struck.damage().engines, 1 whole … 0):
+//   all of them as bright as the health; under DARK_AT one bell, the last, goes dark (pure)
 // bankOf(object) → the bank of a model (found by the materials it taught, so a clone of the model finds its template's)
 
 import * as THREE from 'three';
@@ -41,6 +44,12 @@ import { BANK_TIME, GLOW, MOST, taughtNozzles, teachNozzles } from './nozzleGlow
 export const LIGHT_K = 14;
 
 const rowOf = (kind) => ENGINE_KINDS[kindOf(kind) ?? 'ion'] ?? ENGINE_KINDS.ion;
+
+export const DARK_AT = 0.25;
+export function dimsOf(count, health = 1) {
+  const h = Math.max(0, Math.min(1, Number.isFinite(health) ? health : 1));
+  return Array.from({ length: Math.max(0, count | 0) }, (_, i) => (h < DARK_AT && i === count - 1 ? 0 : h));
+}
 
 export function lightsOf(nozzles, kind, level) {
   const row = rowOf(kind);
@@ -157,7 +166,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
     get state() {
       return state;
     },
-    lights: () => lightsOf(nozzles, kind, level),
+    lights: () => lightsOf(nozzles, kind, level).map((l, i) => ({ ...l, strength: l.strength * (uniforms.uBankDim.value[i] ?? 1) })),
     // A part of the model that glows with the engines without being a nozzle's inside (the part the X-wing's file
     // lays across each mouth): its own emissive, in its own colour, from `idle` with the engines out to `full`
     // at full thrust, by the bank's glow, so it spools and cools with it.
@@ -167,6 +176,18 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
     },
     set(next) {
       level = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
+    },
+    // what is left of one nozzle (combat damage): 1 whole, under 0.5 it stutters, 0 dark; its light with it
+    dim(index, share) {
+      const d = uniforms.uBankDim.value;
+      if (index >= 0 && index < d.length) d[index] = Math.max(0, Math.min(1, Number.isFinite(share) ? share : 1));
+    },
+    // every nozzle by the ship's engines' health (struck.damage().engines)
+    damaged(health) {
+      dimsOf(nozzles.length, health).forEach((share, i) => bank.dim(i, share));
+    },
+    get dims() {
+      return [...uniforms.uBankDim.value];
     },
     // once a frame, however many of its meshes are drawn
     // (`clock`: seconds; a stage that runs its own time sets it)
@@ -214,7 +235,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
     },
     // a copy of the model (made by Object3D.clone, which shares its materials): its own materials and its own thrust
     copy(rootCopy) {
-      const own = { ...uniforms, uBankGlow: { value: new THREE.Vector4() }, uBankLight: { value: new THREE.Vector4() } };
+      const own = { ...uniforms, uBankGlow: { value: new THREE.Vector4() }, uBankLight: { value: new THREE.Vector4() }, uBankDim: { value: nozzles.map(() => 1) } };
       const copies = new Map();
       const copyOf = (m) => {
         const t = taughtNozzles(m);
@@ -316,6 +337,7 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
     uBankColour: { value: new THREE.Vector3(...(colour ? linearOf(colour) : (layer?.colour ?? linearOf(exhaustOf(kind).rim)))) },
     uBankGlow: { value: new THREE.Vector4() },
     uBankLight: { value: new THREE.Vector4() },
+    uBankDim: { value: nozzles.map(() => 1) },
   };
   const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {}, gain });
   bank.authored = layer?.colour ?? null;
