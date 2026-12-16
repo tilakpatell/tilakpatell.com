@@ -13,6 +13,11 @@ const flying = () => {
   return { parent, ship, size: { x: 1, y: 0.4, z: 2 } };
 };
 // the ship flown `steps` frames along +z at `speed`, its smoke fed each
+// where the puffs are drawn, back in parent's space (they are drawn about the mesh's place)
+const zsOf = (smoke) => {
+  const at = smoke.mesh.geometry.getAttribute('aPuff').array;
+  return Array.from({ length: smoke.count }, (_, j) => at[j * 4 + 2] + smoke.mesh.position.z);
+};
 const fly = (smoke, ship, size, hurt, { steps = 30, dt = 1 / 60, speed = 10, rand = seeded() } = {}) => {
   for (let i = 0; i < steps; i++) {
     ship.position.z += speed * dt;
@@ -49,12 +54,10 @@ describe('a hurt ship’s smoke', () => {
     const { parent, ship, size } = flying();
     const smoke = createHurtSmoke(parent, { level: 'ultra' });
     fly(smoke, ship, size, hurtOf({ engines: 0 }), { steps: 60 });
-    const at = smoke.mesh.geometry.getAttribute('aPuff').array;
-    let behind = 0;
-    for (let j = 0; j < smoke.count; j++) if (at[j * 4 + 2] < ship.position.z - size.z / 2 + 0.01) behind++;
+    const zs = zsOf(smoke);
+    const behind = zs.filter((z) => z < ship.position.z - size.z / 2 + 0.01).length;
     expect(behind / smoke.count).toBeGreaterThan(0.9);
     // and spread along it, not heaped at one place
-    const zs = Array.from({ length: smoke.count }, (_, j) => at[j * 4 + 2]);
     expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(size.z);
     smoke.dispose();
   });
@@ -82,8 +85,9 @@ describe('a hurt ship’s smoke', () => {
     parent.add(camera);
     fly(smoke, ship, size, hurtOf({ engines: 0 }), { steps: 40 });
     smoke.step(1 / 60, camera);
-    const at = smoke.mesh.geometry.getAttribute('aPuff').array;
-    for (let j = 1; j < smoke.count; j++) expect(Math.abs(50 - at[j * 4 + 2])).toBeLessThanOrEqual(Math.abs(50 - at[(j - 1) * 4 + 2]) + 1e-5);
+    const zs = zsOf(smoke);
+    for (let j = 1; j < zs.length; j++) expect(Math.abs(50 - zs[j])).toBeLessThanOrEqual(Math.abs(50 - zs[j - 1]) + 1e-5);
+    expect(smoke.mesh.position.z).toBe(50); // (drawn about the eye)
     smoke.dispose();
   });
 
@@ -110,6 +114,16 @@ describe('a hurt ship’s smoke', () => {
     smoke.clear();
     expect(smoke.count).toBe(0);
     expect(smoke.mesh.visible).toBe(false);
+    smoke.dispose();
+  });
+
+  it('keeps a puff’s place exact far out on the map, drawing it near its anchor', () => {
+    const { parent, ship, size } = flying();
+    ship.position.set(-391671.25, -207.5, -54929.125);
+    const smoke = createHurtSmoke(parent, { level: 'ultra' });
+    fly(smoke, ship, size, hurtOf({ engines: 0 }), { steps: 10 });
+    const at = smoke.mesh.geometry.getAttribute('aPuff').array;
+    for (let j = 0; j < smoke.count; j++) expect(Math.abs(at[j * 4 + 2])).toBeLessThan(10);
     smoke.dispose();
   });
 
