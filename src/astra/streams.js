@@ -61,6 +61,8 @@ const REACH=.8
 // a 40 m level's channel head (0.0064 km2) at 0.25 and a square kilometre at
 // 0.026.
 const KS=.026,THETA=.45,SMAX=.5
+// The rounding of a valley's shoulders, in its level's spacing.
+const ROUND=.05
 
 function faceOf(x,y,z){
  const ax=abs(x),ay=abs(y),az=abs(z)
@@ -90,7 +92,8 @@ function hash(key,level,seed,axis){
  h^=Math.imul(hi+0x165667b1,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12
  return (h>>>0)/4294967296
 }
-const fract=x=>x-floor(x)
+// The quadratic smooth minimum (Quilez): min(a,b) less up to k/4 where they meet.
+function smin(a,b,k){const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k*.25}
 function smooth(a,b,x){const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 
 // The streams of one world. ground(x,y,z) is metres above the datum of the
@@ -119,7 +122,6 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
   const a=((i+.15+.7*hash(key,k,seed,1))/F)*2-1,b=((j+.15+.7*hash(key,k,seed,2))/F)*2-1
   const d=direction(f,a,b,[0,0,0])
   n={k,f,i,j,key,d,ground:groundAt(d[0],d[1],d[2],k),parent:parentBank,to:undefined,water:undefined,acc:0,bend:Math.fround(hash(key,k,seed,3))}
-  n.wave=fract(Math.fround(n.bend*7919))
   if(m.size>=held)m.clear()
   m.set(key,n)
   return n
@@ -223,9 +225,9 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
    const e2=ex*ex+ey*ey+ez*ez,raw=(px*ex+py*ey+pz*ez)/e2,u=min(1,max(0,raw)),L=sqrt(e2)*radius
    let sx=P[1]*ez-P[2]*ey,sy=P[2]*ex-P[0]*ez,sz=P[0]*ey-P[1]*ex
    const sl=hypot(sx,sy,sz);sx/=sl;sy/=sl;sz/=sl
-   // A bend the length of the reach and a wave of half that, both nothing at
-   // the nodes and together at most 0.12 of the reach off its chord.
-   const bend=L*u*(1-u)*(.32*(2*n.bend-1)+.16*sin(2*PI*(2*u+n.wave)))
+   // One bend the length of the reach, nothing at the nodes and at most
+   // 0.08 of the reach off its chord; reach after reach they meander.
+   const bend=L*u*(1-u)*.32*(2*n.bend-1)
    const across=(px*sx+py*sy+pz*sz)*radius-bend,beyond=(raw-u)*L
    const d=hypot(across,beyond)
    // A bed falls no faster than its level's walls stand: where the stream it
@@ -249,7 +251,8 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
    // valley eases back to the ground from 0.4 of REACH, and ends at REACH.
    const cap=min(1.6*deep-.6,wall*.4*REACH*s)
    let fl=max(bed+.01*min(off,plain)+wall*max(0,off-plain),g-cap)
-   fl+=smooth(.4*REACH*s,REACH*s,d)*max(0,g-fl)
+   // (to the ground and the shoulders' rounding, where rounding leaves it be)
+   fl+=smooth(.4*REACH*s,REACH*s,d)*max(0,g+ROUND*s-fl)
    surface=min(surface,fl)
    // Inside a channel and its floor, ground below the bed is filled to it.
    raise=max(raise,(1-smooth(.6*plain,plain,off))*min(cap,max(0,fl-g)))
@@ -260,7 +263,11 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
   // is filled toward it, as a river's sediment fills the hollows it runs
   // over, never above the lowest valley floor there. Each part is a min or a
   // max of what every reach asks, so the ground stays whole.
-  const best=surface<g?g-surface:-min(raise,surface-g)
+  // A valley's shoulders are rounded over ROUND of the level's spacing (a
+  // smooth minimum of the ground and the valley), so a ridge between two
+  // valleys is convex and no rim is a crease.
+  const r=ROUND*s
+  const best=surface<g+r?g-smin(g,surface,r):-min(raise,surface-g)
   out.depth=best;out.bank=bank;out.distance=dist;out.width=wid
   return out
  }
@@ -357,7 +364,7 @@ vec4 trStreams(vec3 n,float g,float radius){
       vec2 P=A.xy,E=Rn.xy-P,q=p-P;
       float e2=dot(E,E),raw=dot(q,E)/e2,u=clamp(raw,0.,1.),L=sqrt(e2);
       vec2 side=vec2(-E.y,E.x)/L;
-      float bend=L*u*(1.-u)*(.32*(2.*B.w-1.)+.16*sin(${gl(2*PI)}*(2.*u+fract(B.w*7919.))));
+      float bend=L*u*(1.-u)*.32*(2.*B.w-1.);
       float d=length(vec2(dot(q,side)-bend,(raw-u)*L));
       float wa=A.z,wb=max(min(wa,Rn.z),wa-stWall[k]*L),bed=wa+(wb-wa)*u;
       float width=B.z,plain=6.*width+.04*s,inc=B.y;
@@ -368,7 +375,7 @@ vec4 trStreams(vec3 n,float g,float radius){
       if(d>${gl(REACH)}*s)continue;
       float cap=min(1.6*deep-.6,wall*${gl(.4*REACH)}*s);
       float fl=max(bed+.01*min(off,plain)+wall*max(0.,off-plain),h-cap);
-      fl+=smoothstep(${gl(.4*REACH)}*s,${gl(REACH)}*s,d)*max(0.,h-fl);
+      fl+=smoothstep(${gl(.4*REACH)}*s,${gl(REACH)}*s,d)*max(0.,h+${gl(ROUND)}*s-fl);
       surface=min(surface,fl);
       raise=max(raise,(1.-smoothstep(.6*plain,plain,off))*min(cap,max(0.,fl-h)));
       float e=1.68*(d-.5*width)/plain;
@@ -377,7 +384,8 @@ vec4 trStreams(vec3 n,float g,float radius){
     // A level eases out over the last eighth of its window, so the ground
     // has no seam where the window ends.
     int edge=min(min(cell.x,cell.y),min(W-1-cell.x,W-1-cell.y));
-    h-=smoothstep(3.,3.+float(W)/8.,float(edge))*(surface<h?h-surface:-min(raise,surface-h));
+    float r=${gl(ROUND)}*s,hm=max(r-abs(h-surface),0.)/r;
+    h-=smoothstep(3.,3.+float(W)/8.,float(edge))*(surface<h+r?h-(min(h,surface)-hm*hm*r*.25):-min(raise,surface-h));
   }
   return vec4(g-h,near);
 }
