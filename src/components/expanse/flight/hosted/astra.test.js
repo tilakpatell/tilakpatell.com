@@ -33,3 +33,9 @@ it('leaves a named world’s scatter to the owner’s clutter and a generated wo
   expect(base?.k).toBeTypeOf('number');
   expect(astraScatters(base)).toBe(true);
 });
+
+it('names a switch a level asked for that Astra does not have on, and leaves clouds to Astra’s own gate', async () => {
+  const { switchesMissing } = await import('./astra');
+  expect(switchesMissing(['plants', 'air', 'clouds'], ['plants', 'air'])).toEqual([]);
+  expect(switchesMissing(['plants', 'air', 'clouds'], [])).toEqual(['plants', 'air']);
+});
