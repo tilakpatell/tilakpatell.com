@@ -19,22 +19,6 @@ import * as THREE from 'three';
 
 export const FALL = 'w.y -= uRadius * (1.0 - cos(length(w.xz - cameraPosition.xz) / uRadius));';
 
-export function hostedDepth(radius) {
-  const m = new THREE.ShaderMaterial({
-    name: 'flight-ground-hosted',
-    uniforms: { uRadius: { value: radius } },
-    vertexShader: `uniform float uRadius;
-void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  ${FALL}
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`,
-    fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
-    colorWrite: false,
-  });
-  return m;
-}
-
 // (the light kept against the light unshadowed: the first directional light is the sun, ./scene.js adds it
 // first; its own light, unshadowed, is worked out again here and set beside what three's loop left it)
 export const KEPT = `vec3 flightFull = reflectedLight.indirectDiffuse;
@@ -45,8 +29,8 @@ export const KEPT = `vec3 flightFull = reflectedLight.indirectDiffuse;
   gl_FragColor = vec4( clamp( flightLit / max( flightFull, vec3( 1e-4 ) ), 0.0, 1.0 ), 1.0 );
   return; // (a share, not a colour: no tone map, no encoding, no fog after it)`;
 
-// (three's Lambert shader, given the planet's fall and the light-kept output: pure, on the shader's text)
-export function shadeShader(shader, radius) {
+// (three's shader text given the planet's fall, and with `kept` the light-kept output: pure, on the text)
+export function shadeShader(shader, radius, { kept = true } = {}) {
   shader.uniforms.uRadius = { value: radius };
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform float uRadius;')
@@ -56,17 +40,24 @@ export function shadeShader(shader, radius) {
     ${FALL}
     transformed.y = (inverse(modelMatrix) * w).y;
   }`);
-  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', KEPT);
+  if (kept) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', KEPT);
   return shader;
 }
 
-export function hostedShade(radius) {
-  const m = new THREE.MeshLambertMaterial({ name: 'flight-ground-hosted', color: 0xffffff });
-  m.blending = THREE.CustomBlending;
-  m.blendEquation = THREE.AddEquation;
-  m.blendSrc = THREE.ZeroFactor;
-  m.blendDst = THREE.SrcColorFactor;
-  m.onBeforeCompile = (shader) => shadeShader(shader, radius);
-  m.customProgramCacheKey = () => 'flight-ground-hosted-shade';
+// one leaf for both: depth alone (a plain face, no colour written, no light worked out), or the shade
+function leaf(radius, kept) {
+  const m = kept ? new THREE.MeshLambertMaterial({ name: 'flight-ground-hosted', color: 0xffffff }) : new THREE.MeshBasicMaterial({ name: 'flight-ground-hosted', colorWrite: false });
+  if (kept) {
+    m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation;
+    m.blendSrc = THREE.ZeroFactor;
+    m.blendDst = THREE.SrcColorFactor;
+  }
+  m.onBeforeCompile = (shader) => shadeShader(shader, radius, { kept });
+  m.customProgramCacheKey = () => (kept ? 'flight-ground-hosted-shade' : 'flight-ground-hosted-depth');
+  m.userData.radius = radius;
   return m;
 }
+
+export const hostedDepth = (radius) => leaf(radius, false);
+export const hostedShade = (radius) => leaf(radius, true);

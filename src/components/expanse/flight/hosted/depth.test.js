@@ -9,8 +9,12 @@ describe('a hosted planet’s leaves in the depth alone', () => {
     expect(m.colorWrite).toBe(false);
     expect(m.depthWrite).toBe(true);
     expect(m.depthTest).toBe(true);
-    expect(m.uniforms.uRadius.value).toBe(3.1e6);
-    expect(m.vertexShader).toContain(FALL);
+    expect(m.isMeshBasicMaterial).toBe(true);
+    expect(m.userData.radius).toBe(3.1e6);
+    const shader = shadeShader({ uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }, 3.1e6, { kept: false });
+    expect(shader.uniforms.uRadius.value).toBe(3.1e6);
+    expect(shader.vertexShader).toContain(FALL);
+    expect(shader.fragmentShader).toBe(THREE.ShaderLib.basic.fragmentShader);
   });
 
   it('puts a vertex down by the sphere’s fall at its distance from the eye, as the frame does', () => {
