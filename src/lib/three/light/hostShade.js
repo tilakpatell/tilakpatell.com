@@ -11,8 +11,13 @@
 // follow-up to #3141).
 //
 //   metresOf([near, far], depth) → z metres ahead: the inverse of windowDepth in #3141's depthplanes.js
-//   pointOf({ ndc: [x, y], z, inverse }) → [x, y, z] the world point at that depth (inverse: the
-//     camera's projection-inverse then world matrix, column-major 16, as three keeps them)
+//   pointOf({ ndc: [x, y], z, projectionInverse, world }) → [x, y, z] the world point at that depth
+//     (the camera's projection-inverse and world matrices, column-major 16, as three keeps them)
+//   groundDepthOf(frame) → { texture, planes, size } to shade on, or null: the leaf receiver stays
+//     (hosted/depth.js's hostedShade). The shape is the coordinator's: Astra sets frame.groundDepth
+//     = { texture, planes: [near, far], size: [w, h] } | null on the frame it hands the hook, with
+//     host-depth on, the host's planes given and clouds drawn (the cloud pass keeps the depth); it is
+//     Astra's ground alone, before its trees, stones and weather, and the next frame overwrites it.
 
 export function metresOf([near, far], depth) {
   const d = Math.min(1, Math.max(0, depth));
@@ -28,4 +33,13 @@ export function pointOf({ ndc: [x, y], z, projectionInverse, world }) {
   const dir = [vx / vw, vy / vw, vz / vw];
   const s = z / -dir[2];
   return mul(world, [dir[0] * s, dir[1] * s, dir[2] * s, 1]).slice(0, 3);
+}
+
+export function groundDepthOf(frame) {
+  const g = frame?.groundDepth;
+  if (!g || !g.texture) return null;
+  const [near, far] = Array.isArray(g.planes) ? g.planes : [];
+  const [w, h] = Array.isArray(g.size) ? g.size : [];
+  if (!(near > 0 && far > near && w > 0 && h > 0)) return null;
+  return { texture: g.texture, planes: [near, far], size: [w, h] };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { metresOf, pointOf } from './hostShade';
+import { groundDepthOf, metresOf, pointOf } from './hostShade';
 
 // (src/astra/depthplanes.js's windowDepth, as #3141 writes it)
 const windowDepth = ([near, far], z) => Math.min(1, Math.max(0, (far / (far - near)) * (1 - near / Math.max(z, near))));
@@ -27,5 +27,15 @@ describe('the world point at that depth', () => {
     const z = -target.clone().applyMatrix4(camera.matrixWorldInverse).z;
     const p = pointOf({ ndc: [ndc.x, ndc.y], z, projectionInverse: camera.projectionMatrixInverse.elements, world: camera.matrixWorld.elements });
     p.forEach((v, i) => expect(v).toBeCloseTo(target.getComponent(i), 3));
+  });
+});
+
+describe('Astra’s ground depth as the hook is handed it', () => {
+  const texture = { isDepthTexture: true };
+  it('is shaded on when Astra gives its ground’s depth, planes and size', () => {
+    expect(groundDepthOf({ groundDepth: { texture, planes: [0.05, 30000], size: [3840, 2160] } })).toEqual({ texture, planes: [0.05, 30000], size: [3840, 2160] });
+  });
+  it('leaves the leaf receiver in place when there is none, or it is not whole', () => {
+    for (const frame of [undefined, {}, { groundDepth: null }, { groundDepth: { planes: [0.05, 30000], size: [1, 1] } }, { groundDepth: { texture, planes: [0, 30000], size: [1, 1] } }, { groundDepth: { texture, planes: [5, 1], size: [1, 1] } }, { groundDepth: { texture, planes: [0.05, 30000], size: [0, 1080] } }]) expect(groundDepthOf(frame)).toBeNull();
   });
 });
