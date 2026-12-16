@@ -2,7 +2,7 @@
 
 The owner, 2026-12-16: “sizing needs a fix overall for all thigns in the universe”. [The audit](../../evidence/real-galaxy/2026-12-16-size-audit.md) finds seven outliers and proposes the rule: sizes true on `MAP_METRE`, distance alone compressed by one stated law. Not built. Before any of it, with the lanes that own each part:
 
-- **Deep space** (nebulae and the deep-space stars, `universe/deep.js`): a nebula light-years across with systems inside it.
+- **Deep space** (nebulae and the deep-space stars, `universe/deep.js`): agreed, a nebula’s extent is a distance, `sizes.js`’s `betweenSystems(lightYears)`; deep space builds it.
 - **Home solar system** (the Sun, Earth, the Moon, the belt): Earth at true size is 344,000 u across on `MAP_METRE`, against an orbit of 150,000. The law inside a system has to change with it (true sizes need true or stated-compressed orbits), and the home system’s distances with it.
 - **The capital lane and ship models** (`data/hulls.js`): already true; it is the ruler, and stays.
 - **The sky and the star field** (`sky/`, `lib/space/apparent.js`): drawn by direction, unchanged by size, but the brightness and angular size of every body change with it.
