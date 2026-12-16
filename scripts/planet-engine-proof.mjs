@@ -89,6 +89,7 @@ async function main() {
   mkdirSync(HOST, { recursive: true });
   cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes(`${sep}tests`) && !f.endsWith('.test.js') });
   cpSync(join(ROOT, 'scripts/planet-engine/host.js'), join(HOST, 'host.js'));
+  cpSync(join(ROOT, 'scripts/planet-engine/engine.js'), join(HOST, 'engine.js'));
   writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/planet-engine/index.html'), 'utf8'));
   const { createServer } = await import('vite');
   const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
@@ -136,7 +137,7 @@ async function main() {
       }
       const settled = calm >= 10;
       const cost = await page.evaluate((n) => window.proof.time(n), FRAMES).catch((e) => ({ error: String(e) }));
-      const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
+      const url = await page.evaluate(() => (window.proof.picture ? window.proof.picture() : document.getElementById('host').toDataURL('image/png'))).catch(() => null);
       const ok = !!url && url.length > 1000;
       let bar = null;
       if (ok) {

@@ -88,10 +88,10 @@ export async function loadHero(id, { detail = 'high', far: withFar = true, loade
   return near ? { ...near, far: withFar ? heroFrom(far) : null } : null;
 }
 
-export function heroMaterial(hero, { color = null, still = false } = {}) {
+export function heroMaterial(hero, { color = null, still = false, albedo = null } = {}) {
   // (its surface rock.js's regolith: craters at every scale and boulders over the baked shape, none of the noise's
   // cracks, grit or pits: docs/decisions/2026-12-16-a-hero-rocks-surface-is-regolith-made-from-scratch.md)
-  const material = rockMaterial({ paint: 0, still, regolith: true });
+  const material = rockMaterial({ paint: 0, still, regolith: true, albedo });
   material.flatShading = false;
   material.normalMap = hero.normalMap;
   material.aoMap = hero.aoMap;

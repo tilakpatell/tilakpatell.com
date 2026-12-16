@@ -26,16 +26,34 @@
 //
 //   buildChunk(world, face, L, i, j) → { key, face, level, i, j, centre: [x, y, z] (metres, float64),
 //     position, target, normal, targetNormal (Float32Array, (N+1)²·3; position and target from the centre),
-//     hmin, hmax (metres), boxMin, boxMax ([x, y, z] float64: every P and T inside), samples }
+//     hmin, hmax (metres), boxMin, boxMax ([x, y, z] float64: every P and T inside), samples,
+//     (each array is the (N+1)² grid, then RIM skirt vertices: ./mesh.js's gridIndex draws both),
+//     tileOrigin: the centre modulo TILE metres, made in float64 (the ground's grain is anchored to the planet by it:
+//     the ground layers' tilePosition = tileOrigin + the vertex, exact to microns, every material's period dividing TILE) }
+//   TILE → 4096 metres
 //   morphK(d, range, mu) → 0…1: how far a vertex at d metres from the eye is morphed, in a level whose
 //     range is `range` (morphing over its last 1 − mu)
 //   drawnVertex(chunk, index, eye, range, mu, out) → out [x, y, z]: where a vertex is drawn, in float64
 //     from the chunk's own float32 numbers (the vertex shader's twin)
 
 import { nodeKey } from './cubeface.js';
-import { N, pointAt } from './lattice.js';
+import { N, pointAt, spacing } from './lattice.js';
 
 export const VERTS = N + 1;
+// the skirt: one vertex under each of the chunk's 4N edge vertices, after the grid's (N+1)², hung SKIRT cells
+// down along the radial. It fills the hairline a rasterizer leaves where two chunks' float32 edges meet
+// (seen as single sky pixels on the GPU, 16 Dec); it lies under the ground, so it is seen only through such a crack
+export const SKIRT = 0.5;
+export const RIM = 4 * N;
+// the edge, walked once round counter-clockwise from (0, 0): (x, y) of rim vertex k
+export function rimAt(k) {
+  if (k < N) return [k, 0];
+  if (k < 2 * N) return [N, k - N];
+  if (k < 3 * N) return [3 * N - k, N];
+  return [0, 4 * N - k];
+}
+export const TILE = 4096;
+const wrap = (x) => x - TILE * Math.floor(x / TILE);
 
 export function morphK(d, range, mu) {
   if (!(range < Infinity)) return 0;
@@ -78,7 +96,7 @@ export function buildChunk(world, face, L, i, j) {
   const mid = ((half + 1) * fine.w + half + 1) * 3;
   const centre = [fine.pos[mid], fine.pos[mid + 1], fine.pos[mid + 2]];
 
-  const count = VERTS * VERTS;
+  const count = VERTS * VERTS + RIM;
   const position = new Float32Array(count * 3), target = new Float32Array(count * 3);
   const normal = new Float32Array(count * 3), targetNormal = new Float32Array(count * 3);
   const P = [0, 0, 0], T = [0, 0, 0];
@@ -120,10 +138,25 @@ export function buildChunk(world, face, L, i, j) {
       boxMax[a] = Math.max(boxMax[a], P[a], T[a]);
     }
   }
+  // the skirt, under the rim, morphing as its rim vertex does
+  const drop = SKIRT * spacing(world.R, L);
+  for (let k = 0; k < RIM; k++) {
+    const [x, y] = rimAt(k);
+    const from = (y * VERTS + x) * 3, o = (VERTS * VERTS + k) * 3;
+    for (const [src, dst] of [[position, position], [target, target]]) {
+      const px = centre[0] + src[from], py = centre[1] + src[from + 1], pz = centre[2] + src[from + 2];
+      const l = Math.sqrt(px * px + py * py + pz * pz), f = (l - drop) / l;
+      dst[o] = px * f - centre[0]; dst[o + 1] = py * f - centre[1]; dst[o + 2] = pz * f - centre[2];
+      boxMin[0] = Math.min(boxMin[0], px * f); boxMin[1] = Math.min(boxMin[1], py * f); boxMin[2] = Math.min(boxMin[2], pz * f);
+      boxMax[0] = Math.max(boxMax[0], px * f); boxMax[1] = Math.max(boxMax[1], py * f); boxMax[2] = Math.max(boxMax[2], pz * f);
+    }
+    for (let a = 0; a < 3; a++) { normal[o + a] = normal[from + a]; targetNormal[o + a] = targetNormal[from + a]; }
+  }
   return {
     key: nodeKey(face, L, i, j), face, level: L, i, j, centre,
     position, target, normal, targetNormal, hmin, hmax, boxMin, boxMax,
     samples: fine.w * fine.w + (coarse ? coarse.w * coarse.w : 0),
+    tileOrigin: [wrap(centre[0]), wrap(centre[1]), wrap(centre[2])],
   };
 }
 

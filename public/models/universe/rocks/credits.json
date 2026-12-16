@@ -54,5 +54,13 @@
       "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF"
     ],
     "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
+  },
+  "ceres-albedo": {
+    "source": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif",
+    "name": "Ceres global mosaic, Dawn Framing Camera (20 pixels a degree), its brightness read as 1 Ceres’ surface over its shape by scripts/body-albedo.mjs",
+    "authors": [
+      "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn); mosaic by T. Roatsch, DLR (October 2015), via USGS Astrogeology"
+    ],
+    "license": "NASA science data (public domain)"
   }
 }

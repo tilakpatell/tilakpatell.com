@@ -23,7 +23,7 @@
 // falling or not (weather.js, drawn from render.js). It changes no height.
 // 'variants' changes no picture: the ground program compiled for one world's kind and one level's
 // quality (render.js's variant), so a world builds only the shader it draws.
-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams'])
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','lavafields','dunefields'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
 // 'dunes' lays wind-blown sand over the relief of a dry world's flat provinces (relief.js); it rides the
@@ -32,7 +32,11 @@ export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cov
 // cracks); it rides the relief's lattices too, so it does nothing without 'relief'.
 // 'streams' cuts the levels of drainage below the network's (streams.js) into a wet world's land; it
 // ends its coarsest rivers on the network's floors, so it does nothing without 'drainage'.
-export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','landforms','streams']
+// 'lavafields' gives a molten world's ground the relief's detail (lavafields.js), held flat at and under its
+// lava seas' level and over its volcanoes' aprons; it rides the relief's lattices, so it needs 'relief'.
+// 'dunefields' rides on 'dunes': its sand seas as fields whose crests break, fork and turn with a regional
+// wind (relief.js's dunefieldAt), in place of the two trains; with it off 'dunes' is as it was.
+export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','landforms','streams','lavafields','dunefields']
 const on=Object.create(null)
 for(const name of ELEVATIONS)on[name]=false
 function names(value){

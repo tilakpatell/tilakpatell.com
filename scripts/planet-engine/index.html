@@ -18,4 +18,7 @@
   for (const { path, url } of JSON.parse(x.responseText).assets) out[nameOf(path)] = Array.isArray(url) ? url.map(under) : under(url);
   window.ASSETS = new Proxy(out, { get: (o, k) => (typeof k === 'string' && k.startsWith('cover_') ? '/astra/cover/' + k + '.webp' : o[k]) });
 })();
-</script><script type="module" src="./host.js"></script></body></html>
+</script><script type="module">
+// the old side is Astra on its WebGL renderer (./host.js), the new the engine on the node renderer (./engine.js)
+import(new URLSearchParams(location.search).get('side') === 'new' ? './engine.js' : './host.js');
+</script></body></html>

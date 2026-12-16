@@ -119,7 +119,7 @@ const ORIGIN = Object.freeze([0, 0, 0]);
 
 // a point on the map in the frame of a ring turned `angle` about y (the
 // belt and the rim turn round the sun)
-// (`at`: what the ring goes round, layout.js's BELT.at, the Sun's own place; the point comes back in the ring's
+// (`at`: what the ring goes round, layout.js's HOME_BAND.at, the Sun's own place; the point comes back in the ring's
 // frame, its middle the origin)
 export function toBelt(p, angle, at = ORIGIN) {
   const c = Math.cos(angle);
@@ -130,7 +130,7 @@ export function toBelt(p, angle, at = ORIGIN) {
 }
 
 // whether the way from `from` to `to` comes near a ring ({ inner, outer,
-// height } round the y axis, as layout.js's BELT and RIM are) at all: worth
+// height } round the y axis, as layout.js's HOME_BAND and RIM are) at all: worth
 // sweeping. Its nearest and furthest from the axis, against the ring's
 // inner and outer edges, and its height against the ring's
 export function nearRing(from, to, band, margin = 5) {

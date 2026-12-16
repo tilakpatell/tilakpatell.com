@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PerspectiveCamera } from 'three';
-import { VERTS, buildChunk } from './chunk.js';
-import { N, groundAt, latticeDir } from './lattice.js';
-import { MORPH_VERTEX, createGround, gridIndex } from './mesh.js';
+import { PerspectiveCamera } from 'three/webgpu';
+import { RIM, SKIRT, VERTS, buildChunk, rimAt } from './chunk.js';
+import { N, groundAt, latticeDir, spacing } from './lattice.js';
+import { createGround, gridIndex } from './mesh.js';
 import { runJob } from './jobs.js';
 import { testWorld } from './fixtures/world.js';
 
@@ -22,7 +22,7 @@ function fakeWorker() {
 describe('the ground drawn', () => {
   it('cuts each cell as the lattice does, wound outward', () => {
     const ix = gridIndex();
-    expect(ix.length).toBe(N * N * 6);
+    expect(ix.length).toBe((N * N + RIM) * 6);
     expect([...ix.slice(0, 6)]).toEqual([0, 1, VERTS + 1, 0, VERTS + 1, VERTS]);
     // the first triangle's normal points out of the planet, as the chunk's own normal does
     const c = buildChunk(W, 4, 3, 2, 5);
@@ -33,19 +33,31 @@ describe('the ground drawn', () => {
     expect(n[0] * c.normal[0] + n[1] * c.normal[1] + n[2] * c.normal[2]).toBeGreaterThan(0);
   });
 
-  it('morphs in the shader by the CPU\'s rule: from the distance to the target, over the last (1 − mu) of the range', () => {
-    expect(MORPH_VERTEX).toContain('length(cdlodTarget) - uMu * uRange');
-    expect(MORPH_VERTEX).toContain('(1.0 - uMu) * uRange');
+  it('hangs a skirt half a cell under the rim, its walls facing out of the chunk', () => {
+    const c = buildChunk(W, 4, 3, 2, 5), ix = gridIndex();
+    const at = (arr, v) => [0, 1, 2].map((a) => c.centre[a] + arr[v * 3 + a]);
+    const mid = at(c.position, (N / 2) * VERTS + N / 2);
+    for (let k = 0; k < RIM; k += 7) {
+      const [x, y] = rimAt(k), r = at(c.position, y * VERTS + x), sk = at(c.position, VERTS * VERTS + k);
+      expect(Math.hypot(...r) - Math.hypot(...sk)).toBeCloseTo(SKIRT * spacing(W.R, 3), 1);
+    }
+    // each wall's normal points away from the chunk's middle
+    for (let t = N * N * 6; t < ix.length; t += 6 * 9) {
+      const [a, b, d] = [ix[t], ix[t + 1], ix[t + 2]].map((v) => at(c.position, v));
+      const u = b.map((x, k) => x - a[k]), w = d.map((x, k) => x - a[k]);
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const out = a.map((x, k) => x - mid[k]);
+      expect(n[0] * out[0] + n[1] * out[1] + n[2] * out[2]).toBeGreaterThan(0);
+    }
   });
 
-  it('hands the lanes the shader after the morph is in (the ground layers\' surface, the air\'s aerial perspective)', () => {
-    let seen = null;
-    const ground = createGround({ world: W, profile: {}, elevate: [], makeWorker: fakeWorker, workers: 1, extend: (sh) => { seen = sh.vertexShader; } });
-    ground.update({ eye: [0, 0, W.R + 500], camera: new PerspectiveCamera(60, 1, 0.1, 1e7), heightPx: 600 });
-    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: '' };
-    ground.levelMaterial(3).onBeforeCompile(shader);
-    expect(seen).toContain('mix(position, morphTarget, cdlodK)');
-    expect(shader.uniforms.uRange.value).toBeGreaterThan(0);
+  it('morphs in the node material, and hands the lanes its nodes (the ground layers\' surface, the air)', () => {
+    let got = null;
+    const ground = createGround({ world: W, profile: {}, elevate: [], makeWorker: fakeWorker, workers: 1, extend: (material, nodes) => { got = { material, nodes }; } });
+    expect(got.material).toBe(ground.material);
+    expect(ground.material.positionNode).toBe(got.nodes.position);
+    expect(ground.material.normalNode).toBeTruthy();
+    for (const k of ['morph', 'position', 'tilePosition', 'up', 'normal']) expect(got.nodes[k]).toBeTruthy();
     ground.dispose();
   });
 
@@ -69,6 +81,9 @@ describe('the ground drawn', () => {
     for (const m of shown) {
       const c = m.userData.chunk;
       expect(m.position.x).toBe(c.centre[0] - eye[0]);
+      // what the node material reads from each mesh as it is drawn: its level's range and its tile origin
+      expect(m.userData.range).toBeGreaterThan(0);
+      expect(m.userData.tileOrigin.x).toBe(c.tileOrigin[0]);
     }
     expect(ground.groundAt(dir)).toBe(groundAt(W, dir));
     ground.dispose();

@@ -187,6 +187,10 @@ function scope(n,rng) {
 // The repeater: a lectern added at the head of the command walk, starboard of its middle, that
 // prints the ship's own state (./deckDisplays.js). The room's own scopes are untouched.
 export const REPEATER=Object.freeze({x:.74,z:-6.55,width:.62,top:1.32})
+// The main entrance, aft: a double door whose leaves meet on the centre line at its plane (z 9.09,
+// the face of the aft wall behind them) and slide apart 1.5 m each into the cabinets' pockets. Its
+// clear opening, for the room beyond drawn through it (./doorView.js): half its width, its height.
+export const ENTRANCE=Object.freeze({plane:9.09,travel:1.5,half:1.43,height:3.12})
 const LANES=[-9.73,-6.21,-2.69,2.69,6.21,9.73]
 // (the room's own lamp colour, as it was made: its lights were 0x97cbff, its lamp faces 2.2, 3.3, 5.1)
 const BRIDGE_LAMP=Object.freeze([.59,.8,1]), BRIDGE_FACE=Object.freeze([2.2,3.3,5.1])
@@ -206,13 +210,12 @@ export const BRIDGE_AIR = Object.freeze({
   haze: [0.0105, 0.011, 0.012], sigma: 0.03, reach: 24, exposure: DECK_EXPOSURE,
 })
 
-// The bridge's watch (./deckCrew.js), an addition beside the room: an officer
-// at ease at the glass, one walking the command walk, one in each pit behind
-// its consoles (the seats wait for a seated clip), a trooper each side of the door.
+// The bridge's watch (./deckCrew.js), an addition beside the room: one
+// walking the command walk, one in each pit behind its consoles (the seats
+// wait for a seated clip), a trooper each side of the door. Admiral Piett at
+// the glass is not of the watch: he is one of the two people the ship is
+// walked as (./people.js's START, stood by ./deckPerson.js wherever he was left).
 export const BRIDGE_CREW = Object.freeze([
-  // Admiral Piett at the glass: the game's own officer in a fleet officer's olive-grey, at his own height
-  // (the generated admiral, made at his 1.73 m: the orchestrator's choice of the two bodies, 2026-12-16, the owner's to overturn)
-  { id: 'piett', kind: 'admiral', known: 'piett', at: [-0.62, -7.1], yaw: 0.12 },
   { id: 'watch-walk', kind: 'officer', at: [0.52, 5.6], beat: [[0.52, 5.6], [0.52, -2.6]] },
   { id: 'pit-port', kind: 'officer', at: [-4.7, 2.4], y: -1.7, yaw: -Math.PI / 2 },
   { id: 'pit-starboard', kind: 'officer', at: [4.7, -0.4], y: -1.7, yaw: Math.PI / 2 },
@@ -288,6 +291,9 @@ export async function bridge(texture,{renderer}){
   const unit=new T.BoxGeometry(), soft=new RoundedBoxGeometry(1,1,1,1,.075),
     cylinder=new T.CylinderGeometry(.5,.5,1,16), knob=new T.CylinderGeometry(.5,.5,1,7), flat=new T.PlaneGeometry()
   const batches=new Map()
+  // (the entrance's two leaves are drawn apart from the room's batches, so they slide: ./deckDoor.js)
+  const leaves=[]
+  let into=null
   let base=new T.Matrix4()
   function frame(x,y,z,angle,fn,tilt=0) {
     const old=base
@@ -296,9 +302,15 @@ export async function bridge(texture,{renderer}){
   }
   function box(m,x,y,z,w,h,d,geo=unit,tilt=0){
     let key=m.id+':'+geo.id
-    if(!batches.has(key)) batches.set(key,{m,geo,transforms:[]})
+    const list=into??batches
+    if(!list.has(key)) list.set(key,{m,geo,transforms:[]})
     const t=new T.Matrix4().makeRotationX(tilt).scale(new T.Vector3(w,h,d)).setPosition(x,y,z)
-    batches.get(key).transforms.push(t.premultiply(base))
+    list.get(key).transforms.push(t.premultiply(base))
+  }
+  function leaf(fn){
+    const own=new Map()
+    into=own; fn(); into=null
+    leaves.push(own)
   }
   const glow=(x,y,z,w,h,i=0)=>box(glows[i],x,y,z,w,h,1,flat)
   function indicator(x,y,z,w=.055,h=.022,light=null) {
@@ -588,6 +600,7 @@ export async function bridge(texture,{renderer}){
   frame(0,0,9.3,Math.PI,()=>{
     box(black,0,1.964,0,21,4.496,.41)
     for(let s of [-1,1]){
+      leaf(()=>{
       box(gun,s*.786,1.562,.265,1.55,3.15,.116)
       box(paint,s*.746,1.56,.352,1.292,2.988,.065)
       box(black,s*.8,1.921,.391,1.351,.315,.031)
@@ -597,6 +610,7 @@ export async function bridge(texture,{renderer}){
       box(black,s*.839,.398,.398,.896,.243,.041)
       for(let k=0;k<5;k++)box(gun,s*.839,.305+k*.046,.427,.833,.025,.036)
       for(let k of [-1,1])box(dark,s*.809+k*.396,1.114,.398,.016,.914,.01)
+      })
       box(paint,s*1.663,1.62,.42,.464,3.51,.596,soft)
       box(dark,s*1.672,1.7,.725,.214,3.077,.089)
       for(let i=0;i<8;i++) box(white,s*1.672,.424+i*.357,.779,.075,.299,.027,soft)
@@ -674,6 +688,19 @@ export async function bridge(texture,{renderer}){
     if(m===skyMat) batch.renderOrder=-10
     scene.add(batch)
   }
+  // The entrance's leaves, each its own group, slid apart into the cabinets' pockets as the door opens.
+  const entrance=leaves.map(own=>{
+    const group=new T.Group()
+    group.name='bridge-door-leaf'
+    let x=0, n=0
+    for(const {m,geo,transforms} of own.values()){
+      const batch=new T.InstancedMesh(geo,m,transforms.length)
+      transforms.forEach((t,i)=>{ batch.setMatrixAt(i,t); x+=t.elements[12]; n++ })
+      group.add(batch)
+    }
+    scene.add(group)
+    return {group,dir:Math.sign(x/n)||1,travel:ENTRANCE.travel}
+  })
   // The repeater (an addition beside the room's own consoles, in its paints): a column, a hooded
   // pair of boards tilted to whoever stands at the head of the walk, a row of keys under them.
   const displays=createDisplays()
@@ -734,6 +761,9 @@ export async function bridge(texture,{renderer}){
     // (the room's own floor, less the repeater's foot)
     scene,camera,bounds,spots,walkable:(x,z)=>walkable(x,z)&&!(Math.abs(x-REPEATER.x)<REPEATER.width/2+.2&&Math.abs(z-REPEATER.z)<.42),air:{...BRIDGE_AIR,hide:[bow.root,bow.space]},
     fixtures:BRIDGE_FIXTURES, lamps, bow, crew, displays, live:true,
+    // the doorways it draws leaves for, by their join (./shipWalk.js): their leaves, slid by the tour
+    // (./deckDoor.js), and their clear opening, the room beyond drawn through it (./doorView.js)
+    doors:{'bridge-aft':{leaves:entrance,half:ENTRANCE.half,height:ENTRANCE.height}},
     // the ship's state, each frame: the lamps on its alarm, the consoles' boards
     update(dt){
       clock+=dt
