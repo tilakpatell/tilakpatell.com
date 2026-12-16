@@ -288,6 +288,17 @@ let plain=0,groundBank=4
 let building=0
 export const DRAIN_HELD=2
 const networks=new Map()
+// How many river networks are held (a test's window on whether an ask built one).
+export const drainageHeld=()=>networks.size
+// The ground a river network stands on: terrainHeight without the network's valleys or the streams below it,
+// as the network's own build reads it (dry: no rivers' water either). Drainage cuts land down to the sea's level
+// and never below, so an ask whether a place is land or sea reads this, and builds no network to answer.
+export function baseGround(direction,kind,seed,radiusKm,mapped,climate=0){
+  const outer=groundBank
+  building++
+  try{return terrainHeight(direction,kind,seed,radiusKm,mapped,climate,0,true)}
+  finally{building--;groundBank=outer}
+}
 // A table is the network of one ground: the world's seed and size, and the
 // plates switch, which moves that ground. Relief and drainage do not: the
 // build reads the ground without them.
