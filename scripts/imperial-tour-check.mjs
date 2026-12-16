@@ -40,7 +40,8 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i]
 const ROOT = resolve(String(args.root ?? HERE));
 const quality = String(args.quality ?? 'high');
 const rooms = String(args.rooms ?? 'bridge,corridor,hangar').split(',');
-const out = resolve(HERE, String(args.out ?? 'lab/imperial'));
+// (on the owner's desktop the proof job names the folder: OUT)
+const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial'));
 const port = Number(args.port ?? 5298);
 const tag = String(args.tag ?? 'new');
 const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);

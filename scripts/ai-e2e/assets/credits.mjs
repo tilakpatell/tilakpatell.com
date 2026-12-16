@@ -22,7 +22,7 @@ import { join } from 'node:path';
 export const tracked = (root, dir = 'public') => String(execFileSync('git', ['-C', root, 'ls-files', dir], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })).split('\n').filter(Boolean);
 
 // a file as its credit names it: no cut suffix, no extension
-export const stem = (f) => f.replace(/\.(hq|lo|lod1|far|ultra)\.glb$/, '.glb').replace(/\.[^./]+$/, '');
+export const stem = (f) => f.replace(/\.(hq\.pbr|pbr|hq|lo|lod1|far|ultra)\.glb$/, '.glb').replace(/\.[^./]+$/, '');
 // a smaller copy in lod/ or sm/ is credited as the original one folder up;
 // and a hero cut in hero/ (galaxy/models.js's hero ships: its far copy is
 // lod/<kind>.glb beside it, docs/assets/hero-ships.md) is that original too,

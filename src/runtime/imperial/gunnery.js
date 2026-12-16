@@ -19,6 +19,7 @@ import { FACE, LAMP, createKit } from './deckKit';
 import { beamsOf, createLamps, lampEnv } from './deckLamps';
 import { createDisplays } from './deckDisplays';
 import { createCrew } from './deckCrew';
+import { RAIL } from './deckKit';
 import { loadFittings } from './deckFittings';
 import { device } from '../../lib/device';
 import { createSky } from './deckSky';
@@ -63,7 +64,7 @@ export async function gunnery(texture, { renderer }) {
   const { half, fore, aft, height, slit, stations, dais } = GUNNERY;
   const scene = new T.Scene();
   scene.background = new T.Color(0x010204);
-  const camera = new T.PerspectiveCamera(64, 1, 0.06, 4000);
+  const camera = new T.PerspectiveCamera(64, 1, 0.06, 16000); // (a fleet's line 5 km off is in sight)
   const scan = texture('bridge-metal');
   scan.wrapS = scan.wrapT = T.RepeatWrapping;
   // (contact: the foot of the walls, the roof's edge, under the viewport's lip)
@@ -86,7 +87,6 @@ export async function gunnery(texture, { renderer }) {
   const [helm, systems, batteries, bay] = displays.materials;
   const out = outsideNow();
   const key = new T.DirectionalLight(0xe1efff, 2.3);
-  key.position.set(...out.sun).multiplyScalar(26);
   scene.add(key);
 
   // ── the shell: deck, roof, walls ──
@@ -130,7 +130,16 @@ export async function gunnery(texture, { renderer }) {
   glass.userData.outside = true; // (a pane, not the room's metal)
   scene.add(glass);
   const sky = createSky();
-  sky.set(out);
+  // what is outside, read as the ship turns (the helm sets it each step)
+  let seen = null;
+  const lookOut = (now) => {
+    if (now === seen) return;
+    seen = now;
+    sky.set(now);
+    key.position.set(...now.sun).multiplyScalar(26);
+    key.shadow.needsUpdate = true;
+  };
+  lookOut(out);
   const space = new T.Mesh(new T.PlaneGeometry(40, 16), sky.material);
   space.position.set(0, 1.8, fore - 0.6);
   space.renderOrder = -10;
@@ -165,11 +174,11 @@ export async function gunnery(texture, { renderer }) {
   box(m.trim, 0, dais.rise + 0.004, dais.z - dais.depth / 2 + 0.06, dais.half * 2 - 0.1, 0.01, 0.07);
   for (const s of [-1, 1]) {
     // a rail each side and across the front, open at the middle
-    kit.pipe([s * dais.half, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
-    kit.pipe([s * dais.half, dais.rise, dais.z + dais.depth / 2 - 0.1], [s * dais.half, dais.rise + 0.95, dais.z + dais.depth / 2 - 0.1], 0.025, m.trim);
-    kit.pipe([s * dais.half, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + 0.95, dais.z + dais.depth / 2 - 0.1], 0.03, m.gun);
-    kit.pipe([s * dais.half, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], 0.03, m.gun);
-    kit.pipe([s * 0.9, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + 0.95, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
+    kit.pipe([s * dais.half, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
+    kit.pipe([s * dais.half, dais.rise, dais.z + dais.depth / 2 - 0.1], [s * dais.half, dais.rise + RAIL, dais.z + dais.depth / 2 - 0.1], 0.025, m.trim);
+    kit.pipe([s * dais.half, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], [s * dais.half, dais.rise + RAIL, dais.z + dais.depth / 2 - 0.1], 0.03, m.gun);
+    kit.pipe([s * dais.half, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], 0.03, m.gun);
+    kit.pipe([s * 0.9, dais.rise, dais.z - dais.depth / 2 + 0.1], [s * 0.9, dais.rise + RAIL, dais.z - dais.depth / 2 + 0.1], 0.025, m.trim);
   }
   frame(0, dais.rise, dais.z - 0.2, 0, () => {
     box(m.dark, 0, 0.42, 0, 1.2, 0.84, 0.8, { shape: 'soft' });
@@ -241,7 +250,7 @@ export async function gunnery(texture, { renderer }) {
   // the ship's own hull beyond the glass, at its true size
   const bow = await createBow(renderer, GUNNERY_AT, fore - 0.15);
   bow.root.traverse((o) => { if (o.isMesh) o.renderOrder = -5; });
-  scene.add(bow.root);
+  scene.add(bow.root, bow.space);
   const crew = await createCrew(scene, GUNNERY_CREW, { camera });
   displays.prime(readout(shipNow()));
   const unshadow = deckLight(scene, key, 9);
@@ -264,7 +273,7 @@ export async function gunnery(texture, { renderer }) {
   let clock = 0;
   return {
     scene, camera, spots, walkable, bounds: [-half + 0.95, half - 0.95, fore + 1.9, aft - 0.55],
-    air: { ...GUNNERY_AIR, hide: [bow.root] },
+    air: { ...GUNNERY_AIR, hide: [bow.root, bow.space] },
     fixtures: GUNNERY_FIXTURES, lamps, displays, crew, bow, furniture, fittings, live: true,
     // (the way back: the hatch aft leads to the passage)
     nearby: () => (camera.position.z > aft - 1.5 && Math.abs(camera.position.x) < 1.1 && Math.cos(camera.rotation.y) < -0.3 ? 'corridor' : null),
@@ -274,6 +283,7 @@ export async function gunnery(texture, { renderer }) {
       lamps.set(lampOf(state.alarm, clock));
       displays.step(dt, state);
       crew.update(dt);
+      lookOut(outsideNow());
     },
     dispose() {
       unshadow();
