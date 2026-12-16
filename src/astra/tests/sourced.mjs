@@ -44,3 +44,32 @@ test('Levels go by distance and down one under Mid; maps the largest at High and
  assert.equal(sourcedMapSize([2048],.4),2048)
  assert.equal(sourcedMapSize([1024],.4),1024)
 })
+test('A leaf map is read the glTF way up: its triangles land on the leaf, not the gaps between leaves',async()=>{
+ // three's TextureLoader flips a picture by default and glTF's UVs do not: read flipped, a quarter of the oak's
+ // leaf triangles fell on transparent texels and the bark ran upside down
+ assert.match(readFileSync(new URL('../sourced.js',import.meta.url),'utf8'),/t\.flipY=false/)
+ const [{NodeIO},{ALL_EXTENSIONS},{MeshoptDecoder},{default:sharp}]=await Promise.all([
+  import('@gltf-transform/core'),import('@gltf-transform/extensions'),import('meshoptimizer'),import('sharp')])
+ await MeshoptDecoder.ready
+ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
+ for(const species of new Set(Object.values(SOURCED))){
+  const info=index(species),leaf=sourcedPieces(info).filter(p=>p.cutout&&/leaf|needle/.test(p.name))
+  const form=Object.keys(info.forms).find(n=>/^forest-/.test(n)),doc=await io.read(new URL(`.${species}/${form}.mid.glb`,root).pathname)
+  for(const p of leaf){
+   const {data,info:px}=await sharp(new URL(`.${species}/maps/${p.name}.${p.sizes.at(-1)}.webp`,root).pathname).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+   const opaque=(u,v)=>data[(Math.min(px.height-1,Math.floor((v-Math.floor(v))*px.height))*px.width+Math.min(px.width-1,Math.floor((u-Math.floor(u))*px.width)))*4+3]>128
+   let n=0,on=0,flipped=0
+   for(const prim of doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives())){
+    if(prim.getMaterial()?.getName()!==p.name)continue
+    const uv=prim.getAttribute('TEXCOORD_0'),idx=prim.getIndices().getArray(),a=[]
+    for(let t=0;t<idx.length;t+=3){
+     let u=0,v=0
+     for(let k=0;k<3;k++){uv.getElement(idx[t+k],a);u+=a[0]/3;v+=a[1]/3}
+     n++;if(opaque(u,v))on++;if(opaque(u,1-v))flipped++
+    }
+   }
+   if(n<500)continue
+   assert.ok(on/n>.95&&on>flipped,`${species} ${p.name}: ${on} of ${n} on the leaf read the glTF way, ${flipped} read flipped`)
+  }
+ }
+})
