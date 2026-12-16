@@ -26,22 +26,30 @@
 //
 //   lensK(heightPx, fovYDeg) → pixels a radian at the middle of the view
 //   ranges({ R, K, tau, c, mu }) → Float64Array of r_L, L = 0…maxLevel(R) (r_0 infinite)
-//   select({ eye, R, ranges, bounds, planes, horizon, mu }) → [{ face, level, i, j, range }]
+//   select({ eye, R, ranges, bounds, planes, horizon }) → [{ face, level, i, j, range }], with .stretched:
+//     how many split nodes' boxes reached past REACH (0 where the morph is sound)
 //     eye: [x, y, z] metres from the planet's centre; planes: frustum planes [[nx, ny, nz, d]] (inside where
 //     n·p + d ≥ 0), or none; horizon: the radius the horizon is cut at (metres: R + the world's lowest ground), or 0
+//   frustumPlanes(eye, forward, up, fovYDeg, aspect) → the four side planes, for select
 //   boxDistance(min, max, p) → metres from p to the box (0 inside)
 
 import { N, maxLevel, spacing } from './lattice.js';
 
-export const MU = 0.8;
-// how far apart a node's box can reach, in cells of its level: the box holds
-// a chunk's P and T, the chunk is N cells a side, cells vary by 1.42× over a
-// face (equi-angular), and the floor allows the relief a box takes inside
-export const REACH = 2.4 * N;
+export const MU = 0.9;
+// how far a node's box may reach, corner to corner, in cells of its level.
+// The box holds a chunk's P and T; the chunk is N cells a side, and cells
+// vary by up to 1.42× over a face (equi-angular). Measured on Astra's wet, ice
+// and dry worlds, levels 2 to 20: at most 1.65·N. A split node whose box
+// reaches further is counted (`stretched` on select's answer), since there
+// the floor below no longer keeps the morph sound.
+export const REACH = 2 * N;
+// a level stands off its finest ground by at most about C·spacing: measured
+// on the same worlds, 0.04 (median of chunks' worst) to 0.28 (the worst)
+export const C = 0.1;
 
 export const lensK = (heightPx, fovYDeg) => heightPx / (2 * Math.tan((fovYDeg * Math.PI) / 360));
 
-export function ranges({ R, K, tau = 1, c = 0.25, mu = MU }) {
+export function ranges({ R, K, tau = 1, c = C, mu = MU }) {
   const top = maxLevel(R);
   const out = new Float64Array(top + 1);
   const sp = spacing(R, top);
@@ -53,6 +61,23 @@ export function ranges({ R, K, tau = 1, c = 0.25, mu = MU }) {
   out[0] = Infinity;
   for (let L = 1; L <= top; L++) out[L] = finest * 2 ** (top - L);
   return out;
+}
+
+// The view's four side planes, through the eye, facing in. Near and far are
+// left out: the ground runs to the horizon (culled apart) and from the eye.
+export function frustumPlanes(eye, forward, up, fovYDeg, aspect) {
+  const norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  const f = norm(forward);
+  const r = norm([f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]);
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const ty = Math.tan((fovYDeg * Math.PI) / 360), tx = ty * aspect;
+  // a point p is inside the side facing +a at slope t when (p − eye)·(t·f − a) ≥ 0
+  const side = (a, t) => {
+    const n = norm(f.map((x, k) => t * x - a[k]));
+    return [n[0], n[1], n[2], -(n[0] * eye[0] + n[1] * eye[1] + n[2] * eye[2])];
+  };
+  const neg = (v) => v.map((x) => -x);
+  return [side(r, tx), side(neg(r), tx), side(u, ty), side(neg(u), ty)];
 }
 
 export function boxDistance(min, max, p) {
@@ -91,9 +116,11 @@ function hidden(min, max, eye, occ) {
 export function select({ eye, R, ranges: r, bounds, planes = null, horizon = 0 }) {
   const top = maxLevel(R);
   const out = [];
+  out.stretched = 0;
   const visit = (face, L, i, j, b) => {
     if (outside(b.boxMin, b.boxMax, planes) || hidden(b.boxMin, b.boxMax, eye, horizon)) return;
     if (L < top && boxDistance(b.boxMin, b.boxMax, eye) <= r[L + 1]) {
+      if (L > 0 && Math.hypot(b.boxMax[0] - b.boxMin[0], b.boxMax[1] - b.boxMin[1], b.boxMax[2] - b.boxMin[2]) > REACH * spacing(R, L)) out.stretched++;
       const kids = [];
       for (let q = 0; q < 4; q++) {
         const ci = 2 * i + (q & 1), cj = 2 * j + (q >> 1);

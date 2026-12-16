@@ -15,7 +15,7 @@
 // neighbour with no crack and is swapped for its parent with no pop.
 //
 // Both are written relative to the chunk's centre (its middle lattice
-// direction at the datum, kept in float64) as float32: a chunk on a 6,000 km
+// point, kept in float64) as float32: a chunk on a 6,000 km
 // world near the eye is a few metres across, so its float32 numbers are good
 // to a micrometre; the centre less the eye is made in float64 each frame
 // (./origin.js). Normals come from the lattice's neighbours, one ring past
@@ -33,7 +33,7 @@
 //     from the chunk's own float32 numbers (the vertex shader's twin)
 
 import { nodeKey } from './cubeface.js';
-import { N, pointAt, latticeDir } from './lattice.js';
+import { N, pointAt } from './lattice.js';
 
 export const VERTS = N + 1;
 
@@ -73,8 +73,10 @@ export function buildChunk(world, face, L, i, j) {
   const fine = grid(world, face, L, [i * N, j * N], N);
   const half = N / 2;
   const coarse = L > 0 ? grid(world, face, L - 1, [i * half, j * half], half) : null;
-  const centre = latticeDir(face, L, i * N + half, j * N + half);
-  centre[0] *= world.R; centre[1] *= world.R; centre[2] *= world.R;
+  // the centre: the node's middle lattice point, at its height, so the
+  // float32 numbers about it are as small as the chunk
+  const mid = ((half + 1) * fine.w + half + 1) * 3;
+  const centre = [fine.pos[mid], fine.pos[mid + 1], fine.pos[mid + 2]];
 
   const count = VERTS * VERTS;
   const position = new Float32Array(count * 3), target = new Float32Array(count * 3);

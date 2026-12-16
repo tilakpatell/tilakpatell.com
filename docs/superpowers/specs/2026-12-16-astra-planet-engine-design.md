@@ -58,14 +58,27 @@ Why there are no cracks and no pops, as invariants the tests hold:
 - **Target:** under 0.05 px at 1080p, and no step bigger than a millimetre in the ground.
 - The finest chunks near the eye are about 8 m across, so a camera-relative float32 position is good to about 1 µm.
 
-## 5. Memory and cost on an Apple M chip (estimates; slice 1 measures them on its selection)
-- **Per chunk:** 35² vertices × (position and target, 6 × f32; two octahedral normals, 4 × i16; fields, 4 × u8) ≈ 44 KB, plus one shared index buffer.
-- **In view at 1080p, Ultra (τ = 1 px):** about 14 levels × about 20 chunks ≈ 300 chunks. That is about 13 MB of GPU memory, about 600k triangles and about 300 draws.
-  - An LRU cache of 2× the chunks in view adds about 26 MB.
-  - If draw calls cost on the M chip, chunks of the same level go into one buffer and are drawn with `WEBGL_multi_draw`.
-- **Low:** τ = 4 px on a lower render resolution. About 100 chunks, about 200k triangles, about 4 MB.
-- **Workers:** a cold start from orbit is about 40 chunks, under 0.3 s on 4 workers. A dive at 1 km/s near the ground needs about 10 to 30 new chunks a second, which is 2 to 5% of one worker.
-- **Main thread:** selection and per-chunk uniforms take about 0.3 ms a frame. That is measured in slice 1, and held under 1 ms on the M chip.
+## 5. Memory and cost (measured on slice 1's selection; an M chip's frame time comes with slice 2)
+Measured here on a 6,000 km wet world, on Astra's own heights, with a 60° lens and a 16:9 view.
+- **Per chunk:** 33² vertices × (P and T, 6 × f32; two normals) ≈ 44 KB as built, plus one shared index buffer.
+- **The constants, each from a measurement:**
+  - **Box reach.** Every chunk's box (all its P and T) reaches at most 1.65 chunk sizes corner to corner, on wet, ice and dry worlds, at levels 2 to 20. `REACH` is 2.0 sizes. A split box past it is counted by the selection (`stretched`), and the tests hold that count at 0.
+  - **Error.** A level stands off its parent by 0.04 × spacing (median of chunks' worst) to 0.28 (the worst). The ranges take C = 0.1.
+  - **Morph.** `MU` = 0.9: the last tenth of a level's range morphs. The floor that keeps the morph sound is then 160 cells of a level.
+
+| view | chunks drawn | triangles | GPU memory | selection | built cold, one core |
+| --- | --- | --- | --- | --- | --- |
+| Ultra 4K, standing at 1.7 m | 810 | 1.66 M | 35 MB | 1.24 ms | 11.4 s |
+| Ultra 4K, 2 km | 488 | 1.00 M | 21 MB | 0.55 ms | 4.8 s |
+| Ultra 4K, orbit (4,000 km) | 134 | 0.27 M | 6 MB | 0.10 ms | 0.6 s |
+| Low (1080p at half resolution), standing | 638 | 1.31 M | 27 MB | 0.76 ms | 8.3 s |
+| Low, 2 km | 388 | 0.79 M | 17 MB | 0.43 ms | 3.9 s |
+
+- **What these mean.**
+  - About 45 chunks a level are in view near the ground.
+  - A visit starts in orbit and comes down, so chunks are built as the eye descends. A cold start on the ground (a saved spot) takes about 3 s on 4 workers.
+  - On Low the morph's floor, not the pixel error, sets the ranges. Its cost is cut first by the render resolution. Next, if needed, it uses 16-cell chunks over the same lattice: the lattice is a function of spacing alone, so the ground does not change.
+- **Planned, measured in slice 2:** about 800 draw calls on Ultra is the M chip's risk. Chunks of a level share one buffer and are drawn with `WEBGL_multi_draw` if a frame shows it. A chunk's coarse samples are the parent's own heights, handed in, which saves about a quarter of a build.
 
 ## 6. Low: the same ground, made to run
 - Every level draws **the same lattice, the same heights and the same finest level under the eye**, so the picture is collision on every machine. What changes is only how fast the levels coarsen with distance (τ), the render resolution, the worker count, the cache, and how many chunks are uploaded a frame.
