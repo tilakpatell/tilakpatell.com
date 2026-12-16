@@ -68,7 +68,7 @@ import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
 import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
-import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
+import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
 import { createHostedAstra } from './hosted/astra';
@@ -213,18 +213,19 @@ export default {
     // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
     // (a backend with no chain, a test's, or a software renderer: straight to the canvas, as it
     // was: ./lightRules.js's develops)
-    // (`?develop` on the dev server's address: developed on a software renderer too, for the
+    // (`?develop` on the dev server’s address: developed and shadowed on a software renderer too, for the
     // checks' pictures, which are all shot on one)
     const force = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]develop\b/.test(location.search);
     const hdr = develops({ chain: typeof rt.gfx.post === 'function', why: force ? [] : device().why });
+    // the sun's shadows and the ground's own shade, on every level and by touch: two squares in the
+    // row's map, a near one and a far one, reaching as far on each level and as soft at the edge
+    // (./flightLight.js, ./flightSun.js, ./lightRules.js's shadowPlan)
+    const plan = shadowPlan(budget(), { why: force ? [] : device().why });
     const view = createFlightScene({ spec, palette: STRIP, tier, renderer, hdr });
     // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
     // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
     const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;
     if (hosted) view.sky.visible = false;
-    // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
-    // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
-    const plan = shadowPlan(budget(), { coarse });
     // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
     // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
     // (./horizon.js, ./flightShade.js), so nothing is baked again as it goes
@@ -361,9 +362,14 @@ export default {
       frameStops = Math.log2(renderer.toneMappingExposure / base);
       return true;
     };
+    // (a hosted planet's hour is Astra's: its star stands where Astra draws it, so the sun's and the sky's
+    // strength on the site's things is the hour the ground is lit at, not the flight's own clock's)
+    let lookedLight = null;
+    const cosOf = (a, b) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b) || 1);
     const relook = () => {
       lookedT = dayT;
-      view.relook(noonAt(spec, dayT));
+      lookedLight = hosted?.light ? [...hosted.light] : null;
+      view.relook(lookedLight ? noonUnder(spec, lookedLight) : noonAt(spec, dayT));
       shadeNow();
       light.relight();
       house.sky(view.air);
@@ -374,6 +380,10 @@ export default {
     // the ground; the POIs' buildings. Looked for again each second, as they stream in)
     const casters = () => {
       light.cast(view.ship);
+      // (the walker and whoever they are played as: their figure comes in later, and is cast once in)
+      if (walkerFigure) light.cast(walkerFigure);
+      // (and the one who walks beside them)
+      if (walkerMate) light.cast(walkerMate);
       light.cast(ground.root);
       for (const o of view.scene.children) if (o.name === 'flight-carrier' || o.name.startsWith('landmark')) light.cast(o);
     };
@@ -409,6 +419,8 @@ export default {
         if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
         if (metering?.light == null) renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
       }
+      // (Astra's star moved on, or first stood: the look asked again from it)
+      if (hosted?.light && (!lookedLight || 1 - cosOf(lookedLight, hosted.light) > DAY_STEP ** 2 / 2)) relook();
       meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
@@ -429,6 +441,9 @@ export default {
     // waits on them; where nobody gets out, none is made, readied or drawn)
     const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene, readied()));
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
+    // (the walker's figure, as the scene holds it: it casts the sun's shadow)
+    const walkerFigure = view.scene.getObjectByName('flight-walker') ?? null;
+    const walkerMate = view.scene.getObjectByName('flight-walker-mate') ?? null;
     // out on foot the pointer moves the view (runtime/look.js: a click locks it, Esc lets go, a drag
     // where the lock is refused) and the wheel pulls it in to their eyes and out: lib/footCamera.js
     const footCam = createFootCamera();

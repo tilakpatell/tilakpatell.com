@@ -9,6 +9,16 @@
 // and the corners darken a little with it. One read a step: the fringe costs
 // nothing over the smear.
 //
+// The ship itself holds still (the owner, 2026-12-16: “The acceleration
+// effect is making the back of the ships weird”): the rush's still middle
+// was a point between the ship and where it heads, and a chase view's hull
+// reaches past it, so its stern and wings were drawn back toward the
+// vanishing point and smeared out over the sky round them. Now the disc the
+// ship covers on the screen (uShip: its middle, and its bounding sphere's
+// radius as a share of the height; speedFx.js's rushFrom) is never smeared,
+// and no read of the smear lands in it, so the hull neither streaks nor
+// bleeds. Outside it the rush is as it was.
+//
 // And behind a boosting ship's engines the picture shimmers (the Engine
 // burn's heat, as a film has it): the haze, a band from the stern down the
 // flame, widening as it goes, where the picture is wavered by a noise
@@ -26,6 +36,9 @@
 // HAZE: { wave (how far it wavers the picture, as a share of it), widen
 //   (how many times wider at the flame's end than at the stern) }
 // rushUniforms() → the uniforms ./post.js's last pass adds for these
+// SHIP_EDGE: [inner, outer] of the ship's disc, as shares of its radius: still inside inner, the rush
+//   full past outer
+// shipStill(d) → how much of the rush a pixel d radii from the ship's middle takes, 0…1 (pure: the shader's twin)
 // RUSH_GLSL → rushed(uv, lin) → lin, hazed(uv) → uv (needs the pass's own
 //   scene(), noise(), uRush, uCenter, uAspect and uFrame, and RUSH_TAPS defined)
 
@@ -33,9 +46,17 @@ import * as THREE from 'three';
 
 export const RUSH = Object.freeze({ full: 0.6, length: 0.1, taps: { small: 6, high: 10 }, vignette: 0.15, darkest: 0.45, close: 0.03 });
 export const HAZE = Object.freeze({ wave: 0.006, widen: 5 });
+export const SHIP_EDGE = Object.freeze([0.85, 1.1]);
+
+export function shipStill(d) {
+  const [a, b] = SHIP_EDGE;
+  const t = Math.min(1, Math.max(0, (d - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 export const rushUniforms = () => ({
   uVanish: { value: new THREE.Vector2(0.5, 0.5) },
+  uShip: { value: new THREE.Vector3(0.5, 0.5, 0) }, // (the ship's disc: its middle, and its radius as a share of the height; 0 none)
   uHaze: { value: new THREE.Vector4(0.5, 0.5, 0.5, 0.5) },
   uHazeK: { value: 0 },
   uHazeW: { value: 0.01 },
@@ -46,6 +67,13 @@ const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
 export const RUSH_GLSL = /* glsl */ `
     uniform vec2 uVanish; // where the flight heads, on the canvas
+    uniform vec3 uShip; // the ship's disc on the canvas: its middle (xy) and radius (z, a share of the height)
+    // how much of the rush a pixel takes for the ship: none on its hull, all past its disc
+    float shipStill(vec2 p) {
+      if (uShip.z <= 0.0) return 1.0;
+      float d = length((p - uShip.xy) * vec2(uAspect, 1.0)) / uShip.z;
+      return smoothstep(${glsl(SHIP_EDGE[0])}, ${glsl(SHIP_EDGE[1])}, d);
+    }
     uniform vec4 uHaze; // the haze's band: from the stern (xy) to the flame's end (zw)
     uniform float uHazeK, uHazeW, uTime; // how hard, how wide at the stern (as a share of the height), the clock
     vec3 rushed(vec2 uv, vec3 lin) {
@@ -53,7 +81,7 @@ export const RUSH_GLSL = /* glsl */ `
       // kept on the canvas, wider than it is tall
       vec2 mid = clamp(mix(uCenter, uVanish, 0.5), 0.2, 0.8);
       float e = smoothstep(0.16, 0.8, length((uv - mid) * vec2(uAspect * 0.8, 1.2)));
-      float k = uRush / ${glsl(RUSH.full)} * e * e;
+      float k = uRush / ${glsl(RUSH.full)} * e * e * shipStill(uv);
       if (k < 0.001) return lin;
       vec2 d = uv - uVanish;
       // (each pixel's reads set off by the blue noise, moved each frame, so
@@ -63,11 +91,14 @@ export const RUSH_GLSL = /* glsl */ `
       vec3 ws = vec3(0.0);
       for (int i = 0; i < RUSH_TAPS; i++) {
         float t = (float(i) + j) / float(RUSH_TAPS);
-        vec3 w = (1.0 - 0.6 * t) * (0.3 + vec3(t, 1.0 - abs(2.0 * t - 1.0), 1.0 - t));
-        acc += w * scene(uv - d * (k * ${glsl(RUSH.length)} * t));
+        vec2 at = uv - d * (k * ${glsl(RUSH.length)} * t);
+        // (a read on the ship's hull is left out: it would bleed the hull out over the sky)
+        vec3 w = (1.0 - 0.6 * t) * (0.3 + vec3(t, 1.0 - abs(2.0 * t - 1.0), 1.0 - t)) * shipStill(at);
+        acc += w * scene(at);
         ws += w;
       }
-      return mix(lin, acc / ws, min(1.0, k * 4.0));
+      if (ws.g < 1e-4) return lin;
+      return mix(lin, acc / max(ws, vec3(1e-4)), min(1.0, k * 4.0));
     }
     float hazeHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float hazeNoise(vec2 p) {
@@ -82,7 +113,8 @@ export const RUSH_GLSL = /* glsl */ `
       vec2 ba = (uHaze.zw - uHaze.xy) * a;
       float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);
       float r = length(pa - ba * h) / (uHazeW * (1.0 + ${glsl(HAZE.widen - 1)} * h));
-      float m = exp(-r * r) * (1.0 - h);
+      // (from just past the mouth, not over the stern it leaves: the hull itself is never wavered)
+      float m = exp(-r * r) * (1.0 - h) * smoothstep(0.02, 0.14, h);
       if (m < 0.01) return uv;
       // (carried down the flame, away from the stern)
       vec2 q = uv * a * 38.0 - normalize(ba + vec2(1e-6)) * uTime * 7.0;

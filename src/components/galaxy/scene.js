@@ -125,6 +125,8 @@ import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { createHullShadow } from './hullShadow';
 import { ARRIVAL, HUNTER_GLB, createModels, finishShip } from './models';
 import { hunterModels } from './imperialFleet';
+import { plateHull } from '../../lib/three/hullSurface';
+import { ASTRA } from '../../lib/three/filmTone';
 import { createSky } from './sky';
 import { createLiveSky } from './liveSky';
 import { wildsSeen } from './skyBeacons';
@@ -144,7 +146,7 @@ import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/fram
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
-import { alignInput, paceOf } from '../../lib/flight/jump';
+import { alignInput, clearLine, paceOf } from '../../lib/flight/jump';
 import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, muzzleOf, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
@@ -370,7 +372,9 @@ export async function create(canvas, ctx) {
   const dust = createDust({ small });
   scene.add(dust.points);
 
-  const models = createModels({ prepare: (o) => warm(o) });
+  // (the Star Destroyer's paint at the flown one's level, by the map's light: lib/three/hullSurface.js)
+  const paintHull = (hull) => plateHull(hull, { white: ASTRA.exposure });
+  const models = createModels({ prepare: (o) => warm(o), plate: paintHull });
   const bolts = createBolts(scene, { count: small ? 90 : 180 });
   const flashes = createFlashes(scene, { count: small ? 32 : 56 });
   const crashFx = createCrash(scene);
@@ -789,7 +793,7 @@ export async function create(canvas, ctx) {
     dress();
     if (SHIP_MODELS[kind]) {
       const model = state.model;
-      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]))
+      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: paintHull, white: ASTRA.exposure })
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
         .then((m) => {
           if (!m) return;
@@ -1758,7 +1762,9 @@ export async function create(canvas, ctx) {
       }
       return false;
     }
-    const dir = courseTo(state.sys, to);
+    // (the course, off this system's star or a world standing on it: lib/flight/jump.js's clearLine)
+    const course = courseTo(state.sys, to);
+    const dir = state.ship ? clearLine([state.ship.x, state.ship.y, state.ship.z], course, state.space?.solids) : course;
     jumpDir.set(...dir);
     state.auto = null;
     powers.cancel();

@@ -19,12 +19,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
-import { partsOf, stageOf } from '../../src/lib/light/benchScene.js';
-import { agree, errorOf, furnaceOf, highlightOf, shadowOf } from '../../src/lib/light/compare.js';
+import { BENCH_SUN, FRAMES, partsOf, plateFor, skyMap, stageOf } from '../../src/lib/light/benchScene.js';
+import { agree, castOf, edgeOf, errorOf, furnaceOf, glintOf, highlightOf, shadowOf, strayOf } from '../../src/lib/light/compare.js';
 import { pictureOf } from './display.mjs';
 import { gateOf } from './gate.mjs';
 import { loadGlb } from './glbScene.mjs';
-import { meshOf, render, sceneOf } from './trace.mjs';
+import { joinMesh, meshOf, render, sceneOf } from './trace.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (k) => process.argv.includes(k);
@@ -55,16 +55,36 @@ export const SHIPS = [
 const BENCH = [
   { name: 'spheres', subject: 'spheres', view: 'front', paths: ['universe', 'galaxy', 'stage', 'capital', 'viewer'] },
   { name: 'shadow', subject: 'shadow', view: 'three', paths: ['universe', 'galaxy', 'stage', 'capital'] },
+  // gloss a material: every named metal and paint polished and worn, the glint each makes of the star's disc
+  { name: 'gloss', subject: 'gloss', view: 'front', paths: ['universe', 'galaxy', 'stage', 'capital'] },
+  // a shadow's edge seen close, where the disc's soft edge is tens of pixels wide
+  // (not the hangar, whose shadow box is the dock's in metres and the bench's subject is one unit long, nor a
+  // capital's exterior, which casts none)
+  { name: 'edge', subject: 'edge', view: 'three', frame: 'edge', hero: true, paths: ['universe', 'galaxy'] },
+  // what a hull mirrors: balls from polished to rough under a known sky and no star, through each path's own
+  // way of making its environment (the universe map's sky capture: skyReflect.js and spaceEnvironment.js)
+  { name: 'sky', subject: 'sky', view: 'front', lights: ['sky'], paths: ['universe', 'capital'] },
+];
+// The ships again, for one thing each. shade: from the far side of the star, where the reference is black
+// but for a lit sliver, and a rim no light makes shows whole (the livery's). cast: the ship's shadow on a
+// plate behind it, by each path that draws a ship of its kind (fleet: the universe map's other ships, which
+// cast none yet). hero: the universe path's shadow by the map's own code (lib/three/light/heroShadow.js).
+const EXTRA = [
+  { name: 'xwing-shade', of: 'xwing', view: 'shade', stray: true, hero: true, lights: ['deep'], paths: ['universe', 'galaxy'] },
+  { name: 'falcon-shade', of: 'falcon', view: 'shade', stray: true, hero: true, lights: ['deep'], paths: ['universe', 'galaxy'] },
+  { name: 'xwing-cast', of: 'xwing', view: 'three', plate: true, hero: true, lights: ['deep'], paths: ['universe', 'galaxy'] },
+  { name: 'tie-cast', of: 'tie', view: 'three', plate: true, hero: true, lights: ['deep'], paths: ['fleet', 'galaxy', 'capital'] },
 ];
 
 function cases() {
   const only = val('--only')?.split(',');
   const paths = val('--paths')?.split(',');
-  const list = [...BENCH, ...(MODE === 'quick' ? [] : SHIPS.map((s) => ({ ...s, subject: `/${s.file.replace(/^public\//, '')}`, view: 'three' })))];
+  const ship = (s) => ({ ...s, subject: `/${s.file.replace(/^public\//, '')}`, view: 'three' });
+  const list = [...BENCH, ...(MODE === 'quick' ? [] : [...SHIPS.map(ship), ...EXTRA.map((e) => ({ ...ship(SHIPS.find((s) => s.name === e.of)), ...e }))])];
   const out = [];
   for (const c of list) {
     if (only && !only.includes(c.name)) continue;
-    for (const light of c.subject === 'spheres' || c.subject === 'shadow' ? ['deep'] : ['deep', 'planet']) out.push({ ...c, light, paths: paths ? c.paths.filter((p) => paths.includes(p)) : c.paths });
+    for (const light of c.lights ?? (c.file ? ['deep', 'planet'] : ['deep'])) out.push({ ...c, light, paths: paths ? c.paths.filter((p) => paths.includes(p)) : c.paths });
   }
   return out;
 }
@@ -87,7 +107,7 @@ async function realtime(browser, c, path, { furnace = false } = {}) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   try {
-    const qs = new URLSearchParams({ subject: c.subject, path, view: c.view, light: c.light, w: W * ss, h: H * ss, ...(c.kind ? { kind: c.kind } : {}), ...(furnace ? { furnace: 1 } : {}) });
+    const qs = new URLSearchParams({ subject: c.subject, path, view: c.view, light: c.light, w: W * ss, h: H * ss, ...(c.kind ? { kind: c.kind } : {}), ...(c.frame ? { frame: c.frame } : {}), ...(c.plate ? { plate: 1 } : {}), ...(c.hero ? { shadow: 'hero' } : {}), ...(furnace ? { furnace: 1 } : {}) });
     await page.goto(`${BASE}/scripts/preview/light-bench.html?${qs}`);
     await page.waitForFunction(() => window.__bench || window.__benchError, null, { timeout: 900000 }).catch((e) => {
       throw new Error(`${c.name}/${path}: ${errors[0] ?? e.message}`);
@@ -112,16 +132,20 @@ async function reference(c) {
   if (existsSync(cache) && !arg('--fresh')) {
     const buf = readFileSync(cache);
     const all = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-    return { width: W, height: H, rgb: all.slice(0, W * H * 3), alpha: all.slice(W * H * 3) };
+    if (all.length === W * H * 5) return { width: W, height: H, rgb: all.slice(0, W * H * 3), alpha: all.slice(W * H * 3, W * H * 4), ship: all.slice(W * H * 4) };
   }
-  const mesh = c.file ? await loadGlb(join(ROOT, c.file), { maxTex: MAX_TEX }) : meshOf(partsOf(c.subject));
-  const stage = stageOf({ box: mesh.box, view: c.view, light: c.light, aspect: W / H });
+  const ship = c.file ? await loadGlb(join(ROOT, c.file), { maxTex: MAX_TEX }) : null;
+  const mesh = ship ? (c.plate ? joinMesh(ship, meshOf([plateFor(ship.box)])) : ship) : meshOf(partsOf(c.subject));
+  const stage = stageOf({ box: mesh.box, view: c.view, light: c.light, aspect: W / H, frame: FRAMES[c.frame] });
   const t = Date.now();
-  const img = await render(sceneOf({ mesh, stage }), { width: W, height: H, spp: SPP });
+  const img = await render(sceneOf({ mesh, stage, env: stage.sky ? skyMap(512, 256) : null }), { width: W, height: H, spp: SPP });
+  // (where the ship covers the plate, for a cast shadow's measure: the ship alone, a few samples)
+  if (c.plate) img.ship = (await render(sceneOf({ mesh: ship, stage }), { width: W, height: H, spp: 4 })).alpha;
   console.log(`  reference ${c.name}/${c.light}: ${((Date.now() - t) / 1000).toFixed(1)} s, ${mesh.tris} triangles`);
-  const all = new Float32Array(W * H * 4);
+  const all = new Float32Array(W * H * 5);
   all.set(img.rgb, 0);
   all.set(img.alpha, W * H * 3);
+  if (img.ship) all.set(img.ship, W * H * 4);
   writeFileSync(cache, Buffer.from(all.buffer));
   return img;
 }
@@ -164,12 +188,16 @@ export async function main() {
     for (const c of cases()) {
       console.log(`${c.name} (${c.light})`);
       const ref = await reference(c);
-      const stage = c.file ? null : stageOf({ box: meshOf(partsOf(c.subject)).box, view: c.view, light: c.light, aspect: W / H });
+      const stage = c.file ? null : stageOf({ box: meshOf(partsOf(c.subject)).box, view: c.view, light: c.light, aspect: W / H, frame: FRAMES[c.frame] });
       const row = { name: c.name, light: c.light, paths: {} };
-      const tiles = [{ label: 'reference (film, EXPOSURE)', png: await pngOf(ref, { tone: 'film', exposure: 0.84 / (2.35 / Math.PI) }) }];
+      const tiles = [{ label: 'reference (film, EXPOSURE)', png: await pngOf(ref, { tone: 'film', exposure: 0.84 / (BENCH_SUN / Math.PI) }) }];
       const drawn = {};
       const spheres = c.subject === 'spheres' ? partsOf('spheres').map((p) => ({ name: p.name, ...project(stage, p.at, p.size) })) : [];
       const refHi = spheres.map((s) => highlightOf(ref, s));
+      const balls = c.subject === 'gloss' || c.subject === 'sky' ? partsOf(c.subject).map((p) => ({ name: p.name, ...project(stage, p.at, p.size) })) : [];
+      const refGlint = balls.map((b) => glintOf(ref, b));
+      // (the plate a cast shadow falls on: what the reference sees that is not the ship)
+      const plate = c.plate ? ref.alpha.map((a, i) => (a > 0.5 && ref.ship[i] < 0.02 ? 1 : 0)) : null;
       for (const path of c.paths) {
         let rt;
         try {
@@ -190,6 +218,23 @@ export async function main() {
           const furnace = await realtime(browser, c, path, { furnace: true });
           r.furnace = furnaceOf(furnace, spheres.filter((s) => s.name.startsWith('metal')).map((s) => ({ ...s, r: s.r * 0.85 })));
         }
+        if (c.subject === 'gloss') {
+          r.glints = balls.map((b, i) => {
+            const g = glintOf(rt, b);
+            const a = highlightOf(ref, b);
+            const h = highlightOf(rt, b);
+            return { name: b.name, energy: g.energy / refGlint[i].energy, peak: g.peak / refGlint[i].peak, shift: Math.hypot(h.x - a.x, h.y - a.y) / b.r };
+          });
+        }
+        // (a ball's light against the reference's, mirror to rough: where a path's reflection goes wrong)
+        if (c.subject === 'sky') r.balls = balls.map((b, i) => ({ name: b.name, energy: glintOf(rt, b).energy / refGlint[i].energy }));
+        if (c.subject === 'edge') {
+          const a = edgeOf(ref);
+          const b = edgeOf(rt);
+          r.edge = { refWidth: a.width, width: b.width, refAt: a.at, at: b.at, refDark: a.dark, dark: b.dark };
+        }
+        if (c.stray) r.stray = strayOf(ref, rt, { white: BENCH_SUN / Math.PI });
+        if (plate) r.cast = castOf(ref, rt, plate);
         if (c.subject === 'shadow') {
           const plate = project(stage, [0, 0, 0], 0.3);
           const a = shadowOf(ref, plate);

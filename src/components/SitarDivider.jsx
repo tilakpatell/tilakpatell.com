@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useOnceVisible } from './ui';
+import { useOnceVisible } from './uiHooks';
 import { audioContext } from '../lib/audio';
 import { prefersReducedMotion } from '../lib/hooks';
 import '../styles/lazy/sitardivider.css';

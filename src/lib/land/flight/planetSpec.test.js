@@ -175,8 +175,11 @@ describe('TERRAIN_VERSION', () => {
 // the original fields, life and clutter kits for each handcrafted map.
 // (Measured again, 081c4df7 before, when the row `cronenberg` took its atlas
 // name, Earth C-137: its one changed field; no ground, life or kit moved.)
-// (2026-12-16, at the owner's word, "coruscant at night": Coruscant's two sky colours moved, dusk's to night's, and its places and their landmarks to the planet's true size)
-const ROSTER_LOCK = '40631f42';
+// (Measured again, a61f7815 before, when Hoth's ground palette was made near-white for its
+// snow, PR #2947: low, high, accent and deep in its ground's palette; no field, life or kit moved.)
+// (And again, 639e9d0d before, 2026-12-16, at the owner's word, "coruscant at night": Coruscant's two sky colours
+// moved, dusk's to night's, and its places and their landmarks to the planet's true size)
+const ROSTER_LOCK = 'c3038b6a';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
