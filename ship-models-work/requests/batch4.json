@@ -1,0 +1,5 @@
+{
+ "hammerhead3": {"images": ["../guide/hammerhead-a.jpg", "../guide/hammerhead-b.jpg", "../guide/hammerhead-sf1.jpg", "../guide/hammerhead-sf3.jpg"],
+  "prompt": "The Hammerhead corvette: a long boxy armoured hull of stacked modules and pipework; at the bow a very tall flat vertical hammer-shaped bridge plate standing upright across the nose, as tall as in the side view; four big round engine nozzles at the stern; a round pod on each side. Shape exactly as the side and rear views.",
+  "texture": "Heavily weathered off-white and warm grey painted hull plating with large faded ochre-yellow paint bands, fine engraved panel lines, dark grime streaks and soot, chipped paint on every edge, dark gunmetal pipework and machinery between the modules. Physically based materials, no lighting or shadow painted into the colour."}
+}

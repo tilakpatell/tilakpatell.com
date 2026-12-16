@@ -1,0 +1,20 @@
+{
+ "hammerhead2": {"images": ["../guide/hammerhead-a.jpg", "../guide/hammerhead-b.jpg"],
+  "prompt": "The Hammerhead corvette: a long boxy armoured hull of stacked modules and pipework; at the bow a very tall flat vertical hammer-shaped bridge plate, taller than the hull is wide by three times, standing upright across the nose; four big round engine nozzles at the stern; a round pod on each side.",
+  "texture": "Heavily weathered off-white and warm grey painted hull plating with large faded ochre-yellow paint bands, fine engraved panel lines, dark grime streaks and soot, chipped paint on every edge, dark gunmetal pipework and machinery between the modules. Physically based materials, no lighting or shadow painted into the colour."},
+ "munificent2": {"images": ["../guide/munificent-a.jpg"],
+  "prompt": "The Munificent-class frigate: a long hull made of two curved ribbed armour shells meeting along a dark central spine, each shell extending forward into a long pointed curved jaw so the prow is two long sharp prongs; a long narrow straight wing spar crossing the top near the bow, a tall thin antenna tower on the spine.",
+  "texture": "Blue-grey and slate grey ribbed hull plating with broad dark blue painted bands, fine panel lines, pale yellow-tan wing spars, a white six-spoked emblem on each side, a dark grey machinery spine with small green lit windows, weathering. Physically based materials, no lighting or shadow painted into the colour."},
+ "fang": {"images": ["../guide/fang-a.jpg"],
+  "prompt": "The Fang fighter: a narrow pointed Mandalorian starfighter with a slim central cockpit fuselage and two long swept-forward angular wings on each side folding down at the tips, twin engines at the back.",
+  "texture": "Worn pale grey and blue-grey painted metal plating with faded red-brown panels near the cockpit, fine panel lines, chipped paint and grime, dark tinted canopy. Physically based materials, no lighting or shadow painted into the colour."},
+ "naboocruiser": {"images": ["../guide/naboocruiser-a.jpg"],
+  "prompt": "The Naboo J-type star skiff: a sleek boomerang-shaped yacht with two long smooth swept wings meeting at a pointed nose, three slim engine pods underneath, polished and seamless.",
+  "texture": "Mirror-polished chrome silver hull, highly reflective and smooth, very fine seams, dark tinted windows, darker metal engine intakes. Physically based materials, metallic, no lighting or shadow painted into the colour."},
+ "sentinel": {"images": ["../guide/sentinel-a.jpg"],
+  "prompt": "The Sentinel-class landing craft: a boxy Imperial shuttle body with a cockpit at the front, two big engine pods, one tall upright dorsal wing and two long angled side wings folding downward.",
+  "texture": "Light grey and white Imperial painted hull plating with fine engraved panel lines, darker grey vents and hatches, light grime. Physically based materials, no lighting or shadow painted into the colour."},
+ "houndstooth": {"images": ["../guide/houndstooth-a.jpg"],
+  "prompt": "The Hound's Tooth: a bulky boxy armoured freighter hull like a long brick, with a cockpit nose and two long thin swept-back wings reaching out behind it.",
+  "texture": "Weathered ochre and mustard-yellow painted hull plating with fine panel lines, rust-brown streaks, dark grime and scorch marks, chipped paint, dark grey wing undersides. Physically based materials, no lighting or shadow painted into the colour."}
+}

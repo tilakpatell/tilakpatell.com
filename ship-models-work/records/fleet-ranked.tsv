@@ -1,0 +1,61 @@
+shuttle	no maps at all (flat white); wing gaps; SHORT
+lucrehulk	256 colour / 128 normal on a 3.8 km ship: blank white, soft; SHORT
+lightcruiser	256 colour / 128 normal, blank white hull; SHORT
+transport	no normal map, 512 colour, soft blob hull; SHORT
+executor	no normal map, 512 colour on a 19 km ship: blank; SHORT
+coreship	colour only at 512, no normal or metal-rough; SHORT
+gozanti	no metal-rough, 512 colour; SHORT
+xwingflown	the flown X-wing: colour only (2048), no normal, rough, metal or occlusion
+ig2000	colour only at 2048; SHORT
+freighter	512 maps, its own; plates laid over at run time; SHORT
+providence	no rough/metal, 1024 colour on a 1 km ship, dark and flat
+nubian	featureless white, 1024/512, no panel detail
+moncal	soft beige rock-like hull at Max; wrong surface for a Mon Cal cruiser
+corvette	no rough/metal at mid; Max 2048 ok but no occlusion
+scimitar	no rough/metal maps
+interdictor	one material, 1536 colour, soft
+munificent	one material, 1536 colour, soft
+naboocruiser	one material at 1024, soft white
+punishingone	one material at 1024
+gauntlet	one material at 1024
+fang	one material at 1024
+hammerhead	one material at 1024
+houndstooth	one material at 1024, flat tan
+twilight	one material at 1024
+sentinel	one material at 1024
+zeta	one material at 1024
+ghost	1024 colour, 512 normal/rough
+razorcrest	1024 colour, 512 normal/rough, no occlusion
+acclamator	1024 maps, no occlusion
+nebulon	2048, thin and pale
+delta7	2048, no occlusion
+deathstar2	2048 normal, 1024 rough
+bwing	4096 colour, no occlusion
+gunboat	4096, no occlusion
+councildread	2048/1024 (generated)
+fedbattleship	2048/1024 (generated)
+superlab	2048/1024 (generated)
+hacienda	2048/1024 (generated)
+hyena	2048 with occlusion
+vulture	2048 with occlusion
+trifighter	2048 with occlusion
+n1	2048 with occlusion
+cloudcar	2048 with occlusion
+uwing	2048 with occlusion
+slave1	2048 with occlusion
+arc170	4096 colour with occlusion
+venator	Max 785k tris, 2048 full set
+xwing	game X-wing (fleet) 4096, full set
+ywing	4096, full set
+vwing	4096, full set
+deathstar	4096 full set, no occlusion
+tiedefender	4096, no occlusion
+tiebomber	4096, no occlusion
+interceptor	4096, no occlusion
+tiestriker	4096 full set
+tieadvanced	4096 full set
+tie	4096 full set
+falcon	flown: 591k tris, 4096 colour, 2048 PBR, no occlusion
+awing	300k tris, 8192 full set
+rv	flown: 8192 full set
+destroyer	flown: 8192 colour, 4096 full set

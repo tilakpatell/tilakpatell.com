@@ -1,0 +1,14 @@
+{
+ "hammerhead": {"images": ["../guide/hammerhead-a.jpg", "../guide/hammerhead-b.jpg", "../guide/hammerhead-c.jpg"],
+  "prompt": "The Hammerhead corvette starship: a long boxy armoured hull built of stacked modules and pipework, a tall flat vertical hammer-shaped bridge plate across the bow, a cluster of four big round engine nozzles at the stern, small dish and turret greebles along the spine.",
+  "texture": "Weathered off-white and pale grey painted hull plating with ochre-yellow faded paint bands on the bow plate, fine engraved panel lines, rust and grime streaks, chipped paint on edges, dark metal pipework, sooty engine bells. Physically based materials, no lighting or shadow painted into the colour."},
+ "zeta": {"images": ["../guide/zeta-a.jpg", "../guide/zeta-b.jpg"],
+  "prompt": "The Zeta-class cargo shuttle: a flat wide boxy grey cargo hull with a cockpit nose, four very tall thin vertical wings rising from its sides, two on each side, landing struts underneath.",
+  "texture": "Dark gunmetal and medium grey painted Imperial hull plating with fine engraved panel lines, darker grey wing panels, small hatches and vents, light grime, a little orange rust underneath. Physically based materials, no lighting or shadow painted into the colour."},
+ "twilight": {"images": ["../guide/twilight-a.jpg", "../guide/twilight-b.jpg"],
+  "prompt": "The Twilight freighter: a battered bulky cargo ship with a long curved boom wing reaching forward to one side ending in a gun pod, a tall rusty vertical fin hanging below, a cockpit and turret on top, big rear engines.",
+  "texture": "Worn olive grey and dark grey hull plating with fine panel lines, heavy grime, rust-brown patches and orange rust on the lower fin, scorch marks, chipped paint. Physically based materials, no lighting or shadow painted into the colour."},
+ "munificent": {"images": ["../guide/munificent-a.jpg", "../guide/munificent-b.jpg"],
+  "prompt": "The Munificent-class Separatist frigate: a long armoured hull like a split ribbed cylinder with a pointed prow of two curved jaws, a long narrow wing spar crossing the top near the bow, a tall thin communications tower and antenna at the front, engines at the rear.",
+  "texture": "Blue-grey and dark slate grey painted hull plating with bands of darker blue stripes, fine engraved panel lines, pale yellow-tan wing spars, a white six-spoked Separatist emblem on each side, weathering and grime. Physically based materials, no lighting or shadow painted into the colour."}
+}

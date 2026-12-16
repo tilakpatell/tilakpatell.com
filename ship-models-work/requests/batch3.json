@@ -1,0 +1,5 @@
+{
+ "twilight2": {"images": ["../guide/twilight-a.jpg", "../guide/twilight-b.jpg", "../guide/twilight-top.jpg", "../guide/twilight-rear.jpg"],
+  "prompt": "The Twilight freighter, asymmetric: a bulky boxy cargo hull with two big engines at the rear; ONE long straight boom wing on the right side only, reaching out and forward, ending in a gun pod; the left side has no wing; a tall rusty vertical fin hanging below the hull; a cockpit and a turret on top. Shape exactly as the top view.",
+  "texture": "Worn olive grey and dark grey hull plating with fine panel lines, heavy grime, rust-brown patches and orange rust on the lower fin, scorch marks, chipped paint. Physically based materials, no lighting or shadow painted into the colour."}
+}

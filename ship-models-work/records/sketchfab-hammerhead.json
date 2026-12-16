@@ -1,0 +1,16 @@
+{
+ "uid": "8ca35cee5f614c289a1ff069556fef98",
+ "name": "Hammerhead Corvette",
+ "author": "Cpt.Kirk",
+ "profile": "https://sketchfab.com/CaptainJamesKirk",
+ "license": {
+  "uri": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+  "label": "CC Attribution",
+  "fullName": "Creative Commons Attribution",
+  "requirements": "Author must be credited. Commercial use is allowed.",
+  "url": "http://creativecommons.org/licenses/by/4.0/",
+  "slug": "by"
+ },
+ "url": "https://sketchfab.com/3d-models/hammerhead-corvette-8ca35cee5f614c289a1ff069556fef98",
+ "faces": 49988
+}

@@ -1,0 +1,342 @@
+{
+ "hammerhead": {
+  "task": "01a27d2d-7c9d-76b7-8911-1ee4bde172f8",
+  "kind": "images",
+  "images": [
+   "../guide/hammerhead-a.jpg",
+   "../guide/hammerhead-b.jpg",
+   "../guide/hammerhead-c.jpg"
+  ],
+  "at": "2026-12-16T04:47:48.863Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Hammerhead corvette starship: a long boxy armoured hull built of stacked modules and pipework, a tall flat vertical hammer-shaped bridge plate across the bow, a cluster of four big round engine nozzles at the stern, small dish and turret greebles along the spine.",
+  "texture": "Weathered off-white and pale grey painted hull plating with ochre-yellow faded paint bands on the bow plate, fine engraved panel lines, rust and grime streaks, chipped paint on edges, dark metal pipework, sooty engine bells. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "zeta": {
+  "task": "01a27d2d-94cb-704e-b286-c9293e250721",
+  "kind": "images",
+  "images": [
+   "../guide/zeta-a.jpg",
+   "../guide/zeta-b.jpg"
+  ],
+  "at": "2026-12-16T04:47:53.053Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Zeta-class cargo shuttle: a flat wide boxy grey cargo hull with a cockpit nose, four very tall thin vertical wings rising from its sides, two on each side, landing struts underneath.",
+  "texture": "Dark gunmetal and medium grey painted Imperial hull plating with fine engraved panel lines, darker grey wing panels, small hatches and vents, light grime, a little orange rust underneath. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "twilight": {
+  "task": "01a27d2d-a527-7049-9ca7-27e35833e952",
+  "kind": "images",
+  "images": [
+   "../guide/twilight-a.jpg",
+   "../guide/twilight-b.jpg"
+  ],
+  "at": "2026-12-16T04:47:57.739Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Twilight freighter: a battered bulky cargo ship with a long curved boom wing reaching forward to one side ending in a gun pod, a tall rusty vertical fin hanging below, a cockpit and turret on top, big rear engines.",
+  "texture": "Worn olive grey and dark grey hull plating with fine panel lines, heavy grime, rust-brown patches and orange rust on the lower fin, scorch marks, chipped paint. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "munificent": {
+  "task": "01a27d2d-b774-7706-8238-a8ca969fcd75",
+  "kind": "images",
+  "images": [
+   "../guide/munificent-a.jpg",
+   "../guide/munificent-b.jpg"
+  ],
+  "at": "2026-12-16T04:48:02.349Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Munificent-class Separatist frigate: a long armoured hull like a split ribbed cylinder with a pointed prow of two curved jaws, a long narrow wing spar crossing the top near the bow, a tall thin communications tower and antenna at the front, engines at the rear.",
+  "texture": "Blue-grey and dark slate grey painted hull plating with bands of darker blue stripes, fine engraved panel lines, pale yellow-tan wing spars, a white six-spoked Separatist emblem on each side, weathering and grime. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "hammerhead2": {
+  "task": "01a27d33-956e-7006-9392-39292d312548",
+  "kind": "images",
+  "images": [
+   "../guide/hammerhead-a.jpg",
+   "../guide/hammerhead-b.jpg"
+  ],
+  "at": "2026-12-16T04:54:26.526Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Hammerhead corvette: a long boxy armoured hull of stacked modules and pipework; at the bow a very tall flat vertical hammer-shaped bridge plate, taller than the hull is wide by three times, standing upright across the nose; four big round engine nozzles at the stern; a round pod on each side.",
+  "texture": "Heavily weathered off-white and warm grey painted hull plating with large faded ochre-yellow paint bands, fine engraved panel lines, dark grime streaks and soot, chipped paint on every edge, dark gunmetal pipework and machinery between the modules. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "munificent2": {
+  "task": "01a27d33-a624-7593-8fdc-1503fda92fe5",
+  "kind": "images",
+  "images": [
+   "../guide/munificent-a.jpg"
+  ],
+  "at": "2026-12-16T04:54:30.541Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Munificent-class frigate: a long hull made of two curved ribbed armour shells meeting along a dark central spine, each shell extending forward into a long pointed curved jaw so the prow is two long sharp prongs; a long narrow straight wing spar crossing the top near the bow, a tall thin antenna tower on the spine.",
+  "texture": "Blue-grey and slate grey ribbed hull plating with broad dark blue painted bands, fine panel lines, pale yellow-tan wing spars, a white six-spoked emblem on each side, a dark grey machinery spine with small green lit windows, weathering. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "fang": {
+  "task": "01a27d33-b5d1-75e6-890e-7371e776b4e4",
+  "kind": "images",
+  "images": [
+   "../guide/fang-a.jpg"
+  ],
+  "at": "2026-12-16T04:54:34.295Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Fang fighter: a narrow pointed Mandalorian starfighter with a slim central cockpit fuselage and two long swept-forward angular wings on each side folding down at the tips, twin engines at the back.",
+  "texture": "Worn pale grey and blue-grey painted metal plating with faded red-brown panels near the cockpit, fine panel lines, chipped paint and grime, dark tinted canopy. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "naboocruiser": {
+  "task": "01a27d33-c477-752a-9f38-d0ad4f764f3a",
+  "kind": "images",
+  "images": [
+   "../guide/naboocruiser-a.jpg"
+  ],
+  "at": "2026-12-16T04:54:38.339Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Naboo J-type star skiff: a sleek boomerang-shaped yacht with two long smooth swept wings meeting at a pointed nose, three slim engine pods underneath, polished and seamless.",
+  "texture": "Mirror-polished chrome silver hull, highly reflective and smooth, very fine seams, dark tinted windows, darker metal engine intakes. Physically based materials, metallic, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "sentinel": {
+  "task": "01a27d33-d440-76e1-95d6-3cf9f32fd64d",
+  "kind": "images",
+  "images": [
+   "../guide/sentinel-a.jpg"
+  ],
+  "at": "2026-12-16T04:54:43.369Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Sentinel-class landing craft: a boxy Imperial shuttle body with a cockpit at the front, two big engine pods, one tall upright dorsal wing and two long angled side wings folding downward.",
+  "texture": "Light grey and white Imperial painted hull plating with fine engraved panel lines, darker grey vents and hatches, light grime. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "houndstooth": {
+  "task": "01a27d33-e7ed-778b-ab89-c830a586da86",
+  "kind": "images",
+  "images": [
+   "../guide/houndstooth-a.jpg"
+  ],
+  "at": "2026-12-16T04:54:48.181Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Hound's Tooth: a bulky boxy armoured freighter hull like a long brick, with a cockpit nose and two long thin swept-back wings reaching out behind it.",
+  "texture": "Weathered ochre and mustard-yellow painted hull plating with fine panel lines, rust-brown streaks, dark grime and scorch marks, chipped paint, dark grey wing undersides. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "twilight2": {
+  "task": "01a27d35-9883-7605-a077-01fa18e0c256",
+  "kind": "images",
+  "images": [
+   "../guide/twilight-a.jpg",
+   "../guide/twilight-b.jpg",
+   "../guide/twilight-top.jpg",
+   "../guide/twilight-rear.jpg"
+  ],
+  "at": "2026-12-16T04:56:39.272Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Twilight freighter, asymmetric: a bulky boxy cargo hull with two big engines at the rear; ONE long straight boom wing on the right side only, reaching out and forward, ending in a gun pod; the left side has no wing; a tall rusty vertical fin hanging below the hull; a cockpit and a turret on top. Shape exactly as the top view.",
+  "texture": "Worn olive grey and dark grey hull plating with fine panel lines, heavy grime, rust-brown patches and orange rust on the lower fin, scorch marks, chipped paint. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "hammerhead3": {
+  "task": "01a27d4b-f7c4-7119-812d-c9ca47bce37f",
+  "kind": "images",
+  "images": [
+   "../guide/hammerhead-a.jpg",
+   "../guide/hammerhead-b.jpg",
+   "../guide/hammerhead-sf1.jpg",
+   "../guide/hammerhead-sf3.jpg"
+  ],
+  "at": "2026-12-16T05:21:06.741Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Hammerhead corvette: a long boxy armoured hull of stacked modules and pipework; at the bow a very tall flat vertical hammer-shaped bridge plate standing upright across the nose, as tall as in the side view; four big round engine nozzles at the stern; a round pod on each side. Shape exactly as the side and rear views.",
+  "texture": "Heavily weathered off-white and warm grey painted hull plating with large faded ochre-yellow paint bands, fine engraved panel lines, dark grime streaks and soot, chipped paint on every edge, dark gunmetal pipework and machinery between the modules. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "shuttle": {
+  "task": "01a27d65-1046-722b-95d0-7027e6096d83",
+  "kind": "images",
+  "images": [
+   "../guide/shuttle-b.jpg",
+   "../guide/shuttle-old0.jpg",
+   "../guide/shuttle-old2.jpg",
+   "../guide/shuttle-old3.jpg"
+  ],
+  "at": "2026-12-16T05:48:31.808Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Imperial Lambda-class shuttle parked in landing mode: a boxy cockpit hull with a short angular nose, one tall upright dorsal wing in the middle and two long side wings folded straight up beside it, two engines at the back, landing ramp underneath. Shape exactly as the grey renders.",
+  "texture": "Clean off-white and light grey Imperial painted hull plating with fine engraved panel lines, darker grey vents, intakes and hatches, dark tinted cockpit windows, subtle grime along the wing edges. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "executor": {
+  "task": "01a27d65-2b0b-718d-8cb0-f87719b22251",
+  "kind": "images",
+  "images": [
+   "../guide/executor-a.jpg",
+   "../guide/executor-b.jpg",
+   "../guide/executor-old0.jpg",
+   "../guide/executor-old2.jpg"
+  ],
+  "at": "2026-12-16T05:48:37.617Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Executor-class Star Dreadnought: an extremely long thin flat dagger-shaped warship, about eight times longer than wide, a sharp pointed bow, a raised city of superstructure along its spine, a command tower with two dome sensors near the stern, a row of thirteen engine nozzles across the flat stern. Shape exactly as the grey renders.",
+  "texture": "Dark blue-grey and medium grey Imperial armour plating in a dense grid of city-block panels and trenches, fine panel lines, darker recessed greebles, tiny lit windows, glowing blue engine nozzles, subtle grime. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "transport": {
+  "task": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
+  "kind": "images",
+  "images": [
+   "../guide/transport-a.jpg",
+   "../guide/transport-b.jpg",
+   "../guide/transport-old1.jpg",
+   "../guide/transport-old2.jpg"
+  ],
+  "at": "2026-12-16T05:48:43.105Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Rebel GR-75 medium transport: a long hollow rounded clamshell hull like a split pea pod, its open belly holding many cargo pods, a small cockpit module on top near the bow, engine nozzles at the stern. Shape exactly as the grey renders.",
+  "texture": "Weathered off-white and pale tan hull shell plating with fine panel lines, heavy brown grime streaks and dirt, dark grey cargo pods and pipework inside the open belly, blue-white engine glow. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "coreship": {
+  "task": "01a27d65-5735-75c1-984c-e526b41603a8",
+  "kind": "images",
+  "images": [
+   "../guide/coreship-a.jpg",
+   "../guide/coreship-old0.jpg",
+   "../guide/coreship-old2.jpg",
+   "../guide/coreship-old3.jpg"
+  ],
+  "at": "2026-12-16T05:48:49.202Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Separatist core ship: a huge sphere of armour plates with a ring of long jointed landing legs around its lower half and a tall control tower with antennas on top. Shape exactly as the grey renders.",
+  "texture": "Weathered pale tan and grey-beige armour plating in large curved panels with fine panel lines, darker grime in the seams, dark brown-grey mechanical legs. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "gozanti": {
+  "task": "01a27d65-6f02-7705-96f5-714d78b286f6",
+  "kind": "images",
+  "images": [
+   "../guide/gozanti-a.jpg",
+   "../guide/gozanti-old1.jpg",
+   "../guide/gozanti-old2.jpg",
+   "../guide/gozanti-old0.jpg"
+  ],
+  "at": "2026-12-16T05:48:54.905Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Imperial Gozanti-class cruiser: a long armoured freighter hull with a raised cockpit bridge at the bow, a broad flat rear section with engines, docking clamps underneath for carrying fighters, small turrets. Shape exactly as the grey renders.",
+  "texture": "Light grey and medium grey Imperial painted armour plating with fine engraved panel lines, darker grey underside and docking clamps, small hatches and vents, light grime and carbon scoring. Physically based materials, no lighting or shadow painted into the colour."
+ }
+}

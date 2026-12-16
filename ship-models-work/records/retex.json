@@ -1,0 +1,26 @@
+{
+ "zeta-rt": {
+  "task": "01a27d33-909f-706c-a9ff-940354743df1",
+  "from": "01a27d2d-94cb-704e-b286-c9293e250721",
+  "style": "../guide/zeta-b.jpg",
+  "text": "Dark gunmetal and charcoal grey painted Imperial hull plating with fine engraved panel lines, dark grey wings with lighter grey edge strips, a little orange rust on the underside. No lighting or shadow painted into the colour.",
+  "at": "2026-12-16T04:54:22.007Z",
+  "credits": 15
+ },
+ "zeta-rt2": {
+  "task": "01a27d4b-07f8-7794-a636-c3ed056dc0fa",
+  "from": "01a27d2d-94cb-704e-b286-c9293e250721",
+  "style": "../guide/zeta-a.jpg",
+  "text": "Very dark charcoal and gunmetal painted Imperial hull, nearly black-grey overall like the picture, with fine engraved panel lines; the tall wings dark charcoal with one narrow lighter grey strip along their inner edge; dull orange-rust machinery under the belly; subtle grime. No lighting or shadow painted into the colour.",
+  "at": "2026-12-16T05:19:59.949Z",
+  "credits": 15
+ },
+ "interdictor-rt": {
+  "task": "01a27d4c-33ff-7136-862c-2daf12244e8b",
+  "mesh": "../sf/interdictor/interdictor.glb",
+  "style": "../guide/interdictor-style.jpg",
+  "text": "Imperial Interdictor cruiser: light grey painted armour plating in a fine grid of panels with engraved panel lines, darker grey trenches and hangar recesses, four pale grey domes on top, tiny lit windows along the edges, subtle grime. No lighting or shadow painted into the colour.",
+  "at": "2026-12-16T05:21:19.238Z",
+  "credits": 15
+ }
+}
