@@ -4,7 +4,7 @@
 
 export const QUALITIES = Object.freeze(['ultra', 'high', 'mid', 'low'])
 // The light lane's proof moments (sky/state.js's proofPin): a clear day at these hours.
-export const PINS = Object.freeze(['noon', 'low', 'sunset', 'night'])
+export const PINS = Object.freeze(['noon', 'low', 'sunset', 'night', 'storm', 'gale'])
 
 // The viewpoints every slice's pictures are taken from (#3001, the land's design).
 export const VIEWS = Object.freeze({
@@ -36,6 +36,8 @@ export function viewFrom(params) {
     walk: params.get('walk') === '1',
     // a proof's instant, seconds since the epoch, so every run shoots the same day
     t: num(params.get('t'), null, 0, 1e11),
+    // seconds past the proof's instant to shoot (a storm arriving, then inside it)
+    after: num(params.get('after'), 0, 0, 86400),
   }
 }
 

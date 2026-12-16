@@ -58,10 +58,13 @@ export async function createTatooineWorld({ canvas, view }) {
   // The sky's instant is the world's, shared by every player: seconds since the
   // epoch, or a proof's own instant (?t=) running on from when the page opened.
   const opened = performance.now()
-  const worldTime = () => (view.t ?? null) !== null ? view.t + (performance.now() - opened) / 1000 : Date.now() / 1000
+  const worldTime = () => (view.t ?? null) !== null ? view.t + (view.after ?? 0) + (performance.now() - opened) / 1000 : Date.now() / 1000
   // a proof's moment (?pin=noon|low|sunset|night), at the same instant update is given
   const pinOf = view.pin && SKY_STATE['../sky/state.js'] ? (await SKY_STATE['../sky/state.js']()).proofPin : null
-  const pin = pinOf ? pinOf(view.pin, worldTime(), 'tatooine') : undefined
+  // the pin is set at the proof's own instant; t0 holds a storm's front where
+  // the proof put it, however late the first frame comes
+  const pinAt = (view.t ?? null) !== null ? view.t : worldTime()
+  const pin = pinOf ? { ...pinOf(view.pin, pinAt, 'tatooine'), t0: pinAt } : undefined
   const light = load
     ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine', ...(pin ? { pin } : {}) })
     : standInLight(scene)
