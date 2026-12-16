@@ -170,6 +170,28 @@ def cmd_source(args):
     log(f'source: {len(faces)} plates, {len(vertices)} vertices, mean radius {metres:.2f} m, {time.time() - started:.1f} s')
 
 
+# --- a shape model from a mesh file ------------------------------------------------
+#
+# A body measured by someone else and published as a mesh, not a kernel: the
+# driver reads the file (a GLB, with gltf-transform), lays every triangle of it
+# in the body's own frame (+z its pole) and writes the arrays raw beside a
+# record of where they came from; this half reads them and ends as every
+# source does. A mesh's units are whatever its maker chose, so its size is the
+# body's measured mean radius, given outright.
+
+
+def cmd_mesh(args):
+    started = time.time()
+    with open(args.record, encoding='utf-8') as record_file:
+        record = json.load(record_file)
+    vertices = np.fromfile(args.positions, dtype='<f4').astype(np.float64).reshape(-1, 3)
+    faces = np.fromfile(args.faces, dtype='<u4').astype(np.int64).reshape(-1, 3)
+    if faces.size == 0 or faces.max() >= len(vertices):
+        raise SystemExit(f'mesh: {len(faces)} faces over {len(vertices)} vertices do not hold together')
+    _, faces, metres = write_source(args.work, vertices, faces, record, mean_radius_m=float(args.mean_radius_m))
+    log(f'mesh: {len(faces)} plates, {len(vertices)} vertices, mean radius {metres:.2f} m, {time.time() - started:.1f} s')
+
+
 # --- a generated rock -----------------------------------------------------------
 #
 # The driver draws the plan (scripts/asteroid-bake.mjs, rockPlan: every seeded
@@ -947,6 +969,14 @@ def main():
     source.add_argument('--dsk', required=True)
     source.add_argument('--work', required=True)
     source.set_defaults(run=cmd_source)
+
+    mesh = commands.add_parser('mesh')
+    mesh.add_argument('--positions', required=True)
+    mesh.add_argument('--faces', required=True)
+    mesh.add_argument('--record', required=True)
+    mesh.add_argument('--mean-radius-m', required=True)
+    mesh.add_argument('--work', required=True)
+    mesh.set_defaults(run=cmd_mesh)
 
     generate = commands.add_parser('generate')
     generate.add_argument('--plan', required=True)

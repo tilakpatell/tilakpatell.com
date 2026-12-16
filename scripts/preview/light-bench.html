@@ -252,9 +252,9 @@ const pcssOn = (m, detail) => {
             const paintable = PAINTABLE[kind];
             const asMade = kind === 'xwing' || kind === 'destroyer';
             for (const m of materials()) {
-              // (FINISH: the X-wing's paint loses its maps for a satin, the Falcon's takes the satin over its maps)
-              if (paintable?.test(m.name) && (kind === 'xwing' || kind === 'falcon')) {
-                Object.assign(m, kind === 'xwing' ? { metalnessMap: null, roughnessMap: null } : {}, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
+              // (FINISH: the Falcon's paint takes the satin over its maps; the X-wing's only where it carries no metal-rough map)
+              if (paintable?.test(m.name) && (kind === 'falcon' || (kind === 'xwing' && !m.roughnessMap && !m.metalnessMap))) {
+                Object.assign(m, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
                 m.userData.finished = true;
               }
               if (!m.userData.finished && !asMade) tune(m, SHIP_PROFILE);
@@ -265,7 +265,7 @@ const pcssOn = (m, detail) => {
             if (kind !== 'tie' && kind !== 'destroyer') {
               const livery = createLivery();
               // (shipModelsCore.js's FIT, the paint's reading of each model's plates; no coat is set, so only the rim shows)
-              const FIT = { xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 }, falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 } };
+              const FIT = { xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 }, falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 } };
               livery.apply(root, FIT[kind], { only: paintable });
               livery.rim({ colour: new THREE.Color(0, 0, 0), dir: starDir.clone().negate(), key: new THREE.Color('#fff8f0'), back: { dir: starDir.clone(), strength: 2.35 } });
               info.notes.push('livery rim and starlight back-light on');
