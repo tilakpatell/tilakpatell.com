@@ -39,4 +39,19 @@ describe('the light bench’s gate', () => {
     const baseline = { 'xwing/deep/universe': { energy: 0, error: 0, lit: 0, shade: 0 }, 'xwing/deep/universe~galaxy': { agree: 0.5 } };
     expect(gateOf(r, { baseline, rebase: false }).failed).toEqual([expect.stringMatching(/the two paths 1.000 apart/)]);
   });
+  it('reads a case’s own measures as distances: a glint, an edge, stray light, a cast shadow', () => {
+    const base = row(0);
+    const d = distances({ ...base, glints: [{ energy: 1, peak: 2 }, { energy: 0.5, peak: 1 }], edge: { width: 8, refWidth: 16, at: 100, refAt: 108 }, stray: 0.2, cast: { overlap: 0.8, dark: 0.3, refDark: 0.05 } });
+    expect(d.glint).toBeCloseTo(1, 9);
+    expect(d.peak).toBeCloseTo(1, 9);
+    expect(d.edgeWidth).toBeCloseTo(1, 9);
+    expect(d.edgeShift).toBeCloseTo(0.5, 9);
+    expect(d.stray).toBe(0.2);
+    expect(d.cast).toBeCloseTo(0.2, 9);
+    expect(d.castDark).toBeCloseTo(0.25, 9);
+    // a path that draws no edge is as far from right as an edge gets, and still a number
+    const none = distances({ ...base, edge: { width: null, refWidth: 16, at: null, refAt: 108 } });
+    expect(none.edgeWidth).toBe(8);
+    expect(none.edgeShift).toBe(8);
+  });
 });
