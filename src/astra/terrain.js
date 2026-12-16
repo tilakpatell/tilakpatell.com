@@ -260,7 +260,9 @@ function streamsOf(seed,radiusKm){
   let set=streamSets.get(key)
   if(!set){
     const m=radiusKm*1000
-    set=createStreams((x,y,z)=>{streaming++;try{return terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m}finally{streaming--}},seed,m)
+    // Each node also reads the bank the ground left (the network's, with drainage on): a stream on
+    // a river's floor ends there, and its profile rises from that river's water.
+    set=createStreams((x,y,z)=>{streaming++;try{return terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m}finally{streaming--}},seed,m,{bank:()=>groundBank})
     if(streamSets.size>=DRAIN_HELD)streamSets.delete(streamSets.keys().next().value)
     streamSets.set(key,set)
   }

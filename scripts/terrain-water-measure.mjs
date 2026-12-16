@@ -7,6 +7,11 @@
 // km2), the channel regime. A grid resolves a level of streams.js at an
 // eighth of its spacing: CELLS=5,40,320 for the levels of an Earth-sized
 // world.
+//
+// DEM=<a Copernicus DEM tile, its GeoTIFF> measures real ground the same way,
+// to calibrate against: grids resampled from the tile (1 arc-second, about
+// 30 m), at sites spread over it. Its latitude is read from the file's name
+// (…_N37_00_W082_00_DEM.tif); DEM tiles are public on the Copernicus bucket.
 //   ASTRA_ELEVATE=relief,drainage node scripts/terrain-water-measure.mjs [world] [n]
 // Real wet land (SRTM, 3DEP): almost no closed pits once lakes are counted,
 // and slope falling with drained area as S = k A^-θ, θ 0.35 to 0.6.
@@ -82,6 +87,47 @@ function analyse(H,cell){
  if(pts.length>=3){const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length,my=pts.reduce((s,p)=>s+p[1],0)/pts.length;let sxy=0,sxx=0;for(const [x,y] of pts){sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2};theta=-sxy/sxx}
  const maxAcc=Math.max(...acc)
  return {land,pitShare:hollow/Math.max(1,land),theta,longest:maxAcc}
+}
+// A real tile: Float32, tiled, DEFLATE, predictor 1 or 3 (what Copernicus
+// ships). Bilinear heights at metres east and north of the tile's south-west.
+async function readDEM(path){
+ const {readFileSync}=await import('node:fs'),{inflateSync}=await import('node:zlib')
+ const buf=readFileSync(path),dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength),le=buf.toString('ascii',0,2)==='II'
+ const u16=o=>dv.getUint16(o,le),u32=o=>dv.getUint32(o,le),tags={},ifd=u32(4)
+ for(let i=0;i<u16(ifd);i++){const e=ifd+2+i*12,type=u16(e+2),count=u32(e+4),size=type===3?2:4,at=size*count<=4?e+8:u32(e+8);tags[u16(e)]=Array.from({length:count},(_,k)=>type===3?u16(at+2*k):u32(at+4*k))}
+ const W=tags[256][0],Ht=tags[257][0],pred=tags[317]?.[0]||1,tw=tags[322][0],th=tags[323][0],across=Math.ceil(W/tw)
+ if(tags[258][0]!==32||tags[339]?.[0]!==3)throw new Error('a Float32 tile is expected')
+ const z=new Float32Array(W*Ht),v=new DataView(new ArrayBuffer(4))
+ tags[324].forEach((off,t)=>{
+  const raw=inflateSync(buf.subarray(off,off+tags[325][t])),tx=(t%across)*tw,ty=Math.floor(t/across)*th
+  for(let r=0;r<th;r++){
+   const b=raw.subarray(r*tw*4,(r+1)*tw*4)
+   if(pred===3)for(let i=1;i<b.length;i++)b[i]=(b[i]+b[i-1])&255
+   for(let i=0;i<tw;i++){
+    for(let k=0;k<4;k++)v.setUint8(k,pred===3?b[k*tw+i]:b[4*i+(le?3-k:k)])
+    if(ty+r<Ht&&tx+i<W)z[(ty+r)*W+tx+i]=v.getFloat32(0,false)
+   }
+  }
+ })
+ const lat=+(/_([NS])(\d+)_/.exec(path)?.slice(1).reduce((a,c)=>a===undefined?c:(a==='S'?-c:+c))??0)
+ const dy=111320/Ht,dx=dy*Math.cos((lat+.5)*Math.PI/180)
+ return {width:W*dx,height:Ht*dy,at(x,y){const i=Math.min(W-2,Math.max(0,x/dx)),j=Math.min(Ht-2,Math.max(0,Ht-1-y/dy)),i0=Math.floor(i),j0=Math.floor(j),a=i-i0,c=j-j0;const q=(u,w)=>z[w*W+u];return (q(i0,j0)*(1-a)+q(i0+1,j0)*a)*(1-c)+(q(i0,j0+1)*(1-a)+q(i0+1,j0+1)*a)*c}}
+}
+if(process.env.DEM){
+ const dem=await readDEM(process.env.DEM),count=+(process.env.SITES||6)
+ console.log(`real ground ${process.env.DEM.split('/').pop()}, ${N}² cells, ${count} sites`)
+ console.log('cell | land cells | land in hollows deeper than 2% of a cell | θ in S∝A^-θ | largest catchment, cells')
+ for(const cell of (process.env.CELLS||'40,320').split(',').map(Number)){
+  let land=0,pit=0;const th=[]
+  for(let k=0;k<count;k++){
+   const span=N*cell,x0=(dem.width-span)*((k*.618+.11)%1),y0=(dem.height-span)*((k*.382+.23)%1),H=new Float64Array(N*N)
+   for(let j=0;j<N;j++)for(let i=0;i<N;i++)H[j*N+i]=dem.at(x0+i*cell,y0+j*cell)
+   const r=analyse(H,cell);land+=r.land;pit+=r.pitShare*r.land;if(!isNaN(r.theta))th.push(r.theta)
+  }
+  th.sort((a,b)=>a-b)
+  console.log(`${cell} m | ${land} | ${(100*pit/Math.max(1,land)).toFixed(2)}% | ${th.length?th[th.length>>1].toFixed(2):'–'} | –`)
+ }
+ process.exit(0)
 }
 const S=sites(+(process.env.SITES||6))
 const t0=performance.now()
