@@ -28,7 +28,8 @@ export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cov
 // the commit that first moves the ground.
 // 'dunes' lays wind-blown sand over the relief of a dry world's flat provinces (relief.js); it rides the
 // relief's lattices, so it does nothing without 'relief'.
-// 'streams' cuts the levels of drainage below the network's (streams.js) into a wet world's land.
+// 'streams' cuts the levels of drainage below the network's (streams.js) into a wet world's land; it
+// ends its coarsest rivers on the network's floors, so it does nothing without 'drainage'.
 export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','streams']
 const on=Object.create(null)
 for(const name of ELEVATIONS)on[name]=false

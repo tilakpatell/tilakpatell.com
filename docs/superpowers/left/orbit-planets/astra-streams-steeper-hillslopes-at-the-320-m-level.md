@@ -1,0 +1,5 @@
+# Astra streams: steeper hillslopes at the 320 m level
+
+Calibrated on real ground, `streams` matches the Appalachian Plateau at 320 m and on hollows at 40 m, but θ on a 40 m grid is 0.09 against the real 0.39. Real hillslopes between valleys a few hundred metres apart stand at 20 to 35°, and their valleys are 100 to 200 m deep. On Pelara the 320 m level's valleys stay shallow where the ground is gentle, because a bed never sits more than its minimum cut under its own ground until a coarser river lies far below.
+
+Start from `docs/superpowers/evidence/terrain-water/2026-12-16-calibrated-on-real-ground.md`. The real tile is `Copernicus_DSM_COG_10_N37_00_W082_00_DEM.tif` from the public `copernicus-dem-30m` bucket; `DEM=<the tile> CELLS=40,320 node scripts/terrain-water-measure.mjs` scores it. Try, and measure each against the tile: the 2.5 km level graded to the network's floors (only with `drainage`: see the next entry), a deeper minimum cut (`DEPTH`) at the 320 m level, and walls set by the relief between a node and its neighbours rather than by the incision alone. Keep hollows and the 320 m numbers where they are.

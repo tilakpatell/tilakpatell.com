@@ -1,13 +1,13 @@
 // The streams elevation: drainage in levels below the network's, as a function of the point.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-globalThis.__ASTRA_ELEVATE__='streams'
+globalThis.__ASTRA_ELEVATE__='drainage,streams'
 const {setElevations,terrainVersion,TERRAIN_ELEVATIONS}=await import('../elevate.js')
 const {terrainHeight}=await import('../terrain.js')
 const {createStreams,LEVELS}=await import('../streams.js')
 const {lookup}=await import('../expedition.js')
 const pelara=lookup('u1:mw:0:2'),R=pelara.r*1000
-const raw=(x,y,z)=>{setElevations([]);try{return terrainHeight({x,y,z},1,pelara.seed,pelara.r,false,pelara.eq,0,true)*R}finally{setElevations(['streams'])}}
+const raw=(x,y,z)=>{setElevations(['drainage']);try{return terrainHeight({x,y,z},1,pelara.seed,pelara.r,false,pelara.eq,0,true)*R}finally{setElevations(['drainage','streams'])}}
 const norm=v=>{const l=Math.hypot(...v);return v.map(c=>c/l)}
 // A land site well above the sea, and a point a few metres from it along a tangent.
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
@@ -21,13 +21,18 @@ test('The switch moves the ground and the ground names it',()=>{
  for(let k=1;k<LEVELS.length;k++)assert.equal(LEVELS[k]/LEVELS[k-1],8)
 })
 
-test('Off, the ground is the ground; on, it is only ever cut a little or filled a little',()=>{
+test('Off, the ground is the ground; on, it is only ever cut a little or filled a little; without drainage it does nothing',()=>{
  for(const c of sites)for(let i=0;i<40;i++){
   const d=along(c,i*37.3,i)
   const off=raw(...d)
   const on=terrainHeight({x:d[0],y:d[1],z:d[2]},1,pelara.seed,pelara.r,false,pelara.eq,0,true)*R
   assert.ok(on<=off+20&&on>=off-400,`${off} → ${on}`)
  }
+ setElevations(['streams'])
+ try{
+  const d=along(sites[0],50)
+  assert.equal(terrainHeight({x:d[0],y:d[1],z:d[2]},1,pelara.seed,pelara.r,false,pelara.eq,0,true),(setElevations([]),terrainHeight({x:d[0],y:d[1],z:d[2]},1,pelara.seed,pelara.r,false,pelara.eq,0,true)))
+ }finally{setElevations(['drainage','streams'])}
 })
 
 test('Every stream runs to the sea, a lake or a lower hollow: no stream comes back to where it began',()=>{
