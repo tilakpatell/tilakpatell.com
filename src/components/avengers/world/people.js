@@ -9,6 +9,7 @@
 // loadClips(url) loads clips alone (Spider-Man's moves, for his model).
 
 import * as THREE from 'three';
+import { closeLoop } from '../../../lib/three/loopSeam';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { sharpenMaterial } from '../../../lib/three/textures';
@@ -78,6 +79,8 @@ export function clipsFor(model, clips, { fade = 0.22, sync = ['walk', 'run'] } =
       const stride = current && sync.includes(name) && sync.includes(current.getClip().name) ? (current.time / current.getClip().duration) % 1 : null;
       const fading = loop && a.isRunning() && a.getEffectiveWeight() > 0.01;
       if (!fading) a.reset();
+      // (a cycle whose last frame is not its first hitches once a turn: the Hulk's run, 12.5° at his left hand's IK)
+      if (loop) closeLoop(a.getClip());
       a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
       a.clampWhenFinished = !loop;
       if (stride !== null) a.time = stride * a.getClip().duration;

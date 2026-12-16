@@ -9,7 +9,7 @@ export const UNIVERSE = '/universe';
 // a page that isn't on any map says so to no one: the other pilots see
 // "somewhere else", with no way to follow
 export const AWAY = '/away';
-export const UNLISTED_WORLDS = new Set(['/dickansh']);
+export const UNLISTED_WORLDS = new Set(['/dickansh', '/tatooine']);
 export const MIDDLE_EARTH = '/middle-earth';
 
 export function whereOf(pathname) {

@@ -1,0 +1,3 @@
+# One world: the near ground's filtered reads
+
+For the one-world lane and the ground up close. `exact-taps` takes the GPU's filter out of `trHeight`, the height the march finds. The near patch and its forms still read the noise through `textureLod` at a filtered coordinate: `trTri` for the debris and the caldera (`terrain.js`, around `float debris=` and `float caldera=`), the cover's and the lava field's reads, and `ocean.js`'s swell. Where any of these moves a surface a player stands on, its CPU twin and two GPUs part by the filter's 8-bit weights. Asked for: `tests/height-gpu.mjs`'s 8-bit simulation applied to the near patch's displacement against its CPU twin (`terrainPatch`), and the same `texelFetch` reads behind `exact-taps` for each read that fails.

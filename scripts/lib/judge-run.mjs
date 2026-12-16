@@ -81,6 +81,23 @@ export function plan(giant) {
   ];
 }
 
+/**
+ * The water's own views (the water lane's proof, scripts/astra-water-proof.mjs): from orbit, from
+ * 1 km over the sea looking at the coast, from 20 m over the shallows looking at the shore, and on
+ * the beach at eye height looking out to sea. The coast is found by the host (host.js's `coast`).
+ * Every view at noon on Ultra then on Low (the same picture, made to run), and the sea and the
+ * beach again at dusk on Ultra, for the sky in the water.
+ */
+export const WATER_VIEWS = ['orbit', 'coast-1km', 'sea-20m', 'beach'];
+export function waterPlan() {
+  return [
+    ...WATER_VIEWS.map((view) => ({ quality: 'ultra', view, time: 'noon' })),
+    ...WATER_VIEWS.map((view) => ({ quality: 'low', view, time: 'noon' })),
+    { quality: 'ultra', view: 'sea-20m', time: 'dusk' },
+    { quality: 'ultra', view: 'beach', time: 'dusk' },
+  ];
+}
+
 /** A shot the measures may read: captured, and not captured before its camera settled. */
 export function usable(shot) {
   return !!shot.ok && shot.settled !== false;

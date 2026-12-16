@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { blur, slipFaces, slopes } from './sculpt.js'
+
+// a gentle ridge across an east wind: a windward back of about 6°
+function ridge(n, cell) {
+  const h = new Float32Array(n * n)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = Math.max(0, 30 - Math.abs(x - n / 2) * cell * 0.1)
+  return h
+}
+
+describe('the slip face', () => {
+  it('stands the lee at the angle of repose and leaves the windward back gentle', () => {
+    const n = 64, cell = 4
+    const h = slipFaces(ridge(n, cell), n, cell, [[1, 0]])
+    const east = slopes(h, n, cell, [1, 0])
+    expect(east.down).toBeGreaterThan(30)
+    expect(east.down).toBeLessThanOrEqual(32.01)
+    expect(east.up).toBeLessThan(8)
+  })
+  it('only cuts the lee: never raises the ground, and leaves the windward back as it was', () => {
+    const n = 32, cell = 4, src = ridge(n, cell)
+    const h = slipFaces(src, n, cell, [[1, 0]])
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const i = y * n + x
+        expect(h[i]).toBeLessThanOrEqual(src[i])
+        if (x <= n / 2) expect(h[i]).toBe(src[i]) // up to the crest, walking east
+      }
+    }
+  })
+  it('smooths the slabs while keeping the sand', () => {
+    const n = 16, src = new Float32Array(n * n)
+    src[5 * n + 5] = 100
+    const b = blur(src, n, 2)
+    expect(b.reduce((s, v) => s + v, 0)).toBeCloseTo(100, 3)
+    expect(b[5 * n + 5]).toBeCloseTo(4, 3)
+  })
+})
+
+describe('a slip face across a diagonal wind', () => {
+  it('stands at the angle of repose along the diagonal', () => {
+    const n = 64, cell = 4, h = new Float32Array(n * n)
+    // a ridge across the north-east wind: its crest along x + y = n
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = Math.max(0, 30 - Math.abs(((x + y) % n) - n / 2) * cell * 0.07)
+    const cut = slipFaces(h, n, cell, [[1, 1]])
+    const s = slopes(cut, n, cell, [1, 1])
+    expect(s.down).toBeGreaterThan(30)
+    expect(s.down).toBeLessThanOrEqual(32.01)
+  })
+})
