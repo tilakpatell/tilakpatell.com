@@ -14,17 +14,25 @@ A set is a few stones of one rock. Each stone is three files of geometry alone (
 | `mid` | stones | 3,000 |
 | `far` | pebbles | 480 |
 
-A boulder scanned where it lay brings a ring of its ground: the packer drops the upward-facing triangles of its lowest tenth (`SKIRT`, `isSkirt`), and the open edge left is under the world's ground. A scan whose ground ring is not flat enough for that (3DHDscan's Big Boulder) is not taken. Each stone's maps are its own scan's: colour, normal and roughness (glTF's green channel), WebP at 2,048 and 1,024 px, never enlarged. `index.json` lists each stone's height at that half-width, its triangles a level, its map sizes and its colour's mean in linear light.
+A loose stone lies on its long side, so one scanned taller than it is wide is turned a quarter onto it. A boulder scanned where it lay brings a ring of its ground: the packer drops the upward-facing triangles of its lowest tenth (`SKIRT`, `isSkirt`), and the open edge left is under the world's ground. A scan whose ground ring is not flat enough for that (3DHDscan's Big Boulder) is not taken. Each stone's maps are its own scan's: colour, normal and roughness (glTF's green channel), WebP at 2,048 and 1,024 px, never enlarged. `index.json` lists each stone's height at that half-width, its triangles a level, its map sizes and its colour's mean in linear light.
 
 ## How the ground draws one
 
-`src/astra/stones.js` loads the set `STONES` names on the first frame rocks are drawn, the larger maps from High up and the smaller below (`stoneMapSize`). rocks.js keeps its own placement: where a stone lies, its size by tier (pebbles, stones, boulders), the support plane under its footprint, the slight burial, the contact shadow and the shore. A scan stands on its own foot, sunk 5 to 12% of its width, scaled 0.75 to 1.25 in height and never squashed flat. Its map is divided by the scan's mean and multiplied by the colour rocks.js gives each placement (the world's stone, by kind and biome), so one set wears every world's rock. Its own surface takes the weather: snow on its upper faces in the cold, darker and glossier when wet, a desert's dust on its top. `globalThis.__ASTRA_STONES__` says whether it is still loading; `scripts/astra-cover-proof.mjs` waits on it (subjects `stones` and `stones-dry`). Held by `src/astra/tests/stones.mjs` and `scripts/astra-rocks.test.mjs`.
+A world's stones are the rock its ground would break into (`stoneSet`): basalt on an airless rock world, sandstone on a dry world and wherever the ground under the camera is desert, mineral or savanna, granite everywhere else (wet worlds, ice worlds, mountains, grassland). `src/astra/stones.js` loads a set from `STONE_SETS` the first time a world asks for it, the larger maps from High up and the smaller below (`stoneMapSize`). rocks.js keeps its own placement: where a stone lies, its size by tier (pebbles, stones, boulders), the support plane under its footprint, the slight burial, the contact shadow and the shore. A scan stands on its own foot, sunk 5 to 12% of its width, scaled 0.75 to 1.25 in height and never squashed flat. Its map is divided by the scan's mean and multiplied by the colour rocks.js gives each placement (the world's stone, by kind and biome), so one set wears every world's rock. Its own surface takes the weather: snow on its upper faces in the cold, darker and glossier when wet, a desert's dust on its top. `globalThis.__ASTRA_STONES__` says whether it is still loading; `scripts/astra-cover-proof.mjs` waits on it (subjects `stones` and `stones-dry`). Held by `src/astra/tests/stones.mjs` and `scripts/astra-rocks.test.mjs`.
 
-What it costs: the set is 16 MB on disk (maps 15 MB, geometry 1.2 MB). On the GPU, four stones' colour, normal and roughness are about 64 MB with mips at 2,048 px and 16 MB at 1,024. A frame draws at most one call a stone a bank (twelve), against fifteen for the fragments.
+What it costs: a set is 8 to 15 MB on disk (granite 15, basalt 8, sandstone 13), and only the sets of worlds visited are fetched. On the GPU, a set of four stones' colour, normal and roughness is about 64 MB with mips at 2,048 px and 16 MB at 1,024. A frame draws at most one call a stone a bank (twelve), against fifteen for the fragments.
 
 ## Grey granite
 
 Four stones by 3DHDscan: a dark grey boulder scanned where it lay (0.85 of its half-width high), and three scanned whole in the hand, a brown-grey block (1.02), a tall pink granite stone (1.72) and a weathered stone (0.79).
+
+## Black stone
+
+Three dark, fine-grained stones by 3DHDscan, each scanned whole and laid on its long side: two blocky ones (1.86 and 1.81 of their half-width high) and a lower one (1.36). The set an airless rock world's ground breaks into.
+
+## Yellow sandstone
+
+Four stones by 3DHDscan, each scanned whole: a yellow granite stone (0.94), two rounded yellow rocks (1.14 and 1.34) and a brown granite block (1.03). A dry world's and a desert's.
 
 ## Credits
 
@@ -34,6 +42,13 @@ Four stones by 3DHDscan: a dark grey boulder scanned where it lay (0.85 of its h
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/grey-block.*.glb` | [Granite stone grey 02](https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/pink-granite.*.glb` | [Granite stone pink 01](https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/weathered.*.glb` | [Weathered stone](https://sketchfab.com/3d-models/506f25b6a2724f8ba67ab26cff66bdf3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black stone, dark fine-grained stone, angular blocks | `public/astra/rocks/basalt/black-1.*.glb` | [Stone black 1](https://sketchfab.com/3d-models/738c91671bf2440e9b4e15477874cbc1) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black stone, dark fine-grained stone, angular blocks | `public/astra/rocks/basalt/black-2.*.glb` | [Stone black 2](https://sketchfab.com/3d-models/357eec738391460dac2567eb27461b26) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black stone, dark fine-grained stone, angular blocks | `public/astra/rocks/basalt/black-3.*.glb` | [Stone black 3](https://sketchfab.com/3d-models/8a08e2306d4341998760a80bde04a099) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/yellow-granite.*.glb` | [Granite stone yello 01](https://sketchfab.com/3d-models/feba4a4b232e4e848df6a5a775eb26cb) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/yellow-2.*.glb` | [Yello rock 2](https://sketchfab.com/3d-models/b50074c7ae6f4b30931c5d3f45f34f4a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/yellow-3.*.glb` | [Yello rock 3](https://sketchfab.com/3d-models/ef0e5c67c9934c34988036161bac620b) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Yellow sandstone, yellow and brown sandstone, layered and rounded | `public/astra/rocks/sandstone/brown-granite.*.glb` | [Granite stone brown 02](https://sketchfab.com/3d-models/585b09b796e745be960f80fdb6bcd4a0) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## Their use
 

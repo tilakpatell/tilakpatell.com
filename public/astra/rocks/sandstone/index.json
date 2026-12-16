@@ -1,0 +1,124 @@
+{
+ "set": "Yellow sandstone",
+ "rock": "yellow and brown sandstone, layered and rounded",
+ "author": "3DHDscan",
+ "licence": "CC BY 4.0",
+ "sizes": [
+  2048,
+  1024
+ ],
+ "stones": {
+  "yellow-granite": {
+   "source": "feba4a4b232e4e848df6a5a775eb26cb",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 16000,
+    "mid": 3000,
+    "far": 480
+   },
+   "mean": [
+    0.5148,
+    0.2956,
+    0.0846
+   ],
+   "height": 0.941
+  },
+  "yellow-2": {
+   "source": "b50074c7ae6f4b30931c5d3f45f34f4a",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 16000,
+    "mid": 3000,
+    "far": 480
+   },
+   "mean": [
+    0.2416,
+    0.1997,
+    0.1026
+   ],
+   "height": 1.135
+  },
+  "yellow-3": {
+   "source": "ef0e5c67c9934c34988036161bac620b",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 16000,
+    "mid": 2998,
+    "far": 480
+   },
+   "mean": [
+    0.14,
+    0.116,
+    0.0696
+   ],
+   "height": 1.341
+  },
+  "brown-granite": {
+   "source": "585b09b796e745be960f80fdb6bcd4a0",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 16000,
+    "mid": 3000,
+    "far": 480
+   },
+   "mean": [
+    0.3239,
+    0.1596,
+    0.0571
+   ],
+   "height": 1.031
+  }
+ }
+}

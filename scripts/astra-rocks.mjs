@@ -37,6 +37,23 @@ export const SETS = {
       { slug: 'weathered', uid: '506f25b6a2724f8ba67ab26cff66bdf3', title: 'Weathered stone' },
     ],
   },
+  basalt: {
+    name: 'Black stone', rock: 'dark fine-grained stone, angular blocks', ...HDSCAN,
+    stones: [
+      { slug: 'black-1', uid: '738c91671bf2440e9b4e15477874cbc1', title: 'Stone black 1' },
+      { slug: 'black-2', uid: '357eec738391460dac2567eb27461b26', title: 'Stone black 2' },
+      { slug: 'black-3', uid: '8a08e2306d4341998760a80bde04a099', title: 'Stone black 3' },
+    ],
+  },
+  sandstone: {
+    name: 'Yellow sandstone', rock: 'yellow and brown sandstone, layered and rounded', ...HDSCAN,
+    stones: [
+      { slug: 'yellow-granite', uid: 'feba4a4b232e4e848df6a5a775eb26cb', title: 'Granite stone yello 01' },
+      { slug: 'yellow-2', uid: 'b50074c7ae6f4b30931c5d3f45f34f4a', title: 'Yello rock 2' },
+      { slug: 'yellow-3', uid: 'ef0e5c67c9934c34988036161bac620b', title: 'Yello rock 3' },
+      { slug: 'brown-granite', uid: '585b09b796e745be960f80fdb6bcd4a0', title: 'Granite stone brown 02' },
+    ],
+  },
 };
 // level → the most triangles a stone keeps: near for boulders by the eye, mid for stones, far for pebbles
 export const LEVELS = { near: 16000, mid: 3000, far: 480 };
@@ -155,6 +172,9 @@ async function pack(kind) {
       // a boulder scanned where it lay brings a ring of its ground: the upward faces of its lowest tenth go (the
       // foot is sunk below the world's ground, so the open edge left is never seen)
       skirtless(doc);
+      // a loose stone lies on its long side: one taller than it is wide is turned a quarter about z
+      const stand = getBounds(doc.getRoot().listScenes()[0]);
+      if (stand.max[1] - stand.min[1] > Math.max(stand.max[0] - stand.min[0], stand.max[2] - stand.min[2])) for (const mesh of doc.getRoot().listMeshes()) transformMesh(mesh, [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
       // centred, its foot at 0, its widest half-width 1
       const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
       const half = Math.max(max[0] - min[0], max[2] - min[2]) / 2;

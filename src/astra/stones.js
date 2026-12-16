@@ -4,7 +4,16 @@
 // and multiplied by the colour rocks.js gives each placement, so a set serves every world.
 import * as T from 'three'
 
-export const STONES='/astra/rocks/granite'
+// the sets packed, by the rock they are; a world's set is the one its ground would break into (stoneSet)
+export const STONE_SETS={granite:'/astra/rocks/granite',basalt:'/astra/rocks/basalt',sandstone:'/astra/rocks/sandstone'}
+// An airless rock world's stone is dark and fine-grained, a dry world's or a desert's is sandstone, and everywhere
+// else (wet worlds, ice worlds, alpine and grassland ground) it is granite. `kind` is Astra's (0 rock, 1 wet, 2 dry,
+// 6 ice), `biome` the climate's biome and `desert` its share of desert under the camera.
+export function stoneSet(kind,biome,desert=0){
+ if(kind===0)return 'basalt'
+ if(kind===2||desert>.45||biome==='mineral'||biome==='savanna')return 'sandstone'
+ return 'granite'
+}
 // rocks.js's banks, smallest first: pebbles read the far level, stones the mid, boulders the near
 export const STONE_LEVELS=['far','mid','near']
 // the larger map from High up (quality over .6), the smaller below
