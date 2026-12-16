@@ -34,13 +34,15 @@ export function shaftIn(district, g, ground) {
 }
 
 // Whether a lot whose middle is at (x, y) of a district's flat frame stands:
-// the middle is in that district, on none of its arterials and off a
-// monument's forecourt. Returns 0 when it does not, else the most it may rise
+// the middle is in that district, on none of its arterials, off a monument's
+// forecourt, outside a hub's basin and out of a trench (where `cityAt` says
+// 'hub' or 'trench'). Returns 0 when it does not, else the most it may rise
 // there (Infinity where nothing holds it down).
 export function lotStands(district, g, x, y, ground) {
   const v = [0, 1, 2].map((k) => district.centre[k] + (x * district.e1[k] + y * district.e2[k]) / g.radius), l = Math.hypot(v[0], v[1], v[2]);
   const d = [v[0] / l, v[1] / l, v[2] / l], at = districtAt(d, g, ground);
   if (at.district !== district || arterialAt(district, at.s, at.t) !== 0 || forecourtAt(d, g)) return 0;
+  if (basinAt(d, g) || trenchAt(d, g)) return 0;
   const shaft = shaftIn(district, g, ground);
   if (shaft && Math.hypot(x - shaft.x, y - shaft.y) < shaft.radius + 10) return 0;
   return ceilingAt(d, g);

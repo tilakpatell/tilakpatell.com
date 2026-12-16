@@ -8,11 +8,13 @@ import { dirname } from 'node:path';
 import { chromium } from 'playwright-core';
 import { gridOf, shaftIn } from '../src/astra/city/city.js';
 import { districtAt, hubAt } from '../src/astra/city/districts.js';
+import { cityFarGLSL, farUniforms } from '../src/astra/city/far.js';
 import { cityWalkGLSL } from '../src/astra/city/glsl.js';
 import { unit } from '../src/astra/city/hash.js';
 import { cubePoint } from '../src/astra/city/lattice.js';
 import { litShare } from '../src/astra/city/lights.js';
 import { cityShadeGLSL, exposureOf } from '../src/astra/city/shade.js';
+import { packHubs } from '../src/astra/city/hubs.js';
 import { nearDistricts, packNear } from '../src/astra/city/pack.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -24,20 +26,30 @@ const has = (k) => process.argv.includes('--' + k);
 // --levels 150 makes it a vertical city (a deck every 150 m); --shafts and --lanes add its shafts and its traffic.
 const g = gridOf({ extent: 'planet', seed: Number(arg('seed', 7)), age: 0.7, rise, levels: Number(arg('levels', 0)), shafts: has('shafts'), skylanes: has('lanes') }, 6120);
 const time = Number(arg('time', 2));
-let district = null;
+let district = null, hub = null;
 for (let i = 3; i < 60 && !district; i++) for (let j = 3; j < 60 && !district; j++) {
   const h = hubAt(cubePoint(5, i, j, g.ns), g); if (!h) continue;
+  if (has('hub') && !h.megatower) continue;
+  hub = h;
   for (let k = 0; k < 1200 && !district; k++) { const d = h.direction.map((x, n) => x + (unit(k, n, 5) - 0.5) * 0.008), l = Math.hypot(...d), at = districtAt(d.map((x) => x / l), g).district; if (at.kind === want && at.pattern && (!has('overshaft') || shaftIn(at, g))) district = at; }
 }
 if (!district) { console.error(`no ${want} district found`); process.exit(2); }
 // The visitor stands `back` metres behind the district's centre, looking over it.
 // --overshaft looks over a district's shaft instead of its centre.
 const aim = has('overshaft') ? shaftIn(district, g) : { x: 0, y: 0 };
-const place = (() => { const v = district.centre.map((x, k) => x + ((aim.x - Math.cos(yaw) * back) * district.e1[k] + (aim.y - Math.sin(yaw) * back) * district.e2[k]) / g.radius), l = Math.hypot(...v); return v.map((x) => x / l); })();
+// --hub stands `back` metres from a megatower's axis instead, at bearing `yaw`, looking at it.
+const place = has('hub') ? (() => {
+  const H0 = hub.direction, z = Math.abs(H0[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], c = [H0[1] * z[2] - H0[2] * z[1], H0[2] * z[0] - H0[0] * z[2], H0[0] * z[1] - H0[1] * z[0]], lc = Math.hypot(...c), e1 = c.map((x) => x / lc);
+  const e2 = [H0[1] * e1[2] - H0[2] * e1[1], H0[2] * e1[0] - H0[0] * e1[2], H0[0] * e1[1] - H0[1] * e1[0]], a = back / g.radius;
+  return H0.map((x, k) => x * Math.cos(a) + (e1[k] * Math.cos(yaw) + e2[k] * Math.sin(yaw)) * Math.sin(a));
+})() : (() => { const v = district.centre.map((x, k) => x + ((aim.x - Math.cos(yaw) * back) * district.e1[k] + (aim.y - Math.sin(yaw) * back) * district.e2[k]) / g.radius), l = Math.hypot(...v); return v.map((x) => x / l); })();
 const near = nearDistricts(g, place, K, districtAt), packed = packNear(near, g);
 // The visitor's frame is the nearest district's axes; the look direction is given in the asked district's.
 const first = near[0].district, dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const spin = Math.atan2(dotv(district.e1, first.e2), dotv(district.e1, first.e1)), look = yaw + spin;
+// The hubs and trenches round the visitor, on the same frame.
+const hubs = packHubs(g, place, first.e1, first.e2);
+const toward = has('hub') ? (() => { const [x, y] = hubs.frame.place(hub.direction); return Math.atan2(y, x); })() : null;
+const spin = Math.atan2(dotv(district.e1, first.e2), dotv(district.e1, first.e1)), look = toward ?? yaw + spin;
 const toGrid = (_, v) => v;
 const eye = [0, 0, alt];
 const fwd = [Math.cos(look) * Math.cos(pitch), Math.sin(look) * Math.cos(pitch), Math.sin(pitch)], right = [Math.sin(look), -Math.cos(look), 0];
@@ -58,6 +70,7 @@ const exposure = Number(arg('exposure', exposureOf(sun[2])));
 const frag = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 ${cityWalkGLSL(near.length)}
+${cityFarGLSL()}
 ${cityShadeGLSL(near.length)}
 uniform vec3 uEye, uFwd, uRight, uUp; uniform vec2 uTan; uniform float uExposure;
 out vec4 o;
@@ -89,11 +102,12 @@ void main() {
   m += (h(gl_FragCoord.xy) - .5) * .012;
   o = vec4(m, 1.);
 }`;
-// What is brighter than white, for the bloom: only light sources and their glints reach it.
+// What is brighter than white, for the bloom: only light sources and their glints reach it, held to a
+// ceiling so a sunlit limb or the sun's disc blooms as a glow and not as the bloom's own coarse texels.
 const bright = `#version 300 es
 precision highp float;
 uniform sampler2D uHdr; out vec4 o;
-void main() { vec3 c = texelFetch(uHdr, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(max(c - 1.4, 0.), 1.); }`;
+void main() { vec3 c = texelFetch(uHdr, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(min(max(c - 1.4, 0.), 6.), 1.); }`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const tab = await browser.newPage({ viewport: { width: W, height: H } });
@@ -110,8 +124,8 @@ const result = await tab.evaluate(async ({ frag, post, bright, packed, u, W, H, 
   tex(0, packed.dirSize, packed.dir); tex(1, packed.lotsSize, packed.lots);
   const loc = (n) => gl.getUniformLocation(prog, n);
   gl.uniform1i(loc('uCtDir'), 0); gl.uniform1i(loc('uCtLots'), 1);
-  const sizes = { uCtGrid: 4, uCtRange: 4, uCtCut: 2, uCtDirSize: 4, uCtTurn: 4, uCtAt: 2, uCtStack: 4, uCtShaft: 2, uCtLook: 4, uCtLanes: 1, uCtTime: 1, uCsLit: 4, uCsMirror: 1, uCsPixel: 1, uCsRise: 1, uExposure: 1 };
-  for (const [k, v] of Object.entries(u)) { if (k === 'uCtSeed') gl.uniform1uiv(loc(k), v); else gl[`uniform${sizes[k] || v.length}fv`](loc(k), v); }
+  const sizes = { uCfNs: 1, uCfRadius: 1, uCfFloor: 1, uCfCapital: 4, uCtGrid: 4, uCtRange: 4, uCtCut: 2, uCtDirSize: 4, uCtTurn: 4, uCtAt: 2, uCtStack: 4, uCtShaft: 2, uCtLook: 4, uCtHub: 4, uCtHubB: 4, uCtTrench: 4, uCtTrenchW: 4, uCtLanes: 1, uCtTime: 1, uCsLit: 4, uCsMirror: 1, uCsPixel: 1, uCsRise: 1, uExposure: 1 };
+  for (const [k, v] of Object.entries(u)) { if (k === 'uCtSeed' || k === 'uCfSeed') gl.uniform1uiv(loc(k), v); else gl[`uniform${sizes[k] || v.length}fv`](loc(k), v); }
   // The frame, drawn in strips so no one draw runs too long, into a float target.
   const target = (w, h, mips) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mips, gl.RGBA16F, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, fb }; };
   gl.activeTexture(gl.TEXTURE2);
@@ -136,11 +150,11 @@ const result = await tab.evaluate(async ({ frag, post, bright, packed, u, W, H, 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   return { url: globalThis.document.getElementById('c').toDataURL('image/png'), ms };
 }, { frag, post, bright, packed: { ...packed, dir: Array.from(packed.dir), lots: Array.from(packed.lots) }, W, H, RW, RH, ss, u: {
-  ...packed.uniforms, uCtLanes: [g.profile.skylanes ? 1 : 0], uCtTime: [time], uEye: toGrid(district, eye), uFwd: toGrid(district, fwd), uRight: toGrid(district, right), uUp: toGrid(district, up),
+  ...packed.uniforms, ...hubs.uniforms, ...farUniforms(g), uCsEyeDir: place, uCsE1: hubs.frame.e1, uCsE2: hubs.frame.e2, uCtLanes: [g.profile.skylanes ? 1 : 0], uCtTime: [time], uEye: toGrid(district, eye), uFwd: toGrid(district, fwd), uRight: toGrid(district, right), uUp: toGrid(district, up),
   uCsSun: toGrid(district, sun), uCsLit: [homes, offices, wet, time], uCsGlow: glow, uCsMirror: [mirror], uCsPixel: [2 * Math.tan(45 * Math.PI / 360) / RH], uCsRise: [rise], uExposure: [exposure],
   uTan: [Math.tan(45 * Math.PI / 360) * W / H, Math.tan(45 * Math.PI / 360)],
 } });
 await browser.close();
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, Buffer.from(result.url.split(',')[1], 'base64'));
-console.log(`${out}: ${near.length} districts round a ${district.kind} one (${near.map((n) => n.district.kind).join(', ')}), ${packed.count} rows, ${(packed.lots.byteLength / 1048576).toFixed(1)} MB, ${W} x ${H} at ${ss} x ${ss}, hour ${hour}, wet ${wet}, exposure ${exposure.toFixed(2)}, drawn in ${result.ms.toFixed(0)} ms (software GL)`);
+console.log(`${out}: ${hubs.hubs.length} hubs (${hubs.hubs.filter((h) => h.megatower).length} megatowers), ${hubs.trenches.length} trenches; ${near.length} districts round a ${district.kind} one (${near.map((n) => n.district.kind).join(', ')}), ${packed.count} rows, ${(packed.lots.byteLength / 1048576).toFixed(1)} MB, ${W} x ${H} at ${ss} x ${ss}, hour ${hour}, wet ${wet}, exposure ${exposure.toFixed(2)}, drawn in ${result.ms.toFixed(0)} ms (software GL)`);

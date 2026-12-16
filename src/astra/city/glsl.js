@@ -2,6 +2,8 @@
 // `castDistrict`, reading the table pack.js wrote. Held to it in a browser by
 // tests/walk-gpu.mjs. WebGL2 (GLSL ES 3.00).
 import { LANES, LANE_MEAN } from './decks.js';
+import { TOWER_TIERS } from './districts.js';
+import { HUB_SLOTS, TRENCH_SLOTS } from './hubs.js';
 import { TIERS } from './massing.js';
 import { BRIDGES, LOTS_WIDE, LOT_TEXELS } from './pack.js';
 
@@ -27,6 +29,10 @@ uniform vec4 uCtStack[${count}];  // a level's pitch, levels down, the shaft's r
 uniform vec2 uCtShaft[${count}];  // the shaft's middle in the grid frame
 uniform highp uint uCtSeed[${count}]; // the district's id, for what is hashed a pixel (bridges, lanes)
 uniform vec4 uCtLook[${count}];   // age, 1 where people live, lamps (0 sodium, 1 mercury, 2 LED), kind (pack.js lookOf)
+uniform vec4 uCtHub[${HUB_SLOTS}];      // hubs.js packHubs: x, y in the visitor's frame, the megatower's foot, its height (0: none)
+uniform vec4 uCtHubB[${HUB_SLOTS}];     // the basin's radius, the hub's id
+uniform vec4 uCtTrench[${TRENCH_SLOTS}];  // the two hubs a trench joins: x0, y0, x1, y1
+uniform vec4 uCtTrenchW[${TRENCH_SLOTS}]; // half its width, its depth, its id
 uniform float uCtLanes;           // 1 when the city's traffic flies in lanes
 uniform float uCtTime;
 
@@ -221,5 +227,45 @@ float ctNear(vec3 o, vec3 d, float reach) {
   }
   ctNormal = bestN; ctLot = bestLot; ctKind = bestKind; ctRect = bestRect; ctSpan = bestSpan;
   return best;
+}
+
+// The ray (o, d) in the visitor's frame against the megatowers round it, each a
+// stack of cylinders (hubs.js castTower): t or -1. On a hit sets ctNormal,
+// ctKind 4, ctLot (the hub's id, the tower's height, its storeys, the tier's
+// top), ctRect (the axis x, y, the tier's radius, the tier) and ctSpan.
+float ctTowers(vec3 o, vec3 d) {
+  float best = -1.;
+  for (int h = 0; h < ${HUB_SLOTS}; h++) {
+    vec4 hub = uCtHub[h];
+    if (hub.w <= 0.) continue;
+    vec2 oc = o.xy - hub.xy;
+    float A = dot(d.xy, d.xy), B = dot(oc, d.xy);
+    for (int k = 0; k < ${TOWER_TIERS}; k++) {
+      float r = hub.z * (1. - float(k) / ${f(TOWER_TIERS + 1)}), top = hub.w * pow(float(k + 1) / ${f(TOWER_TIERS)}, .8);
+      float C = dot(oc, oc) - r * r, r0 = -1.e30, r1 = 1.e30, z0 = -1.e30, z1 = 1.e30;
+      if (A < 1.e-12) { if (C >= 0.) continue; }
+      else { float disc = B * B - A * C; if (disc < 0.) continue; float q = sqrt(disc); r0 = (-B - q) / A; r1 = (-B + q) / A; }
+      if (abs(d.z) < 1.e-12) { if (o.z < 0. || o.z > top) continue; }
+      else { float a = -o.z / d.z, b = (top - o.z) / d.z; z0 = min(a, b); z1 = max(a, b); }
+      float enter = max(max(r0, z0), 0.), leave = min(r1, z1);
+      if (enter > leave || (best >= 0. && enter >= best)) continue;
+      best = enter;
+      vec2 at = oc + d.xy * enter;
+      ctNormal = r0 >= z0 ? vec3(at / r, 0.) : vec3(0., 0., d.z < 0. ? 1. : -1.);
+      ctLot = vec4(uCtHubB[h].y, hub.w, floor(hub.w / 4.2), top); ctKind = 4.; ctRect = vec4(hub.xy, r, float(k)); ctSpan = vec2(0., top);
+    }
+  }
+  return best;
+}
+
+// Everything built round the visitor: the near districts' tables and the
+// megatowers. The march's one call (Astra's, later).
+float ctHit(vec3 o, vec3 d, float reach) {
+  float t = ctNear(o, d, reach);
+  int k = ctDistrict; vec3 n = ctNormal; vec4 lot = ctLot, rect = ctRect; vec2 span = ctSpan; float kind = ctKind;
+  float tt = ctTowers(o, d);
+  if (tt >= 0. && (t < 0. || tt < t)) { ctDistrict = 0; return tt; }
+  ctDistrict = k; ctNormal = n; ctLot = lot; ctRect = rect; ctSpan = span; ctKind = kind;
+  return t;
 }
 `;

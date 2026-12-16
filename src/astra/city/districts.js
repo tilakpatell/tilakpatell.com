@@ -134,6 +134,13 @@ export const forecourtAt = (d, g) => (g.capital?.precincts || []).some((p) => an
 // neighbouring corners of a sector are joined by a straight cut as deep as the
 // city is tall. Returns its half-width and how far inside it the point is, in
 // metres, or null.
+// The trench along the sector edge from corner p to corner q, when both carry a
+// hub: half its width and its depth in metres, and its hash.
+export function trenchOf(p, q, g) {
+  const id = edgeHash(p, q, g.seed, SALT.edge);
+  return { half: 250 + 750 * ((id >>> 8) / 16777216), depth: 150 + 350 * (id & 255) / 255, id };
+}
+
 export function trenchAt(d, g) {
   if (!g.planet) return null;
   const s = cellOf(d, g.ns), corners = cornersOf(s.f, s.i, s.j, g.ns);
@@ -141,14 +148,13 @@ export function trenchAt(d, g) {
   for (let k = 0; k < 4; k++) {
     const p = corners[k], q = corners[(k + 1) % 4], a = hubAt(p, g), b = hubAt(q, g);
     if (!a || !b) continue;
-    const h = edgeHash(p, q, g.seed, SALT.edge);
-    const half = 250 + 750 * ((h >>> 8) / 16777216);
+    const { half, depth, id: h } = trenchOf(p, q, g);
     const A = a.direction, B = b.direction;
     const n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]];
     const l = Math.hypot(n[0], n[1], n[2]);
     const off = Math.abs(Math.asin((d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / l)) * g.radius;
     const span = angleBetween(A, B);
-    if (off < half && angleBetween(d, A) <= span && angleBetween(d, B) <= span && (!found || half - off > found.inside)) found = { half, inside: half - off, id: h, depth: 150 + 350 * (h & 255) / 255 };
+    if (off < half && angleBetween(d, A) <= span && angleBetween(d, B) <= span && (!found || half - off > found.inside)) found = { half, inside: half - off, id: h, depth };
   }
   return found;
 }
@@ -180,11 +186,19 @@ function kindOf(value, h, centre, g, ground) {
   const land = ground ? ground(centre) : null, keep = g.profile.keep || {};
   if (land?.sea && keep.water !== false) return 'water';
   if (land && land.slope > (keep.relief ?? 0.15)) return 'open';
+  return kindByValue(value, h, g.planet && Math.abs(Math.asin(centre[1])) > 62 * DEG, g.planet);
+}
+
+// A district's kind from its land's value and its hash h (0..1), `polar` where a
+// planet-wide city's heat is shed (past 62 degrees of latitude), `planet` for a
+// planet-wide city (heat works stand among its middling districts too): the far
+// view averages this over h (far.js).
+export function kindByValue(value, h, polar, planet = true) {
   if (value <= 0.02) return 'none';
-  if (g.planet && Math.abs(Math.asin(centre[1])) > 62 * DEG && h < 0.5) return 'heat';
+  if (polar && h < 0.5) return 'heat';
   if (value > 0.72) return h < PARK ? 'park' : 'core';
   if (value > 0.5) return h < PARK ? 'park' : h < 0.1 ? 'port' : h < 0.6 ? 'high' : 'mid';
-  if (value > 0.3) return h < PARK ? 'park' : h < 0.18 ? 'works' : g.planet && h < 0.3 ? 'heat' : h < 0.64 ? 'mid' : 'old';
+  if (value > 0.3) return h < PARK ? 'park' : h < 0.18 ? 'works' : planet && h < 0.3 ? 'heat' : h < 0.64 ? 'mid' : 'old';
   return h < 0.3 ? 'works' : h < 0.55 ? 'old' : 'low';
 }
 
