@@ -40,6 +40,8 @@ const EYE = [0, 1.02, 0.18];
 // across between the side consoles: a real seat is fitted to these (../parts.js)
 const SEAT_LIP = [0.36, 0.01];
 const SEAT_WIDE = 0.62;
+// the real switch panels on each side console: how deep each is across the console (m), and where along it each stands
+const CONSOLE_PANEL = { deep: 0.14, at: [-0.15, 0.15] };
 const PILOT = 'rebelpilot'; // (lib/cast/bodies.js: the game's X-wing pilot, in the orange flight suit Luke flies in at Yavin)
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const SUN_HALO = 0.08; // the halo round the sun, at its fullest
@@ -229,6 +231,23 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const tub = [];
   const consoles = [];
   const conduits = [];
+  // two real switch panels on a side console (`con`, a plane 0.6 × 0.16 m in its own x and y, facing +z), each turned
+  // to run along it, scaled to its depth (CONSOLE_PANEL) and stood on its face; one load, a copy a panel
+  const panelLoad = loadPart('switches', level?.id ?? 'high').catch(() => null);
+  const fitPanels = (con) =>
+    panelLoad.then((real) => {
+      if (!real) return;
+      for (const x of CONSOLE_PANEL.at) {
+        const p = real.clone();
+        p.rotation.z = Math.PI / 2;
+        const box = new THREE.Box3().setFromObject(p);
+        const k = CONSOLE_PANEL.deep / (box.max.y - box.min.y);
+        p.scale.setScalar(k);
+        box.setFromObject(p);
+        p.position.set(x - (box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -box.min.z);
+        con.add(p);
+      }
+    });
   for (const sx of [-1, 1]) {
     tub.push(new THREE.PlaneGeometry(1.1, 0.82).rotateY((-sx * Math.PI) / 2).translate(sx * 0.4, 0.41, 0.08));
     // its plates under the conduit, proud of the wall by their bevel
@@ -247,6 +266,9 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     still.add(con);
     con.updateMatrixWorld(true);
     consoles.push(con);
+    // (on it, two real switch panels once they have come: the Apollo command module's, ../parts.js; laid on its face
+    // along its length, as deep as it is, their guarded toggles standing off it)
+    fitPanels(con);
     const out = new THREE.Vector3(0, 0, 1).transformDirection(con.matrixWorld);
     for (let i = 0; i < 6; i++) knobSpots.push({ at: new THREE.Vector3(-0.27 + i * 0.03 + (sx > 0 ? 0.36 : 0), 0.05, 0.001).applyMatrix4(con.matrixWorld), n: out, spin: i * 1.9 + sx });
     for (const u of [-0.29, 0.29]) for (const v of [-0.07, 0.07]) bolts.push({ at: new THREE.Vector3(u, v, 0.001).applyMatrix4(con.matrixWorld), n: out });
