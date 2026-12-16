@@ -29,7 +29,8 @@
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
-import { BELT, EARTH, HOME_AT, HOME_RADIUS, SUN } from '../layout';
+import { EARTH, HOME_AT, HOME_RADIUS, SUN } from '../layout';
+import { orbitOf } from '../../../lib/space/milkyway';
 import { SOLAR_PLANETS } from '../solarSystem';
 import { byId } from '../universes';
 import { neighbourhoodById } from '../neighbourhoods';
@@ -109,7 +110,8 @@ export const markById = (id) => BY_ID.get(id) ?? null;
 // more: space goes on, so the main map's old dashed edge isn't one)
 export const REGIONS = Object.freeze([
   { id: 'home', centre: HOME_AT, radius: HOME_RADIUS, levels: ['neighbourhood', 'universe'] },
-  { id: 'belt', centre: BELT.at, radius: (BELT.inner + BELT.outer) / 2, levels: ['system'] }, // (round the Sun, not home)
+  // the main belt round the Sun, at its middle (2.7 AU on the site's one scale, lib/space/milkyway.js), not round home
+  { id: 'belt', centre: SUN.at, radius: orbitOf(2.7), levels: ['system'] },
 ]);
 
 // the scene's where(), each at its own height on its stem: the other pilots

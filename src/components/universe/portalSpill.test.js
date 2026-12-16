@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { GLOW, createPortalSpill, glowAt } from './portalSpill';
-import { SHIPS, SPILL, THINGS, shipAt } from './portalSpillPlan';
+import { GLASS, GLOW, LAMP, createPortalSpill, glowAt } from './portalSpill';
+import { NEAR, SHIPS, SPILL, THINGS, shipAt } from './portalSpillPlan';
 import { METRES } from './portalSpillProps';
 import { STUFF } from './portalSpillMaterials';
 import { METRE } from './foot';
@@ -76,7 +76,13 @@ describe('what comes out of the portal, drawn', () => {
         expect(out.length).toBeLessThanOrEqual(most);
         for (const m of out) {
           expect(m.position.dot(new THREE.Vector3(0.6, 0, 0.8))).toBeGreaterThan(0);
-          expect(m.position.length()).toBeLessThan(R * 9);
+          // within reach of the face, or (NEAR's share) flung along the line to the eye, passing it a few ship lengths off
+          const along = m.position.dot(new THREE.Vector3(0.6, 0, 0.8));
+          const off = Math.sqrt(Math.max(0, m.position.lengthSq() - along * along));
+          if (m.position.length() >= R * 9) {
+            expect(off).toBeLessThan(0.2 * R + NEAR.miss[1] + 1e-6);
+            expect(along).toBeLessThan(600 * 1.1);
+          }
           // (its true size, a metre the map's, and the pop as it comes out: never the portal's size)
           expect(m.scale.x).toBeLessThan(Math.max(...Object.values(METRES)) * METRE * 1.35);
           kinds.add(m.geometry.uuid);
@@ -259,5 +265,33 @@ describe('the stuff’s maps', () => {
     expect(fabric.normalMap).toBeTruthy();
     expect(fabric.roughnessMap).toBe(fabric.metalnessMap);
     expect(fabric.aoMap).toBe(fabric.roughnessMap);
+  });
+});
+
+describe('the things as things there', () => {
+  it('casts and takes shadows, transmits through its clear glass, and lights what is round it from its lit parts', () => {
+    const { spill, from, things } = setup();
+    spill.update(0, from(600));
+    spill.throwOut('telly');
+    spill.update(2, from(600));
+    const telly = things()[SPILL.thing.most];
+    expect(telly.visible).toBe(true);
+    expect(telly.castShadow).toBe(true);
+    expect(telly.receiveShadow).toBe(true);
+    const glass = telly.material[STUFF.indexOf('glass')];
+    expect(glass).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+    expect(glass.transmission).toBe(1);
+    expect(glass.ior).toBe(GLASS.ior);
+    const lamp = telly.userData.lamp;
+    expect(lamp.visible).toBe(true);
+    expect(lamp.color.g).toBeCloseTo(1, 5); // (the screen's green, at its brightest)
+    const len = METRES.telly * METRE;
+    expect(lamp.distance).toBeCloseTo(len * LAMP.reach, 9);
+    expect(lamp.intensity).toBeGreaterThan(0);
+    // a thing with nothing lit in it gives no light
+    spill.throwOut('couch');
+    spill.update(3, from(600));
+    const couch = things().find((m) => m.visible && m.userData.lamp && m !== telly && m.geometry.groups.every((g) => STUFF[g.materialIndex] !== 'lit'));
+    expect(couch.userData.lamp.visible).toBe(false);
   });
 });
