@@ -94,7 +94,7 @@ import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
 import { OVERDRIVE, SHIP, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, capitalFlight, swapFlight, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, capitalFlight, swapFlight, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, veilShip, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -758,9 +758,14 @@ export async function create(canvas, ctx) {
   // built whole, no ship): the veil stays up till it's in
   // (prepare), so the galaxy's never shown with its stand-in hull
   let shipIn = null;
+  // (and, a ship changed in flight, its stand-in never seen: hidden till its own model is on, as the map's is,
+  // ../universe/shipSwap.js; only a model that never comes lets it show)
+  let veil = null;
   const coverSkip = createCoverSkip(); // (drawn every fourth beat under a cover that hides the page whole)
   const setShip = (kind) => {
     if (kind === state.kind) return;
+    veil?.drop();
+    veil = null;
     cancelJump('ship');
     engine?.stop();
     engine = null;
@@ -797,6 +802,17 @@ export async function create(canvas, ctx) {
     exhaust.mount(kind, state.model);
     restat();
     dress();
+    if (SHIP_MODELS[kind] || kind === 'cruiser') {
+      const model = state.model;
+      veil = veilShip(model, { later: (fn, ms) => setTimeout(() => !disposed && state.model === model && (fn(), ctx.invalidate()), ms) });
+    }
+    // (the veil lifted as the model goes on, or as none is coming)
+    const lift = (model, why) => {
+      if (state.model !== model || !veil) return;
+      veil.lift(why);
+      veil = null;
+      ctx.invalidate();
+    };
     if (SHIP_MODELS[kind]) {
       const model = state.model;
       shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: paintHull, white: ASTRA.exposure })
@@ -806,7 +822,8 @@ export async function create(canvas, ctx) {
           if (disposed || state.model !== model || !model.mount(m)) disposeTree(m);
           else exhaust.mounted();
           ctx.invalidate();
-        });
+        })
+        .finally(() => lift(model, 'mounted')); // (or none came: the stand-in is the ship, shown now)
     } else if (kind === 'cruiser') {
       const model = state.model;
       shipIn = import('../rickmorty/cruiser3d')
@@ -821,7 +838,8 @@ export async function create(canvas, ctx) {
           exhaust.mounted(c.engines);
           ctx.invalidate();
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => lift(model, 'mounted'));
     }
     state.view = state.seat;
   };
