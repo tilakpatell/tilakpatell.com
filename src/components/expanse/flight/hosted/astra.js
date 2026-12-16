@@ -36,6 +36,7 @@
 import '../../../../lib/space/astraSwitches.js';
 import { Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
+import { passes, things } from '../../../../lib/three/gpuWork';
 import { assetsOf } from './assets';
 import { chartLight, hostedFrame, morningOf } from './frame';
 import { levelOf } from './levels';
@@ -184,9 +185,11 @@ export function createHostedAstra({ renderer, spec, tier }) {
       };
       astra.meteorology.weatherClock(weather, v);
       light = chartLight(chart, x, z, toward, basis);
-      astra.setHook(hook);
+      // (Astra's own passes are drawn outside the frame guard, the site's things in the hook inside it:
+      // lib/three/gpuWork's passes and things)
+      astra.setHook(hook ? (gl, f) => things(() => hook(gl, f)) : null);
       try {
-        astra.view.draw(v);
+        passes(() => astra.view.draw(v));
       } finally {
         astra.setHook(null);
       }
