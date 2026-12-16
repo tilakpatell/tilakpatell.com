@@ -15,10 +15,16 @@
 // Bruno's crowns do (./canopy.js): each such material patched once, as it
 // first comes, and each geometry drawn with one baked with what that reads.
 //
+// A model made for the site (scripts/gen3d: a url under /models/gen3d/,
+// the mid cut's) is loaded as the cut the device's detail level wants
+// (lib/three/gen3d.js's gen3dUrl: .ultra, .hq, the mid or .lo).
+//
 // createModels({ renderer }) → { get(spec) → Promise<Object3D | null> }
+// cutOf(url) → the url to load for it (a gen3d model's cut; any other as it is)
 
 import * as THREE from 'three';
 import { loadGltf } from '../../../lib/three/gltf';
+import { gen3dUrl } from '../../../lib/three/gen3d';
 import { bakeCanopy, canopy, canopyK, canopyLevel, canopyShader, crownMaterial, familyOf, placeCanopy } from './canopy';
 import { sizeFor } from './sizing';
 
@@ -106,6 +112,12 @@ export function foliage(material) {
   return material;
 }
 
+const GEN3D = /^\/models\/gen3d\/([^./]+)\.glb$/;
+export const cutOf = (url) => {
+  const name = GEN3D.exec(url ?? '')?.[1];
+  return name ? gen3dUrl(name) : url;
+};
+
 export function createModels({ renderer = null } = {}) {
   const box = new THREE.Box3();
   const size = new THREE.Vector3();
@@ -114,7 +126,7 @@ export function createModels({ renderer = null } = {}) {
   return {
     async get(spec) {
       // (a kit's model is copied on its own, not the kit with it)
-      const got = await loadGltf(spec.url, { renderer, fresh: !spec.node });
+      const got = await loadGltf(cutOf(spec.url), { renderer, fresh: !spec.node });
       if (!got?.scene) return null;
       const inner = spec.node ? pick(got.scene, spec.node) : got.scene;
       if (!inner) return null;

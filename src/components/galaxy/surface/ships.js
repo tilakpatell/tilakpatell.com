@@ -18,7 +18,8 @@ export function hazed(root, sky) {
   });
 }
 
-export function surfaceShip(kind, { sky = false, settle, load } = {}) {
+// `plate`: the Star Destroyer's paint layer, the node twin (lib/three/hullSurfaceNodes.js's plateHull)
+export function surfaceShip(kind, { sky = false, settle, load, plate = null } = {}) {
   const ship = buildGalaxyShip(kind);
   const cut = imperialHull(kind);
   if (!cut) return ship;
@@ -38,7 +39,7 @@ export function surfaceShip(kind, { sky = false, settle, load } = {}) {
     freeImperial(current);
   };
   // A craft settled on struts or dug into the ground has cold engines.
-  imperialModel(kind, cut, load, !settle)
+  imperialModel(kind, cut, load, !settle, { plate })
     .then((model) => {
       if (!model) return fallBack();
       if (dead) return freeImperial(model);

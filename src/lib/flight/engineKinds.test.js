@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRIVES, SHIPS } from './exhaustSpec';
-import { ENGINE_KINDS, KIND_OF, LEVELS, blackbody, brightness, cooled, kindOf, plumeAt, temperatureAt } from './engineKinds';
+import { ENGINE_KINDS, KIND_OF, LEVELS, blackbody, brightness, cooled, kindOf, plumeAt, shimmerAt, temperatureAt } from './engineKinds';
 
 describe('the engine kinds: what each does, before how it looks', () => {
   it('has four kinds, and every drive of the spec is one of them', () => {
@@ -133,5 +133,15 @@ describe('the engine kinds: what each does, before how it looks', () => {
       expect(k.ground.reach, name).toBeGreaterThan(0);
     }
     expect(ENGINE_KINDS.rocket.ground.dust).toBeGreaterThan(ENGINE_KINDS.ion.ground.dust);
+  });
+});
+
+describe('the heat shimmer behind a nozzle', () => {
+  it('is none in vacuum for every kind, and its kind’s at sea level', () => {
+    for (const name of Object.keys(ENGINE_KINDS)) {
+      expect(shimmerAt(name, 0)).toBe(0);
+      expect(shimmerAt(name, 1)).toBeCloseTo(ENGINE_KINDS[name].shimmer.air);
+    }
+    expect(shimmerAt('rocket', 0.25)).toBeCloseTo(0.5);
   });
 });

@@ -103,6 +103,7 @@ uniform vec4 uBankSide[BANK_N]; // a slot: the way it runs, and its half-length 
 uniform vec3 uBankColour;       // the drive's colour at the rim, as light
 uniform vec4 uBankGlow;         // the throat's radiance now, the lip's, the hot metal's, the flicker's depth
 uniform vec4 uBankLight;        // the light's strength now, its reach (radii), the flicker's rate, 0
+uniform float uBankDim[BANK_N]; // what is left of each nozzle, 0…1 (engineBank.js's dim): under a half it stutters, at 0 it is dark
 uniform float uBankTime;
 uniform float uBankLayer;       // 1 on the model's own engine layer: every face of it is the nozzle's inside, whichever way its normal was left
 varying vec3 vBankPos;
@@ -118,7 +119,13 @@ float bankNoise(float x) {
 // (turbulence, as lib/flight/exhaustSpec.js's flicker: octaves that share no period)
 float bankFlicker(float seed) {
   float t = uBankTime * uBankLight.z + seed * 17.13;
-  return 1.0 + uBankGlow.w * clamp(0.55 * bankNoise(t) + 0.3 * bankNoise(t * 1.41421) + 0.15 * bankNoise(t * 3.14159), -1.0, 1.0);
+  float base = 1.0 + uBankGlow.w * clamp(0.55 * bankNoise(t) + 0.3 * bankNoise(t * 1.41421) + 0.15 * bankNoise(t * 3.14159), -1.0, 1.0);
+  // a damaged nozzle (uBankDim): as bright as what is left of it, and under a half it stutters, catching and
+  // dropping out a few times a second, the more often the worse it is
+  float left = uBankDim[int(seed)];
+  float stutter = 1.0 - smoothstep(0.0, 0.5, left);
+  float miss = smoothstep(0.1, 0.4, bankNoise(uBankTime * (6.0 + 9.0 * stutter) + seed * 3.7) + 0.6 - stutter);
+  return base * left * mix(1.0, 0.15 + 0.85 * miss, stutter);
 }
 `;
 // (after the material's own emissive: the glow of every nozzle this face is inside)
