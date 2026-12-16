@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cubePoint, faceOf, nodeKey } from './cubeface.js';
-import { VERTS, buildChunk, drawnVertex, morphK } from './chunk.js';
+import { TILE, VERTS, buildChunk, drawnVertex, morphK } from './chunk.js';
 import { N, groundAt, latticeDir } from './lattice.js';
 import { MU, frustumPlanes, lensK, ranges, select } from './select.js';
 import { testWorld } from './fixtures/world.js';
@@ -88,6 +88,19 @@ describe('a chunk', () => {
     const b = buildChunk(W, 2, 5, 9, 17);
     expect(new Uint8Array(b.position.buffer)).toEqual(new Uint8Array(a.position.buffer));
     expect(new Uint8Array(b.target.buffer)).toEqual(new Uint8Array(a.target.buffer));
+  });
+
+  it('anchors the ground\'s grain to the planet: two neighbours\' tile places agree where they meet, modulo the tile', () => {
+    const a = buildChunk(testWorld(6e6), 4, 14, 5000, 7001), b = buildChunk(testWorld(6e6), 4, 14, 5001, 7001);
+    // the shared edge's first vertex: a's (N, 0) is b's (0, 0)
+    const ta = [0, 1, 2].map((k) => a.tileOrigin[k] + a.position[N * 3 + k]), tb = [0, 1, 2].map((k) => b.tileOrigin[k] + b.position[k]);
+    for (let k = 0; k < 3; k++) {
+      const d = ((ta[k] - tb[k]) % TILE + TILE * 1.5) % TILE - TILE / 2;
+      // (a vertex 290 m from a 575 m chunk's centre is float32 to about 30 µm)
+      expect(Math.abs(d)).toBeLessThan(1e-4);
+      expect(a.tileOrigin[k]).toBeGreaterThanOrEqual(0);
+      expect(a.tileOrigin[k]).toBeLessThan(TILE);
+    }
   });
 
   it('morphs exactly onto its parent: at k = 1 every vertex lies on the parent chunk\'s triangles', () => {

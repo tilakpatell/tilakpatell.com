@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Planet engine proof</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="host"></canvas><script>
+// Astra's pictures by name, on the site's own files: the explorer's manifest
+// (public/astra/explorer/manifest.json) read by name, and the cover switch's
+// scanned layers (public/astra/cover/), which the manifest does not list.
+(() => {
+  // Astra's switches, from the address bar, before any of Astra's modules loads
+  globalThis.__ASTRA_ELEVATE__ = (new URLSearchParams(location.search).get('elevate') || '').split(',').filter(Boolean);
+  const base = '/astra/explorer/';
+  const x = new XMLHttpRequest();
+  x.open('GET', base + 'manifest.json', false);
+  x.send();
+  const nameOf = (p) => p.slice(p.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
+  const under = (u) => (/^[a-z]+:|^\//.test(u) ? u : base + u);
+  const out = {};
+  for (const { path, url } of JSON.parse(x.responseText).assets) out[nameOf(path)] = Array.isArray(url) ? url.map(under) : under(url);
+  window.ASSETS = new Proxy(out, { get: (o, k) => (typeof k === 'string' && k.startsWith('cover_') ? '/astra/cover/' + k + '.webp' : o[k]) });
+})();
+</script><script type="module">
+// the old side is Astra on its WebGL renderer (./host.js), the new the engine on the node renderer (./engine.js)
+import(new URLSearchParams(location.search).get('side') === 'new' ? './engine.js' : './host.js');
+</script></body></html>
