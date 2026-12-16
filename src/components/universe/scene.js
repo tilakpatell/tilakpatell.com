@@ -311,6 +311,7 @@ import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { distText as tagDist } from './online/tagRules';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
+import { createSightLayer } from '../../runtime/hud/flight/sightLayer.js';
 import { clusterView } from './clusterView';
 import { createRiftFeed } from './riftFeed';
 import { createRounds } from './rounds';
@@ -3550,7 +3551,8 @@ export async function create(canvas, ctx) {
   // the two agree: nav.js)
   const frame = createFrame();
   const flightPath = createFlightPath();
-  const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
+  const sightLayer = createSightLayer({ parent: map, camera }); // (the pick's mark drawn in the picture, placed by the HUD's writer)
+  const flightHud = createFlightHud({ distText, layer: sightLayer }); // (the map's units, as the galaxy's: one unit for both)
   const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
@@ -8556,6 +8558,7 @@ export async function create(canvas, ctx) {
       for (const f of flares) f.dispose();
       spaceLit.dispose();
       disposeTree(scene);
+      sightLayer.dispose();
       post.dispose();
       skyLight.dispose();
       setToonSky(null);
