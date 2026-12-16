@@ -99,6 +99,25 @@ float tSaltRibbons(vec3 p) {
   float fade = 1.0 - smoothstep(15.0, 60.0, distance(p, cameraPosition));
   return tSalt * smoothstep(0.15, 0.55, ribbons) * fade;
 }
+// the saltation sheet: grains hopping in the bottom half-metre, a thin veil over the ground that
+// thickens at a graze and races downwind in sheets; in a storm it hides the ground's grain
+vec3 tSaltSheets(vec3 color, vec3 p) {
+  if (tSalt <= 0.0) return color;
+  vec3 v = p - cameraPosition;
+  float d = length(v);
+  float graze = max(-v.y / max(d, 1e-3), 0.03);
+  vec2 along = tWind;
+  vec2 across = vec2(-tWind.y, tWind.x);
+  float a = dot(p.xz, along);
+  float c = dot(p.xz, across);
+  float speed = 3.0 + 8.0 * tSalt;
+  float sheets = tSaltNoise(vec2((a - tTime * speed) * 0.08, c * 0.25)) * 0.6 + tSaltNoise(vec2((a - tTime * speed * 1.4) * 0.3, c * 0.9)) * 0.4;
+  float density = tSalt * tSalt * smoothstep(0.25, 0.8, sheets) * (1.0 + 6.0 * min(tAirStorm / 0.08, 1.0));
+  float tau = density * 0.35 / graze;
+  float cover = (1.0 - exp(-tau)) * (1.0 - smoothstep(60.0, 250.0, d));
+  // the grains are the ground's own sand, lit from above and a little brighter in the air
+  return mix(color, color * 1.18 + tAirSecond * 0.04, cover);
+}
 `
 
 /**
@@ -130,7 +149,7 @@ export function applyAir(material, uniforms, { ground = false } = {}) {
       fragment = fragment.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 1.0 + 0.35 * tSaltRibbons(vTatWorld);')
     }
     shader.fragmentShader = fragment
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = tatooineAir(gl_FragColor.rgb, vTatWorld);')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>\n  gl_FragColor.rgb = tatooineAir(${ground ? 'tSaltSheets(gl_FragColor.rgb, vTatWorld)' : 'gl_FragColor.rgb'}, vTatWorld);`)
   }
   const key = material.customProgramCacheKey?.bind(material)
   material.customProgramCacheKey = () => `${key ? key() : ''}|tatooine-air${ground ? '-ground' : ''}`
