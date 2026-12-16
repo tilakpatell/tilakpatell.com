@@ -21,6 +21,15 @@ import { SOLAR_SOLIDS } from './solarGoals';
 import { byId } from './universes';
 import { memberAt } from './neighbourhoods';
 import { HOLE_SCALE, SPREAD, STAR_SCALE } from './scale';
+import { nebulaRadius } from './nebula/size';
+
+// The nebulae at their true sizes, on the systems' law (nebula/size.js): the Veil a supernova remnant 50 ly in radius
+// (the Cygnus Loop's is about 65), Auryn and Vesper inside its broken shell; the Cradle a star-birth cloud 25 ly in
+// radius (Orion's is 12 to 15, the Lagoon's 25 to 50), Chorus at its heart. They were 5,500 and 6,000 units, 57 AU
+// on the galaxy's scale, things you flew past (the owner: "they are massive"); now each is a place you are inside
+// for a long flight, a patch of sky from far, and the sky of the systems in it.
+export const VEIL_LY = 50;
+export const CRADLE_LY = 25;
 
 export const DEEP = {
   system: HOME_RADIUS + 40, // inside this is the home system: the ceiling is SHIP.ceiling (and the drive opens only between its stations: ship.js driveAt)
@@ -120,8 +129,8 @@ export const WONDERS = [
   // and the generator's keep-out are reckoned from; `cloud` is how far its gas
   // spreads, a place to fly through for a while, the owner's "vast and big":
   // nebula/ draws it, and its edge stays clear of every other place's reach)
-  { id: 'veil', kind: 'nebula', name: 'The Veil', at: [-2230, 505, 4725], r: 700, cloud: 5500, colors: ['#5b3fd1', '#d14f9a', '#3fb7d1'], solid: false },
-  { id: 'cradle', kind: 'nebula', name: 'The Cradle', at: [4995, -505, 2230], r: 600, cloud: 6000, colors: ['#2f9e6b', '#c9d14f', '#2f6e9e'], solid: false },
+  { id: 'veil', kind: 'nebula', name: 'The Veil', at: [-2230, 505, 4725], r: 700, cloud: nebulaRadius(VEIL_LY), colors: ['#5b3fd1', '#d14f9a', '#3fb7d1'], solid: false },
+  { id: 'cradle', kind: 'nebula', name: 'The Cradle', at: [4995, -505, 2230], r: 600, cloud: nebulaRadius(CRADLE_LY), colors: ['#2f9e6b', '#c9d14f', '#2f6e9e'], solid: false },
   // the Rick and Morty sector (layout.js's SECTORS): the Citadel at its middle, and its own sun over it, so the show's
   // worlds, on their spiral round the Citadel, each go round the sun on a ring of their own (2026-12-06: it stood
   // 2,973 off to one side, where their rings would have left the pocket and one swept the Citadel)
