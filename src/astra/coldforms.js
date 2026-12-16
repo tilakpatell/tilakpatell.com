@@ -101,6 +101,11 @@ function blend(ix,iy,iz,fx,fy,fz,sx,sy,sz,crests,seed,wander=COLD_WANDER){
  train.t=t-floor(t);train.field=field;train.strength=sqrt(C*C+S*S)
  return train
 }
+// The same blend for another maker (maria.js's wrinkle ridges): the place, the field and the strength.
+export function phaseBlend(ix,iy,iz,fx,fy,fz,sx,sy,sz,crests,seed,wander=COLD_WANDER){
+ const b=blend(ix,iy,iz,fx,fy,fz,sx,sy,sz,crests,seed,wander)
+ return {t:b.t,field:b.field,strength:b.strength}
+}
 // The slow field alone, at a lattice point.
 function field(ix,iy,iz,fx,fy,fz,seed){
  const u0=fx*fx*(3-2*fx),u1=fy*fy*(3-2*fy),u2=fz*fz*(3-2*fz)

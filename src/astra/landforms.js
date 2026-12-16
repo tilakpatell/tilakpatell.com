@@ -26,6 +26,7 @@
 // arithmetic, exact in JavaScript and in GLSL ES 3.
 import {elevated} from './elevate.js'
 import {coldAt,coldBound,coldGLSL} from './coldforms.js'
+import {mareAt,mareLevel,wrinkleAt,mareGLSL,MARE_DEPTH,MARE_FLOOD,MARE_YOUNG,WRINKLE_BOUND} from './maria.js'
 const {floor,abs,min,max,sqrt,PI,cos,sin,atan2,hypot}=Math
 const TAU=2*PI
 // The forms ride the relief's lattices: without 'relief' there is nothing to lay them on.
@@ -143,7 +144,9 @@ export function basinsAt(x,y,z,forms,radiusKm){
    h+=near*D*craterProfile(sqrt(max(0,across2))/radius,present/forms.craters,shape[0],shape[1],shape[2],shape[3])
   }
  }
- return h
+ // Maria: the lava plain floods the large craters to ghosts and lies below the highlands.
+ const mare=mareAt(x,y,z,forms)
+ return h*(1-MARE_FLOOD*mare)-MARE_DEPTH*mare
 }
 // Ice trains: [octave, crests a cell, height in metres, half-width as a share of the spacing, profile,
 // the share of the ground the train covers]. Profiles: 0 a double ridge with its trough, 1 a single ridge,
@@ -175,12 +178,18 @@ export function formsOf(kind,seed,radiusKm,climate){
  if(!landformsOn())return null
  const r=hash01(seed+3.7),s=floor(abs(seed)*1024)%16777216
  // Airless rock: from a young lava plain's few to a saturated highland.
- if(kind===0)return {craters:.3+.35*r,ice:0,seed:s,rills:0}
+ if(kind===0)return {craters:.3+.35*r,ice:0,seed:s,rills:0,...rockMaria(seed)}
  // Ice shells run from young and all but unmarked (Europa) to ancient and cratered (Callisto).
  if(kind===6)return {craters:.03+.22*r*r,ice:.55+.45*hash01(seed+9.1),seed:s,rills:0,wind:iceWind(seed,radiusKm),stretch:icePoles(seed+41.7)[0]}
  // A dry world: thick air and wind leave few small craters; a small one keeps more. Lava worlds none.
  if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1}
  return null
+}
+// A rock world's maria (maria.js): the share of it that is lava plain (none on a quarter of them, up to
+// the Moon's near side's third) and the pole its wrinkle ridges ring.
+export function rockMaria(seed){
+ const r=hash01(seed+29.3)
+ return {maria:r<.25?0:.04+.2*(r-.25)/.75,ridgePole:icePoles(seed+53.9)[1]}
 }
 // The wind on an ice world's ground, 0..1. What the height function is asked with carries no air, so
 // the world's size stands in for it: a body as large as Titan or Triton holds an atmosphere, a small
@@ -199,7 +208,7 @@ export function formBound(forms){
  // rims stacked at every octave, and both ridge trains
  let rims=0
  for(let k=CRATER_FIRST;k<=CRATER_LAST;k++)rims+=CRATER_RIM*2*(CRATER_SMALL+CRATER_SPAN)*TOP/2**k
- return (forms.craters>0?rims:0)+coldBound(forms)+forms.ice*ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)
+ return (forms.craters>0?rims:0)+(forms.maria>0?WRINKLE_BOUND:0)+coldBound(forms)+forms.ice*ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)
 }
 const corner={h:0}
 // The forms' height in metres at a point given as the relief's per-octave lattice positions
@@ -208,7 +217,9 @@ const corner={h:0}
 //  footprint  metres a pixel covers there; forms under two pixels fade
 export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
  if(!forms)return 0
- const density=forms.craters*(.45+.55*smooth(8,40,amp))
+ // a mare's younger plain keeps fewer of the small craters
+ const mare=mareAt(up[0],up[1],up[2],forms)
+ const density=forms.craters*(.45+.55*smooth(8,40,amp))*(1-(1-MARE_YOUNG)*mare)
  const poles=forms.ice>0?icePoles(forms.seed):null
  let h=0,ux=up[0],uy=up[1],uz=up[2],wave=TOP
  // The last octave's craters, held back one octave so the next can overprint them; rp: the radius in
@@ -278,13 +289,13 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0){
   wave*=.5
  }
  // Elevation 'landforms' on ice: what wind and flow make (coldforms.js).
- return h+hp+coldAt(phase,up,forms,amp,footprint)
+ return h+hp+coldAt(phase,up,forms,amp,footprint)+wrinkleAt(phase,up,forms,mare,footprint)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
 export function formUniforms(forms){
- if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0],uCold:[0,0,1,0]}
+ if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0],uCold:[0,0,1,0],uMare:[2,0,1,0]}
  const [a,b]=icePoles(forms.seed)
- return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b],uCold:[forms.wind||0,...(forms.stretch||[0,1,0])]}
+ return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b],uCold:[forms.wind||0,...(forms.stretch||[0,1,0])],uMare:[forms.maria>0?mareLevel(forms.maria):2,...(forms.ridgePole||[0,1,0])]}
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 const REF_GLSL=REF.map(f).join(',')
@@ -370,11 +381,11 @@ float trIceProfile(float t,float halfWidth,int profile){
   return profile==1?c*c:-c*c;
 }
 // rel and up as trReliefDetail takes them; amp: the relief's amplitude there. The same sum as formsAt.
-${coldGLSL}
+${coldGLSL}${mareGLSL}
 float trForms(vec3 rel,vec3 up,float amp,float footprint,float tolerance){
   if(uLandform.x<=0.&&uLandform.y<=0.)return 0.;
   vec3 up0=up;
-  float density=uLandform.x*(.45+.55*smoothstep(8.,40.,amp));
+  float mare=trMare(up),density=uLandform.x*(.45+.55*smoothstep(8.,40.,amp))*(1.-${f(1-MARE_YOUNG)}*mare);
   uint world=uint(uLandform.z);
   vec3 r=rel/${f(TOP)},p0=uIcePoles[0],p1=uIcePoles[1];
   float h=0.,wave=${f(TOP)},hp=0.,rp=1.,wp=0.;
@@ -402,7 +413,7 @@ ${ICE_TRAINS.map(([octave,crests,height,halfWidth,profile,share],i)=>`    if(k==
 `).join('')}    up=trReliefTurn*up;p0=trReliefTurn*p0;p1=trReliefTurn*p1;
     r=2.*(trReliefTurn*r);wave*=.5;
   }
-  return h+hp+trCold(rel,up0,amp,footprint);
+  return h+hp+trCold(rel,up0,amp,footprint)+trWrinkle(rel,up0,mare,footprint);
 }
 // The large craters in the base ground, metres at a unit direction: the same sum as basinsAt.
 uint trFormHashWide(ivec3 c,uint seed){
@@ -441,10 +452,11 @@ float trBasins(vec3 n,float radiusKm){
     }
     size*=2.;
   }
-  return h;
+  float mare=trMare(n);
+  return h*(1.-${f(MARE_FLOOD)}*mare)-${f(MARE_DEPTH)}*mare;
 }
 // The most the forms add to the relief's bound, metres.
 float trFormBound(){
-  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+(uCold.x>0.?${f(coldBound({ice:1,wind:1}))}:0.);
+  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+(uCold.x>0.?${f(coldBound({ice:1,wind:1}))}:0.)+(uMare.x<=1.?${f(WRINKLE_BOUND)}:0.);
 }
 `
