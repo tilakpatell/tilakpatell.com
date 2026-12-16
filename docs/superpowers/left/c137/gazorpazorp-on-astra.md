@@ -1,5 +1,18 @@
 # Gazorpazorp on Astra: what is left
 
+Gazorpazorp is the Rick and Morty lane's one pilot world (the owner, 2026-12-16: "perfect one world fully with fully generating world that has dynamic stuff like the other generated worlds with everything BUT is also AAA photorealistic and not cartoony (it's like the hangar and star destroyer hull)"). The other nine stay off until it is right. Its bar is `docs/health/GRAPHICS.md`.
+
+## The recipe so far, in order
+
+1. **A row on Astra's ground**, its base the nearest world in Astra's catalogue, its spot where its places stand on gentle dry land (#2827).
+2. **Lit by its own star** (#2958): a named world's id is not a space id, so without the base's star everything standing on it is lit as night.
+3. **Its places dressed with its own things**, never generic kit or another world's (#2961): the owner's models by their file (`landmarkTables.js`'s `glb` rows), the walkable site's rocks and plants.
+4. **The judge on it** (#2986): a styled world's colour is listed as `style`, not counted high (the owner's ruling); every other measure holds it to the photographs.
+5. **The ground layered by cause**, as any of Astra's worlds of its kind: the style sets the mineral colour, the air and the haze, never a simplified three-material table.
+6. **Every model a photograph of itself**: a model with a colour map alone (one roughness, no relief) and flat cartoon colours is retextured from its own mesh and UVs by Meshy (`scripts/meshy-rm-worlds.mjs`, 10 credits each), its colours kept as faded paint on real stone and metal; the owner's file is kept beside it. Baking maps from a cartoon colour map only outlines its patches: it is not enough.
+
+## What is left
+
 Gazorpazorp is drawn by Astra since 2026-12-16 ([the record](../../landed/c137/2026-12-16-gazorpazorp-is-drawn-by-astra.md)). What its row's `needs` said before it went on, and what its first pictures showed, in order:
 
 - **The red-brown giant in its sky.** Atlas entry 20 has a dark red-brown banded giant filling a corner of the sky (the walkable site draws it: `rickmorty/planets/sites/gazorpazorp.js`'s `bodies`). Its base has no companion; a named world's own moons and neighbours in its row (the named worlds' design, `host` and `moons`) or the sky lane's.

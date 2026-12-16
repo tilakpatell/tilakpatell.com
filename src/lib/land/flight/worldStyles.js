@@ -50,7 +50,9 @@ export const STYLES = Object.freeze({
   'rick-and-morty': Object.freeze({
     looks: Object.freeze({
       // an orange dust plain with red-orange mesas under an amber sky, heavy with dust
-      gazorpazorp: look({ ground: '#dc9030', rock: '#bd5c27', zenith: '#e7b02f', horizon: '#e98e1c', haze: 0.8, cloud: 0, rules: BOLD('sand') }),
+      // (its ground layered by cause as any of Astra's deserts is, its six scans tinted to the dust: the owner, 2026-12-16,
+      // "AAA photorealistic and not cartoony"; the bold three-material table was the cartoon's)
+      gazorpazorp: look({ ground: '#dc9030', rock: '#bd5c27', zenith: '#e7b02f', horizon: '#e98e1c', haze: 0.8, cloud: 0 }),
       // a flooded basin: the entry's sky is a sunset; its daytime sky, seen through a window, is pale mint
       birdworld: look({ ground: '#5a543c', zenith: '#d7f8de', dusk: '#e2a370', haze: 0.3, cloud: 0.35, cloudColour: '#f4ece0' }),
       // an Earth: a flat clear blue with flat white cloud
