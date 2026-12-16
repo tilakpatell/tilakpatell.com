@@ -1003,8 +1003,15 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
 #ifdef ASTRA_ORBIT
   return tSphere;
 #else
-  if(r>1.48) return tSphere;
-  float reliefScale=1.-smoothstep(1.18,1.48,r);
+${elevated('true-ground')?`  // Elevation 'true-ground': the dive does not grow the world. The relief is
+  // whole wherever its height spans half a pixel at the planet's edge, and
+  // fades only while it is under one (between a quarter and half a pixel),
+  // where nobody can see it go: never scaled with the eye's distance.
+  float limbPixel=max(1.e-9,sqrt(max(0.,r*r-1.))*uPx);
+  float reliefSpan=1.11*H/limbPixel;
+  if(reliefSpan<.25) return tSphere;
+  float reliefScale=smoothstep(.25,.5,reliefSpan);`:`  if(r>1.48) return tSphere;
+  float reliefScale=1.-smoothstep(1.18,1.48,r);`}
   float top=1.11*H*reliefScale;
   float disc=b*b-(r-1.-top)*(r+1.+top);
   if(disc<0. || (r>1.+top && b>=0.)) return 1.e8;
