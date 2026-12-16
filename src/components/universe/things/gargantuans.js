@@ -27,11 +27,14 @@
 //   - a black hole: the Maw's own drawing at its size (../blackHole.js): its shadow, the far side
 //     of its disk bent round it, the disk swirling, hot inside, and its jets
 //   - a ringworld arc: a band of land and walls along its arc, lights along its rim
-//   - a derelict hulk: a spine, ribs and dead windows
+//   - a derelict hulk: a capital ship's, broken amidships, built from the hull's kit (../wrecks.js)
 //   - a supergiant: a banded ball and its thin air
 //   - a Dyson swarm: its star, half hidden, and a shell of collectors facing it
 
 import * as THREE from 'three';
+import { detailLevel } from '../../../lib/detail';
+import { dreadnought } from '../places/shipWrecks';
+import { TILE, wreckMesh } from '../wrecks';
 import { hot } from '../../../lib/three/canvasTexture';
 import { KINDS, traitsOf } from '../../expanse/shared/gen';
 import { giantK, levelWeights } from '../../expanse/shared/levels';
@@ -48,6 +51,17 @@ export function holeOf(row) {
   return { r: row.size * QUASAR.core, disk: row.size * QUASAR.disk, axis: tr.axis, jet: tr.jet * QUASAR.jet };
 }
 const DETAIL = { low: 0.5, mid: 0.75, high: 1 };
+// a giant's hulk: its plan's length (dreadnought, about ninety); its plating repeats with the plan's plates (the
+// kit's TILE, as the wreck field's), so the map's panels lie on the plates it is built of
+export const HULK = Object.freeze({ length: 92 });
+// (the device's detail level, for the maps; a test in Node has no device to ask)
+const levelNow = () => {
+  try {
+    return detailLevel();
+  } catch {
+    return 'high';
+  }
+};
 const TAU = 2 * Math.PI;
 const frac = (x) => x - Math.floor(x);
 
@@ -132,14 +146,12 @@ function build(row, detail, panels) {
     for (const z of [-1, 1]) band.add(new THREE.Mesh(new THREE.TorusGeometry(row.size + row.band * 0.1, row.band * 0.08, 4, seg(240), row.span).translate(0, 0, z * row.band * 0.8), solid({ color: '#5e6168', metalness: 0.6 })));
     g.add(band); // (held where its solid parts are, gen's arcPoints: a band that turned would leave them, and a ship parked by it, behind)
   } else if (row.kind === 'hulk') {
-    const hull = solid({ color: c0, metalness: 0.5 });
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(row.size * 0.1, row.size * 0.14, row.size * 2, 28, 6).rotateX(Math.PI / 2), hull));
-    for (let i = 0; i < 9; i++) {
-      const z = (i / 8 - 0.5) * row.size * 1.8;
-      const k = 0.2 + 0.12 * rng();
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(row.size * k, row.size * k * 0.6, row.size * 0.06).translate(0, 0, z), hull));
-    }
-    for (let i = 0; i < 24; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(row.size * 0.01, row.size * 0.01, row.size * 0.02).translate((rng() - 0.5) * row.size * 0.25, row.size * 0.13, (rng() - 0.5) * row.size * 1.8), glow(c1, rng() < 0.3 ? 2 : 0.4, 0.9)));
+    // a capital ship's hulk built from the hull's kit (places/shipWrecks.js's dreadnought, through wrecks.js), its
+    // length the axis's two sizes, in the capsule its solid and its far image are; dead: nothing lit aboard
+    const hulk = wreckMesh(dreadnought, { level: levelNow(), detail, scale: (row.size * 2) / HULK.length, repeat: (TILE * row.size * 2) / HULK.length, dead: true, seed: `hulk-${row.seed}` });
+    for (const m of hulk.materials) fade(m);
+    hulk.group.rotation.set(rng() * Math.PI * 2, -Math.PI / 2, 0, 'YXZ'); // (rolled about its length, then laid along the axis, z)
+    g.add(hulk.group);
   } else if (row.kind === 'giant') {
     const geo = new THREE.SphereGeometry(row.size, seg(96), seg(64));
     geo.computeBoundingSphere();

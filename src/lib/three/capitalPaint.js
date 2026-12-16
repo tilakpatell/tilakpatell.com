@@ -3,6 +3,7 @@
 // starboard stripes. The file lost their pigment. Tint that part alone and
 // let hullPlates supply the missing relief, metal and paint texture.
 import * as THREE from 'three';
+import { banksLoaded, findBank, makeBank } from './bankHook';
 
 const ARMOUR = /^M_VenatorStarDestroyer_(Hull|ControlTower)_01(_lods)?$/;
 const MC80 = /^MC_80_Met(_lods)?$/;
@@ -24,6 +25,10 @@ const BELLS = {
     '04': [[-60.3, -24.2, -326, 8.7, 31], [60.8, -24.2, -326, 8.7, 31], [-86.7, -18.1, -314, 8.7, 31], [85.9, -17.9, -314, 8.7, 31]],
   },
 };
+
+// A kit's bells as the engines' bank takes them (./engineBank.js): each mouth's middle, its exhaust leaving
+// aft (−z here), its radius, and its recess's depth in radii.
+export const capitalNozzles = (kind) => Object.values(BELLS[kind] ?? {}).flatMap((bells) => bells.map(([x, y, z, r, depth]) => ({ at: [x, y, z], aft: [0, 0, -1], r, depth: depth / r })));
 
 // A hot centre falling to blue at the rim. Black at the border, so even
 // the faces outside the aperture use the same physical material and draw.
@@ -93,6 +98,7 @@ function farStripe(mesh) {
 export function paintCapital(root, kind) {
   if (kind !== 'moncal' && kind !== 'venator') return root;
   root.updateMatrixWorld(true);
+  const banked = banksLoaded();
   let ion;
   root.traverse((mesh) => {
     if (!mesh.isMesh || !mesh.material?.isMeshStandardMaterial) return;
@@ -119,6 +125,8 @@ export function paintCapital(root, kind) {
     const drive = DRIVE.exec(name);
     if (!drive && !/^M_MC80_Engine_Skirt_/.test(name)) return;
     m.userData.hull = true;
+    if (banked) return;
+    // (where no bank is loaded, a scene on the node renderer: the round picture projected into each bell, as before)
     if (m.emissiveMap && m.emissiveMap !== ion) return;
     const bells = drive && BELLS[kind][drive[2]];
     if (!bells || mesh.geometry.attributes.uv2) return;
@@ -127,5 +135,8 @@ export function paintCapital(root, kind) {
     m.emissiveMap = ion ??= ionLight();
     m.emissiveIntensity = 4.5;
   });
+  // The bells' light is the engines' bank's, on the casings' own faces down each recess: a glow from throat to
+  // lip and a light a nozzle (till 2026-12-15 the round picture above, at 4.5 times white, everywhere).
+  if (banked && !findBank(root)) makeBank(root, { kind, nozzles: capitalNozzles(kind) });
   return root;
 }

@@ -112,4 +112,15 @@ describe('orders to a capital ship', () => {
     for (let t = 0; t < 60; t += 0.5) ship = stepShip(ship, 0.5, t, { crews: 6 });
     expect(order(ship, { type: 'launch', by: 'officer' }, 60).ok).toBe(true);
   });
+
+  it('lays the batteries on one part of the target when the order names it, and on the whole ship when not', () => {
+    let ship = createShip({ length: 1600 });
+    expect(ship.targetPart).toBeNull();
+    ship = order(ship, { type: 'target', by: 'officer', id: 'cruiser', part: 'engines' }, 0).ship;
+    expect([ship.target, ship.targetPart]).toEqual(['cruiser', 'engines']);
+    ship = order(ship, { type: 'target', by: 'officer', id: 'cruiser' }, 1).ship;
+    expect(ship.targetPart).toBeNull();
+    ship = order(order(ship, { type: 'target', by: 'officer', id: 'cruiser', part: 'bridge' }, 2).ship, { type: 'target', by: 'officer', id: null, part: 'bridge' }, 3).ship;
+    expect([ship.target, ship.targetPart]).toEqual([null, null]);
+  });
 });

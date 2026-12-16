@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, REACH, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
+import { AIM, ASSIST_BY, HELP_BY, REACH, helpCone, leadQuality, solve, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
 const hunter = (id, at, vel = [0, 0, 0]) => ({ id, at, vel, size: 0.3 });
@@ -247,6 +247,79 @@ describe('the lead', () => {
     const p = intercept(ship, 20, [0, 0, -10], [0, 0, -10]);
     expect(p.t).toBeCloseTo(1, 6);
     expect(p.z).toBeCloseTo(-20, 6);
+  });
+});
+
+describe('the lead round a turn (solve, the space combat design §3.4)', () => {
+  const from = { x: 0, y: 0, z: 0 };
+  // a fighter 30 out, crossing at 9 a second and turning at 2.5 rad/s toward the ship: where it truly is `t` on
+  const R = 9 / 2.5;
+  const truth = (t) => ({ x: R * Math.sin(2.5 * t), y: 0, z: -30 + R * (1 - Math.cos(2.5 * t)) });
+  const at = truth(0);
+  const vel = { x: 9, y: 0, z: 0 };
+  const acc = { x: 0, y: 0, z: 9 * 2.5 }; // (toward the middle of its circle)
+  const missOf = (lead) => {
+    const p = truth(lead.t);
+    return Math.hypot(lead.x - p.x, lead.y - p.y, lead.z - p.z);
+  };
+  it('is the straight line’s answer, to the last bit, for a target that is not turning', () => {
+    expect(solve(from, AIM.bolt, at, vel)).toEqual(intercept(from, AIM.bolt, at, vel));
+    expect(solve(from, AIM.bolt, at, vel, { x: 0, y: 0, z: 0 })).toEqual(intercept(from, AIM.bolt, at, vel));
+    expect(solve(from, 5, at, { x: 0, y: 0, z: -20 }, acc)).toBeNull(); // (one it can never catch: no answer, as before)
+  });
+  it('meets a turning fighter inside its own length where the straight line misses it by more than that', () => {
+    const straight = missOf(intercept(from, AIM.bolt, at, vel));
+    const round = missOf(solve(from, AIM.bolt, at, vel, acc));
+    expect(straight).toBeGreaterThan(0.6); // (a TIE is 0.3 long, and hit within 0.39 of its middle)
+    expect(round).toBeLessThan(0.3);
+    expect(round).toBeLessThan(straight / 2);
+  });
+  it('is a point a bolt fired now reaches as the target does', () => {
+    const lead = solve(from, AIM.bolt, at, vel, acc);
+    expect(Math.hypot(lead.x, lead.y, lead.z) / AIM.bolt).toBeCloseTo(lead.t, 2);
+  });
+});
+
+describe('how far a lead is to be trusted (leadQuality)', () => {
+  it('is whole with no miss, nothing once the miss is as big as the shot’s forgiveness, and never outside 0 to 1', () => {
+    expect(leadQuality(0, 0.3)).toBe(1);
+    expect(leadQuality(0.27, 0.3)).toBe(0);
+    expect(leadQuality(0.1, 0.3)).toBeLessThan(leadQuality(0.05, 0.3));
+    expect(leadQuality(0.2, 3)).toBeGreaterThan(leadQuality(0.2, 0.3)); // (a big ship forgives more)
+    for (const m of [0, 0.01, 1, 1e6, -3, NaN]) expect(leadQuality(m, 0.3) >= 0 && leadQuality(m, 0.3) <= 1).toBe(true);
+  });
+});
+
+describe('the help measured in the target (helpCone, the design’s §3.5)', () => {
+  const deg = (d) => (d * Math.PI) / 180;
+  it('keeps each hand’s old answer at 20 units: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°', () => {
+    for (const [hand, yes, no] of [['mouse', 0.5, 3], ['pad', 2.5, 7], ['touch', 4.5, 11]]) {
+      const c = helpCone(hand, 0.3, 20);
+      expect(c.assist, hand).toBeGreaterThan(deg(yes));
+      expect(c.edge, hand).toBeLessThan(deg(no));
+    }
+  });
+  it('widens as the target fills the sight, in every hand, and is never under the hand’s floor', () => {
+    for (const hand of Object.keys(HELP_BY)) {
+      const far = helpCone(hand, 0.3, 50);
+      const near = helpCone(hand, 0.3, 7);
+      expect(near.assist, hand).toBeGreaterThan(far.assist);
+      expect(far.assist, hand).toBeGreaterThanOrEqual(HELP_BY[hand].floor);
+      expect(near.edge, hand).toBeGreaterThan(near.assist);
+      expect(helpCone(hand, 0, 10).assist, hand).toBe(HELP_BY[hand].floor); // (no size: the floor alone)
+    }
+  });
+  it('gives a mouse onto a fighter at the range the fight is flown about its own width, where it had 0.7°', () => {
+    const c = helpCone('mouse', 0.3, 7);
+    expect(c.assist).toBeGreaterThan(deg(1.4));
+    expect(c.assist).toBeLessThan(deg(2));
+    expect(c.nudge).toBe(false);
+  });
+  it('orders the hands: a thumb more than a pad, a pad more than a mouse; an unknown hand a mouse’s', () => {
+    const [m, p, t] = ['mouse', 'pad', 'touch'].map((h) => helpCone(h, 0.3, 15).assist);
+    expect(t).toBeGreaterThan(p);
+    expect(p).toBeGreaterThan(m);
+    expect(helpCone('stylus', 0.3, 15)).toEqual(helpCone('mouse', 0.3, 15));
   });
 });
 

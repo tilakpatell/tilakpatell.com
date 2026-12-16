@@ -1,13 +1,39 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { use3D } from '../lib/gpu';
 import { useDocumentTitle } from '../lib/hooks';
 import { wayOut } from '../components/worlds/worlds';
+import { outsideOf, setOutside } from '../runtime/imperial/outsideState';
 
 const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
 const loadDeck = () => import('../components/universe/aboard/tourDeck');
+// who the Destroyer fights from its stations: a side of the galaxy's own battles and its models
+const loadFoes = () => import('../components/galaxy/shared/capital');
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
+
+// Where the boarded Destroyer is (`&at=<system>`, the galaxy's boarding link):
+// the first Destroyer the system keeps, its world and its sun as the galaxy
+// draws them, handed to the decks' windows (runtime/imperial/outsideState).
+const destroyerIn = (node) => {
+  if (!node || typeof node !== 'object') return null;
+  if (node.kind === 'destroyer') return node;
+  for (const child of Array.isArray(node) ? node : Object.values(node)) {
+    const found = destroyerIn(child);
+    if (found) return found;
+  }
+  return null;
+};
+async function placeShip(id) {
+  const [{ systemById }, { LOOKS }] = await Promise.all([import('../components/galaxy/systems'), import('../components/galaxy/bodies')]);
+  const system = systemById(id);
+  if (!system) return setOutside(null);
+  const ship = destroyerIn(system.pieces ?? system);
+  const look = LOOKS[system.body?.look];
+  // (a Destroyer that circles its world has no fixed spot: it is taken on its circle, abeam)
+  const at = ship?.at ?? (ship ? [ship.radius ?? 120, ship.height ?? 20, 0] : [0, 30, 160]);
+  setOutside(outsideOf({ ship: { at, yaw: ship?.yaw ?? 0 }, body: system.body, sun: system.suns?.[0]?.dir, swatch: look?.swatch, air: look?.atmo?.color }));
+}
 
 // Aboard the Death Star: both battle stations walked room by room, a world
 // of its own on the runtime (../components/deathstar/inside/). Reached from
@@ -17,6 +43,21 @@ export default function DeathStarInsidePage() {
   const query = new URLSearchParams(search);
   const destroyer = query.get('ship') === 'destroyer';
   const start = query.get('view');
+  const at = destroyer ? query.get('at') : null;
+  // (the decks open once they know where the ship is: a link with no system keeps the tour's own orbit)
+  const [placed, setPlaced] = useState(at ? null : '');
+  useEffect(() => {
+    let live = true;
+    const done = () => live && setPlaced(at ?? '');
+    if (at) placeShip(at).then(done, done);
+    else setOutside(null);
+    return () => {
+      live = false;
+      setOutside(null);
+    };
+  }, [at]);
+  const ready = placed === (at ?? '');
+  const station = query.get('station'); // (a capital-ship station to board at: command, gunnery or hangar)
   const title = destroyer ? 'Aboard the Star Destroyer' : 'Aboard the Death Star';
   const way = wayOut(pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle(title);
@@ -28,7 +69,7 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {destroyer ? <Interior loadDeck={loadDeck} key={start} start={start} onLeave={back} way={way} /> : <Inside mode="page" onExit={back} />}
+            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} system={query.get('system') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
           </Suspense>
         ) : (
           <section className="shell py-16">

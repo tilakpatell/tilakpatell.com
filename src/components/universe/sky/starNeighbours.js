@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import { ASTRA_SKY_LIGHT } from './astraLight';
 import { PC_PER_DRIFT } from './catalogFrame';
 import { BAND_DRIFT } from './place';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 
 const vertexShader = /* glsl */ `
 uniform vec3 uSector, uPc, uResidents;
 uniform float uDpr;
+${SEEN_GLSL}
 varying vec3 vColour;
 varying float vBloom;
 uvec4 starHash4(uvec4 x) {
@@ -32,7 +34,9 @@ void main() {
   float flux = exp2(clamp((5.1 - mag) * .904, -11., 7.));
   float life = 1. - smoothstep(59.,79.,d);
   float energy = min(2.25,flux) * life * .55 * uResidents.x * uResidents.y;
-  if (energy < .018) {
+  // (kept only if it would pass its cut seenMag() magnitudes fainter: sky/seen.js)
+  float kept = min(2.25,exp2(clamp((5.1 - mag - seenMag()) * .904, -11., 7.))) * life * .55 * uResidents.x * uResidents.y;
+  if (kept < .018) {
     gl_Position = vec4(3.,3.,3.,1.);
     gl_PointSize = 1.;
     return;
@@ -41,7 +45,7 @@ void main() {
   float heat = t < .036 && optics.x < .53 ? .12 : clamp(.81 - t*.7 + .34*(optics.y-.5),0.,1.);
   vec3 rgb = mix(vec3(1.,.61,.34),vec3(1.,.96,.88),smoothstep(.01,.55,heat));
   rgb = mix(rgb,vec3(.58,.76,1.),smoothstep(.55,.97,heat));
-  vColour = rgb * min(energy,.62);
+  vColour = rgb * min(energy,.62) * seenTwinkle(optics.z, energy); // (its own slow twinkle: sky/seen.js)
   vBloom = clamp(flux*.2,0.,1.);
   gl_PointSize = max(1.4, uDpr * (4.15 + min(15.,2.98*pow(flux,.414))));
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(rel/d * 5095.,1.);
@@ -81,7 +85,7 @@ export function createNeighbours(universe, uDpr) {
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(125 * count * 3), 3));
   const material = skyMaterial({
     name: 'sky.neighbours', vertexShader, fragmentShader,
-    uniforms: { uSector, uPc, uResidents, uDpr }, defines: { PER_CELL: count },
+    uniforms: { uSector, uPc, uResidents, uDpr, ...seenUniforms() }, defines: { PER_CELL: count },
     blending: THREE.AdditiveBlending, transparent: true, depthTest: true,
   });
   const points = new THREE.Points(geometry, material);

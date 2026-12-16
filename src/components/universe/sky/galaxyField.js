@@ -27,6 +27,7 @@
 
 import * as THREE from 'three';
 import { DEEP_GLSL, bandWidth } from './deep';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 import { GALAXY_VOLUME_FRAG, GALAXY_VOLUME_VERT, createGalaxyTurbulence } from './galaxyVolume';
@@ -86,6 +87,7 @@ void main() {
 
 export const GALAXY_FRAG = /* glsl */ `
 uniform float uGain;
+${SEEN_GLSL}
 varying vec2 vUv;
 varying vec4 vShape;
 varying vec3 vOld;
@@ -195,7 +197,7 @@ void main() {
     }
     col *= edge;
   }
-  gl_FragColor = vec4(col * vShow.x * uGain, 1.0);
+  gl_FragColor = vec4(col * vShow.x * uGain * seenDiffuse(), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -222,7 +224,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     vertexShader: steps ? GALAXY_VOLUME_VERT : GALAXY_VERT,
     fragmentShader: steps ? GALAXY_VOLUME_FRAG : GALAXY_FRAG,
     defines: steps ? { GALAXY_STEPS: steps } : {},
-    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }) },
+    uniforms: { ...seenUniforms(), uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }) },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,

@@ -155,7 +155,9 @@ export function tinted(root, tint) {
 // high-detail file the site carries (`hq`), then the lighter one for
 // everyone. Both go through the galaxy's loader (rt.assets, lib/three/gltf),
 // which is where any asset host is resolved
-export const modelSources = (m, { strong }) => (strong && m.hq ? [`/${m.hq}`, m.url] : [m.url]);
+// (and at the ultra level alone, a part's ultra cut first where it names one, `ultra`: the same model with its own
+// maps at their own size, catalog/ultra.js's; High and under never fetch it)
+export const modelSources = (m, { strong, ultra = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), m.url];
 
 // a landmark's model scaled so its length along `along` ('x', 'y', 'z', or
 // 'max': its longest) is `metres`, its foot on y = 0 (the galaxy's models
@@ -260,7 +262,7 @@ export default {
       if (!poi) continue;
       const spots = settle(poi, l.parts, seeded(spec.seed ^ l.id.length * 7919));
       for (const part of l.parts) {
-        fetchModel(modelSources(part, { strong })).then((got) => {
+        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra' })).then((got) => {
           if (!got || gone) return;
           const model = part.tint ? tinted(got.scene, part.tint) : got.scene;
           for (const at of spots.filter((x) => x.part === part)) {

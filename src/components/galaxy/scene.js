@@ -261,6 +261,9 @@ function takeOff(sys) {
 // many of its reach (on approach)
 const NAME_CONE = 0.14;
 const NAME_NEAR = 8;
+// how deep the dark between the band's star clouds is (sky.js's setDeep: 0 as baked, 1 the faint glow toward black,
+// 2 the whole dimmed too)
+export const GALAXY_DEEP = 1.25;
 
 export async function create(canvas, ctx) {
   const { reduced, rt } = ctx;
@@ -339,6 +342,10 @@ export async function create(canvas, ctx) {
   // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
   let everySystem = null;
   const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
+  // (the dark between the band's star clouds taken toward black, the bright kept: one sky look with the Curve's and
+  // the universe map's, the owner, 2026-12-15: "both should be similar, and the same with the Star Wars galaxy";
+  // sky.js's setDeep, the galaxy's own content kept)
+  sky.setDeep(GALAXY_DEEP);
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
@@ -1157,6 +1164,7 @@ export async function create(canvas, ctx) {
     const now = performance.now();
     const g = state.stats; // (the guns as the skills have them: how fast, how hard; a rapid-fire pickup quicker still, and harder where the quickest they may fire holds it back)
     pace(CADENCE[state.kind] ?? 0.18, g.cadence * pickups.mods().delay, FASTEST, gun);
+    gun.gap *= struck.worn().cadence; // (hurt guns fire slower: shipDamage.js)
     if (!s || props.frozen || state.crash || state.jump) return;
     const arm = arms();
     if (!arm.ready(now, gun.gap)) {
@@ -1563,6 +1571,7 @@ export async function create(canvas, ctx) {
       state.ship = { ...spawn(null, a), speed: 0 };
       camQOn = false;
       state.shield = 100;
+      struck.repair(); // (a new ship: its systems whole)
       armory?.reload();
       state.lowSaid = false;
       // an Interdictor's hold doesn't survive a crash: it's gone when you're
@@ -2012,6 +2021,9 @@ export async function create(canvas, ctx) {
     if (state.keys.fire || state.fireBtn || state.pad?.fire) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
     if (struck.ionHeld()) input.boost = false; // (an ion hit: no boost, and the pulse drive held down, till it wears off)
+    // battle damage: the ship flies on what its systems have left (universe/struck.js, lib/combat/flight/shipDamage.js)
+    input.worn = struck.worn();
+    if (!input.worn.boost) input.boost = false;
     if (input.boost && input.throttle > 0 && !state.auto) {
       const f = forward(state.ship.heading);
       input.overdrive = state.space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, [f[0], 0, f[1]]);
@@ -2316,7 +2328,8 @@ export async function create(canvas, ctx) {
     pickupFx.sync(pickups.list, state.clock);
     if (pickupFx.busy) busy = true;
     if (live) {
-      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen);
+      struck.mend(dt);
+      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * struck.worn().regen);
       if (state.shield > 70) state.lowSaid = false;
       state.heat = Math.max(0, state.heat - dt / 45);
       // now and then something happens: the director, run on the system's
