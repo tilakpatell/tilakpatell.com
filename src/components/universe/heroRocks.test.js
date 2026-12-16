@@ -102,7 +102,8 @@ describe('a big body’s model', () => {
     const credits = JSON.parse(readFileSync(new URL('../../../public/models/universe/rocks/credits.json', import.meta.url), 'utf8'));
     for (const id of BODY_MODELS) {
       const record = JSON.parse(readFileSync(new URL(`../../../public/models/universe/rocks/${id}.json`, import.meta.url), 'utf8'));
-      expect(record.source.licence, id).toBe('CC-BY-4.0');
+      // (Ceres and Vesta from Dawn, NASA science data; Pallas a CC BY mesh)
+      expect(record.source.licence, id).toMatch(/^(CC0-1\.0|CC-BY-4\.0)/);
       expect(credits[id]?.authors?.length, id).toBeGreaterThan(0);
       for (const l of record.levels) expect(existsSync(new URL(`../../../public/models/universe/rocks/${l.file}`, import.meta.url)), l.file).toBe(true);
       // (the rung a big body takes on Low there: 30,000)

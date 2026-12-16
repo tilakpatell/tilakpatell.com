@@ -41,9 +41,17 @@
   },
   "vesta": {
     "source": "https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0",
-    "name": "4 Vesta, a shape model from NASA Dawn’s HAMO imaging (256,000 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "name": "4 Vesta, a shape model from NASA Dawn’s HAMO imaging (its first shell, 120,333 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
     "authors": [
       "brainbaker (https://sketchfab.com/brainbaker), from NASA Dawn data"
+    ],
+    "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
+  },
+  "ceres": {
+    "source": "https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5",
+    "name": "1 Ceres, a photogrammetric model from NASA imagery (235,158 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "Reverse Imagineering (https://sketchfab.com/wesleymjames), from NASA imagery"
     ],
     "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
   }

@@ -208,6 +208,7 @@ export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
 }
 
 const NAIF_ASTEROIDS = 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/';
+const NAIF_DAWN = 'https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/';
 const NAIF_OREX = 'https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/';
 
 // A rock's source: the kernel the site's rock is baked from, and a small one
@@ -259,46 +260,39 @@ export const ROCKS = {
       license: 'ISAS/JAXA: free to use with the credit (https://global.jaxa.jp/policy.html)',
     },
   },
-  // The belt's big bodies, from shape models published as meshes (kind: 'mesh', meshSource): Vesta from Dawn's
-  // camera, Pallas from the VLT's adaptive optics. Each is sized by its measured mean radius, as a mesh's own units
-  // are its maker's.
-  vesta: {
-    name: '4 Vesta',
-    kind: 'mesh',
-    // (`only`: the file holds the body three times, overlapping shells of 120,333, 119,616 and 16,051 triangles whose
-    // median radii differ by 3 %: the first, the whole body, alone)
-    source: { only: [0], uid: 'e47d1960d965468fbf1bfe67549039e0', file: 'vesta-dawn-hamo.glb', page: 'https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0', sha256: '8a0211f8d10cb0536082199dddd92bf202ecf9a9038a3d63ec3df7fe233991ea' },
-    // (Park et al. 2014, from Dawn's radio science and imaging: a mean radius of 262.7 km)
-    meanRadiusM: 262700,
-    licence: 'CC-BY-4.0',
-    licenceUrl: 'http://creativecommons.org/licenses/by/4.0/',
-    credit: 'Shape model: 4 Vesta from NASA Dawn HAMO imaging; mesh “Vesta DAWN HAMO 256k Poly” by brainbaker on Sketchfab (CC BY 4.0)',
-    credits: {
-      source: 'https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0',
-      name: '4 Vesta, a shape model from NASA Dawn’s HAMO imaging (its first shell, 120,333 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
-      authors: ['brainbaker (https://sketchfab.com/brainbaker), from NASA Dawn data'],
-      license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
-    },
-  },
-  // Ceres, the dwarf planet: a photogrammetric model from NASA's images of it (its maker's tags: photogrammetry,
-  // RealityCapture, NASA); its source is less fully documented than Vesta's and Pallas's, and its credit says so
+  // The belt's two largest bodies from Dawn: its global shape models of Ceres and of Vesta, implicitly connected
+  // quadrilateral models at q = 512 (3,145,728 plates each, as fine as Eros's), from the mission's camera and radio
+  // science, via NAIF. Their sizes are their kernels' own, in kilometres.
   ceres: {
     name: '1 Ceres',
-    kind: 'mesh',
-    // (`only`: three overlapping shells, 119,492, 110,952 and 4,714 triangles: the first, the whole body, alone)
-    source: { only: [0], uid: 'ea5b948e5144448c816e1b65e2ca92d5', file: 'ceres.glb', page: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5', sha256: 'c35a9c25d066d11fc95d8e2b044c9c23b4db63f016e3d604be069c8540ad3110' },
-    // (Park et al. 2016, Nature, from Dawn: a mean radius of 469.7 km)
-    meanRadiusM: 469700,
-    licence: 'CC-BY-4.0',
-    licenceUrl: 'http://creativecommons.org/licenses/by/4.0/',
-    credit: 'Shape model: 1 Ceres, “Ceres” by Reverse Imagineering (wesleymjames) on Sketchfab (CC BY 4.0), photogrammetry from NASA imagery',
+    source: { file: 'dawn_ceres_grv_icq0512_v2.bds', url: NAIF_DAWN },
+    small: { file: 'dawn_ceres_grv_icq0128_v2.bds', url: NAIF_DAWN },
+    licence: 'CC0-1.0 (NASA science data)',
+    licenceUrl: 'https://science.data.nasa.gov/about/license',
+    credit: 'Shape model: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), global ICQ model, via NAIF',
     credits: {
-      source: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5',
-      name: '1 Ceres, a photogrammetric model from NASA imagery (its first shell, 119,492 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
-      authors: ['Reverse Imagineering (https://sketchfab.com/wesleymjames), from NASA imagery'],
-      license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
+      source: `${NAIF_DAWN}dawn_ceres_grv_icq0512_v2.bds`,
+      name: '1 Ceres, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF'],
+      license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
     },
   },
+  vesta: {
+    name: '4 Vesta',
+    source: { file: 'dawn_vesta_grv_icq0512_v1.bds', url: NAIF_DAWN, sha256: 'cc48d28208a4b405687b8ee921749d9392d8c93da8d2eb6c19aa2226666c17d6' },
+    small: { file: 'dawn_vesta_grv_icq0128_v1.bds', url: NAIF_DAWN },
+    licence: 'CC0-1.0 (NASA science data)',
+    licenceUrl: 'https://science.data.nasa.gov/about/license',
+    credit: 'Shape model: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), global ICQ model, via NAIF',
+    credits: {
+      source: `${NAIF_DAWN}dawn_vesta_grv_icq0512_v1.bds`,
+      name: '4 Vesta, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF'],
+      license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
+    },
+  },
+  // A big body from a shape model published as a mesh (kind: 'mesh', meshSource): Pallas, from the VLT's adaptive
+  // optics. It is sized by its measured mean radius, as a mesh's own units are its maker's.
   pallas: {
     name: '2 Pallas',
     kind: 'mesh',
