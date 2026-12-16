@@ -4,10 +4,12 @@
 // the old side's Astra draws from: Astra's own nav places them (`place` as
 // the cover proof's), with no Astra renderer behind it.
 //
-// The sky here is three's TSL SkyMesh, drawn in the eye's local frame, until
-// the air lane's air is in TSL; above 150 km it is left out (space). The
+// The air is the air lane's (src/astra/atmosphere/nodes.js, a march per
+// pixel in TSL): the sky on a dome round the eye, the air between the eye
+// and the ground (applyAir, before the film), the sky's light as the
+// ground's only fill, and the sun's colour where it reaches the eye. The
 // ground is one plain physically based material until the ground layers'
-// surface is plugged in: this page proves the geometry and its cost.
+// surface is plugged in.
 //
 //   ?at=<address>&side=new&tier=ultra|low&elevate=<Astra's switches>
 //   window.proof: as ./host.js's (place, settled, time, frames, ready, terrain, errors), and picture() → a PNG data URL
@@ -19,8 +21,15 @@ import { makeNav, startDate } from './src/nav.js';
 import { lookup } from './src/expedition.js';
 import { astraWorld } from './src/planet/astraWorld.js';
 import { createGround } from './src/planet/mesh.js';
-import { DirectionalLight, HemisphereLight, Matrix3, Matrix4, NeutralToneMapping, PerspectiveCamera, Quaternion, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
-import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+import { airOf } from './src/atmosphere/medium.js';
+import { createAirNodes } from './src/atmosphere/nodes.js';
+import * as THREE from 'three/webgpu';
+import * as tsl from 'three/tsl';
+
+const { BackSide, DirectionalLight, Matrix3, Matrix4, Mesh, MeshBasicNodeMaterial, NeutralToneMapping, PerspectiveCamera, Scene, SphereGeometry, Vector3, WebGPURenderer } = THREE;
+const { float, length, normalize, normalWorld, output, positionWorld, vec4 } = tsl;
+// the sun's light at the top of the air, in the scene's units (the grey card's exposure is the film's)
+const SUN = 3.2;
 
 const q = new URLSearchParams(window.location.search);
 const tau = q.get('tier') === 'low' ? 4 : 1;
@@ -40,13 +49,8 @@ try {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(43, 1, 0.05, 2e8);
-  const sun = new DirectionalLight(0xfff4e6, 3.2);
-  const skyLight = new HemisphereLight(0x9cb8e0, 0x4a4036, 0.55);
-  scene.add(sun, sun.target, skyLight);
-  const skyScene = new Scene(), skyCamera = new PerspectiveCamera(43, 1, 1, 1e5);
-  const sky = new SkyMesh();
-  sky.scale.setScalar(5e4);
-  skyScene.add(sky);
+  const sun = new DirectionalLight(0xffffff, SUN);
+  scene.add(sun, sun.target);
 
   const tables = catalogs(assets);
   const s = { o: earth, date: startDate, rate: 0, stars: 1.55, exposure: 0.84, quality: 1, dpr: 1, clouds: false, fov: 43, speed: 1, offset: 0, labels: false, orbits: false, graphics: 'Ultra', motion: 'Still', saved: [], log: [], worlds: true, audio: false, hidden: true };
@@ -58,8 +62,21 @@ try {
   if (!o) throw new Error(`no world at ${q.get('at')}`);
   const profile = { k: o.k, seed: o.seed, radiusKm: o.r, climate: o.eq || o.temp || 0 };
   const cores = navigator.hardwareConcurrency || 4;
+  const level = tau > 1 ? 'low' : 'ultra';
+  const air = createAirNodes({ THREE, tsl }, airOf({ radiusKm: o.r }), { level });
+  // the sky on a dome round the eye (the camera at the origin: a dome vertex's world place is its direction)
+  const dome = new Mesh(new SphereGeometry(1e5, 64, 32), new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false }));
+  dome.material.colorNode = air.sky(normalize(positionWorld));
+  dome.frustumCulled = false;
+  const skyScene = new Scene();
+  skyScene.add(dome);
   const ground = createGround({
     world: astraWorld(profile), profile, elevate, tau,
+    // the ground's only fill is the sky's light on it; the air lies between it and the eye, before the film
+    extend: (material) => {
+      material.emissiveNode = air.skyLight(normalWorld).mul(material.colorNode ?? tsl.materialColor).mul(float(SUN / Math.PI));
+      material.outputNode = vec4(air.applyAir(output.rgb, normalize(positionWorld), length(positionWorld).div(1000)), output.a);
+    },
     makeWorker: () => new Worker(new URL('./src/planet/build.worker.js', import.meta.url), { type: 'module' }),
     workers: Math.max(2, Math.min(6, cores - 1)), maxInFlight: 24,
   });
@@ -94,7 +111,6 @@ try {
   proof.terrain = true;
 
   const m3 = new Matrix3(), m4 = new Matrix4(), vx = new Vector3(), vy = new Vector3(), vz = new Vector3(), upV = new Vector3();
-  const toLocal = new Quaternion(), Y = new Vector3(0, 1, 0);
   const finish = async () => {
     if (gl.backend.device) await gl.backend.device.queue.onSubmittedWorkDone();
     else { const g = gl.backend.gl; g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }
@@ -124,21 +140,14 @@ try {
       const light = v.light.clone().applyMatrix3(m3).normalize();
       sun.position.copy(light).multiplyScalar(1e6);
       upV.set(eye[0], eye[1], eye[2]).normalize();
-      skyLight.position.copy(upV);
+      // the eye's height over the datum from float64, in km, as the air asks
+      air.update({ up: upV, altKm: (Math.hypot(eye[0], eye[1], eye[2]) - m) / 1000, sun: light });
+      sun.color.copy(air.sunColour.value);
       ground.update({ eye, camera, heightPx: v.h });
-      // the sky in the eye's local frame (its up is +Y), the star turned the same way
-      toLocal.setFromUnitVectors(upV, Y);
-      skyCamera.quaternion.copy(toLocal).multiply(camera.quaternion);
-      skyCamera.fov = camera.fov;
-      skyCamera.aspect = camera.aspect;
-      skyCamera.updateProjectionMatrix();
-      skyCamera.updateMatrixWorld(true);
-      sky.sunPosition.value.copy(light).applyQuaternion(toLocal);
       const timing = proof.timing;
       const t0 = performance.now();
       gl.autoClear = true;
-      if (v.clearance * o.r < 150) gl.render(skyScene, skyCamera);
-      else gl.clear();
+      gl.render(skyScene, camera);
       gl.autoClear = false;
       gl.clearDepth();
       gl.render(scene, camera);
