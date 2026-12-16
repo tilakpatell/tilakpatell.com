@@ -1,6 +1,6 @@
 # Credits
 
-[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 278 3D models from 140 artists on Sketchfab, 215 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
+[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 282 3D models from 140 artists on Sketchfab, 215 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
 
 > **Made something here and I've missed you, got your name wrong, or you'd like it taken down?** Message me at [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell) and I'll fix it straight away, or open a pull request.
 
@@ -48,6 +48,10 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | [Realistic HD Black spruce (34/38)](https://sketchfab.com/3d-models/005a861735254a8fb416c7deb58a3198) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Black spruce, standing dead mature tree, on generated planets |
 | [Realistic HD Black spruce (37/38)](https://sketchfab.com/3d-models/8422cbfa49cd4e258ab93f072cd1b9d5) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Black spruce, broken trunk base, on generated planets |
 | [Realistic HD Black spruce (5/38)](https://sketchfab.com/3d-models/8ebbff34d0be40498308eeca5b6ddb2f) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Black spruce, old open-grown tree, on generated planets |
+| [Realistic HD Male fern (10/50)](https://sketchfab.com/3d-models/5b2ca5a034be4a0cac63fa4e213e9589) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Male fern, clump on the forest floor, on generated planets |
+| [Realistic HD Male fern (33/50)](https://sketchfab.com/3d-models/0a156f4459bf47eba0b8e3520ccf0732) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Male fern, clump on the forest floor, on generated planets |
+| [Realistic HD Male fern (6/50)](https://sketchfab.com/3d-models/41ebb0b4e60d4df9894826dde7914ba5) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Male fern, clump on the forest floor, on generated planets |
+| [Realistic HD Male fern (8/50)](https://sketchfab.com/3d-models/f3c8cac4f45b48c88fdb20d1a80133ba) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Male fern, clump on the forest floor, on generated planets |
 | [Realistic HD Northern red oak (133/138)](https://sketchfab.com/3d-models/50e11bc3b82d4662afe550ff7ac5bea8) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Northern red oak, standing dead trunk, on generated planets |
 | [Realistic HD Northern red oak (137/138)](https://sketchfab.com/3d-models/b71023d11f3844fe8b80bd2776dac052) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Northern red oak, stump and roots, on generated planets |
 | [Realistic HD Northern red oak (20/138)](https://sketchfab.com/3d-models/28957f61f8cb4a93997fc11e52146d98) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Northern red oak, mature open-grown tree, summer, on generated planets |

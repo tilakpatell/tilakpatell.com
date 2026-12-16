@@ -1,0 +1,156 @@
+{
+ "species": "Male fern",
+ "latin": "Dryopteris filix-mas",
+ "author": "PlantCatalog",
+ "licence": "CC BY 4.0",
+ "sizes": [
+  4096,
+  2048
+ ],
+ "materials": {
+  "1": {
+   "cutout": false,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "dryopteris-stalk": {
+   "cutout": false,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 8192,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "dryopteris-trunk": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "dryopteris-scale": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 512,
+   "sizes": [
+    2048
+   ]
+  },
+  "left-2": {
+   "cutout": true,
+   "roughness": 0.858,
+   "normal": true,
+   "source": 4096,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "right-2": {
+   "cutout": true,
+   "roughness": 1,
+   "normal": true,
+   "source": 4096,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "01": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 256,
+   "sizes": [
+    2048
+   ]
+  },
+  "02": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 256,
+   "sizes": [
+    2048
+   ]
+  },
+  "03": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 256,
+   "sizes": [
+    2048
+   ]
+  },
+  "04": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 256,
+   "sizes": [
+    2048
+   ]
+  }
+ },
+ "forms": {
+  "clump-1": {
+   "role": "clump on the forest floor",
+   "source": "41ebb0b4e60d4df9894826dde7914ba5",
+   "triangles": {
+    "near": 23292,
+    "mid": 5725,
+    "far": 1239
+   },
+   "height": 0.36,
+   "spread": 0.82,
+   "foot": -0.02
+  },
+  "clump-2": {
+   "role": "clump on the forest floor",
+   "source": "f3c8cac4f45b48c88fdb20d1a80133ba",
+   "triangles": {
+    "near": 23290,
+    "mid": 5752,
+    "far": 1254
+   },
+   "height": 0.7,
+   "spread": 1.35,
+   "foot": -0.02
+  },
+  "clump-3": {
+   "role": "clump on the forest floor",
+   "source": "5b2ca5a034be4a0cac63fa4e213e9589",
+   "triangles": {
+    "near": 23347,
+    "mid": 5762,
+    "far": 1249
+   },
+   "height": 1.09,
+   "spread": 1.74,
+   "foot": -0.03
+  },
+  "clump-4": {
+   "role": "clump on the forest floor",
+   "source": "0a156f4459bf47eba0b8e3520ccf0732",
+   "triangles": {
+    "near": 23298,
+    "mid": 5685,
+    "far": 1318
+   },
+   "height": 1.85,
+   "spread": 1.04,
+   "foot": 0.52
+  }
+ }
+}

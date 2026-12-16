@@ -66,6 +66,16 @@ export const SPECIES = {
       { slug: 'rosette', uid: '1a0da8faf2c54e65a1d8eb39151b914e', title: 'Realistic HD Beaked yucca (22/30)', role: 'young rosette, no flower' },
     ],
   },
+  // the forest floor's fern (Astra's generated forests, sourced.js's BIOME_HERBS): planted by the hundred, so light
+  'male-fern': {
+    name: 'Male fern', latin: 'Dryopteris filix-mas', ...PLANT_CATALOG, levels: { near: 24000, mid: 6000, far: 1200 },
+    forms: [
+      { slug: 'clump-1', uid: '41ebb0b4e60d4df9894826dde7914ba5', title: 'Realistic HD Male fern (6/50)', role: 'clump on the forest floor' },
+      { slug: 'clump-2', uid: 'f3c8cac4f45b48c88fdb20d1a80133ba', title: 'Realistic HD Male fern (8/50)', role: 'clump on the forest floor' },
+      { slug: 'clump-3', uid: '5b2ca5a034be4a0cac63fa4e213e9589', title: 'Realistic HD Male fern (10/50)', role: 'clump on the forest floor' },
+      { slug: 'clump-4', uid: '0a156f4459bf47eba0b8e3520ccf0732', title: 'Realistic HD Male fern (33/50)', role: 'clump on the forest floor' },
+    ],
+  },
 };
 // level → the share of the source's triangles kept, and the most a form may hold at it
 // `split` is what a thinned level's triangles go to (leaves, twigs, wood), where the form has that many
@@ -131,7 +141,8 @@ export function split(have, want, parts) {
 
 /** The triangles a level keeps of a form with `source` triangles. */
 // (a level keeps at least 600 triangles, or all a small form has: a stump's far level is still a stump)
-export const kept = (source, level) => Math.max(Math.min(source, 600), Math.min(LEVELS[level].most, Math.round(source * LEVELS[level].share)));
+// (a species may set its own most a level, `levels`: a herb planted by the hundred is lighter than a tree)
+export const kept = (source, level, own = null) => Math.max(Math.min(source, 600), Math.min(own?.[level] ?? LEVELS[level].most, Math.round(source * LEVELS[level].share)));
 /** The sizes a map of `native` pixels a side is written at: every size up to its own, or the smallest alone when it is under them all. */
 export const sizesFor = (native) => { const fit = SIZES.filter((size) => size <= native); return fit.length ? fit : [SIZES[SIZES.length - 1]]; };
 /** A material's file stem: its name without the author's species prefix, lower case, dashes. */
@@ -224,7 +235,7 @@ async function pack(kind) {
       for (const node of doc.getRoot().listNodes()) { const mesh = node.getMesh(); if (mesh) { transformMesh(mesh, node.getWorldMatrix()); node.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); } }
       for (const n of doc.getRoot().listNodes()) if (!n.getMesh()) n.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
       // whole pieces are kept, so a thinned level aims a little under its most and never lands over it
-      const source = tris(doc), most = kept(source, level), want = most < source ? Math.floor(most * 0.97) : most;
+      const source = tris(doc), most = kept(source, level, s.levels), want = most < source ? Math.floor(most * 0.97) : most;
       if (want < source) {
         // a crown is thousands of separate leaf sprays and twigs, which no edge collapse can thin: a share of
         // them is kept whole, each kept leaf spray grown so the crown keeps its cover (thinned); wood is
