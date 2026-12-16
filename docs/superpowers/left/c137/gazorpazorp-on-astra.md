@@ -11,6 +11,18 @@ Gazorpazorp is the Rick and Morty lane's one pilot world (the owner, 2026-12-16:
 5. **The ground layered by cause**, as any of Astra's worlds of its kind: the style sets the mineral colour, the air and the haze, never a simplified three-material table.
 6. **Every model a photograph of itself**: a model with a colour map alone (one roughness, no relief) and flat cartoon colours is retextured from its own mesh and UVs by Meshy (the meshy-rm-worlds script of branch claude/rm-gazorpazorp-maps, 10 credits each), its colours kept as faded paint on real stone and metal; the owner's file is kept beside it. Baking maps from a cartoon colour map only outlines its patches: it is not enough.
 
+## What the show establishes, and how the world is mapped from it
+
+Researched 2026-12-16 (the owner: "research the actual universe … to understand how to structure it and map it"). The source is the lane's atlas entry 20 (`docs/superpowers/evidence/rm-atlas/worlds/20-gazorpazorp.txt` on branch `claude/wizardly-heisenberg-pmemhp`, two screenshots of S01E07 "Raising Gazorpazorp" read and checked by a second reader). The fan wiki refused automated reads (HTTP 402), and nothing was filled in from memory.
+
+- **The surface, the men's wasteland:** a nearly level plain of orange dust and desert pavement (`#dc9030`), paler dry-lake flats (`#eb9e32`), tilted sandstone shelves with banded cliffs and low mesas 10 to 40 m high (`#bd5c27`), buttes on the horizon, boulder fields with maroon undersides (`#632010`), about a dozen dark agave-like rosettes per view, some with a thin flowering stalk (`#453732`), and one dark olive alkaline seep (`#7f6028`). **No dunes and no channels.** Astra's ground at the spot today is low dunes: the spot or the relief should be moved to a level plain with shelves.
+- **The sky:** one hue family, amber at the zenith (`#e7b02f`), a pale yellow band (`#e9e37e`) where the low sun hides in haze, orange at the horizon (`#e98e1c`), thin streak clouds, no blue and no sun disc. A very large dark red-brown banded body with crimson streaks (`#a44211`, `#dd5346`) fills a corner: the world is its moon or its close twin. The text places it "in the Andromeda system".
+- **The landmark:** a giant carved stone head floating over the desert, flat underneath, with long wavy locks, open mouth and pointed teeth, a chin beard, grey-tan (`#c1a492`). It drops machines and hides the women's technology. It should be made as weathered carved stone with tool marks and soot-dark ports, casting a real shadow.
+- **The women's city is underground**, in an ochre cavern lit by shafts: floors of mint and aqua nested ovals in cream paving, a cream monument with a tall fin and peach shell reliefs, a lime glass colonnade, a giant salmon mushroom canopy, a domed shop. The walkable site stands its gate on the surface as the city's way in, which the flight keeps.
+- **People:** tall Gazorpian women with a second pair of arms raised from the head; the men, brutish, outside. Mar-Sha and Morty Jr. are the named ones.
+
+How the pilot is mapped from this, in order: the gate on a level flat (not a dune crest); a tilted shelf and a mesa near it; boulder fields (the Namaqualand scans already used) and rosettes; the seep; the floating head over the plain between the gate and the landing; the giant in the sky. The cavern city is a second look, after the surface is right.
+
 ## What is left
 
 Gazorpazorp is drawn by Astra since 2026-12-16 ([the record](../../landed/c137/2026-12-16-gazorpazorp-is-drawn-by-astra.md)). What its row's `needs` said before it went on, and what its first pictures showed, in order:
