@@ -10,3 +10,5 @@ Coruscant's three tower kinds are buildings with real surfaces now (`src/lib/lan
 - **The night, judged.** Night's light (`night` in the row) and the traffic's strength, spacing and heights were set on software frames with no bloom. Stars are not drawn on an authored world's dome; the moon is a disc alone.
 - **Collision.** A model is taller and wider than the code-built shape whose footprint (`leafMesh.js`'s `SOLID`) a ship still meets; the megablock most of all.
 - **A real GPU.** Every picture so far is software GL at 960 by 540.
+- **The Senate and the Temple close up.** At true size (2,100 m and a kilometre tall) the owner's models are seen at four and six times the scale they were cut for: the Senate's ultra cut (160,000 triangles, 8K) holds from the air, the Temple's (35,653 triangles, 2K maps) does not hold close up. Each wants its detail raised from its own mesh and maps (the owner's rule: improved from its own, not regenerated), and wear and clutter at its foot. Their plazas (`SITE_LAYERS.coruscant`) are still shaped for the old size.
+- **The lamps.** Two point lights a landmark, scaled with its size, unseen on a real GPU.

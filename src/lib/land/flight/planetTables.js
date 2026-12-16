@@ -269,7 +269,9 @@ const GALAXY = [
       biome('works', [0.8, 0.3], -40, [level(), channels(900, 60, 0.1)]),
       biome('plateau', [0.3, 0.7], 0, [level(), mesas(1200, 30, 0.5, 0.02)]),
     ],
-    pois: [poi('senate', 'The Senate', [0, 0], 300, 120, -30), poi('jedi-temple', 'The Jedi Temple', [1400, -600], 260, 100, 50), poi('platform', 'A landing platform', [-800, 500], 60, 30, 100)],
+    // (at the planet's true size, 2026-12-16, docs/superpowers/specs/2026-12-16-coruscant-mapped.md: the Senate's dome
+    // over 2 km across, the Temple a kilometre tall and 6 km north of it in its own precinct, the platform clear of both)
+    pois: [poi('senate', 'The Senate', [0, 0], 1250, 300, -30), poi('jedi-temple', 'The Jedi Temple', [0, -6000], 800, 300, 50), poi('platform', 'A landing platform', [-1900, 900], 60, 30, 100)],
     // (met at night, the owner, 2026-12-16: "fix the lighting and coruscant at night? It's also a enucompolis": the
     // sky near black over a horizon the city's own glow lifts, a moon for the key, and the city the light)
     palette: { low: '#4a3a3e', high: '#6a5a5e', rock: '#3a2e30', accent: '#ff9a50', skyLow: '#4a3226', skyHigh: '#060912' },
@@ -282,8 +284,8 @@ const GALAXY = [
     // the galaxy's film-made models (galaxy/surface/catalog), standing at their places; `hq` is the
     // high-detail file the site carries too, for a strong machine
     landmarks: [
-      landmark('senate', 'senate', [part('senate.lod1', 460, 1, { centre: true, hq: 'models/galaxy/surface/senate.ultra.glb' })]),
-      landmark('jedi-temple', 'jedi-temple', [part('jeditemple.lod1', 420, 1, { centre: true, yaw: Math.PI, hq: 'models/galaxy/surface/jeditemple.glb' })]),
+      landmark('senate', 'senate', [part('senate.lod1', 2100, 1, { centre: true, hq: 'models/galaxy/surface/senate.ultra.glb' })]),
+      landmark('jedi-temple', 'jedi-temple', [part('jeditemple.lod1', 1275, 1, { centre: true, yaw: Math.PI, hq: 'models/galaxy/surface/jeditemple.glb' })]),
     ],
     // the city's nearest towers (lib/three's instanced pools: one draw)
     hero: { url: '/models/galaxy/surface/corutower.glb' },

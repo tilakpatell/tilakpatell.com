@@ -273,10 +273,10 @@ export default {
             obj.position.set(at.x, field.heightAt(at.x, at.z) + (part.lift ?? 0), at.z);
             ground.root.add(obj);
             house?.adopt(obj);
-            // (met at night, a landmark stands in its own light: two lamps at its foot, either side)
+            // (met at night, a landmark stands in its own light: two lamps at its foot, either side, as strong as it is large)
             if (spec.night?.lamps && !spec.astra)
               for (const side of [-1, 1]) {
-                const lamp = new THREE.PointLight('#ffd9a8', spec.night.lamps, part.metres * 3, 1);
+                const lamp = new THREE.PointLight('#ffd9a8', (spec.night.lamps * part.metres) / 460, part.metres * 3, 1);
                 lamp.name = 'flight-lamp';
                 lamp.position.set(obj.position.x + side * part.metres * 0.55, obj.position.y + part.metres * 0.12, obj.position.z + side * part.metres * 0.35);
                 ground.root.add(lamp);

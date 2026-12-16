@@ -35,13 +35,13 @@ The planet is 6,120 km in radius and the map is laid on it (the owner: “they a
 
 | place | district | at (x, z), m | on the planet | level | state |
 | --- | --- | --- | --- | --- | --- |
-| The Galactic Senate | Federal District | 0, 0 | 30.000° N, 60.000° W | 5127 | stands, at 460 m across; true size is a dome over 2 km with a kilometre of offices round it |
+| The Galactic Senate | Federal District | 0, 0 | 30.000° N, 60.000° W | 5127 | stands at its size: the owner's model 2,100 m across, its ground 1,250 m round; lamps at night |
 | The Senate Plaza and the Avenue of the Core Founders | Federal District | 0, −1,600 | 30.015° N, 60.000° W | 5127 | to build: the plaza before the dome, statues down the avenue |
 | Monument Plaza (Umate, the last peak) | Federal District | 0, −5,000 | 30.047° N, 60.000° W | 5127 | to build: a kilometre south of the Temple, the one bare rock through the floor |
-| The Jedi Temple, in its low-rise precinct | Temple Precinct | 0, −6,000 | 30.056° N, 60.000° W | 5127 | stands, at 420 m, 1.5 km from the Senate; true size is 1 km tall over low roofs so it rules the skyline for kilometres |
+| The Jedi Temple, in its low-rise precinct | Temple Precinct | 0, −6,000 | 30.056° N, 60.000° W | 5127 | stands at its size and place: the owner's model a kilometre tall, 6 km north of the Senate; lamps at night. Its precinct's low roofs are the Cities lane's |
 | The Processional Way | Temple Precinct | 0, −5,500 | 30.051° N, 60.000° W | 5127 | to build: the avenue to the Temple's steps (the ground site has it) |
 | 500 Republica | Federal District | −3,200, −800 | 30.007° N, 60.035° W | 5127 and 1,000 storeys up | to place: the ground site's model; 53 skydocks |
-| A landing platform | Federal District | −800, 500 | 29.995° N, 60.009° W | 5127 | stands |
+| A landing platform | Federal District | −1,900, 900 | 29.995° N, 60.009° W | 5127 | stands |
 | Sah'c Town (sector H−46) | borders the Federal District | −3,500, 3,500 | 29.967° N, 60.038° W | 5127 | to place: a canyon lined with towers and a maglev |
 | The Financial District (30 km²) | east of the Federal District | 7,500, 0 | 30.000° N, 59.919° W | 5127 | the Cities lane's: banks' towers, the densest and tallest |
 | The Works | beyond the Financial District | 15,000, 2,500 | 29.977° N, 59.838° W | 5127 down | to place the ground site's stacks; the Cities lane's ground: flat, burnt out, smoke |
@@ -63,7 +63,7 @@ The planet is 6,120 km in radius and the map is laid on it (the owner: “they a
 | The Southern Underground | 82° S | old tunnels down to the bedrock |
 | Sectors by coordinates | a grid of 10° of longitude by 10° of latitude, lettered west to east and numbered north to south | the Federal District's is its own; H-46 is Sah'c Town's by name alone |
 
-**Sizes.** The site's rule is one true scale. The Senate stands at 460 m where its dome is over 2 km, and the Temple at 420 m, 1.5 km from the Senate, where it is 1 km tall and kilometres off. Bringing both to size, and the Temple to its place north of the Senate with Monument Plaza and the Processional Way between, changes the owner's row (`planetTables.js`: the two places and their landmarks' metres) and is the next change after this one, on his GPU's picture of it.
+**Sizes.** The site's rule is one true scale. Until this change the Senate stood at 460 m and the Temple at 420 m, 1.5 km apart; both are the owner's models still, drawn at their size and in their places (`planetTables.js`: the two places, their landmarks' metres, the platform moved clear; the ground's version is 9 for it, so what a visitor built there is set down again). At that size the Temple's model (35,653 triangles, 2K maps) is coarse close up: it wants its detail raised from its own mesh, which is written as left.
 
 **A level's height.** 5,127 levels cannot each be a storey (that is 15 to 20 km of city). Here a level is a deck of the megastructure: the surface, Level 5127, is the flight's floor; a hundred levels is about 300 m in the upper city, so the towers' crowns stand near Level 5330 and Level 1313 is drawn as one deck at the foot of its portal, not 11 km down.
 

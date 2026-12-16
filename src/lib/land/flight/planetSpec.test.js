@@ -142,7 +142,8 @@ describe('planetSpecOf', () => {
 // (3: the generated planets' ground, which this hash does not read: the fifty's is as it was)
 // (4: the generated planets' biomes and climate their own; the fifty's ground as version 2's)
 // (5: Astra's generated relief. The seeded thirteen keep the same plane as well.)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc' };
+// (9: Coruscant's places at the planet's true size: the Senate's ground 1,250 m round, the Temple 6 km north)
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '9db322ec' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
@@ -174,8 +175,8 @@ describe('TERRAIN_VERSION', () => {
 // the original fields, life and clutter kits for each handcrafted map.
 // (Measured again, 081c4df7 before, when the row `cronenberg` took its atlas
 // name, Earth C-137: its one changed field; no ground, life or kit moved.)
-// (2026-12-16, at the owner's word, "coruscant at night": Coruscant's two sky colours alone moved, dusk's to night's)
-const ROSTER_LOCK = 'dfee1ba2';
+// (2026-12-16, at the owner's word, "coruscant at night": Coruscant's two sky colours moved, dusk's to night's, and its places and their landmarks to the planet's true size)
+const ROSTER_LOCK = '40631f42';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
