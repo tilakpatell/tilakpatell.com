@@ -11,7 +11,7 @@ Tatooine is the example custom world: a standalone, photoreal world built from s
   - The address names a viewpoint: `?view=pan|near|km|crest|orbit`, overridden by `x`, `z`, `eye` (metres above the ground), `yaw`, `pitch` and `q=ultra|high|mid|low`. These are the land's proof views.
 - `src/tatooine/` — the standalone world. `fence.test.js` fails on any import from outside three.js, `src/tatooine/` and Astra's generator modules (`src/astra/*.js`). The land lane owns the scene, the route, the ground and the fence ([its design](https://github.com/tilakpatell/tilakpatell.com/issues/3001#issuecomment-7775388731)).
 - `src/tatooine/land/` — the ground.
-  - `ground.js` (tested): `tatooineGround(x, z)` returns `[height, nx, ny, nz]`, the ground everything stands on, the same for every player (seed 1977). It is the height field plus the detail the vertices carry, from 24 m down to 0.75 m. The shader adds finer detail, down to about 5 cm, to the normal alone.
+  - `ground.js` (tested): `tatooineGround(x, z)` returns `[height, nx, ny, nz]`, the ground everything stands on, the same for every player (seed 1977). `tatooineHeight(x, z)` is the height alone, for the light lane's `light.setGround`. `groundAllows(kind, x, z)` is its herds' `allowed`, decided by slope until the bake's masks arrive. It is the height field plus the detail the vertices carry, from 24 m down to 0.75 m. The shader adds finer detail, down to about 5 cm, to the normal alone.
   - `field.js` (tested): the height field. It covers 24,576 m square at 2,049² samples, read by a Catmull-Rom bicubic with its gradient, and past its edge it eases to its rim's height.
   - `noise.js` (tested): value noise with an analytic gradient on a 32-bit integer hash, and its octave sums. Each has a GLSL twin that hashes the same way.
   - `lod.js` (tested): a CDLOD quadtree. Patches are 16 m at level 0, up to a 65,536 m root, with level `l` reaching 48·2^l m. Vertices morph to the parent's grid over the last 30% of a level's reach. The tests hold that the patches tile the root, that neighbours are within one level, and that the morph is whole at a level's edge, so no crack.
@@ -23,6 +23,6 @@ Tatooine is the example custom world: a standalone, photoreal world built from s
   - `testLand.js` (tested): slice 1's stand-in land until the bake replaces it. It has a hardpan with mounds and a berm at the landing, linear dunes past 5 km with slip faces at 32°, and mesas to the north-east.
 - `src/tatooine/world/` — the scene.
   - `world.js` is `createTatooineWorld({ canvas, view })`: the WebGL2 renderer (reversed depth), the camera (0.1 m to 60 km), the ground, the frame loop and flight by keys and drag.
-  - It lights the scene with the light lane's `createTatooineLight` when its module is in the build, found by `import.meta.glob`. Until then a plain sun and sky stand in.
+  - It lights the scene with the light lane's `createTatooineLight`, and peoples it with its `createLife`, when their modules are in the build, found by `import.meta.glob`. Until then a plain sun and sky stand in.
   - Its dev hook is `window.__tatooine__` (`frames`, `patches`, `view`, and `snap()`, which draws a frame and returns it as a PNG data URL). It is set in dev and with `?proof` in the address.
   - `view.js` (tested) holds the named viewpoints, reading a view from the address, and the flight step.

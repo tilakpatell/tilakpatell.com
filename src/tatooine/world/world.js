@@ -5,12 +5,13 @@
 // sun and sky light the ground so the land can be judged.
 
 import * as THREE from 'three'
-import { groundWorld } from '../land/ground.js'
+import { groundAllows, groundWorld, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
 import { fly, lookDirection } from './view.js'
 
 // the light lane's module, if it is in this build (an empty map until it lands)
 const SKY = import.meta.glob('../sky/light.js')
+const LIFE = import.meta.glob('../life/draw.js')
 
 function standInLight(scene) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.2)
@@ -40,6 +41,11 @@ export async function createTatooineWorld({ canvas, view }) {
     ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine' })
     : standInLight(scene)
   light.applyAir(drawn.material, { ground: true })
+  light.setGround?.(tatooineHeight)
+  const loadLife = load && LIFE['../life/draw.js']
+  const life = loadLife
+    ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
+    : null
 
   const state = { ...view }
   const keys = new Set()
@@ -94,6 +100,7 @@ export async function createTatooineWorld({ canvas, view }) {
     if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     place()
     light.update(now / 1000, dt)
+    life?.update(now / 1000, dt, camera, light.state, light.heat)
     hook.patches = drawn.update(camera)
     renderer.render(scene, camera)
     hook.frames++
@@ -109,6 +116,7 @@ export async function createTatooineWorld({ canvas, view }) {
       canvas.removeEventListener('pointerdown', press)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
+      life?.dispose()
       light.dispose?.()
       drawn.dispose()
       renderer.dispose()

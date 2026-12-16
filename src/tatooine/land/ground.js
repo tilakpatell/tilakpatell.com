@@ -49,3 +49,17 @@ export function groundWorld() {
 export function tatooineGround(x, z, out = [0, 0, 0, 0]) {
   return groundWorld().sample(x, z, out)
 }
+
+const one = [0, 0, 0, 0]
+/** The ground's height alone, metres at (x, z): what the light lane's devils and life stand on (`light.setGround`). */
+export const tatooineHeight = (x, z) => tatooineGround(x, z, one)[0]
+
+// The steepest ground each kind will stand on, degrees. Until the bake's class
+// masks (slice 2) say where the pan's wet margin and the cliffs are, slope decides.
+export const STEEPEST = Object.freeze({ bantha: 18, dewback: 24, 'womp-rat': 30, 'carrion-bird': 90 })
+
+/** Whether a kind may stand at (x, z): the light lane's herds ask it (`allowed`). */
+export function groundAllows(kind, x, z) {
+  const ny = tatooineGround(x, z, one)[2]
+  return Math.acos(Math.min(1, ny)) * (180 / Math.PI) <= (STEEPEST[kind] ?? 20)
+}

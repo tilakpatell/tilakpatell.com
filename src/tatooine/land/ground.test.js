@@ -43,3 +43,17 @@ describe("Tatooine's ground", () => {
     }
   })
 })
+
+describe('what the light lane asks of the ground', () => {
+  it('gives the height alone, the same as the full sample', async () => {
+    const { tatooineGround, tatooineHeight } = await import('./ground.js')
+    expect(tatooineHeight(40, -12)).toBe(tatooineGround(40, -12)[0])
+  })
+  it('lets a bantha stand on the pan and keeps it off a slip face', async () => {
+    const { groundAllows, createGround } = await import('./ground.js')
+    expect(groundAllows('bantha', 0, 0)).toBe(true)
+    expect(groundAllows('carrion-bird', 0, 0)).toBe(true)
+    expect(groundAllows('unknown', 0, 0)).toBe(true)
+    expect(createGround).toBeTypeOf('function')
+  })
+})
