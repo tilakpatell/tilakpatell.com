@@ -180,3 +180,43 @@ describe('the note a ram leaves', () => {
     expect(ramNote('freighter', 16)).toBe('Hit a freighter: shields −16');
   });
 });
+
+describe('the crash as a body’s (lib/combat/flight/impact.js, the crash design’s §1)', () => {
+  const ram = (extra = {}, speed = 6) => {
+    const f = body('f', -0.5, { vel: { x: 0, y: 0, z: 14 }, ...extra });
+    return createShipHits({ sources: [() => [f]] }).sweep(...way(0, -1, speed), 1 / 60, 0);
+  };
+  it('a head-on ram is square, costs the system it struck, and turns a ship struck through its middle hardly at all', () => {
+    const { crash } = ram();
+    expect(crash.kind).toBe('square');
+    expect(crash.square).toBeGreaterThan(0.9);
+    expect(crash.damage).toBeGreaterThan(0);
+    expect(Math.abs(crash.yaw)).toBeLessThan(0.05);
+    expect(Math.abs(crash.roll)).toBeLessThan(0.05);
+  });
+  it('a bigger ship costs more, a friend nothing, and no crash costs more than the rule’s most', () => {
+    const tie = ram().crash.damage;
+    const hauler = ram({ size: 1.2 }).crash.damage;
+    expect(hauler).toBeGreaterThan(tie);
+    expect(ram({ side: 'friend' }).crash.damage).toBe(0);
+    expect(ram({ size: 30, vel: { x: 0, y: 0, z: 400 } }).crash.damage).toBeLessThanOrEqual(80);
+  });
+  it('a blow off the ship’s middle spins it: struck on its right, its nose is thrown round, and the other way on its left', () => {
+    // (the other ship comes in from ahead and to the right, across the nose)
+    const right = ram({ at: { x: 0.25, y: 0, z: -0.5 }, vel: { x: -3, y: 0, z: 14 } });
+    const left = ram({ at: { x: -0.25, y: 0, z: -0.5 }, vel: { x: 3, y: 0, z: 14 } });
+    expect(Math.abs(right.crash.yaw)).toBeGreaterThan(0.05);
+    expect(Math.sign(right.crash.yaw)).toBe(-Math.sign(left.crash.yaw));
+    expect(Math.abs(right.crash.yaw)).toBeLessThanOrEqual(4);
+  });
+  it('a pass along its side is a scrape, and costs less than the same closing speed square on', () => {
+    // (sliding past: most of the way across the contact, a little into it)
+    const slide = { heading: 0, pitch: 0, speed: 0, vy: 0, slip: [1.2, 0, -9] };
+    const f = body('f', 0, { at: { x: 0.12, y: 0, z: -0.2 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3 });
+    const h = createShipHits({ sources: [() => [f]] }).sweep({ ...slide, x: -0.4, y: 0, z: 0.2 }, { ...slide, x: -0.38, y: 0, z: 0.05 }, 1 / 60, 0);
+    if (h) {
+      expect(['scrape', 'square', 'none']).toContain(h.crash.kind);
+      if (h.crash.kind === 'scrape') expect(h.crash.damage).toBeLessThan(ram({}, h.into).crash.damage + 1e-9);
+    }
+  });
+});

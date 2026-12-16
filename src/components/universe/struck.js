@@ -97,6 +97,21 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
     // from the one place every hit passes (its `hurt`: a hunter's shot, another pilot's, a turbolaser's, a
     // character's bolt, a rock), and makes the sight with `reaches: false` so a hunter's is not counted twice
     reach,
+    // a crash: mass is no respecter of shields, so the system the contact faced takes `damage` whatever they hold
+    // (lib/combat/flight/impact.js's share of the crash, from shipHits.js); → the system, or null
+    crash(from, amount) {
+      const s = state.ship;
+      if (!s || !from || !(amount > 0)) return null;
+      way[0] = from.x - s.x;
+      way[1] = from.y - s.y;
+      way[2] = from.z - s.z;
+      const [x, y, z] = rotate(conj(fromAngles(s.heading || 0, s.pitch || 0, s.bank || 0)), way);
+      const part = partFacing(x, y, z);
+      if (!(hitPart(damage, part, amount, 0) > 0)) return null;
+      effectsOf(damage, fx);
+      note(`${WORDS[part]}: ${Math.round(damage[part] * 100)}%`);
+      return part;
+    },
     worn: () => fx,
     damage: () => damage,
     worst: () => worst(damage),
