@@ -18,7 +18,7 @@ npm ci                                     # also puts the git hook in place (th
 
 Sessions working on assets may use the keys bound to their own environment. A checkout alone gives no access. Check presence without printing values. With shell tracing off, map only the names needed by the command.
 
-- For Cloudflare R2, `ACCESSKEY` and `SECRETKEY` are the S3 pair. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:?}" R2_SECRET_ACCESS_KEY="${SECRETKEY:?}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
+- For Cloudflare R2, the S3 pair is `ACCESSKEY` and `SECRETKEY`, or `ACCESS_KEY` and `SECRET_ACCESS_KEY` in an environment that names them so: check which is set before calling a key missing. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:-${ACCESS_KEY:?}}" R2_SECRET_ACCESS_KEY="${SECRETKEY:-${SECRET_ACCESS_KEY:?}}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
 - For Meshy, use `MESHY_API_KEY="${MESHY:?}" node <script>` for the assigned Meshy task.
 
 If the standard variables are already set, use them directly. On a Cloud machine with a configured HTTPS proxy, Node 22.21+ and 24.5+ can use it with `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1` for the command. Keep TLS verification on. Never paste a key in a handover, a log or a pull request. If a binding is missing, record only its name. A local audit and a check against private storage are separate results.

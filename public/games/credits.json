@@ -9008,6 +9008,11 @@
   "cockpit/switches": {
     "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
     "id": "b01232380685412a8485c5dd3be4265a",
+    "files": [
+      "public/models/cockpit/parts/switcheshq.glb",
+      "public/models/cockpit/parts/switches.glb",
+      "public/models/cockpit/parts/switcheslo.glb"
+    ],
     "name": "Industrial Switches Apollo Command Module, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
     "authors": [
       "ntilted"

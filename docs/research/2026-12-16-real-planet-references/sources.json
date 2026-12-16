@@ -1195,5 +1195,233 @@
    1024
   ],
   "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only, never shipped in the site"
+ },
+ {
+  "file": "lava-2m-noon--usgs-pahoehoe.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/pahoehoe",
+  "kind": "lava",
+  "distance": "2m",
+  "light": "noon",
+  "title": "Pahoehoe",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/pahoehoe",
+  "original_px": [
+   3642,
+   2428
+  ],
+  "stored_px": [
+   1920,
+   1280
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "lava-2m-overcast--usgs-multiple-pahoehoe-flows.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/multiple-pahoehoe-flows",
+  "kind": "lava",
+  "distance": "2m",
+  "light": "overcast",
+  "title": "Multiple Pahoehoe Flows",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/multiple-pahoehoe-flows",
+  "original_px": [
+   1200,
+   900
+  ],
+  "stored_px": [
+   1200,
+   900
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "lava-100m-noon--usgs-october-7-2024-napau-crater-forest-fire-continue.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/october-7-2024-napau-crater-forest-fire-continues-burn-2",
+  "kind": "lava",
+  "distance": "100m",
+  "light": "noon",
+  "title": "October 7, 2024 — Nāpau Crater forest fire continues to burn",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/october-7-2024-napau-crater-forest-fire-continues-burn-2",
+  "original_px": [
+   4032,
+   3024
+  ],
+  "stored_px": [
+   1920,
+   1440
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "ice-2m-noon--usgs-denali-fault-canwell-glacier-0.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/denali-fault-canwell-glacier-0",
+  "kind": "ice",
+  "distance": "2m",
+  "light": "noon",
+  "title": "Denali Fault: Canwell Glacier",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/denali-fault-canwell-glacier-0",
+  "original_px": [
+   1229,
+   922
+  ],
+  "stored_px": [
+   1229,
+   922
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "ice-100m-noon--usgs-hayden-glacier-middle-sister.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/hayden-glacier-middle-sister",
+  "kind": "ice",
+  "distance": "100m",
+  "light": "noon",
+  "title": "Hayden Glacier, Middle Sister",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/hayden-glacier-middle-sister",
+  "original_px": [
+   1200,
+   900
+  ],
+  "stored_px": [
+   1200,
+   900
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "ice-1km-noon--usgs-debris-free-plateau-glacier.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/debris-free-plateau-glacier",
+  "kind": "ice",
+  "distance": "1km",
+  "light": "noon",
+  "title": "Debris-Free Plateau Glacier",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/debris-free-plateau-glacier",
+  "original_px": [
+   1855,
+   1319
+  ],
+  "stored_px": [
+   1855,
+   1319
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "ice-100m-low-sun--usgs-taku-range-juneau-icefield-alaska.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/taku-range-juneau-icefield-alaska",
+  "kind": "ice",
+  "distance": "100m",
+  "light": "low-sun",
+  "title": "Taku Range, Juneau Icefield, Alaska",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/taku-range-juneau-icefield-alaska",
+  "original_px": [
+   1772,
+   1772
+  ],
+  "stored_px": [
+   1772,
+   1772
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "wet-100m-noon--usgs-ackerson-meadow-yosemite-national-park.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/ackerson-meadow-yosemite-national-park",
+  "kind": "wet",
+  "distance": "100m",
+  "light": "noon",
+  "title": "Ackerson Meadow, Yosemite National Park",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/ackerson-meadow-yosemite-national-park",
+  "original_px": [
+   9504,
+   6336
+  ],
+  "stored_px": [
+   1920,
+   1280
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "wet-100m-noon--usgs-andrews-meadow-0.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/andrews-meadow-0",
+  "kind": "wet",
+  "distance": "100m",
+  "light": "noon",
+  "title": "Andrews Meadow",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/andrews-meadow-0",
+  "original_px": [
+   2986,
+   2238
+  ],
+  "stored_px": [
+   1920,
+   1439
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "wet-2m-overcast--usgs-ferns-forest-floor.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/ferns-forest-floor",
+  "kind": "wet",
+  "distance": "2m",
+  "light": "overcast",
+  "title": "Ferns on Forest Floor",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/ferns-forest-floor",
+  "original_px": [
+   1600,
+   1200
+  ],
+  "stored_px": [
+   1600,
+   1200
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "wet-2m-noon--usgs-hydrologic-technician-uses-a-gravelometer.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/hydrologic-technician-uses-a-gravelometer",
+  "kind": "wet",
+  "distance": "2m",
+  "light": "noon",
+  "title": "Hydrologic technician uses a gravelometer",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/hydrologic-technician-uses-a-gravelometer",
+  "original_px": [
+   4032,
+   3024
+  ],
+  "stored_px": [
+   1920,
+   1440
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
+ },
+ {
+  "file": "wet-2m-overcast--usgs-marl-limestone-outcropping.jpg",
+  "usgs_page": "https://www.usgs.gov/media/images/marl-limestone-outcropping",
+  "kind": "wet",
+  "distance": "2m",
+  "light": "overcast",
+  "title": "Marl Limestone Outcropping",
+  "credit": "U.S. Geological Survey",
+  "source": "https://www.usgs.gov/media/images/marl-limestone-outcropping",
+  "original_px": [
+   1600,
+   1200
+  ],
+  "stored_px": [
+   1600,
+   1200
+  ],
+  "licence": "Public domain (U.S. Geological Survey, as its page states), reference only, never shipped in the site"
  }
 ]

@@ -17,7 +17,8 @@
 //             2026-12-16 against every switch, Ultra and Low from orbit, 10 km and 100 m)
 //             to standing, as a hosted flight draws it and with relief and cover), true-ground (the near ground as the
 //             world's own ground, not the eye's tangent plane, low over an ice world's hills), together (cover, plants and relief: the set
-//             proposed as every level's default)
+//             proposed as every level's default), layers-temperate, layers-dry, layers-ice and layers-airless (one world
+//             of each kind, the visitors' list before 2026-12-16 against the site's, from 2 km, 200 m, 20 m and 2 m, Ultra and Low)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -59,6 +60,21 @@ const descent = (site, second) => ({
   'from-8m': { site, km: 0.008, look: -0.12 },
   'standing': foot(site),
   'second-place-from-100m': { site: second, km: 0.1, look: -0.2 },
+});
+// one world of a kind as visitors saw it before 2026-12-16 against the site's list today, at the four
+// heights the ground's layers are judged at (2 km, 200 m, 20 m, 2 m), each on Ultra and on Low: the ground
+// in layers lane's measure before it changes anything (2026-12-16)
+const layers = (at, site, second) => ({
+  at, old: VISITORS_BEFORE, new: [...ELEVATE], lows: ['from-2km', 'from-200m', 'from-20m', 'from-2m'],
+  shots: {
+    'from-orbit': { site, orbit: 1.6 },
+    'from-2km': { site, km: 2, look: -0.28 },
+    'from-200m': { site, km: 0.2, look: -0.22 },
+    'from-20m': { site, km: 0.02, look: -0.3 },
+    'from-2m': { site, km: 0.002, look: -0.35 },
+    'on-foot': foot(site),
+    'second-place-from-20m': { site: second, km: 0.02, look: -0.3 },
+  },
 });
 export const SUBJECTS = {
   plants: {
@@ -246,9 +262,15 @@ export const SUBJECTS = {
       'second-place-from-30m': { site: [-120, -35], km: 0.03, look: -0.08 },
     },
   },
+  // one world of each kind (scripts/astra-judge/worlds.json): its rocky alpine slope beside a grassland, a dry world,
+  // an ice world, an airless one
+  'layers-temperate': layers(PELARA, ALPINE, GRASS),
+  'layers-dry': layers('u1:mw:0:1', [150, -30], ERG),
+  'layers-ice': layers('u1:mw:1:5', [20, 30], [-60, 10]),
+  'layers-airless': layers('u1:mw:8:0', [30, 10], [-100, -20]),
 };
 
-/** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */
+/** The pictures a subject gets: every angle on Ultra, one on Low (or those its `lows` name), each old then new. */
 export function plan(subject, only = []) {
   const s = SUBJECTS[subject];
   if (!s) throw new Error(`no such subject: ${subject} (one of ${Object.keys(SUBJECTS).join(', ')})`);
