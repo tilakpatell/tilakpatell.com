@@ -155,6 +155,23 @@ export function planetSH({ toCentre, R, sun, albedo, E, rings = 8, spokes = 16, 
   return into;
 }
 
+// The light in an SH as one way and one irradiance: the way its band 1 leans (by luma), and what a face turned that way
+// takes (shIrradiance there, per channel). For a light that comes from one side (a world's lit face seen from a ship),
+// it is that light as a directional term, matching the probe's numbers at the point it was made for; null when
+// band 1 is flat (light from all round, or none).
+//   shDominant(sh) → { dir: [x, y, z] unit, E: [r, g, b] } | null
+export function shDominant(sh) {
+  const l = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const x = l(sh[3]);
+  const y = l(sh[1]);
+  const z = l(sh[2]);
+  const n = Math.hypot(x, y, z);
+  if (!(n > 1e-9)) return null;
+  const dir = [x / n, y / n, z / n];
+  const E = shIrradiance(sh, dir[0], dir[1], dir[2]).map((v) => Math.max(0, v));
+  return { dir, E };
+}
+
 // A window on the bands: light from one side rings negative opposite it in
 // nine coefficients. From one way only, a face γ from it takes
 // 1/4 + (w₁/2)·cos γ + (5w₂/32)(3cos²γ − 1) of it (bands 0, 1, 2), a
