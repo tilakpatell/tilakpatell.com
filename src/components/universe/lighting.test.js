@@ -4,6 +4,7 @@ import { HOME_RADIUS, POSITIONS, SUN } from './layout';
 
 const FLOOR = 0.9; // (the key's least: lighting.js's)
 import { WONDERS } from './deep';
+import { orbitOf } from '../../lib/space/milkyway';
 
 const len = (a) => Math.hypot(...a);
 const norm = (a) => a.map((v) => v / len(a));
@@ -304,6 +305,23 @@ describe('the colour a world is lit in', () => {
     expect(hueOf('nowhere')).toBeNull();
     expect(hueOf(null)).toBeNull();
   });
+});
+
+it('inside the Sun’s system the Sun keeps the key from a generated star whose light is less there', () => {
+  // (the main belt, 2.4 of Earth's orbit out: an M dwarf a few thousand off outweighed the Sun by strength over the
+  // square of the distance, and lit the belt's rocks tungsten orange from the wrong side)
+  const belt = [SUN.at[0] + orbitOf(2.4), 0, 0];
+  const dwarf = (off) => ({ id: 'E:-1,0:0', at: [belt[0] + off, 0, 0], r: 142, colour: '#ffb070', strength: 0.7, reach: 30000, full: 710, system: { star: { class: 'M' } } });
+  const far = lightAt(belt, { stars: [...LIGHTS, dwarf(4000)] });
+  expect(weightOf(dwarf(4000), belt)).toBeGreaterThan(weightOf(STARS[0], belt)); // (it does outweigh the Sun)
+  expect(far.key.id).toBe('sun');
+  expect(far.key.strength).toBeCloseTo(Math.max(0.9, KEY * shareOf(STARS[0], belt)), 9);
+  expect(far.fill.id).toBe('E:-1,0:0'); // (and is the second light there, as a second star is)
+  // close by it, where its own light is the more, the dwarf has the key
+  expect(lightAt([belt[0] + 3500, 0, 0], { stars: [...LIGHTS, dwarf(4000)] }).key.id).toBe('E:-1,0:0');
+  // and out in the endless space a generated star keys what is near it as it did
+  const out = { ...dwarf(0), at: [5e7, 0, 0] };
+  expect(lightAt([5e7 + 600, 0, 0], { stars: [...LIGHTS, out] }).key.id).toBe('E:-1,0:0');
 });
 
 it('uses the same adapted stellar spectrum as generated orbit and daylight', () => {

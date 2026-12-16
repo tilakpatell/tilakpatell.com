@@ -8771,5 +8771,135 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/station-dish": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cbc-7f06-7681-a0a0-efec974f42e6",
+    "name": "a stepped concave emitter dish for a very large station, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-lightcruiser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27db1-c74d-727f-bfee-4c70550bb1df",
+    "name": "the Imperial Arquitens-class light cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.25 of Meshy’s (paint is not metal) and its colour map darkened a fifth toward the reference’s grey; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+  },
+  "gen3d/ship-lucrehulk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27db1-b4d0-752a-8ce6-bbc16333eac2",
+    "name": "the Separatist Lucrehulk-class battleship, its ring, central sphere and towers, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.42 of Meshy’s (paint is not metal); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+  },
+  "gen3d/atlas-kelvane-ice-forms": {
+    "source": "https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be",
+    "id": "293eff95dafc409f8d203374e0ff45be",
+    "name": "ice formations, scanned at Ice Castles, New York (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "Katie Alois (kalois)"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-kelvane-station": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d72-2e52-7626-b733-a2a9ddd16995",
+    "name": "a polar survey station on stilts, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-icecut": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d76-f10c-77c5-8032-559163f8414f",
+    "name": "an ice-cutters’ quarry works, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-cabins": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-ca6e-74db-be0a-61c764f4062b",
+    "name": "a row of four ice-cutters’ cabins, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-blockyard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-dcb5-76d5-b766-95742a7daf16",
+    "name": "an ice block yard with a saw rig and roller ramp, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-haul": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-eef4-751a-9c3f-4114bfbb4f3c",
+    "name": "a tracked crawler hauling three sledges of ice blocks, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-stores": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-ff9c-77a9-a20c-c7f5d33e02c7",
+    "name": "a fuel and stores yard with a workshop shed, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-windwall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da9-1119-72d6-aadc-90a2e019fc15",
+    "name": "a windbreak wall of stacked ice blocks with a gate, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-lampmast": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da9-2458-729f-943f-a80920fca80a",
+    "name": "a lamp mast with a marker flag, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-watertower": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da9-394d-7469-8e20-1fd4ba7b6e0c",
+    "name": "a meltwater tank tower, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
