@@ -177,7 +177,7 @@ export const COVER_KINDS={
  6:{layers:[
    {as:'rock',maps:'/astra/cover/ice_rubble',size:2.6,depth:.16,own:.35},
    {as:'scree',maps:'/astra/cover/ice_rubble',size:2,depth:.12,own:.35},
-   {as:'soil',maps:'/astra/cover/ice_bare',size:3.2,depth:.02,own:.45},
+   {as:'soil',maps:'/astra/cover/ice_bare',size:3.2,depth:.02,own:.22},
    {as:'grass',maps:'/astra/cover/ice_firn',size:2,depth:.04,own:.15},
    {as:'snow',maps:'/astra/cover/cover_snow',size:2,depth:.05,own:.5}],
   rules:[{layer:'rock',slope:[.92,INF_]},{layer:'scree',slope:[.55,.92]},{layer:'scree',wood:[.5,INF_]},
@@ -468,7 +468,19 @@ ${elevated('plants')?`  // Elevation 'plants': past the last blades a sward is s
     slope=mix(slope,slope*.4+.3*tilt+.12*gust*wind,far);
     gloss=mix(gloss,.55+.3*gust,far);
   }
-`:''}  vec3 relief=vec3(slope,0.);
+`:''}  // An ice world's snow and ice are crystals: a few facets in each hand's breadth lie turned from the
+  // surface and smooth, and throw the sun back when the eye meets their angle. Drawn where a facet is
+  // a pixel or more; past that they are the scan's own roughness.
+  if(uKind==6.){
+    float facets=1.-smoothstep(.006,.03,px);
+    if(facets>.01){
+      vec4 facet=texelFetch(uTerrainNoise,ivec2(floor(at*58.))&511,0);
+      float lit=facets*smoothstep(.9,.93,facet.r);
+      slope+=lit*(facet.gb-.5)*1.5;
+      gloss=mix(gloss,.1,lit);
+    }
+  }
+  vec3 relief=vec3(slope,0.);
   if(axis.x>axis.y&&axis.x>axis.z)relief=relief.zyx;
   else if(axis.y>axis.z)relief=relief.xzy;
   finish=gloss;
@@ -490,10 +502,9 @@ ${elevated('plants')?`  // Elevation 'plants': past the last blades a sward is s
     albedo=mix(albedo,vec3(.018,.042,.033),scan*pool*.8);
   }else{
     float rocky=W[0]+.5*W[1];
-    // (a layer that keeps its own colour keeps its own relief and tone: an ice world's are its ground,
-    // where Astra's six on ice were held to half)
+    // (a kind's or a world's own layers are its ground, relief and tone: Astra's six on ice were held to half)
     float mine=wa*cvOwn[first]+(1.-wa)*cvOwn[second];
-    float cover=scan*mix(mix(.51,.94,rocky)*(1.-.53*uDesert)*(1.-.5*ice),1.,mine);
+    float cover=scan*mix(.51,.94,rocky)*(1.-.53*uDesert)*(1.-.5*ice*float(uCoverWorld.x<.5));
     float repave=smoothstep(-.6,.56,drift+.8*fine);
     vec3 dry=mix(vec3(.92,.88,.79),vec3(.83,.85,.88),repave);
     albedo*=mix(vec3(1.),dry*mix(tone,vec3(dot(tone,vec3(.24,.69,.07))),.67),cover);
