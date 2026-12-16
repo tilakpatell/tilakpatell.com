@@ -22,7 +22,7 @@ import { dustDevils, saltation } from '../air/dust.js'
 import { createDevils } from '../air/devils.js'
 import { createHaboobWall } from '../air/haboobWall.js'
 import { createPlumes } from '../air/plumes.js'
-import { crestMask } from '../air/crests.js'
+import { crestMask, crestMaskFromTexture } from '../air/crests.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
 export const DAYLIGHT_WHITE = Object.freeze(blackbodyColor(5600).map((v) => 1 / v))
@@ -351,11 +351,17 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       groundHeight = fn
     },
     /**
-     * Where sand blows off the dunes: the land's height over a square, once (crests.js makes the mask).
-     * @param {{ height?: (x: number, z: number) => number, origin: number[], size: number, res?: number }} o
-     *   origin: [x, z] of the square's corner; size: its side, metres; height: the land's (setGround's by default)
+     * Where sand blows off the dunes, once: either the land's own brink texture (`texture`: RG8,
+     * R the brink share, G the slip face's facing; uv (0, 0) at `origin`, +x right, +z down), or,
+     * with none, the mask found from the land's height (crests.js). The ground's height under the
+     * plumes comes from `height`, setGround's by default.
+     * @param {{ texture?: import('three').DataTexture, height?: (x: number, z: number) => number, origin: number[], size: number, res?: number }} o
      */
-    setCrests: (o) => plumes.setCrests(crestMask(o.height ?? groundHeight, o.origin, o.size, o.res ?? 512)),
+    setCrests: (o) => {
+      const h = o.height ?? groundHeight
+      const img = o.texture?.image
+      plumes.setCrests(img?.data ? crestMaskFromTexture(img.data, img.width, o.origin, o.size, h, o.res ?? 1024) : crestMask(h, o.origin, o.size, o.res ?? 512))
+    },
     aerialUniforms: aerial,
     /** The sand's heat and the shimmer's strength now (air/heat.js). */
     get heat() {

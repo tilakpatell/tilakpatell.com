@@ -32,3 +32,22 @@ describe('the crest mask', () => {
     expect(Math.cos(angle)).toBeGreaterThan(0.9)
   })
 })
+
+describe('the mask from the land lane texture', () => {
+  it('keeps a thin brink line when sampled down, and fills in the ground height', async () => {
+    const { crestMaskFromTexture } = await import('./crests.js')
+    const res = 64
+    const rg = new Uint8Array(res * res * 2)
+    // a one-texel brink line down column 32, its slip face facing +x (G = 0)
+    for (let j = 0; j < res; j++) rg[(j * res + 32) * 2] = 255
+    const m = crestMaskFromTexture(rg, res, [0, 0], 640, (x) => x / 10, 16)
+    const at = (i, j) => Array.from(m.data.slice((j * 16 + i) * 4, (j * 16 + i) * 4 + 4))
+    expect(at(8, 5)[0]).toBe(1)
+    expect(at(2, 5)[0]).toBe(0)
+    // the height, unpacked
+    const y = m.minY + at(2, 5)[2] * (m.maxY - m.minY)
+    expect(y).toBeCloseTo((2.5 * 40) / 10, 5)
+    // the fanned-out brink spreads to the neighbours
+    expect(at(9, 5)[3]).toBeGreaterThan(0)
+  })
+})
