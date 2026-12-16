@@ -64,7 +64,7 @@ describe('the fleets on the game’s ships', () => {
       } else expect(ULTRA[file], file).toBeUndefined();
     }
     // (every kit capital's row is the fleet's file, bow to +z)
-    for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser']) expect(MODELS[kind].url, kind).toBe(REMADE_ON && REMADE[kind] ? remadeUrl(kind, 'mid') : `/models/galaxy/${kind}.glb`); // (the Lucrehulk and the Arquitens draw their Meshy remakes while REMADE_ON)
+    for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser']) expect(MODELS[kind].url, kind).toBe(REMADE_ON && REMADE[kind] ? remadeUrl(kind, 'mid') : `/models/galaxy/${kind}.glb`); // (the Arquitens draws its Meshy remake while REMADE_ON)
     // (the Star Destroyer is the site's own, with no ultra cut of the game's kit and no file of it left)
     expect(MODELS.destroyer.url).toBe('/models/imperial/star-destroyer.glb');
     expect(ULTRA.destroyer).toBeUndefined();

@@ -935,7 +935,7 @@ describe('the Starfighter Assault’s stand-ins on the game’s hulls', () => {
           expect(credits['galaxy-destroyer'], level).toBeUndefined();
           continue;
         }
-        // (a kind made again with Meshy, the Lucrehulk and the Arquitens, flies its remake while REMADE_ON; the game's file stays its row's own)
+        // (a kind made again with Meshy, the Arquitens, flies its remake while REMADE_ON; the game's file stays its row's own)
         if (REMADE_ON && REMADE[s.kind]) expect(MODELS[s.kind].url, `${level}: ${s.kind}`).toBe(remadeUrl(s.kind, 'mid'));
         else expect(MODELS[s.kind].url, `${level}: ${s.kind}`).toBe(`/models/galaxy/${s.kind}.glb`);
         expect(credits[`galaxy-${s.kind}`]?.author, `${level}: ${s.kind}`).toBe('EA DICE');

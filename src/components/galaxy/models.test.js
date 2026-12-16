@@ -98,7 +98,7 @@ describe('the galaxy’s models', () => {
     const MID = modelsAt('mid');
 
     it('draws the war’s capitals from the space levels’ kits at the fleet’s cut, bow to +z, and the Lucrehulk and the Arquitens as before', () => {
-      // (a kind made again with Meshy draws its remake's cut while REMADE_ON: the Lucrehulk and the Arquitens)
+      // (a kind made again with Meshy draws its remake's cut while REMADE_ON: the Arquitens)
       const row = (kind, nose) => (REMADE_ON && REMADE[kind] ? expect(MID[kind], kind).toMatchObject({ url: remadeUrl(kind, 'mid'), nose }) : expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose }));
       for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) row(kind, 0);
       row('lightcruiser', -Math.PI / 2);
@@ -908,7 +908,9 @@ describe('the galaxy’s models', () => {
 });
 
 describe('the ships made again with Meshy', () => {
-  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lucrehulk: 0, lightcruiser: -Math.PI / 2 };
+  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lightcruiser: -Math.PI / 2 };
+  it('leave the Lucrehulk on its own file, whose cannon parts are its turrets', () => expect(REMADE.lucrehulk).toBeUndefined());
+
   it('stand in their rows on every level, a cut a level, the old nose kept', () => {
     expect(REMADE_ON).toBe(true);
     for (const kind of Object.keys(REMADE))
