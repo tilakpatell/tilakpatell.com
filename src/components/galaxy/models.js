@@ -314,6 +314,8 @@ export const withHq = (models, detail) =>
         ...over(models, ULTRA),
         // (the whole Falcon near the camera, the one you fly: lib/heroFile.js; its far copy is the small cut’s on every tier)
         ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
+        // (the X-wings' baked layers at 4,096 on ultra: xwing.hq.glb, the same model; lib/heroFile.js)
+        ...over(models, Object.fromEntries(['xwing', 'xwing65'].filter((k) => models[k]).map((k) => [k, heroFile('xwing', models[k].url, detail)]))),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
         ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
       }, detail)

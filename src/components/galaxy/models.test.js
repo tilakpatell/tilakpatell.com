@@ -163,7 +163,9 @@ describe('the galaxy’s models', () => {
         const url = `/models/galaxy/hero/${file}.glb`;
         const lo = `/models/galaxy/hero/${file}.lo.glb`;
         for (const detail of ['low', 'mid', 'high', 'ultra']) {
-          expect(modelsAt(detail)[kind], `${detail} ${kind}`).toEqual({ url, nose, asMade: true, mid: lo });
+          // (the X-wing's ultra file is the same model with its baked layers at 4,096: scripts/xwing-layers.mjs)
+          const at = file === 'xwing' && detail === 'ultra' ? `/models/galaxy/hero/${file}.hq.glb` : url;
+          expect(modelsAt(detail)[kind], `${detail} ${kind}`).toEqual({ url: at, nose, asMade: true, mid: lo });
           expect(midOf(modelsAt(detail)[kind], detail), `${detail} ${kind}`).toBe(detail === 'high' || detail === 'ultra' ? lo : null);
         }
         expect(lighterUrl(url, 1024), kind).toBe(lo);
@@ -423,6 +425,12 @@ describe('the galaxy’s models', () => {
       expect(HUNTER_GLB.redleader.url).toBe(MODELS.xwing.url);
       expect(HUNTER_GLB.interceptor.url).toBe(MODELS.interceptor.url);
       expect(SHIP_MODELS.xwing).toBe(modelsAt('high').xwing.url);
+      // (ultra: the same model with its baked layers at 4,096, scripts/xwing-layers.mjs; its turn, light cut and far copy as they were)
+      for (const kind of ['xwing', 'xwing65']) {
+        expect(modelsAt('ultra')[kind]).toEqual({ ...modelsAt('high')[kind], url: '/models/galaxy/hero/xwing.hq.glb' });
+        expect(existsSync(at(modelsAt('ultra')[kind].url))).toBe(true);
+        expect(lodUrl(kind, modelsAt('ultra'))).toBe(lodUrl(kind, modelsAt('high')));
+      }
     });
 
     // (the galaxy's models come to about 8 MB, specs/2026-10-06-galaxy-phases-design.md;
@@ -460,11 +468,15 @@ describe('the galaxy’s models', () => {
     // where the game's plain cut was 3.2: low 3.21 MB, held under 4; mid 7.35,
     // under 8; a desktop 21.10, under 25. decisions/2026-12-14-the-hero-ships-on-every-tier.md)
     // (the two together, measured: 4.35 MB at low, held under 5; 8.49 at mid,
-    // under 9; 26.65 on a desktop, under 28)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9 on a tablet or a laptop, 28 on a desktop and at ultra', () => {
+    // under 9; 26.65 on a desktop, under 28, until the X-wing's baked layers,
+    // 2026-12-16, scripts/xwing-layers.mjs: 31.05 at high, held under 33, and
+    // 36.48 at ultra, its maps at 4,096, under 39. High and Ultra have no
+    // ceiling on megabytes, the owner's rule (docs/health/RULES.md); this
+    // holds them to what was measured)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9 on a tablet or a laptop, 33 on a desktop and 39 at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
-      for (const [detail, cap] of [['low', 5e6], ['mid', 9e6], ['high', 28e6], ['ultra', 28e6]]) {
+      for (const [detail, cap] of [['low', 5e6], ['mid', 9e6], ['high', 33e6], ['ultra', 39e6]]) {
         const models = modelsAt(detail);
         // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
         const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [lighterUrl(models[k].url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/'), midOf(models[k], detail), lodUrl(k, models)].filter(Boolean));
