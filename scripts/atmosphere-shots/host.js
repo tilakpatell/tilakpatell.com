@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { EARTH } from '../../src/astra/atmosphere/medium.js';
 import { ATMOSPHERE_GLSL } from '../../src/astra/atmosphere/glsl.js';
 import { ATMOSPHERE_READ_GLSL, createAtmosphere } from '../../src/astra/atmosphere/atmosphere.js';
-import { multiScatterLUT, skyIrradiance, transmittanceLUT } from '../../src/astra/atmosphere/sky.js';
 import { FILM_GLSL } from '../../src/lib/three/filmTone.js';
 
 const shots = (window.shots = { ready: false, errors: [], frames: 0, frameMs: 0 });
@@ -18,11 +17,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDra
 renderer.setPixelRatio(1);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 const air = EARTH;
-const lut = transmittanceLUT(air), ms = multiScatterLUT(air, lut);
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1e6);
 let atm = createAtmosphere(air, { level: 'ultra' });
 let atmLevel = 'ultra';
-const state = { up: new THREE.Vector3(0, 1, 0), alt: 0.002, sun: new THREE.Vector3(0, 1, 0), exposure: 3, sunLight: [1, 1, 1], skyLight: [0, 0, 0] };
+const state = { up: new THREE.Vector3(0, 1, 0), alt: 0.002, sun: new THREE.Vector3(0, 1, 0) };
 
 const frag = /* glsl */ `
 precision highp float;
@@ -32,7 +30,6 @@ ${FILM_GLSL}
 uniform mat4 uInvProj, uCamWorld;
 uniform vec2 uFrame;
 uniform float uExposure;
-uniform vec3 uSunLight, uSkyLight;
 out vec4 frag;
 const float SUN_RADIANCE = 1. / (3.14159265 * .004675 * .004675);
 void main() {
@@ -46,7 +43,7 @@ void main() {
     float km = uAtmAlt * (2. * b + uAtmAlt) / max(1e-9, -r * mu + sqrt(disc));
     vec3 n = normalize(uAtmUp * r + dir * km);
     float muS = dot(n, uAtmSun);
-    vec3 E = atmSunTransmittance(b, muS) * max(0., muS) + uSkyLight * (.5 + .5 * dot(n, uAtmUp));
+    vec3 E = atmSunTransmittance(b, muS) * max(0., muS) + atmSkyLight(n);
     vec3 ground = .18 / 3.14159265 * E;
     col = applyAir(ground, dir, km);
   } else {
@@ -59,7 +56,7 @@ void main() {
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   frag = vec4(c, 1.);
 }`;
-const uniforms = { ...atm.uniforms, uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uFrame: { value: new THREE.Vector2(canvas.width, canvas.height) }, uExposure: { value: 3 }, uSunLight: { value: new THREE.Vector3() }, uSkyLight: { value: new THREE.Vector3() } };
+const uniforms = { ...atm.uniforms, uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uFrame: { value: new THREE.Vector2(canvas.width, canvas.height) }, uExposure: { value: 3 } };
 const material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms, vertexShader: 'in vec3 position; void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: frag, depthTest: false, depthWrite: false });
 const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), material);
 quad.frustumCulled = false;
@@ -83,23 +80,26 @@ shots.place = ({ altKm = 0.002, sunDeg = 45, look = 0, heading = 90, level = 'ul
   camera.up.set(0, 1, 0);
   camera.lookAt(fwd);
   camera.updateMatrixWorld();
-  // the camera's light meter: the light on flat ground where it stands (sun and sky)
-  const eye = [0, air.bottom + Math.min(altKm, 99), 0];
-  const sky = skyIrradiance(air, { eye, normal: [0, 1, 0], sun: [state.sun.x, state.sun.y, 0], lut, ms, rings: 4, around: 8 });
   atm.update(renderer, { camera, up: state.up, altKm, sun: state.sun });
+  return meter();
+};
+
+// the camera's light meter: the light on flat ground where it stands (sun and sky), followed by 0.6 of
+// its stops (as a camera exposed for a sunset's sky, not its dim ground), from 3 at noon's light of 1
+function meter() {
+  const sky = atm.skyLightOn([0, 1, 0]);
   const sunE = atm.sunLight().map((c) => c * Math.max(0, state.sun.y));
   const E = 0.2126 * (sunE[0] + sky[0]) + 0.7152 * (sunE[1] + sky[1]) + 0.0722 * (sunE[2] + sky[2]);
-  uniforms.uSkyLight.value.set(...sky);
-  // follows the light by 0.6 of its stops (as a camera exposed for a sunset's sky, not its dim ground), from 3 at noon's light of 1
   uniforms.uExposure.value = Math.min(3 * 4096, 3 * Math.max(E, 1e-9) ** -0.6);
   return { exposure: uniforms.uExposure.value, E };
-};
+}
 
 function frame() {
   const t0 = performance.now();
   uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
   uniforms.uCamWorld.value.copy(camera.matrixWorld);
   atm.update(renderer, { camera, up: state.up, altKm: state.alt, sun: state.sun });
+  meter();
   renderer.setRenderTarget(null);
   renderer.render(scene, quadCam);
   shots.frameMs = Math.round(performance.now() - t0);

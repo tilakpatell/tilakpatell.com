@@ -60,7 +60,7 @@ for (const level of LEVELS) {
   for (const v of views) {
     const placed = await page.evaluate((s) => window.shots.place(s), { ...v, level });
     const start = await page.evaluate(() => window.shots.frames);
-    await page.waitForFunction((n) => window.shots.frames >= n + 3, start, { timeout: 300000, polling: 100 });
+    await page.waitForFunction((n) => window.shots.frames >= n + 8, start, { timeout: 300000, polling: 100 });
     const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png'));
     const png = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
     const file = `${v.name}.${level}.png`;

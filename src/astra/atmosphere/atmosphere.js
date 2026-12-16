@@ -11,6 +11,7 @@
 //       `altKm` its height (camera-relative), `sun` toward the sun, both in
 //       the camera's world frame (unit vectors),
 //     sunLight(): the sun's colour at the eye, per unit of its light at the top of the air (the key's),
+//     skyLightOn(n): the sky's light on a face with normal n (world), the same nine numbers the GPU reads,
 //     dispose() }
 //   ATMOSPHERE_READ_GLSL: for a material, after ATMOSPHERE_GLSL —
 //     vec3 atmSky(vec3 dir): the sky's light along `dir` (the sun's disc not in it)
@@ -22,12 +23,13 @@
 import * as THREE from 'three';
 import { AERIAL_FRAG, ATMOSPHERE_GLSL, SKY_VIEW_FRAG } from './glsl.js';
 import { multiScatterLUT, sunTransmittance, transmittanceLUT } from './sky.js';
+import { SKY_LIGHT_GLSL, irradianceSH, skyLightJob } from './skylight.js';
 
 export const LEVELS = Object.freeze({
-  ultra: Object.freeze({ sky: [192, 108], skySteps: 32, aerial: 32, slices: 32, aerialSteps: 32 }),
-  high: Object.freeze({ sky: [192, 108], skySteps: 24, aerial: 32, slices: 32, aerialSteps: 28 }),
-  mid: Object.freeze({ sky: [128, 72], skySteps: 20, aerial: 24, slices: 32, aerialSteps: 24 }),
-  low: Object.freeze({ sky: [96, 54], skySteps: 16, aerial: 16, slices: 32, aerialSteps: 20 }),
+  ultra: Object.freeze({ sky: [192, 108], skySteps: 32, aerial: 32, slices: 32, aerialSteps: 32, skyLightRays: 64 }),
+  high: Object.freeze({ sky: [192, 108], skySteps: 24, aerial: 32, slices: 32, aerialSteps: 28, skyLightRays: 48 }),
+  mid: Object.freeze({ sky: [128, 72], skySteps: 20, aerial: 24, slices: 32, aerialSteps: 24, skyLightRays: 40 }),
+  low: Object.freeze({ sky: [96, 54], skySteps: 16, aerial: 16, slices: 32, aerialSteps: 20, skyLightRays: 32 }),
 });
 
 export function reachKm(altKm, air) {
@@ -37,6 +39,7 @@ export function reachKm(altKm, air) {
 }
 
 export const ATMOSPHERE_READ_GLSL = /* glsl */ `
+${SKY_LIGHT_GLSL}
 uniform sampler2D uAtmSkyView, uAtmAerialGlow, uAtmAerialThrough;
 uniform vec3 uAtmUp, uAtmSun;
 uniform float uAtmAlt, uAtmReach;
@@ -130,6 +133,7 @@ export function createAtmosphere(air, { level = 'ultra' } = {}) {
     uAtmReach: { value: 32 },
     uAtmAerialGrid: { value: new THREE.Vector2(L.aerial, L.slices) },
     uAtmFrame: { value: new THREE.Vector2(1, 1) },
+    uAtmSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) },
     // the passes' own
     uAtmEyeR: { value: air.bottom },
     uAtmSunMu: { value: 1 },
@@ -169,6 +173,7 @@ export function createAtmosphere(air, { level = 'ultra' } = {}) {
       v.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
       uniforms.uAtmCorner.value[i].copy(v);
     });
+    skyLight(uniforms.uAtmUp.value, uniforms.uAtmAlt.value, uniforms.uAtmSun.value);
     const kept = renderer.getRenderTarget();
     renderer.setRenderTarget(sky);
     renderer.render(skyPass.scene, quadCam);
@@ -176,6 +181,26 @@ export function createAtmosphere(air, { level = 'ultra' } = {}) {
     renderer.render(aerialPass.scene, quadCam);
     renderer.setRenderTarget(kept);
   }
+
+  // The sky's light: nine numbers, made again (L.skyLightRays rays a frame, the whole of it the same at
+  // every level) when the eye's height, its up or the sun have moved enough to show; the last stand until then.
+  let job = null, made = null, sh = null;
+  const moved = (a, b) => !b || Math.abs(a.alt - b.alt) > Math.max(0.02, 0.03 * b.alt) || a.up.dot(b.up) < 0.99996 || a.sun.dot(b.sun) < 0.99996;
+  function skyLight(up, alt, sun) {
+    const now = { alt, up: up.clone(), sun: sun.clone() };
+    if (!job && moved(now, made)) {
+      job = skyLightJob(air, { eye: up.toArray().map((v) => v * (air.bottom + Math.min(alt, air.top - air.bottom - 0.001))), sun: sun.toArray(), lut, ms });
+      job.at = now;
+      if (!sh) job.step(); // the first light is made at once: nothing is lit by nothing
+    }
+    if (job && job.step(L.skyLightRays)) {
+      sh = job.sh;
+      made = job.at;
+      job = null;
+      for (let j = 0; j < 9; j++) uniforms.uAtmSH.value[j].set(sh[j * 3], sh[j * 3 + 1], sh[j * 3 + 2]);
+    }
+  }
+  const skyLightOn = (n) => (sh ? irradianceSH(sh, n) : [0, 0, 0]);
 
   const sunLight = () => {
     const r = air.bottom + uniforms.uAtmAlt.value;
@@ -188,5 +213,5 @@ export function createAtmosphere(air, { level = 'ultra' } = {}) {
     uniforms.uAtmTransmittance.value.dispose(); uniforms.uAtmMulti.value.dispose();
   }
 
-  return { uniforms, update, sunLight, dispose, level: L };
+  return { uniforms, update, sunLight, skyLightOn, dispose, level: L };
 }
