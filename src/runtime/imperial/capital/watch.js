@@ -3,7 +3,8 @@
 // view of this folder gives its orders here and nowhere else, so the player's keys and the officer's
 // choices reach the one `order`. Pure, no three.js; the tour steps it once a frame whatever it draws.
 //
-//   createWatch({ hull = 'destroyer', holder = flown(hull), deck = TOUR_DECK }) → watch
+//   createWatch({ hull = 'destroyer', holder = flown(hull, …), deck = TOUR_DECK }) → watch   (the Destroyer's
+//     ship is made with her own batteries, ./destroyerGuns.js: eight heavy guns on the hull's real turrets)
 //   watch.ship() → the ship; watch.pose → { at, yaw, pitch } (./space.js's); watch.now → its clock, seconds
 //   watch.station → 'command' | 'gunnery' | 'hangar' | null   where the player stands
 //   watch.spawn(id) → spawnAt's { room, x, z, yaw, station } | null; the player stands there when it
@@ -19,13 +20,19 @@
 //   watch.fighter: the flown fighter's state while it is out (./sortieRules.js's), kept here so the
 //     ship and its fighter are one picture from any view
 
+import { HULLS } from '../../../data/hulls';
 import { flown } from '../../../lib/capital/flown';
+import { createShip } from '../../../lib/capital/orders';
+import { destroyerBatteries } from './destroyerGuns';
 import { spawnAt } from '../../../lib/capital/stations';
 import { REACH, TOUR_DECK } from './deck';
 import { officerOrders, THINK } from './officer';
 import { stepPose } from './space';
 
-export function createWatch({ hull = 'destroyer', holder = flown(hull), deck = TOUR_DECK } = {}) {
+// the Destroyer with her own guns (./destroyerGuns.js); any other hull as the rules lay it out
+const shipOf = (hull) => (hull === 'destroyer' ? () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres) }) : undefined);
+
+export function createWatch({ hull = 'destroyer', holder = flown(hull, shipOf(hull)), deck = TOUR_DECK } = {}) {
   let station = null;
   let pose = { at: [0, 0, 0], yaw: 0, pitch: 0 };
   let now = 0;
