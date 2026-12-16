@@ -125,6 +125,13 @@ export function volcanoSites(o,n){
   return names.map((_,family)=>nearestVolcano(o,n,family)).filter(Boolean)
 }
 
+// How far a point lies across the nearest volcano's apron: its distance from the vent over the apron's
+// radius (0 at the vent, 1 at the apron's edge), Infinity where no volcano is near. The shader's twin is
+// length(vent.xy)/vcApron(vent.w), from vcVent.
+export function volcanoReach(x,y,z,seed,radiusKm){
+  const site=vent(x,y,z,seed,min(.024,10/radiusKm))
+  return site?hypot(site[0],site[1])/aprons[vcType(site[3])]:Infinity
+}
 function vent(x,y,z,seed,H){
   if(abs(y)>.975)return
   const step=12*H,t=asin(y)/step,row=floor(t+.5)
