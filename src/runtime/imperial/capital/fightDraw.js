@@ -24,6 +24,7 @@
 //     ./bridgeGlass.js), for what is worked out in the world
 //   FIRE_EVERY: seconds between a burning system's bursts
 
+import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
 import { boltGeometry, boltMaterials } from '../../../lib/three/bolts';
 import { createExplosions } from '../../../lib/three/explosions';
@@ -194,6 +195,8 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
             const want = Math.atan2(local.x, local.z) - Math.atan2(t.rest[0], t.rest[2]);
             const off = ((((want - t.pivot.rotation.y + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
             t.pivot.rotation.y += Math.sign(off) * Math.min(Math.abs(off), FOE_SLEW * dt);
+            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x)
+            if (t.barrels) t.barrels.rotation.x = -slewTo(-t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
           }
         }
       }
