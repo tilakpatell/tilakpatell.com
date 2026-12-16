@@ -21,6 +21,10 @@ describe('a nebula’s size', () => {
     expect(cradle).toBeLessThanOrEqual(SPACINGS.birth[1]);
   });
 
+  it('marks only a nebula open (deep.js’s `open`: alone in open space, no neighbourhood’s)', () => {
+    for (const w of WONDERS.filter((x) => x.open)) expect(w.kind, w.id).toBe('nebula');
+  });
+
   it('lies in open space: no hand-made place inside its gas or touching it (deep.js NEBULA_AT)', () => {
     for (const id of ['veil', 'cradle']) {
       const n = wonder(id);

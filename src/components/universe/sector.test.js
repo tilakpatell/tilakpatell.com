@@ -31,11 +31,22 @@ describe('the sectors', () => {
 
   it('puts every wonder in the sector it says, inside that sector’s edge', () => {
     // (a neighbourhood's landmarks are out in the Expanse: neighbourhoods.test.js)
-    for (const w of WONDERS.filter((x) => !NEIGHBOURHOOD_OF[x.id] && x.id !== 'rmportal')) {
+    for (const w of WONDERS.filter((x) => !NEIGHBOURHOOD_OF[x.id] && x.id !== 'rmportal' && !x.open)) {
       const sec = SECTORS[w.sector ?? 'main'];
       expect(sectorOf(...w.at), w.id).toBe(sec.id);
       expect(Math.hypot(w.at[0] - sec.origin[0], w.at[2] - sec.origin[2]) + reachOf(w), w.id).toBeLessThan(sec.edge);
     }
+  });
+
+  it('lets an open nebula lie in a generated sector, and says so: never the main sector it is not in', () => {
+    const open = WONDERS.filter((w) => w.open);
+    expect(open.map((w) => w.id).sort()).toEqual(['cradle', 'veil']);
+    for (const w of open) {
+      expect(w.sector, w.id).toBeUndefined();
+      expect(SECTORS[sectorOf(...w.at)], w.id).toBeUndefined(); // (no hand-made sector's: a generated one, E:x,z)
+      expect(sectorOf(...w.at), w.id).toMatch(/^E:-?\d+,-?\d+$/);
+    }
+    expect(sectorOf(...WONDERS.find((w) => w.id === 'veil').at)).toBe('E:-3,1');
   });
 
   it('turns the ship back at the Rick and Morty sector’s own edge, toward its middle', () => {

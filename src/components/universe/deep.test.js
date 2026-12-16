@@ -8,7 +8,8 @@ import { NEIGHBOURHOOD_OF } from './neighbourhoods';
 describe('deep space', () => {
   it('puts every wonder well out past the home system and inside the edge, within the ceiling', () => {
     // (a neighbourhood's landmarks are out in the Expanse: neighbourhoods.test.js)
-    for (const w of WONDERS.filter((x) => !NEIGHBOURHOOD_OF[x.id] && x.id !== 'rmportal')) {
+    // (an open nebula lies in open space, on no sector's edge: its own rules are nebula/size.test.js's)
+    for (const w of WONDERS.filter((x) => !NEIGHBOURHOOD_OF[x.id] && x.id !== 'rmportal' && !x.open)) {
       const sec = SECTORS[sectorOf(...w.at)];
       expect(sec.id, w.id).toBe(w.sector ?? 'main');
       const r = Math.hypot(w.at[0] - sec.origin[0], w.at[2] - sec.origin[2]);
@@ -238,7 +239,7 @@ describe('deep space', () => {
 });
 
 describe('deep space, spread (scale.js’s SPREAD)', () => {
-  const main = WONDERS.filter((w) => !w.sector && !NEIGHBOURHOOD_OF[w.id] && w.id !== 'rmportal'); // (the Core's)
+  const main = WONDERS.filter((w) => !w.sector && !NEIGHBOURHOOD_OF[w.id] && w.id !== 'rmportal' && !w.open); // (the Core's; an open nebula is no one's)
   it('puts every main-sector wonder between 12,000 and 45,000 out', () => {
     for (const w of main) {
       const r = Math.hypot(w.at[0], w.at[2]);
