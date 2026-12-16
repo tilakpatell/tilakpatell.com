@@ -2,7 +2,7 @@ import {terrainPatch,terrainHeight,inlandWater} from './terrain.js'
 import {surfaceLight} from './photometry.js'
 import {basaltLight,coolingJoint,createLavaGrid} from './basalt.js'
 import {elevated} from './elevate.js'
-import {STONE_SETS,loadStones,scannedMaterial,stoneSet} from './stones.js'
+import {STONE_SETS,loadStones,scannedMaterial,stonesOf} from './stones.js'
 
 const tau=Math.PI*2, sat=x=>Math.max(0,Math.min(1,x))
 const fade=x=>{x=sat(x);return x*x*(3-2*x)}
@@ -343,13 +343,14 @@ export function createRocks(T,texture){
  // time a world asks for it, and until it is in, or if a file fails, the fragments stand in.
  // globalThis.__ASTRA_STONES__ says whether any is still loading (the proof tools wait on it).
  const scans={},asked={}
- function ask(set,quality){
-  asked[set]=true
+ function ask(set,keepTint,quality){
+  const key=set+(keepTint?'/own':'')
+  asked[key]=true
   const state=globalThis.__ASTRA_STONES__??={pending:0,loaded:[],failed:[]}
   state.pending++
   loadStones(STONE_SETS[set],quality).then(list=>{
-   scans[set]=[0,1,2].map(bank=>list.map(stone=>{
-    const mesh=batch(stone.levels[bank],scannedMaterial(stone,weather),[530,230,112][bank])
+   scans[key]=[0,1,2].map(bank=>list.map(stone=>{
+    const mesh=batch(stone.levels[bank],scannedMaterial(stone,weather,keepTint),[530,230,112][bank])
     mesh.visible=false
     return mesh
    }))
@@ -419,9 +420,9 @@ export function createRocks(T,texture){
     }
     grid.update(v.lavaField,patch,ex,ez,o.id||o.seed)
    }
-   const set=stoneSet(o.k,c.biomeId,desert)
-   if(elevated('plants')&&!hot&&!asked[set])ask(set,v.quality??1)
-   const scanned=!hot&&scans[set]
+   const {set,keepTint}=stonesOf(o,c.biomeId,desert),own=set+(keepTint?'/own':'')
+   if(elevated('plants')&&!hot&&!asked[own])ask(set,keepTint,v.quality??1)
+   const scanned=!hot&&scans[own]
    const seed=Math.floor((o.seed||0)*512),grade=sat(slope.length()*4+peak*.65)
    const surf=shore.kind?fade((13+shore.level)/13):0
    const dense=hot?.97:(o.k===1?.35+.67*grade+.38*surf:o.k===6?.44:.88)*(1-.76*desert)*(1-.83*(v.forest||0))
@@ -577,7 +578,8 @@ export function createRocks(T,texture){
       }
       point.updateMatrix()
       const tone=(.55+.85*R(16))*(.83+.28*random(x,z,k+51)),iron=(R(17)-.5)*.51
-      color.setRGB(palette[0]*tone*(1+iron),palette[1]*tone,palette[2]*tone*(1-iron*.72))
+      if(scanned&&keepTint){const t=.85+.3*R(16);color.setRGB(t,t,t)}
+      else color.setRGB(palette[0]*tone*(1+iron),palette[1]*tone,palette[2]*tone*(1-iron*.72))
       if(hot){
        const scoria=sat(.68*random(x,z,k+61)+.27*R(18)+.32*scatter-.17+.33*(1-fade(gap/3)))
        mesh.geometry.attributes.meltGap.setX(mesh.count,gap)

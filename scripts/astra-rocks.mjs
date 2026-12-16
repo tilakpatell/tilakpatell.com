@@ -54,6 +54,16 @@ export const SETS = {
       { slug: 'brown-granite', uid: '585b09b796e745be960f80fdb6bcd4a0', title: 'Granite stone brown 02' },
     ],
   },
+  // Gazorpazorp's own (the Rick and Morty worlds lane's): weathered orange desert boulders. A stone's `skirt` is its
+  // own ground-ring trim where the set's is not enough.
+  'gazorp-red': {
+    name: 'Orange desert boulders', rock: 'weathered desert sandstone and granite', author: 'several', profile: null, licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    stones: [
+      { slug: 'rawscan-14', uid: '3b8de09bc6344f46a493d86e4e4d9678', title: 'Rock Stone 14 .::RAWscan::.', author: 'spogna', profile: 'https://sketchfab.com/spogna' },
+      { slug: 'red-rock', uid: '66b9ecc1a1a14a2e8e7234e9363b7360', title: 'Red Rock Photo-scan Gameready', author: 'klessgyzen', profile: 'https://sketchfab.com/klessgyzen' },
+      { slug: 'red-big', uid: '82ed6e8d09b140b9816c39dc17946932', title: 'Red Big Stone', author: '3DHDscan', profile: 'https://sketchfab.com/3dhdscan', skirt: { band: 0.22, up: 0.05 } },
+    ],
+  },
 };
 // level → the most triangles a stone keeps: near for boulders by the eye, mid for stones, far for pebbles
 export const LEVELS = { near: 16000, mid: 3000, far: 480 };
@@ -64,13 +74,13 @@ export const sizesFor = (native) => { const fit = SIZES.filter((size) => size <=
 /** The site's own credit list's entries, one a stone. */
 export function modelCredits(sets = SETS) {
   const out = {};
-  for (const [kind, s] of Object.entries(sets)) for (const st of s.stones) out[`astra-rocks-${kind}-${st.slug}`] = { title: st.title, author: s.author, authorUrl: s.profile, license: s.licence.replace('CC BY ', 'CC-BY-'), licenseUrl: s.licenceUrl, source: page(st.uid), where: 'universe', as: `${s.name} stone on generated planets`, file: `/${OUT.replace('public/', '')}/${kind}/${st.slug}.near.glb` };
+  for (const [kind, s] of Object.entries(sets)) for (const st of s.stones) out[`astra-rocks-${kind}-${st.slug}`] = { title: st.title, author: st.author ?? s.author, authorUrl: st.profile ?? s.profile, license: s.licence.replace('CC BY ', 'CC-BY-'), licenseUrl: s.licenceUrl, source: page(st.uid), where: 'universe', as: `${s.name} stone on generated planets`, file: `/${OUT.replace('public/', '')}/${kind}/${st.slug}.near.glb` };
   return out;
 }
 /** The credit table's rows: one a stone, with its link, author and licence. */
 export function credits(sets = SETS) {
   const rows = [];
-  for (const [kind, s] of Object.entries(sets)) for (const st of s.stones) rows.push(`| ${s.name}, ${s.rock} | \`${OUT}/${kind}/${st.slug}.*.glb\` | [${st.title}](${page(st.uid)}) | [${s.author}](${s.profile}) | [${s.licence}](${s.licenceUrl}) |`);
+  for (const [kind, s] of Object.entries(sets)) for (const st of s.stones) rows.push(`| ${s.name}, ${s.rock} | \`${OUT}/${kind}/${st.slug}.*.glb\` | [${st.title}](${page(st.uid)}) | [${st.author ?? s.author}](${st.profile ?? s.profile}) | [${s.licence}](${s.licenceUrl}) |`);
   return ['| what | files | source | author | licence |', '| --- | --- | --- | --- | --- |', ...rows].join('\n');
 }
 
@@ -103,8 +113,8 @@ async function raw(uid) {
 /** The share of a stone's height whose upward-facing triangles are its scan's ground, and how upward they face. */
 export const SKIRT = { band: 0.1, up: 0.5 };
 /** Whether a triangle (its three corners' y, its normal's y over its length) is ground brought with the scan. */
-export const isSkirt = (ys, up, foot, height) => Math.max(...ys) < foot + SKIRT.band * height && up > SKIRT.up;
-function skirtless(doc) {
+export const isSkirt = (ys, up, foot, height, skirt = SKIRT) => Math.max(...ys) < foot + skirt.band * height && up > skirt.up;
+function skirtless(doc, skirt = SKIRT) {
   const prims = doc.getRoot().listMeshes().flatMap((mesh) => mesh.listPrimitives());
   let foot = Infinity, top = -Infinity;
   for (const prim of prims) { const p = prim.getAttribute('POSITION').getArray(); for (let i = 1; i < p.length; i += 3) { foot = Math.min(foot, p[i]); top = Math.max(top, p[i]); } }
@@ -114,7 +124,7 @@ function skirtless(doc) {
       const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]].map((i) => [p[3 * i], p[3 * i + 1], p[3 * i + 2]]);
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      if (!isSkirt([a[1], b[1], c[1]], n[1] / (Math.hypot(...n) || 1), foot, top - foot)) kept.push(idx[t], idx[t + 1], idx[t + 2]);
+      if (!isSkirt([a[1], b[1], c[1]], n[1] / (Math.hypot(...n) || 1), foot, top - foot, skirt)) kept.push(idx[t], idx[t + 1], idx[t + 2]);
     }
     prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(kept)).setBuffer(doc.getRoot().listBuffers()[0]));
   }
@@ -171,7 +181,7 @@ async function pack(kind) {
       await doc.transform(joinPrims(), weld());
       // a boulder scanned where it lay brings a ring of its ground: the upward faces of its lowest tenth go (the
       // foot is sunk below the world's ground, so the open edge left is never seen)
-      skirtless(doc);
+      skirtless(doc, stone.skirt);
       // a loose stone lies on its long side: one taller than it is wide is turned a quarter about z
       const stand = getBounds(doc.getRoot().listScenes()[0]);
       if (stand.max[1] - stand.min[1] > Math.max(stand.max[0] - stand.min[0], stand.max[2] - stand.min[2])) for (const mesh of doc.getRoot().listMeshes()) transformMesh(mesh, [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);

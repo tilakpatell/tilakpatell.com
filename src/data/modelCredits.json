@@ -7128,5 +7128,38 @@
     "where": "universe",
     "as": "Yellow sandstone stone on generated planets",
     "file": "/astra/rocks/sandstone/brown-granite.near.glb"
+  },
+  "astra-rocks-gazorp-red-rawscan-14": {
+    "title": "Rock Stone 14 .::RAWscan::.",
+    "author": "spogna",
+    "authorUrl": "https://sketchfab.com/spogna",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/3b8de09bc6344f46a493d86e4e4d9678",
+    "where": "universe",
+    "as": "Orange desert boulders stone on generated planets",
+    "file": "/astra/rocks/gazorp-red/rawscan-14.near.glb"
+  },
+  "astra-rocks-gazorp-red-red-rock": {
+    "title": "Red Rock Photo-scan Gameready",
+    "author": "klessgyzen",
+    "authorUrl": "https://sketchfab.com/klessgyzen",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/66b9ecc1a1a14a2e8e7234e9363b7360",
+    "where": "universe",
+    "as": "Orange desert boulders stone on generated planets",
+    "file": "/astra/rocks/gazorp-red/red-rock.near.glb"
+  },
+  "astra-rocks-gazorp-red-red-big": {
+    "title": "Red Big Stone",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/82ed6e8d09b140b9816c39dc17946932",
+    "where": "universe",
+    "as": "Orange desert boulders stone on generated planets",
+    "file": "/astra/rocks/gazorp-red/red-big.near.glb"
   }
 }

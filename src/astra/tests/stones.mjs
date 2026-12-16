@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
-import {STONE_SETS,STONE_LEVELS,stoneMapSize,stoneGain,stoneSet} from '../stones.js'
+import {STONE_SETS,STONE_LEVELS,stoneMapSize,stoneGain,stoneSet,stonesOf} from '../stones.js'
 
 const root=new URL('../../../public/',import.meta.url)
 const sets=Object.values(STONE_SETS).map(folder=>[folder,JSON.parse(readFileSync(new URL('.'+folder+'/index.json',root),'utf8'))])
@@ -44,4 +44,10 @@ test('A world’s stones are the rock its ground would break into',()=>{
  assert.equal(stoneSet(1,'alpine',0),'granite','a wet world’s mountains')
  assert.equal(stoneSet(6,'ice'),'granite','an ice world')
  for(const k of [0,1,2,6])assert.ok(STONE_SETS[stoneSet(k,'')],'every kind has a packed set')
+})
+test('A world’s row may name its own stones, kept in their scanned colours or wearing its own',()=>{
+ assert.deepEqual(stonesOf({k:2,cover:{stones:'gazorp-red',keepTint:true}},'desert'),{set:'gazorp-red',keepTint:true})
+ assert.deepEqual(stonesOf({k:2,cover:{stones:'gazorp-red'}},'desert'),{set:'gazorp-red',keepTint:false})
+ assert.deepEqual(stonesOf({k:2,cover:{stones:'no-such-set'}},'desert'),{set:'sandstone',keepTint:false},'an unpacked name falls back to the ground’s rock')
+ assert.deepEqual(stonesOf({k:1},'alpine'),{set:'granite',keepTint:false})
 })
