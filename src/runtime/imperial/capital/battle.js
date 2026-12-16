@@ -12,7 +12,10 @@
 //     event: { type: 'hit' | 'kill' | 'spent', at, kind, foe, shield: bool }
 //     A bolt strikes the first foe whose sphere its step crosses. An ion bolt takes shields and
 //     nothing else; a heavy bolt takes shields first and hull after; a point-defence bolt harms only
-//     a fighter. A bolt is spent at RANGE metres flown.
+//     a fighter. A bolt is spent at RANGE metres flown. A point-defence bolt of the ship's is flak: one
+//     that passes within FLAK.reach of a fighter without striking it bursts there, and the fighter
+//     takes FLAK.share of its damage, less the further off it passed (event: { type: 'hit' | 'kill',
+//     flak: true, at, kind, foe }), so the ship's guns can meet a fighter they could never strike square
 //   addFriend(battle, { id, kind, at, target }) → friend   one of the ship's own fighters, sent at a foe:
 //     it flies to within FRIEND.range of it and fires its own guns (BOLTS.fighter) every FRIEND.every
 //     seconds until the foe is gone, then holds where it is
@@ -32,6 +35,10 @@ import { KINDS } from '../../../lib/capital/batteries';
 export const BOLTS = Object.freeze({ ...KINDS, fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }) });
 
 export const RANGE = 14000;
+
+// point defence as flak: how near a passing bolt must come to a fighter to burst on it, and what share
+// of its damage a burst at no distance does (falling to nothing at the edge)
+export const FLAK = Object.freeze({ reach: 22, share: 0.8 });
 
 // a foe's gun as a part: its health, and how near a bolt laid on it must pass (a share of the ship's length, PART_MIN at least)
 export const GUN_HEALTH = 60;
@@ -133,6 +140,27 @@ function strike(bolt, foe) {
   return true;
 }
 
+// the nearest fighter a flak bolt passes within FLAK.reach of over its step (the foe's own motion taken
+// off), where along the step it is nearest and how far off: { foe, d, at } | null
+function flakOn(bolt, foes, dt) {
+  let best = null;
+  for (const foe of foes) {
+    if (!foe.small || foe.hull <= 0) continue;
+    const px = bolt.at[0] - foe.at[0], py = bolt.at[1] - foe.at[1], pz = bolt.at[2] - foe.at[2];
+    const vx = (bolt.velocity[0] - foe.velocity[0]) * dt, vy = (bolt.velocity[1] - foe.velocity[1]) * dt, vz = (bolt.velocity[2] - foe.velocity[2]) * dt;
+    const a = vx * vx + vy * vy + vz * vz;
+    const raw = a > 1e-12 ? -(px * vx + py * vy + pz * vz) / a : 0;
+    // (still closing at the step's end: it may yet strike square, or pass nearer, next step)
+    if (raw >= 1) continue;
+    const u = Math.max(0, raw);
+    const d = Math.hypot(px + vx * u, py + vy * u, pz + vz * u);
+    if (d <= FLAK.reach && (!best || d < best.d)) {
+      best = { foe, d, at: [bolt.at[0] + bolt.velocity[0] * dt * u, bolt.at[1] + bolt.velocity[1] * dt * u, bolt.at[2] + bolt.velocity[2] * dt * u] };
+    }
+  }
+  return best;
+}
+
 const spot = { at: [0, 0, 0], velocity: [0, 0, 0], radius: 1 };
 
 export function stepBattle(battle, dt) {
@@ -174,6 +202,17 @@ export function stepBattle(battle, dt) {
       const shield = first.shields > 0;
       if (strike(bolt, first)) events.push({ type: first.hull <= 0 ? 'kill' : 'hit', at: where, kind: bolt.kind, foe: first, shield });
       else events.push({ type: 'spent', at: where, kind: bolt.kind, foe: first, shield: false });
+      continue;
+    }
+    const burst = bolt.by === 'ship' && bolt.part == null && BOLTS[bolt.kind]?.small ? flakOn(bolt, battle.foes, t) : null;
+    if (burst) {
+      const k = BOLTS[bolt.kind];
+      const dealt = k.damage * FLAK.share * (1 - burst.d / FLAK.reach);
+      const shield = burst.foe.shields > 0;
+      const through = Math.max(0, dealt - burst.foe.shields);
+      burst.foe.shields = Math.max(0, burst.foe.shields - dealt);
+      burst.foe.hull = Math.max(0, burst.foe.hull - through);
+      events.push({ type: burst.foe.hull <= 0 ? 'kill' : 'hit', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield });
       continue;
     }
     for (let i = 0; i < 3; i++) bolt.at[i] += bolt.velocity[i] * t;
