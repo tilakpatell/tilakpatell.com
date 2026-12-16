@@ -71,7 +71,7 @@ const rows = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 const wait = Number(args.wait ?? 300) * 1000;
 const ready = () =>
-  page.waitForFunction(() => document.querySelector('.imperial-views button') && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).then(
+  page.waitForFunction(() => (document.querySelector('.imperial-tour[data-ready="true"]') || document.querySelector('.imperial-views button')) && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).then(
     () => true,
     () => false,
   );
@@ -232,10 +232,14 @@ try {
       }
       continue;
     }
-    const views = await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
+    // (a room's views are its own table: the tour has no buttons for them, the dev hook places the eye;
+    // a checkout from before that still has its buttons)
+    const hooked = await page.evaluate(() => Boolean(window.__imperialTour?.spots));
+    const views = hooked ? await page.evaluate(() => window.__imperialTour.spots()) : await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
     for (let i = 0; i < views.length; i++) {
       // (a frame in software can take seconds: the click waits for one)
-      await page.locator('.imperial-views button').nth(i).click({ timeout: 240000, noWaitAfter: true });
+      if (hooked) await page.evaluate((index) => window.__imperialTour.place(index), i);
+      else await page.locator('.imperial-views button').nth(i).click({ timeout: 240000, noWaitAfter: true });
       await page.waitForTimeout(2500);
       const slug = views[i].toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const shot = `${room}-${slug}-${quality}-${tag}.jpg`;
