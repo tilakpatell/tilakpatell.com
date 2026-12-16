@@ -25,8 +25,8 @@
 // the screen (this machine draws in software, seconds a frame): the page’s clock is Chrome’s own virtual time
 // (Emulation.setVirtualTimePolicy), held and let on a fixed 1/fps a frame, so every timer and performance.now() in
 // the page step together and a frame that takes seconds to draw is still 1/fps of film (a build that takes seconds of
-// this processor takes none of the film’s time). --film and --launch make the visit a film’s alone: the room
-// pictures are another run’s. Each frame is saved as a PNG, checked to be the size, encoded H.264 in BT.709
+// this processor takes none of the film’s time). --film and --launch are each a visit of their own, and the room
+// pictures another run’s. Each frame is saved as a PNG, checked to be the size, encoded H.264 in BT.709
 // by ffmpeg and read back by ffprobe: <station>-landing-<tag>.mp4 and <station>-launch-<tag>.mp4, the frames
 // in a folder beside them (lab/ is where they belong: a film is over 1 MB and goes to the bucket, never to git).
 //
@@ -190,7 +190,7 @@ async function stepper(page) {
   };
 }
 
-async function visit(id, quality) {
+async function visit(id, quality, filming = null) {
   // (landed at a small size: the run in and the lift are played in the frames’ own time, and in software a
   // frame at the picture’s size is seconds long; the page is brought to the picture’s size once on foot)
   const ctx = await browser.newContext({ viewport: SMALL, screen: { width, height } });
@@ -212,7 +212,7 @@ async function visit(id, quality) {
   }, ship);
   // (a film’s frames are stepped on the page’s virtual clock: a frame is told that clock’s time, as it is told the
   // real one’s on a screen, where the browser would hand it the real time of the beat)
-  if (args.film || args.launch)
+  if (filming)
     await ctx.addInitScript(() => {
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (f) => raf(() => f(performance.now()));
@@ -266,27 +266,27 @@ async function visit(id, quality) {
     console.error(`${id} ${quality}: landing`);
     // (--film: the landing itself, a picture every few frames from the press to the walk, each named for the
     // dock’s phase; --speed: how fast the ship is going as it is pressed, for a fast or a crashed landing)
-    if (args.film || args.launch) {
+    if (filming) {
       const named = (what) => `${id}-${what}-${quality === 'high' ? '' : `${quality}-`}${tag}`;
       const phaseNow = () => page.evaluate(() => ({ phase: window.__universeDebug.dock.now().phase, field: window.__universeDebug.dock.now().info?.field }));
       // (the run in through the map’s space is played in its own time at the small size, as the room pictures’
       // visit plays it; the film is what happens in the station’s own space: from the door’s field, over the
       // deck, onto the pad and out on foot. At this machine’s pace the whole of it is --most frames at most)
-      if (!(await until(() => window.__universeDebug.dock.indoors() || window.__universeDebug.dock.now().phase === 'inside', null, 1500000))) throw new Error('never came to the door’s field');
+      // (the launch’s visit lands in its own time first, as the room pictures’ does: a visit a film)
+      if (filming === 'launch' ? !(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 1500000)) : !(await until(() => window.__universeDebug.dock.indoors() || window.__universeDebug.dock.now().phase === 'inside', null, 1500000))) throw new Error('never came to the door’s field');
       await page.setViewportSize({ width, height });
       await page.addStyleTag({ content: HIDE });
       const clock = await stepper(page);
       const most = Number(args.most ?? 450);
-      if (args.film) {
+      if (filming === 'landing') {
         const row = await film(page, clock, named('landing'), async () => {
           const now = await phaseNow();
           return !now.phase || now.phase === 'inside' ? null : `${now.phase}${now.field ? '-field' : ''}`;
         }, most);
         if (row) films.push({ station: id, quality, ...row });
-      } else for (let i = 0; i < 3000 && (await phaseNow()).phase !== 'inside'; i++) await clock.step();
-      if (args.launch) {
-        // (out on foot for a second, then back aboard, and the way out filmed as the way in was)
-        for (let i = 0; i < fps; i++) await clock.step();
+      } else {
+        // (out on foot for a few frames, then back aboard, and the way out filmed as the way in was)
+        for (let i = 0; i < 4; i++) await clock.step();
         if ((await phaseNow()).phase !== 'inside') fail(`${id}: never out on foot before the launch`);
         else if (!(await page.evaluate(() => window.__universeDebug.dock.board()))) fail(`${id}: could not board`);
         else {
@@ -349,7 +349,12 @@ async function visit(id, quality) {
 }
 
 try {
-  for (const quality of levels) for (const id of stations) await visit(id, quality);
+  for (const quality of levels)
+    for (const id of stations) {
+      if (args.film) await visit(id, quality, 'landing');
+      if (args.launch) await visit(id, quality, 'launch');
+      if (!args.film && !args.launch) await visit(id, quality);
+    }
 } finally {
   await browser.close();
   await server.close();
