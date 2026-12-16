@@ -21,12 +21,19 @@
 //   coloursOf(world) → { palette, sky }: the colours the site's things are lit and keyed in (Astra's tint, its air)
 //   PLACES → the places a world may have, and their names
 //   astraSpecOf(id, { id: siteId }) → the spec for an Astra world (or an old generated id), or null
+//   MORNING_UP → the star's height over the ground a visit comes down at (hosted/frame.js's MORNING)
+//   litStartOf(world, dir) → where a direct route's spot is looked for: `dir`, or on a world turned to its star
+//     (its day as long as its year, one face always toward it) the point toward `dir` where the star stands
+//     MORNING_UP over the ground, when it stands lower than that at `dir`
 
+import '../../space/astraSwitches.js';
 import { coloursOf, familyOf, profileOf, weatherOf } from '../../space/worldProfile.js';
 export { coloursOf, familyOf, profileOf };
 import { landsOn, worldOf } from '../../space/world.js';
 import { PLANE_CLIMATE, TYPE_BIOMES, expand } from './planetTables.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
+import { frame } from '../../../astra/catalog.js';
+import { generatedOrbit } from '../../../astra/generate.js';
 
 export const PLACES = Object.freeze({ ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' });
 
@@ -91,9 +98,36 @@ export function astraSpecOf(id, { id: siteId = id } = {}) {
     return { ...common, climate: PLANE_CLIMATE, biomes: expand(TYPE_BIOMES.gas, o.seed), pois: [], soft: true, water: null, round: null };
   }
   const hosted = hostedOf(common.astra);
-  // (round dry land near the planet's own north-east, the same spot every visit; a world with none keeps it)
+  // (round dry land near the planet's own north-east, the same spot every visit; a world with none keeps it.
+  // On a world turned to its star the north-east may be its night face for ever: looked for on its lit face)
   const north = [0.57735, 0.57735, 0.57735];
-  const at = dryLandNear(hosted, north, DRY) ?? north;
+  const start = litStartOf(o, north);
+  const at = dryLandNear(hosted, start, DRY) ?? start;
   const water = wet ? { kind: 'sea', level: 0, colour: palette.deep } : null;
   return placedRound({ ...common, hosted, water, soft: false, pois: placesOf(o), round: { radius: o.r * 1000, at } }, at);
+}
+
+export const MORNING_UP = 0.7;
+
+// A planet turned to its star (Astra's generator gives it its year for its day) keeps one face toward
+// it: the star stands still in its sky, so on the other face it is night for every hour of every day,
+// and hosted/frame.js's morningOf, which looks for the hour, has none to find. The direct route's spot
+// is looked for where the star stands MORNING_UP over the ground on day 0 (the day morningOf starts
+// from), on the great circle from the point under the star toward `dir`, so it stays the same spot every
+// visit and as near the planet's north-east as its light allows. A moon turns under its star with its
+// planet, and every other world under it with its day: `dir` as it is.
+export function litStartOf(o, dir) {
+  if (!o || o.primary || !o.star || !(o.period > 0) || o.spin !== o.period) return dir;
+  const toward = generatedOrbit(o, 0).normalize().negate().applyMatrix3(frame(o, 0).transpose());
+  const n = Math.hypot(dir[0], dir[1], dir[2]);
+  const d = [dir[0] / n, dir[1] / n, dir[2] / n];
+  const s = [toward.x, toward.y, toward.z];
+  const c = d[0] * s[0] + d[1] * s[1] + d[2] * s[2];
+  if (c >= MORNING_UP - 1e-9) return dir;
+  // (the way from the point under the star toward `dir`; any way at all from its antipode)
+  let t = [d[0] - s[0] * c, d[1] - s[1] * c, d[2] - s[2] * c];
+  let m = Math.hypot(t[0], t[1], t[2]);
+  if (m < 1e-9) [t, m] = [[s[1], -s[0], 0], Math.hypot(s[0], s[1]) || 1];
+  const a = Math.acos(MORNING_UP);
+  return [0, 1, 2].map((k) => s[k] * Math.cos(a) + (t[k] / m) * Math.sin(a));
 }
