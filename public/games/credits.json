@@ -8744,5 +8744,15 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "use": "public/models/rm-astra/gazorphead.glb, hanging over the plain on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
     "derived": "Made from scratch from a description of the show's head in the atlas (entry 20): text to 3D at 4K PBR, its 2.17 million triangles cut to 200,000 with meshoptimizer. 35 credits."
+  },
+  "rm-astra/rosette": {
+    "source": "https://sketchfab.com/3d-models/realistic-hd-beaked-yucca-2230-1a0da8faf2c54e65a1d8eb39151b914e",
+    "id": "1a0da8faf2c54e65a1d8eb39151b914e",
+    "name": "Realistic HD Beaked yucca (22/30), its maps to WebP and meshopt-compressed, unchanged otherwise: public/models/rm-astra/rosette.glb",
+    "authors": [
+      "PlantCatalog"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "Gazorpazorp's spiky rosettes (atlas entry 20), round its gate and its pit"
   }
 }
