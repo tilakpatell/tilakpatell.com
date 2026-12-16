@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seg as segments } from '../../lib/detail';
 import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
+import { liftShade } from '../../lib/three/bakedShade';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { lightDestroyer } from '../../lib/three/destroyer';
@@ -371,7 +372,16 @@ const finish = (kind, model) =>
   model.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    // (the Falcon's decks carry their baked occlusion in their vertex colours, which glTF multiplies into the paint:
+    // half the star's light gone from the sunlit side. Lifted for a star's light, lib/three/bakedShade.js; the file's
+    // own colours, and every other place that draws the hull, are as they were)
+    // (its side wall, `Rim`, has its paint in those colours too, so it takes the decks' lift as a plain gain: by area
+    // their shade goes 0.58 → 0.85)
+    const lift = SUNLIT_SHADE[kind];
+    if (lift && [o.material].flat().some((m) => PAINTABLE[kind]?.test(m.name))) o.geometry = liftShade(o.geometry);
+    else if (lift?.gain && [o.material].flat().some((m) => lift.gain.test(m.name))) o.geometry = liftShade(o.geometry, { scale: lift.by });
   });
+const SUNLIT_SHADE = { falcon: { gain: /^Rim$/, by: 0.85 / 0.58 } };
 
 // the models that take over from the built ships, when they load (the
 // cruiser is built by the C-137 page's own code instead; see scene.js): the

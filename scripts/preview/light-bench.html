@@ -46,7 +46,20 @@
       import { FRAMES, partsOf, planetRadiance, plateFor, skyMap, stageOf } from '/src/lib/light/benchScene.js';
       import { SKY_REFLECT, createSkyReflect, reflectTier } from '/src/components/universe/skyReflect.js';
       import { createSpaceEnvironment } from '/src/components/universe/spaceEnvironment.js';
-      import { createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
+      import { SHADOW_TYPE, createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
+      import { pcssKey, pcssPatch } from '/src/lib/three/light/starShadow.js';
+// (the bench's own hook for the star's edge: on the site it rides finish.js's compile hook, which the bench's
+// plain materials do not take; starShadow.js's pcssPatch is the same kernel)
+const pcssOn = (m, detail) => {
+  if (!m || m.userData.slPcss) return;
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { before?.call(this, sh, r); pcssPatch(sh, detail); };
+  m.customProgramCacheKey = function () { return `${key ? key.call(this) : ''}${pcssKey(detail)}`; };
+  m.userData.slPcss = detail;
+  m.needsUpdate = true;
+};
+      import { SPACE } from '/src/lib/light/physics.js';
       import { keyOffsets } from '/src/lib/three/pictureRules.js';
 
       const q = new URLSearchParams(location.search);
@@ -180,13 +193,15 @@
         light.shadow.bias = off.bias;
         holder.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
       };
-      // The hero's own shadow as the universe map casts it (spaceLight.js:200–240 and 385–392): lib/three/light/
-      // heroShadow.js's box round what takes the shadow, its bias and its edge, three's PCF, each mesh casting
-      // and taking by its material
+      // The hero's own shadow as the universe map casts it (spaceLight.js's C): lib/three/light/heroShadow.js's
+      // box round what takes the shadow and its bias, its edge lib/three/light/starShadow.js's from the star's
+      // angular radius (the bench's star, physics.js's SPACE.sunRadius, as the reference traces it), three's basic
+      // map under it, each mesh casting and taking by its material
       const heroShadowOn = (light) => {
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFShadowMap;
+        renderer.shadowMap.type = SHADOW_TYPE;
         const shadow = createHeroShadow(light, { size: 2048 });
+        shadow.star(SPACE.sunRadius);
         const round = new THREE.Box3().setFromObject(holder, true).getBoundingSphere(new THREE.Sphere());
         shadow.fit(round.center, round.radius);
         holder.traverse((o) => {
@@ -194,6 +209,7 @@
           const { cast, receive } = shadowRoles(o.material);
           o.castShadow = cast;
           o.receiveShadow = receive;
+          if (receive) for (const m of [o.material].flat()) pcssOn(m, tier);
         });
       };
       // The sky a hull mirrors as the universe map makes it (scene.js:568 and 625–628): the sky drawn into a cube
