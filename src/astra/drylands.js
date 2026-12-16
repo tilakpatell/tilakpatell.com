@@ -48,23 +48,28 @@ export function hashField(px,py,pz,seed){
 //  strata   the share of its ground that is layered rock cut into mesas and canyons (strata.js), 0..1;
 //           none on a world under 2,000 km, whose thin air and little water leave its beds unworn
 //  playa    the share of its low provinces that hold a dry lake floor, 0..1
+//  rills    how strongly running water has cut the relief's gullies (relief.js), 0..1: a desert's floods
+//           are rare, so its slopes carry a share of a wet world's gullies, not all of them (formsOf takes
+//           this in place of the 1 it gives a world with a water cycle); none under 2,000 km, as before
 // Zeros on a world that is not a dry rocky world with air.
 // A named world says its own (setWorldDrylands, by its seed, when its row is registered: module data, the
 // same on every machine), as dunes.js's setWorldSand says its sand: a level plain of shelves and mesas
-// with no dunes, say, is {strata:.9, playa:.3} here and a sand share of 0 there.
+// with no dunes, say, is {strata:.9, playa:.3} here and a sand share of 0 there; it may give rills too.
 const hash01=seed=>{const x=Math.sin(seed*12.9898+78.233)*43758.5453;return x-floor(x)}
+// The share of a wet world's gullies a dry world's slopes carry: DRY_RILLS[0] to the sum, by its seed.
+export const DRY_RILLS=[.15,.2]
 const named=new Map()
 export function setWorldDrylands(seed,style){
- const {strata,playa}=style||{}
- for(const [name,v] of [['strata',strata],['playa',playa]])
+ const {strata,playa,rills=null}=style||{}
+ for(const [name,v] of [['strata',strata],['playa',playa],...(rills===null?[]:[['rills',rills]])])
   if(!(v>=0&&v<=1))throw new Error(`drylands: a world's ${name} is 0 to 1`)
- named.set(seed,{strata,playa})
+ named.set(seed,rills===null?{strata,playa}:{strata,playa,rills})
 }
 export function drylandsOf(kind,seed,radiusKm,climate){
  if(kind!==2||climate>1100||radiusKm<1000)return {strata:0,playa:0}
- const own=named.get(seed)
- if(own)return {...own}
- return {strata:radiusKm<2000?0:smooth(.2,.75,hash01(seed+17.3)),playa:.25+.5*hash01(seed+53.7)}
+ const own=named.get(seed),rills=radiusKm<2000?0:DRY_RILLS[0]+DRY_RILLS[1]*hash01(seed+61.1)
+ if(own)return {rills,...own}
+ return {strata:radiusKm<2000?0:smooth(.2,.75,hash01(seed+17.3)),playa:.25+.5*hash01(seed+53.7),rills}
 }
 // The relief's coarse sum h (octaves of STRATA_FINE and up) with the world's dry lakes filled, metres.
 //  phase  the relief's per-octave lattice positions (relief.js's reliefPhase)

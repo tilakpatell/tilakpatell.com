@@ -41,6 +41,10 @@ export const HANGAR_FIXTURES = Object.freeze([
   ...[-1, 1].map((s) => ({ id: s < 0 ? 'bank-port' : 'bank-starboard', kind: 'bank', at: [s * 6.64, 19.74, 0], size: [2.6, 65.3], colour: [0.75, 0.857, 1], power: 15 })),
   ...[-1, 1].flatMap((s) => [-20, 0, 20].map((z, i) => ({ id: `line-${s < 0 ? 'port' : 'starboard'}-${i}`, kind: 'glow', at: [s * 4.83, 0.25, z], size: [0.25, 0.25], power: 3, reach: 7 }))),
 ])
+// The aft airlock: two leaves meeting on the centre line, their plane at 31.36 (in front of the
+// bulkhead behind them), slid 1.4 m each into the jambs; its clear opening, half its width and its
+// height, for the flight deck's passage drawn through it (./doorView.js).
+export const AIRLOCK = Object.freeze({ plane: 31.36, travel: 1.4, half: 1.45, height: 3.36 })
 export const HANGAR_AIR = Object.freeze({
   beams: beamsOf(HANGAR_FIXTURES, { drop: 19.8, spread: 3.6, strength: 0.4 }),
   haze: [0.0125, 0.013, 0.014], sigma: 0.016, reach: 60, exposure: DECK_EXPOSURE,
@@ -92,7 +96,7 @@ export async function hangar(texture){
   const plate = new T.MeshStandardMaterial({color:0xffffff,metalness:.58,roughness:.274})
   const glass = new T.MeshStandardMaterial({color:0x283953,metalness:.94,roughness:.096,envMapIntensity:.68,transparent:true,opacity:.32,depthWrite:false})
   const glow = new T.MeshBasicMaterial()
-  const batches=new Map()
+  const all=new Map(), batches=all
   const box=new T.BoxGeometry(), soft=new RoundedBoxGeometry(1,1,1,1,.042)
   // A 44-triangle bevelled billet avoids the vertex cost of fully rounded
   // boxes on thousands of metal fittings. The vertex shader scales the edge
@@ -136,9 +140,12 @@ export async function hangar(texture){
   function place(x=0,y=0,z=0,a=0){
     parent.position.set(x,y,z); parent.rotation.y=a; parent.updateMatrix()
   }
+  // (the aft airlock's two leaves are drawn apart from the room's batches, so they slide: ./deckDoor.js)
+  let into=null
   function shape(g,x,y,z,w,h,d,c,rot=[],mat=c?.isColor?glow:plate){
     if(g===box&&mat===plate&&Math.max(w,h,d)>.29&&Math.min(w,h,d)>.031)g=rolled
     const key=g.uuid+mat.uuid
+    const batches=into??all
     if(!batches.has(key)) batches.set(key,{g,mat,parts:[]})
     obj.position.set(x,y,z)
     obj.scale.set(w,h,d)
@@ -589,12 +596,16 @@ export async function hangar(texture){
   // Corridor airlock on the aft bulkhead
   place(0,0,31.68,pi)
   B(0,2,-.165,4.16,4.09,.9,dark)
+  const airlock=[]
   for(const s of sides) {
+    into=new Map()
     B(s*.736,1.71,.31,1.423,3.32,.17,steel)
-    B(s*1.67,1.68,.41,.27,3.35,.46,black)
-    P(s*1.67,1.68,.652,.087,2.96,.036,lamp)
     B(s*.78,1.6,.411,.89,2.14,.041,dark)
     B(s*.78,1.6,.436,.79,2.04,.04,gray)
+    airlock.push(into)
+    into=null
+    B(s*1.67,1.68,.41,.27,3.35,.46,black)
+    P(s*1.67,1.68,.652,.087,2.96,.036,lamp)
   }
   P(0,3.62,.48,3.65,.21,.29,black)
   P(0,3.62,.653,3.35,.082,.055,lamp)
@@ -628,10 +639,25 @@ export async function hangar(texture){
     }
   }
   place()
-  for(const {g,mat,parts} of batches.values()){
-    const mesh=new T.InstancedMesh(g,mat,parts.length)
-    parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
-    scene.add(mesh)
+  const instance=(list,to)=>{
+    let x=0,n=0
+    for(const {g,mat,parts} of list.values()){
+      const mesh=new T.InstancedMesh(g,mat,parts.length)
+      parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);x+=matrix.elements[12];n++})
+      to.add(mesh)
+    }
+    return n?x/n:0
+  }
+  instance(batches,scene)
+  // The aft airlock's leaves, each its own group, slid apart into the jambs as the door opens: the
+  // doorway onto the flight deck's passage (./shipWalk.js's `hangar-aft`).
+  const doors={'hangar-aft':{leaves:[],half:AIRLOCK.half,height:AIRLOCK.height}}
+  for(const own of airlock){
+    const group=new T.Group()
+    group.name='hangar-door-leaf'
+    const x=instance(own,group)
+    scene.add(group)
+    doors['hangar-aft'].leaves.push({group,dir:Math.sign(x)||1,travel:AIRLOCK.travel})
   }
   const spots=[
     {name:'Flight line',position:[0,2.12,30],target:[0,5.64,-14]},
@@ -657,6 +683,8 @@ export async function hangar(texture){
   let clock=0
   return {
     scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR,props:HANGAR_PROPS,
+    // the doorway it draws leaves for, by its join: slid by the tour (./deckDoor.js)
+    doors,
     fixtures:HANGAR_FIXTURES, lamps, crew,
     // the banks drop on the ship's alarm (the capital lane's ship: ./shipState.js)
     update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
