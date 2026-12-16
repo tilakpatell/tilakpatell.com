@@ -102,6 +102,8 @@ export async function renderer(canvas,host={}){
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
+ // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
+ if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
