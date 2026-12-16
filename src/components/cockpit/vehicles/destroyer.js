@@ -46,6 +46,10 @@ export async function build({ renderer, level, reduced = false, coarse = false }
   const maps = await scans(small);
   const { bridge } = await import('../../../runtime/imperial/bridge');
   const room = await bridge((name) => maps.get(name), { renderer });
+  // (as the tour has it: the room's key casts its shadow once, through PCF)
+  const shadowed = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const aniso = Math.min(level?.aniso ?? 4, renderer.capabilities.getMaxAnisotropy?.() ?? 1);
   maps.forEach((m) => { m.anisotropy = aniso; });
 
@@ -103,6 +107,7 @@ export async function build({ renderer, level, reduced = false, coarse = false }
     },
     dispose() {
       room.dispose();
+      renderer.shadowMap.enabled = shadowed;
       environment?.dispose?.();
       maps.forEach((m) => m.dispose());
     },
