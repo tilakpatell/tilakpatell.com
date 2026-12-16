@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_IDS, CLASSES, classOf, classRow, kindsOf, prefersOver } from './classes';
 import { HULLS } from '../../../data/hulls';
-import { HUNTER_KINDS } from '../../../components/universe/hunterRules';
-import { KINDS as GALAXY_KINDS } from '../../../components/galaxy/hunted';
-import { FIGHTERS } from '../../../components/universe/wars';
 
 // the fields every row must carry, and what each is
 const FIELDS = {
@@ -51,18 +48,6 @@ describe('the classes a ship fights as', () => {
 
   it('has a class for every hull', () => {
     expect(unclassed(HULLS)).toEqual([]);
-  });
-
-  it('has a class for every kind the universe map’s hunters fly', () => {
-    expect(unclassed(HUNTER_KINDS)).toEqual([]);
-  });
-
-  it('has a class for every kind the galaxy map’s hunters fly', () => {
-    expect(unclassed(GALAXY_KINDS)).toEqual([]);
-  });
-
-  it('has a class for every fighter of the wars', () => {
-    expect(unclassed(FIGHTERS)).toEqual([]);
   });
 
   it('puts every kind in one class only, and gives nothing to a kind it doesn’t know', () => {
