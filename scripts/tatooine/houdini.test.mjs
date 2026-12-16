@@ -53,7 +53,7 @@ function writeExr({ width, height, channels, compression = 0 }) {
 }
 
 // A minimal PNG writer: 8-bit greyscale, filter 1 (sub) on odd rows, 0 on even.
-function writePng(width, height, grey) {
+function writePng(width, height, grey, channels = 1) {
   const crcTable = Array.from({ length: 256 }, (_, k) => {
     let c = k
     for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
@@ -74,13 +74,15 @@ function writePng(width, height, grey) {
   head.writeUInt32BE(width, 0)
   head.writeUInt32BE(height, 4)
   head[8] = 8
-  const rows = Buffer.alloc(height * (width + 1))
+  head[9] = channels === 3 ? 2 : 0
+  const stride = width * channels
+  const rows = Buffer.alloc(height * (stride + 1))
   for (let y = 0; y < height; y++) {
     const f = y % 2
-    rows[y * (width + 1)] = f
-    for (let x = 0; x < width; x++) {
-      const v = grey[y * width + x], left = x ? grey[y * width + x - 1] : 0
-      rows[y * (width + 1) + 1 + x] = f === 1 ? (v - left + 256) & 0xff : v
+    rows[y * (stride + 1)] = f
+    for (let x = 0; x < stride; x++) {
+      const v = grey[y * stride + x], left = x >= channels ? grey[y * stride + x - channels] : 0
+      rows[y * (stride + 1) + 1 + x] = f === 1 ? (v - left + 256) & 0xff : v
     }
   }
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
@@ -137,6 +139,22 @@ describe("reading Houdini's land", () => {
     expect(p.masks.horizon.length).toBe(8)
     expect(p.masks.horizon[2][0]).toBe(10) // h2, east
     expect(p.instances).toBeNull()
+  })
+
+  it("reads Houdini's region as its script writes it: sand in 0.25 m steps, the wind as (v + 1) / 2 in a PNG", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'houdini-'))
+    const n = 3
+    writeFileSync(join(dir, 'height.exr'), writeExr({ width: n, height: n, channels: { height: ramp(n, n, () => 5) } }))
+    writeFileSync(join(dir, 'sand.png'), writePng(n, n, Uint8Array.from({ length: n * n }, () => 40)))
+    // toward the east-north-east: (cos 20°, sin 20°), each as (v + 1) / 2
+    const rgb = new Uint8Array(n * n * 3)
+    for (let k = 0; k < n * n; k++) rgb.set([Math.round(((Math.cos(0.349) + 1) / 2) * 255), Math.round(((Math.sin(0.349) + 1) / 2) * 255), 128], k * 3)
+    writeFileSync(join(dir, 'wind.png'), writePng(n, n, rgb, 3))
+    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ id: 'tatooine-region', metresPerPixel: 6, northUp: true, masks: { sand: 'sand.png', wind: 'wind.png' } }))
+    const p = loadPatch(dir)
+    expect(p.masks.sandDepth[4]).toBeCloseTo(10, 5)
+    expect(Math.hypot(p.wind[0][4], p.wind[1][4])).toBeCloseTo(1, 5)
+    expect(Math.atan2(p.wind[1][4], p.wind[0][4])).toBeCloseTo(0.349, 2)
   })
 
   it("loads a patch's instance list, and refuses one that is not whole records", () => {

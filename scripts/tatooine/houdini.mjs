@@ -146,6 +146,9 @@ export function readPng(buf) {
 
 // ---- the patch ----
 
+/** `sand.png`'s step: metres of sand a grey level (Houdini's region). */
+export const SAND_STEP = 0.25
+
 /** Flip rows: images run top to bottom, the patch's grid south (row 0) to north. */
 function southUp(a, width, height) {
   const out = new Float32Array(a.length)
@@ -198,6 +201,17 @@ export function loadPatch(dir) {
     if (name === 'wind') wind = f.data
     else if (name === 'horizon' || name === 'bentNormal') masks[name] = f.data
     else masks[name] = f.data[0]
+  }
+  // Houdini's region as its script writes it (scripts/houdini/tatooine/README.md): sand depth as
+  // `sand.png` in 0.25 m steps, and the wind's direction as (v + 1) / 2 in an 8-bit PNG
+  if (masks.sand && !masks.sandDepth) masks.sandDepth = masks.sand.map((v) => Math.round(v * 255) * SAND_STEP)
+  if (wind && /\.png$/i.test(meta.masks?.wind ?? '')) {
+    for (let k = 0; k < wind[0].length; k++) {
+      const x = 2 * wind[0][k] - 1, y = 2 * wind[1][k] - 1
+      const l = Math.hypot(x, y) || 1
+      wind[0][k] = x / l
+      wind[1][k] = y / l
+    }
   }
   const metres = meta.metresPerPixel ?? (meta.footprintKm * 1000) / (n - 1)
   // what Houdini placed on it (src/tatooine/land/instances.js): eleven float32s a record

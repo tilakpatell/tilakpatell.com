@@ -94,7 +94,7 @@ export async function createTatooineWorld({ canvas, view }) {
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   const props = ground.classes
-    ? createProps({ scene, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed), ground, quality: view.quality, manifest, base })
+    ? createProps({ scene, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
     : null
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }

@@ -13,10 +13,11 @@
 // PINS (the light lane's proof pins), Q (ultra|high|mid|low), T (the instant,
 // seconds since the epoch, so every run shoots the same day), SIZE (WxH),
 // SETTLE (seconds drawn after the surfaces come). The desktop gives it BASE,
-// OUT and CHROME.
+// OUT and CHROME. Run it from the repository's root.
 
 import { createRequire } from 'node:module'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const env = process.env
@@ -30,6 +31,15 @@ const SETTLE = Number(env.SETTLE ?? 10)
 const BASE = (env.BASE ?? 'http://127.0.0.1:5173').replace(/\/$/, '')
 const OUT = env.OUT ?? 'tatooine-shots'
 mkdirSync(OUT, { recursive: true })
+
+// The scanned surfaces and the models are the assets lane's (claude/tatooine-assets, #3221): until
+// they are on this branch, take them from that branch into the working tree only (nothing is committed),
+// as the light's proof does (tatooine-sky-shots.mjs).
+const BORROWED = ['public/textures/tatooine', 'public/models/tatooine']
+if (!existsSync('public/textures/tatooine/index.json')) {
+  execFileSync('git', ['fetch', 'origin', 'claude/tatooine-assets'], { stdio: 'inherit' })
+  execFileSync('git', ['restore', '--source', 'FETCH_HEAD', '--worktree', '--', ...BORROWED], { stdio: 'inherit' })
+}
 
 // a named view, or x:z:eye:yaw:pitch
 const where = (v) => {

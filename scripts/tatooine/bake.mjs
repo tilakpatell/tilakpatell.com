@@ -191,6 +191,19 @@ const meta = {
   light: Boolean(lightMaps),
   horizon: Boolean(horizonMap),
   ...(instanceMeta ? { instances: instanceMeta } : {}),
+  // where Houdini seated the homestead and the town, in the land's frame (its z runs north; the land's south)
+  ...(PATCH?.meta.sites
+    ? {
+        sites: Object.fromEntries(
+          [
+            ['homestead', PATCH.meta.sites.homesteadPit],
+            ['town', PATCH.meta.sites.mosEisleyPad],
+          ]
+            .filter(([, s]) => Number.isFinite(s?.x) && Number.isFinite(s?.z))
+            .map(([k, s]) => [k, { x: s.x, z: -s.z }]),
+        ),
+      }
+    : {}),
   ...(PATCH ? { houdini: { id: PATCH.meta.id, metresPerPixel: PATCH.metres, n: PATCH.n, houdini: PATCH.meta.houdini ?? null, network: PATCH.meta.network ?? null } } : {}),
   lo,
   hi,
