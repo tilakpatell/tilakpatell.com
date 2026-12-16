@@ -50,6 +50,27 @@ try {
     }
     return { a, b, land: height(a, b) };
   };
+  // The water's views (scripts/lib/judge-run.mjs's waterPlan): a shore near (a, b), along a spiral. A shore
+  // is low land (0.5 to 12 m) whose ground reaches the sea within 600 m downhill (a wet world's height is held at 0 under it); `sea` is the
+  // downhill bearing, as nav reads a heading (0 north, π/2 east, radians), so a camera on the beach looks
+  // out to sea and one over the sea, turned round, looks back at the shore.
+  const coast = (a, b) => {
+    const e = 0.15 / o.r; // 150 m, in radians
+    for (let i = 0; i < 6000 && solid; i++) {
+      const x = a + 0.004 * Math.sqrt(i) * Math.cos(i * 2.4), y = b + 0.004 * Math.sqrt(i) * Math.sin(i * 2.4);
+      const h = height(x, y);
+      if (h < 0.0005 || h > 0.012) continue;
+      const c = Math.max(0.05, Math.cos(y));
+      const gx = (height(x + e / c, y) - height(x - e / c, y)) / (2 * e), gy = (height(x, y + e) - height(x, y - e)) / (2 * e);
+      const g = Math.hypot(gx, gy);
+      if (g < 1e-9) continue;
+      const ux = -gx / g, uy = -gy / g; // downhill, in (east, north)
+      const at = (m) => height(x + (ux * m) / o.r / c, y + (uy * m) / o.r);
+      if (at(0.6) <= 0 || at(0.3) <= 0) return { a: x, b: y, land: h, sea: Math.atan2(ux, uy), ux, uy, c };
+    }
+    return null;
+  };
+  const offshore = (shore, km) => ({ a: shore.a + (shore.ux * km) / o.r / shore.c, b: shore.b + (shore.uy * km) / o.r });
   const site = q.get('site')?.split(',').map((v) => (Number(v) * Math.PI) / 180);
   // hour angles: noon over the spot, the sun 6 degrees up rising and setting, midnight
   const HOUR = { noon: 0, dawn: turn * 1.46, dusk: -turn * 1.46, night: Math.PI };
@@ -75,7 +96,13 @@ try {
     else { s.date = startDate; nav.reset(o); spot = land(az0 + ha, Number(q.get('lat') ?? 0.3)); }
     const az = s.a - 1.04;
     let at;
+    const shore = ['coast-1km', 'sea-20m', 'beach'].includes(shot.view) ? coast(spot.a, spot.b) : null;
+    if (shore) spot = { ...spot, shore: { a: shore.a, b: shore.b, land: shore.land, sea: shore.sea } };
     if (shot.view === 'orbit') at = { a: spot.a, b: spot.b, h: (2.6 - 1) * o.r };
+    // 1 km up, 3 km out to sea, looking down at the shore; 20 m up, 250 m out, looking at the swash; on the beach, out to sea
+    else if (shore && shot.view === 'coast-1km') at = { ...offshore(shore, 3), h: 1, look: -0.3, heading: shore.sea + Math.PI };
+    else if (shore && shot.view === 'sea-20m') at = { ...offshore(shore, 0.25), h: 0.02, look: -0.07, heading: shore.sea + Math.PI };
+    else if (shore && shot.view === 'beach') at = { ...offshore(shore, -0.01), h: 0.0017, look: -0.02, heading: shore.sea };
     else if (shot.view === 'high') at = { a: spot.a, b: spot.b, h: solid ? 60 : 300, look: -0.45, heading: shot.heading ?? 0 };
     else if (shot.view === 'low') at = { a: spot.a, b: spot.b, h: 2, look: -0.28, heading: shot.heading ?? 0 };
     else at = { a: spot.a, b: spot.b, h: 0.0017, look: 0.03, heading: shot.heading ?? 0 };
