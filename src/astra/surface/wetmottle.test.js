@@ -42,8 +42,8 @@ describe('glints only where the surface is smooth', () => {
       const m = mottleAt(0.8, p, 0.3, 0.3, s, 0.01);
       expect(m.film).toBeLessThanOrEqual(m.water + 1e-12);
     }
-    expect(mottleAt(0.8, p, 0.3, 0.3, 0.1, 0.01).film).toBeLessThan(0.3);
-    expect(mottleAt(0.8, p, 0.3, 0.3, 0.9, 0.01).film).toBeGreaterThan(0.6);
+    expect(mottleAt(0.8, p, 0.3, 0.3, 0.09, 0.01).film).toBeLessThan(0.1);
+    expect(mottleAt(0.8, p, 0.3, 0.3, 0.26, 0.01).film).toBeGreaterThan(0.6);
   });
 });
 

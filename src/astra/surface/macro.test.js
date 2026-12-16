@@ -54,6 +54,12 @@ describe('clumps, the darks between them and bare patches', () => {
     expect(share(0.2)).toBeGreaterThan(share(0.55));
     expect(share(0.9)).toBeLessThan(share(0.55));
   });
+  it('gathers bare ground in some sweeps and leaves others lush, so it is not one size of blob everywhere', () => {
+    const region = (ox, oz) => { const v = []; for (let i = 0; i < 12; i += 1) for (let j = 0; j < 12; j += 1) v.push(macroAt([ox + i * 3.3, 0, oz + j * 3.3], 0.5, 0.55, 0.05).bare); return mean(v); };
+    const shares = Array.from({ length: 30 }, (_, k) => region(k * 97.3, k * 41.9));
+    // the bare share’s spread from sweep to sweep, against its mean (one octave of blobs gave 0.15)
+    expect(sd(shares) / mean(shares)).toBeGreaterThan(0.35);
+  });
   it('repeats at the engine’s wrap', () => {
     const a = macroAt([12.5, 3, 40.25], 0.4, 0.5, 0.1), b = macroAt([12.5 + 4096, 3, 40.25 - 4096], 0.4, 0.5, 0.1);
     for (const k of Object.keys(a)) expect(b[k]).toBeCloseTo(a[k], 5);

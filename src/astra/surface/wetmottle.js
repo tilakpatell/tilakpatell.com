@@ -27,8 +27,9 @@ export const MOTTLE = Object.freeze({
   edge: 0.04, //   half-width of a wet patch's edge
   relief: 1, //    metres: the scan's relief, which fades to its mean under the pixel
   spread: 0.3, //  and widens the edge by this when it has
-  glint: 0.15, //  the scan's smoothness (1 − roughness) under which wet stays matt
-  glintFull: 0.75, // and over which it shines fully
+  glint: 0.08, //  the scan's smoothness (1 − roughness) under which wet stays matt: Astra's rock scan runs
+  //               0.09 to 0.26 (5th to 95th percentile), so its roughest grain stays matt and its smoothest shines
+  glintFull: 0.3, // and over which it shines fully
 });
 
 const sat = (x) => min(1, max(0, x));
