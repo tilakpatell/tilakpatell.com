@@ -66,7 +66,7 @@ node scripts/health.mjs --check --skip build
 node scripts/docs-check.mjs
 ```
 
-All five green, here, before the push. The last is also run for you as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
+All five green, here, before the pull request is marked ready or merged (step 7). A push before then (step 3: at every green step, at least every 30 minutes) need not wait for them: its commit says WIP and lists what was and was not checked. The last of the five still runs as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused, so a change’s page goes up with its first code. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
 
 ## 6. Open the pull request
 

@@ -19,6 +19,10 @@ describe('the Claude Code hooks', () => {
     expect(text).toContain('CLAIM');
     expect(text).toContain('STATE');
     expect(text).toContain('at least every 30 minutes');
+    // the five checks hold the pull request, not each push: a push every 30
+    // minutes cannot wait for a red tree to go green
+    expect(text).toContain('3. Before the pull request is marked ready or merged:');
+    expect(text).not.toContain('Before the push');
   });
 
   it('the brief says so on main, off a branch, behind, with files about, and with another hooks path', () => {

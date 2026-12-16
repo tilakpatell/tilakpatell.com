@@ -30,6 +30,7 @@ Not chosen:
 - Posting costs each session a little time, and the thread grows long; the index and state comments, edited in place, are what is read whole, and the rest is searched.
 - No script can tell whether a session posted. The brief says it at every start; the rest is each session’s care.
 - More draft pull requests are open at a time, some of them unfinished: a draft is not merged until it is whole (`docs/SESSION.md`, step 7).
+- The five checks hold the pull request, not each push: they are green before it is marked ready or merged (`docs/SESSION.md`, step 5), and a push before then says WIP and what was checked. The docs gate still runs on every push, so a change’s page goes up with its first code.
 
 ## Revisit when
 
