@@ -8611,5 +8611,105 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-slab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the close cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-slab-hq": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the close cut at 4K, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-slab-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-slab-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-e1be-76b7-b0e7-02ac9eac48cf",
+    "name": "a megablock of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-tower-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-d0ab-771c-b22e-6cb9ea37426e",
+    "name": "a stepped tower of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-tower-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-d0ab-771c-b22e-6cb9ea37426e",
+    "name": "a stepped tower of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-needle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the close cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-needle-hq": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the close cut at 4K, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-needle-lo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the light cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
+  },
+  "gen3d/coru-needle-far": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d71-f36b-736b-862e-68c7189a391b",
+    "name": "a needle tower of Coruscant's city, the far cut, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps; the light and far cuts through Meshy's remesh); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to its ring’s size by scripts/gen3d/web.mjs"
   }
 }

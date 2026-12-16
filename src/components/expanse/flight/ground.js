@@ -50,6 +50,10 @@ import { hostedDepth } from './hosted/depth';
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
 // the city kinds the film-made tower stands in for, close up
 const CITY = new Set(['tower', 'needle']);
+// a city kind's own models by ring, nearest first, and how many of each a level may draw: a few hundred of the
+// full model, twice that of its light cut, and as many of its far cut as of the code-built shape it stands in for
+export const CITY_RINGS = ['near', 'mid', 'far'];
+const CITY_CAP = { near: (cap) => cap('hero'), mid: (cap) => cap('hero') * 2, far: (cap, kind) => cap(kind) };
 
 // the scans close to the ground: the walking view fades them out by 90 m;
 // the ship keeps them to 120 m, so they come in as it comes down to land,
@@ -363,6 +367,16 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const kits = ((!spec.hosted || spec.dress) && kitsOf?.(root, { spec: worn, tier, touch: touch ?? touchScreen() })) || null;
   // the film-made tower, once it's in (heroTower): the city's nearest leaves wear it
   let hero = null;
+  // the city's own models, once each is in (cityModel): '<kind>:<ring>' → its pool. A ring is how far the leaf is:
+  // near (the 256 m leaves), mid (the 512 m ones), far (the rest). A tower wears its ring's model, or the next
+  // further one's while its own is not in, or the code-built shape while none is
+  const cityPools = new Map();
+  let cityEpoch = 0;
+  const cityOf = (name, d) => {
+    const from = d === MAX_DEPTH ? 0 : d === MAX_DEPTH - 1 ? 1 : 2;
+    for (let i = from; i < CITY_RINGS.length; i++) if (cityPools.has(`${name}:${CITY_RINGS[i]}`)) return `${name}:${CITY_RINGS[i]}`;
+    return null;
+  };
   const boxes = new Map(); // kind → the code-built shape's { r, h }, a row's scale 1
   // (the pool reads plain arrays)
   const pos = [0, 0, 0];
@@ -383,6 +397,18 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       hero.mesh.castShadow = hero.mesh.receiveShadow = false;
       root.add(hero.mesh);
       return hero.mesh;
+    },
+    // a city kind's own model for a ring (heroOf's geometry and material): from now on the leaves of that ring
+    // stand it in for the code-built shape
+    cityModel(kind, ring, made) {
+      const key = `${kind}:${ring}`;
+      if (!made || !city || !SOLID[kind] || !CITY_RINGS.includes(ring) || cityPools.has(key)) return null;
+      const p = counted(pool(made.geometry, made.material, CITY_CAP[ring](cap, kind), `flight-city-${kind}-${ring}`));
+      p.mesh.castShadow = p.mesh.receiveShadow = false;
+      root.add(p.mesh);
+      cityPools.set(key, p);
+      cityEpoch++;
+      return p.mesh;
     },
     add(leaf, a) {
       const g = new THREE.BufferGeometry();
@@ -440,8 +466,11 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       for (let i = 0; i < (kitted?.kitted ?? 0); i++) slots.push(['kit', kitted.key]);
       const near = hero && leaf?.d === MAX_DEPTH;
       for (let r = 0; r < rows.length; r += 6) {
-        const kind = near && CITY.has(CLUTTER_KINDS[rows[r + 5]]) ? 'hero' : rows[r + 5];
-        const p = kind === 'hero' ? hero : pools[kind];
+        const name = CLUTTER_KINDS[rows[r + 5]];
+        // (the owner's film-made tower stays the nearest towers'; a needle wears it only while it has no model of its own)
+        const own = SOLID[name] ? cityOf(name, leaf?.d) : null;
+        const kind = near && CITY.has(name) && (name === 'tower' || !own) ? 'hero' : (own ?? rows[r + 5]);
+        const p = kind === 'hero' ? hero : own === kind ? cityPools.get(kind) : pools[kind];
         const i = p?.take() ?? -1;
         // (a pool full: that one isn't drawn, nothing else gives)
         if (i < 0) continue;
@@ -458,7 +487,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       return slots;
     },
     clutterFree(slots) {
-      for (const [kind, i] of slots) (kind === 'kit' ? kits : kind === 'hero' ? hero : pools[kind]).free(i);
+      for (const [kind, i] of slots) (kind === 'kit' ? kits : kind === 'hero' ? hero : (cityPools.get(kind) ?? pools[kind])).free(i);
     },
     moveTo(at) {
       root.position.set(-at[0], -at[1], -at[2]);
@@ -467,7 +496,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
     kitOf: (pack, name) => kits?.kit?.(pack, name) ?? null,
     kitStats: () => kits?.stats() ?? null,
     // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
-    clutterEpoch: () => kits?.epoch?.() ?? 0,
+    clutterEpoch: () => (kits?.epoch?.() ?? 0) + cityEpoch,
     // a kind's footprint and height as drawn, a row's scale 1: the kit's model once it's in, else the code-built shape's box
     extentOf(kind, x, z) {
       const kit = kits?.extent?.(kind, x, z);
@@ -549,6 +578,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     },
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
+    cityModel: (kind, ring, made) => sink.cityModel(kind, ring, made),
     // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
     kitsIn: () => sink.kitsIn(),
     stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),

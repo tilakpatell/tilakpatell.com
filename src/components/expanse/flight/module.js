@@ -53,6 +53,7 @@ import { PHYSICAL, houseOn } from '../../../lib/three/house';
 import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
+import { cityModelsOf } from '../../../lib/land/flight/cityModels';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS, budget, device } from '../../../lib/device';
 import { local } from '../../../lib/hooks';
@@ -283,6 +284,16 @@ export default {
         const mesh = made ? ground.heroTower(made) : null;
         if (mesh) house?.adopt(mesh);
       });
+    // (the city's own models, a kind and a ring each: ground.js's cityModel. Low draws the light and far cuts alone)
+    for (const [kind, rings] of Object.entries(cityModelsOf(spec.id) ?? {}))
+      for (const [ring, m] of Object.entries(rings)) {
+        if (tier === 'low' && ring === 'near') continue;
+        fetchModel(modelSources(m, { strong })).then((got) => {
+          const made = got && !gone ? heroOf(got.scene) : null;
+          const mesh = made ? ground.cityModel(kind, ring, made) : null;
+          if (mesh) house?.adopt(mesh);
+        });
+      }
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
     const field = planetField(spec);
