@@ -21,8 +21,15 @@
 //       map’s, as a hit comes): carried into parent’s own by its place, turn
 //       and (even) scale,
 //     update(dt), clear(parent?), count, dispose() }
+//   scorch: true leaves a lasting mark under each burn as it cools: one of
+//     ./scorchDecals.js's six (soot, burnt paint, heat tint), loaded once at
+//     the device's detail, lit by the scene, fading after SCORCH_STAY
+//     seconds; `scorches` takes the textures by hand (a test, a page with no
+//     loader). A shield's ripple leaves none.
 
 import * as THREE from 'three';
+import { device } from '../../device';
+import { SCORCH, loadScorch } from './scorchDecals';
 
 // struck, glowing, dull, cold: where along its life, and the colour there
 // (only the strike itself is over the bloom's line: a glowing plate that
@@ -129,12 +136,46 @@ const INV = new THREE.Matrix4();
 const P = new THREE.Vector3();
 const Q = new THREE.Quaternion();
 const W = new THREE.Vector3();
+export const SCORCH_STAY = 40; // s a scorch stays on the plating
+const SCORCH_FADE = 6; // s it takes to go
 const LIFT = 0.04; // a scar stands this share of its size off the plating, clear of the rivets under it
 
-export function createHullScars({ texture = null, max = 28 } = {}) {
+export function createHullScars({ texture = null, max = 28, scorch = false, scorches = null } = {}) {
   const geo = new THREE.PlaneGeometry(1, 1);
   const free = [];
   const live = [];
+  // the lasting marks: one material a mark (each fades on its own), the six maps shared
+  let maps = scorches;
+  if (scorch && !maps) {
+    maps = [];
+    try {
+      const level = device().detail;
+      for (const name of SCORCH) loadScorch(name, level).then((t) => maps.push(t), () => {});
+    } catch {
+      /* (no loader here: burns only) */
+    }
+  }
+  const burnt = [];
+  const lay = (parent, quaternion, position, size) => {
+    if (!maps?.length) return;
+    let b = burnt.length >= max ? burnt.shift() : null;
+    if (!b) {
+      // (lit, as the plating is; drawn over it, a little toward the eye, before the glowing burn)
+      const mat = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.95, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      b = { mesh: new THREE.Mesh(geo, mat), age: 0 };
+      b.mesh.userData.noHull = true;
+      b.mesh.renderOrder = 5;
+    }
+    b.mesh.material.map = maps[Math.floor(Math.random() * maps.length)];
+    b.mesh.material.needsUpdate = true;
+    b.mesh.material.opacity = 1;
+    b.mesh.quaternion.copy(quaternion);
+    b.mesh.position.copy(position);
+    b.mesh.scale.setScalar(size * 0.85);
+    b.age = 0;
+    parent.add(b.mesh);
+    burnt.push(b);
+  };
   const make = () => {
     // (seen from outside the plate it lies on only; drawn a little toward the eye, so plating at its own depth doesn't cut it)
     const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -178,9 +219,21 @@ export function createHullScars({ texture = null, max = 28 } = {}) {
       s.mesh.material.opacity = 1;
       parent.add(s.mesh);
       live.push(s);
+      if (!shield) lay(parent, s.mesh.quaternion, s.mesh.position, size);
       return s.mesh;
     },
     update(dt) {
+      for (let i = burnt.length - 1; i >= 0; i--) {
+        const b = burnt[i];
+        b.age += dt;
+        if (b.age >= SCORCH_STAY + SCORCH_FADE || !b.mesh.parent) {
+          b.mesh.removeFromParent();
+          b.mesh.material.dispose();
+          burnt.splice(i, 1);
+          continue;
+        }
+        if (b.age > SCORCH_STAY) b.mesh.material.opacity = 1 - (b.age - SCORCH_STAY) / SCORCH_FADE;
+      }
       for (let i = live.length - 1; i >= 0; i--) {
         const s = live[i];
         s.age += dt;
@@ -200,6 +253,12 @@ export function createHullScars({ texture = null, max = 28 } = {}) {
     },
     // every mark off (or those on `parent` only: a ship jumping away)
     clear(parent = null) {
+      for (let i = burnt.length - 1; i >= 0; i--) {
+        if (parent && burnt[i].mesh.parent !== parent) continue;
+        const [b] = burnt.splice(i, 1);
+        b.mesh.removeFromParent();
+        b.mesh.material.dispose();
+      }
       for (let i = live.length - 1; i >= 0; i--) {
         if (parent && live[i].mesh.parent !== parent) continue;
         retire(live.splice(i, 1)[0]);
@@ -208,7 +267,14 @@ export function createHullScars({ texture = null, max = 28 } = {}) {
     get count() {
       return live.length;
     },
+    get scorched() {
+      return burnt.length;
+    },
     dispose() {
+      for (const b of burnt.splice(0)) {
+        b.mesh.removeFromParent();
+        b.mesh.material.dispose();
+      }
       for (const s of live.splice(0)) s.mesh.removeFromParent();
       for (const s of [...free.splice(0)]) s.mesh.material.dispose();
       geo.dispose();

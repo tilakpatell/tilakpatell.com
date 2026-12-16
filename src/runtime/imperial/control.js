@@ -19,6 +19,7 @@ import { FACE, LAMP, createKit } from './deckKit';
 import { beamsOf, createLamps } from './deckLamps';
 import { createDisplays } from './deckDisplays';
 import { createCrew } from './deckCrew';
+import { RAIL } from './deckKit';
 import { loadFittings } from './deckFittings';
 import { device } from '../../lib/device';
 import { lampOf, readout, shipNow } from './shipState';
@@ -138,7 +139,7 @@ export async function control(texture, opts) {
     box(m.deck, 0, dais.rise / 2, dais.z, dais.half * 2, dais.rise, dais.depth, { shape: 'soft' });
     box(m.trim, 0, dais.rise + 0.004, dais.z - dais.depth / 2 + 0.06, dais.half * 2 - 0.1, 0.01, 0.07);
     for (const s of [-1, 1]) {
-      const fz = dais.z - dais.depth / 2 + 0.1, bz = dais.z + dais.depth / 2 - 0.1, top = dais.rise + 0.95;
+      const fz = dais.z - dais.depth / 2 + 0.1, bz = dais.z + dais.depth / 2 - 0.1, top = dais.rise + RAIL;
       kit.pipe([s * dais.half, dais.rise, fz], [s * dais.half, top, fz], 0.025, m.trim);
       kit.pipe([s * dais.half, dais.rise, bz], [s * dais.half, top, bz], 0.025, m.trim);
       kit.pipe([s * dais.half, top, fz], [s * dais.half, top, bz], 0.03, m.gun);
@@ -213,6 +214,8 @@ export async function control(texture, opts) {
   let clock = 0;
   return {
     scene, camera, spots, walkable, bounds: [-half + 0.95, half - 0.95, Z + 0.55, Z + depth - 0.5],
+    // (the booth's deck, in the hangar's own frame: whoever walks it stands on this)
+    floor: Y,
     air: { ...bay.air, beams: [...bay.air.beams, ...beamsOf(CONTROL_FIXTURES, { drop: 3.1, spread: 0.9, strength: 0.45 })] },
     fixtures: CONTROL_FIXTURES, lamps, displays, crew, furniture, fittings, live: true,
     // (the way back: the hatch aft leads down to the flight deck)

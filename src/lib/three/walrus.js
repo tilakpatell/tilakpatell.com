@@ -199,6 +199,33 @@ export function socketsOf(body) {
   return Object.fromEntries(Object.entries(SOCKETS).map(([k, n]) => [k, body.getObjectByName(n) ?? null]));
 }
 
+// A 2017 head's packed map says nothing of its surface: its roughness and metal channels are
+// empty (measured on the officer's, the rebel's and the Hoth trooper's: both means 0.00 to 0.01),
+// cut as it was from the game's normal-and-smoothness map. Read as it stands, skin is a mirror, and
+// a face under a room's lamps shows them as pale bars across a dark head. Skin is given a skin's
+// own finish in its place: no metal, and SKIN_ROUGHNESS. The map is left on for what else it
+// carries (its occlusion), off the two channels it has nothing in. The materials are the cached
+// file's own, shared by every copy of the body, so it is done once and is the same wherever the
+// body is drawn.
+export const SKIN_MATERIAL = /^mat_head$/;
+export const SKIN_ROUGHNESS = 0.58;
+export function skinFinish(model) {
+  let fixed = 0;
+  model?.traverse?.((o) => {
+    for (const m of o.isMesh ? [o.material].flat() : []) {
+      if (!m || !SKIN_MATERIAL.test(m.name ?? '') || m.userData?.skinFinish) continue;
+      m.metalness = 0;
+      m.metalnessMap = null;
+      m.roughness = SKIN_ROUGHNESS;
+      m.roughnessMap = null;
+      m.userData = { ...m.userData, skinFinish: true };
+      m.needsUpdate = true;
+      fixed++;
+    }
+  });
+  return fixed;
+}
+
 export async function loadWalrusBody(url, { packs = packUrls(), loader } = {}) {
   const [gltf, clips] = await Promise.all([loadGLTF(url, { loader }), loadWalrusPacks(packs, { loader })]);
   if (!gltf) throw new Error(`${url}: no model`);
@@ -212,5 +239,6 @@ export async function loadWalrusBody(url, { packs = packUrls(), loader } = {}) {
     const { missing } = check;
     throw new Error(`${url} is not on the game's skeleton (Spine1, never Meshy's Spine02); it lacks ${missing.slice(0, 6).join(', ')}`);
   }
+  skinFinish(model);
   return { model, clips: clipsFor(model, clips), sockets: socketsOf(model) };
 }

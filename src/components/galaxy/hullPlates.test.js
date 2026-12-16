@@ -219,3 +219,60 @@ describe('the galaxy’s hull plates', () => {
     expect(painted.geometry.attributes.uv).toBeTruthy();
   });
 });
+
+describe('a file with its own maps (galaxy/models.js PBR)', () => {
+  const sized = (w) => Object.assign(new THREE.Texture(), { image: { width: w, height: w } });
+  const ship = () => {
+    const own = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'ScratchedMetal', map: sized(512), normalMap: sized(512) }));
+    const fine = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'ScratchedMetalDark', map: sized(1024) }));
+    const bare = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'ScratchedMetalDark' }));
+    return { own, fine, bare, root: new THREE.Group().add(own, fine, bare) };
+  };
+
+  it('keeps its own colour, normal and metal-rough, and lays the plates over a small map as detail', async () => {
+    const { own, root } = ship();
+    const [map, normalMap] = [own.material.map, own.material.normalMap];
+    const load = vi.fn(async () => new THREE.Texture());
+    await plateShip(root, 'freighter', { load, size: 1024, ownMaps: true });
+    expect(own.material.map).toBe(map);
+    expect(own.material.normalMap).toBe(normalMap);
+    expect(own.material.roughnessMap).toBeNull();
+    expect(own.geometry.attributes.uv3).toBeTruthy();
+    expect(own.material.plateColourMap).toBeTruthy();
+    expect(own.material.plateReliefMap).toBeTruthy();
+    // its program carries the relief
+    expect(own.material.customProgramCacheKey()).toMatch(/hull-plates\+relief/);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <uv_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>' };
+    own.material.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toMatch(/uHullRelief/);
+    expect(shader.uniforms.uHullRelief.value).toBe(own.material.plateReliefMap);
+  });
+
+  it('leaves a map at 1,024 or more alone, and plates a bare hull as before', async () => {
+    const { fine, bare, root } = ship();
+    const map = fine.material.map;
+    const load = vi.fn(async () => new THREE.Texture());
+    await plateShip(root, 'freighter', { load, size: 1024, ownMaps: true });
+    expect(fine.material.map).toBe(map);
+    expect(fine.geometry.attributes.uv3).toBeUndefined();
+    expect(fine.material.plateColourMap).toBeUndefined();
+    expect(bare.geometry.attributes.uv3).toBeTruthy();
+    expect(bare.material.map).toBeTruthy();
+    expect(bare.material.roughnessMap).toBeTruthy();
+  });
+
+  it('loads nothing when every map is its own at 1,024 or more', async () => {
+    const { fine } = ship();
+    const load = vi.fn();
+    await plateShip(new THREE.Group().add(fine), 'freighter', { load, size: 1024, ownMaps: true });
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('still plates the old file in place of its colour', async () => {
+    const { own, root } = ship();
+    const map = own.material.map;
+    const load = vi.fn(async () => new THREE.Texture());
+    await plateShip(root, 'freighter', { load, size: 1024 });
+    expect(own.material.map).not.toBe(map);
+  });
+});

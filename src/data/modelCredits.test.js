@@ -66,7 +66,11 @@ describe('the 3D models that are other people’s', () => {
       // (or one of the Imperial fleet's hulls, whose path lib/three/imperial.js builds from its table of names)
       const hull = /^\/models\/imperial\/([a-z-]+)\.glb$/.exec(file);
       const hullUsed = Boolean(hull) && code.includes("'/models/imperial/' + models[kind]") && code.includes(`'${hull?.[1]}'`);
-      expect(code.includes(file) || surface || game || farUsed || hullUsed || (code.includes('/models/sketchfab/${name}.glb') && code.includes(`'${name}'`)), `${name} is used`).toBe(true);
+      // (or a form of an Astra sourced plant, or a scanned stone, whose files astra/sourced.js and astra/stones.js
+      // read from the species' or set's folder they name)
+      const plant = /^(\/astra\/(?:plants|rocks)\/[a-z-]+)\/[a-z0-9-]+\.near\.glb$/.exec(file);
+      const plantUsed = Boolean(plant) && code.includes(`'${plant?.[1]}'`);
+      expect(code.includes(file) || surface || game || farUsed || hullUsed || plantUsed || (code.includes('/models/sketchfab/${name}.glb') && code.includes(`'${name}'`)), `${name} is used`).toBe(true);
       expect(shown[m.where], `${name}: ${m.where}`).toBeTruthy();
       expect(readFileSync(at(`src/${shown[m.where]}`), 'utf8'), m.where).toContain(`<ModelCredits where="${m.where}"`);
       // and every other page that shows it, its credit too

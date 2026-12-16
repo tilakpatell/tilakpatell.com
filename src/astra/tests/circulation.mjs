@@ -52,3 +52,25 @@ test('A moving weather front is continuous across the date line',()=>{
  assert.ok(Math.abs(a.front-b.front)<1e-6)
  assert.ok(Math.abs(a.front-weatherAt(home,day+1,nearEdge(1),[]).front)>.001)
 })
+
+test('The weather reads the sea where the river network stands, and never builds the network to read it',async()=>{
+ // (drainage cuts land down to the sea's level, never below it, so a land-or-sea ask needs no network; a weather
+ // read that built one paid 2.5 s a wet world for a 24 MiB table, 2026-12-16)
+ const {setElevations,elevations}=await import('../elevate.js')
+ const {drainageHeld,baseGround}=await import('../terrain.js')
+ const was=elevations()
+ setElevations(['drainage'])
+ try{
+  const held=drainageHeld()
+  const o=home
+  const tracks=stormTracks(o,day)
+  for(let i=0;i<40;i++)weatherAt(o,day,radial(i*.37,Math.sin(i)*1.2),tracks)
+  assert.equal(drainageHeld(),held,'a river network was built for the weather')
+  // the ground it reads is the ground without the network's valleys: the same with drainage off
+  setElevations([])
+  const n=radial(.3,.2),off=terrainHeight(n,1,o.seed,o.r,false,o.eq||o.temp||0,0,true)
+  setElevations(['drainage'])
+  assert.equal(baseGround(n,1,o.seed,o.r,false,o.eq||o.temp||0),off)
+ }finally{setElevations(was)}
+})
+

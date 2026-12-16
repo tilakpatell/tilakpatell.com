@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, stepBody } from '../../../lib/rooms/walker';
 import { joinPicture } from '../../../lib/three/picture';
-import { FALCON, ladderStop, reachOf } from './falcon';
+import { walkOf } from './walks';
 
 const TURN = 2.6; // radians a second, the keys turning you (the dock's)
 const PITCH = [-1.2, 1.2];
@@ -33,16 +33,15 @@ const CLIMB = 1.1; // seconds the ladder takes, one stop
 const LOOK = { yaw: 1, pitch: 1 }; // the look's radians as given
 
 export const WORDS = Object.freeze({
-  ship: 'Millennium Falcon',
   standing: 'Standing up…',
-  table: 'Dejarik: the holograms wait for a player',
-  bunk: 'A bunk, made up',
-  station: 'The engineering station: hyperdrive, shields and the sublight drive',
-  ramp: 'The ramp is sealed: we are in space',
 });
 
-export function createAboard({ scene, map, renderer, tier = 'high' }) {
-  const layout = buildLayout(FALCON);
+// (the ship you walk: ./walks.js's row by kind; each kind's layout, build and lit picture kept once made, in `held`)
+export function createAboard({ scene, map, renderer, tier = 'high', airOf = null, ships = walkOf }) {
+  const held = new Map(); // kind → { ship, layout, building, built, picture }
+  let kind = 'falcon';
+  let ship = ships(kind);
+  let layout = buildLayout(ship.plan);
   let building = null;
   let built = null;
   let picture = null;
@@ -56,25 +55,58 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
   let clock = 0;
   let climb = null; // { from: y, to: spot, t }
   let envWas = null;
+  // the decks' chain (src/runtime/imperial/picture.js), fetched the first time you stand up: the inside drawn as the
+  // Star Destroyer's rooms are, GTAO in its corners, the air under its lamps, bloom and the film (deck: { picture,
+  // camera, size }); the renderer's own film given back as you sit down (filmWas)
+  let deck = null;
+  let deckLoading = null;
+  let filmWas = null;
   const open = (id) => !String(id).startsWith('floor:');
   const focus = new THREE.Vector3(); // (where the picture's key fits its shadow: round you)
   const sunDir = new THREE.Vector3(0.3, 0.6, -0.75).normalize(); // (toward the star, in the ship's frame: start's, from the flight)
 
-  const want = () => {
-    if (!building)
-      building = import('./falconBuild')
+  // the kind's own held state, made on first asking (its layout from its plan; its build fetched by want)
+  const heldOf = (k) => {
+    if (!held.has(k)) {
+      const s = ships(k);
+      if (!s) return null;
+      held.set(k, { ship: s, layout: s === ship ? layout : buildLayout(s.plan), building: null, built: null, picture: null });
+    }
+    return held.get(k);
+  };
+  heldOf(kind);
+  // (the walk's own working state is the current kind's: kept back in `held` and the next kind's taken up)
+  const choose = (k) => {
+    if (k === kind || !ships(k)) return Boolean(ships(k));
+    Object.assign(held.get(kind), { building, built, picture });
+    if (built) built.root.visible = false;
+    const h = heldOf(k);
+    ({ ship, layout, building, built, picture } = h);
+    kind = k;
+    return true;
+  };
+
+  const want = (k = kind) => {
+    const h = heldOf(k);
+    if (!h) return null;
+    if (!h.building)
+      h.building = h.ship
+        .load()
         .then(({ buildInside }) => buildInside({ tier }))
         .then((b) => {
-          built = b;
-          built.root.visible = false;
-          scene.add(built.root);
+          h.built = b;
+          if (kind === k) built = b;
+          b.root.visible = false;
+          scene.add(b.root);
           return b;
         })
         .catch((e) => {
-          building = null;
-          console.warn('aboard: the Falcon’s inside did not build', e);
+          h.building = null;
+          if (kind === k) building = null;
+          console.warn(`aboard: the ${h.ship.name}’s inside did not build`, e);
         });
-    return building;
+    if (kind === k) building = h.building;
+    return h.building;
   };
 
   const show = (on) => {
@@ -90,15 +122,31 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       // (the inside's environment, the picture's bake of its own dark sky, worn by the whole scene while the map is
       // hidden; the scene's own given back as you sit down)
       envWas = { env: scene.environment, k: scene.environmentIntensity };
-    } else if (envWas) {
-      scene.environment = envWas.env;
-      scene.environmentIntensity = envWas.k;
-      envWas = null;
+      filmWas ??= { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, space: renderer.outputColorSpace };
+      if (!deckLoading)
+        deckLoading = import('../../../runtime/imperial/picture')
+          .then(({ createPicture }) => {
+            deck = { picture: createPicture(renderer, { level: tier, samples: Math.min(4, renderer.capabilities?.maxSamples ?? 0) }), camera: null, size: null };
+          })
+          .catch((e) => console.warn('aboard: the decks’ picture did not load', e));
+    } else {
+      if (envWas) {
+        scene.environment = envWas.env;
+        scene.environmentIntensity = envWas.k;
+        envWas = null;
+      }
+      if (filmWas) {
+        renderer.toneMapping = filmWas.toneMapping;
+        renderer.toneMappingExposure = filmWas.exposure;
+        renderer.outputColorSpace = filmWas.space;
+        filmWas = null;
+      }
+      if (deck) deck.camera = null; // (the room taken again next time: its passes fitted to the camera then)
     }
   };
 
   const toSpot = (name) => {
-    const s = FALCON.spots[name];
+    const s = ship.plan.spots[name];
     const r = layout.rooms.get(s.room);
     body = createBody({ x: s.x, y: r.y, z: s.z, yaw: s.yaw, room: s.room });
     room = s.room;
@@ -115,8 +163,11 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
     owns: () => false,
     filmed: () => false,
     want,
-    ready: () => Boolean(built),
-    start({ star = null } = {}) {
+    // (built: the kind's, or the one you walk now)
+    ready: (k = kind) => Boolean(held.get(k)?.built ?? (k === kind && built)),
+    kind: () => kind,
+    start({ star = null, kind: k = kind } = {}) {
+      if (phase === 'inside' || !choose(k)) return false;
       want();
       if (!built) return false;
       if (star) sunDir.set(star[0], star[1], star[2]).normalize();
@@ -147,17 +198,17 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       let dz = f[1] * (input.move ?? 0) + r[1] * (input.strafe ?? 0);
       const l = Math.hypot(dx, dz);
       if (l > 1) (dx /= l), (dz /= l);
-      const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: false }, dt, { layout, open, solids: [...FALCON.solids, ...built.solids] });
+      const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: false }, dt, { layout, open, solids: [...(ship.plan.solids ?? []), ...built.solids] });
       for (const e of events) if (e.type === 'room') room = e.to;
       room = body.room ?? room;
-      use = reachOf(body.x, body.y, body.z, room);
+      use = ship.reach(body.x, body.y, body.z, room);
       if (note && clock > note.until) note = null;
     },
     view() {
       if (phase !== 'inside' || !body) return null;
       let y = body.y + (body.crouch ? BODY.crouchEyes : BODY.eyes);
       if (climb) {
-        const to = layout.rooms.get(FALCON.spots[climb.to].room).y + BODY.eyes;
+        const to = layout.rooms.get(ship.plan.spots[climb.to].room).y + BODY.eyes;
         y = climb.from + (to - climb.from) * (climb.t * climb.t * (3 - 2 * climb.t));
       }
       const c = Math.cos(pitch);
@@ -166,7 +217,7 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
     info() {
       if (!phase) return null;
       const name = layout.rooms.get(room)?.name ?? '';
-      return { phase, station: { name: WORDS.ship, type: 'falcon' }, near: false, spot: null, roomName: name, room, use, note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
+      return { phase, station: { name: ship.name, type: kind }, near: false, spot: null, roomName: name, room, use, note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
     },
     turn(dx, dy) {
       yaw -= dx * LOOK.yaw;
@@ -179,11 +230,11 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       if (use.id === 'seat') return self.leave();
       const dir = use.id === 'up' || use.id === 'upFromBottom' ? 1 : use.id === 'down' || use.id === 'downFromTop' ? -1 : 0;
       if (dir) {
-        const to = ladderStop(room, dir);
+        const to = ship.ladder(room, dir);
         if (to) climb = { from: body.y + BODY.eyes, to, t: 0 };
         return Boolean(to);
       }
-      say(WORDS[use.id] ?? use.say);
+      say(ship.words?.[use.id] ?? use.say);
       return true;
     },
     leave() {
@@ -204,6 +255,23 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       if (body) focus.set(body.x, body.y + 1, body.z);
       picture?.follow(focus, { value: 0, now: clock * 1000 });
     },
+    // the inside drawn through the decks' chain, as the Star Destroyer's rooms are: false until it has loaded (the
+    // map's own post draws it meanwhile, scene.js); the room's air from the rooms' own airOf where they give one
+    draw(camera, w, h, ratio) {
+      if (phase !== 'inside' || !deck || !built) return false;
+      const { picture } = deck;
+      if (!deck.size || deck.size[0] !== w || deck.size[1] !== h || deck.size[2] !== ratio) {
+        picture.setSize(w, h, ratio);
+        deck.size = [w, h, ratio];
+      }
+      if (deck.camera !== camera) {
+        picture.room(built.root, camera, { exposure: DECK_FILM, ...(built.air ?? airOf?.(built) ?? {}) });
+        deck.camera = camera;
+      }
+      picture.tick(clock);
+      picture.render();
+      return true;
+    },
     // the film's exposure for the inside, against the map's (scene.js multiplies it by its own card's): metered for
     // the lamps, as a camera indoors would be
     exposure: () => (phase === 'inside' ? EXPOSE : 1),
@@ -220,11 +288,15 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       pitch = p;
     },
     dispose() {
-      picture?.dispose();
-      if (built) {
-        scene.remove(built.root);
-        built.dispose();
+      Object.assign(held.get(kind), { building, built, picture });
+      for (const h of held.values()) {
+        h.picture?.dispose();
+        if (h.built) {
+          scene.remove(h.built.root);
+          h.built.dispose();
+        }
       }
+      deck?.picture.dispose();
     },
   };
   return self;
@@ -233,3 +305,7 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
 // the film's gain aboard over the map's card (tuned by eye on High in software GL: the hold's lamp reads as a lit
 // room at it, the canopy's star does not blow out the cockpit)
 export const EXPOSE = 2.0;
+
+// the decks' film over the inside (times the one picture's exposure, as each of the Destroyer's rooms says its own,
+// runtime/imperial/picture.js): the walk's own EXPOSE, which lit the Falcon's lamps under the map's card, carried over
+export const DECK_FILM = EXPOSE;

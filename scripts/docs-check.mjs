@@ -21,7 +21,9 @@
 // WINDOW_ENDS, refused after.
 //
 // The line that says why no page changed, in a commit message of the change
-// (read everywhere) or the pull request’s body (read by CI, from DOCS_TEXT):
+// (read everywhere) or the pull request’s body (read by CI, from the file
+// DOCS_TEXT_FILE names, or DOCS_TEXT; a file because a train’s many bodies
+// outgrow what one environment variable may hold):
 //
 //   Docs: none, <why no page changes>
 //
@@ -118,7 +120,8 @@ const messages = (range) => { try { return git('log', '--format=%B', range); } c
 // `ranges` are the [base, head] pairs it spans (head null: the working
 // tree), for the lines it adds; the deploy’s list of files has none
 function change() {
-  const extra = `${process.env.DOCS_TEXT ?? ''}\n${process.env.PR_BODY ?? ''}`;
+  const fromFile = process.env.DOCS_TEXT_FILE ? readFileSync(process.env.DOCS_TEXT_FILE, 'utf8') : '';
+  const extra = `${fromFile}\n${process.env.DOCS_TEXT ?? ''}\n${process.env.PR_BODY ?? ''}`;
   const list = valueOf('--files');
   if (list) return { files: lines(readFileSync(list, 'utf8')), text: extra, ranges: [] };
   if (flag('--pre-push')) {

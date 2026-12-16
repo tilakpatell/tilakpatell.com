@@ -66,8 +66,10 @@ import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
+import { ownBall, ownBay } from './places/homeBays';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
+import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
 import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
@@ -156,7 +158,7 @@ export const hullFlight = (kind) => {
 // A capital ship still has its own engines when the drive opens. It takes a
 // smaller share of the extra speed and builds it over a much longer burn.
 // The drive helps it stop at a fifth of a fighter's rate under manual control.
-const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2 };
+const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2, stopIn: 3, coastIn: 14 };
 export const pulseLimit = (pulse, boost, hull) => hull?.capital ? boost + (pulse - boost) * CAPITAL.pulse : pulse;
 export const tuned = (tune) => Object.fromEntries(Object.entries(TUNE).map(([k, [lo, hi]]) => [k, clamp(tune?.[k] ?? 1, lo, hi)]));
 // super speed: how many times the pulse drive's speed, at most
@@ -175,7 +177,10 @@ export const PARK_GAP = { near: PARK, deep: PARK * 4, in: ORBIT_IN, out: ORBIT_O
 
 export const PLANETS = BODIES.map((id) => {
   const u = byId(id);
-  const place = { id, at: POSITIONS[id], r: u.size, reach: REACH[id], trench: u.trench };
+  // (a station that is its own hangar is met by a ball inside its hull, clear of its door, `meet`: its walls are met as
+  // they are, places/homeBays.js's bayMeets; `r`, the room the lanes, the autopilot and the drive keep round it, is its size)
+  const meet = u.kind === 'core' ? ownBall(ownBay(id)) : null;
+  const place = { id, at: POSITIONS[id], r: u.size, ...(meet ? { meet } : {}), reach: REACH[id], trench: u.trench };
   // (Earth, at the middle of the stations' ring: the autopilot goes round it as wide as it went round the home sun
   // that stood there, 110, which keeps a hop across the ring out of the room where the drive is shut)
   if (id === EARTH) place.berth = 75 * SUN_SCALE;
@@ -266,8 +271,8 @@ export function driveAlong(x, y, z, f = null, { roof = true, round = false } = {
   // (the home system's ceiling and floor count too, going toward one: it
   // can't go faster than it could come level by them; its gap is how far
   // along the way it's going it would reach it)
-  const up = f ? f[1] * (y < 0 ? -1 : 1) : 1;
-  let k = roof && up > 0.02 ? easeOpen((ceilingAt(x, z) - Math.abs(y) - 8) / up, HOME_RAMP) : 1;
+  const up = f ? f[1] * outOf(bandAt(x, y, z), y) : 1;
+  let k = roof && up > 0.02 ? easeOpen((roomIn(bandAt(x, y, z), y) - 8) / up, HOME_RAMP) : 1;
   for (const b of HOME_BODIES) k = Math.min(k, easeOpen(gapAlong(x, y, z, f, b.at, b.r + b.room), HOME_RAMP));
   return Math.min(o, 1 - w * (1 - k * HOME_TOP));
 }
@@ -282,6 +287,35 @@ export function ceilingAt(x, z) {
   const k = clamp((Math.sqrt(x * x + z * z) - DEEP.system) / (DEEP.open - DEEP.system), 0, 1);
   return SHIP.ceiling + (DEEP.ceiling - SHIP.ceiling) * k * k * (3 - 2 * k);
 }
+// The band a point flies in: the height of its middle and how far it reaches above and below that. The flyable space
+// is the band's, not a slab's, so a system that is not laid in the map's plane can have one of its own (its plane's
+// tilt; the relayout's three-dimensional ceiling, docs/superpowers/left/real-galaxy/the-ecliptic-waits-on-a-ceiling-in-
+// three-dimensions.md). Today there is one band, the map's own: its middle the map's plane, its reach the ceiling.
+// A band is { mid, half, up }: its middle plane's height straight over (x, z), how far it reaches either side of that
+// plane along its own up (a unit vector), and that up. The map's own band is level: up is the map's.
+//
+// ECLIPTIC_BAND (off): the Solar System's own band besides, along the ecliptic tilted onto the map (lib/space/
+// milkyway.js's eclipticToMap: its up is the ecliptic's north), through Earth and the Sun, as thick as deep space's
+// and as far out as SOLAR_REACH from the Sun. Where a point is in both, it flies in the one it has more room in; in
+// neither, the nearer one turns it back. It is switched on with the Solar System's tilt (step 3).
+export const ECLIPTIC_BAND = false;
+const LEVEL = Object.freeze([0, 1, 0]);
+const ECLIPTIC_UP = Object.freeze(eclipticToMap([0, 1, 0]));
+export const SOLAR_REACH = orbitOf(31); // (past Neptune's orbit, 30 AU, on the law)
+const levelBand = (x, z) => ({ mid: 0, half: ceilingAt(x, z), up: LEVEL });
+// (the ecliptic's middle plane goes through Earth, the map's origin: its height straight over (x, z), from its up)
+const eclipticBand = (x, z) => ({ mid: -(ECLIPTIC_UP[0] * x + ECLIPTIC_UP[2] * z) / ECLIPTIC_UP[1], half: DEEP.ceiling, up: ECLIPTIC_UP });
+export function bandAt(x, y, z, { ecliptic = ECLIPTIC_BAND, sun = SUN.at } = {}) {
+  const level = levelBand(x, z);
+  if (!ecliptic || Math.hypot(x - sun[0], y - sun[1], z - sun[2]) > SOLAR_REACH) return level;
+  const tilted = eclipticBand(x, z);
+  return roomIn(tilted, y) > roomIn(level, y) ? tilted : level;
+}
+// (how far inside its band a point is, ceiling or floor, whichever is nearer, along the band's up: negative past it;
+// and which way is out)
+const across = (band, y) => (y - band.mid) * (band.up ?? LEVEL)[1];
+export const roomIn = (band, y) => band.half - Math.abs(across(band, y));
+export const outOf = (band, y) => (across(band, y) < 0 ? -1 : 1);
 // (`boost`, a boost of its own: boosters fitted, which push the boost at home
 // harder; the pulse drive out in the open is the same for everyone. `open`,
 // how open the drive is, if it's known: the way the ship's going, say)
@@ -339,6 +373,8 @@ export const noseOf = (s) => rotate(fromAngles(s.heading, s.pitch || 0, s.bank |
 // the heading that points along (dx, dz)
 export const headingTo = (dx, dz) => Math.atan2(-dx, -dz);
 
+// how far past a trench's band edge a ship down in it is still held at the edge (a step's slide, at most)
+const TRENCH_WALL = 1;
 // in a place's trench: level with it, and along the stretch of it that's laid
 export function inTrench(p, x, y, z) {
   if (!p.band || Math.abs(y - p.at[1]) >= p.band.half) return false;
@@ -417,7 +453,7 @@ const HOME_EDGE = { x: 0, y: SHIP.height, z: HOME_RADIUS + 1.5, heading: 0 };
 // pull, and clear of everything solid (and not at any planet or station)
 const clearToStart = (x, y, z) =>
   Math.hypot(x, z) < EDGE - 10 &&
-  Math.abs(y) < ceilingAt(x, z) - 1 &&
+  roomIn(bandAt(x, y, z), y) > 1 &&
   Math.hypot(x - MAW.at[0], y - MAW.at[1], z - MAW.at[2]) > MAW.reach + 20 &&
   SOLIDS.every((o) => Math.hypot(x - o.at[0], y - o.at[1], z - o.at[2]) > o.reach + (PLANET[o.id] ? ORBIT_OUT : 2));
 
@@ -460,8 +496,14 @@ export function spawn(id, start = HOME_EDGE) {
 // `roof` is what turns it back above and below (none: it flies on up or
 // down for ever); a space with no `roof` key has its `ceilingAt` for one
 // (the galaxy's), and `ceilingAt` is also where things are placed under it
-export const SPACE = { edge: EDGE, ceilingAt, roof: ceilingAt, openness, driveAt, driveAlong, homeAt, homeAimed, boostAt, brakeAt, coastAt, approachAt, solids: SOLIDS, goals: GOALS };
+export const SPACE = { edge: EDGE, ceilingAt, roof: ceilingAt, band: bandAt, openness, driveAt, driveAlong, homeAt, homeAimed, boostAt, brakeAt, coastAt, approachAt, solids: SOLIDS, goals: GOALS };
 const roofOf = (space) => ('roof' in space ? space.roof : space.ceilingAt);
+// (a space's band at a point: its own, or its roof's, round the map's plane; null where it has no roof)
+const bandOf = (space) => {
+  const roof = roofOf(space);
+  if (!roof) return null; // (a roof of none, the Expanse's: nothing above or below, whatever band it spread in)
+  return space.band ?? ((x, y, z) => ({ mid: 0, half: roof(x, z) }));
+};
 // and the map with the Expanse past its edge (expanse/gen): nothing turns the
 // ship back at the main map's edge, it flies on out into the generated
 // sectors, and nothing above or below anywhere (home is a ball, homeAt3, and
@@ -625,6 +667,8 @@ function stepOnce(s, input, dt, solids, space) {
   const target = Math.min(want, next);
   const faster = Math.abs(target) > Math.abs(s.speed) && Math.sign(target) !== -Math.sign(s.speed);
   let accel;
+  // (a capital coming down from past its own speed under the drive's retros: they carry it all the way to what it asked for)
+  let retro = false;
   if (faster) {
     // The short hop's extra thrust and early pulse are for small craft.
     // A capital ship needs the whole opening to reach its full push.
@@ -650,9 +694,16 @@ function stepOnce(s, input, dt, solids, space) {
     const stopping = capital && !input.autopilot ? CAPITAL.stop : 1;
     const brake = capital ? Math.max(hull.brake, stopping) : hull.brake;
     const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
-    accel = Math.max(drive, own);
+    // A capital at its own speed, flown by hand, uses its own retros and its
+    // own coasting wherever it is: out in the open the drive's would stop a
+    // hull that takes seconds to gather way in a frame, the hop. Coming down
+    // from past its own speed, the drive's retros carry on to the end.
+    retro = capital && (Math.abs(s.speed) > boost || !!s.retro);
+    const gentle = capital && !input.autopilot && !retro && own > 0;
+    accel = Math.max(drive, gentle ? (throttle === 0 ? (boost / CAPITAL.coastIn) * coastOf(assist) : boost / CAPITAL.stopIn) : own);
   }
   const speed = s.speed + clamp(target - s.speed, -accel * dt, accel * dt);
+  retro = retro && speed !== target && speed * s.speed > 0;
 
   // the turns, about the ship's own axes, each toward the rate the stick
   // asks for (less of it the faster it goes), with a little inertia either
@@ -702,26 +753,36 @@ function stepOnce(s, input, dt, solids, space) {
   // on up or down for ever): going out toward one, the nose is never
   // steeper than it could still round out from by then at the speed it has
   // (so it comes round level in time), and past one it's pointed back in
-  const roof = roofOf(space);
+  const band = bandOf(space);
   const y0 = s.y;
-  const ceiling = roof ? roof(s.x, s.z) : Infinity;
-  const side = y0 < 0 ? -1 : 1;
-  const room = ceiling - Math.abs(y0);
-  if (roof && speed > 0.05) {
+  const here = band ? band(s.x, y0, s.z) : null;
+  const side = here ? outOf(here, y0) : y0 < 0 ? -1 : 1;
+  const room = here ? roomIn(here, y0) : Infinity;
+  const bandUp = here?.up ?? LEVEL; // (the band's own up: the map's, or a tilted system's)
+  // (a vector with its part along the band's up taken out: level, in the band's own plane)
+  const inPlane = (v) => {
+    const d = v[0] * bandUp[0] + v[1] * bandUp[1] + v[2] * bandUp[2];
+    return [v[0] - bandUp[0] * d, v[1] - bandUp[1] * d, v[2] - bandUp[2] * d];
+  };
+  if (here && speed > 0.05) {
     const f = rotate(q, NOSE);
-    const steep = Math.asin(clamp(f[1] * side, -1, 1)); // how steeply it's going out
+    const steep = Math.asin(clamp((f[0] * bandUp[0] + f[1] * bandUp[1] + f[2] * bandUp[2]) * side, -1, 1)); // how steeply it's going out
     const most = room <= 0 ? -0.2 : Math.acos(clamp(1 - (room * SHIP.round) / speed, -1, 1));
     if (steep > most) {
       // round out the way it's already pointing (pointed straight out, the
-      // way its top faces: the way a pull on the stick would take it)
-      let [hx, hz] = [f[0], f[2]];
-      if (Math.hypot(hx, hz) < 0.05) {
-        const u = rotate(q, UP);
-        [hx, hz] = [u[0], u[2]];
-        if (Math.hypot(hx, hz) < 1e-6) [hx, hz] = forward(s.heading);
+      // way its top faces: the way a pull on the stick would take it), level in the band's plane
+      let h = inPlane(f);
+      if (Math.hypot(...h) < 0.05) {
+        h = inPlane(rotate(q, UP));
+        if (Math.hypot(...h) < 1e-6) {
+          const [fx, fz] = forward(s.heading);
+          h = inPlane([fx, 0, fz]);
+        }
       }
-      const hl = Math.hypot(hx, hz);
-      const to = [(hx / hl) * Math.cos(most), Math.sin(most) * side, (hz / hl) * Math.cos(most)];
+      const hl = Math.hypot(...h);
+      const c = Math.cos(most);
+      const sn = Math.sin(most) * side;
+      const to = [(h[0] / hl) * c + bandUp[0] * sn, (h[1] / hl) * c + bandUp[1] * sn, (h[2] / hl) * c + bandUp[2] * sn];
       q = turnToward(q, to, 6 * dt);
     }
   }
@@ -752,17 +813,18 @@ function stepOnce(s, input, dt, solids, space) {
     const right = rotate(q, RIGHT);
     for (let i = 0; i < 3; i++) slip[i] += right[i] * strafeV;
   }
-  let x = s.x + (f[0] * along + slip[0]) * dt;
-  let y = s.y + (f[1] * along + lift + slip[1]) * dt;
-  let z = s.z + (f[2] * along + slip[2]) * dt;
+  // (the lift, a parking nudge or the ease back in, is along the band's up: the map's, or a tilted system's)
+  let x = s.x + (f[0] * along + lift * bandUp[0] + slip[0]) * dt;
+  let y = s.y + (f[1] * along + lift * bandUp[1] + slip[1]) * dt;
+  let z = s.z + (f[2] * along + lift * bandUp[2] + slip[2]) * dt;
   let v = along;
   const r = Math.hypot(x - ox, ball ? y - oy : 0, z - oz);
-  const ceil = roof ? roof(x, z) : Infinity;
+  const roomAfter = band ? roomIn(band(x, y, z), y) : Infinity; // (how far inside its band this frame lands)
   // (out in the Expanse, the Rick and Morty pocket's edge is a wall, a ball: how far this frame lands from its middle)
   const pocket = sec.expanse ? [x - POCKET.origin[0], y - POCKET.origin[1], z - POCKET.origin[2]] : null;
   const pr = pocket ? Math.hypot(...pocket) : Infinity;
   const wall = POCKET.edge + 2;
-  let edge = s.edge && (r > edgeR - 1 || Math.abs(y) > ceil - 1 || pr < wall + 1); // clears once well back inside, or off the pocket's wall
+  let edge = s.edge && (r > edgeR - 1 || roomAfter < 1 || pr < wall + 1); // clears once well back inside, or off the pocket's wall
   if (r > edgeR) {
     x = ox + (x - ox) * (edgeR / r);
     if (ball) y = oy + (y - oy) * (edgeR / r);
@@ -771,7 +833,7 @@ function stepOnce(s, input, dt, solids, space) {
   if (r > edgeR) {
     if (!edge) events.push({ type: 'edge' });
     edge = true;
-  } else if (Math.abs(y) > ceil) edge = true; // (eased back from the ceiling or the floor without a word)
+  } else if (roomAfter < 0) edge = true; // (eased back from the ceiling or the floor without a word)
   // (kept off the pocket's wall, out along the line from its middle)
   if (pocket && pr < wall) {
     const [px, py, pz] = pocket;
@@ -788,7 +850,12 @@ function stepOnce(s, input, dt, solids, space) {
   // down into it, as far as its floor, along the stretch that's laid
   let touch = null; // (what it's up against this step, if anything: a bump is told as it first meets it)
   for (const p of solids) {
-    let min = (p.band && inTrench(p, x, y, z) ? p.band.floor : p.r) + SHIP.radius;
+    // (a trench's walls are solid: a ship down in it, below the rim, that slides past the band's edge is held
+    // at the edge, not thrown up through the wall onto the hull)
+    if (p.band && Math.abs(y - p.at[1]) >= p.band.half && Math.abs(y - p.at[1]) < p.band.half + TRENCH_WALL && Math.hypot(x - p.at[0], y - p.at[1], z - p.at[2]) < p.r && inTrench(p, x, p.at[1], z)) {
+      y = p.at[1] + Math.sign(y - p.at[1]) * p.band.half * (1 - 1e-6);
+    }
+    let min = (p.band && inTrench(p, x, y, z) ? p.band.floor : (p.meet ?? p.r)) + SHIP.radius; // (`meet`: a station that is its own hangar, met by its hull)
     const dx = x - p.at[0];
     const dy = y - p.at[1];
     const dz = z - p.at[2];
@@ -851,7 +918,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until
@@ -976,9 +1043,9 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   // up or down to the planet's height (and no lower or higher than it can
   // go here, where the space has a roof: the home system's floor and
   // ceiling are near)
-  const roof = roofOf(space);
-  const ceil = roof ? roof(s.x, s.z) - 2 : Infinity;
-  const ty = clamp(park.y ?? SHIP.height, -ceil, ceil) - s.y;
+  const band = bandOf(space);
+  const at = band ? band(s.x, s.y, s.z) : null;
+  const ty = (at ? clamp(park.y ?? SHIP.height, at.mid - at.half + 2, at.mid + at.half - 2) : (park.y ?? SHIP.height)) - s.y;
   if (dist < 0.4 && Math.abs(ty) < 0.4) {
     // there: stop, level off and turn to face it (nudged up or down the last little bit)
     const face = wrap(park.heading - s.heading);
@@ -1056,7 +1123,7 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   // circled under: at 1.2, over it, its nose is never on the way, and it
   // weaves round under it at cruise)
   const hl = Math.hypot(dx, dz) || 1;
-  const steepest = roof ? 1.2 : 1.5;
+  const steepest = band ? 1.2 : 1.5;
   const rise = clamp(Math.atan2(ty * 2.5 - (s.vy || 0) * 0.4, Math.max(dist, 1)), -steepest, steepest);
   const dir = [(dx / hl) * Math.cos(rise), Math.sin(rise), (dz / hl) * Math.cos(rise)];
   const nose = rotate(fromAngles(s.heading, s.pitch || 0, s.bank || 0), NOSE);

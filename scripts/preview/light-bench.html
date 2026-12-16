@@ -1,0 +1,387 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Light bench</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- One subject drawn by one real-time path, for scripts/light/bench.mjs (through the dev server):
+         ?subject=spheres|shadow|gloss|edge|sky|/models/…glb&path=universe|fleet|galaxy|stage|capital|viewer&view=three
+         &light=deep|planet|sky&frame=edge&plate=1&shadow=hero&w=&h=
+         The subject stands where src/lib/light/benchScene.js puts it, under its star, so the reference
+         (scripts/light/trace.mjs) draws the same. Each path is built from the site's own code where the
+         code can be reached (joinPicture, houseOn, the livery, finishShip, tune, settle, dressShip, lightImperial);
+         where a path's numbers live inside a scene, they are copied here with the file and line, and
+         scripts/light/paths.test.js holds them to the source. The page draws scene-linear light into a
+         float target (three maps tone only on the way to the screen), and hands it back as
+         window.__bench: { width, height, rgba: base64 of a Float32Array, info }. -->
+    <script>
+      // (an error anywhere in the page ends the bench's wait for it at once)
+      addEventListener('error', (e) => (window.__benchError = String(e.message)));
+      addEventListener('unhandledrejection', (e) => (window.__benchError = String(e.reason?.stack ?? e.reason)));
+    </script>
+    <script type="module">
+      import * as THREE from 'three';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { SHIP_PROFILE, tune } from '/src/lib/three/gltf.js';
+      import { settle } from '/src/lib/three/shipClass.js';
+      import { dressShip } from '/src/lib/three/shipLook.js';
+      import { joinPicture } from '/src/lib/three/picture.js';
+      import { houseOn } from '/src/lib/three/house.js';
+      import { lightImperial } from '/src/lib/three/imperial.js';
+      import { createLivery } from '/src/components/universe/livery.js';
+      import { PAINTABLE } from '/src/components/universe/shipModelsCore.js';
+      import { finishShip } from '/src/components/galaxy/models.js';
+      import { createStageSky } from '/src/components/universe/shipyard/stageSky.js';
+      import { DOCK, HULL_OFFSET, SPAN } from '/src/components/universe/shipyard/shipStage.js';
+      import { FRAMES, partsOf, planetRadiance, plateFor, skyMap, stageOf } from '/src/lib/light/benchScene.js';
+      import { SKY_REFLECT, createSkyReflect, reflectTier } from '/src/components/universe/skyReflect.js';
+      import { createSpaceEnvironment } from '/src/components/universe/spaceEnvironment.js';
+      import { SHADOW_TYPE, createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
+      import { pcssKey, pcssPatch } from '/src/lib/three/light/starShadow.js';
+// (the bench's own hook for the star's edge: on the site it rides finish.js's compile hook, which the bench's
+// plain materials do not take; starShadow.js's pcssPatch is the same kernel)
+const pcssOn = (m, detail) => {
+  if (!m || m.userData.slPcss) return;
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { before?.call(this, sh, r); pcssPatch(sh, detail); };
+  m.customProgramCacheKey = function () { return `${key ? key.call(this) : ''}${pcssKey(detail)}`; };
+  m.userData.slPcss = detail;
+  m.needsUpdate = true;
+};
+      import { SPACE } from '/src/lib/light/physics.js';
+      import { keyOffsets } from '/src/lib/three/pictureRules.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 320);
+      const H = Number(q.get('h') ?? 180);
+      const subject = q.get('subject') ?? 'spheres';
+      const path = q.get('path') ?? 'universe';
+      const kind = q.get('kind') ?? null; // (the ship's name where a path treats ships by name: xwing, falcon, destroyer, tie)
+      const tier = q.get('tier') ?? 'high';
+      const info = { path, subject, kind, notes: [] };
+
+      const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0, 0, 0);
+      const v3 = (a) => new THREE.Vector3(...a);
+      const ship = subject.startsWith('/');
+
+      // ── the subject ──
+      let root;
+      if (!ship) {
+        root = new THREE.Group();
+        for (const p of partsOf(subject)) {
+          const m = new THREE.MeshStandardMaterial({ name: p.name, color: new THREE.Color(...p.material.base), metalness: p.material.metal, roughness: p.material.rough });
+          const g = p.kind === 'sphere' ? new THREE.SphereGeometry(p.size, 96, 48) : new THREE.PlaneGeometry(p.size, p.size);
+          const mesh = new THREE.Mesh(g, m);
+          mesh.position.set(...p.at);
+          if (p.kind === 'plate') mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(p.normal));
+          mesh.castShadow = mesh.receiveShadow = true;
+          root.add(mesh);
+        }
+      } else {
+        root = (await gltfLoader().loadAsync(subject)).scene;
+      }
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root, true);
+      const stage = stageOf({ box: [box.min.toArray(), box.max.toArray()], view: q.get('view') ?? 'three', light: q.get('light') ?? 'deep', aspect: W / H, frame: FRAMES[q.get('frame')] ?? null });
+      // (placed as the reference places it: centred on its box, its longest side 1)
+      const holder = new THREE.Group();
+      holder.add(root);
+      root.position.sub(v3(stage.centre));
+      holder.scale.setScalar(stage.scale);
+      scene.add(holder);
+      // &plate=1: the white plate a ship's shadow falls on, behind it along the star's ray (benchScene.js's
+      // plateFor, where the reference has it); not the ship's, so no path's ship treatment reaches it
+      if (q.get('plate')) {
+        const p = plateFor([box.min.toArray(), box.max.toArray()]);
+        const plate = new THREE.Mesh(new THREE.PlaneGeometry(p.size, p.size), new THREE.MeshStandardMaterial({ name: 'bench plate', color: new THREE.Color(...p.material.base), metalness: 0, roughness: p.material.rough }));
+        plate.position.set(...p.at).sub(v3(stage.centre));
+        plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(p.normal));
+        plate.userData.benchPlate = true;
+        plate.castShadow = plate.receiveShadow = true;
+        holder.add(plate);
+      }
+      holder.updateMatrixWorld(true);
+
+      const camera = new THREE.PerspectiveCamera(stage.fov, stage.aspect, 0.01, 1e5);
+      camera.position.set(...stage.eye);
+      camera.up.set(...stage.up);
+      camera.lookAt(...stage.target);
+
+      // ── the world round it: the planet as a lit sphere, seen and reflected ──
+      const backdrop = new THREE.Scene();
+      backdrop.background = new THREE.Color(0, 0, 0);
+      if (stage.planet) {
+        const n = 64;
+        const g = new THREE.SphereGeometry(stage.planet.radius, 256, 128);
+        // (its radiance by vertex: a Lambert sphere under the star, exactly the reference's)
+        const col = [];
+        const p = g.attributes.normal;
+        for (let i = 0; i < p.count; i++) col.push(...planetRadiance(stage.planet, stage.star, [p.getX(i), p.getY(i), p.getZ(i)]));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        const mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+        const ball = new THREE.Mesh(g, mat);
+        ball.position.set(...stage.planet.centre);
+        backdrop.add(ball);
+        scene.add(ball.clone());
+        void n;
+      }
+      // light=sky: the known sky (benchScene.js's skyAt) as a dome round everything, looked up by direction as the
+      // reference looks its map up, so both see one sky
+      const domeOf = () => {
+        const sky = skyMap(512, 256);
+        const rgba = new Float32Array(sky.w * sky.h * 4);
+        for (let i = 0; i < sky.w * sky.h; i++) rgba.set([sky.data[i * 3], sky.data[i * 3 + 1], sky.data[i * 3 + 2], 1], i * 4);
+        const map = new THREE.DataTexture(rgba, sky.w, sky.h, THREE.RGBAFormat, THREE.FloatType);
+        map.magFilter = map.minFilter = THREE.LinearFilter;
+        map.wrapS = THREE.RepeatWrapping;
+        map.needsUpdate = true;
+        return new THREE.Mesh(
+          new THREE.SphereGeometry(5000, 64, 32),
+          new THREE.ShaderMaterial({
+            name: 'bench.sky',
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: { uSky: { value: map } },
+            vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
+            fragmentShader: 'uniform sampler2D uSky;\nvarying vec3 vDir;\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec2 uv = vec2(atan(d.z, d.x) / 6.283185307179586 + 0.5, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.141592653589793);\n  gl_FragColor = vec4(texture2D(uSky, uv).rgb, 1.0);\n}',
+          }),
+        );
+      };
+      const skyGroup = new THREE.Group();
+      if (stage.sky) {
+        skyGroup.add(domeOf());
+        scene.add(skyGroup);
+        backdrop.add(domeOf());
+      }
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const spaceEnv = () => pmrem.fromScene(backdrop, 0, 0.1, 1e5).texture;
+
+      const starDir = v3(stage.star.dir);
+      const keyAt = (light) => {
+        light.position.copy(starDir).multiplyScalar(5);
+        light.target.position.set(0, 0, 0);
+        scene.add(light, light.target);
+        return light;
+      };
+      const shadowOn = (light, size, span = 0.8) => {
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        light.castShadow = true;
+        light.shadow.mapSize.set(size, size);
+        Object.assign(light.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.01, far: 20 });
+        light.shadow.camera.updateProjectionMatrix();
+        // (held off the surface as the picture holds its key's, in texels of the square: pictureRules.js's
+        // keyOffsets, at the ship stage's normal offset for a hull's smoothed creases, shipStage.js's HULL_OFFSET)
+        const off = keyOffsets({ texel: (2 * span) / size }, 0.01, 20, ship ? HULL_OFFSET : undefined);
+        light.shadow.normalBias = off.normalBias;
+        light.shadow.bias = off.bias;
+        holder.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+      };
+      // The hero's own shadow as the universe map casts it (spaceLight.js's C): lib/three/light/heroShadow.js's
+      // box round what takes the shadow and its bias, its edge lib/three/light/starShadow.js's from the star's
+      // angular radius (the bench's star, physics.js's SPACE.sunRadius, as the reference traces it), three's basic
+      // map under it, each mesh casting and taking by its material
+      const heroShadowOn = (light) => {
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = SHADOW_TYPE;
+        const shadow = createHeroShadow(light, { size: 2048 });
+        shadow.star(SPACE.sunRadius);
+        const round = new THREE.Box3().setFromObject(holder, true).getBoundingSphere(new THREE.Sphere());
+        shadow.fit(round.center, round.radius);
+        holder.traverse((o) => {
+          if (!o.isMesh) return;
+          const { cast, receive } = shadowRoles(o.material);
+          o.castShadow = cast;
+          o.receiveShadow = receive;
+          if (receive) for (const m of [o.material].flat()) pcssOn(m, tier);
+        });
+      };
+      // The sky a hull mirrors as the universe map makes it (scene.js:568 and 625–628): the sky drawn into a cube
+      // round the ship, the ship hidden (skyReflect.js), and the environment made from that cube at its gain
+      // (spaceEnvironment.js, joined: no painted star, no fill)
+      const capturedSky = () => {
+        const reflect = createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) });
+        let whole = false;
+        for (let i = 0; i < 24 && !whole; i++) whole = reflect.step(1, { ready: true, hide: [holder] });
+        if (!whole) throw new Error('the sky capture never finished');
+        const maker = createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem });
+        maker.setSky(reflect.texture, SKY_REFLECT.gain);
+        return maker.make().texture;
+      };
+      const materials = () => {
+        const out = new Set();
+        holder.traverse((o) => o.isMesh && !o.userData.benchPlate && [o.material].flat().forEach((m) => m && out.add(m)));
+        return [...out];
+      };
+
+      // ── the paths ──
+      const PATHS = {
+        // The universe map in flight, out in space (src/components/universe/scene.js:460–480 and 6540–6563): the
+        // key at the star's strength, the fill and the ambient at nought in space, joined to the one picture with
+        // no shadows of its own; the sky's cube as the environment (skyReflect.js → spaceEnvironment.js, joined:
+        // the sky alone, no painted star); the hero's shadow from spaceLight.js; the hero's paint
+        // (shipModelsCore.js's FINISH and SHIP_PROFILE) and the livery's starlight rim (liveryCore.js's BACK).
+        async universe() {
+          const key = keyAt(new THREE.DirectionalLight('#fff8f0', 2.35));
+          scene.environment = stage.sky ? capturedSky() : spaceEnv();
+          joinPicture({ renderer, scene, tier, space: true, toneMap: false, shadows: false });
+          scene.environmentIntensity = 1;
+          // (the ship you fly casts its own shadow; the map's other ships cast and take none: glbFleet.js sets
+          // neither, which scripts/light/paths.test.mjs watches)
+          // (&shadow=hero: by the map's own shadow code, heroShadowOn; without it, the stand-in the first cases
+          // were measured under, kept so their baselines stand: docs/superpowers/left/one-picture/)
+          if (path !== 'fleet') q.get('shadow') === 'hero' ? heroShadowOn(key) : shadowOn(key, 2048);
+          if (ship) {
+            dressShip(root);
+            const paintable = PAINTABLE[kind];
+            const asMade = kind === 'xwing' || kind === 'destroyer';
+            for (const m of materials()) {
+              // (FINISH: the Falcon's paint takes the satin over its maps; the X-wing's only where it carries no metal-rough map)
+              if (paintable?.test(m.name) && (kind === 'falcon' || (kind === 'xwing' && !m.roughnessMap && !m.metalnessMap))) {
+                Object.assign(m, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
+                m.userData.finished = true;
+              }
+              // (shipModelsCore.js: each read as what it is, lib/three/shipClass.js; not the Destroyer, its file's own.
+              // The TIE keeps the ship profile it was benched with, though the map's fleet draws it as its file is:
+              // docs/superpowers/left/universe/the-benchs-tie-is-not-the-maps.md)
+              if (kind === 'tie') tune(m, SHIP_PROFILE);
+              else if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: asMade ? undefined : SHIP_PROFILE.roughness });
+              else if ('envMapIntensity' in m) m.envMapIntensity = 1;
+              // (glbFleet.js:198–207: a fleet TIE's roughness held at 0.7 at most)
+              if (kind === 'tie') m.roughness = Math.min(m.roughness, 0.7);
+            }
+            if (kind === 'tie') lightImperial('fighter', root, { fill: false });
+            if (kind !== 'tie' && kind !== 'destroyer') {
+              const livery = createLivery();
+              // (shipModelsCore.js's FIT, the paint's reading of each model's plates; no coat is set, so only the rim shows)
+              const FIT = { xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 }, falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 } };
+              livery.apply(root, FIT[kind], { only: paintable });
+              livery.rim({ colour: new THREE.Color(0, 0, 0), dir: starDir.clone().negate(), key: new THREE.Color('#fff8f0'), back: { dir: starDir.clone(), strength: 2.35 } });
+              info.notes.push('livery rim and starlight back-light on');
+            }
+          }
+          return { tone: 'map-film', exposure: 0.84 / (2.35 / Math.PI) };
+        },
+        // The universe map's other ships (glbFleet.js): its light and its sky, no shadow cast or taken.
+        async fleet() {
+          return PATHS.universe();
+        },
+        // The galaxy map, its battles and the warfront (src/components/galaxy/scene.js:219–236, 322–339, 2774–2776):
+        // the key at 2.2, an ambient of 0.34 at full light, the house look, the system's environment (its sun a
+        // sphere eight times white, a blue fill sphere opposite), finishShip (models.js:422).
+        async galaxy() {
+          const key = keyAt(new THREE.DirectionalLight('#ffffff', 2.2));
+          const ambient = new THREE.AmbientLight('#9fb0d8', 0.34);
+          scene.add(ambient);
+          const env = new THREE.Scene();
+          env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#0c1220', side: THREE.BackSide })));
+          const sun = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(8) }));
+          sun.position.copy(starDir).multiplyScalar(7);
+          const fill = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.38, 0.9) }));
+          fill.position.set(starDir.x, -starDir.y * 0.5, starDir.z).multiplyScalar(-7);
+          env.add(sun, fill);
+          scene.environment = pmrem.fromScene(env, 0.02).texture;
+          houseOn({ renderer, scene, sun: key, ambient, toneMap: false, look: { fog: false } });
+          shadowOn(key, 2048);
+          if (ship) {
+            const galaxyKind = { xwing: 'xwing', tie: 'tie', destroyer: 'destroyer', falcon: 'falcon' }[kind];
+            await finishShip(galaxyKind, root);
+          }
+          return { tone: 'shoulder', exposure: 1 };
+        },
+        // The hangar and the shipyard (src/components/universe/shipyard/shipStage.js:68–96): joined to the one
+        // picture with the stage's sky as the only light in the shade, the key's shadow round the ship, the dock's
+        // ground; the key given the bench's star (the dock's own bearing is its, the light the same kind).
+        async stage() {
+          const key = keyAt(new THREE.DirectionalLight(0xfff1dc, 1));
+          const sky = createStageSky(starDir.clone());
+          const picture = joinPicture({ renderer, scene, tier, sun: key, sunDir: starDir.clone(), dome: { material: sky.material, drawn: 'picture' }, ground: DOCK.ground, shadows: true, span: SPAN.dock, keyOffset: HULL_OFFSET });
+          picture.follow(new THREE.Vector3(), { force: true });
+          picture.cast(holder);
+          picture.receive(holder);
+          if (ship) dressShip(root);
+          picture.adopt(scene);
+          return { tone: 'film', exposure: picture.exposure };
+        },
+        // A capital ship's exterior (src/runtime/imperial/exterior.js:195–233, capital/outside.js:92–125): the sun,
+        // joined in space with no shadows of its own, the sky as the environment.
+        async capital() {
+          const key = keyAt(new THREE.DirectionalLight(0xfff5e8, 2.35));
+          scene.environment = spaceEnv();
+          const picture = joinPicture({ renderer, scene, tier, sun: key, space: true, shadows: false });
+          if (ship) dressShip(root);
+          picture.adopt(scene);
+          return { tone: 'film', exposure: picture.exposure };
+        },
+        // The model previews (scripts/preview/ships.html:30–45; glb-shot.html): a room's environment at 0.45, a
+        // sun of 2.6 and a hemisphere of 0.3, ACES. Not a visitor's path: what a session judges a ship by.
+        async viewer() {
+          keyAt(new THREE.DirectionalLight('#fff4e6', 2.6));
+          scene.add(new THREE.HemisphereLight('#bbccdd', '#332211', 0.3));
+          const { RoomEnvironment } = await import('three/examples/jsm/environments/RoomEnvironment.js');
+          scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+          scene.environmentIntensity = 0.45;
+          return { tone: 'aces', exposure: 1 };
+        },
+      };
+
+      const made = await PATHS[path]();
+      Object.assign(info, made);
+      // light=sky: no star, so every light of the path is put out and what is left is what it mirrors
+      if (stage.sky) {
+        const lights = [];
+        scene.traverse((o) => o.isLight && lights.push(o));
+        for (const l of lights) l.parent.remove(l);
+        renderer.shadowMap.enabled = false;
+        info.notes.push('the path’s lights put out: the sky alone');
+      }
+      // &furnace=1: the white furnace. Every light of the path taken out and a white sky put in its place, the
+      // path's own materials and its own environment strength kept: a white metal sphere then shows how much
+      // of the sky the path's surface sends back (1 in the reference, bsdf.test.js)
+      if (q.get('furnace')) {
+        const lights = [];
+        scene.traverse((o) => o.isLight && lights.push(o));
+        for (const l of lights) l.parent.remove(l);
+        for (const c of [...scene.children]) if (c !== holder) scene.remove(c);
+        const white = new THREE.Scene();
+        white.background = new THREE.Color(1, 1, 1);
+        scene.environment = pmrem.fromScene(white, 0).texture;
+        scene.background = new THREE.Color(1, 1, 1);
+        renderer.shadowMap.enabled = false;
+        info.notes.push(`furnace: environmentIntensity ${scene.environmentIntensity}`);
+      }
+      // ── drawn as light ──
+      const target = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType });
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      const px = new Float32Array(W * H * 4);
+      renderer.readRenderTargetPixels(target, 0, 0, W, H, px);
+      renderer.setRenderTarget(null);
+      // (rows from the bottom: turned to the reference's, from the top)
+      const rows = new Float32Array(W * H * 4);
+      for (let y = 0; y < H; y++) rows.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      const bytes = new Uint8Array(rows.buffer);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      info.drawCalls = renderer.info.render.calls;
+      window.__bench = { width: W, height: H, rgba: btoa(bin), info };
+    </script>
+  </body>
+</html>

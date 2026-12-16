@@ -21,27 +21,19 @@
 //
 // Classic renderer only (GLSL through onBeforeCompile, after whatever the
 // material was taught before and under whatever is taught after: the house
-// look, the picture, the space light's finish). A node material ignores it.
+// look, the picture, the space light's finish). A node material ignores it: its
+// twin is ./hullSurfaceNodes.js, the same layer in TSL.
 //
 // The level. The file's albedo (its paint map by its factor by its vertex
 // colours, 0.26 on the mean) was made under his viewer's key; the owner asked
 // that the hull be brightened to match that viewer, and that it follow the
 // scene: ./hullLevel.js's paintGain, a live uniform a hull.
 import * as THREE from 'three';
-import { LEVEL, paintGain } from './hullLevel';
+import { LEVEL } from './hullLevel';
+import { SCARS, SURFACE, SURFACE_ON, hullState } from './hullPaint';
 
-export const SCARS = 16;
-export const SURFACE = Object.freeze({
-  field: [96, 64], // a field of plates, metres along the hull and across it
-  plate: [24, 16], // a plate in it
-  fieldDepth: 0.2, // ±10 % field to field
-  plateDepth: 0.1, // ±5 % plate to plate
-  grime: 0.16, // the most the grime takes
-  rough: [0.14, 0.06], // a field's and a plate's own roughness, about the map's
-  names: /^(Painted alloy|Drive casings)$/,
-});
-
-export const fieldTone = (h, depth = SURFACE.fieldDepth) => 1 + depth * (h - 0.5);
+// (its numbers, switch, light and marks are ./hullPaint.js's, shared with the node twin, ./hullSurfaceNodes.js)
+export { SCARS, SURFACE, SURFACE_ON, fieldTone, scar, setHullLight } from './hullPaint';
 
 const f = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 const VS_PARS = `
@@ -55,6 +47,7 @@ const FS_PARS = `
 varying vec3 vHsPos;
 varying vec3 vHsNrm;
 uniform float uHsOn;
+uniform float uHsLayer;
 uniform float uHsGain;
 uniform vec4 uHsScars[ ${SCARS} ];
 uniform int uHsScarCount;
@@ -102,14 +95,16 @@ if ( uHsOn > 0.5 ) {
   float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 );
   // grime: broad stains, and streaks drawn aft
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
-  hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)};
+  hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)} * uHsLayer;
+  hsTone = mix( 1.0, hsTone, uHsLayer ); // (a material taught the level alone keeps its own tone)
   vec3 hsC = diffuseColor.rgb;
   float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
   hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG ); // (its hue as the file has it: the level alone moves)
-  hsBurn = hsScar();
+  hsBurn = hsScar() * uHsLayer;
   hsC = mix( hsC, vec3( 0.022, 0.02, 0.019 ), hsBurn * 0.94 );
   diffuseColor.rgb = hsC;
   hsRough = hsA.z * ${f(SURFACE.rough[0])} * ( hsHash( hsA.xy + 77.7 ) - 0.5 ) + hsB.z * ${f(SURFACE.rough[1])} * ( hsHash( hsB.xy + 3.3 ) - 0.5 ) + hsG * 0.6;
+  hsRough *= uHsLayer;
 }`;
 const FS_ROUGH = `
 roughnessFactor = clamp( mix( roughnessFactor + hsRough, 0.95, hsBurn ), 0.28, 1.0 );`;
@@ -134,35 +129,18 @@ export function surfaceShader({ vertexShader, fragmentShader }) {
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }
 
-// (1 on, 0 the paint as the file has it: a check's switch, shared by every hull)
-export const SURFACE_ON = { value: 1 };
-const scarsOf = (root) => root?.userData?.hullScars ?? null;
-
-// The hull's level for the light it is drawn in: `white`, what a white face square to the scene's key reads
-// there (0.84 on the map). A live number: a scene whose exposure moves hands in the new one. Returns the gain.
-export function setHullLight(root, white) {
-  const scars = scarsOf(root);
-  if (!scars) return 1;
-  scars.uHsGain.value = paintGain(white);
-  return scars.uHsGain.value;
-}
-
 export function plateHull(root, { white = null } = {}) {
   if (!root?.isObject3D) return 0;
-  if (!root.userData.hullScars) {
-    Object.defineProperty(root.userData, 'hullScars', { enumerable: false, configurable: true, value: { uHsGain: { value: 1 }, uHsScars: { value: Array.from({ length: SCARS }, () => new THREE.Vector4()) }, uHsScarCount: { value: 0 }, next: 0 } });
-  }
-  const scars = root.userData.hullScars;
-  if (white != null) scars.uHsGain.value = paintGain(white);
+  const scars = hullState(root, { white });
   let taught = 0;
   root.updateMatrixWorld(true);
   const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
   root.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) {
-      if (!m?.isMeshStandardMaterial || !SURFACE.names.test(m.name ?? '') || m.userData.hullSurface) continue;
+      if (!m?.isMeshStandardMaterial || !SURFACE.level.test(m.name ?? '') || m.userData.hullSurface) continue;
       // (the mesh's place in the hull's own metres, whatever the hull is mounted in)
-      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
+      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsLayer: { value: SURFACE.names.test(m.name ?? '') ? 1 : 0 }, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
       const before = m.onBeforeCompile;
       const key = m.customProgramCacheKey;
       m.onBeforeCompile = function (sh, r) {
@@ -182,17 +160,6 @@ export function plateHull(root, { white = null } = {}) {
     }
   });
   return taught;
-}
-
-const KINDS = { scorch: 1, hole: 1, fire: 1 };
-export function scar(root, { kind = 'scorch', at, size } = {}) {
-  const scars = scarsOf(root);
-  if (!scars || !KINDS[kind] || !Array.isArray(at) || at.length < 3 || !at.every(Number.isFinite) || !(size > 0)) return false;
-  // (a hole is burnt deeper than its rim: a scorch half again as wide round it reads as the rim)
-  scars.uHsScars.value[scars.next % SCARS].set(at[0], at[1], at[2], kind === 'hole' ? size * 1.5 : size);
-  scars.next++;
-  scars.uHsScarCount.value = Math.min(SCARS, scars.next);
-  return true;
 }
 
 // (the hull's hardpoints and what sits on them: ./destroyerTurrets.js, which holds no GLSL)

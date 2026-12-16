@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../../lib/audio';
 import { useAchievements } from '../Achievements';
 import { DESERT_RELIC, standingOf } from './campaign';
@@ -178,10 +178,21 @@ function Database({ side }) {
     }
   };
 
+  // the effects below call the latest settle and advance, and read the latest round
+  const settleRef = useRef(settle);
+  const advanceRef = useRef(advance);
+  const roundRef = useRef(round);
+  useLayoutEffect(() => {
+    settleRef.current = settle;
+    advanceRef.current = advance;
+    roundRef.current = round;
+  });
+
   // the other side's decryption creeps up; pauses while the tab is hidden
+  const roundI = round?.i;
   useEffect(() => {
-    if (stage !== 'ask' || !round) return undefined;
-    const total = seconds(round.i) * 1000;
+    if (stage !== 'ask' || !roundRef.current) return undefined;
+    const total = seconds(roundI) * 1000;
     let last = performance.now();
     const id = setInterval(() => {
       const now = performance.now();
@@ -189,19 +200,16 @@ function Database({ side }) {
       last = now;
       const p = Math.min(1, (now - clock.current.start) / total + clock.current.penalty);
       setProgress(p);
-      if (p >= 1) settle(false);
+      if (p >= 1) settleRef.current(false);
     }, 100);
     return () => clearInterval(id);
-    // settle reads the current round; it is re-created with each render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, round?.i]);
+  }, [stage, roundI]);
 
   // after a reveal, the next entry comes up on its own
   useEffect(() => {
     if (stage !== 'reveal') return undefined;
-    next.current = setTimeout(advance, 2600);
+    next.current = setTimeout(() => advanceRef.current(), 2600);
     return () => clearTimeout(next.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
   const got = round?.results[round.results.length - 1];

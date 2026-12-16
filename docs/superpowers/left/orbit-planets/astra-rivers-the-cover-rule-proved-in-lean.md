@@ -1,0 +1,5 @@
+# Astra's rivers: the cover rule proved in Lean
+
+`channelCover(distance, width, footprint)` in `src/astra/drainage.js` (and `trChannelCover` in its shader text) is the share of a pixel between a river's banks. Its tests hold that it stays in 0..1, never rises away from the centre line, is 1 inside a wide river and width/footprint when the river is inside the pixel, and that a row of pixels across a river adds to its width. The owner's rule asks that such a rule be stated over the reals and proved (`docs/stack/lean.md`). It is not: this machine had no Lean toolchain and no Mathlib cache on 2026-12-15.
+
+To start: a new proof file, AstraChannelCover.lean under proofs/Proofs, with its note beside the other proofs’ notes under docs/stack/lean. State `cover d w F = min 1 (max 0 ((min (|d| + F/2) (w/2) - max (|d| - F/2) (-(w/2))) / F))` for `0 < F`, `0 ≤ w`, and prove: `0 ≤ cover ≤ 1`; `cover = 1` when `|d| + F/2 ≤ w/2`; `cover = w / F` when `w/2 ≤ F/2 - |d|`; antitone in `|d|`. `cd proofs && lake build` must end with no warning.

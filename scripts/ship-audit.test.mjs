@@ -17,16 +17,13 @@ export const FLOOR = 1024; // the colour map's longest side on a ship's Ultra or
 // Keep the file check strict even where a sidecar fills the gap at runtime.
 // A future replacement with complete maps must come off this list.
 const SHORT = {
-  '/models/universe/death-star.hq.glb': 'no metal-rough: a station, its rough map to bake',
-  '/models/universe/death-star.glb': 'no metal-rough: as its .hq',
   '/models/galaxy/executor.glb': 'no normal, 512 colour',
   '/models/galaxy/shuttle.glb': 'no maps (Sketchfab)',
   '/models/galaxy/lightcruiser.glb': 'the fleet cut at 256',
   '/models/galaxy/gozanti.glb': 'no metal-rough, 512 colour',
   '/models/galaxy/lucrehulk.glb': 'the fleet cut at 256',
   '/models/galaxy/coreship.glb': 'colour only at 512',
-  '/models/galaxy/acclamator.glb': 'colour only',
-  '/models/galaxy/freighter.glb': 'no normal, 512 colour',
+  '/models/galaxy/freighter.pbr.glb': '512 colour, its own: the plates lay their detail over it at run time',
   '/models/galaxy/transport.glb': 'no normal, 512 colour',
   '/models/galaxy/hq/ig2000.glb': 'colour only at 2,048: its Sketchfab original has no other map',
 };
@@ -58,10 +55,17 @@ describe('every ship is served with its PBR maps', () => {
         const map = pbrMetallicRoughness?.baseColorTexture ? new THREE.Texture() : null;
         root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name, map })));
       }
-      bindPlates(root, kind, plates);
+      // (a baked finest cut, galaxy/models.js's PBR, keeps its own maps: the plates as detail over them)
+      const own = url.endsWith('.pbr.glb');
+      bindPlates(root, kind, plates, { own });
       const clad = root.children.filter((o) => o.geometry.attributes.uv3);
       expect(clad.length).toBeGreaterThan(0);
       for (const { material: m } of clad) {
+        if (own && m.map !== plates.colour) {
+          expect(m.plateColourMap).toBe(plates.colour);
+          expect(m.plateReliefMap).toBe(plates.normal);
+          continue;
+        }
         expect(m.map).toBeTruthy();
         expect(m.normalMap).toBe(plates.normal);
         expect(m.roughnessMap).toBe(plates.orm);

@@ -37,11 +37,10 @@ numbers:
   are apart while `2 s < r`, at any ring: the stations are not one another's moons;
 * `ring_year`, `ring_slower`: by Kepler's 3/2 (`lib/space/year.js`'s `yearAt`), the ring
   `HOME_OUT` wider takes `HOME_OUT ^ 3/2` as long a year, and the stations go round it slower;
-* `lit_kept`: the Sun's light (`lighting.js`'s `SUN_LIGHT`, `scene.js`'s `sunLight`) is whole
-  through its system, as its key is, at the strength the home sun's light had on its ring,
-  `890 / 85 ^ 1.4` (that light fell off as `d ^ 1.4` with its strength grown with the ring, so
-  was the same at any ring); so the ring is as bright, and no ship near the Sun is lit hundreds
-  of times brighter than at home.
+* `lit_kept`: the Sun's key (`lighting.js`'s `FULL.sun`) is whole through home, the ring and
+  the belt: a light that does not fall with distance there, `I · d ^ 0`, is `I` at any station.
+  (Till 2026-12-16 this was a second light, a point light at the Sun at `890 / 85 ^ 1.4` beside
+  the key; the Sun is one light now.)
 -/
 
 open Real
@@ -136,8 +135,8 @@ theorem ring_slower {cycle K out : ℝ} (hc : 0 < cycle) (hK : 0 < K) (hout : 0 
     Home.speedAt cycle K ((39 / 28) * out) < Home.speedAt cycle K out :=
   Home.speed_slower hc hK hout (by norm_num)
 
-/-- The Sun's light at home: a light whole through its system, `I · d ^ 0`, is `I` at any
-distance, as bright at the ring as the old light was. -/
+/-- The Sun's key at home: a light whole where the stations stand, `I · d ^ 0`, is `I` at any
+distance there. -/
 theorem lit_kept (I d : ℝ) : I * d ^ (0 : ℕ) = I := by
   simp
 

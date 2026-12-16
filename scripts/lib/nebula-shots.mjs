@@ -4,16 +4,19 @@
 // The page is the universe's, at 1280 × 720 (`width` × `height`), its ship up and its canvas shown, its scene's
 // clock held by reduced motion so two shots minutes apart in software GL catch the gas at the same breath.
 //
-// 1. Parallax: at the veil-side pose, the Veil shot with the nebulae on and off (the difference is the cloud),
-//    then again with the camera moved 2,500 to its right (the spec's 5,000 takes the vast cloud past the frame's
-//    edge, and a cut cloud's centroid lags). The cloud's centroid must move as its projection says it does (at
-//    least 100 px predicted, measured within max(8 px, 10 %)).
-// 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own axis. The picture's turn is read from
+// 1. Parallax: the Veil seen from ten of its bounding radii, shot with the nebulae on and off (the difference is
+//    the cloud), then again with the eye moved three tenths of that distance to its right. The cloud's largest part
+//    must move as its middle's projection says (at least 100 px predicted, measured within max(8 px, 10 %)): from
+//    ten radii every sheet of a remnant is within a tenth of its middle's distance.
+// 2. Roll: the Veil 5.45 of its radii off, centred, the view turned 30° about its own axis. The picture's turn is read from
 //    two of the map's points projected before and after; the cloud must turn within 3° of it.
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
 // 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
-// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 5. Round: the Veil and the Cradle seen whole from five distances, twelve radii to two; no outline within 0.035 of
+//    an ellipse, and the Veil, a remnant, neither a filled figure nor a ring (its bright gas under 0.45 of its own
+//    hull, its reaches spread by 0.3 of their mean), with under 2 % of its pixels clipped and its hue spread by 0.6
+//    radians or more (its red and its teal apart).
 // 6. Heart: the frame at 0.3 of the Cradle's radius keeps a third of the dark pixels it has with the nebulae hidden
 //    (nothing lifting the blacks), and 0.6 of the contrast of the frame a quarter deep in its gas.
 //
@@ -25,7 +28,14 @@
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
 import { bestRotation, centroid, diffMask, largestBlob } from './nebula-measure.mjs';
+import { colourOf, figureOf } from './nebula-colour.mjs';
 import { outlineDeviation } from '../../src/components/universe/nebula/outline.js';
+
+// `round`: how far off each cloud is seen whole from (bounding radii, far to near), and the Veil's limits
+// `parallax`: how far off the Veil is watched from (its bounding radii), and how far aside the eye moves (of that distance)
+export const PARALLAX = Object.freeze({ at: 10, aside: 0.3 });
+export const ROUND_AT = Object.freeze([12, 8, 5, 3, 2]);
+export const ROUND = Object.freeze({ fill: 0.45, rimSpread: 0.3, white: 0.02, hue: 0.6 });
 
 const HIDDEN = 'nebula-measured';
 export const hideAround = (page) =>
@@ -108,15 +118,50 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     verdict(name, ok, detail);
   };
 
-  // 1. parallax
+  // (the eye put `at` of a nebula's bounding radius off its middle, level with it, looking at it: always from the
+  // side the veil-side pose sees it from, so a walk is one straight line)
+  const toward = async (id, at) => {
+    await page.evaluate(
+      async ([nid, k]) => {
+        const { state, scene, THREE } = window.__universeDebug;
+        const g = scene.getObjectByName(`deep-${nid}`);
+        if (!g) throw new Error(`no deep-${nid} in the scene`);
+        // (its gas's radius from the renderer's own list, nebula/index.js's list(), as the page draws it; the size each
+        // had before its true size, nebula/size.js, where a page has no list)
+        const cloud = scene.getObjectByName('nebulae')?.userData.list?.().find((c) => c.id === nid)?.r ?? { veil: 5500, cradle: 6000 }[nid];
+        const middle = g.position.clone();
+        const v = state.held.view;
+        window.__nebulaFrom ??= {};
+        window.__nebulaCloud ??= {};
+        window.__nebulaCloud[nid] = cloud;
+        window.__nebulaFrom[nid] ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
+        const from = middle.clone().addScaledVector(window.__nebulaFrom[nid], cloud * k);
+        v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
+        v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
+      },
+      [id, at],
+    );
+    await frames();
+    await settle();
+  };
+
+  // 1. parallax: from PARALLAX.at of the Veil's bounding radii, the eye moved PARALLAX.aside of that distance to
+  // its right. From far off because a remnant is not one figure whose middle its centroid is: it is sheets at their
+  // own depths, and what is tracked is the largest of them. At the pose's own 8,000, 1.45 radii, the Veil's largest
+  // sheet lay 770 nearer than its middle and moved as its own depth says, 163.8 px where the middle's projection
+  // moved 148 (2026-12-16): a place, measured as if it were a picture. From ten radii no part of its gas is more
+  // than a tenth nearer or further than its middle, which is the tolerance.
   await pose('veil-side');
+  await toward('veil', PARALLAX.at);
   const a = await both();
   const pa = await project('veil');
-  await page.evaluate(() => {
-    const { state, THREE } = window.__universeDebug;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(state.held.view.quat);
-    state.held.view.target.addScaledVector(right, 2500); // (half the spec's 5,000: the cloud, at its full size now, stays whole in the frame)
-  });
+  await page.evaluate((aside) => {
+    const { state, scene, THREE } = window.__universeDebug;
+    const v = state.held.view;
+    const eye = v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(v.quat);
+    v.target.addScaledVector(right, aside * eye.distanceTo(scene.getObjectByName('deep-veil').position));
+  }, PARALLAX.aside);
   await frames();
   await settle();
   const b = await both();
@@ -128,7 +173,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const measured = Math.hypot(cb.x - ca.x, cb.y - ca.y);
   said('parallax', ca.n > 50 && cb.n > 50 && predicted >= 100 && Math.abs(measured - predicted) <= Math.max(8, 0.1 * predicted), { predicted: +predicted.toFixed(1), measured: +measured.toFixed(1), pixels: [ca.n, cb.n] });
 
-  // 2. roll: the Veil brought to 30,000 off and centred, its whole outline in the
+  // 2. roll: the Veil brought to 5.45 radii off and centred, its whole outline in the
   // frame's middle; the view turned 30° about its own axis. What the turn
   // should do to the picture is read from two of the map's points (the
   // Veil's middle and a point above it) projected before and after; the
@@ -137,10 +182,15 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   await page.evaluate(() => {
     const { state, scene, THREE } = window.__universeDebug;
     const veil = scene.getObjectByName('deep-veil').position.clone();
+    // (its gas's radius from the renderer's own list, nebula/index.js's list(); 5,500, the Veil's before its true
+    // size, where a page has none)
+    const cloud = scene.getObjectByName('nebulae')?.userData.list?.().find((c) => c.id === 'veil')?.r ?? 5500;
     const v = state.held.view;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
     const eye = v.target.clone().addScaledVector(fwd, -v.dist);
-    const at = veil.clone().add(eye.sub(veil).setLength(30000)); // (well outside its gas, deep.js's cloud: its whole outline in the frame, something to turn)
+    // (5.45 of its gas's radii, well outside it: its whole outline in the frame, something to turn; 30,000 when the Veil
+    // was 5,500, before its true size, nebula/size.js)
+    const at = veil.clone().add(eye.sub(veil).setLength(cloud * 5.45));
     v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(at, veil, new THREE.Vector3(0, 1, 0)));
     const dir = veil.clone().sub(at).normalize();
     v.target.copy(at).addScaledVector(dir, v.dist);
@@ -204,32 +254,6 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const share = centroid(diffMask({ ...i, width: W, height: H }, 6), W).n / (W * H);
   said('inside', share >= 0.6, { share: +share.toFixed(3) });
 
-  // (the eye put `at` of a nebula's bounding radius off its middle, level with it, looking at it: always from the
-  // side the veil-side pose sees it from, so a walk is one straight line)
-  const toward = async (id, at) => {
-    await page.evaluate(
-      async ([nid, k]) => {
-        const { state, scene, THREE } = window.__universeDebug;
-        const g = scene.getObjectByName(`deep-${nid}`);
-        if (!g) throw new Error(`no deep-${nid} in the scene`);
-        const { WONDERS } = await import('/src/components/universe/deep.js');
-        const cloud = WONDERS.find((w) => w.id === nid).cloud;
-        const middle = g.position.clone();
-        const v = state.held.view;
-        window.__nebulaFrom ??= {};
-        window.__nebulaCloud ??= {};
-        window.__nebulaCloud[nid] = cloud;
-        window.__nebulaFrom[nid] ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
-        const from = middle.clone().addScaledVector(window.__nebulaFrom[nid], cloud * k);
-        v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
-        v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
-      },
-      [id, at],
-    );
-    await frames();
-    await settle();
-  };
-
   // 4. edge: the Cradle flown into, level with its middle, from its bounding radius to 0.3 of it in even steps,
   // across its gas's own edge (wherever on the line its outline puts it). Each step moves the eye the same, so the
   // picture changes by about the same each step; where the renderer hands over (the march's start, a layer of fog,
@@ -253,18 +277,51 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const most = Math.max(...steps);
   said('edge', most <= 1.5 * middleStep, { radii: EDGE, steps: steps.map((s) => +s.toFixed(2)), most: +most.toFixed(2), middle: +middleStep.toFixed(2) });
 
-  // 5. round: the Veil and the Cradle each seen whole, from five times their bounding radius, the cloud the
-  // difference between the frame with the nebulae and without (past 6 levels of 255, its faint edge). Its outline
-  // must be off an ellipse by at least 0.035 (src/components/universe/nebula/outline.js's outlineDeviation: a disc or
-  // an ellipse reads under 0.03, the owner's "circle in the sky").
-  const rounds = {};
+  // 5. round: the Veil and the Cradle each seen whole from five distances, far to near (ROUND_AT, in bounding radii),
+  // the cloud the difference between the frame with the nebulae and without (past 6 levels of 255, its faint edge).
+  // Every outline that can be judged must be off an ellipse by at least 0.035 (src/components/universe/nebula/
+  // outline.js's outlineDeviation: a disc or an ellipse reads under 0.03, the owner's "circle in the sky"), and the
+  // Cradle's must be judged at five radii. That passed a remnant that still read as a ring: a closed, frayed loop
+  // filled by its own two faces. So the Veil, a remnant, is also read as a figure (./nebula-colour.mjs's figureOf,
+  // over its light: the frame less the frame without it): its bright gas covers no more than ROUND.fill of its own
+  // hull and its reaches spread by at least ROUND.rimSpread of their mean, at every distance it can be judged from,
+  // which must include five radii and nearer. And its colour (colourOf, over the same mask, of its own light): no more than ROUND.white
+  // of its pixels with a channel at 250 or over, and its hue spread by ROUND.hue radians or more. The limits are from
+  // photographs (docs/superpowers/evidence/deep-space/2026-12-16-the-veil.md): NASA's whole Cygnus Loop (PIA15415)
+  // fills 0.23 of its hull with a rim spread of 0.48 to 0.68; ESA/Hubble's Veil (heic1520a) has 1.0 % of its pixels
+  // clipped and a hue spread of 1.27. Main to 2026-12-15, on Low: fill 0.55 to 0.71, rim spread 0.17 to 0.24, hue
+  // spread 0.60 to 0.69 with seven tenths of the cloud grey.
+  const rounds = { veil: [], cradle: [] };
   for (const id of ['veil', 'cradle']) {
     await pose('veil-side');
-    await toward(id, 5);
-    const sh = await both();
-    rounds[id] = outlineDeviation(diffMask({ ...sh, width: W, height: H }, 6), W);
+    for (const at of ROUND_AT) {
+      await toward(id, at);
+      const sh = await both();
+      const mask = diffMask({ ...sh, width: W, height: H }, 6);
+      const row = { at, outline: outlineDeviation(mask, W) };
+      if (id === 'veil') {
+        const light = new Float64Array(W * H);
+        for (let p = 0; p < W * H; p++) light[p] = Math.max(0, lum(sh.on, p * 4) - lum(sh.off, p * 4) - 3);
+        const figure = figureOf(light, W);
+        // (clipping is the frame's own; the hue is the cloud's own light's, a channel at a time, so the sky behind,
+        // which shows through thin gas, is not read as the gas's colour)
+        const own = new Uint8Array(W * H * 4);
+        for (let q = 0; q < own.length; q++) own[q] = Math.max(0, sh.on[q] - sh.off[q]);
+        Object.assign(row, { fill: figure?.fill ?? null, rimSpread: figure?.rimSpread ?? null, white: colourOf(sh.on, mask).white, hue: colourOf(own, mask).hue });
+      }
+      rounds[id].push(row);
+    }
   }
-  said('round', Object.values(rounds).every((d) => d !== null && d >= 0.035), Object.fromEntries(Object.entries(rounds).map(([k, d]) => [k, d === null ? null : +d.toFixed(3)])));
+  const outlined = [...rounds.veil, ...rounds.cradle].every((r) => r.outline === null || r.outline >= 0.035) && rounds.cradle.some((r) => r.at === 5 && r.outline !== null);
+  const judged = rounds.veil.filter((r) => r.fill !== null);
+  const figured = judged.some((r) => r.at <= 5) && judged.every((r) => r.fill <= ROUND.fill && r.rimSpread >= ROUND.rimSpread);
+  const coloured = rounds.veil.every((r) => r.white <= ROUND.white && r.hue !== null && r.hue >= ROUND.hue);
+  const put = (v) => (v === null ? null : +v.toFixed(3));
+  said('round', outlined && figured && coloured, {
+    at: ROUND_AT,
+    veil: { outline: rounds.veil.map((r) => put(r.outline)), fill: rounds.veil.map((r) => put(r.fill)), rimSpread: rounds.veil.map((r) => put(r.rimSpread)), white: rounds.veil.map((r) => put(r.white)), hue: rounds.veil.map((r) => put(r.hue)) },
+    cradle: { outline: rounds.cradle.map((r) => put(r.outline)) },
+  });
 
   // 6. heart: inside a nebula you see its structure, not a veil. Its gas is so thin that what is near the eye is
   // next to nothing: a dim glow with dark lanes, the threads and the lit star standing out, the stars sharp through

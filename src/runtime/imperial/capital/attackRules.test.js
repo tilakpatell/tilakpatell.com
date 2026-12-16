@@ -31,9 +31,9 @@ const run = (w, fight, seconds, each) => {
 describe('what the scene knows for an attack', () => {
   it('counts the heavy guns that bear on the target from each beam', () => {
     const { w, fight } = engaged();
-    expect(factsFor(w, fight)).toMatchObject({ target: 'moncal-1', inArc: { port: 0, starboard: 3 }, side: 'starboard', holding: false, ground: null });
-    w.holder.hurt('battery:heavy-s1', 1000);
-    expect(factsFor(w, fight).inArc.starboard).toBe(2);
+    expect(factsFor(w, fight)).toMatchObject({ target: 'moncal-1', inArc: { port: 0, starboard: 4 }, side: 'starboard', holding: false, ground: null });
+    w.holder.hurt('battery:starboard-1', 1000);
+    expect(factsFor(w, fight).inArc.starboard).toBe(3);
   });
 
   it('holds over a world only when there is one and the ship is still', () => {
@@ -67,14 +67,13 @@ describe('each heavy attack', () => {
     w.step(0.05);
     fight.step(0.05);
     const heavy = fight.battle.bolts.filter((b) => b.kind === 'heavy' && b.by === 'ship');
-    expect(heavy).toHaveLength(3);
+    expect(heavy).toHaveLength(4);
     expect(heavy.every((b) => b.velocity[0] > 0)).toBe(true);
   });
 
   it('broadside needs the bridge, a target and two heavy guns bearing', () => {
     const { w, fight } = engaged();
-    w.holder.hurt('battery:heavy-s1', 1000);
-    w.holder.hurt('battery:heavy-s2', 1000);
+    for (const n of [1, 2, 3]) w.holder.hurt(`battery:starboard-${n}`, 1000);
     expect(readyAttack(w, fight, 'broadside').why).toBe('heavy');
     const b = engaged();
     b.w.holder.hurt('bridge', 1000);

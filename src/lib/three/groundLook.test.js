@@ -100,3 +100,52 @@ describe('a small ground', () => {
     expect(groundMaterial(site).uniforms.uGrain.value.y).toBe(0.2);
   });
 });
+
+describe('snow', () => {
+  const snowy = { ground: { ...site.ground, detail: 'snow', palette: { ...site.ground.palette, sparkle: 0.7 } } };
+  const physical = (o, st = snowy) => {
+    const { material, uniforms } = groundMaterial(st, o);
+    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
+    material.onBeforeCompile(sh);
+    return { material, uniforms, frag: sh.fragmentShader };
+  };
+
+  it('is a program of its own on a snow ground, at every level and size', () => {
+    for (const o of [{}, { map }, { splat: true }, { small: true }, { carry: true }]) {
+      const { material, uniforms, frag } = physical(o);
+      expect(material.defines.SNOW).toBe('');
+      expect(material.customProgramCacheKey()).toMatch(/:snow$/);
+      // (the glints' strength from the palette's sparkle, the relief on, the ice's translucency)
+      expect(uniforms.uSnow.value.toArray()).toEqual([16 * 0.7, 1, 0.55]);
+      // (the light wrapped after three's physical light is declared, so its loop calls the snow's)
+      expect(frag.indexOf('#define RE_Direct RE_Direct_Snow')).toBeGreaterThan(frag.indexOf('#include <lights_physical_pars_fragment>'));
+      expect(frag.indexOf('#define RE_Direct RE_Direct_Snow')).toBeLessThan(frag.indexOf('#include <lights_fragment_begin>'));
+      // (the snow on the ledges after the rock's mask, before it is laid on)
+      expect(frag.indexOf('rock *= 1.0 - ledge;')).toBeGreaterThan(frag.indexOf('float rock = smoothstep('));
+      expect(frag.indexOf('rock *= 1.0 - ledge;')).toBeLessThan(frag.indexOf('c = mix(c, rockC, rock);'));
+      // (the relief's slope in the normal, after the ground's own tilt; the old pin-prick glints off)
+      expect(frag.indexOf('gSnowTilt.x')).toBeGreaterThan(frag.indexOf('normal = normalize(normal - (viewMatrix * vec4(tilt, 0.0)).xyz);'));
+      expect(frag).toContain('float glint = 0.0;');
+    }
+  });
+
+  it('leaves every other ground as it was', () => {
+    for (const o of [{}, { map }, { splat: true }]) {
+      const { material, uniforms, frag } = physical(o, site);
+      expect(material.defines?.SNOW).toBeUndefined();
+      expect(uniforms.uSnow).toBeUndefined();
+      expect(frag).not.toMatch(/SNOW|gSnow|RE_Direct_Snow/);
+    }
+  });
+});
+
+describe('the rock’s edge', () => {
+  it('widens by the slope’s turn across a pixel and drops its noise where a pixel covers metres', () => {
+    const { material } = groundMaterial(site, {});
+    const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
+    material.onBeforeCompile(sh);
+    // (no teeth from a far leaf's coarse triangles: Hoth from 2.6 km, desktop run 49700442944)
+    expect(sh.fragmentShader).toContain('uHeights.z + 0.14 + min(0.4, max(2.5 * fwidth(slope), 0.05 * rockFoot))');
+    expect(sh.fragmentShader).toContain('(nMid - 0.5) * 0.16 * (1.0 - smoothstep(1.5, 8.0, rockFoot))');
+  });
+});

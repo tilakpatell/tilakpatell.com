@@ -1,0 +1,3 @@
+# A ship's broken pieces, drawn
+
+`src/lib/three/fx/wreckage.js` and `wreckagePlan.js` draw what `lib/combat/flight/breakup.js` (issue #2894) throws off a ship as the six wreckage models of #2863, fitted to each piece's collider, tumbling, glowing at their torn edges, burning and smoking, then lingering and fading; a lost part leaves its torn root on the hull. Held by `wreckagePlan.test.js` (the model a kind is drawn as, the fit a true turn inside the collider, the flight and spin, the order of burn, glow, smoke, linger and fade, the cap by level) and `wreckage.test.js` (a piece drawn, flown, lit, smoked and let go; a model that arrives late; a body's place; the stub on and off). Nothing has been seen on a real GPU yet; the scenes do not call it until `breakup.js` lands.

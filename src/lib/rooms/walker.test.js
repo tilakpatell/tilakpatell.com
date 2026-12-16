@@ -465,3 +465,39 @@ describe('a floor that can be drawn back', () => {
     expect(body.z).toBeGreaterThan(3);
   });
 });
+
+describe('a place’s own say on its floor (ground)', () => {
+  // (a round room cut out of the hall: no one stands within 2 m of its middle)
+  const well = { walkable: (x, z) => Math.hypot(x, z - -3) > 2 };
+  it('a step where the place says no one stands is undone', () => {
+    const b = createBody({ x: 0, y: 0, z: 1, room: 'hall' });
+    for (let i = 0; i < 90; i++) stepBody(b, { dir: { x: 0, z: -1 } }, TICK, world(HALL, { ground: well }));
+    expect(Math.hypot(b.x, b.z + 3)).toBeGreaterThan(2 - 1e-9);
+    expect(b.z).toBeGreaterThan(-1.1);
+  });
+  it('slides along the edge of where it may stand, as along a wall', () => {
+    const edge = { walkable: (x) => x < 2 };
+    const b = createBody({ x: 1.9, y: 0, z: 2, room: 'hall' });
+    for (let i = 0; i < 30; i++) stepBody(b, { dir: { x: 0.7, z: -0.7 } }, TICK, world(HALL, { ground: edge }));
+    expect(b.x).toBeLessThan(2);
+    expect(b.z).toBeLessThan(1.5);
+  });
+  it('stands on the place’s own floor there, a deck within a step up the stairs', () => {
+    // (a ramp rising 0.1 m a metre northwards from z 2, as a stair a walker climbs)
+    const ramp = { floorY: (x, z) => Math.max(0, (2 - z) * 0.1) };
+    const b = createBody({ x: 0, y: 0, z: 4, room: 'hall' });
+    for (let i = 0; i < 120; i++) stepBody(b, { dir: { x: 0, z: -1 } }, TICK, world(HALL, { ground: ramp }));
+    expect(b.ground).toBe(true);
+    expect(b.y).toBeCloseTo(ramp.floorY(b.x, b.z), 5);
+    expect(b.y).toBeGreaterThan(0.3);
+  });
+  it('without one, walks as it always has', () => {
+    const a = createBody({ x: 0, y: 0, z: 0, room: 'hall' });
+    const b = createBody({ x: 0, y: 0, z: 0, room: 'hall' });
+    for (let i = 0; i < 30; i++) {
+      stepBody(a, { dir: { x: 0.3, z: -1 } }, TICK, world(HALL));
+      stepBody(b, { dir: { x: 0.3, z: -1 } }, TICK, world(HALL, { ground: {} }));
+    }
+    expect([b.x, b.y, b.z]).toEqual([a.x, a.y, a.z]);
+  });
+});

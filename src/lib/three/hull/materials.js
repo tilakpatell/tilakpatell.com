@@ -235,8 +235,30 @@ export const fineNormal = (k) => `
     mapN.xy += fineN.xy * normalScale * 0.7 * fine;
   }`;
 
+// the colour and the roughness read again the same way: each finer read over the set's own, as a ratio to its
+// own blurred self (a far mip), so the plate keeps its tone and gains what a close eye wants of it; faded as
+// the normal's is. A 4,096 tile covers many metres of a station: close to, this is what keeps a rivet a rivet.
+export const fineColour = (k) => `
+  #ifdef USE_MAP
+  {
+    vec2 fineUv = vMapUv * ${k.toFixed(1)};
+    float fine = 1.0 - smoothstep( 0.04, 0.15, max( length( dFdx( fineUv ) ), length( dFdy( fineUv ) ) ) );
+    vec3 ratio = texture2D( map, fineUv ).rgb / max( texture2D( map, fineUv, 6.0 ).rgb, vec3( 0.02 ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), clamp( ratio, 0.5, 1.6 ), 0.8 * fine );
+  }
+  #endif`;
+export const fineRough = (k) => `
+  #ifdef USE_ROUGHNESSMAP
+  {
+    vec2 fineUv = vRoughnessMapUv * ${k.toFixed(1)};
+    float fine = 1.0 - smoothstep( 0.04, 0.15, max( length( dFdx( fineUv ) ), length( dFdy( fineUv ) ) ) );
+    float ratio = texture2D( roughnessMap, fineUv ).g / max( texture2D( roughnessMap, fineUv, 6.0 ).g, 0.05 );
+    roughnessFactor = clamp( roughnessFactor * mix( 1.0, clamp( ratio, 0.6, 1.5 ), 0.8 * fine ), 0.04, 1.0 );
+  }
+  #endif`;
+
 // A hull's lit material, weathered (its `grime` a uniform of its own, a clone's its own copy); `fine`: its
-// normal map read again that many times finer (fineNormal), or 0
+// maps read again that many times finer (fineNormal, fineColour, fineRough), or 0
 export class HullMaterial extends THREE.MeshStandardMaterial {
   constructor(params = {}) {
     const { grime = GRIME.own, fine = 0, ...rest } = params;
@@ -259,7 +281,12 @@ export class HullMaterial extends THREE.MeshStandardMaterial {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${GRIME_ROUGH}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${GRIME_METAL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${GRIME_NORMAL}`);
-    if (this.fine) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${fineNormal(this.fine)}`));
+    // (the finer reads go under the weathering: dirt lies on the plate's detail, not the other way)
+    if (this.fine)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${fineNormal(this.fine)}`))
+        .replace('#include <color_fragment>', `${fineColour(this.fine)}\n#include <color_fragment>`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${fineRough(this.fine)}`);
   }
   customProgramCacheKey() {
     return this.fine ? `hull-grime-fine-${this.fine}` : 'hull-grime';

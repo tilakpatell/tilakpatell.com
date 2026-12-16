@@ -40,7 +40,8 @@ for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i]
 const ROOT = resolve(String(args.root ?? HERE));
 const quality = String(args.quality ?? 'high');
 const rooms = String(args.rooms ?? 'bridge,corridor,hangar').split(',');
-const out = resolve(HERE, String(args.out ?? 'lab/imperial'));
+// (on the owner's desktop the proof job names the folder: OUT)
+const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial'));
 const port = Number(args.port ?? 5298);
 const tag = String(args.tag ?? 'new');
 const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
@@ -70,7 +71,7 @@ const rows = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 const wait = Number(args.wait ?? 300) * 1000;
 const ready = () =>
-  page.waitForFunction(() => document.querySelector('.imperial-views button') && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).then(
+  page.waitForFunction(() => (document.querySelector('.imperial-tour[data-ready="true"]') || document.querySelector('.imperial-views button')) && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).then(
     () => true,
     () => false,
   );
@@ -105,6 +106,8 @@ const facts = () =>
       if (o.name === 'force-props') return;
       // (the crew are people, not the room's metal: counted apart)
       if (o.name === 'deck-crew') { out.crew = o.children.length; return; }
+      // (one of the two people, stood where he was left: his own figure, not the room's)
+      if (o.name === 'deck-person') return;
       // (flight control stands beside the owner's hangar, whose own lights are his: a room says so with `borrows`)
       if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : scene.userData.borrows ? 0 : out.loose++;
       if (o.isMesh && !o.userData.outside && !o.userData.borrowed) {
@@ -229,10 +232,14 @@ try {
       }
       continue;
     }
-    const views = await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
+    // (a room's views are its own table: the tour has no buttons for them, the dev hook places the eye;
+    // a checkout from before that still has its buttons)
+    const hooked = await page.evaluate(() => Boolean(window.__imperialTour?.spots));
+    const views = hooked ? await page.evaluate(() => window.__imperialTour.spots()) : await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
     for (let i = 0; i < views.length; i++) {
       // (a frame in software can take seconds: the click waits for one)
-      await page.locator('.imperial-views button').nth(i).click({ timeout: 240000, noWaitAfter: true });
+      if (hooked) await page.evaluate((index) => window.__imperialTour.place(index), i);
+      else await page.locator('.imperial-views button').nth(i).click({ timeout: 240000, noWaitAfter: true });
       await page.waitForTimeout(2500);
       const slug = views[i].toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const shot = `${room}-${slug}-${quality}-${tag}.jpg`;

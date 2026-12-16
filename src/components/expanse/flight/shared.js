@@ -27,6 +27,8 @@
 // and the chart it is flown through), and so are its built hints' tags; what
 // is built is kept under the planet's own id, so nothing stored moves.
 //
+// groundIdsOf(spec) → the roster ids whose builds stand on this ground, its own key first
+// joined(loaders) → one loader's face over several planet ids'
 // createSharedWorld({ parent, spec, net, palette, groundAt, tell, respawn, durable,
 //   makeLoader, makeOnline, makeStructures, makePeers, makeBolts, signIn })
 //   → { join(name | null, hidden, ally, quip), step(dt, ship, snap), draw(at), build(ship),
@@ -36,7 +38,8 @@
 import { client as durableClient, signIn as durableSignIn } from '../../../lib/durable/supabase';
 import { createEntityLoader } from '../../../lib/durable/entityLoader';
 import { cellOf } from '../../../lib/durable/entities';
-import { groundVersionOf } from '../../../lib/land/flight/planetSpec';
+import { groundVersionOf, planetSpecOf } from '../../../lib/land/flight/planetSpec';
+import { SEEDED_EXPANSE } from '../../../lib/land/flight/planetTables';
 import { gentleNear } from '../../../lib/land/flight/hosted';
 import { chartOf } from '../../../lib/land/flight/sphere';
 import { forwardOf } from './flightRules';
@@ -59,6 +62,38 @@ const TURRET_REACH = 5; // m: a bolt this close to a turret's head has hit it
 // (the browser checks hand in a durable store of their own, in development only)
 const devDurable = () => (import.meta.env?.DEV && typeof window !== 'undefined' ? (window.__FLIGHT_DURABLE__ ?? null) : null);
 
+// Every roster id whose builds stand on this spec's ground, its own key first (flightProtocol.js's worldKeyOf).
+// Astra's systems hold fewer bodies than the old generator's in places, so a seeded id's planet index wraps
+// onto an earlier body (lib/space/oldIds.js's heldBody): e:1,0:0:5 opens e:1,0:0:1's world. Its room and new
+// builds are the first id's; what was built under the others before the flip is read beside them.
+export function groundIdsOf(spec) {
+  const key = worldKeyOf(spec);
+  if (!spec?.address) return [key];
+  const more = SEEDED_EXPANSE.map(([id]) => id).filter((id) => id !== key && planetSpecOf(id)?.address === spec.address);
+  return [key, ...more];
+}
+
+// Loaders of several planet ids answering as one (lib/durable/entityLoader.js's face): read from all, a new
+// thing placed under the first, a removal or a hit sent to the one that holds the thing.
+export function joined(loaders) {
+  if (loaders.length === 1) return loaders[0];
+  const holder = (id) => loaders.find((l) => l.get(id)) ?? loaders[0];
+  return {
+    update: (x, z) => loaders.forEach((l) => l.update(x, z)),
+    on: (fn) => {
+      const offs = loaders.map((l) => l.on(fn));
+      return () => offs.forEach((off) => off());
+    },
+    get: (id) => holder(id).get(id) ?? null,
+    all: () => loaders.flatMap((l) => l.all()),
+    refetch: (key) => loaders.forEach((l) => l.refetch(key)),
+    place: (e) => loaders[0].place(e),
+    remove: (id) => holder(id).remove(id),
+    damage: (id, amount) => holder(id).damage(id, amount),
+    dispose: () => loaders.forEach((l) => l.dispose()),
+  };
+}
+
 export function createSharedWorld({
   parent,
   spec,
@@ -77,7 +112,6 @@ export function createSharedWorld({
 }) {
   // (one ground, one set of builds: flightProtocol.js's worldKeyOf, an old id wrapped onto this world or its
   // own Astra address open the same)
-  const planetId = worldKeyOf(spec);
   // (the ground its builds are stored on: planetSpec.js's groundVersionOf, a named world's own over the generated one)
   const groundVersion = groundVersionOf(spec);
   // (a named world on Astra's ground: a thing built on its hand-made ground is stood on the nearest gentle dry
@@ -88,7 +122,8 @@ export function createSharedWorld({
   const FOOT = 4; // (metres: the ground a build stands on is gentle across this far each way)
   const readOnly = spec.buildable === false;
   const db = durable === undefined ? (devDurable() ?? durableClient()) : durable;
-  const loader = db ? makeLoader({ client: db, planetId }) : null;
+  // (and what was built under a seeded id that opens this ground too, read beside it: groundIdsOf)
+  const loader = db ? joined(groundIdsOf(spec).map((id) => makeLoader({ client: db, planetId: id }))) : null;
   const local = new Map(); // id → entity: this visit's own, with no durable layer
   const structures = makeStructures(parent, palette);
   const peerShips = makePeers(parent, palette);
@@ -103,6 +138,7 @@ export function createSharedWorld({
   let signing = null;
   let busy = false; // a build or a take-down on its way
   let toldLocal = false;
+  let toldGone = false;
   let localN = 0;
   let boltN = 0;
   let bolts = []; // { id, p, v, life, turret, mine }
@@ -115,6 +151,15 @@ export function createSharedWorld({
 
   // what a held entity is, drawn and aimed
   const show = (e) => {
+    // (a world that is a giant now, under Astra's generator, where the old one had ground: e:1,0:0:0, e:1,0:0:4
+    // and e:1,0:2:0 of the roster. Nothing stands on a cloud deck, so what was built there is kept in the store
+    // as it was, not drawn, and the visit says so once)
+    if (spec.soft) {
+      adrift.set(e.id, e);
+      if (!toldGone) toast('The ground built on here is gone: what was built is kept, not shown.');
+      toldGone = true;
+      return;
+    }
     const g = grounded(e, groundVersion, groundAt, standNear);
     // (no land in reach to stand it on: kept in the store as it was, not drawn, listed by adrift())
     if (g.adrift) {
@@ -195,7 +240,7 @@ export function createSharedWorld({
 
   async function unbuild(ship) {
     if (busy) return;
-    const mine = readOnly ? null : nearestOwn(all(), ship, owner);
+    const mine = readOnly || spec.soft ? null : nearestOwn(all(), ship, owner);
     if (!mine) return toast(`None of yours within ${BUILD.reach} m.`);
     if (!loader) {
       local.delete(mine.id);
@@ -256,7 +301,7 @@ export function createSharedWorld({
   function prompt(ship) {
     const can = canBuild(ship, groundAt(ship.x, ship.z), spec.pois);
     const near = online?.peers() ?? [];
-    return { build: can.ok && !spec.soft && !readOnly, unbuild: !readOnly && Boolean(nearestOwn(all(), ship, owner)), shield: Math.round(shield), others: near.length, allies: near.filter((p) => allyOf(p.id)).length, kept: Boolean(db) && !readOnly };
+    return { build: can.ok && !spec.soft && !readOnly, unbuild: !readOnly && !spec.soft && Boolean(nearestOwn(all(), ship, owner)), shield: Math.round(shield), others: near.length, allies: near.filter((p) => allyOf(p.id)).length, kept: Boolean(db) && !readOnly };
   }
 
   return {

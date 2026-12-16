@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Sphere detail</title>
+    <!--
+      A very large sphere's layered material (src/lib/three/sphereDetail.js), drawn alone under one hard key:
+      the Moon's own colour map as the macro layer and the hull kit's plating set as the tiling detail.
+        ?level=low|mid|high|ultra&dist=<radii from the surface>&w=1280&h=720
+      window.__sphere: { ready, view(dist, sun), info() }
+    -->
+    <style>html,body{margin:0;background:#000}</style>
+  </head>
+  <body>
+    <script type="module">
+      import * as THREE from 'three';
+      import { SphereDetailMaterial } from '/src/lib/three/sphereDetail.js';
+      import { loadTexture } from '/src/lib/three/textures.js';
+      const q = new URLSearchParams(location.search);
+      const [W, H] = [Number(q.get('w') ?? 1280), Number(q.get('h') ?? 720)];
+      const level = q.get('level') ?? 'ultra';
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W, H);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, W / H, 0.0005, 100);
+      const key = new THREE.DirectionalLight(0xffffff, 3.2);
+      scene.add(key, new THREE.HemisphereLight(0x223040, 0x000000, 0.08));
+      const size = level === 'low' ? '1k' : level === 'mid' ? '2k' : '4k';
+      const load = (role, color) => loadTexture(`/textures/space/hull/plating-${role}-${size}.ktx2`, { renderer, color, wrap: true });
+      const [body, color, normal, arm] = await Promise.all([
+        loadTexture('/textures/solar/moon-1k.webp', { renderer, color: true }),
+        load('color', true),
+        load('normal', false),
+        load('arm', false),
+      ]);
+      for (const t of [color, normal, arm]) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 16;
+      }
+      // (a radius of 1; a panel of the plating set 1/400 of it)
+      const mat = new SphereDetailMaterial({ map: body, detail: { color, normal, arm }, panel: 1 / 400, level, roughness: 0.85, metalness: 0.2, color: 0x8a909a });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), mat));
+      function view(dist = 1.5, sun = [60, 25]) {
+        const r = (d) => (d * Math.PI) / 180;
+        const at = new THREE.Vector3(0.35, 0.25, 1).normalize();
+        camera.position.copy(at).multiplyScalar(1 + dist);
+        camera.lookAt(dist > 0.5 ? new THREE.Vector3() : at.clone().multiplyScalar(0.98).add(new THREE.Vector3(0.06, 0.05, 0)));
+        key.position.set(Math.sin(r(sun[0])) * Math.cos(r(sun[1])), Math.sin(r(sun[1])), Math.cos(r(sun[0])) * Math.cos(r(sun[1])));
+        renderer.render(scene, camera);
+        return renderer.info.render;
+      }
+      window.__sphere = { ready: true, view, info: () => ({ ...renderer.info.render, programs: renderer.info.programs?.length }) };
+      view(Number(q.get('dist') ?? 1.5));
+    </script>
+  </body>
+</html>

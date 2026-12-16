@@ -1,0 +1,131 @@
+// ./hullSurface.js on the node renderer: the Star Destroyer's paint read at
+// the ship's size, the same layer in TSL, so a node scene (the galaxy's fleet
+// and its flown ship, the surface) draws the hull at the level the classic
+// scenes do, not a stop darker. Its numbers, its switch, a hull's light and
+// its marks are ./hullPaint.js's, shared with the GLSL; this file builds the
+// same lines from them as nodes (lib/three/hookNodes.js: color_fragment is
+// onColor, roughnessmap_ and metalnessmap_fragment are setupVariants).
+//
+//   SCARS, SURFACE, SURFACE_ON, fieldTone, setHullLight, scar   ./hullPaint.js's
+//   plateHull(root, { white })   swaps the hull's painted materials for their node twins and teaches them
+//       the layer, once each → how many
+//   HARDPOINTS, turretAt(root, id)   ./destroyerTurrets.js's
+import * as THREE from 'three';
+import { Fn, If, Loop, abs, clamp, distance, dot, exp, float, floor, fract, fwidth, max, metalness, mix, mod, normalGeometry, positionGeometry, roughness, select, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { asNode, follow, onColor, wrap } from './hookNodes';
+import { LEVEL } from './hullLevel';
+import { SCARS, SURFACE, SURFACE_ON, hullState } from './hullPaint';
+
+export { SCARS, SURFACE, SURFACE_ON, fieldTone, scar, setHullLight } from './hullPaint';
+export { HARDPOINTS, turretAt } from './destroyerTurrets';
+
+const LUMA = vec3(0.2126, 0.7152, 0.0722);
+const hash = (p0) => {
+  const p1 = fract(p0.mul(vec2(0.1031, 0.103)));
+  const p = p1.add(dot(p1, p1.yx.add(33.33)));
+  return fract(p.x.add(p.y).mul(p.y));
+};
+const noise = (p) => {
+  const i = floor(p);
+  const f = fract(p);
+  const u = f.mul(f).mul(f.mul(-2).add(3));
+  const a = mix(hash(i), hash(i.add(vec2(1, 0))), u.x);
+  const b = mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), u.x);
+  return mix(a, b, u.y);
+};
+// a cell of a course of plates, each row set off from the last; .xy the cell, .z how far the eye is from seeing it
+const cell = (q, size) => {
+  const c0 = q.div(size);
+  const c = vec2(c0.x.add(mod(floor(c0.y), 2).mul(0.5)), c0.y);
+  const w = fwidth(c);
+  return vec3(floor(c), smoothstep(0.35, 1, max(w.x, w.y)).oneMinus());
+};
+// the paint's level against this scene's light (./hullLevel.js's paintLevel, its twin)
+const paint = (a, gain) => {
+  const g = a.mul(gain);
+  const room = LEVEL.ceiling - LEVEL.knee;
+  const eased = max(a, exp(g.sub(LEVEL.knee).div(room).negate()).oneMinus().mul(room).add(LEVEL.knee));
+  return select(gain.lessThanEqual(1), a, select(g.lessThanEqual(LEVEL.knee), g, eased));
+};
+
+// The layer's nodes for one material: what the colour and the variants read.
+function layer(u) {
+  const pos = varying(u.frame.mul(vec4(positionGeometry, 1)).xyz, 'vHsPos');
+  const nrm = varying(u.frame.mul(vec4(normalGeometry, 0)).xyz.normalize(), 'vHsNrm');
+  const on = u.on.greaterThan(0.5);
+  // a face's own plane: the deck and the belly by the hull's length and beam, a wall by its length and height
+  const q = select(abs(nrm.y).greaterThan(0.5), pos.zx, vec2(pos.z, pos.y.mul(2).add(pos.x.mul(0.37))));
+  const a = cell(q, vec2(...SURFACE.field));
+  const b = cell(q.add(7.3), vec2(...SURFACE.plate));
+  // (a material taught the level alone, `layer` 0, keeps its own tone and roughness and takes no grime or marks)
+  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(1), u.layer);
+  // grime: broad stains, and streaks drawn aft
+  const g0 = noise(q.div(vec2(210, 130))).mul(0.6).add(noise(q.div(vec2(140, 9)).add(3.1)).mul(0.4));
+  const grime = smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).mul(u.layer);
+  // how charred the paint is here: 0 clean, 1 burnt through
+  const burn = Fn(() => {
+    const s = float(0).toVar();
+    Loop(SCARS, ({ i }) => {
+      If(i.lessThan(u.count), () => {
+        const k = u.scars.element(i);
+        const d = distance(pos, k.xyz).div(max(abs(k.w), 0.001));
+        const ragged = d.add(noise(pos.zx.mul(0.9).add(k.xy)).sub(0.5).mul(0.35)).add(noise(pos.zy.mul(3.1).add(k.yz)).sub(0.5).mul(0.2));
+        s.assign(max(s, smoothstep(0.45, 1, ragged).oneMinus()));
+      });
+    });
+    return s;
+  })();
+  const rough = a.z.mul(SURFACE.rough[0]).mul(hash(a.xy.add(77.7)).sub(0.5)).add(b.z.mul(SURFACE.rough[1]).mul(hash(b.xy.add(3.3)).sub(0.5))).add(grime.mul(0.6));
+  // (each made once in the shader, read by the colour and then by the roughness and metal)
+  return { on, tone, grime, burn: select(on, burn.mul(u.layer), float(0)).toVar('hsBurn'), rough: select(on, rough.mul(u.layer), float(0)).toVar('hsRough') };
+}
+
+function teach(m, own) {
+  const L = layer(own.nodes);
+  onColor(
+    m,
+    (dc) => {
+      const c = dc.rgb;
+      const lum = max(dot(c, LUMA), 1e-5);
+      // (its hue as the file has it: the level alone moves)
+      const levelled = c.mul(paint(lum, own.nodes.gain).div(lum)).mul(L.tone).mul(L.grime.oneMinus());
+      const out = mix(levelled, vec3(0.022, 0.02, 0.019), L.burn.mul(0.94));
+      return select(L.on, out, c);
+    },
+    'hullSurface',
+    own.nodes,
+  );
+  wrap(m, 'setupVariants', (out) => {
+    roughness.assign(clamp(mix(roughness.add(L.rough), 0.95, L.burn), 0.28, 1));
+    metalness.assign(metalness.mul(L.burn.oneMinus()));
+    return out;
+  });
+}
+
+export function plateHull(root, { white = null } = {}) {
+  if (!root?.isObject3D) return 0;
+  const scars = hullState(root, { white });
+  let taught = 0;
+  root.updateMatrixWorld(true);
+  const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const list = [].concat(o.material);
+    const swapped = list.map((m0) => {
+      if (!(m0?.isMeshStandardMaterial || m0?.isMeshStandardNodeMaterial) || !SURFACE.level.test(m0.name ?? '')) return m0;
+      const m = asNode(m0);
+      if (m.userData.hullSurface) return m;
+      // (the mesh's place in the hull's own metres, whatever the hull is mounted in)
+      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsLayer: { value: SURFACE.names.test(m0.name ?? '') ? 1 : 0 }, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
+      own.nodes = { frame: uniform(own.uHsFrame.value), on: follow(SURFACE_ON, 'float'), layer: uniform(own.uHsLayer.value), gain: follow(scars.uHsGain, 'float'), scars: uniformArray(scars.uHsScars.value, 'vec4'), count: follow(scars.uHsScarCount, 'int') };
+      Object.defineProperty(own, 'nodes', { enumerable: false });
+      teach(m, own);
+      Object.defineProperty(m.userData, 'hullSurface', { value: own, enumerable: false, configurable: true });
+      taught++;
+      return m;
+    });
+    o.material = Array.isArray(o.material) ? swapped : swapped[0];
+  });
+  return taught;
+}
+

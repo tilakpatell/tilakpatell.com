@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELD, MOVERS, STATIONS_ORBIT, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, systemLine, systemOf, worldAt, yearWords } from './systems';
 import { destinationById as destination } from './nav';
-import { BELT, BODIES, HOME_AT, LAID, RING, SUN } from './layout';
+import { HOME_BAND, BODIES, HOME_AT, LAID, RING, SUN } from './layout';
 import { STARS, WORLD_LIGHT } from './lighting';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { byId } from './universes';
@@ -54,7 +54,7 @@ describe('the hand-made worlds’ systems', () => {
       expect(ring.r).toBeCloseTo(RING, 6);
     }
     // (the belt is still home's, until it is rebuilt as the main belt round the Sun: the home system's plan)
-    expect(BELT.at).toBe(HOME_AT);
+    expect(HOME_BAND.at).toBe(HOME_AT);
     // a world goes round its star, where its star is
     // a world goes round its star, where its star is: Earth round the Sun; but the giants that went round the home
     // sun while it stood at home keep the rings they were laid on, round home, until each goes to its real host
@@ -150,7 +150,7 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemLine('aurelia')).toBe('Round Earth, 21,600 out, a year of 16 days.');
     expect(systemLine('wanderer')).toBe('Round Earth, 40,000 out, a year of 49 days.');
     expect(systemLine('starwars')).toBe('In Lodestar’s system, 7,300 out from its star, a year of 3.7 days.');
-    expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,200 out from its star, a year of 3.9 hours.');
+    expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,700 out from its star, a year of 3.9 hours.');
     expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star, a year of 2\.6 days\.$/);
     expect(systemLine('nowhere')).toBe('');
     // a station's, under a thousand out, to the nearest ten, with its year in minutes; and its card says it

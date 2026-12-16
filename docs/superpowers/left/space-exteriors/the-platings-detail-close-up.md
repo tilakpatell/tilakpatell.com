@@ -1,3 +1,0 @@
-# The plating’s detail, close up
-
-At 4K a station’s plating is soft from close by: one 4,096 tile covers many metres of hull, so at a panel’s distance a rivet is a blur of twenty pixels ([the sheet](../../evidence/space-exteriors/2026-12-15-grime.md), `grime-panel-ultra-new.jpg`). The gate’s ring reads its normal map a second time, finer (`HullMaterial`’s `fine`, `lib/three/hull/materials.js`); the stations, the lattice’s things and the wrecks do not. Owed: the same second read on them (the colour and the roughness as well as the normal, faded by its size on screen so it never glitters), or a detail set of its own baked by `scripts/space-hull-textures.mjs`, and the panel view shot again at Ultra and Low with `node scripts/station-grime-shots.mjs`.

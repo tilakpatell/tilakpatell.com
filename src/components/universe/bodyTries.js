@@ -4,7 +4,9 @@
 // walked as the built figure where they 404ed). Their own body first; else
 // the site's committed figure of them (Meshy's Luke and Han); else a trooper
 // of their side in the light cut the site always carries (the Rebel's). A
-// figure that is built in code by design (Artoo's) has only its own.
+// figure that is built in code by design has only its own (Artoo was, until
+// 16 December 2026: he is the game's astromech now, his built droid footScene.js's
+// last resort).
 //
 //   SITE_FIGURES: by crew id, the committed model of them
 //   STAND_IN: the cast kind a crew member of the galaxy is stood in by

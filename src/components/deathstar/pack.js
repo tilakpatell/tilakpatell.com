@@ -7,6 +7,7 @@ export const PACK = {
     'src/components/deathstar/DeathStar3D.js',
     'src/components/deathstar/Hero3D.jsx',
     'src/components/deathstar/Planets.jsx',
+    'src/components/deathstar/planetData.js',
     'src/components/deathstar/Readout.jsx',
     'src/components/deathstar/Trench3D.js',
     'src/components/deathstar/TrenchRun.jsx',

@@ -11,8 +11,10 @@
 //   subjects: plants (trees at their kind's height, the sward, light in shade),
 //             cover (the near ground's scanned layers), relief (the ground's detail),
 //             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
-//             world-cover (a world's own layers and rules), together (cover, plants and relief: the set
-//             proposed as every level's default)
+//             world-cover (a world's own layers and rules), flight-ice and flight-temperate (a planet from orbit
+//             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
+//             proposed as every level's default), every-switch-<dry|ice|rock|lava|wet> (the visitors' list before
+//             2026-12-16 against every switch, Ultra and Low from orbit, 10 km and 100 m)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -30,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
+import { ELEVATE } from '../src/lib/space/astraSwitches.js';
 import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/photoreal.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -39,6 +42,21 @@ const PELARA = 'u1:mw:0:2';
 const ERG = [90, 50];
 const COAST = [-54.099336, -15.125088], FOREST = [-160.2, -28.2], GRASS = [-151.2, -27.91], SWAMP = [-146.47621, 23.98206], TAIGA = [-140.64, -47.8], ALPINE = [-34.56, -11.14], JUNGLE = [-56.045, 6.18];
 const foot = (site, heading = 0) => ({ site, km: 0.0017, look: 0.03, heading });
+// the switches the site drew on a generated planet before the ground's own went on (2026-12-16)
+const HOSTED = ['plants', 'sea-optics', 'air', 'clouds'];
+// the visitors' list before every switch went on (2026-12-16)
+const VISITORS_BEFORE = ['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'cover', 'weather'];
+// one site from orbit to standing: the heights a planet is held to a photograph at
+const descent = (site, second) => ({
+  'from-orbit': { site, orbit: 1.6 },
+  'from-60km': { site, km: 60, look: -0.45 },
+  'from-10km': { site, km: 10, look: -0.35 },
+  'from-2km': { site, km: 2, look: -0.28, shimmer: true },
+  'from-100m': { site, km: 0.1, look: -0.2 },
+  'from-8m': { site, km: 0.008, look: -0.12 },
+  'standing': foot(site),
+  'second-place-from-100m': { site: second, km: 0.1, look: -0.2 },
+});
 export const SUBJECTS = {
   plants: {
     at: PELARA, old: [], new: ['plants'], low: 'forest-on-foot',
@@ -110,6 +128,23 @@ export const SUBJECTS = {
       'second-place-from-2km': { site: [150, -30], km: 2, look: -0.28 },
     },
   },
+  // an ice world as the site draws it today (its level table's switches), against the same with the near
+  // ground's layers and the relief: the owner's low flight of 2026-12-16 (8 m over the ice)
+  ice: {
+    at: 'u1:mw:1:5', old: ['plants', 'sea-optics', 'air', 'clouds'], new: (process.env.NEW ?? 'plants,sea-optics,air,clouds,cover,relief').split(','), low: 'ice-from-8m',
+    shots: {
+      'ice-from-2km': { site: [20, 30], km: 2, look: -0.28, shimmer: true },
+      'ice-from-100m': { site: [20, 30], km: 0.1, look: -0.3 },
+      'ice-from-8m': { site: [20, 30], km: 0.008, look: -0.25 },
+      'ice-on-foot': foot([20, 30]),
+      'ice-close-ground': { site: [20, 30], km: 0.0017, look: -0.9 },
+      'ice-from-8m-low-sun': { site: [20, 30], km: 0.008, look: -0.25, time: 'low' },
+      'ice-from-8m-across-low-sun': { site: [20, 30], km: 0.008, look: -0.25, heading: 1.57, time: 'low' },
+      'ice-on-foot-low-sun': { ...foot([20, 30], 1.57), time: 'low' },
+      'ice-from-orbit': { site: [20, 30], orbit: 1.6 },
+      'second-place-from-8m': { site: [150, -30], km: 0.008, look: -0.25 },
+    },
+  },
   relief: {
     at: PELARA, old: [], new: ['relief'], low: 'grassland-from-2km',
     shots: {
@@ -133,6 +168,53 @@ export const SUBJECTS = {
       'jungle-on-foot': foot(JUNGLE),
     },
   },
+  // the scanned stones (src/astra/stones.js) against rocks.js's fragments: on a rocky alpine slope and on a dry world
+  stones: {
+    at: PELARA, old: [], new: ['plants'], low: 'alpine-on-foot',
+    shots: {
+      'alpine-from-orbit': { site: ALPINE, orbit: 1.6 },
+      'alpine-from-2km': { site: ALPINE, km: 2, look: -0.28 },
+      'alpine-from-30m': { site: ALPINE, km: 0.03, look: -0.35 },
+      'alpine-on-foot': foot(ALPINE),
+      'alpine-looking-down-at-stones': { site: ALPINE, km: 0.0017, look: -0.5 },
+      'grassland-on-foot': foot(GRASS),
+    },
+  },
+  // the stones through a descent, the same ground from 300 m to standing: with the scans they are drawn by
+  // distance and size on screen, so none appears or goes as the eye comes down (rocks.js, FAR_REACH)
+  'stones-descent': {
+    at: PELARA, old: [], new: ['plants'], low: 'alpine-from-150m',
+    shots: {
+      'alpine-from-orbit': { site: ALPINE, orbit: 1.6 },
+      'alpine-from-2km': { site: ALPINE, km: 2, look: -0.28 },
+      'alpine-from-300m': { site: ALPINE, km: 0.3, look: -0.35 },
+      'alpine-from-150m': { site: ALPINE, km: 0.15, look: -0.35 },
+      'alpine-from-80m': { site: ALPINE, km: 0.08, look: -0.35 },
+      'alpine-from-30m': { site: ALPINE, km: 0.03, look: -0.35 },
+      'alpine-on-foot': foot(ALPINE),
+      'grassland-on-foot': foot(GRASS),
+    },
+  },
+  'stones-dry': {
+    at: 'u1:mw:0:1', old: ['relief'], new: ['relief', 'plants'], low: 'dry-on-foot',
+    shots: {
+      'dry-from-orbit': { site: [150, -30], orbit: 1.6 },
+      'dry-from-2km': { site: [150, -30], km: 2, look: -0.28 },
+      'dry-on-foot': foot([150, -30]),
+      'dry-looking-down-at-stones': { site: [150, -30], km: 0.0017, look: -0.5 },
+      'dunes-on-foot': foot(ERG),
+    },
+  },
+  // a planet as it is flown, height by height: what the site drew before the ground's own switches went on
+  // against the same with relief, dunes and cover. An ice world (Kora) and a temperate one.
+  // every switch on (the owner, 2026-12-16: "nothing should be switched off"): the visitors' list before it against
+  // the site's list (src/lib/space/astraSwitches.js), a world of each kind, from orbit, from 10 km and near the ground, Ultra and Low each
+  ...Object.fromEntries([['dry', 'u1:mw:0:1', [150, -30], ERG], ['ice', 'u1:mw:0:6', [40, 20], [-120, -35]], ['rock', 'u1:mw:8:0', [20, 30], [-120, -35]], ['lava', 'u1:mw:0:0', [150, -30], [-60, 10]], ['wet', PELARA, ALPINE, FOREST]].map(([kind, at, site, second]) => [`every-switch-${kind}`, {
+    at, old: VISITORS_BEFORE, new: [...ELEVATE], low: 'from-100m', lows: ['from-orbit', 'from-10km', 'from-100m'],
+    shots: { 'from-orbit': { site, orbit: 1.6 }, 'from-10km': { site, km: 10, look: -0.35 }, 'from-100m': { site, km: 0.1, look: -0.2 }, standing: foot(site), 'second-place-from-10km': { site: second, km: 10, look: -0.35 } },
+  }])),
+  'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent([40, 20], [-120, -35]) },
+  'flight-temperate': { at: PELARA, old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent(GRASS, ALPINE) },
 };
 
 /** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */
@@ -141,7 +223,8 @@ export function plan(subject, only = []) {
   if (!s) throw new Error(`no such subject: ${subject} (one of ${Object.keys(SUBJECTS).join(', ')})`);
   const names = Object.keys(s.shots).filter((n) => !only.length || only.includes(n));
   const rows = names.map((name) => ({ name, level: 'ultra', quality: 1, ...s.shots[name] }));
-  if (names.includes(s.low)) rows.push({ name: s.low, level: 'low', quality: 0.5, ...s.shots[s.low] });
+  // (Low once, at the subject's `low`, or at each of its `lows`)
+  for (const low of s.lows ?? [s.low]) if (names.includes(low)) rows.push({ name: low, level: 'low', quality: 0.5, ...s.shots[low] });
   return rows;
 }
 
@@ -152,6 +235,8 @@ const raw = async (png) => {
 // eight more frames (after a camera is placed, when one is given), then the canvas as raw pixels
 async function grab(page, shot, ground) {
   if (shot) await page.evaluate((s) => window.proof.place(s), shot);
+  // a sourced species (src/astra/sourced.js) loads after the first frame: its files in before the count starts
+  await page.waitForFunction(() => !window.__ASTRA_SOURCED__?.pending && !window.__ASTRA_STONES__?.pending, null, { timeout: 600000, polling: 500 }).catch(() => {});
   const start = await page.evaluate(() => window.proof.frames);
   const settled = await page.waitForFunction(([from, g]) => window.proof.frames >= from + 8 && (!g || window.proof.terrain !== false), [start, ground], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
   const url = settled ? await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null) : null;
@@ -198,11 +283,14 @@ async function main() {
     for (const shot of rows) {
       const file = `${subject}.${shot.name}.${shot.level}.${side}.png`;
       const spot = await page.evaluate((s) => window.proof.place(s), shot);
+      // a sourced species (src/astra/sourced.js) loads after the first frame: its files in before the count starts
+    await page.waitForFunction(() => !window.__ASTRA_SOURCED__?.pending && !window.__ASTRA_STONES__?.pending, null, { timeout: 600000, polling: 500 }).catch(() => {});
       const start = await page.evaluate(() => window.proof.frames);
       // settled: frames drawn since the camera was placed, and over the ground its tiles ready
       const settled = await page.waitForFunction(([from, ground]) => window.proof.frames >= from + 8 && (!ground || window.proof.terrain !== false), [start, !shot.orbit], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
       // a world's own scans are built beside Astra's and swapped in when decoded: wait for them once
-      if (side === 'new' && S.materials && !result.swapped) { await page.waitForTimeout(Number(process.env.SWAP_MS ?? 20000)); result.swapped = true; }
+      // (a kind's own ground, cover.js's COVER_KINDS, is swapped in the same way: SWAP_MS asks for the wait)
+      if (side === 'new' && (S.materials || process.env.SWAP_MS) && !result.swapped) { await page.waitForTimeout(Number(process.env.SWAP_MS ?? 20000)); result.swapped = true; }
       const cost = await page.evaluate((n) => window.proof.time(n), FRAMES).catch((e) => ({ error: String(e) }));
       const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
       const ok = !!url && url.length > 1000;

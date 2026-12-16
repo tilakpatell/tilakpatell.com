@@ -1,5 +1,5 @@
 import Photo from '../Photo';
-import { useOnceVisible } from '../ui';
+import { useOnceVisible } from '../uiHooks';
 import '../../styles/lazy/experience.css';
 
 // A wide photograph for each role, in the same misty treatment as the travel

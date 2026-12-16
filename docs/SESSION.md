@@ -29,6 +29,7 @@ If the standard variables are already set, use them directly. On a Cloud machine
 2. The part you will change: `docs/architecture.md` names its part of the map (`docs/architecture/<part>.md`, read whole); then its hand-off (`docs/superpowers/HANDOFF-*.md`, read whole); then the design the entry links. Whether something was done already is a search of the area’s record (`grep -rn '<a name>' docs/superpowers/landed/`), not a read.
 3. `docs/health/RULES.md`: what may import what, sizes, tests, the UI.
 4. `git log --oneline -15 origin/main`, and the open pull requests with the files each one changes. Those files are another session’s: leave them alone unless the pull request is yours.
+5. The coordination issue ([#3001](https://github.com/tilakpatell/tilakpatell.com/issues/3001), the open issue labelled `coordination`): its body, the newest `INDEX` comment and the newest comments for your area. Then post your `CLAIM` there (the body says what a claim names). Work another lane has claimed is talked over there, or left to it (`docs/health/RULES.md`, “Everything is posted to the coordination issue”).
 
 When a doc and the code disagree, the code is right and the doc is fixed in this session’s pull request.
 
@@ -38,6 +39,7 @@ When a doc and the code disagree, the code is right and the doc is fixed in this
 - The standing rules: `docs/health/RULES.md`, with “The owner’s standing rules” (for anything drawn, loaded or said).
 - A rule or any pure logic gets its test first, beside the file.
 - A new dependency gets its page under `docs/stack/` before its first import.
+- **Post and push as you go.** Each pull request, the owner’s words as received (word for word), a decision, a blocker or a desktop run is a comment on the coordination issue, and the lane’s `STATE` comment is edited at every push. Commit and push at every green step and at least every 30 minutes, with the pull request opened at the first push (step 6): a session can stop at any moment, and what is not pushed is lost.
 
 ## 4. Write it down
 
@@ -64,7 +66,7 @@ node scripts/health.mjs --check --skip build
 node scripts/docs-check.mjs
 ```
 
-All five green, here, before the push. The last is also run for you as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
+All five green, here, before the pull request is marked ready or merged (step 7). A push before then (step 3: at every green step, at least every 30 minutes) need not wait for them: its commit says WIP and lists what was and was not checked. The last of the five still runs as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused, so a change’s page goes up with its first code. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
 
 ## 6. Open the pull request
 
@@ -77,12 +79,12 @@ All five green, here, before the push. The last is also run for you as you push 
 A pull request is merged by the session that opened it, once all of this holds:
 
 - The work is whole. Nothing half-done reaches `main`.
-- Every check that ran is green: `Scope`, `CI` (which holds every page to its shape), the four `Tests`, `AI` (and its three `every model draws`, when a model changed), `Docs` (the change and its page), the three `Worlds` and the four `Multiplayer`. None is evidence alone: a check that runs is one the change can break ([the decision](decisions/2026-12-14-ci-runs-what-a-change-can-break.md)), so a red one is fixed before the merge, never explained round. A `Multiplayer` or `Worlds` job that failed in the harness and not in the change (two pages drawing in software: 3 of 23 `Multiplayer` runs were red over 2026-12-11 to 13) is run again once, that job alone; red twice is the change’s.
+- Every check that ran is green: `Scope`, `CI` (which holds every page to its shape), the four `Tests`, `AI` (and its three `every model draws`, when a model changed), `Docs` (the change and its page), the three `Worlds`, `Light against its reference` (on a train and on `main`, as the `Worlds`: `scripts/light/bench.mjs --ci`, red when a path the site draws a ship in has drifted further from the reference renderer than its baseline) and the four `Multiplayer`. None is evidence alone: a check that runs is one the change can break ([the decision](decisions/2026-12-14-ci-runs-what-a-change-can-break.md)), so a red one is fixed before the merge, never explained round. A `Multiplayer` or `Worlds` job that failed in the harness and not in the change (two pages drawing in software: 3 of 23 `Multiplayer` runs were red over 2026-12-11 to 13) is run again once, that job alone; red twice is the change’s.
 - A check still running is not green: nothing merges while one runs.
 - `Gate` (the last job of `ci.yml`) sums the CI workflow: red when any job in it failed or was cancelled, green when each passed or was skipped for the change. It is the one name GitHub needs: once the owner switches the merge queue on, its required checks are `Gate` and `Docs`, and both workflows run on the queue’s commit (`merge_group`) as well, `ci.yml` whole and `Docs` the tree alone.
 - What runs is what the change can break; `scripts/ci-scope.mjs` says which, and `Scope` says so in a notice. Skipped is not red.
   - **Pages alone** ([the decision](decisions/2026-12-09-ci-for-pages-alone.md); a page here is Markdown, a picture or a record under `docs/`, or an entry file): `CI` runs the docs’ shapes, the tests that read the pages and the measure; `Tests`, `AI`, `Worlds` and `Multiplayer` show as skipped. It merges once `Scope`, `CI` and `Docs` are green.
-  - **Tools alone** (pages, proofs, tests, and the tooling of the docs and the sessions: nothing a browser is served): `CI`, `Tests` and `AI` run; `Worlds` and `Multiplayer` show as skipped.
+  - **Tools alone** (pages, proofs, tests, and the tooling of the docs and the sessions: nothing a browser is served): `CI`, `Tests` and `AI` run; `Worlds`, `Light` and `Multiplayer` show as skipped.
   - **Anything else** (scene and level code, a model, a dependency, the dev server, CI itself) runs everything.
 - The branch has `main` merged into it, without conflict.
 - The owner did not ask for it to be left open. “Open the pull request and stop” is obeyed: say that it is waiting, and for what.
@@ -98,6 +100,8 @@ A check that stays red and cannot be fixed in the session is not merged round. T
 ## 8. Hand over
 
 The report at the end is a few lines: what changed, the pull request’s link, the numbers, what is left and where that is written down. If the session ends before the merge, the pull request’s description carries the same, so the next session can pick it up without this one’s memory.
+
+The same report goes on the coordination issue: the lane’s `STATE` comment brought up to date, and a `HANDOVER` comment that links it. A session that sees it may stop (a limit warning, or the owner says so) pushes first, then hands over.
 
 ## Taking a change out
 
@@ -116,7 +120,7 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 
 | where | when | what it does |
 | --- | --- | --- |
-| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule, and puts the git hook in place |
+| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule and the coordination issue, and puts the git hook in place |
 | | before a Bash `git push` | runs the docs gate on the commits being pushed and refuses the push when it fails; refuses `--no-verify` |
 | | a turn ends | once a turn, sends the session back when code changed with no page and no line |
 | git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |
@@ -133,4 +137,5 @@ The repository sets no required check on GitHub (the desktop runner’s pull req
 - A change to code with no page and no `Docs: none` line.
 - A push with `--no-verify`, or a hook taken out, to get past the docs gate.
 - A key, a token or a password printed or committed.
+- Work left only in a container: unpushed commits, or a state posted nowhere but a chat.
 - Another session’s open files; a reformat or a rename of lines you are not changing.

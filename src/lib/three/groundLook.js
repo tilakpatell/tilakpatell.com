@@ -59,6 +59,7 @@ import { loadScan, scanOf } from './scans';
 import { splatOf } from './splat';
 import { detailLevel } from '../detail';
 import { GROUND_GLSL } from './groundmap';
+import { SNOW_COLOUR, SNOW_DIRECT, SNOW_LEDGE, SNOW_NORMAL, SNOW_PARS, snowOf } from './ground/snow';
 
 // the scan's coarser repeat: 0.23 of the fine one's repeats a metre (a 2 m
 // scan every 8.7 m), four fifths as strong, out to four times the fade's far
@@ -148,6 +149,9 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
       uniforms.uSplatK.value.w = 1;
     });
   }
+  // (snow: its glints, relief, ice's colour and the snow on the rock, ./ground/snow.js; its own program, SNOW)
+  const snow = snowOf(site);
+  if (snow) uniforms.uSnow = { value: new THREE.Vector3(snow.strength, snow.relief, snow.translucency) };
   const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: p.roughness ?? 0.94, metalness: 0 });
   // (the ground map, lib/three/groundmap: inside the walkable square the
   // floor takes its colour, the same rule painted once with the trees'
@@ -186,7 +190,7 @@ float gWet;
 vec3 gTri(sampler2D t, vec3 p, vec3 w) { return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z; }
 #endif
 ${map ? GROUND_GLSL : ''}
-${NOISE}`,
+${NOISE}${snow ? SNOW_PARS : ''}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -204,7 +208,12 @@ ${NOISE}`,
   c = mix(c, uAccent, smoothstep(1.0 - uHeights.w, 1.0 - uHeights.w + 0.12, nBig * 0.7 + nMid * 0.45) * step(0.001, uHeights.w));
   c = mix(c, uDeep, smoothstep(0.62, 0.8, nMid) * 0.35 * uGrain.z);${tint('\n  // the biome\'s tint, over the palette\'s patches (a forest\'s accent covers most of its land)\n  c = mix(c, sRGBTransferEOTF(vec4(vTint.rgb, 1.0)).rgb, vTint.a);')}
   // rock where it's steep
-  float rock = smoothstep(uHeights.z, uHeights.z + 0.14, slope + (nMid - 0.5) * 0.16);
+  // (by the pixel's size: the noise that breaks the rock's edge goes where it is finer than a pixel,
+  // and the edge widens by how fast the slope turns across one and by the pixel's size on the ground
+  // (5 cm of slope a metre), so the zigzag a far leaf's coarse triangles and their interpolated
+  // normals give the rim is blended out; close to, the edge is as it was)
+  float rockFoot = length(fwidth(vGround.xz));
+  float rock = smoothstep(uHeights.z, uHeights.z + 0.14 + min(0.4, max(2.5 * fwidth(slope), 0.05 * rockFoot)), slope + (nMid - 0.5) * 0.16 * (1.0 - smoothstep(1.5, 8.0, rockFoot)));${snow ? SNOW_LEDGE : ''}
   vec3 rockC = uRock * (0.78 + 0.4 * gTex(vec2(xz.x * 0.004 + xz.y * 0.003, vGround.y * 0.035)).b); // strata
   c = mix(c, rockC, rock);
   // darker toward the water's edge
@@ -250,7 +259,7 @@ ${NOISE}`,
     vec3 sf = texture2D(uScan, mat2(0.8, -0.6, 0.6, 0.8) * xz * uScanK.x * uScanFar.x).rgb / max(uScanK.w, 0.05);
     c *= mix(vec3(1.0), sf, uScanFar.y * scanFar);`)}
   }
-#endif
+#endif${snow ? SNOW_COLOUR : ''}
   // where things have been
   vec2 muv = (xz - uCentre) / (2.0 * uHalf) + 0.5;
   if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) c = mix(c, uMarkColor, texture2D(uMarks, muv).r);
@@ -292,7 +301,7 @@ ${NOISE}`,
     }
 #endif
   }
-  normal = normalize(normal - (viewMatrix * vec4(tilt, 0.0)).xyz);
+  normal = normalize(normal - (viewMatrix * vec4(tilt, 0.0)).xyz);${snow ? SNOW_NORMAL : ''}
 }`,
       )
       .replace(
@@ -313,6 +322,11 @@ ${NOISE}`,
   totalEmissiveRadiance += vec3(glint * uGrain.y * (1.0 - smoothstep(3.0, 16.0, dist)) * 1.2);
 }`,
       );
+    // (snow's glints are in the light instead, ./ground/snow.js: the pin-pricks off)
+    if (snow)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>${SNOW_DIRECT}`)
+        .replace('float glint = step(0.986, seed) * pin;', 'float glint = 0.0;');
   };
   // (wet ground is smoother)
   if (layers) {
@@ -324,6 +338,7 @@ ${NOISE}`,
   }
   if (biome) mat.defines = { ...(mat.defines ?? {}), BIOME: '' };
   if (carried) mat.defines = { ...(mat.defines ?? {}), CARRY: '' };
-  mat.customProgramCacheKey = () => `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}${biome ? ':biome' : ''}${carried ? ':carry' : ''}`;
+  if (snow) mat.defines = { ...(mat.defines ?? {}), SNOW: '' };
+  mat.customProgramCacheKey = () => `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}${biome ? ':biome' : ''}${carried ? ':carry' : ''}${snow ? ':snow' : ''}`;
   return { material: mat, uniforms };
 }

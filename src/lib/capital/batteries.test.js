@@ -71,6 +71,8 @@ describe('the kinds of battery', () => {
   it('keep point-defence for fighters, and the ion guns for shields', () => {
     const pd = createBattery({ id: 'd', kind: 'defence', facing: 0, arc: { yaw: Math.PI, up: Math.PI / 2, down: Math.PI / 6 } });
     expect(canFire(pd, 0, { target: { dir: [0, 0.2, -1], small: false } })).toEqual({ ok: false, why: 'size' });
+    // a gun laid by hand names no target, only a direction: it fires
+    expect(canFire(pd, 0, { target: { dir: [0, 0.2, -1] } })).toEqual({ ok: true, why: null });
     expect(canFire(pd, 0, { target: { dir: [0, 0.2, -1], small: true } }).ok).toBe(true);
     expect(KINDS.ion.against).toBe('shields');
     expect(KINDS.heavy.against).toBe('hull');
@@ -92,5 +94,33 @@ describe('a hull’s batteries by its length', () => {
     expect(all.filter((b) => b.kind === 'defence').every((b) => inArc(b, [0, 1, 0]) && inArc(b, [0, 0.1, 1]))).toBe(true);
     expect(new Set(all.map((b) => b.id)).size).toBe(all.length);
     for (const b of all) expect(Math.abs(b.at[2])).toBeLessThanOrEqual(800);
+  });
+});
+
+describe('a battery fired as fast as it loads', () => {
+  it('overheats: a shot’s heat is more than its own reload sheds, for a heavy gun and an ion gun', () => {
+    for (const kind of ['heavy', 'ion']) {
+      const k = KINDS[kind];
+      expect(k.heat).toBeGreaterThan(k.cool * k.reload);
+      let b = createBattery({ id: 'x', kind });
+      let t = 0, shots = 0;
+      while (canFire(b, t).ok && shots < 200) {
+        b = cool(fire(b, t), k.reload);
+        t += k.reload;
+        shots++;
+      }
+      expect(canFire(b, t)).toEqual({ ok: false, why: 'heat' });
+      expect(shots).toBeGreaterThan(8);
+      expect(shots).toBeLessThan(40);
+    }
+  });
+
+  it('a gunner who waits a little between shots never does', () => {
+    const k = KINDS.heavy;
+    let b = createBattery({ id: 'x', kind: 'heavy' });
+    for (let i = 0, t = 0; i < 100; i++, t += k.reload + 1.5) {
+      expect(canFire(b, t).ok).toBe(true);
+      b = cool(fire(b, t), k.reload + 1.5);
+    }
   });
 });

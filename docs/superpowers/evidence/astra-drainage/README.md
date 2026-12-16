@@ -5,3 +5,4 @@ The pictures and numbers behind Astra's `drainage` switch (`src/astra/drainage.j
 Each measurement is a dated file here:
 
 - [2026-12-15: a river from 1.5 km, and the network](2026-12-15-river-and-network.md)
+- [2026-12-15: rivers true to a pixel and a finer network, old against new at native 4K, Ultra and Low](2026-12-15-rivers-true-to-a-pixel.md)

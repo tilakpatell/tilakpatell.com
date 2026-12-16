@@ -47,7 +47,8 @@ const fly = (s, input, seconds, solids = SOLIDS) => {
   return { ship, events };
 };
 // in something solid (a trench, where one's laid, is open down to its floor)
-const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : p.r) + SHIP.radius - 1e-6);
+// (a station that is its own hangar is met by `meet`, a ball inside its hull: places/homeBays.js's ownBall)
+const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : (p.meet ?? p.r)) + SHIP.radius - 1e-6);
 
 describe('flying the ship', () => {
   it('speeds up to cruise, faster with boost, and coasts to a stop', () => {
@@ -322,12 +323,22 @@ describe('up and down, and all the way round', () => {
     expect(ship.y).toBeLessThan(SHIP.ceiling + 0.5);
   });
 
+  it('meets a station that is its own hangar by a ball inside its hull, and keeps the room round it as before', () => {
+    for (const id of ['home', 'projects']) {
+      const p = PLANETS.find((o) => o.id === id);
+      expect(p.meet).toBeGreaterThan(0);
+      expect(p.meet).toBeLessThan(p.r / 10);
+      expect(p.r).toBe(byId(id).size);
+    }
+    expect(PLANETS.find((o) => o.id === 'experience').meet).toBeUndefined();
+  });
+
   it('never goes through a planet from above or below either', () => {
     for (const id of ['marvel', 'home', ORDER.at(-1)]) {
       const p = PLANETS.find((o) => o.id === id);
       for (const side of [1, -1]) {
         // straight over (or under) it, nose at it, flat out
-        const s = { ...spawn(null), x: p.at[0], y: p.at[1] + side * (p.r + 3), z: p.at[2], pitch: -side * (Math.PI / 2 - 0.01) };
+        const s = { ...spawn(null), x: p.at[0], y: p.at[1] + side * ((p.meet ?? p.r) + 3), z: p.at[2], pitch: -side * (Math.PI / 2 - 0.01) };
         const { ship, events } = fly(s, { throttle: 1, boost: true }, 3);
         expect(inside(ship), id).toBe(false);
         const hit = events.find((e) => (e.type === 'bump' || e.type === 'crash') && e.id === id);
@@ -665,6 +676,20 @@ describe('deep space', () => {
     for (const s of [toward(ds.band.home, ds.band.half + 2, 3), toward(ds.band.home + Math.PI, -ds.band.half - 2, 3)]) {
       const off = fly(s, { throttle: 0.3 }, 6, [ds]).ship;
       expect(Math.hypot(off.x - ds.at[0], off.y - ds.at[1], off.z - ds.at[2])).toBeGreaterThanOrEqual(ds.r + SHIP.radius - 1e-6);
+    }
+  });
+
+  it('holds a ship down in the trench at its walls, never up through them onto the hull', () => {
+    const place = { id: 'deathstar', at: POSITIONS.starwars, r: byId('starwars').size, trench: { segments: 85 } };
+    const ds = { ...place, band: trenchBand(place) };
+    const a = ds.band.home;
+    // down in the trench, a little past its north edge (it slid there sideways), and past its south one
+    for (const side of [1, -1]) {
+      const d = ds.r - 1.2;
+      const s = { ...spawn(null), x: ds.at[0] + Math.cos(a) * d, y: ds.at[1] + side * (ds.band.half + 0.2), z: ds.at[2] + Math.sin(a) * d, speed: 0 };
+      const held = fly(s, { throttle: 0 }, 0.05, [ds]).ship;
+      expect(Math.abs(held.y - ds.at[1]), `${side}`).toBeLessThan(ds.band.half);
+      expect(Math.hypot(held.x - ds.at[0], held.y - ds.at[1], held.z - ds.at[2]), `${side}`).toBeLessThan(ds.r - 1);
     }
   });
 

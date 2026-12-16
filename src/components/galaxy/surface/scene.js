@@ -70,6 +70,7 @@ import { createGunFx } from '../../universe/gunfx';
 import { spring } from '../../../lib/three/ik';
 import { METRE } from '../../universe/foot';
 import { hazed, surfaceShip } from './ships';
+import { plateHull } from '../../../lib/three/hullSurfaceNodes';
 import { audioContext } from '../../../lib/audio';
 import { SURFACE_MODELS } from './catalog';
 import { HALF, heightGrid, makeHeight } from './terrain';
@@ -321,6 +322,9 @@ export async function create(canvas, ctx) {
   skyFog.watch(scene);
   const sunDir = sky.sunDirs[0] ?? new V(0.3, 0.8, 0.4).normalize();
   const sun = new THREE.DirectionalLight(site.sky.suns?.[0]?.color ?? '#ffffff', site.light.sun ?? 3);
+  // (the Star Destroyer's paint at the level the flown one has, by this site's light: what a white face square to
+  // its sun reads under its exposure; lib/three/hullSurfaceNodes.js, the node twin of the flight's layer)
+  const paintHull = (hull) => plateHull(hull, { white: (exposureOf(site) * sun.intensity) / Math.PI });
   // (a site lit from within, `light.shadow: false`: no sun to cast one, and
   // no shadow pass over a whole interior level, the Death Star's)
   sun.castShadow = !small && site.light?.shadow !== false;
@@ -818,7 +822,7 @@ export async function create(canvas, ctx) {
     const side = new V(dir.z, 0, -dir.x);
     const centre = new V(you.x, 0, you.z).addScaledVector(side, (r() - 0.5) * 200);
     for (let i = 0; i < n; i++) {
-      const m = surfaceShip(spec.kind);
+      const m = surfaceShip(spec.kind, { plate: paintHull });
       m.group.scale.setScalar(spec.metres ?? 10);
       m.group.traverse((o) => {
         if (o.isMesh) o.castShadow = false;
@@ -834,7 +838,7 @@ export async function create(canvas, ctx) {
   };
   const skyships = site.skyships.map((s) => {
     const air = {};
-    const m = surfaceShip(s.kind, { sky: air });
+    const m = surfaceShip(s.kind, { sky: air, plate: paintHull });
     m.group.scale.setScalar(s.metres);
     // (a capital ship held with its keel KEEL_CLEAR over the highest ground under it: keel.js)
     m.group.position.set(s.at[0], holdsAloft(s.metres) ? centreHold((x, z) => groundAt(world, x, z), s.at, s.yaw ?? 0, s.metres) : s.at[1], s.at[2]);
@@ -892,7 +896,7 @@ export async function create(canvas, ctx) {
   };
   seat();
   if (SHIP_MODELS[hull]) {
-    loadHeroModel(heroFile(hull, SHIP_MODELS[hull], level))
+    loadHeroModel(heroFile(hull, SHIP_MODELS[hull], level), { plate: paintHull, white: (exposureOf(site) * sun.intensity) / Math.PI })
       .then((m) => m && (dropTransmission(m), warm(ship.dress ? ship.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass)
       .then((m) => {
         if (!m) return;

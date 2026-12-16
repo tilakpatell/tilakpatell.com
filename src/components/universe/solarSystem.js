@@ -14,6 +14,7 @@ import { MakeTime, Observer, ObserverVector, RotationAxis } from '../../astra/as
 import { elements } from '../../astra/elements';
 import { EARTH_ORBIT, EARTH_R, bodyRadius, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
 import { EARTH, HOME_AT, MOON, SUN } from './layout';
+import { eclipticAt } from './mainBelt';
 
 const solar = base.map(([name, r, , , spin, tilt], i) => ({ i, name, r, spin, tilt }));
 const earth = solar[3];
@@ -31,6 +32,27 @@ const greenwich = new Observer(0, 0, 0); // the equator at the prime meridian
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a, length = Math.sqrt(dot(a, a))) => [a[0] / length, a[1] / length, a[2] / length];
+
+// The main belt's four largest bodies (JPL's small-body database, osculating elements at JD 2461200.5, 2026-06-13):
+// a (AU), e, i, Ω, ω, M (degrees), mean radius (km) and a colour from the measured geometric albedo (Ceres 0.090,
+// Vesta 0.423, Pallas 0.155, Hygiea 0.072). Two-body Kepler from that epoch: the mean motion is the Sun's, n = 2π/a^1.5
+// per year. Positions near 2026 are good to a fraction of a degree; the giants' pull is left out.
+const SBDB_EPOCH = 2461200.5 - 2451545.0; // days from J2000
+const AU_KM = 149597870.7;
+const MINOR = [
+  ['ceres', 'Ceres', 2.765552595, 0.0796922951, 10.5880278, 80.2486268, 73.2942145, 274.4193464, 469.7, '#5a5853'],
+  ['vesta', 'Vesta', 2.361365965, 0.0902037438, 7.1439255, 103.7012933, 151.4686478, 81.1901561, 262.7, '#aea89e'],
+  ['pallas', 'Pallas', 2.769559011, 0.2307000996, 34.9327932, 172.8866193, 310.9699162, 254.2496522, 256.5, '#726f6a'],
+  ['hygiea', 'Hygiea', 3.150974034, 0.1067092741, 3.8295299, 283.1198928, 312.4242387, 252.0344242, 203.6, '#4f4d4a'],
+].map(([id, name, a, e, i, node, w, M, r, color]) => ({ minor: true, id, name, r, color, el: { a, e, i: i * rad, node: node * rad, peri: (node + w) * rad, M: M * rad } }));
+
+// (km from the Sun in Astra's Y-up equatorial frame, as orbitKm gives a planet's; `phase` replaces the mean anomaly)
+function minorKm(o, days, phase) {
+  const n = (2 * Math.PI) / (365.25 * o.el.a ** 1.5);
+  const M = phase ?? o.el.M + n * (days - SBDB_EPOCH);
+  const [x, y, z] = eclipticAt(o.el, M);
+  return [x * AU_KM, (y * Math.sin(tilt0) + z * Math.cos(tilt0)) * AU_KM, (z * Math.sin(tilt0) - y * Math.cos(tilt0)) * AU_KM];
+}
 
 function earthKm(days, lunar, phase) {
   const p = orbitKm(earth.i, days, phase);
@@ -75,7 +97,7 @@ function orient(o, ref, out) {
 
 function position(o, ref, phase, out) {
   const satellite = o === moon;
-  const p = o === earth ? earthKm(ref.days, ref.lunar, phase) : satellite && phase == null ? ref.lunar : orbitKm(o.i, ref.days, phase);
+  const p = o.minor ? minorKm(o, ref.days, phase) : o === earth ? earthKm(ref.days, ref.lunar, phase) : satellite && phase == null ? ref.lunar : orbitKm(o.i, ref.days, phase);
   const distance = Math.sqrt(dot(p, p));
   const radius = satellite ? moonOrbitOf(EARTH_R, distance / earth.r) : orbitOf(distance / ref.au);
   const centre = satellite ? HOME_AT : SUN.at;
@@ -93,16 +115,22 @@ export function solarSystemAt(ms) {
     const radius = o === earth ? EARTH_ORBIT : position(o, ref, null, at);
     return { id, name: o === moon ? MOON.name : o.name, color: COLOR[id], at, r, orbit: radius, tilt: o.tilt, spin: o.spin, orientation, epoch: ms / 1000 };
   });
-  return { planets: rows.slice(0, 8), bodies: rows.filter((row) => row.id !== EARTH) };
+  const minor = MINOR.map((o) => {
+    const at = [0, 0, 0];
+    const orbit = position(o, ref, null, at);
+    return { id: o.id, name: o.name, color: o.color, at, r: bodyRadius(o.r / earth.r), orbit, minor: true, epoch: ms / 1000 };
+  });
+  return { planets: rows.slice(0, 8), bodies: rows.filter((row) => row.id !== EARTH), minor };
 }
 
 // The same epoch as worldsNow.js before a time is set. Keep the previous
 // frame for the ship’s carry, which reads both times for the same step.
-export const { planets: SOLAR_PLANETS, bodies: SOLAR_BODIES } = solarSystemAt(0);
-export const SOLAR_MOVERS = SOLAR_BODIES.map((b) => b.id);
-export const SOLAR_LAID = Object.fromEntries(SOLAR_BODIES.map((b) => [b.id, [...b.at]]));
-const live = new Map(SOLAR_BODIES.map((b) => [b.id, b]));
-const previous = new Map(SOLAR_BODIES.map((b) => [b.id, [...b.at]]));
+export const { planets: SOLAR_PLANETS, bodies: SOLAR_BODIES, minor: SOLAR_MINOR } = solarSystemAt(0);
+const MOVING = [...SOLAR_BODIES, ...SOLAR_MINOR];
+export const SOLAR_MOVERS = MOVING.map((b) => b.id);
+export const SOLAR_LAID = Object.fromEntries(MOVING.map((b) => [b.id, [...b.at]]));
+const live = new Map(MOVING.map((b) => [b.id, b]));
+const previous = new Map(MOVING.map((b) => [b.id, [...b.at]]));
 let now = 0;
 let last = 0;
 
@@ -121,6 +149,27 @@ export function moveSolar(t) {
     orient(o, ref, row.orientation);
     row.epoch = t;
   }
+  for (const o of MINOR) {
+    const row = live.get(o.id);
+    const was = previous.get(row.id);
+    for (let i = 0; i < 3; i++) was[i] = row.at[i];
+    row.orbit = position(o, ref, null, row.at);
+    row.epoch = t;
+  }
+}
+
+// a minor body's orbit traced on the map, as solarOrbitPath does a planet's
+export function minorOrbitPath(id, segments = 128) {
+  const o = MINOR.find((m) => m.id === id);
+  if (!o) return [];
+  const ref = reference(now * 1000);
+  const path = [];
+  for (let i = 0; i <= segments; i++) {
+    const point = [0, 0, 0];
+    position(o, ref, (i / segments) * 2 * Math.PI, point);
+    path.push(point);
+  }
+  return path;
 }
 
 export function solarAt(id, t, out = [0, 0, 0]) {
@@ -132,7 +181,7 @@ export function solarAt(id, t, out = [0, 0, 0]) {
   } else {
     // A time read from a save might be a finite number outside UTC dates.
     if (!Number.isFinite(new Date(t * 1000).getTime())) return null;
-    position(source.find((o) => idOf(o) === id), reference(t * 1000), null, out);
+    position(source.find((o) => idOf(o) === id) ?? MINOR.find((o) => o.id === id), reference(t * 1000), null, out);
     if (!out.every(Number.isFinite)) return null;
   }
   return out;

@@ -11,7 +11,7 @@
 // line.
 
 import { PALETTE } from '../palette';
-import { reachOf, shellArcs } from './outline';
+import { reachOf, shellArcs, shellSet } from './outline';
 
 // a cloud is near (marched finely, its young stars in) within NEAR_UNITS
 // of its edge, and never further than NEAR radii: a small cloud from a
@@ -114,7 +114,7 @@ const smoothstep = (a, b, x) => {
 export function envelope(form, p, seed = null) {
   const f = FORMS[form] ?? FORMS.cloud;
   const k = seed ? 1 / reachOf(form === 'vortex' || form === 'rift' ? [p[0], 0, p[2]] : p, seed) : 1;
-  const rho = k * Math.hypot(p[0], p[1] / f.flat, p[2]);
+  const rho = k * (seed && form === 'shell' ? shellSet(p, seed) : 1) * Math.hypot(p[0], p[1] / f.flat, p[2]);
   if (rho >= 1) return 0;
   const gas = (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
   return seed && form === 'shell' ? gas * shellArcs(p, seed) : gas;
@@ -191,6 +191,15 @@ export function frontMean(f, f0, k, sharp = 1, before = null) {
 // never more than the near) where the cloud has a slot of its own
 // (index.js: the clouds nearest, marched apart at a share of the frame),
 // tapering to the far steps by MID_OUT radii.
+// The work of a cloud's march, in samples of its gas for each pixel of the frame, with the frame full of its gas
+// (inside it: no ray ends early, a nebula hides almost nothing): its slot's share of the frame each way, squared,
+// times its near steps, times the sample and the steps toward its star taken at every LIGHT_EVERY-th of them
+// (nursery.js's nebLitWas). The owner: "super laggy inside"; Ultra's was 263 a pixel, and 158 with the light kept
+// between. INSIDE_MOST is each level's budget, held by rules.test.js.
+export const LIGHT_EVERY = 2;
+export const marchWork = (row) => row.scale * row.scale * row.nearSteps * (1 + row.lightSteps / LIGHT_EVERY);
+export const INSIDE_MOST = Object.freeze({ low: 8, mid: 30, high: 45, ultra: 160 });
+
 export const MID_STEPS = 16;
 export const SLOT_STEPS = 24;
 export const MID_IN = 4;

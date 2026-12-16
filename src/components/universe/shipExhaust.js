@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { exhaustOf, lightOf, plumeIn } from '../../lib/flight/exhaustSpec';
+import { kindOf, shimmerAt } from '../../lib/flight/engineKinds';
 import { mouthLights, thrust, trails } from '../../lib/flight/nozzle';
 import { BUILT, LENGTH } from './shipModels';
 import { sizeOf } from './scale';
@@ -78,8 +79,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
     const handle = engines.add(kind, model.pivot, { list, aft: AFT, size: { z: BUILT } });
     // (a nozzle that's one section of a band, `wake: false`, leaves none: the band's few that do stand for it)
     // (and a capital ship leaves none at all: the owner, 2026-12-15, “a star destroyer does not have a tail either”: nozzle.js's trails)
-    // (and a ship whose engines are a bank with no plume, an ion drive's, leaves nothing behind it: lib/flight/engineKinds.js's `trail`)
-    const tail = trails(exhaustOf(kind).metres) && !(handle.bank && !handle.flame);
+    const tail = trails(exhaustOf(kind).metres) && !handle.bank; // (and a ship on the bank leaves none: no engine kind has a trail, engineKinds.js)
     const wakes = list.map((e) => {
       if (e.wake === false || !tail) return null;
       // (as long and as wide as the ship it trails: its kind's size, scale.js, the model's own for a garage build)
@@ -116,7 +116,10 @@ export function createShipExhaust({ parent, engines, small = false }) {
   // (the main bank's flame, for the haze: its nozzles' middle, aft by the burn's reach of the cap's share of the ship)
   function placePlume(k) {
     const list = main?.list;
-    plume.k = list?.length ? k : 0;
+    // (the heat shimmer behind it is its kind's in the air round it: none in vacuum, engineKinds.js. Till 2026-12-16
+    // it wavered the picture at every boost in space, hardest over the stern itself: the owner, “the acceleration
+    // effect is making the back of the ships weird”)
+    plume.k = list?.length ? k * shimmerAt(kindOf(kind) ?? 'ion', engines.air ?? 0) : 0;
     if (!list?.length) return;
     plume.from.set(0, 0, 0);
     for (const e of list) plume.from.add(nozzle.fromArray(e.at));
@@ -230,7 +233,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
       // (a ship whose engines are a bank lights its own hull, a light a nozzle, in its own shader: none from the pool)
       plume.banked = Boolean(main?.handle?.bank);
       placeMouths(plume.banked ? [] : main?.list, thrust(drive, burn) * lit);
-      updateWake(main, dt, t, (sculpted ? .08 : 1) * drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn);
+      if (main?.handle.bank) for (const trail of main.wakes) trail?.clear(); // (a ship on the bank leaves no wake, its bank found once its model loaded)
+      else updateWake(main, dt, t, (sculpted ? .08 : 1) * drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn);
       // the ship's own motion, which its sparks are shed with (none across a jump)
       const shipLength = BUILT * stern.setFromMatrixColumn(local, 0).length();
       nozzle.setFromMatrixPosition(local);
@@ -240,12 +244,17 @@ export function createShipExhaust({ parent, engines, small = false }) {
       else if (dt > 0) velocity.copy(nozzle).sub(was).divideScalar(dt);
       was.copy(nozzle);
       seen = true;
-      if (main && !sculpted && trails(exhaustOf(kind).metres) && !(main.handle.bank && !main.handle.flame)) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
+      if (main && !sculpted && trails(exhaustOf(kind).metres) && !main.handle.bank) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
       sparks.update(dt, t, camera);
     },
     clear,
     plume,
     // the flame as a light on its hull and what's near (spaceLight.js): between its hot core and its rim (exhaustSpec.js's lightOf)
+    // the engines' health in a fight (struck.damage().engines, 1 whole … 0): a banked ship's nozzles dim by it,
+    // stutter under a half and lose a bell under a quarter (lib/three/engineBank.js's dimsOf)
+    damaged(health) {
+      main?.handle.bank?.damaged(health);
+    },
     get colour() {
       const rim = glow ?? main?.list[0].colour ?? '#8fd0ff';
       const [r, g, b] = lightOf(rim, plume.heat || 1, kind ? exhaustOf(kind).drive : 'ion').colour;

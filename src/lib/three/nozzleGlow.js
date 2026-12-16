@@ -43,7 +43,7 @@
 // BANK_TIME: the one clock every bank's flicker reads
 
 export const MOST = 32;
-export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.8, heat: 0.05 });
+export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.15, heat: 0.05, bars: 0.4 }); // (white: only a hint of white at the throat's very middle: a hot light keeps its hue, the owner’s graphics standard; bars: how much of a grille's own picture its light keeps, nozzleGlow's slots)
 export const BANK_TIME = { value: 0 };
 
 const sat = (v) => Math.max(0, Math.min(1, v));
@@ -103,6 +103,7 @@ uniform vec4 uBankSide[BANK_N]; // a slot: the way it runs, and its half-length 
 uniform vec3 uBankColour;       // the drive's colour at the rim, as light
 uniform vec4 uBankGlow;         // the throat's radiance now, the lip's, the hot metal's, the flicker's depth
 uniform vec4 uBankLight;        // the light's strength now, its reach (radii), the flicker's rate, 0
+uniform float uBankDim[BANK_N]; // what is left of each nozzle, 0…1 (engineBank.js's dim): under a half it stutters, at 0 it is dark
 uniform float uBankTime;
 uniform float uBankLayer;       // 1 on the model's own engine layer: every face of it is the nozzle's inside, whichever way its normal was left
 varying vec3 vBankPos;
@@ -118,7 +119,13 @@ float bankNoise(float x) {
 // (turbulence, as lib/flight/exhaustSpec.js's flicker: octaves that share no period)
 float bankFlicker(float seed) {
   float t = uBankTime * uBankLight.z + seed * 17.13;
-  return 1.0 + uBankGlow.w * clamp(0.55 * bankNoise(t) + 0.3 * bankNoise(t * 1.41421) + 0.15 * bankNoise(t * 3.14159), -1.0, 1.0);
+  float base = 1.0 + uBankGlow.w * clamp(0.55 * bankNoise(t) + 0.3 * bankNoise(t * 1.41421) + 0.15 * bankNoise(t * 3.14159), -1.0, 1.0);
+  // a damaged nozzle (uBankDim): as bright as what is left of it, and under a half it stutters, catching and
+  // dropping out a few times a second, the more often the worse it is
+  float left = uBankDim[int(seed)];
+  float stutter = 1.0 - smoothstep(0.0, 0.5, left);
+  float miss = smoothstep(0.1, 0.4, bankNoise(uBankTime * (6.0 + 9.0 * stutter) + seed * 3.7) + 0.6 - stutter);
+  return base * left * mix(1.0, 0.15 + 0.85 * miss, stutter);
 }
 `;
 // (after the material's own emissive: the glow of every nozzle this face is inside)
@@ -158,6 +165,9 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     // an inner face: it looks at the axis, or out of the mouth
     float facing = max(dot(bankN, aft), -dot(bankN, across / max(rho * r, 1e-6)));
     float inner = max(uBankLayer, smoothstep(0.0, ${GLOW.facing.toFixed(2)}, facing));
+    // (well inside the mouth and down the bell, a face is the nozzle's inside whichever way it looks: a lighter cut
+    // of a model closes its can with a few flat faces, and by their normals most of them stayed dark)
+    inner = max(inner, step(rho, 0.92) * step(0.05, down));
     if (inner <= 0.0) continue;
     bankInside = max(bankInside, inner);
     float deep = clamp(down / max(depth, 1e-3), 0.0, 1.0);
@@ -172,7 +182,11 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     float spread = ${GLOW.side.toFixed(2)} + ${(1 - GLOW.side).toFixed(2)} * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep);
     vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * core * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep));
     float lip = uBankGlow.y * (1.0 - wall) * clamp(1.2 - rho * 0.2, 0.0, 1.0);
-    totalEmissiveRadiance += inner * flick * bankPicture * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
+    // (a slot is a grille: the light fills behind its bars and shows between and through them, one bar of light along
+    // the strip, the file's own bars still drawn over it. Multiplied by the file's picture outright, each bar cut the
+    // light to black and the Falcon's grille read as thirteen separate rectangles, the owner's RTX 5090, 2026-12-16)
+    vec3 picture = wide > 0.0 ? mix(vec3(1.0), bankPicture, ${GLOW.bars.toFixed(2)}) : bankPicture;
+    totalEmissiveRadiance += inner * flick * picture * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
     if (wide > 0.0) break; // (slots lie end to end: a face is one's)
     // the metal's own heat up the wall from the throat: a dull orange (a blackbody near 1,100 K)
     totalEmissiveRadiance += inner * vec3(1.0, 0.31, 0.06) * uBankGlow.z * wall * (1.0 - core * 0.6);

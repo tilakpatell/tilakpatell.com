@@ -23,13 +23,10 @@
 //   develops({ chain, why }) → whether the frame is drawn in scene light and developed by the
 //     runtime's chain (below)
 //
-// The shadow map near the ship (High and Ultra, never by touch):
-//   SHADOW_SPAN: metres each way from its middle, by its size
-//   shadowPlan(row, { coarse }) → { size, span } | null
+// The sun's shadow (every level, and by touch; its squares are ./sunShadowRules.js's):
+//   shadowPlan(row, { why }) → { size, taps, search, penumbra, split, far, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   skyOf(tier, why?) → that level's row, or SKY.software on a software renderer at Low
-//   texelOf(span, size), snapTo(v, texel)
-//   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
 //
 // The sky as a light (./flightLight.js's measure of the dome):
 //   zenithWeights(size, tanHalf) → each pixel's share of a face's light, looking straight up
@@ -40,6 +37,7 @@
 //     paler than its sky, and the dome alone would flood everything in its red)
 
 import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
+import { CASCADE, PENUMBRA, TAPS, SEARCH } from './sunShadowRules';
 
 export const METER = { key: 0.62, tilt: 0.35 };
 
@@ -110,13 +108,23 @@ export function exposureFor({ base, albedo, light, key = METER.key }) {
   return Math.min(base, key / lit);
 }
 
-// a 2,048 map's texel is 11.7 cm, a 4,096's 7.8: the ship's shadow keeps its wings
-export const SHADOW_SPAN = { 2048: 120, 4096: 160 };
+// The sun's shadow on every level and by touch (the owner: every level the same picture, made to
+// run): two squares in one map (./flightSun.js, ./sunShadowRules.js), each the device row's size
+// (lib/device's BUDGETS.shadowMap, 4,096 down to 512). Every level reaches as far (CASCADE.far)
+// and has the same soft edge on the ground (PENUMBRA metres); a weaker chip pays in coarser texels
+// and fewer samples a pixel (TAPS), never in a shadow left out.
+// the ms a frame over which the ladder sheds the map, and under which it draws it again: the
+// level's own beat (High's 60 a second, Mid's 45, Low's 30), not High's for all
+const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 }, low: { slow: 40, room: 30 } };
 
-export function shadowPlan(row, { coarse = false } = {}) {
-  if (coarse || !row?.shadows || row.tier !== 'high' || !(row.shadowMap >= 2048)) return null;
-  const size = row.shadowMap >= 4096 ? 4096 : 2048;
-  return { size, span: SHADOW_SPAN[size] };
+// Not on a software renderer (lib/device's why says 'software'): there the map's draws and the
+// ground's baked shade are the processor's, and the shared world's check by two such pages
+// (scripts/online-check.mjs --fly) shot the turret down in 35.5 s against 29.1 without them, the
+// floor under Low its developed frame and its samples keep too (./lightRules.js's develops).
+export function shadowPlan(row, { why = [] } = {}) {
+  if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
+  const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
+  return { size, taps: TAPS[size], search: SEARCH[size] ?? 0, penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }
 
 // The sky's cube, baked on every level and by touch (the owner: every level the same picture, made
@@ -134,13 +142,6 @@ export const SKY = {
   software: { size: 32, minMs: 60000 },
 };
 export const skyOf = (tier, why = []) => (tier === 'low' && why.includes('software') ? SKY.software : SKY[tier] ?? SKY.low);
-export const texelOf = (span, size) => (2 * span) / size;
-export const snapTo = (v, texel) => Math.round(v / texel) * texel;
-
-// (the ship's shadow lands up / sin(el) down the sun's ray; past a few kilometres it is too
-// small to see, and the depth is not spent on it)
-export const REACH_MAX = 3000;
-export const shadowReach = ({ up, sinEl }) => Math.min(REACH_MAX, Math.max(0, up) / Math.max(0.08, sinEl)) + 200;
 
 export function zenithWeights(size, tanHalf) {
   const w = new Float32Array(size * size);
@@ -170,6 +171,29 @@ export function zenithMean(pixels, size, tanHalf) {
 }
 
 export const GAIN = { min: 0.1, max: 2 };
+
+// On a hosted planet Astra draws the ground, so the site's sun shadow never reached it: what stands on
+// it read as set down on a picture. With HOSTED_SHADE the site's leaves there (./hosted/depth.js's
+// hostedShade) take the sun's squares and multiply Astra's pixels by the share of light they keep.
+// Off until its pictures are judged (`?hostedShade` on the dev server turns it on).
+export const HOSTED_SHADE = false;
+export const hostedShadeOn = ({ dev = false, search = '' } = {}) => HOSTED_SHADE || (dev && /[?&]hostedShade\b/.test(search));
+
+// The ground's contact shade (the runtime's 'ao' pass, three's GTAO at half size, on every level a
+// graphics chip develops, the first thing shed when frames run late): what stands on the ground sits in
+// it, as the Star Destroyer's rooms sit in theirs (radius 0.7 m there). Out of doors the things are larger
+// (a rock of a metre or two, a ship's skids, a walker's feet), so the search reaches 1.5 m.
+export const GROUND_AO = { radius: 1.5, thickness: 1, intensity: 0.9 };
+
+// The ground as the sky's lower half sees it: the light it sends back up, its own colour under the
+// sun's and the sky's light (Lambert: albedo × (the sun × the sine of its height + the sky) / π), each
+// channel in linear light. A thing's underside and shade see this: bright off sunlit snow, dim off
+// dark rock, never the rock's colour at the sky's strength whatever the ground is.
+//   bounceOf({ albedo: [r, g, b], sun: [r, g, b], sunSin, sky: [r, g, b] }) → [r, g, b]
+export function bounceOf({ albedo, sun, sunSin, sky }) {
+  const up = Math.max(0, sunSin);
+  return albedo.map((a, i) => (Math.max(0, a) * (Math.max(0, sun[i]) * up + Math.max(0, sky[i]))) / Math.PI);
+}
 export function envShare({ hemiUp, skyUp }) {
   if (!(hemiUp > 0)) return { gain: 1, rest: 0 };
   if (!(skyUp > 1e-4)) return { gain: 0, rest: 1 };

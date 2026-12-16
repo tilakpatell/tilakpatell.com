@@ -21,7 +21,8 @@ import { createHull } from '../../../lib/three/hull/build';
 import { CURVE } from './stationPlansCurve';
 import { WEATHERED } from './stationPlansWeathered';
 import { WRECK_SHIPS } from './shipWrecks';
-import { LIGHT, PAINT, approach, bayHousing, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
+import { LIGHT, PAINT, approach, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
+import { hangarBay } from './stationHangars';
 
 export const TILE = 26;
 
@@ -32,7 +33,7 @@ function ownMining(h) {
   h.claim(rock.at, rock.r * 1.37);
   // the hangar, its mouth looking down +z
   let mouth = null;
-  h.at([0, 9, 20], null, (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 24, wall: 3 })));
+  h.at([0, 9, 20], null, (q) => (mouth = hangarBay(q, 'mining', { w: 20, hgt: 9, depth: 24, wall: 3 })));
   h.at([0, 3.2, 20.5], null, (q) => approach(q, 17, 11));
   // radiators off the back of the command hab, one a side, canted
   h.at([10, 23.5, -6], [0.25, -0.5, 0], (q) => radiator(q, 15, 7));
@@ -109,7 +110,7 @@ function ownMilitary(h) {
   }
   // the hangar through the rim, its mouth out past it
   let mouth = null;
-  h.at([0, 0, 46], null, (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.red })));
+  h.at([0, 0, 46], null, (q) => (mouth = hangarBay(q, 'military', { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.red })));
   h.at([0, -5.8, 46.5], null, (q) => approach(q, 17, 9, { light: LIGHT.red }));
   for (const s of [-1, 1]) {
     h.at([s * 12.6, 7.6, 45], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
@@ -143,7 +144,7 @@ function ownIndustry(h) {
   for (const z of [-3, 3]) h.at([17, -7, z], [0, 0, HALF], (q) => tank(q, 2.2, 11, { color: PAINT.bone }));
   // the hangar at the long drum's end, looking down −x
   let mouth = null;
-  h.at([-60, 0, 0], [0, -HALF, 0], (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.bone, accent: PAINT.amber })));
+  h.at([-60, 0, 0], [0, -HALF, 0], (q) => (mouth = hangarBay(q, 'industry', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.bone, accent: PAINT.amber })));
   h.at([-60.5, -5.8, 0], [0, -HALF, 0], (q) => approach(q, 17, 9, { light: LIGHT.amber }));
   h.at([-46, 8, 0], null, (q) => mast(q, 8, { r: 0.9 }));
   h.at([26, 0, 0], [0, 0, -HALF], (q) => navLight(q, LIGHT.white, 0.5));
@@ -175,7 +176,7 @@ function ownFarming(h) {
     h.at([Math.sin(a) * 4.4, -17, -6 + Math.cos(a) * 4.4], null, (q) => tank(q, 2.4, 6, { color: PAINT.bone }));
   }
   let mouth = null;
-  h.at([0, 2, 30], null, (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.white, accent: PAINT.teal })));
+  h.at([0, 2, 30], null, (q) => (mouth = hangarBay(q, 'farming', { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.white, accent: PAINT.teal })));
   h.at([0, -3.8, 30.5], null, (q) => approach(q, 17, 9, { light: LIGHT.green }));
   for (const s of [-1, 1]) {
     h.at([s * 12.6, 9.6, 29], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
@@ -202,7 +203,7 @@ function ownResearch(h) {
   }
   for (const s of [-1, 1]) h.at([s * 11, 9, -3], [s * 0.95, s < 0 ? Math.PI : 0, 0], (q) => solarWing(q, 30, 10));
   let mouth = null;
-  h.at([0, -6.6, 13], null, (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.white, accent: PAINT.navy, strip: LIGHT.strip })));
+  h.at([0, -6.6, 13], null, (q) => (mouth = hangarBay(q, 'research', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.white, accent: PAINT.navy, strip: LIGHT.strip })));
   h.at([0, -12.4, 13.5], null, (q) => approach(q, 17, 9, { light: LIGHT.cool }));
   h.at([0, -15.6, 1], null, (q) => q.box('dark', [16, 3, 16], { bevel: 0.5, color: PAINT.graphite }));
   for (const s of [-1, 1]) {
@@ -237,7 +238,7 @@ function ownFrontier(h) {
   h.at([-15, 11.2, 2], [0.4, 0.3, 0], (q) => dish(q, 2.6));
   h.at([24, 13, 0], null, (q) => mast(q, 7, { r: 0.8, light: LIGHT.white }));
   let mouth = null;
-  h.at([42, 0, 0], [0, HALF, 0], (q) => q.at([0, 0, 27], null, (m) => (mouth = bayHousing(m, { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.bone, accent: PAINT.amber }))));
+  h.at([42, 0, 0], [0, HALF, 0], (q) => q.at([0, 0, 27], null, (m) => (mouth = hangarBay(m, 'frontier', { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.bone, accent: PAINT.amber }))));
   h.at([69.5, -5.8, 0], [0, HALF, 0], (q) => approach(q, 17, 9, { light: LIGHT.amber }));
   for (const s of [-1, 1]) h.at([68, 7.6, s * 12.6], null, (q) => navLight(q, s < 0 ? LIGHT.green : LIGHT.red));
   h.at([-42.6, 0, 0], [0, 0, HALF], (q) => navLight(q, LIGHT.white, 0.5));
@@ -251,7 +252,7 @@ function ownHaven(h) {
   h.claim(rock.at, rock.r * 1.37);
   const paint = PAINT.graphite;
   let mouth = null;
-  h.at([0, 0, 29], null, (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 24, wall: 3, paint, accent: PAINT.red, strip: LIGHT.amber })));
+  h.at([0, 0, 29], null, (q) => (mouth = hangarBay(q, 'haven', { w: 20, hgt: 9, depth: 24, wall: 3, paint, accent: PAINT.red, strip: LIGHT.amber })));
   h.at([0, -5.8, 29.5], null, (q) => approach(q, 17, 8, { light: LIGHT.red }));
   // platforms built out from the rock, on braces, each with its clutter
   for (const [x, y, w, d] of [
@@ -306,7 +307,7 @@ function ownGrave(h) {
   h.beam('dark', [16, 27, 6], [16, 20, 6], 0.08, { seg: 5, color: PAINT.steel });
   h.at([16, 19.6, 6], [0.2, 0.5, 0.1], (q) => q.box('worn', [6, 0.3, 4], { bevel: 0.05, color: PAINT.steel }));
   let mouth = null;
-  h.at([0, -2, 30], null, (q) => (mouth = bayHousing(q, { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.olive, accent: PAINT.rust, strip: LIGHT.amber })));
+  h.at([0, -2, 30], null, (q) => (mouth = hangarBay(q, 'grave', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.olive, accent: PAINT.rust, strip: LIGHT.amber })));
   h.at([0, -7.8, 30.5], null, (q) => approach(q, 17, 8, { light: LIGHT.amber }));
   for (const s of [-1, 1]) h.at([s * 12.6, 5.6, 29], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
   h.at([10, -9.5, 12], null, (q) => cargoRack(q, [1, 2, 2], { colors: [PAINT.rust, PAINT.steel, PAINT.olive] }));

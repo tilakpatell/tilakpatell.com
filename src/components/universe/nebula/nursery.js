@@ -44,6 +44,20 @@ export const SHARP = 2;
 // a sheet is (as k is for a front). With no sample before (the
 // sky's gas) the gas is even: never sliced.
 export const THREADS = Object.freeze({ share: 0.4, waves: 4.5, k: 24 });
+// A remnant's three lines (form 1, the Veil): where behind the shock each
+// sheet lies (in the front's own units, 1.95 of them a radius: oxygen on
+// it, hydrogen 0.05 of a radius behind, sulphur 0.09), how thin it is (as k
+// is for a front; drawn SHARP times thinner), how much of each band is the
+// line's own colour against the place's palette, and the light of all three.
+export const VEIL = Object.freeze({
+  oxygen: Object.freeze({ at: 0, k: 20 }),
+  hydrogen: Object.freeze({ at: -0.1, k: 20 }),
+  sulphur: Object.freeze({ at: -0.17, k: 12, light: 0.3 }),
+  echo: Object.freeze({ at: -0.24, light: 0.55 }), // (the second pair: how far behind the first, and how bright against it)
+  lines: 0.8,
+  light: 2.2,
+  clump: 2.4, // (how sharply its gas clumps: a cloud's is 5.16)
+});
 const SOURCES = [
   { centre: [0, 0.076, 0.08], turn: [0, 1, 2], spread: 0.19 },
   { centre: [-0.43, -0.17, -0.14], turn: [2, 0, 1], spread: 0.22 },
@@ -71,6 +85,13 @@ vec4 nurseryNoise(vec3 p) {
 // The front's value at the march's sample before this one, or past 1e8
 // where there is none (the sky's gas, a march's first step).
 float nebBefore = 1e9;
+#ifdef NEB_LIGHT_STEPS
+// (the light reaching a sample through the dust toward the star, worked out at every LIGHT_EVERY-th lit sample along
+// a ray and kept for the ones between: it changes slowly along a ray, and the steps toward the star were four fifths
+// of Ultra's work inside a cloud. nebMarch starts each ray with nebLitTurn 0: rules.js's LIGHT_EVERY, marchWork)
+float nebLitWas = 1.;
+int nebLitTurn = 0;
+#endif
 #ifndef NEB_SHARP
 #define NEB_SHARP 1.
 #endif
@@ -154,6 +175,7 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   // (its own outline: rules.js's envelope over outline.js's reach, so no cloud's edge is a sphere's)
   float reach = nebReach(p, seed);
   vec3 local = p / (nebBreath(seed) * reach);
+  if (form == 1) local *= nebSet(p, seed);
   float edge = nebEnvelope(form, local);
   if (form == 1) edge *= nebArcs(p, seed);
   if (edge <= 0.) { field=vec3(0.); colour=vec3(0.); return; }
@@ -189,18 +211,25 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
     // a hair of it and it is faint; its light is at the limb, where the line
     // runs along it, as the Veil's filaments are. Astra's 1.55 lit the face
     // as brightly as the limb and drew a white disc)
-    fill *= .5 + .65*thread;
+    // (and it is one sheet along its length, not beads: its gas evener than
+    // a cloud's, whose clumps a sixth as dense between cut a strand into dots)
+    fill = edge*exp2(clamp(${VEIL.clump.toFixed(2)}*contrast+.5*filament,-3.,2.2));
+    fill *= .7 + .45*thread;
   }
   float dust=smoothstep(-.015,.126,front)*fill*(.027+smoothstep(.025,.505,contrast));
   vec3 db=p-bStar, dc=p-cStar;
   float lit = 1.;
   #ifdef NEB_LIGHT_STEPS
   if (form != 1 && fill > .002) {
-    vec3 toStar = aStar-p;
-    float between = 0.;
-    for (int i=0; i<NEB_LIGHT_STEPS; i++)
-      between += nebShade(form, p+toStar*((float(i)+.5)/float(NEB_LIGHT_STEPS)), seed, offset, aStar, bStar, cStar);
-    lit = exp(-float(NEB_SHADE)*between*length(toStar)/float(NEB_LIGHT_STEPS));
+    if (nebLitTurn == 0) {
+      vec3 toStar = aStar-p;
+      float between = 0.;
+      for (int i=0; i<NEB_LIGHT_STEPS; i++)
+        between += nebShade(form, p+toStar*((float(i)+.5)/float(NEB_LIGHT_STEPS)), seed, offset, aStar, bStar, cStar);
+      nebLitWas = exp(-float(NEB_SHADE)*between*length(toStar)/float(NEB_LIGHT_STEPS));
+    }
+    lit = nebLitWas;
+    nebLitTurn = nebLitTurn + 1 >= NEB_LIGHT_EVERY ? 0 : nebLitTurn + 1;
   }
   #endif
   float light=.106*lit/(.046+dot(radial,radial))+.045/(.025+dot(db,db))+.034/(.019+dot(dc,dc))+.101;
@@ -217,6 +246,29 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   vec3 zone=mix(hydrogen,sulfur,smoothstep(.19,1.,light));
   vec3 emission=inner*(cavity*.465+.063)+zone*(wall*.95+rim*(.95+thread));
   emission+=hydrogen*.57*exp2(-2.78*abs(front-.23));
+  if (form == 1) {
+    // A remnant's light is its shock's, in lines: doubly ionised oxygen's
+    // teal on the front itself, where the gas is hottest, hydrogen's red a
+    // little behind it, where it has cooled enough to recombine, and
+    // sulphur's faint amber behind that; each a sheet a hair thick, seen as
+    // a filament where the line of sight runs along it, dark between
+    // (ESA/Hubble's heic1520a). The bands were mixed over a thick shell, the
+    // cavity's glow filling it, and read grey-white. Each sheet is strong in
+    // its own places, so a strand is teal here and red there and the two run
+    // side by side only where both are (the palette's own colours a fifth).
+    // (and a second pair behind the first, fainter: the blast's sheet is
+    // rippled, and a ribbon of it seen along its length is a bundle of strands)
+    float hot = nebFront(front, ${VEIL.oxygen.at.toFixed(3)}, ${VEIL.oxygen.k.toFixed(1)}) + ${VEIL.echo.light.toFixed(2)} * nebFront(front, ${(VEIL.oxygen.at + VEIL.echo.at).toFixed(3)}, ${VEIL.oxygen.k.toFixed(1)});
+    float cool = nebFront(front, ${VEIL.hydrogen.at.toFixed(3)}, ${VEIL.hydrogen.k.toFixed(1)}) + ${VEIL.echo.light.toFixed(2)} * nebFront(front, ${(VEIL.hydrogen.at + VEIL.echo.at).toFixed(3)}, ${VEIL.hydrogen.k.toFixed(1)});
+    float cold = nebFront(front, ${VEIL.sulphur.at.toFixed(3)}, ${VEIL.sulphur.k.toFixed(1)});
+    vec3 o3 = mix(c2, vec3(.10,.84,.78), ${VEIL.lines.toFixed(2)});
+    vec3 ha = mix(c1, vec3(.90,.17,.20), ${VEIL.lines.toFixed(2)});
+    vec3 s2 = mix(c0, vec3(1.,.57,.25), ${VEIL.lines.toFixed(2)});
+    emission = o3 * hot * (.6 + .9*smoothstep(-.12,.2,b.y + .5*stream.x))
+             + ha * cool * (.6 + .9*smoothstep(-.12,.2,c.z - b.y + .5*stream.y))
+             + s2 * cold * ${VEIL.sulphur.light.toFixed(2)} * smoothstep(-.05,.3,a.y);
+    emission *= ${VEIL.light.toFixed(2)};
+  }
   // The threads: the gas gathered into sheets of a smooth field, bent by the broad gas.
   vec3 bent = q*${(THREADS.waves * 6.2832).toFixed(3)} + 5.5*a.xyz + 2.2*b.yzx + seed*17.;
   emission *= nebThreads(nebGyroid(bent) + .45*nebGyroid(bent.zxy*2.3+1.7));

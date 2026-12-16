@@ -11,7 +11,9 @@ import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated
 import { EXPANSE, PLANETS, SAMPLE, planetSpecOf, rowSpecOf } from './fixtures/expanse.js';
 
 // Recorded before moving the 13 Expanse worlds to generated terrain.
-const AUTHORED_ORBIT = '758ef9b6';
+// (Recorded again for PR #2947: Hoth's ground palette made near-white for its snow, so its map,
+// coloured from that palette, is whiter; no other world's map moved.)
+const AUTHORED_ORBIT = 'ee171906';
 
 const rows = randomSystems(40, 6).flat();
 const lookup = lookupOf(rows);

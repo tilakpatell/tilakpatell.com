@@ -1,0 +1,3 @@
+# `proofs/Proofs/LightTurn.lean`
+
+`src/lib/three/light/turn.js`’s `turnToward` turns a light’s direction toward its star by a step on the sphere. The turned direction is a unit still and has turned from the old one by the step exactly. With the star at an angle `g`, the angle left is that of `g − k`: it never grows, falls whenever the step is more than nought and there is a way left to go, is nought exactly when the step covers it, and after `n` turns is `max 0 (g − n·k)`, so the light is on its star in `⌈g / k⌉` turns. No direction holds it, which the easing it replaces (a part at a time, then a unit again) could not say: that one stayed a mirror image of the star for good.

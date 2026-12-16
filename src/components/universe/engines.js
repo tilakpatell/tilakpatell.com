@@ -61,7 +61,7 @@
 
 import * as THREE from 'three';
 import { FLICKER_GLSL, exhaustOf, plumeIn } from '../../lib/flight/exhaustSpec';
-import { ENGINE_KINDS, kindOf } from '../../lib/flight/engineKinds';
+import { ENGINE_KINDS, blackbody, kindOf, plumeAt, temperatureAt } from '../../lib/flight/engineKinds';
 import { MOUTH, hazeRadii, thrust } from '../../lib/flight/nozzle';
 import { bankOf } from '../../lib/three/engineBank';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
@@ -93,6 +93,20 @@ export const glowCap = (boost) => ENGINE_CAP.luminance * (1 + BURN.glow * boostO
 // the glow's core, as a share of its colour's brightest channel (FRAG below)
 const CORE = 0.6;
 export const enginePeak = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b + CORE * Math.max(r, g, b);
+
+// A ship's handle on its bank (lib/three/engineBank.js), once its model has one: a model that loads after its
+// handle is made (the RV's, the X-wing's) is looked for again (`seek`) till it has. A banked ship takes no disc
+// across its mouths and no flame unless its kind of engine has a plume (lib/flight/engineKinds.js); a banked kind
+// whose colour is its gas's (the RV's rocket) burns at its gas's temperature, a blackbody's, as long as its kind's
+// plume in the air round it.
+const FLAME_PEAK = 0.9; // (a gas flame's body at its brightest, before it is summed down its length)
+const SEEK = 0.5; // (seconds between looks for a bank not yet found)
+function bind(h, bank) {
+  if (!bank) return;
+  h.bank = bank;
+  if (!h.plumed) h.flame = false;
+  else if (ENGINE_KINDS[kindOf(h.kind)]?.temperature) h.gas = kindOf(h.kind);
+}
 
 const at = (list, r, colour, box = false) => list.map((p) => ({ at: [...p], r, colour, box }));
 
@@ -684,10 +698,8 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       // A ship whose engines are a bank on its own model (lib/three/engineBank.js) takes no disc across its
       // mouths: the glow is on its bells' own faces, and this only tells the bank its thrust. No flame either,
       // unless its kind of engine has a plume (lib/flight/engineKinds.js).
-      const bank = bankOf(object);
-      const plumed = ENGINE_KINDS[kindOf(kind) ?? 'ion']?.plume !== false;
-      if (bank && !plumed) flame = false;
-      const h = { kind, object, bank, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, metres: spec.metres, spool: spec.spool, reach: 1, now: null, kick: 0 };
+      const h = { kind, object, bank: null, gas: null, plumed: ENGINE_KINDS[kindOf(kind) ?? 'ion']?.plume !== false, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, metres: spec.metres, spool: spec.spool, reach: 1, now: null, kick: 0, sought: -Infinity };
+      bind(h, bankOf(object));
       live.add(h);
       return h;
     },
@@ -764,6 +776,10 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         h.kick = Math.max(0, Math.min(1, now.rate.boost / KICK_AT));
         // (how fast the flame is growing, or dying back: its front churns while it grows, and it lifts off its nozzle as it dies)
         h.surge = Math.max(-1, Math.min(1, (now.rate.throttle + now.rate.boost) / KICK_AT));
+        if (!h.bank && at - h.sought > SEEK) {
+          h.sought = at;
+          bind(h, bankOf(o));
+        }
         h.bank?.set(thrust(now.throttle, now.boost) * h.power);
         if (!o.parent || !o.visible || !h.list.length || h.power < 0.01 || (h.bank && !h.flame)) continue;
         // (anywhere up the tree hidden: none of it)
@@ -815,14 +831,24 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
             const r = r0 * (sheet ? 1 : (1 + BURN.wide * now.boost) * Math.min(1.4, Math.sqrt(pl.spread)));
             // (a haze at the exit in its nozzle's own radii, by its drive, the air and the thrust: nozzle.js. Till
             // 2026-12-15 up to 27 radii and three quarters of its ship, a kilometre-long cone behind a Star Destroyer)
-            const length = Math.min(r0 * hazeRadii(h.drive, air, now.throttle, now.boost, h.metres) * h.reach, most) * (e.share ?? 1);
+            const level = thrust(now.throttle, now.boost) * h.power;
+            const radii = h.gas ? (plumeAt(h.gas, air, level)?.length ?? 0) : hazeRadii(h.drive, air, now.throttle, now.boost, h.metres);
+            const length = Math.min(r0 * radii * h.reach, most) * (e.share ?? 1);
             lengths[j] = length;
             m4.compose(p, turn, sc.set(r, r * height, length));
             // (a section of a band: its root along the stern, not square to the ship)
             if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];
             flames.setMatrixAt(nf, m4);
             // (the body past the mouth as bright as the air lets it be: the glow at the mouth is the glow's)
-            flames.setColorAt(nf, fcol.copy(col).multiplyScalar(pl.visible));
+            if (h.gas) {
+              // its gas's colour at this thrust, as bright as the nozzle burns (the glow's peak, kept under the cap)
+              const [br, bg, bb] = blackbody(temperatureAt(h.gas, level));
+              // (never over the film's white however hard it burns: summed down its length, a brighter body clipped to a
+              // round white ball over the nozzle at boost, the owner's RTX 5090; a light that clips to a blob larger
+              // than its source is a fault, the owner’s graphics standard)
+              fcol.setRGB(br, bg, bb).multiplyScalar(Math.min(FLAME_PEAK, enginePeak([col.r, col.g, col.b])) * pl.visible);
+              flames.setColorAt(nf, fcol);
+            } else flames.setColorAt(nf, fcol.copy(col).multiplyScalar(pl.visible));
             const [ragged, tight, diamonds, twist] = style.shape;
             styles.setXYZW(nf, ragged * pl.ragged, sheet ? tight : tight / pl.spread, diamonds * pl.diamonds, twist);
             burns.setXYZW(nf, heat, now.boost, h.surge, now.flow);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRY_COUNT } from '../../data/places';
-import { countWord } from '../travel/PlacesExplorer';
+import { countWord } from '../travel/placeWords';
 import { audioContext } from '../../lib/audio';
 import { useVoiced } from '../../lib/useVoiced';
 import { ABOUT_ME, ABOUT_THE_BRANCH, PER_ROUND, verdict } from './facts';

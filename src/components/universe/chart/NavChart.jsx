@@ -17,7 +17,10 @@ import { areaMarks } from './areaMarks';
 import { GROUPS, groupStates } from './groups';
 import { classOf, widthOf } from './names';
 import ChartTools from './ChartTools';
-import { SOLAR_PLANETS, solarOrbitPath } from '../solarSystem';
+import { SOLAR_BODIES, SOLAR_MINOR, SOLAR_PLANETS, minorOrbitPath, solarOrbitPath } from '../solarSystem';
+import { eclipticAt, longitudeOnMap, onMap, sampleBelt, sampleTrojans } from '../mainBelt';
+import { heliosphereShape, sampleKuiper, sampleScattered } from '../outerSystem';
+import { SUN } from '../layout';
 import { CHART_WORDS } from '../words';
 
 // The nav map's chart (NavMap.jsx keeps the header, the filters and the side
@@ -87,11 +90,35 @@ import { CHART_WORDS } from '../words';
 // a pixel at this scale, so a tilt or hover can reuse the samples.
 let paths;
 let minute;
+// The volumes the Solar System is besides its orbits, as clouds of their bodies' points: the main belt and the
+// Trojans (mainBelt.js), the Kuiper belt and the scattered disc (outerSystem.js), each a few thousand of its orbits'
+// points, seen in three dimensions as the camera tilts; and the heliopause, the bubble's edge, as its loop in the
+// ecliptic and its loop through the poles. Made once, the first time the chart shows the Solar System.
+let volumes = null;
+function solarVolumes() {
+  if (volumes) return volumes;
+  const sun = SUN.at;
+  const jupiter = SOLAR_BODIES.find((b) => b.id === 'jupiter').at;
+  const dots = (orbits) => orbits.map((o) => onMap(eclipticAt(o), sun));
+  const loop = (dir) => Array.from({ length: 97 }, (_, k) => {
+    const d = dir((k / 96) * 2 * Math.PI);
+    return onMap(d.map((v) => v * heliosphereShape(d)), sun);
+  });
+  volumes = {
+    clouds: [
+      { id: 'cloud', tone: 'belt', points: dots([...sampleBelt(2600, 77), ...sampleTrojans(900, 78, longitudeOnMap(jupiter, sun))]) },
+      { id: 'cloud', tone: 'kuiper', points: dots([...sampleKuiper(2400, 79), ...sampleScattered(500, 80)]) },
+    ],
+    loops: [loop((a) => [Math.cos(a), Math.sin(a), 0]), loop((a) => [Math.cos(a), 0, Math.sin(a)])],
+  };
+  return volumes;
+}
+
 function solarTracks(view, frame) {
   const now = Math.floor(SOLAR_PLANETS[0].epoch / 60);
   if (now !== minute) {
     minute = now;
-    paths = SOLAR_PLANETS.map(({ id }) => solarOrbitPath(id));
+    paths = [...SOLAR_PLANETS.map(({ id }) => solarOrbitPath(id)), ...SOLAR_MINOR.map(({ id }) => minorOrbitPath(id))];
   }
   // Zooming in can take the camera inside an orbit. Break the line where
   // it passes behind the eye, so no chord cuts across the visible arc.
@@ -105,6 +132,27 @@ function solarTracks(view, frame) {
         continue;
       }
       if (!arc) tracks.push({ id: 'orbit', points: (arc = []) });
+      arc.push([frame.cx + p.u * frame.r, frame.cy + p.v * frame.r]);
+    }
+  }
+  const { clouds, loops } = solarVolumes();
+  for (const c of clouds) {
+    const points = [];
+    for (const at of c.points) {
+      const p = project(view, at);
+      if (p.seen) points.push([frame.cx + p.u * frame.r, frame.cy + p.v * frame.r]);
+    }
+    tracks.push({ id: 'cloud', tone: c.tone, points });
+  }
+  for (const l of loops) {
+    let arc = null;
+    for (const at of l) {
+      const p = project(view, at);
+      if (!p.seen) {
+        arc = null;
+        continue;
+      }
+      if (!arc) tracks.push({ id: 'heliopause', points: (arc = []) });
       arc.push([frame.cx + p.u * frame.r, frame.cy + p.v * frame.r]);
     }
   }

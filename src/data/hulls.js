@@ -105,6 +105,14 @@ export const HULLS = Object.freeze({
   lightcruiser: row(325, WP('Arquitens-class command cruiser'), 'frigate'),
   moncal: row(1200, WP('MC80 Liberty type Star Cruiser'), 'capital'),
   destroyer: row(1600, ICS, 'capital'),
+  // the other capitals of the galaxy's battles, so every ship that is fought has its length here
+  hammerhead: row(315, WP('Sphyrna-class Hammerhead corvette'), 'frigate'),
+  interdictor: row(600, WP('Immobilizer 418 cruiser'), 'capital'),
+  acclamator: row(752, `${ICS2} (the Acclamator-class assault ship)`, 'capital'),
+  munificent: row(825, WP('Munificent-class star frigate'), 'capital'),
+  providence: row(1088, `${ICS3} (the Invisible Hand)`, 'capital'),
+  venator: row(1137, `${ICS3} (the Venator-class Star Destroyer)`, 'capital'),
+  lucrehulk: row(3170, `${WP('Lucrehulk-class Battleship')} (its diameter, across the ring)`, 'capital'),
 
   // ── Rick and Morty (no published lengths: estimates, from how the show draws each beside its people) ──
   saucer: row(6, 'estimate: a saucer the size of Rick’s cruiser, as the show draws them', 'rick', { cruise: 320, boost: 640 }),

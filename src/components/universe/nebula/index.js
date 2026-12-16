@@ -34,7 +34,7 @@
 // modelViewMatrix, made in doubles, carries them camera-relative). One past
 // the far plane is pulled in along its own direction and shrunk with it.
 //
-// createNebulae({ renderer, tier }) → { group, add(desc) → handle, remove(handle), move(handle, at), update(camera, t), setLevel(step), inside(position) → { id, depth } | null, dispose() }
+// createNebulae({ renderer, tier }) → { group, add(desc) → handle, remove(handle), move(handle, at), update(camera, t), setLevel(step), inside(position) → { id, depth } | null, list() → [{ id, at, r, form }], dispose() }
 //   desc: { id, at: [x, y, z], r, colors: string[], seed, form?: 'cloud' | 'shell' | 'nursery' }
 //   The same id added twice draws once, until each handle is removed; a
 //   stale handle, or anything after dispose(), does nothing. The group goes
@@ -43,7 +43,7 @@
 
 import * as THREE from 'three';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { FORM_INDEX, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { FORM_INDEX, LIGHT_EVERY, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
@@ -58,6 +58,9 @@ const fullColour = (hex) => {
 };
 
 const STAR_WHITE = new THREE.Color(0.85, 0.92, 1);
+// a remnant's dead star: a young neutron star's surface, about a million kelvin, so a point of blue-white light
+// brighter than the young stars round it (the nursery's ionising stars are drawn at [2.2, 2.55, 3.1])
+export const REMNANT_CORE = Object.freeze([2.4, 2.75, 3.4]);
 
 export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const row = nebulaBudget(tier);
@@ -86,7 +89,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     return { geo: g, at };
   };
   const { geo, at: A } = instanced(cap);
-  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1 };
+  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_LIGHT_EVERY: LIGHT_EVERY, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1 };
   // (one set of uniforms, the frame's draw and the slots' both read it; the
   // scene's depth and the slot's size the slots' alone: a frame with no depth
   // of its own reads `farthest`, one texel at the far plane)
@@ -194,6 +197,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   let nextHandle = 1;
   let disposed = false;
   let paced = row; // (the row at the quality step: its near steps alone)
+  let pacedStep = 0;
 
   function add(desc) {
     const d = checkDesc(desc);
@@ -220,7 +224,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // a near cloud's young stars, made the first time it comes near
   const starsOf = (e) => {
     if (e.stars) return e.stars;
-    const sources = e.form === FORM_INDEX.nursery ? nurserySources(e.seed) : null;
+    // (a nursery's and a diffuse cloud's gas are lit from three stars inside them, nursery.js's sources: they are drawn
+    // where they are, and the young stars round them crowd about them; a cloud lit by stars no one could see was a lamp
+    // with no bulb)
+    const sources = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? nurserySources(e.seed) : null;
     e.stars = youngStars(e.desc, row.stars).map((s, i) => {
       const c = STAR_WHITE.clone().lerp(e.colours[s.pal], 0.2).multiplyScalar(s.bright);
       if (sources) {
@@ -230,6 +237,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         const size = core ? Math.max(s.size, e.desc.r * 0.017) : s.size;
         return { at, size, core, colour: core ? [2.2, 2.55, 3.1] : [c.r, c.g, c.b] };
       }
+      // (a remnant's first star is what the supernova left at its middle: a neutron star, a point hotter and bluer than
+      // any star round it, the shell's light its own shock's, never this star's; REMNANT_CORE)
+      if (e.form === FORM_INDEX.shell && i === 0) return { at: [0, 0, 0], size: s.size, core: true, colour: [...REMNANT_CORE] };
       return { at: s.at, size: s.size, colour: [c.r, c.g, c.b] };
     });
     return e.stars;
@@ -306,14 +316,24 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       put('aC1', n, c1.r, c1.g, c1.b);
       put('aC2', n, c2.r, c2.g, c2.b);
       put('aSeed', n, ...e.seed, e.form);
-      const steps = Math.max(stepsAt(detail, paced), Math.round(minimum));
+      // A cloud with a slot is marched at its near steps all the way in, from the 12 radii it takes one to its heart:
+      // a count that grew as the eye came in moved every sample along every ray each time it changed, and the gas's
+      // grain was sliced anew in that frame (the owner: they "flicker as your ship gets close"; 3 to 8 times the
+      // frame's reversals at each change, the Veil on Low, scripts/nebula-approach.mjs and
+      // docs/superpowers/evidence/deep-space/2026-12-16-the-flicker-on-approach.md). No dearer than inside: a march
+      // costs its steps over the pixels the cloud covers, few while it is far. And so its slot's share is one, too
+      // (rules.js's slotShare at the near steps): a slot resized is a frame sampled anew.
+      const steps = slot >= 0 ? paced.nearSteps : Math.max(stepsAt(detail, paced), Math.round(minimum));
       put('aSteps', n, steps, p.scale);
       put('aSlot', n, slot);
       if (slot >= 0) {
         // (the same cloud, alone, for its slot's draw; the more steps it takes, the smaller its slot)
         const one = slots[slot];
         one.used = true;
-        one.share = slotShare(paced, steps);
+        // (one size whatever the pace's step: the pace stepping down near a cloud took the near steps down, and the
+        // slot with them, a target near 4K made again; late frames stepped it again, and back. The RTX 5090 on Ultra:
+        // stalls of up to 2.6 s at the edge and inside, the textures in memory climbing)
+        one.share = slotShare(row, row.nearSteps);
         for (const [name, width] of ATTRIBUTES) {
           one.at[name].array.set(A[name].array.subarray(n * width, (n + 1) * width));
           one.at[name].needsUpdate = true;
@@ -321,7 +341,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       }
       n++;
       if (ionised) nurseryTexture.load();
-      const light = e.form === FORM_INDEX.nursery ? size : 0;
+      const light = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? size : 0;
       if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
         if (!s.core && detail <= 0) break;
@@ -354,6 +374,17 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // in the page (scripts/nebula-check.mjs's `heart` finds where the gas begins on its way in)
   const inside = (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form, seed: e.seed })), position) : lastInside);
   group.userData.inside = inside;
+  // every cloud drawn, a copy of what it was added with (scripts/nebula-sheet.mjs finds each one by it to frame it)
+  const list = () => (disposed ? [] : [...entries.values()].map((e) => ({ id: e.desc.id, at: [...e.desc.at], r: e.desc.r, form: e.desc.form ?? 'cloud' })));
+  group.userData.list = list;
+  // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep); on the group too, so a check in the
+  // page can hold a step and read which one it is drawn at (scripts/nebula-approach.mjs)
+  function setLevel(step) {
+    pacedStep = Number.isFinite(step) ? Math.max(0, Math.floor(step)) : 0;
+    paced = nebulaAtStep(row, pacedStep);
+  }
+  group.userData.setLevel = setLevel;
+  group.userData.level = () => pacedStep;
 
   return {
     group,
@@ -366,10 +397,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     },
     update,
     // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep)
-    setLevel(step) {
-      paced = nebulaAtStep(row, step);
-    },
+    setLevel,
     inside,
+    list,
     dispose() {
       if (disposed) return;
       disposed = true;

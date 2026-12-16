@@ -58,6 +58,7 @@
 //   round it (0 vacuum … 1 sea level; the edge goes as the pressure's square root, as exhaustSpec.js's)
 // blackbody(kelvin) → a blackbody's colour as linear sRGB, its brightest channel 1
 // temperatureAt(kind, thrust) → kelvin at a thrust, or null
+// shimmerAt(kind, air) → the heat shimmer behind its nozzles, 0…1: none in vacuum
 // cooled(kind, seconds) → the glow's share left that long after shutdown (Newton's cooling)
 
 import { SHIPS } from './exhaustSpec.js';
@@ -177,6 +178,12 @@ export function plumeAt(name, air = 0, level = 1) {
   };
 }
 
+// The heat shimmer behind a kind's nozzles in the air round it (0 vacuum … 1 sea level): none in vacuum, its
+// `shimmer.air` at sea level, the pressure's square root between (as the plume's edge)
+export function shimmerAt(name, air = 0) {
+  const s = kind(name).shimmer;
+  return mix(s.vacuum, s.air, Math.sqrt(clamp01(air)));
+}
 export function temperatureAt(name, level) {
   const t = kind(name).temperature;
   if (!t) return null;

@@ -36,7 +36,7 @@ describe('neighbourhoods', () => {
   it('moves each landmark wonder to its neighbourhood, and keeps the rest round the Core', () => {
     for (const w of WONDERS) {
       if (NEIGHBOURHOOD_OF[w.id]) expect(w.at).toEqual(memberAt(w.id));
-      else if (!w.sector && w.kind !== 'portal') expect(Math.hypot(w.at[0], w.at[2]) + reachOf(w)).toBeLessThan(RIM.inner); // (inside the rim)
+      else if (!w.sector && w.kind !== 'portal' && !w.open) expect(Math.hypot(w.at[0], w.at[2]) + reachOf(w)).toBeLessThan(RIM.inner); // (inside the rim)
     }
     // the portal into the Curve stays beside Rick and Morty's world
     expect(dist(WONDERS.find((w) => w.id === 'rmportal').at, POSITIONS.rickmorty)).toBeLessThan(REACH.rickmorty * 3);

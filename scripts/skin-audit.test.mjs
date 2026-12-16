@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audit, compare, faultsOf, KNOWN, sizeOf } from './skin-audit.mjs';
+import { audit, compare, faultsOf, KNOWN, sizeOf, speciesSkinned } from './skin-audit.mjs';
 import { boxUv, cutRes, planOf } from './model-skins.mjs';
 import { sampleClip, segDist, weightsOf } from './auto-rig.mjs';
 import { stretchOf } from './skin-pose-check.mjs';
@@ -8,6 +8,15 @@ const prim = (material, attrs = {}) => ({ indices: 0, material, attributes: { PO
 const base = { accessors: [{ count: 30 }, { count: 30 }], images: [{}], textures: [{ source: 0 }] };
 
 describe('a model’s faults', () => {
+  it('counts a sourced plant’s form skinned only when its species’ index maps every material', () => {
+    const json = { materials: [{ name: 'bark' }, { name: 'leaf' }] };
+    expect(speciesSkinned(json, { materials: { bark: { sizes: [2048] }, leaf: { sizes: [2048] } } })).toBe(true);
+    expect(speciesSkinned(json, { materials: { bark: { sizes: [2048] } } })).toBe(false);
+    expect(speciesSkinned(json, null)).toBe(false);
+    expect(speciesSkinned({ materials: [] }, { materials: {} })).toBe(false);
+    expect(speciesSkinned({ materials: [{ name: 'boulder' }] }, { stones: { boulder: { maps: { _c: [2048, 1024] } } } })).toBe(true);
+    expect(speciesSkinned({ materials: [{ name: 'boulder' }] }, { stones: { boulder: { maps: {} } } })).toBe(false);
+  });
   it('is flat when half its triangles have no colour map, emissive map or vertex colour', () => {
     const json = { ...base, textures: [], images: [], materials: [{}], meshes: [{ primitives: [prim(0, { TEXCOORD_0: 1 })] }] };
     expect(faultsOf(json)).toEqual(['flat']);

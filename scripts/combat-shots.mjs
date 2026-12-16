@@ -34,10 +34,10 @@ for (const level of LEVELS) {
     const said = await page.evaluate(() => {
       const d = window.__universeDebug;
       const u = window.__universe();
-      return { lock: u.lock ?? null, hunters: d.hunters.targets.length, shield: Math.round(d.state.shield), kills: d.state.kills ?? 0 };
+      return { lock: u.lock ?? null, hunters: d.hunters.targets.length, shield: Math.round(d.state.shield), kills: d.state.kills ?? 0, speed: +(d.state.ship?.speed ?? 0).toFixed(1), view: d.state.view };
     });
     row.pictures.push({ name, ...said });
-    console.log(`${name}  lock ${said.lock ?? 'none'}  hunters ${said.hunters}  shields ${said.shield}`);
+    console.log(`${name}  lock ${said.lock ?? 'none'}  hunters ${said.hunters}  shields ${said.shield}  speed ${said.speed}  view ${said.view}`);
   };
   // a frame's time over `secs`, as the page's own frames come
   const frames = (secs) =>
@@ -78,8 +78,25 @@ for (const level of LEVELS) {
     await shoot('before');
     // A: the fight, the guns firing, from behind the ship
     await pack(4);
-    await page.keyboard.down('w');
-    await page.keyboard.down('f');
+    // (the throttle open and the trigger held, written into the map's own held keys each frame: a key pressed on the
+    // page did not reach them on the desktop's run of 2026-12-15, where the ship sat still and was shot down)
+    await page.evaluate(() => {
+      const hold = () => {
+        const k = window.__universeDebug?.state?.keys;
+        if (k && !window.__combatShotsDone) {
+          k.up = true;
+          k.fire = true;
+          // (and under way whatever holds the throttle after a pose: a fight is not flown standing still)
+          const d = window.__universeDebug;
+          if (d.state.ship && d.state.ship.speed < 2) d.state.ship = { ...d.state.ship, speed: 2.6 };
+          // (and never shot down mid-run: on the desktop's first run the ship went at the sixth picture and five of
+          // the eleven were of empty space; the shields are held over a sliver, low enough that hits reach the systems)
+          if (d.state.shield < 8) d.state.shield = 8;
+        }
+        if (!window.__combatShotsDone) requestAnimationFrame(hold);
+      };
+      hold();
+    });
     for (const what of ['closing', 'pass', 'turning', 'fight']) {
       await page.waitForTimeout(1800);
       await shoot(`chase-${what}`);
@@ -104,8 +121,11 @@ for (const level of LEVELS) {
     await page.waitForTimeout(1000);
     row.frames.eight = await frames(SECONDS);
     await shoot('eight');
-    await page.keyboard.up('f');
-    await page.keyboard.up('w');
+    await page.evaluate(() => {
+      window.__combatShotsDone = true;
+      const k = window.__universeDebug.state.keys;
+      k.up = k.fire = false;
+    });
     console.log(`${level}: four ${row.frames.four.p50} ms middle, ${row.frames.four.p95} ms at the 95th; eight ${row.frames.eight.p50} and ${row.frames.eight.p95}`);
   } catch (e) {
     failed++;

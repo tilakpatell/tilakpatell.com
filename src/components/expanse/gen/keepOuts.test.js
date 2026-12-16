@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, SUN, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
-import { sectorAt } from '../../../lib/space/address.js';
+import { SECTOR, sectorAt } from '../../../lib/space/address.js';
 import { HOME_KEEP, KEEP_OUTS, SUN_KEEP, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE } from './seed';
 import { fullSector } from './space';
@@ -164,5 +164,47 @@ describe('keep-outs', () => {
       }
     }
     expect(legacy).toBeGreaterThan(0);
+  });
+});
+
+describe('no generated system stands in what a hand-made place keeps', () => {
+  // (every sector a keep-out could reach into: its sphere, or its ring's whole disc, and the widest claim over)
+  const SECTOR_SIDE = SECTOR;
+  const sectors = new Set();
+  for (const k of KEEP_OUTS) {
+    const R = k.r + (k.ring ?? 0) + 6500;
+    const span = (i) => [Math.floor((k.at[i] - R) / SECTOR_SIDE + 0.5), Math.floor((k.at[i] + R) / SECTOR_SIDE + 0.5)];
+    const [x0, x1] = span(0), [y0, y1] = span(1), [z0, z1] = span(2);
+    for (let sx = x0; sx <= x1; sx++) for (let sy = y0; sy <= y1; sy++) for (let sz = z0; sz <= z1; sz++) sectors.add(`${sx},${sy},${sz}`);
+  }
+
+  it('by its whole claim: its star, its planets, their moons and rings, in every sector a keep-out reaches', () => {
+    let systems = 0;
+    const inside = [];
+    for (const key of sectors) {
+      const [sx, sy, sz] = key.split(',').map(Number);
+      for (const s of fullSector(UNIVERSE, sx, sy, sz, { things: false, extras: false }).systems) {
+        if (s.host) continue; // (a hand-made system's own row)
+        systems++;
+        for (const k of KEEP_OUTS) if (keepGap(k, s.at) < s.claim) inside.push(`${s.id} in ${k.id}'s by ${Math.round(s.claim - keepGap(k, s.at))}`);
+      }
+    }
+    expect(sectors.size).toBeGreaterThanOrEqual(20);
+    expect(systems).toBeGreaterThan(4000);
+    expect(inside).toEqual([]);
+  }, 60_000);
+
+  it('stands E:-1,0:0 off the Sun, which it crowded, and moves no other system of its sector', () => {
+    const sector = fullSector(UNIVERSE, -1, 0, 0, { things: false, extras: false });
+    const first = sector.systems[0];
+    expect(first.id).toBe('E:-1,0:0');
+    // (it stood 8,304 from the Sun, whose keep is 8,000, and reached 3,836 into it)
+    const away = Math.hypot(first.at[0] - SUN.at[0], first.at[1] - SUN.at[1], first.at[2] - SUN.at[2]);
+    expect(away).toBeGreaterThanOrEqual(SUN_KEEP + first.claim);
+    expect(away).toBeLessThan(SUN_KEEP + first.claim + 2);
+    // (and its planets go round it where it stands now)
+    for (const p of first.planets) expect(Math.hypot(p.at[0] - first.at[0], p.at[2] - first.at[2])).toBeLessThanOrEqual(first.claim);
+    // (clear of its neighbours by both their claims)
+    for (const s of sector.systems.slice(1)) expect(Math.hypot(s.at[0] - first.at[0], s.at[1] - first.at[1], s.at[2] - first.at[2])).toBeGreaterThan(s.claim + first.claim);
   });
 });

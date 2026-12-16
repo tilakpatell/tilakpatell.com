@@ -45,6 +45,8 @@ export function spaceEnvironment(renderer, sky, opts) {
 //   make({ light, colour, second }) → a PMREM render target (yours to dispose);
 //     second: { light, colour, strength } a second sun's star, where a system has two (its strength the key's share)
 //   setSky(cube | null, gain), again() → make() with the last options, dispose() }
+//   size: the environment's cube size (fromScene's own 256 unless given: Ultra's map makes it at its probe's 512,
+//   ./skyReflect.js's `pmrem`, so the cube's sharper texels are not blurred back to 256)
 //   joined: true for a scene in the one picture (lib/three/picture.js: the universe map): no painted star
 //   and no fill in what it makes, the sky alone. The key carries the sun, so a star in the environment
 //   is its light twice, and a rough face turned from the sun took it again through the blur; and the
@@ -55,7 +57,7 @@ function tint(mesh, colour, k) {
   if (colour) mesh.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
 }
 
-export function createSpaceEnvironment(renderer, sky, { joined = false } = {}) {
+export function createSpaceEnvironment(renderer, sky, { joined = false, size = 256 } = {}) {
   const env = new THREE.Scene();
   const made = [];
   const add = (geo, mat) => {
@@ -93,7 +95,7 @@ export function createSpaceEnvironment(renderer, sky, { joined = false } = {}) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   return {
     async prime({ frame } = {}) {
-      const SIZE = 256; // (fromScene's own)
+      const SIZE = size; // (the size make() draws at, so what's primed is what it draws with)
       if (typeof pmrem._setSize !== 'function' || typeof pmrem._allocateTargets !== 'function') return;
       let into = null;
       const stage = new THREE.Scene();
@@ -132,7 +134,7 @@ export function createSpaceEnvironment(renderer, sky, { joined = false } = {}) {
         tint(twin, second.colour ?? null, Math.max(0, Math.min(1, second.strength ?? 1)));
         twin.position.copy(second.light).normalize().multiplyScalar(7);
       }
-      return pmrem.fromScene(env, 0.02);
+      return pmrem.fromScene(env, 0.02, 0.1, 100, { size });
     },
     setSky(cube, gain = 1) {
       live.material.uniforms.uSky.value = cube ?? null;

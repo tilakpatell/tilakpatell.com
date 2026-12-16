@@ -45,4 +45,11 @@ describe('the light pool', () => {
     expect(pool.lights.every((l) => l.intensity === 0)).toBe(true);
     expect(parent.children).toHaveLength(4);
   });
+
+  it('never hands a light a colour or a place that is not a number: it goes dark instead', () => {
+    const pool = createLightPool(new THREE.Group(), 2);
+    pool.set([{ candidate: { at: at(1), colour: [NaN, NaN, NaN], strength: 2, reach: 1 }, k: 1 }, { candidate: { at: { x: NaN, y: 0, z: 0 }, colour: '#ffffff', strength: 2, reach: 1 }, k: 1 }]);
+    expect(pool.lights.every((l) => l.intensity === 0)).toBe(true);
+    for (const l of pool.lights) expect(l.color.toArray().every(Number.isFinite)).toBe(true);
+  });
 });

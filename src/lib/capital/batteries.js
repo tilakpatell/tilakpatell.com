@@ -14,6 +14,11 @@
 //   inArc(battery, dir) → bool   whether a direction from the battery (ship frame) is in its arc
 //   canFire(battery, now, { target } = {}) → { ok, why }   'reload' | 'heat' | 'arc' | 'size' | null
 //     target: { dir, small } where given, its direction from the battery and whether it is a fighter
+//     (`small: false`, a ship, is refused to point-defence as 'size'; a gun laid by hand gives a
+//     direction and no `small`, and fires: what its bolt can harm is the bolt's business)
+//   A shot's heat is more than a battery sheds in its own reload (a heavy gun 30 against 24, an ion
+//     gun 36 against 30), so a gun fired as fast as it loads does overheat: a heavy gun after 17
+//     shots, 68 s; held fire is a choice with a cost, as the brief asks of a battery's heat.
 //   fire(battery, now) → battery   the shot taken: heat added, reload started, locked at heatMax
 //   cool(battery, dt) → battery    heat shed at `cool` a second; unlocked once under resume × heatMax
 //   layoutFor(length, { heavy = 6, defence = 4, ion = 2 }) → [battery]
@@ -22,9 +27,9 @@
 //     full turn above. A hull's own table, read from its model, takes over where it has one.
 
 export const KINDS = Object.freeze({
-  heavy: Object.freeze({ speed: 600, reload: 4, heat: 24, cool: 6, heatMax: 100, resume: 0.4, damage: 40, against: 'hull', small: false }),
+  heavy: Object.freeze({ speed: 600, reload: 4, heat: 30, cool: 6, heatMax: 100, resume: 0.4, damage: 40, against: 'hull', small: false }),
   defence: Object.freeze({ speed: 1800, reload: 0.15, heat: 3, cool: 14, heatMax: 100, resume: 0.5, damage: 2, against: 'hull', small: true }),
-  ion: Object.freeze({ speed: 700, reload: 6, heat: 30, cool: 5, heatMax: 100, resume: 0.35, damage: 30, against: 'shields', small: false }),
+  ion: Object.freeze({ speed: 700, reload: 6, heat: 36, cool: 5, heatMax: 100, resume: 0.35, damage: 30, against: 'shields', small: false }),
 });
 
 const TAU = Math.PI * 2;
@@ -50,7 +55,8 @@ export function canFire(battery, now, { target } = {}) {
   if (battery.locked) return { ok: false, why: 'heat' };
   if (now < battery.next) return { ok: false, why: 'reload' };
   if (target) {
-    if (k.small && !target.small) return { ok: false, why: 'size' };
+    // (a gun laid by hand names no target: only a target known to be a ship is too big for point-defence)
+    if (k.small && target.small === false) return { ok: false, why: 'size' };
     if (target.dir && !inArc(battery, target.dir)) return { ok: false, why: 'arc' };
   }
   return { ok: true, why: null };

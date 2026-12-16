@@ -13,8 +13,10 @@
 //     at the kind's speed, carrying the ship's own way
 //   fireByHand(watch, battle, id, dir, mounts) → { ok, why }   the gunner's shot: the player's `fire`
 //     order from where they stand, then the bolt
-//   leadOn(watch, battery, foe, mounts) → { dir, at, t, bears } | null   lib/capital/bolts.js's lead on a
-//     foe from this battery: the way to lay it (ship's frame), where the two meet, the bolt's time
+//   partOf(ship, foe) → index | null   the one of the foe's guns the ship's target names (ship.targetPart,
+//     'gun:<n>'), while that gun still works
+//   leadOn(watch, battery, foe, mounts, part) → { dir, at, t, bears } | null   lib/capital/bolts.js's lead on a
+//     foe (or on one of its guns, `part`) from this battery: the way to lay it (ship's frame), where the two meet, the bolt's time
 //     of flight, and whether that way is inside the arc
 //   bearing: { [battery id]: { bears, heat, locked } }   what each battery last reported: whether it
 //     bears on what it was laid on, and its heat (0 … 1). Kept in place, one object a battery, written
@@ -27,7 +29,7 @@
 
 import { KINDS, inArc } from '../../../lib/capital/batteries';
 import { lead } from '../../../lib/capital/bolts';
-import { foeById, nearest, spawnBolt } from './battle';
+import { foeById, gunAt, gunWorks, nearest, spawnBolt } from './battle';
 import { fromShip, turnFromShip, turnToShip, velocityOf } from './space';
 
 export const SLICE = 3;
@@ -56,15 +58,14 @@ export function boltFrom(watch, battery, dir, mounts) {
 export function fireByHand(watch, battle, id, dir, mounts) {
   const battery = watch.ship().batteries[id];
   if (!battery) return { ok: false, why: 'battery' };
-  // (a point-defence gun laid by hand is laid on fighters: what its bolt can harm is the bolt's own rule)
-  const r = watch.give({ type: 'fire', battery: id, target: { dir, small: KINDS[battery.kind].small } });
+  const r = watch.give({ type: 'fire', battery: id, target: { dir } });
   if (r.ok) spawnBolt(battle, { ...boltFrom(watch, battery, dir, mounts), by: 'ship' });
   return r;
 }
 
-export function leadOn(watch, battery, foe, mounts) {
+export function leadOn(watch, battery, foe, mounts, part = null) {
   const from = fromShip(watch.pose, muzzleOf(battery, mounts));
-  const l = lead(from, { at: foe.at, velocity: foe.velocity }, KINDS[battery.kind].speed, { shooterVelocity: velocityOf(watch.pose, watch.ship().motion) });
+  const l = lead(from, { at: part == null ? foe.at : gunAt(foe, part), velocity: foe.velocity }, KINDS[battery.kind].speed, { shooterVelocity: velocityOf(watch.pose, watch.ship().motion) });
   if (!l) return null;
   const dir = turnToShip(watch.pose, l.aim);
   return { dir, at: l.at, t: l.t, bears: inArc(battery, dir) };
@@ -75,7 +76,13 @@ export function bearingOf(ship, into = {}) {
   return into;
 }
 
-export function shipFire(watch, battle, cursor, { manned = null, mounts = null, slice = SLICE, bearing = null } = {}) {
+export function partOf(ship, foe) {
+  const m = /^gun:(\d+)$/.exec(ship.targetPart ?? '');
+  const i = m ? Number(m[1]) : null;
+  return i != null && foe?.guns?.[i] && gunWorks(foe, i) ? i : null;
+}
+
+export function shipFire(watch, battle, cursor, { manned = null, mounts = null, slice = SLICE, bearing = null, marked = null } = {}) {
   const ship = watch.ship();
   const ids = Object.keys(ship.batteries);
   if (!ids.length) return 0;
@@ -91,12 +98,16 @@ export function shipFire(watch, battle, cursor, { manned = null, mounts = null, 
     }
     if (battery.id === manned) continue;
     const small = KINDS[battery.kind].small;
-    const foe = small ? nearest(battle, eye, (f) => f.small) : target && !target.small ? target : null;
-    const aim = foe ? leadOn(watch, battery, foe, mounts) : null;
+    // (point defence takes the fighter the player has marked first, while it lives; else the nearest)
+    const mark = small && marked ? foeById(battle, marked) : null;
+    const foe = small ? (mark?.small && mark.hull > 0 ? mark : nearest(battle, eye, (f) => f.small)) : target && !target.small ? target : null;
+    // (laid on one of its guns where the command station's target names one)
+    const part = foe && !small ? partOf(ship, foe) : null;
+    const aim = foe ? leadOn(watch, battery, foe, mounts, part) : null;
     if (row) row.bears = Boolean(aim?.bears);
     if (!aim?.bears) continue;
     const r = watch.holder.give({ type: 'fire', by: 'officer', battery: battery.id, target: { dir: aim.dir, small: foe.small } }, watch.now);
-    if (r.ok) spawnBolt(battle, { ...boltFrom(watch, battery, aim.dir, mounts), by: 'ship' });
+    if (r.ok) Object.assign(spawnBolt(battle, { ...boltFrom(watch, battery, aim.dir, mounts), by: 'ship' }), part == null ? null : { part, foe: foe.id });
   }
   return at;
 }

@@ -23,7 +23,7 @@
 // envelope is rules.js's envelope, line for line
 import { MARCH_CORE, MARCH_NEWTON, MID_OUT, VORTEX } from './rules';
 import { NURSERY } from './nursery';
-import { REACH_MID, REACH_SPAN, SHELL_GAPS, WAVES } from './outline';
+import { REACH_MID, REACH_SPAN, SHELL_GAPS, SHELL_SET, WAVES } from './outline';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 import { NATURAL } from './tone';
 
@@ -39,8 +39,12 @@ uniform float uTime;
 // cloud (its noise carried along a slow line, never turned) and the cloud
 // swells and settles by a few per cent, each on its own beat, on the
 // scene's clock, which stands still under reduced motion.
-vec3 nebFlow(vec3 seed) { return vec3(0.011, 0.004, -0.008) * uTime + 0.02 * sin(uTime * vec3(0.05, 0.037, 0.043) + seed * 6.2832); }
-float nebBreath(vec3 seed) { return 1.0 + 0.035 * sin(uTime * 0.21 + seed.x * 6.2832); }
+// A nebula's figure is a function of where in it a point is, and nothing else: its gas is still. It drifted (0.011 of
+// the noise a second) and breathed (its reach 3.5 % in and out), so between two looks seconds apart its knots and gaps
+// were not the same, and flown into it rearranged round the ship (the owner's flicker; the orchestrator, from the RTX
+// 5090: "not the same cloud getting closer"). A real one does not change in a lifetime. (A spiral still turns: nebVortex.)
+vec3 nebFlow(vec3 seed) { return 0.02 * sin(seed * 6.2832); }
+float nebBreath(vec3 seed) { return 1.0; }
 // The spirals (rules.js's vortex, form 3), the one form that turns: a point
 // carried round its eye, the whole turning as one (so nothing smears however
 // long it's watched) and twisted, the more the further in, so its gas lies
@@ -77,7 +81,20 @@ float nebReach(vec3 p, vec3 seed) {
 // A remnant's shell is broken: the blast wave ran into thinner and thicker
 // gas each way, and swept up arcs with gaps between (the Veil's, the Cygnus
 // Loop's), from a second set of the same waves (outline.js's shellArcs).
-float nebArcs(vec3 p, vec3 seed) { return smoothstep(${SHELL_GAPS.from.toFixed(4)}, ${SHELL_GAPS.to.toFixed(4)}, nebReach(p, fract(seed.zxy + ${SHELL_GAPS.turn.toFixed(4)}))); }
+// (a seed's reach averaged over the sky: outline.js's reachMean)
+float nebReachMean(vec3 seed) {
+  vec3 s = 6.2831853 * seed;
+  return ${REACH_MID.toFixed(4)} + ${REACH_SPAN.toFixed(4)} * (${(WAVES[0].weight * Math.sin(WAVES[0].k) / WAVES[0].k).toFixed(6)} * sin(1.7 * s.y) + ${(WAVES[1].weight * Math.sin(WAVES[1].k) / WAVES[1].k).toFixed(6)} * sin(2.3 * s.z) + ${(WAVES[2].weight * Math.sin(WAVES[2].k) / WAVES[2].k).toFixed(6)} * sin(3.1 * s.x) + ${(WAVES[3].weight * Math.sin(WAVES[3].k) / WAVES[3].k).toFixed(6)} * sin(s.y));
+}
+float nebArcs(vec3 p, vec3 seed) {
+  vec3 turned = fract(seed.zxy + ${SHELL_GAPS.turn.toFixed(4)});
+  return smoothstep(${SHELL_GAPS.from.toFixed(4)}, ${SHELL_GAPS.to.toFixed(4)}, nebReach(p, turned) - nebReachMean(turned));
+}
+// (and its sheets at their own depths: outline.js's shellSet)
+float nebSet(vec3 p, vec3 seed) {
+  vec3 turned = fract(seed.yzx + ${SHELL_SET.turn.toFixed(4)});
+  return 1. + ${SHELL_SET.depth.toFixed(4)} * clamp((nebReach(p, turned) - nebReachMean(turned) - ${SHELL_SET.from.toFixed(4)}) / ${(SHELL_SET.to - SHELL_SET.from).toFixed(4)}, 0., 1.);
+}
 
 float nebEnvelope(int form, vec3 p) {
   vec4 f = uForms[form];
@@ -101,7 +118,7 @@ vec3 nebField(int form, vec3 p, vec3 seed, float fine) {
   // the edge broken by the gas itself, so no cloud is a ball; breathing
   // (only ever drawn in, never out past the sphere that's marched: no hard rim)
   // (its own outline; a spiral's in its plane)
-  float env = nebEnvelope(form, p * (1.04 + 0.4 * n.g) / (nebBreath(seed) * nebReach(form < 3 ? p : vec3(p.x, 0.0, p.z), seed)));
+  float env = nebEnvelope(form, p * (form == 1 ? nebSet(p, seed) : 1.) * (1.04 + 0.4 * n.g) / (nebBreath(seed) * nebReach(form < 3 ? p : vec3(p.x, 0.0, p.z), seed)));
   if (form == 1) env *= nebArcs(p, seed);
   if (env <= 0.0) return vec3(0.0);
   float gas = smoothstep(0.35, 0.85, n.r);
@@ -441,6 +458,9 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   // (nursery.js's nebFront: each sample is told the front at the one before)
   nebBefore = 1e9;
   nebThreadWas = 1e9;
+  #ifdef NEB_LIGHT_STEPS
+  nebLitTurn = 0;
+  #endif
   for (int i = 0; i < MAX_STEPS; i++) {
     if (float(i) >= steps || trans < 0.01) break;
     float u = u0 + du * float(i);
@@ -486,7 +506,13 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   light *= uGain;
   #ifdef ASTRA_NURSERY
   if (form <= 2) {
-    light = astraSkyLight(1. - exp(-1.59*light));
+    if (form == 1) {
+      // (a remnant's lines keep their colour up the curve: the shoulder is
+      // taken by the brightest channel and the other two follow it, where a
+      // shoulder a channel squeezed teal and red alike to white)
+      float most = max(light.r, max(light.g, light.b));
+      light = astraSkyLight(light * ((1. - exp(-1.59*most)) / max(most, 1e-5)));
+    } else light = astraSkyLight(1. - exp(-1.59*light));
     // Beyond the detailed march a single filament can light a whole
     // pixel. Reduce its coverage with angular area, including its dust.
     float scale = min(1., ${MID_OUT.toFixed(1)} * vRadius / max(length(vCentre), vRadius));

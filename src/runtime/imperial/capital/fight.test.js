@@ -67,14 +67,50 @@ describe('the fight the tour holds', () => {
     fight.arm(side, { squadron: 0, range: 3000 });
     w.spawn('command');
     fight.nextTarget();
-    const row = fight.bearing['heavy-s1'];
+    const row = fight.bearing['starboard-1'];
     for (let t = 0; t < 6; t += 0.05) {
       w.step(0.05);
       fight.step(0.05);
     }
-    expect(fight.bearing['heavy-s1']).toBe(row);
+    expect(fight.bearing['starboard-1']).toBe(row);
     expect(row.bears).toBe(true);
     expect(row.heat).toBeGreaterThan(0);
-    expect(fight.bearing['heavy-p1'].bears).toBe(false);
+    expect(fight.bearing['port-1'].bears).toBe(false);
+  });
+});
+
+describe('the Star Destroyer lost section by section', () => {
+  it('wears down the hull section its unshielded hits land in, and breaks it once', async () => {
+    const { MOUNTS } = await import('./damageRules');
+    const { fromShip } = await import('./space');
+    const { SECTION_HIT } = await import('./fight');
+    const w = createWatch();
+    const fight = createFight(w);
+    w.holder.hurt('shields', 1000);
+    const events = [];
+    const hits = Math.ceil(1 / SECTION_HIT) + 5;
+    for (let i = 0; i < hits; i++) {
+      fight.battle.bolts.push({ kind: 'heavy', at: fromShip(w.pose, MOUNTS.engines.at), velocity: [0, 0, 1], by: 'foe', aim: 'engines', flown: 0 });
+      fight.step(0.01);
+      events.push(...fight.drain());
+    }
+    const breaks = events.filter((e) => e.type === 'section-break');
+    expect(breaks).toHaveLength(1);
+    expect(fight.hull.broken()).toEqual([breaks[0].id]);
+    expect(breaks[0].at.length).toBeGreaterThan(0);
+    // the engines stand aft: the break is the aft section's
+    expect(breaks[0].id).toBe('section-aft');
+  });
+
+  it('takes nothing off the hull while the shields stand', async () => {
+    const { MOUNTS } = await import('./damageRules');
+    const { fromShip } = await import('./space');
+    const w = createWatch();
+    const fight = createFight(w);
+    for (let i = 0; i < 10; i++) {
+      fight.battle.bolts.push({ kind: 'heavy', at: fromShip(w.pose, MOUNTS.engines.at), velocity: [0, 0, 1], by: 'foe', aim: 'engines', flown: 0 });
+      fight.step(0.01);
+    }
+    for (const s of fight.sections.hull) expect(fight.hull.health(s.id)).toBe(1);
   });
 });

@@ -25,7 +25,7 @@ import { clamp, context, dot, floor, highpModelViewMatrix, instancedBufferAttrib
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { DUST_BOX, flightDust } from './flightDust';
-import { BELT } from './layout';
+import { HOME_BAND } from './layout';
 import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
@@ -40,11 +40,11 @@ const BOULDER = 40;
 // eye's curves, at the type's geometric albedo: docs/superpowers/specs/2026-12-14-asteroids-design.md): two stony (S,
 // Sq), two carbon-dark (C, Ch), a metal-bearing X and a K. An asteroid is nearly grey, and the dark kinds are a
 // quarter as bright as the stony: the orange-browns these were are no rock's colour.
-const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
+export const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
-// ({ inner, outer, height, grow }: the home belt, layout.js's BELT, unless another
+// ({ inner, outer, height, grow }: the home belt, layout.js's HOME_BAND, unless another
 // ring is wanted: the rim at the edge of the map, RIM; `grow` how much bigger its
 // rocks are against the ship, scale.js's ROCK_SCALE, and `count` / grow² of them); `scale`: how many
 // times bigger than the belt's rocks (the rim's are seen from thousands of
@@ -53,7 +53,7 @@ const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67']
 // → [{ x, y, z, sx, sy, sz, rx, ry, rz, shape, tone, tint, r }]: r, how near
 // the ship's way must come to it (a little inside its biggest side: the
 // rocks are lumpy)
-export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
+export function beltRocks({ small = false, band = HOME_BAND, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
   const rand = rng(seed);
   // (a band whose rocks have grown, the home belt's, sows the square of it
   // fewer: the sky they cover and how often a way across meets one as before)
@@ -102,7 +102,7 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // (belt.js's: one hard sun on an airless rock, no sky fill)
 export const BELT_ENV = 0;
 
-export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high' } = {}) {
+export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high' } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = rockMaterial({ tier });
   mat.envMapIntensity = BELT_ENV;

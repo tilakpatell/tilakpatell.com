@@ -25,7 +25,8 @@
 // CHASE.dist behind and above the ship, looking CHASE.tilt down along the
 // nose. A held pose ends the arrival's crossing (arrival/firstMinute.js), so
 // it's measured without one, however long the page took to draw.
-import { BELT, HOME_RADIUS, ORDER, POSITIONS, REACH, RIM, SUN } from './layout';
+import { HOME_RADIUS, ORDER, POSITIONS, REACH, RIM, SUN } from './layout';
+import { orbitOf } from '../../lib/space/milkyway';
 import { UNIVERSE, fullSector, nearestOfKind, orbitAt, stationsOf } from '../expanse/shared/gen';
 import { resolvePlace } from './places/resolve';
 import { parkPlace } from './places/park';
@@ -40,6 +41,9 @@ import { REGION_SPAN, gasNear, regionGas, regionLook } from '../../lib/space/gas
 import { SECTOR } from '../../lib/space/address';
 import { GALAXY_CELL, galaxiesNear } from '../../lib/space/galaxies';
 import { sunFor } from './lighting';
+
+// the main belt's poses' distance from the Sun, in AU (2.4: its density fullest, mainBelt.js)
+export const BELT_AU = 2.4;
 
 export const POSES = {
   overview: { view: 'map', at: [0, SHIP.height, HOME_RADIUS + 1.5], heading: -overviewYaw(ARRIVAL_FRAME, ARRIVAL_FRAME.rect) },
@@ -59,8 +63,9 @@ export const POSES = {
   middleearth: { planet: 'middleearth', dist: 2.4, off: 0 },
   breakingbad: { planet: 'breakingbad', dist: 2.4, off: 0 },
   office: { planet: 'office', dist: 2.4, off: 0 },
-  // in the belt, along it, rocks round the ship
-  belt: { ring: (BELT.inner + BELT.outer) / 2, angle: 2.2, back: 1.6, rise: 0.35 },
+  // in the main belt round the Sun, along it, rocks round the ship: `au` from the Sun, where its density is
+  // fullest along this line (mainBelt.js's densityField: 0.91 of its most at 2.4 AU), level with its middle
+  belt: { au: BELT_AU, angle: 2.2, back: 1.6, rise: 0.35 },
   // as the README's hero: the Maw off to the right, outside its pull
   maw: { out: MAW.reach * 1.35, aside: 0.36, back: 1.6, rise: 0.22 },
   'landing-middleearth': { planet: 'middleearth', dist: 1.6, off: 0, foot: 'middleearth' },
@@ -77,10 +82,11 @@ export const POSES = {
   // the Veil `out` off, on the home side, looking `aside` of it as the
   // Maw's pose does: the cloud a little right of the middle, for the
   // parallax and roll the nebula check measures (scripts/nebula-check.mjs)
-  'veil-side': { nebula: 'veil', out: 20000, aside: 0.105, back: 1.6, rise: 0.3 },
+  // (`out` in its gas's radii: 3.6, where 20,000 was when the Veil was 5,500 across; nebula/size.js)
+  'veil-side': { nebula: 'veil', out: 3.6, aside: 0.105, back: 1.6, rise: 0.3 },
   // falcon-sun from out in the belt, low over its plane: the sun behind the ship, the belt's rocks across
   // it, in the belt's dust (dustLight.js: where the star's glare is strongest)
-  'belt-sun': { sunward: (BELT.inner + BELT.outer) / 2, up: 0.04, back: 1.2, side: 0.2, turn: Math.PI / 4 },
+  'belt-sun': { sunward: orbitOf(BELT_AU), up: 0.04, back: 1.2, side: 0.2, turn: Math.PI / 4 },
 };
 export const POSE_NAMES = Object.keys(POSES);
 // each home station as the autopilot parks at it, the Home one's `station`
@@ -322,7 +328,8 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
     return { name, toward: far, at, heading, ...chase(at, heading, { back: p.back, rise: p.rise, look: positions[far] }) };
   }
   if (name === 'belt') {
-    const at = [p.ring * Math.cos(p.angle), 0, p.ring * Math.sin(p.angle)];
+    const R = orbitOf(p.au);
+    const at = [sun[0] + R * Math.cos(p.angle), sun[1], sun[2] + R * Math.sin(p.angle)];
     // along the ring, the way the rocks go round
     const heading = headingOf([-Math.sin(p.angle), 0, Math.cos(p.angle)]);
     return { name, at, heading, ...chase(at, heading, p) };
@@ -335,8 +342,9 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
       const heading = headingOf(unit([w.at[0] - at[0], 0, w.at[2] - at[2]]));
       return { name, nebula: w.id, at, heading, ...chase(at, heading, { back: p.back, rise: p.rise, look: w.at }) };
     }
-    const at = add(w.at, home, p.out);
-    const look = add(w.at, turnY(home, -Math.PI / 2), p.out * p.aside);
+    const out = p.out * (w.cloud ?? w.r);
+    const at = add(w.at, home, out);
+    const look = add(w.at, turnY(home, -Math.PI / 2), out * p.aside);
     const heading = headingOf(unit(sub(look, at)));
     return { name, nebula: w.id, at, heading, ...chase(at, heading, { back: p.back, rise: p.rise, look }) };
   }

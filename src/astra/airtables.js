@@ -47,6 +47,7 @@
 // scale heights, optical depths are per scale height, and light is relative
 // to a white level surface under the sun at the zenith with no air (the
 // sun's irradiance is pi).
+import {aerosolColumn,aerosolSpectrum} from './aerosol.js'
 const {sqrt,exp,min,max,abs,floor,PI}=Math
 export const AIR_T_W=256,AIR_T_H=64,AIR_MS=32,AIR_E=64
 // Atlas rows: T on rows 0-63, Psi on rows 64-95 (columns 0-31), E on rows
@@ -61,7 +62,8 @@ const clamp01=x=>min(1,max(0,x))
 const smooth=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t)}
 
 // The air of one world. ray: molecular scattering per scale height (Astra's
-// uRay). mie: aerosol optical depth of the column. absorb: a pigment that
+// uRay). mie: aerosol optical depth of the column, in green light; mieTint:
+// a channel's share of it (aerosol.js's spectrum). absorb: a pigment that
 // only absorbs, mixed like the gas. ozone: the column of an absorber layer
 // shaped as a tent, centred `ozoneAt` scale heights up, `ozoneWidth` wide on
 // each side.
@@ -84,26 +86,27 @@ export function airModel(o,isEarth=false){
   const air=o.air||0,ray=o.ray||[0,0,0]
   const H=isEarth?8/o.r:max(air*.10,1e-6)
   const haze=o.world?.haze??(o.map==='mars'?.51:.15)
-  const mie=(.010+.04*haze)*sqrt(max(ray[1],0)/.122)
+  // the measured column (aerosol.js): 0.12 on an Earth-like world
+  const mie=aerosolColumn(haze,ray[1])
   const ozone=o.ozone||(isEarth?[.00975,.0282,.0013]:[0,0,0])
   const star=o.star||o.primary?.star
-  return {H,top:1+air,ray:[...ray],mie,absorb:[...(o.absorb||[0,0,0])],ozone:[...ozone],ozoneAt:3.125,ozoneWidth:1.875,
+  return {H,top:1+air,ray:[...ray],mie,mieTint:[...aerosolSpectrum],absorb:[...(o.absorb||[0,0,0])],ozone:[...ozone],ozoneAt:3.125,ozoneWidth:1.875,
     albedo:isEarth?o.albedo??.3:surfaceAlbedo(o),sunSize:max(.004,o.sunSize||0)}
 }
-export function airModelKey(m){return [m.H,m.top,m.ray,m.mie,m.absorb,m.ozone,m.albedo,Math.round(m.sunSize*200)].join()}
+export function airModelKey(m){return [m.H,m.top,m.ray,m.mie,m.mieTint,m.absorb,m.ozone,m.albedo,Math.round(m.sunSize*200)].join()}
 
 // Mappings between table coordinates in [0,1] and their quantities.
 function psiX(mus){const s=mus+.1;return s>=0?.5+.5*sqrt(min(1,s/1.1)):.5-.5*sqrt(min(1,-s/.5))}
 function psiMus(x){const a=2*x-1;return a>=0?a*a*1.1-.1:-a*a*.5-.1}
 
 export function buildAirTables(model,{samples=96,directions=8,steps=20}={}){
-  const {H,top,ray,mie,absorb,ozone,ozoneAt,ozoneWidth,albedo,sunSize}=model
+  const {H,top,ray,mie,absorb,ozone,ozoneAt,ozoneWidth,albedo,sunSize}=model,tint=model.mieTint||[1,1,1]
   const span=sqrt(top*top-1)
   // Scattering and extinction per radius of path at height h (scale heights).
   const coeff=(h,out)=>{
     const g=exp(-h),a=mie*AIR_AEROSOL*exp(-AIR_AEROSOL*h),t=max(0,1-abs(h-ozoneAt)/ozoneWidth)/ozoneWidth
     for(let k=0;k<3;k++){
-      const s=(ray[k]*g+a)/H
+      const s=(ray[k]*g+a*tint[k])/H
       out[k]=s;out[k+3]=s+(absorb[k]*g+ozone[k]*t)/H
     }
     return out
@@ -225,10 +228,10 @@ export function buildAirTables(model,{samples=96,directions=8,steps=20}={}){
       const qx=p[0]+d[0]*t,qy=p[1]+d[1]*t,qz=p[2]+d[2]*t,q=sqrt(qx*qx+qy*qy+qz*qz),h=max(0,(q-1)/H)
       const mus=(qx*sunDir[0]+qy*sunDir[1]+qz*sunDir[2])/q
       coeff(h,c);sunLight(q,mus,sun);psiAt(q,mus,ps)
-      const g=exp(-h),a=mieNow*AIR_AEROSOL*exp(-AIR_AEROSOL*h),more=extra*AIR_AEROSOL*exp(-AIR_AEROSOL*h)/H
+      const g=exp(-h),a=mie*AIR_AEROSOL*exp(-AIR_AEROSOL*h),more=extra*AIR_AEROSOL*exp(-AIR_AEROSOL*h)/H
       for(let k=0;k<3;k++){
         const e=c[k+3]+more,att=exp(-e*dt)
-        const src=sun[k]*(pR*ray[k]*g+pM*a)/H+ps[k]*(ray[k]*g+a)/H
+        const src=sun[k]*(pR*ray[k]*g+pM*(a*tint[k]+more*H))/H+ps[k]*(ray[k]*g+a*tint[k]+more*H)/H
         L[k]+=tr[k]*(1-att)*src/max(e,1e-12);tr[k]*=att
       }
     }

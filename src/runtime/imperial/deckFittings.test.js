@@ -11,9 +11,10 @@ describe('the new rooms’ fittings', () => {
     expect(fileOf('seat', 'ultra')).toMatch(/\.ultra\.glb$/);
     expect(fileOf('seat', 'nothing listed')).toBe(fileOf('seat', 'high'));
   });
-  it('stands each at its real size: a seat’s back to 1.2 m, a yoke’s grips at 1.08 m, a 0.22 m handset, a 2.7 m capacitor', () => {
+  it('stands each at its real size: a seat 0.56 m wide, a yoke’s grips at 1.08 m, a 0.22 m handset, a 2.7 m capacitor', () => {
     // the models come 1.9 units along their longest side
-    expect(scaleOf('seat', 1.9) * 1.9).toBeCloseTo(1.2);
+    // (the seat's model is 1.08 units wide)
+    expect(scaleOf('seat', 1.08) * 1.08).toBeCloseTo(0.56);
     expect(scaleOf('yoke', 1.9) * 1.9).toBeCloseTo(1.08);
     expect(scaleOf('handset', 1.9) * 1.9).toBeCloseTo(0.22);
     expect(scaleOf('capacitor', 1.9) * 1.9).toBeCloseTo(2.7);

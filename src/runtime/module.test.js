@@ -55,6 +55,9 @@ describe('fromScene', () => {
     expect(r.lost).toHaveBeenCalled();
     w.draw({ dt: 0.016, now: 1000 });
     expect(s.render).toHaveBeenCalledWith(16, 1000);
+    // (a beat nobody sees is said on: the scene steps and may leave its picture out)
+    w.draw({ dt: 0.016, now: 1008, unseen: true });
+    expect(s.render).toHaveBeenLastCalledWith(16, 1008, true);
     expect(w.wants()).toBe(true);
     s.render.mockReturnValue(false);
     w.draw({ dt: 0.016, now: 1016 });

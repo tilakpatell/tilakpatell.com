@@ -25,6 +25,8 @@ import {climateAt} from './climate.js'
 import {eventPower} from './events.js'
 import {applyStorm} from './storms.js'
 import {createWeather} from './weather.js'
+import {createWeatherCover} from './weathercover.js'
+import {lightningAt,lightningRate} from './lightning.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
 import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
@@ -32,10 +34,12 @@ import {createCraft} from './craft.js'
 import {vert,skyFrag,mainFrag} from './shader.js'
 import {createGalaxy} from './galaxy.js'
 import {elevated} from './elevate.js'
-import {createCover,coverLevel,coverMaterials,coverRows,COVER_SIZE,COVER_DEPTH,COVER_ROWS} from './cover.js'
+import {COVER_KINDS,createCover,coverLevel,coverMaterials,coverRows,COVER_SIZE,COVER_DEPTH,COVER_ROWS} from './cover.js'
 import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
+import {fogUniform} from './fog.js'
+import {crystals} from './halo.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -99,11 +103,15 @@ export async function renderer(canvas,host={}){
  for(let k of 'uOtherLight uDustSun uDustPlane uDustTint uDiscEye uSpiral uCloudKey uSector uPc uResidents uLoops uMarshX uMarshY uBackwater uSeaState uSurfaceWind uGiantCells uGiantDynamics uGiantMap uVentChart uVentX uVentY uHotEdge uIceZone uStormTracks uStormPower uStormShape uWeatherPhase uSkyTime uIceDays uWeatherClock uWaveCycle uFlowField uCirrus uPatchOrigin uSoak uUnderfoot uTalusTaps uEruption uContours uOctaves uSpace uGalacticDetail uHabitat uHerbs uSoil uSwell uChop uCirculation uSeaDetail uAnchor uDrift uRelief uFlash uDesert uStress uWeather uRegion uBasinCount uRidgeTaps uContactTaps uNormalTaps uShadowTaps uBasins uDownstream uPlateSite uPlateSpin uPlateCount uReliefPhase uReliefCharacter uReliefGround uReliefPixel uTide uTideAxis uGrove uGroveProjection uGroveShadow uForestNormal uForestFloor uForest uHole uLocalSlope uShift uScale uStars uSky uEye uLight uSource uColor uTint uMapped uKind uSeed uRadius uQuality uExposure uRings uEarth uClimate uCount uParentInfo uParentFrame uParentMap uOthers uPoles uShades uSunSize uDraw uPx uContrast uAir uRay uCloud uTime uNight uMap uRingTex uAirNoise uTerrainNoise uTerrainLo uClearance uDEM uFade uPower uInv uPixel uCover uCoverInfo'.split(' '))u[k]=uniform(0)
  // Elevation 'air': the planet's scattering tables, in the ring's sampler unit.
  const airAtlas=elevated('air')?createAirAtlas(T,gl.capabilities.maxTextureSize):null
+ const snowDrift=elevated('weather')
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
+ if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uFogIce=uniform(new T.Vector2())}
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
+ // Elevation 'landforms': a world's craters, ice tectonics, maria, layered rock and dry lakes (terrain.js's reliefUniforms).
+ if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0));u.uDryland=uniform(new T.Vector4());u.uStrata=uniform(0)}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
@@ -126,6 +134,7 @@ export async function renderer(canvas,host={}){
  const reflectGrove=createBackwater()
  // Elevation 'clouds': the air and cloud march in its own target.
  const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam):null
+ const fogBase={world:null,km:0,at:0}
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
@@ -185,7 +194,7 @@ export async function renderer(canvas,host={}){
  craft.update(v.time,v.thrust,v,{gl,cs,cc,cl,ambient})
  gl.clearDepth();gl.render(cs,cc)
  }
- let grove,thumb,weather,rocks
+ let grove,thumb,weather,rocks,weatherCover
  // The cover elevation's layer array. Its size follows the quality level;
  // a change of level rebuilds it once the level has held for two seconds.
  const coverOn=elevated('cover')
@@ -194,13 +203,15 @@ export async function renderer(canvas,host={}){
  // A world whose block is wrong draws Astra's own six, and says why once.
  const worldCover=new Map(),coverNone={key:'',size:COVER_SIZE,depth:COVER_DEPTH,own:COVER_SIZE.map(()=>0),rows:[]}
  const noRows=Array.from({length:3*COVER_ROWS},()=>new T.Vector4())
+ // (a world that brings no ground of its own draws its kind's, where its kind has one: cover.js's COVER_KINDS)
  function materialsOf(o){
-  if(!o||!o.materials)return coverNone
-  let m=worldCover.get(o.materials)
+  const spec=o&&(o.materials||COVER_KINDS[o.k])
+  if(!spec)return coverNone
+  let m=worldCover.get(spec)
   if(!m){
-   try{m=coverMaterials(o.materials)||coverNone}catch(e){console.warn('Astra: '+e.message);m=coverNone}
+   try{m=coverMaterials(spec)||coverNone}catch(e){console.warn('Astra: '+e.message);m=coverNone}
    if(m!==coverNone){const t=coverRows(m);m.vectors=noRows.map((_,i)=>new T.Vector4(t[4*i],t[4*i+1],t[4*i+2],t[4*i+3]))}
-   worldCover.set(o.materials,m)
+   worldCover.set(spec,m)
   }
   return m
  }
@@ -214,7 +225,7 @@ export async function renderer(canvas,host={}){
    if(!other&&!coverSince)coverSince=performance.now()
    else if(other||performance.now()-coverSince>2000){
     const old=layers,next=old.next=createCover(T,gl,assets,quality,world===coverNone?null:world)
-    next.ready.then(()=>{next.loaded=true;if(layers===old){layers=next;old.texture.dispose()}},()=>{old.next=null;if(o&&o.materials)worldCover.set(o.materials,coverNone);console.warn('Astra: a world\'s ground maps did not load; Astra\'s own are drawn')})
+    next.ready.then(()=>{next.loaded=true;if(layers===old){layers=next;old.texture.dispose()}},()=>{old.next=null;const spec=o&&(o.materials||COVER_KINDS[o.k]);if(spec)worldCover.set(spec,coverNone);console.warn('Astra: a world\'s ground maps did not load; Astra\'s own are drawn')})
     coverSince=0
    }
   }else if(!resize)coverSince=0
@@ -332,11 +343,30 @@ export async function renderer(canvas,host={}){
  // A slow, single cloud illumination pulse. The same event clock is used
  // by the sound system, offset by the sound travel time.
  const charge=(time+(o.seed%47)*.72)%19.3
+ if(snowDrift){
+  // (the 'weather' switch: flashes at random moments at the rain's rate, each a flicker of strokes: lightning.js)
+  const bolt=lightningAt(time,o.seed|0,lightningRate(precip,climate?.temp))
+  v.thunder=bolt.thunder
+  v.flash=v.reduced?0:.56*bolt.flash
+ }else{
  v.thunder=precip>.71&&climate?.temp>7?charge:-1
  v.flash=!v.reduced&&v.thunder>=0?.56*Math.exp(-((charge-1.37)**2)/.038):0
+ }
  if(v.storm){v.flash=v.storm.flash;v.thunder=v.storm.thunder}
  const region=new T.Vector4(),weatherInfo=new T.Vector2()
  if(u.uPrecip)precipUniform(v,o,climate,1,u.uPrecip.value)
+ // Fog on the ground (fog.js). Its base is the ground about the eye, followed
+ // slowly so the layer lies still while the eye crosses rough ground.
+ if(u.uFog){
+  const H=o===earth?8:Math.max((o.air||0)*.10,1e-6)*o.r,groundKm=(eye.length()-1-Math.max(0,v.clearance))*o.r,now=performance.now()
+  if(fogBase.world!==o||!(now-fogBase.at<2000))fogBase.km=groundKm
+  else fogBase.km+=(groundKm-fogBase.km)*(1-Math.exp(-(now-fogBase.at)/20000))
+  fogBase.world=o;fogBase.at=now
+  fogUniform(v,o,climate,weight,H,fogBase.km,u.uFog.value)
+  // Its crystals in deep cold (halo.js): the forecast's temperature, or the place's.
+  const temp=Number.isFinite(v.fog?.temp)?v.fog.temp:climate?.temp
+  u.uFogIce.value.fromArray(crystals(temp))
+ }
  if(climate){
   region.set(climate.snow*weight,climate.jungle*weight,precip,clamp((climate.humidity-.53)*1.8,0,1)*weight)
   weatherInfo.set(((climate.cloud-.41)*.54+precip*.32)*weight,clamp(climate.wind/9,0,2))
@@ -404,11 +434,12 @@ export async function renderer(canvas,host={}){
  else gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
  if(surfaceReady&&o.k===1)drawIcebergs(gl,v)
  if(woods)grove.draw(gl)
- if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
+ if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
- if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5)){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
+ if(snowDrift)v.weatherCover=woods&&surfaceReady?(weatherCover??=createWeatherCover(T)).update(gl,v,grove.scene):null
+ if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
  host.beforeResolve?.(gl,v)

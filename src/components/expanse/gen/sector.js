@@ -42,7 +42,8 @@ import {
   systemSeed,
   weighted,
 } from "./seed";
-import { cultureOf, localFactions, systemAt } from "./systems";
+import { KEEP_OUTS, keepGap } from "./keepOuts";
+import { addBodies, cultureOf, localFactions, systemAt } from "./systems";
 import { WONDERS, factionBand } from "./tables";
 
 export { SECTOR };
@@ -122,6 +123,37 @@ function dart(rng, cx, cz, clear) {
   return null;
 }
 
+// A system of this layer is thrown by its star alone, clear of home and the pocket (keepOuts above), and that
+// is older than the hand-made places' own keep-outs (keepOuts.js: the Sun's, since the home system became the
+// Solar System). So a star could land just outside one with its planets inside it: E:-1,0:0 stood 8,304 from
+// the Sun, whose keep is 8,000, and reached 3,836 into it, and a ship beside the Sun was lit by that star. Such a
+// system is stood off, straight out from what it crowds, by what it needs to clear it with its whole claim. Its
+// dart, its number and its seed are as they were, so no other system of the sector moves and no saved place is
+// renumbered. `near`: how far from a keep-out a star must be for its claim not to matter (the widest claim made,
+// LAW.reach and room over), so no system far from every hand-made place is built to find out.
+const NEAR = 6500;
+const claimOf = (sSeed, ctx) => addBodies({ systems: [systemAt(sSeed, { ...ctx, at: [0, 0, 0] })] }).systems[0].claim;
+export function clearOfPlaces(at, sSeed, ctx, outs = KEEP_OUTS) {
+  let claim = -1;
+  let out = at;
+  // (stood off one, it may meet another: a few turns, each straight out from what it still crowds)
+  for (let turn = 0; turn < 4; turn++) {
+    const k = outs.find((row) => keepGap(row, out) < (claim < 0 ? NEAR : claim));
+    if (!k) return out;
+    if (claim < 0) {
+      claim = claimOf(sSeed, ctx);
+      if (keepGap(k, out) >= claim) continue;
+    }
+    // (from a sphere's middle; from the nearest point of a ring's circle, level with it)
+    const level = Math.hypot(out[0] - k.at[0], out[2] - k.at[2]) || 1;
+    const from = k.ring ? [k.at[0] + ((out[0] - k.at[0]) / level) * k.ring, k.at[1], k.at[2] + ((out[2] - k.at[2]) / level) * k.ring] : k.at;
+    const d = Math.hypot(out[0] - from[0], out[1] - from[1], out[2] - from[2]) || 1;
+    const to = k.r + claim + 1;
+    out = [from[0] + ((out[0] - from[0]) / d) * to, from[1] + ((out[1] - from[1]) / d) * to, from[2] + ((out[2] - from[2]) / d) * to];
+  }
+  return out;
+}
+
 // makeSector's own darts for its systems, and no more of it: the same stream read the same way
 // (the factions' names first, as it draws them), stopped at `most`
 export function legacyLead(universe, sx, sz, most = Infinity, { whole = false } = {}) {
@@ -143,7 +175,10 @@ export function legacyLead(universe, sx, sz, most = Infinity, { whole = false } 
     clear.push({ at, r: GAP });
     const i = out.length;
     const sSeed = systemSeed(seed, i);
-    out.push(whole ? systemAt(sSeed, { id, i, at, d, band, local, pocket: universe !== UNIVERSE }) : { i, at, seed: sSeed });
+    const ctx = { id, i, d, band, local, pocket: universe !== UNIVERSE };
+    // (the dart kept for the darts after it; the system stood clear of the hand-made places)
+    const stood = clearOfPlaces(at, sSeed, ctx);
+    out.push(whole ? systemAt(sSeed, { ...ctx, at: stood }) : { i, at: stood, seed: sSeed });
   }
   return out;
 }
@@ -183,9 +218,9 @@ export function makeSector(universe, sx, sz) {
     at[1] = range(rng, -500, 500);
     clear.push({ at, r: GAP });
     const i2 = sector.systems.length;
-    sector.systems.push(
-      systemAt(systemSeed(seed, i2), { id, i: i2, at, d, band, local, pocket: universe !== UNIVERSE }),
-    );
+    const ctx = { id, i: i2, d, band, local, pocket: universe !== UNIVERSE };
+    // (the dart kept for the darts after it; the system stood clear of the hand-made places: clearOfPlaces)
+    sector.systems.push(systemAt(systemSeed(seed, i2), { ...ctx, at: clearOfPlaces(at, systemSeed(seed, i2), ctx) }));
   }
 
   // the wonders, clear of every system and beacon

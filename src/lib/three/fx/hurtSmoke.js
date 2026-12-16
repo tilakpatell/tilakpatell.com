@@ -36,7 +36,7 @@
 //   forget(key): that ship gone (its puffs stay, and thin out where they are)
 //   step(dt, camera): ages, moves and sorts the puffs; draws them
 //   clear(), dispose(), count (puffs alive), mesh }
-// Points are in `parent`'s space.
+// Points are in `parent`'s space; the mesh sits at the eye and its puffs are drawn about it.
 
 import * as THREE from 'three';
 import { OUT, SITES, SYSTEMS, carried, costOf, grow, heatAt, smokeOf, thin } from './hurtLook';
@@ -175,7 +175,7 @@ export function createHurtSmoke(parent, { level = 'high' } = {}) {
   const cost = costOf(level);
   const N = cost.puffs;
   // the puffs, as rows: where, how fast, how old, how long, how big, how thick, how dark, how hot, seed
-  const pos = new Float32Array(N * 3);
+  const pos = new Float64Array(N * 3); // (doubles: the map's places are far out, a float's step there is wider than a puff)
   const vel = new Float32Array(N * 3);
   const age = new Float32Array(N);
   const life = new Float32Array(N).fill(-1);
@@ -323,6 +323,9 @@ export function createHurtSmoke(parent, { level = 'high' } = {}) {
         live++;
       }
       mesh.visible = live > 0;
+      // drawn about an anchor at the eye (or the first puff), so the GPU's floats hold only what is near it
+      if (!camera && live) eye.set(pos[order[0] * 3], pos[order[0] * 3 + 1], pos[order[0] * 3 + 2]);
+      mesh.position.copy(eye);
       geo.instanceCount = live;
       if (!live) return false;
       // far to near, so the near puffs lie over the far
@@ -332,9 +335,9 @@ export function createHurtSmoke(parent, { level = 'high' } = {}) {
       for (let j = 0; j < live; j++) {
         const i = sorted[j];
         const t = age[i] / life[i];
-        P[j * 4] = pos[i * 3];
-        P[j * 4 + 1] = pos[i * 3 + 1];
-        P[j * 4 + 2] = pos[i * 3 + 2];
+        P[j * 4] = pos[i * 3] - eye.x;
+        P[j * 4 + 1] = pos[i * 3 + 1] - eye.y;
+        P[j * 4 + 2] = pos[i * 3 + 2] - eye.z;
         P[j * 4 + 3] = r0[i] * grow(t);
         L[j * 4] = dens[i] * thin(t, age[i]);
         // a burning puff is lighter while it burns (the fire is its colour), sooty after
