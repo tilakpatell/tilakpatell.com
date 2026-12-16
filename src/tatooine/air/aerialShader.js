@@ -2,7 +2,7 @@
 // three.js material after its lighting and before the tone map. The uniforms
 // are shared with the sky (light.js keeps them current), so the ground, the
 // rocks and the sky always see the same air.
-import { DUST_SCALE_HEIGHT, RAYLEIGH_SCALE_HEIGHT, SECOND_DUST } from '../sky/air.js'
+import { DUST_SCALE_HEIGHT, RAYLEIGH_SCALE_HEIGHT } from '../sky/air.js'
 
 const f = (x) => (Number.isInteger(x) ? `${x}.0` : String(x))
 
@@ -14,6 +14,7 @@ uniform float tAirG;
 uniform vec3 tAirSunDir[5];
 uniform vec3 tAirSunLight[5]; // colour × illuminance at the ground, pre-exposed: two suns, three moons
 uniform vec3 tAirSecond;      // the secondary source, pre-exposed
+uniform float tAirSecondDust; // air.js's secondDust
 varying vec3 vTatWorld;
 vec3 tatooineAir(vec3 color, vec3 worldPos) {
   vec3 v = worldPos - cameraPosition;
@@ -24,7 +25,7 @@ vec3 tatooineAir(vec3 color, vec3 worldPos) {
   float rm = exp(-h / ${f(RAYLEIGH_SCALE_HEIGHT)});
   float rd = exp(-h / ${f(DUST_SCALE_HEIGHT)});
   vec3 sigma = tAirRayleigh * rm + (tAirDustScatter + tAirDustAbsorb) * rd;
-  vec3 s = tAirSecond * (tAirRayleigh * rm + ${f(SECOND_DUST)} * tAirDustScatter * rd);
+  vec3 s = tAirSecond * (tAirRayleigh * rm + tAirSecondDust * tAirDustScatter * rd);
   float g2 = tAirG * tAirG;
   for (int i = 0; i < 5; i++) {
     if (tAirSunDir[i].y < -0.05) continue;
@@ -48,6 +49,7 @@ export function aerialUniforms(THREE) {
     tAirSunDir: { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 1, 0)) },
     tAirSunLight: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) },
     tAirSecond: { value: new THREE.Vector3() },
+    tAirSecondDust: { value: 0.3 },
     tSalt: { value: 0 }, // dust.js's saltation, 0..1
     tWind: { value: new THREE.Vector2(1, 0) }, // the wind's direction over the ground (x, z)
     tTime: { value: 0 },

@@ -9,7 +9,7 @@
 //   light.heat.shimmer: the heat shimmer's strength for the composer's pass (air/shimmer.js)
 import * as THREE from 'three'
 import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
-import { coefficientsRGB } from './air.js'
+import { coefficientsRGB, secondDust } from './air.js'
 import { blackbodyColor } from './spectrum.js'
 import { adaptEV, nightVision, preExposure } from './exposure.js'
 import { levelOf } from './quality.js'
@@ -61,6 +61,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     uSunDir: { value: Array.from({ length: SOURCES }, () => new THREE.Vector3(0, -1, 0)) },
     uSunRGB: { value: Array.from({ length: SOURCES }, () => new THREE.Vector3()) },
     uSecond: { value: new THREE.Vector3() },
+    uSecondDust: { value: 0.3 },
     uSteps: { value: level.steps },
     uHeight: { value: 2 },
   }
@@ -175,6 +176,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     aerial.tAirDustScatter.value.fromArray(k.dustScatter)
     aerial.tAirDustAbsorb.value.fromArray(k.dustAbsorb)
     aerial.tAirG.value = s.air.g
+    airUniforms.uSecondDust.value = secondDust(s.air)
+    aerial.tAirSecondDust.value = airUniforms.uSecondDust.value
     const second = s.second.map((c, j) => c * WHITE[j])
     // the far sand below the horizon: lit by the suns and the sky
     const sand = [0, 1, 2].map((j) => ((s.illuminance.directRgb[j] + s.illuminance.skyRgb[j]) * SAND_ALBEDO[j] * WHITE[j]) / Math.PI)

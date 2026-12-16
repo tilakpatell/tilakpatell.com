@@ -42,11 +42,14 @@ export function secondarySource(params) {
 }
 
 /**
- * The share of the dust's scattering the secondary source feeds: the dust's
- * scattering is mostly forward and single, a clear sky's higher orders mostly
- * molecular, so the secondary light is weighted toward the blue.
+ * The share of the dust's scattering the secondary source feeds. In a clear sky
+ * the dust scatters mostly forward and once, and the higher orders are mostly
+ * molecular (weighted toward the blue); as the dust thickens its own higher
+ * orders take over, until a dusty overcast is a pale, nearly even glow.
  */
-export const SECOND_DUST = 0.3
+export function secondDust(params) {
+  return 0.3 + 0.7 * (1 - Math.exp(-params.aod / 0.8))
+}
 
 /** The secondary source from the direct sun alone: a first guess, before the sky's own light is known. */
 export function defaultSecond(suns, params) {
@@ -239,6 +242,7 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, second
   const at = (i) => len * (i / steps) ** 2
   const out = [0, 0, 0]
   const second = given ?? defaultSecond(suns, params)
+  const wDust = secondDust(params)
   let depthM = 0
   let depthD = 0
   let depthO = 0
@@ -251,7 +255,7 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, second
     const rp = Math.hypot(p[0], p[1], p[2])
     const [a, b, z] = densities(rp - PLANET_RADIUS)
     const up = [p[0] / rp, p[1] / rp, p[2] / rp]
-    const src = [0, 1, 2].map((c) => second[c] * (k.rayleigh[c] * a + SECOND_DUST * k.dustScatter[c] * b))
+    const src = [0, 1, 2].map((c) => second[c] * (k.rayleigh[c] * a + wDust * k.dustScatter[c] * b))
     for (const sun of suns) {
       const muS = dot(up, sun.direction)
       const toSun = opticalDepths(rp - PLANET_RADIUS, muS)

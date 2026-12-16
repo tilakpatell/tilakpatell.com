@@ -6,10 +6,15 @@ describe('the weather', () => {
     expect(weatherAt(1_800_000_000, 's')).toEqual(weatherAt(1_800_000_000, 's'))
   })
 
-  it('is mostly clear, with a pale blue desert haze', () => {
-    let clear = 0
-    for (let h = 0; h < 2000; h += 1) if (weatherAt(h * 3600, 'tatooine').aod < 0.4) clear++
-    expect(clear / 2000).toBeGreaterThan(0.75)
+  it('is mostly clear, some days hazy and a few overcast with dust', () => {
+    const kinds = { clear: 0, haze: 0, overcast: 0, storm: 0 }
+    for (let h = 0; h < 23 * 400; h += 23) kinds[weatherAt((h + 12) * 3600, 'tatooine').kind]++
+    expect(kinds.clear / 400).toBeGreaterThan(0.5)
+    expect(kinds.haze).toBeGreaterThan(40)
+    expect(kinds.overcast).toBeGreaterThan(15)
+    const clear = weatherAt(0, 'x', { kind: 'clear', storm: 0 })
+    expect(clear.aod).toBeLessThan(0.4)
+    expect(weatherAt(0, 'x', { kind: 'overcast', storm: 0 }).aod).toBeGreaterThan(2)
   })
 
   it('has sandstorms now and then, which ramp in and out and bury the sun', () => {

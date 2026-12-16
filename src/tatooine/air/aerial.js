@@ -4,7 +4,7 @@
 // single-scattering integral has a closed form: L = L0·T + S/σ·(1 − T), with
 // σ the extinction, T = exp(−σd), and S the light scattered toward the eye per
 // metre. The shader (aerialShader.js) is the same formula. Pure; no three.js.
-import { coefficientsRGB, densities, miePhase, rayleighPhase, SECOND_DUST } from '../sky/air.js'
+import { coefficientsRGB, densities, miePhase, rayleighPhase, secondDust } from '../sky/air.js'
 
 /**
  * @param {number[]} color the thing's radiance (any units, the same as the lights')
@@ -21,7 +21,7 @@ export function aerial(color, distance, view, o) {
   const tr = []
   for (let c = 0; c < 3; c++) {
     const sigma = k.rayleigh[c] * rm + (k.dustScatter[c] + k.dustAbsorb[c]) * rd
-    let s = o.second[c] * (k.rayleigh[c] * rm + SECOND_DUST * k.dustScatter[c] * rd)
+    let s = o.second[c] * (k.rayleigh[c] * rm + secondDust(o.air) * k.dustScatter[c] * rd)
     for (const sun of o.suns) {
       if (sun.direction[1] < -0.05) continue
       const cos = view[0] * sun.direction[0] + view[1] * sun.direction[1] + view[2] * sun.direction[2]

@@ -21,6 +21,8 @@ const SHOTS = [
   { name: 'low-sun', q: `moment=low&view=sunset` },
   { name: 'binary-sunset', q: `moment=sunset&view=tele` },
   { name: 'binary-sunset-wide', q: `moment=sunset&view=sunset` },
+  { name: 'haze', q: `moment=low&view=ground&kind=haze` },
+  { name: 'overcast', q: `moment=noon&view=ground&kind=overcast` },
   { name: 'sandstorm', q: `moment=noon&view=ground&storm=0.6` },
   { name: 'moonlit-night', q: `hour=0.5&view=sky`, t: 1800248400 },
   { name: 'dust-devil', q: `hour=14&view=devil`, t: 1800007680 },
@@ -36,7 +38,7 @@ const page = await browser.newPage({ viewport: { width: w, height: h } });
 const report = [];
 for (const shot of SHOTS) {
   for (const level of LEVELS) {
-    const storm = shot.q.includes('storm=') ? '' : '&storm=0';
+    const storm = (shot.q.includes('storm=') ? '' : '&storm=0') + (shot.q.includes('kind=') ? '' : '&kind=clear');
     const url = `${base}/scripts/tatooine/sky/standin.html?${shot.q}&quality=${level}${storm}&t=${shot.t ?? T}`;
     await page.goto(url);
     await page.waitForFunction(() => window.__tatooineSky__?.ready, null, { timeout: 300000 });

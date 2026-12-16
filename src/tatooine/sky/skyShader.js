@@ -4,7 +4,7 @@
 // reads it and draws each sun's disc with its limb darkened. GLSL for three's
 // WebGLRenderer, which the Tatooine scene uses. Values in the table are
 // radiance in units of LUT_UNIT cd/m², so a half float never clips.
-import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, OZONE_HALF_WIDTH, OZONE_PEAK, PLANET_RADIUS, RAYLEIGH_SCALE_HEIGHT, SECOND_DUST } from './air.js'
+import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, OZONE_HALF_WIDTH, OZONE_PEAK, PLANET_RADIUS, RAYLEIGH_SCALE_HEIGHT } from './air.js'
 
 /** One table texel holds radiance / LUT_UNIT. */
 export const LUT_UNIT = 1e4
@@ -30,6 +30,7 @@ uniform float uG;
 uniform vec3 uSunDir[${SOURCES}];
 uniform vec3 uSunRGB[${SOURCES}];
 uniform vec3 uSecond;
+uniform float uSecondDust;  // air.js's secondDust
 
 float toTop(float r, float mu) {
   float d = r * r * (mu * mu - 1.0) + TOP_R * TOP_R;
@@ -102,7 +103,7 @@ vec3 skyRadiance(vec3 view, float h0, int steps, out float pathT) {
     vec3 p = vec3(0.0, r0, 0.0) + view * t;
     float rp = length(p);
     vec3 d = densities(rp - PLANET_R);
-    vec3 src = uSecond * (uRayleigh * d.x + ${f(SECOND_DUST)} * uDustScatter * d.y);
+    vec3 src = uSecond * (uRayleigh * d.x + uSecondDust * uDustScatter * d.y);
     vec3 up = p / rp;
     for (int s = 0; s < ${SOURCES}; s++) {
       if (uSunRGB[s].g <= 0.0) continue;

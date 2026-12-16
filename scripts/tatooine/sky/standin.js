@@ -2,7 +2,7 @@
 // lands: rolling sand and a few rounded casters under the real sky and suns.
 // Dev only (Vite serves it at /scripts/tatooine/sky/standin.html); never built.
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
-//   ?t=<seconds> the shared instant    ?storm=0..1    ?quality=ultra|high|mid|low
+//   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
 //   ?view=ground|sunset|high|tele|sky|devil the camera (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
@@ -24,7 +24,7 @@ const moments = (() => {
   const k = keyHours(t.day, t.yearFraction)
   return { noon: k.noon, low: k.lowSun, sunset: k.binarySunset }
 })()
-const pin = { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm') }
+const pin = { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm'), kind: q.get('kind') ?? undefined }
 const quality = q.get('quality') ?? 'high'
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })

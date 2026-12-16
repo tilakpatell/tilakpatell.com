@@ -14,7 +14,7 @@ describe('the sky at an instant', () => {
   })
 
   it('at noon is blinding, metered near EV 15 to 16, with the sky a tenth or so of the light', () => {
-    const s = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0 })
+    const s = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0, kind: 'clear' })
     expect(s.ev100).toBeGreaterThan(14.8)
     expect(s.ev100).toBeLessThan(16.3)
     expect(s.illuminance.sky / s.illuminance.total).toBeGreaterThan(0.06)
@@ -22,13 +22,13 @@ describe('the sky at an instant', () => {
   })
 
   it('gives two suns of different colour at the ground, Tatoo II the warmer and weaker', () => {
-    const [one, two] = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0 }).suns
+    const [one, two] = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0, kind: 'clear' }).suns
     expect(two.color[2] / two.color[0]).toBeLessThan(one.color[2] / one.color[0])
     expect(two.illuminance).toBeLessThan(one.illuminance * 0.5)
   })
 
   it('at the binary sunset has both suns low and deep orange, and Tatoo II at the horizon', () => {
-    const s = tatooineSky(T, 'tatooine', { hour: sunsetHour(), storm: 0 })
+    const s = tatooineSky(T, 'tatooine', { hour: sunsetHour(), storm: 0, kind: 'clear' })
     const [one, two] = s.suns
     expect(two.elevationDeg).toBeGreaterThan(0.5)
     expect(two.elevationDeg).toBeLessThan(1.5)
@@ -39,14 +39,14 @@ describe('the sky at an instant', () => {
   })
 
   it('a sandstorm buries the suns and drops the light', () => {
-    const clear = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0 })
+    const clear = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0, kind: 'clear' })
     const storm = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 1 })
     expect(storm.suns[0].illuminance).toBeLessThan(clear.suns[0].illuminance * 0.1)
     expect(storm.ev100).toBeLessThan(clear.ev100 - 1)
   })
 
   it('at midnight is dark', () => {
-    const s = tatooineSky(T, 'tatooine', { hour: 0, storm: 0 })
+    const s = tatooineSky(T, 'tatooine', { hour: 0, storm: 0, kind: 'clear' })
     expect(s.illuminance.total).toBeLessThan(1)
   })
 })
@@ -54,13 +54,13 @@ describe('the sky at an instant', () => {
 describe('the camera meter', () => {
   it('at noon, looking over the sand, agrees with the incident meter within a stop and a quarter', async () => {
     const { meterView } = await import('./state.js')
-    const s = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0 })
+    const s = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0, kind: 'clear' })
     expect(Math.abs(meterView(s, [0, -0.1, -0.995]) - s.ev100)).toBeLessThan(1.25)
   })
 
   it('at the binary sunset, looking into the suns, exposes for the sky (two stops or more under incident)', async () => {
     const { meterView } = await import('./state.js')
-    const s = tatooineSky(T, 'tatooine', { hour: sunsetHour(), storm: 0 })
+    const s = tatooineSky(T, 'tatooine', { hour: sunsetHour(), storm: 0, kind: 'clear' })
     const toward = s.suns[0].direction
     const f = [toward[0], 0.05, toward[2]]
     const l = Math.hypot(...f)
