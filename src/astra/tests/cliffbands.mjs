@@ -69,5 +69,7 @@ test('the GLSL is the same rules: its numbers are these, its names are its own, 
   assert.ok(declared.includes('cbBands'))
   for(const name of declared)assert.ok(name.startsWith('cb'),name)
   assert.doesNotMatch(cliffBandsGLSL,/sampler|texture/)
+  // (no name GLSL ES 3.0 keeps for itself: `patch` is one, and a shader that uses it does not compile)
+  assert.doesNotMatch(cliffBandsGLSL.replace(/\/\/.*$/gm,''),/\b(patch|sample|filter|input|output|common|partition|active|resource|subroutine|noperspective|superp)\b/)
   assert.equal(cliffBandsGLSL.split('{').length,cliffBandsGLSL.split('}').length)
 })
