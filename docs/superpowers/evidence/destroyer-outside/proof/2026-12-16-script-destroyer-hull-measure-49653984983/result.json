@@ -1,0 +1,114 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T08:45:20.761Z",
+ "minutes": 1.8,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49653984983",
+ "commit": "72358c626a000a5d587fe4e0015222f4e5812fbc",
+ "plan": {
+  "ref": "claude/hull-viewer-level",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "destroyer-outside",
+  "pr": true,
+  "script": {
+   "name": "destroyer-hull-measure",
+   "file": "scripts/destroyer-hull-measure.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [
+    "--quality",
+    "ultra"
+   ],
+   "env": {
+    "W": "3840",
+    "H": "2160"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 1929
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\destroyer-hull-measure.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "star-destroyer-against-ultra.jpg",
+   "bytes": 229464,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-below-ultra.jpg",
+   "bytes": 119880,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-engines-ultra.jpg",
+   "bytes": 242658,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-plates-ultra.jpg",
+   "bytes": 296822,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-shadow-ultra.jpg",
+   "bytes": 233344,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-side-ultra.jpg",
+   "bytes": 223462,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-sun-ultra-hull-hidden.jpg",
+   "bytes": 79104,
+   "blank": false
+  },
+  {
+   "file": "star-destroyer-sun-ultra.jpg",
+   "bytes": 136952,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 1929,
+  "vramFreeStartMb": 30678,
+  "vramPeakMb": 9817,
+  "hostFreeMinMb": 101029,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 9861,
+  "adapterSharedPeakMb": 3139,
+  "browserDedicatedPeakMb": 7571,
+  "browserSharedPeakMb": 2938,
+  "vramAddedMb": 7888,
+  "hostUsedMb": 93076
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
