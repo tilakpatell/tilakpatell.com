@@ -3,7 +3,7 @@ import { CONTACT, bodyRadius, closingSpeed, contact, keptSpeed, knock, shotRadiu
 
 describe('contact', () => {
   it('is a glance under soft and a ram from it', () => {
-    expect(contact(1.29, 0.3)).toEqual({ kind: 'glance', damage: 0, punch: 0, keep: CONTACT.glance, push: shove(1.29, 0.3) });
+    expect(contact(1.29, 0.3)).toEqual({ kind: 'glance', damage: 0, punch: 0, keep: CONTACT.glance, push: shove(1.29, 0.3), wreck: false });
     const r = contact(1.31, 0.3);
     expect(r.kind).toBe('ram');
     expect(r.keep).toBe(CONTACT.slow);
@@ -19,6 +19,13 @@ describe('contact', () => {
     expect(contact(14, 0.3).punch).toBe(3);
     expect(contact(30, 0.3).punch).toBe(CONTACT.punchMost);
   });
+  it('wrecks a fighter met head on: past `wreck` closing speed, a ship no longer than `wreckSize` is destroyed outright', () => {
+    expect(contact(CONTACT.wreck, 0.3).wreck).toBe(true);
+    expect(contact(CONTACT.wreck - 0.1, 0.3).wreck).toBe(false);
+    expect(contact(30, CONTACT.wreckSize + 0.1).wreck).toBe(false); // (a bigger ship takes it as hits)
+    expect(contact(1, 0.3).wreck).toBe(false); // (a glance never)
+  });
+
   it('bodyRadius is tighter than a laser’s hit radius', () => {
     expect(bodyRadius(0.3)).toBeCloseTo(0.23, 5);
   });
