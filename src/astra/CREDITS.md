@@ -9,6 +9,14 @@
 
 - Iceberg shape and coloring draw on the [Canadian Ice Service MANICE classification](https://ice-glaces.ec.gc.ca/content_contenu/ice_codes/manicebackup/CHAPTER2.pdf) and [NSIDC glacier facts](https://nsidc.org/learn/parts-cryosphere/glaciers/glacier-quick-facts).
 
+## Landform stamps
+
+The landform presets (`src/astra/stamps/`) are cut from real elevation, cleaned into normalised stamps by `scripts/stamps/fetch.py` and `scripts/stamps/build.mjs` (`scripts/stamps/recipes.json` lists each place and its window). Each stamp is scaled, turned and eroded again by the bake, so no world shows the place itself.
+
+- **Earth** (the Grand Canyon, Crater Lake, Mount Fuji, Sognefjord) · [Copernicus DEM GLO-90](https://doi.org/10.5270/ESA-c5d3d65) via the [AWS Open Data Registry](https://registry.opendata.aws/copernicus-dem/). © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Used under the Copernicus DEM licence, on the same terms as the Everest massif above.
+- **Mars** (Olympus Mons) · Smith, D. E., et al., Mars Global Surveyor Laser Altimeter Mission Experiment Gridded Data Record, MGS-M-MOLA-5-MEGDR-L3-V1.0, NASA Planetary Data System, 2003, 128 pixels a degree, via [PDS Geosciences](https://pds-geosciences.wustl.edu/missions/mgs/megdr.html). Public domain (NASA).
+- **The Moon** (Tycho) · Smith, D. E., et al., LRO Lunar Orbiter Laser Altimeter Gridded Data Record, LRO-L-LOLA-4-GDR-V1.0, NASA Planetary Data System, 64 pixels a degree, via [PDS Geosciences](https://pds-geosciences.wustl.edu/missions/lro/lola.htm). Public domain (NASA).
+
 ## Sky and black hole models
 
 - Astra matches HYG entries to archive hosts and models fictional planetary systems for unmatched stars. Magnitudes, colors and positions inform the near-Sun sky. The remote star fields, dust distributions and galactic structure are generated. Planet brightness draws on [JPL planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html) and the [Lambert phase function](https://academic.oup.com/mnras/article/436/2/1215/1125472).

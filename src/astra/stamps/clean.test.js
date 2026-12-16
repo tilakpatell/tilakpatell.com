@@ -48,6 +48,22 @@ describe('cleaning a stamp', () => {
     // the cone ends at r 0.6, so its mask falls off well inside the square's corner
     expect(s.mask[6 * 64 + 6]).toBeLessThan(40)
   })
+  it('fills the form’s enclosed floor: a caldera’s lake is part of it', () => {
+    const w = 200, data = new Float32Array(w * w)
+    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+      const r = Math.hypot(i - w / 2, j - w / 2) / (w / 2)
+      data[j * w + i] = 1000 + 600 * Math.exp(-((r - 0.45) ** 2) / 0.004) // a rim, the floor as low as the plain
+    }
+    const s = cleanStamp({ w, h: w, cellM: 100, data }, { N: 64, ...meta, kind: 'caldera' })
+    expect(s.mask[32 * 64 + 32]).toBeGreaterThan(240)
+  })
+  it('ends an edifice at the radius its recipe gives, whatever stands round it', () => {
+    const c = cone()
+    for (let j = 0; j < 400; j++) for (let i = 0; i < 60; i++) c.data[j * 400 + i] += 900 // a range at the window's west
+    const s = cleanStamp(c, { N: 64, ...meta, radius: 0.65 })
+    expect(s.mask[32 * 64 + 6]).toBeLessThan(10)
+    expect(s.mask[32 * 64 + 32]).toBeGreaterThan(240)
+  })
   it('finds the form’s long axis: a valley runs north to south', () => {
     const s = cleanStamp(valley(), { N: 64, ...meta, kind: 'canyon' })
     expect(Math.abs(s.axis[1])).toBeGreaterThan(0.99)

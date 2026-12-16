@@ -57,7 +57,12 @@ function boxBlur(src, N, r) {
 // Drained area in cells: priority flood from the edge (Barnes et al. 2014,
 // ties broken by index), each cell draining to the neighbour it was reached
 // from, then areas summed from the highest down.
-export function flowOf(h, N) {
+export function flowOf(h, N) { return flood(h, N).A }
+
+// The priority flood itself: each cell's receiver, its order from the edge
+// in, the drained area, and the surface with every closed hollow filled to
+// its spill level.
+export function flood(h, N) {
   const n = N * N, rec = new Int32Array(n).fill(-1), seen = new Uint8Array(n), order = new Int32Array(n)
   const heap = [], key = new Float64Array(n)
   const less = (a, b) => key[a] < key[b] || (key[a] === key[b] && a < b)
@@ -82,7 +87,7 @@ export function flowOf(h, N) {
   }
   const A = new Float64Array(n).fill(1)
   for (let t = n - 1; t >= 0; t--) { const k = order[t]; if (rec[k] >= 0) A[rec[k]] += A[k] }
-  return A
+  return { A, filled: key }
 }
 
 // The form's long axis: the principal axis of its relief under the mask,
@@ -104,9 +109,26 @@ export function axisOf(height, mask, N) {
   return Math.abs(v[0]) >= Math.abs(v[1]) ? (v[0] < 0 ? [-v[0], -v[1]] : v) : (v[1] < 0 ? [-v[0], -v[1]] : v)
 }
 
+// Ground the form encloses (a caldera's lake, a crater's flat floor) is
+// part of it: every cell that cannot reach the window's edge through
+// cells outside the form is set full.
+function fillEnclosed(form, N) {
+  const out = new Uint8Array(N * N), stack = []
+  for (let k = 0; k < N * N; k++) { const i = k % N, j = (k / N) | 0; if ((!i || !j || i === N - 1 || j === N - 1) && form[k] < 0.5) { out[k] = 1; stack.push(k) } }
+  while (stack.length) {
+    const k = stack.pop(), i = k % N, j = (k / N) | 0
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = i + a, y = j + b, q = y * N + x
+      if (x < 0 || y < 0 || x >= N || y >= N || out[q] || form[q] >= 0.5) continue
+      out[q] = 1; stack.push(q)
+    }
+  }
+  for (let k = 0; k < N * N; k++) if (!out[k] && form[k] < 0.5) form[k] = 1
+}
+
 const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
 
-export function cleanStamp(dem, { N = 256, kind, body, id, source }) {
+export function cleanStamp(dem, { N = 256, kind, body, id, source, radius = null }) {
   const { w, h, cellM } = dem
   const d = Float64Array.from(dem.data)
   // Holes take the window's median: few, and filtered away below.
@@ -138,12 +160,22 @@ export function cleanStamp(dem, { N = 256, kind, body, id, source }) {
   const wide = boxBlur(abs, N, Math.max(1, Math.round(N / 20)))
   let wmax = 0
   for (const v of wide) wmax = Math.max(wmax, v)
+  const form = new Float32Array(N * N)
+  for (let k = 0; k < N * N; k++) form[k] = smooth((wide[k] / wmax - 0.04) / 0.3)
+  fillEnclosed(form, N)
+  // A closed hollow deeper than 2 to 8% of the relief (a caldera's lake, a
+  // crater's floor) is the form's own, however flat.
+  const { filled } = flood(height, N)
+  for (let k = 0; k < N * N; k++) form[k] = Math.max(form[k], smooth((filled[k] - height[k] - 0.02) / 0.06))
   const mask = new Uint8Array(N * N), edge = 0.15 * N
   for (let k = 0; k < N * N; k++) {
     const i = k % N, j = (k / N) | 0
     const toEdge = Math.min(i, j, N - 1 - i, N - 1 - j)
-    const form = smooth((wide[k] / wmax - 0.04) / 0.3)
-    mask[k] = Math.round(255 * form * smooth(toEdge / edge))
+    // An edifice or a crater ends at its recipe's radius (a share of the
+    // half-window), so a neighbouring range is not part of it.
+    const r = Math.hypot(i + 0.5 - N / 2, j + 0.5 - N / 2) / (N / 2)
+    const round = radius === null ? 1 : smooth((radius - r) / 0.15 + 0.5)
+    mask[k] = Math.round(255 * form[k] * round * smooth(toEdge / edge))
   }
   return { N, kind, body, id, source, axis: axisOf(height, mask, N), footprintKm: w * cellM / 1000, reliefM: relief, cellM: w * cellM / N, height, flow, rough, mask }
 }

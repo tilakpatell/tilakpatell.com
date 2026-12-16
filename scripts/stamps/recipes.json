@@ -1,0 +1,69 @@
+{
+  "about": "The landform stamps' recipes: the real place each is cut from, its window and its source. fetch.py downloads and resamples the window to a square metre grid; build.mjs cleans it into a stamp (src/astra/stamps/clean.js). Credits: src/astra/CREDITS.md, 'Landform stamps'.",
+  "stamps": [
+    {
+      "id": "grand-canyon",
+      "kind": "canyon",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 36.12,
+      "lon": -112.15,
+      "footprintKm": 120,
+      "photo": "https://commons.wikimedia.org/wiki/File:Grand_Canyon_view_from_Pima_Point_2010.jpg"
+    },
+    {
+      "id": "crater-lake",
+      "kind": "caldera",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 42.94,
+      "lon": -122.1,
+      "footprintKm": 24,
+      "photo": "https://commons.wikimedia.org/wiki/File:Crater_lake_oregon.jpg",
+      "radius": 0.8
+    },
+    {
+      "id": "fuji",
+      "kind": "stratovolcano",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 35.36,
+      "lon": 138.73,
+      "footprintKm": 50,
+      "photo": "https://commons.wikimedia.org/wiki/File:080103_hakkai_fuji.jpg",
+      "radius": 0.75
+    },
+    {
+      "id": "sognefjord",
+      "kind": "fjord",
+      "body": "earth",
+      "source": "copernicus-glo90",
+      "lat": 61.12,
+      "lon": 6.75,
+      "footprintKm": 110,
+      "photo": "https://commons.wikimedia.org/wiki/File:Sognefjord_from_the_air.jpg"
+    },
+    {
+      "id": "olympus-mons",
+      "kind": "shield",
+      "body": "mars",
+      "source": "mola-megdr128",
+      "lat": 18.65,
+      "lon": 226.2,
+      "footprintKm": 800,
+      "photo": "https://commons.wikimedia.org/wiki/File:Olympus_Mons_alt.jpg",
+      "radius": 0.85
+    },
+    {
+      "id": "tycho",
+      "kind": "crater-central-peak",
+      "body": "moon",
+      "source": "lola-gdr64",
+      "lat": -43.31,
+      "lon": 348.68,
+      "footprintKm": 170,
+      "photo": "https://commons.wikimedia.org/wiki/File:Tycho_crater_on_the_Moon.jpg",
+      "radius": 0.62
+    }
+  ]
+}
