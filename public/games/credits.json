@@ -9004,5 +9004,25 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "cockpit/seat": {
+    "source": "https://sketchfab.com/3d-models/martin-baker-mark-v-ejection-seat-6d602718d12d455cbcd9edd3bd0322e7",
+    "id": "6d602718d12d455cbcd9edd3bd0322e7",
+    "name": "Martin Baker Mark V ejection seat, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
+    "authors": [
+      "alban"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the pilot’s ejection seat (a Martin-Baker Mk V)"
+  },
+  "cockpit/switches": {
+    "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
+    "id": "b01232380685412a8485c5dd3be4265a",
+    "name": "Industrial Switches Apollo Command Module, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
+    "authors": [
+      "ntilted"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the side consoles’ switch panels (the Apollo command module’s)"
   }
 }
