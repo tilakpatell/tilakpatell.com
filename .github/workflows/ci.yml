@@ -411,6 +411,14 @@ jobs:
         run: |
           RELAY=fake RELAY_TRACE=relay-${{ matrix.check }}.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --${{ matrix.check }} 2>&1 | tee ${{ matrix.check }}-check.log
 
+      # one world for every player (docs/decisions/2026-12-16-one-world-per-seed.md): Astra's
+      # shader height against its CPU twin, which collision reads, on a GPU that filters exactly and
+      # on one that cuts its weights to 8 bits. Under a minute, on the planet-flight row only.
+      - if: ${{ !cancelled() && matrix.check == 'fly' }}
+        shell: bash
+        run: |
+          CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node src/astra/tests/height-gpu.mjs 2>&1 | tee height-gpu.log
+
       # the fly-to check, whatever the first came to: reported, never red (above)
       - if: ${{ !cancelled() && matrix.check == 'grid' }}
         continue-on-error: true
