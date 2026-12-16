@@ -58,7 +58,7 @@ The owner’s block names three.js classes (`MeshPhysicalMaterial`, `RGBELoader`
 ## Colour
 
 - No neon cyan, magenta or purple “cyberpunk” palettes, no glowing wireframe grids. Colour comes from materials and light.
-- A named art style is the exception it has always been (`RULES.md`, “Art style”): Rick and Morty’s worlds, people and things keep the show’s design, on physically based materials and light; Rick’s green portal is Rick’s.
+- A named art style is the exception it has always been (`RULES.md`, “Art style”), and it is a theme, not a cartoon. The owner, 2026-12-16, of a Rick and Morty world: “AAA photorealistic and not cartoony (it’s like the hangar and star destroyer hull)”. Such a world keeps what makes it that show’s (its places, creatures, things, signs and colours) and is drawn as a photograph of them: real materials, real light, real ground. Rick’s green portal is Rick’s.
 
 ## A planet’s ground: Astra’s worlds and the custom worlds on them
 

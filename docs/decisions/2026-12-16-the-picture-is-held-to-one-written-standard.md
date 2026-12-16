@@ -23,7 +23,7 @@ The block is the standard for everything drawn, written out as one living page, 
 - **“localized rim lights”** are kept to rims that something in the scene makes; no fill or rim without a source comes back.
 - **`FogExp2`** is met, and exceeded, by Astra’s physical air on a world; in vacuum there is no fog, dust or shimmer.
 - **Exposure 1.0** is the default where a scene does not meter its own; a metered scene keeps its meter. ACES stays the shared curve.
-- **The neon ban** leaves the named art styles as they are (Rick and Morty’s design, Rick’s green portal).
+- **The neon ban** leaves Rick’s green portal and a themed world’s own colours. The owner then ruled on the style itself: a Rick and Morty world is “AAA photorealistic and not cartoony (it’s like the hangar and star destroyer hull)”, so the style is a theme carried by places, creatures and things, drawn as a photograph.
 - **The HUD** rules are met through `src/runtime/hud/`; touch controls on a tablet keep the room they need.
 - **The camera’s shake and speed kick** are off for a visitor who asks for reduced motion.
 - **Everything holds on Low**, by performance work and never by leaving a part out.
