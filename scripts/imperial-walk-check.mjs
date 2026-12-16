@@ -124,6 +124,17 @@ try {
   if (piett.who !== 'piett' || piett.room !== 'bridge' || piett.eye !== 1.62 || !/Piett/.test(piett.chip ?? '')) fails.push(`V should walk as Piett, on the bridge at his 1.62 m eye: ${JSON.stringify(piett)}`);
   if (piett.push) fails.push('Piett used the Force');
   if (vaderBack.who !== 'vader' || vaderBack.room !== 'corridor' || vaderBack.x !== vaderLeft.x || vaderBack.z !== vaderLeft.z || vaderBack.eye !== 1.89) fails.push(`Vader should be found where he was left: ${JSON.stringify(vaderBack)} against ${JSON.stringify(vaderLeft)}`);
+  // a deck that is not at its room's zero: flight control's booth stands 9.4 m over the hangar's, in
+  // the hangar's own frame, and whoever walks it stands on it
+  const visit = async (room) => {
+    await hook((id) => window.__imperialTour.change(id), room);
+    await page.waitForFunction((id) => window.__imperialTour.room()?.id === id && !document.querySelector('.imperial-status'), room, { timeout: wait, polling: 250 });
+    return person();
+  };
+  const booth = await visit('control');
+  report.booth = booth;
+  if (Math.abs(booth.eye - 11.29) > 0.01) fails.push(`Vader's eye in flight control should be 1.89 m over its deck at 9.4 m: ${booth.eye}`);
+  await visit('corridor');
   if (args['skip-lift']) throw Object.assign(new Error('skip'), { skip: true });
   // the lift: down the passage, into the car by its aft door, a deck chosen at the wall panel, the
   // ride, and out onto the flight deck
