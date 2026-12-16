@@ -25,23 +25,31 @@
 //     → { group, material, nodes, update({ eye, camera, heightPx }), groundAt(dir), stats(), dispose() }
 //     world: ./astraWorld.js's (the main thread's, for collision); profile and elevate: what each worker
 //     makes its own from; camera: the host's, at the origin; heightPx: the drawing buffer's height
-//   gridIndex() → the triangles of a chunk's (N+1)² grid, each cell cut (X, Y) to (X+1, Y+1), as ./lattice.js's
+//   gridIndex() → the triangles of a chunk's (N+1)² grid, each cell cut (X, Y) to (X+1, Y+1), as ./lattice.js's,
+//     then its skirt's walls
 //   groundNodes(material) → the nodes above, with the morph set on the material
 
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import { attribute, clamp, length, mix, modelWorldMatrix, normalGeometry, normalize, positionLocal, transformNormalToView, uniform, varying, vec4 } from 'three/tsl';
-import { VERTS } from './chunk.js';
+import { RIM, VERTS, rimAt } from './chunk.js';
 import { groundAt as latticeGround } from './lattice.js';
 import { MU, frustumPlanes, lensK, ranges, select } from './select.js';
 import { createStream } from './stream.js';
 
 export function gridIndex() {
-  const out = new Uint16Array((VERTS - 1) * (VERTS - 1) * 6);
+  const out = new Uint16Array(((VERTS - 1) * (VERTS - 1) + RIM) * 6);
   let o = 0;
   for (let y = 0; y < VERTS - 1; y++) for (let x = 0; x < VERTS - 1; x++) {
     const a = y * VERTS + x, b = a + 1, c = a + VERTS + 1, d = a + VERTS;
     out[o++] = a; out[o++] = b; out[o++] = c;
     out[o++] = a; out[o++] = c; out[o++] = d;
+  }
+  // the skirt: a wall from each rim edge down to its skirt vertices, facing out of the chunk
+  const rim = (k) => { const [x, y] = rimAt(k % RIM); return y * VERTS + x; };
+  const skirt = (k) => VERTS * VERTS + (k % RIM);
+  for (let k = 0; k < RIM; k++) {
+    out[o++] = rim(k); out[o++] = skirt(k + 1); out[o++] = rim(k + 1);
+    out[o++] = rim(k); out[o++] = skirt(k); out[o++] = skirt(k + 1);
   }
   return out;
 }
