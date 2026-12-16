@@ -27,6 +27,7 @@
 import {elevated} from './elevate.js'
 import {coldAt,coldBound,coldGLSL} from './coldforms.js'
 import {mareAt,mareLevel,wrinkleAt,mareGLSL,MARE_DEPTH,MARE_FLOOD,MARE_YOUNG,WRINKLE_BOUND} from './maria.js'
+import {drylandsOf,drylandUniform,drylandGLSL,drylandBound} from './drylands.js'
 const {floor,abs,min,max,sqrt,PI,cos,sin,atan2,hypot}=Math
 const TAU=2*PI
 // The forms ride the relief's lattices: without 'relief' there is nothing to lay them on.
@@ -174,6 +175,7 @@ const hash01=seed=>{const x=sin(seed*12.9898+78.233)*43758.5453;return x-floor(x
 //  wind     0..1, the wind on an ice world's ground (coldforms.js: sastrugi); 0 where there is no air to blow
 //  stretch  a unit direction an ice world's ice is stretched along (coldforms.js: crevasses open across it)
 //  maria    the share of an airless rock world that is lava plain (maria.js), and ridgePole the pole its wrinkle ridges ring
+//  strata, bed, canyon, playa  a dry world's bedded rock, canyons and dry lakes (drylands.js), zeros elsewhere
 // null where there is nothing to lay (a world with a water cycle, a molten one, or the switch off).
 export function formsOf(kind,seed,radiusKm,climate){
  if(!landformsOn())return null
@@ -183,7 +185,7 @@ export function formsOf(kind,seed,radiusKm,climate){
  // Ice shells run from young and all but unmarked (Europa) to ancient and cratered (Callisto).
  if(kind===6)return {craters:.03+.22*r*r,ice:.55+.45*hash01(seed+9.1),seed:s,rills:0,wind:iceWind(seed,radiusKm),stretch:icePoles(seed+41.7)[0]}
  // A dry world: thick air and wind leave few small craters; a small one keeps more. Lava worlds none.
- if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1}
+ if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1,...drylandsOf(kind,seed,radiusKm,climate)}
  return null
 }
 // A rock world's maria (maria.js): the share of it that is lava plain (none on a quarter of them, up to
@@ -209,7 +211,7 @@ export function formBound(forms){
  // rims stacked at every octave, and both ridge trains
  let rims=0
  for(let k=CRATER_FIRST;k<=CRATER_LAST;k++)rims+=CRATER_RIM*2*(CRATER_SMALL+CRATER_SPAN)*TOP/2**k
- return (forms.craters>0?rims:0)+(forms.maria>0?WRINKLE_BOUND:0)+coldBound(forms)+forms.ice*ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)
+ return (forms.craters>0?rims:0)+(forms.maria>0?WRINKLE_BOUND:0)+coldBound(forms)+drylandBound(forms)+forms.ice*ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)
 }
 const corner={h:0}
 // The forms' height in metres at a point given as the relief's per-octave lattice positions
@@ -303,9 +305,9 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
 export function formUniforms(forms){
- if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0],uCold:[0,0,1,0],uMare:[2,0,1,0]}
+ if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0],uCold:[0,0,1,0],uMare:[2,0,1,0],uDryland:drylandUniform(null)}
  const [a,b]=icePoles(forms.seed)
- return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b],uCold:[forms.wind||0,...(forms.stretch||[0,1,0])],uMare:[forms.maria>0?mareLevel(forms.maria):2,...(forms.ridgePole||[0,1,0])]}
+ return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b],uCold:[forms.wind||0,...(forms.stretch||[0,1,0])],uMare:[forms.maria>0?mareLevel(forms.maria):2,...(forms.ridgePole||[0,1,0])],uDryland:drylandUniform(forms)}
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 const REF_GLSL=REF.map(f).join(',')
@@ -483,8 +485,8 @@ float trBasins(vec3 n,float radiusKm){
   float mare=trMare(n);
   return h*(1.-${f(MARE_FLOOD)}*mare)-${f(MARE_DEPTH)}*mare;
 }
-// The most the forms add to the relief's bound, metres.
+${drylandGLSL}// The most the forms add to the relief's bound, metres.
 float trFormBound(){
-  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+(uCold.x>0.?${f(coldBound({ice:1,wind:1}))}:0.)+(uMare.x<=1.?${f(WRINKLE_BOUND)}:0.);
+  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+(uCold.x>0.?${f(coldBound({ice:1,wind:1}))}:0.)+(uMare.x<=1.?${f(WRINKLE_BOUND)}:0.)+trDrylandBound();
 }
 `

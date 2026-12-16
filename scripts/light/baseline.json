@@ -545,11 +545,11 @@
   "agree": 0
  },
  "xwing-shade/deep/universe": {
-  "error": 1.419,
-  "energy": 0.302,
+  "error": 1.735,
+  "energy": 0.562,
   "lit": 0.282,
-  "shade": 3.997,
-  "stray": 0.035
+  "shade": 4.474,
+  "stray": 0.05
  },
  "xwing-shade/deep/galaxy": {
   "error": 1.479,
