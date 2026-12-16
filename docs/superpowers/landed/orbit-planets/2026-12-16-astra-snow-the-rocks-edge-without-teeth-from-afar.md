@@ -1,0 +1,6 @@
+# Astra snow: the rock's edge without teeth from afar
+
+**Astra snow: the rock's edge without teeth from afar** (2026-12-16, `claude/astra-snow-rock-edge`). The owner's "comb-toothed shadow edges" on Hoth from 2.6 km (desktop run 49700442944) were not a shadow: ground lighting traced them to `groundLook.js`'s rock on the steep slopes (its proof: sun off and flat shading leave them, `rockAt` 9 takes them away). The slope is `1 - normal.y` of normals interpolated across a far leaf's coarse triangles, so the line where rock begins zigzags along the triangles' diagonals, and the noise that breaks it was finer than a pixel there.
+
+- `src/lib/three/groundLook.js` and its node twin `groundLookNodes.js`: the rock's band widens by the larger of 2.5 times the slope's turn across a pixel and 5 cm of slope per metre of the pixel's size on the ground (at most 0.4 more), and its breaking noise fades out between 1.5 and 8 m a pixel. Close to, the edge is as it was. The compiled programs' fingerprints (`groundLook.fixture.json`) measured again: the three fragments move, the vertices do not.
+- Seen in software GL at 1280 x 720, High, from 2.6 km: the hard comb on the rim is gone, the far rock a soft gradation; faint streaks stay inside the patch, the slope's own zigzag (left: a slope smoothed to the leaf's scale from the terrain worker).
