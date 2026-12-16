@@ -265,7 +265,9 @@ export const ROCKS = {
   vesta: {
     name: '4 Vesta',
     kind: 'mesh',
-    source: { uid: 'e47d1960d965468fbf1bfe67549039e0', file: 'vesta-dawn-hamo.glb', page: 'https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0', sha256: '8a0211f8d10cb0536082199dddd92bf202ecf9a9038a3d63ec3df7fe233991ea' },
+    // (`only`: the file holds the body three times, overlapping shells of 120,333, 119,616 and 16,051 triangles whose
+    // median radii differ by 3 %: the first, the whole body, alone)
+    source: { only: [0], uid: 'e47d1960d965468fbf1bfe67549039e0', file: 'vesta-dawn-hamo.glb', page: 'https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0', sha256: '8a0211f8d10cb0536082199dddd92bf202ecf9a9038a3d63ec3df7fe233991ea' },
     // (Park et al. 2014, from Dawn's radio science and imaging: a mean radius of 262.7 km)
     meanRadiusM: 262700,
     licence: 'CC-BY-4.0',
@@ -273,7 +275,7 @@ export const ROCKS = {
     credit: 'Shape model: 4 Vesta from NASA Dawn HAMO imaging; mesh “Vesta DAWN HAMO 256k Poly” by brainbaker on Sketchfab (CC BY 4.0)',
     credits: {
       source: 'https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0',
-      name: '4 Vesta, a shape model from NASA Dawn’s HAMO imaging (256,000 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      name: '4 Vesta, a shape model from NASA Dawn’s HAMO imaging (its first shell, 120,333 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
       authors: ['brainbaker (https://sketchfab.com/brainbaker), from NASA Dawn data'],
       license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
     },
@@ -283,7 +285,8 @@ export const ROCKS = {
   ceres: {
     name: '1 Ceres',
     kind: 'mesh',
-    source: { uid: 'ea5b948e5144448c816e1b65e2ca92d5', file: 'ceres.glb', page: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5', sha256: 'c35a9c25d066d11fc95d8e2b044c9c23b4db63f016e3d604be069c8540ad3110' },
+    // (`only`: three overlapping shells, 119,492, 110,952 and 4,714 triangles: the first, the whole body, alone)
+    source: { only: [0], uid: 'ea5b948e5144448c816e1b65e2ca92d5', file: 'ceres.glb', page: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5', sha256: 'c35a9c25d066d11fc95d8e2b044c9c23b4db63f016e3d604be069c8540ad3110' },
     // (Park et al. 2016, Nature, from Dawn: a mean radius of 469.7 km)
     meanRadiusM: 469700,
     licence: 'CC-BY-4.0',
@@ -291,7 +294,7 @@ export const ROCKS = {
     credit: 'Shape model: 1 Ceres, “Ceres” by Reverse Imagineering (wesleymjames) on Sketchfab (CC BY 4.0), photogrammetry from NASA imagery',
     credits: {
       source: 'https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5',
-      name: '1 Ceres, a photogrammetric model from NASA imagery (235,158 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      name: '1 Ceres, a photogrammetric model from NASA imagery (its first shell, 119,492 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
       authors: ['Reverse Imagineering (https://sketchfab.com/wesleymjames), from NASA imagery'],
       license: 'CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)',
     },
@@ -688,14 +691,16 @@ const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file
 
 /** A shape model published as a GLB, every triangle of every mesh in it laid in one list in the body's own frame:
  * each node's world matrix taken, then glTF's +y (its up, the pole as such models are laid) made the body's +z, as a
- * kernel has it, so bake.py's write_source turns it back. → { positions: Float32Array, faces: Uint32Array, meshes } */
-export async function meshSource(file) {
+ * kernel has it, so bake.py's write_source turns it back. `only`: which triangle primitives, by their order in the
+ * file (all where null). → { positions: Float32Array, faces: Uint32Array, meshes } */
+export async function meshSource(file, { only = null } = {}) {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   await MeshoptDecoder.ready;
   const document = await io.read(file);
   const positions = [];
   const faces = [];
   let meshes = 0;
+  let seen = 0;
   const at = [0, 0, 0];
   for (const node of document.getRoot().listNodes()) {
     const mesh = node.getMesh();
@@ -706,6 +711,10 @@ export async function meshSource(file) {
       if (primitive.getMode() !== 4) continue;
       const position = primitive.getAttribute('POSITION');
       if (!position) continue;
+      // (`only`: the primitives taken, in the file's order; a file that holds the body as several overlapping shells,
+      // not pieces of one, gives the bake a surface met from inside another, black slits in its maps)
+      const k = seen++;
+      if (only && !only.includes(k)) continue;
       meshes++;
       const base = positions.length / 3;
       for (let i = 0; i < position.getCount(); i++) {
@@ -791,7 +800,7 @@ async function main(argv) {
     fs.writeFileSync(path.join(work, 'plan.json'), `${JSON.stringify(plan)}\n`);
     worker('generate', '--plan', path.join(work, 'plan.json'), '--work', work);
   } else if (!options.assembleOnly && rock.kind === 'mesh') {
-    const laid = await meshSource(file);
+    const laid = await meshSource(file, { only: rock.source.only ?? null });
     fs.writeFileSync(path.join(work, 'mesh-positions.f32'), Buffer.from(laid.positions.buffer));
     fs.writeFileSync(path.join(work, 'mesh-faces.u32'), Buffer.from(laid.faces.buffer));
     fs.writeFileSync(path.join(work, 'mesh-record.json'), `${JSON.stringify({ file: path.basename(file), bytes: fs.statSync(file).size, sha256: sha256(file), units: 'the maker’s (sized by the measured mean radius)', meshes: laid.meshes })}\n`);

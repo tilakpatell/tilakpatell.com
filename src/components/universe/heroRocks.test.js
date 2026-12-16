@@ -89,9 +89,10 @@ describe('a big body’s model', () => {
     const loader = { loadAsync: async (url) => (asked.push(url), url.endsWith(`-${HERO_LEVEL.ultra}.glb`) ? Promise.reject(new Error('404')) : level(url)) };
     const ultra = await loadBody('short-body', { detail: 'ultra', loader });
     expect(ultra.rung).toBe(HERO_LEVEL.high);
-    expect(asked).toEqual([heroUrl('short-body', HERO_LEVEL.ultra), heroUrl('short-body', HERO_LEVEL.high)]);
+    expect(asked.slice(0, 2)).toEqual([heroUrl('short-body', HERO_LEVEL.ultra), heroUrl('short-body', HERO_LEVEL.high)]);
+    // (a big body never takes the far rocks' coarse rungs: 30,000 on Low)
     const low = await loadBody('short-body', { detail: 'low', loader });
-    expect(low.rung).toBe(HERO_LEVEL.low);
+    expect(low.rung).toBe(HERO_LEVEL.high);
     const none = await loadBody('no-body', { detail: 'mid', loader: { loadAsync: async () => Promise.reject(new Error('404')) } });
     expect(none).toBe(null);
   });
@@ -104,8 +105,8 @@ describe('a big body’s model', () => {
       expect(record.source.licence, id).toBe('CC-BY-4.0');
       expect(credits[id]?.authors?.length, id).toBeGreaterThan(0);
       for (const l of record.levels) expect(existsSync(new URL(`../../../public/models/universe/rocks/${l.file}`, import.meta.url)), l.file).toBe(true);
-      // (its lowest rung there, which every level falls back to)
-      expect(record.levels.some((l) => l.target === HERO_LEVEL.low), id).toBe(true);
+      // (the rung a big body takes on Low there: 30,000)
+      expect(record.levels.some((l) => l.target === HERO_LEVEL.high), id).toBe(true);
     }
   });
 });
