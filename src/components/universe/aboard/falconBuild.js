@@ -21,6 +21,7 @@ import { buildStation } from '../../falcon/hold/station.js';
 import { buildCabin } from '../../falcon/cockpit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FALCON, PARTS, RING } from './falcon';
+import { finishRoom } from './rooms/finish';
 
 const rooms = new Map(FALCON.rooms.map((r) => [r.id, r]));
 const box = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
@@ -290,6 +291,17 @@ export async function buildInside({ tier = 'high' } = {}) {
   sun.position.set(PARTS.cabin.x, 30, PARTS.cabin.z - 30);
   sun.target.position.set(PARTS.cabin.x, 0, PARTS.cabin.z);
   root.add(sun, sun.target);
+
+  // (every plain metal, paint and rubber on the Destroyer decks' finish: the scanned plate as relief, a roughness that
+  // varies, wear at a boot's and a hand's height; a lower tier reads the smaller scan)
+  const scan = await new THREE.TextureLoader()
+    .loadAsync(`${import.meta.env.BASE_URL}models/imperial/interior/bridge-metal${cheap ? '-sm' : ''}.webp`)
+    .catch(() => null);
+  if (scan) {
+    scan.wrapS = scan.wrapT = THREE.RepeatWrapping;
+    scan.anisotropy = 8;
+  }
+  finishRoom(root, { scan, floors: [0], skip: new Set([...k.emissives, ...cabin.emissives]) });
 
   const lamps = [];
   root.traverse((o) => o.isPointLight && lamps.push(o));

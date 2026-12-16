@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { finishRoom, kindOf, plainOf } from './finish';
+
+const std = (color, metalness, roughness, o = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...o });
+
+describe('a walked room’s finish', () => {
+  it('sorts each plain finish to one of the decks’ surfaces', () => {
+    expect(kindOf(std(0x221f1e, 0.09, 0.76))).toBe('rubber');
+    expect(kindOf(std(0x1c1c21, 0.22, 0.41))).toBe('dark');
+    expect(kindOf(std(0x8d8984, 0.72, 0.4))).toBe('bare');
+    expect(kindOf(std(0xbcbcaa, 0.22, 0.4))).toBe('painted');
+  });
+
+  it('dresses plain materials only, each once', () => {
+    const plain = std(0x8d8984, 0.72, 0.4);
+    const scanned = std(0xffffff, 0.3, 0.9, { map: new THREE.Texture() });
+    const lamp = std(0, 0, 1, { emissive: 0xffe5c8, emissiveIntensity: 6 });
+    const glass = std(0xffffff, 0, 0.1, { transparent: true, opacity: 0.2 });
+    const own = std(0x808080, 0.5, 0.5);
+    own.onBeforeCompile = () => {};
+    const kept = std(0x808080, 0.5, 0.5);
+    expect([plain, scanned, lamp, glass, own].map((m) => plainOf(m))).toEqual([true, false, false, false, false]);
+    expect(plainOf(kept, new Set([kept]))).toBe(false);
+
+    const root = new THREE.Group();
+    const box = new THREE.BoxGeometry();
+    for (const m of [plain, plain, scanned, lamp, kept]) root.add(new THREE.Mesh(box, m));
+    expect(finishRoom(root, { scan: new THREE.Texture(), skip: new Set([kept]) })).toBe(1);
+    expect(plain.userData.deckSurface).toBe('bare');
+    expect(finishRoom(root, { scan: new THREE.Texture() })).toBe(1); // (the kept one now; the plain one not twice)
+    expect(finishRoom(root, {})).toBe(0);
+  });
+});
