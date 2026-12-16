@@ -45,6 +45,7 @@ export const SUITE = [
   'geology.mjs',
   'giant.mjs',
   'glacier.mjs',
+  'groundfields.mjs',
   'icebergs.mjs',
   'jungle.mjs',
   'lakes.mjs',
