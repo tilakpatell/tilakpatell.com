@@ -219,7 +219,7 @@ describe('the home belt at cruise', () => {
   it('is threaded, not walled: a couple of glances a crossing at most, the speed kept', async () => {
     const { glanceShip, GLANCE } = await import('./handling');
     const { beltRocks } = await import('./belt');
-    const { BELT } = await import('./layout');
+    const { HOME_BAND } = await import('./layout');
     const { ROCK_HIT, rockGrid, sweep } = await import('./rockHits');
     const { SHIP, headingTo } = await import('./ship');
     const rocks = beltRocks();
@@ -229,13 +229,13 @@ describe('the home belt at cruise', () => {
     const most = [];
     for (let n = 0; n < 40; n++) {
       const a = rnd() * Math.PI * 2;
-      const y = (rnd() - 0.5) * BELT.height * 0.8;
-      const r0 = BELT.inner - 6;
+      const y = (rnd() - 0.5) * HOME_BAND.height * 0.8;
+      const r0 = HOME_BAND.inner - 6;
       let s = { ...spawn(null, { x: Math.cos(a) * r0, y, z: Math.sin(a) * r0, heading: headingTo(Math.cos(a), Math.sin(a)) }), speed: SHIP.cruise, y };
       let glances = 0;
       let touch = null;
       const broke = new Set();
-      for (let t = 0; t < 40 && Math.hypot(s.x, s.z) < BELT.outer + 6; t += 1 / 60) {
+      for (let t = 0; t < 40 && Math.hypot(s.x, s.z) < HOME_BAND.outer + 6; t += 1 / 60) {
         const from = s;
         s = step(s, { throttle: 1 }, 1 / 60, []).ship;
         const h = sweep(grid, from, s, SHIP.radius, broke);

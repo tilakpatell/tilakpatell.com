@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createBelt } from './belt';
-import { BELT } from './layout';
+import { HOME_BAND } from './layout';
 import { HOME_SPREAD } from './scale';
 import { FOV } from './flight';
 
@@ -34,7 +34,7 @@ describe('the belt visible from the ship', () => {
     parent.rotation.y = 0.12;
     // (an eye in the ring, along it, a little above: the view the home belt's pose gave before the poses moved to the
     // main belt)
-    const ring = (BELT.inner + BELT.outer) / 2;
+    const ring = (HOME_BAND.inner + HOME_BAND.outer) / 2;
     const a = 2.2;
     const look = [ring * Math.cos(a), 0, ring * Math.sin(a)];
     const eye = [look[0] + 6 * Math.sin(a), 2, look[2] - 6 * Math.cos(a)];
@@ -57,7 +57,7 @@ describe('the belt visible from the ship', () => {
   it('remembers hits in a culled arc when it comes back, and restores a respawn to its own slot', () => {
     const { group, rocks, update, hide, show } = createBelt({ count: 200 });
     const all = drawn(group);
-    const view = projection([0, 0, BELT.outer + 200], [0, 0, BELT.outer + 400]);
+    const view = projection([0, 0, HOME_BAND.outer + 200], [0, 0, HOME_BAND.outer + 400]);
     update(0, view);
     expect(drawn(group).size).toBe(0);
     hide(12);

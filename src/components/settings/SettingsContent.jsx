@@ -94,7 +94,7 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
     if ('three' in patch) setMode3D(next.three);
     if ('sound' in patch) setSound(next.sound);
     if ('voicesOn' in patch) setVoicesOn(next.voicesOn);
-    if ('volume' in patch || 'music' in patch || 'voices' in patch) setVolumes({ master: next.volume, music: next.music, voices: next.voices });
+    if ('volume' in patch || 'music' in patch || 'voices' in patch || 'effects' in patch) setVolumes({ master: next.volume, music: next.music, voices: next.voices, effects: next.effects });
     if ('motion' in patch) applyMotion(next.motion);
     if ('mode' in patch) theme?.setMode(next.mode);
   };
@@ -181,6 +181,9 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
         </Row>
         <Row title="Everything">
           <Slider label="Everything" value={s.volume} disabled={!s.sound} onChange={(v) => change({ volume: v })} />
+        </Row>
+        <Row title="Effects" hint="Engines, guns and everything else that isn’t a voice or music.">
+          <Slider label="Effects" value={s.effects} disabled={!s.sound} onChange={(v) => change({ effects: v })} />
         </Row>
         <Row title="Music">
           <Slider label="Music" value={s.music} disabled={!s.sound} onChange={(v) => change({ music: v })} />

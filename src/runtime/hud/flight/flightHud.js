@@ -14,7 +14,8 @@
 // altitude and the wanted strip as the universe map wrote them; and the
 // radar drawn on a tick's points.
 //
-//   createFlightHud({ distText, draw = drawRadar, clock }) → { place(root, frame), writes }
+//   createFlightHud({ distText, draw = drawRadar, clock, layer }) → { place(root, frame), writes }
+//     layer: the sight's layer in the scene (sightLayer.js: { place(frame), hide() }), or none: placed with the overlay
 //     root: the overlay's .universe-hud element, or null (nothing is written)
 //     distText(d): a distance in the map's unit, for the lock, the nav and the card
 //     draw(canvas, points, { range, dpr }): the radar's picture (radarDraw.js)
@@ -48,7 +49,7 @@ export const pokeHud = (root, now = clockNow()) => {
 // a target's side, said on its card
 const SIDE_WORD = { foe: 'Foe', friend: 'Friend', neutral: 'Neutral' };
 
-export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }) {
+export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, layer = null }) {
   let els = null;
   const kit = createFlightCluster();
   const presence = createPresence();
@@ -200,7 +201,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   const LOW = 48; // (px from the open area's foot: an arrow this low has its range above it)
   function place(r, f) {
     hud.writes = 0;
-    if (!r) return;
+    if (!r) {
+      layer?.hide(); // (no overlay, none in the scene either)
+      return;
+    }
     if (!els || els.root.el !== r || gone(els, f)) els = read(r);
     flag(els.root, 'data-static', f.static);
     const { reticle, lock, lead, nav } = f;
@@ -312,6 +316,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         pip.q = pip.on && !lead.cut ? approach(pip.q, lead.q, PIP_RATE, Math.min(0.1, Math.max(0, (now - pip.at) / 1000))) : lead.q;
         pip.at = now;
         prop(e.lead, '--q', Math.round(pip.q * 100), hundredths);
+        lead.eased = pip.q; // (the pip's halves as drawn, for the scene's: sightLayer.js)
       }
       pip.on = lead.on;
     }
@@ -326,6 +331,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     }
     placeCluster(e, f);
     placePresence(e, r, f);
+    // the sight's layer in the scene (sightLayer.js), placed once the overlay's record is whole (the pip's halves eased
+    // above), and the overlay told which of its marks it draws, so the sheet puts those away
+    if (layer) layer.place(f);
+    flag(e.root, 'data-layered', f.layered);
+    flag(e.root, 'data-pip-layered', f.pipLayered);
   }
 
   // what the quiet HUD has out (presence.js), on the cluster's root

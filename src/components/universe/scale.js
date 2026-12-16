@@ -105,7 +105,7 @@ export const HOLE_SCALE = 6;
 // length), and the owner, 2026-12-08: “asteroids … need
 // to make it so they are much larger than the ship”. At 3 the middling rock
 // is three ship lengths and a boulder up to 47. The belt holds the square
-// of it fewer (layout.js's BELT.grow, belt.js), so the share of the sky
+// of it fewer (layout.js's HOME_BAND.grow, belt.js), so the share of the sky
 // they cover, and how often a way across the belt meets one (the autopilot's
 // way out of home among them), stay as they were: the ship reads as if it
 // were a third the size. Every rock it grows is bigger than the ship, so the

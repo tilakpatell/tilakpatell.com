@@ -24,10 +24,10 @@ import { rockMaterial } from '../../lib/three/rock';
 // (24 close rocks at most, belt.js: 3,600,000 triangles on Ultra, 720,000 on High, 138,000 on Mid, 28,000 on Low)
 export const HERO_LEVEL = Object.freeze({ ultra: 150000, high: 30000, mid: 6000, low: 1200 });
 
-// (frag-a, the baker's generated fragment, for the most common shape (two rocks in five); then Eros and Itokawa from
-// their missions' shape models; and Bennu's rubble pile for shape 3, the belt's boulder, one rock in forty and the
-// biggest)
-export const HERO_DEAL = Object.freeze(['frag-a', 'eros', 'itokawa', 'bennu']);
+// (Lutetia, from Rosetta's camera, for the most common shape (two rocks in five); then Eros and Itokawa from their
+// missions' shape models; and Bennu's rubble pile for shape 3, the belt's boulder, one rock in forty and the biggest.
+// Every one is a measured body: frag-a, the baker's generated fragment, wore the first until 2026-12-16)
+export const HERO_DEAL = Object.freeze(['lutetia', 'eros', 'itokawa', 'bennu']);
 
 export const heroUrl = (id, level) => `/models/universe/rocks/${id}-${level}.glb`;
 
@@ -88,10 +88,10 @@ export async function loadHero(id, { detail = 'high', far: withFar = true, loade
   return near ? { ...near, far: withFar ? heroFrom(far) : null } : null;
 }
 
-export function heroMaterial(hero, { color = null, still = false } = {}) {
+export function heroMaterial(hero, { color = null, still = false, albedo = null } = {}) {
   // (its surface rock.js's regolith: craters at every scale and boulders over the baked shape, none of the noise's
   // cracks, grit or pits: docs/decisions/2026-12-16-a-hero-rocks-surface-is-regolith-made-from-scratch.md)
-  const material = rockMaterial({ paint: 0, still, regolith: true });
+  const material = rockMaterial({ paint: 0, still, regolith: true, albedo });
   material.flatShading = false;
   material.normalMap = hero.normalMap;
   material.aoMap = hero.aoMap;

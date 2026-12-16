@@ -8,5 +8,8 @@ From the lane "Atlas worlds, originals" (2026-12-16), against the world audit (t
 - **A scan's own apron.** The Glass Garden's pillars are a real scan, and each stands on the patch of trodden snow it was scanned with: a ragged white sheet on the ice, plain from the air.
 - **No life, no people, no traffic** (the living cast): a camp wants its cutters, the crawler moving on the haul road, smoke from the stove pipes.
 - **Lamps that light.** Each lamp's glass glows by its own emission map; none is a light on the ice round it, and night has not been pictured.
-- **Not seen on a real GPU, on foot or from orbit.**
+- **Nothing that stands casts a shadow on Astra's ground.** Seen at 3840 by 2160 on the owner's RTX 5090, Ultra and Low (runs 49786224191 and 49786242512): no cabin, mast, wall or ship has a shadow on the ice or a contact shade under it, so each reads as set down on a picture. The site's things and Astra's ground are drawn in separate passes; the ground's lighting lane has it.
+- **Far things draw saturated blue**, and at Ultra one frame from beside Lantern Station had the whole station violet: the light on the site's things with distance, and where it has not been asked again (the flight's light).
+- **The camp is thin.** Thirty things on open ice, with no path trodden between them and nothing small lying about.
+- **Not seen on foot or from orbit.**
 - **No door**: [worlds new to the site](worlds-new-to-the-site-what-is-left.md).

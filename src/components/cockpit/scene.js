@@ -903,7 +903,8 @@ export function run(canvas, opts) {
       return { t: L.t, cadence: loop.cadence, drawn: cruise.drawn.slice(), programs: renderer.info.programs?.length ?? 0, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ...stats };
     },
     // (development: a grade tried on the one drawn, for screenshots:
-    // { tone: 'neutral' | 'none' | 'aces' | 'agx', exposure, env, bloom: {…} }, any part)
+    // { tone: 'neutral' | 'none' | 'aces' | 'agx', exposure, env, bloom: {…}, look: [yaw, pitch] }, any part;
+    // `look` turns the head there past its usual reach, to frame what the seat's look never shows)
     tune(p = {}) {
       if (!import.meta.env.DEV) return;
       const TONES = { neutral: THREE.NeutralToneMapping, none: THREE.NoToneMapping, aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping };
@@ -911,6 +912,11 @@ export function run(canvas, opts) {
       if (p.exposure != null) renderer.toneMappingExposure = p.exposure;
       if (p.env != null) inside.environmentIntensity = p.env;
       if (p.bloom && bloom) setBloom({ ...gradeOf(vid).bloom, ...p.bloom });
+      if (p.look) {
+        look.own = true;
+        look.range = [Math.PI, Math.PI / 2];
+        [look.ty, look.tp] = p.look;
+      }
       kick();
     },
     // (development: jump to a moment of the launch, for screenshots)
