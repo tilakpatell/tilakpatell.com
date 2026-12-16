@@ -7,6 +7,9 @@ import {STONE_SETS,loadStones,scannedMaterial,stonesOf} from './stones.js'
 const tau=Math.PI*2, sat=x=>Math.max(0,Math.min(1,x))
 // the farthest scanned boulders on High and up, in metres (0.59 of it below), and the far grounds asked a rebuild
 export const FAR_REACH=1100, FAR_ASKS=250
+// The far tier is off until the stones read Astra's air (the air lane's aerial-perspective volume, #3097): without
+// it a boulder 800 m off is drawn unhazed, a black speck on a hazy slope.
+export const FAR_TIER=false
 const fade=x=>{x=sat(x);return x*x*(3-2*x)}
 function random(x,z,seed){
  let h=Math.imul(x,1597334677)^Math.imul(z,3812015801)^Math.imul(seed,2246822507)
@@ -369,7 +372,7 @@ export function createRocks(T,texture){
   const hot=o.k===2&&(o.eq||o.temp)>1100
   // Elevation 'plants': stones are drawn by their distance from the eye and their size on screen, never by
   // the eye's height, so from as high as the farthest tier reaches (FAR_REACH)
-  const anchoredOn=elevated('plants')&&!hot,farReach=v.quality>.45?FAR_REACH:.59*FAR_REACH
+  const anchoredOn=elevated('plants')&&!hot,farReach=FAR_TIER?(v.quality>.45?FAR_REACH:.59*FAR_REACH):116*(v.quality>.45?1:.69)
   if(![0,1,2,6].includes(o.k)||!(alt>=0&&alt<(hot?260:anchoredOn?farReach:130))||v.forest>.76||c.biomeId==='salt')return
   const patch=terrainPatch(v)
   const {up,scale,u,v:w,i,j,height,ground,peak,slope,edge}=patch
@@ -521,7 +524,7 @@ export function createRocks(T,texture){
    let farAsked=0
    farOwed=false
    const eyeGround=anchored?terrainHeight(up,o.k,o.seed,o.r,!!o.map,o.eq||o.temp||0,v.tide||0):0
-   for(let tier=anchored?3:2;tier>=0;tier--){
+   for(let tier=anchored&&FAR_TIER?3:2;tier>=0;tier--){
     const stride=[.5,2,8,32][tier],limit=tier===3?farReach:[17,52,116][tier]*(high?1:.69)
     if(anchored?alt>limit:alt>limit*1.2)continue
     const size=limit*scale/stride,steps=Math.ceil(size)+1,period=8192/stride-1
