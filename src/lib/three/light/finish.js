@@ -86,6 +86,10 @@ const VS_MAIN = `
 vSlOpen = 1.0 - _ao.x;
 #endif`;
 const FS_PARS = `
+// (the key's star as a disc in the direct glint: sin θ of it at this point, set in the directional loop for the
+// key alone, 0 for every other light; the roughness three takes for it, lib/light/realStar.js's keyRoughness)
+float slDisc = 0.0;
+float slDiscRough( float roughness, float s ) { return sqrt( length( vec2( roughness * roughness, 0.5 * s ) ) ); }
 uniform float uSlBurley;
 uniform float uSlF90;
 uniform float uSlAo;
@@ -160,6 +164,21 @@ const BURLEY_TO = `{
   float slB = mix( 1.0, slBurley( slNV, dotNL, slLH, material.roughness ), uSlBurley );
   reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F ) * slB;
 }`;
+// A polished face's glint of the key: three draws a star as a point, so its glint's peak is the same whatever the
+// star's size, and near it far over the real disc's (and past a half-float frame's 65,504: a black hull speckled
+// white at four of the Sun's radii). The key's lobe is widened by its star's size where it is drawn, the rule of
+// lib/light/realStar.js's keyAlpha (√(α² + (sin θ / 2)²)): about 1 % on a polished face at home, about 31 times
+// lower a peak at four radii; every other light (engines, lamps, a bolt) is as three draws it.
+export const SPECULAR_FROM = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
+const SPECULAR_TO = `PhysicalMaterial slKey = material;
+  slKey.roughness = slDisc > 0.0 ? slDiscRough( material.roughness, slDisc ) : material.roughness;
+  vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, slKey );`;
+// (in the directional loop, after the traced shadow's line: the key told by its way, as that line tells it; its star's
+// place and radius in the view, ./traced.js's uSlStar; inside the star, the disc fills half the sky)
+const KEY_DISC = `
+		slDisc = ( uSlTrace.x > 0.0 && dot( directLight.direction, uSlKeyDir ) > 0.999 ) ? min( 1.0, uSlStar.w / max( length( uSlStar.xyz - geometryPosition ), 1e-6 ) ) : 0.0;`;
+// the GLSL's slDiscRough, in JS for its test
+export const discRough = (roughness, s) => Math.sqrt(Math.hypot(roughness * roughness, s / 2));
 const F90 = `
 material.specularF90 = mix( material.specularF90, saturate( 50.0 * dot( material.specularColor, vec3( 0.33 ) ) ), uSlF90 );`;
 const AO = `
@@ -181,23 +200,31 @@ const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uS
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk, { parts = null } = {}) {
   // (a material may want only some of the swaps: `parts`, by their names in `swapped`; none given, all of them)
   const want = (p) => !parts || parts.includes(p);
-  const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
+  const swapped = { burley: false, glint: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
   let vs = vertexShader;
   let fs = fragmentShader;
   if (!vs.includes('#include <begin_vertex>') || !fs.includes('#include <common>')) return { vertexShader, fragmentShader, swapped };
   vs = vs.replace('#include <common>', `#include <common>${VS_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VS_MAIN}`);
   fs = fs.replace('#include <common>', `#include <common>${FS_PARS}${TRACE_PARS}`);
   const pars = chunks.lights_physical_pars_fragment;
-  if (want('burley') && fs.includes('#include <lights_physical_pars_fragment>') && pars?.includes(BURLEY_FROM)) {
-    // (expanded here, so its direct diffuse line can be reached)
-    fs = fs.replace('#include <lights_physical_pars_fragment>', pars.replace(BURLEY_FROM, BURLEY_TO));
-    swapped.burley = true;
+  const burley = want('burley') && Boolean(pars?.includes(BURLEY_FROM));
+  const glint = want('glint') && Boolean(pars?.includes(SPECULAR_FROM));
+  if ((burley || glint) && fs.includes('#include <lights_physical_pars_fragment>')) {
+    // (expanded here, so its direct diffuse and specular lines can be reached)
+    let p = pars;
+    if (burley) p = p.replace(BURLEY_FROM, BURLEY_TO);
+    if (glint) p = p.replace(SPECULAR_FROM, SPECULAR_TO);
+    fs = fs.replace('#include <lights_physical_pars_fragment>', p);
+    swapped.burley = burley;
+    swapped.glint = glint;
   }
   // (the key's shadow traced from each point, and the worlds traced into a reflection: ./traced.js)
   const begin = chunks.lights_fragment_begin;
-  if (want('traced') && fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
-    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, TRACE_DIRECT));
-    swapped.traced = true;
+  // (and the key's star as a disc for the glint, beside it: the glint's own part, so it is set where the glint is)
+  const traced = want('traced');
+  if ((traced || swapped.glint) && fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
+    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, `${traced ? TRACE_DIRECT : DIRECT_FROM}${swapped.glint ? KEY_DISC : ''}`));
+    swapped.traced = traced;
   }
   const maps = chunks.lights_fragment_maps;
   if (want('reflected') && fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
