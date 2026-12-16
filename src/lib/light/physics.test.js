@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXPOSURE, SUN } from '../three/pictureRules';
-import { MATERIALS, SPACE, angularRadius, discOf, ev100OfSite, f0OfConductor, f0OfIor, harshness, luma, penumbraWidth, planetIrradiance } from './physics';
+import { MATERIALS, SPACE, angularRadius, discAlpha, discOf, ev100OfSite, f0OfConductor, f0OfIor, glintPeak, harshness, luma, penumbraWidth, planetIrradiance } from './physics';
 
 describe('the physics of a ship in space', () => {
   it('gives a dielectric its reflectance from its index', () => {
@@ -35,6 +35,22 @@ describe('the physics of a ship in space', () => {
     expect(angularRadius(696000, 1.496e8)).toBeCloseTo(r, 4);
     // a wing 1 m over the hull casts an edge under a centimetre wide
     expect(penumbraWidth(1, r)).toBeCloseTo(0.0093, 4);
+  });
+
+  it('caps a glint at the disc’s own radiance, and leaves a rough one as a point’s', () => {
+    const r = SPACE.sunRadius;
+    const L = discOf({ irradiance: SUN, radius: r });
+    // a mirror shows the disc itself
+    expect(glintPeak({ irradiance: SUN, radius: r, alpha: 0 })).toBeCloseTo(L, 6);
+    expect(glintPeak({ irradiance: SUN, radius: r, alpha: 0, f0: 0.04 })).toBeCloseTo(0.04 * L, 6);
+    // brushed metal (roughness 0.3) never knows the star has a size: a point's F·E / (4π α²) within 1 %
+    const a = 0.09;
+    expect(glintPeak({ irradiance: SUN, radius: r, alpha: a }) / (SUN / (4 * Math.PI * a * a))).toBeGreaterThan(0.99);
+    // three's least roughness (0.0525): a point's glint there is 1.7 times the disc's
+    const least = 0.0525 ** 2;
+    expect((SUN / (4 * Math.PI * least * least)) / glintPeak({ irradiance: SUN, radius: r, alpha: least })).toBeCloseTo(1.71, 1);
+    expect(discAlpha(0, r)).toBeCloseTo(Math.sin(r) / 2, 12);
+    expect(discAlpha(0.3, r)).toBeGreaterThan(0.3);
   });
 
   it('puts a lit planet’s light on the ship by its size in the sky', () => {

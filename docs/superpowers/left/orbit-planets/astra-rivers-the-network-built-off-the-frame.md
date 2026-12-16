@@ -1,0 +1,5 @@
+# Astra's rivers: the network built off the frame
+
+`drainageTable` in `src/astra/terrain.js` builds a world's river network the first time its ground is asked for, on the calling thread: 662,906 land nodes on Pelara, each a `terrainHeight`, then the flood. Measured on this machine (shared, software), 2026-12-15: 7.1 s at 512 nodes a face edge (2.8 s at the 320 it had). With `drainage` on, that is a frame of seven seconds as a world is first drawn, and again when a third world pushes the oldest table out (`DRAIN_HELD` is 2).
+
+To start: the build is pure (`buildDrainage(ground, seed, level)` in `src/astra/drainage.js`), so it can run in a worker that imports `terrain.js`, or be cut into slices a frame can afford (rows of nodes, then the flood in steps of a few thousand pops), with the world drawn without valleys until the table lands and the ground's version changing as it does. The hosted ground's readiness contract (the planet-flight lane's: no stall over 20 s as a descent loads) is the bar; a table kept between visits (IndexedDB, 24 MiB) would spare the build on a return.

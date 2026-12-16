@@ -10,6 +10,7 @@
 //   lightsOf(fixtures) → [{ id, kind, type: 'area' | 'point', at, size, colour, power, reach }]   (pure)
 //   beamsOf(fixtures, { drop, spread, strength }) → the banks as lampAir's beams   (pure)
 //   unlit(fixtures) → [id]   the rows that would draw a fitting and light nothing, or light with no fitting (pure)
+//   lampEnv(colour) → a small reflection of a lamp-lit room (a bright roof band, dim walls), for a room's metal
 //   createLamps(scene, fixtures, { face }) → { lights, faces: { white, red }, set({ white, red }), dispose() }
 //     `faces`: the two lit materials the room builds its lamp faces from, so
 //     the alarm dims and reddens the fittings and the light together. `face`:

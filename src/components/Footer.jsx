@@ -3,7 +3,7 @@ import { RiGithubFill, RiLinkedinBoxFill, RiMailLine } from 'react-icons/ri';
 import { profile } from '../data/profile';
 import { restartSite } from '../lib/restart';
 import Wordmark, { AurebeshLine } from './Wordmark';
-import { useOnceVisible } from './ui';
+import { useOnceVisible } from './uiHooks';
 import { byPath } from './universe/universes';
 import { worldAt } from './worlds/worlds';
 import { useTheme } from '../theme/ThemeProvider';
