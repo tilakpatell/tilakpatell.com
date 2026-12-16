@@ -74,6 +74,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     const stars = map ? [...map.querySelectorAll('.universe-wanted-stars i')].map(box) : [];
     return {
       root: box(r),
+      // (the map's accent, read once a mount: the missile ring's colour in the scene, sightLayer.js)
+      accent: typeof getComputedStyle === 'function' ? getComputedStyle(r).getPropertyValue('--hot').trim() : '',
       reticle: q('.universe-reticle'),
       path: q('.universe-flight-path'),
       lock: q('.universe-lock'),
@@ -333,9 +335,13 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     placePresence(e, r, f);
     // the sight's layer in the scene (sightLayer.js), placed once the overlay's record is whole (the pip's halves eased
     // above), and the overlay told which of its marks it draws, so the sheet puts those away
-    if (layer) layer.place(f);
+    if (layer) {
+      f.accent = e.accent;
+      layer.place(f);
+    }
     flag(e.root, 'data-layered', f.layered);
     flag(e.root, 'data-pip-layered', f.pipLayered);
+    flag(e.root, 'data-ring-layered', f.ringLayered);
   }
 
   // what the quiet HUD has out (presence.js), on the cluster's root

@@ -185,3 +185,11 @@ describe('the HUD’s scale', () => {
     expect(css).toContain('--hud-fs-label: calc(0.75rem * var(--hud-zoom))');
   });
 });
+
+describe('the overlay while the scene draws the sight', () => {
+  it('puts away its own mark, pip and ring, each only while the scene draws it', () => {
+    for (const r of ['.universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }', '.universe-hud[data-pip-layered] > .universe-lead > i { display: none; }', '.universe-hud[data-ring-layered] > .universe-lock:not([data-off])::after { content: none; }']) expect(css).toContain(r);
+    // (the ring's rule after the overlay's own, of the same weight, so it wins)
+    expect(css.indexOf('[data-ring-layered]')).toBeGreaterThan(css.indexOf('.universe-lock[data-missile]:not([data-off])::after'));
+  });
+});
