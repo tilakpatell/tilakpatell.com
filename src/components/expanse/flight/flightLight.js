@@ -205,7 +205,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
     sun.shadow.bias = depth > 0 ? -BIAS / depth : -0.00005;
   };
   bias();
-  shadowFilter({ taps: plan.taps, penumbra: plan.penumbra });
+  shadowFilter({ taps: plan.taps, penumbra: plan.penumbra, search: plan.search });
   // (a hull too large for the far square's reach, the Star Destroyer's: measured as it is cast)
   let large = null;
   let drawn = true;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASCADE, CONTACT, FLOOR, GAPS, PENUMBRA, REACH_GAP, SUN_HALF, TAPS, edgeAt, gapOf, cascadesOf, discOf, edgeOf, insetOf, reachOf, sliceSphere, texelOf } from './sunShadowRules';
+import { CASCADE, CONTACT, SEARCH, FLOOR, GAPS, PENUMBRA, REACH_GAP, SUN_HALF, TAPS, edgeAt, gapOf, cascadesOf, discOf, edgeOf, insetOf, reachOf, sliceSphere, texelOf } from './sunShadowRules';
 
 const LENS = { near: 0.1, fov: 62, aspect: 16 / 9 };
 const SIZES = [4096, 2048, 1024, 512];
@@ -108,5 +108,12 @@ describe('the edge, sharp at contact and softening with distance', () => {
     expect(three).toBeLessThan(6);
     // (more casters farther, a wider gap)
     expect(gapOf([1, 0.5, 0])).toBeLessThan(gapOf([1, 1, 0]));
+  });
+});
+
+describe('the search for the casters, by level', () => {
+  it('is off on every level until a graphics chip’s frame times are measured (R26)', () => {
+    expect(Object.keys(SEARCH).sort()).toEqual(Object.keys(TAPS).sort());
+    for (const n of Object.values(SEARCH)) expect(n).toBe(0);
   });
 });
