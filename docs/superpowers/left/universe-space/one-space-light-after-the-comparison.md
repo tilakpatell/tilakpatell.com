@@ -1,0 +1,3 @@
+# One space light, after the comparison
+
+Left by the environment and reflections lane (2026-12-16). The universe map draws two space lights while they are compared (`lightMode.js`, [the decision](../../../decisions/2026-12-16-space-light-from-scratch-beside-main.md)): main's, and with `?light=scratch` one from the scene alone. Once the owner's GPU has shot both at the same poses (`scripts/ship-light-measure.mjs`, run with and without `?light=scratch`), keep the better one and delete the switch: `lightMode.js` and its test, `LIT` in `scene.js`, `readSkyLevel`'s `floor` option in `skyLevel.js`, `spaceEnvironment.js`'s `star`, and `spaceLight.js`'s `envDiffuse` default. Drop the painted star if the ship-light lead's direct-specular glint covers it.
