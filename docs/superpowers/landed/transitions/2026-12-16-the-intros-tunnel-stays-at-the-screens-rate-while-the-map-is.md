@@ -1,0 +1,8 @@
+# The intro's tunnel stays at the screen's rate while the map is made
+
+**The intro's tunnel stays at the screen's rate while the map is made** (2026-12-16, `claude/transitions-intro-smooth`). The owner: “the intro sessions have to be fixed where while they jump and are in hyperspace (which should be msooth no lag it loads the world so when you get out its silky smooth)”.
+
+- `cockpit/timeline.js`'s `cruiseCadence`: a launch that cruises in its tunnel while the map is made no longer draws a beat less often once its frames are held up (it went down to every fourth: 15 frames a second for seconds). It keeps the launch's own rate; the map's slices go between its frames (`universe/prepFrame.js`).
+- `scripts/intro-cost.mjs` (`summarise` tested): the long tasks and dropped frames from Space till the cockpit is gone and the five seconds after, the processor throttled, a profile of the tunnel with `PROFILE`.
+- Measured in software GL (Falcon, Low, CPU ×2, launched once the map's construction was done, one run each). Main: 44.8 s from Space till the cockpit was gone, longest stall in the tunnel 7.9 s, 40.2 s of long tasks; longest in the five seconds after, 2.0 s. This branch: 33.6 s, 4.5 s, 31.0 s; after, 3.3 s. In software every cockpit frame is itself a long task and shader links are native, so this is not a measured win either way. The frame rate in the tunnel needs a real GPU.
+- What the profiles name, for their own lanes (on #2900): the map's `create` runs in unbroken stretches under a tunnel launched at once (815, 349, 312, 226 ms at CPU ×2); the exit's stall is the map's first frames (`sky/survey.js` 552 ms, `light/sheetShadow.js` ~770 ms, `HudShift.jsx` 331 ms); the engines bank's face scan, 176 ms.
