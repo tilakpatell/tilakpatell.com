@@ -120,7 +120,7 @@ async function survey(w) {
         if (ext === 'png') writeFileSync(join(dir, `${name}.png`), png);
         else await sharp(png).jpeg({ quality: 95 }).toFile(join(dir, `${name}.jpg`));
       }
-      rows.push({ name, file: `${name}.${ext}`, ...shot, spot, ...settled, frameMs: await page.evaluate(() => window.judge.frameMs).catch(() => null), terrain: await page.evaluate(() => window.judge.terrain).catch(() => null), ok, ms: Date.now() - t });
+      rows.push({ name, file: `${name}.${ext}`, ...shot, spot, ...settled, frameMs: await page.evaluate(() => window.judge.frameMs).catch(() => null), terrain: await page.evaluate(() => window.judge.terrain).catch(() => null), camera: await page.evaluate(() => window.judge.camera).catch(() => null), ok, ms: Date.now() - t });
       console.log(w.id, name, ok ? 'ok' : 'NOT CAPTURED', settled.settled ? 'settled' : 'NOT SETTLED', `${settled.frames} frames`, Date.now() - t, 'ms');
     }
   }
