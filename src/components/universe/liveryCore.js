@@ -25,8 +25,9 @@ const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 // The key behind a ship lights a thin line round it, as a sun behind a
 // spacecraft does in every film and in Squadrons (grazing light, scattered
-// toward you off its edges): this much of the key's own light, at the most,
-// on an edge that faces it straight behind the ship (livery.js's RIM)
+// toward you off its edges): the share of a face's own Lambert from the key
+// that leans forward at the most, at an edge seen straight toward the star
+// (livery.js's lobe; liveryNodes.js still draws it as the old glow)
 export const BACK = 0.55;
 
 // The key's opposite hue at the key's own brightness: 1 − the key (taken at
@@ -54,7 +55,8 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
     uFillScale: { value: light.fill / light.key },
     // (how much of the fill's colour it takes out, toward its own brightness: none on a hero ship; a capital's grey plating, capitalLight.js)
     uFillGrey: { value: Math.min(1, Math.max(0, light.grey ?? 0)) },
-    uBackColour: { value: new THREE.Color(0, 0, 0) },
+    uBackColour: { value: new THREE.Color(0, 0, 0) }, // (liveryNodes.js's: the key's colour times its share)
+    uBackK: { value: 0 }, // (livery.js's: the lobe's share of the key's own light, none with no key behind)
     uBackDir: { value: new THREE.Vector3(0, 1, 0) },
   };
   const backK = light.back ?? BACK;
@@ -111,6 +113,7 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
       else shared.uRimDir.value.copy(dir);
       // (the key's light, its colour as the key is, from behind)
       const bc = shared.uBackColour.value;
+      shared.uBackK.value = back && key ? backK : 0;
       if (!back || !key) bc.setRGB(0, 0, 0);
       else {
         const k = backK * Math.max(0, back.strength ?? 1);

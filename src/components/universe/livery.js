@@ -23,14 +23,19 @@
 // the key's complement, warm when the key is cool and cool when it's warm,
 // so the outline is a line of light against whatever lights the rest.
 // And the key's own light round it from behind (liveryCore.js's BACK): with
-// the star beyond the ship, its edges that turn toward it (n·v grazing, to the
-// fourth, a sharper line than the fill's) catch a thin line of the star's
-// light, the most straight behind and none from the side or in front, wrapped
-// a little past the edge (n·l + 0.35), so a backlit hull is a silhouette drawn
-// in light instead of a dark shape on the dark (proofs/Proofs/Shadow.lean).
-// Bare metal takes it by (1 − metalness): at grazing its Fresnel is near one,
-// so the environment's star already draws that edge, and the rim would
-// draw it twice; paint (metalness 0) keeps all of it.
+// the star beyond the ship, a face's diffuse light from the key leans
+// forward at grazing, as a rough plate's does (light scattered on toward the
+// eye off an edge): the key's own Lambert on that face, in three's light loop
+// with its shadow already in it, times 1 + BACK · (1 − n·v)⁴ · (max(0, −l·v)
+// − max(0, l·v)). What the edge gains looking toward the star it loses
+// looking from it, so the lobe moves the key's light and makes none, and it
+// is the face's own colour (the albedo), in its own shadow, under its own
+// occlusion: a face the star doesn't reach takes nothing. It was an emissive
+// glow, `0.55 ×` the key on every grazing edge whatever lit it, and from a
+// level chase camera most of a fighter is grazing: the ship drew flat white
+// with the star behind it (docs/superpowers/evidence/ship-shadow/README.md;
+// proofs/Proofs/Shadow.lean's `lean_*`). Bare metal has next to no diffuse,
+// so its edge is its Fresnel, as three's specular draws it.
 //
 // createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
 //   rim({ colour, dir, key, back }), dispose() }
@@ -67,7 +72,7 @@ uniform vec4 paintDark;
 uniform vec3 uRimColour;
 uniform vec3 uRimDir;
 uniform float uRimStrength;
-uniform vec3 uBackColour;
+uniform float uBackK;
 uniform vec3 uBackDir;
 uniform float uFillScale;
 uniform float uFillGrey;`;
@@ -93,15 +98,24 @@ const RIM = `
   float graze = 1.0 - saturate(dot(normal, eyeV));
   float edge = graze * graze * graze;
   totalEmissiveRadiance += uRimColour * uRimStrength * edge * max(0.0, dot(normal, rimV));
-  // (the key from behind, the header's last part; metal's own reflection
-  // already gives that edge, so it takes the rest)
-  vec3 backV = normalize((viewMatrix * vec4(uBackDir, 0.0)).xyz);
-  float backPaint = 1.0;
-  #ifdef STANDARD
-    backPaint = 1.0 - metalnessFactor;
-  #endif
-  totalEmissiveRadiance += uBackColour * edge * graze * saturate(-dot(backV, eyeV)) * saturate(dot(normal, backV) + 0.35) * backPaint;
 }`;
+
+// the key's light leaning forward at a grazing edge (the header's last part): three's RE_Direct for the
+// material's model, then the key's own Lambert on the face times the lobe, added to its direct diffuse. The
+// key is found by its direction, uBackDir's (the way toward it), as the fill is found by the rim's
+export const BACK_LOBE = `
+vec3 liveryBack( const in IncidentLight dl, const in vec3 n, const in vec3 v ) {
+  if ( uBackK <= 0.0 || dot( dl.direction, normalize( ( viewMatrix * vec4( uBackDir, 0.0 ) ).xyz ) ) < 0.9999 ) return vec3( 0.0 );
+  float g = 1.0 - saturate( dot( n, v ) );
+  float lv = dot( dl.direction, v );
+  float lobe = uBackK * g * g * g * g * ( saturate( -lv ) - saturate( lv ) );
+  return dl.color * saturate( dot( n, dl.direction ) ) * RECIPROCAL_PI * lobe;
+}`;
+// (each model's own RE_Direct by name: the macro can't call itself)
+const DIRECT = { lights_physical_pars_fragment: ['RE_Direct_Physical', 'diffuseContribution'], lights_lambert_pars_fragment: ['RE_Direct_Lambert', 'diffuseColor'], lights_phong_pars_fragment: ['RE_Direct_BlinnPhong', 'diffuseColor'], lights_toon_pars_fragment: ['RE_Direct_Toon', 'diffuseColor'] };
+const backDirect = (fn, albedo) => `${BACK_LOBE}
+#undef RE_Direct
+#define RE_Direct( dl, gp, gn, gv, gc, mat, rl ) { ${fn}( dl, gp, gn, gv, gc, mat, rl ); rl.directDiffuse += liveryBack( dl, gn, gv ) * mat.${albedo}; }`;
 
 // in three's light loop, as each directional light's info is read: the one
 // that comes from the rim's way (the fill) is scaled, and greyed by uFillGrey (its colour mixed toward its own
@@ -140,10 +154,11 @@ function teach(m, uniforms) {
       .replace('#include <metalnessmap_fragment>', biased('metalnessmap_fragment'))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>${RIM}`)
       .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>${FILL}`);
+    for (const [chunk, [fn, albedo]] of Object.entries(DIRECT)) shader.fragmentShader = shader.fragmentShader.replace(`#include <${chunk}>`, `#include <${chunk}>${backDirect(fn, albedo)}`);
   };
   // (its own changes still tell its programs apart)
   m.customProgramCacheKey = function () {
-    return `${key.call(this)}|paint|bias`;
+    return `${key.call(this)}|paint|bias|lobe`;
   };
   m.needsUpdate = true;
   m.userData.painted = true;

@@ -1,0 +1,3 @@
+# The backlit rim's fix, measured at three poses, with the fill
+
+The owner (2026-12-16): "the ships are super dark and the star destroyer". The rim fix (`claude/ship-rim-physical`) takes the emissive glow away, so the side facing the camera must read dark with form and colour, never black: land it together with the ship-light lane's exposure and fill (sky, planet-shine, a small bounce). Before it merges, give the ship's mean level before and after at three poses (`far-rim`, `falcon-sun`, `station`, by the source-off method in `docs/superpowers/evidence/ship-shadow/README.md`), on top of the key fix (#2890) and with the orange Sun point light off the ships. Also give `liveryNodes.js` the same lobe. The space-flight shadow lane.

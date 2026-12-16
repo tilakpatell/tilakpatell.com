@@ -18,8 +18,11 @@ colour is the star's white and the sunset's channel `s` weighed by the two. Over
 * `colour_clear`: out of the shadow, the light is white;
 * `colour_total`: at totality, it is the sunset's colour.
 
-`livery.js`'s light from behind, `edge · graze · away · wrap` with each factor a share, is a share
-too (`back_le_one`).
+`liveryNodes.js`'s light from behind, `edge · graze · away · wrap` with each factor a share, is a
+share too (`back_le_one`). `livery.js`'s lobe on the key's own Lambert, `1 + k · e · (f − b)` with
+`k ≤ 1` and the edge `e`, forward `f` and back `b` shares, never takes a face below none
+(`lean_nonneg`), and what it gives looking toward the star it takes looking from it
+(`lean_moves`): `max(0, −x) − max(0, x)` is odd in `x = l·v`.
 -/
 
 namespace Shadow
@@ -81,6 +84,17 @@ theorem back_le_one {e g a w : ℝ} (e1 : e ≤ 1) (g0 : 0 ≤ g) (g1 : g ≤ 1)
   have h1 : e * g ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.2 e1) g0]
   have h2 : e * g * a ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.2 h1) a0]
   nlinarith [mul_nonneg (sub_nonneg.2 h2) w0]
+
+theorem lean_nonneg {k e f b : ℝ} (k0 : 0 ≤ k) (k1 : k ≤ 1) (e0 : 0 ≤ e) (e1 : e ≤ 1)
+    (f0 : 0 ≤ f) (b1 : b ≤ 1) : 0 ≤ 1 + k * e * (f - b) := by
+  have h1 : k * e ≤ 1 := by nlinarith
+  have h2 : 0 ≤ k * e := mul_nonneg k0 e0
+  nlinarith [mul_nonneg h2 f0, mul_le_mul_of_nonneg_left b1 h2]
+
+theorem lean_moves (k e x : ℝ) :
+    k * e * (max 0 (-x) - max 0 x) + k * e * (max 0 (-(-x)) - max 0 (-x)) = 0 := by
+  rw [neg_neg]
+  ring
 
 end
 

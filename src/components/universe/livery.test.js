@@ -6,8 +6,10 @@ import { BACK } from './liveryCore';
 
 const FIT = { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 };
 // what three hands a MeshStandardMaterial's onBeforeCompile
+const LIB = { MeshLambertMaterial: 'lambert', MeshPhongMaterial: 'phong', MeshToonMaterial: 'toon' };
 const compiled = (m) => {
-  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  const lib = THREE.ShaderLib[LIB[m.type] ?? 'standard'];
+  const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
   m.onBeforeCompile(shader);
   return shader;
 };
@@ -75,24 +77,44 @@ describe('the hull’s light ratio', () => {
     expect(shader.uniforms.uRimColour.value.toArray()).toEqual(fill);
   });
 
-  it('with the key behind, its own light round the edges: the key’s colour, BACK of its strength', () => {
+  it('with the key behind, its own Lambert leaning forward at the edges: in the light loop, not a glow', () => {
     const m = new THREE.MeshStandardMaterial();
     const livery = createLivery();
     livery.apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
     const shader = compiled(m);
-    expect(shader.fragmentShader).toContain('uBackColour * edge * graze * saturate(-dot(backV, eyeV))');
-    // (bare metal takes it by 1 − metalness, its reflection already drawing that edge;
-    // only a standard material has a metalness to read)
-    expect(shader.fragmentShader).toMatch(/#ifdef STANDARD\s+backPaint = 1\.0 - metalnessFactor;\s+#endif/);
+    // (no emissive from behind: the face's own colour, in its shadow, through three's RE_Direct for its model)
+    expect(shader.fragmentShader).not.toContain('uBackColour');
+    expect(shader.fragmentShader).toContain('#define RE_Direct( dl, gp, gn, gv, gc, mat, rl ) { RE_Direct_Physical( dl, gp, gn, gv, gc, mat, rl ); rl.directDiffuse += liveryBack( dl, gn, gv ) * mat.diffuseContribution; }');
+    expect(shader.fragmentShader).toContain('( saturate( -lv ) - saturate( lv ) )');
     const key = new THREE.Color(1, 0.5, 0.25);
     livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 0, 1], key, back: { dir: [0, 1, 0], strength: 2 } });
-    shader.uniforms.uBackColour.value.toArray().forEach((c, i) => expect(c).toBeCloseTo(key.toArray()[i] * BACK * 2, 6));
+    expect(shader.uniforms.uBackK.value).toBe(BACK);
     expect(shader.uniforms.uBackDir.value.toArray()).toEqual([0, 1, 0]);
-    // (the key handed in is not changed)
+    // (the node twin's glow keeps its colour: the key's, BACK of its strength)
+    shader.uniforms.uBackColour.value.toArray().forEach((c, i) => expect(c).toBeCloseTo(key.toArray()[i] * BACK * 2, 6));
     expect(key.toArray()).toEqual([1, 0.5, 0.25]);
     // (none asked for, none: the galaxy's ships as they were)
     livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 0, 1], key });
-    expect(shader.uniforms.uBackColour.value.toArray()).toEqual([0, 0, 0]);
+    expect(shader.uniforms.uBackK.value).toBe(0);
+  });
+
+  it('wraps each lit model’s own RE_Direct, by name', () => {
+    for (const [Made, fn, albedo] of [[THREE.MeshLambertMaterial, 'RE_Direct_Lambert', 'diffuseColor'], [THREE.MeshPhongMaterial, 'RE_Direct_BlinnPhong', 'diffuseColor'], [THREE.MeshToonMaterial, 'RE_Direct_Toon', 'diffuseColor']]) {
+      const m = new Made();
+      createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
+      expect(compiled(m).fragmentShader).toContain(`{ ${fn}( dl, gp, gn, gv, gc, mat, rl ); rl.directDiffuse += liveryBack( dl, gn, gv ) * mat.${albedo}; }`);
+    }
+  });
+
+  it('moves the key’s light and makes none: the lobe is never below −BACK, and seen from the star’s side it is what it was toward the star, less', () => {
+    const lobe = (k, nv, lv) => k * (1 - nv) ** 4 * (Math.max(0, -lv) - Math.max(0, lv));
+    for (const nv of [0, 0.1, 0.5, 1]) {
+      for (const lv of [-1, -0.6, 0, 0.3, 1]) {
+        expect(1 + lobe(BACK, nv, lv)).toBeGreaterThanOrEqual(0);
+        expect(lobe(BACK, nv, lv) + lobe(BACK, nv, -lv)).toBeCloseTo(0, 12);
+      }
+    }
+    expect(BACK).toBeLessThanOrEqual(1);
   });
 
   it('the rim is half strength and the fill 0.6, the fill found by its direction', () => {
@@ -162,7 +184,7 @@ describe('the hull’s maps at the picture’s mip bias', () => {
     expect(shader.fragmentShader).toContain('uniform float uMipBias;');
     for (const chunk of BIASED) expect(shader.fragmentShader).not.toContain(`#include <${chunk}>`);
     expect(shader.fragmentShader).toMatch(/texture2D\( map, vMapUv, uMipBias \)[\s\S]*paintOn/);
-    expect(m.customProgramCacheKey()).toMatch(/\|paint\|bias$/);
+    expect(m.customProgramCacheKey()).toMatch(/\|paint\|bias\|lobe$/);
   });
 
   it('follows the picture’s scale: none at the screen’s pixels, log2 of it below', () => {
