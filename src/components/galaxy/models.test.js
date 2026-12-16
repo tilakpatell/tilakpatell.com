@@ -931,7 +931,7 @@ describe('the textured far copies', () => {
 });
 
 describe('the ships made again with Meshy', () => {
-  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lightcruiser: -Math.PI / 2 };
+  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lightcruiser: -Math.PI / 2, zeta: Math.PI / 2 };
   it('leave the Lucrehulk on its own file, whose cannon parts are its turrets', () => expect(REMADE.lucrehulk).toBeUndefined());
 
   it('stand in their rows on every level, a cut a level, the old nose kept', () => {
