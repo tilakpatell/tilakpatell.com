@@ -41,6 +41,7 @@
       import { createLivery } from '/src/components/universe/livery.js';
       import { PAINTABLE } from '/src/components/universe/shipModelsCore.js';
       import { finishShip } from '/src/components/galaxy/models.js';
+      import { SUN_DISC, createHullShadow } from '/src/components/galaxy/hullShadow.js';
       import { createStageSky } from '/src/components/universe/shipyard/stageSky.js';
       import { DOCK, HULL_OFFSET, SPAN } from '/src/components/universe/shipyard/shipStage.js';
       import { FRAMES, partsOf, planetRadiance, plateFor, skyMap, stageOf } from '/src/lib/light/benchScene.js';
@@ -293,11 +294,16 @@ const pcssOn = (m, detail) => {
           env.add(sun, fill);
           scene.environment = pmrem.fromScene(env, 0.02).texture;
           houseOn({ renderer, scene, sun: key, ambient, toneMap: false, look: { fog: false } });
-          shadowOn(key, 2048);
+          // (&shadow=hero: by the galaxy's own shadow code, galaxy/hullShadow.js, fitted round the subject as the
+          // flown ship, its edge the bench's star (physics.js's SPACE.sunRadius, as a system's sun size); without
+          // it, the stand-in the first cases were measured under)
+          const hero = q.get('shadow') === 'hero';
+          if (!hero) shadowOn(key, 2048);
           if (ship) {
             const galaxyKind = { xwing: 'xwing', tie: 'tie', destroyer: 'destroyer', falcon: 'falcon' }[kind];
             await finishShip(galaxyKind, root);
           }
+          if (hero) createHullShadow(renderer, key, tier).frame(camera, holder, [], Math.tan(SPACE.sunRadius) / SUN_DISC);
           return { tone: 'shoulder', exposure: 1 };
         },
         // The hangar and the shipyard (src/components/universe/shipyard/shipStage.js:68–96): joined to the one
