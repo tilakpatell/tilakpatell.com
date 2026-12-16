@@ -4,8 +4,10 @@ import { join } from 'node:path';
 
 export const NAMED_DIR = 'src/lib/land/flight/named';
 
-/** The world files of a folder: every .js but index.js and tests whose default export is a row, sorted. (A world
- * prepared before it has a row, read by its own test alone, exports no default: named/coruscant.js.) */
+/**
+ * The world files of a folder: every .js but index.js and tests whose default export is a row, sorted. A world
+ * prepared before it has a row (a named export, no default: named/coruscant.js) waits beside them, left out.
+ */
 export function worldFiles(dir) {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.js') && f !== 'index.js' && !f.endsWith('.test.js'))

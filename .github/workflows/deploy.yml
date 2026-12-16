@@ -90,7 +90,8 @@ jobs:
           $body"
           done
           echo "$(wc -l < "$RUNNER_TEMP/changed.txt") files changed since $BEFORE"
-          DOCS_TEXT="$text" node scripts/docs-check.mjs --files "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' "$text" > "$RUNNER_TEMP/docs-text.txt"
+          DOCS_TEXT_FILE="$RUNNER_TEMP/docs-text.txt" node scripts/docs-check.mjs --files "$RUNNER_TEMP/changed.txt"
 
       - run: npm ci
       # ESLint's cache, kept between runs under the lint config and the lockfile:
