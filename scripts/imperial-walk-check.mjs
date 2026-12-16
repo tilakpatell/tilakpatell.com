@@ -1,0 +1,116 @@
+// The Star Destroyer walked as one ship, driven in a browser: from the bridge's command walk, aft
+// through its door into the passage and back, on foot, by the keys alone.
+//   node scripts/imperial-walk-check.mjs [--quality high] [--out lab/imperial-walk] [--port 5297] [--size 1280x720]
+// It fails when a doorway of the ship's plan (src/runtime/imperial/shipWalk.js's JOINS) is not
+// walked through: the room beyond was not built ahead, a loading notice showed, the walker did not
+// come out at the same place in the hull (within the doorway's depth) on the same heading, or the
+// way back does not work. Writes a picture each side of the door and walk.json (the hull's metres
+// before and after, the frames the step took, the rooms that stood built).
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright-core';
+import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+
+const HERE = fileURLToPath(new URL('..', import.meta.url));
+const args = {};
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
+const quality = String(args.quality ?? 'high');
+const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial-walk'));
+const port = Number(args.port ?? 5297);
+const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
+const screen = { width: sw || 1280, height: sh || 720 };
+await mkdir(out, { recursive: true });
+
+const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
+process.chdir(HERE);
+const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
+const ctx = await browser.newContext({ viewport: screen, screen });
+ctx.setDefaultNavigationTimeout(300000);
+await ctx.addInitScript(() => {
+  const set = (k, v) => window.localStorage.setItem(k, v);
+  set('tp-intro', '1');
+  set('tp-sound', 'off');
+  set('tp-worlds', JSON.stringify('load'));
+  set('tp-software', JSON.stringify('on'));
+  set('tp-tour', 'skipped');
+  window.__tpNoShaderChecks = true;
+});
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+const wait = Number(args.wait ?? 300) * 1000;
+const fails = [];
+const report = { quality, steps: [] };
+const hook = (fn, arg) => page.evaluate(fn, arg);
+const state = () => hook(() => ({ ...window.__imperialTour.where(), built: window.__imperialTour.built(), yaw: window.__imperialTour.camera().rotation.y, loading: Boolean(document.querySelector('.imperial-status')) }));
+const shot = (name) => page.screenshot({ path: join(out, `${name}-${quality}.jpg`), type: 'jpeg', quality: 88, timeout: 180000 });
+
+// Stand at a point of the room facing a heading, hold W until the room changes; count the frames a
+// loading notice was up and the frames from the first step to the far side.
+async function walkThrough(from, to, at, yaw) {
+  await hook(([x, z, heading]) => {
+    const c = window.__imperialTour.camera();
+    c.position.x = x;
+    c.position.z = z;
+    c.rotation.set(0, heading, 0);
+  }, [...at, yaw]);
+  await page.waitForTimeout(400);
+  const before = await state();
+  await shot(`${from}-to-${to}-before`);
+  const seen = await hook(async ([target, limit]) => {
+    const t = window.__imperialTour;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    let frames = 0, loading = 0;
+    const t0 = performance.now();
+    t.key('KeyW', true);
+    while (t.room()?.id !== target && performance.now() - t0 < limit) {
+      await frame();
+      frames++;
+      if (document.querySelector('.imperial-status')) loading++;
+    }
+    t.key('KeyW', false);
+    return { frames, loading, ms: Math.round(performance.now() - t0), prompt: document.querySelector('.hud-prompt, .imperial-tour [data-prompt]')?.textContent ?? null };
+  }, [to, 60000]);
+  await page.waitForTimeout(600);
+  const after = await state();
+  await shot(`${from}-to-${to}-after`);
+  const moved = before.at && after.at ? Math.hypot(...after.at.map((v, i) => v - before.at[i])) : null;
+  const row = { from, to, before, after, ...seen, moved: moved === null ? null : Math.round(moved * 100) / 100, turned: Math.round(Math.abs(after.yaw - before.yaw) * 1000) / 1000 };
+  report.steps.push(row);
+  if (after.room !== to) fails.push(`${from} → ${to}: still in ${after.room} after ${seen.ms} ms of walking at the door`);
+  if (seen.loading) fails.push(`${from} → ${to}: a loading notice showed for ${seen.loading} frames`);
+  if (moved === null || moved > 4.5) fails.push(`${from} → ${to}: came out ${moved} m away in the hull (a doorway is under 3 m deep, and the walk to it under 1.5)`);
+  if (row.turned > 0.01) fails.push(`${from} → ${to}: the heading turned ${row.turned} rad in the doorway`);
+  return row;
+}
+
+try {
+  await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=bridge`);
+  await page.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'bridge' && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 });
+  // the passage is built ahead, with no notice, while the bridge is walked
+  const ahead = await page.waitForFunction(() => window.__imperialTour.built().includes('corridor'), null, { timeout: wait, polling: 250 }).then(() => true, () => false);
+  if (!ahead) fails.push('the passage was not built while the walker stood on the bridge');
+  await walkThrough('bridge', 'corridor', [0.3, 7.2], Math.PI);
+  await walkThrough('corridor', 'bridge', [0.3, -16.4], 0);
+  const end = await state();
+  report.built = end.built;
+  if (!end.built.includes('bridge') || !end.built.includes('corridor')) fails.push(`both rooms should stand built at the door: ${end.built}`);
+} catch (err) {
+  fails.push(String(err));
+}
+report.errors = errors;
+report.fails = fails;
+await writeFile(join(out, `walk-${quality}.json`), JSON.stringify(report, null, 2));
+await browser.close();
+await server.close();
+console.log(JSON.stringify(report, null, 2));
+if (errors.length) console.error('page errors:\n  ' + errors.join('\n  '));
+if (fails.length) {
+  console.error('imperial-walk-check: FAILED\n  ' + fails.join('\n  '));
+  process.exit(1);
+}
+console.log('imperial-walk-check: the doorway is walked both ways');
