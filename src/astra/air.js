@@ -274,7 +274,7 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   float top=.37+.82*storm+.21*cells;
   float rounding=smoothstep(bottom+.066,max(bottom+.081,top),h);
   float body=smoothstep(.352,.735,w.x+cells-${elevated('clouds')?`.5`:`.278`}*rounding);
-  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(.67,1.,rounding))${elevated('clouds')?`
+  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(${elevated('clouds')?`mix(.67,.92,smoothstep(.85,1.,storm))`:`.67`},1.,rounding))${elevated('clouds')?`
     // Elevation 'clouds': a cumulus fills out as it builds above its base.
     *mix(.55,1.,smoothstep(bottom,bottom+.2,h))`:``};
   // Cold or saturated mountain basins retain a separate middle deck.
@@ -297,11 +297,14 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
     // flat sheet of ice far wider than they are, its top level, its edges
     // drawn out along the high wind's fibres; over the strongest towers the
     // tops overshoot it in a dome.
+    // Along a line the broad cells feed it unevenly, so its anvils merge and
+    // part; its base is ragged and its top ripples where towers punch it.
     float broad=smoothstep(.32,.90,w.y+.53*dot(large,vec2(.326,.188))+.21*uRegion.z);
     if(broad>.45) {
-      float roof=1.4+.06*smoothstep(.9,1.,storm);
-      float sheet=smoothstep(.55,.85,broad+.3*filament.x);
-      anvil=.36*sheet*smoothstep(1.13+.06*large.y,1.24,h)*(1.-smoothstep(roof-.02,roof,h));
+      float sheet=smoothstep(.75,1.05,broad+.45*large.y+.3*filament.x);
+      float roof=1.4+.06*smoothstep(.9,1.,storm)+.025*cells;
+      float base=1.13+.06*large.y+.04*filament.y;
+      anvil=.36*sheet*smoothstep(base,base+.1,h)*(1.-smoothstep(roof-.02,roof,h));
     }`:``}
   }
   return (max(body,${elevated('clouds')?`max(deck,anvil)`:`deck`})+cirrus)*smoothstep(0.,.27,uCloud);

@@ -70,8 +70,11 @@ test('A strong storm spreads into an anvil under the tropopause, with the switch
   try{
     setElevations(['air','clouds'])
     const {airGLSL}=await import('../air.js?anvil')
-    assert.ok(airGLSL.includes('float roof=1.4+.06*smoothstep(.9,1.,storm);'))
-    assert.ok(airGLSL.includes('anvil=.36*sheet*smoothstep(1.13+.06*large.y,1.24,h)*(1.-smoothstep(roof-.02,roof,h));'))
+    assert.ok(airGLSL.includes('float roof=1.4+.06*smoothstep(.9,1.,storm)+.025*cells;'))
+    assert.ok(airGLSL.includes('float sheet=smoothstep(.75,1.05,broad+.45*large.y+.3*filament.x);'))
+    assert.ok(airGLSL.includes('anvil=.36*sheet*smoothstep(base,base+.1,h)*(1.-smoothstep(roof-.02,roof,h));'))
+    // the strongest towers rise into it rather than rounding off a third below their top
+    assert.ok(airGLSL.includes('(1.-smoothstep(mix(.67,.92,smoothstep(.85,1.,storm)),1.,rounding))'))
     assert.ok(airGLSL.includes('return (max(body,max(deck,anvil))+cirrus)'))
   }finally{setElevations([])}
   assert.ok(!(await import('../air.js?anvil-off')).airGLSL.includes('anvil'),'nothing of it with the switch off')
