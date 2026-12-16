@@ -6568,8 +6568,8 @@ export async function create(canvas, ctx) {
     backLight.strength = key.intensity;
     // (the fill's light as it stands: none where there is no fill, so no edge is lit by nothing)
     rimLight.copy(fill.color).multiplyScalar(inSpace && l.fill.id === null ? Math.min(1, fill.intensity / Math.max(l.fill.strength, 1e-3)) : 1);
-    state.model?.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight });
-    capitalLight.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight });
+    state.model?.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight, shade: inSpace ? 1 : 0 }); // (a hull's own light in its shade, in space: liveryCore.js's HULL_FILL)
+    capitalLight.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight, shade: inSpace ? 1 : 0 });
     // a crash's smoke and dust lit as a lit surface is (three's Lambert: the light over π), from the
     // key's star where the camera is, in the map's frame (the impact's near it), shadow and all
     smokeLight.dir.set(-l.key.dir[0], -l.key.dir[1], -l.key.dir[2]);
