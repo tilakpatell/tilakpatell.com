@@ -14,23 +14,23 @@
 import { AFT, BY_HAND, box, r3 } from './shipPartsFrame';
 
 const PI = Math.PI;
-const UP = [0, 1, 0];
-const DOWN = [0, -1, 0];
+export const UP = [0, 1, 0];
+export const DOWN = [0, -1, 0];
 const THIRDS = 'the model\'s vertices in that third of its length';
 const STERN = 'a cluster of the model\'s vertices on its stern face';
 const mid = (b) => [0, 1, 2].map((k) => r3((b[k] + b[k + 3]) / 2));
 
 // a section of the hull; `join` the middle of the face it breaks away at
-const section = (id, b, join, from = THIRDS) => ({ id: `section-${id}`, kind: 'section', box: b, root: join, material: 'plating', from });
+export const section = (id, b, join, from = THIRDS) => ({ id: `section-${id}`, kind: 'section', box: b, root: join, material: 'plating', from });
 export const thirds = (aft, midB, fore) => [
   section('aft', aft, [0, r3((aft[1] + aft[4]) / 2), aft[5]]),
   section('mid', midB, [0, r3((midB[1] + midB[4]) / 2), 0]),
   section('fore', fore, [0, r3((fore[1] + fore[4]) / 2), fore[2]]),
 ];
-// a bell from its stern cluster: [x, y, width, height], the nozzle at the stern face
-const bells = (list, ids) => list.map(([x, y, w, h], i) => ({ id: `engine-${ids[i]}`, kind: 'engine', box: box([x, y, -0.48], [w, h, 0.04]), at: [x, y, -0.5], axis: AFT, material: 'engine', from: STERN }));
+// a bell from its stern cluster: [x, y, width, height, the stern face's z (−0.5 unless the bells sit forward of it)]
+export const bells = (list, ids, from = STERN) => list.map(([x, y, w, h, z = -0.5], i) => ({ id: `engine-${ids[i]}`, kind: 'engine', box: box([x, y, r3(z + 0.02)], [w, h, 0.04]), at: [x, y, z], axis: AFT, material: 'engine', from }));
 // a battery: its turret part and its turret, facing out over its own side
-const battery = (id, at, kind, from, reach = 0.012) => {
+export const battery = (id, at, kind, from, reach = 0.012) => {
   const side = at[0] >= 0 ? 1 : -1;
   return {
     part: { id: `turret-${id}`, kind: 'turret', box: box(at, [reach * 1.6, reach, reach * 1.6]), material: 'plating', from },
@@ -38,27 +38,28 @@ const battery = (id, at, kind, from, reach = 0.012) => {
   };
 };
 // a row from its parts, batteries and systems' places; every systems.js id gets its { at, box }
-function capital({ file, nose, sections, bridge, shields, engines, hangars, sensors: sensorParts, tractor, batteries, body, extra = [] }) {
+// (a corvette may lack a hangar, a tractor or shields: its systems then have no such id)
+export function capital({ file, nose, sections, bridge, shields = [], engines, hangars = [], sensors: sensorParts, tractor = null, batteries, body, extra = [] }) {
   // one sensors part, or several that are all the sensors system (the Interdictor's wells)
   const sensorList = [].concat(sensorParts);
   const sys = (parts, extraSys = {}) => {
     const span = (ps) => [0, 1, 2].map((k) => Math.min(...ps.map((p) => p.box[k]))).concat([0, 1, 2].map((k) => Math.max(...ps.map((p) => p.box[k + 3]))));
     return {
       bridge: { at: mid(bridge.box), box: bridge.box, from: bridge.from },
-      shields: { at: mid(span(shields)), box: span(shields), from: `the ${shields.length > 1 ? `${shields.length} shield parts` : 'shield part'}` },
+      ...(shields.length ? { shields: { at: mid(span(shields)), box: span(shields), from: `the ${shields.length > 1 ? `${shields.length} shield parts` : 'shield part'}` } } : {}),
       engines: { at: engines[0].at, box: span(engines), axis: AFT, from: `the ${engines.length} engine parts` },
-      hangar: { at: mid(hangars[0].box), box: span(hangars), axis: hangars[0].axis, width: r3(hangars[0].box[3] - hangars[0].box[0]), height: r3(hangars[0].box[5] - hangars[0].box[2]), from: hangars[0].from },
+      ...(hangars.length ? { hangar: { at: mid(hangars[0].box), box: span(hangars), axis: hangars[0].axis, width: r3(hangars[0].box[3] - hangars[0].box[0]), height: r3(hangars[0].box[5] - hangars[0].box[2]), from: hangars[0].from } } : {}),
       sensors: { at: mid(span(sensorList)), box: span(sensorList), from: sensorList.length > 1 ? `the ${sensorList.length} ${sensorList.map((p) => p.id).join(' and ')} parts` : sensorList[0].from },
-      tractor: { at: mid(tractor.box), box: tractor.box, from: tractor.from },
+      ...(tractor ? { tractor: { at: mid(tractor.box), box: tractor.box, from: tractor.from } } : {}),
       ...extraSys,
       ...Object.fromEntries(batteries.map((b) => [`battery:${b.turret.id}`, { at: b.turret.pivot, box: b.part.box, from: b.turret.from }])),
     };
   };
-  const parts = [...sections, bridge, ...shields, ...engines, ...hangars.map((h) => { const { axis, ...rest } = h; return axis ? rest : h; }), ...sensorList, tractor, ...batteries.map((b) => b.part), ...extra, { id: 'body', kind: 'body', box: body, material: 'plating', from: 'the whole model' }];
+  const parts = [...sections, bridge, ...shields, ...engines, ...hangars.map((h) => { const { axis, ...rest } = h; return axis ? rest : h; }), ...sensorList, ...(tractor ? [tractor] : []), ...batteries.map((b) => b.part), ...extra, { id: 'body', kind: 'body', box: body, material: 'plating', from: 'the whole model' }];
   return { file, nose, parts, mounts: [], turrets: batteries.map((b) => b.turret), systems: sys(parts) };
 }
-const part = (id, kind, b, material, from) => ({ id, kind, box: b, material, from });
-const hangar = (id, b, axis, from = BY_HAND) => ({ id, kind: 'hangar', box: b, material: 'panel', axis, from });
+export const part = (id, kind, b, material, from) => ({ id, kind, box: b, material, from });
+export const hangar = (id, b, axis, from = BY_HAND) => ({ id, kind: 'hangar', box: b, material: 'panel', axis, from });
 
 // ── the capital ships ──
 

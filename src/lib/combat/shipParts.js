@@ -36,7 +36,8 @@
 //     root, a ruptured bell): the pieces to be made, none yet
 //   CLASS_PARTS[class] → the part kinds every measured ship of that class has (classes.js's ids)
 //   a capital ship's hull is in sections (kind 'section': fore, mid and aft, or a ring's halves and its core), each
-//     breakable at its join; the seven capital kinds beside the Destroyer are lib/combat/shipPartsCapitals.js's rows
+//     breakable at its join; the seven capital kinds beside the Destroyer are lib/combat/shipPartsCapitals.js's rows, the other corvettes
+//     lib/combat/shipPartsCorvettes.js's
 //   the small craft that fight the player, the TIEs, the A-wing and the Y-wing, are lib/combat/shipPartsFighters.js's rows
 //   TRIS: the budget a kind not yet measured is given, by size class: { fighter, corvette, capital }
 //   FIT_FLOOR: the least fit a measured kind may have
@@ -48,6 +49,7 @@
 
 import { HEAVY_BATTERIES, TURRET } from '../capital/destroyerHardpoints';
 import { CAPITAL_FIT, CAPITALS, thirds } from './shipPartsCapitals';
+import { CORVETTE_FIT, CORVETTES } from './shipPartsCorvettes';
 import { FIGHTER_FIT, FIGHTERS } from './shipPartsFighters';
 import { AFT, BY_HAND, FWD, box, r3 } from './shipPartsFrame';
 
@@ -240,12 +242,13 @@ const FIT = {
   destroyer: { tris: 9000, fit: 0.974 },
   ...FIGHTER_FIT,
   ...CAPITAL_FIT,
+  ...CORVETTE_FIT,
 };
 
 const inBox = (b, [x, y, z]) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
 const volume = (b) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
 
-const DONE = { xwing, falcon, rv, cruiser, destroyer, ...FIGHTERS, ...CAPITALS };
+const DONE = { xwing, falcon, rv, cruiser, destroyer, ...FIGHTERS, ...CAPITALS, ...CORVETTES };
 
 export const BREAKS = Object.freeze(['wing', 'panel', 'foil', 'engine', 'turret', 'sensors', 'shield', 'section']);
 const mid = (b) => [0, 1, 2].map((k) => (b[k] + b[k + 3]) / 2);
@@ -269,8 +272,10 @@ function withBreaks(row) {
     const m = mid(p.box);
     const d = m.map((v, k) => v - root[k]);
     const l = Math.hypot(...d);
-    // (a part whose middle is its root, a bell seen end on: it leaves along its own axis, or outward)
-    const seam = l > 1e-6 ? d.map((v) => r3(v / l)) : (p.axis ?? m.map((v) => v / (Math.hypot(...m) || 1))).map(r3);
+    // (a part whose middle is its root, a bell seen end on: it leaves along its own axis, or outward; a
+    // section round the ship's middle, which has no outward, lifts away)
+    const out = Math.hypot(...m);
+    const seam = l > 1e-6 ? d.map((v) => r3(v / l)) : (p.axis ?? (out > 1e-6 ? m.map((v) => v / out) : [0, 1, 0])).map(r3);
     return { ...p, break: { root, seam, mass: Math.max(1e-4, r3(Math.min(0.5, volume(p.box) / whole))), collider: { shape: 'cuboid', at: m.map(r3), size: [0, 1, 2].map((k) => r3(p.box[k + 3] - p.box[k])) } } };
   });
   return { ...row, parts };
