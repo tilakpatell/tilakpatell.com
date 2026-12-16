@@ -2398,6 +2398,7 @@ export async function create(canvas, ctx) {
     },
     resolve: (id) => places.resolve(id), fetch: (id) => places.fetch(id), missing: (id) => places.missing(id),
     pod: () => podMine(), // (a course to your cargo pod: trips.js's toPod)
+    solids: () => solidsNow, // (what a jump's line comes off: lib/flight/jump.js's clearLine)
     range: () => rangeOf(state.core), // (the hyperdrive's reach into generated space, R2's sector more: explore/route.js, signatures/)
     // (the cruiser's portal gun: straight to a charted sector past the range, every few minutes)
     portal: (sector) => {
@@ -6687,6 +6688,7 @@ export async function create(canvas, ctx) {
     }
   };
 
+  let unseen = false; // (this beat is under a cover that hides the page whole, the runtime says: stepped, its picture left out; set by the handle's render)
   function render(ms, now) {
     const dt = ms / 1000;
     state.catchUp = catchUp(ms, lastNow ? now - lastNow : ms); // (how far the frame's time is behind the wall clock's: the ship's step keeps up)
@@ -7123,7 +7125,9 @@ export async function create(canvas, ctx) {
     const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
     sized = false;
     setScreenCover(stillCover, !under.draw);
-    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    // (not on a beat the runtime says nobody sees, three in four under a jump's total dark: the map has stepped,
+    // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
+    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
@@ -8091,7 +8095,8 @@ export async function create(canvas, ctx) {
       watchPanel();
     },
     // (the map's settings on the shared renderer only while it draws: ./borrow.js)
-    render: (ms, now) => {
+    // (`unseen`: a beat under a cover that hides the page whole, which the runtime says nobody sees; stepped, its picture left out)
+    render: (ms, now, hidden = false) => {
       if (videoValues !== ctx.rt?.video) handle.onVideo(ctx.rt?.video);
       easeOpenPart(ms / 1000);
       // (made at a handover, the runtime starts the map's quality afresh
@@ -8103,6 +8108,7 @@ export async function create(canvas, ctx) {
         }
         calibrated = null;
       }
+      unseen = hidden === true;
       return borrowed.during(() => render(ms, now));
     },
     // sent before it's seen (above); not on a low tier (software WebGL, a
