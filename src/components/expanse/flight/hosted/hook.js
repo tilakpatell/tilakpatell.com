@@ -17,7 +17,8 @@
 // a far hill stands on the hill Astra draws. The leaves fall per vertex in
 // their own shader.
 //
-//   hostedHook({ scene, camera, radius, roots }) → hook(gl, frame) (roots: the groups whose children
+//   hostedHook({ scene, camera, radius, roots, screen }) → hook(gl, frame) (screen: ./depth.js's hostedScreen,
+//     updated from the frame before the scene is drawn) (roots: the groups whose children
 //     stand on the ground, each child let down as one; the scene's own children too; frame: the one
 //     Astra drew, its `depth` the planes it wrote its depth between, when it did, and its `groundDepth`
 //     the ground's depth as a texture, { texture, planes, size }, for a pass that reads it)
@@ -38,12 +39,14 @@ export function fallOf(child, eye, radius) {
 // (whether Astra wrote its depth between this camera's planes, so it is kept and the leaves are not drawn)
 export const keepsDepth = (frame, camera) => Boolean(frame?.depth && frame.depth[0] === camera.near && frame.depth[1] === camera.far);
 
-export function hostedHook({ scene, camera, radius, roots = [] }) {
+export function hostedHook({ scene, camera, radius, roots = [], screen = null }) {
   const moved = [];
   const hidden = [];
   return (gl, frame) => {
     const eye = camera.getWorldPosition(new THREE.Vector3());
     const keep = keepsDepth(frame, camera);
+    // (the sun's shadow on Astra's ground, read from its depth where it kept it: ./depth.js's hostedScreen)
+    screen?.update(frame, camera);
     for (const group of [scene, ...roots])
       for (const c of group.children) {
         if (c.material?.name === 'flight-ground-hosted') {

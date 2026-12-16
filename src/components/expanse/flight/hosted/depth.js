@@ -30,8 +30,9 @@ export const KEPT = `vec3 flightFull = reflectedLight.indirectDiffuse;
   return; // (a share, not a colour: no tone map, no encoding, no fog after it)`;
 
 // (three's shader text given the planet's fall, and with `kept` the light-kept output: pure, on the text)
-export function shadeShader(shader, radius, { kept = true } = {}) {
+export function shadeShader(shader, radius, { kept = true, screen = null } = {}) {
   shader.uniforms.uRadius = { value: radius };
+  if (screen) return screenShader(shader, screen);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform float uRadius;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -44,8 +45,46 @@ export function shadeShader(shader, radius, { kept = true } = {}) {
   return shader;
 }
 
+// The screen's face: where Astra keeps its depth (#3141's host-depth) the leaves are not drawn, so a
+// face over the whole frame reads Astra's ground depth (frame.groundDepth: lib/three/light/hostShade.js's
+// groundDepthOf), turns it back into metres (metresOf's sum) and into the world point under each pixel
+// (pointOf's), takes the ground's slope from that point's neighbours, and stands both in for the point
+// the sun's squares are looked up at (STAND, through flightShade.js's teachShade). It writes the light
+// kept, multiplied into Astra's colour, as the leaves do; sky (depth 1) is left alone.
+export const STAND = `
+vec4 flightP;
+vec3 flightN;
+#define vSunShadowWorldPosition flightP
+#define vSunShadowWorldNormal flightN`;
+const SCREEN_PARS = `
+uniform sampler2D uGroundDepth;
+uniform vec2 uPlanes;
+uniform vec2 uSize;
+uniform mat4 uProjInv;
+uniform mat4 uCamWorld;`;
+export const SCREEN_POINT = `
+  float flightD = texture( uGroundDepth, gl_FragCoord.xy / uSize ).r;
+  if ( flightD >= 1.0 ) discard;
+  float flightZ = uPlanes.x / max( 1.0 - flightD * ( uPlanes.y - uPlanes.x ) / uPlanes.y, uPlanes.x / uPlanes.y );
+  vec4 flightRay = uProjInv * vec4( gl_FragCoord.xy / uSize * 2.0 - 1.0, 1.0, 1.0 );
+  vec3 flightDir = flightRay.xyz / flightRay.w;
+  vec3 flightW = ( uCamWorld * vec4( flightDir * ( flightZ / -flightDir.z ), 1.0 ) ).xyz;
+  flightN = normalize( cross( dFdx( flightW ), dFdy( flightW ) ) );
+  if ( flightN.y < 0.0 ) flightN = -flightN;
+  flightP = vec4( flightW, flightZ );`;
+function screenShader(shader, screen) {
+  Object.assign(shader.uniforms, screen);
+  shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n  gl_Position = vec4( position.xy, 0.0, 1.0 );');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>${SCREEN_PARS}`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${SCREEN_POINT}`)
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize( ( viewMatrix * vec4( flightN, 0.0 ) ).xyz );')
+    .replace('#include <opaque_fragment>', KEPT);
+  return shader;
+}
+
 // one leaf for both: depth alone (a plain face, no colour written, no light worked out), or the shade
-function leaf(radius, kept) {
+function leaf(radius, kept, screen = null) {
   const m = kept ? new THREE.MeshLambertMaterial({ name: 'flight-ground-hosted', color: 0xffffff }) : new THREE.MeshBasicMaterial({ name: 'flight-ground-hosted', colorWrite: false });
   if (kept) {
     m.blending = THREE.CustomBlending;
@@ -53,11 +92,53 @@ function leaf(radius, kept) {
     m.blendSrc = THREE.ZeroFactor;
     m.blendDst = THREE.SrcColorFactor;
   }
-  m.onBeforeCompile = (shader) => shadeShader(shader, radius, { kept });
-  m.customProgramCacheKey = () => (kept ? 'flight-ground-hosted-shade' : 'flight-ground-hosted-depth');
+  m.onBeforeCompile = (shader) => shadeShader(shader, radius, { kept, screen });
+  m.customProgramCacheKey = () => (screen ? 'flight-ground-hosted-screen' : kept ? 'flight-ground-hosted-shade' : 'flight-ground-hosted-depth');
   m.userData.radius = radius;
   return m;
 }
 
 export const hostedDepth = (radius) => leaf(radius, false);
 export const hostedShade = (radius) => leaf(radius, true);
+
+// the screen's face, its uniforms set each frame by update(frame, camera) → whether it draws (Astra kept
+// its ground's depth this frame); a mesh to add to the scene, taught the squares with STAND
+export function hostedScreen(radius, { groundDepthOf }) {
+  const screen = {
+    uGroundDepth: { value: null },
+    uPlanes: { value: new THREE.Vector2(1, 2) },
+    uSize: { value: new THREE.Vector2(1, 1) },
+    uProjInv: { value: new THREE.Matrix4() },
+    uCamWorld: { value: new THREE.Matrix4() },
+  };
+  const material = leaf(radius, true, screen);
+  material.name = 'flight-ground-screen';
+  material.depthTest = false;
+  material.depthWrite = false;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.name = 'flight-ground-screen';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1e6;
+  mesh.receiveShadow = true;
+  mesh.userData.receiveOnly = true;
+  mesh.visible = false;
+  return {
+    mesh,
+    material,
+    update(frame, camera) {
+      const g = groundDepthOf(frame);
+      mesh.visible = Boolean(g);
+      if (!g) return false;
+      screen.uGroundDepth.value = g.texture;
+      screen.uPlanes.value.set(g.planes[0], g.planes[1]);
+      screen.uSize.value.set(g.size[0], g.size[1]);
+      screen.uProjInv.value.copy(camera.projectionMatrixInverse);
+      screen.uCamWorld.value.copy(camera.matrixWorld);
+      return true;
+    },
+    dispose() {
+      mesh.geometry.dispose();
+      material.dispose();
+    },
+  };
+}

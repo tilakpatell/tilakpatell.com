@@ -75,6 +75,9 @@ import { createSnowSky } from './snowSky';
 import { createHostedAstra } from './hosted/astra';
 import { groundOf } from './hosted/contact';
 import { hostedHook } from './hosted/hook';
+import { STAND, hostedScreen } from './hosted/depth';
+import { teachShade } from './flightShade';
+import { groundDepthOf } from '../../../lib/three/light/hostShade';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
@@ -583,7 +586,13 @@ export default {
     };
     // a hosted planet's frame: Astra's picture from the camera, the site's scene drawn into it before
     // Astra's resolve (./hosted/hook.js); before Astra is made, nothing (the world is built behind the descent)
-    const hook = hosted ? hostedHook({ scene: view.scene, camera: view.camera, radius: spec.round.radius, roots: [ground.root] }) : null;
+    // (the sun's shadow on Astra's ground where Astra keeps its depth: the screen's face, behind HOSTED_SHADE)
+    const screen = hosted && plan && hostedShadeOn({ dev: Boolean(import.meta.env?.DEV), search: typeof location !== 'undefined' ? location.search : '' }) ? hostedScreen(spec.round.radius, { groundDepthOf }) : null;
+    if (screen) {
+      teachShade(screen.material, { stand: STAND });
+      view.scene.add(screen.mesh);
+    }
+    const hook = hosted ? hostedHook({ scene: view.scene, camera: view.camera, radius: spec.round.radius, roots: [ground.root], screen }) : null;
     let lastHosted = null;
     const drawHosted = () => {
       const at = rt.origin?.at ?? [0, 0, 0];
