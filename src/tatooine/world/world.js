@@ -9,6 +9,8 @@ import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/g
 import { createGroundMesh } from '../land/groundMesh.js'
 import { loadSurfaces } from '../land/surfaceTextures.js'
 import { layersOf } from '../land/surfaces.js'
+import { placeProps } from '../land/props.js'
+import { createProps } from '../land/propsDraw.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
 
 // the light lane's module, if it is in this build (an empty map until it lands)
@@ -75,6 +77,13 @@ export async function createTatooineWorld({ canvas, view }) {
   const loadLife = load && LIFE['../life/draw.js']
   const life = loadLife
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
+    : null
+
+  // the rocks, the homestead, the vaporators, the sandcrawler and the houses (props.js)
+  const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
+  const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  const props = ground.classes
+    ? createProps({ scene, light, placements: placeProps(ground.share, ground.seed), ground, quality: view.quality, manifest, base })
     : null
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }
@@ -157,6 +166,7 @@ export async function createTatooineWorld({ canvas, view }) {
     light.update(t, dt)
     life?.update(t, dt, camera, light.state, light.heat)
     hook.patches = drawn.update(camera)
+    props?.update(camera)
     renderer.render(scene, camera)
     hook.frames++
     hook.ready = hook.frames > 2
@@ -172,6 +182,7 @@ export async function createTatooineWorld({ canvas, view }) {
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
       life?.dispose()
+      props?.dispose()
       light.dispose?.()
       drawn.dispose()
       renderer.dispose()
