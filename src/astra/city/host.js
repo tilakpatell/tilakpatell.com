@@ -23,11 +23,17 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const hourOf = (sunSine) => 12 + 12 * Math.acos(Math.min(1, Math.max(-1, sunSine))) / Math.PI;
 
 // `makeTexture(data, width, height)` gives the renderer's float texture (THREE.DataTexture in render.js).
+// A proof may give the world in view a scratch city without changing any row:
+// the page sets globalThis.__ASTRA_CITY__ to a profile before Astra loads (as it
+// asks for switches with __ASTRA_ELEVATE__), and only with the switch on.
+const scratch = () => { try { return globalThis.__ASTRA_CITY__ ?? null; } catch { return null; } };
+
 export function cityHost(makeTexture) {
   let world = null, grid = null, made = null;
   return function cityVars(o, eye, light, { clearance = 0, time = 0, pixel = 0.0012 } = {}) {
-    if (!o?.city) return { uCaOn: 0 };
-    if (world !== o) { world = o; grid = gridOf(o.city, o.r); made = null; }
+    const profile = o?.city ?? (o && typeof o.k === 'number' ? scratch() : null);
+    if (!profile) return { uCaOn: 0 };
+    if (world !== o) { world = o; grid = gridOf(profile, o.r); made = null; }
     const R = grid.radius, len = Math.hypot(eye[0], eye[1], eye[2]), dir = eye.map((x) => x / len);
     // The city's ground is the ground under the eye when the tables were made.
     const ground = (len - 1 - Math.max(0, clearance)) * R;

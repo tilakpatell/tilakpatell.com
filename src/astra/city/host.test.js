@@ -19,9 +19,11 @@ describe('the city in Astra’s renderer', () => {
     const declared = [...glsl.matchAll(/uniform [a-z0-9 ]+? (u[A-Z][A-Za-z0-9]+)/g)].map((m) => m[1]);
     for (const name of declared) expect(CITY_UNIFORMS, name).toContain(name);
   });
-  it('draws nothing for a world whose row has no city', () => {
+  it('draws nothing for a world whose row has no city, unless a proof gives it a scratch one', () => {
     const vars = cityHost(() => ({}))({ r: 6120 }, [0, 0, 1.0001], [0, 1, 0]);
     expect(vars).toEqual({ uCaOn: 0 });
+    globalThis.__ASTRA_CITY__ = profile;
+    try { expect(cityHost(() => ({}))({ r: 6120, k: 1 }, ground.map((x) => x * 1.0001), [0, 1, 0], { clearance: 1e-4 }).uCaOn).toEqual([1]); } finally { delete globalThis.__ASTRA_CITY__; }
   });
   it('makes the tables once round the eye, puts the eye in their frame, and makes them again only past REPACK', () => {
     let made = 0;
