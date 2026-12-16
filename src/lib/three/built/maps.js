@@ -19,8 +19,9 @@ import { sharpen } from '../textures';
 import { STRUCTURE } from './surfaces';
 import { ROOMS, paintDetail } from './surfacesRooms';
 import { HOME } from './surfacesHome';
+import { EXPERIENCE } from './surfacesExperience';
 
-export const SURFACES = Object.freeze({ ...STRUCTURE, ...ROOMS, ...HOME });
+export const SURFACES = Object.freeze({ ...STRUCTURE, ...ROOMS, ...HOME, ...EXPERIENCE });
 
 export function sizeOf(name, { tex = 1024, deck = tex } = {}) {
   const s = SURFACES[name];
