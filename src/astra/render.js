@@ -39,6 +39,7 @@ import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
 import {fogUniform} from './fog.js'
 import {squallUniform} from './squall.js'
+import {boltUniform} from './bolt.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -106,7 +107,7 @@ export async function renderer(canvas,host={}){
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
- if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uSquall=uniform(new T.Vector4())}
+ if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uSquall=uniform(new T.Vector4());u.uBolt=uniform(new T.Vector4());u.uBoltSpan=uniform(new T.Vector2())}
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'landforms': a world's craters, ice tectonics, maria, layered rock and dry lakes (terrain.js's reliefUniforms).
@@ -358,6 +359,8 @@ export async function renderer(canvas,host={}){
  }
  // A squall line the host places (squall.js).
  if(u.uSquall)squallUniform(v,eye,o.r,u.uSquall.value)
+ // A flash lights its cloud from inside (bolt.js), at the weather's stroke or Astra's own.
+ if(u.uBolt)boltUniform(v,eye,o.r,o===earth?8:Math.max((o.air||0)*.10,1e-6)*o.r,u.uBolt.value,u.uBoltSpan.value)
  if(climate){
   region.set(climate.snow*weight,climate.jungle*weight,precip,clamp((climate.humidity-.53)*1.8,0,1)*weight)
   weatherInfo.set(((climate.cloud-.41)*.54+precip*.32)*weight,clamp(climate.wind/9,0,2))

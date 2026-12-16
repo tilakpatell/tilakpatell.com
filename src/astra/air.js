@@ -7,6 +7,7 @@ import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
 import {fogGLSL,FOG} from './fog.js'
 import {haloGLSL} from './halo.js'
+import {boltGLSL} from './bolt.js'
 // A number as GLSL writes a float.
 const glf=x=>Number.isInteger(x)?x+'.':String(x)
 // A periodic weather map shares one sampler with a small volume of smooth
@@ -328,7 +329,7 @@ float airCloudOver(vec3 p,float h,float mu,float footprint,vec3 sunDir,float H){
   return slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
     +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
 }
-`+cloudLightGLSL+precipGLSL+fogGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+`+cloudLightGLSL+precipGLSL+fogGLSL+haloGLSL+boltGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -517,7 +518,8 @@ bool airClear=false;
         // The cirrus is ice: its first scattering throws the halos (halo.js),
         // as bright as the sun's column to it lets them be.
         float ice=smoothstep(.92,1.05,h);
-        source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient);
+        // A flash in the storm lights the cloud round its channel (bolt.js).
+        source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient+.25*airBolt(p,H));
         extinction+=dC;
       }
       // Fog on the ground (fog.js): the step's share of the layer in closed
@@ -567,7 +569,7 @@ bool airClear=false;
         // Drops throw light forward, flakes every way.
         float phase=mix(airPhase(muView,.72),airPhase(muView,-.2),.12+.5*snow);
         vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
-        source+=dP*(direct*(exp(-shade)*phase+.25*max(0.,mu)*cloudStreams(shade,0.).y)+.25*sky/(1.+cloudBeta*over));
+        source+=dP*(direct*(exp(-shade)*phase+.25*max(0.,mu)*cloudStreams(shade,0.).y)+.25*sky/(1.+cloudBeta*over)+.25*airBolt(p,H));
         extinction+=dP;
       }
     }
