@@ -38,6 +38,7 @@ import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
 import {fogUniform} from './fog.js'
+import {crystals} from './halo.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -105,7 +106,7 @@ export async function renderer(canvas,host={}){
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
- if(elevated('clouds'))u.uFog=uniform(new T.Vector4())
+ if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uFogIce=uniform(new T.Vector2())}
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
@@ -352,6 +353,9 @@ export async function renderer(canvas,host={}){
   else fogBase.km+=(groundKm-fogBase.km)*(1-Math.exp(-(now-fogBase.at)/20000))
   fogBase.world=o;fogBase.at=now
   fogUniform(v,o,climate,weight,H,fogBase.km,u.uFog.value)
+  // Its crystals in deep cold (halo.js): the forecast's temperature, or the place's.
+  const temp=Number.isFinite(v.fog?.temp)?v.fog.temp:climate?.temp
+  u.uFogIce.value.fromArray(crystals(temp))
  }
  if(climate){
   region.set(climate.snow*weight,climate.jungle*weight,precip,clamp((climate.humidity-.53)*1.8,0,1)*weight)
