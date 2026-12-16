@@ -37,6 +37,7 @@ There is no upgrading: nothing comes in from Astra’s repository any more. A ch
 
 ## Gotchas
 
+- Astra’s sky, ground, air and resolve are full-screen passes in Scenes of their own. The site’s frame guard (`src/lib/three/frameGuard.js`) holds a material back until its pictures are on the chip and readies only what stands in the frame’s scene, so a pass it held was never drawn: with `air` on, whose table is a data texture made again after the warm draw, the whole planet was black. The hosted flight draws Astra inside `gpuWork.js`’s `passes` and its own scene, in the hook, inside `things`.
 - Astra reads its switches once, as `elevate.js` first loads, and each module builds its shader text as it loads. The site loads Astra for the map long before a planet is flown, so a list set when the flight begins is never read: until 2026-12-16 that left every switch off on the site while each proof page (which sets its own list first) showed them on. `src/lib/space/astraSwitches.test.js` holds every importer to the order, and the hosted flight refuses to draw a planet whose Astra took another list than its level names (`hosted/astra.js`).
 - A catalogue asset ending `.gz` is inflated by a dev server’s HTTP stack, so the host page and the tests read the explorer’s `.bin` copies of the same bytes.
 - Astra maps tone itself (ACES filmic) inside its pass; a host’s post chain must not tone-map the frame a second time (`docs/superpowers/HANDOFF-orbit-planets.md`).
