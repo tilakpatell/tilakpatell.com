@@ -20,6 +20,8 @@ import { arrive, crossing, JOINS, layoutOf, toHull, walked } from './shipWalk';
 import { createCar, DECKS, DOORS } from './liftCar';
 import { createPeople } from './people';
 import { createPerson, stoodAt } from './deckPerson';
+import { DOOR, apron, slide, stepOpen, wants, widen } from './deckDoor';
+import { createDoorView } from './doorView';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -98,6 +100,66 @@ export function create(canvas, ctx) {
   const car = createCar();
   // the two people the ship is walked as (./people.js): the one walked now, and where the other was left
   const people = createPeople();
+  // The doors of the ship's plan (./deckDoor.js): how open each walked doorway stands, by its join.
+  // One door, two rooms' leaves: both slide together, and the room beyond is drawn through the
+  // opening (./doorView.js) while it stands open.
+  const opens = new Map();
+  const doorView = createDoorView(frame.renderer, { level });
+  const sideOf = (join, room) => (join.a.room === room ? join.a : join.b.room === room ? join.b : null);
+  const farOf = (join, side) => (side === join.a ? join.b : join.a);
+  // the doors of the room walked: each opens for the one walked within reach of it, the far
+  // room's leaves with it; the passage's aft pair is the lift car's door, and goes as it goes
+  function doors(dt) {
+    const here = current;
+    if (!here?.doors) return false;
+    const { x, z } = here.camera.position;
+    let moving = false;
+    for (const join of JOINS) {
+      const side = sideOf(join, here.id);
+      if (!side || !here.doors[join.id]) continue;
+      const was = opens.get(join.id) ?? 0;
+      const open = stepOpen(was, wants(side, x, z), dt);
+      opens.set(join.id, open);
+      moving ||= open !== was;
+      slide(here.doors[join.id].leaves, open);
+      slide(built.get(farOf(join, side).room)?.doors?.[join.id]?.leaves, open);
+    }
+    const lift = here.doors['lift-command'];
+    if (lift) slide(lift.leaves, car.deck === 'command' ? car.open() : 0);
+    return moving;
+  }
+  // a room's walked floor, with the floor of each doorway that stands open (its apron, up to the
+  // door's plane, where it is crossed): the room's own bounds and floor are kept as made
+  function floorOf(room) {
+    if (!room.doors) return room;
+    let bounds = room.bounds;
+    const aprons = [];
+    for (const join of JOINS) {
+      const side = sideOf(join, room.id);
+      if (!side || (opens.get(join.id) ?? 0) < DOOR.pass) continue;
+      bounds = widen(bounds, side);
+      aprons.push([side, join.half]);
+    }
+    if (!aprons.length) return room;
+    const [left, right, front, rear] = room.bounds;
+    const own = (x, z) => x >= left && x <= right && z >= front && z <= rear && (!room.walkable || room.walkable(x, z));
+    return { bounds, walkable: (x, z) => aprons.some(([side, half]) => apron(side, half, x, z)) || own(x, z) };
+  }
+  // the room beyond each open doorway, drawn through it for this frame
+  const pixels = new T.Vector2();
+  function through() {
+    if (!current?.doors) return;
+    frame.renderer.getDrawingBufferSize(pixels);
+    for (const join of JOINS) {
+      const from = sideOf(join, current.id);
+      const opening = from && current.doors[join.id];
+      if (!opening) continue;
+      const to = farOf(join, from);
+      const far = built.get(to.room);
+      const open = far ? opens.get(join.id) ?? 0 : 0;
+      doorView.draw({ near: current, far, id: join.id, from, to, opening, camera: current.camera, open, width: pixels.x, height: pixels.y, shadows: far && shadowed(far) });
+    }
+  }
   // the one not walked, stood where he was left (./deckPerson.js): a figure each, made the first
   // time he is met, in whatever room's scene that is; the one walked is never drawn
   const figures = new Map(), figureJobs = new Map();
@@ -291,6 +353,7 @@ export function create(canvas, ctx) {
       if (id === here || !(want.free.has(id) || !ship.rooms.has(here))) continue;
       // (whoever stands in it is not the room's to free)
       for (const made of figures.values()) if (made?.root.parent === room.scene) made.away();
+      doorView.forget(room);
       built.delete(id);
       release(room);
     }
@@ -303,11 +366,12 @@ export function create(canvas, ctx) {
       for (const id of want.build) if (!built.has(id)) make(id).catch((err) => import.meta.env.DEV && console.error('A room ahead could not be built', err));
     }, 500);
   }
+  const shadowed = (room) => ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(room.id);
   // The room drawn from now on.
   function show(room) {
     current = room;
     const shadows = frame.renderer.shadowMap;
-    shadows.enabled = ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(room.id);
+    shadows.enabled = shadowed(room);
     shadows.type = T.PCFShadowMap;
     dress(current);
     sizePicture();
@@ -557,6 +621,8 @@ export function create(canvas, ctx) {
       where,
       car,
       people,
+      // how open each walked doorway stands, by its join (scripts/imperial-walk-check.mjs)
+      doors: () => Object.fromEntries(opens),
       swap,
       figure: (who = people.other) => figures.get(who) ?? null,
       // (a room's own views, for scripts/imperial-tour-check.mjs: no button reaches them)
@@ -634,7 +700,7 @@ export function create(canvas, ctx) {
       if (moving && !current.advance) {
         const speed = people.speed(run);
         look.multiplyScalar(speed * dt);
-        walk(current, camera.position, look.x, look.z);
+        walk(floorOf(current), camera.position, look.x, look.z);
         // a doorway of the ship's plan is walked through: the next room is the one drawn from here
         const out = car.phase === 'docked' ? crossing(id, camera.position.x, camera.position.z, look.z, doorsNow()) : crossing(id, camera.position.x, camera.position.z, look.z);
         if (out) {
@@ -649,6 +715,7 @@ export function create(canvas, ctx) {
       }
       // the car runs while it is ridden; its door opens once the deck it comes to stands built
       if (id === 'lift' && car.step(dt, built.has(roomOf(car.deck))) === 'arrived') stream();
+      const opening = doors(dt);
       current.update?.(dt);
       for (const made of figures.values()) made?.update(dt);
       if (force) {
@@ -658,19 +725,21 @@ export function create(canvas, ctx) {
         ctx.onForce?.(force.state(t));
       }
       // (a room with a chain of its own draws itself: the training room's)
+      through();
       if (current.post) current.post(frame.renderer, width, height);
       else if (current.air) {
         picture.tick(now / 1000);
         picture.render();
       } else frame.renderer.render(scene, camera);
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || current.live || current.air || helm);
+      return Boolean(moving || dx || dy || changing || opening || current.live || current.air || helm);
     },
     dispose() {
       active = false;
       signal.abort();
       clearTimeout(streaming);
       for (const made of figures.values()) made?.dispose();
+      doorView.dispose();
       force?.dispose();
       built.forEach(release);
       built.clear();

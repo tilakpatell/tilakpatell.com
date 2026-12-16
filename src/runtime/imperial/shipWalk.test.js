@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { plan } from '../../lib/rooms/stream';
 import { ROOMS, SIZES } from './shipPlan';
 import { JOINS, SHIP, arrive, crossing, gap, toHull, toRoom, walked } from './shipWalk';
+import { ENTRANCE } from './bridge';
+import { CORRIDOR_DOOR } from './corridor';
 
 describe('the Destroyer walked as one ship', () => {
   it('puts a room’s point in the hull’s frame, and back', () => {
@@ -27,24 +29,38 @@ describe('the Destroyer walked as one ship', () => {
     expect(join.a.out).toBe(-join.b.out);
   });
 
-  it('crosses only on the threshold, inside the doorway, walking out', () => {
-    expect(crossing('bridge', 0.4, 8.05, 0.03)?.to.room).toBe('corridor');
-    expect(crossing('bridge', 0.4, 8.05, -0.03)).toBe(null);
-    expect(crossing('bridge', 0.4, 7.5, 0.03)).toBe(null);
-    expect(crossing('bridge', 2.4, 8.05, 0.03)).toBe(null);
-    expect(crossing('corridor', -0.3, -17.3, -0.03)?.to.room).toBe('bridge');
+  it('crosses only at the door’s plane, inside the doorway, walking out', () => {
+    expect(crossing('bridge', 0.4, 9.09, 0.03)?.to.room).toBe('corridor');
+    expect(crossing('bridge', 0.4, 9.09, -0.03)).toBe(null);
+    // (the edge of the bridge's walked floor is the doorway's own floor, not yet the door)
+    expect(crossing('bridge', 0.4, 8.05, 0.03)).toBe(null);
+    expect(crossing('bridge', 2.4, 9.09, 0.03)).toBe(null);
+    expect(crossing('corridor', -0.3, -17.99, -0.03)?.to.room).toBe('bridge');
+    expect(crossing('corridor', -0.3, -17.3, -0.03)).toBe(null);
     expect(crossing('corridor', -0.3, 17.3, 0.03)).toBe(null);
     expect(crossing('hangar', 0, 30.8, 0.03)).toBe(null);
   });
 
-  it('arrives at the same place across the ship, just inside the far door', () => {
-    const out = crossing('bridge', 0.4, 8.05, 0.03);
+  it('arrives at the same place across the ship, just inside the far door’s plane', () => {
+    const out = crossing('bridge', 0.4, 9.09, 0.03);
     const at = arrive(out.to, out.from, 0.4);
-    expect(at).toEqual({ room: 'corridor', x: 0.4, z: -17.25 });
+    expect(at).toEqual({ room: 'corridor', x: 0.4, z: -17.94 });
     // and walking on does not cross straight back
     expect(crossing(at.room, at.x, at.z, 0.03)).toBe(null);
-    const back = crossing('corridor', 0.4, -17.3, -0.03);
-    expect(arrive(back.to, back.from, 0.4)).toEqual({ room: 'bridge', x: 0.4, z: 8 });
+    const back = crossing('corridor', 0.4, -17.99, -0.03);
+    expect(arrive(back.to, back.from, 0.4)).toEqual({ room: 'bridge', x: 0.4, z: 9.04 });
+  });
+
+  it('has each door’s plane where its rooms draw their leaves, past the edge of their walked floors', () => {
+    const [join] = JOINS;
+    expect(join.a.plane).toBe(ENTRANCE.plane);
+    expect(join.b.plane).toBe(-CORRIDOR_DOOR.plane);
+    for (const side of [join.a, join.b]) expect((side.plane - side.z) * side.out).toBeGreaterThan(0);
+    // the doorway is no wider than the narrower of the two openings
+    expect(join.half).toBeLessThanOrEqual(Math.min(ENTRANCE.half, CORRIDOR_DOOR.half));
+    // one door: the two planes stand a wall's depth apart in the hull, no more
+    const a = toHull('bridge', [0, 0, join.a.plane]), b = toHull('corridor', [0, 0, join.b.plane]);
+    expect(Math.abs(b[2] - a[2])).toBeLessThan(1);
   });
 
   it('builds the room a doorway away before it is reached, and frees one out of reach', () => {

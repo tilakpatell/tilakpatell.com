@@ -98,6 +98,30 @@ async function walkThrough(from, to, at, yaw, deep = 4.5) {
   return row;
 }
 
+// Stand within reach of the bridge's aft door facing it: its leaves open in under a second and
+// the pane in the doorway is shown; then it shuts once the walker is out of reach.
+async function doorOpen(name, at, yaw) {
+  await hook(([x, z, heading]) => {
+    const c = window.__imperialTour.camera();
+    c.position.x = x;
+    c.position.z = z;
+    c.rotation.set(0, heading, 0);
+  }, [...at, yaw]);
+  const t0 = Date.now();
+  const opened = await page.waitForFunction(() => (window.__imperialTour.doors()['bridge-aft'] ?? 0) >= 1, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+  if (!opened) fails.push(`${name}: the door did not open for the walker at it`);
+  await page.waitForTimeout(600);
+  const pane = await hook(() => {
+    const t = window.__imperialTour;
+    let seen = false;
+    t.room().scene.traverse((o) => { if (o.name === 'door-view' && o.visible) seen = true; });
+    return seen;
+  });
+  if (!pane) fails.push(`${name}: nothing was drawn through the open door`);
+  await shot(name);
+  report.steps.push({ door: name, opened, ms: Date.now() - t0, pane });
+}
+
 try {
   await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=bridge`);
   await page.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'bridge' && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 });
@@ -108,7 +132,11 @@ try {
   const ahead = await page.waitForFunction(() => window.__imperialTour.built().includes('corridor'), null, { timeout: wait, polling: 250 }).then(() => true, () => false);
   if (!ahead) fails.push('the passage was not built while the walker stood on the bridge');
   await walkThrough('bridge', 'corridor', [0.3, 7.9], Math.PI);
+  // the door: its leaves slide open for the walker within reach, and the room beyond is drawn
+  // through the opening (src/runtime/imperial/deckDoor.js, doorView.js); a picture each side
+  await doorOpen('door-open-from-the-passage', [0.3, -16.3], 0);
   await walkThrough('corridor', 'bridge', [0.3, -17.1], 0);
+  await doorOpen('door-open-from-the-bridge', [0.3, 6.7], Math.PI);
   const end = await state();
   report.built = end.built;
   if (!end.built.includes('bridge') || !end.built.includes('corridor')) fails.push(`both rooms should stand built at the door: ${end.built}`);

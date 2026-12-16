@@ -85,6 +85,10 @@ export const CORRIDOR_FIXTURES = Object.freeze([
   { id: 'hatch-deck', kind: 'glow', at: [1.7, 1.62, DECK_HATCH], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
   ...[-1, 1].map((f) => ({ id: f < 0 ? 'lift-bridge' : 'lift-hangar', kind: 'glow', at: [0, 2.79, f * 17.3], size: [1.15, 0.06], colour: [1, 0.05, 0.03], power: 2.2, reach: 4 })),
 ])
+// Each end door: a double door whose leaves meet on the centre line at its plane (|z| 17.99, in
+// front of the end wall behind them) and slide 1.2 m each into the jambs; its clear opening, for
+// the room beyond drawn through it (./doorView.js): half its width, its height.
+export const CORRIDOR_DOOR = Object.freeze({ plane: 17.99, travel: 1.2, half: 1.15, height: 2.82 })
 export const CORRIDOR_AIR = Object.freeze({
   beams: beamsOf(CORRIDOR_FIXTURES, { drop: 3.36, spread: 0.75, strength: 0.7 }),
   haze: [0.0095, 0.01, 0.0108], sigma: 0.03, reach: 36, exposure: DECK_EXPOSURE,
@@ -135,14 +139,17 @@ export async function corridor(texture){
   const tmp=new T.Object3D()
   const pale=0x6d7177, gray=0x53575c, steel=0x35383c, edge=0x26282c, black=0x0f1012, silver=0x959799
   const pi=Math.PI
+  // (each end door's leaves are drawn apart from the room's batches, so they slide: ./deckDoor.js)
+  let into=null
   function put(g,m,x,y,z,w,h,d,col,ax=0,ay=0,az=0){
     tmp.position.set(x,y,z)
     tmp.rotation.set(ax,ay,az)
     tmp.scale.set(w,h,d)
     tmp.updateMatrix()
-    if(!batches.has(g))batches.set(g,new Map())
-    if(!batches.get(g).has(m))batches.get(g).set(m,[])
-    batches.get(g).get(m).push([tmp.matrix.clone(),col])
+    const list=into??batches
+    if(!list.has(g))list.set(g,new Map())
+    if(!list.get(g).has(m))list.get(g).set(m,[])
+    list.get(g).get(m).push([tmp.matrix.clone(),col])
   }
   const box=(...p)=>put(cube,paint,...p)
   const rim=(...p)=>put(round,paint,...p)
@@ -371,13 +378,17 @@ export async function corridor(texture){
     for(let j=-2;j<=2;j++)box(0,.019,z+j*.046,3.566,.008,.019,black)
   }
 
+  const ends=[]
   for(const f of [-1,1]){
     box(0,1.83,18.105*f,4.731,3.7,.205,black)
     for(const s of [-1,1]){
+      into=new Map()
       box(s*.634,1.409,f*17.973,1.247,2.815,.085,gray)
       rim(s*.642,1.375,f*17.914,1.093,2.483,.086,steel)
       rim(s*.641,1.375,f*17.867,1.019,2.413,.042,gray)
       box(s*.141,1.282,f*17.819,.045,2.092,.034,steel)
+      ends.push({f,s,own:into})
+      into=null
       box(s*1.823,1.77,f*17.855,.787,3.55,.251,gray)
       box(s*1.314,1.439,f*17.812,.324,2.905,.431,edge)
       box(s*1.313,1.424,f*17.569,.245,2.759,.071,black)
@@ -405,19 +416,36 @@ export async function corridor(texture){
     if(f>0)label.rotation.y=pi
     scene.add(label)
   }
-  for(const [g,materials] of batches)for(const [m,instances] of materials){
-    const mesh=new T.InstancedMesh(g,m,instances.length)
-    const tmpCol=new T.Color()
-    instances.forEach(([matrix,col],i)=>{
-      mesh.setMatrixAt(i,matrix)
-      mesh.setColorAt(i,tmpCol.set(col))
-    })
-    scene.add(mesh)
+  const instance=(list,to)=>{
+    for(const [g,materials] of list)for(const [m,instances] of materials){
+      const mesh=new T.InstancedMesh(g,m,instances.length)
+      const tmpCol=new T.Color()
+      instances.forEach(([matrix,col],i)=>{
+        mesh.setMatrixAt(i,matrix)
+        mesh.setColorAt(i,tmpCol.set(col))
+      })
+      to.add(mesh)
+    }
+  }
+  instance(batches,scene)
+  // Each end door's two leaves, each its own group, slid apart into the jambs as the door opens:
+  // the forward pair is the bridge's doorway, the aft pair the lift's (./shipWalk.js, ./liftCar.js).
+  const door=()=>({leaves:[],half:CORRIDOR_DOOR.half,height:CORRIDOR_DOOR.height})
+  const doors={'bridge-aft':door(),'lift-command':door()}
+  for(const {f,s,own} of ends){
+    const group=new T.Group()
+    group.name='corridor-door-leaf'
+    instance(own,group)
+    scene.add(group)
+    doors[f<0?'bridge-aft':'lift-command'].leaves.push({group,dir:s,travel:CORRIDOR_DOOR.travel})
   }
   let clock=0
   const crew=await createCrew(scene,CORRIDOR_CREW,{camera})
   return {
     scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR,props:CORRIDOR_PROPS,crew,
+    // the doorways it draws leaves for, by their join: their leaves, slid by the tour (./deckDoor.js),
+    // and their clear opening, the room beyond drawn through it (./doorView.js)
+    doors,
     fixtures:CORRIDOR_FIXTURES, lamps,
     update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
     dispose(){ crew.dispose(); lamps.dispose(); scene.environment?.dispose() }
