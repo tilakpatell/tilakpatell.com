@@ -14,6 +14,7 @@ const names = {
   bridge: 'Bridge',
   corridor: 'Corridor',
   flightway: 'Flight deck passage',
+  batteryway: 'Battery deck passage',
   deck: 'Command deck',
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
@@ -50,7 +51,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
-  const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'hangar';
+  const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'batteryway' || ui.room === 'hangar';
   // the rooms walked on a person's own feet, where the two people are switched between
   const afoot = walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift';
   const vader = ui.who !== 'piett';
