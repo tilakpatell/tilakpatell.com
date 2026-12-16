@@ -105,16 +105,33 @@ export const CORRIDOR_CREW = Object.freeze([
   { id: 'officer-passage', kind: 'officer', at: [0.1, -10], beat: [[0.1, -10], [0.1, 9]], pace: 1.3, offset: 15 },
 ])
 
-export async function corridor(texture){
+// The passage as it stands behind the bridge, and the same passage, placed whole, on the flight
+// deck (`flightway`: the owner's 36.5 m module again, between the hangar's aft airlock and the
+// deck's lift, with no side hatches): its two end doors' joins and plates, and its hatches.
+export const COMMAND_WAY = Object.freeze({
+  fore: Object.freeze({ join: 'bridge-aft', name: 'COMMAND BRIDGE', code: '01', spot: 'Bridge lift' }),
+  aft: Object.freeze({ join: 'lift-command', name: 'HANGAR BAY', code: '17', spot: 'Hangar lift' }),
+  hatches: true,
+})
+export const FLIGHT_WAY = Object.freeze({
+  fore: Object.freeze({ join: 'hangar-aft', name: 'HANGAR BAY', code: '17', spot: 'Hangar door' }),
+  aft: Object.freeze({ join: 'lift-flight', name: 'DECK LIFT', code: 'F1', spot: 'Deck lift' }),
+  hatches: false,
+})
+export const flightway=(texture,options)=>corridor(texture,{...options,way:FLIGHT_WAY})
+
+export async function corridor(texture,{way=COMMAND_WAY}={}){
   const scene=new T.Scene()
   scene.background=new T.Color(0x030406)
   const camera = new T.PerspectiveCamera(68,1,.027,62)
   const spots=[
     {name:'Main passage',position:[0,1.62,10.55],target:[0,1.54,-9]},
-    {name:'Bridge lift',position:[.68,1.62,-13.7],target:[0,1.49,-18]},
-    {name:'Deck hatch',position:[.48,1.62,DECK_HATCH],target:[2.2,1.49,DECK_HATCH]},
-    {name:'Training hatch',position:[-.48,1.62,TRAINING.panel],target:[-2.2,1.49,TRAINING.panel]},
-    {name:'Hangar lift',position:[-.68,1.62,13.7],target:[0,1.49,18]}
+    {name:way.fore.spot,position:[.68,1.62,-13.7],target:[0,1.49,-18]},
+    ...way.hatches?[
+      {name:'Deck hatch',position:[.48,1.62,DECK_HATCH],target:[2.2,1.49,DECK_HATCH]},
+      {name:'Training hatch',position:[-.48,1.62,TRAINING.panel],target:[-2.2,1.49,TRAINING.panel]},
+    ]:[],
+    {name:way.aft.spot,position:[-.68,1.62,13.7],target:[0,1.49,18]}
   ]
   camera.position.fromArray(spots[0].position)
   camera.lookAt(...spots[0].target)
@@ -127,7 +144,9 @@ export async function corridor(texture){
   // panels' colours are each box's own (the instance's).
   scene.environment=lampEnv()
   scene.environmentIntensity=.55
-  const lamps=createLamps(scene,CORRIDOR_FIXTURES)
+  // (a passage with no side hatches has no hatch signs to light)
+  const fixtures=way.hatches?CORRIDOR_FIXTURES:CORRIDOR_FIXTURES.filter(f=>!f.id.startsWith('hatch-'))
+  const lamps=createLamps(scene,fixtures)
   const shade=`{
     vec3 p=abs(deckWorld);
     float contact=clamp((abs(2.29-p.x)+.048)*11.,.3,1.)*clamp((3.54-p.y+.11)*5.,.35,1.)*clamp((p.y+.05)*4.,.2,1.);
@@ -339,7 +358,7 @@ export async function corridor(texture){
         flare(s*1.993,3.189,q,1.81,.81,'w',pi/2)
       }
       if(i%2===0)bank(s,z)
-      else if(z===(s===1?DECK_HATCH:TRAINING.panel))hatch(s,z)
+      else if(way.hatches&&z===(s===1?DECK_HATCH:TRAINING.panel))hatch(s,z)
       else {
         box(s*2.046,1.643,z,.146,2.81,.128,edge)
         box(s*1.957,1.66,z,.035,2.676,.034,steel)
@@ -421,7 +440,8 @@ export async function corridor(texture){
     box(0,2.794,17.563*f,1.498,.142,.074,black)
     lamp(0,2.794,17.512*f,1.15,.062,.043,'r')
     flare(0,2.794,17.469*f,2.6,.598,'r')
-    const label=new T.Mesh(new T.PlaneGeometry(1.798,.279),stencil(f<0?'COMMAND BRIDGE':'HANGAR BAY',f<0?'01':'17'))
+    const end=f<0?way.fore:way.aft
+    const label=new T.Mesh(new T.PlaneGeometry(1.798,.279),stencil(end.name,end.code))
     label.position.set(0,3.086,17.556*f)
     if(f>0)label.rotation.y=pi
     scene.add(label)
@@ -441,15 +461,15 @@ export async function corridor(texture){
   // Each end door's two leaves, each its own group, slid apart into the jambs as the door opens:
   // the forward pair is the bridge's doorway, the aft pair the lift's (./shipWalk.js, ./liftCar.js).
   const door=()=>({leaves:[],half:CORRIDOR_DOOR.half,height:CORRIDOR_DOOR.height})
-  const doors={'bridge-aft':door(),'lift-command':door(),
+  const doors={[way.fore.join]:door(),[way.aft.join]:door(),
     // the port hatch (C6) is the training room's door: its leaves slide fore and aft along the wall
-    'training-hatch':{leaves:[],half:HATCH.half,height:HATCH.height}}
+    ...way.hatches?{'training-hatch':{leaves:[],half:HATCH.half,height:HATCH.height}}:{}}
   for(const {f,s,own} of ends){
     const group=new T.Group()
     group.name='corridor-door-leaf'
     instance(own,group)
     scene.add(group)
-    doors[f<0?'bridge-aft':'lift-command'].leaves.push({group,dir:s,travel:CORRIDOR_DOOR.travel})
+    doors[f<0?way.fore.join:way.aft.join].leaves.push({group,dir:s,travel:CORRIDOR_DOOR.travel})
   }
   for(const {s,f,own} of hatches){
     if(s>0)continue
@@ -469,7 +489,7 @@ export async function corridor(texture){
     // the doorways it draws leaves for, by their join: their leaves, slid by the tour (./deckDoor.js),
     // and their clear opening, the room beyond drawn through it (./doorView.js)
     doors,
-    fixtures:CORRIDOR_FIXTURES, lamps,
+    fixtures, lamps,
     update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
     dispose(){ crew.dispose(); lamps.dispose(); scene.environment?.dispose() }
   }

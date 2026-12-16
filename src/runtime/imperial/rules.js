@@ -30,7 +30,9 @@ export function destination(room, x, z, yaw, berths = []) {
   if (room === 'hangar' && berths.some(({ boarding: [a, , b] }) => Math.hypot(x - a, z - b) < 2.78)) return 'cockpit';
   if (Math.abs(x) >= 1.65) return null;
   if (room === 'corridor' && Math.abs(z) > 15.5) return z > 0 ? 'hangar' : 'bridge';
-  if (Math.cos(yaw) < -0.35 && ((room === 'bridge' && z > 6.4) || (room === 'hangar' && z > 27.8))) return 'corridor';
+  if (Math.cos(yaw) < -0.35 && room === 'bridge' && z > 6.4) return 'corridor';
+  // (the hangar's aft airlock opens onto the flight deck's passage, ./corridor.js's `flightway`)
+  if (Math.cos(yaw) < -0.35 && room === 'hangar' && z > 27.8) return 'flightway';
   return null;
 }
 

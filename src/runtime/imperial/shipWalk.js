@@ -66,6 +66,9 @@ export const TRAINING_DOOR = wall('training', [8.31 * Math.cos(TRAINING_WAY), 8.
 export const JOINS = Object.freeze([
   Object.freeze({ id: 'bridge-aft', kind: 'door', half: 1.15, a: side('bridge', 0, 8.05, 1, 9.09), b: side('corridor', 0, -17.3, -1, -17.99) }),
   Object.freeze({ id: 'training-hatch', kind: 'door', half: 0.78, a: wall('corridor', [-1.9, 4.5], [-1, 0], 0.25), b: TRAINING_DOOR }),
+  // the hangar's aft airlock (its leaves' plane at 31.36, its walked floor ending at 30.8) and the flight
+  // deck's passage's forward door (./corridor.js's `flightway`)
+  Object.freeze({ id: 'hangar-aft', kind: 'door', half: 1.15, a: side('hangar', 0, 30.8, 1, 31.36), b: side('flightway', 0, -17.3, -1, -17.99) }),
 ]);
 
 const EDGE = 0.06; // how near its threshold a walker pressed against it stands

@@ -51,6 +51,9 @@ export const boxOf = (r) => ({ x: r.at[0], y: r.at[1], z: r.at[2] + r.off, w: r.
 // hull's ventral bay (the model's aperture runs z −200 … −25, its lip at y −60), flight control
 // behind its aft wall.
 const HANGAR_AT = [0, -52, -112];
+// (the flight deck's passage stands door to door behind the hangar: the airlock's plane at 31.36 and the
+// passage's forward plane, 17.99 short of its middle, a wall's depth apart)
+const FLIGHTWAY_FROM = 31.36 + 0.66 + 17.99;
 // The training room (./training.js: an eight-sided chamber, its walls' outer faces 8.71 m from its
 // middle, its door in the wall that faces 3π/8 from its middle) beside the passage, through its C6
 // hatch on the port wall, 4.5 m aft of the passage's middle: turned by 3π/8 so its door looks along
@@ -67,6 +70,9 @@ export const ROOMS = Object.freeze({
   gunnery: room([...GUNNERY_AT], [11.2, 3.3, 11.2], 'battery', 'site'),
   hangar: room(HANGAR_AT, [36.8, 21.5, 60.3], 'flight', 'owner'),
   control: room([HANGAR_AT[0], HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 30.7 + 3.35], [15, 3.2, 6.7], 'control', 'site'),
+  // the flight deck's passage: the owner's passage placed whole again (./corridor.js's `flightway`),
+  // its forward door against the hangar's aft airlock (its plane at 31.36), the deck's lift at its aft end
+  flightway: room([HANGAR_AT[0], HANGAR_AT[1], HANGAR_AT[2] + FLIGHTWAY_FROM], [4.8, 3.6, 36.5], 'flight', 'owner'),
 });
 export function roomInHull(id) {
   const r = ROOMS[id];
@@ -98,7 +104,8 @@ export const LIFTS = Object.freeze({
       stop('battery', [GUNNERY_AT[0], GUNNERY_AT[1], GUNNERY_AT[2] + 9.5]),
       // (flight control's hatch is in the booth's aft wall, 9.4 m over the flight deck: its own lobby)
       stop('control', [0, HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 38.1]),
-      stop('flight', [0, HANGAR_AT[1], HANGAR_AT[2] + 33]),
+      // (the flight deck's lobby is at its passage's aft door, 36.5 m on from the hangar's airlock)
+      stop('flight', [0, HANGAR_AT[1], HANGAR_AT[2] + FLIGHTWAY_FROM + 18.25]),
     ]),
   }),
 });

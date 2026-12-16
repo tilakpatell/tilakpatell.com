@@ -72,14 +72,17 @@ describe('the Destroyer’s lift car', () => {
     car.ride('control');
     let last = car.at(), top = 0;
     while (car.phase !== 'docked') {
+      const was = car.phase;
       car.step(0.02);
       const now = car.at();
       const step = Math.hypot(...now.map((v, i) => v - last[i]));
       top = Math.max(top, step / 0.02);
-      if (car.phase === 'opening') expect(step).toBeLessThan(1e-3);
+      // (from the first frame the door is opening: the frame that crosses into it still holds the ride's last hundredths)
+      if (was === 'opening') expect(step).toBeLessThan(1e-3);
       last = now;
     }
-    expect(top).toBeLessThan(LIFTS.tower.speed);
+    // (it may reach the car's speed, never pass it)
+    expect(top).toBeLessThanOrEqual(LIFTS.tower.speed + 1e-6);
     expect(top).toBeGreaterThan(3);
     expect(car.at()[1] - placeAt('flight')[1]).toBeCloseTo(9.4);
   });
@@ -103,7 +106,8 @@ describe('the Destroyer’s lift car', () => {
     expect(crossing('hangar', 0, 30.8, 0.03, doors)).toBe(null);
     const shut = () => false;
     const riding = plan(layoutOf([...JOINS, DOORS.find((d) => d.deck === 'flight')]), 'lift', shut, ['lift', 'corridor', 'bridge']);
-    expect([...riding.build].sort()).toEqual(['hangar', 'lift']);
+    // (the car bound for the flight deck stands at its passage's aft door: the passage, and the hangar a door on)
+    expect([...riding.build].sort()).toEqual(['flightway', 'hangar', 'lift']);
     // flight control's hatch: on its own deck, 9.4 m up in the hangar's frame
     const booth = [...JOINS, DOORS.find((d) => d.deck === 'control')];
     expect(crossing('control', 0, 36.9, 0.03, booth).to.room).toBe('lift');

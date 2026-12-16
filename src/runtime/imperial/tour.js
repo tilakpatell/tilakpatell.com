@@ -33,6 +33,8 @@ const rooms = {
   exterior: [() => import('./exterior')],
   bridge: [() => import('./bridge'), 'bridge-metal'],
   corridor: [() => import('./corridor'), 'corridor-wear'],
+  // the owner's passage placed whole again on the flight deck, between the hangar and the deck's lift
+  flightway: [() => import('./corridor'), 'corridor-wear'],
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
   training: [() => import('./training'), 'corridor-wear'],
@@ -124,8 +126,8 @@ export function create(canvas, ctx) {
       slide(here.doors[join.id].leaves, open);
       slide(built.get(farOf(join, side).room)?.doors?.[join.id]?.leaves, open);
     }
-    const lift = here.doors['lift-command'];
-    if (lift) slide(lift.leaves, car.deck === 'command' ? car.open() : 0);
+    // (a room's lift door, `lift-<deck>`, goes as the car's door at that deck goes)
+    for (const [id, door] of Object.entries(here.doors)) if (id.startsWith('lift-')) slide(door.leaves, car.deck === id.slice(5) ? car.open() : 0);
     return moving;
   }
   // a room's walked floor, with the floor of each doorway that stands open (its apron, up to the
@@ -265,7 +267,7 @@ export function create(canvas, ctx) {
     if (helm) return 'helm-off';
     // (a doorway that is walked has no prompt: the walker goes through it)
     const way = destination(id, x, z, camera.rotation.y, berths);
-    if (id === 'hangar' && viaDeck && way === 'corridor') return 'deck';
+    if (id === 'hangar' && viaDeck && way === 'flightway') return 'deck';
     return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y);
   }
   function place(index = 0, from) {
