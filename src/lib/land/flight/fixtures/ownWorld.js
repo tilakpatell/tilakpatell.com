@@ -4,6 +4,7 @@
 // everything authored is carried, and every model that stands on it is a file in the repository with its credit.
 //
 //   ownWorldChecks(row, { k, temp: [least, most], star, moonOf?, spotSlope? }) → the spec, after its expectations
+import '../../../space/astraSwitches.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
