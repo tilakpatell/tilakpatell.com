@@ -3,8 +3,10 @@
 // galaxy’s far copies and the owner’s corvette. Each is loaded the
 // first time it's wanted, then copied, sharing its geometry and textures,
 // for every ship of its kind; until it's come, the kind is built
-// (trafficModels.js: the X-wing, the interceptor, the Star Destroyer and the
-// corvette all have built stand-ins; Slave I has none and waits). Their
+// (trafficModels.js). None flies built while its file is on its way: a kind
+// asked for early is an empty holder until it comes (the owner, 2026-12-16: the
+// first thing a player sees of a ship is the ship), and only a file that never
+// comes leaves the built one to fly. Their
 // engines and lights are turned up so they glow like the built ones.
 // Traffic, hunters and the director's set pieces share one fleet.
 //
@@ -53,30 +55,30 @@ export const GLB = {
   // `_source`: catalog/bf2017-vehicles.js's xwing row: a fighter on this map
   // is a few pixels long, as its Y-wing and A-wing below are their far copies;
   // the galaxy flies the plain cut, galaxy/models.js)
-  xwing: { url: '/models/galaxy/surface/xwing.lod1.glb', nose: 0, built: true },
+  xwing: { url: '/models/galaxy/surface/xwing.lod1.glb', nose: 0, built: false },
   // The Imperial hulls at this device’s cut (lib/three/imperial.js). None is
   // flown built in code while its file is on its way (`built: false`): a
   // kind asked for early is an empty holder until it comes, and only a file
   // that never comes leaves the built one to fly (`lost` below).
   ...Object.fromEntries(IMPERIAL_KINDS.map((kind) => [kind, { ...imperialHull(kind), built: false }])),
-  corvette: { url: '/models/universe/cr90.glb', nose: 0, built: true },
+  corvette: { url: '/models/universe/cr90.glb', nose: 0, built: false },
   // a Council of Ricks cruiser is Rick's own ship, so it's Rick's own model:
   // the saucer the cruiser you fly is made from (rickmorty's, 389 KB, the
   // page's one parse of it, already here if you fly it), plainly lit as
-  // every model on the map but yours is. The built one flies till it's here.
-  councilship: { url: '/games/meshy/saucer.glb', nose: 0, built: true },
+  // every model on the map but yours is. Unseen till it's here.
+  councilship: { url: '/games/meshy/saucer.glb', nose: 0, built: false },
   // the game's fighters as the galaxy flies them, in its far copies
   // (galaxy/models.js's farCut, lent through galaxy/shared/models.js: each
   // one mesh of about 1,500 triangles, its look baked into vertex colours,
   // 13 to 17 KB, `_source`: public/models/galaxy/lod/), with the turn each
   // was baked with: a fighter on this map is often a few pixels long.
   slave1: { ...farCut('slave1'), built: false },
-  ywing: { ...farCut('ywing'), built: true },
-  awing: { ...farCut('awing'), built: true },
+  ywing: { ...farCut('ywing'), built: false },
+  awing: { ...farCut('awing'), built: false },
 };
 
 
-// What flies in an Imperial ship’s place until its file is here: nothing to
+// What flies in a ship’s place until its file is here: nothing to
 // draw, the size of a ship one long, so whoever flies it has its place and
 // swaps the model in when it comes, as it would for a built one.
 function unseen() {
@@ -139,8 +141,9 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
   const templates = {};
   const stocked = {}; // kind → built ones made ahead, handed out first
   const loading = new Set();
-  const lost = new Set(); // Imperial kinds whose file never came: the built one flies
-  const waits = (kind) => IMPERIAL_KINDS.includes(kind) && Boolean(glb[kind]) && !glb[kind].built && !templates[kind] && !lost.has(kind);
+  const lost = new Set(); // kinds whose file never came: the built one flies
+  // (a kind with a file not yet here, and none built to fly meanwhile: an unseen holder till it comes)
+  const waits = (kind) => Boolean(glb[kind]) && !glb[kind].built && !templates[kind] && !lost.has(kind);
   let dead = false;
   let reserve = Promise.resolve();
   // (every model handed out says how it's fitted to its size, so whatever flies
