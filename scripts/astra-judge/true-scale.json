@@ -1,0 +1,23 @@
+{
+  "_readme": "True mature heights in metres of the trees Astra names (src/astra/woodland.js's treeForms), the typical range of an open-grown or stand tree at maturity, from the USDA Forest Service's Silvics of North America (Agriculture Handbook 654) for the North American species and the common European range for Scots pine. A tree drawn under 0.8 of the range's low end makes a landscape read as a model. 'Cedar' is read as the widest of the cedars Astra's forests stand for.",
+  "trees": {
+    "Black spruce": [9, 20],
+    "White spruce": [15, 30],
+    "Red oak": [20, 30],
+    "Ash": [18, 30],
+    "Alpine fir": [12, 30],
+    "White pine": [24, 45],
+    "Scots pine": [18, 35],
+    "Paper birch": [15, 24],
+    "Aspen": [12, 25],
+    "Maple": [18, 30],
+    "Willow": [9, 20],
+    "Swamp cypress": [25, 40],
+    "Coastal pine": [6, 15],
+    "Cedar": [12, 60],
+    "Bald cypress": [25, 40],
+    "Pond cypress": [15, 25],
+    "Water tupelo": [20, 30],
+    "Live oak": [12, 20]
+  }
+}

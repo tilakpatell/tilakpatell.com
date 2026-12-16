@@ -153,11 +153,11 @@ describe('occurrences round the ship', () => {
   });
 
   it('the cold methane deck has frozen storms and no local traffic', () => {
-    const { layer, draw, fly } = rig('e:1,0:0:0');
+    const { layer, draw, fly } = rig('e:1,0:3:5');
     fly(1);
     expect(draw.placed).toEqual([]);
     expect(layer.force('raid')).toBe(null);
-    expect(planetSpecOf('e:1,0:0:0').astra.condensate).toBe('Methane ice');
+    expect(planetSpecOf('e:1,0:3:5').astra.condensate).toBe('Methane ice');
     expect(layer.force('storm')).toBeNull();
     expect(layer.force('blizzard')).toBeTruthy();
   });

@@ -129,3 +129,19 @@ test('Wind and cyclones steepen the sea, with bounded energy and persistent cres
  ocean.draw(v)
  assert.equal(draws[4][2],0)
 })
+
+test('With sea-optics the sea reflects the same air the ground is lit by, and with it off the baseline text',async()=>{
+ const {setElevations}=await import('../elevate.js')
+ const {terrainGLSL}=await import('../terrain.js')
+ const off=(await import('../ocean.js')).waterGLSL
+ setElevations(['sea-optics'])
+ try{
+  const on=(await import('../ocean.js?sea-optics')).waterGLSL
+  // (terrain.js's skyDiffuse is the ground's skylight, its column at 2.76)
+  assert.ok(terrainGLSL.includes('skyDiffuse=.023+.39*(1.-exp(-uRay*2.76));'))
+  assert.ok(on.includes('vec3 airy=.023+.39*(1.-exp(-uRay*path));'))
+  assert.ok(!off.includes('airy'))
+  // the old tint's level is kept, only its colour comes from the air
+  assert.ok(on.includes('sky=airy*(dot(sky,vec3(.2126,.7152,.0722))/max(dot(airy,vec3(.2126,.7152,.0722)),1.e-6));'))
+ }finally{setElevations([])}
+})

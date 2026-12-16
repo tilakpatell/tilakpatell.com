@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sectionColour } from './scrollTheme';
+import { sectionColour, wearColour } from './scrollTheme';
 
 describe('following the section under a scroll', () => {
   afterEach(() => vi.useRealTimers());
@@ -85,5 +85,43 @@ describe('following the section under a scroll', () => {
     colours.dispose();
     vi.runAllTimers();
     expect(wear).not.toHaveBeenCalled();
+  });
+});
+
+describe('wearing a colour', () => {
+  // <html> as wearColour reads it: its data, its classes
+  const html = (attrs = {}) => {
+    const classes = new Set();
+    return {
+      dataset: { ...attrs },
+      hasAttribute(name) { return name.replace(/^data-/, '') in this.dataset; },
+      classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c), get length() { return classes.size; } },
+    };
+  };
+  const frames = () => {
+    const queue = [];
+    return { frame: (cb) => queue.push(cb), cancel: vi.fn(), run: () => queue.splice(0).forEach((cb) => cb()) };
+  };
+
+  it('holds the fades off for two frames on a big screen', () => {
+    const root = html();
+    const f = frames();
+    wearColour(root, 'github', f.frame, f.cancel);
+    expect(root.dataset.theme).toBe('github');
+    expect(root.classList.contains('theme-switching')).toBe(true);
+    f.run();
+    expect(root.classList.contains('theme-switching')).toBe(true);
+    f.run();
+    expect(root.classList.contains('theme-switching')).toBe(false);
+  });
+
+  it('puts on a phone’s colour in one change, with no guard to take off', () => {
+    const root = html({ handheld: '' });
+    const f = frames();
+    wearColour(root, 'aws', f.frame, f.cancel);
+    expect(root.dataset.theme).toBe('aws');
+    expect(root.classList.contains('theme-switching')).toBe(false);
+    f.run();
+    expect(root.classList.length).toBe(0);
   });
 });

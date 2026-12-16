@@ -4,7 +4,7 @@ import { DEFAULT_THEME, THEMES, routeCorners, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
 import { handheld } from '../lib/handheld';
 import { categoryAt, isFeedMove } from '../components/feed/feed';
-import { sectionColour } from './scrollTheme';
+import { sectionColour, wearColour } from './scrollTheme';
 import { usePageActive } from '../lib/page';
 import { MODE_KEY, modeChoice, resolveMode } from './mode';
 import { loadThemeFonts } from './themeFonts';
@@ -110,15 +110,13 @@ export function ThemeProvider({ children }) {
     loadThemeFonts(active);
   }, [active]);
 
+  // A phone never fades a colour (index.css's html[data-handheld]), so a
+  // section's colour is one restyle with no guard to put on and take off.
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    // Switch instantly: suppress every colour transition for one frame so a
-    // theme change is a single restyle, not hundreds of animations.
-    root.classList.add('theme-switching');
-    root.dataset.theme = active;
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
-    return () => cancelAnimationFrame(raf);
-  }, [active]);
+    if (handheld()) document.documentElement.dataset.handheld = '';
+  }, []);
+
+  useLayoutEffect(() => wearColour(document.documentElement, active), [active]);
   // A colour the scroll reached changes colours, not type (index.css's
   // html[data-theme-scroll]); in the same commit as the colour, so the
   // two are one restyle.
