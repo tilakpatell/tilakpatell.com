@@ -144,7 +144,7 @@ export const HOPS_HOLD = Object.freeze({ trader: EVENTS.trader.lasts[1] });
 export function createSceneEvents(deps) {
   const { play = null, players = [], hunters = null, expanse = null, places = null, device = {}, small = false, rand = Math.random, standing = null } = deps;
   const { state, side: sideNow, busyElse = () => false, setHolder = nothing, jumping = () => null, atStation = () => false, inGate = () => false } = deps;
-  const { hurtNow = () => 0, spaceT = () => 0, diff = () => ({ pace: 1 }), litKey = () => null, travelling = () => false, solids = () => [] } = deps;
+  const { hurtNow = () => 0, spaceT = () => 0, diff = () => ({ pace: 1 }), litKey = () => null, travelling = () => false, solids = () => [], capital = () => false } = deps;
   const { hopping = () => false } = deps;
   const all = [play, ...players].filter(Boolean);
   // (the director picks only what a player here plays: a kind waits for its player)
@@ -432,6 +432,7 @@ export function createSceneEvents(deps) {
         big: list.some((r) => r.big),
         hazard: here.system?.hazard ?? null,
         near: where.near,
+        capital: capital(), // (you fly a capital ship: its like comes for you, director.js's CAPITAL_TILT)
       });
       if (id && id in HOPS_HOLD && hopping()) {
         if (hopHeld) director.refused(id);
