@@ -32,13 +32,18 @@ export function createSnowSky(view) {
     air: view.air ? { low: view.air.low.clone(), high: view.air.high.clone() } : null,
   };
   const state = { cover: 0, sight: clear.far };
+  let first = true;
   return {
     state,
     set({ cover, visibility }, dt) {
       if (!(dt > 0)) return;
-      state.cover = approach(state.cover, sat(cover), dt, 6);
       // (a pixel's last 2 % of contrast at the forecast's range: three's linear fog ends there)
-      state.sight = approach(state.sight, Math.min(clear.far, Math.max(40, Number.isFinite(visibility) ? visibility * 1.1 : clear.far)), dt, 4);
+      const sight = Math.min(clear.far, Math.max(40, Number.isFinite(visibility) ? visibility * 1.1 : clear.far));
+      // (the first frame is the forecast's own, as ../../galaxy/surface/airNow.js's: nobody watches a
+      // clear sky cloud over as they land; after it, a front comes over in seconds)
+      state.cover = first ? sat(cover) : approach(state.cover, sat(cover), dt, 6);
+      state.sight = first ? sight : approach(state.sight, sight, dt, 4);
+      first = false;
       const c = state.cover;
       const low = overcastLow(clear.low, c);
       u.uLow.value.fromArray(low);
