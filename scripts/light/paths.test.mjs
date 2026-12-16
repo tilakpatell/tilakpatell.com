@@ -13,7 +13,7 @@ const SOURCES = {
     "const OWN_MAPS = new Set(['xwing']);",
     'if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !(OWN_MAPS.has(kind) && (m.roughnessMap || m.metalnessMap))) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;',
     "const AS_MADE = new Set(['xwing', 'destroyer']);",
-    'if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE);',
+    "if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });",
     'xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 },',
     'falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },',
   ],

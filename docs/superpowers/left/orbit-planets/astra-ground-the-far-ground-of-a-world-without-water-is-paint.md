@@ -1,0 +1,9 @@
+# Astra's ground: the far ground of a world without water is paint
+
+The owner, 2026-12-16, of a generated ice world from 8 m: “it looks like a painted texture for the ground”. The near ground has kinds of its own since `cover.js`'s `COVER_KINDS`; what is left is everything past it.
+
+- **Where the scans stop.** The scanned ground is the near patch: on an ice world 115 to 240 m round the eye (4% of its 6 km relief) and only under 150 m of height (2.5%); `terrain.js`'s `tangentRadius` and `trPatchWeight`. Past it, and from any height over that, the ground is `trLand`'s colour alone: noise on the unit sphere whose finest feature is about 2.4 km across on a world of 4,000 km, three `abs(sin(phase))` stress fields as dark vein loops (`crack`, `scar`), `lens` and `layer` as teal cores and stripes. From 100 m to 2 km that is the whole picture, and it reads as marbling.
+- **What it should be.** The same causes the near layers read (`coverBare`: how blue, how broken, how drifted), drawn as a surface at their own scale: a crack as a crevasse field with a lit rim and a dark throat and relief the sun shadows; a blue core as bare ice with its own low roughness, so it shines toward the sun and snow does not; frost as drift with streaks along the wind; no feature wider than its cause. A dry world's playa, fans and rifts and an airless world's ejecta the same way.
+- **The join.** Where the patch ends the near layers' mean colour and roughness should carry on into the far ground with no ring: today the far colour takes over across the patch's fade.
+- **Height bands as colour.** `layer=sin(phase.x*2.2+…)` on ice and `stratum=.45+.26*sin(bedding*211.)` on a temperate world's mountains draw a level as a stripe with no surface under it; they belong on rock faces only, as bedding with relief.
+- **Its pictures**: `scripts/astra-cover-proof.mjs ice`, `ice-from-100m` and `ice-from-2km`, and a low-sun pair of each.

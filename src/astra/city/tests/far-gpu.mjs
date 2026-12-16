@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import { cityAt } from '../city.js';
 import { KINDS, districtAt, gridOf } from '../districts.js';
 import { cityFarGLSL, farUniforms } from '../far.js';
+import { districtOf } from '../ground.js';
 import { cityWalkGLSL } from '../glsl.js';
 
 const N = 256; // N x N directions a world
@@ -25,12 +26,14 @@ void main() {
   vec2 uv = (gl_FragCoord.xy / ${N}.) * 2. - 1.;
   vec3 d = normalize(uCentre + (uA * uv.x + uB * uv.y) * uSpan);
   CfDistrict r = cfDistrict(d);
-  o = vec4(float(r.kind), r.value, r.on, r.id);
+  CfGround q = cfDistrictOf(d);
+  // kind, value, on, and the ground's slope limit with the trench's depth folded in (each checked apart below).
+  o = vec4(float(r.kind), r.value, r.on, q.plateSlopeMax + q.depth * 10.);
 }`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const tab = await browser.newPage();
 await tab.setContent(`<!doctype html><canvas id="c" width="${N}" height="${N}"></canvas>`);
-let rays = 0, bad = 0, valueOff = 0, onOff = 0;
+let rays = 0, bad = 0, valueOff = 0, onOff = 0, groundOff = 0;
 const seen = new Set();
 for (const g of worlds) for (const [centre, span] of [[[0.3, 0.9, 0.31], 0.08], [[-0.7, 0.1, 0.7], 0.02], [[0.57, 0.57, -0.59], 0.3], [g.capital ? g.capital.direction : [0, 0, 1], 0.03]]) {
   const l = Math.hypot(...centre), c = centre.map((x) => x / l), a0 = Math.abs(c[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
@@ -63,8 +66,10 @@ for (const g of worlds) for (const [centre, span] of [[[0.3, 0.9, 0.31], 0.08], 
     if (want !== on) onOff++;
     if (KINDS[kind] !== district.kind) bad++;
     if (Math.abs(value - district.value) > 1e-3) valueOff++;
+    const want2 = districtOf(d, g);
+    if (Math.abs(px[at + 3] - (want2.plateSlopeMax + want2.depth * 10)) > 0.05) groundOff++;
   }
 }
 await browser.close();
-console.log(`${rays} directions over ${worlds.length} worlds (kinds seen: ${[...seen].join(', ')}): ${bad} differ in kind, ${valueOff} in value, ${onOff} in basin or trench`);
-if (bad > rays / 1000 || valueOff > rays / 1000 || onOff > rays / 1000) { console.error('the far twin and the rules disagree'); process.exit(1); }
+console.log(`${rays} directions over ${worlds.length} worlds (kinds seen: ${[...seen].join(', ')}): ${bad} differ in kind, ${valueOff} in value, ${onOff} in basin or trench, ${groundOff} in districtOf's ground`);
+if (bad > rays / 1000 || valueOff > rays / 1000 || onOff > rays / 1000 || groundOff > rays / 1000) { console.error('the far twin and the rules disagree'); process.exit(1); }

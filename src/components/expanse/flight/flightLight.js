@@ -245,6 +245,8 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
     // what stands casts the sun's shadow, and takes it, faded at the square's edge
     cast(root) {
       each(root, (o) => {
+        // (a thing that only takes the shadow: a hosted planet's leaves, which Astra shades itself)
+        if (o.userData.receiveOnly) return void (o.receiveShadow = true);
         if (casting.has(o)) return;
         casting.add(o);
         o.castShadow = true;
