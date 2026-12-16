@@ -3501,8 +3501,8 @@
   },
   "meshy/senateguard": {
     "source": "https://www.meshy.ai",
-    "id": "01a114da-9de9-73bf-b240-7c1af9209de0",
-    "name": "the Senate guards, generated for this site with Meshy AI (scripts/meshy-galaxy.mjs, described by look, rigged by Meshy)",
+    "id": "01a27e22-495a-75f4-88b8-4cf29dbdb278",
+    "name": "the Senate guards, generated for this site with Meshy AI (multi-image to 3D, meshy-7.5, 4K geometry, 8K PBR maps, from pictures of the guard first made by scripts/meshy-galaxy.mjs, task 01a114da-9de9-73bf-b240-7c1af9209de0, and the prompt 'guard'; rigged by Meshy at 1.85 m; cut to 60,000 triangles and 2,048 maps, the visor darkened from its own maps, 16 December 2026)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -8715,62 +8715,62 @@
   "gen3d/ship-shuttle": {
     "source": "https://www.meshy.ai",
     "id": "01a27d65-1046-722b-95d0-7027e6096d83",
-    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-gozanti": {
     "source": "https://www.meshy.ai",
     "id": "01a27d65-6f02-7705-96f5-714d78b286f6",
-    "name": "the Imperial Gozanti-class cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Imperial Gozanti-class cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-transport": {
     "source": "https://www.meshy.ai",
     "id": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
-    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; cut for the site by scripts/gen3d",
+    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-twilight": {
     "source": "https://www.meshy.ai",
     "id": "01a27d35-9883-7605-a077-01fa18e0c256",
-    "name": "the Twilight, the battered freighter with its one long boom wing, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures and the site’s earlier model’s top and rear views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Twilight, the battered freighter with its one long boom wing, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures and the site’s earlier model’s top and rear views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-zeta": {
     "source": "https://www.meshy.ai",
     "id": "01a27d2d-94cb-704e-b286-c9293e250721",
-    "name": "the Zeta-class cargo shuttle with its four tall wings, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures, meshy-7.5, 4k geometry, 8k PBR maps) and re-textured from the same picture (Meshy re-texture task 01a27d33-909f-706c-a9ff-940354743df1, meshy-7, 8K PBR); cut for the site by scripts/gen3d",
+    "name": "the Zeta-class cargo shuttle with its four tall wings, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures, meshy-7.5, 4k geometry, 8k PBR maps) and re-textured from the same picture (Meshy re-texture task 01a27d33-909f-706c-a9ff-940354743df1, meshy-7, 8K PBR); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-naboocruiser": {
     "source": "https://www.meshy.ai",
     "id": "01a27d33-c477-752a-9f38-d0ad4f764f3a",
-    "name": "the Naboo J-type star skiff, a chrome boomerang yacht, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Naboo J-type star skiff, a chrome boomerang yacht, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/station-dish": {
     "source": "https://www.meshy.ai",
@@ -8901,6 +8901,16 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/crew-admiral-piett": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
+    "name": "Admiral Piett, an Imperial fleet admiral in an olive-grey uniform, generated for this site with Meshy AI (text to 3D, then remeshed to 300k triangles and rigged by Meshy, rigging task 01a27cbf-863e-7178-a2ca-815acc89cbf3); seated on the 2017 game's skeleton by scripts/guest-rig.mjs and cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Seated on Star Wars Battlefront II (2017)’s skeleton by scripts/guest-rig.mjs; cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
   "gen3d/gun-kit-ion-cannon": {
     "source": "https://www.meshy.ai",

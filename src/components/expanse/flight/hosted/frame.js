@@ -24,7 +24,9 @@
 //   chartLight(chart, x, z, light, basis) → [x, y, z]: the star's direction as a chart vector at (x, z)
 //   morningOf(o, at, { frame, update, light }) → the day (Astra's, in days) of the planet's first turn on
 //     which the star stands 0.7 up over the direction `at` and climbing (frame(o, day), update(day) to put
-//     its orbit there, light() toward its star in space: Astra's own, handed in)
+//     its orbit there, light() toward its star in space: Astra's own, handed in). A turn whose star never
+//     climbs that high (the spot's polar night or low winter sun) is passed over for the first season of
+//     its year (o.period, days) whose star does, or else the one whose noon stands highest
 //   dropAt(dx, dz, radius) → metres the true sphere falls under the chart's plane that far off
 
 import { Matrix3, Matrix4, Vector2, Vector3 } from 'three';
@@ -101,6 +103,8 @@ export function chartLight(chart, x, z, light, basis) {
 export const dropAt = (dx, dz, radius) => radius * (1 - Math.cos(Math.hypot(dx, dz) / radius));
 
 export const MORNING = 0.7;
+const SEASONS = 48; // (a year looked through at this many days, for a turn whose star climbs high enough)
+const TURN = 24; // (and each of those turns at this many hours)
 export function morningOf(o, at, { frame, update, light }, steps = 96) {
   const period = o.spin || 16; // (catalog.js's frame turns a generated world once in o.spin days)
   const up = vec(at);
@@ -108,9 +112,30 @@ export function morningOf(o, at, { frame, update, light }, steps = 96) {
     update(d);
     return up.clone().applyMatrix3(frame(o, d)).dot(light());
   };
-  let best = 0, off = Infinity;
+  // (the highest the star stands over the spot in the turn that starts on day d)
+  const noon = (d) => {
+    let most = -Infinity;
+    for (let j = 0; j < TURN; j++) most = Math.max(most, height(d + (j * period) / TURN));
+    return most;
+  };
+  // (a year longer than its day has seasons: a turn with no morning in it is passed over for the year's
+  // first that has one, or its highest noon where none does)
+  let from = 0;
+  if (o.period > period && noon(0) < MORNING) {
+    let high = noon(0);
+    for (let i = 1; i < SEASONS; i++) {
+      const d = (i * o.period) / SEASONS;
+      const h = noon(d);
+      if (h >= MORNING) {
+        from = d;
+        break;
+      }
+      if (h > high) [from, high] = [d, h];
+    }
+  }
+  let best = from, off = Infinity;
   for (let i = 0; i < steps; i++) {
-    const d = (i * period) / steps;
+    const d = from + (i * period) / steps;
     const h = height(d);
     const climbing = height(d + period / steps / 4) > h;
     const miss = Math.abs(h - MORNING) + (climbing ? 0 : 2);
