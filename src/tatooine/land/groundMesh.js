@@ -130,17 +130,26 @@ if (steepness > 0.0) {
 scan *= 1.0 + 0.09 * tnFbm(vGroundXZ, ${seed + 507}, 9.0, 1.0, 2, 0.5, foot).x;
 // wind ripples on the sand
 float sandShare = cw[3] / max(1e-3, dot(ca, vec4(1.0)) + dot(cb, vec4(1.0)));
-vec2 wind = normalize(vec2(1.0, 0.25));
-float lambda = 0.11;
-// near parallel crests, bending gently over metres, never closing on themselves
-float rs = dot(vGroundXZ, wind) / lambda + 1.2 * tnFbm(vGroundXZ, ${seed + 404}, 7.0, 1.0, 2, 0.5, foot).x;
+// Wind ripples as real ones lie: the wind turns a little from metre to metre,
+// so the crests curve and their spacing opens and closes (8 to 15 cm); a
+// train breaks and two crests merge where the sand is patchy; the troughs,
+// where the fine sand lies in shade, are darker than the crests.
+float turn = 0.32 * tnFbm(vGroundXZ, ${seed + 403}, 4.5, 1.0, 3, 0.5, foot).x;
+vec2 wind = normalize(vec2(cos(0.245 + turn), sin(0.245 + turn)));
+float lambda = 0.11 * (1.0 + 0.3 * tnFbm(vGroundXZ, ${seed + 407}, 2.6, 1.0, 2, 0.5, foot).x);
+float rs = dot(vGroundXZ, wind) / lambda + 0.8 * tnFbm(vGroundXZ, ${seed + 404}, 1.4, 1.0, 2, 0.5, foot).x;
 float rf = fract(rs);
 // the profile's slope: a long gentle stoss, a short lee, its corners eased
 float rise = mix(4.0 / 3.0, -4.0, smoothstep(0.7, 0.8, rf));
 rise = mix(rise, 4.0 / 3.0, smoothstep(0.95, 1.0, rf));
+// its height, 0 in a trough to 1 on a crest
+float crest = rf < 0.75 ? rf / 0.75 : (1.0 - rf) / 0.25;
 float rippleSee = sandShare * (1.0 - smoothstep(0.25 * lambda, 0.5 * lambda, foot)) * (1.0 - smoothstep(0.25, 0.5, 1.0 - groundN.y));
+// patches where the train breaks up, and a slower swell in how proud the crests stand
+rippleSee *= smoothstep(-0.35, 0.15, tnFbm(vGroundXZ, ${seed + 408}, 0.9, 1.0, 2, 0.5, foot).x);
 rippleSee *= 0.55 + 0.45 * tnFbm(vGroundXZ, ${seed + 405}, 5.0, 1.0, 2, 0.5, foot).x;
 vec2 rg = wind * rise * (0.006 / lambda) * rippleSee;
+float rippleShade = mix(1.0, mix(0.86, 1.03, crest), rippleSee);
 // grainflow on a slip face: avalanche tongues streaked down the slope, a
 // few centimetres proud, where sand stands near its angle of repose
 float faceSee = sandShare * smoothstep(0.42, 0.55, length(gg.yz));
@@ -158,7 +167,7 @@ vec3 gB = normalize(vec3(0.0, 0.0, 1.0) - groundN * groundN.z);
 groundN = normalize(gT * tn.x + gB * tn.y + groundN * max(tn.z, 0.25));
 // occlusion as contrast about the scan's own mean, so the ground's mean stays its measured albedo
 float meanAo = uClassOcclusion[i1] * kA + uClassOcclusion[i2] * kB;
-albedo = scan * mix(1.0, arm.r / max(0.2, meanAo), 0.7);
+albedo = scan * mix(1.0, arm.r / max(0.2, meanAo), 0.7) * rippleShade;
 surfRough = arm.g;`
 }
 
