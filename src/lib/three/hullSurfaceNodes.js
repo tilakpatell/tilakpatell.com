@@ -57,10 +57,11 @@ function layer(u) {
   const q = select(abs(nrm.y).greaterThan(0.5), pos.zx, vec2(pos.z, pos.y.mul(2).add(pos.x.mul(0.37))));
   const a = cell(q, vec2(...SURFACE.field));
   const b = cell(q.add(7.3), vec2(...SURFACE.plate));
-  const tone = a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(1);
+  // (a material taught the level alone, `layer` 0, keeps its own tone and roughness and takes no grime or marks)
+  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(1), u.layer);
   // grime: broad stains, and streaks drawn aft
   const g0 = noise(q.div(vec2(210, 130))).mul(0.6).add(noise(q.div(vec2(140, 9)).add(3.1)).mul(0.4));
-  const grime = smoothstep(0.42, 0.85, g0).mul(SURFACE.grime);
+  const grime = smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).mul(u.layer);
   // how charred the paint is here: 0 clean, 1 burnt through
   const burn = Fn(() => {
     const s = float(0).toVar();
@@ -76,7 +77,7 @@ function layer(u) {
   })();
   const rough = a.z.mul(SURFACE.rough[0]).mul(hash(a.xy.add(77.7)).sub(0.5)).add(b.z.mul(SURFACE.rough[1]).mul(hash(b.xy.add(3.3)).sub(0.5))).add(grime.mul(0.6));
   // (each made once in the shader, read by the colour and then by the roughness and metal)
-  return { on, tone, grime, burn: select(on, burn, float(0)).toVar('hsBurn'), rough: select(on, rough, float(0)).toVar('hsRough') };
+  return { on, tone, grime, burn: select(on, burn.mul(u.layer), float(0)).toVar('hsBurn'), rough: select(on, rough.mul(u.layer), float(0)).toVar('hsRough') };
 }
 
 function teach(m, own) {
@@ -111,12 +112,12 @@ export function plateHull(root, { white = null } = {}) {
     if (!o.isMesh) return;
     const list = [].concat(o.material);
     const swapped = list.map((m0) => {
-      if (!(m0?.isMeshStandardMaterial || m0?.isMeshStandardNodeMaterial) || !SURFACE.names.test(m0.name ?? '')) return m0;
+      if (!(m0?.isMeshStandardMaterial || m0?.isMeshStandardNodeMaterial) || !SURFACE.level.test(m0.name ?? '')) return m0;
       const m = asNode(m0);
       if (m.userData.hullSurface) return m;
       // (the mesh's place in the hull's own metres, whatever the hull is mounted in)
-      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
-      own.nodes = { frame: uniform(own.uHsFrame.value), on: follow(SURFACE_ON, 'float'), gain: follow(scars.uHsGain, 'float'), scars: uniformArray(scars.uHsScars.value, 'vec4'), count: follow(scars.uHsScarCount, 'int') };
+      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsLayer: { value: SURFACE.names.test(m0.name ?? '') ? 1 : 0 }, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
+      own.nodes = { frame: uniform(own.uHsFrame.value), on: follow(SURFACE_ON, 'float'), layer: uniform(own.uHsLayer.value), gain: follow(scars.uHsGain, 'float'), scars: uniformArray(scars.uHsScars.value, 'vec4'), count: follow(scars.uHsScarCount, 'int') };
       Object.defineProperty(own, 'nodes', { enumerable: false });
       teach(m, own);
       Object.defineProperty(m.userData, 'hullSurface', { value: own, enumerable: false, configurable: true });

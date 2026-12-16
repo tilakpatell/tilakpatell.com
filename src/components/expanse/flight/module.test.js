@@ -259,7 +259,7 @@ describe('the flight module', () => {
     const shipFace = async () => ({ loadHeroShip: async (opts) => (asked.push(opts), hero) });
     const world = await flight.create(rt, { spec: planetSpecOf('hoth'), shipFace });
     const wedge = world.scene.getObjectByName('flight-ship').children[0];
-    expect(wedge.visible).toBe(true); // (the wedge, till the ship is in)
+    expect(wedge.visible).toBe(false); // (never the wedge first: the ship's own model, or its built hull where none comes)
     await vi.waitFor(() => expect(world.scene.getObjectByName('flight-ship-worn')).toBeDefined());
     expect(wedge.visible).toBe(false);
     // (its shaders made behind the frames, in the house look, before it shows: the module's warm-up, lent to the loader too)

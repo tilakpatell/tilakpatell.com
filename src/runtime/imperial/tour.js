@@ -199,6 +199,8 @@ export function create(canvas, ctx) {
   function nearby() {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
+    // (the hull seen from outside is left by going back aboard)
+    if (id === 'exterior') return 'aboard';
     if (current.nearby) {
       // (a hatch that leads to a deck the lift serves is walked: the car is at its door)
       const hatch = current.nearby();
@@ -400,6 +402,10 @@ export function create(canvas, ctx) {
     const eye = current.camera;
     const to = people.swap({ room: current.id, x: eye.position.x, z: eye.position.z, yaw: eye.rotation.y, pitch: eye.rotation.x });
     stop();
+    await stand(to);
+  }
+  // The walker stood at a place of a room (loaded, if it does not stand built), at his own eye.
+  async function stand(to) {
     if (to.room !== current.id) await change(to.room);
     if (!active || current?.id !== to.room) return inform();
     const c = current.camera;
@@ -411,7 +417,24 @@ export function create(canvas, ctx) {
     inform();
     invalidate();
   }
+  // The ship seen from outside, and back aboard where the walker stood. The one view that is not
+  // walked to: it is no place in the ship.
+  let inside = null;
+  function outside() {
+    if (!current || busy || helm) return;
+    if (current.id === 'exterior') return aboard();
+    if (!onFoot(current)) return;
+    const eye = current.camera;
+    inside = { room: current.id, x: eye.position.x, z: eye.position.z, yaw: eye.rotation.y, pitch: eye.rotation.x };
+    change('exterior');
+  }
+  function aboard() {
+    const to = inside ?? people.at(people.who);
+    inside = null;
+    return stand({ ...to });
+  }
   function enter() {
+    if (door === 'aboard') return aboard();
     // (a view may take the prompt itself: the fighter's landing is an order, not a door)
     // the helm is taken where it stands: the player stays on the bridge, their keys the wheel
     if (door === 'helm' || door === 'helm-off') {
@@ -500,6 +523,8 @@ export function create(canvas, ctx) {
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // V: the other of the two people is walked
     if (e.code === 'KeyV' && !e.repeat && !helm) return swap();
+    // O: the ship from outside, and back
+    if (e.code === 'KeyO' && !e.repeat && !helm) return outside();
     // at the helm, T lays the ship's batteries on the next ship of the enemy's line
     if (helm && e.code === 'KeyT' && !e.repeat) return target();
     // P lays them on the target's own guns, one after another, to take it apart
@@ -546,11 +571,15 @@ export function create(canvas, ctx) {
       people,
       swap,
       figure: () => figure,
+      // (a room's own views, for scripts/imperial-tour-check.mjs: no button reaches them)
+      spots: () => current?.spots.map((s) => s.name) ?? [],
+      place,
+      outside,
     });
   }
 
   return {
-    change, enter, place, power, spawn, swap, watch, target, part, attack, ground, where,
+    change, enter, place, power, spawn, swap, outside, watch, target, part, attack, ground, where,
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },

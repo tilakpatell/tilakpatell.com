@@ -6,6 +6,7 @@
 // a doorway is at the same place in the ship on its far side. Pure.
 //
 //   toHull(room, [x, y, z]) → [x, y, z] | null   a room's point in the hull's frame (null: a room with no true place yet)
+//   FRAME: a room built in another's frame (flight control, in the hangar's)
 //   toRoom(room, [x, y, z]) → [x, y, z] | null   and back
 //   JOINS: [{ id, kind: 'door', half, a: { room, x, z, out }, b: { … } }]
 //     a doorway two rooms share, as each room meets it: the middle of its threshold in the room's
@@ -25,7 +26,9 @@
 
 import { ROOMS } from './shipPlan';
 
-const place = (room) => ROOMS[room]?.at ?? null;
+// (flight control is built in the hangar's own frame, its deck 9.4 m up: its points are the hangar's)
+export const FRAME = Object.freeze({ control: 'hangar' });
+const place = (room) => ROOMS[FRAME[room] ?? room]?.at ?? null;
 export const toHull = (room, p) => (place(room) ? p.map((v, i) => v + place(room)[i]) : null);
 export const toRoom = (room, p) => (place(room) ? p.map((v, i) => v - place(room)[i]) : null);
 

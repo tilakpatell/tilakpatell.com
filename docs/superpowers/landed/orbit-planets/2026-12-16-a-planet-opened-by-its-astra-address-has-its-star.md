@@ -1,0 +1,7 @@
+# A planet opened by its Astra address has its star, and its frame no longer fails
+
+**A planet opened by its Astra address has its star, and its frame no longer fails** (2026-12-16, `claude/astra-address-has-its-star`). `src/components/expanse/flight/star.js`'s `starOf` gives a hosted planet that no map system names (opened by its Astra address, `/#/fly/u1:mw:<system>:<planet>`) its own system's star in Astra, as a named world already had its base's; `module.js`'s `litOf` lights a look with no sun as a sun under the horizon instead of reading `look.sun.h` from nothing.
+
+- Why. Reported by the snow and weather lane on `/#/fly/u1:mw:12:3` and by the ground up close lane on `u1:mw:1:5`: `[flight] frame failed TypeError: Cannot read properties of null (reading 'h') at litOf … at exposureGoal`, each time Astra's light arrived. Such a planet's spec has no map system, so `starOf` gave the sky no star, its look no sun, and `relook`'s exposure read the sun's height from null.
+- Seen in a browser (vite, `/#/fly/u1:mw:12:3`, software GL, a minute after "Drawn"): before, `__FLIGHT__.day.sun()` null, `period` null, the frame failing; after, the sun 0.707 over the spot (the morning `hosted/frame.js`'s `morningOf` aims at), the day turning (3,583 s), the console clean.
+- Tests: `src/components/expanse/flight/star.test.js` (three worlds opened by their Astra address each get their system's star from Astra).
