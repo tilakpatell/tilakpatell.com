@@ -6,7 +6,7 @@ Made by `OUT=<folder> node scripts/flight-shadow-shots.mjs e:1,0:0:6 --levels lo
 
 ## Numbers
 
-Being written as the frames come in: Low and Mid are shot at 3,840 × 2,160 (canvas and scene target both), High and Ultra are rendering. The rules’ own numbers, from `cascadesOf` at the on-foot lens (62°, 16:9):
+The 3,840 × 2,160 frames on the four levels are owed to the owner’s desktop (one run of `flight-shadow-shots` on this branch, queued 2026-12-16 03:12 UTC, run 49708091815): software GL here took Low and Mid but not High and Ultra in a session, and a software frame is no picture of the shadow a graphics chip draws. Until then, the rules’ own numbers, from `cascadesOf` at the on-foot lens (62°, 16:9):
 
 | level | map (two squares) | reach | texel near / far | edge near / far | samples a pixel |
 | --- | --- | --- | --- | --- | --- |
