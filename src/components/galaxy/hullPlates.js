@@ -87,11 +87,17 @@ function platedGeometry(o, scale, centre) {
 // A colour sample over the original livery. The KTX2 is sampled in
 // linear space. Its last BC7 mip is sRGB 199, or 0.571 linear, so the
 // paint keeps its brightness when the hull shrinks to a few pixels.
-function layerPaint(m, colour) {
+// With `relief` (a file's own maps under FLOOR: galaxy/models.js's PBR),
+// the plates' normal is laid over the file's own as well, in a frame of
+// its own taken from uv3, so its map and its normal stay the file's.
+const RELIEF = 0.6;
+function layerPaint(m, colour, relief = null) {
   if (m.plateColourMap || m.map === colour) return;
   m.plateColourMap = colour;
-  surfaceLayer(m, 'hull-plates', (shader) => {
+  m.plateReliefMap = relief;
+  surfaceLayer(m, relief ? 'hull-plates+relief' : 'hull-plates', (shader) => {
     shader.uniforms.uHullPaint = { value: colour };
+    if (relief) shader.uniforms.uHullRelief = { value: relief };
     // A complete kit can use this colour alone. Three declares uv3
     // itself only when a standard material slot also uses that channel.
     shader.vertexShader = shader.vertexShader
@@ -102,10 +108,22 @@ function layerPaint(m, colour) {
 varying vec2 vHullUv;`)
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvHullUv = uv3;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vHullUv;\nuniform sampler2D uHullPaint;')
+      .replace('#include <common>', `#include <common>\nvarying vec2 vHullUv;\nuniform sampler2D uHullPaint;${relief ? '\nuniform sampler2D uHullRelief;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 plate = texture2D( uHullPaint, vHullUv ).rgb;
         diffuseColor.rgb *= 1.0 + 0.68 * (plate - 0.571);`);
+    if (relief) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec3 q0 = dFdx( - vViewPosition ), q1 = dFdy( - vViewPosition );
+          vec2 st0 = dFdx( vHullUv ), st1 = dFdy( vHullUv );
+          vec3 q1perp = cross( q1, normal ), q0perp = cross( normal, q0 );
+          vec3 T = q1perp * st0.x + q0perp * st1.x, B = q1perp * st0.y + q0perp * st1.y;
+          float det = max( dot( T, T ), dot( B, B ) );
+          vec3 d = texture2D( uHullRelief, vHullUv ).xyz * 2.0 - 1.0;
+          normal = normalize( normal + ( T * d.x + B * d.y ) * ( det == 0.0 ? 0.0 : inversesqrt( det ) ) * ${RELIEF.toFixed(2)} );
+        }`);
+    }
   });
   // Tinted copies and the fleet's light clone the material. Three's
   // default copy omits custom textures and compile hooks.
@@ -113,12 +131,17 @@ varying vec2 vHullUv;`)
   m.clone = function () {
     const copy = clone.call(this);
     copy.plateColourMap = this.plateColourMap;
+    copy.plateReliefMap = this.plateReliefMap;
     copy.onBeforeCompile = this.onBeforeCompile;
     copy.customProgramCacheKey = this.customProgramCacheKey;
     copy.clone = this.clone;
     return copy;
   };
 }
+
+// a file's own colour map under the audit's floor (scripts/ship-audit.test.mjs's FLOOR)
+export const OWN_FLOOR = 1024;
+const small = (map) => Math.max(map?.image?.width ?? 0, map?.image?.height ?? 0) < OWN_FLOOR;
 
 const needsPaint = (m) => !m.map || metal.test(m.name);
 
@@ -132,7 +155,11 @@ function wantsPlates(m, ship, high) {
   return m.userData.plate && (needsColour(m, high) || needsRelief(m, ship));
 }
 
-export function bindPlates(root, kind, maps) {
+// `own`: the file's maps are its own (galaxy/models.js's PBR). A material
+// with a colour map keeps it and its normal and metal-rough; under
+// OWN_FLOOR it takes the plates' colour and relief as detail over them. A
+// material with no colour map is plated as before.
+export function bindPlates(root, kind, maps, { own = false } = {}) {
   if (!maps || !Object.hasOwn(ships, kind)) return;
   const ship = ships[kind];
   const box = new THREE.Box3().setFromObject(root, true);
@@ -144,12 +171,16 @@ export function bindPlates(root, kind, maps) {
   const targets = [];
   const high = native(maps.colour);
   root.traverse((o) => {
-    if (o.isMesh && wantsPlates(o.material, ship, high)) targets.push(o);
+    if (o.isMesh && wantsPlates(o.material, ship, high) && !(own && o.material.map && !small(o.material.map))) targets.push(o);
   });
   for (const o of targets) {
     const m = o.material;
     const g = platedGeometry(o, scale, centre);
     o.geometry = g;
+    if (own && m.map) {
+      if (maps.colour) layerPaint(m, maps.colour, maps.normal);
+      continue;
+    }
     if (needsPaint(m)) {
       m.map = maps.colour;
       if (ship.paint) m.color.set(m.name.endsWith('Dark') ? ship.dark : ship.paint);
@@ -179,7 +210,16 @@ export async function plateShip(root, kind, options = {}) {
   if (kind === 'lucrehulk') completeRing(root);
   if (!Object.hasOwn(ships, kind)) return;
   const ship = ships[kind];
-  const { load = loadTexture, size = deviceSize() } = options;
+  const { load = loadTexture, size = deviceSize(), ownMaps = false } = options;
+  // (a file with its own maps, galaxy/models.js's PBR: plates on its bare hull, detail over a small map)
+  if (ownMaps) {
+    let wanted = false;
+    root.traverse((o) => {
+      if (o.isMesh && wantsPlates(o.material, ship, false) && (!o.material.map || small(o.material.map))) wanted = true;
+    });
+    if (wanted) bindPlates(root, kind, await loadPlates(kind, load, { size }), { own: true });
+    return;
+  }
   let colour = false, relief = false;
   root.traverse((o) => {
     if (!o.isMesh) return;
