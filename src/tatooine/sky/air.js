@@ -22,7 +22,7 @@ export const RGB_NM = Object.freeze([680, 550, 440])
  *   forward scattering
  */
 export function airParams(o = {}) {
-  return { aod: o.aod ?? 0.12, absorption: o.absorption ?? 0.07, g: o.g ?? 0.76, groundAlbedo: o.groundAlbedo ?? 0.4, multiple: o.multiple ?? 0.3 }
+  return { aod: o.aod ?? 0.12, absorption: o.absorption ?? 0.07, g: o.g ?? 0.76, groundAlbedo: o.groundAlbedo ?? 0.4, multiple: o.multiple ?? 0.45 }
 }
 
 /**
@@ -36,6 +36,13 @@ export function airParams(o = {}) {
 export function secondarySource(params) {
   return (params.groundAlbedo / Math.PI) * 0.25 + params.multiple / (4 * Math.PI)
 }
+
+/**
+ * The share of the dust's scattering the secondary source feeds: the dust's
+ * scattering is mostly forward and single, a clear sky's higher orders mostly
+ * molecular, so the secondary light is weighted toward the blue.
+ */
+export const SECOND_DUST = 0.3
 
 /** Each sun's colour times illuminance on level ground (lux, linear sRGB), for the secondary source. */
 export function groundIrradiance(sun, params) {
@@ -157,7 +164,7 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, lightS
     depthD += b * ds
     for (let c = 0; c < 3; c++) {
       const tr = Math.exp(-(ext[c].m * midM + ext[c].d * midD))
-      out[c] += second[c] * tr * (k.rayleigh[c] * a + k.dustScatter[c] * b) * ds
+      out[c] += second[c] * tr * (k.rayleigh[c] * a + SECOND_DUST * k.dustScatter[c] * b) * ds
     }
     const up = [p[0] / rp, p[1] / rp, p[2] / rp]
     for (const sun of suns) {

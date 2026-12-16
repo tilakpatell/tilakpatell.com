@@ -49,7 +49,7 @@ describe('a desert sky', () => {
   it('is deep blue overhead and pale at the horizon', () => {
     // overhead, on the side of the sky away from the sun
     const zenith = skyRadiance(norm(fromElevation(75, 0)), noon, p)
-    const horizon = skyRadiance(norm(fromElevation(1, 0)), noon, p)
+    const horizon = skyRadiance(norm(fromElevation(5, 0)), noon, p)
     expect(zenith[2]).toBeGreaterThan(zenith[0] * 1.8)
     expect(saturation(horizon)).toBeLessThan(saturation(zenith) * 0.75)
     expect(luminance(horizon)).toBeGreaterThan(luminance(zenith))

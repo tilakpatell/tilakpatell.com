@@ -1,12 +1,12 @@
 // The whole sky at an instant: one call gives every player the same suns,
 // their colours and strength at the ground, the air's dust, the weather and
 // the camera's exposure. The three.js side (light.js) only draws this. Pure.
-import { skyTime, TATOOINE_DAY_S } from './clock.js'
+import { skyTime } from './clock.js'
 import { sunPositions } from './suns.js'
 import { weatherAt } from './weather.js'
 import { airParams, opticalDepths, skyRadiance, transmittanceAt } from './air.js'
 import { blackbodyColor, filteredSun, luminance } from './spectrum.js'
-import { ev100FromIlluminance } from './exposure.js'
+import { ev100FromIlluminance, ev100FromLuminance } from './exposure.js'
 
 /** Each sun's colour above the air, unit luminance (cached: it never changes). */
 const TOA = new Map()
@@ -68,14 +68,41 @@ export function tatooineSky(tSeconds, seed, pin = {}) {
 /** Local hours worth shooting on a day: noon, a low sun, and the binary sunset. */
 export function keyHours(day = 0, yearFraction = 0) {
   const at = (f) => sunPositions({ dayFraction: f, day, yearFraction })
+  // Tatoo II a degree above the horizon, Tatoo I a few above it: the films' shot
   let setTwo = null
-  for (let f = 0.55; f < 0.95 && setTwo === null; f += 1 / (23 * 120)) if (at(f)[1].elevationDeg < 0) setTwo = f
+  for (let f = 0.55; f < 0.95 && setTwo === null; f += 1 / (23 * 600)) if (at(f)[1].elevationDeg < 1) setTwo = f
   let low = null
   for (let f = 0.55; f < 0.95 && low === null; f += 1 / (23 * 120)) if (at(f)[0].elevationDeg < 12) low = f
   return {
     noon: 11.5,
     lowSun: low * 23,
-    // Tatoo II touching the horizon, Tatoo I a disc or two above it: the films' shot
-    binarySunset: (setTwo - 60 / TATOOINE_DAY_S) * 23,
+    binarySunset: setTwo * 23,
   }
+}
+
+/**
+ * What a camera's meter reads looking along a direction: the mean luminance of
+ * the sky and sand in a cone round it, as an averaging (reflected) meter does.
+ * Looking into a low sun's sky it exposes for that sky, as the films' binary
+ * sunset is exposed, and the dunes go to silhouette.
+ * @param {ReturnType<typeof tatooineSky>} sky
+ * @param {number[]} forward the camera's unit forward direction
+ * @param {number[]} [sand] the sand's albedo, linear
+ */
+export function meterView(sky, forward, sand = [0.52, 0.4, 0.27]) {
+  const sandL = luminance(sand) / Math.PI * sky.illuminance.total
+  const f = forward
+  // two axes across the forward direction
+  const side = Math.hypot(f[0], f[2]) > 1e-3 ? [-f[2], 0, f[0]].map((v) => v / Math.hypot(f[0], f[2])) : [1, 0, 0]
+  const up = [f[1] * side[2] - f[2] * side[1], f[2] * side[0] - f[0] * side[2], f[0] * side[1] - f[1] * side[0]]
+  let sum = 0
+  let n = 0
+  for (const [a, b] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.25], [0, -0.25], [0.6, 0.2], [-0.6, 0.2], [0.3, -0.4], [-0.3, -0.4]]) {
+    const d = [0, 1, 2].map((i) => f[i] + a * side[i] + b * up[i])
+    const l = Math.hypot(...d)
+    const v = d.map((x) => x / l)
+    sum += v[1] > 0 ? luminance(skyRadiance(v, sky.suns, sky.air, { steps: 12, lightSteps: 6 })) : sandL
+    n++
+  }
+  return ev100FromLuminance(sum / n)
 }

@@ -8,6 +8,11 @@ export function ev100FromIlluminance(lux) {
   return Math.log2(Math.max(lux, 1e-6) / 2.5)
 }
 
+/** EV100 for a mean scene luminance, in cd/m² (averaging meter, K = 12.5). */
+export function ev100FromLuminance(nits) {
+  return Math.log2(Math.max(nits, 1e-6) * 8)
+}
+
 /** The darkest a night is metered: starlight with the eye's own gain, so stars and sand still read. */
 export const NIGHT_EV100 = -2.5
 

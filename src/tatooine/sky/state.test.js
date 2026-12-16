@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { keyHours, tatooineSky } from './state.js'
+import { skyTime } from './clock.js'
 
 const T = 1_800_000_000
+const sunsetHour = () => {
+  const t = skyTime(T, 'tatooine')
+  return keyHours(t.day, t.yearFraction).binarySunset
+}
 
 describe('the sky at an instant', () => {
   it('is the same for every player', () => {
@@ -23,10 +28,9 @@ describe('the sky at an instant', () => {
   })
 
   it('at the binary sunset has both suns low and deep orange, and Tatoo II at the horizon', () => {
-    const h = keyHours(0, 0)
-    const s = tatooineSky(T, 'tatooine', { hour: h.binarySunset, storm: 0 })
+    const s = tatooineSky(T, 'tatooine', { hour: sunsetHour(), storm: 0 })
     const [one, two] = s.suns
-    expect(two.elevationDeg).toBeGreaterThan(-0.1)
+    expect(two.elevationDeg).toBeGreaterThan(0.5)
     expect(two.elevationDeg).toBeLessThan(1.5)
     expect(one.elevationDeg).toBeGreaterThan(two.elevationDeg)
     expect(one.elevationDeg).toBeLessThan(6)
@@ -44,5 +48,22 @@ describe('the sky at an instant', () => {
   it('at midnight is dark', () => {
     const s = tatooineSky(T, 'tatooine', { hour: 0, storm: 0 })
     expect(s.illuminance.total).toBeLessThan(1)
+  })
+})
+
+describe('the camera meter', () => {
+  it('at noon, looking over the sand, agrees with the incident meter within a stop and a quarter', async () => {
+    const { meterView } = await import('./state.js')
+    const s = tatooineSky(T, 'tatooine', { hour: 11.5, storm: 0 })
+    expect(Math.abs(meterView(s, [0, -0.1, -0.995]) - s.ev100)).toBeLessThan(1.25)
+  })
+
+  it('at the binary sunset, looking into the suns, exposes for the sky (two stops or more under incident)', async () => {
+    const { meterView } = await import('./state.js')
+    const s = tatooineSky(T, 'tatooine', { hour: sunsetHour(), storm: 0 })
+    const toward = s.suns[0].direction
+    const f = [toward[0], 0.05, toward[2]]
+    const l = Math.hypot(...f)
+    expect(meterView(s, f.map((x) => x / l))).toBeGreaterThan(s.ev100 + 2)
   })
 })

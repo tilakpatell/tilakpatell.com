@@ -1,0 +1,219 @@
+// Tatooine's light and air in three.js: the sky table and dome, the two suns
+// as shadowed directional lights, the scene's environment baked from the
+// same sky, and the camera's exposure applied to all of it. The numbers come
+// from state.js; this file only draws them.
+//
+//   const light = createTatooineLight({ renderer, scene, camera, quality: 'ultra', seed })
+//   each frame: light.update(nowSeconds, dt)   // nowSeconds: the shared clock
+import * as THREE from 'three'
+import { meterView, tatooineSky } from './state.js'
+import { coefficientsRGB, groundIrradiance, secondarySource } from './air.js'
+import { blackbodyColor } from './spectrum.js'
+import { adaptEV, preExposure } from './exposure.js'
+import { levelOf } from './quality.js'
+import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX } from './skyShader.js'
+
+/** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
+export const WHITE = (() => {
+  const c = blackbodyColor(5600)
+  return c.map((v) => 1 / v)
+})()
+
+/** The sand's colour (linear albedo) for the light it bounces into the shade and the air. */
+export const SAND_ALBEDO = [0.52, 0.4, 0.27]
+
+const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2])
+
+/**
+ * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
+ *   quality?: string, seed?: number|string, compensation?: number (stops over the averaging
+ *   meter; +1 by default, as a photographer opens up for bright sand),
+ *   pin?: { hour?: number, storm?: number } }} o
+ */
+export function createTatooineLight({ renderer, scene, camera, quality = 'high', seed = 'tatooine', compensation = 1, pin = {} }) {
+  const level = levelOf(quality)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
+  // the sky table
+  const lut = new THREE.WebGLRenderTarget(level.lut[0], level.lut[1], {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.ClampToEdgeWrapping,
+    depthBuffer: false,
+  })
+  const airUniforms = {
+    uRayleigh: { value: new THREE.Vector3() },
+    uDustScatter: { value: new THREE.Vector3() },
+    uDustAbsorb: { value: new THREE.Vector3() },
+    uG: { value: 0.76 },
+    uSunDir: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
+    uSunRGB: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    uSecond: { value: new THREE.Vector3() },
+    uSteps: { value: level.steps },
+    uHeight: { value: 2 },
+  }
+  const lutMaterial = new THREE.ShaderMaterial({ vertexShader: LUT_VERTEX, fragmentShader: LUT_FRAGMENT, uniforms: airUniforms, depthTest: false, depthWrite: false })
+  const lutScene = new THREE.Scene()
+  lutScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lutMaterial))
+  const lutCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+
+  // the dome
+  const domeUniforms = {
+    uLut: { value: lut.texture },
+    uExposure: { value: 1 },
+    uSunDir: airUniforms.uSunDir,
+    uSunDisc: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    uSunRadius: { value: [0.005, 0.004] },
+    uGround: { value: new THREE.Vector3() },
+    uDiscs: { value: 1 },
+  }
+  const domeMaterial = new THREE.ShaderMaterial({
+    vertexShader: DOME_VERTEX,
+    fragmentShader: DOME_FRAGMENT,
+    uniforms: domeUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+  })
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), domeMaterial)
+  dome.name = 'tatooine-sky'
+  dome.frustumCulled = false
+  dome.renderOrder = -1000
+  dome.onBeforeRender = (_r, _s, cam) => dome.position.copy(cam.position)
+  scene.add(dome)
+
+  // the environment: the same dome and far sand, no discs, no exposure (scaled by environmentIntensity)
+  const envUniforms = { ...domeUniforms, uExposure: { value: 1 / LUT_UNIT }, uDiscs: { value: 0 } }
+  const envMaterial = new THREE.ShaderMaterial({ vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT, uniforms: envUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false })
+  const envScene = new THREE.Scene()
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32), envMaterial))
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  let envTarget = null
+  let envAge = Infinity
+
+  // the suns
+  const suns = [0, 1].map((i) => {
+    const l = new THREE.DirectionalLight(0xffffff, 0)
+    l.name = i === 0 ? 'Tatoo I' : 'Tatoo II'
+    l.castShadow = true
+    l.shadow.mapSize.set(level.shadowMap, level.shadowMap)
+    const e = level.shadowExtent
+    Object.assign(l.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 4 * e })
+    l.shadow.bias = -0.0002
+    l.shadow.normalBias = 0.02
+    scene.add(l, l.target)
+    return l
+  })
+
+  let ev = NaN
+  let state = null
+  const centre = new THREE.Vector3()
+
+  function setAir(s, exposure) {
+    const k = coefficientsRGB(s.air)
+    airUniforms.uRayleigh.value.fromArray(k.rayleigh)
+    airUniforms.uDustScatter.value.fromArray(k.dustScatter)
+    airUniforms.uDustAbsorb.value.fromArray(k.dustAbsorb)
+    airUniforms.uG.value = s.air.g
+    const second = [0, 0, 0]
+    const sand = [0, 0, 0]
+    s.suns.forEach((sun, i) => {
+      airUniforms.uSunDir.value[i].fromArray(sun.direction)
+      airUniforms.uSunRGB.value[i].fromArray(sun.rgb.map((c, j) => c * WHITE[j]))
+      const g = groundIrradiance(sun, s.air)
+      for (let j = 0; j < 3; j++) {
+        second[j] += g[j] * secondarySource(s.air) * WHITE[j]
+        sand[j] += (g[j] * SAND_ALBEDO[j] * WHITE[j]) / Math.PI
+      }
+      const solid = Math.PI * sun.angularRadius * sun.angularRadius
+      domeUniforms.uSunDisc.value[i].fromArray(sun.color.map((c, j) => (c * WHITE[j] * sun.illuminance) / solid))
+      domeUniforms.uSunRadius.value[i] = sun.angularRadius
+    })
+    airUniforms.uSecond.value.fromArray(second)
+    domeUniforms.uGround.value.fromArray(sand)
+    domeUniforms.uExposure.value = exposure
+  }
+
+  let stateAge = Infinity
+  let targetEV = NaN
+  const forward = new THREE.Vector3()
+  function update(tSeconds, dt = 1 / 60) {
+    // the suns move a degree in about four minutes: the sky's numbers are redone four times a second
+    stateAge += dt
+    if (stateAge >= 0.25 || !state) {
+      state = tatooineSky(tSeconds, seed, pin)
+      // the camera meters what it looks at, as a real one does
+      camera.getWorldDirection(forward)
+      targetEV = meterView(state, forward.toArray(), SAND_ALBEDO)
+      stateAge = 0
+    }
+    ev = adaptEV(ev, targetEV, dt)
+    const exposure = preExposure(ev, compensation)
+    setAir(state, exposure)
+
+    const prev = renderer.getRenderTarget()
+    renderer.setRenderTarget(lut)
+    renderer.render(lutScene, lutCamera)
+    renderer.setRenderTarget(prev)
+
+    envAge += dt
+    if (envAge >= level.envEverySec || !envTarget) {
+      const next = pmrem.fromScene(envScene, 0, 0.1, 100, { size: level.envSize })
+      if (envTarget) envTarget.dispose()
+      envTarget = next
+      scene.environment = envTarget.texture
+      envAge = 0
+    }
+    // the environment holds radiance / LUT_UNIT: bring it to the scene's units
+    scene.environmentIntensity = exposure * LUT_UNIT
+
+    // each sun follows the camera, its shadow snapped to its texels so it does not crawl
+    centre.copy(camera.position)
+    state.suns.forEach((sun, i) => {
+      const l = suns[i]
+      const up = sun.direction[1]
+      const lit = up > -0.02 && sun.illuminance > 0
+      l.visible = lit
+      l.castShadow = lit
+      l.color.setRGB(sun.color[0] * WHITE[0], sun.color[1] * WHITE[1], sun.color[2] * WHITE[2], THREE.LinearSRGBColorSpace)
+      l.intensity = lit ? sun.illuminance * exposure : 0
+      const texel = (2 * level.shadowExtent) / level.shadowMap
+      const snap = (x) => Math.round(x / texel) * texel
+      l.target.position.set(snap(centre.x), snap(centre.y), snap(centre.z))
+      l.position.copy(l.target.position).addScaledVector(v3(sun.direction), 2 * level.shadowExtent)
+      l.target.updateMatrixWorld()
+    })
+    return state
+  }
+
+  function dispose() {
+    scene.remove(dome, ...suns, ...suns.map((l) => l.target))
+    for (const l of suns) l.shadow.map?.dispose()
+    lut.dispose()
+    envTarget?.dispose()
+    pmrem.dispose()
+    lutMaterial.dispose()
+    domeMaterial.dispose()
+    envMaterial.dispose()
+    dome.geometry.dispose()
+    if (scene.environment === envTarget?.texture) scene.environment = null
+  }
+
+  return {
+    update,
+    dispose,
+    suns,
+    dome,
+    get state() {
+      return state
+    },
+    get ev100() {
+      return ev
+    },
+  }
+}

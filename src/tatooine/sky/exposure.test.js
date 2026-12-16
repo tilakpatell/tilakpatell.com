@@ -28,3 +28,11 @@ describe('exposure', () => {
     expect(adaptEV(NaN, 12, 0.1)).toBe(12)
   })
 })
+
+describe('the averaging meter', () => {
+  it('reads an 18% card under desert noon at the same EV as the incident meter, within half a stop', async () => {
+    const { ev100FromLuminance } = await import('./exposure.js')
+    const lux = 130000
+    expect(Math.abs(ev100FromLuminance((0.18 * lux) / Math.PI) - ev100FromIlluminance(lux))).toBeLessThan(0.5)
+  })
+})
