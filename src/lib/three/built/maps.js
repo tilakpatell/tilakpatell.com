@@ -1,4 +1,4 @@
-// The painted surfaces (./surfaces.js, ./surfacesRooms.js) as textures, for
+// The painted surfaces (./surfaces.js, ./surfacesRooms.js, ./surfacesHome.js) as textures, for
 // one place: each painted the first time it is asked for, at the size the
 // level gives a tile (./roomRules.js’s LEVELS: `tex`, the deck’s own `deck`,
 // the lesser surfaces half), sharp at a slant (textures.js’s sharpen),
@@ -18,8 +18,9 @@ import * as THREE from 'three';
 import { sharpen } from '../textures';
 import { STRUCTURE } from './surfaces';
 import { ROOMS, paintDetail } from './surfacesRooms';
+import { HOME } from './surfacesHome';
 
-export const SURFACES = Object.freeze({ ...STRUCTURE, ...ROOMS });
+export const SURFACES = Object.freeze({ ...STRUCTURE, ...ROOMS, ...HOME });
 
 export function sizeOf(name, { tex = 1024, deck = tex } = {}) {
   const s = SURFACES[name];

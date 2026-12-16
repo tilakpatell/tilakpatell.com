@@ -121,11 +121,12 @@ describe('the home stations’ insides', () => {
   });
 
   it('lays a station with a plan of its own as its own rooms alone, the spine’s things not hung in them', () => {
-    expect(OWN).toEqual(['projects']);
+    expect(OWN).toEqual(['home', 'projects']);
+    const ROOMS_OF = { home: ['bay', 'lobby', 'hall', 'cantina', 'garden', 'gallery', 'screen'], projects: ['bay', 'prom', 'bayA', 'bayB', 'bayC', 'bayD', 'deck'] };
     for (const id of OWN) {
       const plan = homeInteriorOf(id);
       const layout = buildLayout(plan);
-      expect([...layout.rooms.keys()]).toEqual(['bay', 'prom', 'bayA', 'bayB', 'bayC', 'bayD', 'deck']);
+      expect([...layout.rooms.keys()]).toEqual(ROOMS_OF[id]);
       expect([...layout.doors.values()].every((d) => d.kind === 'arch')).toBe(true);
       expect(plan.kinds.slice(0, HOME_KINDS.length)).toEqual([...HOME_KINDS]);
       expect(plan.home).toBe(id);
@@ -135,7 +136,9 @@ describe('the home stations’ insides', () => {
       const { panels, props, spots, guide, board } = homeThingsOf(id, plan);
       expect(props).toEqual([]);
       expect(guide).toEqual([]);
-      expect(board).toBeNull();
+      // (a board of things to do only where the station has them, where it says: Home’s in its lobby)
+      if (id === 'home') expect(board).toMatchObject({ room: 'lobby' });
+      else expect(board).toBeNull();
       expect(panels.map((p) => p.style)).toEqual(['screen']);
       // (its way into its page: stood before its screen, in a room of its own)
       const page = spots.find((s) => s.kind === 'page');
