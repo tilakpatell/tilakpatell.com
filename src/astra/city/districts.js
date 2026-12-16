@@ -38,7 +38,7 @@ export const HUB_REACH = 0.4;
 // The numbers a world's city is laid out on.
 export function gridOf(profile, radiusKm) {
   const ns = sectorsAcross(radiusKm, profile.sectorKm);
-  return { ns, nd: ns * DISTRICTS, radius: radiusKm * 1000, radiusKm, seed: profile.seed | 0, planet: profile.extent === 'planet', profile, cache: new Map() };
+  return { ns, nd: ns * DISTRICTS, radius: radiusKm * 1000, radiusKm, seed: profile.seed | 0, planet: profile.extent === 'planet', profile, cache: new Map(), capital: profile.capital || null };
 }
 
 export function hubAt(p, g) {
@@ -75,6 +75,8 @@ export function valueAt(d, g) {
     const floor = p.floor ?? 0.32;
     let sum = 0;
     for (const h of hubsNear(d, g)) { const a = angleBetween(d, h.direction); sum += h.weight * Math.exp(-a / h.falloff) * cut(a / h.reach); }
+    // The capital is a hub of its own, wherever the world's row puts it.
+    if (g.capital) { const km = angleBetween(d, g.capital.direction) * g.radiusKm; sum += Math.exp(-km / CAPITAL_FALLOFF) * cut(km / CAPITAL_REACH); }
     return clamp01(floor + (1 - floor) * sum);
   }
   let best = 0;
@@ -99,6 +101,34 @@ export function towerRoof(hub, r) {
   for (let k = 0; k < TOWER_TIERS; k++) { if (r >= hub.foot * (1 - k / (TOWER_TIERS + 1))) break; roof = hub.tower * ((k + 1) / TOWER_TIERS) ** 0.8; }
   return roof;
 }
+
+// A capital raises the land's value round it, falling off over this many km and
+// gone by its reach.
+export const CAPITAL_FALLOFF = 18;
+export const CAPITAL_REACH = 90;
+
+// How old the city is at a direction, 0 (new) to 1 (old and worn): the
+// profile's age at the capital, older with distance from it, oldest on the far
+// side of the world. With no capital, the profile's age everywhere.
+export function ageAt(d, g) {
+  const base = g.profile.age ?? 0.5;
+  return g.capital ? clamp01(base + (1 - base) * 0.8 * angleBetween(d, g.capital.direction) / Math.PI) : base;
+}
+
+// The most a building may rise at a direction because of a place that must
+// command its view: inside a precinct round a monument, roofs are held low at
+// its foot and let go by the precinct's edge. Infinity elsewhere.
+export function ceilingAt(d, g) {
+  let most = Infinity;
+  for (const p of g.capital?.precincts || []) {
+    const r = angleBetween(d, p.direction) * g.radius;
+    if (r < p.radius) most = Math.min(most, p.low + (p.rim - p.low) * (r / p.radius) ** 2);
+  }
+  return most;
+}
+
+// Whether a direction is on the clear ground a monument stands on (no lots).
+export const forecourtAt = (d, g) => (g.capital?.precincts || []).some((p) => angleBetween(d, p.direction) * g.radius < (p.court ?? 0));
 
 // The trench artery a direction lies in, if any: on a planet-wide city, hubs at
 // neighbouring corners of a sector are joined by a straight cut as deep as the
@@ -189,7 +219,7 @@ export function districtAt(direction, g, ground) {
     made = {
       f: c.f, i: c.i, j: c.j, id, centre, e1, e2, value, kind, law, pattern, borders,
       width: angleBetween(east, west) * g.radius, depth: angleBetween(north, south) * g.radius,
-      lamp: lampOf(g.profile.age ?? 0.5, unit(s.f, s.i, s.j, g.seed, SALT.lamp)),
+      age: ageAt(centre, g), lamp: lampOf(ageAt(centre, g), unit(s.f, s.i, s.j, g.seed, SALT.lamp)), sector: [s.f, s.i, s.j],
     };
     if (g.cache.size > 4096) g.cache.clear();
     g.cache.set(key, made);

@@ -202,7 +202,7 @@ describe('heights and massing', () => {
   });
   it('never raises a needle: a building is at most twelve times its least width', () => {
     for (let k = 0; k < 4000; k++) {
-      const w = 6 + unit(k, 1) * 90, d = 12 + unit(k, 2) * 80, b = buildingOn(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), w, d, k);
+      const w = 6 + unit(k, 1) * 90, d = 12 + unit(k, 2) * 80, b = buildingOn(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), w, d, Infinity, k);
       expect(slenderness(k)).toBeGreaterThanOrEqual(6); expect(slenderness(k)).toBeLessThanOrEqual(12);
       expect(b.height).toBeLessThanOrEqual(Math.max(5, Math.min(w, d) * slenderness(k)) + 1e-9);
       expect(b.height).toBeLessThanOrEqual(heightOf(LAWS.core, unit(k, 3), 1 + 5 * unit(k, 4), k).height);
@@ -475,5 +475,67 @@ describe('a district’s lot table', async () => {
     expect(all.uniforms.uCtGrid.length).toBe(near.length * 4);
     expect(all.dirSize[1]).toBe(near.reduce((s, n) => s + packDistrict(n.district, g).dirSize[1], 0));
     expect(all.count).toBe(near.reduce((s, n) => s + packDistrict(n.district, g).count, 0));
+  });
+});
+
+describe('a capital, its precincts and the map', async () => {
+  const { ageAt, ceilingAt, forecourtAt, CAPITAL_REACH } = await import('./districts.js');
+  const { sectorName } = await import('./lattice.js');
+  const { blockOf } = await import('./tables.js');
+  const capital = (() => { const v = [0.43, 0.5, -0.75], l = Math.hypot(...v); return v.map((x) => x / l); })();
+  // A monument 1,400 m from the capital's middle, in a precinct of 1,200 m with a court of 250 m.
+  const side = (() => { const v = [capital[1], -capital[0], 0], l = Math.hypot(...v); return v.map((x) => x / l); })();
+  const monument = (() => { const v = capital.map((x, k) => x + 1400 / 6120000 * side[k]), l = Math.hypot(...v); return v.map((x) => x / l); })();
+  const profile = { ...PLANET, rise: 4, capital: { direction: capital, precincts: [{ direction: monument, radius: 1200, court: 250, low: 20, rim: 400 }] } };
+  const g = gridOf(profile, R), plain = gridOf({ ...PLANET, rise: 4 }, R);
+  const toward = (from, to, m) => { const v = from.map((x, k) => x + m / g.radius * to[k]), l = Math.hypot(...v); return v.map((x) => x / l); };
+
+  it('raises the land round the capital and leaves the far side as it was', () => {
+    expect(valueAt(capital, g)).toBeGreaterThan(0.95);
+    expect(valueAt(capital, g)).toBeGreaterThan(valueAt(capital, plain));
+    const far = capital.map((x) => -x);
+    expect(valueAt(far, g)).toBe(valueAt(far, plain));
+    const edge = toward(capital, side, (CAPITAL_REACH + 5) * 1000);
+    expect(valueAt(edge, g)).toBeCloseTo(valueAt(edge, plain), 12);
+  });
+  it('ages the city with distance from the capital', () => {
+    expect(ageAt(capital, g)).toBeCloseTo(0.7, 9);
+    expect(ageAt(capital.map((x) => -x), g)).toBeCloseTo(0.94, 9);
+    expect(ageAt(side, g)).toBeGreaterThan(ageAt(capital, g));
+    expect(ageAt(side, plain)).toBe(0.7);
+  });
+  it('holds roofs low round a monument, lowest at its foot, and keeps its court clear', () => {
+    expect(ceilingAt(toward(monument, side, 300), g)).toBeCloseTo(20 + 380 / 16, 3);
+    expect(ceilingAt(toward(monument, side, 1300), g)).toBe(Infinity);
+    expect(forecourtAt(toward(monument, side, 200), g)).toBe(true);
+    expect(forecourtAt(toward(monument, side, 300), g)).toBe(false);
+    let low = 0, court = 0, tall = 0;
+    for (let k = 0; k < 6000; k++) {
+      const a = unit(k, 1) * 2 * Math.PI, r = Math.sqrt(unit(k, 2)) * 2600;
+      const up = [capital[1] * side[2] - capital[2] * side[1], capital[2] * side[0] - capital[0] * side[2], capital[0] * side[1] - capital[1] * side[0]];
+      const d = toward(toward(monument, side, Math.cos(a) * r), up, Math.sin(a) * r), c = cityAt(d, g), m = angleBetween(d, monument) * g.radius;
+      if (m < 250) { expect(c.kind).toBe('court'); expect(c.roof).toBe(0); court++; continue; }
+      if (!c.lot) continue;
+      // A lot is judged at its middle, which is within its own half-diagonal of the point.
+      if (m < 900) { expect(c.lot.height).toBeLessThanOrEqual(20 + 380 * ((m + 150) / 1200) ** 2 + 4); low++; }
+      if (m > 1500 && c.lot.height > 300) tall++;
+    }
+    expect(court).toBeGreaterThan(20);
+    expect(low).toBeGreaterThan(300);
+    expect(tall).toBeGreaterThan(30);
+  });
+  it('lists a precinct’s lots as the city function answers them', () => {
+    const at = districtAt(toward(monument, side, 500), g), where = streetAt(at.x, at.y, at.district.pattern);
+    if (where.street) return;
+    const c = cityAt(toward(monument, side, 500), g), block = blockOf(at.district, where.bi, where.bj, g);
+    if (c.lot) expect(block.lots.find((l) => l.id === c.lot.id).height).toBe(c.lot.height);
+  });
+  it('names every sector as a chart names its squares', () => {
+    expect(sectorName(0, 0, 0, 64)).toBe('A-1');
+    expect(sectorName(0, 7, 45, 64)).toBe('H-46');
+    expect(sectorName(0, 26, 0, 64)).toBe('AA-1');
+    const names = new Set();
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) names.add(sectorName(f, i, j, 64));
+    expect(names.size).toBe(6 * 64 * 64);
   });
 });

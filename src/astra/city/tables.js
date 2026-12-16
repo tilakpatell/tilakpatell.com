@@ -21,8 +21,9 @@ export function blockOf(district, bi, bj, g, ground) {
   const lots = [];
   const add = (x0, y0, width, depth, id) => {
     const mp = rect.p + x0 + width / 2, mq = rect.q + y0 + depth / 2;
-    if (!lotStands(district, g, mp * c - mq * sn, mp * sn + mq * c, ground)) return;
-    const { height, storeys } = buildingOn(law, district.value, rise, width, depth, id);
+    const ceiling = lotStands(district, g, mp * c - mq * sn, mp * sn + mq * c, ground);
+    if (!ceiling) return;
+    const { height, storeys } = buildingOn(law, district.value, rise, width, depth, ceiling, id);
     lots.push({ x0, y0, width, depth, height, storeys, tiers: massOf(width, depth, height, rect.front, law, id), id });
   };
   if (sort < OPEN_BLOCKS + WHOLE_BLOCKS) add(0, 0, rect.w, rect.d, hash(district.id, bi, bj, 62));
