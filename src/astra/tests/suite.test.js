@@ -19,6 +19,7 @@ export const SUITE = [
   'air-tables.mjs',
   'snowlook.mjs',
   'weathercover.mjs',
+  'wetness.mjs',
   'basalt.mjs',
   'biome-edges.mjs',
   'biomes.mjs',
