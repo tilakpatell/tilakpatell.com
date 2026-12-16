@@ -9,10 +9,12 @@ const SOURCES = {
   'src/components/universe/scene.js': ["new THREE.DirectionalLight('#fff8f0', 2.35)", 'ambient.intensity = inSpace ? 0 : 1;', 'const fillTo = inSpace && l.fill.id === null ? 0', 'joinPicture({ renderer, scene, tier: device().detail, space: true, toneMap: false, shadows: false })'],
   'src/components/universe/shipModelsCore.js': [
     'const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };',
-    'const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };',
+    'export const FINISH = { xwing: PAINT, falcon: PAINT };',
+    "const OWN_MAPS = new Set(['xwing']);",
+    'if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !(OWN_MAPS.has(kind) && (m.roughnessMap || m.metalnessMap))) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;',
     "const AS_MADE = new Set(['xwing', 'destroyer']);",
     'if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE);',
-    'xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },',
+    'xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 },',
     'falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },',
   ],
   'src/components/universe/glbFleet.js': ["if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.7);"],
@@ -46,10 +48,10 @@ describe('the light bench’s paths', () => {
   });
   it('makes the universe path’s sky and shadow from the map’s own code', () => {
     const page = read('scripts/preview/light-bench.html');
-    for (const call of ['createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) })', 'createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem })', 'maker.setSky(reflect.texture, SKY_REFLECT.gain)', 'createHeroShadow(light, { size: 2048 })']) expect(page.includes(call), call).toBe(true);
+    for (const call of ['renderer.shadowMap.type = SHADOW_TYPE;', 'pcssOn(m, tier)', 'pcssPatch(sh, detail)', 'shadow.star(SPACE.sunRadius);', 'createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) })', 'createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem })', 'maker.setSky(reflect.texture, SKY_REFLECT.gain)', 'createHeroShadow(light, { size: 2048 })']) expect(page.includes(call), call).toBe(true);
     const scene = read('src/components/universe/scene.js');
-    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
-    for (const line of ['renderer.shadowMap.type = THREE.PCFShadowMap;', 'createHeroShadow(key, { size: plan.shadow })']) expect(read('src/components/universe/spaceLight.js').includes(line), line).toBe(true);
+    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, star: LIT.star, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
+    for (const line of ['renderer.shadowMap.type = SHADOW_TYPE;', 'createHeroShadow(key, { size: plan.shadow })', 'teachPcss(m, detail)']) expect(read('src/components/universe/spaceLight.js').includes(line), line).toBe(true);
   });
   it('builds every path it names', () => {
     const page = read('scripts/preview/light-bench.html');

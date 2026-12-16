@@ -12,15 +12,16 @@
 // rockViewScript() → the page's side, as text: window.__rockView({ field, pick, widths }) → { size, shape }
 
 export const ROCK_VIEWS = Object.freeze({
-  // the third largest plain rock of the home belt, and the third largest boulder (one in forty, cratered)
-  'belt-rock': { field: 'belt', pick: 'plain', nth: 2, widths: 6.5 },
-  'belt-boulder': { field: 'belt', pick: 'boulder', nth: 2, widths: 6.5 },
+  // the third largest plain rock the main belt shows round the `belt` pose, and the third largest boulder (one in
+  // forty, cratered)
+  'belt-rock': { field: 'main-belt', pick: 'plain', nth: 2, widths: 6.5 },
+  'belt-boulder': { field: 'main-belt', pick: 'boulder', nth: 2, widths: 6.5 },
   // the second largest rock of a deep-space debris stream
   'debris-rock': { field: 'debris', pick: 'any', nth: 1, widths: 9 },
   // the same two, the eye 60 degrees round from the sun (an asteroid photographed at a 60 degree phase: the
   // terminator across the rock, its relief standing in the low light, the night side black)
-  'belt-rock-p60': { field: 'belt', pick: 'plain', nth: 2, widths: 6.5, phase: 60 },
-  'belt-boulder-p60': { field: 'belt', pick: 'boulder', nth: 2, widths: 6.5, phase: 60 },
+  'belt-rock-p60': { field: 'main-belt', pick: 'plain', nth: 2, widths: 6.5, phase: 60 },
+  'belt-boulder-p60': { field: 'main-belt', pick: 'boulder', nth: 2, widths: 6.5, phase: 60 },
   // a meteor storm's rock (meteors.js), one of its biggest (0.7 × scale.js's ROCK_SCALE of 3), put by the ship and
   // held: a storm comes when the director sends one, so the view sends its own
   'storm-rock': { field: 'storm', size: 2.1, widths: 6.5 },
@@ -52,20 +53,23 @@ function page() {
         f.field.__still = true;
       }
       const kind = (r) => pick === 'any' || (pick === 'boulder' ? r.shape === 3 : r.shape !== 3);
-      rock = f.field.rocks.filter(kind).sort((a, b) => b.r - a.r)[nth];
+      // (a field with a frame of its own, the main belt's block: only the rocks it shows, put on the map)
+      const shown = f.frame ? f.field.rocks.map((r, i) => (f.frame.culled(i) ? null : { ...r, ...f.frame.back(r) })).filter(Boolean) : f.field.rocks;
+      rock = shown.filter(kind).sort((a, b) => b.r - a.r)[nth];
+      if (!rock) throw new Error(`no ${pick} rock shown in ${field}`);
     }
     const { x, y, z } = rock;
-    const len = Math.hypot(x, z);
-    const [ux, uz] = [x / len, z / len];
+    // (the way from the star that lights the rock out to it, level: lighting.js's lightAt, as the scene reads it)
+    const { lightAt } = await import('/src/components/universe/lighting.js');
+    const [lx, , lz] = lightAt([x, y, z]).key.dir;
+    const len = Math.hypot(lx, lz) || 1;
+    const [ux, uz] = [lx / len, lz / len];
     const back = rock.r * widths;
     let eye = new V(x - ux * back * 0.8 + uz * back * 0.6, y + back * 0.25, z - uz * back * 0.8 - ux * back * 0.6);
     if (phase !== null) {
       // (phase: the angle at the rock between the way to the star that keys it, lighting.js's lightAt as the scene
       // reads it, and the way to the eye, in degrees, turned about the map's up)
-      const { lightAt } = await import('/src/components/universe/lighting.js');
-      const [kx, , kz] = lightAt([x, y, z]).key.dir;
-      const kl = Math.hypot(kx, kz) || 1;
-      const [sx, sz] = [-kx / kl, -kz / kl];
+      const [sx, sz] = [-ux, -uz];
       const [c, s] = [Math.cos((phase * Math.PI) / 180), Math.sin((phase * Math.PI) / 180)];
       eye = new V(x + back * (sx * c - sz * s), y + back * 0.1, z + back * (sz * c + sx * s));
     }

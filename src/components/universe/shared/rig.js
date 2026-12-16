@@ -17,6 +17,7 @@ export { FOV } from '../flight';
 export { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from '../speedLook';
 export { createDust } from '../belt';
 export { keyFlies, padAxes, readControls, steerInput, throttleMem } from '../controls';
+export { veilShip } from '../shipSwap'; // (a ship's stand-in hidden till its own model is on)
 export { coreStats } from '../ships/profiles';
 export { SHIP, cruiseOf, noseOf, pulsedSpace, spawn, step } from '../ship';
 export { boostSound, shipEngine } from '../sounds';

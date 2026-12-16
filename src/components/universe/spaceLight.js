@@ -43,7 +43,8 @@
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
-//   parts({ probe, finish, shadow, lights, trace })   DEV: a part off (false) or on, at once, compiling nothing
+//   parts({ probe, finish, shadow, lights, trace, edge })   DEV: a part off (false) or on, at once, compiling nothing
+//     (but edge: off is three's PCF in place of the star's edge, which compiles the lit materials again)
 //   traced()                  DEV: what the trace has this frame ({ on, count, casters, at, star, fix, plan })
 //   plan, probe, dispose() }
 //   hero() → the ship's group or null; hide() → what the probe leaves out besides it;
@@ -68,7 +69,8 @@
 import * as THREE from 'three';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
-import { STATION_REACH, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
+import { SHADOW_TYPE, STATION_REACH, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
+import { angularRadius, teachPcss } from '../../lib/three/light/starShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
 import { discAlbedo, levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
@@ -149,7 +151,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [] }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], envDiffuse = false, skyBase = null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -186,6 +188,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           deck ??= createDeckShadow(renderer, key);
           teachFinish(m, { ...opts, detailShadow: deck });
         } else teachFinish(m, opts);
+        if (plan.shadow) teachPcss(m, detail); // (C: the edge from the star's size, lib/three/light/starShadow.js)
       }
     });
   const adopt = house.adopt;
@@ -206,7 +209,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const shadow = plan.shadow ? createHeroShadow(key, { size: plan.shadow }) : null;
   if (shadow) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = SHADOW_TYPE; // (raw depth: the star's edge, lib/three/light/starShadow.js; DEV parts({ edge }))
   }
 
   // B: the probe round the ship, where the tier has one
@@ -243,6 +246,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           const { cast, receive } = shadowRoles(o.material);
           o.castShadow = cast;
           o.receiveShadow = receive;
+          if (receive) for (const m of Array.isArray(o.material) ? o.material : [o.material]) teachPcss(m, detail);
           if (group.userData.destroyer && o.material?.userData?.destroyer && cast) bounds.deck = o;
         });
         // (a fin or a panel modelled as one open sheet casts from both sides, as in the galaxy:
@@ -331,6 +335,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const traceFrame = (at, sunlit) => {
     casters.length = 0;
     const lit = at ? litBy([at.x, at.y, at.z]) : null;
+    // (C: the star's angular radius at the ship, which sets the shadow's edge: lib/three/light/starShadow.js)
+    shadow?.star(lit ? angularRadius(lit.r ?? 0, Math.hypot(at.x - lit.at[0], at.y - lit.at[1], at.z - lit.at[2])) : 0);
     tracing = Boolean(lit) && !indoorsNow && on.trace && now.trace > 0;
     if (!tracing) return;
     star.at = lit.at;
@@ -390,7 +396,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
 
   let indoorsNow = false;
   // (DEV: each part off and on, compiling nothing: the same frame with and without it)
-  const on = { probe: true, finish: true, shadow: true, lights: true, trace: true };
+  // (edge: false is three's PCF as the map had it before the star's edge, lib/three/light/starShadow.js: a taught
+  // material falls back to it by itself, three's PCF branch coming first in the chunk)
+  const on = { probe: true, finish: true, shadow: true, lights: true, trace: true, edge: true };
+  const shadowType = () => (on.edge ? SHADOW_TYPE : THREE.PCFShadowMap);
   const me = {
     plan,
     probe,
@@ -404,7 +413,12 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       const own = !indoors && skyLevel ? skyLevel() : null;
       if (own) for (let i = 0; i < 3; i++) level[i] = own[i];
       else for (const [i, c] of ['r', 'g', 'b'].entries()) level[i] = ambient ? ambient.color[c] * ambient.intensity : 0;
-      FINISH.uSlEnvDiffuse.value = own && on.probe ? 0 : 1;
+      // (with the captured sky lighting the shade itself, lightMode.js's envDiffuse, the probe carries only what the floor
+      // adds over the sky's own level, skyBase(), and the near worlds: the sky counted once. From scratch there is no
+      // floor, so the probe carries the worlds alone)
+      const base = own && envDiffuse ? (skyBase?.() ?? own) : null;
+      const skyOnProbe = base ? level.map((v, i) => Math.max(0, v - base[i])) : level;
+      FINISH.uSlEnvDiffuse.value = own && on.probe && !envDiffuse ? 0 : 1;
       FINISH.uSlMean.value.set(level[0], level[1], level[2]);
       seen.length = 0;
       const group = hero();
@@ -423,7 +437,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         }
       }
       traceFrame(b ? centre : null, worlds.key ?? key);
-      lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level, worlds: seen, yaw }));
+      lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level: skyOnProbe, worlds: seen, yaw }));
     },
     draw(render) {
       const group = indoorsNow ? null : hero();
@@ -431,6 +445,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       // C: the box round the ship where it's drawn (the map moved round the camera)
       if (shadow && b) {
         renderer.shadowMap.enabled = true; // (as the map wants it, whatever had the renderer last)
+        renderer.shadowMap.type = shadowType();
         placeNow(group, b.at, centre);
         // (and round a planned station by it, so it shadows itself, its hangar and the ship: the map grown on
         // High while it does, the ship's texels kept near where they were; lib/three/light/heroShadow.js's fitOf)

@@ -53,7 +53,7 @@ function controls(canvas, camera, target, invalidate) {
   listen('contextmenu', (e) => e.preventDefault());
   listen('pointerdown', (e) => {
     canvas.focus({ preventScroll: true });
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* no active pointer: the drag works without it */ }
     held.set(e.pointerId, e);
   });
   listen('lostpointercapture', (e) => held.delete(e.pointerId));
