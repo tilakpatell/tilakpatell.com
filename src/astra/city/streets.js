@@ -33,6 +33,20 @@ function axis(p, size, pattern) {
   return { street: 0, n, at: at - lo / 2, size: pitch - lo / 2 - hi / 2, lo, hi };
 }
 
+// A block's rectangle in the grid's own axes, from its indices: where it starts
+// and its size each way, and the widths of the streets it faces. The same
+// arithmetic as `streetAt`, the other way round.
+export function blockRect(pattern, bi, bj) {
+  const side = (n, size) => {
+    const pitch = size + pattern.local;
+    const wide = (k) => (((k % pattern.every) + pattern.every) % pattern.every === 0 ? pattern.collector : pattern.local);
+    const lo = wide(n), hi = wide(n + 1);
+    return { at: n * pitch + lo / 2, size: pitch - lo / 2 - hi / 2, lo, hi, pitch };
+  };
+  const a = side(bi, pattern.w), b = side(bj, pattern.d);
+  return { p: a.at, q: b.at, w: a.size, d: b.size, front: Math.min(b.lo, b.hi), side: Math.min(a.lo, a.hi), pitchP: a.pitch, pitchQ: b.pitch };
+}
+
 // The share of a district's land its grid gives to streets (the diagonal and
 // the arterials apart), in closed form: what the far view shows as street.
 export function streetShare(pattern) {

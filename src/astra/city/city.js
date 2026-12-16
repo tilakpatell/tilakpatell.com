@@ -16,6 +16,14 @@ export const WHOLE_BLOCKS = 0.07;
 // A road's albedo, worn asphalt.
 export const ROAD_TONE = 0.1;
 
+// Whether a lot whose middle is at (x, y) of a district's flat frame stands:
+// the middle is in that district and on none of its arterials.
+export function lotStands(district, g, x, y, ground) {
+  const v = [0, 1, 2].map((k) => district.centre[k] + (x * district.e1[k] + y * district.e2[k]) / g.radius), l = Math.hypot(v[0], v[1], v[2]);
+  const at = districtAt([v[0] / l, v[1] / l, v[2] / l], g, ground);
+  return at.district === district && arterialAt(district, at.s, at.t) === 0;
+}
+
 // `g` is `gridOf(profile, radiusKm)`. `ground(direction) → { sea, slope }` is
 // the world's own land, when the caller has it. Returns null where there is no
 // city, else `{ kind, value, district, street, roof, tone, lot }`: `street` is
@@ -35,8 +43,6 @@ export function cityAt(direction, g, ground) {
   const base = { kind: district.kind, value, district, street: 0, roof: 0, tone: law.tone, lot: null };
   if (district.kind === 'none') return null;
   if (!law.built) return base;
-  const arterial = arterialAt(district, at.s, at.t);
-  if (arterial) return { ...base, street: arterial, tone: ROAD_TONE };
   const where = streetAt(at.x, at.y, district.pattern);
   if (where.street) return { ...base, street: where.street, tone: ROAD_TONE };
   // A block here and there is left open (a park or a square), and now and then
@@ -46,7 +52,12 @@ export function cityAt(direction, g, ground) {
   const lot = sort < OPEN_BLOCKS + WHOLE_BLOCKS
     ? { row: 0, index: 0, x0: 0, y0: 0, width: where.w, depth: where.d, x: where.u, y: where.v, back: Math.min(where.v, where.d - where.v), rows: 1, id: hash(district.id, where.bi, where.bj, 62) }
     : lotAt(where.u, where.v, where.w, where.d, law, district.id, where.bi, where.bj);
-  const { height, storeys } = heightOf(law, value, g.profile.rise ?? 1, lot.id);
+  // A lot stands when its middle is in this district and off its arterials, so a
+  // building is whole or not there: the arterial's edge follows the lot lines.
+  const c = Math.cos(district.pattern.angle), sn = Math.sin(district.pattern.angle);
+  const mp = lot.x0 + lot.width / 2 - where.u, mq = lot.y0 + lot.depth / 2 - where.v;
+  if (!lotStands(district, g, at.x + mp * c - mq * sn, at.y + mp * sn + mq * c, ground)) return { ...base, street: 30, tone: ROAD_TONE };
+  const { height, storeys } = heightOf(law, district.value, g.profile.rise ?? 1, lot.id);
   const tiers = massOf(lot.width, lot.depth, height, where.front, law, lot.id);
   const roof = roofAt(lot.x, lot.y, lot.width, lot.depth, tiers);
   return { ...base, roof, lot: { ...lot, height, storeys, tiers, front: where.front } };
