@@ -103,6 +103,17 @@ describe('shipParts, class by class', () => {
     expect(wells.map((p) => p.kind)).toEqual(['sensors', 'sensors']);
     const sb = partsOf('interdictor').systems.sensors.box;
     for (const w of wells) for (let k = 0; k < 3; k++) expect(w.box[k] >= sb[k] && w.box[k + 3] <= sb[k + 3]).toBe(true);
+    // the corvettes: each in sections, its bridge, bells and batteries placed; no tractor, a hangar only where it carries craft
+    for (const kind of ['nebulon', 'lightcruiser', 'gozanti', 'transport', 'gauntlet', 'corvette']) {
+      const row = partsOf(kind);
+      expect(classOf(kind), kind).toBe('corvette');
+      expect(row.parts.filter((p) => p.kind === 'section'), kind).toHaveLength(3);
+      for (const id of ['bridge', 'engines', 'sensors']) expect(row.systems[id], `${kind} ${id}`).toBeTruthy();
+      expect(row.systems.tractor, kind).toBeUndefined();
+      for (const t of row.turrets) expect(row.systems[`battery:${t.id}`], `${kind} ${t.id}`).toBeTruthy();
+    }
+    expect(partsOf('corvette').parts.filter((p) => p.kind === 'engine')).toHaveLength(11);
+    expect(partsOf('gozanti').systems.hangar.axis).toEqual([0, -1, 0]);
     expect(kindsOf('capital').sort()).toEqual(['destroyer', 'interdictor', 'lucrehulk', 'munificent', 'providence', 'venator']);
   });
 });
