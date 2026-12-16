@@ -85,6 +85,13 @@ vec4 nurseryNoise(vec3 p) {
 // The front's value at the march's sample before this one, or past 1e8
 // where there is none (the sky's gas, a march's first step).
 float nebBefore = 1e9;
+#ifdef NEB_LIGHT_STEPS
+// (the light reaching a sample through the dust toward the star, worked out at every LIGHT_EVERY-th lit sample along
+// a ray and kept for the ones between: it changes slowly along a ray, and the steps toward the star were four fifths
+// of Ultra's work inside a cloud. nebMarch starts each ray with nebLitTurn 0: rules.js's LIGHT_EVERY, marchWork)
+float nebLitWas = 1.;
+int nebLitTurn = 0;
+#endif
 #ifndef NEB_SHARP
 #define NEB_SHARP 1.
 #endif
@@ -214,11 +221,15 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   float lit = 1.;
   #ifdef NEB_LIGHT_STEPS
   if (form != 1 && fill > .002) {
-    vec3 toStar = aStar-p;
-    float between = 0.;
-    for (int i=0; i<NEB_LIGHT_STEPS; i++)
-      between += nebShade(form, p+toStar*((float(i)+.5)/float(NEB_LIGHT_STEPS)), seed, offset, aStar, bStar, cStar);
-    lit = exp(-float(NEB_SHADE)*between*length(toStar)/float(NEB_LIGHT_STEPS));
+    if (nebLitTurn == 0) {
+      vec3 toStar = aStar-p;
+      float between = 0.;
+      for (int i=0; i<NEB_LIGHT_STEPS; i++)
+        between += nebShade(form, p+toStar*((float(i)+.5)/float(NEB_LIGHT_STEPS)), seed, offset, aStar, bStar, cStar);
+      nebLitWas = exp(-float(NEB_SHADE)*between*length(toStar)/float(NEB_LIGHT_STEPS));
+    }
+    lit = nebLitWas;
+    nebLitTurn = nebLitTurn + 1 >= NEB_LIGHT_EVERY ? 0 : nebLitTurn + 1;
   }
   #endif
   float light=.106*lit/(.046+dot(radial,radial))+.045/(.025+dot(db,db))+.034/(.019+dot(dc,dc))+.101;
