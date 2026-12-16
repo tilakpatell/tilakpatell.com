@@ -642,7 +642,7 @@ export async function bridge(texture,{renderer}){
   // The ship's own bow, at its true size beyond the glass (./bow.js).
   const bow=await createBow(renderer)
   bow.root.traverse(o=>{ if(o.isMesh) o.renderOrder=-5 })
-  scene.add(bow.root)
+  scene.add(bow.root, bow.space)
   const spots=[
     {name:'Command walk',position:[0,1.63,5.48],target:[0,.79,-6.2]},
     {name:'Observation deck',position:[-.81,1.62,-5.61],target:[1.97,1.67,-11.62]},
@@ -666,10 +666,10 @@ export async function bridge(texture,{renderer}){
   // The hull is drawn once a frame, in the room's own pass: the deck's
   // mirror and the corners' occlusion leave it out (it is a kilometre off).
   const mirror=scene.children.find(o=>o.isReflector), reflect=mirror.onBeforeRender
-  mirror.onBeforeRender=function(...args){ bow.root.visible=false; reflect.apply(this,args); bow.root.visible=true }
+  mirror.onBeforeRender=function(...args){ bow.root.visible=bow.space.visible=false; reflect.apply(this,args); bow.root.visible=bow.space.visible=true }
   let clock=0
   return {
-    scene,camera,bounds,spots,walkable,air:{...BRIDGE_AIR,hide:[bow.root]},
+    scene,camera,bounds,spots,walkable,air:{...BRIDGE_AIR,hide:[bow.root,bow.space]},
     fixtures:BRIDGE_FIXTURES, lamps, bow,
     // the ship's state, each frame: the lamps on its alarm, the consoles' boards
     update(dt){
