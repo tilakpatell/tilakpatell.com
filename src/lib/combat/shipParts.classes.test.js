@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { CLASS_IDS, classOf } from './flight/classes';
+import { CLASS_PARTS, partsOf, SHIP_PARTS } from './shipParts';
+
+// each class's ships, as measured: the parts its job needs, and guns that point the way it fights
+const kindsOf = (id) => Object.keys(SHIP_PARTS).filter((k) => classOf(k) === id);
+const has = (kind, part) => partsOf(kind).parts.some((p) => p.kind === part);
+const forward = (d) => d[2] > 0.9;
+
+describe('shipParts, class by class', () => {
+  it('names the parts of every class, and every measured kind has a class', () => {
+    expect(Object.keys(CLASS_PARTS).sort()).toEqual([...CLASS_IDS].sort());
+    for (const kind of Object.keys(SHIP_PARTS)) expect(classOf(kind), kind).not.toBe(null);
+  });
+
+  it('measures the TIEs, the A-wing and the Y-wing', () => {
+    for (const kind of ['tie', 'interceptor', 'tieadvanced', 'tiedefender', 'tiestriker', 'tiebomber', 'awing', 'ywing']) expect(partsOf(kind), kind).not.toBe(null);
+  });
+
+  it('gives every measured ship the parts its class needs', () => {
+    for (const id of CLASS_IDS) for (const kind of kindsOf(id)) for (const part of CLASS_PARTS[id]) expect(has(kind, part), `${id} ${kind} has a ${part}`).toBe(true);
+  });
+
+  it('interceptors: fixed guns forward at the tips, no turret, two engines', () => {
+    const kinds = kindsOf('interceptor');
+    expect(kinds.sort()).toEqual(['awing', 'interceptor', 'tieadvanced', 'tiedefender']);
+    for (const kind of kinds) {
+      const row = partsOf(kind);
+      expect(row.turrets, kind).toEqual([]);
+      expect(row.mounts.length, kind).toBeGreaterThanOrEqual(2);
+      for (const m of row.mounts) expect(forward(m.dir), `${kind} ${m.id}`).toBe(true);
+      expect(row.parts.filter((p) => p.kind === 'engine'), kind).toHaveLength(2);
+    }
+    // the interceptor's four and the Defender's six, out at the wingtips
+    expect(partsOf('interceptor').mounts).toHaveLength(4);
+    expect(partsOf('tiedefender').mounts).toHaveLength(6);
+    for (const m of partsOf('interceptor').mounts) expect(Math.abs(m.at[0])).toBeGreaterThan(0.35);
+    expect(partsOf('tiedefender').parts.filter((p) => p.kind === 'wing')).toHaveLength(3);
+  });
+
+  it('fighters: forward guns, and each TIE’s wings come off at its pylons', () => {
+    for (const kind of kindsOf('fighter')) for (const m of partsOf(kind).mounts) expect(forward(m.dir), `${kind} ${m.id}`).toBe(true);
+    const tie = partsOf('tie');
+    expect(tie.mounts.map((m) => m.group)).toEqual(['pair', 'pair']);
+    for (const side of ['port', 'starboard']) {
+      const wing = tie.parts.find((p) => p.id === `wing-${side}`);
+      expect(Math.sign(wing.break.seam[0])).toBe(side === 'port' ? 1 : -1);
+    }
+    // the striker's cannons are at its wingtips, ahead of its body
+    for (const m of partsOf('tiestriker').mounts) expect(Math.abs(m.at[0])).toBeGreaterThan(0.5);
+  });
+
+  it('bombers: a bay or launcher that fires forward, guns ahead, and the Y-wing’s ion turret over the top', () => {
+    expect(kindsOf('bomber').sort()).toEqual(['tiebomber', 'ywing']);
+    for (const kind of kindsOf('bomber')) {
+      const ord = partsOf(kind).mounts.filter((m) => m.group === 'ordnance');
+      expect(ord.length, kind).toBeGreaterThanOrEqual(1);
+      for (const m of ord) expect(partsOf(kind).parts.find((p) => p.id === m.part).kind).toBe('ordnance');
+    }
+    // the TIE bomber's cockpit is its starboard pod, its bay the port
+    const sa = partsOf('tiebomber').parts;
+    expect(sa.find((p) => p.id === 'cockpit').box[3]).toBeLessThan(0);
+    expect(sa.find((p) => p.id === 'ordnance').box[0]).toBeGreaterThan(0);
+    const ion = partsOf('ywing').turrets.find((t) => t.id === 'ion');
+    expect(ion.pitchArc[0]).toBeGreaterThanOrEqual(0);
+    expect(ion.barrels).toHaveLength(2);
+  });
+
+  it('the others measured so far keep their class’s parts: the Falcon its turrets, the Destroyer its systems', () => {
+    expect(kindsOf('freighter')).toEqual(['falcon']);
+    expect(kindsOf('capital')).toEqual(['destroyer']);
+    expect(kindsOf('gunship')).toEqual(['rv']);
+  });
+});
