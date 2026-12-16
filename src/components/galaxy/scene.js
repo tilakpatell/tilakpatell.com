@@ -73,6 +73,7 @@ import { shipLight } from '../cockpit/rigLights';
 import { freeKit } from '../cockpit/kit';
 import { audioContext } from '../../lib/audio';
 import { setJumpShip } from '../../lib/jumpShip';
+import { createCoverSkip } from '../../lib/screenCover';
 import { takeEmerge } from '../../lib/emerge';
 import { clamp01, disposeTree, precompile, precompilePasses, singlePass } from '../../lib/three/renderer';
 import { prepareScene } from '../../lib/three/gpuWork';
@@ -743,6 +744,7 @@ export async function create(canvas, ctx) {
   // built whole, no ship): the veil stays up till it's in
   // (prepare), so the galaxy's never shown with its stand-in hull
   let shipIn = null;
+  const coverSkip = createCoverSkip(); // (drawn every fourth beat under a cover that hides the page whole)
   const setShip = (kind) => {
     if (kind === state.kind) return;
     cancelJump('ship');
@@ -2846,7 +2848,8 @@ export async function create(canvas, ctx) {
     if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots);
     else hullShadow.sleep();
     renderer.info.reset();
-    post.render(size.w, size.h);
+    // (under a jump or a crossing that hides the page whole, every fourth beat: lib/screenCover.js; its first frame always)
+    if (first || !coverSkip()) post.render(size.w, size.h);
     if (first) {
       first = false;
       emit({ type: 'ready' });
