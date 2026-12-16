@@ -1,0 +1,3 @@
+# Give the light bench the measured sky
+
+The light bench (`scripts/light/bench.mjs`) lights both renderers with black space, the star and, in its planet case, a Lambert planet. The sky a ship flies under is `src/components/universe/skyReflect.js`’s cube (the Milky Way, the regions’ gas, what is near), a few thousandths of the star’s light on a face in shade but the whole of what a smooth hull mirrors. Capture that cube from the universe map in the bench’s page (`window.__universe`’s scene, `createSkyReflect`, read back as half floats into an equirectangular radiance map) and hand the same map to the reference (`sceneOf({ env })`) and to every path’s environment, so the reflections are compared under the real sky.

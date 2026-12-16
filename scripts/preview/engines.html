@@ -308,6 +308,29 @@
         return mask;
       }
 
+      // one moment of a flight, on from the last: `seconds` more at a throttle and a boost, then the frame. For a
+      // strip of an engine lighting, boosting and being cut (scripts/engine-clip.mjs): the spool and the cooling show
+      async function moment(view = 'quarter', throttle = 1, boost = 0, power = 1, seconds = 0.5) {
+        frameOn(view);
+        const banks = [];
+        ship.traverse((o) => o.userData.engineBank === true && banks.push(bankOf(o.parent)));
+        for (const b of banks) if (b) b.clock = () => t;
+        engines.mesh.visible = engines.flames.visible = true;
+        const n = Math.max(1, Math.round(seconds * 30));
+        for (let i = 0; i < n; i++) {
+          t += 1 / 30;
+          drive(throttle, boost, power);
+          tick(1 / 30);
+          engines.update(t, camera, H);
+          for (const b of banks) b?.step(t);
+        }
+        lightPool(true);
+        frameOn(view);
+        draw();
+        await new Promise((r) => requestAnimationFrame(r));
+        return { t: +t.toFixed(2), glow: banks.filter(Boolean).map((b) => +b.state.glow.toFixed(3)), level: banks.filter(Boolean).map((b) => +b.level.toFixed(3)) };
+      }
+
       async function shot(view = 'close', name = 'cruise') {
         frameOn(view);
         settle(name);
@@ -412,7 +435,7 @@
         return { state: name, lightsOn: dark.lightsOn, bells, hull: { pixels: plate.reduce((a, b) => a + b, 0), clippedSunEnginesOn: clippedShare(sunOn.px, plate), clippedSunEnginesOff: clippedShare(sunOff.px, plate) }, cost };
       }
 
-      window.__engines = { state, info, shot, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };
+      window.__engines = { state, info, shot, moment, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };
       build().then(
         () => (state.ready = true),
         (err) => {
