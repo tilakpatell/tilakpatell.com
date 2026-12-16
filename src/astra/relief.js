@@ -20,6 +20,7 @@
 // weighted-strength fractal of FastNoise2 (MIT; see CREDITS.md).
 import {elevated} from './elevate.js'
 import {formsAt,landformGLSL} from './landforms.js'
+import {strataAt,strataBound,strataGLSL} from './strata.js'
 const {floor,abs,min,max,sqrt,PI}=Math
 export const RELIEF_OCTAVES=14
 export const RELIEF_TOP=6144
@@ -239,6 +240,9 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
  // Elevation 'landforms': craters and ice tectonics (landforms.js) stand on the relief.
  if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,marks)
  else if(marks)formsAt(phase,up,null,0,0,0,marks)
+ // ... and a dry world's layered rock (strata.js).
+ if(character.forms&&character.forms.strata>0)h+=strataAt(phase,up,character.forms.strata,character.forms.seed,marks)
+ else if(marks)strataAt(phase,up,0,0,marks)
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
@@ -305,7 +309,7 @@ ${DUNE_TRAINS.map(([k,crests,part],i)=>{
 }
 // The most the dunes add to the relief's bound, metres.
 float trDuneBound(){return uReliefSand*${f(DUNE_TRAINS.reduce((n,[k,crests,part])=>n+part*duneHeight(RELIEF_TOP/2**k/crests),0))};}
-`:``}${elevated('landforms')?landformGLSL:``}// character: x amp (metres at the 6 km octave), y crease, z fine.
+`:``}${elevated('landforms')?landformGLSL+strataGLSL:``}// character: x amp (metres at the 6 km octave), y crease, z fine.
 // rel: metres from the datum point under the eye to the point's.
 // up: the planet's outward normal there.
 // Returns the detail's height in metres; the same sum as reliefAt.
@@ -343,7 +347,9 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
     r=2.*(trReliefTurn*r);
   }${elevated('dunes')?`
   h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
-  h+=trForms(rel0,up0,amp,footprint,tolerance);`:``}
+  h+=trForms(rel0,up0,amp,footprint,tolerance);
+  vec2 beds;
+  h+=trStrata(rel0,up0,beds);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three

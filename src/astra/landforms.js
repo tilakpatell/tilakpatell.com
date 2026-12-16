@@ -199,6 +199,7 @@ const hash01=seed=>{const x=sin(seed*12.9898+78.233)*43758.5453;return x-floor(x
 //  craters  the share of lattice corners that hold a crater, 0..1
 //  ice      the strength of its ice tectonics, 0..1
 //  seed     the integer the corners are hashed with
+//  strata   the share of its ground that is layered rock cut into mesas and canyons (strata.js), 0..1
 //  rills    1 where running water cuts the relief's gullies (relief.js), 0 on ground no water ran on
 // null where there is nothing to lay (a world with a water cycle, a molten one, or the switch off).
 export function formsOf(kind,seed,radiusKm,climate){
@@ -209,7 +210,10 @@ export function formsOf(kind,seed,radiusKm,climate){
  // Ice shells run from young and all but unmarked (Europa) to ancient and cratered (Callisto).
  if(kind===6)return {craters:.03+.22*r*r,ice:.55+.45*hash01(seed+9.1),seed:s,rills:0}
  // A dry world: thick air and wind leave few small craters; a small one keeps more. Lava worlds none.
- if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1}
+ // Where it has air, wind and rare water cut its flat-lying beds into mesas and canyons (strata.js): on
+ // four in five such worlds, from a few plateau lands to most of the ground.
+ if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1,
+  strata:radiusKm<2000?0:smooth(.2,.75,hash01(seed+17.3))}
  return null
 }
 // The two stress poles of a world's ice trains, unit vectors, from its seed.
@@ -327,9 +331,9 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
 export function formUniforms(forms){
- if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0]}
+ if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0],uStrata:0}
  const [a,b]=icePoles(forms.seed)
- return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b]}
+ return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b],uStrata:forms.strata||0}
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 // The shader twin. It reads uReliefPhase and trReliefTurn from relief.js's text, which it is placed in.
