@@ -150,9 +150,15 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // ./coverBeat.js; null, this beat's draw goes by; else the time since the last)
   const beat = createCoverBeat();
   let drawDt = null;
+  // (a world with no step of its own is drawn every beat, its draw being its
+  // simulation too, and told which of those beats nobody sees, `unseen`: the
+  // three in four its picture would go by on. One that can step without its
+  // picture leaves the picture out of them: the universe map, under a jump's tunnel)
+  const seen = createCoverBeat();
+  let unseen = false;
   const stepAndDraw = (world, dt, snapshot, t) => {
     world.step?.(dt, snapshot, t);
-    if (drawDt !== null) world.draw({ dt: drawDt, now: t, renderer: gfx.renderer, quality });
+    if (drawDt !== null) world.draw({ dt: drawDt, now: t, renderer: gfx.renderer, quality, unseen });
   };
   let tiering = null; // its one asking, shared by every mount meanwhile
   const listeners = new Set();
@@ -232,7 +238,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       // (drawn all the same: a world's first frame, a frame a snapshot or a copy
       // is taken of, and a world with no step of its own, whose draw is its
       // simulation too: fromScene's, which would fall behind)
-      drawDt = beat.draw(Boolean(world.step) && screenOpaque() && status !== 'ready' && !takeSnap && !frameCopies.size, dt);
+      const whole = screenOpaque() && status !== 'ready' && !takeSnap && !frameCopies.size;
+      drawDt = beat.draw(Boolean(world.step) && whole, dt);
+      unseen = seen.draw(!world.step && whole, dt) === null;
       const began = clockNow();
       // (in the node renderer's frame guard's scope: on its WebGL 2 backend
       // only a frame's draws are held back for their shaders, as the next
@@ -252,8 +260,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     }
     // 60 or an even 30 (createCadence); not while the next world is made
     // behind this one, whose making these frames carry, nor on a beat whose
-    // draw went by under a cover
-    if (pacer && !rt.loading && drawDt !== null) {
+    // draw went by under a cover (or was said unseen)
+    if (pacer && !rt.loading && drawDt !== null && !unseen) {
       const clock = gfx.renderer ? clocks.get(gfx.renderer) : null;
       told.interval = interval;
       told.cpuMs = cpuMs;

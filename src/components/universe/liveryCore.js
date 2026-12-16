@@ -29,6 +29,19 @@ const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 // on an edge that faces it straight behind the ship (livery.js's RIM)
 export const BACK = 0.55;
 
+// That line's shape: a thin Fresnel edge that carries the hull's own colour, not a
+// glow laid over the ship. It rises only in the last EDGE_FROM of grazing
+// (1 − n·v from EDGE_FROM to 1: the last ~15° to the silhouette, squared,
+// so it starts as a hairline), times the surface's albedo, times
+// BACK_EDGE: matched so a backlit X-wing's box reads no darker than the old
+// wide term (graze⁴, colourless) did, till the ship-light lane's key and exposure
+// work lets it come down. Measured 2026-12-16 on main after #2890: the X-wing at
+// `far-rim`, High, the camera turned to face the star (camera·key 0.99), the
+// ship's box mean (Rec. 709 of the sRGB bytes) 0.162 old, 0.144 at 2.4, 0.152
+// at 4.8, 0.159 at 8, 0.162 at 9.5; front-lit, 0.148 at every value.
+export const EDGE_FROM = 0.74;
+export const BACK_EDGE = 9.5;
+
 // The key's opposite hue at the key's own brightness: 1 − the key (taken at
 // its brightest channel, so a dim key isn't read as a dark one), scaled back
 // to the key's luminance. A white key has no opposite: a grey of its
@@ -80,6 +93,9 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
         ...shared,
         paintFit: { value: new THREE.Vector4(fit.mid, fit.marks[0], fit.marks[1], fit.keep) },
         paintDark: { value: new THREE.Vector4(...(fit.dark ?? [0, 0.001, 0]), 0) },
+        // (how far red leads green and blue, of the brightest, where a texel becomes a marking: the X-wing's pale
+        // stripe texels are too washed out for the saturation's band; none past 1, so a fit without it is as it was)
+        paintRed: { value: new THREE.Vector2(...(fit.red ?? [2, 3])) },
       };
       const one = (m) => {
         if (taught.has(m)) return taught.get(m);
@@ -103,14 +119,18 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
       shared.paintTrim.value.set(paint.trim);
     },
     // the light on its edges (lighting.js's fill), each frame
-    rim({ colour, dir, key, back = null, shade = 0 }) {
+    // (`there`: how much of a fill there is to light an edge, 0 … 1. The key's complement is that fill's tint, so
+    // with no fill, one star out in space, it lights nothing: at 1 whatever the fill it drew cyan faces on a hull
+    // under a warm key, from the way of a light that was not there)
+    rim({ colour, dir, key, back = null, shade = 0, there = 1 }) {
       shared.uHullFill.value = (HULL_FILL / Math.PI) * Math.max(0, shade);
       if (Array.isArray(colour)) shared.uRimColour.value.setRGB(colour[0], colour[1], colour[2]);
       else shared.uRimColour.value.copy(colour);
       if (key) {
         const c = complement(Array.isArray(key) ? key : [key.r, key.g, key.b]);
         const r = shared.uRimColour.value;
-        r.setRGB((r.r + c[0]) / 2, (r.g + c[1]) / 2, (r.b + c[2]) / 2);
+        const t = Math.max(0, Math.min(1, there));
+        r.setRGB((r.r + c[0] * t) / 2, (r.g + c[1] * t) / 2, (r.b + c[2] * t) / 2);
       }
       // (greyed as the fill is, by light.grey: half the fill's colour and half the key's cool complement, it was the
       // blue a capital ship's underside took, its whole face grazing toward the fill seen from below)

@@ -49,7 +49,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased } from '../../lib/three/grain';
-import { GRIME, HullMaterial, fineNormal, hullMapUrl } from '../../lib/three/hull/materials';
+import { HullMaterial, fineNormal, hullMapUrl } from '../../lib/three/hull/materials';
+
+// the ring's weathering: none, its grey as the owner liked it
+export const GATE_GRIME = 0;
 import { loadTexture } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 
@@ -362,8 +365,9 @@ export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05,
   ramp.channel = 1;
   ramp.needsUpdate = true;
   const fieldGain = top * GLOW_GAIN;
-  // (the kit's own lit material: weathered as the lattice's built things are, its relief read again DETAIL times finer)
-  const hull = own(new HullMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, lightMap: ramp, lightMapIntensity: fieldGain, grime: GRIME.thing, fine: DETAIL }));
+  // (the kit's own lit material, its relief read again DETAIL times finer; unweathered: the owner, 2026-12-16, of the
+  // tan-aged ring, “I dont like the gate the old gate was good”: its Imperial grey, as before the weathering)
+  const hull = own(new HullMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, lightMap: ramp, lightMapIntensity: fieldGain, grime: GATE_GRIME, fine: DETAIL }));
   // its plating, at the level's size: laid on as it comes in (the ring is far off when a visit first sees it)
   let gone = false;
   const size = level ?? (small ? 'mid' : safeLevel());

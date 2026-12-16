@@ -105,15 +105,16 @@ const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => w
 // Battlefront's own kits (bf2017/ but its crew/) are bf2-web's and the asset lane's, as the quality audit leaves them
 const LEFT_OUT = /^models\/galaxy\/bf2017\/(?!crew\/)/;
 
-// An Astra sourced plant's form (public/astra/plants/<species>/) is geometry alone by design: its species'
-// maps are kept once beside the forms, listed in its index.json, and put on by src/astra/sourced.js. A form
-// every material of which the index lists with a colour map is skinned.
+// An Astra sourced plant's form (public/astra/plants/<species>/) and a scanned stone (public/astra/rocks/<set>/)
+// are geometry alone by design: their maps are kept beside them, listed in the index.json, and put on by
+// src/astra/sourced.js and stones.js. A form or stone every material of which the index lists with a colour map is
+// skinned (a plant's by its material, a stone's by its own name).
 export function speciesSkinned(json, index) {
   const mats = json.materials ?? [];
-  return mats.length > 0 && mats.every((m) => index?.materials?.[m.name]?.sizes?.length > 0);
+  return mats.length > 0 && mats.every((m) => index?.materials?.[m.name]?.sizes?.length > 0 || index?.stones?.[m.name]?.maps?._c?.length > 0);
 }
 const speciesIndex = (rel) => {
-  const dir = /^astra\/plants\/[^/]+\//.exec(rel)?.[0];
+  const dir = /^astra\/(?:plants|rocks)\/[^/]+\//.exec(rel)?.[0];
   const file = dir && join(ROOT, 'public', dir, 'index.json');
   return file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 };

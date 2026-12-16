@@ -48,11 +48,12 @@ import { heartFlicker, ridePicture } from './ridePicture';
 import { crossingScene } from './crossingScene';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
+import { REVERSION, REVERSION_END, dropOutAt } from './reversion';
 import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -603,7 +604,8 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     }
 
     // (into the galaxy, the drop out of hyperspace once the way out begins: reversion.js)
-    const rev = cross?.reversion(t) ?? null;
+    // (into the galaxy, the crossing's; the map's own jump drops out the same way: reversion.js's dropOutAt)
+    const rev = cross ? cross.reversion(t) : dropOutAt(t);
     const v = (rev ? speedAt(T.tunnel - 1) * rev.len : speedAt(t)) * PACE;
     travel += v * dt;
     swirl = swirlOn(swirl, t, dt); // (not while held: timeline.js)
@@ -648,7 +650,8 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
     cross?.update(t, clock); // (after the ship: its fire aims where the ship is this frame)
     // a bolt let through to the shields shakes the view, the ship’s and the rest
-    const shook = cross ? cross.shake() : 0;
+    // (and the map's own jump jolts as it brakes out of hyperspace, as the gate's does)
+    const shook = cross ? cross.shake() : rev ? REVERSION.shake * rev.lurch : 0;
     camera.position.set(shook * 0.035 * Math.sin(clock * 83), shook * 0.03 * Math.sin(clock * 71 + 1), 0);
     ship?.camera?.position.set(shook * 0.012 * Math.sin(clock * 79 + 2), shook * 0.01 * Math.sin(clock * 67), 0);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
@@ -668,8 +671,9 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     renderer.autoClear = true;
     lastFrame = now; // (keep the destination’s arrival for the reveal on a slow but still drawing ride)
     setScreenCover(cover, cross ? cross.covered(t) : coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
-    // (and whole, the world under it drawn at a slower beat: a jump joined part way, coming up from clear, is not)
-    setScreenOpaque(cover, !cross && join >= 1 && opaqueAt(t));
+    // (and whole, the world under it drawn at a slower beat: a jump joined part way, coming up from clear, is not;
+    // a crossing while its own picture fills the screen, said off OPAQUE_LEAD before it starts to lift)
+    setScreenOpaque(cover, cross ? cross.covered(t) && cross.covered(t + OPAQUE_LEAD) : join >= 1 && opaqueAt(t));
     if (covered) {
       covered = false;
       uncover?.();
@@ -681,7 +685,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       emerge();
     }
 
-    if (t < (cross ? cross.end : T.end)) raf = requestAnimationFrame(frame);
+    if (t < (cross ? cross.end : REVERSION_END)) raf = requestAnimationFrame(frame);
     else {
       peak();
       done = true;

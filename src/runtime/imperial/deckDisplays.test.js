@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createShip, damage } from '../../lib/capital/orders';
 import { BOARDS, boardOf } from './deckDisplays';
 import { readout } from './shipState';
+import { BRIDGE_CREW, BRIDGE_FIXTURES, REPEATER } from './bridge';
+import { TOUR_DECK } from './deckStations';
 
 describe('the consoles’ boards', () => {
   const whole = readout(createShip({ length: 1600 }));
@@ -24,5 +26,20 @@ describe('the consoles’ boards', () => {
   });
   it('never prints more battery rows than the board holds', () => {
     expect(boardOf('batteries', whole).bars.length).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('the bridge’s repeater', () => {
+  it('stands at the head of the command walk, in reach of whoever commands, in no one’s place', () => {
+    const { command } = TOUR_DECK.stations;
+    const from = Math.hypot(REPEATER.x - command.x, REPEATER.z - command.z);
+    expect(from).toBeGreaterThan(1.2);
+    expect(from).toBeLessThan(3);
+    // forward of the commander, so it is read with the glass beyond it
+    expect(REPEATER.z).toBeLessThan(command.z);
+    for (const post of BRIDGE_CREW) expect(Math.hypot(REPEATER.x - post.at[0], REPEATER.z - post.at[1]), post.id).toBeGreaterThan(0.9);
+    // its boards under a standing eye, its light a fitting like any other
+    expect(REPEATER.top).toBeLessThan(1.5);
+    expect(BRIDGE_FIXTURES.some((f) => f.id === 'repeater' && f.power > 0)).toBe(true);
   });
 });

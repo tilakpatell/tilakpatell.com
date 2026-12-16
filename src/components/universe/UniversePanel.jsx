@@ -75,7 +75,7 @@ const KEYMAP = [
   [['F'], 'Fire'],
   [['M'], 'Nav map'],
   [['Z'], 'Scan'],
-  [['V'], 'Cockpit'],
+  [['V'], 'Inside'],
   [['H'], 'Hangar'],
 ];
 // the same on a controller, while one's flying the ship (lib/padInUse.js)
@@ -86,7 +86,7 @@ const PAD_KEYMAP = [
   [[PAD_CAPS.fire], 'Fire'],
   [[PAD_CAPS.map], 'Nav map'],
   [[PAD_CAPS.scan], 'Scan'],
-  [[PAD_CAPS.seat], 'Cockpit'],
+  [[PAD_CAPS.seat], 'Inside'],
   [[PAD_CAPS.menu], 'Menu'],
 ];
 // (and the one way down there's no key for, said under the grid)

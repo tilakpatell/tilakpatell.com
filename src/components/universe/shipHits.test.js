@@ -11,6 +11,23 @@ const way = (from, to, speed = 6) => [
 const body = (key, z, extra = {}) => ({ key, id: key, kind: 'tie', at: { x: 0, y: 0, z }, size: 0.3, side: 'foe', hit: vi.fn(() => null), ...extra });
 
 describe('the ship contact collector', () => {
+  it('reads a size given as a function only once it sweeps, not as it is made', () => {
+    const radius = vi.fn(() => 0.15);
+    const hits = createShipHits({ sources: [() => [body('tie', -0.5)]], radius });
+    expect(radius).not.toHaveBeenCalled();
+    hits.sweep(...way(0, -1), 1 / 60, 0);
+    expect(radius).toHaveBeenCalled();
+  });
+
+  it('meets a body by your ship’s own size, read each sweep (a capital ship flown is met where it is drawn)', () => {
+    let r = 0.15;
+    const tie = body('tie', -0.5, { at: { x: 1, y: 0, z: -0.5 } });
+    const hits = createShipHits({ sources: [() => [tie]], radius: () => r });
+    expect(hits.sweep(...way(0, -1), 1 / 60, 0)).toBeNull();
+    r = 1;
+    expect(hits.sweep(...way(0, -1), 1 / 60, 10)?.body).toBe(tie);
+  });
+
   it('answers the earliest body along the way, and asks none of them to take a hit', () => {
     const far = body('far', -0.9);
     const near = body('near', -0.4);

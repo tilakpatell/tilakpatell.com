@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ION } from './hunterRules';
-import { createStruck } from './struck';
+import { HIT_FLASH, createStruck } from './struck';
+import { SHIP } from './ship';
 
 // (motion reduced: no mark, no shake, no static; the rest the same)
 const setUp = (reduced = false) => {
@@ -178,5 +179,13 @@ describe('a crash is no respecter of shields (crash)', () => {
     expect(struck.crash({ x: 1, y: 0, z: 0 }, 0)).toBeNull();
     expect(struck.crash(null, 30)).toBeNull();
     expect(struck.worst()).toBeNull();
+  });
+});
+
+describe('the flash where a shot marks the plating', () => {
+  it('is a spark on the hull, well inside the ship, and blooms no wider than it', () => {
+    // (a flash swells to about 1.25 times its size: lib/three/fx flashes' 0.35 + 0.9)
+    expect(HIT_FLASH.size * 1.25).toBeLessThan(SHIP.radius / 2);
+    for (const c of [HIT_FLASH.shield, HIT_FLASH.hull]) expect(Math.max(...c)).toBeLessThanOrEqual(2);
   });
 });
