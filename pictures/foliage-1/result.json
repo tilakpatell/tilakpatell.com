@@ -1,0 +1,71 @@
+{
+ "site": "seed=614&r=6625.84&kelvin=285.76&tilt=21.4&g=10.08&k=1&eq=285.76&lon=-123&lat=43.5",
+ "built": {
+  "plants": 4292999,
+  "ms": 15922
+ },
+ "edge": {
+  "x": 326,
+  "z": 0,
+  "heading": 1.4
+ },
+ "shots": {
+  "forest-from-2km": {
+   "km": 2,
+   "look": -0.42,
+   "heading": 1.4,
+   "x": 1607.0846489849982,
+   "z": 220.95728577031335,
+   "grass": 0,
+   "instances": 4292999,
+   "meshTriangles": 0,
+   "calls": 14,
+   "triangles": 9266010,
+   "first": {
+    "grass": 0,
+    "instances": 4292999,
+    "meshTriangles": 0,
+    "calls": 14,
+    "triangles": 9266010
+   }
+  },
+  "edge-and-meadow-from-200m": {
+   "km": 0.2,
+   "look": -0.28,
+   "heading": 1.4,
+   "x": 739.8888865951533,
+   "z": 71.38620001810123,
+   "grass": 0,
+   "instances": 4292999,
+   "meshTriangles": 0,
+   "calls": 14,
+   "triangles": 9266010,
+   "first": {
+    "grass": 0,
+    "instances": 4292999,
+    "meshTriangles": 0,
+    "calls": 14,
+    "triangles": 9266010
+   }
+  },
+  "standing-in-grass": {
+   "km": 0.0017,
+   "look": -0.06,
+   "heading": 1.4,
+   "grass": 91719,
+   "x": 326,
+   "z": 0,
+   "instances": 4292999,
+   "meshTriangles": 42573933,
+   "calls": 368,
+   "triangles": 104684530,
+   "first": {
+    "grass": 91719,
+    "instances": 4292999,
+    "meshTriangles": 42573933,
+    "calls": 368,
+    "triangles": 104684530
+   }
+  }
+ }
+}
