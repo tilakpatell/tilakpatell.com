@@ -7,7 +7,7 @@
 import * as THREE from 'three'
 import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
-import { fly, lookDirection } from './view.js'
+import { fly, lookDirection, walk, WALK } from './view.js'
 
 // the light lane's module, if it is in this build (an empty map until it lands)
 const SKY = import.meta.glob('../sky/light.js')
@@ -59,12 +59,14 @@ export async function createTatooineWorld({ canvas, view }) {
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
     : null
 
-  const state = { ...view }
+  const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }
   const keys = new Set()
   const at = [0, 0, 0, 0]
+  const sampleAt = (x, z) => ground.sample(x, z)
   const place = () => {
     ground.sample(state.x, state.z, at)
-    camera.position.set(state.x, at[0] + state.eye, state.z)
+    const eye = state.mode === 'walk' ? WALK.eye + state.bob : state.eye
+    camera.position.set(state.x, at[0] + eye, state.z)
     const d = lookDirection(state.yaw, state.pitch)
     camera.lookAt(camera.position.x + d[0], camera.position.y + d[1], camera.position.z + d[2])
   }
@@ -78,11 +80,27 @@ export async function createTatooineWorld({ canvas, view }) {
   resize()
   window.addEventListener('resize', resize)
 
-  const down = (e) => keys.add(e.code)
+  // F switches between walking on the ground and flying over it; walking
+  // looks round with the pointer locked, as a game does
+  const down = (e) => {
+    keys.add(e.code)
+    if (e.code === 'KeyF' && !e.repeat) {
+      state.mode = state.mode === 'walk' ? 'fly' : 'walk'
+      if (state.mode === 'fly') document.exitPointerLock?.()
+    }
+  }
   const up = (e) => keys.delete(e.code)
   let drag = null
-  const press = (e) => (drag = [e.clientX, e.clientY])
+  const press = (e) => {
+    if (state.mode === 'walk') canvas.requestPointerLock?.()
+    else drag = [e.clientX, e.clientY]
+  }
   const move = (e) => {
+    if (document.pointerLockElement === canvas) {
+      state.yaw += e.movementX * 0.12
+      state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - e.movementY * 0.12))
+      return
+    }
     if (!drag) return
     state.yaw += (e.clientX - drag[0]) * 0.15
     state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - (e.clientY - drag[1]) * 0.15))
@@ -109,7 +127,13 @@ export async function createTatooineWorld({ canvas, view }) {
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
+    if (state.mode === 'walk') {
+      const s = walk(state, keys, dt, sampleAt)
+      state.x = s.x
+      state.z = s.z
+      state.stride = s.stride
+      state.bob = s.bob
+    } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     place()
     const t = worldTime()
     light.update(t, dt)

@@ -54,4 +54,9 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
   - `world.js` is `createTatooineWorld({ canvas, view })`: the WebGL2 renderer (reversed depth), the camera (0.1 m to 300 km), the ground, the frame loop and flight by keys and drag.
   - It lights the scene with the light lane's `createTatooineLight`, and peoples it with its `createLife`, when their modules are in the build, found by `import.meta.glob`. Until then a plain sun and sky stand in.
   - Its dev hook is `window.__tatooine__` (`frames`, `patches`, `view`, and `snap()`, which draws a frame and returns it as a PNG data URL). It is set in dev and with `?proof` in the address.
-  - `view.js` (tested) holds the named viewpoints, reading a view from the address, and the flight step.
+  - `view.js` (tested) holds the named viewpoints, reading a view from the address, the flight step and the walk.
+    - **The walk** (`?walk=1`, or `F` to switch with flight) puts the eye at 1.7 m, at a pace of 1.4 m/s (5 m/s with shift).
+    - Uphill is slower in sand, down to a quarter of the pace.
+    - On a slope steeper than the 32° angle of repose the walker slides at 2.2 m/s, even standing still.
+    - The eye bobs 2.5 cm over a 1.5 m stride.
+    - Walking looks round with the pointer locked; flying looks round with a drag.
