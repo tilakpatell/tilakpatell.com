@@ -1,7 +1,7 @@
 /* global window, document, requestAnimationFrame */
 // The Star Destroyer walked as one ship, driven in a browser: from the bridge's command walk, aft
 // through its door into the passage and back, on foot, by the keys alone.
-//   node scripts/imperial-walk-check.mjs [--quality high] [--out lab/imperial-walk] [--port 5297] [--size 1280x720]
+//   node scripts/imperial-walk-check.mjs [--quality high] [--out lab/imperial-walk] [--port 5297] [--size 1280x720] [--skip-lift]
 // It fails when a doorway of the ship's plan (src/runtime/imperial/shipWalk.js's JOINS) is not
 // walked through: the room beyond was not built ahead, a loading notice showed, the walker did not
 // come out at the same place in the hull (within the doorway's depth) on the same heading, or the
@@ -100,9 +100,33 @@ try {
   const end = await state();
   report.built = end.built;
   if (!end.built.includes('bridge') || !end.built.includes('corridor')) fails.push(`both rooms should stand built at the door: ${end.built}`);
+  // the two people: Vader first, at his own eye; V walks as Piett, at his, where he stood; and
+  // each is found where he was left, in whatever room
+  const person = () => hook(() => {
+    const t = window.__imperialTour, c = t.camera();
+    return { who: t.people.who, room: t.room().id, eye: Math.round(c.position.y * 100) / 100, x: Math.round(c.position.x * 100) / 100, z: Math.round(c.position.z * 100) / 100, chip: document.querySelector('.imperial-who')?.textContent ?? null, push: t.power('push').ok };
+  });
+  const swap = async () => {
+    await hook(() => window.__imperialTour.swap());
+    await page.waitForFunction(() => !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 });
+    await page.waitForTimeout(500);
+    return person();
+  };
+  await walkThrough('bridge', 'corridor', [0.3, 7.2], Math.PI);
+  const vaderLeft = await person();
+  await shot('vader-in-the-passage');
+  const piett = await swap();
+  await shot('piett-on-the-bridge');
+  const vaderBack = await swap();
+  report.people = { vaderLeft, piett, vaderBack };
+  if (vaderLeft.who !== 'vader' || vaderLeft.eye !== 1.89) fails.push(`the walk starts as Vader at his 1.89 m eye: ${JSON.stringify(vaderLeft)}`);
+  if (!/Vader/.test(vaderLeft.chip ?? '')) fails.push(`the HUD does not name Vader: ${vaderLeft.chip}`);
+  if (piett.who !== 'piett' || piett.room !== 'bridge' || piett.eye !== 1.62 || !/Piett/.test(piett.chip ?? '')) fails.push(`V should walk as Piett, on the bridge at his 1.62 m eye: ${JSON.stringify(piett)}`);
+  if (piett.push) fails.push('Piett used the Force');
+  if (vaderBack.who !== 'vader' || vaderBack.room !== 'corridor' || vaderBack.x !== vaderLeft.x || vaderBack.z !== vaderLeft.z || vaderBack.eye !== 1.89) fails.push(`Vader should be found where he was left: ${JSON.stringify(vaderBack)} against ${JSON.stringify(vaderLeft)}`);
+  if (args['skip-lift']) throw Object.assign(new Error('skip'), { skip: true });
   // the lift: down the passage, into the car by its aft door, a deck chosen at the wall panel, the
   // ride, and out onto the flight deck
-  await walkThrough('bridge', 'corridor', [0.3, 7.2], Math.PI);
   await page.waitForFunction(() => window.__imperialTour.built().includes('lift'), null, { timeout: wait, polling: 250 }).catch(() => fails.push('the car was not built while the walker stood in the passage'));
   await walkThrough('corridor', 'lift', [0.2, 16.4], Math.PI, 5.5);
   const ride = await hook(async (limit) => {
@@ -149,7 +173,7 @@ try {
   await walkThrough('lift', 'hangar', [0.2, -0.4], 0, 5.5);
   await walkThrough('hangar', 'lift', [0.2, 30.1], Math.PI, 5.5);
 } catch (err) {
-  fails.push(String(err));
+  if (!err.skip) fails.push(String(err));
 }
 report.errors = errors;
 report.fails = fails;
