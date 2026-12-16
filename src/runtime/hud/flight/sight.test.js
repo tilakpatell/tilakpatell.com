@@ -17,10 +17,10 @@ const sight = rules(flat).filter((r) => SIGHT.test(r.sel));
 const of = (end) => sight.filter((r) => r.sel.endsWith(end)).flatMap((r) => r.decls);
 
 describe('the sight', () => {
-  it('has its unit, its line and its ink on the overlay, the unit growing past a 1080-tall view and on a tablet', () => {
-    expect(css).toContain('--sight-u: max(1px, calc(100dvh / 1080))');
+  it('has its unit, its line and its ink on the overlay, the unit the HUD’s scale and a quarter more on a tablet', () => {
+    expect(css).toContain('--sight-u: calc(1px * var(--hud-zoom))');
     expect(css).toContain('--sight-line: calc(var(--sight-u) * 1.5)');
-    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*\.universe-hud \{ --sight-u: calc\(max\(1px, 100dvh \/ 1080\) \* 1\.25\)/);
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{\s*\.universe-hud \{ --sight-u: calc\(1\.25px \* var\(--hud-zoom\)\)/);
   });
   it('is sized in its unit: no bare length on the reticle’s box', () => {
     const box = of(' .universe-reticle');
@@ -92,5 +92,34 @@ describe('the pick’s mark', () => {
     expect(css).not.toContain('universe-lock-hp');
     expect(jsx).not.toContain('universe-lock-hp');
     expect(jsx).toContain('<span className="universe-lock-tag">');
+  });
+});
+
+// the flight HUD grows with the screen: one scale, in steps, on every part over the map
+describe('the HUD’s scale', () => {
+  const steps = [...css.matchAll(/@media \(min-width: (\d+)px\) and \(min-height: (\d+)px\) \{ :root \{ --hud-zoom: ([\d.]+); \} \}/g)].map((m) => m.slice(1).map(Number));
+  const zoomAt = (w, h) => steps.reduce((z, [mw, mh, k]) => (w >= mw && h >= mh ? k : z), 1);
+  it('is 1 to a 1080p view and a third more a step: 1440p, 1800p, 2160p, with room for a browser’s bars', () => {
+    expect(css).toContain(':root { --hud-zoom: 1; }');
+    expect([[1280, 720], [1920, 1080], [2560, 1440], [2560, 1300], [3200, 1800], [3840, 2160], [3840, 2000]].map(([w, h]) => zoomAt(w, h))).toEqual([1, 1, 1.3333, 1.3333, 1.6667, 2, 2]);
+  });
+  it('is not taken by a tall narrow window, nor a wide short one', () => {
+    expect([[1024, 1366], [1180, 820], [3440, 1100], [1440, 2560]].map(([w, h]) => zoomAt(w, h))).toEqual([1, 1, 1, 1]);
+  });
+  it('keeps the panel the same share of the screen and the label over its floor at every step', () => {
+    // (a width of w at scale 1 is w × zoom drawn: its share of a view a step up is what it was at 1920)
+    for (const [w, h] of [[2560, 1440], [3200, 1800], [3840, 2160]]) expect((zoomAt(w, h) * 1920) / w).toBeCloseTo(1, 3);
+    // (the label, 12 px at scale 1, is never drawn under the floor's 11.2 px, and is 24 px at 2160p)
+    expect([[1280, 720], [1920, 1080], [2560, 1440], [3840, 2160]].map(([w, h]) => 12 * zoomAt(w, h))).toEqual([12, 12, 12 * 1.3333, 24]);
+  });
+  it('zooms every part a pilot reads or presses over the map, and never the overlay or the canvas', () => {
+    const rule = rules(flat).find((r) => r.decls.includes('zoom: var(--hud-zoom)'));
+    for (const c of ['.hud-cluster', '.universe-thumbs', '.universe-toprow', '.universe-comms', '.universe-cargo', '.universe-prompt', '.universe-alt', '.universe-wanted', '.galaxy-warhud']) expect(rule.sel).toContain(c);
+    expect(rule.sel).not.toMatch(/\.universe-hud|canvas|\.universe-labels|\.universe-tags/);
+    expect(rules(flat).filter((r) => r.decls.some((d) => d.startsWith('zoom:'))).length).toBe(1);
+  });
+  it('grows the overlay’s marks and words by the same scale', () => {
+    expect(css).toContain('--sight-u: calc(1px * var(--hud-zoom))');
+    expect(css).toContain('--hud-fs-label: calc(0.75rem * var(--hud-zoom))');
   });
 });
