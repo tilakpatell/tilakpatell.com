@@ -1,0 +1,587 @@
+{
+ "at": "u1:mw:0:0",
+ "old": "origin/claude/astra-lava-ground",
+ "size": "3840x2160",
+ "shots": [
+  {
+   "name": "old-ultra-orbit-day",
+   "src": "old",
+   "level": "ultra",
+   "view": "orbit",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&round=0.35&up=0.1&off=2.4",
+   "up": true,
+   "shot": true,
+   "seconds": 74,
+   "errors": [],
+   "frames": 1420,
+   "land": null,
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-orbit-day",
+   "src": "new",
+   "level": "ultra",
+   "view": "orbit",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&round=0.35&up=0.1&off=2.4",
+   "up": true,
+   "shot": true,
+   "seconds": 86,
+   "errors": [],
+   "frames": 1506,
+   "land": null,
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-orbit-night",
+   "src": "old",
+   "level": "ultra",
+   "view": "orbit",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&round=3.491592653589793&up=0.1&off=2.4",
+   "up": true,
+   "shot": true,
+   "seconds": 56,
+   "errors": [],
+   "frames": 1391,
+   "land": null,
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-orbit-night",
+   "src": "new",
+   "level": "ultra",
+   "view": "orbit",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&round=3.491592653589793&up=0.1&off=2.4",
+   "up": true,
+   "shot": true,
+   "seconds": 58,
+   "errors": [],
+   "frames": 1418,
+   "land": null,
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-flight-day",
+   "src": "old",
+   "level": "ultra",
+   "view": "flight",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=2&look=-0.32&along=0.35&side=2&turn=0.35",
+   "up": true,
+   "shot": true,
+   "seconds": 171,
+   "errors": [],
+   "frames": 1423,
+   "land": {
+    "a": 1.2686073575752648,
+    "b": 0.023298435338115146,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 19.570447331487212,
+    "T": 1388.5620875770608
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-flight-day",
+   "src": "new",
+   "level": "ultra",
+   "view": "flight",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=2&look=-0.32&along=0.35&side=2&turn=0.35",
+   "up": true,
+   "shot": true,
+   "seconds": 182,
+   "errors": [],
+   "frames": 920,
+   "land": {
+    "a": 1.2686073575752648,
+    "b": 0.023298435338115146,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 19.570447331487212,
+    "T": 1388.5620875770608
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-flight-night",
+   "src": "old",
+   "level": "ultra",
+   "view": "flight",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=2&look=-0.32&along=0.35&side=2&turn=0.35",
+   "up": true,
+   "shot": true,
+   "seconds": 132,
+   "errors": [],
+   "frames": 1061,
+   "land": {
+    "a": -1.9283422932797791,
+    "b": -0.022665662212607466,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 19.118743198160434,
+    "T": 1420.0090244625983
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-flight-night",
+   "src": "new",
+   "level": "ultra",
+   "view": "flight",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=2&look=-0.32&along=0.35&side=2&turn=0.35",
+   "up": true,
+   "shot": true,
+   "seconds": 68,
+   "errors": [],
+   "frames": 1205,
+   "land": {
+    "a": -1.9283422932797791,
+    "b": -0.022665662212607466,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 19.118743198160434,
+    "T": 1420.0090244625983
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-eye-day",
+   "src": "old",
+   "level": "ultra",
+   "view": "eye",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=0.0017&look=-0.12&along=0.08&side=0.9&turn=0.5",
+   "up": true,
+   "shot": true,
+   "seconds": 140,
+   "errors": [],
+   "frames": 755,
+   "land": {
+    "a": 1.2685329402506798,
+    "b": 0.023290396710825726,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 15.160921371488113,
+    "T": 1396.8115029158987
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-eye-day",
+   "src": "new",
+   "level": "ultra",
+   "view": "eye",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=0.0017&look=-0.12&along=0.08&side=0.9&turn=0.5",
+   "up": true,
+   "shot": true,
+   "seconds": 110,
+   "errors": [],
+   "frames": 756,
+   "land": {
+    "a": 1.2685329402506798,
+    "b": 0.023290396710825726,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 15.160921371488113,
+    "T": 1396.8115029158987
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-eye-night",
+   "src": "old",
+   "level": "ultra",
+   "view": "eye",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=0.0017&look=-0.12&along=0.08&side=0.9&turn=0.5",
+   "up": true,
+   "shot": true,
+   "seconds": 138,
+   "errors": [],
+   "frames": 1055,
+   "land": {
+    "a": -1.9284454625976892,
+    "b": -0.022721989821003076,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 21.556919341495977,
+    "T": 1420.482214326498
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-eye-night",
+   "src": "new",
+   "level": "ultra",
+   "view": "eye",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=0.0017&look=-0.12&along=0.08&side=0.9&turn=0.5",
+   "up": true,
+   "shot": true,
+   "seconds": 73,
+   "errors": [],
+   "frames": 755,
+   "land": {
+    "a": -1.9284454625976892,
+    "b": -0.022721989821003076,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 21.556919341495977,
+    "T": 1420.482214326498
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-top-day",
+   "src": "old",
+   "level": "ultra",
+   "view": "top",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=0.02&look=-1.5&along=0.08&side=0&turn=0",
+   "up": true,
+   "shot": true,
+   "seconds": 119,
+   "errors": [],
+   "frames": 731,
+   "land": {
+    "a": 1.2685352005502462,
+    "b": 0.023289492826731,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 15.160921371488113,
+    "T": 1396.8115029158987
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-top-day",
+   "src": "new",
+   "level": "ultra",
+   "view": "top",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=0.02&look=-1.5&along=0.08&side=0&turn=0",
+   "up": true,
+   "shot": true,
+   "seconds": 206,
+   "errors": [],
+   "frames": 1002,
+   "land": {
+    "a": 1.2685352005502462,
+    "b": 0.023289492826731,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 15.160921371488113,
+    "T": 1396.8115029158987
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-top-night",
+   "src": "old",
+   "level": "ultra",
+   "view": "top",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=0.02&look=-1.5&along=0.08&side=0&turn=0",
+   "up": true,
+   "shot": true,
+   "seconds": 132,
+   "errors": [],
+   "frames": 709,
+   "land": {
+    "a": -1.9284458069979162,
+    "b": -0.02272543314993407,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 21.556919341495977,
+    "T": 1420.482214326498
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-top-night",
+   "src": "new",
+   "level": "ultra",
+   "view": "top",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=0.02&look=-1.5&along=0.08&side=0&turn=0",
+   "up": true,
+   "shot": true,
+   "seconds": 87,
+   "errors": [],
+   "frames": 879,
+   "land": {
+    "a": -1.9284458069979162,
+    "b": -0.02272543314993407,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 21.556919341495977,
+    "T": 1420.482214326498
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-close-day",
+   "src": "old",
+   "level": "ultra",
+   "view": "close",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=0.006&look=-0.95&along=0.08&side=0.65&turn=1.45",
+   "up": true,
+   "shot": true,
+   "seconds": 109,
+   "errors": [],
+   "frames": 713,
+   "land": {
+    "a": 1.26853356811168,
+    "b": 0.02329014563192246,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 15.160921371488113,
+    "T": 1396.8115029158987
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "new-ultra-close-day",
+   "src": "new",
+   "level": "ultra",
+   "view": "close",
+   "time": "day",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=day&km=0.006&look=-0.95&along=0.08&side=0.65&turn=1.45",
+   "up": true,
+   "shot": true,
+   "seconds": 129,
+   "errors": [],
+   "frames": 713,
+   "land": {
+    "a": 1.26853356811168,
+    "b": 0.02329014563192246,
+    "land": null,
+    "vent": "u1:mw:0:0@1:230",
+    "width": 15.160921371488113,
+    "T": 1396.8115029158987
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  },
+  {
+   "name": "old-ultra-close-night",
+   "src": "old",
+   "level": "ultra",
+   "view": "close",
+   "time": "night",
+   "query": "at=u1%3Amw%3A0%3A0&elevate=lava&thing=0&fov=50&ground=1&flow=night&km=0.006&look=-0.95&along=0.08&side=0.65&turn=1.45",
+   "up": true,
+   "shot": true,
+   "seconds": 107,
+   "errors": [],
+   "frames": 713,
+   "land": {
+    "a": -1.9284455582644138,
+    "b": -0.022722946301261954,
+    "land": null,
+    "vent": "u1:mw:0:0@-1:81",
+    "width": 21.556919341495977,
+    "T": 1420.482214326498
+   },
+   "world": {
+    "id": "u1:mw:0:0",
+    "name": "Vey",
+    "k": 2,
+    "r": 5606.4800000000005,
+    "kind": "Lava world"
+   },
+   "elevate": [
+    "lava"
+   ],
+   "pageErrors": []
+  }
+ ]
+}
