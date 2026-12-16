@@ -52,3 +52,23 @@ describe('night vision', () => {
     expect(n.tint[2]).toBeGreaterThan(n.tint[0] * 1.6)
   })
 })
+
+describe('night vision by day', () => {
+  it('stays off while a sun is up, so the gloom under a storm stays brown', async () => {
+    const { nightVision } = await import('./exposure.js')
+    expect(nightVision(4, true)).toEqual({ stops: 0, tint: [1, 1, 1] })
+  })
+})
+
+describe('the camera exposure', () => {
+  it('holds the incident exposure over pale sand, however much of the frame it fills', async () => {
+    const { cameraEV } = await import('./exposure.js')
+    expect(cameraEV(15.7, 16.9)).toBe(15.7)
+    expect(cameraEV(15.7, 15.0)).toBe(15.7)
+  })
+
+  it('stops down past it looking into a low sun, so the dunes go to silhouette', async () => {
+    const { cameraEV } = await import('./exposure.js')
+    expect(cameraEV(10.6, 14.6)).toBeCloseTo(13.1, 6)
+  })
+})
