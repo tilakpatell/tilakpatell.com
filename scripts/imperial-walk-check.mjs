@@ -331,6 +331,39 @@ try {
   const back = await person();
   report.outside = { stoodAt, aboard, back };
   if (back.x !== stoodAt.x || back.z !== stoodAt.z || back.eye !== stoodAt.eye) fails.push(`back aboard where the walker stood: ${JSON.stringify(back)} against ${JSON.stringify(stoodAt)}`);
+  // the battery deck: back into the car by flight control's hatch, the panel's second row, out into the
+  // battery deck's passage (the owner's passage placed whole again) and through the gunnery room's aft hatch
+  await walkThrough('control', 'lift', [0.2, 36.7], Math.PI, 5.5);
+  const battery = await hook(async (limit) => {
+    const t = window.__imperialTour;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    const c = t.camera();
+    c.position.set(0, 1.62, 0.25);
+    c.rotation.set(Math.atan2(1.53 - 1.62, 1.06), Math.PI / 2, 0);
+    for (let i = 0; i < 4; i++) await frame();
+    const prompt = [...document.querySelectorAll('.imperial-tour button')].map((b) => b.textContent).find((text) => /Ride to/.test(text)) ?? null;
+    t.enter();
+    const t0 = performance.now();
+    let loading = 0, lastFrame = t0;
+    while (!(t.car.phase === 'docked' && t.car.deck === 'battery') && performance.now() - t0 < limit) {
+      await frame();
+      if (document.querySelector('.imperial-status')) loading++;
+      // (as on the ride down: in software the car's own clock is run on between slow frames)
+      const stamp = performance.now();
+      if (stamp - lastFrame > 200 && t.car.share() < 0.985) t.car.step(0.4, t.built().includes('batteryway'));
+      lastFrame = stamp;
+    }
+    return { prompt, phase: t.car.phase, deck: t.car.deck, loading, built: t.built() };
+  }, 240000);
+  report.battery = battery;
+  if (!/battery deck/i.test(battery.prompt ?? '')) fails.push(`the panel’s second row gave no prompt for the battery deck: ${battery.prompt}`);
+  if (battery.phase !== 'docked' || battery.deck !== 'battery' || battery.loading) fails.push(`the car did not come to the battery deck cleanly: ${JSON.stringify(battery)}`);
+  if (!battery.built.includes('batteryway')) fails.push(`the battery deck's passage was not built by the time the car reached its deck: ${battery.built}`);
+  await walkThrough('lift', 'batteryway', [0.2, -0.7], 0, 5.5);
+  await doorOpen('hatch-open-from-the-battery-passage', [0.3, -16.3], 0, 'gunnery-aft');
+  await walkThrough('batteryway', 'gunnery', [0.3, -17.1], 0, 5.5);
+  await doorOpen('hatch-open-from-the-gunnery-room', [0.3, 4.9], Math.PI, 'gunnery-aft');
+  await walkThrough('gunnery', 'batteryway', [0.2, 5.9], Math.PI, 5.5);
 } catch (err) {
   if (!err.skip) fails.push(String(err));
 }
