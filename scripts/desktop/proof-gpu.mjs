@@ -81,8 +81,8 @@ export function foldVram(m, line) {
 
 // The run's verdict from its rows: red on any software renderer, any page
 // that did not load, a lost GL context, a blank picture, a script that
-// exited red.
-export function verdict({ renderers = [], rows = [], exit = 0, draws = true, lost = [], blank = [] }) {
+// exited red, a script that drew but wrote no picture under OUT.
+export function verdict({ renderers = [], rows = [], exit = 0, draws = true, lost = [], blank = [], pictures = null }) {
   const why = [];
   for (const l of lost) why.push(`GL context lost${l.where ? ` (${l.where})` : ''}`);
   for (const b of blank) why.push(`blank picture: ${b}`);
@@ -90,5 +90,6 @@ export function verdict({ renderers = [], rows = [], exit = 0, draws = true, los
   for (const r of renderers) if (isSoftware(r.renderer)) why.push(`software renderer: ${r.renderer || 'none'}${r.where ? ` (${r.where})` : ''}`);
   for (const r of rows) if (r.error) why.push(`${r.route} at ${r.level}: ${r.error}`);
   if (exit) why.push(`the script exited ${exit}`);
+  if (draws && pictures === 0) why.push('no pictures: a script writes its pictures under process.env.OUT, where the runner collects them');
   return { pass: !why.length, why };
 }

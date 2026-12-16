@@ -250,15 +250,22 @@ let plain=0,groundBank=4
 // While a river network is built its ground is sampled without drainage
 // or relief: the network stands on the world's ground, not on itself.
 let building=0
+export const DRAIN_HELD=2
 const networks=new Map()
+// A table is the network of one ground: the world's seed and size, and the
+// plates switch, which moves that ground. Relief and drainage do not: the
+// build reads the ground without them.
+const groundKey=(seed,radiusKm)=>seed+'/'+radiusKm+(elevated('plates')?'/plates':'')
 function drainageTable(seed,radiusKm) {
-  const key=seed+'/'+radiusKm
+  const key=groundKey(seed,radiusKm)
   let data=networks.get(key)
   if(data)return data
   building++
   try{data=buildDrainage((x,y,z)=>terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*radiusKm*1000,seed,0)}
   finally{building--}
-  if(networks.size>=4)networks.delete(networks.keys().next().value)
+  // A table is 24 MiB (6 x 512 x 512 nodes, four floats each): two are held,
+  // the world in view and the one before it.
+  if(networks.size>=DRAIN_HELD)networks.delete(networks.keys().next().value)
   networks.set(key,data)
   return data
 }
@@ -267,12 +274,12 @@ function drainageTable(seed,radiusKm) {
 const drainageTextures=new Map()
 export function drainageSampler(T,o) {
   if(!elevated('drainage')||!o||o.k!==1||o.map)return null
-  const key=o.seed+'/'+o.r
+  const key=groundKey(o.seed,o.r)
   let tex=drainageTextures.get(key)
   if(!tex){
     tex=new T.DataTexture(drainageTable(o.seed,o.r),DRAIN_W,DRAIN_H,T.RGBAFormat,T.FloatType)
     tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true
-    if(drainageTextures.size>=4){drainageTextures.values().next().value.dispose();drainageTextures.delete(drainageTextures.keys().next().value)}
+    if(drainageTextures.size>=DRAIN_HELD){drainageTextures.values().next().value.dispose();drainageTextures.delete(drainageTextures.keys().next().value)}
     drainageTextures.set(key,tex)
   }
   return tex
@@ -649,7 +656,10 @@ float trBaseLand=0.;
 ${volcanoGLSL}
 vec4 trReach=vec4(0.);
 float trBank=4.,trShore=.22,trCarving=0.;
-float trWatershed(vec3 n,float H,float land) {
+${elevated('drainage')?`// The network's reach whose bank trBank is: metres to its centre line and
+// its width (drainage.js). Zero width: the bank is the watershed's.
+vec2 trChannel=vec2(0.);
+`:``}float trWatershed(vec3 n,float H,float land) {
   for(int i=0;i<uBasinCount;i++) {
     vec4 source=uBasins[i];
     if(source.w<=0.)break;
@@ -679,7 +689,8 @@ float trWatershed(vec3 n,float H,float land) {
 
 float trHeight(vec3 n,float H) {
   trBank=4.;trCarving=0.;trReach=vec4(0.);
-  float seed=fract(uSeed*(35./2048.))*13.;
+${elevated('drainage')?`  trChannel=vec2(0.);
+`:``}  float seed=fract(uSeed*(35./2048.))*13.;
   vec3 off=seed*vec3(1.,-1.,2.);
   float h=0.,ventActive=0.;
 ${elevated('plates')?`  vec4 plate=vec4(0.),belt=vec4(0.);
@@ -732,8 +743,9 @@ ${elevated('plates')?`      h+=(uKind==2.?.75:uKind==6.?.4:.15)*(.26*belt.x-.34*
 ${elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
     // Drainage (drainage.js): the valleys of the world's river network.
     float metres=uRadius*1000.;
-    vec2 cut=trDrainage(n,h*H*metres,metres,trTide()*metres,smoothstep(.105,.47,h));
-    h-=cut.x/(H*metres);trBank=min(trBank,cut.y);
+    vec4 cut=trDrainage(n,h*H*metres,metres,trTide()*metres,smoothstep(.105,.47,h));
+    h-=cut.x/(H*metres);
+    if(cut.y<trBank){trBank=cut.y;trChannel=cut.zw;}
   }
 `:``}  if(vent.z>0.) { trBaseLand=h; h+=volcanoDisplacement(vent); }
   return H*clamp(h,uKind==1.?trTide()/H:-1.,1.1);
@@ -1386,7 +1398,11 @@ ${elevated('plates')?`      // A snow line is a climate line: the broad noise of
       if(trBank<.24) {
         float width=clamp(.49*footprint/H,.00032,.12);
         float flood=1.-smoothstep(-width,width,trBank);
-        float swash=(.5+.5*sin(dot(n,vec3(53.,19.,-39.))*uRadius+uTime*2.3))*.00018;
+${elevated('drainage')?`        // A reach of the network: the share of this pixel between its banks.
+        // The width above is the watershed's, in its own units of H; a
+        // network's bank is in floodplains, so it is asked in metres.
+        if(trChannel.y>0.)flood=trChannelCover(trChannel.x,trChannel.y,footprint*uRadius*1000.);
+`:``}        float swash=(.5+.5*sin(dot(n,vec3(53.,19.,-39.))*uRadius+uTime*2.3))*.00018;
         float wet=1.-smoothstep(.00004+swash,.0007+swash,trBank);
         float melt=smoothstep(.008,.138,-trBank+.018*detail);
         vec3 pale=mix(vec3(.034,.151,.134),vec3(.005,.036,.062),melt);
@@ -1555,7 +1571,8 @@ ${elevated('cover')?coverGLSL:''}vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,fl
                   float mu,float nv,float pixel,vec3 mapped,vec3 sun,float light) {
   float H=trRelief(),h=0.,ridge=-1.,span=H*.014,bank=4.,carved=0.;
   vec4 reach=vec4(0.);
-#ifdef ASTRA_ORBIT
+${elevated('drainage')?`  vec2 channel=vec2(0.);
+`:``}#ifdef ASTRA_ORBIT
   h=trHeight(n,H);bank=trBank;carved=trCarving;reach=trReach;
 #else
   bool shadowTest=dist<.09&&mu>-.055&&mu<.83&&uQuality>.36;
@@ -1563,14 +1580,16 @@ ${elevated('cover')?coverGLSL:''}vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,fl
     float y=trHeight(j<0?n:normalize(n+sunDir*span),H);
     if(j<0){
       h=y;bank=trBank;carved=trCarving;reach=trReach;
-      if(!shadowTest||uKind==1.&&h<=trTide())break;
+${elevated('drainage')?`      channel=trChannel;
+`:``}      if(!shadowTest||uKind==1.&&h<=trTide())break;
     }else{
       ridge=max(ridge,(y-h)/span-.5*span*(1.-mu*mu));
       span*=2.46;
     }
   }
   trBank=bank;
-#endif
+${elevated('drainage')?`  trChannel=channel;
+`:``}#endif
   bool inland=bank<.24;
   float mountain=uKind==1.?smoothstep(.105,.47,h/H):0.;
   vec4 grain=trStone(n,trWeights(n),rd*dist,pixel,mountain);

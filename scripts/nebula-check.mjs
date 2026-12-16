@@ -5,12 +5,10 @@
 //
 //   node scripts/nebula-check.mjs [--url http://127.0.0.1:5173] [--quality high] [--out lab/universe/nebula-check.json] [--shots <dir>] [--chromium /path]
 //
-// 1. Parallax: at the veil-side pose, the Veil shot with the nebulae on
-//    and off (the difference is the cloud), then again with the camera
-//    moved 2,500 to its right (the spec's 5,000 takes the vast cloud past
-//    the frame's edge, and a cut cloud's centroid lags). The cloud's centroid must move as its
-//    projection says it does (at least 100 px predicted, measured within
-//    max(8 px, 10 %)).
+// 1. Parallax: the Veil seen from ten of its bounding radii, shot with the nebulae on and off (the difference is
+//    the cloud), then again with the eye moved three tenths of that distance to its right. The cloud's largest part
+//    must move as its middle's projection says (at least 100 px predicted, measured within max(8 px, 10 %)): from
+//    ten radii every sheet of a remnant is within a tenth of its middle's distance.
 // 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own
 //    axis. The picture's turn is read from two of the map's points
 //    projected before and after; the cloud must turn within 3° of it (on
@@ -18,7 +16,10 @@
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
 // 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
-// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 5. Round: the Veil and the Cradle seen whole from five distances, twelve radii to two; no outline within 0.035 of
+//    an ellipse, and the Veil, a remnant, neither a filled figure nor a ring (its bright gas under 0.45 of its own
+//    hull, its reaches spread by 0.3 of their mean), with under 2 % of its pixels clipped and its hue spread by 0.6
+//    radians or more (its red and its teal apart).
 // 6. Heart: the frame at 0.3 of the Cradle's radius keeps a third of the dark pixels it has with the nebulae hidden
 //    (nothing lifting the blacks), and 0.6 of the contrast of the frame a quarter deep in its gas.
 //

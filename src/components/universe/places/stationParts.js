@@ -273,7 +273,8 @@ export function bay(h, { w = 20, hgt = 10, depth = 24, strip = LIGHT.strip, acce
   h.at([0, hh - 0.05, 0.2], null, (q) => q.box('glow', [w - 0.6, 0.1, 0.12], { bevel: 0, color: strip }));
   for (let i = 0; i < 6; i++) h.at([-hw + (w * (i + 0.5)) / 6, -hh - 0.02, 0.9], null, (q) => q.box('blink', [0.36, 0.12, 0.36], { bevel: 0.03, color: LIGHT.green }));
   const at = h.point([0, 0, 0]);
-  return { at, face: h.way([0, 0, 1]), r: hw * h.scale };
+  // (`room` is for stationHangars.js's fit-outs, built in this frame after it: the room's size and its light)
+  return { at, face: h.way([0, 0, 1]), r: hw * h.scale, room: { w, hgt, depth, light, lit, strip, accent } };
 }
 
 // A strut from a to b: a heavy square leg, a sleeve at each end, a piston beside it.
@@ -603,28 +604,39 @@ export function ringHab(h, R, w, hgt, { paint = PAINT.white, accent = PAINT.teal
 }
 
 // A greenhouse along x: a glass vault over a long tray of crops, ribbed, lit green by its grow lamps.
+const mix = (a, b, k) => [0, 1, 2].map((i) => a[i] * (1 - k) + b[i] * k);
+
 export function greenhouse(h, len, r, { light = LIGHT.grow } = {}) {
   h.at([0, -0.3, 0], null, (q) => q.box('plating', [len, 0.6, r * 2 + 0.6], { bevel: 0.15, color: PAINT.white }));
-  h.at([0, 0.15, 0], null, (q) => q.box('glow', [len - 1, 0.1, r * 1.6], { bevel: 0, color: times([0.2, 1, 0.3], 0.55) })); // (the crop, under its lamps)
-  // the vault: glass between ribs, turned about x, its panes lit from within by the lamps over the crop
+  // the vault glazed in flat panes, F facets round its half and a bay between each pair of ribs; most bays a
+  // grow room seen through the glass (materials.js's RoomMaterial, lit by its lamps), some dark glass where a
+  // crop is resting, in runs as a farm's rows are
   const n = Math.max(3, Math.round(len / 3));
-  h.at([0, 0, 0], [0, 0, Math.PI / 2], (q) => {
-    for (let i = 0; i < n; i++) {
-      const [y0, y1] = [-len / 2 + (len * i) / n + 0.2, -len / 2 + (len * (i + 1)) / n - 0.2];
-      q.lathe(
-        'glow',
-        [
-          [r, y0],
-          [r, y1],
-        ],
-        { seg: 14, arc: Math.PI, start: -Math.PI / 2, color: times([0.42, 1, 0.55], 0.1 + q.rand() * 0.07) },
-      );
+  const F = 5;
+  const half = Math.PI / (2 * F);
+  const [fw, fd] = [2 * r * Math.sin(half), r * Math.cos(half)];
+  const bay = len / n;
+  const mull = Math.min(0.3, bay * 0.08);
+  let dark = 0;
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k < F; k++) {
+      const t = -Math.PI / 2 + (Math.PI * (k + 0.5)) / F; // (the facet's normal, from +y toward ±z)
+      if (dark > 0) dark--;
+      else if (h.rand() > 0.8) dark = 1 + Math.floor(h.rand() * 2);
+      h.at([-len / 2 + bay * (i + 0.5), fd * Math.cos(t), fd * Math.sin(t)], [t - Math.PI / 2, 0, 0], (g) => {
+        // (a grow room's light is mostly white with the crop lamps' tint in it, not the lamps' colour alone)
+        if (dark === 0) g.pane('room', bay - mull, fw - mull, { color: times(mix(LIGHT.window, light, 0.3), 0.35 + h.rand() * 0.25) });
+        else g.box('pane', [bay - mull, fw - mull, 0.02], { bevel: 0, color: [0.02, 0.025, 0.03] });
+      });
     }
-    for (let i = 0; i <= n; i++) q.at([0, -len / 2 + (len * i) / n, 0], null, (m) => m.ring('worn', r + 0.05, 0.24, 0.3, { seg: 14, arc: Math.PI, start: -Math.PI / 2, color: PAINT.steel }));
+  // the ribs between the bays, and glazing bars along the vault between the facets
+  h.at([0, 0, 0], [0, 0, Math.PI / 2], (q) => {
+    for (let i = 0; i <= n; i++) q.at([0, -len / 2 + bay * i, 0], null, (m) => m.ring('worn', r + 0.05, 0.24, 0.3, { seg: F * 2, arc: Math.PI, start: -Math.PI / 2, color: PAINT.steel }));
   });
-  // (glazing bars along the vault)
-  for (const a of [-0.9, -0.3, 0.3, 0.9]) h.beam('worn', [-len / 2, Math.cos(a) * (r + 0.06), Math.sin(a) * (r + 0.06)], [len / 2, Math.cos(a) * (r + 0.06), Math.sin(a) * (r + 0.06)], 0.07, { seg: 5, color: PAINT.steel });
-  for (const z of [-r * 0.5, 0, r * 0.5]) h.beam('glow', [-len / 2 + 1, r * 0.72 - Math.abs(z) * 0.35, z], [len / 2 - 1, r * 0.72 - Math.abs(z) * 0.35, z], 0.07, { seg: 5, color: light });
+  for (let k = 1; k < F; k++) {
+    const a = -Math.PI / 2 + (Math.PI * k) / F;
+    h.beam('worn', [-len / 2, Math.cos(a) * (r + 0.04), Math.sin(a) * (r + 0.04)], [len / 2, Math.cos(a) * (r + 0.04), Math.sin(a) * (r + 0.04)], 0.08, { square: true, color: PAINT.steel });
+  }
   for (const s of [-1, 1]) h.at([(s * len) / 2, r * 0.3, 0], null, (q) => q.box('plating', [0.5, r * 1.5, r * 2 + 0.4], { bevel: 0.12, color: PAINT.bone }));
 }
 

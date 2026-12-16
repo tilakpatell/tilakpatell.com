@@ -585,8 +585,11 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
       ticks.push((t) => {
         stand.visible = !slot.real;
         holder.rotation.y = frac((t * 0.002) / TAU) * TAU;
-        if (trench && camAt && camAt.distanceTo(holder.position) < 700) trench.wake();
-        if (trench && camAt) trench.near(camAt);
+        if (trench && camAt) {
+          if (camAt.distanceTo(holder.position) < 700) trench.wake();
+          // (which of its sections show, for where the camera is: none do till told)
+          trench.near(camAt);
+        }
         return false;
       });
     },

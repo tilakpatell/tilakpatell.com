@@ -1,67 +1,12 @@
 import { DECK_HATCH, TRAINING } from './rules'
 import * as T from 'three'
 import { DECK_EXPOSURE } from './rules'
+import { dress } from './deckSurface'
+import { beamsOf, createLamps, lampEnv, LAMP_WHITE } from './deckLamps'
+import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { createCrew } from './deckCrew'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-
-// Six-metre lighting bays. Distances in the panel shader mirror the physical
-// spacing of the strip lights, recessed ceiling lamps and cross-frames.
-const surface = `
-varying vec3 world, n, albedo;
-uniform sampler2D wear;
-void main(){
-  vec3 normal = normalize(n);
-  vec3 view = normalize(cameraPosition-world);
-  vec3 p=abs(world);
-  vec2 st = abs(normal.x)>.5 ? world.zy : abs(normal.y)>.5 ? world.xz : world.xy;
-  float rough = texture2D(wear, st*.47).g;
-  float dz = mod(world.z+3.,6.)-3.;
-  float q = mod(world.z+1.5,3.)-1.5;
-  float d = abs(q);
-  float ceiling = 3.54-p.y;
-  float edge = abs(2.29-p.x);
-  float lightDist = abs(mod(world.z+1.5,6.)-3.);
-  float band = exp(-lightDist*lightDist*.86);
-  float facing = smoothstep(.4, 1.5, p.x);
-  float openings = exp(-d*d*29.);
-  float cross = exp(-dz*dz*11.);
-  float end = exp(-abs(17.7-p.z)*3.);
-  float trim = exp(-abs(.71-p.y)*13.);
-  float shadow = (1.-.34*trim*facing)*(1.-.44*openings*facing)*(1.-.45*cross)*(1.-.48*end);
-  float contact = clamp((edge+.048)*11.,.25,1.)*clamp((ceiling+.11)*5.,.3,1.)*clamp((p.y+.05)*4.,.15,1.);
-  float direct = .29+.25*normal.y+.14*smoothstep(.3,2.9,p.y);
-  float cove = exp(-2.7*abs(ceiling-.28)) * (.2+1.1*exp(-abs(d-.8)))*facing;
-  float lamps = .84 * band * (1.-.54*clamp(abs(normal.x),0.,1.)) + .27*exp(-abs(d-.78)*1.8);
-  float spec = pow(1.-abs(dot(normal,view)),4.)*.115;
-  vec3 shine = reflect(-view,normal);
-  float roll = pow(max(0., shine.y*.97-abs(shine.z)*.1),12.)*.1;
-  vec3 cool=vec3(.68,.82,1.);
-  vec3 white=vec3(.94,1.,1.);
-  vec3 red=vec3(1.,.026,.012);
-  vec3 illum=(cool*(direct+lamps)+white*cove*2.0)*shadow*contact;
-  vec3 c = albedo*illum*(.59+rough);
-  // Area reflections of the opposing light strips in painted steel.
-  vec3 hit=world+shine*((sign(normal.x)*2.13-world.x)/(sign(normal.x)*max(abs(shine.x),.001)+.0001));
-  float sheen=exp(-pow(abs(mod(hit.z+1.5,6.)-3.),2.)*.67)*exp(-abs(hit.y-1.74)*.76);
-  c+=cool*.046*sheen*contact*abs(normal.x)*smoothstep(.015,.08,rough);
-  c+=cool*(spec*(.11+.9*band+openings*.34)+roll)*contact;
-  c+=red*.105*exp(-4.*length(vec2(p.x-1.83,p.y-.3)))*cross;
-  c+=red*.21*exp(-3.*length(vec2(p.y-2.82,p.z-17.6)))*(1.-smoothstep(.58,1.3,p.x));
-  float dist=distance(world,cameraPosition);
-  gl_FragColor=vec4(mix(c, vec3(.19,.24,.32),1.-exp(-dist*dist*.00044)),1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`
-const vertex = `
-varying vec3 world,n,albedo;
-void main() {
-  mat4 m=modelMatrix*instanceMatrix;
-  world=(m*vec4(position,1.)).xyz;
-  mat3 nm=mat3(m);
-  n=normalize(nm*(normal/vec3(dot(nm[0],nm[0]),dot(nm[1],nm[1]),dot(nm[2],nm[2]))));
-  albedo=instanceColor;
-  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-}`
 
 function deck(scene,wear){
   const shader={
@@ -83,7 +28,7 @@ function deck(scene,wear){
         c+=texture2D(tDiffuse,uv+d*vec2(-1.,1.)).rgb+texture2D(tDiffuse,uv+d*vec2(1.,-1.)).rgb;
         float fresnel = pow(clamp(1.-1.62/vUv.w,0.,1.),3.);
         float shade = 1.-smoothstep(1.3,1.97,abs(pos.x));
-        vec3 base = vec3(.012,.018,.03)*(.45+1.4*b);
+        vec3 base = vec3(.016,.017,.019)*(.45+1.4*b);
         c=base+c*(.052+fresnel*.275)*(.43+shade*.57)*(.5+b)/6.;
         gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
@@ -127,15 +72,33 @@ export const CORRIDOR_PROPS = Object.freeze([
   { kind: 'barrel', x: -1.25, z: 3 }, { kind: 'barrel', x: -1.2, z: 3.85 },
   { kind: 'crate', x: 1.25, z: 9.5, yaw: 0.15 }, { kind: 'crate', x: -1.25, z: -11.5, yaw: -0.2 },
 ])
+// The passage's fittings (./deckLamps.js): the recessed roof lamp of every
+// fourth bay (an area light its own size), the slit diffusers let into the
+// walls every six metres, the strip in each cross-frame and the red lamp
+// over each lift.
+export const CORRIDOR_FIXTURES = Object.freeze([
+  ...[-12.75, -6.75, -0.75, 5.25, 11.25, 17.25].map((z, i) => ({ id: 'roof-' + i, kind: 'bank', at: [0, 3.36, z], size: [0.9, 0.72], power: 36 })),
+  ...[-1, 1].flatMap((s) => [-16.5, -10.5, -4.5, 1.5, 7.5, 13.5].map((z, i) => ({ id: `wall-${s < 0 ? 'port' : 'starboard'}-${i}`, kind: 'glow', at: [s * 1.78, 1.72, z], size: [0.44, 2.9], power: 3.8, reach: 6 }))),
+  ...[-12, -6, 0, 6, 12].map((z, i) => ({ id: 'frame-' + i, kind: 'glow', at: [0, 3.05, z], size: [1.1, 0.09], power: 1.6, reach: 3.5 })),
+  // (each hatch's lit sign and code plate: the recess is read by its own light)
+  { id: 'hatch-training', kind: 'glow', at: [-1.7, 1.62, TRAINING.panel], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
+  { id: 'hatch-deck', kind: 'glow', at: [1.7, 1.62, DECK_HATCH], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
+  ...[-1, 1].map((f) => ({ id: f < 0 ? 'lift-bridge' : 'lift-hangar', kind: 'glow', at: [0, 2.79, f * 17.3], size: [1.15, 0.06], colour: [1, 0.05, 0.03], power: 2.2, reach: 4 })),
+])
 export const CORRIDOR_AIR = Object.freeze({
-  beams: [
-    ...[-12.75, -6.75, -0.75, 5.25, 11.25].map((z) => ({ at: [0, 3.38, z], size: [0.9, 0.72], drop: 3.38, spread: 0.75, colour: [0.74, 0.86, 1], strength: 1 })),
-    ...[-12, -6, 0, 6, 12].map((z) => ({ at: [0, 3.16, z], size: [1.1, 0.09], drop: 3.16, spread: 0.6, colour: [0.74, 0.86, 1], strength: 0.45 })),
-  ],
-  haze: [0.012, 0.016, 0.022], sigma: 0.045, reach: 36, exposure: DECK_EXPOSURE,
+  beams: beamsOf(CORRIDOR_FIXTURES, { drop: 3.36, spread: 0.75, strength: 0.7 }),
+  haze: [0.0095, 0.01, 0.0108], sigma: 0.03, reach: 36, exposure: DECK_EXPOSURE,
 })
 
-export function corridor(texture){
+// The passage's traffic (./deckCrew.js), an addition beside the room: two
+// troopers on patrol, one each way, and an officer walking between the lifts.
+export const CORRIDOR_CREW = Object.freeze([
+  { id: 'patrol-forward', kind: 'trooper', at: [0.62, 13], beat: [[0.62, 13], [0.62, -13]] },
+  { id: 'patrol-aft', kind: 'trooper', at: [-0.62, -13], beat: [[-0.62, -13], [-0.62, 13]], offset: 7 },
+  { id: 'officer-passage', kind: 'officer', at: [0.1, -10], beat: [[0.1, -10], [0.1, 9]], pace: 1.3, offset: 15 },
+])
+
+export async function corridor(texture){
   const scene=new T.Scene()
   scene.background=new T.Color(0x030406)
   const camera = new T.PerspectiveCamera(68,1,.027,62)
@@ -152,14 +115,25 @@ export function corridor(texture){
   wear.wrapS=wear.wrapT=T.RepeatWrapping
   wear.anisotropy=4
   deck(scene,wear)
-  const paint=new T.ShaderMaterial({uniforms:{wear:{value:wear}},vertexShader:vertex,fragmentShader:surface})
+  // Painted steel, a real material now: the scan as its relief, roughness
+  // and wear (./deckSurface.js), lit by the passage's own fittings. The
+  // panels' colours are each box's own (the instance's).
+  scene.environment=lampEnv()
+  scene.environmentIntensity=.55
+  const lamps=createLamps(scene,CORRIDOR_FIXTURES)
+  const shade=`{
+    vec3 p=abs(deckWorld);
+    float contact=clamp((abs(2.29-p.x)+.048)*11.,.3,1.)*clamp((3.54-p.y+.11)*5.,.35,1.)*clamp((p.y+.05)*4.,.2,1.);
+    outgoingLight*=contact;
+  }`
+  const paint=dress(new T.MeshStandardMaterial({color:0xffffff,roughness:.46,metalness:.32}),'painted',{scan:wear,channel:'g',shade})
   const cube=new T.BoxGeometry()
   const round=new RoundedBoxGeometry(1,1,1,1,.052)
   const diodes=new T.MeshBasicMaterial()
-  const emit={w:new T.Color(3.5,4.2,5.2),b:new T.Color(.24,.8,2.4),r:new T.Color(3.,.016,.003),a:new T.Color(2.2,.48,.025)}
+  const emit={w:new T.Color(LAMP_WHITE[0]*4.4,LAMP_WHITE[1]*4.4,LAMP_WHITE[2]*4.4),b:new T.Color(.24,.8,2.4),r:new T.Color(3.,.016,.003),a:new T.Color(2.2,.48,.025)}
   const batches=new Map()
   const tmp=new T.Object3D()
-  const pale=0x69707a, gray=0x505660, steel=0x323740, edge=0x242831, black=0x0e1016, silver=0x939599
+  const pale=0x6d7177, gray=0x53575c, steel=0x35383c, edge=0x26282c, black=0x0f1012, silver=0x959799
   const pi=Math.PI
   function put(g,m,x,y,z,w,h,d,col,ax=0,ay=0,az=0){
     tmp.position.set(x,y,z)
@@ -440,5 +414,12 @@ export function corridor(texture){
     })
     scene.add(mesh)
   }
-  return {scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR,props:CORRIDOR_PROPS}
+  let clock=0
+  const crew=await createCrew(scene,CORRIDOR_CREW,{camera})
+  return {
+    scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR,props:CORRIDOR_PROPS,crew,
+    fixtures:CORRIDOR_FIXTURES, lamps,
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    dispose(){ crew.dispose(); lamps.dispose(); scene.environment?.dispose() }
+  }
 }

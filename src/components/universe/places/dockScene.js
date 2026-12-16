@@ -73,7 +73,9 @@
 // easing in onto the launch's shot). info().bay says how far (bayAt), for
 // the bay's doors and lamps (homeBay.js's film) and the HUD's word.
 //
-// createDock({ scene, map, prepare, load?, tier?, reduced?, inside?, renderer?, env? }) → {
+// createDock({ scene, map, prepare, load?, tier?, detail?, reduced?, inside?, renderer?, env? }) → {
+//   (detail: the quality level in force, lib/device’s, where `tier` is the renderer’s and says high at Ultra: a staged
+//   station is built at, and its contact shade taken from, the level’s own row of lib/three/built/roomRules.js)
 //   start({ station, mouth, ship, model, kind, way?, moves? }) → whether it took (way: a home station's, homeBays.js's)
 //     station: { id, name, size, seed, type, family, sells }; mouth: stationKit.js's
 //     mouthOf; ship: the flight's; model: scene.js's ship model { group, update, park? }
@@ -179,7 +181,7 @@ const roomName = (layout, id) => layout?.rooms.get(id)?.name ?? null;
 // shaft (down and up), or the rooms (and the page gone into through the screen)
 const placeOf = (phase, from) => (phase === 'lift' || phase === 'rise' ? 'lift' : phase === 'inside' || (phase === 'page' && from === 'inside') ? 'rooms' : 'map');
 
-export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), decks = () => import('../aboard/shipDock'), blades = () => import('../../galaxy/shared/blade'), tier = 'high', reduced = false, inside: insideOpts = {}, renderer = null, env: envMaker = renderer ? createIndoorEnv(renderer) : null }) {
+export function createDock({ scene, map, prepare = () => Promise.resolve(), load = () => import('../shared/crew'), decks = () => import('../aboard/shipDock'), blades = () => import('../../galaxy/shared/blade'), tier = 'high', detail = tier, reduced = false, inside: insideOpts = {}, renderer = null, env: envMaker = renderer ? createIndoorEnv(renderer) : null }) {
   let s = null; // dockStates.js's
   let clock = 0;
   let path = null;
@@ -358,7 +360,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // a home station's: its rooms, its things, the kit in its own light; the lift holding for them as for a trader's kit
   const buildHomeInside = (station, mine) => {
     try {
-      const home = buildHome(station, { tier, inside: insideOpts, renderer, scene });
+      const home = buildHome(station, { tier, detail, inside: insideOpts, renderer, scene });
       if (!home) return send('fail');
       const { layout, inside, dress, lamps } = home;
       scene.add(inside.root, inside.lift, lamps.pool); // (lane F3: the lamps' real lights, in the scene while the map is hidden)
@@ -838,7 +840,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     jumpPress.ground(Boolean(body.ground), dt);
     // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
     if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates, ...(built.dress?.folk?.solids() ?? [])]; // (and whoever stands in a home station)
-    const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids });
+    // (a staged station’s own say on its floor: where its walkMask and blocks let you stand, its decks and stairs)
+    const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids, ground: built.dress?.ground?.() ?? null });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
     // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
@@ -1450,7 +1453,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (!this.indoors() || !built) return null;
       // (made again once the station's scene has said what it leaves out: it builds after the dock)
       if (shade?.of !== built || (!shade.opts.hide && built.dress?.noAO?.())) {
-        const { samples, scale: share } = levelOf(tier).occlusion;
+        const { samples, scale: share } = levelOf(detail).occlusion;
         shade = { of: built, opts: { radius: 0.7, thickness: 1.4, scale: 1.2, exponent: 1.3, intensity: 0.95, samples, share, hide: built.dress?.noAO?.() ?? null } };
       }
       return shade.opts;

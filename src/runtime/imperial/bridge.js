@@ -10,6 +10,7 @@ import { beamsOf, createLamps } from './deckLamps'
 import { createBow, outside } from './bow'
 import { lampOf, readout, shipNow } from './shipState'
 import { outsideNow, STANDING } from './outsideState'
+import { createCrew } from './deckCrew'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -198,9 +199,23 @@ export const BRIDGE_AIR = Object.freeze({
   haze: [0.0105, 0.011, 0.012], sigma: 0.03, reach: 24, exposure: DECK_EXPOSURE,
 })
 
+// The bridge's watch (./deckCrew.js), an addition beside the room: an officer
+// at ease at the glass, one walking the command walk, one in each pit behind
+// its consoles (the seats wait for a seated clip), a trooper each side of the door.
+export const BRIDGE_CREW = Object.freeze([
+  { id: 'watch-glass', kind: 'officer', at: [-0.62, -7.1], yaw: 0.12 },
+  { id: 'watch-walk', kind: 'officer', at: [0.52, 5.6], beat: [[0.52, 5.6], [0.52, -2.6]] },
+  { id: 'pit-port', kind: 'officer', at: [-4.7, 2.4], y: -1.7, yaw: -Math.PI / 2 },
+  { id: 'pit-starboard', kind: 'officer', at: [4.7, -0.4], y: -1.7, yaw: Math.PI / 2 },
+  { id: 'door-port', kind: 'trooper', at: [-2.4, 7.6], yaw: 0 },
+  { id: 'door-starboard', kind: 'trooper', at: [2.4, 7.6], yaw: 0 },
+])
+
 export async function bridge(texture,{renderer}){
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(62,1,.06,4000)
+  // (far enough for a fleet's line 5 km off; what the depth keeps near the glass is set by the near
+  // plane alone, so the room loses nothing: at 5 km two things must stand 15 m apart to be told apart)
+  const camera = new T.PerspectiveCamera(62,1,.06,16000)
   let seed=8711
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const metal=(color,roughness=.46,metalness=.27)=>new T.MeshStandardMaterial({color,roughness,metalness})
@@ -307,7 +322,7 @@ export async function bridge(texture,{renderer}){
   const key=new T.DirectionalLight(0xe1efff,2.04)
   // (the sun stands where it is outside, 32 m off along its true direction)
   const out=outsideNow()
-  key.position.set(...out.sun).multiplyScalar(32);scene.add(key)
+  scene.add(key)
   // Broad reflections of the ceiling louvres and the console banks for
   // painted metal. The deck itself reflects the live view.
   const panels=new Uint16Array(256*128*4)
@@ -324,11 +339,22 @@ export async function bridge(texture,{renderer}){
   scene.environment=env
   scene.environmentIntensity=.65
   const skyMat=sky()
-  { const u=skyMat.uniforms, w=out.world
-    u.uStanding.value=out===STANDING?1:0
-    u.uSun.value.set(...out.sun)
+  // What is outside is read as the ship turns (./outsideState.js: the helm sets it each step):
+  // the stars' and the world's place, and the sun's through the glass with its shadow.
+  let seen=null
+  function lookOut(now){
+    if(now===seen) return false
+    seen=now
+    const u=skyMat.uniforms, w=now.world
+    u.uStanding.value=now===STANDING?1:0
+    u.uSun.value.set(...now.sun)
     u.uWorld.value.set(...(w?.dir??[0,-1,0]),w?.radius??0)
-    if(w){ u.uSea.value.set(...w.sea); u.uCloud.value.set(...w.cloud); u.uAir.value.set(...w.air) } }
+    if(w){ u.uSea.value.set(...w.sea); u.uCloud.value.set(...w.cloud); u.uAir.value.set(...w.air) }
+    key.position.set(...now.sun).multiplyScalar(32)
+    key.shadow.needsUpdate=true
+    return true
+  }
+  lookOut(out)
   const wear=deck(scene,texture)
   // Every metal takes the scan as relief, roughness and wear
   // (./deckSurface.js). The contact darkening is the room's own, by plan:
@@ -642,7 +668,7 @@ export async function bridge(texture,{renderer}){
   // The ship's own bow, at its true size beyond the glass (./bow.js).
   const bow=await createBow(renderer)
   bow.root.traverse(o=>{ if(o.isMesh) o.renderOrder=-5 })
-  scene.add(bow.root)
+  scene.add(bow.root, bow.space)
   const spots=[
     {name:'Command walk',position:[0,1.63,5.48],target:[0,.79,-6.2]},
     {name:'Observation deck',position:[-.81,1.62,-5.61],target:[1.97,1.67,-11.62]},
@@ -661,21 +687,26 @@ export async function bridge(texture,{renderer}){
     const edge=x<3.9 ? -4.8+(x-1.2)*(1.3/2.7) : -3.5+(x-3.9)*1.2
     return z<edge-.28
   }
+  const crew=await createCrew(scene,BRIDGE_CREW,{camera})
   const unshadow=deckLight(scene,key,14)
+  // (the room's shadow is drawn once: whoever walks casts none into it, and stands on the corners' shading)
+  crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
   outside(bow.root)
   // The hull is drawn once a frame, in the room's own pass: the deck's
   // mirror and the corners' occlusion leave it out (it is a kilometre off).
   const mirror=scene.children.find(o=>o.isReflector), reflect=mirror.onBeforeRender
-  mirror.onBeforeRender=function(...args){ bow.root.visible=false; reflect.apply(this,args); bow.root.visible=true }
+  mirror.onBeforeRender=function(...args){ bow.root.visible=bow.space.visible=false; reflect.apply(this,args); bow.root.visible=bow.space.visible=true }
   let clock=0
   return {
-    scene,camera,bounds,spots,walkable,air:{...BRIDGE_AIR,hide:[bow.root]},
-    fixtures:BRIDGE_FIXTURES, lamps, bow,
+    scene,camera,bounds,spots,walkable,air:{...BRIDGE_AIR,hide:[bow.root,bow.space]},
+    fixtures:BRIDGE_FIXTURES, lamps, bow, crew, live:true,
     // the ship's state, each frame: the lamps on its alarm, the consoles' boards
     update(dt){
       clock+=dt
       lamps.set(lampOf(readout(shipNow()).alarm,clock))
+      crew.update(dt)
+      lookOut(outsideNow())
     },
-    dispose(){ unshadow(); bow.dispose(); lamps.dispose() }
+    dispose(){ unshadow(); crew.dispose(); bow.dispose(); lamps.dispose() }
   }
 }
