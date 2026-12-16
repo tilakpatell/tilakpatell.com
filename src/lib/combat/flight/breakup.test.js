@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BREAKUP, breakables, breakEnergy, breaks, createWreck, death, flownWithout, halves, lose, pieceOf, recoil } from './breakup.js';
+import { BREAKUP, breakables, shed, breakEnergy, breaks, createWreck, death, flownWithout, halves, lose, pieceOf, recoil } from './breakup.js';
 
 const wing = (id, s) => ({
   id, kind: 'wing',
@@ -142,5 +142,16 @@ describe('halves', () => {
     const [f2, a2] = halves(ROW, { gone: ['wing-port'] });
     expect(f2.mass + a2.mass).toBeCloseTo(1 - 0.08, 9);
     expect(aft.mass - fore.mass).toBeCloseTo(0.08 * 2 + 0.05 * 2, 9);
+  });
+});
+
+describe('shed', () => {
+  it('throws every breakable part on a split, at least one on a burn, never more than the most', () => {
+    expect(shed(ROW, { death: 'split' }).map((p) => p.id)).toEqual(['wing-port', 'wing-starboard', 'engine-port', 'engine-starboard']);
+    expect(shed(ROW, { death: 'split', most: 2 })).toHaveLength(2);
+    expect(shed(ROW, { death: 'burn', rand: () => 0.9 })).toHaveLength(1);
+    expect(shed(ROW, { death: 'burn', rand: () => 0.1 })).toHaveLength(4);
+    expect(shed({ parts: [ROW.parts[0]] }, { death: 'split' })).toEqual([]);
+    expect(shed(undefined)).toEqual([]);
   });
 });
