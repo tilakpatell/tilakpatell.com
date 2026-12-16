@@ -280,7 +280,10 @@ function streamsOf(seed,radiusKm){
     const m=radiusKm*1000
     // Each node also reads the bank the ground left (the network's, with drainage on): a stream on
     // a river's floor ends there, and its profile rises from that river's water.
-    set=createStreams((x,y,z)=>{streaming++;try{return terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m}finally{streaming--}},seed,m,{bank:()=>groundBank})
+    // A node's ask is nested in an outer ask's cut: the bank it leaves is kept for the node (`asked`) and the
+    // outer ask's own put back, so a place reads the same whether its nodes were built by it or before it.
+    let asked=4
+    set=createStreams((x,y,z)=>{const outer=groundBank;streaming++;try{const h=terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m;asked=groundBank;return h}finally{streaming--;groundBank=outer}},seed,m,{bank:()=>asked})
     if(streamSets.size>=DRAIN_HELD)streamSets.delete(streamSets.keys().next().value)
     streamSets.set(key,set)
   }
@@ -295,6 +298,17 @@ let plain=0,groundBank=4
 let building=0
 export const DRAIN_HELD=2
 const networks=new Map()
+// How many river networks are held (a test's window on whether an ask built one).
+export const drainageHeld=()=>networks.size
+// The ground a river network stands on: terrainHeight without the network's valleys or the streams below it,
+// as the network's own build reads it (dry: no rivers' water either). Drainage cuts land down to the sea's level
+// and never below, so an ask whether a place is land or sea reads this, and builds no network to answer.
+export function baseGround(direction,kind,seed,radiusKm,mapped,climate=0){
+  const outer=groundBank
+  building++
+  try{return terrainHeight(direction,kind,seed,radiusKm,mapped,climate,0,true)}
+  finally{building--;groundBank=outer}
+}
 // A table is the network of one ground: the world's seed and size, and the
 // plates switch, which moves that ground. Relief and drainage do not: the
 // build reads the ground without them.
@@ -303,9 +317,11 @@ function drainageTable(seed,radiusKm) {
   const key=groundKey(seed,radiusKm)
   let data=networks.get(key)
   if(data)return data
+  // (the build asks the ground inside an outer ask: that ask's bank is put back after it)
+  const outer=groundBank
   building++
   try{data=buildDrainage((x,y,z)=>terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*radiusKm*1000,seed,0)}
-  finally{building--}
+  finally{building--;groundBank=outer}
   // A table is 24 MiB (6 x 512 x 512 nodes, four floats each): two are held,
   // the world in view and the one before it.
   if(networks.size>=DRAIN_HELD)networks.delete(networks.keys().next().value)
