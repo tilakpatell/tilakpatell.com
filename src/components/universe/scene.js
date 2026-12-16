@@ -583,7 +583,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null, fleet: (p, r) => traffic?.near(p, r) ?? [] }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => (blasts.glows(into), hunters?.wreckGlows?.(into), into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null, fleet: (p, r) => traffic?.near(p, r) ?? [] }); // (each thunk reads a name declared further down)
   // (drawn at the same Ultra target as the map's canvas, including on rotation:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -2398,6 +2398,7 @@ export async function create(canvas, ctx) {
     },
     resolve: (id) => places.resolve(id), fetch: (id) => places.fetch(id), missing: (id) => places.missing(id),
     pod: () => podMine(), // (a course to your cargo pod: trips.js's toPod)
+    solids: () => solidsNow, // (what a jump's line comes off: lib/flight/jump.js's clearLine)
     range: () => rangeOf(state.core), // (the hyperdrive's reach into generated space, R2's sector more: explore/route.js, signatures/)
     // (the cruiser's portal gun: straight to a charted sector past the range, every few minutes)
     portal: (sector) => {
@@ -6687,6 +6688,7 @@ export async function create(canvas, ctx) {
     }
   };
 
+  let unseen = false; // (this beat is under a cover that hides the page whole, the runtime says: stepped, its picture left out; set by the handle's render)
   function render(ms, now) {
     const dt = ms / 1000;
     state.catchUp = catchUp(ms, lastNow ? now - lastNow : ms); // (how far the frame's time is behind the wall clock's: the ship's step keeps up)
@@ -7123,7 +7125,9 @@ export async function create(canvas, ctx) {
     const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
     sized = false;
     setScreenCover(stillCover, !under.draw);
-    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    // (not on a beat the runtime says nobody sees, three in four under a jump's total dark: the map has stepped,
+    // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
+    if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
@@ -8091,7 +8095,8 @@ export async function create(canvas, ctx) {
       watchPanel();
     },
     // (the map's settings on the shared renderer only while it draws: ./borrow.js)
-    render: (ms, now) => {
+    // (`unseen`: a beat under a cover that hides the page whole, which the runtime says nobody sees; stepped, its picture left out)
+    render: (ms, now, hidden = false) => {
       if (videoValues !== ctx.rt?.video) handle.onVideo(ctx.rt?.video);
       easeOpenPart(ms / 1000);
       // (made at a handover, the runtime starts the map's quality afresh
@@ -8103,6 +8108,7 @@ export async function create(canvas, ctx) {
         }
         calibrated = null;
       }
+      unseen = hidden === true;
       return borrowed.during(() => render(ms, now));
     },
     // sent before it's seen (above); not on a low tier (software WebGL, a
