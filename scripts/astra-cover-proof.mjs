@@ -176,6 +176,21 @@ export const SUBJECTS = {
       'grassland-on-foot': foot(GRASS),
     },
   },
+  // the stones through a descent, the same ground from 300 m to standing: with the scans they are drawn by
+  // distance and size on screen, so none appears or goes as the eye comes down (rocks.js, FAR_REACH)
+  'stones-descent': {
+    at: PELARA, old: [], new: ['plants'], low: 'alpine-from-150m',
+    shots: {
+      'alpine-from-orbit': { site: ALPINE, orbit: 1.6 },
+      'alpine-from-2km': { site: ALPINE, km: 2, look: -0.28 },
+      'alpine-from-300m': { site: ALPINE, km: 0.3, look: -0.35 },
+      'alpine-from-150m': { site: ALPINE, km: 0.15, look: -0.35 },
+      'alpine-from-80m': { site: ALPINE, km: 0.08, look: -0.35 },
+      'alpine-from-30m': { site: ALPINE, km: 0.03, look: -0.35 },
+      'alpine-on-foot': foot(ALPINE),
+      'grassland-on-foot': foot(GRASS),
+    },
+  },
   'stones-dry': {
     at: 'u1:mw:0:1', old: ['relief'], new: ['relief', 'plants'], low: 'dry-on-foot',
     shots: {
