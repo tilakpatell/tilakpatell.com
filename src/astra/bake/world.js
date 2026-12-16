@@ -19,6 +19,9 @@ import { tectonicsOf } from './tectonics.js'
 import { createLandscape, step, settle } from './erode.js'
 import { sampler } from './baked.js'
 
+// The baker's version: part of every bake's key. Any change that moves a
+// single byte of any world's bake raises it (world.test.js pins the hash).
+export const BAKER_VERSION = 1
 export const STEPS = 300
 export const DT = 1e5
 export const K = 5e-7
@@ -90,4 +93,13 @@ function run(L, T, grid, from, to, steps, dt, k) {
     }
     for (let i = 0; i < n; i++) if (T.crust[i] === 1 && L.h[i] < COLLAPSE[1]) L.h[i] += ISOSTASY * took[i]
   }
+}
+
+// A bake's heights as one 32-bit FNV-1a hash of their float64 bits: two
+// machines that baked the same world agree on it to the bit.
+export function bakeHash(h) {
+  const u = new Uint32Array(Float64Array.from(h).buffer)
+  let x = 2166136261
+  for (let i = 0; i < u.length; i++) x = Math.imul(x ^ u[i], 16777619)
+  return (x >>> 0).toString(16).padStart(8, '0')
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bakeWorld } from './world.js'
+import { bakeWorld, bakeHash, BAKER_VERSION } from './world.js'
 
 const WORLD = { seed: 4242.5, radiusKm: 6000, kind: 1, ocean: 0.68 }
 
@@ -64,5 +64,13 @@ describe('a world baked: its plates lift it and its rivers wear it', () => {
       all++; if ((fine > 0) === (a.h[k] > 0)) same++
     }
     expect(same / all).toBeGreaterThan(0.9)
+  })
+
+  it('bakes Pelara to the bytes pinned for this baker version (one world per seed)', () => {
+    // A change that moves these raises BAKER_VERSION and pins the new hash.
+    // 64 and 128 a face are pinned on #3001 (they take 2 and 10 s).
+    const pelara = { seed: 614, radiusKm: 6625.84, kind: 1, ocean: 0.7909646376781166 }
+    expect(BAKER_VERSION).toBe(1)
+    expect(bakeHash(bakeWorld(pelara, { N: 32 }).h)).toBe('819a59d7')
   })
 })
