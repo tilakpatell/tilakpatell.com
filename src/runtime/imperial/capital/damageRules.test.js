@@ -148,7 +148,7 @@ describe('a system knocked out takes its ability with it, in the scene', () => {
     fight.step(0.05);
     expect(fight.battle.bolts.filter((b) => b.by === 'ship')).toEqual([]);
     w.stand('gunnery');
-    expect(fireByHand(w, fight.battle, 'heavy-s1', [1, 0, 0]).ok).toBe(true);
+    expect(fireByHand(w, fight.battle, 'starboard-1', [1, 0, 0]).ok).toBe(true);
     expect(sensorReach(createWatch().ship())).toBe(0);
     release('destroyer');
     expect(sensorReach(createWatch().ship())).toBe(SENSORS);
@@ -156,10 +156,10 @@ describe('a system knocked out takes its ability with it, in the scene', () => {
 
   it('a battery: its gun is refused, and the broadside counts one fewer', () => {
     const { w, fight } = ship();
-    w.holder.hurt('battery:heavy-s1', 1000);
+    w.holder.hurt('battery:starboard-1', 1000);
     w.stand('gunnery');
-    expect(fireByHand(w, fight.battle, 'heavy-s1', [1, 0, 0])).toEqual({ ok: false, why: 'out' });
-    expect(effectsOf(w.ship().systems).batteries).not.toContain('heavy-s1');
+    expect(fireByHand(w, fight.battle, 'starboard-1', [1, 0, 0])).toEqual({ ok: false, why: 'out' });
+    expect(effectsOf(w.ship().systems).batteries).not.toContain('starboard-1');
   });
 
   it('shields, bridge and tractor: no shield over a hit, no broadside, no hold', () => {
