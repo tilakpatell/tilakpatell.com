@@ -37,7 +37,7 @@ import { astraSurface, scanFor, soilFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
-import { CITY_RINGS, cityLanesOf } from '../../../lib/land/flight/cityModels';
+import { CITY_RINGS, cityLanesOf, cityModelsOf } from '../../../lib/land/flight/cityModels';
 import { createCityTraffic } from './cityTraffic';
 import { litWindows, weatherDown } from './cityGlow';
 import { WORKER, createGroundCore, gridFor } from './groundCore';
@@ -378,6 +378,11 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const lanes = city && lots && !cloudWorld(spec) ? cityLanesOf(spec.id) : null;
   const traffic = lanes ? createCityTraffic(root, { grid: lots.grid, heights: lanes.heights, seed: spec.seed, tier }) : null;
   let cityEpoch = 0;
+  // (a kind that has a model coming is not drawn as its code-built shape meanwhile: a stand-in seen while the real
+  // model loads is a fault, docs/health/GRAPHICS.md. Once the models are in or given up on (citySettled), a kind
+  // with none after all wears the shape, so a city is never left bare by a model that did not come)
+  const awaited = city ? cityModelsOf(spec.id) : null;
+  let citySettled = false;
   const cityOf = (name, d) => {
     const from = d === MAX_DEPTH ? 0 : d === MAX_DEPTH - 1 ? 1 : 2;
     for (let i = from; i < CITY_RINGS.length; i++) if (cityPools.has(`${name}:${CITY_RINGS[i]}`)) return `${name}:${CITY_RINGS[i]}`;
@@ -417,6 +422,12 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       cityPools.set(key, p);
       cityEpoch++;
       return p.mesh;
+    },
+    // the city's models are all in, or given up on: from now a kind with no model wears its code-built shape
+    citySettled() {
+      if (citySettled) return;
+      citySettled = true;
+      cityEpoch++;
     },
     add(leaf, a) {
       const g = new THREE.BufferGeometry();
@@ -478,6 +489,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
         // (the owner's film-made tower stays the nearest towers'; a needle wears it only while it has no model of its own)
         const own = SOLID[name] ? cityOf(name, leaf?.d) : null;
         const kind = near && CITY.has(name) && (name === 'tower' || !own) ? 'hero' : (own ?? rows[r + 5]);
+        if (kind === rows[r + 5] && awaited?.[name] && !citySettled) continue;
         const p = kind === 'hero' ? hero : own === kind ? cityPools.get(kind) : pools[kind];
         const i = p?.take() ?? -1;
         // (a pool full: that one isn't drawn, nothing else gives)
@@ -591,6 +603,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
     cityModel: (kind, ring, made) => sink.cityModel(kind, ring, made),
+    citySettled: () => sink.citySettled(),
     // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
     kitsIn: () => sink.kitsIn(),
     stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),

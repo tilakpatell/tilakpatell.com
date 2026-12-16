@@ -293,16 +293,21 @@ export default {
         const mesh = made ? ground.heroTower(made) : null;
         if (mesh) house?.adopt(mesh);
       });
-    // (the city's own models, a kind and a ring each: ground.js's cityModel. Low draws the light and far cuts alone)
+    // (the city's own models, a kind and a ring each: ground.js's cityModel. Low draws the light and far cuts alone.
+    // Until they are all in or given up on, no code-built shape stands in for one that is coming)
+    const cityAsks = [];
     for (const [kind, rings] of Object.entries(cityModelsOf(spec.id) ?? {}))
       for (const [ring, m] of Object.entries(rings)) {
         if (tier === 'low' && ring === 'near') continue;
-        fetchModel(modelSources(m, { strong })).then((got) => {
-          const made = got && !gone ? heroOf(got.scene) : null;
-          const mesh = made ? ground.cityModel(kind, ring, made) : null;
-          if (mesh) house?.adopt(mesh);
-        });
+        cityAsks.push(
+          fetchModel(modelSources(m, { strong })).then((got) => {
+            const made = got && !gone ? heroOf(got.scene) : null;
+            const mesh = made ? ground.cityModel(kind, ring, made) : null;
+            if (mesh) house?.adopt(mesh);
+          }),
+        );
       }
+    Promise.allSettled(cityAsks).then(() => !gone && ground.citySettled());
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
     const field = planetField(spec);
