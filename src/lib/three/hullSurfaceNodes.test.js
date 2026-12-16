@@ -42,14 +42,15 @@ describe('hullSurfaceNodes, the twin of hullSurface', () => {
   it('teaches the paint and the casings once, as node materials on their meshes, and nothing else', () => {
     const { root, meshes } = hull();
     const before = meshes['Painted alloy'].material;
-    expect(nodes.plateHull(root)).toBe(2);
+    expect(nodes.plateHull(root)).toBe(3);
     expect(nodes.plateHull(root)).toBe(0);
     const m = meshes['Painted alloy'].material;
     expect(m.isMeshStandardNodeMaterial).toBe(true);
     expect(m.roughness).toBe(before.roughness); // (the file's own numbers, read through)
     expect(m.customProgramCacheKey()).toContain('|hullSurface');
     expect(meshes['Drive casings'].material.isNodeMaterial).toBe(true);
-    expect(meshes['Service galleries'].material.isNodeMaterial).toBeFalsy();
+    expect(meshes['Service galleries'].material.isNodeMaterial).toBe(true);
+    expect(meshes['Service galleries'].material.userData.hullSurface.uHsLayer.value).toBe(0); // (the level alone)
     expect(meshes['Warm lights'].material.isNodeMaterial).toBeFalsy();
   });
 
