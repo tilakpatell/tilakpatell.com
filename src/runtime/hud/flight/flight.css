@@ -19,12 +19,13 @@
      --sight-u is its unit: a pixel up to a 1080-tall view, the same share of the picture above it (2 px at 2160), so a
      mark is as large in the picture at 3840 wide as at 1280. --sight-line is its one stroke; --sight-ink every mark at
      rest (the accent is the map's --hot, for what is live); --sight-keel the dark edge under a line, which holds it on
-     a sunlit planet (contact, never a glow); --sight-amber a weak spot's */
+     a sunlit planet (contact, never a glow); --sight-amber a weak spot's; --sight-warn what is on you */
   --sight-u: max(1px, calc(100dvh / 1080));
   --sight-line: calc(var(--sight-u) * 1.5);
   --sight-ink: rgb(255 255 255 / 0.86);
   --sight-keel: rgb(3 4 10 / 0.7);
   --sight-amber: #ffb347;
+  --sight-warn: #ff4632; /* (what is on you: a hit's arc, a missile's mark) */
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -183,18 +184,20 @@
 @keyframes sight-settle {
   from { scale: 1.25; }
 }
-/* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring round the bracket filling clockwise as it
-   acquires, the rest of it faint; whole and white once locked. The fill comes in quarters with motion reduced
-   (frame.js), and no fill drawn off the screen (an arrow there) */
+/* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring in the sight's line, five units out from
+   the pick's mark. Acquiring: an arc of it in the ink, from the top and clockwise, as far round as the lock has come
+   (--acq; in quarters with motion reduced: frame.js), the rest of the ring faint. Locked: the ring whole, it and the
+   mark in the accent, with the sight's one glow: a lock on is the state that has it */
 :where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile]):not([data-off])::after {
   content: '';
   position: absolute;
-  inset: -7px;
+  inset: calc(var(--sight-u) * -5);
   border-radius: 50%;
-  background: conic-gradient(currentColor calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.16) 0);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  background: conic-gradient(var(--sight-ink) calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.2) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--sight-line) - 0.5px), #000 calc(100% - var(--sight-line)));
 }
-:where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
+:where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after { background: var(--hot); filter: drop-shadow(0 0 calc(var(--sight-u) * 4) var(--hot)); }
+:where(.universe-hud) .universe-lock[data-missile] { color: var(--hot); }
 /* (no ring off the screen: there the mark is the arrow at the edge, which this rule once took away with the ring) */
 /* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend four arcs (the corners
    rounded); a neutral four flat ticks at the middles of its sides, no corner at all */
@@ -337,27 +340,32 @@
 .universe-hud > span[data-off] .universe-mate-name,
 .universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
-/* where a hit came from (lane 2, slice 7): a red arc round the reticle, a quarter of a ring centred on that side (0 at
-   the top, ahead; clockwise), at the reticle (flightHud.js moves it there and turns it once a hit), fading as it goes */
+/* where a hit came from (lane 2, slice 7): one arc of line round the reticle, seventy degrees of a ring centred on
+   that side (0 at the top, ahead; clockwise), full at its middle and fading to nothing at both ends, in the red of what
+   is on you (--sight-warn: not the accent, which is your own aim's). At the reticle (flightHud.js moves it there and
+   turns it once a hit), fading as it goes. With the threats' arrows gone it is the word on a second attacker, so it is
+   twice the sight's line. Its radius is the layout's, 66 px on every screen, not the sight's unit: the warning's place,
+   the touch controls' clearance and hud-overlap-check.mjs's ring are all set by it */
 :where(.universe-hud) .universe-hitarc {
   width: 132px;
   height: 132px;
   margin: -66px 0 0 -66px;
   border-radius: 50%;
-  background: conic-gradient(from calc(var(--a, 0rad) - 45deg), rgb(255 70 50 / 0.9) 0deg 90deg, transparent 90deg);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  background: conic-gradient(from calc(var(--a, 0rad) - 35deg), transparent 0deg, var(--sight-warn) 14deg 56deg, transparent 70deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--sight-line) * 2 - 0.5px), #000 calc(100% - var(--sight-line) * 2));
   transition: opacity 0.5s ease-out;
 }
-/* a missile on you (lane 2, slice 6): a diamond where it is, pulsing, its range under it; off the screen, the arrow at
-   the edge the way it's coming from. And the warning, under the reticle, with what to do about it now */
-:where(.universe-hud) .universe-incoming { width: 16px; height: 16px; margin: -8px 0 0 -8px; color: #ff3b2f; } /* (a box of its own: the diamond, or the arrow, inside it) */
+/* a missile on you (lane 2, slice 6): a diamond of line where it is, pulsing (the one mark that does), its range under
+   it; off the screen, the chevron at the edge the way it's coming from. And the warning, under the reticle, with what
+   to do about it now */
+:where(.universe-hud) .universe-incoming { width: calc(var(--sight-u) * 12); height: calc(var(--sight-u) * 12); margin: calc(var(--sight-u) * -6) 0 0 calc(var(--sight-u) * -6); color: var(--sight-warn); } /* (a box of its own: the diamond, or the chevron, inside it) */
 :where(.universe-hud) .universe-incoming:not([data-off])::before {
   content: '';
   position: absolute;
-  inset: 1px;
-  border: 2px solid currentColor;
+  inset: var(--sight-u);
+  border: var(--sight-line) solid currentColor;
   rotate: 45deg;
-  filter: drop-shadow(0 0 4px rgb(255 59 47 / 0.7));
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
 }
 :where(.universe-hud) .universe-incoming[data-on] { animation: universe-threat 0.5s ease-in-out infinite; }
 :where(.universe-hud) .universe-incoming-dist {
