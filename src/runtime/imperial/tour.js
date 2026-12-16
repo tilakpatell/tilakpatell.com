@@ -101,7 +101,7 @@ export function create(canvas, ctx) {
   function staff() {
     const at = current && stoodAt(people, current.id);
     if (!at) return figure?.away();
-    if (figure) return figure.put(at, current.scene);
+    if (figure) return figure.put({ ...at, floor: current.floor ?? 0 }, current.scene);
     figureJob ??= createPerson(at.who).then((made) => {
       if (!active) return made?.dispose();
       figure = made;

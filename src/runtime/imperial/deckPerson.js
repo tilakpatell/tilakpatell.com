@@ -10,7 +10,8 @@
 //   stoodAt(people, room) → { who, x, z, yaw } | null   who stands in this room to be met: the one
 //     not walked, if he was left here and has a figure (pure)
 //   createPerson(who, { base }) → Promise<person | null>   null: no figure, or it would not load
-//     person: { who, root, height, put({ x, z, yaw }, scene), away(), update(dt), dispose() }
+//     person: { who, root, height, put({ x, z, yaw, floor }, scene), away(), update(dt), dispose() }
+//     (floor: where the room's deck stands in its own metres; flight control's is 9.4 m up)
 //     one figure, moved to whatever room's scene he stands in; `away` takes him out of it
 //     (before that room is freed: he is not the room's to free)
 
@@ -66,8 +67,8 @@ export async function createPerson(who, { base = import.meta.env.BASE_URL } = {}
   mixer.update(0);
   return {
     who, root, height: want,
-    put({ x, z, yaw }, scene) {
-      root.position.set(x, 0, z);
+    put({ x, z, yaw, floor = 0 }, scene) {
+      root.position.set(x, floor, z);
       root.rotation.y = facing(yaw);
       if (root.parent !== scene) scene.add(root);
     },
