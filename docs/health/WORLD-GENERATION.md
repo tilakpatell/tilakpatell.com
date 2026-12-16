@@ -68,10 +68,16 @@ Three pages hold a world, and a world passes all three. [The world audit](WORLD-
 - [ ] **Old and new at the same cameras**: orbit, 2 km, 100 m, 8 m and standing, low sun and noon, Ultra and Low, asked for by a **PICTURE REQUEST** line in the lane's comment on the coordination issue and judged by the owner.
 - [ ] **The judge has run** (`scripts/astra-judge.mjs`, its method in `docs/superpowers/evidence/astra-judge/README.md`) with no high fault.
 
+### 13. The joins, and what is streamed
+- [ ] **Bake only what a tile cannot work out alone.** A global solve that is slow at runtime (drainage, plates, a city's zones and corridors) is baked ahead of time by the site's own code into maps a planet (cube faces, hundreds of megabytes at most), committed or uploaded; everything finer is generated at runtime from the seed in a worker. No planet-wide mesh is streamed, and no map service is called at runtime (`RULES.md`). The orchestrator's checked note on the owner's streaming list (on the research branch claude/research-ships-in-other-games) holds the numbers.
+- [ ] **One set of fields at every distance.** The same height and fields drive the orbit picture, the far march, the near march and the meshes, so a ridge or a tower is the same at every band; each hand-over fades across a band, held against Ultra side by side.
+- [ ] **Meshes are hidden by the ground drawn.** What the site draws into Astra's frame (a city's buildings, the cover, the ship) is tested against Astra's own depth, in camera-relative coordinates, not against a coarser copy of the ground. (Owed by the body: today the leaves are drawn to depth in its place, `src/components/expanse/flight/hosted/depth.js`.)
+- [ ] **The same bytes everywhere.** Integer hashing and the site's own maths, with a test that a tile's id gives the same result in Node and in the browser.
+
 ## The first two worlds
 
 Coruscant (Atlas worlds I) and Gazorpazorp (the Rick and Morty lane's pilot) are the first held to this list, each answered line by line in its lane's comment and in the pull request that turns it on. A world with an art style keeps it (`RULES.md`, “Photoreal”), and passes every line here all the same: style is never a reason for a smooth scale, a painted map, a low model or a flat light.
 
 ## Who answers which line
 
-The Astra coordinator's comment on #2900 holds the table of lanes and files; in short: 1, 9 (seating), 10 and 11 the body; 2 and 3 the terrain lanes under their lead; 4 the ground up close; 5 the cover; 6 the air; 7 the weather; 8 the ground lighting; 12 every lane for its own part. A named world's lane answers the whole list for its world and asks the owning lane for each fail.
+The Astra coordinator's comment on #2900 holds the table of lanes and files; in short: 1, 9 (seating), 10 and 11 the body; 2 and 3 the terrain lanes under their lead; 4 the ground up close; 5 the cover; 6 the air; 7 the weather; 8 the ground lighting; 12 every lane for its own part; 13 the body (depth, hand-overs), the terrain lanes and Cities (what is baked). A named world's lane answers the whole list for its world and asks the owning lane for each fail.

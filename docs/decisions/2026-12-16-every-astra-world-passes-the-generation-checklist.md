@@ -10,7 +10,7 @@ The checklist could have been more lines in the world audit, or a page of its ow
 
 ## Decision
 
-`docs/health/WORLD-GENERATION.md` is the world generation checklist: twelve sections, each line a check with its measure and its bar. Every generated kind and every named world on Astra's ground passes it, and the world audit and the picture, before it is called done; the pull request that turns a world on answers it line by line; a world with a fail stays off. The bars chosen where a number was needed:
+`docs/health/WORLD-GENERATION.md` is the world generation checklist: thirteen sections (the thirteenth, the joins and what is streamed, from the orchestrator's checked note on the owner's streaming list), each line a check with its measure and its bar. Every generated kind and every named world on Astra's ground passes it, and the world audit and the picture, before it is called done; the pull request that turns a world on answers it line by line; a world with a fail stays off. The bars chosen where a number was needed:
 
 - relief at the eye: the root mean square of the height's second difference at least 2 cm over 1 m and 20 cm over 8 m on every kind (as flown it was 0.1 to 3 mm and 0.6 to 6.7 cm; with `relief` on, 1.0 to 7.2 cm and 23 cm to 1.6 m, so `relief` passes on all four kinds and the baseline fails on all);
 - the near ground: drawn against collision ground at most 0.25 m root mean square at 240 m;
