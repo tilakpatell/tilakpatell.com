@@ -63,16 +63,17 @@ export function plateOf(centre,ground,radius){
 }
 
 // The graded height at a point of a district's plate, metres, and the
-// nearest retaining wall. x is metres down the fall line from the centre.
-// Within a terrace the plate falls at min(slope, max); at each terrace's
-// upper edge a wall takes the rest, (slope - max) TERRACE high.
-export function terraced(plate,x,max_){
+// nearest retaining wall. x is metres down the fall line from the centre;
+// the steps stand at x = start + k pitch (start: where one falls). Within a
+// terrace the plate falls at min(slope, max); at each terrace's upper edge a
+// wall takes the rest, (slope - max) pitch high.
+export function terraced(plate,x,max_,pitch=TERRACE,start=0){
  const lean=min(plate.slope,max_),drop=plate.slope-lean
  if(drop<=0)return {height:plate.height-lean*x,wall:{distance:Infinity,height:0}}
- const b=floor(x/TERRACE),within=x-b*TERRACE
+ const b=floor((x-start)/pitch),edge=start+b*pitch,within=x-edge
  return {
-  height:plate.height-plate.slope*b*TERRACE-lean*within,
-  wall:{distance:min(within,TERRACE-within),height:drop*TERRACE},
+  height:plate.height-plate.slope*edge-lean*within,
+  wall:{distance:min(within,pitch-within),height:drop*pitch},
  }
 }
 
@@ -87,18 +88,46 @@ export function createCityGround(ground,district,radius,{bank=null}={}){
   if(!p){p=plateOf(d.centre,ground,radius);plates.set(d.id,p);if(plates.size>4096)plates.delete(plates.keys().next().value)}
   return p
  }
+ // With the city's street grid (district.grid: origin, a unit direction on a
+ // street crossing; p and q, unit vectors along its two axes; pitch [along
+ // p, along q] in metres; kerb, metres from a street line to its uphill
+ // kerb): the steps run along the axis nearest the fall line and stand on
+ // its street lines, at the uphill kerb, so a wall is never inside a block.
+ // Across that axis the plate leans with the land, up to plateSlopeMax.
+ function onGrid(p,d,off){
+  const {origin,pitch,kerb=0}=d.grid,[e,f]=p.frame
+  const fall=[e[0]*p.fall[0]+f[0]*p.fall[1],e[1]*p.fall[0]+f[1]*p.fall[1],e[2]*p.fall[0]+f[2]*p.fall[1]]
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  const alongP=abs(dot(d.grid.p,fall))>=abs(dot(d.grid.q,fall))
+  const raw=alongP?d.grid.p:d.grid.q,other=alongP?d.grid.q:d.grid.p,step=alongP?pitch[0]:pitch[1]
+  const sign=dot(raw,fall)<0?-1:1,axis=[raw[0]*sign,raw[1]*sign,raw[2]*sign]
+  const c=d.centre
+  // metres along the axis (downhill) from the centre, and the centre's from the origin
+  const x=radius*dot(off,axis),y=radius*dot(off,other)
+  const centreFromOrigin=radius*(dot(c,axis)-dot(origin,axis))
+  // the steps stand on street lines (origin + k pitch), at the uphill kerb
+  const start=(sign>0?kerb:-kerb)-centreFromOrigin
+  const along={height:p.height,slope:p.slope*abs(dot(axis,fall))}
+  const across=p.slope*dot(other,fall),lean=max(-d.plateSlopeMax,min(d.plateSlopeMax,across))
+  const t=terraced(along,x,d.plateSlopeMax,step,start)
+  return {height:t.height-lean*y,wall:t.wall}
+ }
  const out={height:0,plate:null,wall:{distance:Infinity,height:0},graded:false}
  return function at(direction){
   const g=ground(direction),d=district(direction)
   out.height=g;out.plate=null;out.wall={distance:Infinity,height:0};out.graded=false
   if(!d||!d.built||d.on==='trench')return out
   const p=plate(d),[e,f]=p.frame,c=d.centre
-  // metres from the centre on its tangent plane, then down the fall line
+  // metres from the centre on its tangent plane
   const z=direction[0]*c[0]+direction[1]*c[1]+direction[2]*c[2]
-  const u=radius*(direction[0]*e[0]+direction[1]*e[1]+direction[2]*e[2])/z
-  const v=radius*(direction[0]*f[0]+direction[1]*f[1]+direction[2]*f[2])/z
-  const x=u*p.fall[0]+v*p.fall[1]
-  const t=d.on==='hub'?{height:p.height,wall:{distance:Infinity,height:0}}:terraced(p,x,d.plateSlopeMax)
+  const off=[direction[0]/z-c[0],direction[1]/z-c[1],direction[2]/z-c[2]]
+  let t
+  if(d.on==='hub')t={height:p.height,wall:{distance:Infinity,height:0}}
+  else if(d.grid)t=onGrid(p,d,off)
+  else{
+   const u=radius*(off[0]*e[0]+off[1]*e[1]+off[2]*e[2]),v=radius*(off[0]*f[0]+off[1]*f[1]+off[2]*f[2])
+   t=terraced(p,u*p.fall[0]+v*p.fall[1],d.plateSlopeMax)
+  }
   // a river's floor keeps its ground; the grade eases back to it over the floor
   const keep=bank?1-smooth(.6,1.68,bank(direction)):0
   out.height=t.height+(g-t.height)*keep

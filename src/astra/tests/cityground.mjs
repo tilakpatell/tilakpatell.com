@@ -72,3 +72,24 @@ test('The plate reads the land\'s fall at the centre',()=>{
  assert.ok(Math.abs(p.fall[0]+1)<1e-6&&Math.abs(p.fall[1])<1e-6)
  assert.equal(terraced({...p,height:0},0,.05).height,0)
 })
+
+test('With the city\'s grid, every wall stands at a street\'s uphill kerb, never inside a block',()=>{
+ const s=.2,max=.05,pitch=128,kerb=6,ground=tilted(s)
+ // a grid turned 20 degrees off the fall line, a street crossing 37 m down and 15 m across from the centre
+ const turn=20*Math.PI/180,p=norm(e.map((v,i)=>Math.cos(turn)*v+Math.sin(turn)*f[i])),q=norm(f.map((v,i)=>Math.cos(turn)*v-Math.sin(turn)*e[i]))
+ const origin=at(-37,15)
+ const g=createCityGround(ground,district({plateSlopeMax:max,grid:{origin,p,q,pitch:[pitch,90],kerb}}),R)
+ // walk down the grid's p axis (toward -p, the downhill side) through the origin, finding the walls
+ const along=k=>{const d=norm(origin.map((v,i)=>v-p[i]*k/R));return g(d)}
+ const walls=[]
+ let prev=along(-200).height
+ for(let k=-199.5;k<=4*pitch;k+=.5){const h=along(k).height;if(prev-h>2)walls.push(k);prev=h}
+ assert.ok(walls.length>=4,walls.length)
+ for(const k of walls){
+  // a wall between k-0.5 and k: at a street line's uphill kerb, kerb metres uphill of the line (k = n pitch)
+  const n=Math.round((k+kerb)/pitch)
+  assert.ok(Math.abs(k-.25-(n*pitch-kerb))<=.5,`a wall at ${k} m, the kerb at ${n*pitch-kerb} m`)
+ }
+ const step=along(walls[1]-.75).height-along(walls[1]+.25).height
+ assert.ok(Math.abs(step-(s*Math.cos(turn)-max)*pitch)<1.5,`wall ${step}`)
+})
