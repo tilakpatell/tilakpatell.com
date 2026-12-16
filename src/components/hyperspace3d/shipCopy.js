@@ -130,10 +130,12 @@ const BANK_UNIFORM = /^uBank/;
 // taught the same: the page's glow on the copy's nozzles, by the same shader.
 // A clone loses the bank's mark (not enumerable): it is put back, and the copy's
 // own bank (copyShip's bank.copy) then gives it uniforms of its own.
-function keepBank(m, out) {
+// (`twin`: a classic twin, made fresh with no patch of the page's, is taught; a clone as the page draws it keeps
+// the page's teaching and is given its mark back)
+function keepBank(m, out, twin) {
   const t = taughtNozzles(m);
   if (!t || !out) return out;
-  if (out.onBeforeCompile === PLAIN_BEFORE) teachNozzles(out, t.uniforms, t.count, t.frame, { parts: t.parts });
+  if (twin) teachNozzles(out, t.uniforms, t.count, t.frame, { parts: t.parts });
   else Object.defineProperty(out.userData, 'engineBank', { value: t, enumerable: false, configurable: true });
   return out;
 }
@@ -250,7 +252,10 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
   root.traverse((o) => {
     if (!o.isMesh) return;
     const own = (m) => {
-      if (!made.has(m)) made.set(m, keepBank(m, same ? (sameMaterial(m, kept) ?? (m?.userData?.ink ? null : ownMaterial(m, pictures, metal))) : ownMaterial(m, pictures, metal)));
+      if (!made.has(m)) {
+        const asDrawn = same ? sameMaterial(m, kept) : null;
+        made.set(m, keepBank(m, asDrawn ?? (same && m?.userData?.ink ? null : ownMaterial(m, pictures, metal)), !asDrawn));
+      }
       return made.get(m);
     };
     const mats = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
