@@ -163,7 +163,9 @@ function crater(x,y,z,scale,seed,c=2) {
 }
 
 // The measured Earth surface is shared with the planet renderer.
-export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide=0,dry=false,regional=false) {
+// footprint: metres one sample stands for (a map's texel, a coarse leaf's step). Relief under two of them
+// fades out, as it does under a pixel in the shader; 0 asks for the ground itself.
+export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide=0,dry=false,regional=false,footprint=0) {
   if(kind===3 || kind===4 || kind===5 || kind===7) return 0
   bake()
   const l=Math.hypot(direction.x,direction.y,direction.z)
@@ -241,7 +243,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
   if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint).h/(radiusKm*1000)
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
@@ -286,13 +288,13 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0) {
   const zr=base/H,m=radiusKm*1000
   const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
   character.amp*=smooth(.072,1.68,groundBank)
   // Elevation 'dunes': the world's share of sand sea (dunes.js), which relief.js lays on its flat provinces.
   character.sand=sand
-  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z]),character}
+  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z],footprint),character}
 }
 function baseHeight(n,o,tide) {
   plain++

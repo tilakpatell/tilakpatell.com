@@ -229,7 +229,8 @@ export function bakeOrbitStrip(spec, { width, height, start, rows, skinReady = f
       const index = (j - top) * width + i;
       const k = offset + i;
       if (spec.hosted) {
-        heights[index] = heightOn(spec.hosted, dirOfUv(u, v));
+        // (a texel's own width at the equator: relief finer than the map can show would only alias into it)
+        heights[index] = heightOn(spec.hosted, dirOfUv(u, v), (Math.PI * spec.hosted.radiusKm * 1000) / height);
       } else if (wraps) {
         const g = land.groundAt(dirOfUv(u, v), north);
         heights[index] = g.h;
