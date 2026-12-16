@@ -58,12 +58,12 @@ export const LAMPS = Object.freeze([
 // the fittings that are models: Sketchfab, CC Attribution, credited in public/cc0/README.md; each stood on the floor
 // at `at`, turned `turn` about the up axis (its front, +z in the file, to the aisle)
 export const FITTINGS = Object.freeze([
-  { id: 'fridge', file: 'models/universe/aboard/rv-fridge.glb', at: [1.15 - 0.3, 0, 3.15], turn: -Math.PI / 2 },
-  { id: 'sofa', file: 'models/universe/aboard/rv-sofa.glb', at: [-1.15 + 0.33, 0, 2.75], turn: Math.PI / 2 },
+  { id: 'fridge', file: '/models/universe/aboard/rv-fridge.glb', at: [1.15 - 0.3, 0, 3.15], turn: -Math.PI / 2 },
+  { id: 'sofa', file: '/models/universe/aboard/rv-sofa.glb', at: [-1.15 + 0.33, 0, 2.75], turn: Math.PI / 2 },
 ]);
 async function loadFitting(f) {
   try {
-    const gltf = await gltfLoader().loadAsync(`${import.meta.env.BASE_URL}${f.file}`);
+    const gltf = await gltfLoader().loadAsync(`${import.meta.env.BASE_URL}${f.file.slice(1)}`);
     const o = gltf.scene;
     o.rotation.y = f.turn;
     o.position.set(...f.at);
