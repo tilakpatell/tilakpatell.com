@@ -21,12 +21,13 @@
 // TERRAIN_ELEVATIONS so terrainVersion() names the ground a save stands on.
 // 'variants' changes no picture: the ground program compiled for one world's kind and one level's
 // quality (render.js's variant), so a world builds only the shader it draws.
-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes'])
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','streams'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
 // 'dunes' lays wind-blown sand over the relief of a dry world's flat provinces (relief.js); it rides the
 // relief's lattices, so it does nothing without 'relief'.
-export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes']
+// 'streams' cuts the levels of drainage below the network's (streams.js) into a wet world's land.
+export const TERRAIN_ELEVATIONS=['plates','relief','drainage','dunes','streams']
 const on=Object.create(null)
 for(const name of ELEVATIONS)on[name]=false
 function names(value){

@@ -51,8 +51,11 @@ const BREACH=1
 // Cells drained where a channel starts (its head), and the most cells upstream
 // a node's basin is followed through.
 const HEAD=4,HELD=400,STEPS_OUT=24
-// How far from its channel a valley reaches, in cells of its level.
-const REACH=1.1
+// How far from its channel a valley reaches, in cells of its level. A reach
+// that starts outside the 5 x 5 cells searched has its chord 1.15 cells off
+// at least, and its bends 0.29 cells at most (0.12 of a diagonal reach of
+// 2.4 cells), so it stays 0.86 cells away: past REACH.
+const REACH=.8
 
 function faceOf(x,y,z){
  const ax=abs(x),ay=abs(y),az=abs(z)
@@ -179,9 +182,8 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
   out.depth=0;out.bank=4;out.distance=0;out.width=0
   const F=LEVELS[k],s=spacing[k]
   const c=cellOf(F,x,y,z,{f:0,i:0,j:0}),centre=node(k,c.f,c.i,c.j)
-  let surface=Infinity,cap=0,bank=4,dist=0,wid=0,near=Infinity,zone=0
-  // Every reach that starts within two cells: one that starts further off
-  // stays more than 1.15 cells away, past where a valley reaches (REACH).
+  let surface=Infinity,raise=0,bank=4,dist=0,wid=0
+  // Every reach that starts within two cells (REACH says why that is enough).
   for(let t=0;t<25;t++){
    const n=t===12?centre:offset(centre,t%5-2,(t/5|0)-2),r=receiver(n)
    if(!r)continue
@@ -190,10 +192,14 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
    const e2=ex*ex+ey*ey+ez*ez,raw=(px*ex+py*ey+pz*ez)/e2,u=min(1,max(0,raw)),L=sqrt(e2)*radius
    let sx=P[1]*ez-P[2]*ey,sy=P[2]*ex-P[0]*ez,sz=P[0]*ey-P[1]*ex
    const sl=hypot(sx,sy,sz);sx/=sl;sy/=sl;sz/=sl
-   const bend=L*u*(1-u)*(.5*(2*n.bend-1)+.25*sin(2*PI*(2*u+n.wave)))
+   // A bend the length of the reach and a wave of half that, both nothing at
+   // the nodes and together at most 0.12 of the reach off its chord.
+   const bend=L*u*(1-u)*(.32*(2*n.bend-1)+.16*sin(2*PI*(2*u+n.wave)))
    const across=(px*sx+py*sy+pz*sz)*radius-bend,beyond=(raw-u)*L
    const d=hypot(across,beyond)
-   const wa=water(n),wb=min(wa,water(r)),bed=wa+(wb-wa)*u
+   // A bed falls no faster than its level's walls stand: where the stream it
+   // joins runs much lower, it hangs, and that stream's valley makes the join.
+   const wa=water(n),wb=max(min(wa,water(r)),wa-WALL[k]*L),bed=wa+(wb-wa)*u
    // Drained area in km2: the cells upstream, one ring of them.
    const area=drained(n)*(s/1000)**2
    const width=1.2*sqrt(area),plain=6*width+.04*s
@@ -205,33 +211,35 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
    const wall=max(WALL[k]*rugged,2.6*inc/s)*(.6+.8*rugged)
    const off=max(0,d-.5*width)
    if(d>REACH*s)continue
-   // The valley eases back to the ground from 0.6 of REACH, and ends there.
-   let fl=bed+.01*min(off,plain)+wall*max(0,off-plain)
-   fl+=smooth(.6*REACH*s,REACH*s,d)*max(0,g-fl)
-   if(fl<surface){surface=fl;cap=1.6*(n.ground-bed)+1}
-   if(off<near){near=off;zone=plain}
+   // Never deeper than the stream can cut, a reach at a time, nor than its
+   // walls climb by 0.4 of REACH (deeper is a coarser level's); then the
+   // valley eases back to the ground from 0.4 of REACH, and ends at REACH.
+   const cap=min(1.6*(n.ground-bed)+1,wall*.4*REACH*s)
+   let fl=max(bed+.01*min(off,plain)+wall*max(0,off-plain),g-cap)
+   fl+=smooth(.4*REACH*s,REACH*s,d)*max(0,g-fl)
+   surface=min(surface,fl)
+   // Inside a channel and its floor, ground below the bed is filled to it.
+   raise=max(raise,(1-smooth(.6*plain,plain,off))*min(cap,max(0,fl-g)))
    const e=1.68*(d-.5*width)/plain
    if(e<bank){bank=e;dist=d;wid=width}
   }
-  // Ground above the valleys is cut to them (never deeper than the stream can
-  // cut); inside a channel and its floor, ground below the bed is filled to
-  // it, as a river's sediment fills the hollows it runs over.
-  let best=0
-  if(surface<Infinity){
-   const cutTo=max(surface,g-cap)
-   const fill=1-smooth(.6*zone,zone,near)
-   best=g>cutTo?g-cutTo:-fill*min(cutTo-g,cap)
-  }
+  // Ground above the valleys is cut to them; ground below a channel's bed
+  // is filled toward it, as a river's sediment fills the hollows it runs
+  // over, never above the lowest valley floor there. Each part is a min or a
+  // max of what every reach asks, so the ground stays whole.
+  const best=surface<g?g-surface:-min(raise,surface-g)
   out.depth=best;out.bank=bank;out.distance=dist;out.width=wid
   return out
  }
  const result={depth:0,bank:4,distance:0,width:0}
  // Every level's cut at a direction whose ground is g metres: the depth in
  // all, and the bank of the nearest channel of any level.
- function cut(x,y,z,g){
+ // upto: the levels to cut (fewer where a sample stands for more ground than
+ // a finer level's spacing).
+ function cut(x,y,z,g,upto=LEVELS.length){
   result.depth=0;result.bank=4;result.distance=0;result.width=0
   let h=g
-  for(let k=0;k<LEVELS.length&&h>sea;k++){
+  for(let k=0;k<upto&&h>sea;k++){
    const c=cutLevel(k,x,y,z,h)
    h-=c.depth
    if(c.bank<result.bank){result.bank=c.bank;result.distance=c.distance;result.width=c.width}
