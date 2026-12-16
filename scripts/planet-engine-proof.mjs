@@ -12,7 +12,8 @@
 // Writes to OUT (the proof job's folder; lab/planet-engine-proof/<world> by
 // hand): <world>.<angle>.<level>.<old|new>.png, and result.json: for every
 // picture its spot, whether the engine's stream had settled, its frame time
-// (median of FRAMES frames, the chip made to finish each), draw calls,
+// (median of FRAMES frames: the wall time to a one-pixel read, and a timer
+// query's GPU time where the browser has one), draw calls,
 // triangles, the engine's chunks, and the bar's measures (#3001, 7774508180:
 // luminance's darkest 1%, median, brightest 1%, spread, mean |Laplacian| at
 // 1400 px wide). The new side's frame is Astra's frame with the engine's
