@@ -572,6 +572,8 @@ export function createRocks(T,texture){
   }
   gl.render(scene,cam)
  }
- return {draw}
+ // (the scene and the camera it was last drawn with, read-only: the weather's cover map draws them from above, as
+ // it draws grove.js's)
+ return {draw,scene,cam}
 }
 
