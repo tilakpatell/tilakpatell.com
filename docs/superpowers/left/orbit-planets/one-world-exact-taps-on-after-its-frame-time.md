@@ -1,0 +1,3 @@
+# One world: exact-taps on, after its frame time
+
+For the one-world lane and the Astra coordinator. `exact-taps` (`src/astra/elevate.js`) is defined off, as every new switch is. Each of its reads takes four texel fetches where the filter took one, in the march's inner loop. Asked for: the frame time of a hosted flight at Ultra and Low on the owner's RTX 5090 with and without it, and `node scripts/astra-same-place.mjs --gpu` there (the GPU's own filter, nothing simulated), posted as a RUN and a PICTURE on #3001. Then the coordinator adds it to `ELEVATE` in `src/lib/space/astraSwitches.js` (no ground version: no CPU height moves), and `worldPrint.test.js`'s `PRINTED_WITH` with it.
