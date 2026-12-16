@@ -1,6 +1,6 @@
 # Gazorpazorp on Astra: what is left
 
-Gazorpazorp is the Rick and Morty lane's one pilot world (the owner, 2026-12-16: "perfect one world fully with fully generating world that has dynamic stuff like the other generated worlds with everything BUT is also AAA photorealistic and not cartoony (it's like the hangar and star destroyer hull)"). The other nine stay off until it is right. Its bar is `docs/health/GRAPHICS.md`.
+Gazorpazorp is the Rick and Morty lane's one pilot world (the owner, 2026-12-16: "perfect one world fully with fully generating world that has dynamic stuff like the other generated worlds with everything BUT is also AAA photorealistic and not cartoony (it's like the hangar and star destroyer hull)"). The other nine stay off until it is right. Its bar is the owner's graphics standard (GRAPHICS.md, on branch claude/intelligent-albattani-dzvnwq until it lands).
 
 ## The recipe so far, in order
 
@@ -9,7 +9,7 @@ Gazorpazorp is the Rick and Morty lane's one pilot world (the owner, 2026-12-16:
 3. **Its places dressed with its own things**, never generic kit or another world's (#2961): the owner's models by their file (`landmarkTables.js`'s `glb` rows), the walkable site's rocks and plants.
 4. **The judge on it** (#2986): a styled world's colour is listed as `style`, not counted high (the owner's ruling); every other measure holds it to the photographs.
 5. **The ground layered by cause**, as any of Astra's worlds of its kind: the style sets the mineral colour, the air and the haze, never a simplified three-material table.
-6. **Every model a photograph of itself**: a model with a colour map alone (one roughness, no relief) and flat cartoon colours is retextured from its own mesh and UVs by Meshy (`scripts/meshy-rm-worlds.mjs`, 10 credits each), its colours kept as faded paint on real stone and metal; the owner's file is kept beside it. Baking maps from a cartoon colour map only outlines its patches: it is not enough.
+6. **Every model a photograph of itself**: a model with a colour map alone (one roughness, no relief) and flat cartoon colours is retextured from its own mesh and UVs by Meshy (the meshy-rm-worlds script of branch claude/rm-gazorpazorp-maps, 10 credits each), its colours kept as faded paint on real stone and metal; the owner's file is kept beside it. Baking maps from a cartoon colour map only outlines its patches: it is not enough.
 
 ## What is left
 
