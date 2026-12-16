@@ -3,14 +3,17 @@
 // sizes. Each grid is filled from its edge and its sea first (a priority
 // flood), as a hydrologist conditions a DEM; a hollow is land the fill raises
 // by more than 2% of a cell, and the flow that θ is fitted on runs on the
-// filled surface.
+// filled surface. θ is fitted where at least AMIN m2 drain (default 0.01
+// km2), the channel regime. A grid resolves a level of streams.js at an
+// eighth of its spacing: CELLS=5,40,320 for the levels of an Earth-sized
+// world.
 //   ASTRA_ELEVATE=relief,drainage node scripts/terrain-water-measure.mjs [world] [n]
 // Real wet land (SRTM, 3DEP): almost no closed pits once lakes are counted,
 // and slope falling with drained area as S = k A^-θ, θ 0.35 to 0.6.
 globalThis.__ASTRA_ELEVATE__=process.env.ASTRA_ELEVATE||''
 const {terrainHeight}=await import('../src/astra/terrain.js')
 const {lookup}=await import('../src/astra/expedition.js')
-const id=process.argv[2]||'u1:mw:0:2',N=+(process.argv[3]||128)
+const id=process.argv[2]||'u1:mw:0:2',N=+(process.argv[3]||128),AMIN=+(process.env.AMIN||1e4)
 const w=lookup(id),R=w.r*1000
 // STREAMS=1: the ground with streams.js's levels cut into it, as a candidate.
 const raw=d=>terrainHeight({x:d[0],y:d[1],z:d[2]},1,w.seed,w.r,false,w.eq,0,true)*R
@@ -72,7 +75,9 @@ function analyse(H,cell){
  // Slope–area: log-binned medians of slope against area, fit θ.
  const bins=new Map()
  for(let k=0;k<N*N;k++)if(rec[k]>=0&&slope[k]>0){const b=Math.floor(Math.log2(acc[k]));if(!bins.has(b))bins.set(b,[]);bins.get(b).push(slope[k])}
- const pts=[...bins].filter(([,v])=>v.length>=20).map(([b,v])=>{v.sort((x,y)=>x-y);return [b*Math.LN2+Math.log(cell*cell),Math.log(v[v.length>>1])]})
+ // Only the channel regime: S ∝ A^-θ holds above about 0.01 km2 drained;
+ // below it, on hillslopes, slope grows with area on real land too.
+ const pts=[...bins].filter(([b,v])=>v.length>=20&&2**b*cell*cell>=AMIN).map(([b,v])=>{v.sort((x,y)=>x-y);return [b*Math.LN2+Math.log(cell*cell),Math.log(v[v.length>>1])]})
  let theta=NaN
  if(pts.length>=3){const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length,my=pts.reduce((s,p)=>s+p[1],0)/pts.length;let sxy=0,sxx=0;for(const [x,y] of pts){sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2};theta=-sxy/sxx}
  const maxAcc=Math.max(...acc)
@@ -82,7 +87,7 @@ const S=sites(+(process.env.SITES||6))
 const t0=performance.now()
 console.log(`world ${id} (${w.name}, r ${w.r} km), switches [${globalThis.__ASTRA_ELEVATE__}]${process.env.STREAMS?' + streams':''}, ${N}² cells, ${S.length} sites`)
 console.log('cell | land cells | land in hollows deeper than 2% of a cell | θ in S∝A^-θ | largest catchment, cells')
-for(const cell of [2000,200,20]){
+for(const cell of (process.env.CELLS||'2000,200,20').split(',').map(Number)){
  let land=0,pit=0,th=[],big=0
  for(const c of S){const r=analyse(grid(c,cell),cell);land+=r.land;pit+=r.pitShare*r.land;if(!isNaN(r.theta))th.push(r.theta);big=Math.max(big,r.longest)}
  th.sort((a,b)=>a-b)

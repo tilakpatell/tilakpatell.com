@@ -56,6 +56,11 @@ const HEAD=4,HELD=400,STEPS_OUT=24
 // at least, and its bends 0.29 cells at most (0.12 of a diagonal reach of
 // 2.4 cells), so it stays 0.86 cells away: past REACH.
 const REACH=.8
+// A river's slope against its drained area in km2, S = KS A^-THETA (Flint's
+// law; THETA 0.45 the usual concavity of real rivers), at most SMAX; KS puts
+// a 40 m level's channel head (0.0064 km2) at 0.25 and a square kilometre at
+// 0.026.
+const KS=.026,THETA=.45,SMAX=.5
 
 function faceOf(x,y,z){
  const ax=abs(x),ay=abs(y),az=abs(z)
@@ -92,15 +97,19 @@ function smooth(a,b,x){const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 // ground the levels cut (with drainage.js's network, without relief); radius
 // in metres; level the sea in metres. The nodes asked for are remembered, up
 // to `held` a level, so a grid or a walk pays for each node once.
-export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
+export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={}){
  const memo=LEVELS.map(()=>new Map())
  const scratch=[0,0,0],cc={f:0,i:0,j:0}
  // The spacing of a level in metres, and its depth and wall scales.
  const spacing=LEVELS.map(F=>PI*.5*radius/F)
  // The ground at a direction with levels below `upto` cut.
+ // The ground at a direction with levels below `upto` cut, and the bank of
+ // the nearest channel among them (and the network's, when `bank` says it).
+ let parentBank=4
  function groundAt(x,y,z,upto){
   let g=ground(x,y,z)
-  for(let k=0;k<upto&&g>sea;k++)g-=cutLevel(k,x,y,z,g).depth
+  parentBank=bank?bank():4
+  for(let k=0;k<upto&&g>sea;k++){const c=cutLevel(k,x,y,z,g);g-=c.depth;parentBank=min(parentBank,c.bank)}
   return g
  }
  function node(k,f,i,j){
@@ -109,7 +118,7 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
   if(n)return n
   const a=((i+.15+.7*hash(key,k,seed,1))/F)*2-1,b=((j+.15+.7*hash(key,k,seed,2))/F)*2-1
   const d=direction(f,a,b,[0,0,0])
-  n={k,f,i,j,key,d,ground:groundAt(d[0],d[1],d[2],k),to:undefined,water:undefined,acc:0,bend:Math.fround(hash(key,k,seed,3))}
+  n={k,f,i,j,key,d,ground:groundAt(d[0],d[1],d[2],k),parent:parentBank,to:undefined,water:undefined,acc:0,bend:Math.fround(hash(key,k,seed,3))}
   n.wave=fract(Math.fround(n.bend*7919))
   if(m.size>=held)m.clear()
   m.set(key,n)
@@ -170,14 +179,32 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
   const a=drained(n)
   return incision(n)*smooth(HEAD-1,HEAD+2,a)*(a/HEAD)**.3
  }
- // The node's water: its cut under its ground, never above the water of a
- // node that drains into it.
- function water(n,depth=0){
+ // Where a stream's profile starts: at the sea, in a hollow it cannot leave,
+ // or on the floor of a coarser channel (the river it joins). A chain is
+ // walked to its end once and remembered, so its profile is the same
+ // wherever it is first asked for.
+ const ends=n=>n.ground<=sea||!receiver(n)||n.parent<1
+ // The node's water. At an end, one minimum cut under its ground. Above it,
+ // the bed rises from its receiver's water at the slope a river keeps where
+ // erosion balances uplift (S = KS A^-THETA, A in km2): steep at a channel's
+ // head, gentle downstream, a concave profile. Never higher than a minimum
+ // cut under its own ground, so where the ground rises faster than that
+ // the valley deepens upstream; never lower than its receiver's water, so a
+ // hollow fills to the rim it spills over.
+ function water(n){
   if(n.water!==undefined)return n.water
-  let w=n.ground-cutBy(n)
-  if(depth<HELD)for(let s=0;s<8;s++){const m=neighbour(n,s);if(receiver(m)===n)w=min(w,water(m,depth+1))}
-  if(n.ground<=sea)w=sea
-  return n.water=max(sea,w)
+  const chain=[]
+  let at=n
+  while(at.water===undefined){chain.push(at);if(ends(at)||chain.length>4096)break;at=receiver(at)}
+  for(let i=chain.length-1;i>=0;i--){
+   const m=chain[i],own=max(sea,m.ground-cutBy(m))
+   const r=ends(m)?null:receiver(m)
+   if(!r||r.water===undefined){m.water=m.ground<=sea?sea:own;continue}
+   const L=hypot(r.d[0]-m.d[0],r.d[1]-m.d[1],r.d[2]-m.d[2])*radius
+   const A=drained(m)*(spacing[m.k]/1000)**2
+   m.water=max(r.water,min(own,r.water+min(SMAX,KS*A**-THETA)*L))
+  }
+  return n.water
  }
  const out={depth:0,bank:4,distance:0,width:0}
  // The cut of level k at a direction whose ground (with coarser levels cut)
@@ -210,14 +237,17 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
    if(inc<=0)continue
    const rugged=smooth(0,1,(n.ground-sea)/(40*s**.5))
    // Walls that reach the divide: the valley's side rises one incision over
-   // half the spacing at least, steeper on rugged ground.
-   const wall=max(WALL[k]*rugged,2.6*inc/s)*(.6+.8*rugged)
+   // half the spacing at least, steeper on rugged ground,
+   // and steep enough, up to 45 degrees, to climb out of the bed by 0.4 of
+   // REACH, where the valley starts to ease back into the ground.
+   const deep=n.ground-bed+1
+   const wall=min(1,max(max(WALL[k]*rugged,2.6*inc/s)*(.6+.8*rugged),deep/(.4*REACH*s)))
    const off=max(0,d-.5*width)
    if(d>REACH*s)continue
    // Never deeper than the stream can cut, a reach at a time, nor than its
    // walls climb by 0.4 of REACH (deeper is a coarser level's); then the
    // valley eases back to the ground from 0.4 of REACH, and ends at REACH.
-   const cap=min(1.6*(n.ground-bed)+1,wall*.4*REACH*s)
+   const cap=min(1.6*deep-.6,wall*.4*REACH*s)
    let fl=max(bed+.01*min(off,plain)+wall*max(0,off-plain),g-cap)
    fl+=smooth(.4*REACH*s,REACH*s,d)*max(0,g-fl)
    surface=min(surface,fl)
@@ -282,7 +312,7 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000}={}){
   }
   return {data,W,frames}
  }
- return {cut,window,spacing,node,receiver,water,drained,levels:LEVELS.length}
+ return {cut,window,spacing,node,receiver,water,drained,ends,levels:LEVELS.length}
 }
 const gl=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 // The shader's twin of cut(), reading window()'s table from uStreams. The
@@ -332,10 +362,11 @@ vec4 trStreams(vec3 n,float g,float radius){
       float wa=A.z,wb=max(min(wa,Rn.z),wa-stWall[k]*L),bed=wa+(wb-wa)*u;
       float width=B.z,plain=6.*width+.04*s,inc=B.y;
       float rugged=smoothstep(0.,1.,A.w/(40.*sqrt(s)));
-      float wall=max(stWall[k]*rugged,2.6*inc/s)*(.6+.8*rugged);
+      float deep=A.w-bed+1.;
+      float wall=min(1.,max(max(stWall[k]*rugged,2.6*inc/s)*(.6+.8*rugged),deep/(${gl(.4*REACH)}*s)));
       float off=max(0.,d-.5*width);
       if(d>${gl(REACH)}*s)continue;
-      float cap=min(1.6*(A.w-bed)+1.,wall*${gl(.4*REACH)}*s);
+      float cap=min(1.6*deep-.6,wall*${gl(.4*REACH)}*s);
       float fl=max(bed+.01*min(off,plain)+wall*max(0.,off-plain),h-cap);
       fl+=smoothstep(${gl(.4*REACH)}*s,${gl(REACH)}*s,d)*max(0.,h-fl);
       surface=min(surface,fl);
