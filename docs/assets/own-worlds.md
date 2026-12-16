@@ -26,3 +26,16 @@ Theme: a world of ice-cutters. One set of materials through everything: sawn blu
 | `atlas-kelvane-ice-forms` | ice formations, scanned at Ice Castles, New York (335,490 triangles at source) | [Ice Castles NY, Ice Formations](https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be) | Katie Alois (kalois) | CC BY 4.0 |
 
 Looked at and not used: “Svalbard Ausfonna Glacier Wall” by Sircher (CC BY 4.0). It is a thin sheet, the glacier’s top with a strip of its front and nothing under it, and stood on level ice it reads as slabs floating over the ground.
+
+## Tessarim (desert)
+
+Theme: the valley of a vanished people who measured the sky. Iron-red sandstone with desert varnish, pale sand in every joint, old bronze gone brown and green. Its row is `named/tessarim.js`, off. Each of its three places is laid out by hand (`COURT`, `RING`, `CAIRNS`): the sundial ringed by four roofless colonnades, the fallen observatory between three more, and the boulder heaps of the Cairns. The sundial and the observatory were made for it (70 credits); the colonnades and the boulders are credited Sketchfab models, chosen when the account's Meshy credits had run out.
+
+| file | what | source | author | licence |
+| --- | --- | --- | --- | --- |
+| `atlas-tessarim-gnomon` | a colossal stone sundial, its gnomon a leaning blade of sandstone on a carved dial floor | Meshy task `01a27d92-113a-7134-956a-602dc7ae8fe8` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-tessarim-ring` | a ruined stepped observatory with its bronze armillary ring fallen against the steps | Meshy task `01a27d92-2685-70a1-842e-a79320231563` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-tessarim-colonnade` | a colonnade on a stepped platform, its roof long gone (125,068 triangles at source) | [Egyptian Ruins](https://sketchfab.com/3d-models/egyptian-ruins-9a780c7a62fb438fa6fdbdfcfc38a484) | local.yany | CC BY 4.0 |
+| `atlas-tessarim-outcrop` | a heap of weathered boulders on sand, scanned | [Rocks 3D scan](https://sketchfab.com/3d-models/rocks-3d-scan-b9220720cec942fd870fd9c8af9c1494) | hermes3 | CC BY 4.0 |
+
+Looked at and not used: a rock formation scanned in the Judean Desert, whose description gives CC BY-NC-SA though its licence field says CC BY (the stricter is kept, and the site takes no non-commercial or share-alike model); a red rock pile scanned with its white ground card; columns with lotus capitals, too plainly of one real people.

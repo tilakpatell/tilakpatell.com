@@ -8902,6 +8902,26 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
+  "gen3d/atlas-tessarim-gnomon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "name": "a colossal stone sundial, its gnomon a leaning blade of sandstone, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-ring": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-2685-70a1-842e-a79320231563",
+    "name": "a ruined stepped observatory with its bronze ring fallen, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
   "gen3d/crew-admiral-piett": {
     "source": "https://www.meshy.ai",
     "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
@@ -9004,5 +9024,25 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "gen3d/atlas-tessarim-colonnade": {
+    "source": "https://sketchfab.com/3d-models/egyptian-ruins-9a780c7a62fb438fa6fdbdfcfc38a484",
+    "id": "9a780c7a62fb438fa6fdbdfcfc38a484",
+    "name": "a colonnade on a stepped platform, its roof long gone (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "local.yany"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-tessarim-outcrop": {
+    "source": "https://sketchfab.com/3d-models/rocks-3d-scan-b9220720cec942fd870fd9c8af9c1494",
+    "id": "b9220720cec942fd870fd9c8af9c1494",
+    "name": "a heap of weathered boulders on sand (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "hermes3"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
   }
 }

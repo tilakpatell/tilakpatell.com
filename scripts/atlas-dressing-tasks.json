@@ -43,5 +43,15 @@
     "task": "01a27da9-394d-7469-8e20-1fd4ba7b6e0c",
     "asked": "2026-12-16",
     "credits": 35
+  },
+  "tessarim-gnomon": {
+    "task": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "tessarim-ring": {
+    "task": "01a27d92-2685-70a1-842e-a79320231563",
+    "asked": "2026-12-16",
+    "credits": 35
   }
 }
