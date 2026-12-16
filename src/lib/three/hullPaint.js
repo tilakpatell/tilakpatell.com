@@ -20,7 +20,10 @@ export const SURFACE = Object.freeze({
   plateDepth: 0.1, // ±5 % plate to plate
   grime: 0.16, // the most the grime takes
   rough: [0.14, 0.06], // a field's and a plate's own roughness, about the map's
-  names: /^(Painted alloy|Drive casings)$/,
+  names: /^(Painted alloy|Drive casings)$/, // the whole layer: level, fields, plates, grime, marks
+  // the level alone: the galleries' boxes are instanced, so the fields (laid out in the hull's metres) are not drawn
+  // on them, but they keep his paint's level beside the plating, as in his viewer, not two stops under it
+  level: /^(Painted alloy|Drive casings|Service galleries)$/,
 });
 
 export const fieldTone = (h, depth = SURFACE.fieldDepth) => 1 + depth * (h - 0.5);
