@@ -296,7 +296,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
       let handled = true;
       if ((e.key === ' ' || e.code === 'Space') && !other) launch();
       else if (e.key === 'Escape') skip({ out: true });
-      else if (/^[1-4]$/.test(e.key)) pick(VEHICLES[Number(e.key) - 1].id);
+      else if (/^[1-5]$/.test(e.key)) pick(VEHICLES[Number(e.key) - 1].id);
       else if (!inPicker && e.key === 'ArrowLeft') ctl.current?.nudge(-1, 0);
       else if (!inPicker && e.key === 'ArrowRight') ctl.current?.nudge(1, 0);
       else if (e.key === 'ArrowUp') ctl.current?.nudge(0, -1);
