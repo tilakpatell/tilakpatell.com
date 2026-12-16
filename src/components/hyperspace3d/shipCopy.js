@@ -33,7 +33,8 @@
 // ownMaterial(m, pictures, metal) → a classic twin | null
 
 import * as THREE from 'three';
-import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on a Star Destroyer's own hull)
+import { bankOf } from '../../lib/three/engineBank'; // (the engines' bank: the ship's own, copied with it; and lightImperial's on a Star Destroyer's hull)
+import { taughtNozzles, teachNozzles } from '../../lib/three/nozzleGlow';
 import { lightImperial } from '../../lib/three/imperial';
 import { rampOn } from '../../lib/three/picture';
 
@@ -123,6 +124,21 @@ export function ownMaterial(m, pictures = new Map(), metal = METAL) {
 }
 
 const PLAIN_BEFORE = THREE.Material.prototype.onBeforeCompile;
+const BANK_UNIFORM = /^uBank/;
+
+// A material the page's engines' bank taught (lib/three/engineBank.js), its copy
+// taught the same: the page's glow on the copy's nozzles, by the same shader.
+// A clone loses the bank's mark (not enumerable): it is put back, and the copy's
+// own bank (copyShip's bank.copy) then gives it uniforms of its own.
+// (`twin`: a classic twin, made fresh with no patch of the page's, is taught; a clone as the page draws it keeps
+// the page's teaching and is given its mark back)
+function keepBank(m, out, twin) {
+  const t = taughtNozzles(m);
+  if (!t || !out) return out;
+  if (twin) teachNozzles(out, t.uniforms, t.count, t.frame, { parts: t.parts });
+  else Object.defineProperty(out.userData, 'engineBank', { value: t, enumerable: false, configurable: true });
+  return out;
+}
 
 // a uniform a page’s patch brings, as the copy’s own: its value as the page
 // last set it, one copy for every material that shares it
@@ -154,7 +170,8 @@ function sameMaterial(m, kept) {
       const had = new Set(Object.keys(shader.uniforms));
       before.call(this, shader, renderer);
       for (const name of Object.keys(shader.uniforms)) {
-        if (had.has(name)) continue;
+        // (the engines' bank's are the copy's own bank's, live: set by its own material, engineBank.js's copy)
+        if (had.has(name) || BANK_UNIFORM.test(name)) continue;
         const fresh = !kept.uniforms.has(shader.uniforms[name]);
         const own = keptOf(shader.uniforms[name], kept);
         shader.uniforms[name] = own;
@@ -235,7 +252,10 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
   root.traverse((o) => {
     if (!o.isMesh) return;
     const own = (m) => {
-      if (!made.has(m)) made.set(m, same ? (sameMaterial(m, kept) ?? (m?.userData?.ink ? null : ownMaterial(m, pictures, metal))) : ownMaterial(m, pictures, metal));
+      if (!made.has(m)) {
+        const asDrawn = same ? sameMaterial(m, kept) : null;
+        made.set(m, keepBank(m, asDrawn ?? (same && m?.userData?.ink ? null : ownMaterial(m, pictures, metal)), !asDrawn));
+      }
       return made.get(m);
     };
     const mats = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
@@ -254,6 +274,19 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
     o.frustumCulled = false;
   });
   for (const o of gone) o.removeFromParent();
+  // The ship's engines: the page's own bank, copied onto the copy with a thrust
+  // of its own (the ride sets it). Its materials are then the bank's copies.
+  const source = kind ? null : bankOf(object);
+  const bank = source && [...made.values()].some((m) => taughtNozzles(m)) ? source.copy(root) : null;
+  if (bank) {
+    const drawn = new Set();
+    root.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => drawn.add(m)));
+    for (const [m, c] of made) if (c && !drawn.has(c)) {
+      c.dispose();
+      made.delete(m);
+    }
+    for (const c of drawn) if (c && ![...made.values()].includes(c)) made.set(c, c);
+  }
   const materials = [...made.values()].filter(Boolean).map((m) => [m, m.opacity]);
   if (!geometries.length) {
     for (const [m] of materials) m.dispose();
@@ -283,6 +316,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
     root,
     length,
     exhaust,
+    bank,
     width: size.x,
     centre: box.getCenter(new THREE.Vector3()),
     materials,
@@ -292,6 +326,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
     },
     dispose() {
       root.removeFromParent();
+      bank?.dispose(); // (its copies are among the materials)
       for (const [m] of materials) m.dispose();
       root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
       for (const g of geometries) g.dispose();
