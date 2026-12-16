@@ -1,14 +1,12 @@
-// One star system, made from its seed alone, so the sector generator (and a
-// later one that stacks sectors in 3D) builds every system the same way: the
-// star, who holds it, its planets; then the moons, ring bands and reach that
-// the flight and the map need. Moons and rings have streams of their own, so
-// a planet's own stream is never touched. Pure (no three.js).
+// Astra makes ordinary systems at their numbered addresses (astraSystems.js).
+// The grid adds positions, factions, hazards and the shared orbital clock.
+// Named families keep their authored host and planetsOf's companion orbits.
 //
 // cultureOf(rng, d) → 'core' | 'rim' | 'drift', by distance d from the middle
 // localFactions(rng, id, d) → [{ id: '<sector id>:f<k>', name }]
 // systemAt(sSeed, { id, i, at, d, band, local }) → a system (sector.js's
 //   shape); id is the sector's, at is the system's place, height included
-// starOf(sSeed, d) → { class, color, size }: the star systemAt gives that seed, and nothing else
+// starOf(id) → { class, color, size }: the star at that address, and nothing else
 //   made (the sky's far stars are systems read this way: space.js's leadSystems)
 // LAW: how a system's planets are laid out, by its star's sizes (planetsOf; its numbers below)
 // planetsOf(sysId, sysSeed, at, star, culture) → the planets, each of the kind that forms where it goes
@@ -19,9 +17,8 @@
 //   station's pole, `slotExtent`, its whole extent: the system's claim and its station go by those
 // moonsOf(planet) → [{ id: '<planet id>:k', k, name, type: 'rocky' | 'icy',
 //   seed, radius, orbit, phase, revs, tilt, mined? }]: its `moons` moons within 4.4 r, and a
-//   giant's 0 to OUTER.most outer ones past them (out to 6.4 r); a moon one in ten (MINED) mined out;
-//   moons whose orbits leave no room for a park between them turn in step (moonLanes.js's inStep), but the roster's;
-//   the roster's thirteen seeded planets (lib/space/worldTables.js) keep theirs as they were
+//   named family's giant may have 0 to OUTER.most beyond that. Moons
+//   too close to pass turn in step (moonLanes.js).
 // ringBandOf(planet) → { inner, outer } | null
 // systemReach(system) → how far from its star anything in it reaches
 // systemClaim(system) → the system's claim on the space round its star: its reach by the old law's
@@ -33,6 +30,8 @@
 // addBodies(sector) → a copy whose systems have reach and claim and whose planets have
 //   centre, revs, moonList and ringBand; nothing it had changes
 
+import { astraSystem, carry, satellitesOf } from "./astraSystems.js";
+export { starOf } from "./astraSystems.js";
 import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
 import { extentOf } from "./extent";
 import { inStep } from "./moonLanes";
@@ -53,7 +52,6 @@ import { STATION_SIZE } from "./stations";
 import {
   FACTION_KINDS,
   PLANET_TYPES,
-  STAR_CLASSES,
   hazardWeights,
 } from "./tables";
 
@@ -332,6 +330,10 @@ function reachOf(body, draws) {
 
 // (moonsOf's last moon, its orbit and radius alone: the outer moons' last where a giant draws any, else the rest's)
 export function lastReach(planet, draws = drawsFor(planet.seed)) {
+  if (planet.address) {
+    const last = (planet.moonList ?? satellitesOf(planet)).at(-1);
+    return Math.max(planet.radius, ringBandOf(planet)?.outer ?? 0, last ? last.orbit + last.radius : 0);
+  }
   const r = planet.radius;
   const ring = ringFrom(planet, draws);
   const out = Math.max(r, ring ? ring.outer : 0);
@@ -354,37 +356,27 @@ export function lastReach(planet, draws = drawsFor(planet.seed)) {
   return Math.max(out, orbit + Math.max(3, range(() => s, 0.08, 0.25) * r));
 }
 
-// (a system's first draws: its culture, then its star; systemAt goes on from here)
-function headOf(sr, d) {
-  const culture = cultureOf(sr, d);
-  const cls = weighted(sr, STAR_CLASSES);
-  const star = {
-    class: cls.class,
-    color: cls.color,
-    size: Math.round(range(sr, ...cls.size)),
-  };
-  return { culture, star };
-}
-
-export const starOf = (sSeed, d) => headOf(rngOf(sSeed), d).star;
-
-export function systemAt(sSeed, { id, i, at, d, band, local }) {
+export function systemAt(sSeed, { id, i, at, d, band, local, pocket }) {
   const sr = rngOf(sSeed);
-  const { culture, star } = headOf(sr, d);
+  const culture = cultureOf(sr, d);
+  // Keep the faction stream independent of the change of stars.
+  sr();
+  sr();
   const f = weighted(sr, band);
   const faction =
     f.id === "generated" ? pick(sr, local) : { id: f.id, name: f.name };
   const sysId = `${id}:${i}`;
+  // A pocket has its own chart names. Consume the same stream for traffic and hazard.
+  const localName = nameOf(sr, culture);
   return {
     id: sysId,
     i,
-    name: nameOf(sr, culture),
+    ...astraSystem(sysId, sSeed, at, MADE, ringBandOf),
+    ...(pocket && { name: localName }),
     designation: designation(sr),
     at,
     seed: sSeed,
     culture,
-    star,
-    planets: planetsOf(sysId, sSeed, at, star, culture),
     faction,
     traffic: clamp(0.9 - 0.08 * d + range(sr, -0.15, 0.15), 0.05, 1),
     hazard: weighted(sr, hazardWeights(d), ([, w]) => w)[0],
@@ -405,6 +397,7 @@ export function ringBandOf(planet) {
 // each, so their orbits can only rise
 // (`draws`, drawsFor's, where the generator has them already: the same draws, so the same moons)
 export function moonsOf(planet, draws = drawsFor(planet.seed)) {
+  if (planet.address) return satellitesOf(planet);
   const r = planet.radius;
   const ring = ringFrom(planet, draws);
   const lo = Math.max(1.8 * r, ring ? ring.outer : 0);
@@ -461,6 +454,10 @@ export function moonsOf(planet, draws = drawsFor(planet.seed)) {
 function reachBy(system, old) {
   let reach = system.star.size * 3;
   for (const p of system.planets) {
+    if (p.address) {
+      reach = Math.max(reach, p.orbit + extentOf(p));
+      continue;
+    }
     if (old && p.slot !== undefined) {
       reach = Math.max(reach, p.slot + p.slotReach);
       continue;
@@ -507,13 +504,13 @@ export function addBodies(sector) {
       const planets = s.planets.map((p) => {
         const made = MADE.get(p);
         MADE.delete(p);
-        return {
-          ...p,
+        // (carry, not a spread: an Astra planet's colour stays unread, astraSystems.js)
+        return carry(p, {
           centre: s.at,
           revs: revsFor(p.orbit),
           moonList: made ? made.moonList : moonsOf(p),
           ringBand: made ? made.ringBand : ringBandOf(p),
-        };
+        });
       });
       if (!s.host && !ROSTER_SYSTEMS.has(String(s.id).toLowerCase()) && !/^e:0,0:/i.test(String(s.id))) archOrbits(planets);
       const withBodies = { ...s, planets };

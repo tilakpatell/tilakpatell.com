@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BOOM, boomIn, createFlightScene } from './scene';
+import { SHIP, stepShip } from './flightRules';
+import { chaseOf } from './flownShip';
 import { planetSpecOf } from './planets';
 import { STRIP } from './look';
-import { FOOT_FOV } from '../../universe/shared/foot';
+import { FOOT_FOV, METRE } from '../../universe/shared/foot';
+import { loadHeroShip } from '../../universe/shared/ship';
 import { GROUND_CLEAR } from './walker';
 
 // whether the camera's projection is the one its fov, near and far make
@@ -25,6 +28,63 @@ describe('the flight’s camera', () => {
     expect(view.ship.position.toArray()).toEqual([10, 300, -10]);
     expect(view.camera.position.distanceTo(view.ship.position)).toBeGreaterThan(20);
     expect(view.camera.position.y).toBeGreaterThan(view.ship.position.y);
+    view.dispose();
+  });
+
+  it.each([false, true])('keeps the same framing from rest through the burn and back (seated %s)', (seated) => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.seat(seated);
+    view.place(ship, at, 1);
+    const offset = () => view.camera.position.clone().sub(view.ship.position);
+    const start = offset();
+    let flying = ship;
+    for (const speed of [40, SHIP.speedMax, SHIP.burn, SHIP.burn, SHIP.speedMax, 40, 0]) {
+      const dt = speed === SHIP.burn ? 1 / 30 : 1 / 60;
+      flying = stepShip({ ...flying, speed }, { throttle: speed > SHIP.speedMax ? 1 : 0 }, dt);
+      view.place(flying, at, dt);
+      expect(offset().distanceTo(start)).toBeLessThan(1e-6);
+      expect(view.camera.fov).toBe(62);
+    }
+    view.dispose();
+  });
+
+  it('still eases a turn across a floating origin shift', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place({ ...ship, yaw: 0 }, at, 0);
+    view.shift([50000, 0, 0]);
+    view.place(ship, [at[0] + 50000, 0, at[2]], 1 / 60);
+    const turning = view.camera.position.x - view.ship.position.x;
+    view.place(ship, at, 0);
+    expect(turning).toBeGreaterThan(0);
+    expect(turning).toBeLessThan(view.camera.position.x - view.ship.position.x);
+    view.dispose();
+  });
+
+  it.each(['cruiser', 'destroyer'])('follows a %s through a tight turn and resets only on a jump', async (kind) => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    // The built hull arrives over the wedge, before its model file.
+    const hero = await loadHeroShip({ kind, saves: {}, textures: () => ({}), take: () => null });
+    view.place(ship, at, 0);
+    view.wear(hero.group, { scale: 1 / METRE, chase: chaseOf(hero) });
+    const dt = 1 / 60;
+    let s = { ...ship, speed: SHIP.speedMax };
+    view.place(s, at, dt);
+    expect(view.sight().boom).toBeGreaterThan(hero.length / METRE);
+    view.place(s, at, 0); // finish the change of boom length before measuring its turn
+    const angle = () => Math.atan2(view.camera.position.x - view.ship.position.x, view.camera.position.z - view.ship.position.z);
+    let previous = angle();
+    for (let i = 0; i < 60; i++) {
+      // Exercise the camera at the same angular rate even on the longest boom.
+      s = stepShip(s, { yaw: 1 }, dt);
+      view.place(s, at, dt);
+      const now = angle();
+      expect(now - previous).toBeGreaterThan(0);
+      expect(now - previous).toBeLessThanOrEqual(SHIP.yawRate * dt + 1e-9);
+      previous = now;
+    }
+    view.place({ ...s, x: s.x + 1000, yaw: 0 }, at, dt);
+    expect(angle()).toBeCloseTo(0, 9);
+    hero.dispose();
     view.dispose();
   });
 
@@ -330,3 +390,25 @@ describe('the chase camera’s boom', () => {
   });
 });
 
+it('keeps the Destroyer’s keel over its site as the origin moves and a new model comes in', () => {
+  const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+  view.hideStandIn();
+  view.place(ship, at);
+  expect(view.ship.children.some((o) => o.visible)).toBe(false);
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(970, 300, 1600));
+  const site = { mode: 'hover', x: 120, z: 10, keel: 700, heading: 0.5 };
+  const carrier = view.wear(hull, { site, rest: 2.5, chase: 120 });
+  const fighter = view.wear(new THREE.Mesh(new THREE.BoxGeometry(8, 8, 7)), { rest: 2.5 });
+  for (const origin of [at, [1000, 200, 3000]]) {
+    hull.scale.y *= 1.1;
+    carrier.fit();
+    view.place(ship, origin);
+    view.scene.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(hull).min.y).toBeCloseTo(site.keel - origin[1]);
+    expect(view.sight().boom).toBeLessThan(40);
+  }
+  fighter.off();
+  carrier.off();
+  expect(view.scene.getObjectByName('flight-carrier')).toBeUndefined();
+  view.dispose();
+});

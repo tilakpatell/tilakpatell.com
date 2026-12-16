@@ -8,12 +8,14 @@
 import { siteFrom } from '../../galaxy/surface/sites';
 import { byId } from '../../universe/universes';
 import { SITE as birdworld } from './sites/birdworld';
+import { SITE as cronenberg } from './sites/cronenberg';
 import { SITE as gazorpazorp } from './sites/gazorpazorp';
 import { openRange } from './sites/gazorpRange';
 import { LINES } from './lines';
 import { RM_JOBS } from './jobs';
+import { layersOf, secondsOf, weatherOf } from '../air';
 
-export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp), birdworld };
+export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp), birdworld, cronenberg };
 
 // the show's portal green: the planets' accent on the compass and the HUD
 export const ACCENT = '#8dff5a';
@@ -24,7 +26,9 @@ export const isBigPlanet = (id) => Object.hasOwn(PLANET_SITES, id);
 // achievement } }: Gazorpazorp's gate was C-137's, before the surface took
 // the planet over), and the ones `found` has earned
 export const PLANET_ACHIEVE = { gazorpazorp: { gate: 'gazorp' } };
-export const planetAchievements = (id, found) => found.map((p) => PLANET_ACHIEVE[id]?.[p]).filter(Boolean);
+// (and a quest that is one once done: Earth C-137's shovel, taken to Beth, was C-137's `cronenberg`)
+export const QUEST_ACHIEVE = { cronenberg: { cronenberg: 'cronenberg' } };
+export const planetAchievements = (id, found, done = []) => [...found.map((p) => PLANET_ACHIEVE[id]?.[p]), ...done.map((q) => QUEST_ACHIEVE[id]?.[q])].filter(Boolean);
 
 export function planetSite(id, { mission = false } = {}) {
   if (!isBigPlanet(id)) return null;
@@ -33,7 +37,10 @@ export function planetSite(id, { mission = false } = {}) {
   // (Rick and Morty climbing out say the planet's landing lines, ./lines.js, unless the site has its own)
   // (and the cruiser's board of odd jobs in the planets' kinds and words: ./jobs.js)
   const out = raw.lines?.out ?? LINES[id]?.landing;
-  return siteFrom({ ...raw, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
+  // (its weather is the forecast's, by the wall clock: ../air.js says what the world wears, the engine's
+  // airNow.js draws it by the hour; a mission keeps the weather it was timed under)
+  const air = mission ? {} : { weather: layersOf(id), forecast: (ms) => weatherOf(id, secondsOf(ms)) };
+  return siteFrom({ ...raw, ...air, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
 }
 
 // a planet's mission (the galaxy's mission shape: missions/index.js), by

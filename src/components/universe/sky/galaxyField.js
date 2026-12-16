@@ -20,13 +20,14 @@
 // galaxy is far, and a short flight moves none of them a pixel), and at
 // once after a leap.
 //
-// createGalaxyField({ small, level }) → { mesh, count, setPlace([x, y, z]), setTime(t, live = true) (live false: nothing beats),
+// createGalaxyField({ small, level }) → { mesh, count, ahead() → Promise, setPlace([x, y, z]), setTime(t, live = true) (live false: nothing beats),
 //   setBand({ axis, band, near }) (the band's plane, how much band and how wide: what dims a galaxy behind it),
 //   rows() → ./galaxies.js's, as last made, targets() → its galaxyTargets of them, nameOf(id) → the galaxy a
 //   target's id is the way into, focus(id | null) (the one aimed at or gone to: it beats), dispose() }
 
 import * as THREE from 'three';
 import { DEEP_GLSL, bandWidth } from './deep';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 import { GALAXY_VOLUME_FRAG, GALAXY_VOLUME_VERT, createGalaxyTurbulence } from './galaxyVolume';
@@ -86,6 +87,7 @@ void main() {
 
 export const GALAXY_FRAG = /* glsl */ `
 uniform float uGain;
+${SEEN_GLSL}
 varying vec2 vUv;
 varying vec4 vShape;
 varying vec3 vOld;
@@ -195,7 +197,7 @@ void main() {
     }
     col *= edge;
   }
-  gl_FragColor = vec4(col * vShow.x * uGain, 1.0);
+  gl_FragColor = vec4(col * vShow.x * uGain * seenDiffuse(), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -222,7 +224,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     vertexShader: steps ? GALAXY_VOLUME_VERT : GALAXY_VERT,
     fragmentShader: steps ? GALAXY_VOLUME_FRAG : GALAXY_FRAG,
     defines: steps ? { GALAXY_STEPS: steps } : {},
-    uniforms: { uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }) },
+    uniforms: { ...seenUniforms(), uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }) },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,
@@ -238,7 +240,6 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   let list = [];
   let aims = null;
   let focused = null;
-  if (turbulence) mesh.onBeforeRender = () => { if (list.length) turbulence.load(); };
 
   const write = () => {
     const { centre, u, v, shape, old, young, show } = attrs;
@@ -270,6 +271,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   return {
     mesh,
     count,
+    ahead: () => turbulence?.load() ?? Promise.resolve(),
     setPlace(point) {
       if (gone || ![0, 1, 2].every((i) => Number.isFinite(point?.[i]))) return;
       if (madeAt && Math.hypot(point[0] - madeAt[0], point[1] - madeAt[1], point[2] - madeAt[2]) < STEP) return;

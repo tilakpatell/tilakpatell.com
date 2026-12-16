@@ -1,6 +1,7 @@
 // Astra’s src/galaxy.js aperture. Each instance takes the angular size,
 // disc frame, morphology and population colours of a jumpable map galaxy.
 // The turbulence map is a lossless bake of Astra’s 512² turbulenceMap.
+import { SEEN_GLSL } from './seen';
 import * as THREE from 'three';
 import { DEEP_GLSL } from './deep';
 import { ASTRA_SKY_LIGHT } from './astraLight';
@@ -88,6 +89,7 @@ export const GALAXY_VOLUME_FRAG = /* glsl */ `
   varying vec4 vShape;
   varying float vLight;
   uniform float uGain;
+  ${SEEN_GLSL}
   ${GALAXY_MEDIUM}
   ${ASTRA_SKY_LIGHT}
   // Per-ray jitter suppresses banding in optically thick parts of the disk.
@@ -191,37 +193,36 @@ export const GALAXY_VOLUME_FRAG = /* glsl */ `
     return 1.-exp(-max(vec3(0.),luminance));
   }
   void main(){
-    gl_FragColor=vec4(astraSkyLight(radiance())*vLight*uGain,1.);
+    gl_FragColor=vec4(astraSkyLight(radiance())*vLight*uGain*seenDiffuse(),1.);
     #include <colorspace_fragment>
   }
 `;
 
 // The neutral field gives the bulge, disc, spiral and extinction immediately.
-// TextureLoader’s WebP starts on the first draw, never in the Classic site.
+// The map waits for the WebP with the survey plates. If it fails the neutral field stays.
 export function createGalaxyTurbulence() {
   const neutral = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   neutral.needsUpdate = true;
   const uniform = { value: neutral };
-  let requested = false;
+  let requested = null;
   let disposed = false;
+  const fetchMap = async () => {
+    const texture = await new THREE.TextureLoader().loadAsync('/astra/galaxy-turbulence.webp').catch(() => null);
+    if (!texture) return;
+    if (disposed) {
+      texture.dispose();
+      return;
+    }
+    // DataTexture stores its first row at v=0. Match the source bake.
+    texture.flipY = false;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    uniform.value = texture;
+    neutral.dispose();
+  };
   return {
     uniform,
-    load() {
-      if (requested || disposed) return;
-      requested = true;
-      new THREE.TextureLoader().load('/astra/galaxy-turbulence.webp', (texture) => {
-        if (disposed) {
-          texture.dispose();
-          return;
-        }
-        // DataTexture stores its first row at v=0. Match the source bake.
-        texture.flipY = false;
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        uniform.value = texture;
-        neutral.dispose();
-      });
-    },
+    load: () => (disposed ? Promise.resolve() : (requested ??= fetchMap())),
     dispose() {
       disposed = true;
       uniform.value.dispose();

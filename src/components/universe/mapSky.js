@@ -7,7 +7,7 @@
 // A jump holds the tunnel while the gas and navigable stars catch up.
 //
 // createMapSky(parent, { renderer, small, compact, level, universe, post, prepFrame, at, lead, out }) → {
-//   sky, followDrawn() → the post's ratio,
+//   sky, ahead() → Promise for the survey and galaxy textures, followDrawn() → the post's ratio,
 //   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
 //   looked up again every LOOK the ship flies), focus(id | null) (the one aimed at or gone to: it beats),
@@ -30,6 +30,7 @@ import { createDeepField } from './sky/deepField';
 import { canCatalog, createCatalogSky } from './sky/catalogSky';
 import { createGalaxyField } from './sky/galaxyField';
 import { createStarField } from './sky/starField';
+import { seenTime } from './sky/seen';
 import { vantageAt } from './sky/place';
 
 // a leap: further in a frame than any flying goes, so a jump, a portal or a rift
@@ -166,8 +167,8 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
   return {
     sky,
     followDrawn,
-    // (the measured sky's plates in and sent before the map is seen: ./sky/survey.js's ahead)
-    ahead: () => band.ahead?.() ?? Promise.resolve(),
+    // The plates and the galaxies' dust are in place for prepareScene's texture uploads.
+    ahead: () => Promise.all([band.ahead?.(), galaxies.ahead()]),
     update(camLocal, dt = 0, { reduced = false } = {}) {
       if (gone) return;
       const cam = [camLocal.x, camLocal.y, camLocal.z];
@@ -177,6 +178,7 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
       // (the stars need no making: they are where they are from here; a jump's far end asked for while its tunnel plays)
       clock += Math.max(0, dt);
       stars.setTime(clock, !reduced);
+      seenTime(clock, !reduced); // (the stars' twinkle: sky/seen.js)
       stars.stepOut(dt);
       stars.setPlace(cam, jump ? jump.point : cam);
       galaxies.setTime(clock, !reduced);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DETAIL, FAR, SHADOW, stationMeshes } from './stationMeshes';
+import { DETAIL, FAR, FINE_READ, SHADOW, stationMeshes } from './stationMeshes';
+import { GRIME, HullMaterial } from '../../../lib/three/hull/materials';
 
 // (the hull's materials without their maps: a slot each)
 const materials = async () => Object.fromEntries(['plating', 'worn', 'dark', 'bay', 'rock', 'pane'].map((s) => [s, new THREE.MeshStandardMaterial()]).concat(['glow', 'blink'].map((s) => [s, new THREE.MeshBasicMaterial()])));
@@ -31,6 +32,18 @@ describe('a planned station’s meshes', () => {
     expect(SHADOW.cast).not.toContain('room');
     expect(SHADOW.receive).not.toContain('room');
     cut.dispose();
+  });
+
+  it('is weathered as its family is: the worked stations the grubbiest, the Curve’s the cleanest', async () => {
+    const hull = async () => ({ plating: new HullMaterial(), glow: new THREE.MeshBasicMaterial() });
+    const grimeOf = async (model) => (await stationMeshes(model, { level: 'low', max: 1, materials: hull })).meshes.find((m) => m.name.endsWith(':plating')).material.grime.value;
+    expect(await grimeOf('st-sw-mining')).toBe(GRIME.sw);
+    expect(await grimeOf('st-own-mining')).toBe(GRIME.own);
+    expect(await grimeOf('st-rm-mining')).toBe(GRIME.rm);
+    // (and read again finer close to, not in the far cut, where no eye is near)
+    const fineOf = async (far) => (await stationMeshes('st-sw-mining', { level: 'low', far, max: 1, materials: hull })).meshes.find((m) => m.name.endsWith(':plating')).material.fine;
+    expect(await fineOf(false)).toBe(FINE_READ);
+    expect(await fineOf(true)).toBe(0);
   });
 
   it('is the same station lighter at each level down, and lighter still far off', async () => {

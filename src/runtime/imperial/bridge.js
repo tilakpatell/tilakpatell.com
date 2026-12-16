@@ -5,6 +5,12 @@
 import * as T from 'three'
 import { DECK_EXPOSURE } from './rules'
 import { deckLight } from './deckLight'
+import { dress } from './deckSurface'
+import { beamsOf, createLamps } from './deckLamps'
+import { createBow, outside } from './bow'
+import { lampOf, readout, shipNow } from './shipState'
+import { outsideNow, STANDING } from './outsideState'
+import { createCrew } from './deckCrew'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -60,10 +66,12 @@ function deck(scene,texture) {
   return metal
 }
 
-// A distant planet with an ice-blue atmosphere, projected in world directions.
+// Space beyond the glass, in true directions: the stars, and the world the
+// ship stands off with its air, where ./outsideState.js says they are.
 function sky() {
   const mat=new T.ShaderMaterial({
-    side:T.DoubleSide,
+    side:T.DoubleSide, depthWrite:false,
+    uniforms:{uStanding:{value:1},uSun:{value:new T.Vector3()},uWorld:{value:new T.Vector4()},uSea:{value:new T.Vector3()},uCloud:{value:new T.Vector3()},uAir:{value:new T.Vector3()}},
     vertexShader:`
       varying vec3 dir;
       void main(){
@@ -74,6 +82,7 @@ function sky() {
     `,
     fragmentShader:`
       varying vec3 dir;
+      uniform vec3 uSun,uSea,uCloud,uAir; uniform vec4 uWorld; uniform float uStanding;
       float hash(vec2 p){
         vec3 x=fract(p.xyx*.1031);
         x+=dot(x,x.yzx+33.33);
@@ -103,40 +112,20 @@ function sky() {
           float fall=max(.009,n*aa*.31);
           c+=vec3(.73,.88,1.)*pow(a,12.)*(exp(-r*r/fall/fall)*2.2+exp(-r*21.)*.13);
         }
-        vec3 ctr=normalize(vec3(.31,-.706,-1.));
+        vec3 ctr=uWorld.xyz; float size=uWorld.w;
         float t=dot(d,ctr);
-        float delta=t*t-1.+.605*.605;
-        float lit=clamp(.79-d.x*1.24,.05,1.);
-        if(delta>0. && t>0.){
+        float delta=t*t-1.+size*size;
+        float lit=uStanding>.5 ? clamp(.79-d.x*1.24,.05,1.) : clamp(.55+dot(d,uSun)*.9,.05,1.);
+        if(size>0. && delta>0. && t>0.){
           vec3 n=normalize(d*(t-sqrt(delta))-ctr);
-          float light=max(dot(n,normalize(vec3(-.65,.55,-.25))),0.);
+          float light=uStanding>.5 ? max(dot(n,normalize(vec3(-.65,.55,-.25))),0.) : max(dot(n,uSun)*.8+.2,0.);
           vec2 p=n.xz*12.;
           float f=fbm(p*1.6+fbm(p));
           float cloud=fbm(p*5.+f*3.5);
-          c=mix(vec3(.02,.065,.16),vec3(.8,.91,1.),smoothstep(.32,.91,cloud*.58+f*.6))*light*1.35;
-          c+=vec3(.08,.23,.55)*exp(-delta*12.)*lit;
+          c=mix(uSea,uCloud,smoothstep(.32,.91,cloud*.58+f*.6))*light*1.35;
+          c+=(uStanding>.5 ? vec3(.08,.23,.55) : uAir*.45)*exp(-delta*12.)*lit;
         }
-        if(t>0.) c+=lit*vec3(.25,.53,1.)*(exp(-abs(delta)*38.)+exp(-abs(delta)*280.)*1.7);
-        // Sightline down to the wedge and the upper terraces below the bridge.
-        if(d.y<-.15) {
-          vec2 p=d.xz*(-195./d.y);
-          float deck=(1160.+p.y)*.35-abs(p.x);
-          if(deck>0. && p.y<0.) {
-            vec2 detail=vec2(p.x*.3,p.y*.09);
-            float strip=smoothstep(.89,.97,fract(detail.y+hash(vec2(floor(detail.x)))));
-            float panel=hash(floor(detail));
-            float broad=hash(floor(detail*.15));
-            float val=.28+panel*.24+broad*.44-strip*.22;
-            if(abs(p.x)<5.)val*=.61;
-            if(p.x>.0)val*=.71;
-            if(p.y>-390. && abs(p.x)<(p.y+490.)*.47) {
-              val*=.67;
-              if(fract(p.y*.013)<.08) val=panel*panel*3.;
-            }
-            c=vec3(.17,.23,.305)*val;
-            c+=vec3(.2,.38,.58)*max(0.,-p.y/1160.);
-          }
-        }
+        if(size>0. && t>0.) c+=lit*uAir*(exp(-abs(delta)*38.)+exp(-abs(delta)*280.)*1.7);
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -189,26 +178,54 @@ function scope(n,rng) {
   return new T.MeshBasicMaterial({map,color:new T.Color(1.7,1.7,1.7)})
 }
 
-// The air under the six lanes of overhead banks (each twelve lamps of
-// 1.55 m pitch, merged to one beam a lane), falling past the walk into the
-// crew pits; the room's haze as far as the viewports.
+// The bridge's fittings (./deckLamps.js): six lanes of louvred banks over
+// the walk and the pits (each twelve lamps of 1.55 m pitch, one area light a
+// lane), the consoles' glow in each pit and at the side stations, the door's
+// lamp, and three battle lamps on the trunk that the alarm lights.
+const LANES=[-9.73,-6.21,-2.69,2.69,6.21,9.73]
+// (the room's own lamp colour, as it was made: its lights were 0x97cbff, its lamp faces 2.2, 3.3, 5.1)
+const BRIDGE_LAMP=Object.freeze([.59,.8,1]), BRIDGE_FACE=Object.freeze([2.2,3.3,5.1])
+export const BRIDGE_FIXTURES = Object.freeze([
+  ...LANES.map((x,i)=>({id:'bank-'+i, kind:'bank', at:[x,3.8,-.237], size:[.75,18.32], colour:BRIDGE_LAMP, power:Math.abs(x)<3?5.2:4})),
+  ...[-1,1].flatMap(s=>[-1.6,1.3,4.2].map((z,i)=>({id:`pit-${s<0?'port':'starboard'}-${i}`, kind:'glow', at:[s*3.2,-.32,z], size:[.44,.33], colour:[.62,.9,1], power:2.6, reach:4.5}))),
+  ...[-1,1].map(s=>({id:`side-${s<0?'port':'starboard'}`, kind:'glow', at:[s*8.9,1.8,3.15], size:[.58,.43], colour:[.62,.9,1], power:5, reach:6})),
+  {id:'door', kind:'glow', at:[0,3.2,8.2], size:[.9,.06], colour:[1,.2,.14], power:2.4, reach:5},
+  ...[-5,1,6.2].map((z,i)=>({id:'battle-'+i, kind:'battle', at:[0,3.38,z], size:[.14,2.1], power:46, reach:15})),
+])
+// The air under the banks, falling past the walk into the crew pits; the
+// room's haze as far as the viewports.
 export const BRIDGE_AIR = Object.freeze({
-  beams: [-9.73, -6.21, -2.69, 2.69, 6.21, 9.73].map((x) => ({ at: [x, 3.82, -0.237], size: [0.75, 18.32], drop: 5.5, spread: 1.1, colour: [0.72, 0.86, 1], strength: 0.7 })),
-  haze: [0.016, 0.022, 0.03], sigma: 0.04, reach: 24, exposure: DECK_EXPOSURE,
+  beams: beamsOf(BRIDGE_FIXTURES,{drop:5.5,spread:1.1,strength:.42}),
+  haze: [0.0105, 0.011, 0.012], sigma: 0.03, reach: 24, exposure: DECK_EXPOSURE,
 })
 
-export function bridge(texture){
+// The bridge's watch (./deckCrew.js), an addition beside the room: an officer
+// at ease at the glass, one walking the command walk, one in each pit behind
+// its consoles (the seats wait for a seated clip), a trooper each side of the door.
+export const BRIDGE_CREW = Object.freeze([
+  { id: 'watch-glass', kind: 'officer', at: [-0.62, -7.1], yaw: 0.12 },
+  { id: 'watch-walk', kind: 'officer', at: [0.52, 5.6], beat: [[0.52, 5.6], [0.52, -2.6]] },
+  { id: 'pit-port', kind: 'officer', at: [-4.7, 2.4], y: -1.7, yaw: -Math.PI / 2 },
+  { id: 'pit-starboard', kind: 'officer', at: [4.7, -0.4], y: -1.7, yaw: Math.PI / 2 },
+  { id: 'door-port', kind: 'trooper', at: [-2.4, 7.6], yaw: 0 },
+  { id: 'door-starboard', kind: 'trooper', at: [2.4, 7.6], yaw: 0 },
+])
+
+export async function bridge(texture,{renderer}){
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(62,1,.035,4000)
+  const camera = new T.PerspectiveCamera(62,1,.06,4000)
   let seed=8711
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const metal=(color,roughness=.46,metalness=.27)=>new T.MeshStandardMaterial({color,roughness,metalness})
   const basic=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)})
+  // (the paints, the lit colours and the four scopes are as the room was made)
   const black=metal(0x11151a), dark=metal(0x282e37), gun=metal(0x434951,.35),
     light=metal(0x939aa4,.4), trim=metal(0x747a85,.29,.52), paint=metal(0x69717c),
-    rubber=metal(0x101014,.88,.1), white=basic(2.2,3.3,5.1), red=basic(1.94,.005,.044),
+    rubber=metal(0x101014,.88,.1), red=basic(1.94,.005,.044),
     amber=basic(2.7,1,.25), blue=basic(.16,1.3,3.7), ivory=basic(3.5,3.1,2.65)
   const screens=[0,1,2,3].map(n=>scope(n,rng))
+  const lamps=createLamps(scene,BRIDGE_FIXTURES,{face:BRIDGE_FACE})
+  const white=lamps.faces.white
   const insignia = new T.MeshBasicMaterial({
     transparent:true, depthWrite:false,
     map:raster(1024,1024,c=>{
@@ -298,14 +315,12 @@ export function bridge(texture){
     box(screens[idx],x,y,z+.07,w,w*.75,1,flat)
     glow(x,y,z+.08,w*1.9,w*1.8)
   }
-  function point(x,y,z,color,intensity,distance){
-    const l=new T.PointLight(color,intensity,distance)
-    l.position.set(x,y,z);scene.add(l)
-  }
   // A low sun through the nine windows reaches the command walk
   // between the mullions and the sills.
   const key=new T.DirectionalLight(0xe1efff,2.04)
-  key.position.set(-9,6,-30);scene.add(key)
+  // (the sun stands where it is outside, 32 m off along its true direction)
+  const out=outsideNow()
+  key.position.set(...out.sun).multiplyScalar(32);scene.add(key)
   // Broad reflections of the ceiling louvres and the console banks for
   // painted metal. The deck itself reflects the live view.
   const panels=new Uint16Array(256*128*4)
@@ -321,38 +336,28 @@ export function bridge(texture){
   env.needsUpdate=true
   scene.environment=env
   scene.environmentIntensity=.65
-  point(0,1.9,-5.9,0x97cbff,26,14)
-  point(0,2.72,4,0xb7ceec,12,13)
-  point(0,2.52,-1,0xa6d2ff,10,12)
-  for(let s of [-1,1]) point(s*3.6,.8,2,0xd5eaff,10,7)
   const skyMat=sky()
+  { const u=skyMat.uniforms, w=out.world
+    u.uStanding.value=out===STANDING?1:0
+    u.uSun.value.set(...out.sun)
+    u.uWorld.value.set(...(w?.dir??[0,-1,0]),w?.radius??0)
+    if(w){ u.uSea.value.set(...w.sea); u.uCloud.value.set(...w.cloud); u.uAir.value.set(...w.air) } }
   const wear=deck(scene,texture)
-  // Vary the finish continuously over the panels. Contact darkening corresponds
-  // to the deck edges, sill and ceiling junctions in room coordinates.
-  function finish(shader){
-    shader.uniforms.wear={value:wear}
-    shader.vertexShader='varying vec3 wpos;\n'+shader.vertexShader.replace('#include <project_vertex>', `
-      #include <project_vertex>
-      wpos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
-    `)
-    shader.fragmentShader='varying vec3 wpos; uniform sampler2D wear;\n'+shader.fragmentShader
-      .replace('#include <roughnessmap_fragment>',`
-        #include <roughnessmap_fragment>
-        float scratch=texture2D(wear,(wpos.xy+vec2(.75,.54)*wpos.z)*.407).r-.285;
-        roughnessFactor=clamp(roughnessFactor+scratch*.75,.26,1.);
-      `)
-      .replace('#include <opaque_fragment>',`
-        float ao=.36+.64*smoothstep(.0,.416,min(abs(wpos.y+.058),abs(wpos.y+1.71)));
-        float radial=length(vec2(wpos.x,min(wpos.z,0.)));
-        ao*=.29+.71*smoothstep(0.,.69,abs(wpos.y-3.69)+max(0.,7.8-radial));
-        ao*=.34+.66*smoothstep(0.,.373,abs(wpos.y-.824)+max(0.,8.1-radial));
-        ao*=.35+.65*smoothstep(0.,.143,abs(wpos.y-4.002));
-        ao*=.62+.38*smoothstep(.0,.39,8.84-wpos.z);
-        outgoingLight*=ao*clamp(1.+scratch*.68,.77,1.29);
-        #include <opaque_fragment>
-      `)
-  }
-  for(const m of [black,dark,gun,light,trim,paint,rubber])m.onBeforeCompile=finish
+  // Every metal takes the scan as relief, roughness and wear
+  // (./deckSurface.js). The contact darkening is the room's own, by plan:
+  // the deck edges, the sill and the ceiling junctions.
+  const shade=`{
+    vec3 wpos=deckWorld;
+    float ao=.36+.64*smoothstep(.0,.416,min(abs(wpos.y+.058),abs(wpos.y+1.71)));
+    float radial=length(vec2(wpos.x,min(wpos.z,0.)));
+    ao*=.29+.71*smoothstep(0.,.69,abs(wpos.y-3.69)+max(0.,7.8-radial));
+    ao*=.34+.66*smoothstep(0.,.373,abs(wpos.y-.824)+max(0.,8.1-radial));
+    ao*=.35+.65*smoothstep(0.,.143,abs(wpos.y-4.002));
+    ao*=.62+.38*smoothstep(.0,.39,8.84-wpos.z);
+    outgoingLight*=ao;
+  }`
+  const kinds=new Map([[black,'dark'],[dark,'dark'],[gun,'bare'],[light,'painted'],[trim,'bare'],[paint,'painted'],[rubber,'rubber']])
+  for(const [m,kind] of kinds) dress(m,kind,{scan:wear,floors:[0,-1.7],shade})
 
   // Each bay has a machined bevel around a rounded trapezoidal hole.
   const step=Math.PI*16/180, radius=9, bay=2*radius*Math.tan(step/2)
@@ -555,7 +560,6 @@ export function bridge(texture){
       box(black,0,3.512,1.504,6.295,.181,.13)
       for(let i=-5;i<=5;i++) box(white,i*.521,3.483,1.576,.413,.034,.058)
     })
-    point(s*7,2.8,3,0x88bdff,11,8)
   }
 
   // Main entrance, flanked by recessed equipment cabinets.
@@ -599,13 +603,12 @@ export function bridge(texture){
     for(let k=-1;k<=1;k++) box(red,.311*k,3.332,.824,.243,.058,.037)
     glow(0,3.348,.858,1.739,.546,1)
   })
-  point(0,2,7.26,0xd5e3ff,5,5)
 
   // Exposed trunk lines and louvered overhead light banks.
   box(black,0,4.293,0,21,.479,21)
   for(let s of [-1,1]){
     for(let j=0;j<6;j++){
-      let x=s*(.93+j*1.76)
+      let x=j%2===1 ? s*Math.abs(LANES[2-(j-1)/2]) : s*(.93+j*1.76)
       for(let i=0;i<12;i++){
         const z=-8.773+i*1.552
         box(dark,x,4.004,z,1.734,.166,1.509)
@@ -645,13 +648,21 @@ export function bridge(texture){
   for(const {m,geo,transforms} of batches.values()){
     const batch=new T.InstancedMesh(geo,m,transforms.length)
     transforms.forEach((t,i)=>batch.setMatrixAt(i,t))
+    // (space first, with no depth: the hull beyond the glass draws over it)
+    if(m===skyMat) batch.renderOrder=-10
     scene.add(batch)
   }
+  // The ship's own bow, at its true size beyond the glass (./bow.js).
+  const bow=await createBow(renderer)
+  bow.root.traverse(o=>{ if(o.isMesh) o.renderOrder=-5 })
+  scene.add(bow.root)
   const spots=[
     {name:'Command walk',position:[0,1.63,5.48],target:[0,.79,-6.2]},
     {name:'Observation deck',position:[-.81,1.62,-5.61],target:[1.97,1.67,-11.62]},
     {name:'Crew pits',position:[.93,1.56,2.97],target:[3.23,-.22,-.04]},
-    {name:'Aft stations',position:[-5.92,1.62,6.93],target:[-7.973,1.15,3.87]}
+    {name:'Aft stations',position:[-5.92,1.62,6.93],target:[-7.973,1.15,3.87]},
+    // (an addition: at the glass, where the bow is in sight)
+    {name:'At the glass',position:[0,1.7,-7.82],target:[0,-.35,-16]}
   ]
   camera.position.fromArray(spots[0].position)
   camera.lookAt(...spots[0].target)
@@ -663,5 +674,25 @@ export function bridge(texture){
     const edge=x<3.9 ? -4.8+(x-1.2)*(1.3/2.7) : -3.5+(x-3.9)*1.2
     return z<edge-.28
   }
-  return {scene,camera,bounds,spots,walkable,air:BRIDGE_AIR,dispose:deckLight(scene,key,14)}
+  const crew=await createCrew(scene,BRIDGE_CREW,{camera})
+  const unshadow=deckLight(scene,key,14)
+  // (the room's shadow is drawn once: whoever walks casts none into it, and stands on the corners' shading)
+  crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
+  outside(bow.root)
+  // The hull is drawn once a frame, in the room's own pass: the deck's
+  // mirror and the corners' occlusion leave it out (it is a kilometre off).
+  const mirror=scene.children.find(o=>o.isReflector), reflect=mirror.onBeforeRender
+  mirror.onBeforeRender=function(...args){ bow.root.visible=false; reflect.apply(this,args); bow.root.visible=true }
+  let clock=0
+  return {
+    scene,camera,bounds,spots,walkable,air:{...BRIDGE_AIR,hide:[bow.root]},
+    fixtures:BRIDGE_FIXTURES, lamps, bow, crew, live:true,
+    // the ship's state, each frame: the lamps on its alarm, the consoles' boards
+    update(dt){
+      clock+=dt
+      lamps.set(lampOf(readout(shipNow()).alarm,clock))
+      crew.update(dt)
+    },
+    dispose(){ unshadow(); crew.dispose(); bow.dispose(); lamps.dispose() }
+  }
 }

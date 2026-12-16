@@ -1,7 +1,10 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { DEFAULT_THEME, THEMES, routeCorners, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
+import { handheld } from '../lib/handheld';
+import { categoryAt, isFeedMove } from '../components/feed/feed';
+import { sectionColour, wearColour } from './scrollTheme';
 import { usePageActive } from '../lib/page';
 import { MODE_KEY, modeChoice, resolveMode } from './mode';
 import { loadThemeFonts } from './themeFonts';
@@ -41,7 +44,9 @@ const ThemeContext = createContext(null);
 const ThemeSetterContext = createContext(() => {});
 
 export function ThemeProvider({ children }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const navType = useNavigationType();
   const [scrollTheme, setScrollTheme] = useState(null);
   const [pinned, setPinned] = useState(() => {
     const saved = session.get(PIN_KEY);
@@ -75,9 +80,22 @@ export function ThemeProvider({ children }) {
   // A new page starts from its own theme until one of its sections takes over.
   // (Both this and the attribute below before the page is painted: after it,
   // a new page's first frame wore the last page's colours.)
+  // A long flick through the feed can also change the address. Keep the
+  // pending section across those page boundaries. A click clears it now.
+  const phoneFeed = handheld() && Boolean(categoryAt(pathname));
+  const colours = useRef(null);
+  const follow = useCallback((id) => colours.current?.show(id), []);
   useLayoutEffect(() => {
-    setScrollTheme(null);
-  }, [pathname]);
+    colours.current = sectionColour(setScrollTheme, phoneFeed);
+    return () => colours.current.dispose();
+  }, [phoneFeed]);
+  const previous = useRef(pathname);
+  useLayoutEffect(() => {
+    if (pathname === previous.current) return;
+    previous.current = pathname;
+    if (isFeedMove(location, navType)) follow(null);
+    else colours.current.reset();
+  }, [follow, pathname, location, navType]);
 
   // A game's corners are its character's, whatever the colour (themes.js's
   // ROUTE_CORNERS), on before the page is painted as its colours are.
@@ -92,15 +110,13 @@ export function ThemeProvider({ children }) {
     loadThemeFonts(active);
   }, [active]);
 
+  // A phone never fades a colour (index.css's html[data-handheld]), so a
+  // section's colour is one restyle with no guard to put on and take off.
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    // Switch instantly: suppress every colour transition for one frame so a
-    // theme change is a single restyle, not hundreds of animations.
-    root.classList.add('theme-switching');
-    root.dataset.theme = active;
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
-    return () => cancelAnimationFrame(raf);
-  }, [active]);
+    if (handheld()) document.documentElement.dataset.handheld = '';
+  }, []);
+
+  useLayoutEffect(() => wearColour(document.documentElement, active), [active]);
   // A colour the scroll reached changes colours, not type (index.css's
   // html[data-theme-scroll]); in the same commit as the colour, so the
   // two are one restyle.
@@ -207,7 +223,7 @@ export function ThemeProvider({ children }) {
     [active, pinned, pin, seen, mode, modeChoiceNow, setMode, toggleMode, customColor, setCustomColor],
   );
   return (
-    <ThemeSetterContext.Provider value={setScrollTheme}>
+    <ThemeSetterContext.Provider value={follow}>
       <ThemeContext.Provider value={value}>
         {children}
         {switching && (

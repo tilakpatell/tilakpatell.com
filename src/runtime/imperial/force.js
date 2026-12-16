@@ -21,6 +21,7 @@
 //   PROPS: the kinds, their files, masses and colliders' shapes
 //   placeable(room, list) → the props that stand on the room's floor  (pure)
 //   holdImpulse(at, vel, target, mass, dt) → [x, y, z]   the grip's spring  (pure)
+//   physicsWithRetry(make, tries) → the physics world, or null after `tries` failed loads
 //   createForce({ scene, room, renderer, picture }) → Promise<{
 //     cast(name, caster, now) → { ok, why, touched }, release(caster, now),
 //     step(dt, now, caster), state(now) → { meter, max, rests, gripping },
@@ -52,8 +53,23 @@ export function holdImpulse(at, vel, target, mass, dt, { stiffness = 40, damping
 
 const facingOf = (camera) => [-Math.sin(camera.rotation.y), -Math.cos(camera.rotation.y)];
 
+// The engine, asked again when a load fails: its load gives up after a
+// while (lib/physics/engine.js's timeoutMs) and is not kept, and on a page
+// whose frames take seconds the first one can run out, which left a room
+// whose powers moved nothing for the whole visit.
+export async function physicsWithRetry(make = () => createPhysics({ gravity: -9.81 }), tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    const physics = await make().catch((err) => {
+      if (import.meta.env.DEV) console.warn(`The Force's physics did not load (try ${i + 1} of ${tries})`, err);
+      return null;
+    });
+    if (physics) return physics;
+  }
+  return null;
+}
+
 export async function createForce({ scene, room, renderer, picture = null }) {
-  const physics = await createPhysics({ gravity: -9.81 }).catch(() => null);
+  const physics = await physicsWithRetry();
   const [left, right, front, rear] = room.bounds;
   if (physics) {
     // the deck and its four walls, so nothing falls or flies out of the room

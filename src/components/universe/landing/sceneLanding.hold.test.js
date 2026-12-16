@@ -164,7 +164,7 @@ describe('the scene’s landings: a dive held for its ground', () => {
     expect(w.of('cancel')).toHaveLength(1);
   });
 
-  it('holds only a generated planet’s dive that is on, by its id, and not with less motion', () => {
+  it('holds only a generated planet’s dive that is on, by its id', () => {
     const w = world();
     expect(w.landing.hold(ROCK.id)).toBe(false);
     w.dive();
@@ -174,10 +174,48 @@ describe('the scene’s landings: a dive held for its ground', () => {
     w.rideTo(DIVE.hand + 0.1);
     expect(w.of('hand')).toHaveLength(1);
     expect(w.landing.hold(ROCK.id)).toBe(false); // (its route has gone)
-    const still = world({ reduced: true });
+  });
+
+  it('holds with less motion too, asked as it begins: its view still, no route; let go, whole at once', () => {
+    let landing = null;
+    const still = world({ reduced: true, emit: (e) => (still?.events.push(e), e.what === 'begin' && landing.hold(e.id)) });
+    landing = still.landing;
     still.dive();
-    expect(still.landing.hold(ROCK.id)).toBe(false);
-    expect(still.of('hand')).toHaveLength(1);
+    expect(still.of('hand')).toHaveLength(0);
+    expect(still.of('hold')).toHaveLength(1);
+    expect(still.landing.release(ROCK.id)).toBe(true);
+    expect(still.of('whole')).toHaveLength(1);
+  });
+
+  it('spends a second of the hold on a frame the browser was held in, however long that frame took', () => {
+    const w = world();
+    w.dive();
+    w.landing.hold(ROCK.id);
+    w.rideTo(DIVE.hand + 1);
+    expect(w.of('hold')).toHaveLength(1);
+    // (one frame five minutes late, a driver compiling the ground's program: no word could come meanwhile)
+    w.clock.now += 300;
+    for (let i = 0; i < 6; i++) w.landing.ride(1 / 60, w.clock.now);
+    expect(w.of('cancel')).toHaveLength(0);
+    // (and the word that then comes keeps it)
+    expect(w.landing.keep(ROCK.id)).toBe(true);
+  });
+
+  it('is kept while its ground tells it is coming, and given up only once that stops', () => {
+    const w = world();
+    w.dive();
+    w.landing.hold(ROCK.id);
+    expect(w.landing.keep(ROCK.id)).toBe(false); // (not handed yet: nothing to keep)
+    // (told every ten seconds well past HELD.most: never given up)
+    for (let t = DIVE.hand + 1; t < DIVE.hand + HELD.most * 2; t += 10) {
+      w.rideTo(t);
+      expect(w.landing.keep(ROCK.id)).toBe(true);
+    }
+    expect(w.of('cancel')).toHaveLength(0);
+    // (and then no word: given up HELD.stall on)
+    const last = w.clock.now;
+    w.rideTo(last + HELD.stall + 0.5);
+    expect(w.of('cancel')).toHaveLength(1);
   });
 
   it('with no air, holds over the ground with no fire and no cloud, drifting a fifth as fast, till the glare', () => {
@@ -225,5 +263,84 @@ describe('the scene’s landings: the flight’s code ahead', () => {
     w.landing.air(near);
     expect(w.link.ahead).toHaveBeenCalledTimes(1);
     expect(w.landing.diving()).toBe(null);
+  });
+});
+
+describe('the scene’s entry film and the handover', () => {
+  const film = (air = AIR) => {
+    const w = world({}, air);
+    const { link, landing } = w;
+    link.warm = vi.fn();
+    link.shots = vi.fn((of, gate) => {
+      let travel = 0;
+      return {
+        step(dt, { skip }) {
+          travel = skip ? 1 : Math.min(1, travel + dt / 10);
+          return {
+            shot: travel < 1 ? 'wide' : 'site', k: travel, lens: 50, travel, still: travel === 1, control: travel === 1 && gate.passed(),
+            entry: air.airless ? null : { plasma: 1 - travel, inCloud: 0, sky: 0, buffet: 0.1 },
+          };
+        },
+      };
+    });
+    w.dive();
+    expect(landing.hold(ROCK.id)).toBe(true);
+    expect(link.warm).toHaveBeenCalled();
+    return w;
+  };
+
+  it('holds for the last shot if the world is ready early', () => {
+    const w = film();
+    w.landing.release(ROCK.id);
+    w.rideTo(1);
+    expect(w.landing.debug.state().shot).toBe('wide');
+    expect(w.show.updates.at(-1).fx.burn).toBeCloseTo(0.9 * AIR.burn);
+    expect(w.landing.shot().quat.length()).toBeCloseTo(1);
+    w.rideTo(9.9);
+    expect(w.of('whole')).toHaveLength(0);
+    w.rideTo(10.1 + DIVE.thicken);
+    expect(w.of('whole')).toHaveLength(1);
+    expect(w.show.updates.at(-1).fx.white).toBe(1);
+  });
+
+  it('cuts to the final framing on skip and glides over a bare world until the real release', () => {
+    const w = film(BARE);
+    expect(w.landing.skip('elsewhere')).toBe(false);
+    expect(w.landing.skip(ROCK.id)).toBe(true);
+    w.rideTo(0.1);
+    const eye = w.landing.shot().target.clone();
+    expect(w.landing.debug.state()).toMatchObject({ shot: 'site', still: true });
+    expect(w.landing.shot().fov).toBeCloseTo(62);
+    w.rideTo(12);
+    expect(w.landing.shot().target.distanceTo(eye)).toBeGreaterThan(0);
+    expect(w.show.updates.every(({ fx }) => fx.burn + fx.cloud + fx.shake + fx.white === 0)).toBe(true);
+    expect(w.of('whole')).toHaveLength(0);
+    w.landing.release(ROCK.id);
+    w.rideTo(12.1 + DIVE.thicken);
+    expect(w.of('whole')).toHaveLength(1);
+    expect(w.landing.skip(ROCK.id)).toBe(false);
+  });
+
+  it('can cut straight to a ready ground without a speed spike or waiting for the short dive', () => {
+    const w = film();
+    w.rideTo(0.1);
+    const speed = w.state.ship.speed;
+    w.landing.release(ROCK.id);
+    expect(w.landing.skip(ROCK.id)).toBe(true);
+    w.rideTo(0.1 + 1 / 60);
+    expect(w.state.ship.speed).toBeCloseTo(speed);
+    expect(w.of('hold')).toHaveLength(1);
+    w.rideTo(0.2 + DIVE.thicken);
+    expect(w.of('whole')).toHaveLength(1);
+    expect(w.of('hand')).toHaveLength(0);
+  });
+
+  it('lets the chase take over if the page falls back to its own route', () => {
+    const w = film();
+    w.rideTo(5);
+    expect(w.landing.shot()).toBeTruthy();
+    expect(w.landing.free(ROCK.id)).toBe(true);
+    expect(w.landing.shot()).toBeNull();
+    expect(w.of('hand')).toHaveLength(1);
   });
 });

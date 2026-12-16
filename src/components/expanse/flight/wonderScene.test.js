@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { WHOLE, createWonders } from './wonderScene';
 import { MODELLED, lightUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
-import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
+import { rowSpecOf as planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
 import { planetSpecOf as rosterSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 

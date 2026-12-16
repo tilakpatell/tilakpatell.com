@@ -725,6 +725,8 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     // (a place run on a game: its run so far, for the checks)
     if (kind) area.actions.record = () => ({ ...tally, par, recorded });
     // (the sky the house look fogs it into: its own, not Blips and Chitz's; a room's outside's)
+    // (the cloud the weather adds over this place's sky: ../airDraw.js)
+    if (d.kind === 'outdoor' && sky) area.deck = (k) => sky.setDeck(k);
     if (d.kind === 'outdoor') area.skyLook = d.sky ?? STREET_SKY;
     else if (world?.outside === 'ground') area.skyLook = world.sky ?? STREET_SKY;
     // (its crowd's doings: a hop on a beat, a turn to look, how many stand)

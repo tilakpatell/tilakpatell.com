@@ -1,12 +1,15 @@
 // Grouped sheets for the photoreal judge: one sheet a world type, its groups
 // stacked under titles ("Reference photographs: desert", "Astra today:
 // desert", and on a re-run "Astra after: desert"), many angles a group,
-// never a photograph beside a render.
+// never a photograph beside a render. A group of Astra's shots says the
+// size they were drawn at: the survey's 512 x 288 is a diagnostic size,
+// never a proof frame (scripts/lib/judge-run.mjs's sizeLabel).
 //   node scripts/astra-judge-sheet.mjs [--types desert,ice] [--today lab/astra-judge/shots] [--after lab/astra-judge/after] [--out lab/astra-judge/sheets]
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { sizeLabel, usable } from './lib/judge-run.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
@@ -29,7 +32,7 @@ const shotsOf = (dir, type) => {
     if (!existsSync(f)) continue;
     const rec = JSON.parse(readFileSync(f, 'utf8'));
     if (rec.type !== type) continue;
-    for (const s of rec.shots) if (s.ok && s.quality === 'ultra' && !s.name.startsWith('shimmer')) out.push({ file: join(dir, w, `${s.name}.jpg`), caption: `${w} · ${s.view} · ${s.time}` });
+    for (const s of rec.shots) if (usable(s) && s.quality === 'ultra' && !s.name.startsWith('shimmer')) out.push({ file: join(dir, w, s.file ?? `${s.name}.jpg`), caption: `${w} · ${s.view} · ${s.time}`, size: sizeLabel(rec.size) });
   }
   return out;
 };
@@ -43,7 +46,7 @@ async function sheet(type) {
     { title: `Reference photographs: ${type}`, items: sources.filter((s) => s.types.includes(type)).map((s) => ({ file: join(REFS, `${s.id}.jpg`), caption: `${s.body} · ${s.view} · ${s.id}` })) },
     { title: `Astra today: ${type}`, items: shotsOf(TODAY, type) },
     ...(AFTER ? [{ title: `Astra after: ${type}`, items: shotsOf(AFTER, type) }] : []),
-  ].filter((g) => g.items.length);
+  ].filter((g) => g.items.length).map((g) => ({ ...g, title: g.items[0].size ? `${g.title}, Ultra, ${[...new Set(g.items.map((i) => i.size))].join('; ')}` : g.title }));
   const parts = [];
   let y = 0;
   for (const g of groups) {

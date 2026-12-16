@@ -1,0 +1,32 @@
+// Who the ship fights: a side of one of the galaxy's own battles (its flagship, its escorts, its
+// fighters: src/components/galaxy/battles.js's templates, handed in by the page) laid out in space
+// off the ship's beam, in metres. Pure. No ship or fighter is invented here: the kinds and their
+// lengths are the galaxy's.
+//
+//   lineFrom({ ships: [{ kind, metres, name }], fighters: [{ kind, metres }] }, { range, squadron }) → [foe]
+//     addFoe's shape (./battle.js). The first ship (the flagship) stands `range` off the starboard
+//     beam, the rest in line ahead and astern of it, a ship's length and a half apart, each drifting
+//     slowly on the ship's own heading; `squadron` fighters, the kinds taken in turn, circle the ship.
+//   STRENGTH: hull and shields a metre of a ship's length; a fighter's
+
+export const STRENGTH = Object.freeze({ hull: 0.5, shields: 0.3, fighter: 6 });
+
+export function lineFrom({ ships = [], fighters = [] } = {}, { range = 5200, squadron = 6, round = () => [0, 0, 0] } = {}) {
+  const out = [];
+  let ahead = 0, astern = 0;
+  ships.forEach((s, i) => {
+    // the flagship abeam, then one ahead, one astern, and so on down the line
+    let z = 0;
+    if (i > 0) {
+      const gap = s.metres * 1.5 + 300;
+      if (i % 2) z = -(ahead += gap);
+      else z = astern += gap;
+    } else ahead = astern = s.metres * 0.75;
+    out.push({ id: `${s.kind}-${i + 1}`, kind: s.kind, name: s.name ?? null, small: false, at: [range, ((i % 3) - 1) * 220, z], velocity: [0, 0, -18], radius: s.metres * 0.32, metres: s.metres, hull: Math.round(s.metres * STRENGTH.hull), shields: Math.round(s.metres * STRENGTH.shields) });
+  });
+  for (let i = 0; i < squadron && fighters.length; i++) {
+    const f = fighters[i % fighters.length];
+    out.push({ id: `${f.kind}-f${i + 1}`, kind: f.kind, name: null, small: true, at: [0, 0, 0], velocity: [0, 0, 0], radius: Math.max(6, f.metres * 0.6), metres: f.metres, hull: STRENGTH.fighter, shields: 0, orbit: { round, r: 700 + (i % 3) * 180, rate: 0.16 + (i % 2) * 0.05, phase: (i / squadron) * Math.PI * 2, lift: 260 } });
+  }
+  return out;
+}

@@ -284,14 +284,47 @@ const box = (Y, width, height, k) => {
   return out;
 };
 
+// Catmull-Rom weights at a fraction t: the picture's own value at t = 0, so a whole-pixel move is read exactly
+const cubic = (t) => [((-t + 2) * t - 1) * t * 0.5, ((3 * t - 5) * t * t + 2) * 0.5, ((-3 * t + 4) * t + 1) * t * 0.5, (t - 1) * t * t * 0.5];
+
+/** A luminance plane read at a real position (x, y), bicubic, clamped at the edges. */
+export function sample(Y, width, height, x, y) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const wx = cubic(x - x0), wy = cubic(y - y0);
+  let s = 0;
+  for (let j = 0; j < 4; j++) {
+    const yy = Math.min(height - 1, Math.max(0, y0 + j - 1));
+    let r = 0;
+    for (let i = 0; i < 4; i++) r += wx[i] * Y[yy * width + Math.min(width - 1, Math.max(0, x0 + i - 1))];
+    s += wy[j] * r;
+  }
+  return s;
+}
+
 /**
- * Temporal shimmer across a short camera move: frame b is aligned to frame a
- * by the whole-pixel shift (within `reach`) that best matches them, then the
- * fine detail (luminance less a blur) of the two is compared. Returns the
- * detail that changed as a share of the detail there is: a stable picture
- * moves its detail with the camera and keeps it; an aliased one sparkles.
+ * Temporal shimmer across a short camera move: the fine detail (luminance
+ * less a blur) of two frames compared once frame b is laid over frame a.
+ * Returns the detail that changed as a share of the detail there is: a
+ * stable picture moves its detail with the camera and keeps it; an aliased
+ * one sparkles.
+ *
+ * A turn of the camera moves the picture by a part of a pixel, and by more
+ * at the frame's edges than its middle, so one whole-pixel shift cannot lay
+ * b over a: a perfectly stable picture then reads as up to half changed
+ * (the judge's fault of 2026-12-15). So the frames are aligned first by the
+ * best whole-pixel shift (within `reach`), then `block` by `block` to an
+ * eighth of a pixel (within `fine` pixels of it), each frame read half the
+ * move from its own grid so both are resampled alike. `shift` is the
+ * whole-pixel shift, `drift` the largest block's move away from it.
+ * `block: 0` keeps the whole-pixel alignment alone.
+ *
+ * Only detail an eye could see is counted: a pixel whose detail is under
+ * `floor` levels in both frames is rounding (and in a flat, hazy picture
+ * there is nothing else: its one-level grain never survives a move, and read
+ * as 76% shimmer). `visible` is the share of the frame that was counted;
+ * where it is next to nothing the ratio says nothing.
  */
-export function shimmer(a, b, { reach = 6 } = {}) {
+export function shimmer(a, b, { reach = 6, block = 32, fine = 1.5, floor = 2 } = {}) {
   const { width, height } = a;
   const A = luminance(a), B = luminance(b);
   const m = reach + 2;
@@ -301,15 +334,70 @@ export function shimmer(a, b, { reach = 6 } = {}) {
     for (let y = m; y < height - m; y += 3) for (let x = m; x < width - m; x += 3) s += Math.abs(A[y * width + x] - B[(y + sy) * width + x + sx]);
     if (s < best) { best = s; shift = [sx, sy]; }
   }
-  const hA = box(A, width, height, 2), hB = box(B, width, height, 2);
-  let changed = 0, detail = 0;
-  for (let y = m; y < height - m; y++) for (let x = m; x < width - m; x++) {
-    const i = y * width + x, j = (y + shift[1]) * width + x + shift[0];
-    const da = A[i] - hA[i], db = B[j] - hB[j];
+  let changed = 0, detail = 0, drift = 0, seen = 0, counted = 0;
+  const count = (da, db) => {
+    seen++;
+    if (Math.abs(da) < floor && Math.abs(db) < floor) return;
+    counted++;
     changed += Math.abs(da - db);
     detail += Math.abs(da);
+  };
+  const result = () => ({ shift, drift, visible: seen ? counted / seen : 0, ratio: detail ? changed / detail : 0 });
+  if (!block) {
+    const hA = box(A, width, height, 2), hB = box(B, width, height, 2);
+    for (let y = m; y < height - m; y++) for (let x = m; x < width - m; x++) {
+      const i = y * width + x, j = (y + shift[1]) * width + x + shift[0];
+      count(A[i] - hA[i], B[j] - hB[j]);
+    }
+    return result();
   }
-  return { shift, ratio: detail ? changed / detail : 0 };
+  // a (x, y) read half the move back, b half the move on: the same resampling on both sides
+  const at = (Y, x, y, dx, dy) => sample(Y, width, height, x + dx, y + dy);
+  const k = 2, pad = m + Math.ceil(fine) + 2;
+  for (let y0 = pad; y0 < height - pad; y0 += block) for (let x0 = pad; x0 < width - pad; x0 += block) {
+    const x1 = Math.min(width - pad, x0 + block), y1 = Math.min(height - pad, y0 + block);
+    const cost = (dx, dy) => {
+      let s = 0;
+      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) s += Math.abs(at(A, x, y, -dx / 2, -dy / 2) - at(B, x, y, dx / 2, dy / 2));
+      return s;
+    };
+    // the block's own move: half-pixel steps round the whole-pixel shift, then eighths round the best of those
+    let d = [shift[0], shift[1]], least = Infinity;
+    for (const [step, span, centre] of [[0.5, fine, [shift[0], shift[1]]], [0.125, 0.375, null]]) {
+      const c = centre ?? [d[0], d[1]];
+      for (let dy = -span; dy <= span + 1e-9; dy += step) for (let dx = -span; dx <= span + 1e-9; dx += step) {
+        const s = cost(c[0] + dx, c[1] + dy);
+        if (s < least) { least = s; d = [c[0] + dx, c[1] + dy]; }
+      }
+    }
+    drift = Math.max(drift, Math.hypot(d[0] - shift[0], d[1] - shift[1]));
+    // both frames resampled over the block and a rim for the blur, then their fine detail compared
+    const w = x1 - x0 + 2 * k, h = y1 - y0 + 2 * k;
+    const pa = new Float32Array(w * h), pb = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      pa[y * w + x] = at(A, x0 - k + x, y0 - k + y, -d[0] / 2, -d[1] / 2);
+      pb[y * w + x] = at(B, x0 - k + x, y0 - k + y, d[0] / 2, d[1] / 2);
+    }
+    const ha = box(pa, w, h, k), hb = box(pb, w, h, k);
+    for (let y = k; y < h - k; y++) for (let x = k; x < w - k; x++) {
+      const i = y * w + x;
+      count(pa[i] - ha[i], pb[i] - hb[i]);
+    }
+  }
+  return result();
+}
+
+/**
+ * The shimmer a camera move makes by itself: frame `a`, the same camera a
+ * few frames later (`still`: what changes with nothing moved, wind and
+ * water and anything not yet settled) and the camera turned (`moved`). The
+ * still frame's change is taken off the moved frame's; never under zero.
+ * `measurable` is false where under `least` of the frame has fine detail
+ * an eye could see (a flat or hazy view): no verdict can be read from it.
+ */
+export function shimmerExcess(a, still, moved, { least = 0.02, ...options } = {}) {
+  const base = shimmer(a, still, options), turn = shimmer(a, moved, options);
+  return { moved: turn, still: base, excess: Math.max(0, turn.ratio - base.ratio), measurable: turn.visible >= least };
 }
 
 /**

@@ -28,6 +28,8 @@
 //   kindAt(life, biomeId) → the kind of that biome
 
 import { canonicalId, expanseLookup } from './expanse.js';
+import { oldOfAstra } from '../../space/oldIds.js';
+import { familyOf } from '../../space/families.js';
 
 export const KINDS = ['wild', 'settled', 'city', 'hostile', 'dead'];
 export const DENSITY = { low: 0.5, mid: 1, high: 1, ultra: 1.2 };
@@ -404,14 +406,19 @@ export function expanseLife(type, biomes, system, fauna = null) {
 // the system an Expanse planet id names (its faction, traffic and hazard), or
 // null: on its row, given as planetSpecOf is given it
 export function systemOf(planetId, { expanse = null } = {}) {
-  const id = canonicalId(planetId);
+  // A direct Astra link inherits the same traffic as its map address.
+  // Named families occupy reserved slots outside the generated systems.
+  const old = oldOfAstra(planetId);
+  if (old && familyOf(old)) return null;
+  const id = canonicalId(old ?? planetId);
   return id ? (expanseLookup(expanse)(id)?.system ?? null) : null;
 }
 
 export function lifeFor(spec, { expanse = null } = {}) {
   if (!spec?.id) return NONE;
-  const named = LIFE[spec.id];
-  const life = named ?? (canonicalId(spec.id) ? expanseLife(spec.type, spec.biomes ?? [], systemOf(spec.id, { expanse }), spec.fauna ?? null) : NONE);
+  // Even beyond the mapped systems, the planet has its own wildlife.
+  const system = systemOf(spec.id, { expanse }) ?? (spec.address ? {} : null);
+  const life = LIFE[spec.id] ?? expanseLife(spec.type, spec.biomes ?? [], system, spec.fauna ?? null);
   return { kinds: life.kinds, air: life.air, ground: life.ground };
 }
 

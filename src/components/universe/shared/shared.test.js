@@ -27,6 +27,7 @@ import * as market from './market';
 import * as holes from './holes';
 import * as rig from './rig';
 import * as loading from './loading';
+import * as ahead from './ahead';
 import * as ride from './ride';
 import * as foes from './foes';
 import * as places from './places';
@@ -50,8 +51,9 @@ const FACE = [
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],
-  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostSound', 'boostingAt', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'cruiseOf', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'flareShown', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostSound', 'boostingAt', 'camFollowK', 'capitalFlight', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'cruiseOf', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'flareShown', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'swapFlight', 'throttleMem']],
   [loading, ['ShipBrief', 'crewById', 'parseShip']],
+  [ahead, ['artooPhrase', 'crewById', 'speakerFor', 'startAhead', 'warmProps']],
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
   [places, ['MOONS', 'byId']],

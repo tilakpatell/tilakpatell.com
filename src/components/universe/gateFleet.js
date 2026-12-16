@@ -18,6 +18,7 @@
 // frame the gate first came into view, three of them stopped it for 133 ms.
 
 import * as THREE from 'three';
+import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on a Star Destroyer's own hull)
 import { lightImperial } from '../../lib/three/imperial';
 import { LANES, SPAT, STATIONS, arrivalAt, headingOf, spatShipAt } from './gateFleetPlan';
 import { SHOWS } from './portalShow';
@@ -142,7 +143,7 @@ export function buildGateFleet(r, { small = false } = {}) {
       const exhaust = lightImperial('destroyer', model, { fill: false }); // (on the one picture, as the one you fly: no fill)
       if (exhaust) {
         own(exhaust.geometry);
-        own(exhaust.material.map);
+        if (exhaust.material.map) own(exhaust.material.map);
       }
       unit.add(model);
       const ship = new THREE.Group();
@@ -184,7 +185,7 @@ export function buildGateFleet(r, { small = false } = {}) {
           mesh.renderOrder = exhaust.renderOrder;
           own(exhaust.geometry);
           own(exhaust.material);
-          own(exhaust.material.map);
+          if (exhaust.material.map) own(exhaust.material.map);
         }
         mesh.frustumCulled = false; // (its instances stand all round the gate: the part's own bounds say nothing)
         parts.push({ mesh, base: fit.clone().multiply(o.matrixWorld) });

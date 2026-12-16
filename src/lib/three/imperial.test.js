@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { exhaustColours, imperialHull, imperialEngines, lightImperial } from './imperial';
+import { bankOf } from './engineBank';
+import { exhaustColours, imperialHull, imperialEngines, imperialNozzles, lightImperial } from './imperial';
 import { exhaustOf } from '../flight/exhaustSpec';
 import { lighterUrl } from './lighter';
 
@@ -99,17 +100,39 @@ describe('The Imperial fleet outside Battlefront', () => {
     }
   });
 
-  it('lights the seven bell mouths and retains the animation on a clone', () => {
+  it('maps the Star Destroyer’s seven bells onto its own hull as a bank, found again on a clone', () => {
     const root = new Group();
     expect(lightImperial('destroyer', root)).toBeNull();
     root.name = 'Imperial_II';
-    const light = lightImperial('destroyer', root);
-    expect(lightImperial('destroyer', root)).toBe(light);
+    root.add(new Mesh(new BoxGeometry(970, 300, 1600), new MeshStandardMaterial({ name: 'Painted alloy' })));
+    const driver = lightImperial('destroyer', root);
+    expect(lightImperial('destroyer', root)).toBe(driver);
     expect(imperialEngines('destroyer')).toHaveLength(7);
-    expect(root.children).toHaveLength(1);
+    expect(root.children).toHaveLength(2);
+    // (no shell, no card, no disc and no mesh at all: the bank's mark on the hull draws nothing)
+    expect(driver.userData.imperialExhaust).toBe(true);
+    expect(driver.isMesh ?? false).toBe(false);
+    const bank = bankOf(root);
+    expect(bank.nozzles).toHaveLength(7);
+    expect(bank.lights()).toHaveLength(7);
+    // the three great bells and the four small, where the file's rims are, their exhaust leaving aft (+z in the file)
+    expect(bank.nozzles.map((n) => n.r)).toEqual([50, 50, 50, 29, 29, 29, 29]);
+    for (const [i, n] of bank.nozzles.entries()) {
+      expect(n.at).toEqual(imperialEngines('destroyer')[i].slice(0, 3));
+      expect(n.aft).toEqual([0, 0, 1]);
+    }
+    expect(imperialNozzles('tie')[0].aft).toEqual([0, 0, -1]);
+    const copy = root.clone();
+    const mark = copy.children.find((o) => o.userData.imperialExhaust);
+    expect(lightImperial('destroyer', copy)).toBe(mark);
+    expect(bankOf(copy)).toBe(bank);
+  });
+  it('keeps a fighter’s shell, its animation retained on a clone, until the fighters move onto the bank', () => {
+    const root = new Group();
+    root.name = 'Imperial fighter';
+    const light = lightImperial('tie', root);
+    expect(light.name).toBe('Ion exhaust');
     expect(light.material.depthWrite).toBe(false);
-    expect(light.geometry.boundingBox.min.z).toBeGreaterThan(700);
-    expect(light.geometry.boundingBox.max.z).toBeGreaterThan(800);
     const copy = root.clone().children[0];
     expect(copy.onBeforeRender).toBe(light.onBeforeRender);
     expect(copy.userData.imperialExhaust).toBe(true);
@@ -162,7 +185,7 @@ describe('The Imperial fleet outside Battlefront', () => {
     // (on the universe map's one picture, the ship you fly and the map's fleet ask for none: lit by their star and sky alone)
     const own = hull();
     const exhaust = lightImperial('destroyer', own.root, { fill: false });
-    expect(exhaust?.name).toBe('Ion exhaust');
+    expect(exhaust?.name).toBe('Engine bank');
     for (const m of [own.painted, own.plain, own.lamp].map((o) => o.material)) {
       expect(m.emissive.getHex(), m.name).toBe(0);
       expect(m.emissiveMap, m.name).toBeNull();

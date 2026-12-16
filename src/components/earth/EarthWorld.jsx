@@ -101,7 +101,7 @@ function World({ attempt, onStatus }) {
     [unlock],
   );
   const { host, status, rt } = useWorld(earthModule, { props, attempt, onEvent });
-  const api = () => (rt?.current?.module === earthModule ? rt.current.world : null);
+  const api = useCallback(() => (rt?.current?.module === earthModule ? rt.current.world : null), [rt]);
   const on = status === 'on';
   // the menu every world has on foot (universe/menu/WorldMenu.jsx): your crew, your cargo, the ways on; Esc's last stop
   const menu = useWorldMenu({ enabled: on });
@@ -143,14 +143,14 @@ function World({ attempt, onStatus }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postcard, passport, menu.open, still, status]);
 
-  const dive = useCallback(() => api()?.dive(), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const rise = useCallback(() => api()?.rise(), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const toggleSun = useCallback(() => api()?.toggleSun(), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const toggleCam = useCallback(() => api()?.toggleCam(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const dive = useCallback(() => api()?.dive(), [api]);
+  const rise = useCallback(() => api()?.rise(), [api]);
+  const toggleSun = useCallback(() => api()?.toggleSun(), [api]);
+  const toggleCam = useCallback(() => api()?.toggleCam(), [api]);
   const goTo = useCallback((id) => {
     setPassport(false);
     api()?.goTo(id);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api]);
   const closePostcard = useCallback(() => setPostcard(null), []);
 
   // the passport takes focus as it opens (its Close, so Esc and Tab start

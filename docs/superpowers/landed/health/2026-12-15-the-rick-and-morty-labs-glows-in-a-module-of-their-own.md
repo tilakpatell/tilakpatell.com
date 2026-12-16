@@ -1,0 +1,3 @@
+# The Rick and Morty lab's glows in a module of their own
+
+**The Rick and Morty lab's glows in a module of their own** (2026-12-15, `claude/health-cycles-rickmorty`). `src/components/rickmorty/world/interiors/lab.js` imports `govportal.js` for the President's portal, and `govportal.js` imported `glowSpot` from `lab.js`: a cycle. The three glow helpers at the foot of `lab.js` (`crossed`, `fadeUp`, `glowSpot`) moved byte for byte to `interiors/glow.js`, which `lab.js`, `govportal.js`, `basement.js` and `world/visitors.js` import; nothing else changed. `cycles` 4 → 3 (after #2723), its budget lowered to 3. The 190 test files under `src/components/rickmorty/` (2,044 tests) pass unchanged.

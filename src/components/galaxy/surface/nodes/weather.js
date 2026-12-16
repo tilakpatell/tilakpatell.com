@@ -6,7 +6,7 @@
 // GLSL's gl_PointSize; the streaks are line segments, as before. The same
 // arguments, the same layers and uniforms (nodes, under the GLSL's names).
 //
-//   createWeather(site, { small }) → { group, gust, update(t, camera, heightAt, viewportH), dispose() }
+//   createWeather(site, { small }) → { group, gust, set(kind, k), update(t, camera, heightAt, viewportH), dispose() }
 //   KINDS
 
 import * as THREE from 'three';
@@ -134,7 +134,7 @@ function layer(spec, { small, seed }) {
   obj.frustumCulled = false;
   obj.renderOrder = 5;
   // (a sprite's quad is three's, shared: what's ours to free is the geometry made here)
-  return { obj, geo, uniforms, low: k.low, box: k.box, alpha: k.alpha ?? 1 };
+  return { obj, geo, uniforms, kind: spec.kind, share: 1, low: k.low, box: k.box, alpha: k.alpha ?? 1 };
 }
 
 export function createWeather(site, { small = false } = {}) {
@@ -149,6 +149,16 @@ export function createWeather(site, { small = false } = {}) {
     set gust(k) {
       strength = k;
     },
+    // how much of one kind is in the air (0…1): a site whose air has a
+    // forecast (./airNow.js) fades its rain, its dust and its mist by it;
+    // a kind at nought isn't drawn at all
+    set(kind, k) {
+      for (const l of layers) {
+        if (l.kind !== kind) continue;
+        l.share = k;
+        l.obj.visible = k > 0.004;
+      }
+    },
     update(t, camera, heightAt, viewportH) {
       for (const l of layers) {
         l.uniforms.uTime.value = t;
@@ -156,7 +166,7 @@ export function createWeather(site, { small = false } = {}) {
         // sand keeps low: its box sits on the ground under the camera
         if (l.low && heightAt) l.uniforms.uCam.value.y = heightAt(camera.position.x, camera.position.z) + l.box[1] * 0.45;
         l.uniforms.uScale.value = viewportH * 0.9;
-        l.uniforms.uAlpha.value = l.alpha * strength;
+        l.uniforms.uAlpha.value = l.alpha * strength * l.share;
       }
     },
     dispose() {

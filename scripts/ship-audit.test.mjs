@@ -19,7 +19,6 @@ export const FLOOR = 1024; // the colour map's longest side on a ship's Ultra or
 const SHORT = {
   '/models/universe/death-star.hq.glb': 'no metal-rough: a station, its rough map to bake',
   '/models/universe/death-star.glb': 'no metal-rough: as its .hq',
-  '/models/galaxy/hq/nebulon.glb': 'no metal-rough',
   '/models/galaxy/executor.glb': 'no normal, 512 colour',
   '/models/galaxy/shuttle.glb': 'no maps (Sketchfab)',
   '/models/galaxy/lightcruiser.glb': 'the fleet cut at 256',
@@ -27,10 +26,9 @@ const SHORT = {
   '/models/galaxy/lucrehulk.glb': 'the fleet cut at 256',
   '/models/galaxy/coreship.glb': 'colour only at 512',
   '/models/galaxy/acclamator.glb': 'colour only',
-  '/models/galaxy/delta7.glb': '512 colour',
   '/models/galaxy/freighter.glb': 'no normal, 512 colour',
   '/models/galaxy/transport.glb': 'no normal, 512 colour',
-  '/models/galaxy/ig2000.glb': 'colour only',
+  '/models/galaxy/hq/ig2000.glb': 'colour only at 2,048: its Sketchfab original has no other map',
 };
 
 const top = shipFiles(ROOT).filter((f) => ['max', 'ultra', 'high'].includes(f.level) && existsSync(join(ROOT, 'public', f.url)));

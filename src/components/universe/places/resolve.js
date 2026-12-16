@@ -79,14 +79,17 @@ export function resolvePlace(id, { universe = UNIVERSE, t = spaceTime(Date.now()
   if (!found) return null;
   const systems = found.sector.systems ?? [];
   const system = found.kind === 'station' ? systems[found.row.i] : p.system !== undefined ? systemAtNumber(found.sector, p.system) : null;
-  const planet = p.moon !== undefined ? system?.planets?.[p.planet] : null;
+  // An old slot can wrap to a different planet or lose its moon. Follow
+  // the resolved orbit and park at the body's own id, as a fresh trip does.
+  const target = found.kind === 'planet' || found.kind === 'moon' ? found.row.id : canon;
+  const planet = found.kind === 'moon' ? system?.planets?.[parseSpaceId(target).planet] : null;
   const card = placeCard({ ...found, system, planet });
   if (!card) return null;
   // (the card first, so nothing of it can stand in for the place's own fields;
   // its mover is `move`, and `at` is set from it after)
   const dest = {
     ...card,
-    id: canon,
+    id: target,
     generated: true,
     place: found.kind,
     t,

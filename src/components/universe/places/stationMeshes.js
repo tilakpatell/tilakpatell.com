@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { GRIME, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
 import { stone } from '../../../lib/three/stone';
 import { buildStation } from './stationPlans';
 
@@ -22,6 +22,7 @@ export const FAR = 0.3;
 // and take it, the bay only takes it (its light is its own strips'), glass, rooms and lamps neither
 export const SHADOW = Object.freeze({ cast: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock']), receive: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock', 'bay']) });
 const ROCK = 0x8d857c; // (a grey-brown stone under the hull's pale plates)
+export const FINE_READ = 6; // (a station's plating read again this many times finer, close to: lib/three/hull's `fine`)
 const ROCK_TILE = 22; // (a repeat of the stone's scan, in a station's own units)
 
 // The rocks a station stands on: lib/three/stone's lumps, each face given a flat UV across the way it
@@ -78,6 +79,10 @@ export async function stationMeshes(model, { level = 'high', far = false, max = 
     const m = add(hullGeometry(buffers), mats[slot].clone(), `${model}:${slot}`);
     m.castShadow = SHADOW.cast.includes(slot);
     m.receiveShadow = SHADOW.receive.includes(slot);
+    // (weathered as its family is: the worked stations the grubbiest; the material its own, its grime with it)
+    if (m.material.grime) m.material.grime.value = GRIME[model.split('-')[1]] ?? GRIME.own;
+    // (and its maps read again finer from close by: one tile of its plating is many metres of hull)
+    if (m.material.grime && !far) m.material.fine = FINE_READ;
     if (slot === 'blink') blink = m;
   }
   if (built.rocks.length && mats.rock) {

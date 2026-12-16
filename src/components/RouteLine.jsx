@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../lib/hooks';
+import { waypointReader } from './waypoint';
 import { usePageActive } from '../lib/page';
 
 // The scroll-drawn connector that runs down every page. Each [data-waypoint]
@@ -91,6 +92,8 @@ export default memo(function RouteLine({ containerRef }) {
   const reduced = useRef(prefersReducedMotion());
   const anims = useRef([]);
   const measured = useRef('');
+  const lastSize = useRef({});
+  const [readStop] = useState(waypointReader);
   const built = useRef({});
   const timeline = SCROLL_TIMELINE && !reduced.current;
 
@@ -98,14 +101,14 @@ export default memo(function RouteLine({ containerRef }) {
     const el = containerRef.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
-    const stops = [...el.querySelectorAll('[data-waypoint]')].filter((n) => n.offsetParent !== null);
+    lastSize.current = { width: box.width, height: box.height };
+    const stops = [...el.querySelectorAll('[data-waypoint]')].map((n) => ({ n, r: readStop(n) })).filter(({ r }) => r);
     if (stops.length < 2) {
       measured.current = '';
       setGeo(null);
       return;
     }
-    const points = stops.map((n) => {
-      const r = n.getBoundingClientRect();
+    const points = stops.map(({ n, r }) => {
       return {
         x: Math.round(r.left + r.width / 2 - box.left),
         y: Math.round(r.top + r.height / 2 - box.top),
@@ -133,7 +136,7 @@ export default memo(function RouteLine({ containerRef }) {
     });
     state.current = { f: [], lit: [], top };
     setGeo({ ...route, points, triggers, height });
-  }, [containerRef]);
+  }, [containerRef, readStop]);
 
   const update = useCallback((nodesOnly = false) => {
     const g = geoRef.current;
@@ -274,8 +277,15 @@ export default memo(function RouteLine({ containerRef }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     };
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    const resized = ([entry]) => {
+      const box = entry.borderBoxSize?.[0];
+      // Skip the observer's first report if the initial measure still fits.
+      if (box && lastSize.current.width === box.inlineSize && lastSize.current.height === box.blockSize) return;
+      schedule();
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resized) : null;
     ro?.observe(el);
+    el.addEventListener('contentvisibilityautostatechange', readStop.visibility, true);
     // A phone's toolbar sliding in and out as you scroll resizes the window's
     // height only; the route doesn't change, so only a new width re-measures
     // (the observer above still catches the page itself changing size).
@@ -286,15 +296,18 @@ export default memo(function RouteLine({ containerRef }) {
       schedule();
     };
     window.addEventListener('resize', onResize);
-    document.fonts?.ready?.then(schedule).catch(() => {});
-    const late = setTimeout(schedule, 1000);
+    if (document.fonts?.status !== 'loaded') document.fonts?.ready?.then(schedule).catch(() => {});
+    // A blind second measure forces every offscreen waypoint back into
+    // layout. The observer already catches content which changes the height.
+    const late = ro ? null : setTimeout(schedule, 1000);
     return () => {
       cancelAnimationFrame(frame);
       ro?.disconnect();
+      el.removeEventListener('contentvisibilityautostatechange', readStop.visibility, true);
       window.removeEventListener('resize', onResize);
       clearTimeout(late);
     };
-  }, [containerRef, measure]);
+  }, [containerRef, measure, readStop]);
 
   useEffect(() => {
     geoRef.current = geo;

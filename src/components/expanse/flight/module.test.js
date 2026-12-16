@@ -13,6 +13,8 @@ import { makeLeaf } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
 import { LAND } from '../../../lib/land/flight/touchdown';
 import { SHIP } from './flightRules';
+import { HULLS } from '../../../data/hulls';
+import { local } from '../../../lib/hooks';
 import { DOWN_KEYS, WALK_AXES, WALK_KEYS, flyKeys } from './landing';
 
 // the room, as online.js's link answers, with what it was asked to join kept
@@ -115,10 +117,10 @@ function fakeRt({ answer = false } = {}) {
   const asked = [];
   const reply = (msg) => {
     if (!answer || msg.type === 'raster') return new Promise(() => {});
-    const id = `${msg.spec.id}|${msg.key}|${msg.n}|${msg.tier}`;
+    const id = `${msg.spec.id}@${msg.spec.round?.at}|${msg.key}|${msg.n}|${msg.tier}`;
     if (!made.has(id)) {
-      if (!fields.has(msg.spec.id)) fields.set(msg.spec.id, planetField(msg.spec));
-      made.set(id, makeLeaf(msg.spec, msg.leaf, { n: msg.n, field: fields.get(msg.spec.id), tier: msg.tier }));
+      if (!fields.has(msg.spec)) fields.set(msg.spec, planetField(msg.spec));
+      made.set(id, makeLeaf(msg.spec, msg.leaf, { n: msg.n, field: fields.get(msg.spec), tier: msg.tier }));
     }
     return Promise.resolve({ ...structuredClone(made.get(id)), key: msg.key });
   };
@@ -165,6 +167,22 @@ describe('the flight module', () => {
     world.dispose();
   });
 
+  it('starts the selected Destroyer at cruise and flies it at its own pace before its mesh arrives', async () => {
+    const get = vi.spyOn(local, 'get').mockImplementation((key) => key === 'tp-universe-ship' ? 'destroyer' : null);
+    const world = await flight.create(fakeRt(), { spec: planetSpecOf('hoth') });
+    try {
+      const hull = HULLS.destroyer;
+      expect(world.ship.speed).toBe(hull.cruise);
+      world.throttle(1);
+      world.step(1 / 30, snap({ yaw: 1 }));
+      expect(world.ship.speed).toBeCloseTo(hull.cruise + hull.accel / 30);
+      expect(world.ship.yaw).toBeCloseTo(hull.turn / 30);
+    } finally {
+      get.mockRestore();
+      world.dispose();
+    }
+  });
+
   it('starts south of Echo Base, heading for it, well over the ground', () => {
     const s = spawnOf(planetSpecOf('hoth'), () => 12);
     expect(s).toMatchObject({ x: 1200, z: -800 + 3400, yaw: 0, y: 312 });
@@ -174,7 +192,7 @@ describe('the flight module', () => {
     expect(inputOf({ axis: (n) => (n === 'pitch' ? -1 : 0), stick: { x: 0.5, y: -0.5 } })).toEqual({ pitch: -1, roll: 0.5, yaw: 0, throttle: 0 });
   });
 
-  it('uses the Ultra detail on desktop Astra land and keeps the tablet terrain budget', async () => {
+  it('uses Ultra for Astra land on desktop and tablet when selected', async () => {
     const rt = fakeRt();
     rt.quality = createQuality({ detail: 'ultra' });
     expect(rt.quality.tier).toBe('high');
@@ -189,11 +207,14 @@ describe('the flight module', () => {
         world.dispose();
       }
     };
+    expect(flight.ultra4k).toBe(true);
     expect(await firstLeaf()).toBe('ultra');
     vi.stubGlobal('navigator', { maxTouchPoints: 5 });
     vi.stubGlobal('matchMedia', q => ({ matches: q === '(any-pointer: coarse)' }));
     try {
-      expect(await firstLeaf()).toBe('high');
+      expect(await firstLeaf()).toBe('ultra');
+      rt.quality = createQuality({ detail: 'mid' });
+      expect(await firstLeaf()).toBe('mid');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -215,7 +236,7 @@ describe('the flight module', () => {
       asked.push({ root, camera, scene, look: Boolean(root.getObjectByName('flight-walker-stand-in')?.material.userData.house) });
       return Promise.resolve();
     });
-    const { spec, landing } = flightRoute('e:9,4:120:0', { search: '?at=12,-40,90' });
+    const { spec, landing } = flightRoute('e:2,1:3:0', { search: '?at=12,-40,90' });
     const world = await flight.create(rt, { spec, landing });
     const holder = world.scene.getObjectByName('flight-walker');
     expect(holder.visible).toBe(false);
@@ -343,6 +364,12 @@ describe('the flight module', () => {
     expect(modelSources(m, { strong: true })).toEqual(['/models/a.ultra.glb', '/models/a.lod1.glb']);
     expect(modelSources(m, { strong: false })).toEqual(['/models/a.lod1.glb']);
     expect(modelSources({ url: '/models/b.glb' }, { strong: true })).toEqual(['/models/b.glb']);
+    // (a part's ultra cut, at the ultra level alone and before everything else; High never asks for it)
+    const u = { url: '/models/c.glb', ultra: 'models/c.ultra.glb' };
+    expect(modelSources(u, { strong: true, ultra: true })).toEqual(['/models/c.ultra.glb', '/models/c.glb']);
+    expect(modelSources(u, { strong: true })).toEqual(['/models/c.glb']);
+    expect(modelSources(u, { strong: true, ultra: false })).toEqual(['/models/c.glb']);
+    expect(modelSources({ ...m, ultra: 'models/a.4k.glb' }, { strong: true, ultra: true })).toEqual(['/models/a.4k.glb', '/models/a.ultra.glb', '/models/a.lod1.glb']);
   });
 
   it('scales a landmark to its metres along its axis, its foot where it stood', () => {
@@ -517,7 +544,7 @@ describe('the flight, readied before its first frame', () => {
 });
 
 describe('a flight sent to a spot', () => {
-  const ID = 'e:9,4:120:0';
+  const ID = 'e:2,1:3:0';
 
   it('starts over the spot it lands at', async () => {
     const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
@@ -532,13 +559,14 @@ describe('a flight sent to a spot', () => {
 
   it('prepares and starts exactly as it always has with no arrival asked for', async () => {
     const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
-    const rt = fakeRt();
+    const rt = fakeRt({ answer: true });
     const world = await flight.create(rt, { spec, landing });
     const first = { ...world.ship };
     const said = [];
-    // (the first ground never comes here: firstGround's bounded wait, then the warm draw)
+    // The actual ground at the requested spot must be in before handover.
     await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
-    expect(said).toEqual([[0, 'load'], [0.7, 'first draw'], [1, 'first draw']]);
+    expect(said[0]).toEqual([0, 'load']);
+    expect(said.at(-1)).toEqual([1, 'draw']);
     expect(world.ship).toEqual(first);
     expect(world.landing.phase).toBe('fly');
     expect(world.landing.arrival()).toBeNull();
@@ -548,7 +576,7 @@ describe('a flight sent to a spot', () => {
 
   it('falls back to the old start when the arrival’s readying fails, its loader never stuck', async () => {
     const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
-    const rt = fakeRt();
+    const rt = fakeRt({ answer: true });
     arrivalFails.on = true;
     const world = await flight.create(rt, { spec, landing, arrival: 'crash', from: 'universe' });
     const first = { ...world.ship };
@@ -556,12 +584,18 @@ describe('a flight sent to a spot', () => {
     try {
       const said = [];
       await world.prepare((value, step) => said.push(step), { alive: () => true });
-      expect(said.at(-1)).toBe('first draw');
+      expect(said.at(-1)).toBe('draw');
       expect(rt.renderer.drawn).toBe(1);
       expect(world.landing.phase).toBe('fly');
       expect(world.ship).toEqual(first);
       expect(world.landing.arrival()).toMatchObject({ want: 'crash' });
       expect(log).toHaveBeenCalledWith(expect.stringContaining('a failing run'));
+      // (and the visitor is told, once, on the first frame that runs: a crash asked for is never a quiet start)
+      const toasts = [];
+      rt.events.on('toast', (e) => toasts.push(e.text));
+      world.step(1 / 30, snap());
+      world.step(1 / 30, snap());
+      expect(toasts.filter((t) => /crash could not be made ready/.test(t))).toHaveLength(1);
     } finally {
       arrivalFails.on = false;
       log.mockRestore();
@@ -571,7 +605,7 @@ describe('a flight sent to a spot', () => {
 
   it('shows the arrival’s climb on the HUD as it dives', async () => {
     const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
-    const rt = fakeRt();
+    const rt = fakeRt({ answer: true });
     // (an arrival handed in whole: diving at 60 m/s, the flight's own chase)
     const dive = (t) => ({ ship: { x: landing.start[0], y: 900 - 60 * t, z: landing.start[1] + 100 * t, pitch: -0.5, yaw: 0, roll: 0, speed: 120, vy: -60 }, camera: null, beat: 'dive' });
     arrivalFails.given = { kind: 'smooth', T: 30, still: null, at: dive, end: { phase: 'fly', ship: dive(30).ship } };
@@ -618,8 +652,7 @@ describe('a flight sent to a spot', () => {
 // (each makes the ground's leaves in process, a second or two alone, longer on a busy machine)
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
-// (dry ground on e:9,4:120:0 since each generated planet's biomes and land became its own,
-// lib/land/flight/biomeSets.js: the start at 12,-40 is a crater floor under its lava now, 20,-40's flat)
+// Dry ground on the desert planet.
 const SEARCH = '?at=20,-40,90';
 const press = (...codes) => ({ axis: () => 0, action: () => false, stick: { x: 0, y: 0 }, keys: new Set(codes), pressed: new Set(codes) });
 // one frame: the landing's clock (performance, faked) moved by the frame's time, the answers let in
@@ -648,7 +681,7 @@ async function flyingWorld({ from = 'universe' } = {}) {
   const rt = fakeRt({ answer: true });
   const toasts = [];
   rt.events.on('toast', (e) => toasts.push(e.text));
-  const { spec, landing } = flightRoute('e:9,4:120:0', { search: SEARCH });
+  const { spec, landing } = flightRoute('e:2,1:3:0', { search: SEARCH });
   sharedOpts.length = 0;
   const world = await flight.create(rt, { spec, landing, from });
   expect(await settled(world)).toBe(true);
@@ -748,7 +781,7 @@ describe('landing, walking and taking off', () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     try {
       const rt = fakeRt({ answer: true });
-      const { spec, landing } = flightRoute('e:9,4:120:0', { search: SEARCH });
+      const { spec, landing } = flightRoute('e:2,1:3:0', { search: SEARCH });
       const world = await flight.create(rt, { spec, landing, from: 'universe' });
       expect(rt.bound.keys).toEqual(flyKeys({ walkable: true, canLeave: true }));
       expect(rt.bound.axes).toEqual(AXES);
@@ -940,14 +973,13 @@ describe('landing, walking and taking off', () => {
 });
 
 describe('a hosted planet', () => {
-  // (an old id whose Astra world has a ground: a desert planet; e:9,4:120:0's is a greenhouse world, not landed on)
+  // A former sector address with an Astra desert surface.
   const ID = 'e:2,1:3:0';
 
   it('is Astra’s to draw: the site draws no sky, water or weather, its leaves to depth alone, its things in Astra’s hook', async () => {
-    // (Astra's worlds, asked for before the switch is on: ?astra=1)
-    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90&astra=1' });
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
     expect(spec.hosted).toBeTruthy();
-    const rt = fakeRt();
+    const rt = fakeRt({ answer: true });
     astraFake.made.length = 0;
     const world = await flight.create(rt, { spec, landing });
     // (made as the world is: the moment the visitor commits to the planet)
@@ -959,13 +991,14 @@ describe('a hosted planet', () => {
     expect(shown.some((n) => /water|weather|sky/i.test(n))).toBe(false);
     // (the ground's leaves, when they come, wear the depth alone; no cover, scans or tufts are made)
     expect(world.scene.getObjectByName('flight-ground').children.filter((c) => c.material && c.material.name !== 'flight-ground-hosted')).toEqual([]);
-    // the loader waits on Astra, its progress between the arrival's and the first draw's
+    // Flight preparation progresses monotonically through the first draw.
     const said = [];
     await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
     const waits = said.filter(([, step]) => step === 'Preparing the ground');
     expect(waits.length).toBeGreaterThan(0);
-    for (const [v] of waits) expect(v).toBeGreaterThanOrEqual(0.6), expect(v).toBeLessThanOrEqual(0.7);
-    expect(said.at(-1)).toEqual([1, 'first draw']);
+    const shares = said.map(([v]) => v);
+    expect(shares).toEqual([...shares].sort((a, b) => a - b));
+    expect(said.at(-1)).toEqual([1, 'draw']);
     // drawn: Astra from the camera, the site's scene only inside its hook, over a cleared depth
     const before = rt.renderer.drawn;
     world.draw({ renderer: rt.renderer });
@@ -985,8 +1018,8 @@ describe('a hosted planet', () => {
     expect(astra.disposed).toBe(true);
   }, 30_000);
 
-  it('is the site’s own drawing while Astra’s worlds are off, with no Astra made', async () => {
-    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+  it('keeps the authored drawing for Hoth, with no Astra made', async () => {
+    const { spec, landing } = flightRoute('hoth', { search: '?at=12,-40,90' });
     expect(spec.hosted).toBeUndefined();
     astraFake.made.length = 0;
     const world = await flight.create(fakeRt(), { spec, landing });

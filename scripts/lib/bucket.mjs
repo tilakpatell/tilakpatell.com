@@ -11,7 +11,8 @@
 // did.
 //
 // keysOf(env) → { id, secret } | null: R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY,
-//   whitespace a paste left dropped (never printed)
+//   else R2_ACCESS_KEY and R2_SECRET_KEY, else ACCESS_KEY and SECRET_ACCESS_KEY
+//   (the names the owner's keys carry), whitespace a paste left dropped (never printed)
 // bucketEnv(env, fetch) → { base, fetch } | null: the endpoint and a fetch that signs
 // sign({ method, url, headers, id, secret, now, region, payload }) → the headers, signed
 // signer(keys, fetch, now) → fetch(url, init): a request to the account's R2 signed, any other as it came
@@ -33,8 +34,8 @@ export const PUBLIC = 'https://assets.tilakpatell.com';
 export const NO_KEYS = "Set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (R2's S3 keys: R2 → Manage API tokens) in .env.local and run with node --env-file=.env.local.";
 
 export function keysOf(env = process.env) {
-  const id = String(env.R2_ACCESS_KEY_ID ?? '').replace(/\s+/g, '');
-  const secret = String(env.R2_SECRET_ACCESS_KEY ?? '').replace(/\s+/g, '');
+  const id = String(env.R2_ACCESS_KEY_ID || env.R2_ACCESS_KEY || env.ACCESS_KEY || '').replace(/\s+/g, '');
+  const secret = String(env.R2_SECRET_ACCESS_KEY || env.R2_SECRET_KEY || env.SECRET_ACCESS_KEY || '').replace(/\s+/g, '');
   return id && secret ? { id, secret } : null;
 }
 

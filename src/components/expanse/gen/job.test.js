@@ -79,6 +79,13 @@ describe('the sectors beyond', () => {
     expect(transfer).toContain(answer.stars.at.buffer);
   });
 
+  it.each([[0, 0, 0], [1, 0, 0], [-3, 2, 1]])('keeps distant stars in place at %i,%i,%i on arrival', (sx, sy, sz) => {
+    const light = fullSector(UNIVERSE, sx, sy, sz, { starsOnly: true });
+    const whole = fullSector(UNIVERSE, sx, sy, sz, { things: false });
+    expect(starsOf(light)).toEqual(starsOf(whole));
+    expect(light.systems.at(-1).planets).toBeUndefined();
+  });
+
   it('lists a sector’s stars from wherever it is asked', () => {
     const s = fullSector(UNIVERSE, 1, 0, 0, { things: false });
     const st = starsOf(s, [0, 0, 0]);

@@ -1,0 +1,3 @@
+# The cache wants its markings
+
+The drifting cache is a container built from the hull’s kit, the same on every level (`things/kitProps.js`). From Mid up it replaced a generated canister that had stencilled markings, hazard stripes and chipped paint in its own maps; the kit has no decals, and at Ultra the new container is the plainer of the two ([the sheet](../../evidence/space-exteriors/2026-12-15-mines-cache-buoy-engine.md)). Owed: a decal slot in the kit (`lib/three/hull/`: a small atlas of stencils, stripes and placards of the site’s own, laid as quads proud of the plate, in the weathered material so they age with it), used on the cache, the buoy and the mine first, then the stations’ doors and tanks.
