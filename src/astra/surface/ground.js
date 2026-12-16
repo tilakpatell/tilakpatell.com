@@ -98,7 +98,7 @@ GroundOut groundSurface(GroundIn g){
   if((uGroundFix&4)!=0){mc=mcMacro(g.tile,.5,moisture,g.footprint,bareM);w[3]+=w[4]*bareM;w[4]*=1.-bareM;}
   // the strata's relief: the eye's ray into it, the sun and sky past its ledges
   LedgeOut L;L.offset=vec3(0.);L.normal=geo;L.sun=1.;L.sky=1.;
-  if((uGroundFix&1)!=0)L=lgLedges(g.rel,geo,g.up,g.height+g.lift,normalize(uGroundSun),g.footprint,w[0]*smoothstep(.35,.75,sqrt(1.-c*c)),uGroundLayers>2?24:12);
+  if((uGroundFix&1)!=0)L=lgLedges(g.rel,geo,g.up,g.height+g.lift,normalize(uGroundSun),g.footprint,w[0]*smoothstep(.6,.9,sqrt(1.-c*c)),uGroundLayers>2?24:12);
   vec3 tileL=g.tile+L.offset;float heightL=g.height+dot(L.offset,g.up);
   // the three heaviest layers
   int k0=0,k1=1,k2=2;

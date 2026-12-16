@@ -53,18 +53,20 @@ async function main() {
   const result = { size: [W, H], pictures: [], errors: [] };
   for (const level of [...new Set(rows.map((r) => r.level))]) {
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
-    page.on('console', (m) => { if (m.type() === 'error') result.errors.push(m.text().slice(0, 800)); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/404 \(Not Found\)/.test(m.text())) result.errors.push(m.text().slice(0, 800)); });
     page.on('pageerror', (e) => result.errors.push(String(e.message ?? e)));
     await page.goto(`${base}/scripts/astra-surface-slab/index.html?quality=${LEVELS[level]}`);
     const up = await page.waitForFunction(() => window.slab?.ready || window.slab?.errors?.length, null, { timeout: 1200000, polling: 500 }).then(() => true).catch(() => false);
     if (!up) { result.errors.push(`${level}: the page never came up`); await page.context().close(); continue; }
-    for (const r of rows.filter((x) => x.level === level)) {
+    const fixes = (process.env.FIX ?? '15').split(',').map(Number);
+    for (const r of rows.filter((x) => x.level === level)) for (const fix of fixes) {
       const t0 = Date.now();
-      await page.evaluate((a) => window.slab.shoot(a), { ...SHOTS[r.shot], clock: WEATHER(r.when), quality: LEVELS[level], ...(process.env.SUN ? { sun: process.env.SUN.split(',').map(Number) } : {}), fix: Number(process.env.FIX ?? 15) });
+      await page.evaluate((a) => window.slab.shoot(a), { ...SHOTS[r.shot], clock: WEATHER(r.when), quality: LEVELS[level], ...(process.env.SUN ? { sun: process.env.SUN.split(',').map(Number) } : {}), fix });
       const png = await page.screenshot({ type: 'png' });
-      writeFileSync(join(OUT, r.file), png);
-      result.pictures.push({ ...r, ms: Date.now() - t0 });
-      console.log(r.file, `${Date.now() - t0} ms`);
+      const file = fixes.length > 1 ? r.file.replace(/\.png$/, `.fix${fix}.png`) : r.file;
+      writeFileSync(join(OUT, file), png);
+      result.pictures.push({ ...r, file, fix, ms: Date.now() - t0 });
+      console.log(file, `${Date.now() - t0} ms`);
     }
     await page.context().close();
   }
