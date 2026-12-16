@@ -8754,5 +8754,15 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's spiky rosettes (atlas entry 20), round its gate and its pit"
+  },
+  "rm-astra/boulder-red": {
+    "source": "https://sketchfab.com/3d-models/red-big-stone-82ed6e8d09b140b9816c39dc17946932",
+    "id": "82ed6e8d09b140b9816c39dc17946932",
+    "name": "Red Big Stone, its 4K maps to WebP, the scanned ground round its foot cut away (the lowest 16% of its height), meshopt-compressed: public/models/rm-astra/boulder-red.glb",
+    "authors": [
+      "3dhdscan"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
   }
 }
