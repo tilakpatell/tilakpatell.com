@@ -14,11 +14,11 @@ describe('the cover proof’s plan', () => {
       expect(new Set(shots.map((x) => x.site.join())).size, name).toBeGreaterThanOrEqual(2);
     }
   });
-  it('draws every angle on Ultra and one on Low, and names only switches Astra has', () => {
+  it('draws every angle on Ultra and one on Low (or each of its lows), and names only switches Astra has', () => {
     for (const [name, s] of Object.entries(SUBJECTS)) {
       const rows = plan(name);
       expect(rows.filter((r) => r.level === 'ultra').map((r) => r.name)).toEqual(Object.keys(s.shots));
-      expect(rows.filter((r) => r.level === 'low').map((r) => r.name)).toEqual([s.low]);
+      expect(rows.filter((r) => r.level === 'low').map((r) => r.name)).toEqual(s.lows ?? [s.low]);
       for (const sw of [...s.old, ...s.new]) expect(ELEVATIONS, name).toContain(sw);
       // the new side differs from the old: by a switch, or by a world's own materials
       expect(s.new.length > s.old.length || !!s.materials, name).toBe(true);
