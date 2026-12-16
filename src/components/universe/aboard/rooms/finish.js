@@ -6,11 +6,14 @@
 //
 //   kindOf(material) → 'bare' | 'dark' | 'rubber' | 'painted'   (pure: which of the decks' surfaces a finish is)
 //   plainOf(material, skip) → boolean                            (pure: whether a material is one to dress)
+//   ALBEDO_FLOOR: the darkest a painted or rubber surface is drawn (linear luma): no paint or rubber is darker than
+//     about 0.03 to 0.04 of the light it takes, and below it a room's black fittings read as holes, not things
 //   finishRoom(root, { scan, floors, skip }) → count of materials dressed
 //     scan: the decks' plate (models/imperial/interior/bridge-metal[-sm].webp); floors: the walked floors' heights;
 //     skip: materials not to touch (the glows, the glass)
 import { dress } from '../../../../runtime/imperial/deckSurface';
 
+export const ALBEDO_FLOOR = 0.035;
 const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 export function kindOf(material) {
@@ -38,6 +41,8 @@ export function finishRoom(root, { scan, floors = [0], skip = new Set() } = {}) 
     for (const m of [].concat(o.material ?? [])) {
       if (seen.has(m) || !plainOf(m, skip)) continue;
       seen.add(m);
+      const l = luma(m.color);
+      if (l > 0 && l < ALBEDO_FLOOR) m.color.multiplyScalar(ALBEDO_FLOOR / l);
       dress(m, kindOf(m), { scan, floors });
     }
   });

@@ -22,6 +22,9 @@ import { buildCabin } from '../../falcon/cockpit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FALCON, PARTS, RING } from './falcon';
 import { finishRoom } from './rooms/finish';
+import { bakeStationAO, withAO } from '../stationFinish';
+import { teachFinish } from '../../../lib/three/light/finish';
+import { liftFor } from '../../../lib/three/light/aoBake';
 
 const rooms = new Map(FALCON.rooms.map((r) => [r.id, r]));
 const box = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
@@ -303,6 +306,22 @@ export async function buildInside({ tier = 'high' } = {}) {
   }
   finishRoom(root, { scan, floors: [0], skip: new Set([...k.emissives, ...cabin.emissives]) });
 
+  // (what each corner keeps from the light, baked once off the page's thread into the built rooms' meshes, as the
+  // Destroyer's decks are: stationFinish.js's bake, read by the finish the house look teaches; the glass, the glows,
+  // the sky and the cockpit's modelled cabin, which has its own, left out)
+  const unlit = new Set([...k.emissives, ...cabin.emissives]);
+  const shaded = [];
+  root.traverse((o) => {
+    if (!o.isMesh || o.parent !== root || glass.includes(o) || !o.geometry?.attributes?.normal) return;
+    if ([].concat(o.material).some((m) => unlit.has(m) || !m?.isMeshStandardMaterial)) return;
+    withAO(o.geometry);
+    shaded.push(o);
+  });
+  const ao = bakeStationAO(root, { reach: 0.9 }).then((done) => {
+    for (const o of shaded) teachFinish(o.material, { ao: true, lift: liftFor(o.geometry.userData.aoMean ?? 1) });
+    return done;
+  });
+
   const lamps = [];
   root.traverse((o) => o.isPointLight && lamps.push(o));
   return {
@@ -315,6 +334,7 @@ export async function buildInside({ tier = 'high' } = {}) {
       star.lookAt(PARTS.cabin.x, 0, PARTS.cabin.z);
     },
     glass,
+    ao,
     emissives: [...k.emissives, ...cabin.emissives],
     solids: [{ box: table }, { box: station }],
     dispose() {

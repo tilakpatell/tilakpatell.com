@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { finishRoom, kindOf, plainOf } from './finish';
+import { ALBEDO_FLOOR, finishRoom, kindOf, plainOf } from './finish';
 
 const std = (color, metalness, roughness, o = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...o });
 
@@ -30,5 +30,13 @@ describe('a walked room’s finish', () => {
     expect(plain.userData.deckSurface).toBe('bare');
     expect(finishRoom(root, { scan: new THREE.Texture() })).toBe(1); // (the kept one now; the plain one not twice)
     expect(finishRoom(root, {})).toBe(0);
+  });
+
+  it('lifts a black paint to the floor no real paint is under', () => {
+    const black = std(0x1c1c21, 0.22, 0.41);
+    const root = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), black));
+    finishRoom(root, { scan: new THREE.Texture() });
+    const c = black.color;
+    expect(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).toBeCloseTo(ALBEDO_FLOOR, 5);
   });
 });
