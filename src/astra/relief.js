@@ -21,8 +21,8 @@
 import {elevated} from './elevate.js'
 import {formsAt,landformGLSL} from './landforms.js'
 import {drylandAt,STRATA_FINE} from './drylands.js'
-import {strataAt} from './strata.js'
 import {lavafieldsGLSL} from './lavafields.js'
+import {strataAt} from './strata.js'
 const {floor,abs,min,max,sqrt,PI}=Math
 export const RELIEF_OCTAVES=14
 export const RELIEF_TOP=6144
