@@ -9,8 +9,10 @@ const ref = { current: null };
 // both old copies (UM:359-393, GV:256-288), rendered: one string while flying
 const s = (c, inner = '') => `<span class="universe-${c}">${inner}</span>`;
 const b = (...cs) => cs.map((c) => `<b class="universe-${c}"></b>`).join('');
-const GUN = s('reticle');
-const OVERLAY = `<div class="universe-hud" aria-hidden="true">${GUN}${s('lock', '<i></i>'.repeat(4) + b('lock-name', 'lock-dist', 'lock-hp'))}${s('threat').repeat(3)}${s('mate', b('mate-name')).repeat(4)}${s('pod', b('pod-name'))}${s('lead')}${s('hitarc')}${s('incoming', b('incoming-dist'))}${s('warn', '<span class="universe-warn-on"><b>Missile</b> Boost away: it burns out</span><span class="universe-warn-off">Missile shaken off</span>')}${s('nav', '<i></i>' + b('nav-name', 'nav-dist'))}</div>`;
+// (the gun line's mark is the sight's drawing now, line in an svg of its own units: sight.test.js holds its parts)
+const SIGHT = '<svg class="sight" viewBox="-28 -28 56 56" focusable="false"><circle class="sight-ring" r="13" pathLength="360"></circle><circle class="sight-dot" r="1"></circle><path class="sight-now" d="M0-9v3M0 9v-3M-9 0h3M9 0h-3"></path><path class="sight-hit" d="M10.6 10.6l3.5 3.5M-10.6 10.6l-3.5 3.5M10.6-10.6l3.5-3.5M-10.6-10.6l-3.5-3.5"></path><path class="sight-crit" d="M11.6 9.6l3.5 3.5M9.6 11.6l3.5 3.5M-11.6 9.6l-3.5 3.5M-9.6 11.6l-3.5 3.5M11.6-9.6l3.5-3.5M9.6-11.6l3.5-3.5M-11.6-9.6l-3.5-3.5M-9.6-11.6l-3.5-3.5"></path><path class="sight-kill" d="M10.6 10.6l6.4 6.4M-10.6 10.6l-6.4 6.4M10.6-10.6l6.4-6.4M-10.6-10.6l-6.4-6.4M0-15v-9M0 15v9M-15 0h-9M15 0h9"></path></svg>';
+const GUN = s('reticle', SIGHT);
+const OVERLAY = `<div class="universe-hud" aria-hidden="true">${GUN}${s('lock', '<i></i>'.repeat(4) + `<span class="universe-lock-tag">${b('lock-name', 'lock-dist')}</span>`)}${s('threat').repeat(3)}${s('mate', b('mate-name')).repeat(4)}${s('pod', b('pod-name'))}${s('lead')}${s('hitarc')}${s('incoming', b('incoming-dist'))}${s('warn', '<span class="universe-warn-on"><b>Missile</b> Boost away: it burns out</span><span class="universe-warn-off">Missile shaken off</span>')}${s('nav', '<i></i>' + b('nav-name', 'nav-dist'))}</div>`;
 
 describe('FlightOverlay', () => {
   it('is the markup both maps drew, child for child', () => {
