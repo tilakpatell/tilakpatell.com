@@ -157,10 +157,14 @@ export const SUBJECTS = {
   'true-ground': {
     at: 'u1:mw:0:6', old: [...HOSTED, 'relief', 'dunes', 'cover'], new: [...HOSTED, 'relief', 'dunes', 'cover', 'true-ground'], low: 'from-100m',
     shots: {
+      'from-orbit': { site: [40, 20], orbit: 1.6 },
+      'from-2km': { site: [40, 20], km: 2, look: -0.28 },
       'from-300m': { site: [40, 20], km: 0.3, look: -0.12 },
       'from-100m': { site: [40, 20], km: 0.1, look: -0.1 },
       'from-30m': { site: [40, 20], km: 0.03, look: -0.08 },
       'from-30m-across': { site: [40, 20], km: 0.03, look: -0.08, heading: 1.57 },
+      'standing': foot([40, 20]),
+      'second-place-from-30m': { site: [-120, -35], km: 0.03, look: -0.08 },
     },
   },
 };
