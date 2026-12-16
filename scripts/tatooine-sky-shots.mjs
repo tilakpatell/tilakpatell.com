@@ -7,7 +7,8 @@
 // and here, in software GL, at a small size: node scripts/tatooine-sky-shots.mjs
 // Env: BASE (the dev server; default http://127.0.0.1:5173), OUT (where pictures go),
 // CHROME (the browser), SIZE (default 3840x2160).
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
@@ -29,6 +30,23 @@ const SHOTS = [
   { name: 'banthas', q: `hour=10&view=life&kind_of=bantha` },
 ];
 const LEVELS = ['ultra', 'low'];
+
+// The stand-in's scanned surfaces and models are the assets lane's (claude/tatooine-assets, #3221):
+// until they are on this branch, take them from that branch into the working tree only (nothing is committed).
+const BORROWED = [
+  'public/textures/tatooine/sand',
+  'public/textures/tatooine/ripples',
+  'public/textures/tatooine/hardpan',
+  'public/textures/tatooine/outcrop',
+  'public/models/tatooine/homestead.hq.glb',
+  'public/models/tatooine/homestead.lo.glb',
+  'public/models/tatooine/vaporator.hq.glb',
+  'public/models/tatooine/vaporator.lo.glb',
+];
+if (BORROWED.some((p) => !existsSync(p))) {
+  execFileSync('git', ['fetch', 'origin', 'claude/tatooine-assets'], { stdio: 'inherit' });
+  execFileSync('git', ['restore', '--source', 'FETCH_HEAD', '--worktree', '--', ...BORROWED], { stdio: 'inherit' });
+}
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({

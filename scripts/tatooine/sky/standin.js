@@ -1,5 +1,6 @@
 // A stand-in scene for Tatooine's light and air until the land lane's ground
-// lands: rolling sand and a few rounded casters under the real sky and suns.
+// lands: a scanned hardpan pan and dunes, sandstone outcrops and the assets
+// lane's homestead and vaporators (standinWorld.js) under the real sky and suns.
 // Dev only (Vite serves it at /scripts/tatooine/sky/standin.html); never built.
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
@@ -12,6 +13,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { HeatShimmerShader } from '../../../src/tatooine/air/shimmer.js'
 import { createLife } from '../../../src/tatooine/life/draw.js'
+import { buildStandinWorld } from './standinWorld.js'
 import { lifeNear } from '../../../src/tatooine/life/herds.js'
 import { createTatooineLight } from '../../../src/tatooine/sky/light.js'
 import { keyHours } from '../../../src/tatooine/sky/state.js'
@@ -37,34 +39,12 @@ document.body.appendChild(renderer.domElement)
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 60000)
 
-// rolling sand: a few long swells and ripples, normals from the height (a stand-in only)
-const height = (x, z) =>
-  6 * Math.sin(x * 0.011 + Math.sin(z * 0.004) * 2) * Math.cos(z * 0.007) + 2.5 * Math.sin((x + z) * 0.03) + 0.06 * Math.sin(x * 2.1 + z * 0.4)
-const geo = new THREE.PlaneGeometry(4000, 4000, 800, 800)
-geo.rotateX(-Math.PI / 2)
-const pos = geo.attributes.position
-for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
-geo.computeVertexNormals()
-const sand = new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setRGB(0.52, 0.4, 0.27, THREE.LinearSRGBColorSpace), roughness: 0.92, sheen: 0.3, sheenRoughness: 0.8, sheenColor: new THREE.Color(0.9, 0.75, 0.55) })
-const ground = new THREE.Mesh(geo, sand)
-ground.receiveShadow = true
-scene.add(ground)
-
-// casters: a rounded rock and a pole, so each sun's shadow shows
-const rockMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setRGB(0.35, 0.24, 0.16, THREE.LinearSRGBColorSpace), roughness: 0.85 })
-const rock = new THREE.Mesh(new THREE.SphereGeometry(2.2, 64, 48), rockMat)
-rock.scale.set(1.4, 0.8, 1)
-rock.position.set(6, height(6, -14) + 0.9, -14)
-const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 4, 32), rockMat)
-pole.position.set(-2, height(-2, -9) + 2, -9)
-for (const m of [rock, pole]) {
-  m.castShadow = true
-  m.receiveShadow = true
-  scene.add(m)
-}
+// the world: scanned ground, outcrops and the assets lane's homestead (standinWorld.js)
+const world = buildStandinWorld({ scene, renderer, quality })
+const height = world.height
 
 const views = {
-  ground: { at: [0, 1.7, 0], look: [2, 1.2, -20] },
+  ground: { at: [0, 1.7, 0], look: [-20, 2, -60] },
   sunset: { at: [0, 1.7, 0], look: [-40, 4, 4] },
   high: { at: [0, 120, 80], look: [0, 0, -200] },
   sky: { at: [0, 1.7, 0], look: [0, 60, -100] },
@@ -76,21 +56,14 @@ camera.position.set(v.at[0], height(v.at[0], v.at[2]) + v.at[1], v.at[2])
 camera.lookAt(v.look[0], height(v.look[0], v.look[2]) + v.look[1], v.look[2])
 
 const light = createTatooineLight({ renderer, scene, camera, quality, pin, seed })
-light.applyAir(sand, { ground: true })
-light.applyAir(rockMat)
+light.applyAir(world.materials[0], { ground: true })
+light.applyAir(world.materials[1])
+world.props.then((mats) => {
+  for (const m of mats) light.applyAir(m)
+  hook.props = mats.length
+})
 light.setGround(height)
 const life = createLife({ scene, light, seed, quality, groundHeight: height })
-
-// far casters, so the air between shows: a ridge of rock knolls a few kilometres off
-for (let i = 0; i < 14; i++) {
-  const k = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), rockMat)
-  const x = -1800 + i * 260 + 90 * Math.sin(i * 7.1)
-  const z = -1500 - 600 * Math.abs(Math.sin(i * 2.3))
-  k.scale.set(140 + 60 * Math.sin(i), 60 + 50 * Math.abs(Math.cos(i * 1.7)), 120)
-  k.position.set(x, height(x, z) - 10, z)
-  k.castShadow = true
-  scene.add(k)
-}
 
 // the composer: the scene with a depth texture, the heat shimmer, then the film (tone map, sRGB)
 const target = new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 })
@@ -151,5 +124,5 @@ renderer.setAnimationLoop((now) => {
   hook.life = life.count
   composer.render()
   // ready once the frame has settled, and for the life view once its animals stand
-  if (++hook.frames > 3 && (q.get('view') !== 'life' || life.count > 0)) hook.ready = true
+  if (++hook.frames > 3 && hook.props !== undefined && (q.get('view') !== 'life' || life.count > 0)) hook.ready = true
 })
