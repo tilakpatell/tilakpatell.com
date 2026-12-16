@@ -9,8 +9,14 @@ centred on the origin, x east, z north), made as real land in Houdini
 |---|---|
 | `tatooine_region.py` | lays out the provinces, strata and canyon network in numpy, erodes in Houdini, writes the height and masks |
 | `relief.py` | a shaded-relief picture: ground coloured by its masks, a low sun with cast shadows |
-| `render_views.py` | lit 3D views in Karma: physical sky with dusty air, two suns, ACES 2.0 |
+| `hero_tile.py` | a 2048 m tile at 1 m: bedding, washes, Houdini thermal talus, rills, rubble, and the rock scatter (`scatter.npz`) |
+| `render_views.py` | lit 3D views in Karma: scanned surfaces only, true displacement, scanned boulders instanced, physical sky with dusty air, two suns, ACES 2.0 |
+| `fetch_scans.py` | downloads the Poly Haven CC0 scans the renders use, MD5-checked (not kept in git) |
 | `terrain_lib.py` | noise, resampling, D8 drainage, and the EXR and PNG writers |
+
+**Pick this up from [`HANDOFF.md`](HANDOFF.md)**: the state, the desktop commands, what still looks wrong, and the next steps.
+
+Credits: all textures and rock models are from [Poly Haven](https://polyhaven.com), CC0. Textures: cliff_side, rock_06, sandy_gravel_02, gravelly_sand, dense_sand, dry_ground_01. Rock models: Namaqualand boulders 02–06.
 
 ```
 hython tatooine_region.py --n 4097 --out OUT --iters 15      # 6 m a sample; about 25 min on an M3 Pro

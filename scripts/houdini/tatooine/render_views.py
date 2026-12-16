@@ -94,6 +94,117 @@ class Region:
         return bilinear(a, r, c)
 
 
+class HeroRegion(Region):
+    """The region, with a hero tile's 1 m heights and masks inside its window
+    (blended into the region over its last 40 m)."""
+
+    def __init__(self, d, hero):
+        super().__init__(d)
+        hm = json.load(open(os.path.join(hero, 'meta.json')))
+        self.hw = hm['window']
+        self.hH = read_exr(os.path.join(hero, 'height.exr'))[::-1] + hm['offsetToRegionM']
+        self.hn = self.hH.shape[0]
+        self.hm = {k: read_png(os.path.join(hero, f'{k}.png'))[::-1].astype(np.float32) for k in
+                   ('bedrock', 'talus', 'deposit', 'sand', 'wetness', 'salt', 'class', 'strata', 'flow')}
+        self.scatter = dict(np.load(os.path.join(hero, 'scatter.npz')))
+
+    def _w(self, X, Z):
+        x0, z0, sz = self.hw['x0'], self.hw['z0'], self.hw['size']
+        edge = np.minimum.reduce([X - x0, x0 + sz - X, Z - z0, z0 + sz - Z])
+        return smoothstep(0.0, 40.0, edge), (Z - z0), (X - x0)
+
+    def height(self, X, Z, detail=False):
+        base = super().height(X, Z, detail)
+        w, r, c = self._w(X, Z)
+        if not (w > 0).any():
+            return base
+        hh = bicubic(self.hH, r, c)
+        return base * (1 - w) + hh * w
+
+    def mask(self, k, X, Z, nearest=False):
+        base = super().mask(k, X, Z, nearest)
+        w, r, c = self._w(X, Z)
+        if not (w > 0).any():
+            return base
+        a = self.hm[k]
+        if nearest:
+            v = a[np.clip(np.round(r).astype(int), 0, self.hn - 1), np.clip(np.round(c).astype(int), 0, self.hn - 1)]
+            return np.where(w > 0.5, v, base)
+        return base * (1 - w) + bilinear(a, r, c) * w
+
+
+ROCKS = os.path.expanduser('~/houdini-terrain/rocks')
+BOULDERS = ['namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_06']
+
+
+def add_pebbles(R, cx, cz, radius, seed=11):
+    """Desert pavement around the camera: pebbles 3 to 25 cm, several to a
+    square metre close by, thinning with distance; on the floors only."""
+    rng = np.random.default_rng(seed)
+    n = 260000
+    r = radius * np.sqrt(rng.random(n)) ** 1.6                  # denser near the camera
+    t = rng.uniform(0, 2 * math.pi, n)
+    X = (cx + r * np.cos(t)).astype(np.float32)
+    Z = (cz + r * np.sin(t)).astype(np.float32)
+    h = R.height(X, Z)
+    e = 0.5
+    sl = np.degrees(np.arctan(np.hypot(R.height(X + e, Z) - R.height(X - e, Z), R.height(X, Z + e) - R.height(X, Z - e)) / (2 * e)))
+    keep = (sl < 22) & (R.mask('salt', X, Z) < 60) & (R.mask('bedrock', X, Z) < 150)
+    X, Z, h = X[keep], Z[keep], h[keep]
+    k = X.size
+    s = 0.03 * (0.25 / 0.03) ** (rng.random(k) ** 3.0)
+    sc = R.scatter
+    add = dict(x=X, z=Z, s=s, y=h - 0.18 * s, yaw=rng.uniform(0, 360, k), tilt=rng.normal(0, 20, k), kind=rng.integers(0, 5, k))
+    return {key: np.concatenate([sc[key], add[key]]) for key in add}
+
+
+def rocks_lop(st, parent, R):
+    """A USD PointInstancer of the hero tile's scatter: Poly Haven's scanned
+    Namaqualand boulders (CC0), Z-up in their files, turned Y-up, each sunk a
+    quarter of its own height into the ground."""
+    import hou
+    sc = R.scatter
+    rng = np.random.default_rng(5)
+    kind = np.where(sc['kind'] < 5, sc['kind'], rng.integers(0, 5, sc['kind'].size)).astype(np.int32)
+    hou.session.tat_rocks = dict(sc, kind=kind)
+    py = st.createNode('pythonscript', 'rocks')
+    py.setInput(0, parent)
+    py.parm('python').set(f"""
+import hou, numpy as np
+from pxr import Usd, UsdGeom, Gf, Vt, Sdf
+stage = hou.pwd().editableStage()
+sc = hou.session.tat_rocks
+files = {[os.path.join(ROCKS, b, b + '.usdc') for b in BOULDERS]!r}
+inst = UsdGeom.PointInstancer.Define(stage, '/rocks')
+protos = []
+ext, base_z, height = [], [], []
+for k, f in enumerate(files):
+    pp = stage.DefinePrim(f'/rocks/protos/p{{k}}', 'Xform')
+    pp.GetReferences().AddReference(f)
+    ps = Usd.Stage.Open(f)
+    rng_ = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ['default', 'render']).ComputeWorldBound(ps.GetPseudoRoot()).ComputeAlignedRange()
+    mn, mx = rng_.GetMin(), rng_.GetMax()
+    ext.append(max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2])); base_z.append(mn[2]); height.append(mx[2] - mn[2])
+    protos.append(pp.GetPath())
+inst.CreatePrototypesRel().SetTargets(protos)
+kind = sc['kind']
+scale = sc['s'] / np.array(ext)[kind]
+ground = sc['y'] + 0.18 * sc['s']
+y = ground - np.array(base_z)[kind] * scale - 0.25 * np.array(height)[kind] * scale
+pos = np.stack([sc['x'], y, -sc['z']], -1).astype(np.float32)
+q0 = Gf.Rotation(Gf.Vec3d(1, 0, 0), -90)
+orients = []
+for yaw, tilt in zip(sc['yaw'], sc['tilt']):
+    q = (q0 * Gf.Rotation(Gf.Vec3d(1, 0, 0), float(tilt)) * Gf.Rotation(Gf.Vec3d(0, 1, 0), float(yaw))).GetQuat()
+    orients.append(Gf.Quath(q.GetReal(), Gf.Vec3h(q.GetImaginary())))
+inst.CreatePositionsAttr(Vt.Vec3fArray.FromNumpy(pos))
+inst.CreateOrientationsAttr(Vt.QuathArray(orients))
+inst.CreateScalesAttr(Vt.Vec3fArray.FromNumpy(np.repeat(scale[:, None], 3, 1).astype(np.float32)))
+inst.CreateProtoIndicesAttr(Vt.IntArray.FromNumpy(kind))
+""")
+    return py
+
+
 # -------------------------------------------------------------- albedo
 BED_TONES = np.array([  # linear albedo of sandstone beds, Tozeur and Matmata: buff, cream, tan, one rust
     (0.45, 0.37, 0.27), (0.50, 0.43, 0.33), (0.43, 0.34, 0.24), (0.40, 0.30, 0.21), (0.47, 0.39, 0.29),
@@ -163,85 +274,165 @@ def strata_lut(R, outdir):
         col[m] = t
     lam = 1 + 0.06 * np.sin(2 * math.pi * y / 1.7) + 0.035 * np.sin(2 * math.pi * y / 0.6 + 1.3)
     col = np.clip(col * lam[:, None], 0.03, 0.8)
-    img = np.repeat(col[::-1][:, None, :], 16, axis=1)          # row 0 is the top (v = 1)
+    col = col / col.mean(axis=0, keepdims=True)                  # a tint around 1: the bed's tone over the scan's own
+    col = 1 + (col - 1) * 0.6
+    img = np.repeat((col / 2)[::-1][:, None, :], 16, axis=1)     # stored at half; row 0 is the top (v = 1)
     path = os.path.join(outdir, 'strata_lut.png')
     write_texture(path, img)
     return path, y0, y1
 
 
-def rock_material(lib, name, top_tex, lut, y0, y1):
-    """Standard surface: the top-down albedo on flat ground; on walls the
-    strata strip by world height (bedding warped a little), streaked with
-    desert varnish, broken up by a fine fractal."""
+SCANS = os.path.expanduser('~/houdini-terrain/textures')   # Poly Haven, CC0 (see README: credits)
+
+
+def scan(name, kind):
+    return os.path.join(SCANS, name, {'diff': 'diff.jpg', 'disp': 'disp.jpg', 'rough': 'rough.jpg'}[kind])
+
+
+def bake_masks(R, x0, z0, size, n, outdir, tag):
+    """Two RGBA data textures over a square: (sand, deposit, salt, wet) and
+    (bedrock, talus, macro, 0). Row 0 is the north edge (uv v = 1)."""
+    ax = x0 + (np.arange(n) + 0.5) * (size / n)
+    az = z0 + (np.arange(n) + 0.5) * (size / n)
+    X, Z = np.meshgrid(ax.astype(np.float32), az.astype(np.float32))
+    g = lambda k, sc=255.0: np.clip(R.mask(k, X, Z) / sc, 0, 1)
+    sand = smoothstep(0.5, 4.0, R.mask('sand', X, Z) * 0.25)
+    macro = 0.5 + 0.5 * np.clip(0.6 * fbm(X, Z, 900, 3, 91) + 0.4 * fbm(X, Z, 120, 3, 92), -1, 1)
+    from PIL import Image
+    paths = []
+    for k, chans in enumerate(((sand, g('deposit'), g('salt'), g('wetness')), (g('bedrock'), g('talus'), macro, np.zeros_like(macro)))):
+        img = (np.stack(chans, -1)[::-1] * 255 + 0.5).astype(np.uint8)
+        path = os.path.join(outdir, f'{tag}_masks{k + 1}.png')
+        Image.fromarray(img, 'RGBA').save(path)
+        paths.append(path)
+    return paths
+
+
+def scan_material(lib, name, masks, lut, y0, y1, displace):
+    """Only scanned surfaces (Poly Haven, CC0), blended by the bake's masks:
+      walls     cliff_side (layered sandstone), triplanar, tinted per bed by the strata strip;
+      rock tops rock_06 (varnished caprock);
+      reg       gravelly_sand; washes and fans sandy_gravel_02; sand dense_sand;
+      the chott dry_ground_01's crust, bleached to salt; its margin darkened wet.
+    True displacement from the scans' own height maps."""
     def node(t, nm, **parms):
         n = lib.createNode(t, nm)
         for k, v in parms.items():
             n.parm(k).set(v)
         return n
 
+    def wire(n, **inputs):
+        for k, (src, out) in inputs.items():
+            n.setNamedInput(k, src, out)
+        return n
+
     pos = node('mtlxposition', name + '_P', space='world')
     nrm = node('mtlxnormal', name + '_N', space='world')
-    py = node('mtlxextract', name + '_Py', signature='vector3', index=1)
-    py.setNamedInput('in', pos, 'out')
-    ny = node('mtlxextract', name + '_Ny', signature='vector3', index=1)
-    ny.setNamedInput('in', nrm, 'out')
-    # bedding warp: +-2.5 m over tens of metres
-    wpos = node('mtlxmultiply', name + '_wpos', signature='vector3FA', in2=0.02)
-    wpos.setNamedInput('in1', pos, 'out')
-    warp = node('mtlxfractal3d', name + '_warp', signature='default', amplitude=2.5, octaves=3)
-    warp.setNamedInput('position', wpos, 'out')
-    yw = node('mtlxadd', name + '_yw', signature='default')
-    yw.setNamedInput('in1', py, 'out'); yw.setNamedInput('in2', warp, 'out')
-    v = node('mtlxmultiply', name + '_v', signature='default', in2=1.0 / (y1 - y0))
-    v.setNamedInput('in1', yw, 'out')
-    v2 = node('mtlxadd', name + '_v2', signature='default', in2=-y0 / (y1 - y0))
-    v2.setNamedInput('in1', v, 'out')
+    ny = wire(node('mtlxextract', name + '_Ny', signature='vector3', index=1), **{'in': (nrm, 'out')})
+    py = wire(node('mtlxextract', name + '_Py', signature='vector3', index=1), **{'in': (pos, 'out')})
+    px = wire(node('mtlxextract', name + '_Px', signature='vector3', index=0), **{'in': (pos, 'out')})
+    pz = wire(node('mtlxextract', name + '_Pz', signature='vector3', index=2), **{'in': (pos, 'out')})
+
+    # the masks, by the mesh's uv
+    def mimg(k, path):
+        return node('mtlximage', f'{name}_m{k}', signature='vector4', file=path)
+    m1, m2 = mimg(1, masks[0]), mimg(2, masks[1])
+    def ch(src, i, nm):
+        return wire(node('mtlxextract', f'{name}_{nm}', signature='vector4', index=i), **{'in': (src, 'out')})
+    sand, depo, salt, wet = ch(m1, 0, 'sand'), ch(m1, 1, 'depo'), ch(m1, 2, 'salt'), ch(m1, 3, 'wet')
+    brock, talus, macro = ch(m2, 0, 'brock'), ch(m2, 1, 'talus'), ch(m2, 2, 'macro')
+
+    # rock: triplanar scans at two scales (7 m and 17 m a tile), mixed by noise so no tile repeats
+    nzp = wire(node('mtlxmultiply', name + '_nzp', signature='vector3FA', in2=1 / 23.0), in1=(pos, 'out'))
+    nz = wire(node('mtlxfractal3d', name + '_nz', signature='default', amplitude=1.0, octaves=3), position=(nzp, 'out'))
+    nmix = wire(node('mtlxsmoothstep', name + '_nmix', signature='default', low=-0.25, high=0.25), **{'in': (nz, 'out')})
+    def tri(sig, kind, nm):
+        outs = []
+        for tile, off in ((7.0, 0.0), (17.0, 0.37)):
+            pp = wire(node('mtlxmultiply', f'{name}_{nm}P{int(tile)}', signature='vector3FA', in2=1 / tile), in1=(pos, 'out'))
+            po = node('mtlxadd', f'{name}_{nm}O{int(tile)}', signature='vector3')
+            for c in 'xyz':
+                pn = po.parm(f'in2_vector3{c}') or po.parm(f'in2{c}')
+                if pn: pn.set(off)
+            wire(po, in1=(pp, 'out'))
+            t = node('mtlxtriplanarprojection', f'{name}_{nm}{int(tile)}', signature=sig, filex=scan('cliff_side', kind), filey=scan('rock_06', kind), filez=scan('cliff_side', kind), upaxis=1, blend=0.35)
+            outs.append(wire(t, position=(po, 'out'), normal=(nrm, 'out')))
+        return wire(node('mtlxmix', f'{name}_{nm}', signature='color3' if sig == 'color3' else 'default'), fg=(outs[0], 'out'), bg=(outs[1], 'out'), mix=(nmix, 'out'))
+    rock_raw = tri('color3', 'diff', 'rockC')
+    # the scans run warmer than Tozeur's sandstone: pull them three-tenths toward their own grey
+    rlum = wire(node('mtlxluminance', name + '_rlum', signature='color3'), **{'in': (rock_raw, 'out')})
+    rock_c = wire(node('mtlxmix', name + '_rdesat', signature='color3', mix=0.7), fg=(rock_raw, 'out'), bg=(rlum, 'out'))
+    # the bed's tone from the strata strip (stored at half, so x2)
+    yv = wire(node('mtlxmultiply', name + '_yv', signature='default', in2=1.0 / (y1 - y0)), in1=(py, 'out'))
+    yv2 = wire(node('mtlxadd', name + '_yv2', signature='default', in2=-y0 / (y1 - y0)), in1=(yv, 'out'))
     half = node('mtlxconstant', name + '_half', signature='default', value=0.5)
-    tc = node('mtlxcombine2', name + '_tc', signature='vector2')
-    tc.setNamedInput('in1', half, 'out')
-    tc.setNamedInput('in2', v2, 'out')
-    band = node('mtlximage', name + '_lut', signature='color3', file=lut)
-    band.setNamedInput('texcoord', tc, 'out')
-    top = node('mtlximage', name + '_top', signature='color3', file=top_tex)
-    # desert varnish: noise across the wall only, so it streaks down it
-    spos = node('mtlxmultiply', name + '_spos', signature='vector3')
-    spos.parm('in2_vector3x').set(0.35) if spos.parm('in2_vector3x') else None
-    for c, val in zip('xyz', (0.35, 0.004, 0.35)):
-        pn = spos.parm(f'in2_vector3{c}') or spos.parm(f'in2{c}')
-        if pn: pn.set(val)
-    spos.setNamedInput('in1', pos, 'out')
-    streak = node('mtlxfractal3d', name + '_streak', signature='default', amplitude=1.0, octaves=4)
-    streak.setNamedInput('position', spos, 'out')
-    dark = node('mtlxsmoothstep', name + '_dark', signature='default', low=0.0, high=0.6)
-    dark.setNamedInput('in', streak, 'out')
-    varn = node('mtlxmix', name + '_varn', signature='color3')
-    varn.setNamedInput('bg', band, 'out')
-    varn_c = node('mtlxmultiply', name + '_varnc', signature='color3FA', in2=0.55)
-    varn_c.setNamedInput('in1', band, 'out')
-    varn.setNamedInput('fg', varn_c, 'out')
-    dk = node('mtlxmultiply', name + '_dk', signature='default', in2=0.7)
-    dk.setNamedInput('in1', dark, 'out')
-    varn.setNamedInput('mix', dk, 'out')
-    flat = node('mtlxsmoothstep', name + '_flat', signature='default', low=0.55, high=0.85)
-    flat.setNamedInput('in', ny, 'out')
-    base = node('mtlxmix', name + '_base', signature='color3')
-    base.setNamedInput('fg', top, 'out'); base.setNamedInput('bg', varn, 'out'); base.setNamedInput('mix', flat, 'out')
-    # fine breakup, 0.85 .. 1.15
-    fpos = node('mtlxmultiply', name + '_fpos', signature='vector3FA', in2=0.6)
-    fpos.setNamedInput('in1', pos, 'out')
-    fine = node('mtlxfractal3d', name + '_fine', signature='default', amplitude=0.15, octaves=4)
-    fine.setNamedInput('position', fpos, 'out')
-    fine1 = node('mtlxadd', name + '_fine1', signature='default', in2=1.0)
-    fine1.setNamedInput('in1', fine, 'out')
-    col = node('mtlxmultiply', name + '_col', signature='color3FA')
-    col.setNamedInput('in1', base, 'out'); col.setNamedInput('in2', fine1, 'out')
-    surf = node('mtlxstandard_surface', name, base=1.0, specular=0.25, specular_roughness=0.85)
-    surf.setNamedInput('base_color', col, 'out')
-    return surf
+    tc = wire(node('mtlxcombine2', name + '_tc', signature='vector2'), in1=(half, 'out'), in2=(yv2, 'out'))
+    tint = wire(node('mtlximage', name + '_lut', signature='color3', file=lut), texcoord=(tc, 'out'))
+    tint2 = wire(node('mtlxmultiply', name + '_tint2', signature='color3FA', in2=2.0), in1=(tint, 'out'))
+    rock = wire(node('mtlxmultiply', name + '_rock', signature='color3'), in1=(rock_c, 'out'), in2=(tint2, 'out'))
+
+    # ground: top-down scans
+    def top(asset, tile, nm, sig='color3', kind='diff'):
+        u = wire(node('mtlxmultiply', f'{name}_{nm}u', signature='default', in2=1 / tile), in1=(px, 'out'))
+        v = wire(node('mtlxmultiply', f'{name}_{nm}v', signature='default', in2=-1 / tile), in1=(pz, 'out'))
+        t = wire(node('mtlxcombine2', f'{name}_{nm}tc', signature='vector2'), in1=(u, 'out'), in2=(v, 'out'))
+        return wire(node('mtlximage', f'{name}_{nm}', signature=sig, file=scan(asset, kind)), texcoord=(t, 'out'))
+    gravel = top('gravelly_sand', 3.0, 'gravel')
+    wash = top('sandy_gravel_02', 3.0, 'wash')
+    sandc = top('dense_sand', 4.0, 'sandc')
+    crust = top('dry_ground_01', 12.0, 'crust')
+    saltc = wire(node('mtlxmultiply', name + '_saltc', signature='color3'), in1=(crust, 'out'))
+    for c, val in zip('rgb', (2.05, 2.0, 1.95)):
+        saltc.parm(f'in2_color3{c}').set(val)
+
+    def mix(fg, bg, m, nm, sig='color3'):
+        return wire(node('mtlxmix', f'{name}_{nm}', signature=sig), fg=(fg, 'out'), bg=(bg, 'out'), mix=(m, 'out'))
+    g1 = mix(wash, gravel, depo, 'g1')
+    g2 = mix(sandc, g1, sand, 'g2')
+    g3 = mix(saltc, g2, salt, 'g3')
+    dampk = wire(node('mtlxmultiply', name + '_dampk', signature='default', in2=-0.45), in1=(wet, 'out'))
+    damp1 = wire(node('mtlxadd', name + '_damp1', signature='default', in2=1.0), in1=(dampk, 'out'))
+    g3l = wire(node('mtlxluminance', name + '_g3l', signature='color3'), **{'in': (g3, 'out')})
+    g3d = wire(node('mtlxmix', name + '_g3d', signature='color3', mix=0.65), fg=(g3, 'out'), bg=(g3l, 'out'))   # the scans run warmer than Tunisia's ground
+    ground = wire(node('mtlxmultiply', name + '_ground', signature='color3FA'), in1=(g3d, 'out'), in2=(damp1, 'out'))
+    talus_c = mix(rock, ground, talus, 'talusc')
+
+    # rock wherever the bake says bare rock, and on every steep face
+    flat = wire(node('mtlxsmoothstep', name + '_flat', signature='default', low=0.55, high=0.8), **{'in': (ny, 'out')})
+    steepk = wire(node('mtlxmultiply', name + '_steepk', signature='default', in2=-1.0), in1=(flat, 'out'))
+    steep = wire(node('mtlxadd', name + '_steep', signature='default', in2=1.0), in1=(steepk, 'out'))
+    rockw = wire(node('mtlxmax', name + '_rockw', signature='default'), in1=(brock, 'out'), in2=(steep, 'out'))
+    col = mix(rock, talus_c, rockw, 'col')
+    mac = wire(node('mtlxmultiply', name + '_mac', signature='default', in2=0.3), in1=(macro, 'out'))
+    mac1 = wire(node('mtlxadd', name + '_mac1', signature='default', in2=0.85), in1=(mac, 'out'))
+    base = wire(node('mtlxmultiply', name + '_base', signature='color3FA'), in1=(col, 'out'), in2=(mac1, 'out'))
+
+    rough_g = mix(node('mtlxconstant', name + '_r_salt', signature='default', value=0.62), node('mtlxconstant', name + '_r_gr', signature='default', value=0.9), salt, 'rg', 'default')
+    rough_w = mix(node('mtlxconstant', name + '_r_wet', signature='default', value=0.45), rough_g, wet, 'rw', 'default')
+    rough = mix(node('mtlxconstant', name + '_r_rock', signature='default', value=0.8), rough_w, rockw, 'rough', 'default')
+    surf = node('mtlxstandard_surface', name + '_surf', base=1.0, specular=0.3)
+    wire(surf, base_color=(base, 'out'), specular_roughness=(rough, 'out'))
+    mat = node('mtlxsurfacematerial', name)
+    wire(mat, surfaceshader=(surf, 'out'))
+    if displace:
+        rock_d = tri('default', 'disp', 'rockD')
+        gr_d = top('gravelly_sand', 3.0, 'grD', 'default', 'disp')
+        cr_d = top('dry_ground_01', 12.0, 'crD', 'default', 'disp')
+        def centred(src, amp, nm):     # each relief about its own middle: the surface neither rises nor sinks on average
+            m_ = wire(node('mtlxmultiply', f'{name}_{nm}', signature='default', in2=amp), in1=(src, 'out'))
+            return wire(node('mtlxadd', f'{name}_{nm}c', signature='default', in2=-amp / 2), in1=(m_, 'out'))
+        rd = centred(rock_d, 1.1, 'rd')       # rock relief, metres
+        gd = centred(gr_d, 0.06, 'gd')        # gravel
+        cd = centred(cr_d, 0.05, 'cd')        # crust ridges
+        gdd = mix(cd, gd, salt, 'gdd', 'default')
+        dd0 = mix(rd, gdd, rockw, 'dd', 'default')
+        disp = wire(node('mtlxdisplacement', name + '_disp', signature='default', scale=1.0), displacement=(dd0, 'out'))
+        wire(mat, displacementshader=(disp, 'out'))
+    return mat
 
 
 # ---------------------------------------------------------------- scene
-def mesh_node(geo, R, x0, z0, size, step, drop, name, tex):
+def mesh_node(geo, R, x0, z0, size, step, drop, name, tex, uvframe=None):
     """A grid over [x0, x0+size] x [z0, z0+size] (region frame) every `step`
     metres, heights from the bake, uv over its own texture. Houdini frame:
     x east, y up, z south (-north)."""
@@ -258,7 +449,8 @@ def mesh_node(geo, R, x0, z0, size, step, drop, name, tex):
     g.parm('tz').set(-(z0 + size / 2))
     py = geo.createNode('python', name + '_shape')
     py.setInput(0, g)
-    hou.session.__dict__.setdefault('tat_mesh', {})[name] = (R, x0, z0, size, drop)
+    ux0, uz0, usize = uvframe or (x0, z0, size)
+    hou.session.__dict__.setdefault('tat_mesh', {})[name] = (R, ux0, uz0, usize, drop)
     py.parm('python').set(
         "import hou, numpy as np\n"
         f"R, x0, z0, size, drop = hou.session.tat_mesh['{name}']\n"
@@ -293,29 +485,23 @@ def build(R, a, outdir):
     mx, mz = (cx + lx) / 2, (cz + lz) / 2
     x0 = float(np.clip(mx - win / 2, -R.half, R.half - win))
     z0 = float(np.clip(mz - win / 2, -R.half, R.half - win))
+    near_step = 2.0
+    if isinstance(R, HeroRegion):
+        x0, z0, win, near_step = R.hw['x0'], R.hw['z0'], R.hw['size'], 1.0
+        mx, mz = x0 + win / 2, z0 + win / 2
     t0 = time.time()
-    tn = a.tex
-    ax = x0 + (np.arange(tn) + 0.5) * (win / tn)
-    az = z0 + (np.arange(tn) + 0.5) * (win / tn)
-    XX, ZZ = np.meshgrid(ax.astype(np.float32), az.astype(np.float32))
-    near_tex = os.path.join(outdir, f'{a.name}_near_albedo.png')
-    write_texture(near_tex, albedo(R, XX, ZZ)[::-1])           # image row 0 is north (uv v = 1)
-    del XX, ZZ
-    fn = 4096
-    ax = -R.half + (np.arange(fn) + 0.5) * (R.size / fn)
-    XX, ZZ = np.meshgrid(ax.astype(np.float32), ax.astype(np.float32))
-    far_tex = os.path.join(outdir, f'{a.name}_far_albedo.png')
-    write_texture(far_tex, albedo(R, XX, ZZ)[::-1])
-    del XX, ZZ
-    HY_LOG(f"albedo textures in {time.time() - t0:.0f}s")
+    near_masks = bake_masks(R, x0, z0, win, a.tex, outdir, a.name + '_near')
+    far_masks = bake_masks(R, -R.half, -R.half, R.size, 4096, outdir, a.name + '_far')
+    near_tex = far_tex = None
+    HY_LOG(f"mask textures in {time.time() - t0:.0f}s")
 
     obj = hou.node('/obj')
     geo = obj.createNode('geo', 'land')
-    near = mesh_node(geo, R, x0, z0, win, 2.0, 0.0, 'near', near_tex)
+    near = mesh_node(geo, R, x0, z0, win, near_step, 0.0, 'near', near_tex)
     mw = min(3 * win, R.size)
     mx0 = float(np.clip(mx - mw / 2, -R.half, R.half - mw))
     mz0 = float(np.clip(mz - mw / 2, -R.half, R.half - mw))
-    mid = mesh_node(geo, R, mx0, mz0, mw, R.cell, 1.2, 'mid', far_tex)
+    mid = mesh_node(geo, R, mx0, mz0, mw, R.cell, 1.2, 'mid', far_tex, uvframe=(-R.half, -R.half, R.size))
     far = mesh_node(geo, R, -R.half, -R.half, R.size, R.cell * 4, 3.0, 'far', far_tex)
 
     st = hou.node('/stage')
@@ -330,11 +516,15 @@ def build(R, a, outdir):
     imp_f.parm('primpath').set('/land/far')
     imp_f.setInput(0, imp_m)
 
+    last = imp_f
+    if isinstance(R, HeroRegion) and not a.norocks:
+        R.scatter = add_pebbles(R, cx, cz, 150.0)
+        last = rocks_lop(st, imp_f, R)
     lib = st.createNode('materiallibrary', 'mats')
-    lib.setInput(0, imp_f)
+    lib.setInput(0, last)
     lut, y0, y1 = strata_lut(R, outdir)
-    for nm, tex in (('near_mat', near_tex), ('far_mat', far_tex)):
-        rock_material(lib, nm, tex, lut, y0, y1)
+    scan_material(lib, 'near_mat', near_masks, lut, y0, y1, displace=not a.nodisp)
+    scan_material(lib, 'far_mat', far_masks, lut, y0, y1, displace=False)
     lib.parm('fillmaterials').pressButton() if lib.parm('fillmaterials') else None
     asg = st.createNode('assignmaterial', 'assign')
     asg.setInput(0, lib)
@@ -396,6 +586,8 @@ def build(R, a, outdir):
     k.parm('diffuselimit').set(3)
     k.parm('volumelimit').set(2)
     k.parm('colorlimit').set(1000)
+    if a.engine and k.parm('engine') is not None:
+        k.parm('engine').set(a.engine)                       # 'xpu' on a GPU machine (the desktop's 5090)
     if k.parm('denoiser') is not None and a.denoise:
         k.parm('denoiser').set(a.denoise)
     HY_LOG(f"scene built: cam ({cx:.0f}, {cy:.0f}, {cz:.0f}) -> ({lx:.0f}, {ly:.0f}, {lz:.0f}), sun {az_}/{alt}")
@@ -418,8 +610,8 @@ def tonemap(exr, jpg, grade=True):
     px = px * (0.20 / max(key, 1e-5))                      # auto exposure: the log-average on middle grey, as an eye adapts
     if grade:
         lum = px @ np.array([0.2722, 0.6741, 0.0537], np.float32)
-        px = lum[..., None] + (px - lum[..., None]) * 0.92          # a touch less saturation
-        px = px * np.array([1.02, 1.0, 0.96], np.float32)          # warm
+        px = lum[..., None] + (px - lum[..., None]) * 0.84          # less saturation: dusty desert air
+        px = px * np.array([1.0, 1.0, 0.985], np.float32)         # barely warm: the suns already are
     flat = np.ascontiguousarray(px.reshape(-1, 3), np.float32)
     proc.applyRGB(flat)
     out = np.clip(flat.reshape(px.shape), 0, 1)
@@ -444,10 +636,14 @@ def main():
     ap.add_argument('--exposure', type=float, default=0.0)
     ap.add_argument('--out', default=None)
     ap.add_argument('--denoise', default='oidn')
+    ap.add_argument('--nodisp', action='store_true')
+    ap.add_argument('--hero', default=None)
+    ap.add_argument('--norocks', action='store_true')
+    ap.add_argument('--engine', default=None, help='cpu or xpu (Karma XPU: GPU)')
     a = ap.parse_args()
     outdir = a.out or os.path.join(a.region, 'views')
     os.makedirs(outdir, exist_ok=True)
-    R = Region(a.region)
+    R = HeroRegion(a.region, a.hero) if a.hero else Region(a.region)
     k, exr, *_ = build(R, a, outdir)
     t0 = time.time()
     k.parm('execute').pressButton()
