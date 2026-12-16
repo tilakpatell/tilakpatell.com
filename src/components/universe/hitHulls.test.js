@@ -140,13 +140,13 @@ describe('the map’s hit shapes', () => {
     };
     const fleet = { has: () => true, loaded: () => true, make: ball, stock() {} };
     const s = slices();
-    const hulls = createHitHulls({ fleet, big: (k) => k === 'cruiser', idle: s.idle });
-    hulls.want(['cruiser', 'dart']);
+    const hulls = createHitHulls({ fleet, big: (k) => k === 'gunship', idle: s.idle });
+    hulls.want(['gunship', 'dart']);
     s.run();
     s.run();
     expect(hulls.get('dart').rays.count).toBeLessThanOrEqual(HULL_TRIS.small);
-    expect(hulls.get('cruiser').rays.count).toBeGreaterThan(HULL_TRIS.small);
-    expect(hulls.get('cruiser').rays.count).toBeLessThanOrEqual(HULL_TRIS.big);
+    expect(hulls.get('gunship').rays.count).toBeGreaterThan(HULL_TRIS.small);
+    expect(hulls.get('gunship').rays.count).toBeLessThanOrEqual(HULL_TRIS.big);
   });
 
   it('keeps every triangle of a capital ship, so a shot down onto a dome on its tower meets the dome', () => {
@@ -302,5 +302,21 @@ describe('the map’s hit shapes made elsewhere (a worker’s build)', () => {
     } finally {
       console.warn = warn;
     }
+  });
+});
+
+describe('a measured kind', () => {
+  it('keeps the budget lib/combat/shipParts.js measured for it', () => {
+    const ball = () => {
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 128, 96), new THREE.MeshStandardMaterial()));
+      return { group, fit: 1, model: true };
+    };
+    const fleet = { has: () => true, loaded: () => true, make: ball, stock() {} };
+    const s = slices();
+    const hulls = createHitHulls({ fleet, big: () => true, idle: s.idle });
+    hulls.want(['cruiser']);
+    s.run();
+    expect(hulls.get('cruiser').rays.count).toBeGreaterThan(HULL_TRIS.big);
   });
 });

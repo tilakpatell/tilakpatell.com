@@ -27,41 +27,19 @@
 @media (prefers-reduced-motion: reduce) { .fly-down { animation-duration: 0.01s; } }
 /* the wait every other way in has (worlds/LoadingVeil); and no HUD reading zeros until the world has drawn */
 .fly-veil:not(.is-done) ~ .hud, .fly-down ~ .hud, .fly-loading[role="alert"] ~ .hud { visibility: hidden; }
-/* (dark ink on the snow, so the glass is light: the kit's dark glass under it read as nothing;
-   the accent is the flight's blue, since the kit's gold on white glass is 1.7:1, and the
-   list's glass is near opaque so the minimap does not read through it) */
-.fly-hud { --hud-ink: #1a1f2b; --hud-muted: #2b3d55; --hud-accent: #2b6cb0; --hud-accent-ink: #fff; --hud-glass: rgb(255 255 255 / 0.8); --hud-glass-hi: rgb(255 255 255 / 0.96); --hud-line: rgb(43 61 85 / 0.25); color: #1a1f2b; }
-.fly-brand { padding: 0.5rem 0.75rem; border-radius: var(--r-panel); background: rgb(255 255 255 / 0.8); }
-.fly-eyebrow { margin: 0; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: #2b3d55; }
-/* (its ink said here: the page's heading ink is white in the dark, on this white glass) */
-.fly-title { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: #1a1f2b; }
-.fly-gauge {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0.4rem 0.75rem;
-  border-radius: var(--r-panel);
-  background: rgb(255 255 255 / 0.8);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-base);
-}
-.fly-gauge small { margin-right: 0.6rem; font-size: 0.75rem; color: #2b3d55; }
+/* The HUD is the kit's own (its dark glass, its ink, its accent): a clean picture, the speed and the
+   height in one chip at the foot's left, figures in the kit's number face, the units a step smaller
+   and muted (FlightHud.jsx). */
+.fly-gauge { gap: 0.3rem; font-family: var(--hud-num-face); font-variant-numeric: tabular-nums; }
+.fly-gauge small { margin-right: 0.35rem; color: var(--hud-muted); font: 500 var(--hud-fs-label)/1 var(--hud-face); }
+.fly-gauge small:last-child { margin-right: 0; }
 .fly-thumbs { display: flex; align-items: flex-end; justify-content: space-between; width: 100%; }
 .fly-throttle { display: flex; flex-direction: column; gap: 0.75rem; pointer-events: auto; }
 .fly-lookpad { pointer-events: auto; }
-/* while a generated planet's way in flies itself (FlightHud's data-arriving) the gauge and the map are
-   put away, nothing on them the pilot's; back in 0.3 s at the hand-over, at once with less motion */
-.fly-hud .fly-gauge, .fly-hud .fly-minimap, .fly-hud .fly-waypoint { transition: opacity 0.3s ease, visibility 0s; }
-.fly-hud[data-arriving] .fly-gauge, .fly-hud[data-arriving] .fly-minimap, .fly-hud[data-arriving] .fly-waypoint { opacity: 0; visibility: hidden; transition: none; }
-@media (prefers-reduced-motion: reduce) { .fly-hud .fly-gauge, .fly-hud .fly-minimap, .fly-hud .fly-waypoint { transition: none; } }
-/* by touch, the prompts (Land, Get out, Rise, Take off, Build turret…) are 44 px at least: docs/health/RULES.md's floor (the house prompt is about 35) */
+/* while a generated planet's way in flies itself (FlightHud's data-arriving) the gauge and the waypoint
+   are put away, nothing on them the pilot's; back in 0.3 s at the hand-over, at once with less motion */
+.fly-hud .fly-gauge, .fly-hud .fly-waypoint { transition: opacity 0.3s ease, visibility 0s; }
+.fly-hud[data-arriving] .fly-gauge, .fly-hud[data-arriving] .fly-waypoint { opacity: 0; visibility: hidden; transition: none; }
+@media (prefers-reduced-motion: reduce) { .fly-hud .fly-gauge, .fly-hud .fly-waypoint { transition: none; } }
+/* by touch, the prompts (Land, Get out, Rise, Take off…) are 44 px at least: docs/health/RULES.md's floor (the house prompt is about 35) */
 .fly-hud[data-touch] .hud-prompt { min-height: 44px; }
-/* the ship's mode, hovering or burning, and the way up to orbit (./hudNumbers.js paints them) */
-.fly-mode { align-self: center; padding: 0.1rem 0.45rem; border-radius: var(--r-chip); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: #2b6cb0; }
-.fly-mode[data-mode='burn'] { background: #c2410c; }
-.fly-orbit { align-self: center; position: relative; display: inline-block; width: 4.5rem; height: 0.4rem; border-radius: var(--r-btn); background: rgb(43 61 85 / 0.2); overflow: hidden; }
-.fly-orbit i { position: absolute; inset: 0 auto 0 0; width: 0; background: #2b6cb0; transition: width 0.2s linear; }
-@media (max-width: 560px) { .fly-gauge small:nth-of-type(n + 3), .fly-gauge span:nth-of-type(n + 3):not(.fly-orbit) { display: none; } }
-@media (prefers-reduced-motion: reduce) { .fly-orbit i { transition: none; } }
-.fly-mode[hidden], .fly-orbit[hidden] { display: none; }
