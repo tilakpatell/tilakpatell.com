@@ -321,6 +321,32 @@ async function write(kind, { pos, col, idx }, io, file = `${OUT}/${kind}.glb`) {
   return { file, vertices, bytes: statSync(file).size };
 }
 
+// The kinds whose far copy keeps its UVs, normals and maps, cut from the fine
+// model by scripts/gen3d/web.mjs's webReady (TEXTURED_TRIS triangles, maps at
+// TEXTURED_TEX): a fighter at the switch, LOD_NEAR lengths off, is still about
+// 70 pixels long at 4K, and baked to vertex colours at 1,500 triangles the
+// A-wing showed its facets and two blobs for engines on the owner's GPU
+// (2026-12-16). galaxy/models.js keeps a far copy's own material when it has
+// a colour map; the universe map flies these files as its own fighters.
+// (one material only, so the copy stays one draw: the Y-wing's five materials wait for an atlas)
+const TEXTURED = { awing: '/models/galaxy/hero/awing.glb' };
+const TEXTURED_TRIS = 6000;
+const TEXTURED_TEX = 512;
+async function textured(kind, url) {
+  const { io: gen3dIo, webReady } = await import('./gen3d/web.mjs');
+  const gio = await gen3dIo();
+  let doc = await gio.read(`public${url}`);
+  let r = await webReady(doc, { tris: TEXTURED_TRIS, tex: TEXTURED_TEX });
+  // (where its UV seams hold the simplifier above the budget, across them, as scripts/gen3d does for a lo cut)
+  if (r.after > TEXTURED_TRIS * 1.1) {
+    doc = await gio.read(`public${url}`);
+    r = await webReady(doc, { tris: TEXTURED_TRIS, tex: TEXTURED_TEX, acrossSeams: true });
+  }
+  const file = `${OUT}/${kind}.glb`;
+  await gio.write(file, doc);
+  console.log(`${kind.padEnd(12)} ${String(Math.round(r.before)).padStart(7)} → ${String(Math.round(r.after)).padStart(5)} triangles (textured, maps at ${TEXTURED_TEX}), ${(statSync(file).size / 1024).toFixed(1).padStart(6)} KB`);
+}
+
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 mkdirSync(`${OUT}/hq`, { recursive: true });
@@ -337,6 +363,10 @@ for (const kind of asked.length ? asked : [...all.keys()]) {
   if (!url || (own && !existsSync(`public${url}`))) {
     console.log(`${kind}: not a kind the galaxy loads`);
     process.exitCode = 1;
+    continue;
+  }
+  if (TEXTURED[kind]) {
+    await textured(kind, TEXTURED[kind]);
     continue;
   }
   const baked = await bake(await io.read(`public${url}`));
