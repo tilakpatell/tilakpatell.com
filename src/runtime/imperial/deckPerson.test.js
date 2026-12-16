@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PACK } from '../../components/deathstar/inside/pack';
 import { createPeople } from './people';
 import { BODY_OF, facing, stoodAt } from './deckPerson';
 
@@ -23,10 +22,12 @@ describe('the one of the two who is not walked', () => {
   });
 
   it('is a figure whose files are in the site and in the tour’s pack', () => {
+    // (read as text: the pack is the page's, and this folder imports nothing of a page's)
+    const pack = readFileSync('src/components/deathstar/inside/pack.js', 'utf8');
     for (const body of Object.values(BODY_OF)) {
       for (const file of [body.model, body.clips]) {
         expect(existsSync('public/' + file), file).toBe(true);
-        expect(PACK.urls, file).toContain('/' + file);
+        expect(pack, file).toContain(`'/${file}'`);
       }
     }
   });
