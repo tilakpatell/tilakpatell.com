@@ -1,11 +1,11 @@
 kind	level	url	baseColor	normal	metalRough	occlusion	emissive	spaces	encoding	vertexColors	uv	missing
-destroyer	ultra	/models/imperial/star-destroyer.glb	8192	2048	2048	—	256	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	1/11	8/11	uv
+destroyer	ultra	/models/imperial/star-destroyer.glb	8192	4096	4096	4096	256	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	1/11	8/11	uv
 venator	max	/models/galaxy/venator.max.glb							published only (bucket-best after.tsv)			not read here
 venator	ultra	/models/galaxy/venator.ultra.glb							published only (bucket-best after.tsv)			not read here
 venator	mid	/models/galaxy/venator.glb	256	128	128	—	—	baseColor:sRGB normal:linear metalRough:linear	ktx2+webp	0/14	12/14	uv
 moncal	max	/models/galaxy/moncal.max.glb							published only (bucket-best after.tsv)			not read here
 moncal	ultra	/models/galaxy/moncal.ultra.glb							published only (bucket-best after.tsv)			not read here
-moncal	mid	/models/galaxy/moncal.glb	256	128	128	—	—	baseColor:sRGB normal:linear metalRough:linear	ktx2+webp	0/11	11/11	none
+moncal	mid	/models/galaxy/moncal.glb	256	128	128	128	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp+ktx2	0/11	11/11	none
 xwing	max	/models/galaxy/surface/xwing.max.glb							published only (bucket-best after.tsv)			not read here
 xwing	ultra	/models/galaxy/surface/xwing.glb							published only (bucket-best after.tsv)			not read here
 xwing	mid	/models/galaxy/surface/xwing.lod1.glb							published only (bucket-best after.tsv)			not read here
@@ -18,10 +18,10 @@ slave1	mid	/models/galaxy/surface/slave1.lod1.glb							published only (bucket-b
 scimitar	max	/models/galaxy/surface/scimitar.ultra.glb							published only (bucket-best after.tsv)			not read here
 scimitar	ultra	/models/galaxy/surface/scimitar.glb							published only (bucket-best after.tsv)			not read here
 scimitar	mid	/models/galaxy/surface/scimitar.lod1.glb							published only (bucket-best after.tsv)			not read here
-tiestriker	ultra	/models/imperial/tie-striker.glb	512	—	—	—	—	baseColor:sRGB	webp	5/5	2/5	normal metalRough uv
-tie	ultra	/models/imperial/tie-fighter.glb	2048	2048	2048	2048	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	0/7	5/7	uv
+tiestriker	ultra	/models/imperial/tie-striker.glb	4096	2048	2048	2048	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp	5/5	2/5	uv
+tie	ultra	/models/imperial/tie-fighter.glb	4096	2048	2048	2048	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	0/7	5/7	uv
 tiebomber	ultra	/models/imperial/tie-bomber.glb	4096	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/2	1/2	uv
-tieadvanced	ultra	/models/imperial/tie-advanced.glb	2048	2048	2048	2048	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	0/220	220/220	none
+tieadvanced	ultra	/models/imperial/tie-advanced.glb	4096	2048	2048	2048	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	0/220	220/220	none
 awing	ultra	/models/galaxy/hero/awing.glb	8192	4096	4096	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
 ywing	max	/models/galaxy/surface/ywing.max.glb							published only (bucket-best after.tsv)			not read here
 ywing	ultra	/models/galaxy/surface/ywing.glb							published only (bucket-best after.tsv)			not read here
@@ -51,27 +51,32 @@ hyena	max	/models/galaxy/surface/hyena.ultra.glb							published only (bucket-be
 hyena	ultra	/models/galaxy/surface/hyena.glb							published only (bucket-best after.tsv)			not read here
 hyena	mid	/models/galaxy/hyena.glb	512	256	256	256	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp+ktx2	0/2	2/2	none
 xwing65	mid	/models/galaxy/xwing65.glb							published only (bucket-best after.tsv)			not read here
-deathstar	ultra	/models/universe/death-star.hq.glb	4096	4096	—	—	4096	baseColor:sRGB normal:linear emissive:sRGB	webp	0/3	3/3	metalRough
-deathstar	high	/models/universe/death-star.glb	2048	1024	—	—	2048	baseColor:sRGB normal:linear emissive:sRGB	webp	0/3	3/3	metalRough
-nebulon	ultra	/models/galaxy/hq/nebulon.glb	1024	1024	—	—	—	baseColor:sRGB normal:linear	webp	0/3	2/3	metalRough uv
+deathstar	ultra	/models/universe/death-star.hq.pbr.glb	4096	4096	4096	—	4096	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/3	3/3	none
+deathstar	high	/models/universe/death-star.pbr.glb	2048	1024	2048	—	2048	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/3	3/3	none
+deathstar	mid	/models/universe/death-star.glb	2048	1024	—	—	2048	baseColor:sRGB normal:linear emissive:sRGB	webp	0/3	3/3	metalRough
+nebulon	ultra	/models/galaxy/hq/nebulon.glb	2048	2048	2048	2048	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	ktx2	0/3	2/3	uv
 nebulon	mid	/models/galaxy/nebulon.glb	1024	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp+ktx2	0/2	2/2	none
-bwing	ultra	/models/galaxy/bwing.glb	—	—	—	—	—		none	0/19	0/19	baseColor normal metalRough uv
+bwing	ultra	/models/galaxy/bwing.glb	4096	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/2	1/2	uv
 ghost	ultra	/models/galaxy/ghost.glb	1024	512	512	—	1024	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/5	5/5	none
 executor	ultra	/models/galaxy/executor.glb	512	—	512	—	—	baseColor:sRGB metalRough:linear	webp	0/6	2/6	normal uv
 shuttle	ultra	/models/galaxy/shuttle.glb	—	—	—	—	—		none	0/5	0/5	baseColor normal metalRough uv
-lightcruiser	ultra	/models/galaxy/lightcruiser.glb	256	128	128	128	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp+ktx2	0/14	12/14	uv
+lightcruiser	ultra	/models/galaxy/lightcruiser.glb	256	128	128	—	—	baseColor:sRGB normal:linear metalRough:linear	webp+ktx2	0/14	12/14	uv
 gozanti	ultra	/models/galaxy/gozanti.glb	512	512	—	—	—	baseColor:sRGB normal:linear	webp	0/6	2/6	metalRough uv
 lucrehulk	ultra	/models/galaxy/lucrehulk.glb	256	128	128	128	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp+ktx2	0/22	21/22	uv
 coreship	ultra	/models/galaxy/coreship.glb	512	—	—	—	—	baseColor:sRGB	webp	0/2	1/2	normal metalRough uv
 munificent	ultra	/models/galaxy/munificent.glb	1536	768	768	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
-acclamator	ultra	/models/galaxy/acclamator.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/7	3/7	normal metalRough uv
-delta7	ultra	/models/galaxy/delta7.glb	512	256	256	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/11	4/11	uv
+acclamator	ultra	/models/galaxy/acclamator.pbr.glb	1024	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/7	3/7	uv
+acclamator	mid	/models/galaxy/acclamator.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/7	3/7	normal metalRough uv
+delta7	ultra	/models/galaxy/hq/delta7.glb	2048	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/11	4/11	uv
+delta7	mid	/models/galaxy/delta7.glb	512	256	256	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/11	4/11	uv
 nubian	ultra	/models/galaxy/nubian.glb	1024	512	512	—	—	baseColor:sRGB metalRough:linear normal:linear	webp	0/3	2/3	uv
 razorcrest	ultra	/models/galaxy/surface/razorcrest.glb	1024	512	512	—	1024	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	0/2	2/2	none
-freighter	ultra	/models/galaxy/freighter.glb	512	—	512	—	—	baseColor:sRGB metalRough:linear	webp	0/7	4/7	normal uv
-gunboat	ultra	/models/galaxy/gunboat.glb	—	—	—	—	—		none	0/8	0/8	baseColor normal metalRough uv
+freighter	ultra	/models/galaxy/freighter.pbr.glb	512	512	512	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/7	4/7	uv
+freighter	mid	/models/galaxy/freighter.glb	512	—	512	—	—	baseColor:sRGB metalRough:linear	webp	0/7	4/7	normal uv
+gunboat	ultra	/models/galaxy/gunboat.glb	4096	2048	2048	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/6	1/6	uv
 transport	ultra	/models/galaxy/transport.glb	512	—	512	—	—	baseColor:sRGB metalRough:linear	webp	0/7	5/7	normal uv
-ig2000	ultra	/models/galaxy/ig2000.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/9	6/9	normal metalRough uv
+ig2000	ultra	/models/galaxy/hq/ig2000.glb	2048	—	—	—	—	baseColor:sRGB	webp	0/9	6/9	normal metalRough uv
+ig2000	mid	/models/galaxy/ig2000.glb	1024	—	—	—	—	baseColor:sRGB	webp	0/9	6/9	normal metalRough uv
 interdictor	ultra	/models/galaxy/interdictor.glb	1536	768	768	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
 deathstar2	ultra	/models/galaxy/deathstar2.hq.glb	4096	2048	1024	1024	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp+ktx2	0/10	10/10	none
 deathstar2	high	/models/galaxy/deathstar2.glb	2048	512	512	512	2048	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp+ktx2	0/10	10/10	none
@@ -96,7 +101,7 @@ fedbattleship	ultra	/models/universe/war/fedbattleship.glb	2048	1024	1024	—	�
 superlab	ultra	/models/universe/war/superlab.glb	2048	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
 hacienda	ultra	/models/universe/war/hacienda.glb	2048	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/1	1/1	none
 star-destroyer	far	/models/imperial/star-destroyer.far.glb	—	—	—	—	—		none	1/1	0/1	baseColor normal metalRough uv
-star-destroyer	low	/models/imperial/star-destroyer.lo.glb	1024	1024	1024	—	256	baseColor:sRGB normal:linear metalRough:linear emissive:sRGB	webp	1/11	8/11	uv
+star-destroyer	low	/models/imperial/star-destroyer.lo.glb	1024	1024	1024	1024	256	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	1/11	8/11	uv
 tie-advanced	far	/models/imperial/tie-advanced.far.glb	—	—	—	—	—		none	1/1	0/1	baseColor normal metalRough uv
 tie-advanced	low	/models/imperial/tie-advanced.lo.glb	1024	1024	1024	1024	1024	baseColor:sRGB normal:linear metalRough:linear occlusion:linear emissive:sRGB	webp	0/220	220/220	none
 tie-bomber	far	/models/imperial/tie-bomber.far.glb	—	—	—	—	—		none	1/1	0/1	baseColor normal metalRough uv
@@ -108,5 +113,6 @@ tie-fighter	low	/models/imperial/tie-fighter.lo.glb	1024	1024	1024	1024	1024	bas
 tie-interceptor	far	/models/imperial/tie-interceptor.far.glb	—	—	—	—	—		none	1/1	0/1	baseColor normal metalRough uv
 tie-interceptor	low	/models/imperial/tie-interceptor.lo.glb	1024	1024	1024	—	—	baseColor:sRGB normal:linear metalRough:linear	webp	0/2	1/2	uv
 tie-striker	far	/models/imperial/tie-striker.far.glb	—	—	—	—	—		none	1/1	0/1	baseColor normal metalRough uv
+tie-striker	low	/models/imperial/tie-striker.lo.glb	1024	1024	1024	1024	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp	5/5	2/5	uv
 rv	ultra	/models/universe/rv-wings.hq.glb	8192	8192	8192	8192	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp	0/3	3/3	none
 rv	high	/models/universe/rv-wings.glb	4096	4096	4096	4096	—	baseColor:sRGB normal:linear metalRough:linear occlusion:linear	webp	0/3	3/3	none
