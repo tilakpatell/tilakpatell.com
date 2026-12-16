@@ -327,7 +327,7 @@ export const withHq = (models, detail) =>
 // the plain one on Mid, lo on Low. Their maps are the truth (`asMade`,
 // `ownMaps`). REMADE_ON false puts every old file back.
 export const REMADE_ON = true;
-export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser' };
+export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport' };
 const REMADE_CUT = { ultra: '.ultra', high: '.hq', mid: '', low: '.lo' };
 export const remadeUrl = (kind, detail) => `/models/gen3d/${REMADE[kind]}${REMADE_CUT[detail] ?? ''}.glb`;
 const remade = (models, detail) => (REMADE_ON ? { ...models, ...Object.fromEntries(Object.keys(REMADE).filter((k) => models[k]).map((k) => [k, { ...models[k], url: remadeUrl(k, detail), max: undefined, asMade: true, ownMaps: true }])) } : models);
