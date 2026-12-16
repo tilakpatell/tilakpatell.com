@@ -128,6 +128,8 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 | the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test` (or, for pages alone, only the tests that read the pages: `scripts/ci-scope.mjs`), `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
 
+`.claude/settings.json` also carries the permission rules Claude Code sessions start with (`permissions.allow`): shell commands, file reads and edits, web fetches, and the session and artifact tools run without a prompt, on the owner’s word of 16 December (“always allow everything”). The gates in this table are what still refuse: a rule allows a command, it does not pass the docs gate for it.
+
 The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
 
 ## Never
