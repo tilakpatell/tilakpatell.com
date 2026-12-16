@@ -157,7 +157,7 @@ export function createGround({
     group,
     update,
     groundAt: (dir) => latticeGround(world, dir),
-    stats: () => ({ drawn: drawnCount, resident: stream.resident(), inFlight: stream.inFlight(), meshes: meshes.size, frameMs }),
+    stats: () => ({ drawn: drawnCount, resident: stream.resident(), inFlight: stream.inFlight(), waiting: arrived.length, meshes: meshes.size, frameMs }),
     dispose() {
       for (const p of pool) p.w.terminate();
       for (const m of meshes.values()) m.geometry.dispose();
