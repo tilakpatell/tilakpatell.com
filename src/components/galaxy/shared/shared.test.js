@@ -26,7 +26,7 @@ const FACE = [
   [hud, ['WorldTab']],
   [hunters, ['FACTIONS']],
   [surface, ['STEP_TYPES', 'WALK', 'box', 'dome', 'part', 'passengerSeat', 'roamGround', 'rockGeometry', 'spawnProblems', 'standable']],
-  [capital, ['foeSide', 'loadFoe']],
+  [capital, ['foeSide', 'gunsOf', 'loadFoe']],
 ];
 
 describe('galaxy/shared', () => {
