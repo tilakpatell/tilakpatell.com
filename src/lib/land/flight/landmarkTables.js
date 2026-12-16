@@ -164,7 +164,23 @@ export const LANDMARKS = {
   snakeplanet: { capital: town(k('House_Cylinder'), 8, 90, k('Plant_1_Big', 'naturemega'), 4) },
   nuptia: { centre: [one(BASE, [0, 0], 0, 6), ...ring(DOME, 4, 80, 4), ...ring('lamp', 8, 50)] },
   resort: { resort: [...ring(LONG, 6, 90, 4), ...ring('palm', 10, 140), one('stall', [0, 30]), ...ring('lamp', 4, 40)] },
-  cronenberg: { street: [...ring(HOUSE, 6, 60, 3), ...ring(k('DeadTree_3', 'naturemega'), 5, 95, 1.4), one('barricade', [0, 0])] },
+  // (the Smiths' street, Cronenberged: the owner's Smith house and car, the suburb's own houses either side of the
+  // road, dead trunks and brush as the map's landing scatters them, and the family's barricade in the road)
+  cronenberg: {
+    street: [
+      glb('cronhouse', [0, 34], Math.PI, 18),
+      glb('croncar', [12, 14], 0.6, 4.8),
+      ...[-1, 1].flatMap((side) => [
+        glb(side < 0 ? 'suburb-colonial' : 'suburb-ranch', [side * 36, 36], Math.PI, 17),
+        glb('suburb-split', [side * 70, 34], Math.PI, 16),
+        glb(side < 0 ? 'suburb-ranch' : 'suburb-colonial', [side * 34, -34], 0, 17),
+        glb('suburb-split', [side * 68, -36], 0, 16),
+      ]),
+      ...[-60, -20, 20, 60].map((x, i) => glb('street-lamp', [x, i % 2 ? 12 : -12], i % 2 ? Math.PI : 0, 6.5, 'games/models')),
+      one('barricade', [0, 0]),
+      ...ring('rock', 6, 100, 1, 0.3).map((t, i) => glb('dead-trunk', t.at, t.yaw, 5 + (i % 3) * 0.6, 'games/models')),
+    ],
+  },
   purge: {
     village: [...town(HOUSE, 7, 70), one('barricade', [20, 10], 0.4), one('fire', [-10, -16])],
     lighthouse: [one('lothtower'), one('lamp', [14, 6]), one('crates', [-12, 10], 0.4)],
