@@ -1,6 +1,6 @@
 // A home station's own hull as its bay on the map: for a station that lands
 // its ships in its own hangar (places/homeBays.js's ownBay), the hull the
-// station's inside is built in (home/station/exterior.js) hangs under it in
+// station's inside is built in (its home/station/<id>/exterior.js) hangs under it in
 // the bay's place, its true size (METRE a metre), so the run in goes into
 // the same door the landing then comes through (places/hangarRun.js). Its
 // middle is under the station's on a mast where the old bay hung, its door where
@@ -20,7 +20,12 @@
 import * as THREE from 'three';
 import { METRE } from './foot';
 import { mouthAt, ownDoorAt } from './places/homeBays';
-import { AT, TURN } from './places/home/station/plan';
+
+// each owner’s station’s hull, fetched as you come near (its module’s `stand` says where it stands in the dock’s frame)
+const EXTERIORS = Object.freeze({
+  projects: () => import('./places/home/station/projects/exterior'),
+  home: () => import('./places/home/station/home/exterior'),
+});
 
 const TURN_RATE = 1.2; // (the old bay's turn toward the camera, stations.js's faceCamera)
 const NEAR = 1.7; // hull lengths: nearer than this it doesn't turn to face the camera
@@ -69,16 +74,16 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
   const make = () => {
     if (making || typeof document === 'undefined') return;
     making = true;
-    Promise.all([import('../../lib/three/built/maps'), import('../../lib/three/built/library'), import('../../lib/three/built/roomRules'), import('./places/home/station/exterior')])
+    Promise.all([import('../../lib/three/built/maps'), import('../../lib/three/built/library'), import('../../lib/three/built/roomRules'), (EXTERIORS[u.id] ?? EXTERIORS.projects)()])
       .then(([{ createMaps }, { createLibrary }, { levelOf }, { buildExterior }]) => {
         if (gone) return;
         const level = levelOf(tier);
         const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer });
         const L = createLibrary(maps);
         const ref = new THREE.Group();
-        ref.rotation.y = TURN;
-        ref.position.set(...AT);
-        const ctx = { L, zones: { ext: { group: ref, tick: [] } }, noAO: [] };
+        ref.rotation.y = own.stand?.turn ?? Math.PI;
+        ref.position.set(...(own.stand?.at ?? [0, 0, 0]));
+        const ctx = { L, T: new Proxy({}, { get: (_, name) => maps.of(name) }), zones: { ext: { group: ref, tick: [] } }, noAO: [], noProbe: [] };
         buildExterior(ctx);
         dock.remove(stand);
         dock.add(ref);

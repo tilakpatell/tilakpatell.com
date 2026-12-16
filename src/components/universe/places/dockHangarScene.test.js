@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createDock } from './dockScene';
 import { HULLS } from './hangarRun';
-import { BERTH } from './home/station/plan';
+import { BERTH } from './home/station/projects/plan';
 
 // The Projects station lands its ships in its own hangar (hangarRun.js): played through the dock with no
 // renderer, so the station’s own scene is not built and only the dock’s part is held here.

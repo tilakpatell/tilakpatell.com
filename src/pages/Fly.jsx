@@ -14,7 +14,7 @@ import { wayOut } from '../components/worlds/worlds';
 import LoadingVeil from '../components/worlds/LoadingVeil';
 import Wisps from '../components/jumps/Wisps';
 import FlightHud from '../components/expanse/flight/FlightHud';
-import { paintHud } from '../components/expanse/flight/hudNumbers';
+import { CONTROLS_WORDS, firstFlight } from '../components/expanse/flight/controlsOnce';
 import flightModule from '../components/expanse/flight/module';
 import { flightPadUi } from '../components/expanse/flight/padGate';
 import { holdsStill } from '../components/expanse/flight/still';
@@ -131,8 +131,6 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null, capita
       const n = numbers.current;
       if (n.speed) n.speed.textContent = String(Math.round(e.speed));
       if (n.alt) n.alt.textContent = String(Math.max(0, Math.round(e.alt)));
-      // (the heading, the climb, the ship's mode and the way to orbit: hudNumbers.js)
-      paintHud(n, e);
     } else if (e.type === 'toast') setToast({ key: Date.now(), text: e.text, bad: true });
     // (the shared world's prompt: a render only when what it says changes)
     else if (e.type === 'shared') setShared((was) => (was && was.build === e.build && was.unbuild === e.unbuild && was.others === e.others && was.allies === e.allies ? was : e));
@@ -167,6 +165,19 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null, capita
       if (ascent.current === a) ascent.current = null;
     };
   }, [host]);
+  // the controls, said once: the first time this visitor has the stick, a toast names the keys (or the
+  // thumbs) and where the rest are, the Menu's Controls and ? (expanse/flight/controlsOnce.js)
+  const flying = status === 'on' && (offer ? offer.phase === 'fly' : !arrival);
+  useEffect(() => {
+    if (!flying) return;
+    let store = null;
+    try {
+      store = window.localStorage;
+    } catch {
+      store = null;
+    }
+    if (firstFlight(store)) setToast({ key: Date.now(), text: touch ? CONTROLS_WORDS.touch : CONTROLS_WORDS.keys });
+  }, [flying, touch]);
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
   beam.current = () => api()?.landing?.harvest?.();
   const [shared, setShared] = useState(null);

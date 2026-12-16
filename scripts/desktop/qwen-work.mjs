@@ -31,7 +31,7 @@
 // origin/main, the commit (with the task's Docs line), the proof's run and
 // its result, the push, the draft pull request (labelled qwen) and its tally.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './jobs.mjs';
@@ -106,10 +106,18 @@ export function request({ name, task, files, proof, docs, rules, turns, minutes,
 }
 
 // The first lines of a file the task names, for the model's first look.
+// A folder shows its first entries, a binary file one line: a task may name either.
 export const preview = (root) => (f) => {
   const abs = join(root, f);
   if (!existsSync(abs)) return `(${f} does not exist yet)`;
-  const lines = readFileSync(abs, 'utf8').split(/\r?\n/);
+  const st = statSync(abs);
+  if (st.isDirectory()) {
+    const names = readdirSync(abs, { withFileTypes: true }).map((e) => `${e.name}${e.isDirectory() ? '/' : ''}`).sort();
+    return `(a folder: ${names.length} entries${names.length > 60 ? ', the first 60' : ''}; list_dir for more)\n${names.slice(0, 60).join('\n')}`;
+  }
+  const buf = readFileSync(abs);
+  if (buf.subarray(0, 8000).includes(0)) return `(a binary file, ${st.size} bytes)`;
+  const lines = buf.toString('utf8').split(/\r?\n/);
   return lines.slice(0, 150).map((l, i) => `${String(i + 1).padStart(5)}  ${l}`).join('\n') + (lines.length > 150 ? `\n(${lines.length} lines in all)` : '');
 };
 

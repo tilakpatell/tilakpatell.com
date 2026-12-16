@@ -1,20 +1,6 @@
-/* The event on now (EventLine.jsx): a line under the planet's name, on the
-   brand's own glass, its edge the warm amber the map marks events with. */
-.fly-event {
-  max-width: 18rem;
-  margin: 0.3rem 0 0;
-  padding-left: 0.5rem;
-  border-left: 3px solid #e0a030;
-  color: #1a1f2b;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.fly-event small {
-  color: #2b3d55;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-.fly-seismic { display: grid; }
+/* A simulated quake's reading (EventLine.jsx), on the kit's chip glass, top
+   left while it runs: its line, the seismogram under it, the waves' times. */
+.fly-seismic { display: grid; justify-items: start; gap: 0.2rem; max-width: 14rem; white-space: normal; }
+.fly-seismic small { color: var(--hud-muted); font: 500 var(--hud-fs-label)/1.3 var(--hud-face); font-variant-numeric: tabular-nums; }
 .fly-seismic svg { width: 100%; height: 1.25rem; }
-.fly-seismic polyline { fill: none; stroke: #78510b; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.fly-seismic polyline { fill: none; stroke: var(--hud-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }

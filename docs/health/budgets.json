@@ -1,7 +1,7 @@
 {
   "art-mix": 8,
   "big-files": 25,
-  "boundary-breaks": 475,
+  "boundary-breaks": 474,
   "client-json-kb": 1260,
   "cycles": 2,
   "doc-binaries": 1,
@@ -9,7 +9,7 @@
   "doc-paths": 3,
   "doc-size": 0,
   "faceted": 0,
-  "glsl-sites": 659,
+  "glsl-sites": 663,
   "hud-kit": 0,
   "kbd-styles": 66,
   "lint-disables": 47,
