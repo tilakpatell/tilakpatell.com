@@ -29,6 +29,16 @@ const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 // on an edge that faces it straight behind the ship (livery.js's RIM)
 export const BACK = 0.55;
 
+// That line's shape: a thin Fresnel edge that carries the hull's own colour, not a
+// glow laid over the ship. It rises only in the last EDGE_FROM of grazing
+// (1 − n·v from EDGE_FROM to 1: the last ~15° to the silhouette, squared,
+// so it starts as a hairline), times the surface's albedo, times
+// BACK_EDGE: matched so a backlit X-wing's box reads no darker than the old
+// wide term (graze⁴, colourless) did, till the ship-light lane's key and exposure
+// work lets it come down (scripts measure: the X-wing at `far-rim`, High).
+export const EDGE_FROM = 0.74;
+export const BACK_EDGE = 2.4;
+
 // The key's opposite hue at the key's own brightness: 1 − the key (taken at
 // its brightest channel, so a dim key isn't read as a dark one), scaled back
 // to the key's luminance. A white key has no opposite: a grey of its
