@@ -30,6 +30,7 @@ import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec}
 import {createAirTexture} from './air.js'
 import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
 import {createCraft} from './craft.js'
+import {CITY_UNIFORMS,cityHost} from './city/host.js'
 import {vert,skyFrag,mainFrag} from './shader.js'
 import {createGalaxy} from './galaxy.js'
 import {elevated} from './elevate.js'
@@ -99,6 +100,9 @@ export async function renderer(canvas,host={}){
  const sea=waveFields(gl)
  const u={}
  for(let k of 'uOtherLight uDustSun uDustPlane uDustTint uDiscEye uSpiral uCloudKey uSector uPc uResidents uLoops uMarshX uMarshY uBackwater uSeaState uSurfaceWind uGiantCells uGiantDynamics uGiantMap uVentChart uVentX uVentY uHotEdge uIceZone uStormTracks uStormPower uStormShape uWeatherPhase uSkyTime uIceDays uWeatherClock uWaveCycle uFlowField uCirrus uPatchOrigin uSoak uUnderfoot uTalusTaps uEruption uContours uOctaves uSpace uGalacticDetail uHabitat uHerbs uSoil uSwell uChop uCirculation uSeaDetail uAnchor uDrift uRelief uFlash uDesert uStress uWeather uRegion uBasinCount uRidgeTaps uContactTaps uNormalTaps uShadowTaps uBasins uDownstream uPlateSite uPlateSpin uPlateCount uReliefPhase uReliefCharacter uReliefGround uReliefPixel uTide uTideAxis uGrove uGroveProjection uGroveShadow uForestNormal uForestFloor uForest uHole uLocalSlope uShift uScale uStars uSky uEye uLight uSource uColor uTint uMapped uKind uSeed uRadius uQuality uExposure uRings uEarth uClimate uCount uParentInfo uParentFrame uParentMap uOthers uPoles uShades uSunSize uDraw uPx uContrast uAir uRay uCloud uTime uNight uMap uRingTex uAirNoise uTerrainNoise uTerrainLo uClearance uDEM uFade uPower uInv uPixel uCover uCoverInfo'.split(' '))u[k]=uniform(0)
+ // Elevation 'city': a world's city (src/astra/city/host.js), its tables made round the eye.
+ const cityVars=elevated('city')?cityHost((data,w,h)=>Object.assign(new T.DataTexture(data,w,h,T.RGBAFormat,T.FloatType),{needsUpdate:true})):null
+ if(cityVars)for(const k of CITY_UNIFORMS)u[k]=uniform(0)
  // Elevation 'air': the planet's scattering tables, in the ring's sampler unit.
  const airAtlas=elevated('air')?createAirAtlas(T,gl.capabilities.maxTextureSize):null
  const snowDrift=elevated('weather')
@@ -386,6 +390,7 @@ export async function renderer(canvas,host={}){
  // Elevation 'drainage': the world's river network in the uDEM unit, which
  // only Earth's grid reads.
  if(elevated('drainage'))vars.uDEM=drainageSampler(T,o)||grids.global
+ if(cityVars)Object.assign(vars,cityVars(o,eye.toArray(),L.clone().normalize().toArray(),{clearance:v.clearance,time,pixel:2*scale.y/H}))
  for(let [k,a] of Object.entries(vars))if(u[k])u[k].value=a
  basis.value.copy(view);planet.value.multiplyMatrices(local,view);u.uInv.value.copy(view).transpose()
  if(sp){

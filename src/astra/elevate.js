@@ -23,7 +23,10 @@
 // falling or not (weather.js, drawn from render.js). It changes no height.
 // 'variants' changes no picture: the ground program compiled for one world's kind and one level's
 // quality (render.js's variant), so a world builds only the shader it draws.
-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams'])
+// 'city' draws a world's city (src/astra/city/): its buildings in a second march after the ground's, its
+// streets and far districts in place of the ground's colour where the world's row has a `city` profile.
+// It stands on the ground and moves none of it, so it is not in TERRAIN_ELEVATIONS.
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','city'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
 // 'dunes' lays wind-blown sand over the relief of a dry world's flat provinces (relief.js); it rides the

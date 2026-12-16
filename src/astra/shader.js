@@ -9,6 +9,7 @@ import {airGLSL} from './air.js'
 import {giantGLSL} from './giant.js'
 import {terrainGLSL} from './terrain.js'
 import {elevated} from './elevate.js'
+import {cityAstraGLSL} from './city/astra.js'
 export const vert=`in vec3 position;
 out vec2 st;
 void main(){st=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`
@@ -74,7 +75,7 @@ uniform float uKind;
 uniform float uQuality;
 #endif
 `:`uniform float uForest,uHole,uMapped,uKind,uSeed,uRadius,uQuality,uExposure,uRings,uEarth,uClimate,uSunSize,uDraw,uPx,uContrast;
-`}`+airGLSL+terrainGLSL+giantGLSL+quasarGLSL+`
+`}`+airGLSL+terrainGLSL+giantGLSL+quasarGLSL+`${elevated('city')?cityAstraGLSL():``}
 vec3 film(vec3 a) {
  a=max(vec3(0.),a*uExposure);
  a=a*(2.51*a+.03)/(a*(2.43*a+.59)+.14);
@@ -138,14 +139,18 @@ void main(){
  if(uDraw>.5 && uKind==8.)col=quasar(ro,rd,col);
  else if(uDraw>.5){
   float tHit=h2<1. && b>0.?b-sqrt(max(0.,1.-h2)):1.e8;
-  if((d<1.04&&b>0.)||length(ro)<1.04)tHit=intersectTerrain(ro,rd,tHit);
+  if((d<1.04&&b>0.)||length(ro)<1.04)tHit=intersectTerrain(ro,rd,tHit);${elevated('city')?`
+#ifndef ASTRA_ORBIT
+  tHit=cityMarch(ro,rd,tHit);
+#endif`:``}
   vec3 space=col;
   if(tHit<1.e7){
    vec3 p=ro+tHit*rd,n=normalize(p);
    if(uKind==7.)col=fusion(n,rd);
    else{
     if(uKind==3.||uKind==4.)col=giantDeck(n,rd,tHit)*uTint;
-    else col=shadeSurface(p,rd,uLight,tHit)*uTint;
+    ${elevated('city')?`else if(caMet)col=caCol*uTint;
+    else col=cityGround(shadeSurface(p,rd,uLight,tHit)*uTint,rd,tHit,uTint);`:`else col=shadeSurface(p,rd,uLight,tHit)*uTint;`}
     {
       vec3 delta=rd*(tHit*uRadius*1000.);
       float z=max(.045,dot(delta,uView[2]));
