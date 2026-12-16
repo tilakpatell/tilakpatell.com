@@ -270,7 +270,11 @@ function streamsOf(seed,radiusKm){
     const m=radiusKm*1000
     // Each node also reads the bank the ground left (the network's, with drainage on): a stream on
     // a river's floor ends there, and its profile rises from that river's water.
-    set=createStreams((x,y,z)=>{streaming++;try{return terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m}finally{streaming--}},seed,m,{bank:()=>groundBank})
+    // A node is made inside an outer terrainHeight, the first time a point near it is asked for:
+    // its own call must leave the outer call's bank as it found it, or the ground at a point would
+    // depend on which nodes were made before it (tests/sameworld.mjs).
+    let nodeBank=4
+    set=createStreams((x,y,z)=>{const outer=groundBank;streaming++;try{return terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m}finally{streaming--;nodeBank=groundBank;groundBank=outer}},seed,m,{bank:()=>nodeBank})
     if(streamSets.size>=DRAIN_HELD)streamSets.delete(streamSets.keys().next().value)
     streamSets.set(key,set)
   }
@@ -293,9 +297,12 @@ function drainageTable(seed,radiusKm) {
   const key=groundKey(seed,radiusKm)
   let data=networks.get(key)
   if(data)return data
+  // (built inside the first terrainHeight that needs it: the bank that call has found so far is
+  // put back, so the first point asked stands on the ground the later ones do, tests/sameworld.mjs)
+  const outer=groundBank
   building++
   try{data=buildDrainage((x,y,z)=>terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*radiusKm*1000,seed,0)}
-  finally{building--}
+  finally{building--;groundBank=outer}
   // A table is 24 MiB (6 x 512 x 512 nodes, four floats each): two are held,
   // the world in view and the one before it.
   if(networks.size>=DRAIN_HELD)networks.delete(networks.keys().next().value)
