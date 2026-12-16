@@ -7,7 +7,8 @@
 //   'set'  the form replaces the ground about the local level, keeping a
 //          share `keep` of the ground's own relief (canyons, calderas,
 //          craters, fjords), so the ground's grain runs on through it.
-// The stamp's mask fades it out along the form's own outline, and the
+// Only the placements entering at `level` (a level of the bake's chain) are
+// set by one call. The stamp's mask fades it out along the form's own outline, and the
 // outline itself is warped by a small hashed field, so no two placements
 // of one stamp end alike. The local level is the mean of the ground round
 // the form, under the mask's outside. The bake erodes the result again.
@@ -70,11 +71,11 @@ function stampCoords(pos, k, p, frame, R, out) {
   return out
 }
 
-export function blendStamps(grid, h, placements, library, { radiusM, phase }) {
+export function blendStamps(grid, h, placements, library, { radiusM, level }) {
   const { n, pos } = grid, uv = [0, 0]
   let touched = 0
   for (const p of placements) {
-    if (p.phase !== phase) continue
+    if (p.level !== level) continue
     const s = library[p.id]
     if (!s) throw new Error(`stamp ${p.id} is not in the library`)
     const frame = frameOf(p.centre), N = s.N

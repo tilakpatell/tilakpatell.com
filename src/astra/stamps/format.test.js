@@ -8,14 +8,14 @@ function sample(N = 16) {
     height[k] = Math.max(-0.4, 1 - 4 * (x * x + y * y)) - 0.3
     flow[k] = (i * 7 + j) & 255; rough[k] = (i ^ j) & 255; mask[k] = 255 - ((i + j) & 127)
   }
-  return { N, kind: 'stratovolcano', body: 'earth', id: 'fuji', source: 'copernicus-glo30', footprintKm: 40, reliefM: 3000, cellM: 156, height, flow, rough, mask }
+  return { N, kind: 'stratovolcano', body: 'earth', id: 'fuji', source: 'copernicus-glo30', footprintKm: 40, reliefM: 3000, cellM: 156, axis: [0.6, 0.8], height, flow, rough, mask }
 }
 
 describe('the stamp file', () => {
   it('round-trips every field, height within one 16-bit step', () => {
     const s = sample(), d = decodeStamp(encodeStamp(s))
     expect(d.N).toBe(16); expect(d.kind).toBe('stratovolcano'); expect(d.body).toBe('earth')
-    expect(d.footprintKm).toBe(40); expect(d.reliefM).toBe(3000); expect(d.id).toBe('fuji')
+    expect(d.footprintKm).toBe(40); expect(d.axis).toEqual([0.6, 0.8]); expect(d.reliefM).toBe(3000); expect(d.id).toBe('fuji')
     const step = (d.hi - d.lo) / 65535
     for (let k = 0; k < 256; k++) expect(Math.abs(d.height[k] - s.height[k])).toBeLessThanOrEqual(step)
     expect(Array.from(d.flow)).toEqual(Array.from(s.flow))

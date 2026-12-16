@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { placeStamps, RULES } from './place.js'
+import { placeStamps, RULES, sinDeg, cosDeg, texelKmAt, BAKE_TEXELS } from './place.js'
+import { frameOf } from './blend.js'
 import { KINDS } from './format.js'
 
 // A Fibonacci sphere of n texels, and a world's sites laid on it by latitude
@@ -31,7 +32,7 @@ const library = KINDS.flatMap(kind => [
 ])
 const world = { seed: 1234, body: 'earth', radiusKm: 6000, gravity: 9.81, airless: false }
 const preset = { landforms: [{ kind: 'stratovolcano', count: 4 }, { kind: 'rift', count: 1 }, { kind: 'fjord', count: 2 }] }
-const run = (o = {}) => placeStamps({ world, preset, grid, site, library, texelKm: 4.6, bakerVersion: 1, ...o })
+const run = (o = {}) => placeStamps({ world, preset, grid, site, library, bakerVersion: 1, ...o })
 
 describe('placing stamps', () => {
   it('is a pure function of the seed and the baker version', () => {
@@ -62,7 +63,7 @@ describe('placing stamps', () => {
       expect(Math.abs(p.angle[0] ** 2 + p.angle[1] ** 2 - 1)).toBeLessThan(1e-12)
       for (const s of p.stretch) { expect(s).toBeGreaterThanOrEqual(0.85); expect(s).toBeLessThanOrEqual(1.15) }
       expect(['bake', 'detail']).toContain(p.layer)
-      expect(RULES[p.kind].phase).toBe(p.phase)
+      expect(p.lift).toBe(!!RULES[p.kind].lift)
     }
   })
   it('makes a volcano taller on a world of weaker gravity', () => {
@@ -73,7 +74,7 @@ describe('placing stamps', () => {
   it('puts small forms in the runtime layer and big ones in the bake', () => {
     const lib = [{ id: 'dunes-star-a', kind: 'dunes-star', body: 'earth', footprintKm: 12, reliefM: 300 }, ...library]
     const ps = run({ preset: { landforms: [{ kind: 'dunes-star', count: 1, stamp: 'dunes-star-a' }] }, library: lib })
-    expect(ps[0].layer).toBe('detail')
+    expect(ps[0].layer).toBe('detail'); expect(ps[0].level).toBe(null)
     expect(run()[0].layer).toBe('bake')
   })
   it('places only what the body allows: no fjord on an airless world', () => {
@@ -89,5 +90,50 @@ describe('placing stamps', () => {
       const src = readFileSync(new URL(`./${f}`, import.meta.url), 'utf8')
       expect(src).not.toMatch(/Math\.(random|sin|cos|tan|exp|log|pow|atan|acos|asin)\b/)
     }
+  })
+  it('enters each form at the first level of the chain that holds it, ranges at the first', () => {
+    for (const p of run({ preset: { landforms: [{ kind: 'caldera', count: 2 }, { kind: 'alpine-range', count: 1 }] } })) {
+      if (p.lift) { expect(p.level).toBe(128); continue }
+      expect(p.sizeKm).toBeGreaterThanOrEqual(BAKE_TEXELS * texelKmAt(p.level, world.radiusKm))
+      if (p.level > 128) expect(p.sizeKm).toBeLessThan(BAKE_TEXELS * texelKmAt(p.level / 2, world.radiusKm))
+    }
+  })
+  it('reads the bake lane’s preset shape: a stamp by name, count and size ranges, where', () => {
+    const ps = run({ preset: { landforms: [
+      { stamp: 'caldera', where: 'arc', count: [1, 3], size: [15, 40] },
+      { stamp: 'canyon-b', count: 1 },
+      { stamp: 'mesa', where: { lat: [-20, 20] }, count: 2 },
+    ] } })
+    const cal = ps.filter(p => p.kind === 'caldera')
+    expect(cal.length).toBeGreaterThanOrEqual(1); expect(cal.length).toBeLessThanOrEqual(3)
+    for (const p of cal) { expect(p.sizeKm).toBeGreaterThanOrEqual(15); expect(p.sizeKm).toBeLessThanOrEqual(40); expect(site(p.texel).boundary).toBe('ocean-continent') }
+    expect(ps.find(p => p.kind === 'canyon').id).toBe('canyon-b')
+    for (const p of ps.filter(q => q.kind === 'mesa')) expect(Math.abs(p.centre[1])).toBeLessThanOrEqual(sinDeg(20) + 1e-12)
+    expect(() => run({ preset: { landforms: [{ stamp: 'nowhere' }] } })).toThrow(/library/)
+  })
+  it('places a stamp by hand, its axis on the heading asked', () => {
+    const lib = [{ id: 'grand-canyon', kind: 'canyon', body: 'earth', footprintKm: 300, reliefM: 1800, axis: [1, 0] }]
+    const [p] = run({ library: lib, preset: { landforms: [{ stamp: 'grand-canyon', at: [12.5, -40.2], size: [300, 300], heading: 90 }] } })
+    expect(p.centre[1]).toBeCloseTo(Math.sin(12.5 * Math.PI / 180), 12)
+    expect(p.sizeKm).toBe(300)
+    // the stamp's axis, through the turn and the frame, points east
+    const [e1, e2] = frameOf(p.centre), ax = p.mirror ? -1 : 1
+    const tx = ax * p.angle[0], ty = ax * p.angle[1]
+    const dir = [0, 1, 2].map(i => e1[i] * tx + e2[i] * ty)
+    const east = [p.centre[2], 0, -p.centre[0]], el = Math.hypot(...east)
+    expect(dir.reduce((s, d, i) => s + d * east[i] / el, 0)).toBeGreaterThan(0.999)
+  })
+  it('turns a fjord or a range along the coast or belt it stands on', () => {
+    const along = [0, 0, 1]
+    const ps = run({ site: k => ({ ...site(k), along }), preset: { landforms: [{ kind: 'stratovolcano', count: 1 }, { kind: 'volcanic-chain', count: 2 }] } })
+    for (const p of ps.filter(q => q.kind === 'volcanic-chain')) {
+      const [e1, e2] = frameOf(p.centre), ax = p.mirror ? -1 : 1
+      const dir = [0, 1, 2].map(i => e1[i] * ax * p.angle[0] + e2[i] * ax * p.angle[1])
+      const t = along.map((a, i) => a - (along[0] * p.centre[0] + along[1] * p.centre[1] + along[2] * p.centre[2]) * p.centre[i]), tl = Math.hypot(...t)
+      expect(dir.reduce((s, d, i) => s + d * t[i] / tl, 0)).toBeGreaterThan(0.999)
+    }
+  })
+  it('has a sine of its own that matches Math’s to 1e-12', () => {
+    for (let d = -720; d <= 720; d += 7.3) { expect(sinDeg(d)).toBeCloseTo(Math.sin(d * Math.PI / 180), 12); expect(cosDeg(d)).toBeCloseTo(Math.cos(d * Math.PI / 180), 12) }
   })
 })

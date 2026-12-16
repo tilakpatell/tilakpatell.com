@@ -10,6 +10,8 @@
 //   rough   u8  x N², the relief below 4 cells, 255 = 5% of the form's relief
 //   mask    u8  x N², where the form is (255) and where it ends (0)
 //
+// The header's `axis` is the form's own long axis (a unit vector in the
+// stamp's i, j plane): a canyon's or a fjord's run, a range's strike.
 // Height is detrended (the region's tilt taken out) and normalised: its rim
 // stands at 0 and its relief is 1, so a volcano runs 0..1, a canyon -1..0.
 export const VERSION = 1
@@ -19,7 +21,7 @@ export const KINDS = [
   'delta', 'alluvial-fan', 'salt-pan', 'crater-central-peak', 'rift',
 ]
 export const BODIES = ['earth', 'mars', 'moon', 'icy']
-const HEADER_KEYS = ['id', 'kind', 'body', 'source', 'footprintKm', 'reliefM', 'cellM', 'lo', 'hi', 'N']
+const HEADER_KEYS = ['id', 'kind', 'body', 'source', 'footprintKm', 'reliefM', 'cellM', 'axis', 'lo', 'hi', 'N']
 
 export function encodeStamp(s) {
   const { N, height } = s

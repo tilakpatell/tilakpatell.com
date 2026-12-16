@@ -48,6 +48,10 @@ describe('cleaning a stamp', () => {
     // the cone ends at r 0.6, so its mask falls off well inside the square's corner
     expect(s.mask[6 * 64 + 6]).toBeLessThan(40)
   })
+  it('finds the form’s long axis: a valley runs north to south', () => {
+    const s = cleanStamp(valley(), { N: 64, ...meta, kind: 'canyon' })
+    expect(Math.abs(s.axis[1])).toBeGreaterThan(0.99)
+  })
   it('routes the valley’s water down its floor', () => {
     const s = cleanStamp(valley(), { N: 64, ...meta, kind: 'canyon' })
     const floor = s.flow[63 * 64 + 32], side = s.flow[63 * 64 + 4]

@@ -85,6 +85,25 @@ export function flowOf(h, N) {
   return A
 }
 
+// The form's long axis: the principal axis of its relief under the mask,
+// signed so its larger component is positive.
+export function axisOf(height, mask, N) {
+  let w = 0, mx = 0, my = 0
+  for (let k = 0; k < N * N; k++) { const a = Math.abs(height[k]) * mask[k]; w += a; mx += a * (k % N); my += a * ((k / N) | 0) }
+  if (!w) return [1, 0]
+  mx /= w; my /= w
+  let sxx = 0, syy = 0, sxy = 0
+  for (let k = 0; k < N * N; k++) {
+    const a = Math.abs(height[k]) * mask[k], x = k % N - mx, y = ((k / N) | 0) - my
+    sxx += a * x * x; syy += a * y * y; sxy += a * x * y
+  }
+  const l = (sxx + syy) / 2 + Math.sqrt(((sxx - syy) / 2) ** 2 + sxy * sxy)
+  let v = Math.abs(sxy) > 1e-12 * (sxx + syy) ? [sxy, l - sxx] : sxx >= syy ? [1, 0] : [0, 1]
+  const n = Math.sqrt(v[0] * v[0] + v[1] * v[1])
+  v = [v[0] / n, v[1] / n]
+  return Math.abs(v[0]) >= Math.abs(v[1]) ? (v[0] < 0 ? [-v[0], -v[1]] : v) : (v[1] < 0 ? [-v[0], -v[1]] : v)
+}
+
 const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
 
 export function cleanStamp(dem, { N = 256, kind, body, id, source }) {
@@ -126,5 +145,5 @@ export function cleanStamp(dem, { N = 256, kind, body, id, source }) {
     const form = smooth((wide[k] / wmax - 0.04) / 0.3)
     mask[k] = Math.round(255 * form * smooth(toEdge / edge))
   }
-  return { N, kind, body, id, source, footprintKm: w * cellM / 1000, reliefM: relief, cellM: w * cellM / N, height, flow, rough, mask }
+  return { N, kind, body, id, source, axis: axisOf(height, mask, N), footprintKm: w * cellM / 1000, reliefM: relief, cellM: w * cellM / N, height, flow, rough, mask }
 }
