@@ -8,7 +8,7 @@ import { PARK_GAP, SHIP, parkAt } from './ship';
 import { bayAt } from './places/homeBays';
 import { byId } from './universes';
 import { yearAt } from '../../lib/space/year';
-import { SUN_LIGHT } from './lighting';
+import { STARS } from './lighting';
 import { STATION_REAL } from './farStars';
 import { cover, overviewPose } from './flight';
 
@@ -98,20 +98,14 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     expect(((2 * Math.PI * RING) / yearAt(RING)) * Math.sqrt(HOME_OUT)).toBeCloseTo((2 * Math.PI * was) / yearAt(was), 9);
   });
 
-  it('lights the stations as brightly from the Sun an orbit off as the home sun lit its ring (lit_kept: scene.js’s sunLight, lighting.js’s SUN_LIGHT)', () => {
-    // (rewritten 2026-12-15: the light was the home sun's, at the ring's middle, falling off as d^1.4 with its
-    // strength grown with the ring, so the same at any ring; the Sun is an orbit off now and its light is whole
-    // through its system, as its key is, at the strength the ring had)
-    const was = (ring) => (890 * (ring / 85) ** 1.4) / ring ** 1.4;
+  it('stands an orbit from the Sun, inside the reach of its key (the Sun lights the map as its key alone: oneSun.test.js)', () => {
     const d = (at) => Math.hypot(at[0] - SUN.at[0], at[1] - SUN.at[1], at[2] - SUN.at[2]);
-    expect(SUN_LIGHT.decay).toBe(0);
-    expect(SUN_LIGHT.intensity).toBeCloseTo(was(RING), 9);
     expect(d(HOME_AT)).toBeCloseTo(orbitOf(1), 6);
-    // three.js's cut-off window, (1 − (d / range)^4)², takes less than a part in ten thousand at any station
-    for (const id of STATIONS) expect(1 - (1 - (d(LAID[id]) / SUN_LIGHT.range) ** 4) ** 2, id).toBeLessThan(1e-4);
-    // and it reaches the whole system, out to the heliopause
-    expect(SUN_LIGHT.range).toBeCloseTo(orbitOf(120), 6);
-    expect(SUN_LIGHT.range).toBeGreaterThan(d(HOME_AT) + BELT.outer);
+    const sun = STARS.find((s) => s.id === 'sun');
+    // whole at home and at every station, and reaching the whole system, out to the heliopause
+    for (const id of STATIONS) expect(d(LAID[id]), id).toBeLessThan(sun.full);
+    expect(sun.reach).toBeCloseTo(orbitOf(120), 6);
+    expect(sun.reach).toBeGreaterThan(d(HOME_AT) + BELT.outer);
   });
 
   it('keeps the stations drawn from the overview that frames the wider system (farStars.js’s STATION_REAL)', () => {

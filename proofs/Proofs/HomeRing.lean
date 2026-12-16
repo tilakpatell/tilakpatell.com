@@ -36,12 +36,7 @@ numbers:
   86), the Hill sphere `a · (m / 3M)^(1/3) = a · (s / r) / 3^(1/3)` of each, on a ring `a` out,
   are apart while `2 s < r`, at any ring: the stations are not one another's moons;
 * `ring_year`, `ring_slower`: by Kepler's 3/2 (`lib/space/year.js`'s `yearAt`), the ring
-  `HOME_OUT` wider takes `HOME_OUT ^ 3/2` as long a year, and the stations go round it slower;
-* `lit_kept`: the Sun's light (`lighting.js`'s `SUN_LIGHT`, `scene.js`'s `sunLight`) is whole
-  through its system, as its key is, at the strength the home sun's light had on its ring,
-  `890 / 85 ^ 1.4` (that light fell off as `d ^ 1.4` with its strength grown with the ring, so
-  was the same at any ring); so the ring is as bright, and no ship near the Sun is lit hundreds
-  of times brighter than at home.
+  `HOME_OUT` wider takes `HOME_OUT ^ 3/2` as long a year, and the stations go round it slower.
 -/
 
 open Real
@@ -135,11 +130,6 @@ theorem ring_year {cycle K out k : ℝ} (hK : 0 < K) (hout : 0 < out) (hk : 0 < 
 theorem ring_slower {cycle K out : ℝ} (hc : 0 < cycle) (hK : 0 < K) (hout : 0 < out) :
     Home.speedAt cycle K ((39 / 28) * out) < Home.speedAt cycle K out :=
   Home.speed_slower hc hK hout (by norm_num)
-
-/-- The Sun's light at home: a light whole through its system, `I · d ^ 0`, is `I` at any
-distance, as bright at the ring as the old light was. -/
-theorem lit_kept (I d : ℝ) : I * d ^ (0 : ℕ) = I := by
-  simp
 
 end
 
