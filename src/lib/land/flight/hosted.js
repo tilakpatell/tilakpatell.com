@@ -25,7 +25,8 @@
 //     and gentle across r metres | null
 //   placedRound(spec, dir) → a hosted spec's places round dir: each one as far off and the same way as it
 //     was from the site's spot (`off`, metres), on the gentle dry ground nearest that
-//   heightOn(hosted, dir) → metres over Astra's datum at a direction [x, y, z]
+//   heightOn(hosted, dir, footprint = 0) → metres over Astra's datum at a direction [x, y, z] (footprint: the
+//     metres a sample stands for; relief finer than two of them is left out)
 //   hostedField(spec) → { heightAt(x, z), biomeAt(x, z) → 0 } (cached by planet and spot)
 
 // (first: Astra's switches are set before any of its modules is evaluated)
@@ -95,9 +96,10 @@ export function placedRound(spec, dir) {
   return { ...spec, round: { ...spec.round, at }, pois };
 }
 
-export function heightOn({ k, seed, radiusKm, climate }, dir) {
-  // (Astra's height is in radii; no tide: the sea's level is its datum's)
-  return terrainHeight({ x: dir[0], y: dir[1], z: dir[2] }, k, seed, radiusKm, false, climate) * radiusKm * 1000;
+export function heightOn({ k, seed, radiusKm, climate }, dir, footprint = 0) {
+  // (Astra's height is in radii; no tide: the sea's level is its datum's. footprint: metres a sample stands
+  // for, so a map's texel does not alias detail finer than itself; 0 is the ground a ship touches)
+  return terrainHeight({ x: dir[0], y: dir[1], z: dir[2] }, k, seed, radiusKm, false, climate, 0, false, false, footprint) * radiusKm * 1000;
 }
 
 // A flight can land at arbitrarily many new spots. Keep a few charts
