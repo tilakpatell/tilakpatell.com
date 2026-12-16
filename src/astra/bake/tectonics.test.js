@@ -49,6 +49,24 @@ describe('the bake’s tectonics: the plates’ boundaries lift the ground', () 
     expect(trench).toBeLessThan(-7000)
   })
 
+  it('gives each texel the run of its boundary and of its coast: unit, along the ground', () => {
+    const dot = (k, a) => g.pos[k * 3] * a[k * 3] + g.pos[k * 3 + 1] * a[k * 3 + 1] + g.pos[k * 3 + 2] * a[k * 3 + 2]
+    const len = (a, k) => Math.hypot(a[k * 3], a[k * 3 + 1], a[k * 3 + 2])
+    let coasts = 0
+    for (let k = 0; k < g.n; k++) {
+      expect(Math.abs(len(T.along, k) - 1)).toBeLessThan(1e-5)
+      expect(Math.abs(dot(k, T.along))).toBeLessThan(1e-5)
+      const c = len(T.coast, k)
+      if (c === 0) continue
+      coasts++
+      expect(Math.abs(c - 1)).toBeLessThan(1e-5)
+      expect(Math.abs(dot(k, T.coast))).toBeLessThan(1e-5)
+    }
+    // a coast's run is given where land and sea meet, and nowhere far inland
+    expect(coasts).toBeGreaterThan(50)
+    expect(coasts).toBeLessThan(g.n / 2)
+  })
+
   it('gives every texel a finite lift and height, the same every time', () => {
     const again = tectonicsOf(g, WORLD)
     for (let k = 0; k < g.n; k++) {

@@ -82,6 +82,10 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
   if (!continental.includes(1)) continental[0] = 1
   const plate = new Uint8Array(n), across = new Float64Array(n), closing = new Float64Array(n)
   const other = new Uint8Array(n), score = new Float64Array(n), mirror = new Float64Array(n)
+  // along: the unit run of the texel's plate boundary, on the ground (the
+  // landform presets turn a stamp's axis to it); coast: the run of the
+  // coast where land and sea meet, zero elsewhere.
+  const along = new Float32Array(n * 3), coast = new Float32Array(n * 3)
   // The continents: a plate that carries one leans its ground up, but the
   // coast wanders free of the plate's edge (most margins lie mid-plate, as
   // round the Atlantic).
@@ -111,6 +115,17 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
     const wx = spin[a * 3] - spin[b * 3], wy = spin[a * 3 + 1] - spin[b * 3 + 1], wz = spin[a * 3 + 2] - spin[b * 3 + 2]
     const rx = wy * ez - wz * ey, ry = wz * ex - wx * ez, rz = wx * ey - wy * ex
     plate[k] = a; other[k] = b
+    {
+      // The boundary's run: across it is u, so along it is p x u, on the ground.
+      let tx = py * uz - pz * uy, ty = pz * ux - px * uz, tz = px * uy - py * ux
+      const tl = Math.sqrt(tx * tx + ty * ty + tz * tz)
+      if (tl > 1e-12) { tx /= tl; ty /= tl; tz /= tl } else {
+        // u along p (never for two distinct sites, kept for safety): east.
+        const el = Math.sqrt(px * px + pz * pz)
+        if (el > 1e-12) { tx = -pz / el; ty = 0; tz = px / el } else { tx = 1; ty = 0; tz = 0 }
+      }
+      along[k * 3] = tx; along[k * 3 + 1] = ty; along[k * 3 + 2] = tz
+    }
     across[k] = d * radiusKm
     closing[k] = -(rx * ux + ry * uy + rz * uz) / 82
     score[k] = land(px, py, pz, a)
@@ -127,6 +142,21 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
   for (const k of order) { acc += area[k]; if (acc >= ocean * total) { level = score[k]; break } }
   const crust = new Uint8Array(n)
   for (let k = 0; k < n; k++) crust[k] = score[k] > level ? CRUST.continent : CRUST.ocean
+  // The coast's run: where a texel's crust differs from a neighbour's, the
+  // level line of the score, p x (its gradient), on the ground.
+  for (let k = 0; k < n; k++) {
+    let edge = false, gx = 0, gy = 0, gz = 0
+    const px = pos[k * 3], py = pos[k * 3 + 1], pz = pos[k * 3 + 2]
+    for (let t = 0; t < grid.count[k]; t++) {
+      const q = grid.nbr[k * 8 + t], d = score[q] - score[k]
+      if (crust[q] !== crust[k]) edge = true
+      gx += d * (pos[q * 3] - px); gy += d * (pos[q * 3 + 1] - py); gz += d * (pos[q * 3 + 2] - pz)
+    }
+    if (!edge) continue
+    const cx = py * gz - pz * gy, cy = pz * gx - px * gz, cz = px * gy - py * gx
+    const cl = Math.sqrt(cx * cx + cy * cy + cz * cz)
+    if (cl > 0) { coast[k * 3] = cx / cl; coast[k * 3 + 1] = cy / cl; coast[k * 3 + 2] = cz / cl }
+  }
   // Distance to the nearest continent across the sea (hops across the grid
   // times its texel), for the shelf and the slope.
   const shore = coastDistance(grid, crust, radiusKm)
@@ -172,7 +202,7 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
     if (young) U[k] += LIFT * belt; else Uold[k] += LIFT * belt
     h0[k] = h
   }
-  return { plates: count, plate, crust, across, closing, U, Uold, until, h0 }
+  return { plates: count, plate, crust, across, closing, along, coast, U, Uold, until, h0 }
 }
 
 // Kilometres to the nearest continental texel across the grid, by a
