@@ -164,7 +164,7 @@ describe('the scene’s landings: a dive held for its ground', () => {
     expect(w.of('cancel')).toHaveLength(1);
   });
 
-  it('holds only a generated planet’s dive that is on, by its id, and not with less motion', () => {
+  it('holds only a generated planet’s dive that is on, by its id', () => {
     const w = world();
     expect(w.landing.hold(ROCK.id)).toBe(false);
     w.dive();
@@ -174,10 +174,48 @@ describe('the scene’s landings: a dive held for its ground', () => {
     w.rideTo(DIVE.hand + 0.1);
     expect(w.of('hand')).toHaveLength(1);
     expect(w.landing.hold(ROCK.id)).toBe(false); // (its route has gone)
-    const still = world({ reduced: true });
+  });
+
+  it('holds with less motion too, asked as it begins: its view still, no route; let go, whole at once', () => {
+    let landing = null;
+    const still = world({ reduced: true, emit: (e) => (still?.events.push(e), e.what === 'begin' && landing.hold(e.id)) });
+    landing = still.landing;
     still.dive();
-    expect(still.landing.hold(ROCK.id)).toBe(false);
-    expect(still.of('hand')).toHaveLength(1);
+    expect(still.of('hand')).toHaveLength(0);
+    expect(still.of('hold')).toHaveLength(1);
+    expect(still.landing.release(ROCK.id)).toBe(true);
+    expect(still.of('whole')).toHaveLength(1);
+  });
+
+  it('spends a second of the hold on a frame the browser was held in, however long that frame took', () => {
+    const w = world();
+    w.dive();
+    w.landing.hold(ROCK.id);
+    w.rideTo(DIVE.hand + 1);
+    expect(w.of('hold')).toHaveLength(1);
+    // (one frame five minutes late, a driver compiling the ground's program: no word could come meanwhile)
+    w.clock.now += 300;
+    for (let i = 0; i < 6; i++) w.landing.ride(1 / 60, w.clock.now);
+    expect(w.of('cancel')).toHaveLength(0);
+    // (and the word that then comes keeps it)
+    expect(w.landing.keep(ROCK.id)).toBe(true);
+  });
+
+  it('is kept while its ground tells it is coming, and given up only once that stops', () => {
+    const w = world();
+    w.dive();
+    w.landing.hold(ROCK.id);
+    expect(w.landing.keep(ROCK.id)).toBe(false); // (not handed yet: nothing to keep)
+    // (told every ten seconds well past HELD.most: never given up)
+    for (let t = DIVE.hand + 1; t < DIVE.hand + HELD.most * 2; t += 10) {
+      w.rideTo(t);
+      expect(w.landing.keep(ROCK.id)).toBe(true);
+    }
+    expect(w.of('cancel')).toHaveLength(0);
+    // (and then no word: given up HELD.stall on)
+    const last = w.clock.now;
+    w.rideTo(last + HELD.stall + 0.5);
+    expect(w.of('cancel')).toHaveLength(1);
   });
 
   it('with no air, holds over the ground with no fire and no cloud, drifting a fifth as fast, till the glare', () => {

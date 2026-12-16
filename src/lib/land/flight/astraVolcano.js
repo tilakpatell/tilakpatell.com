@@ -92,10 +92,16 @@ function vent(x, y, z, seed, H, locate = false) {
   return [a, b, scale, style];
 }
 
+// Astra's own world (./astraSpec.js's, which has an `address`) has no lava sea of the site's and stands at its real
+// size: it is volcanic by Astra's own word (a dry world over 1,100 K), and its vents are on Astra's own lattice
+// (astra/volcano.js's nearestVolcano: a step of 10 km in the world's radius), so the event is at the vent Astra draws.
+const moltenOf = (spec) => (spec.address ? spec.astra?.k === 2 && (spec.astra.eq || spec.astra.temp || 0) > 1100 : spec.water?.kind === 'lava');
+const stepOf = (spec) => min(.024, (spec.address ? 10000 : 1200) / spec.round.radius);
+
 // Place a shallow rupture in the same vent that displaces the terrain.
 export function ventRupture(spec, n, random) {
-  if (spec.water?.kind !== 'lava') return null;
-  const H = min(.024, 1200 / spec.round.radius);
+  if (!moltenOf(spec)) return null;
+  const H = stepOf(spec);
   const v = vent(...n, spec.astra.seed, H, true);
   if (!v || hypot(v.a,v.b) > .65) return null;
   const angle = TAU * random(), radius = vcLake(v.style) * .72 * Math.sqrt(random());
@@ -115,9 +121,9 @@ function ventDirection(v, H, x, y) {
 // coordinates. A fissure follows the sinuous rift, a caldera a broken ring.
 const outletCounts = [4, 1, 24, 9, 3];
 export function eruptionVent(spec, at) {
-  if (!spec.astra || !spec.round || spec.water?.kind !== 'lava') return null;
+  if (!spec.astra || !spec.round || !moltenOf(spec)) return null;
   const chart = chartOf(spec.round.at, spec.round.radius);
-  const H = min(.024, 1200 / chart.radius);
+  const H = stepOf(spec);
   const v = vent(...chart.toDir(...at), spec.astra.seed, H, true);
   if (!v) return null;
   const point = (x, y) => chart.toChart(ventDirection(v, H, x, y));

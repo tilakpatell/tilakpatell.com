@@ -43,8 +43,8 @@ export const FLAG_SETS = {
 
 const SALT = 0xa4c6e208;
 
-export const planetRowOf = (p) => ({ id: p.id.toLowerCase(), type: p.type, seed: String(p.seed), radius: p.radius, moons: typeof p.moons === 'number' ? p.moons : (p.moons?.length ?? 0), rings: Boolean(p.rings) });
-export const moonRowOf = (m, p) => ({ id: m.id.toLowerCase(), type: m.type, seed: String(m.seed), radius: m.radius, parent: p.id.toLowerCase(), ...(m.mined ? { mined: true } : {}) });
+export const planetRowOf = (p) => ({ id: p.id.toLowerCase(), ...(p.address && { address: p.address, astra: p.astra }), type: p.type, seed: String(p.seed), radius: p.radius, moons: typeof p.moons === 'number' ? p.moons : (p.moons?.length ?? 0), rings: Boolean(p.rings) });
+export const moonRowOf = (m, p) => ({ id: m.id.toLowerCase(), ...(m.address && { address: m.address, astra: m.astra }), type: m.type, seed: String(m.seed), radius: m.radius, parent: p.id.toLowerCase(), ...(m.mined ? { mined: true } : {}) });
 // (a rogue world: no system, no moons, no rings; `rogue` seeds its colours by its own id, variety.js)
 export const rogueLookRow = (thing, type) => ({ id: String(thing.id).toLowerCase(), type, seed: String(thing.seed), radius: thing.size, moons: 0, rings: false, rogue: true });
 const ROGUE_SALT = 0x51ed270b;
@@ -152,7 +152,7 @@ function gasLook(v, rnd, base, row) {
   // its family's colours, turned and lit a little its own way; and its storms, chains of ovals,
   // a pole's hexagon and its bands' wander, from a stream of its own so the draws above stand
   const g = seeded(fold(BigInt(row.seed)) ^ GIANT_SALT);
-  const fam = GIANT_FAMILIES[giantFamilyOf(v)];
+  const fam = row.address ? null : GIANT_FAMILIES[giantFamilyOf(v)];
   const dh = between(g, -8, 8);
   const dl = between(g, -0.04, 0.04);
   const pal = fam ? Object.fromEntries(['band1', 'band2', 'band3', 'band4', 'band5', 'storm'].map((k, i) => [k, turn(fam[i], dh, 0, dl)])) : own;
@@ -381,7 +381,7 @@ function climateLook(look, a) {
 }
 
 export function planetLook(row) {
-  const key = `${row.id}|${row.seed}|${row.type}|${row.parent ?? ''}|${+!!row.rogue}|${+!!row.mined}`;
+  const key = `${row.id}|${row.address ?? ''}|${row.seed}|${row.type}|${row.parent ?? ''}|${+!!row.rogue}|${+!!row.mined}`;
   const hit = memo.get(key);
   if (hit) return hit;
   const v = varietyOf(row);
@@ -411,6 +411,10 @@ export function planetLook(row) {
     // Some icy moons retain enough gas to scatter light at the limb.
     look.atmo = atmo;
     if (profile.cloud > .025) look.clouds = cloud(profile.cloud);
+  }
+  if (row.address && profile.air && look.family !== 'gas') {
+    if (profile.cloud > 0.025) look.clouds = { ...(look.clouds ?? cloud(profile.cloud)), cover: profile.cloud };
+    else delete look.clouds;
   }
   climateLook(look, profile);
   look.swatch = swatchOf(look);

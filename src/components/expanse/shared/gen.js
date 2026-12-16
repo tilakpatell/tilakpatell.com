@@ -1,9 +1,7 @@
 // The expanse's face for the universe: the whole generator, so the universe's
 // places, its resolver and the terminal make and read sectors without
-// reaching inside. Every source is pure (no React, DOM or three.js), so this
-// face is too. It isn't lane 2's space.js: that face lends the drawn Expanse,
-// and so three.js with it. A page that loads the nav takes orbits.js, the
-// light face, instead.
+// reaching inside. Astra’s generator uses vectors but needs no renderer.
+// Pages loading the nav take only orbits.js and arrival.js.
 //
 // UNIVERSE, universeOf, rngOf, hash64 (seed.js: a seeded generator, and the
 // hash it seeds from, which the market's rolls take too); fullSector,
