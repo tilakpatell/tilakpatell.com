@@ -47,7 +47,8 @@ export function shadeFloor(level, full, floor = SHADE_FLOOR) {
 }
 export const skyLevelOf = (px, w, h, full) => plateMean(px, w, h).map((m) => m * full);
 
-export function readSkyLevel(texture, full, doc = typeof document === 'undefined' ? null : document) {
+// (`floor`: false for the light from scratch, lightMode.js: the sky's own level, not raised)
+export function readSkyLevel(texture, full, doc = typeof document === 'undefined' ? null : document, { floor = true } = {}) {
   const img = texture?.image;
   if (!img?.width || !doc) return null;
   try {
@@ -57,7 +58,8 @@ export function readSkyLevel(texture, full, doc = typeof document === 'undefined
     canvas.height = h;
     const g = canvas.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0, w, h);
-    return shadeFloor(skyLevelOf(g.getImageData(0, 0, w, h).data, w, h, full), full);
+    const level = skyLevelOf(g.getImageData(0, 0, w, h).data, w, h, full);
+    return floor ? shadeFloor(level, full) : level;
   } catch {
     return null;
   }
