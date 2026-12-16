@@ -1,0 +1,3 @@
+# `proofs/Proofs/AstraWetMottle.lean`
+
+where water stays on Astra’s wet ground (`src/astra/surface/wetmottle.js`’s `mottleAt` and its GLSL twin `wmMottle`). The water stands to a level `wet · (1 + lift) − lift / 2` against the surface’s height `scan + k · n + shed · steep`, the share wet falling by a smoothstep as the surface rises through it, and the share that glints is the water times a smoothstep of the scan’s smoothness. The share wet lies in [0, 1] (`water_mem`); no more glints than is wet (`film_le_water`); a higher spot never holds more water, so the high spots dry first (`anti_scan`); a steeper slope never holds more (`anti_steep`); and wetter ground never holds less (`mono_wet`). <!-- astra -->

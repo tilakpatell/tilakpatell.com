@@ -25,6 +25,7 @@ import { groundNoiseGLSL } from './groundnoise.js';
 import { thawGLSL } from './thaw.js';
 import { ledgesGLSL } from './ledges.js';
 import { macroGLSL } from './macro.js';
+import { mottleGLSL } from './wetmottle.js';
 
 // Astra's six Poly Haven scans (public/astra/cover/, 2048 px), in cover.js's order, at their published sizes
 export const SCANS = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand'].map((name, i) => ({ name, maps: `/astra/cover/cover_${name}`, size: COVER_SIZE[i] })));
@@ -61,7 +62,7 @@ struct GroundIn{
   float lift;      // m the strata are lifted here (their dip, worked out per chunk in float64); 0 without
 };
 struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;float sun;};
-${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}${macroGLSL}
+${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}${macroGLSL}${mottleGLSL}
 vec4 lgBed(float z){return cbBed(z,fract(uGroundSeed*.6180339)*97.);}
 ${ledgesGLSL}
 const float gsScanOf[6]=float[6](${scanIndex});
@@ -132,7 +133,9 @@ GroundOut groundSurface(GroundIn g){
   // share, and only on near-level ground and out of the crests
   float level=.32*uGroundClock.y;
   float pool=step(.001,uGroundClock.y)*smoothstep(level+.04,level-.04,height)*(1.-smoothstep(.06,.18,steep))*(1.-smoothstep(0.,.4,crest))*(1.-w[5]);
-  gsWet(albedo,rough,cav.z*(1.-w[5]),pool,porosity,sheen);
+  // the water mottled by the scan's height: high spots dry first, glints where the grain is smooth (wetmottle.js)
+  vec2 wm=wmMottle(cav.z*(1.-w[5]),g.tile,height,steep,1.-rough,g.footprint);
+  gsWet(albedo,rough,wm.x,pool,porosity,sheen*wm.y/max(wm.x,1e-3));
   GroundOut o;
   o.albedo=albedo;
   o.normal=normalize(L.normal+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
@@ -140,7 +143,7 @@ GroundOut groundSurface(GroundIn g){
   o.metalness=0.;
   // the scans' own cavities, faded where a pixel spans more than a stone
   o.ao=mix(1.,mc.w,cover)*L.sky*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
-  o.wet=max(cav.z*(1.-w[5]),pool);
+  o.wet=max(wm.x,pool);
   o.sun=L.sun; // the sun the strata's ledges let through: multiplies the engine's own sun shadow
   return o;
 }
