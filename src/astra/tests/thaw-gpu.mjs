@@ -3,6 +3,7 @@
 // heights, sun turns and footprints, across the tile coordinate's whole wrap. Fails (exit 1) over 0.01.
 const S = new URL('../surface/', import.meta.url).href;
 const { thawGLSL, thawShare, noiseAt } = await import(S + 'thaw.js');
+const { groundNoiseGLSL } = await import(S + 'groundnoise.js');
 const { chromium } = await import('playwright-core');
 
 let s = 11;
@@ -13,7 +14,7 @@ const cases = Array.from({ length: 400 }, () => {
 });
 const frag = `#version 300 es
 precision highp float;precision highp int;
-${thawGLSL}
+${groundNoiseGLSL}${thawGLSL}
 uniform vec3 P;uniform vec4 A;
 out vec4 o;
 void main(){o=vec4(twThaw(A.x,P,A.y,A.z,A.w),twNoise(P),0.,1.);}`;
