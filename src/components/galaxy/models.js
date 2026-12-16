@@ -475,7 +475,7 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
   if (kind === 'deathstar') {
     dressDeathStar(root);
-    // (the dish made for it, in his dish's socket on Ultra and High: deathStarDish.js)
+    // (the dish made for it, in his dish's socket, a cut a level: deathStarDish.js)
     await seatDish(root, device().detail, loadGLTF);
   }
 }
