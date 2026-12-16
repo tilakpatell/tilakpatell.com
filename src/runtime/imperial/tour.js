@@ -39,6 +39,7 @@ const rooms = {
   corridor: [() => import('./corridor'), 'corridor-wear'],
   // the owner's passage placed whole again on the flight deck, between the hangar and the deck's lift
   flightway: [() => import('./corridor'), 'corridor-wear'],
+  batteryway: [() => import('./corridor'), 'corridor-wear'],
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
   training: [() => import('./training'), 'corridor-wear'],
@@ -274,7 +275,8 @@ export function create(canvas, ctx) {
     if (current.nearby) {
       // (a hatch that leads to a deck the lift serves is walked: the car is at its door)
       const hatch = current.nearby();
-      if (hatch) return byLift(id, hatch) ? null : hatch;
+      // (a hatch that is a doorway walked has no prompt either: the walker goes through it)
+      if (hatch) return byLift(id, hatch) || walked(id, hatch) ? null : hatch;
       // (no door here: a station standing in the room is still offered, the gunnery room's)
       return stationNear(id, x, z, camera.rotation.y);
     }

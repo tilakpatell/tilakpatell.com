@@ -118,7 +118,15 @@ export const FLIGHT_WAY = Object.freeze({
   aft: Object.freeze({ join: 'lift-flight', name: 'DECK LIFT', code: 'F1', spot: 'Deck lift' }),
   hatches: false,
 })
+export const BATTERY_WAY = Object.freeze({
+  fore: Object.freeze({ join: 'gunnery-aft', name: 'BATTERY', code: 'B2', spot: 'Battery hatch' }),
+  aft: Object.freeze({ join: 'lift-battery', name: 'DECK LIFT', code: 'B1', spot: 'Deck lift' }),
+  hatches: false,
+})
 export const flightway=(texture,options)=>corridor(texture,{...options,way:FLIGHT_WAY})
+// the battery deck's passage: the owner's passage placed whole again, between the gunnery room's aft
+// hatch and the deck's lift
+export const batteryway=(texture,options)=>corridor(texture,{...options,way:BATTERY_WAY})
 
 export async function corridor(texture,{way=COMMAND_WAY}={}){
   const scene=new T.Scene()

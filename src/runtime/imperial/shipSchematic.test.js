@@ -11,7 +11,7 @@ describe('the ship’s schematic', () => {
       for (const id of row.rooms) {
         // (every room on it is placed in the hull, on that deck, and named)
         expect(ROOMS[id], id).toBeDefined();
-        expect(ROOMS[id].deck === row.deck || (id === 'flightway' && row.deck === 'flight'), id).toBe(true);
+        expect(ROOMS[id].deck, id).toBe(row.deck);
         expect(ROOM_NAMES[id], id).toBeTruthy();
       }
     }

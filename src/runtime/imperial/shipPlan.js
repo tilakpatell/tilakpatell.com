@@ -54,6 +54,8 @@ const HANGAR_AT = [0, -52, -112];
 // (the flight deck's passage stands door to door behind the hangar: the airlock's plane at 31.36 and the
 // passage's forward plane, 17.99 short of its middle, a wall's depth apart)
 const FLIGHTWAY_FROM = 31.36 + 0.66 + 17.99;
+// (and the battery deck's behind the gunnery room's aft hatch, its plane at 6.56, the same way)
+const BATTERYWAY_FROM = 6.56 + 0.66 + 17.99;
 // The training room (./training.js: an eight-sided chamber, its walls' outer faces 8.71 m from its
 // middle, its door in the wall that faces 3π/8 from its middle) beside the passage, through its C6
 // hatch on the port wall, 4.5 m aft of the passage's middle: turned by 3π/8 so its door looks along
@@ -73,6 +75,9 @@ export const ROOMS = Object.freeze({
   // the flight deck's passage: the owner's passage placed whole again (./corridor.js's `flightway`),
   // its forward door against the hangar's aft airlock (its plane at 31.36), the deck's lift at its aft end
   flightway: room([HANGAR_AT[0], HANGAR_AT[1], HANGAR_AT[2] + FLIGHTWAY_FROM], [4.8, 3.6, 36.5], 'flight', 'owner'),
+  // the battery deck's passage, the owner's placed whole again, its forward door against the gunnery
+  // room's aft hatch, the deck's lift at its aft end
+  batteryway: room([GUNNERY_AT[0], GUNNERY_AT[1], GUNNERY_AT[2] + BATTERYWAY_FROM], [4.8, 3.6, 36.5], 'battery', 'owner'),
 });
 export function roomInHull(id) {
   const r = ROOMS[id];
@@ -101,7 +106,8 @@ export const LIFTS = Object.freeze({
     speed: 18,
     stops: Object.freeze([
       stop('command', [0, ROOMS.corridor.at[1], ROOMS.corridor.at[2] + 18.25]),
-      stop('battery', [GUNNERY_AT[0], GUNNERY_AT[1], GUNNERY_AT[2] + 9.5]),
+      // (the battery deck's lobby is at its passage's aft door)
+      stop('battery', [GUNNERY_AT[0], GUNNERY_AT[1], GUNNERY_AT[2] + BATTERYWAY_FROM + 18.25]),
       // (flight control's hatch is in the booth's aft wall, 9.4 m over the flight deck: its own lobby)
       stop('control', [0, HANGAR_AT[1] + 9.4, HANGAR_AT[2] + 38.1]),
       // (the flight deck's lobby is at its passage's aft door, 36.5 m on from the hangar's airlock)

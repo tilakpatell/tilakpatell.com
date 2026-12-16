@@ -18,13 +18,13 @@ import { walked } from './shipWalk';
 
 export const ROOM_NAMES = Object.freeze({
   bridge: 'Bridge', corridor: 'Command passage', training: 'Training room',
-  gunnery: 'Gunnery', control: 'Flight control', flightway: 'Flight deck passage', hangar: 'Hangar',
+  gunnery: 'Gunnery', batteryway: 'Battery deck passage', control: 'Flight control', flightway: 'Flight deck passage', hangar: 'Hangar',
 });
 
 // (each deck's rooms in the order they are walked from its far end to the lift's door)
 const WALKED = Object.freeze({
   command: Object.freeze(['bridge', 'corridor', 'training']),
-  battery: Object.freeze(['gunnery']),
+  battery: Object.freeze(['gunnery', 'batteryway']),
   control: Object.freeze(['control']),
   flight: Object.freeze(['hangar', 'flightway']),
 });

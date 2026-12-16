@@ -69,6 +69,9 @@ export const JOINS = Object.freeze([
   // the hangar's aft airlock (its leaves' plane at 31.36, its walked floor ending at 30.8) and the flight
   // deck's passage's forward door (./corridor.js's `flightway`)
   Object.freeze({ id: 'hangar-aft', kind: 'door', half: 1.15, a: side('hangar', 0, 30.8, 1, 31.36), b: side('flightway', 0, -17.3, -1, -17.99) }),
+  // the gunnery room's aft hatch (its plane at 6.56, its walked floor ending at 6.05) and the battery
+  // deck's passage's forward door (./corridor.js's `batteryway`)
+  Object.freeze({ id: 'gunnery-aft', kind: 'door', half: 0.75, a: side('gunnery', 0, 6.05, 1, 6.56), b: side('batteryway', 0, -17.3, -1, -17.99) }),
 ]);
 
 const EDGE = 0.06; // how near its threshold a walker pressed against it stands
