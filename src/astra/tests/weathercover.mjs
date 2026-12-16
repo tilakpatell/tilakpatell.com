@@ -17,3 +17,15 @@ test('the weather’s level frame turns onto the grove’s by a rotation, the sa
   // (the map covers the particles' nearer volumes: the 8 and 24 m cells and most of the 72 m one)
   assert.ok(COVER.half>=48)
 })
+
+test('takes the patch’s axis as terrainPatch gives it, a letter, and lays its axes as the grove does',()=>{
+  // (terrainPatch's `i` is 'x' or 'z'; grove.js's prepare sets ex[i]=1: the cover's frame must be the grove's.
+  // A number here threw "index is out of range: x" inside Astra's draw, and no hosted planet with woods came up)
+  for(const [eye,i] of [[[0,1,0],'x'],[[0,1,0],'z'],[[.3,.9,.2],'x'],[[-.5,.4,.75],'z'],[[.8,-.3,.5],'x']]){
+    const up=new T.Vector3(...eye).normalize()
+    const {ex,ez}=coverFrame({up,i},new T.Vector3(...eye))
+    const grove=new T.Vector3();grove[i]=1;grove.projectOnPlane(up).normalize()
+    assert.ok(ex.distanceTo(grove)<1e-12,'the grove’s first axis')
+    assert.ok(ez.distanceTo(up.clone().cross(grove).normalize())<1e-12,'and its second')
+  }
+})
