@@ -12,7 +12,10 @@
 //   createBody({ x, y, z, yaw = 0, r = 0.35, h = 1.8, room }) → body
 //     body: { x, y, z, vy, yaw, r, h, tall, room, ground, crouch, safe: { x, y, z, room }, falls }
 //     y is the feet; h the height now (lower crouched), tall the height standing
-//   stepBody(body, { dir: { x, z }, run, jump, crouch }, dt, { layout, open, solids }) → events
+//   stepBody(body, { dir: { x, z }, run, jump, crouch }, dt, { layout, open, solids, ground? }) → events
+//     ground: a place's own say on its floor, in the walker's frame, read beside the layout's:
+//       { walkable?(x, z, feet) → false where no one may stand (a step there is undone, or slid along),
+//         floorY?(x, z, feet) → the floor there (a deck, a stair), stood on as a layout's floor is }
 //     dir: the wanted direction in the world, length ≤ 1 (longer is cut to 1)
 //     events: { type: 'land', speed } | { type: 'fell', x, y, z, room } | { type: 'respawn', x, y, z, room }
 //       | { type: 'room', from, to }
@@ -192,8 +195,11 @@ const under = (item, x, z) => (item.kind === 'box' ? x >= item.x0 && x <= item.x
 
 // The highest floor or solid top under the centre that is no higher than
 // `reach`; null when there is nothing (a void).
-function support(index, solids, x, z, reach, open) {
+function support(index, solids, x, z, reach, open, ground = null) {
   let best = null;
+  // (a place's own floor there, as a floor of the layout's: taken when it is within reach)
+  const own = ground?.floorY?.(x, z, reach - BODY.step - EPS);
+  if (Number.isFinite(own) && own <= reach) best = own;
   for (const item of near(index, x, z, x, z, solids)) {
     if (item.kind === 'seg' || item.y1 > reach || !under(item, x, z) || !shutTo(item, open)) continue;
     if (best === null || item.y1 > best) best = item.y1;
@@ -259,7 +265,7 @@ function crouchOrStand(body, wants, index, open, solids) {
 // wall, which has no thickness, can never be stepped clean over. On the
 // ground each move steps up or down whatever is within a step; past that
 // the body leaves the ground and falls.
-function walkAcross(body, input, dt, { layout, index, open, solids }, events) {
+function walkAcross(body, input, dt, { layout, index, open, solids, ground }, events) {
   const dir = input.dir ?? { x: 0, z: 0 };
   const len = Math.hypot(dir.x, dir.z);
   const speed = (body.crouch ? BODY.crouchWalk : input.run ? BODY.run : BODY.walk) * dt * (len > 1 ? 1 / len : 1);
@@ -272,8 +278,15 @@ function walkAcross(body, input, dt, { layout, index, open, solids }, events) {
     body.z += mz / moves;
     // a squeeze the passes can’t settle is refused rather than pushed through
     if (!resolve(body, index, open, solids)) Object.assign(body, was);
+    // (where the place says no one stands: the step undone, then slid along one axis if that one is allowed)
+    if (ground?.walkable && !ground.walkable(body.x, body.z, body.y)) {
+      const to = { x: body.x, z: body.z };
+      if (ground.walkable(to.x, was.z, body.y)) body.z = was.z;
+      else if (ground.walkable(was.x, to.z, body.y)) body.x = was.x;
+      else Object.assign(body, was);
+    }
     if (body.ground) {
-      const s = support(index, solids, body.x, body.z, body.y + BODY.step + EPS, open);
+      const s = support(index, solids, body.x, body.z, body.y + BODY.step + EPS, open, ground);
       if (s !== null && s >= body.y - BODY.step - EPS) body.y = s;
       else {
         body.ground = false;
@@ -286,7 +299,7 @@ function walkAcross(body, input, dt, { layout, index, open, solids }, events) {
 
 // Up until the head meets something, down until the feet do; a landing
 // further than BODY.drop below the last safe spot is a fall.
-function airborne(body, dt, { layout, index, open, solids }, events) {
+function airborne(body, dt, { layout, index, open, solids, ground }, events) {
   body.vy -= BODY.gravity * dt;
   const next = body.y + body.vy * dt;
   if (body.vy > 0) {
@@ -296,7 +309,7 @@ function airborne(body, dt, { layout, index, open, solids }, events) {
       body.vy = 0;
     } else body.y = next;
   } else {
-    const s = support(index, solids, body.x, body.z, body.y + BODY.step + EPS, open);
+    const s = support(index, solids, body.x, body.z, body.y + BODY.step + EPS, open, ground);
     if (s === null || next > s) body.y = next;
     else if (body.safe.y - s > BODY.drop) fall(body, events);
     else {
@@ -312,9 +325,9 @@ function airborne(body, dt, { layout, index, open, solids }, events) {
   enter(body, layout.roomAt(body.x, body.y, body.z), events);
 }
 
-export function stepBody(body, input, dt, { layout, open, solids = [] }) {
+export function stepBody(body, input, dt, { layout, open, solids = [], ground = null }) {
   const events = [];
-  const world = { layout, index: indexOf(layout), open, solids: solids.map(solidOf) };
+  const world = { layout, index: indexOf(layout), open, solids: solids.map(solidOf), ground };
   crouchOrStand(body, input.crouch, world.index, open, world.solids);
   // (both clocks on the body, as plain numbers: the rules' state stays data)
   body.wantJump = input.jump ? BODY.buffer : Math.max(0, (body.wantJump ?? 0) - dt);

@@ -273,7 +273,8 @@ export function bay(h, { w = 20, hgt = 10, depth = 24, strip = LIGHT.strip, acce
   h.at([0, hh - 0.05, 0.2], null, (q) => q.box('glow', [w - 0.6, 0.1, 0.12], { bevel: 0, color: strip }));
   for (let i = 0; i < 6; i++) h.at([-hw + (w * (i + 0.5)) / 6, -hh - 0.02, 0.9], null, (q) => q.box('blink', [0.36, 0.12, 0.36], { bevel: 0.03, color: LIGHT.green }));
   const at = h.point([0, 0, 0]);
-  return { at, face: h.way([0, 0, 1]), r: hw * h.scale };
+  // (`room` is for stationHangars.js's fit-outs, built in this frame after it: the room's size and its light)
+  return { at, face: h.way([0, 0, 1]), r: hw * h.scale, room: { w, hgt, depth, light, lit, strip, accent } };
 }
 
 // A strut from a to b: a heavy square leg, a sleeve at each end, a piston beside it.

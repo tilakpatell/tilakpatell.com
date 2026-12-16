@@ -39,8 +39,20 @@ describe('the light bench’s paths', () => {
       for (const line of lines) expect(text.includes(line), line).toBe(true);
     });
   }
+  it('has the universe map’s other ships cast no shadow, as glbFleet.js leaves them', () => {
+    // the page's `fleet` path casts and takes none because glbFleet.js sets neither. When the fleet's ships
+    // are given their shadows, give the page's fleet path the same (and this test its new line).
+    expect(read('src/components/universe/glbFleet.js')).not.toMatch(/castShadow|receiveShadow/);
+  });
+  it('makes the universe path’s sky and shadow from the map’s own code', () => {
+    const page = read('scripts/preview/light-bench.html');
+    for (const call of ['createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) })', 'createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem })', 'maker.setSky(reflect.texture, SKY_REFLECT.gain)', 'createHeroShadow(light, { size: 2048 })']) expect(page.includes(call), call).toBe(true);
+    const scene = read('src/components/universe/scene.js');
+    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
+    for (const line of ['renderer.shadowMap.type = THREE.PCFShadowMap;', 'createHeroShadow(key, { size: plan.shadow })']) expect(read('src/components/universe/spaceLight.js').includes(line), line).toBe(true);
+  });
   it('builds every path it names', () => {
     const page = read('scripts/preview/light-bench.html');
-    for (const p of ['universe', 'galaxy', 'stage', 'capital', 'viewer']) expect(page).toMatch(new RegExp(`async ${p}\\(\\)`));
+    for (const p of ['universe', 'fleet', 'galaxy', 'stage', 'capital', 'viewer']) expect(page).toMatch(new RegExp(`async ${p}\\(\\)`));
   });
 });

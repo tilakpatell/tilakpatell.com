@@ -26,6 +26,7 @@
 //   dayOf(spec) → { period (seconds a turn; Infinity: it never turns) }: a day as it is flown,
 //     DAY.base for a planet that spins once in an earth's day, longer for a slower one
 //   noonAt(spec, t) → [x, y, z]: the spot under the sun t seconds after the visit began
+//   noonUnder(spec, dir) → [x, y, z]: the spot under a sun standing at `dir` (sunOver's inverse)
 //   sunOver(spec, noon?) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the
 //     sine of its height) }: where the sun stands at the landing (with the spot under it `noon`)
 //   sunWays(spec, steps?) → [[x, z], [x, z]]: the two ways along the ground the sun is low in, its
@@ -167,6 +168,14 @@ export function sunOver(spec, noon = noonOf(spec)) {
     dir[1] = dir[1] * Math.cos(a) + forward * Math.sin(a);
   }
   return { dir, h: dir[1] };
+}
+
+// The spot under the sun for a sun standing at `dir` in the flight's frame: sunOver's inverse. Its turn
+// is a rotation, so the inverse is its transpose, read off from the three axes. A hosted planet's sun is
+// Astra's star (./hosted/astra.js's light), and the site's look takes its hour from it
+export function noonUnder(spec, dir) {
+  const cols = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => sunOver(spec, e).dir);
+  return unit(cols.map((c) => dot(c, dir)));
 }
 
 // The two ways the sun is low in, over a day: where it rises and where it sets, as ways along the
