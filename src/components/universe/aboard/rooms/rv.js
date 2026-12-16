@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxUV, bakeStationAO, withAO } from '../../stationFinish';
 import { teachFinish } from '../../../../lib/three/light/finish';
 import { liftFor } from '../../../../lib/three/light/aoBake';
+import { gltfLoader } from '../../../../lib/three/gltf';
 import { COACH, RV } from './rvPlan';
 import { airOf } from './air';
 
@@ -53,6 +54,27 @@ export const LAMPS = Object.freeze([
   { id: 'read-port', at: [-0.95, 1.12, 6.35], colour: WARM, power: 0.45, reach: 1.4, dome: 0.06 },
   { id: 'read-star', at: [0.95, 1.12, 6.35], colour: WARM, power: 0.45, reach: 1.4, dome: 0.06 },
 ]);
+
+// the fittings that are models: Sketchfab, CC Attribution, credited in public/cc0/README.md; each stood on the floor
+// at `at`, turned `turn` about the up axis (its front, +z in the file, to the aisle)
+export const FITTINGS = Object.freeze([
+  { id: 'fridge', file: 'models/universe/aboard/rv-fridge.glb', at: [1.15 - 0.3, 0, 3.15], turn: -Math.PI / 2 },
+  { id: 'sofa', file: 'models/universe/aboard/rv-sofa.glb', at: [-1.15 + 0.33, 0, 2.75], turn: Math.PI / 2 },
+]);
+async function loadFitting(f) {
+  try {
+    const gltf = await gltfLoader().loadAsync(`${import.meta.env.BASE_URL}${f.file}`);
+    const o = gltf.scene;
+    o.rotation.y = f.turn;
+    o.position.set(...f.at);
+    o.updateMatrixWorld(true);
+    o.userData.height = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
+    o.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true));
+    return o;
+  } catch {
+    return null;
+  }
+}
 
 const base = () => import.meta.env.BASE_URL.replace(/\/$/, '');
 async function loadFinish(loader, row, cheap) {
@@ -173,11 +195,21 @@ export async function buildInside({ tier = 'high' } = {}) {
   add(M.steel, new THREE.TorusGeometry(0.11, 0.012, 8, 20).rotateX(Math.PI / 2), [W - 0.33, 0.91, 1.75]);
   soft(M.rubber, [0.5, 0.02, 0.5], [W - 0.33, 0.9, 2.45], 0.01); // (the hob's top)
   for (const [dx, dz] of [[-0.12, -0.12], [0.12, 0.12]]) add(M.steel, new THREE.TorusGeometry(0.07, 0.01, 6, 18).rotateX(Math.PI / 2), [W - 0.33 + dx, 0.915, 2.45 + dz]);
-  soft(M.almond, [0.6, 1.82, 0.5], [W - 0.3, 0.91, 3.15], 0.02); // (the refrigerator)
-  add(M.steel, new THREE.BoxGeometry(0.02, 0.5, 0.03), [W - 0.62, 1.2, 2.96]);
-  soft(M.wood, [0.5, 0.3, 1.3], [-W + 0.25, 0.15, 2.75], 0.02); // (the sofa's base)
-  soft(M.fabric, [0.5, 0.14, 1.3], [-W + 0.25, 0.37, 2.75], 0.05);
-  soft(M.fabric, [0.14, 0.45, 1.3], [-W + 0.07, 0.66, 2.75], 0.05);
+  // the refrigerator and the sofa: Sketchfab models (FITTINGS); the shapes below only where one will not load
+  const [fridge, sofa] = await Promise.all(FITTINGS.map((f) => loadFitting(f)));
+  if (fridge) {
+    root.add(fridge);
+    soft(M.wood, [0.6, H - fridge.userData.height - 0.02, 0.6], [W - 0.3, (H + fridge.userData.height) / 2, 3.15], 0.02); // (the cabinet over it)
+  } else {
+    soft(M.almond, [0.6, 1.82, 0.5], [W - 0.3, 0.91, 3.15], 0.02);
+    add(M.steel, new THREE.BoxGeometry(0.02, 0.5, 0.03), [W - 0.62, 1.2, 2.96]);
+  }
+  if (sofa) root.add(sofa);
+  else {
+    soft(M.wood, [0.5, 0.3, 1.3], [-W + 0.25, 0.15, 2.75], 0.02);
+    soft(M.fabric, [0.5, 0.14, 1.3], [-W + 0.25, 0.37, 2.75], 0.05);
+    soft(M.fabric, [0.14, 0.45, 1.3], [-W + 0.07, 0.66, 2.75], 0.05);
+  }
   // overhead cabinets the length of the saloon (not over the door), rounded, with their doors
   for (const [x, z0, z1] of [[-W + 0.18, 0, 3.35], [W - 0.18, 1.2, 2.85]]) {
     soft(M.wood, [0.36, 0.38, z1 - z0], [x, H - 0.21, (z0 + z1) / 2], 0.04);

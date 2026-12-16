@@ -72,6 +72,7 @@ import { BUILDINGS as CITIES_LANE } from './meshy-galaxy-cities.mjs';
 import { BUILDINGS as UNIVERSE_LANE } from './meshy-universe.mjs';
 import { BUILDINGS as STATIONS_LANE } from './meshy-stations.mjs';
 import { BUILDINGS as INSIDE_LANE } from './meshy-interiors.mjs';
+import { BUILDINGS as RV_COACH_LANE } from './meshy-rv-coach.mjs';
 import { BUILDINGS as HOME_LANE } from './meshy-home.mjs';
 import { BUILDINGS as HOME_RESUME_LANE } from './meshy-home-resume.mjs';
 import { BUILDINGS as HOME_CONTACT_LANE } from './meshy-home-contact.mjs';
@@ -161,6 +162,7 @@ Object.assign(BUILDINGS, UNIVERSE_LANE);
 Object.assign(BUILDINGS, STATIONS_LANE);
 // a generated station's inside, its pieces and props a family (scripts/meshy-interiors.mjs)
 Object.assign(BUILDINGS, INSIDE_LANE);
+Object.assign(BUILDINGS, RV_COACH_LANE);
 // and the six home stations' insides, their own things a page (scripts/meshy-home.mjs)
 Object.assign(BUILDINGS, HOME_LANE);
 // the Résumé station’s archive (scripts/meshy-home-resume.mjs)

@@ -7007,5 +7007,27 @@
     "where": "universe",
     "as": "Northern red oak, stump and roots, on generated planets",
     "file": "/astra/plants/red-oak/stump.near.glb"
+  },
+  "rv-coach-sofa": {
+    "title": "Vintage Retro Sofa",
+    "author": "Farkas Interactive",
+    "authorUrl": "https://sketchfab.com/farkasinteractive",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/vintage-retro-sofa-eac098ca11cb4d2dba445c89b1e3ede2",
+    "where": "universe",
+    "as": "the sofa in the RV's coach",
+    "file": "/models/universe/aboard/rv-sofa.glb"
+  },
+  "rv-coach-fridge": {
+    "title": "Old Fridge",
+    "author": "dylanheyes",
+    "authorUrl": "https://sketchfab.com/dylanheyes",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/old-fridge-68d173f205344455933f861042b99fe3",
+    "where": "universe",
+    "as": "the refrigerator in the RV's coach",
+    "file": "/models/universe/aboard/rv-fridge.glb"
   }
 }
