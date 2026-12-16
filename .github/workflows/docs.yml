@@ -55,7 +55,8 @@ jobs:
             text="$text
           $(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100&page=$page" --jq '.[].commit.message')"
           done
-          DOCS_TEXT="$text" node scripts/docs-check.mjs --base HEAD^1
+          printf '%s\n' "$text" > "$RUNNER_TEMP/docs-text.txt"
+          DOCS_TEXT_FILE="$RUNNER_TEMP/docs-text.txt" node scripts/docs-check.mjs --base HEAD^1
 
       - name: Every page in its shape (the merge queue)
         if: github.event_name == 'merge_group'
