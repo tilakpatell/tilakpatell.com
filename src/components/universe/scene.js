@@ -394,6 +394,7 @@ const RISE_WAIT = 20000; // ms at most a ship back up out of a planet's flight w
 const RISE_DRIFT = 50; // map units: flown further than this meanwhile, it is not put back over the planet
 const HELM_FAR = 600; // (the nav map's helm: moved further than this, the ship has left what was after it behind, as a jump does)
 const NO_SHIPS = []; // (no big ship moving through: solidsWith's base)
+const WRECKED = 1e4; // a ram's punches when it wrecks the other ship (contact.js's wreck): more than any ship's hit points
 const RAM_CLEARED = 2; // seconds after a ram's kill a pack cleared is the ram's (said as one)
 const PREFETCH_AFTER = 2.5; // seconds at a planet you could land on before what landing there wants is fetched (not as you fly past)
 const PREFETCH_AHEAD = 2; // seconds, at most, from flying into its air when the part of it you'll come down on is fetched too
@@ -4104,6 +4105,10 @@ export async function create(canvas, ctx) {
       return;
     }
     pops.hit({ point: new THREE.Vector3(h.at.x, h.at.y, h.at.z), normal: popDir.set(h.normal.x, h.normal.y, h.normal.z), radius: 0.3 });
+    // (where the two met: a flash of real light on both platings and hot sparks (hitFx.js), and a scorch left on
+    // your own where it touched (hullScars.js), as a shot's hit leaves one)
+    hitFx.strike({ point: h.at, normal: h.normal, size: outcome.wreck ? 0.6 : 0.4 });
+    if (state.model?.group) scarOn({ on: state.model.group, at: h.at, normal: h.normal }, outcome.wreck ? 0.22 : 0.15, 12);
     if (state.clock >= state.safeUntil) hurt(outcome.damage);
     if (!state.ship || state.crash) return; // (that was the last of the shields)
     // the crash as a body's (shipHits.js, lib/combat/flight/impact.js): the system it struck takes its share
@@ -4122,7 +4127,8 @@ export async function create(canvas, ctx) {
       pilotRammedAt.set(body.id, state.clock);
       return;
     }
-    const r = body.hit(outcome.punch, from, to);
+    // (a fighter met head on is destroyed outright, through the path a shot's kill takes: contact.js's wreck)
+    const r = body.hit(outcome.wreck ? WRECKED : outcome.punch, from, to);
     if (!r) return;
     const normal = popDir.set(h.normal.x, h.normal.y, h.normal.z);
     if (body.key.startsWith('t:') ? !r.glance : r.down) rammedDownAt = state.clock;
@@ -7873,12 +7879,28 @@ export async function create(canvas, ctx) {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
-      hunters.pack('empire', s, { size: 1, ace: false, kinds: [kind] });
+      // (a pose holds the ship still, and a held ship meets nothing: shipsHit is off while state.held. Let go, it
+      // flies on at cruise, and the TIE is held to its line onto where the two meet (the magnet's hold, so it
+      // neither swerves round you nor fires: without it a TIE put 9 ahead turned off and was never met)
+      state.held = null;
+      const sp = Math.max(s.speed, SHIP.cruise);
+      state.ship = { ...s, speed: sp };
+      hunters.pack('empire', state.ship, { size: 1, ace: false, kinds: [kind] });
       const b = hunters.bodies.at(-1);
       const [fx, fz] = forward(s.heading);
       Object.assign(b.at, { x: s.x + fx * gap, y: s.y, z: s.z + fz * gap });
       Object.assign(b.prev, b.at);
       Object.assign(b.vel, { x: -fx * 8, y: 0, z: -fz * 8 });
+      const meet = gap / (8 + sp);
+      hunters.pull({ x: s.x + fx * sp * meet, y: s.y, z: s.z + fz * sp * meet }, gap + 0.5, 8, meet + 1, 1);
+      // (and the throttle held open until they have met, as a pilot's is: let go, the ship coasts to a stop short of it)
+      // (on the game's clock, not the wall's: a slow page's frames take longer than its game's seconds)
+      const until = state.clock + meet + 1;
+      const hold = () => {
+        state.keys.up = state.clock < until;
+        if (state.keys.up) requestAnimationFrame(hold);
+      };
+      hold();
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
