@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STEPS, createFrame, hudZoom } from './frame.js';
-import { AMBER, ARC, GLOW, QUADS, RETICLE_QUADS, RING, SIDE_INK, TRACK, cornerQuads, createSightLayer, markQuads, markSize, pipQuads, reticleQuads, ringQuads, tickQuads } from './sightLayer.js';
+import { AMBER, ARC, ARC_STROKES, GLOW, HIT_R, QUADS, RETICLE_QUADS, RING, SIDE_INK, TRACK, WARN, arcQuads, cornerQuads, createSightLayer, markQuads, markSize, pipQuads, reticleQuads, ringQuads, tickQuads } from './sightLayer.js';
 
 const css = readFileSync(new URL('./flight.css', import.meta.url), 'utf8');
 const jsx = readFileSync(new URL('./FlightHud.jsx', import.meta.url), 'utf8');
@@ -273,12 +273,53 @@ describe('the pick’s mark in the scene', () => {
     layer.place(frame);
     expect([frame.reticleLayered, layer.reticle.visible, layer.ticks.visible]).toEqual([false, false, false]);
   });
+  it('draws the hit arc as the sheet does: seventy degrees at the layout’s 66 px, twice the line, fading to both ends', () => {
+    expect(css).toContain('width: 132px');
+    expect(css).toContain('background: conic-gradient(from calc(var(--a, 0rad) - 35deg), transparent 0deg, var(--sight-warn) 14deg 56deg, transparent 70deg)');
+    expect(css).toContain('--sight-warn: #ff4632');
+    expect([HIT_R, WARN]).toEqual([66, 0xff4632]);
+    const q = new Float32Array(ARC_STROKES * 12);
+    const alpha = new Float32Array(ARC_STROKES * 4);
+    arcQuads(0, 1.5, q, alpha); // (from ahead: centred on the top)
+    const pts = corners(q, ARC_STROKES);
+    for (const [x, y] of pts) {
+      expect(Math.abs(Math.hypot(x, y) - (HIT_R - 1.5))).toBeLessThanOrEqual(1.51);
+      expect(Math.abs((Math.atan2(x, y) * 180) / Math.PI)).toBeLessThanOrEqual(35.1);
+    }
+    // (nothing at either end, whole at its middle)
+    expect([alpha[0], alpha[alpha.length - 1], Math.max(...alpha)]).toEqual([0, 0, 1]);
+    // (turned to a hit from the left: centred on the left)
+    arcQuads(-Math.PI / 2, 1.5, q, alpha);
+    const xs = corners(q, ARC_STROKES).map(([x]) => x);
+    expect(Math.max(...xs)).toBeLessThan(-30);
+  });
+  it('draws the arc with the reticle, round it, while the record has a hit, in the red of what is on you', () => {
+    const { layer, frame } = setUp();
+    Object.assign(frame.reticle, { on: true, x: 800, y: 300, z: 6 });
+    Object.assign(frame.arc, { on: true, angle: 1.2 });
+    layer.place(frame);
+    expect([frame.arcLayered, layer.arc.visible, layer.arc.material.color.getHex(), layer.arc.material.vertexColors]).toEqual([true, true, WARN, true]);
+    expect(layer.arc.matrix.equals(layer.reticle.matrix)).toBe(true);
+    // (its fade reaches the mesh: the colour attribute's own alpha, nought at the ends and whole at the middle)
+    const ca = layer.arc.geometry.attributes.color.array;
+    const al = Array.from({ length: ca.length / 4 }, (_, i) => ca[i * 4 + 3]);
+    expect([al[0], al[al.length - 1], Math.max(...al)]).toEqual([0, 0, 1]);
+    frame.arc.on = false;
+    layer.place(frame);
+    expect([frame.arcLayered, layer.arc.visible]).toEqual([false, false]);
+    // (no reticle in the scene, no arc there either: the overlay's draws it)
+    Object.assign(frame.arc, { on: true });
+    Object.assign(frame.reticle, { on: false });
+    layer.place(frame);
+    expect([frame.arcLayered, layer.arc.visible]).toEqual([false, false]);
+  });
   it('goes with its scene', () => {
     const { parent, layer } = setUp();
     expect(parent.children).toContain(layer.mesh);
     expect(parent.children).toContain(layer.pip);
     expect(parent.children).toContain(layer.ring);
     expect(parent.children).toContain(layer.reticle);
+    expect(parent.children).toContain(layer.arc);
     layer.dispose();
     expect(parent.children).toEqual([]);
   });
