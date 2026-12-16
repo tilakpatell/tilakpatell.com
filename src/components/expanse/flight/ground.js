@@ -37,6 +37,7 @@ import { astraSurface, scanFor, soilFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
+import { CITY_RINGS } from '../../../lib/land/flight/cityModels';
 import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
 import { soilPalette } from '../../../lib/land/flight/biomeTint';
@@ -52,7 +53,6 @@ export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 30
 const CITY = new Set(['tower', 'needle']);
 // a city kind's own models by ring, nearest first, and how many of each a level may draw: a few hundred of the
 // full model, twice that of its light cut, and as many of its far cut as of the code-built shape it stands in for
-export const CITY_RINGS = ['near', 'mid', 'far'];
 const CITY_CAP = { near: (cap) => cap('hero'), mid: (cap) => cap('hero') * 2, far: (cap, kind) => cap(kind) };
 
 // the scans close to the ground: the walking view fades them out by 90 m;

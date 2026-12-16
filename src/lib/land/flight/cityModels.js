@@ -10,6 +10,9 @@
 //
 // CITY_MODELS → { <world id>: { <kind>: { near?, mid?, far? } } }, each a model's { url, hq? }
 // cityModelsOf(id) → a world's, or null
+// CITY_RINGS → the rings, nearest first
+
+export const CITY_RINGS = Object.freeze(['near', 'mid', 'far']);
 
 const at = (name) => `/models/gen3d/${name}.glb`;
 const kind = (name, near = true) => Object.freeze({ ...(near ? { near: Object.freeze({ url: at(name), hq: at(`${name}-hq`).slice(1) }) } : {}), mid: Object.freeze({ url: at(`${name}-lo`) }), far: Object.freeze({ url: at(`${name}-far`) }) });

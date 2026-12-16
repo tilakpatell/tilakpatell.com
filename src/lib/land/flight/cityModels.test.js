@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CITY_RINGS } from '../../../components/expanse/flight/ground';
-import { CITY_MODELS, cityModelsOf } from './cityModels.js';
+import { CITY_MODELS, CITY_RINGS, cityModelsOf } from './cityModels.js';
 import { SOLID } from './leafMesh.js';
 import { WORLDS } from './planetTables.js';
 
