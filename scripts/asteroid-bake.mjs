@@ -265,7 +265,7 @@ export const ROCKS = {
   // science, via NAIF. Their sizes are their kernels' own, in kilometres.
   ceres: {
     name: '1 Ceres',
-    source: { file: 'dawn_ceres_grv_icq0512_v2.bds', url: NAIF_DAWN },
+    source: { file: 'dawn_ceres_grv_icq0512_v2.bds', url: NAIF_DAWN, sha256: '7503298f8f0e469fe5c6af1aef5adabe6ac0ed79a6212d5852fe0097ca419e54' },
     small: { file: 'dawn_ceres_grv_icq0128_v2.bds', url: NAIF_DAWN },
     licence: 'CC0-1.0 (NASA science data)',
     licenceUrl: 'https://science.data.nasa.gov/about/license',

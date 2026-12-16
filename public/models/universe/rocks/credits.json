@@ -40,19 +40,19 @@
     "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
   },
   "vesta": {
-    "source": "https://sketchfab.com/3d-models/vesta-dawn-hamo-256k-poly-e47d1960d965468fbf1bfe67549039e0",
-    "name": "4 Vesta, a shape model from NASA Dawn’s HAMO imaging (its first shell, 120,333 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "source": "https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_vesta_grv_icq0512_v1.bds",
+    "name": "4 Vesta, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
     "authors": [
-      "brainbaker (https://sketchfab.com/brainbaker), from NASA Dawn data"
+      "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF"
     ],
-    "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
+    "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
   },
   "ceres": {
-    "source": "https://sketchfab.com/3d-models/ceres-ea5b948e5144448c816e1b65e2ca92d5",
-    "name": "1 Ceres, a photogrammetric model from NASA imagery (235,158 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "source": "https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_ceres_grv_icq0512_v2.bds",
+    "name": "1 Ceres, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
     "authors": [
-      "Reverse Imagineering (https://sketchfab.com/wesleymjames), from NASA imagery"
+      "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF"
     ],
-    "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
+    "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
   }
 }

@@ -67,7 +67,7 @@ describe('parseArgs', () => {
   });
 
   it('refuses a rock it has no source for, and a switch it does not know', () => {
-    expect(() => parseArgs(['vesta'])).toThrow(/name a rock/);
+    expect(() => parseArgs(['no-such-rock'])).toThrow(/name a rock/);
     expect(() => parseArgs(['bennu', '--gpu'])).toThrow(/unknown option/);
   });
 });
