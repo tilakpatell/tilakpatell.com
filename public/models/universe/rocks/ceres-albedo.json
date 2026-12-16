@@ -12,6 +12,7 @@
     "longitude": "east, 0 at the left edge",
     "latitude": "planetocentric, 90 at the top"
   },
+  "west": 0,
   "mean": 0.5126,
   "levels": [
     {

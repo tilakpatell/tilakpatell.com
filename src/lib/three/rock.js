@@ -229,6 +229,7 @@ uniform float uRockPaint;
 uniform sampler2D uAlbedoMap;
 uniform float uAlbedoMean;
 uniform float uAlbedoNorthUp;
+uniform float uAlbedoWest;
 #endif
 ${NOISE}
 float rockPits(vec3 p) {
@@ -284,8 +285,8 @@ export function rockMaterial({ scale = 1, stone = false, still = false, paint = 
 
 // (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
 
-// `albedo`: { map, mean }, a big body's surface brightness from its mission's global mosaic (scripts/body-albedo.mjs):
-// equirectangular, longitude east from 0 at the left edge, north up, read at each place's direction in the body's own
+// `albedo`: { map, mean, west }, a big body's surface brightness from its mission's global mosaic (scripts/body-albedo.mjs):
+// equirectangular, longitude east from `west` (degrees, 0 unless given) at the left edge, north up, read at each place's direction in the body's own
 // frame (+y its pole, the kernel's +x longitude 0, its +y longitude 90 east, which the baker laid at -z), and divided by
 // its mean, so the body keeps its measured albedo (its colour) and the map gives how each place differs from it
 export function rockHook(mat, { scale = 1, stone = false, still = false, paint = 1, regolith = false, albedo = null } = {}) {
@@ -299,7 +300,7 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
   // bent into its normals, read as blotches a quarter of the rock across)
   const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF, uRockPaint: { value: paint } };
   // (a picture decoded to an ImageBitmap is not flipped as it is sent to the chip: its first row, north, is then v 0)
-  if (albedo) Object.assign(u, { uAlbedoMap: { value: albedo.map }, uAlbedoMean: { value: albedo.mean }, uAlbedoNorthUp: { value: albedo.map?.flipY === false ? 0 : 1 } });
+  if (albedo) Object.assign(u, { uAlbedoMap: { value: albedo.map }, uAlbedoMean: { value: albedo.mean }, uAlbedoNorthUp: { value: albedo.map?.flipY === false ? 0 : 1 }, uAlbedoWest: { value: (albedo.west ?? 0) / 360 } });
   mat.userData.rock = u;
   const prev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
   const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
@@ -352,8 +353,9 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
           float lon = atan(-dir.z, dir.x) / 6.28318530718;
           float lat = asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265359;
           float v = uAlbedoNorthUp > 0.5 ? 0.5 + lat : 0.5 - lat;
-          vec2 a = vec2(fract(lon), v);
-          vec2 b = vec2(fract(lon + 0.5) - 0.5, v);
+          // (west: the longitude at the map's left edge, in turns: Ceres' 0, Vesta's -180)
+          vec2 a = vec2(fract(lon - uAlbedoWest), v);
+          vec2 b = vec2(fract(lon - uAlbedoWest + 0.5) - 0.5, v);
           vec2 at = fwidth(a.x) <= fwidth(b.x) + 1e-6 ? a : b;
           diffuseColor.rgb *= texture2D(uAlbedoMap, vec2(fract(at.x), at.y)).r / uAlbedoMean;
         }

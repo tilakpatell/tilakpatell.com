@@ -28,6 +28,19 @@ export const MOSAICS = {
     projection: { kind: 'equirectangular', longitude: 'east, 0 at the left edge', latitude: 'planetocentric, 90 at the top' },
     credit: 'Ceres global mosaic, Dawn Framing Camera: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; mosaic by T. Roatsch, DLR (October 2015), via USGS Astrogeology',
     licence: 'NASA science data (public domain)',
+    west: 0,
+  },
+  vesta: {
+    file: 'Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd.tif',
+    md5: '8980eeeb3d287644f5089fb7538001aa',
+    // (the label: CenterLongitude 0, longitude -180 to 180 east. Its longitudes are the frame of Dawn's shape model
+    // (dawn_vesta_grv_icq0512_v1, 2025) to within a degree, measured: the edge strength of the mosaic against that of
+    // the shape's radius, correlated at every half-degree shift, peaks at -1 degree (0.079, against a median of
+    // -0.014), and mirrored has no peak; so no Claudia offset is applied)
+    projection: { kind: 'equirectangular', longitude: 'east, -180 at the left edge', latitude: 'planetocentric, 90 at the top' },
+    credit: 'Vesta global mosaic, Dawn Framing Camera HAMO: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; mosaic by DLR (December 2013), via USGS Astrogeology',
+    licence: 'NASA science data (public domain)',
+    west: -180,
   },
 };
 
@@ -67,7 +80,7 @@ async function main(argv) {
       weight += w;
     }
   }
-  const record = { id, source: { file: mosaic.file, url: BUCKET + mosaic.file, md5: mosaic.md5, licence: mosaic.licence, credit: mosaic.credit }, projection: mosaic.projection, mean: Number((sum / weight / 255).toFixed(4)), levels };
+  const record = { id, source: { file: mosaic.file, url: BUCKET + mosaic.file, md5: mosaic.md5, licence: mosaic.licence, credit: mosaic.credit }, projection: mosaic.projection, west: mosaic.west, mean: Number((sum / weight / 255).toFixed(4)), levels };
   fs.writeFileSync(path.join(OUT, `${id}-albedo.json`), `${JSON.stringify(record, null, 2)}\n`);
   console.log(JSON.stringify(record));
 }

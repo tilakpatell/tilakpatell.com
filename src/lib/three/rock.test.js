@@ -176,5 +176,11 @@ describe('a big body’s surface from its mosaic', () => {
     expect(compile(rockMaterial({ albedo: { map: flipped, mean: 1 } })).uniforms.uAlbedoNorthUp.value).toBe(1);
     expect(compile(rockMaterial({ albedo: { map: bitmap, mean: 1 } })).uniforms.uAlbedoNorthUp.value).toBe(0);
   });
+
+  it('starts the map at its own west edge: Ceres’ at longitude 0, Vesta’s at -180', () => {
+    const map = new THREE.Texture();
+    expect(compile(rockMaterial({ albedo: { map, mean: 1 } })).uniforms.uAlbedoWest.value).toBe(0);
+    expect(compile(rockMaterial({ albedo: { map, mean: 1, west: -180 } })).uniforms.uAlbedoWest.value).toBe(-0.5);
+  });
 });
 

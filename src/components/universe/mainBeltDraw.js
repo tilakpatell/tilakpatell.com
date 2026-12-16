@@ -138,7 +138,7 @@ export function bandPoints(orbits, sunAt) {
 export const BODY_MODELS = Object.freeze(['ceres', 'vesta', 'pallas']);
 // and the bodies whose surface brightness comes from their mission's global mosaic (scripts/body-albedo.mjs:
 // public/models/universe/rocks/<id>-albedo.json and its maps, 2,048 wide on Low and Mid, 4,096 from High up)
-export const BODY_ALBEDO = Object.freeze(['ceres']);
+export const BODY_ALBEDO = Object.freeze(['ceres', 'vesta']);
 export const albedoWidth = (detail) => (detail === 'low' || detail === 'mid' ? 2048 : 4096);
 
 // the body's albedo map and its mean, or null where it has none or the files did not come
@@ -148,7 +148,7 @@ async function loadAlbedo(id, detail) {
     const record = await (await fetch(`/models/universe/rocks/${id}-albedo.json`)).json();
     const level = record.levels.find((l) => l.width === albedoWidth(detail)) ?? record.levels[0];
     const map = await loadTexture(`/models/universe/rocks/${level.file}`, { color: false });
-    return { map, mean: record.mean };
+    return { map, mean: record.mean, west: record.west ?? 0 };
   } catch {
     return null;
   }
