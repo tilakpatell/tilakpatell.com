@@ -231,9 +231,10 @@ async function main() {
     writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-cover-proof/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(S[side])};`));
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
     const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+    // said as it happens too, so a run that never settles still shows why
+    page.on('pageerror', (e) => { errors.push(String(e.message ?? e)); console.error(side, 'page error:', String(e.message ?? e).slice(0, 400)); });
     // a program that did not compile draws nothing true: the run fails and says which
-    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); } });
+    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); console.error(side, m.text().slice(0, 1500)); } });
     // what the page warned of (a world's materials refused, a map that did not load), kept with the result
     page.on('console', (m) => { if (m.type() === 'warning' && /^Astra: /.test(m.text())) { warned.push(`${side}: ${m.text()}`); console.log(side, m.text()); } });
     await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}${side === 'new' && S.materials ? `&materials=${encodeURIComponent(JSON.stringify(S.materials))}` : ''}`);

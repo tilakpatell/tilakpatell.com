@@ -1154,7 +1154,7 @@ ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.);
 ${elevated('streams')&&elevated('drainage')?`      // Streams only lower the ground (their fill stays under a few metres),
       // so far above it the plain height bounds it and streams are skipped;
       // near it they are cut at this step's footprint.
-      trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uReliefPixel;
+      trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uPx;
 `:``}      float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
       d=mix(start+dh-offset,d,local);
