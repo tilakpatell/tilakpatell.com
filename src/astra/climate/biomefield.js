@@ -5,7 +5,7 @@
 // and grass before it ends. Pure, and deterministic as climatefield.js is:
 // only + − × ÷ and sqrt, and integer hashes.
 //
-//   biomeAt(c, {slope, h}, out) → out: id (the heaviest), w (a weight a biome, summing to 1),
+//   biomeAt(c, {slope, h}, out) → out: id (the heaviest) and its index in BIOMES, w (a weight a biome, summing to 1),
 //     canopy (crown cover, 0…1), stems (trees a hectare), treeHeight (m), grass, grassHeight (m),
 //     shrub (cover 0…1), treeline (m above sea where the warmest month falls to 10 °C), ai (aridity)
 //     c: a climate sample (field.at(x, y, z, {}, h)); slope in degrees
@@ -71,18 +71,20 @@ export function biomeAt(c, { slope = 0, h = c.h ?? 0 } = {}, out = {}) {
   w.grassland = (1 - ice) * trees * (1 - tropic) * smooth(0.12, 0.25, ai) * smooth(0.75, 0.38, ai);
   w.desert = (1 - ice) * smooth(0.22, 0.09, ai);
   w.wetland = (1 - ice) * trees * smooth(1.15, 1.7, ai) * smooth(4, 1, slope) * smooth(350, 60, h) * 0.8;
-  let sum = 0, id = 'desert', best = -1;
-  for (const b of BIOMES) { sum += w[b]; if (w[b] > best) { best = w[b]; id = b; } }
+  let sum = 0, id = 'desert', best = -1, index = BIOMES.indexOf('desert');
+  for (let k = 0; k < BIOMES.length; k++) { const b = BIOMES[k]; sum += w[b]; if (w[b] > best) { best = w[b]; id = b; index = k; } }
   if (sum < 1e-9) { for (const b of BIOMES) w[b] = 0; w.desert = 1; sum = 1; }
   for (const b of BIOMES) w[b] /= sum;
   out.id = id;
+  out.index = index;
   // A stand thins and shortens toward its treeline (krummholz), and on slopes past 30°.
   const lapse = c.lapse || 6.5;
   const nearLine = smooth(9, 13, c.tWarm), steep = smooth(45, 30, slope);
   let canopy = 0, stems = 0, tall = 0, grass = 0, grassH = 0, shrub = 0;
-  for (const b of BIOMES) {
-    const [cc, st, th, gr, gh, sh] = LIFE[b], k = w[b];
-    canopy += k * cc; stems += k * st; tall += k * th; grass += k * gr; grassH += k * gh; shrub += k * sh;
+  for (let i = 0; i < BIOMES.length; i++) {
+    const row = LIFE[BIOMES[i]], k = w[BIOMES[i]];
+    if (k === 0) continue;
+    canopy += k * row[0]; stems += k * row[1]; tall += k * row[2]; grass += k * row[3]; grassH += k * row[4]; shrub += k * row[5];
   }
   out.canopy = canopy * nearLine * steep;
   out.stems = stems * (0.5 + 0.5 * nearLine) * steep;
