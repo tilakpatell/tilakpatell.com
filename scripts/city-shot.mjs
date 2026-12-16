@@ -128,7 +128,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/
 const tab = await browser.newPage({ viewport: { width: W, height: H } });
 await tab.setContent(`<!doctype html><body style="margin:0"><canvas id="c" width="${W}" height="${H}"></canvas>`);
 const result = await tab.evaluate(({ frag, packed, u, W, H }) => {
-  const gl = document.getElementById('c').getContext('webgl2', { preserveDrawingBuffer: true });
+  const gl = globalThis.document.getElementById('c').getContext('webgl2', { preserveDrawingBuffer: true });
   const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}'));
@@ -144,7 +144,7 @@ const result = await tab.evaluate(({ frag, packed, u, W, H }) => {
   const t0 = performance.now();
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  return { url: document.getElementById('c').toDataURL('image/png'), ms: performance.now() - t0 };
+  return { url: globalThis.document.getElementById('c').toDataURL('image/png'), ms: performance.now() - t0 };
 }, { frag, packed: { ...packed, dir: Array.from(packed.dir), lots: Array.from(packed.lots) }, W, H, u: {
   ...packed.uniforms, uEye: toGrid(district, eye), uFwd: toGrid(district, fwd), uRight: toGrid(district, right), uUp: toGrid(district, up), uSun: toGrid(district, sun),
   uTan: [Math.tan(45 * Math.PI / 360) * W / H, Math.tan(45 * Math.PI / 360)], uLight: [sunUp, litShare(hour, true), litShare(hour, false), district.law.homes ? 0.85 : 0.15], uHalf: [Math.min(district.width, district.depth) / 2],
