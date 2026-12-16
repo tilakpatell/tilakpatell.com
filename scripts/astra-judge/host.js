@@ -50,6 +50,39 @@ try {
     }
     return { a, b, land: height(a, b) };
   };
+  // The water's views (scripts/lib/judge-run.mjs's waterPlan): a shore near (a, b), along a spiral. A shore
+  // is low land (0.5 to 12 m) whose ground reaches the sea within 600 m downhill (a wet world's height is held at 0 under it),
+  // with open water past it; the spot returned is the waterline itself; `sea` is the
+  // downhill bearing as nav.js's camera reads a heading (radians; forward = sin h along +a and cos h along −b: its
+  // `north` is −(east × up)), so a camera on the beach looks
+  // out to sea and one over the sea, turned round, looks back at the shore.
+  // Heights are above the water as drawn: the tide (nav.js's `tides`, metres, read from the last frame drawn at this
+  // date) moves a flat coast's waterline by kilometres (pelara-ocean at noon: −3.4 m, its flats bare for hundreds of metres).
+  const coast = (a, b) => {
+    const tide = s.last?.tide ?? 0;
+    const height = (x, y) => (terrainHeight(dir(x, y), o.k, o.seed, o.r, !!o.map, o.eq || o.temp || 0, tide) * o.r) - tide / 1000;
+    const e = 0.15 / o.r; // 150 m, in radians
+    for (let i = 0; i < 6000 && solid; i++) {
+      const x = a + 0.004 * Math.sqrt(i) * Math.cos(i * 2.4), y = b + 0.004 * Math.sqrt(i) * Math.sin(i * 2.4);
+      const h = height(x, y);
+      if (h < 0.0005 || h > 0.012) continue;
+      const c = Math.max(0.05, Math.cos(y));
+      const gx = (height(x + e / c, y) - height(x - e / c, y)) / (2 * e), gy = (height(x, y + e) - height(x, y - e)) / (2 * e);
+      const g = Math.hypot(gx, gy);
+      // a beach, not a tidal flat: at least 1 in 100, so the tide (which this height leaves out) moves the waterline tens of metres, not kilometres
+      if (g < 0.01) continue;
+      const ux = -gx / g, uy = -gy / g; // downhill, in (east, north)
+      const at = (m) => height(x + (ux * m) / o.r / c, y + (uy * m) / o.r);
+      // walk downhill in 10 m steps to the waterline, and keep it only if open water lies 100 and 300 m past it
+      for (let m = 0.01; m <= 0.6; m += 0.01) {
+        if (at(m) > 0) continue;
+        if (at(m + 0.1) > 0 || at(m + 0.3) > 0) break;
+        return { a: x + (ux * m) / o.r / c, b: y + (uy * m) / o.r, land: h, tide, sea: Math.atan2(ux, -uy), ux, uy, c };
+      }
+    }
+    return null;
+  };
+  const offshore = (shore, km) => ({ a: shore.a + (shore.ux * km) / o.r / shore.c, b: shore.b + (shore.uy * km) / o.r });
   const site = q.get('site')?.split(',').map((v) => (Number(v) * Math.PI) / 180);
   // hour angles: noon over the spot, the sun 6 degrees up rising and setting, midnight
   const HOUR = { noon: 0, dawn: turn * 1.46, dusk: -turn * 1.46, night: Math.PI };
@@ -75,7 +108,14 @@ try {
     else { s.date = startDate; nav.reset(o); spot = land(az0 + ha, Number(q.get('lat') ?? 0.3)); }
     const az = s.a - 1.04;
     let at;
+    const shore = ['coast-1km', 'sea-20m', 'beach'].includes(shot.view) ? coast(spot.a, spot.b) : null;
+    if (shore) spot = { ...spot, shore: { a: shore.a, b: shore.b, land: shore.land, tide: shore.tide, sea: shore.sea } };
     if (shot.view === 'orbit') at = { a: spot.a, b: spot.b, h: (2.6 - 1) * o.r };
+    // from the waterline: 1 km up, 2.5 km out to sea, looking down at the shore; 20 m up, 300 m out, looking at the swash;
+    // on the beach 30 m up from the water, out to sea
+    else if (shore && shot.view === 'coast-1km') at = { ...offshore(shore, 2.5), h: 1, look: -0.3, heading: shore.sea + Math.PI };
+    else if (shore && shot.view === 'sea-20m') at = { ...offshore(shore, 0.3), h: 0.02, look: -0.1, heading: shore.sea + Math.PI };
+    else if (shore && shot.view === 'beach') at = { ...offshore(shore, -0.03), h: 0.0017, look: -0.04, heading: shore.sea };
     else if (shot.view === 'high') at = { a: spot.a, b: spot.b, h: solid ? 60 : 300, look: -0.45, heading: shot.heading ?? 0 };
     else if (shot.view === 'low') at = { a: spot.a, b: spot.b, h: 2, look: -0.28, heading: shot.heading ?? 0 };
     else at = { a: spot.a, b: spot.b, h: 0.0017, look: 0.03, heading: shot.heading ?? 0 };
@@ -96,6 +136,7 @@ try {
     judge.frameMs = Math.round(performance.now() - t0);
     judge.frames++;
     judge.terrain = view.terrainReady;
+    judge.camera = { a: s.a, b: s.b, h: s.h, heading: s.heading, look: s.look, flying: !!s.flying, free: !!s.free, tide: s.last?.tide ?? null, water: s.last?.climate?.water ?? null, biome: s.last?.climate?.biomeId ?? null }; // as drawn
     judge.ready = true;
     window.requestAnimationFrame(frame);
   };
