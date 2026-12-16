@@ -1,5 +1,9 @@
-// How water-shaped a generated world's ground is: closed pits and the
-// slope–area law, on square grids of terrainHeight at three cell sizes.
+// How water-shaped a generated world's ground is: hollows water would stand
+// in and the slope–area law, on square grids of terrainHeight at three cell
+// sizes. Each grid is filled from its edge and its sea first (a priority
+// flood), as a hydrologist conditions a DEM; a hollow is land the fill raises
+// by more than 2% of a cell, and the flow that θ is fitted on runs on the
+// filled surface.
 //   ASTRA_ELEVATE=relief,drainage node scripts/terrain-water-measure.mjs [world] [n]
 // Real wet land (SRTM, 3DEP): almost no closed pits once lakes are counted,
 // and slope falling with drained area as S = k A^-θ, θ 0.35 to 0.6.
@@ -8,6 +12,14 @@ const {terrainHeight}=await import('../src/astra/terrain.js')
 const {lookup}=await import('../src/astra/expedition.js')
 const id=process.argv[2]||'u1:mw:0:2',N=+(process.argv[3]||128)
 const w=lookup(id),R=w.r*1000
+// STREAMS=1: the ground with streams.js's levels cut into it, as a candidate.
+const raw=d=>terrainHeight({x:d[0],y:d[1],z:d[2]},1,w.seed,w.r,false,w.eq,0,true)*R
+let height=raw
+if(process.env.STREAMS){
+ const {createStreams}=await import('../src/astra/streams.js')
+ const st=createStreams((x,y,z)=>raw([x,y,z]),w.seed,R)
+ height=d=>{const g=raw(d);return g>0?g-st.cut(d[0],d[1],d[2],g).depth:g}
+}
 const norm=v=>{const l=Math.hypot(...v);return v.map(c=>c/l)}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 // Sites: land points well above the sea, picked from a seeded walk.
@@ -26,22 +38,36 @@ function grid(c,cell){
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
   const a=(i-N/2)*cell/R,b=(j-N/2)*cell/R
   const d=norm([c[0]+e[0]*a+f[0]*b,c[1]+e[1]*a+f[1]*b,c[2]+e[2]*a+f[2]*b])
-  H[j*N+i]=terrainHeight({x:d[0],y:d[1],z:d[2]},1,w.seed,w.r,false,w.eq,0,true)*R
+  H[j*N+i]=height(d)
  }
  return H
 }
 const ST=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]
+// Priority flood (Barnes, Lehman and Mulla 2014) from the grid's edge and
+// its sea: each cell's spill height plus a millimetre a step, so every land
+// cell has a lower neighbour on the filled surface.
+function fill(H){
+ const F=Float64Array.from(H),done=new Uint8Array(N*N),heap=[]
+ const push=k=>{heap.push(k);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(F[heap[p]]<=F[heap[i]])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}}
+ const pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<heap.length&&F[heap[a]]<F[heap[m]])m=a;if(b<heap.length&&F[heap[b]]<F[heap[m]])m=b;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return t}
+ for(let k=0;k<N*N;k++){const i=k%N,j=(k/N)|0;if(i===0||j===0||i===N-1||j===N-1||H[k]<=.5){done[k]=1;push(k)}}
+ while(heap.length){const k=pop(),i=k%N,j=(k/N)|0
+  for(const [a,b] of ST){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=N||jj>=N)continue;const m=jj*N+ii;if(done[m])continue;done[m]=1;F[m]=Math.max(H[m],F[k]+.001);push(m)}}
+ return F
+}
 function analyse(H,cell){
- let land=0,pits=0
+ const F=fill(H)
+ let land=0,hollow=0
  const rec=new Int32Array(N*N).fill(-1),slope=new Float64Array(N*N)
  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
   const k=j*N+i;if(H[k]<=0.5)continue
-  land++;let best=0,to=-1
-  for(const [a,b] of ST){const m=(j+b)*N+i+a,s=(H[k]-H[m])/(cell*Math.hypot(a,b));if(s>best){best=s;to=m}}
-  if(to<0)pits++;rec[k]=to;slope[k]=best
+  land++;if(F[k]-H[k]>.02*cell)hollow++
+  let best=0,to=-1
+  for(const [a,b] of ST){const m=(j+b)*N+i+a,s=(F[k]-F[m])/(cell*Math.hypot(a,b));if(s>best){best=s;to=m}}
+  rec[k]=to;slope[k]=Math.max(0,(H[k]-(to>=0?H[to]:H[k]))/(cell*(to>=0?Math.hypot((to%N)-i,((to/N)|0)-j):1)))
  }
  // Accumulation down the receivers (cells, interior only).
- const acc=new Float64Array(N*N).fill(1),order=[...H.keys()].sort((a,b)=>H[b]-H[a])
+ const acc=new Float64Array(N*N).fill(1),order=[...F.keys()].sort((a,b)=>F[b]-F[a])
  for(const k of order)if(rec[k]>=0)acc[rec[k]]+=acc[k]
  // Slope–area: log-binned medians of slope against area, fit θ.
  const bins=new Map()
@@ -50,12 +76,12 @@ function analyse(H,cell){
  let theta=NaN
  if(pts.length>=3){const mx=pts.reduce((s,p)=>s+p[0],0)/pts.length,my=pts.reduce((s,p)=>s+p[1],0)/pts.length;let sxy=0,sxx=0;for(const [x,y] of pts){sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2};theta=-sxy/sxx}
  const maxAcc=Math.max(...acc)
- return {land,pitShare:pits/Math.max(1,land),theta,longest:maxAcc}
+ return {land,pitShare:hollow/Math.max(1,land),theta,longest:maxAcc}
 }
 const S=sites(+(process.env.SITES||6))
 const t0=performance.now()
-console.log(`world ${id} (${w.name}, r ${w.r} km), switches [${globalThis.__ASTRA_ELEVATE__}], ${N}² cells, ${S.length} sites`)
-console.log('cell | land cells | closed pits, share of land | θ in S∝A^-θ | largest catchment, cells')
+console.log(`world ${id} (${w.name}, r ${w.r} km), switches [${globalThis.__ASTRA_ELEVATE__}]${process.env.STREAMS?' + streams':''}, ${N}² cells, ${S.length} sites`)
+console.log('cell | land cells | land in hollows deeper than 2% of a cell | θ in S∝A^-θ | largest catchment, cells')
 for(const cell of [2000,200,20]){
  let land=0,pit=0,th=[],big=0
  for(const c of S){const r=analyse(grid(c,cell),cell);land+=r.land;pit+=r.pitShare*r.land;if(!isNaN(r.theta))th.push(r.theta);big=Math.max(big,r.longest)}
