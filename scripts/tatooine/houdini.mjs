@@ -163,7 +163,10 @@ function field(dir, file, want = 'one') {
   const img = exr ? readExr(buf) : readPng(buf)
   const list = exr ? Object.entries(img.channels) : img.channels.map((c, i) => [String(i), c])
   let take
-  if (want === 'rgb') {
+  if (want === 'horizon') {
+    take = Array.from({ length: 8 }, (_, k) => img.channels?.[`h${k}`]).filter(Boolean)
+    if (take.length < 8) throw new Error(`${file}: the horizon needs eight channels, h0 … h7`)
+  } else if (want === 'rgb') {
     take = exr ? ['R', 'G', 'B'].map((k) => img.channels[k]).filter(Boolean) : list.slice(0, 3).map(([, c]) => c)
     if (take.length < 3) throw new Error(`${file}: the wind needs three channels (R, G, B)`)
   } else {
@@ -175,6 +178,7 @@ function field(dir, file, want = 'one') {
 
 /**
  * Load a patch folder: { meta, n, metres, height: Float32Array, masks: { name: Float32Array }, wind: [Float32Array x3] | null }.
+ * The horizon (eight channels) and the bent normal (three) are lists of arrays.
  * Every field is checked to be on the patch's grid.
  */
 export function loadPatch(dir) {
@@ -187,9 +191,10 @@ export function loadPatch(dir) {
   let wind = null
   for (const [name, file] of Object.entries(meta.masks ?? {})) {
     if (!existsSync(join(dir, file))) continue
-    const f = field(dir, file, name === 'wind' ? 'rgb' : 'one')
+    const f = field(dir, file, name === 'wind' || name === 'bentNormal' ? 'rgb' : name === 'horizon' ? 'horizon' : 'one')
     if (f.width !== n || f.height !== n) throw new Error(`mask ${name} is ${f.width}×${f.height}, not the height's ${n}×${n}`)
     if (name === 'wind') wind = f.data
+    else if (name === 'horizon' || name === 'bentNormal') masks[name] = f.data
     else masks[name] = f.data[0]
   }
   const metres = meta.metresPerPixel ?? (meta.footprintKm * 1000) / (n - 1)

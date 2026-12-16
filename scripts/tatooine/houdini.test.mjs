@@ -122,7 +122,9 @@ describe("reading Houdini's land", () => {
     writeFileSync(join(dir, 'salt.png'), writePng(n, n, Uint8Array.from({ length: n * n }, (_, i) => (i < n ? 255 : 0))))
     const R = ramp(n, n, () => 1), G = ramp(n, n, () => 0), B = ramp(n, n, () => 7)
     writeFileSync(join(dir, 'wind.exr'), writeExr({ width: n, height: n, channels: { R, G, B } }))
-    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ id: 't', kind: 'badlands', metresPerPixel: 6, masks: { salt: 'salt.png', wind: 'wind.exr', missing: 'none.png' } }))
+    const hz = Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`h${k}`, ramp(n, n, () => k * 5)]))
+    writeFileSync(join(dir, 'horizon.exr'), writeExr({ width: n, height: n, channels: hz }))
+    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ id: 't', kind: 'badlands', metresPerPixel: 6, masks: { salt: 'salt.png', wind: 'wind.exr', horizon: 'horizon.exr', missing: 'none.png' } }))
     const p = loadPatch(dir)
     expect(p.n).toBe(n)
     expect(p.metres).toBe(6)
@@ -132,5 +134,7 @@ describe("reading Houdini's land", () => {
     expect(p.masks.salt[0]).toBe(0)
     expect(p.wind[2][0]).toBe(7)
     expect(p.masks.missing).toBeUndefined()
+    expect(p.masks.horizon.length).toBe(8)
+    expect(p.masks.horizon[2][0]).toBe(10) // h2, east
   })
 })

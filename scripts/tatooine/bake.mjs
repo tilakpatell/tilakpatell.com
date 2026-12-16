@@ -6,6 +6,8 @@
 //   public/tatooine/land/height.bin   n×n heights, uint16 little-endian, h = lo + v/65535·(hi−lo)
 //   public/tatooine/land/classes.bin  m×m texels, 8 bytes each: the share of each class, 0..255
 //   public/tatooine/land/crests.bin  n×n texels, 2 bytes each: the brink's share, and the slip face's fall as a share of a turn
+//   public/tatooine/land/light.bin   (from a patch with light maps) m×m texels: sky visibility, AO at 2 m and at 50 m, 0..255
+//   public/tatooine/land/horizon.bin (from a patch with a horizon) m×m texels: eight horizon angles (horizon.js's bytes)
 //   public/tatooine/land/land.json    n, m, size, lo, hi, the classes' names, the seed, how it was grown
 //
 //   node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>] [--houdini <patch dir>]
@@ -20,6 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { REGIMES } from '../../src/tatooine/land/bake/dunes.js'
 import { seaTile } from '../../src/tatooine/land/bake/seas.js'
 import { crestMask } from '../../src/tatooine/land/bake/crests.js'
+import { horizonByte } from '../../src/tatooine/land/horizon.js'
 import { CLASSES, landAt } from '../../src/tatooine/land/bake/regions.js'
 import { patchLandAt, tileTop } from '../../src/tatooine/land/bake/patchLand.js'
 import { loadPatch } from './houdini.mjs'
@@ -137,12 +140,42 @@ for (let j = 0; j < CLASS_GRID; j++) {
 }
 writeFileSync(join(out, 'classes.bin'), Buffer.from(classes.buffer))
 
+// Houdini's light maps, on the class grid, when the patch has them
+const lightMaps = PATCH && ['skyVisibility', 'ao2', 'ao50'].some((k) => PATCH.masks[k])
+if (lightMaps) {
+  const light = new Uint8Array(CLASS_GRID * CLASS_GRID * 4)
+  for (let j = 0; j < CLASS_GRID; j++) {
+    for (let i = 0; i < CLASS_GRID; i++) {
+      const k = (PATCH.n - 1 - 2 * j) * PATCH.n + 2 * i
+      const at = ((j * CLASS_GRID + i) * 4)
+      light[at] = Math.round(255 * (PATCH.masks.skyVisibility?.[k] ?? 1))
+      light[at + 1] = Math.round(255 * (PATCH.masks.ao2?.[k] ?? 1))
+      light[at + 2] = Math.round(255 * (PATCH.masks.ao50?.[k] ?? 1))
+      light[at + 3] = 255
+    }
+  }
+  writeFileSync(join(out, 'light.bin'), Buffer.from(light.buffer))
+}
+const horizonMap = PATCH?.masks.horizon
+if (horizonMap) {
+  const hz = new Uint8Array(CLASS_GRID * CLASS_GRID * 8)
+  for (let j = 0; j < CLASS_GRID; j++) {
+    for (let i = 0; i < CLASS_GRID; i++) {
+      const k = (PATCH.n - 1 - 2 * j) * PATCH.n + 2 * i
+      for (let d = 0; d < 8; d++) hz[(j * CLASS_GRID + i) * 8 + d] = horizonByte(horizonMap[d][k])
+    }
+  }
+  writeFileSync(join(out, 'horizon.bin'), Buffer.from(hz.buffer))
+}
+
 const meta = {
   version: 1,
   seed: TATOOINE_SEED,
   size: SIZE,
   n: GRID,
   m: CLASS_GRID,
+  light: Boolean(lightMaps),
+  horizon: Boolean(horizonMap),
   ...(PATCH ? { houdini: { id: PATCH.meta.id, metresPerPixel: PATCH.metres, n: PATCH.n, houdini: PATCH.meta.houdini ?? null, network: PATCH.meta.network ?? null } } : {}),
   lo,
   hi,
