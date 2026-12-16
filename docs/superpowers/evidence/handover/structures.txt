@@ -38,6 +38,8 @@ LEFT, IN ORDER
 5. The gate's field light (the hand-off's "Owed"); a station by its seed; traffic and the dock (dock-check at a planned station).
 
 BLOCKERS AND NOTES
+- The owner (2026-12-16): "I dont like the gate the old gate was good". The Star Wars gate's ring is NOT weathered: the
+  transitions lane set galaxy/gateRing.js's GATE_GRIME to 0 in #2956. Keep it at 0; its plating, ribs and fine relief stay.
 - This session's auto mode blocks opening pull requests: send heads to the captain (session_01HdSkfDQSaGRStJy86gr7Xx).
 - Map pictures change with the map's clock: a world can eclipse the star. Compare within one session, or in
   scripts/preview/station-kit.html (?model=, ?thing=, ?gate=1, ?wreck=N).
