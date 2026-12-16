@@ -194,6 +194,42 @@ describe('the ship’s own fire', () => {
     expect(spy.mock.calls.some(([o]) => /^(port|starboard|ion)/.test(o.battery))).toBe(false);
   });
 
+  it('lays every point-defence gun on the fighter the player has marked, not the nearest', () => {
+    const { w, battle } = fight();
+    // a second fighter, far off to port: the nearest is f1 overhead
+    addFoe(battle, { id: 'f2', kind: 'xwing', small: true, at: [-2500, 100, 0], radius: 8, hull: 6 });
+    const spy = vi.spyOn(w.holder, 'give');
+    let cursor = 0;
+    for (let i = 0; i < 8; i++) cursor = shipFire(w, battle, cursor, { marked: 'f2' });
+    const shots = spy.mock.calls.map(([o]) => o).filter((o) => o.battery.startsWith('defence'));
+    expect(shots.length).toBeGreaterThan(0);
+    // laid to port (−x), where f2 is, not up at f1
+    expect(shots.every((o) => o.target.dir[0] < 0 && Math.abs(o.target.dir[1]) < 0.5)).toBe(true);
+  });
+
+  it('goes back to the nearest fighter once the marked one is gone', () => {
+    const { w, battle } = fight();
+    const f2 = addFoe(battle, { id: 'f2', kind: 'xwing', small: true, at: [-2500, 100, 0], radius: 8, hull: 6 });
+    f2.hull = 0;
+    const spy = vi.spyOn(w.holder, 'give');
+    let cursor = 0;
+    for (let i = 0; i < 8; i++) cursor = shipFire(w, battle, cursor, { marked: 'f2' });
+    const shots = spy.mock.calls.map(([o]) => o).filter((o) => o.battery.startsWith('defence'));
+    expect(shots.length).toBeGreaterThan(0);
+    expect(shots.every((o) => o.target.dir[1] > 0.5)).toBe(true);
+  });
+
+  it('marks only a fighter, and clears the mark on null', () => {
+    const w = createWatch();
+    const f = createFight(w);
+    addFoe(f.battle, { id: 'x', kind: 'xwing', small: true, at: [0, 0, -900], radius: 8, hull: 6 });
+    addFoe(f.battle, { id: 's', kind: 'moncal', at: [3000, 0, 0], radius: 300, hull: 600 });
+    expect(f.mark('x')).toBe('x');
+    expect(f.mark('s')).toBe(null);
+    f.mark('x');
+    expect(f.mark(null)).toBe(null);
+  });
+
   it('leaves the gunner’s own battery to the gunner', () => {
     const { w, battle } = fight();
     w.give({ type: 'target', id: 'flag' });
