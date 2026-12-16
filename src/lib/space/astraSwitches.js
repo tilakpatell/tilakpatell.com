@@ -26,7 +26,11 @@
 // lying on the ground drifts and blows in the wind from 5 m/s, falling or not (src/astra/weather.js's
 // saltation, white). No height moves. Cost: the weather pass's own particles, drawn now on a cold
 // windy world too; none where the wind is calm or no snow lies.
-export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'weather']);
+// `air` is off (2026-12-16): in the site's hosted flight it drew Astra's whole frame, ground and sky, black
+// (Astra's own proof pages draw it), so it stays off until it is seen drawing on the site's own route
+// (docs/decisions/2026-12-16-astras-air-is-off-until-it-draws-on-the-site.md). The clouds keep Astra's
+// baseline air for their light.
+export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'clouds', 'weather']);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)
 if (globalThis.__ASTRA_ELEVATE__ == null) globalThis.__ASTRA_ELEVATE__ = [...ELEVATE];
