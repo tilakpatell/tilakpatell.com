@@ -29,6 +29,7 @@ The steward’s skill (a `health` skill under `.claude/skills/`, to come: the pl
 | `scripts/health.test.mjs`, `scripts/health/fixtures/` | their tests |
 | `docs/health/budgets.json` | the ceilings |
 | `docs/health/RULES.md` | what may import what, how big a file may grow, what must have tests |
+| `docs/health/GRAPHICS.md` | what everything drawn is held to: the owner’s picture standard, part by part |
 | `docs/health/backlog.md` | the steward's queue |
 | `scripts/health/doc-map.mjs`, `doc-paths.mjs`, `doc-size.mjs` | the docs’ three numbers: folders of `src/` with no entry in the map, files the living docs name that are gone, and living pages over one read (`docs/DOCUMENTING.md`) |
 | `scripts/docs-check.mjs`, `scripts/docs-tree.mjs` | not numbers but the docs gate, before a push, on each pull request and before each deploy: code changed, so a page changed or a line says why; and every page in its shape and its order (`docs/DOCUMENTING.md`) |
