@@ -1672,7 +1672,16 @@ ${elevated('drainage')?`  trChannel=channel;
   vec4 grain=trStone(n,trWeights(n),rd*dist,pixel,mountain);
   float water=0.,ice=0.;
   vec3 albedo=trLand(n,h,H,grain.w,pixel,mapped,water,ice);
-  float resolved=smoothstep(.00018,.0067,pixel*uRadius)*(1.-.94*smoothstep(.44,4.4,pixel*uRadius));
+${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': where the point stands on the world's forms (landforms.js's marks), read once
+  // for everything below. On ice an open crack and the matrix between chaos rafts are broken ground: the
+  // far ground's ice share falls there as it did at a painted crack, so the near layers (cover.js) lay
+  // their rubble where the form is.
+  vec4 formMarks=vec4(0.);
+  if((uLandform.x>0.||uLandform.y>0.)&&uMapped<.5){
+    trFormsMarked(trReliefOffset(rd,dist,H),n,0.,pixel*uRadius*1000.,0.,formMarks);
+    if(uKind==6.)ice=clamp(ice-.63*formMarks.y-.45*formMarks.z,0.,1.);
+  }
+`:``}  float resolved=smoothstep(.00018,.0067,pixel*uRadius)*(1.-.94*smoothstep(.44,4.4,pixel*uRadius));
   if(uMapped<.5 && uKind!=1.) {
     // Directional height differences become quantized at ground range.
     // Let the metre-scale chart take over before the gradient destabilizes.
@@ -1905,8 +1914,7 @@ ${elevated('cover')?'    cover=clamp(cover+scan*(.5-cvLift)*1.6*min(cover,1.-cov
   glacierMaterial(n,rd,dist,pixel,h/H,water,rock,ice,albedo,macro,micro,rough,puddle);
 ${elevated('landforms')&&elevated('relief')?`  if((uLandform.x>0.||uLandform.y>0.)&&uMapped<.5){
     // Paint follows form (landforms.js): colour is taken where the forms stand.
-    vec4 marks;
-    trFormsMarked(trReliefOffset(rd,dist,H),n,0.,pixel*uRadius*1000.,0.,marks);
+    vec4 marks=formMarks;
     // A young crater's walls and ejecta are freshly dug: brighter than the weathered ground round them.
     albedo*=1.+.38*marks.w*(1.-water);
     if(uKind==6.){
