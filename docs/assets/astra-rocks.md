@@ -1,0 +1,40 @@
+# Astra rocks
+
+Scanned stones for Astra's ground: photogrammetry scans of real rocks by other authors, drawn by `src/astra/rocks.js` with the `plants` switch in the place of its code-built fragments. They are here because of the owner's word of 2026-12-16 ("everything has to be proper meshy and sketchfab highest quality textures and models for AAA") and his 8 m frame of an ice world, where the fragments read as smooth round pebbles laid on the ground. The fragments stay as they were: without the switch, on a molten world (its basalt and cooling joints are the lava's), and until the scans are in.
+
+Every scan is fetched ahead by `node scripts/astra-rocks.mjs pack` and packed into `public/astra/rocks/<set>/`; the site never calls Sketchfab at run time. The raw downloads are in the owner's bucket under `astra-rocks/raw/`, not in the repo.
+
+## What is packed
+
+A set is a few stones of one rock. Each stone is three files of geometry alone (meshopt-compressed, y up, its foot at 0, centred, its widest half-width 1, so a placement scales it to metres):
+
+| level | what rocks.js draws with it | most triangles |
+| --- | --- | --- |
+| `near` | boulders, within 49 m | 16,000 |
+| `mid` | stones | 3,000 |
+| `far` | pebbles | 480 |
+
+A boulder scanned where it lay brings a ring of its ground: the packer drops the upward-facing triangles of its lowest tenth (`SKIRT`, `isSkirt`), and the open edge left is under the world's ground. A scan whose ground ring is not flat enough for that (3DHDscan's Big Boulder) is not taken. Each stone's maps are its own scan's: colour, normal and roughness (glTF's green channel), WebP at 2,048 and 1,024 px, never enlarged. `index.json` lists each stone's height at that half-width, its triangles a level, its map sizes and its colour's mean in linear light.
+
+## How the ground draws one
+
+`src/astra/stones.js` loads the set `STONES` names on the first frame rocks are drawn, the larger maps from High up and the smaller below (`stoneMapSize`). rocks.js keeps its own placement: where a stone lies, its size by tier (pebbles, stones, boulders), the support plane under its footprint, the slight burial, the contact shadow and the shore. A scan stands on its own foot, sunk 5 to 12% of its width, scaled 0.75 to 1.25 in height and never squashed flat. Its map is divided by the scan's mean and multiplied by the colour rocks.js gives each placement (the world's stone, by kind and biome), so one set wears every world's rock. Its own surface takes the weather: snow on its upper faces in the cold, darker and glossier when wet, a desert's dust on its top. `globalThis.__ASTRA_STONES__` says whether it is still loading; `scripts/astra-cover-proof.mjs` waits on it (subjects `stones` and `stones-dry`). Held by `src/astra/tests/stones.mjs` and `scripts/astra-rocks.test.mjs`.
+
+What it costs: the set is 16 MB on disk (maps 15 MB, geometry 1.2 MB). On the GPU, four stones' colour, normal and roughness are about 64 MB with mips at 2,048 px and 16 MB at 1,024. A frame draws at most one call a stone a bank (twelve), against fifteen for the fragments.
+
+## Grey granite
+
+Four stones by 3DHDscan: a dark grey boulder scanned where it lay (0.85 of its half-width high), and three scanned whole in the hand, a brown-grey block (1.02), a tall pink granite stone (1.72) and a weathered stone (0.79).
+
+## Credits
+
+| what | files | source | author | licence |
+| --- | --- | --- | --- | --- |
+| Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/big-grey.*.glb` | [Gray Big Rock](https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/grey-block.*.glb` | [Granite stone grey 02](https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/pink-granite.*.glb` | [Granite stone pink 01](https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/weathered.*.glb` | [Weathered stone](https://sketchfab.com/3d-models/506f25b6a2724f8ba67ab26cff66bdf3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+## Their use
+
+Each stone is drawn on generated planets, credited on the site's credits page (`src/data/modelCredits.json`, `CREDITS.md`). CC BY 4.0 asks that the author be credited with a link to the licence, which the table above and the credits page do.

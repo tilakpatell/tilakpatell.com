@@ -7095,5 +7095,49 @@
     "where": "universe",
     "as": "Black spruce, broken trunk base, on generated planets",
     "file": "/astra/plants/black-spruce/stump.near.glb"
+  },
+  "astra-rocks-granite-big-grey": {
+    "title": "Gray Big Rock",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/big-grey.near.glb"
+  },
+  "astra-rocks-granite-grey-block": {
+    "title": "Granite stone grey 02",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/grey-block.near.glb"
+  },
+  "astra-rocks-granite-pink-granite": {
+    "title": "Granite stone pink 01",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/pink-granite.near.glb"
+  },
+  "astra-rocks-granite-weathered": {
+    "title": "Weathered stone",
+    "author": "3DHDscan",
+    "authorUrl": "https://sketchfab.com/3dhdscan",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/506f25b6a2724f8ba67ab26cff66bdf3",
+    "where": "universe",
+    "as": "Grey granite stone on generated planets",
+    "file": "/astra/rocks/granite/weathered.near.glb"
   }
 }
