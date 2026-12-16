@@ -228,7 +228,7 @@ import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createJumpRun } from './jumpRun';
 import { createArrivalHold } from './arrivalHold';
 import { createUnderStill } from './underStill';
-import { setScreenCover } from '../../lib/screenCover';
+import { createCoverSkip, setScreenCover } from '../../lib/screenCover';
 import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
 import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { PORTALS, curveHold, portalHit, transit } from './portals';
@@ -676,6 +676,7 @@ export async function create(canvas, ctx) {
   const arrival = createArrivalHold();
   const arrivalCover = {}; // (lib/screenCover's owner: the map's long jumps)
   const underStill = createUnderStill(); // (the menu's still over the map, props.covered: stepped, not drawn, ./underStill.js)
+  const coverSkip = createCoverSkip(); // (under a jump's tunnel or a crossing that hides the page whole: drawn every fourth beat, stepped every beat)
   const stillCover = {}; // (and lib/screenCover's owner for it: a beat not drawn is not judged)
   let sized = false; // the drawing buffer sized again since the last beat (cleared: drawn even under the still)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
@@ -7123,7 +7124,7 @@ export async function create(canvas, ctx) {
     const under = underStill.beat({ covered: Boolean(props.covered), frozen: Boolean(props.frozen), resized: sized });
     sized = false;
     setScreenCover(stillCover, !under.draw);
-    if (under.draw) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
+    if (under.draw && !coverSkip()) drawn(() => spaceLit.draw(() => post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
 
