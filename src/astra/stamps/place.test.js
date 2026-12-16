@@ -1,0 +1,93 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { placeStamps, RULES } from './place.js'
+import { KINDS } from './format.js'
+
+// A Fibonacci sphere of n texels, and a world's sites laid on it by latitude
+// and longitude bands, so a test knows where each rule should land.
+function sphere(n = 4000) {
+  const pos = new Float64Array(n * 3), g = Math.PI * (3 - Math.sqrt(5))
+  for (let k = 0; k < n; k++) {
+    const y = 1 - 2 * (k + 0.5) / n, r = Math.sqrt(1 - y * y)
+    pos[k * 3] = Math.cos(g * k) * r; pos[k * 3 + 1] = y; pos[k * 3 + 2] = Math.sin(g * k) * r
+  }
+  return { n, pos }
+}
+const grid = sphere()
+// Land where x > 0; a convergent ocean-continent margin along x ~ 0.05;
+// a rift at z ~ 0.5; cold above |y| 0.75; dry near the equator on land.
+function site(k) {
+  const x = grid.pos[k * 3], y = grid.pos[k * 3 + 1], z = grid.pos[k * 3 + 2]
+  const land = x > 0, margin = Math.abs(x - 0.05) < 0.04
+  return {
+    land, coast: Math.abs(x) < 0.03,
+    boundary: margin ? 'ocean-continent' : land && Math.abs(z - 0.5) < 0.04 ? 'divergent' : null,
+    uplift: margin ? 1e-3 : 0, aridity: land && Math.abs(y) < 0.3 ? 0.9 : 0.2, cold: Math.abs(y) > 0.75 ? 1 : 0,
+  }
+}
+const library = KINDS.flatMap(kind => [
+  { id: `${kind}-a`, kind, body: 'earth', footprintKm: 60, reliefM: 2000 },
+  { id: `${kind}-b`, kind, body: 'mars', footprintKm: 80, reliefM: 3000 },
+])
+const world = { seed: 1234, body: 'earth', radiusKm: 6000, gravity: 9.81, airless: false }
+const preset = { landforms: [{ kind: 'stratovolcano', count: 4 }, { kind: 'rift', count: 1 }, { kind: 'fjord', count: 2 }] }
+const run = (o = {}) => placeStamps({ world, preset, grid, site, library, texelKm: 4.6, bakerVersion: 1, ...o })
+
+describe('placing stamps', () => {
+  it('is a pure function of the seed and the baker version', () => {
+    expect(run()).toEqual(run())
+    expect(run({ world: { ...world, seed: 99 } })).not.toEqual(run())
+    expect(run({ bakerVersion: 2 })).not.toEqual(run())
+  })
+  it('places the preset’s signature landforms, where their rules want them', () => {
+    const ps = run(), by = kind => ps.filter(p => p.kind === kind)
+    expect(by('stratovolcano').length).toBe(4)
+    for (const p of by('stratovolcano')) expect(site(p.texel).boundary).toBe('ocean-continent')
+    expect(by('rift').length).toBe(1)
+    expect(site(by('rift')[0].texel).boundary).toBe('divergent')
+    for (const p of by('fjord')) { expect(site(p.texel).cold).toBe(1); expect(site(p.texel).coast).toBe(true) }
+  })
+  it('keeps placements apart', () => {
+    const ps = run()
+    for (let a = 0; a < ps.length; a++) for (let b = a + 1; b < ps.length; b++) {
+      const c = ps[a].centre, d = ps[b].centre, cos = c[0] * d[0] + c[1] * d[1] + c[2] * d[2]
+      const km = Math.acos(Math.min(1, cos)) * world.radiusKm
+      expect(km).toBeGreaterThan(0.5 * Math.max(ps[a].sizeKm, ps[b].sizeKm))
+    }
+  })
+  it('takes a stamp of the right kind, from the same body first, turned, stretched and warped', () => {
+    for (const p of run()) {
+      expect(p.id.startsWith(p.kind)).toBe(true)
+      expect(p.id.endsWith('-a')).toBe(true)
+      expect(Math.abs(p.angle[0] ** 2 + p.angle[1] ** 2 - 1)).toBeLessThan(1e-12)
+      for (const s of p.stretch) { expect(s).toBeGreaterThanOrEqual(0.85); expect(s).toBeLessThanOrEqual(1.15) }
+      expect(['bake', 'detail']).toContain(p.layer)
+      expect(RULES[p.kind].phase).toBe(p.phase)
+    }
+  })
+  it('makes a volcano taller on a world of weaker gravity', () => {
+    const earth = run().find(p => p.kind === 'stratovolcano')
+    const low = run({ world: { ...world, gravity: 3.71 } }).find(p => p.kind === 'stratovolcano')
+    expect(low.reliefM / low.reliefScale).toBeGreaterThan(earth.reliefM / earth.reliefScale * 2)
+  })
+  it('puts small forms in the runtime layer and big ones in the bake', () => {
+    const lib = [{ id: 'dunes-star-a', kind: 'dunes-star', body: 'earth', footprintKm: 12, reliefM: 300 }, ...library]
+    const ps = run({ preset: { landforms: [{ kind: 'dunes-star', count: 1, stamp: 'dunes-star-a' }] }, library: lib })
+    expect(ps[0].layer).toBe('detail')
+    expect(run()[0].layer).toBe('bake')
+  })
+  it('places only what the body allows: no fjord on an airless world', () => {
+    const ps = run({ world: { ...world, airless: true, body: 'moon' }, preset: { landforms: [{ kind: 'fjord', count: 2 }, { kind: 'crater-central-peak', count: 3 }] } })
+    expect(ps.filter(p => p.kind === 'fjord').length).toBe(0)
+    expect(ps.filter(p => p.kind === 'crater-central-peak').length).toBe(3)
+  })
+  it('has a rule for every kind of stamp', () => {
+    for (const k of KINDS) expect(RULES[k]).toBeTruthy()
+  })
+  it('decides nothing with Math’s chance or transcendentals', () => {
+    for (const f of ['place.js', 'blend.js', 'hash.js']) {
+      const src = readFileSync(new URL(`./${f}`, import.meta.url), 'utf8')
+      expect(src).not.toMatch(/Math\.(random|sin|cos|tan|exp|log|pow|atan|acos|asin)\b/)
+    }
+  })
+})
