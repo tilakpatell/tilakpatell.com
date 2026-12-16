@@ -4,7 +4,7 @@ import { fly, lookDirection, viewFrom, VIEWS } from './view.js'
 describe('the Tatooine view', () => {
   it('starts at the pan by default, at a standing eye, in High', () => {
     const v = viewFrom(new URLSearchParams(''))
-    expect(v).toMatchObject({ ...VIEWS.pan, quality: 'high' })
+    expect(v).toMatchObject({ ...VIEWS.pan, quality: 'high', pin: null })
   })
   it('takes a named view and lets numbers override it, clamped', () => {
     const v = viewFrom(new URLSearchParams('view=km&yaw=45&pitch=-120&q=ultra'))
@@ -12,6 +12,10 @@ describe('the Tatooine view', () => {
     expect(v.yaw).toBe(45)
     expect(v.pitch).toBe(-89.9)
     expect(v.quality).toBe('ultra')
+  })
+  it('takes a proof moment it knows, and no other', () => {
+    expect(viewFrom(new URLSearchParams('pin=sunset')).pin).toBe('sunset')
+    expect(viewFrom(new URLSearchParams('pin=dawn')).pin).toBe(null)
   })
   it('ignores a quality it does not know', () => {
     expect(viewFrom(new URLSearchParams('q=potato')).quality).toBe('high')

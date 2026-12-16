@@ -1,8 +1,10 @@
 // Where the camera starts and how it flies: read from the address, so a
-// proof can name a viewpoint (?x=&z=&eye=&yaw=&pitch=&q=), and moved by the
+// proof can name a viewpoint and a moment (?x=&z=&eye=&yaw=&pitch=&q=&pin=), and moved by the
 // keys and a drag. Pure: the world applies it to its camera.
 
 export const QUALITIES = Object.freeze(['ultra', 'high', 'mid', 'low'])
+// The light lane's proof moments (sky/state.js's proofPin): a clear day at these hours.
+export const PINS = Object.freeze(['noon', 'low', 'sunset', 'night'])
 
 // The viewpoints every slice's pictures are taken from (#3001, the land's design).
 export const VIEWS = Object.freeze({
@@ -29,6 +31,7 @@ export function viewFrom(params) {
     yaw: num(params.get('yaw'), base.yaw),
     pitch: num(params.get('pitch'), base.pitch, -89.9, 89.9),
     quality: QUALITIES.includes(q) ? q : 'high',
+    pin: PINS.includes(params.get('pin')) ? params.get('pin') : null,
   }
 }
 

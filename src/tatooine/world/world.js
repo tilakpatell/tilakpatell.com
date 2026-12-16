@@ -12,6 +12,7 @@ import { fly, lookDirection } from './view.js'
 // the light lane's module, if it is in this build (an empty map until it lands)
 const SKY = import.meta.glob('../sky/light.js')
 const LIFE = import.meta.glob('../life/draw.js')
+const SKY_STATE = import.meta.glob('../sky/state.js')
 
 function standInLight(scene) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.2)
@@ -41,8 +42,12 @@ export async function createTatooineWorld({ canvas, view }) {
   scene.add(drawn.mesh)
 
   const load = SKY['../sky/light.js']
+  // a proof's moment (?pin=noon|low|sunset|night), at the same instant update is given
+  const startT = performance.now() / 1000
+  const pinOf = view.pin && SKY_STATE['../sky/state.js'] ? (await SKY_STATE['../sky/state.js']()).proofPin : null
+  const pin = pinOf ? pinOf(view.pin, startT, 'tatooine') : undefined
   const light = load
-    ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine' })
+    ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine', ...(pin ? { pin } : {}) })
     : standInLight(scene)
   light.applyAir(drawn.material, { ground: true })
   light.setGround?.(tatooineHeight)
