@@ -1,0 +1,3 @@
+# The Sun is white
+
+**The Sun is white** (2026-12-16, `claude/live-sun-is-white`; the ships’ light lead; [the decision](../../../decisions/2026-12-16-the-sun-is-white-to-a-camera-balanced-on-it.md)). The named Sun’s light and disc (`lighting.js`’s `STARS`, `landmarks.js`) go from `#fff6eb`, a daylight camera’s reading, to `#ffffff`, the reading of the camera the site already uses for every generated star (`starSpectrum.js`: a G star white). The star cases’ standing swaps its known failure from `colour-sun` (now 0.000 u′v′) to `colour-sun-d65` (0.009). The exposure is unmoved. Measured: see the pull request.
