@@ -31,6 +31,8 @@ As of this change the flight is met at night, its towers are buildings with lit 
 
 The planet is 6,120 km in radius and the map is laid on it (the owner: “they are still subject to the size ofthe planet which is data we have and thus we can map these worlds”). The Senate's dome is the origin, at the row's spot, 30° N 60° W on Astra's sphere (the Federal District is in the northern hemisphere); x is metres east, z metres south, and each place's latitude and longitude follow from them. The flight's ground reaches about 38 km, so the core is one flown place; what is further is the sphere's.
 
+The same map is data in `src/lib/land/flight/cityMaps.js` (the owner's first pipeline, “a planetary heightmap/district zone map … that defines mega-sectors”): each district a disc on the sphere with its purpose and its roofs' usual height, each place a point, `districtAt` to ask what any spot is. The Cities lane's generator reads it; a change to the map is a change there and here together.
+
 **The core**
 
 | place | district | at (x, z), m | on the planet | level | state |
