@@ -58,8 +58,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   return (
-    <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour">
-    <section className="imperial-tour" aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
+    <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
       <Hud
         touch={touch}
