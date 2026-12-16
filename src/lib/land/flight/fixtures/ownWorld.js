@@ -47,7 +47,12 @@ export function ownWorldChecks(row, { k, temp, star, moonOf = null, spotSlope = 
   const h = (x, z) => heightOn(spec.hosted, chart.toDir(x, z));
   const fall = (x, z, r) => Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => Math.abs(h(x + dx, z + dz) - h(x, z)))) / r;
   if (row.afloat) {
-    for (const p of spec.pois) expect(h(p.at[0], p.at[1]), `${p.id} stands over water`).toBeLessThanOrEqual(0);
+    // (a world afloat: its spot and every place over open water, each exactly where it was written, the sea across it)
+    expect(h(0, 0), 'the spot is over water').toBeLessThanOrEqual(0);
+    for (const [i, p] of spec.pois.entries()) {
+      expect(p.at, `${p.id} stands where it was written`).toEqual([...site.pois[i].at]);
+      for (const [dx, dz] of [[0, 0], [p.r, 0], [-p.r, 0], [0, p.r], [0, -p.r]]) expect(h(p.at[0] + dx, p.at[1] + dz), `${p.id} stands over water`).toBeLessThanOrEqual(0);
+    }
   } else {
     // (the spot itself: dry, and level enough to come down on across 300 m)
     expect(h(0, 0), 'the spot is dry').toBeGreaterThan(0);

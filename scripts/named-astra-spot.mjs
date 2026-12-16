@@ -1,9 +1,10 @@
 // Candidate landing spots on a named world's base (src/lib/land/flight/namedAstra.js's `spot`): Astra's own height
 // read on a grid of latitudes and longitudes, so a row's spot is chosen by hand from measured ground and written
 // down. For each grid point: its height over the datum, the steepest fall across a place of `--place` metres, the
-// relief within `--view` kilometres (what there is to look at), and how much of that ring is sea. Prints the
-// gentlest dry spots with the most to see; `--sea` asks instead for open water with nothing in reach (a world
-// whose places are afloat); `--at lat,lon` reads one spot alone.
+// relief within `--view` kilometres (what there is to look at), how much of that ring is sea, and the land on the
+// horizon at three times the view (`farLand`, its share; `farHigh`, its highest point). Prints the
+// gentlest dry spots with the most to see; `--sea` asks instead for open water with no land in view (a world
+// whose places are afloat), the most land on the horizon first; `--at lat,lon` reads one spot alone.
 //
 //   node scripts/named-astra-spot.mjs --base u1:mw:27563:2 [--r 3600] [--step 6] [--lat -60,60] [--place 300]
 //     [--view 8] [--slope 0.05] [--coast] [--sea] [--most 12] [--at 10,-170]
@@ -51,7 +52,10 @@ export function read(lat, lon) {
     hi = Math.max(hi, y);
     if (y <= 0) wet++;
   }
-  return { lat, lon, h: Math.round(here), slope: +slope.toFixed(3), relief: Math.round(hi - Math.max(lo, 0)), sea: +(wet / ring.length).toFixed(2) };
+  // (and past the view, at three times it: how much land stands on the horizon, and how high: a spot over open
+  // water with islands to look at)
+  const far = Array.from({ length: 16 }, (_, a) => h(Math.cos((a * Math.PI) / 8) * view * 3, Math.sin((a * Math.PI) / 8) * view * 3));
+  return { lat, lon, h: Math.round(here), slope: +slope.toFixed(3), relief: Math.round(hi - Math.max(lo, 0)), sea: +(wet / ring.length).toFixed(2), farLand: +(far.filter((y) => y > 0).length / far.length).toFixed(2), farHigh: Math.round(Math.max(...far)) };
 }
 
 const one = pair('at');
@@ -70,7 +74,7 @@ if (one) {
   const kept = sea
     ? out.filter((s) => s.h <= 0 && s.sea === 1)
     : out.filter((s) => s.h >= 30 && s.h <= 1200 && s.slope <= gentle && (!coast || (s.sea >= 0.1 && s.sea <= 0.67)));
-  kept.sort((a, b) => b.relief - a.relief);
+  kept.sort((a, b) => (sea ? b.farHigh * b.farLand - a.farHigh * a.farLand : b.relief - a.relief));
   const dry = out.filter((s) => s.h > 0).length;
   console.log(`${base.id} at ${r} km: ${out.length} points, ${Math.round((dry / out.length) * 100)}% dry, ${kept.length} kept`);
   for (const s of kept.slice(0, most)) console.log(JSON.stringify(s));
