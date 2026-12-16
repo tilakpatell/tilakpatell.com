@@ -99,7 +99,7 @@ describe('the pick’s mark', () => {
 describe('the lead pip', () => {
   const pip = rules(flat).filter((r) => r.sel.includes('.universe-lead'));
   it('is two half rings in the sight’s line, pushed apart by what the lead lacks', () => {
-    const half = pip.find((r) => r.sel.endsWith('.universe-lead > i')).decls;
+    const half = pip.find((r) => r.sel === ':where(.universe-hud) .universe-lead > i').decls;
     expect(half).toEqual(expect.arrayContaining(['border: var(--sight-line) solid var(--sight-ink)', 'height: calc(var(--sight-u) * 10)']));
     expect(pip.find((r) => r.sel.endsWith('> i:nth-child(1)')).decls).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0');
     expect(pip.find((r) => r.sel.endsWith('> i:nth-child(2)')).decls).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * 6) 0');

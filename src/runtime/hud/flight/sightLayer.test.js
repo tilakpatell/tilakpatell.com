@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STEPS, createFrame, hudZoom } from './frame.js';
-import { ARC, QUADS, SIDE_INK, cornerQuads, createSightLayer, markQuads, markSize } from './sightLayer.js';
+import { ARC, QUADS, SIDE_INK, cornerQuads, createSightLayer, markQuads, markSize, pipQuads } from './sightLayer.js';
 
 const css = readFileSync(new URL('./flight.css', import.meta.url), 'utf8');
 
@@ -137,9 +137,40 @@ describe('the pick’s mark in the scene', () => {
     layer.hide();
     expect(layer.mesh.visible).toBe(false);
   });
+  it('draws the lead pip as the sheet does: two half rings of five units, pushed apart by (1 − q) × 6 units', () => {
+    expect(css).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0');
+    expect(css).toContain('width: calc(var(--sight-u) * 5)');
+    const span = (q, u) => {
+      const p = pipQuads(q, u);
+      const xs = [...p].filter((_, i) => i % 3 === 0);
+      return [Math.min(...xs), Math.max(...xs)].map((v) => +v.toFixed(3)); // (six strokes a half ring: chords a hair inside the circle, within 2%)
+    };
+    // (closed, the two make one ring 10 units across; open, each moves 6 units out)
+    const near = (got, want) => got.forEach((v, i) => expect(Math.abs(v - want[i]) / Math.abs(want[i])).toBeLessThan(0.02));
+    near(span(1, 1), [-5, 5]);
+    near(span(0, 1), [-11, 11]);
+    near(span(0.5, 2), [-16, 16]);
+    // (nothing at the middle: the lead is seen through it)
+    const p = pipQuads(1, 1);
+    for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i], p[i + 1])).toBeGreaterThan(3);
+  });
+  it('stands the pip at the lead’s own depth and place, and puts it away with the lead', () => {
+    const { camera, layer, frame } = setUp();
+    Object.assign(frame.lead, { on: true, x: 900, y: 400, z: 35, eased: 0.5 });
+    layer.place(frame);
+    expect([frame.pipLayered, layer.pip.visible]).toEqual([true, true]);
+    const mid = new THREE.Vector3().applyMatrix4(layer.pip.matrix);
+    const p = mid.clone().project(camera);
+    expect([((p.x + 1) / 2) * 1600, ((1 - p.y) / 2) * 900].map((v) => +v.toFixed(2))).toEqual([900, 400]);
+    expect(+(-mid.applyMatrix4(camera.matrixWorldInverse).z).toFixed(3)).toBe(35);
+    frame.lead.on = false;
+    layer.place(frame);
+    expect([frame.pipLayered, layer.pip.visible]).toEqual([false, false]);
+  });
   it('goes with its scene', () => {
     const { parent, layer } = setUp();
     expect(parent.children).toContain(layer.mesh);
+    expect(parent.children).toContain(layer.pip);
     layer.dispose();
     expect(parent.children).toEqual([]);
   });

@@ -4,7 +4,9 @@
 // nearer than the target stands in front of it as it would of a sight projected out there; nothing behind it can
 // hide it, and it stands clear of the target's own hull by the mark's margin.
 //
-// The pick's mark on the screen is drawn here, its side by its shape as the sheet draws it: a foe's four corners, a
+// The pick's mark on the screen and the lead pip are drawn here (the pip's two half rings at the lead's own depth,
+// apart by what the rules lack of trust in it, eased by the writer: flight.css's --q).
+// The pick's mark is its side by its shape as the sheet draws it: a foe's four corners, a
 // friend's four arcs (the corners rounded), a neutral's four flat ticks at the middles of its sides. The arrow at the
 // edge, the ring and every word stay the overlay's (flightHud.js), which puts its own marks away while this draws them
 // (the record's `layered`).
@@ -13,10 +15,12 @@
 //     a vertex), in pixels round the mark's middle, y up. Pure, tested.
 //   markQuads(side, kind, size, out) → the number of quads written: a foe's corners, a friend's arcs (ARC segments a
 //     corner) or a neutral's ticks, the rest of `out` left as nought (a quad of no size draws nothing). Pure, tested.
+//   pipQuads(q, u, out) → out: the lead pip's two half rings as 2 × ARC strokes in px round its middle, each pushed out
+//     from the middle by (1 − q) × 6 units, of five units' radius, as the sheet draws them. Pure, tested.
 //   SIDE_INK  the colour of each side's mark, as the sheet has it (--sight-ink's white, --hud-friend, --hud-neutral)
 //   markSize(r, u, out) → out { side, arm, line }: the mark's size in px as the sheet has it (flight.css's --side,
 //     --arm and --sight-line) for a hull `r` px across at the sight's unit `u`. Pure, tested against the sheet.
-//   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh }
+//   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh, pip }
 //     coarse: a coarse pointer (the page's, unless said); zoom(): the HUD's scale now (the window's, by frame.js's hudZoom)
 //     parent: what the map's ships hang in (the universe map's `map` group: a thing hung at its scene's root is not
 //     drawn there; the galaxy's scene); the mark is placed in that parent's frame; camera: the map's; place fills frame.layered and moves the mesh:
@@ -96,6 +100,22 @@ export function markQuads(side, kind, size, out = new Float32Array(QUADS * 12)) 
   return 8;
 }
 
+export function pipQuads(q, u, out = new Float32Array(2 * ARC * 12)) {
+  const line = 1.5 * u;
+  const r = 5 * u - line / 2;
+  const gap = (1 - (q < 0 ? 0 : q > 1 ? 1 : q)) * 6 * u;
+  let i = 0;
+  for (const sx of [-1, 1]) {
+    // a half ring a side, from the top round its own side to the foot
+    for (let k = 0; k < ARC; k++) {
+      const a0 = Math.PI / 2 + (k / ARC) * Math.PI;
+      const a1 = Math.PI / 2 + ((k + 1) / ARC) * Math.PI;
+      stroke(out, i++, sx * (gap - r * Math.cos(a0)), r * Math.sin(a0), sx * (gap - r * Math.cos(a1)), r * Math.sin(a1), line);
+    }
+  }
+  return out;
+}
+
 export function cornerQuads(side, arm, line, out = new Float32Array(QUADS * 12)) {
   const h = side / 2;
   let i = 0;
@@ -130,6 +150,19 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   mesh.visible = false;
   mesh.renderOrder = 10;
   parent.add(mesh);
+  // the lead pip: its own few quads, always the ink, at the lead's depth
+  const pipPositions = new Float32Array(2 * ARC * 12);
+  const pipGeometry = new THREE.BufferGeometry();
+  pipGeometry.setAttribute('position', new THREE.BufferAttribute(pipPositions, 3));
+  pipGeometry.setIndex(index.slice(0, 2 * ARC * 6));
+  const pip = new THREE.Mesh(pipGeometry, material.clone());
+  pip.name = 'sight-pip';
+  pip.frustumCulled = false;
+  pip.matrixAutoUpdate = false;
+  pip.visible = false;
+  pip.renderOrder = 10;
+  parent.add(pip);
+  let pipDrawn = -1;
   const size = { side: 0, arm: 0, line: 0 };
   const local = new THREE.Matrix4();
   const inverse = new THREE.Matrix4();
@@ -137,6 +170,10 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   let drawn = -1; // (the side and the size last written: the quads are rewritten only when one changes)
 
   function place(frame) {
+    placeMark(frame);
+    placePip(frame);
+  }
+  function placeMark(frame) {
     const lock = frame.lock;
     const rect = frame.rect;
     const on = Boolean(frame.on && !frame.foot && lock.on && SIDE_INK[lock.side] !== undefined && lock.z > 0 && frame.h > 0 && rect && lock.x >= rect.x && lock.x <= rect.x + rect.w && lock.y >= rect.y && lock.y <= rect.y + rect.h);
@@ -154,27 +191,50 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     }
     // its middle: the canvas point through the camera's own projection (the map frames its ship off the middle of the
     // view, so the lens is not centred), at the target's depth less the mark's half size, so the target's own hull
-    // never stands in front of its mark; a pixel there in the world's units
-    const w = frame.h * camera.aspect;
+    // never stands in front of its mark
     const reach = (2 * lock.z * frame.tanHalf) / frame.h;
-    const z = Math.max(camera.near * 2, lock.z - (size.side / 2) * reach);
+    put(mesh, frame, lock.x, lock.y, Math.max(camera.near * 2, lock.z - (size.side / 2) * reach));
+  }
+  // an object at a canvas point and a depth in front, a pixel there in the world's units: through the camera's own
+  // projection, then into the parent's frame (the parent may be turned, as the universe map's is)
+  function put(obj, frame, x, y, z) {
+    const w = frame.h * camera.aspect;
     const per = (2 * z * frame.tanHalf) / frame.h;
-    at.set((lock.x / w) * 2 - 1, 1 - (lock.y / frame.h) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse);
+    at.set((x / w) * 2 - 1, 1 - (y / frame.h) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse);
     at.multiplyScalar(-z / at.z);
     local.makeScale(per, per, per).setPosition(at);
-    // (in the camera's frame, then into the parent's: the parent may be turned, as the universe map's is)
-    mesh.matrix.multiplyMatrices(camera.matrixWorld, local);
+    obj.matrix.multiplyMatrices(camera.matrixWorld, local);
     parent.updateWorldMatrix(true, false);
-    mesh.matrix.premultiply(inverse.copy(parent.matrixWorld).invert());
-    mesh.matrixWorldNeedsUpdate = true;
+    obj.matrix.premultiply(inverse.copy(parent.matrixWorld).invert());
+    obj.matrixWorldNeedsUpdate = true;
+  }
+  function placePip(frame) {
+    const lead = frame.lead;
+    const on = Boolean(frame.on && !frame.foot && lead.on && lead.z > 0 && frame.h > 0);
+    frame.pipLayered = on;
+    pip.visible = on;
+    if (!on) return;
+    const u = zoom() * (coarse ? 1.25 : 1);
+    // (one whole number: the halves' closing in hundredths and the unit in quarter pixels)
+    const key = Math.round(lead.eased * 100) * 4096 + Math.round(u * 4);
+    if (key !== pipDrawn) {
+      pipDrawn = key;
+      pipQuads(lead.eased, u, pipPositions);
+      pipGeometry.attributes.position.needsUpdate = true;
+    }
+    put(pip, frame, lead.x, lead.y, Math.max(camera.near * 2, lead.z));
   }
   function hide() {
     mesh.visible = false;
+    pip.visible = false;
   }
   function dispose() {
     parent.remove(mesh);
+    parent.remove(pip);
     geometry.dispose();
+    pipGeometry.dispose();
     material.dispose();
+    pip.material.dispose();
   }
-  return { place, hide, dispose, mesh };
+  return { place, hide, dispose, mesh, pip };
 }
