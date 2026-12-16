@@ -86,7 +86,8 @@ theorem parhelion_lt {n x y : ℝ} (hn : 1 < n) (hx0 : 0 ≤ x) (hxy : x < y) (h
     le_trans (by positivity) (bravais_ge hn.le hx0 (by linarith))
   have hlt : √(bravais2 n x) < √(bravais2 n y) :=
     Real.sqrt_lt_sqrt hb0 (bravais_lt hn hxy hy)
-  have hs : 0 ≤ sin (π / 3 / 2) := sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [pi_pos])
+  have hs : 0 ≤ sin (π / 3 / 2) :=
+    sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith [pi_pos])
   exact deviation_lt (by positivity) (by linarith [pi_pos]) hlt
     (by nlinarith [Real.sqrt_nonneg (bravais2 n x)]) h2
 
