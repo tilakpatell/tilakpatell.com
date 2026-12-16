@@ -322,7 +322,7 @@ const THEN = PLACES.filter((p) => !ADDED.has(p.id));
 // the fixture's lanes for ship k, those laid by a place that has moved since moved with it
 // (rows retaken, each because the place that laid it changed more than its place: ship 7's departure from the
 // Cradle, 2026-12-16, which reaches past the cloud's edge, and the cloud grew from 6,000 to 54,500 at its true size)
-const RETAKEN = { 7: { depart: JSON.parse("[[-113969.94397253009,171.0301837336878,289574.0034184663],[-114234.43116105045,165.61811505333432,289618.470654967],[-114498.91834957081,165.61811505333432,289662.93789146765]]\n    379|     if (process.env.LANES_RETAKE) console.log('RETAKE', JSON.stringify\u2026") } }; // (no -0 in it: readSign, below, is not needed)
+const RETAKEN = { 7: { depart: [[-113969.94397253009, 171.0301837336878, 289574.0034184663], [-114234.43116105045, 165.61811505333432, 289618.470654967], [-114498.91834957081, 165.61811505333432, 289662.93789146765]] } };
 const moved = (want) =>
   want.map((lanes, k) => {
     const docks = THEN.filter(dockable);
