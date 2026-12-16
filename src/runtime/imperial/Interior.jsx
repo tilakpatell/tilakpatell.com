@@ -20,7 +20,10 @@ const names = {
   control: 'Flight control',
 };
 // the stations' views are reached from their stations, not from the rooms' row
-const all = { ...names, ...STATION_NAMES };
+const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
+// what the one prompt says: a station's verb, a ride to a deck from the lift's panel, a fighter boarded, a door
+const DECK_NAMES = { command: 'command deck', battery: 'battery deck', flight: 'flight deck' };
+const verbOf = (door) => STATION_VERBS[door] ?? (door.startsWith('ride:') ? 'Ride to the ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
 const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
@@ -31,7 +34,7 @@ const HINTS = {
 // the address keeps the old boxed rows, for setting the two side by side
 const hudLook = () => (typeof window !== 'undefined' && /[?&]hud=boxed\b/.test(window.location.hash + window.location.search) ? 'boxed' : 'thin');
 
-export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false, onFighterHit }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -43,7 +46,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   const outside = ui.room === 'exterior';
   const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
@@ -130,7 +133,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </div>
           )}
           {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
-          {ui.door && !ui.busy && <Prompt touch={touch} verb={STATION_VERBS[ui.door] ?? (ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[ui.door].toLowerCase())} onClick={() => view.current?.enter()} />}
+          {ui.door && !ui.busy && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
         </>}
       >
         {ui.room === 'deck' && !ui.busy && (
