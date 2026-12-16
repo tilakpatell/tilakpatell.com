@@ -13,7 +13,7 @@ import {standVisibility} from './stand.js'
 import {terrainPatch,terrainHeight,createTerrainTexture,inlandWater} from './terrain.js'
 import {elevated} from './elevate.js'
 import {eachCell} from './cells.js'
-import {coverSampler,coverWeights,coverGrowth} from './cover.js'
+import {coverSampler,coverWeights,coverGrowth,coverMaterials,coverWorldRule} from './cover.js'
 import {surfaceLight} from './photometry.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
@@ -240,6 +240,26 @@ export function swardCover(tufts,inner,outer){
  for(const [x,z,r] of tufts){const d=Math.hypot(x,z);if(d>=inner&&d<outer)area+=Math.PI*r*r}
  return Math.min(1,area/(Math.PI*(outer*outer-inner*inner)))
 }
+// Elevation 'plants', light in shade. SHADE_SKY: the share of the open sky's
+// light that still reaches a surface the canopy shades from the star (a
+// closed broadleaf canopy passes 5 to 10 % of the sun but most of the sky's
+// diffuse light arrives from the sides and through gaps; with the leaves'
+// own scattered light, about two thirds of the open value under a wood's
+// edge, which is where a walker's eye mostly is).
+export const SHADE_SKY=.66
+// LEAF_THROUGH: sky light a thin leaf passes to its underside, per unit of
+// the leaf's own reflectance: the sky's ambient radiance for a white
+// surface in this scene (HemisphereLight 1.53 x its colour 0.6, over pi:
+// 0.29) times a leaf's transmittance over its reflectance in red, green and
+// blue (about 0.5, 1.2, 0.7: Gates et al. 1965, Applied Optics 4, 11).
+export const LEAF_THROUGH=[.29*.5,.29*1.2,.29*.7]
+// The light on a surface in full shade as a share of the same surface in
+// the open under the sky alone, at a shadow factor (0.31 where the star is
+// fully hidden) and a wetness: the baseline's, and with 'plants'.
+export function shadeShare(factor,wet=0,plants=true){
+ const dim=factor+(1-factor)*wet*.65
+ return dim+(plants?(1-dim)*SHADE_SKY:0)
+}
 // Skip the heavy instanced pass on open ocean. Within sight of a forested
 // shore, keep the distant stands independent of the habitat under the eye.
 const shoreUp=new V(),shoreEast=new V(),shoreNorth=new V(),shorePoint=new V()
@@ -358,7 +378,12 @@ export function createGrove(texture){
      float upness=groveNormal.y;
      float deposit=frost*smoothstep(.21,.78,upness+.14*sin(dot(vGrove.xz,vec2(6.1,5.7))));
      outgoingLight=mix(outgoingLight*(1.-.22*wet),vec3(.43,.52,.62)*min(1.,.018+length(outgoingLight)*6.),deposit*.87);
-     outgoingLight*=mix(factor,1.,wet*.65);
+     outgoingLight*=mix(factor,1.,wet*.65);${elevated('plants')?`
+     // Elevation 'plants': what shades a leaf or a trunk from the star does
+     // not put out the sky. The line above dims the sky's light with the
+     // star's; this gives back the share of it a canopy lets through, so
+     // bark and needles in shade stay a dark colour and never go to black.
+     outgoingLight+=reflectedLight.indirectDiffuse*(1.-mix(factor,1.,wet*.65))*${SHADE_SKY.toFixed(2)};`:``}
      ${bark||solid||key==='litter'?'':`
       // Leaf transmission is strongest when viewing the star through
       // a backlit blade. The shadow map attenuates this lobe as well.
@@ -372,7 +397,7 @@ export function createGrove(texture){
       // through to their undersides, strongest looking up into a crown, so a
       // canopy against an overcast sky reads green-grey and never black.
       float skyBehind=clamp(-toEye.y,0.,1.);
-      outgoingLight+=diffuseColor.rgb*vec3(.55,.72,.42)*daylight*(.35+1.1*skyBehind)*(1.-.4*through);`:''}
+      outgoingLight+=diffuseColor.rgb*vec3(${LEAF_THROUGH.map(c=>c.toFixed(3))})*daylight*(.35+.65*skyBehind)*(1.-.4*through);`:''}
      `}
      ${key==='glow'?`
      float phase=tick*1.38+vGrove.y*1.7;
@@ -498,6 +523,18 @@ export function createGrove(texture){
  // can stand. Answers are kept per planted cell, which never moves.
  const coverOn=elevated('cover')
  const fields=coverOn?coverSampler(createTerrainTexture(T).image.data):null
+ // Plants stand where the ground drawn lets them: by the world's own rule table where it has one
+ // (cover.js's coverMaterials), read once a world; a block that is refused draws Astra's own, as in render.js.
+ const worldRules=new WeakMap()
+ function worldRule(o){
+  if(!o.materials)return undefined
+  let rule=worldRules.get(o.materials)
+  if(!rule){
+   try{rule=coverWorldRule(coverMaterials(o.materials))}catch{rule=coverWorldRule(null)}
+   worldRules.set(o.materials,rule)
+  }
+  return rule
+ }
  const standing=new Map()
  let standingSite=''
  function prepare(gl,v){
@@ -630,7 +667,7 @@ export function createGrove(texture){
     const bank=inlandWater({obj:v.obj,eye:n})?.edge??4
     const water=bank<.24?bank*.041*relief*R:flatLand?40:y+shore
     const [n0,n1,n2]=fields.jitter(u+x*scale,w+z*scale)
-    g=coverGrowth(coverWeights(v.obj.k,{s,z:zr,shore:water,wet:1-clamp01((water-.5)/2.7),wood:fields.wood(c,zr),moisture:c.moisture,warmth:c.warmth},4,n0,n1,n2))
+    g=coverGrowth(coverWeights(v.obj.k,{s,z:zr,shore:water,wet:1-clamp01((water-.5)/2.7),wood:fields.wood(c,zr),moisture:c.moisture,warmth:c.warmth},4,n0,n1,n2,worldRule(v.obj)))
     standing.set(key,g)
     return g
    }

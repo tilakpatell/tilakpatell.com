@@ -72,7 +72,18 @@ const MC80_PANEL = [{ slot: 'color', name: 'gameplay/vehicles/capital/mc80/mc80_
 // never show, so it wears the plates). `_source`: extract/models.jsonl's textures of
 // venatorstardestroyer_hull_01_mesh, and the masters looked at.
 const VENATOR_PANEL = [{ slot: 'color', name: 'gameplay/vehicles/capital/venatorclass_stardestroyer/textures/t_venatorstardestroyer_paneltile_01_breakup_02_rgba' }];
+// The Arquitens and the Lucrehulk bind theirs the same way (2026-12-15: their
+// hull materials carry no colour, 30% and 33% of their fleet cuts' triangles,
+// so the max writer refused them): each hull's graph names its combine atlas,
+// its panel normal and two breakup maps, and the colour is breakup_02, as on
+// the Venator and the MC80. `_source`: extract/models.jsonl's textures of
+// imperialcruiser_hull_01_mesh and lucrehulkclass_droidbattleship_mainhull_01..07_mesh,
+// and the masters under library/masters/ (2,048 and up).
+const ARQUITENS_PANEL = [{ slot: 'color', name: 'gameplay/vehicles/capital/imperialcruiser/t_imperialcruiser_paneltile_breakup_02_rgba' }];
+const LUCREHULK_PANEL = [{ slot: 'color', name: 'gameplay/vehicles/capital/lucrehulkclass_droidbattleship/texture/t_lucrehulkclass_droidbattleship_paneltile_breakup_02_rgba' }];
 export const GRAPH_MAPS = {
+  arquitens: { M_ImperialCruiser_PanelTile_01: ARQUITENS_PANEL, M_ImperialCruiser_PanelTile_01_lods: ARQUITENS_PANEL },
+  lucrehulk: { M_LucrehulkClass_DroidBattleShip_MainHull_01: LUCREHULK_PANEL, M_LucrehulkClass_DroidBattleShip_MainHull_01_lods: LUCREHULK_PANEL },
   mc80: { MC_80_Met: MC80_PANEL, MC_80_Met_lods: MC80_PANEL, MC_80_light_Met: MC80_PANEL },
   venator: { M_VenatorStarDestroyer_Hull_01: VENATOR_PANEL, M_VenatorStarDestroyer_Hull_01_lods: VENATOR_PANEL, M_VenatorStarDestroyer_ControlTower_01: VENATOR_PANEL, M_VenatorStarDestroyer_ControlTower_01_lods: VENATOR_PANEL, red: VENATOR_PANEL },
 };

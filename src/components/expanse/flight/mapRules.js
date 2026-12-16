@@ -16,6 +16,7 @@
 //   markersOf({ spec, waypoint, pilots, built, occurrences }) → [{ kind, id, at, label, icon? }]
 //   cellAddress(x, z) → 'cx,cz', the shared world's cell
 
+import { hostedMapColour } from '../../../lib/land/flight/hostedMap';
 import { MAP_DEPTH, rasterKey } from '../../../lib/land/flight/mapRaster';
 import { sizeAt } from '../../../lib/land/flight/quadtree';
 import { MINIMAP, far } from '../../../runtime/hud';
@@ -91,6 +92,7 @@ const WATER = { sea: '#3f7f9a', lake: '#4a7d8a', swamp: '#56603c', lava: '#e0521
 // base and lighter over it; under the planet's water, the water's, darker
 // the deeper it is
 export function biomeRgb(spec, index, height) {
+  if (spec.hosted) return hostedMapColour(spec, height).rgb;
   const w = spec.water;
   if (w && WATER[w.kind] && height < w.level) return mix(mix(rgb(WATER[w.kind]), rgb(spec.palette.accent), 0.15), [0, 0, 0], Math.min(0.45, (w.level - height) / 120));
   const c = tintsOf(spec)[index] ?? tintsOf(spec)[0];

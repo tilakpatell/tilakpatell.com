@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PARK_GAP } from '../ship';
-import { KINDS, THING_KINDS, UNIVERSE, companionAt, companionsOf, fullSector, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
+import { KINDS, THING_KINDS, UNIVERSE, companionAt, companionsOf, fullSector, gargantuanSectors, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
 import { placeReach } from './cards';
 import { resolvePlace } from './resolve';
 import { parkDistance, parkPlace } from './park';
@@ -23,7 +23,7 @@ describe('what’s round the ship', () => {
   it('lists every star within the far plane, nearest first, and stops at its cap', () => {
     const cam = [s.systems[5].at[0] + s.systems[5].reach + 500, s.systems[5].at[1], s.systems[5].at[2]]; // (in system 5's span + inside)
     const rows = placesAround(sectors, cam, 0, all);
-    const want = [...sectors.values()].flatMap((x) => x.systems).filter((x) => len(x.at, cam) - x.star.size * 2 <= AROUND.far).map((x) => x.id);
+    const want = [...sectors.values()].flatMap((x) => x.systems).filter((x) => len(x.at, cam) - placeReach('system', x) <= AROUND.far).map((x) => x.id);
     expect(rows.filter((r) => r.place === 'system').map((r) => r.id).sort()).toEqual(want.sort());
     for (let i = 1; i < rows.length; i++) expect(rows[i].dist).toBeGreaterThanOrEqual(rows[i - 1].dist);
     // (the cap keeps the nearest by distance from the middle, as the disc layer does; every body of a
@@ -231,23 +231,16 @@ describe('a system’s companions', () => {
 
 describe('a gargantuan', () => {
   it('is listed and picked from 100,000 off, outside the cap', () => {
-    const home = [];
-    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) home.push([x, y, z]);
-    const gs = home.map((c) => fullSector(UNIVERSE, ...c, { lattice: false })).flatMap((x) => x.extras.gargantuan);
+    // The camera's own sector fills the cap. Load the giant's sector too.
+    const home = gargantuanSectors(UNIVERSE, [0, 0, 0], { ring: 1, n: 27 });
+    const giants = home.map((c) => fullSector(UNIVERSE, ...c));
+    const gs = giants.flatMap((x) => x.extras.gargantuan);
     expect(gs).toHaveLength(1);
     const g = gs[0];
     const dir = g.at.map((v) => -v / Math.hypot(...g.at));
     const cam = g.at.map((v, k) => v + dir[k] * 100000);
-    const cube = (p) => p.map((v) => Math.floor(v / 120000 + 0.5));
-    const keys = new Map();
-    for (const c of [cube(cam), cube(g.at)])
-      for (let x = -1; x <= 1; x++)
-        for (let y = -1; y <= 1; y++)
-          for (let z = -1; z <= 1; z++) {
-            const k = [c[0] + x, c[1] + y, c[2] + z];
-            if (!keys.has(String(k))) keys.set(String(k), k);
-          }
-    const near = new Map([...keys.values()].map((k) => fullSector(UNIVERSE, ...k)).map((x) => [x.id, x]));
+    const cube = cam.map((v) => Math.floor(v / 120000 + 0.5));
+    const near = new Map([fullSector(UNIVERSE, ...cube), ...giants].map((x) => [x.id, x]));
     const rows = placesAround(near, cam, 0, AROUND);
     expect(rows.some((r) => r.id === g.id)).toBe(true);
     const capped = rows.filter((r) => !(r.place === 'extra' && lookOf(r.src.row.kind).disc === 0));

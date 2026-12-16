@@ -35,6 +35,7 @@ describe('reading a credit', () => {
     expect(covers(credit, 'public/models/c137/rm/fart.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/fart.lo.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/lod/fart.glb')).toBe(true);
+    expect(covers(credit, 'public/models/c137/rm/lod/hq/fart.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/fart.lod1.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/fart.far.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/farter.glb')).toBe(false);

@@ -167,6 +167,8 @@ try {
     const without = await page.screenshot({ type: 'png', timeout: 300000 });
     await hull(true);
     await sharp(withHull).jpeg({ quality: 90 }).toFile(join(out, `star-destroyer-${name}-${quality}.jpg`));
+    // (one view with the hull hidden too: what is left on the frame there is not the hull's own, a mark or a part of the scene's)
+    if (name === 'sun') await sharp(without).jpeg({ quality: 90 }).toFile(join(out, `star-destroyer-${name}-${quality}-hull-hidden.jpg`));
     const [a, b] = await Promise.all([withHull, without].map((p) => sharp(p).removeAlpha().raw().toBuffer()));
     const s = hullStats(a, b);
     report.views[name] = s;
