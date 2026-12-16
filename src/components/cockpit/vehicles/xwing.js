@@ -33,8 +33,13 @@ import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts
 import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
 import { ARTOO, GAME_ARTOO, droid, rearDeck } from './xwingDroid';
 import { loadGLTF } from '../../../lib/three/gltfCache';
+import { lipOf, loadPart, pointsOf, seatFit } from '../parts';
 
 const EYE = [0, 1.02, 0.18];
+// where the built seat's pan meets its front edge ([y, z], round ./xwingSeat.js's HIPS), and the most a seat may be
+// across between the side consoles: a real seat is fitted to these (../parts.js)
+const SEAT_LIP = [0.36, 0.01];
+const SEAT_WIDE = 0.62;
 const PILOT = 'rebelpilot'; // (lib/cast/bodies.js: the game's X-wing pilot, in the orange flight suit Luke flies in at Yavin)
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const SUN_HALO = 0.08; // the halo round the sun, at its fullest
@@ -432,6 +437,19 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // the seat, its harness (./xwingSeat.js) and its rails
   const seatP = seatParts(mats);
   inside.add(seatP.group);
+  // (a real seat in its place once it has come: a scanned Martin-Baker Mk V, ../parts.js, its lip where the built
+  // pan's is, at its true size narrowed only to the cockpit's width; the built one's meshes then hidden, the group
+  // kept so it still settles to the pilot's hips)
+  loadPart('seat', level?.id ?? 'high')
+    .then((real) => {
+      const box = new THREE.Box3().setFromObject(real);
+      const fit = seatFit({ lip: lipOf(pointsOf(real)), width: box.max.x - box.min.x }, { at: SEAT_LIP, wide: SEAT_WIDE });
+      real.scale.setScalar(fit.scale);
+      real.position.set(...fit.position);
+      for (const m of [...seatP.group.children]) m.visible = false;
+      seatP.group.add(real);
+    })
+    .catch(() => {});
   // the ship's droid, in its socket behind you, seen when you look round
   // (the game's astromech; the site's r2d2.glb where his file won't come)
   const astro = droid(mats, { model: loadGLTF(GAME_ARTOO).catch(() => loadGLTF(ARTOO)) });
