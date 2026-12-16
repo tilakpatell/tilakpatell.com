@@ -83,7 +83,10 @@ describe('Astra’s sourced plants', () => {
     expect(table).toContain('creativecommons.org/licenses/by/4.0');
     // and in the site's own list, which the credits page and CREDITS.md are made from
     const site = JSON.parse(readFileSync('src/data/modelCredits.json', 'utf8'));
-    for (const [key, entry] of Object.entries(modelCredits())) expect(site[key], key).toEqual(entry);
+    // (all of them once a stand draws them, none before: that list holds only what a page draws and credits)
+    const listed = Object.keys(modelCredits()).filter((key) => site[key]);
+    expect([0, Object.keys(modelCredits()).length]).toContain(listed.length);
+    for (const key of listed) expect(site[key], key).toEqual(modelCredits()[key]);
   });
   it('holds what the index says it packed', () => {
     for (const [kind, s] of Object.entries(SPECIES)) {

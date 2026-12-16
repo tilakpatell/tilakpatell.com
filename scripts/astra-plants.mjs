@@ -5,8 +5,9 @@
 //
 //   node scripts/astra-plants.mjs list
 //   node scripts/astra-plants.mjs pack [species …] [--keep-raw]     (needs the Sketchfab token the environment injects)
-//   node scripts/astra-plants.mjs credits                           (the credit table, as docs/assets/astra-plants.md holds it;
-//                                                                    also writes the forms into src/data/modelCredits.json)
+//   node scripts/astra-plants.mjs credits [--site]                  (the credit table, as docs/assets/astra-plants.md holds it;
+//                                                                    --site also writes the forms into src/data/modelCredits.json,
+//                                                                    once a page draws them and shows their credit)
 //
 // A species is several grown forms (a model each), and a form is packed as:
 //   <form>.<level>.glb   geometry alone, meshopt-compressed, y up, metres, root at the origin,
@@ -251,7 +252,9 @@ async function main() {
   if (cmd === 'list') for (const [k, s] of Object.entries(SPECIES)) console.log(`${k}: ${s.name} (${s.latin}), ${s.forms.length} forms, ${s.author}, ${s.licence}`);
   else if (cmd === 'credits') {
     console.log(credits());
-    // and the site's own list, its entries for these forms replaced
+    // --site: and the site's own list, its entries for these forms replaced. The site's list holds only what a
+    // page draws and credits (src/data/modelCredits.test.js), so this is for the change that draws them.
+    if (!process.argv.includes('--site')) return;
     const file = join(ROOT, 'src/data/modelCredits.json');
     const all = JSON.parse(readFileSync(file, 'utf8'));
     for (const k of Object.keys(all)) if (k.startsWith('astra-plants-')) delete all[k];
