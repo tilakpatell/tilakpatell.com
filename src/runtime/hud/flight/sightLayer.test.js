@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STEPS, createFrame, hudZoom } from './frame.js';
-import { QUADS, cornerQuads, createSightLayer, markSize } from './sightLayer.js';
+import { ARC, QUADS, SIDE_INK, cornerQuads, createSightLayer, markQuads, markSize } from './sightLayer.js';
 
 const css = readFileSync(new URL('./flight.css', import.meta.url), 'utf8');
 
@@ -15,13 +15,13 @@ describe('the pick’s mark in the scene', () => {
     expect([[0, 1], [36, 1], [200, 1], [36, 2]].map(([r, u]) => markSize(r, u)).map((m) => [m.side, m.arm, m.line])).toEqual([[18, 5, 1.5], [44, 8.8, 1.5], [208, 14, 1.5], [52, 10.4, 3]]);
   });
   it('is eight quads, two arms a corner, inside the mark’s box and a line wide', () => {
-    const q = cornerQuads(44, 8.8, 1.5);
-    expect(q.length).toBe(QUADS * 12);
+    const q = cornerQuads(44, 8.8, 1.5, new Float32Array(8 * 12));
+    expect(QUADS).toBe(4 * ARC);
     const xs = [...q].filter((_, i) => i % 3 === 0);
     const ys = [...q].filter((_, i) => i % 3 === 1);
     expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([-22, 22, -22, 22]);
     // (each quad: one side an arm long, the other the line's width)
-    for (let i = 0; i < QUADS; i++) {
+    for (let i = 0; i < 8; i++) {
       const o = i * 12;
       const w = Math.abs(q[o + 3] - q[o]);
       const h = Math.abs(q[o + 10] - q[o + 1]);
@@ -80,10 +80,38 @@ describe('the pick’s mark in the scene', () => {
     const depth = -mid.applyMatrix4(camera.matrixWorldInverse).z;
     expect(+depth.toFixed(3)).toBe(+(40 - 22 * ((2 * 40 * Math.tan(Math.PI / 6)) / 900)).toFixed(3));
   });
-  it('draws a foe’s on the screen only: a friend’s, a neutral’s, one off the screen or behind stay the overlay’s', () => {
+  it('tells its side by shape as the sheet does: a friend’s corners rounded, a neutral’s four flat ticks', () => {
+    const size = markSize(36, 1);
+    const at = (kind) => {
+      const q = new Float32Array(QUADS * 12);
+      const n = markQuads(size.side, kind, size, q);
+      const pts = [];
+      for (let i = 0; i < n * 4; i++) pts.push([q[i * 3], q[i * 3 + 1]]);
+      return { n, pts, rest: [...q.slice(n * 12)].every((v) => v === 0) };
+    };
+    const h = size.side / 2;
+    const foe = at('foe');
+    expect([foe.n, foe.rest]).toEqual([8, true]);
+    // (a friend: a quarter ring a corner, every point the arc's radius from its middle, the line's width about it)
+    const friend = at('friend');
+    expect([friend.n, friend.rest]).toEqual([4 * ARC, true]);
+    const r = size.arm - size.line / 2;
+    for (const [x, y] of friend.pts) {
+      const d = Math.hypot(Math.abs(x) - (h - size.arm), Math.abs(y) - (h - size.arm));
+      expect(Math.abs(d - r)).toBeLessThanOrEqual(size.line / 2 + 1e-4);
+    }
+    // (a neutral: four ticks at the middles of the sides, none in a corner)
+    const neutral = at('neutral');
+    expect([neutral.n, neutral.rest]).toEqual([4, true]);
+    for (const [x, y] of neutral.pts) expect(Math.min(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(size.arm / 2 + size.line);
+    expect(css).toContain('--hud-friend: #6dff9a');
+    expect(css).toContain('--hud-neutral: #c9d2dc');
+    expect(SIDE_INK).toEqual({ foe: 0xffffff, friend: 0x6dff9a, neutral: 0xc9d2dc });
+  });
+  it('draws the pick on the screen only, whatever its side, in its side’s ink: one off the screen or behind stays the overlay’s', () => {
     const { layer, frame } = setUp();
-    const at = (o) => (Object.assign(frame.lock, { side: 'foe', x: 800, y: 450, z: 40, on: true }, o), layer.place(frame), [frame.layered, layer.mesh.visible]);
-    expect([at({}), at({ side: 'friend' }), at({ side: 'neutral' }), at({ x: 1700 }), at({ z: -3 }), at({ on: false })]).toEqual([[true, true], [false, false], [false, false], [false, false], [false, false], [false, false]]);
+    const at = (o) => (Object.assign(frame.lock, { side: 'foe', x: 800, y: 450, z: 40, on: true }, o), layer.place(frame), [frame.layered, layer.mesh.visible, layer.mesh.material.color.getHex()]);
+    expect([at({}), at({ side: 'friend' }), at({ side: 'neutral' }), at({ x: 1700 }), at({ z: -3 }), at({ on: false })]).toEqual([[true, true, 0xffffff], [true, true, 0x6dff9a], [true, true, 0xc9d2dc], [false, false, 0xc9d2dc], [false, false, 0xc9d2dc], [false, false, 0xc9d2dc]]); // (hidden: its ink left as it was)
   });
   it('rewrites its corners only when the mark’s size changes, and grows with the HUD’s scale', () => {
     let zoom = 1;
