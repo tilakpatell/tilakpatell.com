@@ -21,7 +21,7 @@ Over the whole approach (12 radii to 0.3, 100 frames, 3.6 % a frame) the step co
 
 The other thing that changes the count is the pace: `lib/three/pace.js` moves the quality step a level at a time, and each level took an eighth of the near steps away in one frame (`budget.js`’s `nebulaAtStep`), the same re-slicing. On High and Ultra the pace keeps its sharpness but still walks the levels, so this one is on every tier.
 
-Not yet ruled out: the painting’s crossfade (1.5 to 3 radii, `rules.js`’s `paintAt`). The coarse run went through it at 3.6 % a frame, where the filaments’ own motion swamps the count; its own window is measured below. The gain is smooth by its formula (`adaptGain`); the slot’s share follows the count, so it stepped with it and is smooth with it now.
+Ruled out by its own window (below): the painting’s crossfade (1.5 to 3 radii, `rules.js`’s `paintAt`), as even as the windows round it. The gain is smooth by its formula (`adaptGain`). The slot’s share followed the count, so it stepped with it; it is one size now.
 
 ## The fix
 
@@ -34,3 +34,20 @@ What is left changing the count is the pace (`lib/three/pace.js`, a level at a t
 Tested: `nebula/index.test.js`, “keeps a slotted cloud’s steps and its slot’s size as the eye comes in from 12 radii to its heart” (every level), and the slot’s target the same size at four radii as at one.
 
 ## After
+
+The same windows on the branch (`claude/deep-space-9j-nebula-sheet`), the same camera, Low, the quality step held at 0. Reversals a frame (of 129,600 pixels), over the 78 frames between the first and the last:
+
+| window | | median | 95th percentile | the worst frame |
+| --- | --- | --- | --- | --- |
+| 6 to 4 radii | `main` | 230 | 504 | 846 |
+| | branch | 196 | 291 | 409 |
+| 3 to 1.5 radii (the painting’s crossfade) | branch | 1,870 | 2,757 | 2,928 |
+| 1.5 to 0.9 radii (the detail fade) | `main` | 2,401 | 7,797 | 18,726 |
+| | branch | 1,576 | 2,809 | 4,131 |
+
+No spike is left: the worst frame in each window is within 1.5 times its 95th percentile, where on `main` it was 1.7 and 2.4 times. The crossfade’s window is as even (2,928 against 2,757), so the crossfade is not a cause. What is left is the gas’s own fine grain moving under a pixel as the eye comes in, highest through the detail fade, where the finer noise is mixed in and every filament is near.
+
+The strips and the heat maps (each pixel that reversed, in red) are on `claude/pictures-deep-space`, `pictures/flicker/`.
+
+Measured: the Veil on Low only, in software GL. The rule (one count, one slot size, from 12 radii in) is the same for every cloud and every level and is held so by the test; the Cradle, the spirals and the other levels are not filmed here.
+

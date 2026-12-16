@@ -146,7 +146,7 @@ try {
           const size = ionised ? 1 - THREE.MathUtils.smoothstep(dist / r, R.MID_IN, R.MID_OUT) : 0;
           const slotted = detail > 0 || size > 0;
           const minimum = THREE.MathUtils.lerp(paced.farSteps, R.midSteps(paced, slotted), size);
-          const steps = Math.max(R.stepsAt(detail, paced), Math.round(minimum));
+          const steps = slotted ? paced.nearSteps : Math.max(R.stepsAt(detail, paced), Math.round(minimum)); // (index.js: a slotted cloud at its near steps)
           return { k: kk, step: lvl, detail, steps, share: R.slotShare(paced, steps), paint: R.paintAt(dist, r), gain: R.adaptGain(R.skyShare(dist, r)), inside: g.userData.inside()?.id ?? null };
         },
         [c.at, c.r, k, c.form === 'vortex' || c.form === 'rift', hold, i === 0],
