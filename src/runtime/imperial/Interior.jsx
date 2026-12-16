@@ -19,7 +19,7 @@ const names = {
 };
 // the stations' views are reached from their stations, not from the rooms' row
 const all = { ...names, ...STATION_NAMES };
-const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
+const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
@@ -84,6 +84,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
               <TouchButton size={64} aria-label="Engines ahead" onPress={() => view.current?.press('KeyW', true)} onRelease={() => view.current?.press('KeyW', false)}>Ahead</TouchButton>
               <TouchButton size={64} aria-label="Engines astern" onPress={() => view.current?.press('KeyS', true)} onRelease={() => view.current?.press('KeyS', false)}>Astern</TouchButton>
               <TouchButton size={52} aria-label="Next target" onPress={() => view.current?.target()}>Target</TouchButton>
+              <TouchButton size={52} aria-label="Next gun of the target" onPress={() => view.current?.part()}>Gun</TouchButton>
             </div>
           )}
           {ui.room === 'battery' && touch && (

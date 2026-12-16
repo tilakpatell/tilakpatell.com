@@ -21,7 +21,7 @@
 //     on, taken out of flight and their hits taken: { type: 'struck', system, at, kind, shield }
 //   outWords(ship) → what is knocked out, in a line ('' when nothing is)
 
-import { BOLTS, gunAt } from './battle';
+import { BOLTS, gunAt, gunWorks } from './battle';
 import { effectsOf } from '../../../lib/capital/systems';
 import { fromShip } from './space';
 
@@ -79,11 +79,11 @@ export function takeHit(watch, system, kind) {
 
 export const sensorReach = (ship) => SENSORS * effectsOf(ship.systems).sensors;
 
-// the index of one of the foe's guns on the side nearest a point: its nearest NEAR guns taken in turn
+// the index of one of the foe's working guns on the side nearest a point: its nearest NEAR taken in turn (−1: none works)
 export const NEAR = 4;
 export function nearGun(foe, to, turn = 0) {
-  const order = foe.guns.map((_, i) => i).sort((a, b) => dist(gunAt(foe, a), to) - dist(gunAt(foe, b), to));
-  return order[turn % Math.min(NEAR, order.length)];
+  const order = foe.guns.map((_, i) => i).filter((i) => gunWorks(foe, i)).sort((a, b) => dist(gunAt(foe, a), to) - dist(gunAt(foe, b), to));
+  return order.length ? order[turn % Math.min(NEAR, order.length)] : -1;
 }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -111,7 +111,10 @@ export function enemyFire(watch, fight, cursor, slice = 2) {
     const kind = foe.small ? 'fighter' : 'heavy';
     const to = fromShip(watch.pose, mounts[aim].at);
     // from one of its own guns where its model has them: of those on the side that faces the ship, in turn
-    const from = foe.guns?.length ? gunAt(foe, nearGun(foe, watch.pose.at, foe.shot++)) : foe.at;
+    // (a ship with guns of its own and every one knocked out has nothing left to fire)
+    const gun = foe.guns?.length ? nearGun(foe, watch.pose.at, foe.shot++) : null;
+    if (gun === -1) continue;
+    const from = gun == null ? foe.at : gunAt(foe, gun);
     const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const len = Math.hypot(d[0], d[1], d[2]) || 1;
     foe.next = fight.battle.time + (foe.small ? FIGHTER_RELOAD : FOE_RELOAD);

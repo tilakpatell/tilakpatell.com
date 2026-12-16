@@ -18,6 +18,8 @@
 //     with `model` (the hull lane's root) too, the hull's eight turrets are turned, recoiled and fired
 //     from (./turretsAim.js), and each new mark of scarsOf is burnt into the plating by the hull
 //     lane's scar (lib/three/hullSurface.js)
+//     a foe whose model has its own turrets (loadFoe's userData.turrets) has each turned toward the ship
+//     at FOE_SLEW, and darkened once that gun is knocked out (battle.js's gunHealth)
 //   FIRE_EVERY: seconds between a burning system's bursts
 
 import * as T from 'three';
@@ -47,6 +49,9 @@ export const BOLT_LOOK = Object.freeze({
 export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' ? own : (bolt.side ?? enemy));
 export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLOUR[side] ?? SIDE_COLOUR.empire);
 export const FIRE_EVERY = 0.7;
+// radians a second a foe's own turret turns at
+export const FOE_SLEW = 0.5;
+const TAU = Math.PI * 2;
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
 export function boltLights(bolts, cap = 12, sides = undefined) {
@@ -104,7 +109,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   const shellGeo = new T.SphereGeometry(1, 48, 32);
   const drawn = new Map(); // foe id → { root, shell, hits, at }
   const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28 }) : null;
-  const at = new T.Vector3(), out = new T.Vector3();
+  const at = new T.Vector3(), out = new T.Vector3(), aimAt = new T.Vector3(), local = new T.Vector3();
   let burn = 0;
   // the hull's own turrets worked, and its standing damage burnt into its plating (the hull lane's scar)
   const turrets = model && watch ? createTurretsAim({ model, watch, fight }) : null;
@@ -137,6 +142,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           if (o.isMesh) o.castShadow = o.receiveShadow = true;
         });
         root.add(model);
+        row.turrets = model.userData.turrets ?? [];
       },
       () => {},
     );
@@ -161,8 +167,39 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
         way.fromArray(fr.velocity);
         if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position));
       }
+      // a foe's own turrets, where its model has them: each turned toward the ship it fires on, and gone dark once knocked out
+      if (watch) {
+        aimAt.fromArray(watch.pose.at);
+        for (const row of drawn.values()) {
+          if (!row.turrets?.length) continue;
+          for (const t of row.turrets) {
+            const alive = !row.foe.gunHealth || t.gun < 0 || row.foe.gunHealth[t.gun] > 0;
+            if (!alive) {
+              if (!t.dark) {
+                // (its own copy of the material, so its neighbours keep their light)
+                const mesh = t.pivot.children[0];
+                mesh.material = mesh.material.clone();
+                mesh.material.color.multiplyScalar(0.18);
+                if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                t.dark = true;
+              }
+              continue;
+            }
+            // (the way to the ship in the mount's own frame, whose y is the foe's up)
+            t.mount.worldToLocal(local.copy(aimAt));
+            const want = Math.atan2(local.x, local.z) - Math.atan2(t.rest[0], t.rest[2]);
+            const off = ((((want - t.pivot.rotation.y + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+            t.pivot.rotation.y += Math.sign(off) * Math.min(Math.abs(off), FOE_SLEW * dt);
+          }
+        }
+      }
       for (const e of fight.drain()) {
         const look = BOLT_LOOK[e.kind];
+        if (e.type === 'part') {
+          // a hit on one of its guns: on the shield while that stands, on the gun itself after, and a larger burst as it goes
+          blasts.burst(way.fromArray(e.at), look.blast * (e.out ? 2.2 : e.shield ? 0.5 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
+          continue;
+        }
         if (e.type === 'struck') {
           if (marks) {
             // on the plating where it landed, facing out from the ship's middle
