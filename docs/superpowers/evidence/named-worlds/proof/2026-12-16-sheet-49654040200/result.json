@@ -1,0 +1,99 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T08:40:22.911Z",
+ "minutes": 1.5,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49654040200",
+ "commit": "edabee3fbf229cf64ff528080272484a10d15151",
+ "plan": {
+  "ref": "claude/tatooine-dressing",
+  "proof": "sheet",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [
+   "/fly/tatooine"
+  ],
+  "evidence": "named-worlds",
+  "pr": true
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 2087
+ },
+ "browser": "159.0.4402.55",
+ "rows": [
+  {
+   "route": "/fly/tatooine",
+   "level": "ultra",
+   "name": "fly-tatooine.as-opened.ultra",
+   "loadS": 15.5,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "landed": "/fly/tatooine",
+   "drawn": [
+    5760,
+    3240
+   ],
+   "evidenceBytes": 51918,
+   "blank": false,
+   "contextLost": 0
+  },
+  {
+   "route": "/fly/tatooine",
+   "level": "low",
+   "name": "fly-tatooine.as-opened.low",
+   "loadS": 16.1,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "landed": "/fly/tatooine",
+   "drawn": [
+    3840,
+    2160
+   ],
+   "evidenceBytes": 42402,
+   "blank": false,
+   "contextLost": 0
+  }
+ ],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": null,
+   "where": "the probe"
+  },
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": "nvidia blackwell",
+   "where": "/fly/tatooine ultra"
+  },
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": "nvidia blackwell",
+   "where": "/fly/tatooine low"
+  }
+ ],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 2087,
+  "vramFreeStartMb": 30520,
+  "vramPeakMb": 5465,
+  "hostFreeMinMb": 108525,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 5611,
+  "adapterSharedPeakMb": 229,
+  "browserDedicatedPeakMb": 3614,
+  "browserSharedPeakMb": 138,
+  "vramAddedMb": 3378,
+  "hostUsedMb": 85580
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
