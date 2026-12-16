@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DETAIL, FAR, SHADOW, stationMeshes } from './stationMeshes';
+import { DETAIL, FAR, FINE_READ, SHADOW, stationMeshes } from './stationMeshes';
 import { GRIME, HullMaterial } from '../../../lib/three/hull/materials';
 
 // (the hull's materials without their maps: a slot each)
@@ -40,6 +40,10 @@ describe('a planned station’s meshes', () => {
     expect(await grimeOf('st-sw-mining')).toBe(GRIME.sw);
     expect(await grimeOf('st-own-mining')).toBe(GRIME.own);
     expect(await grimeOf('st-rm-mining')).toBe(GRIME.rm);
+    // (and read again finer close to, not in the far cut, where no eye is near)
+    const fineOf = async (far) => (await stationMeshes('st-sw-mining', { level: 'low', far, max: 1, materials: hull })).meshes.find((m) => m.name.endsWith(':plating')).material.fine;
+    expect(await fineOf(false)).toBe(FINE_READ);
+    expect(await fineOf(true)).toBe(0);
   });
 
   it('is the same station lighter at each level down, and lighter still far off', async () => {
