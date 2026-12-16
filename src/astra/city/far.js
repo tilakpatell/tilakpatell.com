@@ -8,6 +8,7 @@
 // planet's surface needs from orbit: the city's tone by day (cfTone) and its
 // light by night (cfLights). WebGL2 (GLSL ES 3.00); needs glsl.js's ctMix.
 import { CAPITAL_FALLOFF, CAPITAL_REACH, HUB_REACH, HUB_SHARE, KINDS, LAWS, kindByValue } from './districts.js';
+import { PLATE_SLOPE } from './ground.js';
 import { JITTER } from './lattice.js';
 
 const f = (x) => (Number.isInteger(x) ? `${x}.` : `${x}`);
@@ -16,6 +17,8 @@ const K = Object.fromEntries(KINDS.map((k, n) => [k, n]));
 const TONE = KINDS.map((k) => LAWS[k].tone);
 const MEDIAN = KINDS.map((k) => (LAWS[k].built ? LAWS[k].median : 0));
 const HOMES = KINDS.map((k) => (LAWS[k].homes ? 1 : 0));
+const SLOPES = KINDS.map((k) => PLATE_SLOPE[k]);
+const BUILT = KINDS.map((k) => (LAWS[k].built ? 1 : 0));
 
 // What a district is on average when it is under a pixel: kindByValue averaged
 // over its hash, for each band of the land's value its thresholds cut (to 0.02,
@@ -115,7 +118,7 @@ vec3 cfWander(vec3 d) {
 // A district: its kind's place in KINDS, its value, its id as 0..1, its centre
 // and its axes, and the kind of what the direction is on (-1 a district, else
 // 1 a hub's basin, 2 a trench) with how far into it (metres).
-struct CfDistrict { int kind; float value, id, on, into, edge; uint hid; vec3 centre, e1, e2; };
+struct CfDistrict { int kind; float value, id, on, into, edge, depth; uint hid; vec3 centre, e1, e2; };
 CfDistrict cfDistrict(vec3 d) {
   CfDistrict r; float nd = uCfNs * 32.;
   vec3 ft = cfFace(cfWander(d), nd); int face = int(ft.x); float i = min(nd - 1., floor(ft.y)), j = min(nd - 1., floor(ft.z));
@@ -135,7 +138,7 @@ CfDistrict cfDistrict(vec3 d) {
   else if (v > .5) kind = h < .015 ? ${K.park} : h < .1 ? ${K.port} : h < .6 ? ${K.high} : ${K.mid};
   else if (v > .3) kind = h < .015 ? ${K.park} : h < .18 ? ${K.works} : h < .3 ? ${K.heat} : h < .64 ? ${K.mid} : ${K.old};
   else kind = h < .3 ? ${K.works} : h < .55 ? ${K.old} : ${K.low};
-  r.kind = kind; r.on = -1.; r.into = 0.;
+  r.kind = kind; r.on = -1.; r.into = 0.; r.depth = 0.;
   // A hub's basin or a trench takes the ground first, as cityAt has it.
   ivec3 c[4]; cfCorners(d, c);
   CfHub hubs[4];
@@ -150,9 +153,23 @@ CfDistrict cfDistrict(vec3 d) {
     float half_ = 250. + 750. * float(eh >> 8) / 16777216.;
     vec3 n = cross(a.dir, b.dir);
     float off = abs(asin(dot(d, n) / length(n))) * uCfRadius, span = cfAngle(a.dir, b.dir);
-    if (off < half_ && cfAngle(d, a.dir) <= span && cfAngle(d, b.dir) <= span) { r.on = 2.; r.into = half_ - off; return r; }
+    if (off < half_ && cfAngle(d, a.dir) <= span && cfAngle(d, b.dir) <= span) { r.on = 2.; r.into = half_ - off; r.depth = 150. + 350. * float(eh & 255u) / 255.; return r; }
   }
   return r;
+}
+
+// ground.js's districtOf, for the ground under a city (the terrain lane's
+// cityGround): the district's id, how much of it is built, its kind's place in
+// KINDS, its centre, the steepest its plates may lean, what the direction is on
+// (-1 a district, 1 a hub's basin, 2 a trench) and the trench's depth.
+const float CF_SLOPE[${SLOPES.length}] = float[](${SLOPES.map(f).join(', ')});
+const float CF_BUILT[${BUILT.length}] = float[](${BUILT.map(f).join(', ')});
+struct CfGround { uint id; float built; int kind; vec3 centre; float plateSlopeMax, on, depth; };
+CfGround cfDistrictOf(vec3 d) {
+  CfDistrict r = cfDistrict(d);
+  CfGround o; o.id = r.hid; o.built = CF_BUILT[r.kind]; o.kind = r.kind; o.centre = r.centre;
+  o.plateSlopeMax = CF_SLOPE[r.kind]; o.on = r.on; o.depth = r.depth;
+  return o;
 }
 
 // The two terms a planet's surface takes from the city seen whole: its tone by
