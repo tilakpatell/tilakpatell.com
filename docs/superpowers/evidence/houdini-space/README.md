@@ -63,9 +63,9 @@ These are frames from the live universe, `main` plus branch `claude/houdini-spac
 
 | file | view |
 | --- | --- |
-| `site-pillars-off.jpg`, `site-pillars-on.jpg` | 1.6 radii out, before and after |
+| `site-pillars-front-off.jpg`, `site-pillars-front-on.jpg` | 1.6 radii out, before and after |
 | `site-pillars-side-off.jpg`, `site-pillars-side-on.jpg` | 55° round: the columns move against each other, because they are a volume |
-| `site-pillars-near-on.jpg` | 1.15 radii out, a little above |
+| `site-pillars-near-off.jpg`, `site-pillars-near-on.jpg` | 1.15 radii out, a little above |
 
 **How the brick goes in.** Behind `NEB_SHAPE` (`nebula/houdiniShape.js`, `nursery.js`), the brick fills the cloud's glowing heart (`uShapeTune.w` 1.6).
 - **Form:** where the brick has gas or dust, it gives the form, and the march's own noise still grains it.
@@ -73,8 +73,11 @@ These are frames from the live universe, `main` plus branch `claude/houdini-spac
 - **Shadow:** the light march toward the star crosses the brick's dust.
 - **Round it:** the cloud's own gas stays as the glow.
 - **Debug:** `uShapeTune.z < 0` draws the brick alone, to see where it sits.
+- **Erosion:** the brick's thin edges are eroded by the march's own finest noise (a 19.3-cycle tap and its `b` and `c` octaves), cores kept, as games draw clouds (a baked shape, a tiled detail). The rims are broken into filaments with `pow(gas, 1.35)`, and the floor's lit skin is dimmer.
+- **Defaults:** `uShapeTune` (32, 4.5, 3.3, 1.6).
 
 **Still short of M16:**
-- The columns are smoother than the site's own filaments. The march's noise should erode the brick's edges, as the viewer's detail volume does.
-- The lit floor reads as a flat orange shelf.
-- The rims take the cloud's palette warmer than Hubble's Hα pink.
+- **Up close the columns are soft.** At 4K the eroded rims read as grain rather than crisp filaments, and a near cloud is drawn into a slot that is a share of the frame (`budget.js`'s `NEBULA` scale). On Ultra, a brick's cloud wants a bigger slot, which is the deep-space lane's budget.
+- **The form is a warped-lookup bake with 5 advection steps.** The globule-scale detail and the streaming tails want a real solve (Pyro, with the front eroding the columns), which is the next bake.
+- **The rims are warmer than Hubble's Hα pink.** They take the cloud's palette.
+- **These frames are from the M3 Pro.** The owner's PICTURE is a 5090 frame at 3840×2160 (#3001, 7785849611); that waits on the bricks being where the desktop can fetch them (R2, or an `-out` branch).

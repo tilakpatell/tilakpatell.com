@@ -13,7 +13,7 @@ export const SHAPE_SIZE = Object.freeze({ low: 64, mid: 128, high: 128, ultra: 2
 
 // The brick's gas and dust against the march's own, its light, and how much
 // of the cloud it fills (1: the whole outline; 1.6: the glowing heart).
-export const SHAPE_TUNE = Object.freeze([10, 4, 2.5, 1.6]);
+export const SHAPE_TUNE = Object.freeze([32, 4.5, 3.3, 1.6]);
 
 export function houdiniMember(search = typeof location !== 'undefined' ? location.search : '') {
   const member = new URLSearchParams(search).get('houdini');

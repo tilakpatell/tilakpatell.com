@@ -82,8 +82,10 @@ uniform highp sampler3D uShape;
 uniform float uShapeReady;
 uniform vec2 uShapeTop;
 uniform vec4 uShapeTune; // (the brick's gas and dust against the march's, its light, and how much of the cloud it fills: 1 all, 1.6 its glowing heart)
+float nebShapeY = 0.;   // (the sample's height in the brick, 0..1: its floor is the bottom fifth)
 vec3 nebShapeAt(vec3 local) {
   vec3 u = local * uShapeTune.w * .5 + .5;
+  nebShapeY = u.y;
   if (any(lessThan(u, vec3(0.))) || any(greaterThan(u, vec3(1.)))) return vec3(0.);
   vec4 s = textureLod(uShape, u, 0.);
   return vec3(s.r * s.r, s.g * s.g, s.b);
@@ -252,10 +254,21 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   // the wall, its ionisation the fronts this cloud's palette lights; the march's
   // own noise breaks it at fine scale. Round it, the cloud's own gas is the glow
   // the columns stand in)
+  float shapeDetail = .5;
   if (there > 0.) {
-    float grain = exp2(clamp((.55*contrast + .4*filament) * .5, -1., .8));
+    // (the brick's thin edges eroded by the march's own finest noise, as clouds
+    // are drawn in games (a baked shape, a tiled detail): its cores kept, its
+    // edges cut into wisps and globules, its rims broken into filaments)
+    vec4 d2 = nurseryNoise(p * 19.3 + offset.yzx);
+    shapeDetail = clamp(.5 + .55*c.y + .45*d2.x + .25*b.z, 0., 1.);
+    float bite = (1. - shapeDetail) * .62 * (1. - smoothstep(.35, .9, sh.y));
+    sh.y = clamp((sh.y - bite) / max(1. - bite, 1e-3), 0., 1.);
+    sh.x *= mix(.15, 1.7, shapeDetail * shapeDetail);
+    // (the brick's floor is the cloud bank the columns rise from: its lit skin dimmer)
+    sh.x *= mix(.35, 1., smoothstep(.12, .3, nebShapeY));
+    float grain = exp2(clamp((.55*contrast + .4*filament) * .35, -.8, .6));
     fill = mix(fill, (.3 + uShapeTune.x*sh.x + 1.2*sh.y) * grain, there);
-    dust = mix(dust, sh.y * uShapeTune.y * grain, there);
+    dust = mix(dust, sh.y * (1. + sh.y) * uShapeTune.y * grain, there);
     front = mix(front, mix(.32, -.28, sh.z) + .1*filament, there);
   }
   #endif
@@ -324,8 +337,8 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
     // palette by how ionised the gas is, hydrogen's red at the fronts and
     // oxygen's teal in the open; and its dust lit by the cluster, reddened, so
     // a column's lit face is brown and its body dark)
-    float gasB = .5 * (.012 + sh.x * uShapeTune.x);
-    float dustB = sh.y * uShapeTune.y;
+    float gasB = .5 * (.008 + pow(sh.x, 1.35) * uShapeTune.x);
+    float dustB = sh.y * (1. + sh.y) * uShapeTune.y;
     vec3 lines = mix(hydrogen, oxygen, smoothstep(.25, .9, sh.z)) * (1.4 + thread);
     // (the faces the brick's own cluster lights are where its skin of ionised gas
     // is; this cloud's star sits elsewhere, so its light march would light them all)
