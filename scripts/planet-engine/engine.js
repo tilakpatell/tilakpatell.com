@@ -66,7 +66,8 @@ try {
   const air = createAirNodes({ THREE, tsl }, airOf({ radiusKm: o.r }), { level });
   // the sky on a dome round the eye (the camera at the origin: a dome vertex's world place is its direction)
   const dome = new Mesh(new SphereGeometry(1e5, 64, 32), new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false }));
-  dome.material.colorNode = air.sky(normalize(positionWorld));
+  // (the air's light is per unit of the sun's at the top of the air: the scene's sun is SUN of those)
+  dome.material.colorNode = air.sky(normalize(positionWorld)).mul(float(SUN));
   dome.frustumCulled = false;
   const skyScene = new Scene();
   skyScene.add(dome);
@@ -75,7 +76,7 @@ try {
     // the ground's only fill is the sky's light on it; the air lies between it and the eye, before the film
     extend: (material) => {
       material.emissiveNode = air.skyLight(normalWorld).mul(material.colorNode ?? tsl.materialColor).mul(float(SUN / Math.PI));
-      material.outputNode = vec4(air.applyAir(output.rgb, normalize(positionWorld), length(positionWorld).div(1000)), output.a);
+      material.outputNode = vec4(air.applyAir(output.rgb.div(float(SUN)), normalize(positionWorld), length(positionWorld).div(1000)).mul(float(SUN)), output.a);
     },
     makeWorker: () => new Worker(new URL('./src/planet/build.worker.js', import.meta.url), { type: 'module' }),
     workers: Math.max(2, Math.min(6, cores - 1)), maxInFlight: 24,
