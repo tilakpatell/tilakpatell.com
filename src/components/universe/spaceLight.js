@@ -149,7 +149,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [] }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], envDiffuse = false }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -404,7 +404,9 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       const own = !indoors && skyLevel ? skyLevel() : null;
       if (own) for (let i = 0; i < 3; i++) level[i] = own[i];
       else for (const [i, c] of ['r', 'g', 'b'].entries()) level[i] = ambient ? ambient.color[c] * ambient.intensity : 0;
-      FINISH.uSlEnvDiffuse.value = own && on.probe ? 0 : 1;
+      // (from scratch, lightMode.js: the captured sky lights the shade itself, so the probe carries the near worlds alone)
+      const skyOnProbe = own && envDiffuse ? [0, 0, 0] : level;
+      FINISH.uSlEnvDiffuse.value = own && on.probe && !envDiffuse ? 0 : 1;
       FINISH.uSlMean.value.set(level[0], level[1], level[2]);
       seen.length = 0;
       const group = hero();
@@ -423,7 +425,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         }
       }
       traceFrame(b ? centre : null, worlds.key ?? key);
-      lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level, worlds: seen, yaw }));
+      lit(indoors ? levelTo(shZero(), level) : worldLight({ sky: skyLight, level: skyOnProbe, worlds: seen, yaw }));
     },
     draw(render) {
       const group = indoorsNow ? null : hero();

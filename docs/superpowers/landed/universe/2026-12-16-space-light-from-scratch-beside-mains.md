@@ -1,0 +1,3 @@
+# Space light from scratch, beside main’s
+
+On 2026-12-16, `claude/space-light-scratch` added a second space light to the universe map, drawn with `?light=scratch` ([the decision](../../../decisions/2026-12-16-space-light-from-scratch-beside-main.md)): the captured sky lights the shade as well as the glints, the probe carries only the near worlds, with no floor (`skyLevel.js`’s `readSkyLevel` `{ floor: false }`), no hull fill (`rim({ shade: 0 })`) and the key’s star painted into the environment (`spaceEnvironment.js`’s `star`). Without `?light` the map is as it was. `lightMode.test.js` and `spaceLight.test.js` hold the switch and that the sky is counted once. To be compared on the owner’s GPU.
