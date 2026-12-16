@@ -23,6 +23,8 @@
 //       the parts round the overlay, each the scene's but the target's, null where it's left as it is:
 //       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; kills;
 //       alt: { on, alt (−1…1 of the ceiling), moving }; wanted: { on, stars, word, search, bounty };
+//       damage: the ship's four systems, each 1 → 0 ({ engines, wings, guns, shields }: lib/combat/flight/shipDamage.js's
+//         record, the scene's own, read not copied), for the lamps; null on foot;
 //       radar: { points, range, dpr } (a tick's, or null between ticks);
 //       target: { name, dist, tough (it takes a few hits: its bar shows), hp (0–1 while tough) } | null: the card, filled here
 //         from the lock it brackets while the cluster shows, one record kept }
@@ -41,6 +43,9 @@
 //          cands (this frame's targets: each with a threat gets an arrow), mates (list | null),
 //          to ({ id, name, at } | null: the pilot flown to), pod ({ at: { x, y, z }, name } | null: your cargo pod), goal ({ at: [x, y, z], reach, way,
 //          name, text, dist? } | null), navMin (34 by default), navMax }
+//   LAMPS        the four systems a lamp each, in the row's order, with the word each is said by
+//   LAMP         { amber: 0.6, red: 0.25 }: a lamp is amber under the first, red under the second
+//   lampOf(h)    0 (sound), 1 (amber) or 2 (red) for a system's share
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
 //   BRACKET      the pick's mark in flight: the target's own size on the screen (×1), up to 0.84 of the view's height
 //                (`share`), so a capital ship's corners stay in the picture; the sheet adds the margin round it and the
@@ -50,6 +55,9 @@ import { nose, onScreen, sideOf } from '../../../lib/combat/flight/targeting.js'
 import { HIT_ARC, hitAngle } from '../../../lib/combat/flight/incoming.js';
 
 export const BRACKET = { k: 1, min: 0, share: 0.84 };
+export const LAMPS = Object.freeze([['engines', 'Engines'], ['wings', 'Wings'], ['guns', 'Guns'], ['shields', 'Shields']]);
+export const LAMP = Object.freeze({ amber: 0.6, red: 0.25 });
+export const lampOf = (h) => (h < LAMP.red ? 2 : h < LAMP.amber ? 1 : 0);
 const THREATS = 3;
 const NONE = Object.freeze([]);
 const MATES = 4;
@@ -77,6 +85,7 @@ export function createFrame() {
     cluster: null,
     speed: null,
     kills: null,
+    damage: null,
     target: null,
     radar: null,
     wanted: null,

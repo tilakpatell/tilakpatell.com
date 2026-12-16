@@ -45,6 +45,7 @@ import Vitals from '../Vitals.jsx';
 import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
+import { LAMPS } from './frame.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
@@ -343,6 +344,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   <span className="hud-bar fc-speed">
                     <span />
                   </span>
+                  {/* the four systems (lib/combat/flight/shipDamage.js), a lamp each, out only while one is hurt: sound an
+                      outline, amber under 0.6 (half filled), red under 0.25 (filled, struck through), and the worst one's
+                      word and share beside them (flightHud.js) */}
+                  <div className="fc-lamps">
+                    {LAMPS.map(([part, word]) => (
+                      <i key={part} className="fc-lamp" data-part={part} title={word}>
+                        {word[0]}
+                      </i>
+                    ))}
+                    <b className="fc-lamps-word" />
+                  </div>
                 </>
               )}
             </Vitals>

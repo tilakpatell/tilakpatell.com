@@ -449,6 +449,29 @@
 .fc-radar-place > .fc-radar { display: block; width: 100%; height: 100%; }
 .fc-radar { border: 1px solid var(--hud-hairline); border-radius: 50%; background: radial-gradient(circle, rgb(10 30 50 / 0.82), rgb(3 6 14 / 0.86)); }
 
+/* The four systems' lamps (lib/combat/flight/shipDamage.js: engines, wings, guns, shields), under the speed: out only
+   while one is hurt. A lamp tells its state by shape as well as colour: sound, an outline in the cluster's quiet ink;
+   under 0.6, half filled from the foot, amber; under 0.25, filled and struck through, red. The worst one's word and
+   share beside them. No glow */
+.fc-lamps { display: none; align-items: center; gap: 4px; margin-top: 4px; --lamp: rgb(217 243 255 / 0.55); }
+.fc-lamps[data-on] { display: flex; }
+.fc-lamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 16px;
+  border: 1px solid var(--lamp);
+  border-radius: calc(var(--hud-radius, 6px) * 2 / 3);
+  color: var(--lamp);
+  font: 600 0.7rem/1 var(--hud-flight-face, var(--font-mono)); /* (the HUD's floor: a letter a system) */
+  font-style: normal;
+}
+.fc-lamp[data-amber] { --lamp: #ffb347; background: linear-gradient(to top, rgb(255 179 71 / 0.4) 50%, transparent 50%); }
+.fc-lamp[data-red] { --lamp: #ff5a4a; background: rgb(255 90 74 / 0.4); color: #fff; }
+.fc-lamp[data-red]::after { content: ''; position: absolute; left: 1px; right: 1px; top: 50%; border-top: 1px solid #fff; rotate: -32deg; }
+.fc-lamps-word { margin-left: 4px; color: rgb(217 243 255 / 0.9); font: 500 var(--hud-fs-label)/1.2 var(--hud-flight-face, var(--font-mono)); white-space: nowrap; }
+
 /* a laptop's width: the blocks a little narrower, to fit the space left of the panel (the kit narrows its glass) */
 @media (max-width: 1320px) {
   .fc-target { min-width: 150px; }
