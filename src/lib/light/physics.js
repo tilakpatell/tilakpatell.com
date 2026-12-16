@@ -25,6 +25,13 @@
 //   1 when full). Right for a ship low over the sunlit side; a full Lambert sphere far off gives two thirds
 //   of it (its limb is dimmer: FAR_SPHERE), and the reference draws the sphere itself (benchScene.js's
 //   planetRadiance; scripts/light/trace.test.mjs holds it between the two)
+// discAlpha(alpha, radius) → the GGX α a point light must be drawn with for its glint to peak as the disc's
+//   does: √(α² + (sin θ / 2)²). A point's glint peaks at F·E / (4π α²) and grows without end as a surface is
+//   polished; a disc's cannot pass the disc's own radiance. The half-vector turns half as far as the light,
+//   so the disc is a patch of half its radius on the lobe.
+// glintPeak({ irradiance, radius, alpha, f0 }) → the radiance a polished face sends down the mirror's line of
+//   a star's disc, the star near the face's normal: F0 · E / (4π (α² + (sin θ / 2)²)), which is F0 times the
+//   disc's radiance times the share of the lobe the disc covers (a mirror: all of it)
 // ev100OfSite(exposure) → the EV at ISO 100 a camera would be set to for the site's exposure (Lagarde's
 //   saturation-based exposure, 1 / (1.2 · 2^EV))
 // harshness({ key, fill }) → stops between what the key lights and what is left in its shade
@@ -86,6 +93,8 @@ export function discOf({ irradiance, radius }) {
   const s = Math.sin(radius);
   return s > 0 ? irradiance / (Math.PI * s * s) : Infinity;
 }
+export const discAlpha = (alpha, radius) => Math.hypot(alpha, Math.sin(radius) / 2);
+export const glintPeak = ({ irradiance, radius, alpha, f0 = 1 }) => (f0 * irradiance) / (4 * Math.PI * discAlpha(alpha, radius) ** 2);
 export const penumbraWidth = (gap, radius) => 2 * Math.max(0, gap) * Math.tan(radius);
 // a full Lambert sphere seen from far: its geometric albedo is two thirds of its Bond albedo
 export const FAR_SPHERE = 2 / 3;

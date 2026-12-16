@@ -16,6 +16,7 @@
 // sceneOf({ mesh, stage, env }) → a scene: `mesh` loadGlb's or meshOf's, placed on `stage` (benchScene.js's
 //   stageOf), `env` an optional { w, h, data: Float32Array RGB } equirectangular radiance map, laid out as
 //   three reads one (+x at the middle column), rows from the top
+// joinMesh(a, b) → the two as one mesh (a ship and the plate its shadow falls on); the box stays a's
 // meshOf(parts) → a mesh from code: parts [{ kind: 'sphere' | 'plate', at, size, material }] (the bench's
 //   spheres and plates; a material { base, metal, rough, emissive?, f0? })
 
@@ -85,6 +86,17 @@ export function meshOf(parts) {
     box[1][c] = Math.max(box[1][c], pos[i + c]);
   }
   return { tris: M.length, pos, nor: Float32Array.from(N), uv: Float32Array.from(U), tan: new Float32Array(M.length * 12), col: new Float32Array(M.length * 9).fill(1), mat: Uint16Array.from(M), materials, box };
+}
+
+export function joinMesh(a, b) {
+  const cat = (x, y) => {
+    const out = new x.constructor(x.length + y.length);
+    out.set(x, 0);
+    out.set(y, x.length);
+    return out;
+  };
+  const colOf = (m) => m.col ?? new Float32Array(m.tris * 9).fill(1);
+  return { tris: a.tris + b.tris, pos: cat(a.pos, b.pos), nor: cat(a.nor, b.nor), uv: cat(a.uv, b.uv), tan: cat(a.tan, b.tan), col: cat(colOf(a), colOf(b)), mat: cat(a.mat, b.mat.map((i) => i + a.materials.length)), materials: [...a.materials, ...b.materials], box: a.box };
 }
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
