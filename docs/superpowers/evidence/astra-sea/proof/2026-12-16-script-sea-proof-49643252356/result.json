@@ -1,0 +1,107 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T05:02:36.972Z",
+ "minutes": 41,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49643252356",
+ "commit": "88ecf3ea3159a692958cc93813961c4b31e2b5ed",
+ "plan": {
+  "ref": "claude/astra-sea-colour",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "astra-sea",
+  "pr": true,
+  "script": {
+   "name": "sea-proof",
+   "file": "scripts/sea-proof.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [],
+   "env": {
+    "WORLD": "pelara-ocean"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 22165
+ },
+ "browser": null,
+ "rows": [],
+ "renderers": [],
+ "exit": 1,
+ "pictures": [
+  {
+   "file": "pelara-ocean.low-foot-noon.old.png",
+   "bytes": 149306,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.low-low-noon.old.png",
+   "bytes": 162654,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.ultra-foot-dusk.old.png",
+   "bytes": 125296,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.ultra-foot-noon.old.png",
+   "bytes": 147164,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.ultra-high-noon.old.png",
+   "bytes": 58074,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.ultra-low-dusk.old.png",
+   "bytes": 39894,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.ultra-low-noon.old.png",
+   "bytes": 154204,
+   "blank": false
+  },
+  {
+   "file": "pelara-ocean.ultra-orbit-noon.old.png",
+   "bytes": 262490,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 22165,
+  "vramFreeStartMb": 10442,
+  "vramPeakMb": 30250,
+  "hostFreeMinMb": 28771,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 29914,
+  "adapterSharedPeakMb": 3250,
+  "browserDedicatedPeakMb": 8121,
+  "browserSharedPeakMb": 3267,
+  "vramAddedMb": 8085,
+  "hostUsedMb": 165334
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": false,
+ "why": [
+  "no renderer was recorded: nothing drew on the chip",
+  "the script exited 1"
+ ]
+}
