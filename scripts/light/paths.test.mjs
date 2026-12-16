@@ -10,7 +10,8 @@ const SOURCES = {
   'src/components/universe/shipModelsCore.js': [
     'const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };',
     'export const FINISH = { xwing: PAINT, falcon: PAINT };',
-    'if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !m.roughnessMap && !m.metalnessMap) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;',
+    "const OWN_MAPS = new Set(['xwing']);",
+    'if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !(OWN_MAPS.has(kind) && (m.roughnessMap || m.metalnessMap))) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;',
     "const AS_MADE = new Set(['xwing', 'destroyer']);",
     'if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE);',
     'xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 },',

@@ -236,8 +236,8 @@
             const paintable = PAINTABLE[kind];
             const asMade = kind === 'xwing' || kind === 'destroyer';
             for (const m of materials()) {
-              // (FINISH: the X-wing's and the Falcon's paint take the satin, only where the file carries no metal-rough map)
-              if (paintable?.test(m.name) && (kind === 'xwing' || kind === 'falcon') && !m.roughnessMap && !m.metalnessMap) {
+              // (FINISH: the Falcon's paint takes the satin over its maps; the X-wing's only where it carries no metal-rough map)
+              if (paintable?.test(m.name) && (kind === 'falcon' || (kind === 'xwing' && !m.roughnessMap && !m.metalnessMap))) {
                 Object.assign(m, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
                 m.userData.finished = true;
               }
