@@ -16,15 +16,16 @@ describe('the ground’s material, as the engine includes it', () => {
     // it brings its parts: the splat, the tiling, the strata, the look
     for (const fn of ['gsSplat(', 'gsHexSample(', 'gsTriplanar(', 'cbBands(', 'gsWet(', 'gsCavity(']) expect(groundGLSL).toContain(fn);
   });
-  it('hands the engine its uniforms: scan sizes that divide the wrap, the clock’s four shares, the seed, the level’s taps', () => {
+  it('hands the engine its uniforms: scan sizes that divide the wrap, the clock’s four shares, the seed, the level’s layers', () => {
     const u = groundUniforms({ clock: { wet: 0.4, puddle: 0.1, snow: 0.2, fresh: 0.9 }, seed: 42, sun: [0, 1, 0], quality: 1 });
     expect(u.uGroundSize.length).toBe(6);
     for (const s of u.uGroundSize) expect(Math.abs(PERIOD / s - Math.round(PERIOD / s))).toBeLessThan(1e-6);
     expect(u.uGroundClock).toEqual([0.4, 0.1, 0.2, 0.9]);
     expect(u.uGroundSeed).toBe(42);
-    expect(u.uGroundTaps).toBe(3);
-    // Low draws the same layers with one tap of each
-    expect(groundUniforms({ seed: 42, sun: [0, 1, 0], quality: 0.3 }).uGroundTaps).toBe(1);
+    expect(u.uGroundLayers).toBe(3);
+    // Low reads the two heaviest layers, never a hex sample of one tap (its cells would show)
+    expect(groundUniforms({ seed: 42, sun: [0, 1, 0], quality: 0.3 }).uGroundLayers).toBe(2);
+    expect(groundGLSL).not.toMatch(/gsHexSample\([^)]*,1,(true|false)\)/);
     // no clock: dry bare ground
     expect(groundUniforms({ seed: 1, sun: [0, 1, 0] }).uGroundClock).toEqual([0, 0, 0, 0]);
   });

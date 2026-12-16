@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK, POROSITY, cavityOf, heightJoin, wetOf, lookGLSL } from './look.js';
+import { LOOK, POROSITY, SHEEN, cavityOf, heightJoin, wetOf, lookGLSL } from './look.js';
 
 describe('a wet surface (Lagarde’s porous model)', () => {
   it('darkens a porous layer and leaves a dense one nearly as it was; dry is unchanged', () => {
@@ -12,6 +12,12 @@ describe('a wet surface (Lagarde’s porous model)', () => {
     // the film makes every wet surface smoother, the dense one most (water fills its pores less)
     expect(soil.roughness).toBeLessThan(0.8);
     expect(rock.roughness).toBeLessThan(soil.roughness);
+  });
+  it('wet leaves and litter stay rough; wet rock shines; only a pool is smoother than the film’s floor', () => {
+    const grass = wetOf([0.2, 0.3, 0.1], 0.9, 1, 0, POROSITY.cover, SHEEN.cover), rock = wetOf([0.4, 0.4, 0.4], 0.9, 1, 0, POROSITY.bedrock, SHEEN.bedrock);
+    expect(grass.roughness).toBeGreaterThan(0.7);
+    expect(rock.roughness).toBeLessThan(grass.roughness);
+    for (const k of Object.keys(SHEEN)) expect(wetOf([0.3, 0.3, 0.3], 0.9, 1, 0, POROSITY[k], SHEEN[k]).roughness).toBeGreaterThanOrEqual(LOOK.filmFloor - 1e-9);
   });
   it('a pool is water over the ground: darker still, and a mirror', () => {
     const pool = wetOf([0.4, 0.35, 0.3], 0.8, 1, 1, POROSITY.soil);
@@ -53,7 +59,7 @@ describe('joining layers by their scanned heights', () => {
 
 describe('the GLSL twin', () => {
   it('carries the same numbers, its own names, no texture and no reserved word', () => {
-    for (const v of [...Object.values(LOOK), ...Object.values(POROSITY)]) expect(lookGLSL).toContain(String(v));
+    for (const v of [...Object.values(LOOK), ...Object.values(POROSITY), ...Object.values(SHEEN)]) expect(lookGLSL).toContain(String(v));
     for (const [, name] of lookGLSL.matchAll(/^\s*(?:float|vec2|vec3|vec4|void)\s+(\w+)\(/gm)) expect(name.startsWith('gs')).toBe(true);
     expect(lookGLSL).not.toMatch(/sampler|texture/);
     expect(lookGLSL.replace(/\/\/.*$/gm, '')).not.toMatch(/\b(patch|sample|filter|input|output|common|partition|active|resource)\b/);

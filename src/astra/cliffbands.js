@@ -21,7 +21,7 @@ const {floor,min,max,sin,cos,tan,PI}=Math
 export const BANDS=Object.freeze({
   unit:8,        // metres: a run of one to four beds
   thin:.25,      // metres: the thinnest bed
-  contrast:.22,  // a bed's tone is the rock's own within this share
+  contrast:.34,  // a bed's tone is the rock's own within this share
   ledge:.12,     // metres a hard bed stands out at its middle
   dip:[2,8],     // degrees the beds dip, by the world
 })

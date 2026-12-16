@@ -9,7 +9,8 @@
 //  3. bands bare bedrock with its strata (cliffbands.js);
 //  4. darkens and wets its crevices, bleaches its ridges (look.js), and wets the whole by the ground clock
 //     (groundstate.js, through groundClock.js), pools in the low parts of the scans first.
-// Low draws the same layers with one hex tap and the two heaviest layers' blend kept (uGroundTaps).
+// Low reads the two heaviest layers where Ultra reads three, each with all its hex taps (one tap a pixel
+// shows the lattice's cells as hard-edged patches, so it is never cheapened there) (uGroundLayers).
 //
 //   SCANS: the scans the array holds, two layers each (colour + height, normal + roughness)
 //   SCAN_OF: the scan each splat layer reads
@@ -32,7 +33,7 @@ export function groundUniforms({ clock = null, seed = 0, sun = [0, 1, 0], qualit
     uGroundClock: [c.wet, c.puddle, c.snow, c.fresh],
     uGroundSeed: seed,
     uGroundSun: sun,
-    uGroundTaps: quality < 0.5 ? 1 : 3,
+    uGroundLayers: quality < 0.5 ? 2 : 3,
   };
 }
 
@@ -43,7 +44,7 @@ uniform float uGroundSize[6];
 uniform vec4 uGroundClock;
 uniform float uGroundSeed;
 uniform vec3 uGroundSun;
-uniform int uGroundTaps;
+uniform int uGroundLayers;
 struct GroundIn{
   vec3 rel;        // camera-relative position, m
   vec3 tile;       // planet-anchored position, wrapped at 4096 m (the engine's uTileOrigin + the chunk's offset)
@@ -66,8 +67,8 @@ void gsScan(int layer,vec3 tile,vec3 tri,vec3 geo,out vec4 c,out vec4 n){
     if(tri[a]<.01)continue;
     vec2 uv=(a==0?tile.yz:a==1?tile.zx:tile.xy)/size;
     float seed=uGroundSeed+float(a)*17.;
-    vec4 col=gsHexSample(uGroundScans,uv,2.*scan,seed,uGroundTaps,false);
-    vec4 nor=gsHexSample(uGroundScans,uv,2.*scan+1.,seed,uGroundTaps,true);
+    vec4 col=gsHexSample(uGroundScans,uv,2.*scan,seed,3,false);
+    vec4 nor=gsHexSample(uGroundScans,uv,2.*scan+1.,seed,3,true);
     // the plane's tangent normal into the planet frame (a whiteout blend on the surface's own normal)
     vec3 t=a==0?vec3(0.,nor.x,nor.y):a==1?vec3(nor.y,0.,nor.x):vec3(nor.x,nor.y,0.);
     c+=tri[a]*col;nn+=tri[a]*t;r+=tri[a]*nor.z;
@@ -86,7 +87,7 @@ GroundOut groundSurface(GroundIn g){
   int k0=0,k1=1,k2=2;
   for(int i=0;i<6;i++)if(w[i]>w[k0])k0=i;
   k1=k0==0?1:0;for(int i=0;i<6;i++)if(i!=k0&&w[i]>w[k1])k1=i;
-  k2=-1;for(int i=0;i<6;i++)if(i!=k0&&i!=k1&&w[i]>.02&&(k2<0||w[i]>w[k2]))k2=i;
+  k2=-1;if(uGroundLayers>2)for(int i=0;i<6;i++)if(i!=k0&&i!=k1&&w[i]>.02&&(k2<0||w[i]>w[k2]))k2=i;
   vec3 tri=gsTriplanar(geo);
   vec4 c0,n0,c1=vec4(0.),n1=vec4(0.),c2=vec4(0.),n2=vec4(0.);
   gsScan(k0,g.tile,tri,geo,c0,n0);
@@ -99,23 +100,30 @@ GroundOut groundSurface(GroundIn g){
   vec3 albedo=pow(j.x*c0.rgb+j.y*c1.rgb+j.z*c2.rgb,vec3(2.2));
   float rough=j.x*n0.w+j.y*n1.w+j.z*n2.w,height=j.x*c0.a+j.y*c1.a+j.z*c2.a;
   float porosity=j.x*gsPorosity[k0]+j.y*gsPorosity[k1]+(k2>=0?j.z*gsPorosity[k2]:0.);
+  float sheen=j.x*gsSheen[k0]+j.y*gsSheen[k1]+(k2>=0?j.z*gsSheen[k2]:0.);
   vec3 bump=j.x*n0.xyz+j.y*n1.xyz+j.z*n2.xyz;
   // strata on bare bedrock
   float rock=(k0==0?j.x:0.)+(k1==0?j.y:0.)+(k2==0?j.z:0.),lean;
   float band=cbBands(g.height,g.lift,g.footprint,vec2(0.),uGroundSeed,lean);
-  albedo*=mix(1.,band,rock);
+  // a hard bed is a warmer sandstone, a soft one a cooler shale; a cut-back bed is in its ledge's shade
+  vec3 hue=band>1.?mix(vec3(1.),vec3(1.06,1.,.9),band-1.):mix(vec3(1.),vec3(.92,.97,1.05),1.-band);
+  albedo*=mix(vec3(1.),band*hue,rock);
+  float ledge=mix(1.,clamp(1.+2.2*lean,.62,1.12),rock);
   // crevices and ridges, then the water: in the hollows first, pools in the low parts of the scans
   vec3 cav=gsCavity(crest,uGroundClock.x);
   albedo*=cav.x;
-  float pool=uGroundClock.y*smoothstep(.45,.2,height)*(1.-smoothstep(.15,.35,steep))*(1.-w[5]);
-  gsWet(albedo,rough,cav.z*(1.-w[5]),pool,porosity);
+  // pools stand in the lowest parts of the scanned surface, the water's level rising with the clock's puddle
+  // share, and only on near-level ground and out of the crests
+  float level=.32*uGroundClock.y;
+  float pool=step(.001,uGroundClock.y)*smoothstep(level+.04,level-.04,height)*(1.-smoothstep(.06,.18,steep))*(1.-smoothstep(0.,.4,crest))*(1.-w[5]);
+  gsWet(albedo,rough,cav.z*(1.-w[5]),pool,porosity,sheen);
   GroundOut o;
   o.albedo=albedo;
   o.normal=normalize(geo+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
   o.roughness=clamp(rough,.03,1.);
   o.metalness=0.;
   // the scans' own cavities, faded where a pixel spans more than a stone
-  o.ao=cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
+  o.ao=ledge*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
   o.wet=max(cav.z*(1.-w[5]),pool);
   return o;
 }

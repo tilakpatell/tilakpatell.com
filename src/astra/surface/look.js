@@ -16,19 +16,22 @@ export const LOOK = Object.freeze({
   crestLight: 0.14, // a full crest is this much lighter
   crestDry: 0.5, //   and this much drier
   filmRough: 0.45, // the film takes off this share of the roughness of a porous surface
+  filmFloor: 0.22, // and leaves no surface smoother than this (only a pool is a mirror)
   poolRough: 0.04, // a pool's roughness
   poolDark: 0.55, //  and its albedo's share left under the water
   band: 0.2, //       the height band, as a share of a layer's span, within which layers blend
 });
 // How porous each layer is, 0..1: how far water darkens it (a share of the way to its albedo squared).
 export const POROSITY = Object.freeze({ bedrock: 0.2, scree: 0.45, soil: 0.85, sediment: 0.8, cover: 0.6, snow: 0.05 });
+// How far a film of water smooths each layer: bare rock and wet gravel shine; leaves, litter and snow stay rough.
+export const SHEEN = Object.freeze({ bedrock: 1, scree: 0.8, soil: 0.6, sediment: 0.8, cover: 0.2, snow: 0.15 });
 
 const sat = (x) => Math.min(1, Math.max(0, x));
 
-export function wetOf(albedo, roughness, wet, pool, porosity) {
+export function wetOf(albedo, roughness, wet, pool, porosity, sheen = 1) {
   const darken = wet * porosity, keep = 1 - pool * (1 - LOOK.poolDark);
   const out = albedo.map((a) => (a + (a * a - a) * darken) * keep);
-  const film = roughness * (1 - wet * LOOK.filmRough * (2 - porosity));
+  const film = Math.max(Math.min(roughness, LOOK.filmFloor), roughness * (1 - wet * sheen * LOOK.filmRough * (2 - porosity)));
   return { albedo: out, roughness: film + (LOOK.poolRough - film) * pool };
 }
 
@@ -48,9 +51,10 @@ export function heightJoin(weights, heights) {
 const f = (x) => { const t = String(x); return /[.e]/.test(t) ? t : `${t}.`; };
 export const lookGLSL = /* glsl */ `
 const float gsPorosity[6]=float[6](${['bedrock', 'scree', 'soil', 'sediment', 'cover', 'snow'].map((k) => f(POROSITY[k])).join(',')});
-void gsWet(inout vec3 albedo,inout float rough,float wet,float pool,float porosity){
+const float gsSheen[6]=float[6](${['bedrock', 'scree', 'soil', 'sediment', 'cover', 'snow'].map((k) => f(SHEEN[k])).join(',')});
+void gsWet(inout vec3 albedo,inout float rough,float wet,float pool,float porosity,float sheen){
   albedo=mix(albedo,albedo*albedo,wet*porosity)*(1.-pool*(1.-${f(LOOK.poolDark)}));
-  rough*=1.-wet*${f(LOOK.filmRough)}*(2.-porosity);
+  rough=max(min(rough,${f(LOOK.filmFloor)}),rough*(1.-wet*sheen*${f(LOOK.filmRough)}*(2.-porosity)));
   rough=mix(rough,${f(LOOK.poolRough)},pool);
 }
 // x tone, y sky seen, z the water held, from the crest and the water there.

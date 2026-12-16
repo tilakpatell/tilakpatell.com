@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK, anchorOf, createGroundClock, groundAt, hourOf } from './groundClock.js';
-import { FORECAST } from '../../components/expanse/flight/snowAirRules.js';
 
 const unit = (v) => { const n = Math.hypot(...v); return v.map((x) => x / n); };
 // a wet temperate world, and the place under the camera
@@ -15,6 +14,12 @@ const sunOf = (dir) => (t) => {
   return [dir[0] * Math.cos(a) - dir[2] * Math.sin(a), dir[1], dir[0] * Math.sin(a) + dir[2] * Math.cos(a)];
 };
 const T = 8.1e8;
+// an ice world's air as the forecast reads it (the shape of Hoth's row in the flight's snowAirRules.js)
+const ICY = {
+  world: { id: 'hoth', k: 6, air: 1, r: 6371, g: 9.81, spin: 1, seed: 4242, pressure: 1, temp: 243, world: { molarMass: 29, column: 0.06, condensate: 'H2O', haze: 0.2 } },
+  climate: { temp: -30, humidity: 0.75, wind: 6 },
+  at: [0.3, 0.85, 0.42],
+};
 
 describe('the ground clock', () => {
   it('reads an hour of the forecast as the ground budget’s weather', () => {
@@ -60,7 +65,7 @@ describe('the ground clock', () => {
   it('wets the ground of a world where it rains, and lays snow on an ice world where it snows', () => {
     const wet = groundAt({ ...WET, sunAt: sunOf(WET.dir) }, T);
     expect(wet.wet).toBeGreaterThan(0.5);
-    const hoth = FORECAST.hoth, dir = unit(hoth.at);
+    const hoth = ICY, dir = unit(hoth.at);
     // over a month of Hoth's forecast some hours snow; snow that fell at −30 °C does not melt
     const snowy = Array.from({ length: 30 }, (_, d) => groundAt({ world: hoth.world, climate: hoth.climate, dir, sunAt: sunOf(dir) }, T + d * 86400));
     expect(Math.max(...snowy.map((g) => g.snow))).toBeGreaterThan(0.05);
