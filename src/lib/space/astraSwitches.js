@@ -26,7 +26,8 @@
 // a painted texture for the ground"): detail from 6 km to 0.75 m, sand seas on dry worlds, and the near ground's
 // scanned layers by slope, height and wetness. `relief` and `dunes` move the ground, so they are on for every
 // level and thread here, and the ground's version (TERRAIN_VERSION) went to 9 with them.
-export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'cover']);
+// `weather` (#3031): snow lying on the ground drifts and blows in the wind (src/astra/weather.js).
+export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'cover', 'weather']);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)
 if (globalThis.__ASTRA_ELEVATE__ == null) globalThis.__ASTRA_ELEVATE__ = [...ELEVATE];

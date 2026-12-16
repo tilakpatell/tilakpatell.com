@@ -54,7 +54,11 @@
 // takes its height again (buildRules.js's grounded). Their frame time on a
 // graphics chip is the desktop run's to say; no draw call or triangle is
 // added (the ground is still Astra's one program).
-
+//
+// `weather` (2026-12-16, the owner's "the weather needs realism and snow and particle effects"): snow
+// lying on the ground drifts and blows in the wind from 5 m/s, falling or not (src/astra/weather.js's
+// saltation, white). No height moves. Cost: the weather pass's own particles, drawn now on a cold
+// windy world too; none where the wind is calm or no snow lies.
 import { ELEVATE } from '../../../../lib/space/astraSwitches.js';
 
 export const LEVEL = Object.freeze({

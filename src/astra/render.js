@@ -99,6 +99,7 @@ export async function renderer(canvas,host={}){
  for(let k of 'uOtherLight uDustSun uDustPlane uDustTint uDiscEye uSpiral uCloudKey uSector uPc uResidents uLoops uMarshX uMarshY uBackwater uSeaState uSurfaceWind uGiantCells uGiantDynamics uGiantMap uVentChart uVentX uVentY uHotEdge uIceZone uStormTracks uStormPower uStormShape uWeatherPhase uSkyTime uIceDays uWeatherClock uWaveCycle uFlowField uCirrus uPatchOrigin uSoak uUnderfoot uTalusTaps uEruption uContours uOctaves uSpace uGalacticDetail uHabitat uHerbs uSoil uSwell uChop uCirculation uSeaDetail uAnchor uDrift uRelief uFlash uDesert uStress uWeather uRegion uBasinCount uRidgeTaps uContactTaps uNormalTaps uShadowTaps uBasins uDownstream uPlateSite uPlateSpin uPlateCount uReliefPhase uReliefCharacter uReliefGround uReliefPixel uTide uTideAxis uGrove uGroveProjection uGroveShadow uForestNormal uForestFloor uForest uHole uLocalSlope uShift uScale uStars uSky uEye uLight uSource uColor uTint uMapped uKind uSeed uRadius uQuality uExposure uRings uEarth uClimate uCount uParentInfo uParentFrame uParentMap uOthers uPoles uShades uSunSize uDraw uPx uContrast uAir uRay uCloud uTime uNight uMap uRingTex uAirNoise uTerrainNoise uTerrainLo uClearance uDEM uFade uPower uInv uPixel uCover uCoverInfo'.split(' '))u[k]=uniform(0)
  // Elevation 'air': the planet's scattering tables, in the ring's sampler unit.
  const airAtlas=elevated('air')?createAirAtlas(T,gl.capabilities.maxTextureSize):null
+ const snowDrift=elevated('weather')
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
@@ -408,7 +409,7 @@ export async function renderer(canvas,host={}){
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
- if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5)){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
+ if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
  host.beforeResolve?.(gl,v)

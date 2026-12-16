@@ -1,0 +1,8 @@
+# Astra snow: drifting snow wherever snow lies and the wind blows
+
+**Astra snow: drifting snow wherever snow lies and the wind blows** (2026-12-16, `claude/astra-snow-drift`). The weather research (`claude/research-ships-in-other-games`, `research/weather-in-photoreal-games.md`, its second-ranked gain) found that Astra's particle pass ran only in a storm, in falling weather or over a desert (`src/astra/render.js`), so a cold, windy ice world showed nothing in the air.
+
+- `src/astra/weather.js`: `drift`, the snow lying on the ground (`climate.snow`, over a quarter) lifted by the wind (from 5 m/s, all of it by 12), kept to the lowest 7 to 36 m of the eye's height, uses the saltation population the desert's sand uses: grains hopping along the local slope and taller sheets, white (`frost`) and without the sand's dust devils. Falling or not. AMS's glossary: drifting snow stays below 2 m and leaves eye-level sight; blowing snow is lifted above it.
+- Behind a new elevation, `weather` (`src/astra/elevate.js`): with every switch off Astra's shader text is the baseline's, as `tests/elevate-baseline.mjs` holds. `src/astra/render.js` also runs the pass, with it on, where `climate.snow > .25` and `climate.wind > 5`. The site asks for it at every level (`src/lib/space/astraSwitches.js`'s `ELEVATE`, which `hosted/levels.js` reads).
+- Tested in `src/astra/tests/weather-ground.mjs`: a calm cold day draws nothing; a wind over snow draws the white saltation; bare rock in the same wind, or the eye 60 m up, draws nothing.
+- Not yet seen in a picture: the shot plan (`scripts/lib/cloud-shots.mjs`) forces what falls but not the wind; asked of the owner's desktop by PICTURE REQUEST.
