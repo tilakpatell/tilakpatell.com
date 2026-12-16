@@ -12,5 +12,5 @@ Flying through the home system (`fly`): ![flying](2026-12-16-home-system-flying-
 The numbers:
 - **The home system at Low:** sitting, flying and at the station it is 68–98 draw calls and 287–333k triangles a frame, with 253–255 shader programs. Of those triangles the flown Falcon is 102k, already its light cut.
 - **The Home hull's build as you come near:** its worst frame drops from 259 ms to 107 at Low and from 411 ms to 195 at Ultra, timed in Chromium on this machine; when warm, from 95 to 43 and from 308 to 119.
-- **The bay:** 108 by 156 m under 36, with a 75 by 24 m mouth (it was 72 by 104 under 24, with a 50 by 16 mouth).
+- **The bay:** these "after" pictures show a ×1.5 bay that was tried and then dropped. The owner chose instead to keep the bay at the bottom of a full station body, as the others are (decision `2026-12-16-a-home-stations-bay-hangs-at-its-bottom`). The bay is back to 72 by 104 m under 24. The desktop run shows the final look.
 - **Ultra:** at 1280×720, and again at 960×540, software GL ran this machine out of memory, so Ultra's frame counts come from the desktop run.

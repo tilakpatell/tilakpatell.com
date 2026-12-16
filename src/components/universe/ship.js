@@ -66,7 +66,6 @@ import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
-import { ownBall, ownBay } from './places/homeBays';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
 import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
@@ -177,10 +176,7 @@ export const PARK_GAP = { near: PARK, deep: PARK * 4, in: ORBIT_IN, out: ORBIT_O
 
 export const PLANETS = BODIES.map((id) => {
   const u = byId(id);
-  // (a station that is its own hangar is met by a ball inside its hull, clear of its door, `meet`: its walls are met as
-  // they are, places/homeBays.js's bayMeets; `r`, the room the lanes, the autopilot and the drive keep round it, is its size)
-  const meet = u.kind === 'core' ? ownBall(ownBay(id)) : null;
-  const place = { id, at: POSITIONS[id], r: u.size, ...(meet ? { meet } : {}), reach: REACH[id], trench: u.trench };
+  const place = { id, at: POSITIONS[id], r: u.size, reach: REACH[id], trench: u.trench };
   // (Earth, at the middle of the stations' ring: the autopilot goes round it as wide as it went round the home sun
   // that stood there, 110, which keeps a hop across the ring out of the room where the drive is shut)
   if (id === EARTH) place.berth = 75 * SUN_SCALE;

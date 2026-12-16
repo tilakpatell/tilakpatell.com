@@ -1,13 +1,11 @@
-// A home station's own hull, the station itself on the map: for a station that
-// lands its ships in its own hangar (places/homeBays.js's ownBay), the hull the
-// station's inside is built in (its home/station/<id>/exterior.js: the true-size
-// bay with the owner's dome, wings, mast and dish round it) is the whole station,
-// its true size (METRE a metre), its middle the station's, so the run in goes into
-// the same door the landing then comes through (places/hangarRun.js). No old body
-// stands over it (planets.js builds none for it) and nothing hangs it: the owner,
-// 16 Dec, the hangar "the main big thing", not "the bottom part". Its door is where
-// homeBays.js's ownDoorAt says, and it turns toward you as the old bay did, about
-// the station's axis, held while a ship docks or launches.
+// A home station's own hull as its bay on the map: for a station that lands
+// its ships in its own hangar (places/homeBays.js's ownBay), the hull the
+// station's inside is built in (its home/station/<id>/exterior.js) hangs under it in
+// the bay's place, its true size (METRE a metre), so the run in goes into
+// the same door the landing then comes through (places/hangarRun.js). Its
+// middle is under the station's on a mast where the old bay hung, its door where
+// homeBays.js's ownDoorAt says, and it turns toward you as the old bay did,
+// about the station's axis, held while a ship docks or launches.
 //
 // It is built the first time you come within NEAR_BUILD of it: the kit's
 // painted surfaces at the level's size (lib/three/built/roomRules.js), its
@@ -36,10 +34,11 @@ const NEAR = 1.7; // hull lengths: nearer than this it doesn't turn to face the 
 const NEAR_BUILD = 60; // hull lengths: nearer than this it is built (about seven kilometres)
 
 export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}) {
+  const s = u.size;
   const group = new THREE.Group();
   group.name = `home-hull-${u.id}`;
   p.group.add(group);
-  const door = ownDoorAt(own);
+  const door = ownDoorAt(own, s);
   const d = own.berth.door;
   const all = own.hull.solid;
   const bound = (k, f) => f(...all.map((b) => b[k]));
@@ -54,6 +53,15 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
   const dock = new THREE.Group();
   dock.position.set(-d.x, -d.y, -d.z);
   hull.add(dock);
+
+  // the mast, from the station's underside down to the hull's roof (over the hull's middle, the station's axis)
+  const roof = door[1] + (box.y1 - d.y) * METRE;
+  const top = -0.5 * s;
+  const mastMat = new THREE.MeshStandardMaterial({ color: u.palette.dark, metalness: 0.6, roughness: 0.45 });
+  const mastGeo = new THREE.CylinderGeometry(s * 0.007, s * 0.01, Math.max(0.01, top - roof), 16);
+  const mast = new THREE.Mesh(mastGeo, mastMat);
+  mast.position.y = (top + roof) / 2;
+  group.add(mast);
 
   // a plain box the hull's size until it is built
   const standMat = new THREE.MeshStandardMaterial({ color: u.palette.base, metalness: 0.5, roughness: 0.55 });
@@ -120,7 +128,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
     yaw: () => group.rotation.y,
     // its door where the map draws it (homeBays.js's mouthAt, the same sums)
     mouth() {
-      return mouthAt(p.group.position.toArray(), u.size, group.rotation.y, own);
+      return mouthAt(p.group.position.toArray(), s, group.rotation.y, own);
     },
     // (its door is a field, always open: no blast doors, no lamps to turn)
     film() {},
@@ -143,7 +151,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
     dispose() {
       gone = true;
       group.removeFromParent();
-      for (const x of [standMat, standGeo]) x.dispose();
+      for (const x of [mastMat, mastGeo, standMat, standGeo]) x.dispose();
       // (the exterior's own merged pieces; its materials are the library's)
       dock.traverse((o) => o.geometry?.dispose());
       if (made?.ref && !made.ref.parent) made.ref.traverse((o) => o.geometry?.dispose());
