@@ -9,7 +9,7 @@ import { milky } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
 import { generatedStar, systemSketch } from '../../../astra/generate.js';
 import { addressOf } from '../../../lib/space/oldIds.js';
-import { POWER } from '../../../lib/space/milkyway.js';
+import { POWER, bodyRadius, orbitOf, starRadius } from '../../../lib/space/milkyway.js';
 import { familyOf, profileOf } from '../../../lib/space/worldProfile.js';
 import { inStep } from './moonLanes.js';
 import { revsFor } from './orbits.js';
@@ -20,9 +20,16 @@ const DEG = Math.PI / 180;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
-function light(star) {
+// REAL_SCALE (off): a generated system laid on the home system's law (lib/space/milkyway.js's: starRadius, bodyRadius,
+// orbitOf), its orbits at their true inclinations, so its bodies are as big as the Solar System's against the same
+// ruler (the size audit, docs/superpowers/evidence/real-galaxy/2026-12-16-size-audit.md). Step 1 of the real-scale
+// relayout (docs/superpowers/plans/2026-12-16-the-real-scale-relayout.md): such a system needs the room only spacing
+// gives (step 3), so it is off, and the generator is byte-equal while it is.
+export const REAL_SCALE = false;
+
+function light(star, real = REAL_SCALE) {
   const c = STAR_CLASSES.find((s) => s.class === star.spec[0]);
-  const size = Math.round(clamp(165 * (star.r / 695700) ** POWER, ...c.size));
+  const size = real ? starRadius(star.r / 695700) : Math.round(clamp(165 * (star.r / 695700) ** POWER, ...c.size));
   return { class: c.class, color: c.color, size };
 }
 
@@ -94,14 +101,14 @@ export function satellitesOf(planet) {
 // The map compresses the same system into a flight sector. Bound the radius
 // and reserve each planet’s entire envelope, including moons at 4.4 radii.
 // Even nine planets at the upper bound fit the map’s WIDE_MAX of 6,500.
-function layout(id, seed, ringBandOf) {
+function layout(id, seed, ringBandOf, real = REAL_SCALE) {
   const address = addressOf(id);
   // (a sketch: the star, the orbits, the sizes and the classes, and no world made)
   const host = systemSketch(milky, Number(address.split(':')[2]));
-  const star = light(host);
+  const star = light(host, real);
   let edge = star.size;
   const planets = host.planets.map((o, j) => {
-    const radius = Math.round(clamp(26 * o.er ** POWER, 18, Math.min(54, star.size * 0.6)));
+    const radius = real ? bodyRadius(o.er) : Math.round(clamp(26 * o.er ** POWER, 18, Math.min(54, star.size * 0.6)));
     const p = {
       id: `${id}:${j}`, address: o.id, name: o.name, type: familyOf(o),
       radius, moons: o.moons.length, rings: o.rings, seed: planetSeed(seed, j),
@@ -110,15 +117,20 @@ function layout(id, seed, ringBandOf) {
     const ringBand = ringBandOf(p);
     const extent = Math.max(radius, ringBand?.outer ?? 0, ...moonList.map((m) => m.orbit + m.radius));
     const scaled = 4 * star.size * (o.axis / host.planets[0].axis) ** 0.5;
-    const orbit = Math.max(4 * star.size, edge + 40 + extent, Math.min(1500 + j * 180, scaled));
+    // (on the law, its true distance, kept clear of the one inside it; else compressed into the sector's room)
+    const orbit = real ? Math.max(orbitOf(o.axis), edge + extent) : Math.max(4 * star.size, edge + 40 + extent, Math.min(1500 + j * 180, scaled));
     const a = DEG * o.anomaly;
     p.orbit = orbit;
-    const offset = [Math.cos(a) * orbit, Math.min(40, orbit * Math.sin(DEG * o.inclination)), Math.sin(a) * orbit];
+    const rise = orbit * Math.sin(DEG * o.inclination);
+    const offset = [Math.cos(a) * orbit, real ? rise : Math.min(40, rise), Math.sin(a) * orbit];
     edge = orbit + extent;
     return { p, offset, moonList, ringBand };
   });
   return { address, name: host.name, star, planets };
 }
+
+// A system laid on the home system's law, whatever REAL_SCALE says: for its tests, and for the steps that switch it on.
+export const islandOf = (id, seed, ringBandOf = () => null) => layout(id, seed, ringBandOf, true);
 
 // Keep only compact chart rows so a return, a neighbouring sector’s overlap
 // or a second placement trial need not rebuild the full physical system.
