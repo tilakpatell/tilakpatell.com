@@ -33,7 +33,7 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
       - the gully of soft rounded beds to the west;
       - Mos Eisley's basin to the north-west;
       - the dune sea to the east: barchans, then linear, then star dunes. Each sea is laid at its own angle with a slow warp. The star dunes are the linear sea crossed with itself 60° apart: a cellular star sea on a square grid grows a maze of right angles instead;
-      - the Jundland's sandstone beds to the north, drawn by Astra's `bedStep`;
+      - the Jundland's sandstone beds to the north, drawn by Astra's `bedStep` maths. It is carried into `regions.js` and tested equal to it, because a file that imports Astra must first import the site's Astra switches from `src/lib`, which the fence keeps out;
       - the reg to the south.
 
       `landAt(x, z)` gives the height and each class's share.

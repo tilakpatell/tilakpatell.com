@@ -12,14 +12,13 @@
 //   dunes in its core. Grown by dunes.js, cut by sculpt.js (seas.js), laid
 //   here as tiles; the star dunes are two linear seas crossed.
 // - The Jundland to the north: sandstone mesas, buttes and canyons, in beds
-//   drawn by Astra's bedStep.
+//   drawn by Astra's bed step (strata.js's maths, carried here).
 // - Mos Eisley's basin to the north-west: flat ground for the town. The game's
 //   own terrain replaces it once it is baked in.
 //
 // landAt(x, z) gives the height in metres and the share of each ground class.
 // Pure.
 
-import { bedStep } from '../../../astra/strata.js'
 import { fbm, smooth } from '../noise.js'
 
 export const CLASSES = Object.freeze(['pan', 'hardpan', 'reg', 'sand', 'softRock', 'sandstone', 'damp', 'town'])
@@ -46,6 +45,18 @@ const JUNDLAND_BEDS = Object.freeze([
   [0.18, 85],
   [0.4, 70],
 ])
+
+// One bed's step at d metres past its contour (negative below it), 0..height:
+// a cliff (STRATA_CLIFF of the step, its half-width STRATA_STEEP of its height)
+// over an apron of its own waste at the angle waste rests at. The maths of
+// Astra's strata.js bedStep and its constants, carried here: a Tatooine file
+// that imports Astra must first import the site's Astra switches (src/lib),
+// which the world's fence keeps out.
+const STRATA_CLIFF = 0.62, STRATA_STEEP = 0.28, STRATA_APRON = 2.3
+export function bedStep(d, height) {
+  const w = STRATA_STEEP * STRATA_CLIFF * height, apron = STRATA_APRON * (1 - STRATA_CLIFF) * height
+  return height * (STRATA_CLIFF * smooth(-w, w, d) + (1 - STRATA_CLIFF) * smooth(-w - apron, -w, d))
+}
 
 const t3 = [0, 0, 0]
 
