@@ -46,3 +46,11 @@ The same code bundled and run in Chromium 158 and in Node 22 (V8 12.4), each on 
 - 200,000 inputs each: `sin`, `cos`, `tan`, `exp`, `log`, `pow`, `atan2`, `asin`, `log10`, `log2` and `cbrt` differ in at least one result; `hypot` agrees;
 - the ground at 300 directions on six worlds: 201 of 1,800 points differ, by at most 2e-9 m (1.8e-9 with `plates`, `drainage`, `streams` and `landforms` on, 180 points); none by a centimetre;
 - `worldPrint`: every height print differs, every map print (8-bit) is the same.
+
+## The exact maths, in two engines
+
+`node scripts/astra-exactmath-engines.mjs`, 16 Dec: each function's results on 20,000 pinned inputs (`src/astra/tests/exactmath-prints.mjs`), hashed.
+- `src/astra/exactmath.js` gives the pinned hash for all eleven functions in Chromium 158 and in Node 22.
+- `Math` differs between the two in ten of them; only `hypot` agrees.
+- Against Node's `Math` on 400,000 inputs each, the module is bit for bit equal for `atan`, `atan2`, `tan` (below 2^20·π/2), `asin`, `exp`, `log`, `log2`, `log10` and `hypot`. So where Node's V8 runs fdlibm, routing through the module moves nothing. It is within 1 ulp for `sin` and `cos`, whose V8 is not fdlibm, and for huge arguments.
+- Cost: 2 M `tan` + `atan` in 37 ms against 14 ms for `Math`. The module loads in 3 ms (2/π to 1,200 bits).
