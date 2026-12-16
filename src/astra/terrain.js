@@ -8,12 +8,13 @@ import {glacierGLSL} from './glacier.js'
 import {groundlightGLSL} from './groundlight.js'
 import {waveGLSL,waterGLSL} from './ocean.js'
 import {erosionGLSL} from './erosion.js'
-import {volcanoGLSL,volcanoHeight} from './volcano.js'
+import {volcanoGLSL,volcanoHeight,volcanoReach} from './volcano.js'
 import {photometryGLSL} from './photometry.js'
 import {elevated} from './elevate.js'
 import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
 import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
+import {lavaCharacter,lavaSeaNoise,lavaVentHoldGLSL} from './lavafields.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
 import {STRATA_BEDS,STRATA_CANYONS} from './strata.js'
@@ -165,6 +166,13 @@ function crater(x,y,z,scale,seed,c=2) {
   const u=(x*scale+seed)*SIZE-.5,v=(y*scale+seed)*SIZE-.5,w=(z*scale+seed)*SIZE-.5
   return (a*read(v,w,c)+b*read(w,u,c)+g*read(u,v,c))/(a+b+g)-128/255
 }
+// The ground's value noise at a unit direction for a world's seed, as terrainHeight reads it (N(f) at
+// frequency f): what the shading's trN reads from the same texture. lavafields.js's tests ask it.
+export function terrainNoise(direction,seed){
+  bake()
+  const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,s=fract(seed*(35/2048))*13
+  return f=>noise(x*f+s,y*f-s,z*f+2*s)
+}
 // The measured Earth surface is shared with the planet renderer.
 // footprint: metres one sample stands for (a map's texel, a coarse leaf's step). Relief under two of them
 // fades out, as it does under a pixel in the shader; 0 asks for the ground itself.
@@ -256,8 +264,8 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
-  if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint,formsOf(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
+  if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100&&!elevated('lavafields'))return base
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint,formsOf(kind,seed,radiusKm,climate),climate,seed).h/(radiusKm*1000)
 }
 // Elevation 'streams' (streams.js): the levels of drainage below the
 // network's. Their nodes stand on the ground as the network left it, without
@@ -320,9 +328,12 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,forms=null) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,forms=null,climate=0,seed=0) {
   const zr=base/H,m=radiusKm*1000
-  const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
+  const mountain=kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),region=noise(x*9+s,y*9-s,z*9+2*s)
+  // Elevation 'lavafields': a molten world's ground (lavafields.js), held flat at its seas and on its volcanoes.
+  const N=f=>noise(x*f+s,y*f-s,z*f+2*s)
+  const character=kind===2&&climate>1100?lavaCharacter(zr,mountain,region,climate,volcanoReach(x,y,z,seed,radiusKm),lavaSeaNoise(N(5.43),.53*N(27)+.26*N(83)+.17*N(201))):reliefCharacter(kind,zr-(kind===1?level/H:0),mountain,region)
   character.amp*=smooth(.072,1.68,groundBank)
   // Elevation 'dunes': the world's share of sand sea (dunes.js), which relief.js lays on its flat provinces.
   character.sand=sand
@@ -439,8 +450,8 @@ export function terrainPatch(v) {
   const fade=dryWeight*edge*(1-smooth(H*.013,H*.025,v.clearance))
   // Relief detail at a point less its value under the eye, unfaded: the
   // same ground the shader draws at that point.
-  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)).h
-  const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100)
+  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0),o.eq||o.temp||0,o.seed).h
+  const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))
   const here=reliefOn?reliefH(up):0
   const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
   function height(x,y,z) {
@@ -545,13 +556,13 @@ const reliefStill={uReliefPhase:new Float32Array(RELIEF_OCTAVES*3),uReliefCharac
 // there in doubles, and the detail's character and height there.
 export function reliefUniforms(v) {
   const o=v?.obj
-  if(!elevated('relief')||!o||!v.eye||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return reliefStill
+  if(!elevated('relief')||!o||!v.eye||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))return reliefStill
   const l=Math.hypot(v.eye.x,v.eye.y,v.eye.z),x=v.eye.x/l,y=v.eye.y/l,z=v.eye.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r),level=(v.tide||0)/m
   const base=baseHeight({x,y,z},o,v.tide||0)
   const sand=worldSand(o.k,o.seed,o.r,o.eq||o.temp||0)
   const forms=formsOf(o.k,o.seed,o.r,o.eq||o.temp||0)
-  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand,0,forms)
+  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level,sand,0,forms,o.eq||o.temp||0,o.seed)
   const c=here.character
   return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080),uReliefSand:sand,...formUniforms(forms)}
 }
@@ -559,10 +570,10 @@ export function reliefUniforms(v) {
 // metre along the ground, as a vector tangent to it: the CPU twin of
 // trReliefSlope (the same three sums, the same reach). Zero with relief off.
 export function reliefSlope(direction,o,tide=0,footprint=0) {
-  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return {x:0,y:0,z:0}
+  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))return {x:0,y:0,z:0}
   const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
-  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0))
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0),o.eq||o.temp||0,o.seed)
   let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
   const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
   const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z]
@@ -576,10 +587,10 @@ export function reliefSlope(direction,o,tide=0,footprint=0) {
 // The CPU twin of the shader's trReliefCurve: five sums a reach apart. Null with relief off.
 const curve=[0,0,0]
 export function reliefFields(direction,o,tide=0,footprint=0) {
-  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return null
+  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))return null
   const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
-  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0))
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m,worldSand(o.k,o.seed,o.r,o.eq||o.temp||0),0,formsOf(o.k,o.seed,o.r,o.eq||o.temp||0),o.eq||o.temp||0,o.seed)
   let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
   const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
   const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z],marks={}
@@ -754,7 +765,7 @@ ${elevated('drainage')?`  trChannel=vec2(0.);
 ${elevated('plates')?`  vec4 plate=vec4(0.),belt=vec4(0.);
 `:``}  bool volcanic=uKind==2.&&uClimate>1100.;
   vec4 vent=volcanic?vcVent(n,ventActive):vec4(0.);
-  // Each vent completely replaces the old surface in its interior.
+${elevated('lavafields')?lavaVentHoldGLSL:``}  // Each vent completely replaces the old surface in its interior.
   // Avoid evaluating the deep geology again on every ray step there.
   if(vent.z>0.&&length(vent.xy)<vcRun(vent.w)+.004) {
     h=0.;
@@ -1100,7 +1111,7 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
     }
   }
   float lastT=t, lastD=1., nearest=1.e8, tangentError=.0011;
-${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.);
+${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.${elevated('lavafields')?`&&false`:``});
   vec3 reliefFar=vec3(0.,0.,1.),reliefSeed=fract(uSeed*(35./2048.))*13.*vec3(1.,-1.,2.);
 `:``}  // Close to tangency, a few metres of elevation can hide a distant range.
   // Concentrate extra samples there, leaving the nadir and empty sky cheap.
@@ -1719,7 +1730,7 @@ ${elevated('relief')?`  // Relief detail (relief.js): the slope of the world-anc
     float seedR=fract(uSeed*(35./2048.))*13.;
     float rise=uKind==1.?mountain:smoothstep(.092,.34,h/H);
     vec3 character=trReliefCharacter(uKind,h/H-(uKind==1.?trTide()/H:0.),rise,contour(n*9.+seedR*vec3(1.,-1.,2.)));
-    character.x*=smoothstep(.072,1.68,bank)*float(!(uKind==2.&&uClimate>1100.));
+    character.x*=smoothstep(.072,1.68,bank)*float(!(uKind==2.&&uClimate>1100.${elevated('lavafields')?`&&false`:``}));
     // The slope of the drawn ground: the same sum, a pixel to each side.
     vec3 g=trReliefSlope(trReliefOffset(rd,dist,H),n,character,pixel*metres);
     macro+=g*inversesqrt(1.+1.55*dot(g,g))*(1.-water)*(1.-.5*ice)*(1.-trActive);
