@@ -20,6 +20,8 @@
 //     lane's scar (lib/three/hullSurface.js)
 //     a foe whose model has its own turrets (loadFoe's userData.turrets) has each turned toward the ship
 //     at FOE_SLEW, and darkened once that gun is knocked out (battle.js's gunHealth)
+//     `frame`: the group the fight is hung in where its space is not the scene's own (the bridge's:
+//     ./bridgeGlass.js), for what is worked out in the world
 //   FIRE_EVERY: seconds between a burning system's bursts
 
 import * as T from 'three';
@@ -85,7 +87,7 @@ const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNo
     gl_FragColor = vec4(vec3(0.5, 0.85, 1.6) * light * (0.55 + rim), 1.0);
   }`;
 
-export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null }) {
+export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null, frame = null }) {
   const { battle } = fight;
   const meshes = {};
   const counts = {};
@@ -169,7 +171,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
       }
       // a foe's own turrets, where its model has them: each turned toward the ship it fires on, and gone dark once knocked out
       if (watch) {
+        // (the ship's place in the world: through the group the fight hangs in, where it hangs in one)
         aimAt.fromArray(watch.pose.at);
+        if (frame) frame.localToWorld(aimAt);
         for (const row of drawn.values()) {
           if (!row.turrets?.length) continue;
           for (const t of row.turrets) {

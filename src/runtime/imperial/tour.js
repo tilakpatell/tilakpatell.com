@@ -15,6 +15,10 @@ import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
 import { createFight } from './capital/fight';
+import { createBridgeGlass } from './capital/bridgeGlass';
+import { outsideFor } from './capital/space';
+import { setShip } from './shipState';
+import { setOutside, STANDING } from './outsideState';
 import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, walked } from './shipWalk';
 import { createCar, DECKS, DOORS } from './liftCar';
@@ -80,6 +84,12 @@ export function create(canvas, ctx) {
   // lent by the page (ctx.loadFoes: the galaxy's shared face), laid out once it has come
   // (ctx.onFighterHit: the page's, told when an enemy bolt meets the flown fighter)
   const fight = createFight(watch, { onFighterHit: (hit) => ctx.onFighterHit?.(hit) });
+  // the decks read the one ship and what lies outside her as she heads now (./shipState.js, ./outsideState.js)
+  const unstep = watch.onStep(({ ship, pose }) => {
+    setShip(ship);
+    setOutside(outsideFor(pose, STANDING));
+  });
+  let glass = null;
   fight.standing = TOUR_WORLD;
   let loadFoe = null;
   ctx.loadFoes?.().then((galaxy) => {
@@ -192,7 +202,9 @@ export function create(canvas, ctx) {
     if (current.nearby) {
       // (a hatch that leads to a deck the lift serves is walked: the car is at its door)
       const hatch = current.nearby();
-      return hatch && byLift(id, hatch) ? null : hatch;
+      if (hatch) return byLift(id, hatch) ? null : hatch;
+      // (no door here: a station standing in the room is still offered, the gunnery room's)
+      return stationNear(id, x, z, camera.rotation.y);
     }
     if (helm) return 'helm-off';
     // (a doorway that is walked has no prompt: the walker goes through it)
@@ -306,6 +318,9 @@ export function create(canvas, ctx) {
     dress(current);
     sizePicture();
     arm(current);
+    // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js)
+    glass?.dispose();
+    glass = room.id === 'bridge' ? createBridgeGlass({ room, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail }) : null;
   }
   async function change(id, viaDoor = false) {
     if (busy || !active) return;
@@ -450,7 +465,8 @@ export function create(canvas, ctx) {
   const listen = (el, event, fn) => el.addEventListener(event, fn, { signal: signal.signal });
   listen(canvas, 'pointerdown', (e) => {
     if (!current || busy || current.id === 'exterior' || drag || e.button !== 0) return;
-    canvas.setPointerCapture(e.pointerId);
+    // (a pointer already gone, or a synthetic one, has no capture to take: the drag still works without it)
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* no active pointer */ }
     canvas.focus({ preventScroll: true });
     drag = e;
   });
@@ -618,6 +634,7 @@ export function create(canvas, ctx) {
       if (id === 'lift' && car.step(dt, built.has(roomOf(car.deck))) === 'arrived') stream();
       current.update?.(dt);
       figure?.update(dt);
+      glass?.update(dt, camera, height);
       if (force) {
         // (the Force's one clock, the same its casts are timed by)
         const t = performance.now() / 1000;
@@ -639,6 +656,10 @@ export function create(canvas, ctx) {
       clearTimeout(streaming);
       figure?.dispose();
       force?.dispose();
+      glass?.dispose();
+      unstep();
+      setShip(null);
+      setOutside(null);
       built.forEach(release);
       built.clear();
       picture.dispose();
