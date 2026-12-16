@@ -67,7 +67,7 @@ import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
 import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
-import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
+import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
 import { createHostedAstra } from './hosted/astra';
@@ -342,9 +342,14 @@ export default {
       frameStops = Math.log2(renderer.toneMappingExposure / base);
       return true;
     };
+    // (a hosted planet's hour is Astra's: its star stands where Astra draws it, so the sun's and the sky's
+    // strength on the site's things is the hour the ground is lit at, not the flight's own clock's)
+    let lookedLight = null;
+    const cosOf = (a, b) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b) || 1);
     const relook = () => {
       lookedT = dayT;
-      view.relook(noonAt(spec, dayT));
+      lookedLight = hosted?.light ? [...hosted.light] : null;
+      view.relook(lookedLight ? noonUnder(spec, lookedLight) : noonAt(spec, dayT));
       shadeNow();
       light.relight();
       house.sky(view.air);
@@ -390,6 +395,8 @@ export default {
         if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
         if (metering?.light == null) renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
       }
+      // (Astra's star moved on, or first stood: the look asked again from it)
+      if (hosted?.light && (!lookedLight || 1 - cosOf(lookedLight, hosted.light) > DAY_STEP ** 2 / 2)) relook();
       meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
