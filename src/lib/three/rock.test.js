@@ -147,3 +147,34 @@ describe('bare rock in a vacuum', () => {
     }
   });
 });
+
+describe('a big body’s surface from its mosaic', () => {
+  const compile = (material) => {
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    material.onBeforeCompile(shader);
+    return shader;
+  };
+
+  it('reads the map only where one is given, on a program of its own', () => {
+    const plain = rockMaterial({ paint: 0, regolith: true });
+    expect(compile(plain).fragmentShader).not.toContain('#define ROCK_ALBEDO');
+    const map = new THREE.Texture();
+    const body = rockMaterial({ paint: 0, regolith: true, albedo: { map, mean: 0.5126 } });
+    const shader = compile(body);
+    expect(shader.fragmentShader).toContain('#define ROCK_ALBEDO');
+    expect(shader.fragmentShader).toContain('/ uAlbedoMean');
+    expect(shader.uniforms.uAlbedoMap.value).toBe(map);
+    expect(shader.uniforms.uAlbedoMean.value).toBe(0.5126);
+    expect(body.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey());
+  });
+
+  it('puts north at the top whether or not the picture was flipped as it went to the chip', () => {
+    const flipped = new THREE.Texture();
+    flipped.flipY = true;
+    const bitmap = new THREE.Texture();
+    bitmap.flipY = false;
+    expect(compile(rockMaterial({ albedo: { map: flipped, mean: 1 } })).uniforms.uAlbedoNorthUp.value).toBe(1);
+    expect(compile(rockMaterial({ albedo: { map: bitmap, mean: 1 } })).uniforms.uAlbedoNorthUp.value).toBe(0);
+  });
+});
+

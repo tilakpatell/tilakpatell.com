@@ -225,6 +225,11 @@ varying float vRockSize;
 uniform float uRockScale;
 uniform float uRockRelief;
 uniform float uRockPaint;
+#ifdef ROCK_ALBEDO
+uniform sampler2D uAlbedoMap;
+uniform float uAlbedoMean;
+uniform float uAlbedoNorthUp;
+#endif
 ${NOISE}
 float rockPits(vec3 p) {
   return noise(p * uRockScale) * 0.7 + noise(p * uRockScale * 2.7 + 11.0) * 0.3;
@@ -273,13 +278,17 @@ function airlessShader(fragment, chunks = THREE.ShaderChunk) {
 }
 
 // (a `tier` given is not read: every tier is pitted alike)
-export function rockMaterial({ scale = 1, stone = false, still = false, paint = 1, regolith = false } = {}) {
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still, paint, regolith });
+export function rockMaterial({ scale = 1, stone = false, still = false, paint = 1, regolith = false, albedo = null } = {}) {
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still, paint, regolith, albedo });
 }
 
 // (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
 
-export function rockHook(mat, { scale = 1, stone = false, still = false, paint = 1, regolith = false } = {}) {
+// `albedo`: { map, mean }, a big body's surface brightness from its mission's global mosaic (scripts/body-albedo.mjs):
+// equirectangular, longitude east from 0 at the left edge, north up, read at each place's direction in the body's own
+// frame (+y its pole, the kernel's +x longitude 0, its +y longitude 90 east, which the baker laid at -z), and divided by
+// its mean, so the body keeps its measured albedo (its colour) and the map gives how each place differs from it
+export function rockHook(mat, { scale = 1, stone = false, still = false, paint = 1, regolith = false, albedo = null } = {}) {
   // (stone, whatever the tier: a dielectric, lit in its shade by the sky and the worlds round it)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
@@ -289,6 +298,8 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
   // own relief: a baked hero rock's hollows are shaded by its own maps, and the noise's pits over them, painted or
   // bent into its normals, read as blotches a quarter of the rock across)
   const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF, uRockPaint: { value: paint } };
+  // (a picture decoded to an ImageBitmap is not flipped as it is sent to the chip: its first row, north, is then v 0)
+  if (albedo) Object.assign(u, { uAlbedoMap: { value: albedo.map }, uAlbedoMean: { value: albedo.mean }, uAlbedoNorthUp: { value: albedo.map?.flipY === false ? 0 : 1 } });
   mat.userData.rock = u;
   const prev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
   const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
@@ -300,7 +311,7 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
       .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${regolith ? '\n#define ROCK_REGOLITH' : ''}${still ? '\n#define ROCK_STILL' : ''}${VERT_PARS}`)
       .replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
     shader.fragmentShader = airlessShader(shader.fragmentShader)
-      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${regolith ? '\n#define ROCK_REGOLITH' : ''}${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${regolith ? '\n#define ROCK_REGOLITH' : ''}${albedo ? '\n#define ROCK_ALBEDO' : ''}${FRAG_PARS}`)
       // the pits: darker, as far as they're fine enough on the screen to
       // show (none where one's under a pixel)
       .replace(
@@ -333,6 +344,20 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
         diffuseColor.rgb *= rego.y;
         #endif
         diffuseColor.rgb *= (1.0 - 0.3 * rockCrack) * (1.0 + 0.08 * rockN1 * rockFine) * (1.0 + 0.16 * rockGrit);
+        #ifdef ROCK_ALBEDO
+        {
+          // (the place's longitude and latitude from its direction; two longitudes half a turn apart, and the one whose
+          // slope across the pixel is smaller read, so the wrap at the date line leaves no seam in the mipmaps: Tarini)
+          vec3 dir = normalize(vRockObj);
+          float lon = atan(-dir.z, dir.x) / 6.28318530718;
+          float lat = asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265359;
+          float v = uAlbedoNorthUp > 0.5 ? 0.5 + lat : 0.5 - lat;
+          vec2 a = vec2(fract(lon), v);
+          vec2 b = vec2(fract(lon + 0.5) - 0.5, v);
+          vec2 at = fwidth(a.x) <= fwidth(b.x) + 1e-6 ? a : b;
+          diffuseColor.rgb *= texture2D(uAlbedoMap, vec2(fract(at.x), at.y)).r / uAlbedoMean;
+        }
+        #endif
         float rockLedge = 0.0;
         float rockRift = 0.0;
         #ifdef ROCK_STONE
@@ -394,6 +419,6 @@ export function rockHook(mat, { scale = 1, stone = false, still = false, paint =
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${regolith ? '-regolith' : ''}${still ? '-still' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${regolith ? '-regolith' : ''}${albedo ? '-albedo' : ''}${still ? '-still' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;
 }
