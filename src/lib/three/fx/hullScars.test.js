@@ -149,3 +149,32 @@ describe('the marks on a hull', () => {
     expect(Number.isFinite(mesh.quaternion.x)).toBe(true);
   });
 });
+
+describe('the lasting scorch', () => {
+  it('lays one under a burn, none under a shield’s ripple, and lets it go after its stay', async () => {
+    const { createHullScars: make, SCORCH_STAY: STAY } = await import('./hullScars');
+    const THREE = await import('three');
+    const ship = new THREE.Group();
+    const scars = make({ scorches: [new THREE.Texture()] });
+    scars.add(ship, [0, 0, 0], [0, 1, 0], { size: 2, life: 1 });
+    scars.add(ship, [1, 0, 0], [0, 1, 0], { shield: true });
+    expect(scars.scorched).toBe(1);
+    scars.update(2); // (the burn is out; the scorch stays)
+    expect(scars.count).toBe(1);
+    expect(scars.scorched).toBe(1);
+    scars.update(STAY + 10);
+    expect(scars.scorched).toBe(0);
+    scars.add(ship, [0, 0, 0], [0, 1, 0]);
+    scars.clear(ship);
+    expect(scars.scorched).toBe(0);
+    scars.dispose();
+  });
+
+  it('lays none without the decals', async () => {
+    const { createHullScars: make } = await import('./hullScars');
+    const THREE = await import('three');
+    const scars = make();
+    scars.add(new THREE.Group(), [0, 0, 0], [0, 1, 0]);
+    expect(scars.scorched).toBe(0);
+  });
+});
