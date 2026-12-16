@@ -98,8 +98,10 @@ describe('the galaxy’s models', () => {
     const MID = modelsAt('mid');
 
     it('draws the war’s capitals from the space levels’ kits at the fleet’s cut, bow to +z, and the Lucrehulk and the Arquitens as before', () => {
-      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose: 0 });
-      expect(MID.lightcruiser).toEqual({ url: '/models/galaxy/lightcruiser.glb', nose: -Math.PI / 2 });
+      // (a kind made again with Meshy draws its remake's cut while REMADE_ON: the Arquitens)
+      const row = (kind, nose) => (REMADE_ON && REMADE[kind] ? expect(MID[kind], kind).toMatchObject({ url: remadeUrl(kind, 'mid'), nose }) : expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose }));
+      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) row(kind, 0);
+      row('lightcruiser', -Math.PI / 2);
       // (the universe map keeps its own Star Destroyer and Venator: the galaxy's rows are the game's)
       for (const detail of ['low', 'mid', 'high', 'ultra']) {
         // (the Star Destroyer is the site’s own on every level, bow to −z as it comes: lib/three/imperial.js)
@@ -463,10 +465,13 @@ describe('the galaxy’s models', () => {
     // under 8; a desktop 21.10, under 25. decisions/2026-12-14-the-hero-ships-on-every-tier.md)
     // (the two together, measured: 4.35 MB at low, held under 5; 8.49 at mid,
     // under 9; 26.65 on a desktop, under 28)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9 on a tablet or a laptop, 28 on a desktop and at ultra', () => {
+    // (the X-wing's hull maps baked from its original, scripts/xwing-maps.mjs: its full cut 8.47 MB to 12.04, a
+    // desktop 31.68 MB; the owner, 2026-12-16: "Raise the arrival cap", so a desktop and ultra are held under 32.
+    // Low 4.57 and mid 8.99 are as they were held: the light cut's maps fit them without a normal map)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
-      for (const [detail, cap] of [['low', 5e6], ['mid', 9e6], ['high', 28e6], ['ultra', 28e6]]) {
+      for (const [detail, cap] of [['low', 5e6], ['mid', 9e6], ['high', 32e6], ['ultra', 32e6]]) {
         const models = modelsAt(detail);
         // (an Imperial kind’s files are its level’s cuts, the 1,024 one where the shared loader swaps it in)
         const files = (k) => (IMPERIAL.includes(k) ? imperialCuts(k, 45, detail).map((c) => lighterUrl(c.url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/')) : [lighterUrl(models[k].url, detail === 'low' || detail === 'mid' ? 1024 : 8192, undefined, '/'), midOf(models[k], detail), lodUrl(k, models)].filter(Boolean));
@@ -609,7 +614,8 @@ describe('the galaxy’s models', () => {
         expect(existsSync(file), kind).toBe(true);
         // (the Star Destroyer's far mesh is 8,742 triangles, 145 KB: it is also the hull a Low device sees close)
         // (and the five remade TIEs' are 12,000 to 16,000 triangles, 180 to 280 KB: cut further, the simplifier prunes their pylons' ends, scripts/imperial-cuts.mjs)
-        expect(statSync(file).size, kind).toBeLessThan((REMADE_TIES.includes(kind) ? 300 : kind === 'destroyer' ? 160 : 120) * 1024);
+        // (and the A-wing's, textured, 6,000 triangles with its maps at 512: scripts/galaxy-lod.mjs's TEXTURED)
+        expect(statSync(file).size, kind).toBeLessThan((REMADE_TIES.includes(kind) ? 300 : kind === 'destroyer' || kind === 'awing' ? 160 : 120) * 1024);
         expect(primitives(file), kind).toBe(1);
       }
       // (the kits' plain and ultra cuts and the fighters' light and plain cuts
@@ -905,8 +911,29 @@ describe('the galaxy’s models', () => {
   });
 });
 
+describe('the textured far copies', () => {
+  // (scripts/galaxy-lod.mjs's TEXTURED: at the switch a fighter is still about 70 px long at 4K, so its far copy keeps its maps)
+  const json = (url) => {
+    const data = readFileSync(`public${url}`);
+    return JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
+  };
+  for (const kind of ['awing']) {
+    it(`${kind}: its far copy carries a colour map and UVs, at a few thousand triangles`, () => {
+      const g = json(lodUrl(kind));
+      expect(g.materials.some((m) => m.pbrMetallicRoughness?.baseColorTexture), kind).toBe(true);
+      expect(g.meshes.every((m) => m.primitives.every((p) => p.attributes.TEXCOORD_0 !== undefined)), kind).toBe(true);
+    });
+  }
+  it('keeps a far copy’s own material when it has a colour map, and dresses the rest in the shared one', () => {
+    const code = readFileSync('src/components/galaxy/models.js', 'utf8');
+    expect(code).toMatch(/if \(!o\.material\?\.map\) o\.material = lodMaterial;/);
+  });
+});
+
 describe('the ships made again with Meshy', () => {
-  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0 };
+  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lightcruiser: -Math.PI / 2 };
+  it('leave the Lucrehulk on its own file, whose cannon parts are its turrets', () => expect(REMADE.lucrehulk).toBeUndefined());
+
   it('stand in their rows on every level, a cut a level, the old nose kept', () => {
     expect(REMADE_ON).toBe(true);
     for (const kind of Object.keys(REMADE))

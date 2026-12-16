@@ -31,7 +31,8 @@
 //   FILL                   { colour, cap }: how much of the probe's colour the fill keeps (the rest its
 //                          grey); the shade with its fill at most `cap` of the full light, by luma
 //   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
-//   teachFinish(material, { ao, lift, detailShadow }) → whether it was taught (once each)
+//   teachFinish(material, { ao, lift, detailShadow, pcss }) → whether it was taught (once each); `pcss` a level's
+//     detail for the star's shadow edge (./starShadow.js), or set later by its teachPcss; off by default
 //   (and ./traced.js's shadow and reflection, traced against the nearest worlds as spheres, its TRACED uniforms
 //   shared too: off till the scene turns them on, components/universe/spaceLight.js on High and Ultra)
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
@@ -46,6 +47,7 @@ import * as THREE from 'three';
 import { luma } from '../../colour';
 import { liftFor } from './aoBake';
 import { DIRECT_FROM, REFLECT_FROM, TRACED, TRACE_DIRECT, TRACE_PARS, TRACE_REFLECT } from './traced';
+import { pcssKey, pcssPatch } from './starShadow';
 
 export const FINISH = {
   uSlBurley: { value: 1 },
@@ -226,7 +228,7 @@ const LIT = (m) => m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || 
 // `ao`: the model it's on carries a baked `_ao`; `lift`: how far its ambient
 // is raised for it (aoBake.js's aoLevel). Call after the house look's adopt,
 // before the material is first drawn.
-export function teachFinish(material, { ao = false, lift = 1, detailShadow = null } = {}) {
+export function teachFinish(material, { ao = false, lift = 1, detailShadow = null, pcss = null } = {}) {
   if (!LIT(material) || material.userData.spaceLight) return false;
   const before = material.onBeforeCompile;
   // (it moves no vertex and discards nothing, so a material lib/three/depthMask.js
@@ -249,12 +251,14 @@ export function teachFinish(material, { ao = false, lift = 1, detailShadow = nul
     sh.vertexShader = out.vertexShader;
     sh.fragmentShader = out.fragmentShader;
     detailShadow?.patch(sh);
+    if (material.userData.slPcss) pcssPatch(sh, material.userData.slPcss);
   };
   material.customProgramCacheKey = function () {
-    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}`;
+    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}${pcssKey(material.userData.slPcss)}`;
   };
   if (maskSafe) material.userData.maskSafe = true;
   if (ao) material.defines = { ...material.defines, SL_AO: '' };
+  if (pcss) material.userData.slPcss = pcss;
   // (not enumerable: Material.copy carries userData through JSON, and a copy isn't taught)
   Object.defineProperty(material.userData, 'spaceLight', { value: own, enumerable: false, configurable: true });
   material.needsUpdate = true;

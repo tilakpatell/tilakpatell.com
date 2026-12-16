@@ -89,7 +89,7 @@ describe('the rooms inside the hull', () => {
 
 describe('the way between rooms', () => {
   it('runs one car down the tower and along the spine, with a lobby at each room’s own door', () => {
-    expect(LIFTS.tower.stops.map((s) => s.deck)).toEqual(['command', 'battery', 'flight']);
+    expect(LIFTS.tower.stops.map((s) => s.deck)).toEqual(['command', 'battery', 'control', 'flight']);
     for (const s of LIFTS.tower.stops) expect(inHull(s.at), s.deck).toBe(true);
     expect(rideSeconds('tower', 'command', 'command')).toBe(0);
     expect(rideSeconds('tower', 'command', 'nowhere')).toBe(Infinity);
@@ -107,7 +107,11 @@ describe('the way between rooms', () => {
   });
   it('walks one deck without a lift', () => {
     expect(wayBetween('bridge', 'corridor')).toMatchObject({ ride: 0 });
-    expect(wayBetween('hangar', 'control').walk).toBeCloseTo(34.05);
+    // (flight control is a deck of its own, 9.4 m over the flight deck: the lift's shortest ride)
+    const up = wayBetween('hangar', 'control');
+    expect(up.ride).toBeGreaterThanOrEqual(4);
+    expect(up.ride).toBeLessThan(6);
+    expect(up.seconds).toBeLessThan(60);
     expect(wayBetween('bridge', 'nowhere')).toBe(null);
   });
 });

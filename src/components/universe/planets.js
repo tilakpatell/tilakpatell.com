@@ -54,6 +54,7 @@ import { BANDS, DUST_OPACITY } from './ringPass';
 import { infinityStones } from './infinityStones';
 import { heldBalls } from './heldSolids';
 import { buildHomeBay } from './homeBay';
+import { ownBay } from './places/homeBays';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -1261,8 +1262,11 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // (`lit`: lit by its own star, below; said before its builder runs, for one that draws its own light: rmWorlds.js)
   const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [], lit: Boolean(key) && !core };
   const sphere = body.geometry;
-  BUILDERS[u.id]?.(p, { u, T, tier });
-  // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
+  // (a station with its own hangar is that hangar, built by homeHull.js below: no old body over it)
+  if (!(core && ownBay(u.id))) BUILDERS[u.id]?.(p, { u, T, tier });
+  else p.body.visible = false;
+  // a home station's landing bay, under it, turned toward you as it is, or its own hangar as the station (homeBay.js,
+  // homeHull.js; places/homeBays.js)
   if (core && typeof document !== 'undefined') {
     p.bay = buildHomeBay(p, u, { tier });
     p.tick.push((t, camera) => p.bay.tick(t, camera));

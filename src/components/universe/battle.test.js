@@ -556,6 +556,32 @@ describe('a battle', () => {
     expect(esc.disabled).toBe(0);
   });
 
+  it('turns the other side’s heavy guns on you when you fly a capital ship, and not when you fly a fighter', () => {
+    const heavyAtYou = (capital) => {
+      const b = make({ perSide: 2 });
+      b.setYou(0);
+      const foe = b.capitals.find((c) => c.team === 1 && c.alive);
+      // you, a little off the enemy's ship, inside the battle
+      const you = { x: foe.pos.x + 20, y: foe.pos.y + 4, z: foe.pos.z, alive: true, capital };
+      const shots = [];
+      const fire = b.fire;
+      b.fire = (team, from, dir, kind, target) => {
+        if (team === 1 && kind === 'turbo') {
+          const l = Math.hypot(dir.x, dir.y, dir.z) || 1;
+          const to = { x: you.x - from.x, y: you.y - from.y, z: you.z - from.z };
+          const tl = Math.hypot(to.x, to.y, to.z) || 1;
+          shots.push((dir.x * to.x + dir.y * to.y + dir.z * to.z) / (l * tl));
+        }
+        return fire(team, from, dir, kind, target);
+      };
+      run(b, 12, you, 1 / 30);
+      // (a shot laid on you points within a few degrees of you)
+      return shots.filter((c) => c > 0.99).length;
+    };
+    expect(heavyAtYou(true)).toBeGreaterThan(0);
+    expect(heavyAtYou(false)).toBe(0);
+  });
+
   it('makes its batteries targets: shot out, they’re quiet for good', () => {
     const b = make({ perSide: 2 });
     b.setYou(0);
