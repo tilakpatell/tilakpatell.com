@@ -1,0 +1,101 @@
+{
+ "id": "tatooine-hero-3750-3300",
+ "kind": "hero-tile",
+ "body": "tatooine",
+ "footprintKm": 2.048,
+ "samples": 2049,
+ "cornerAligned": true,
+ "metresPerPixel": 1.0,
+ "origin": "centre of the region is (0, 0); x east, z north, as src/tatooine/land/ground.js",
+ "northUp": true,
+ "rows": "row 0 is the north edge, column 0 the west edge",
+ "reliefM": 186.7265625,
+ "datumM": 78.68702125549316,
+ "heightUnit": "metres above the tile's lowest point (add datumM for the region's datum)",
+ "seed": 1977,
+ "houdiniVersion": "22.0.508",
+ "licence": "Houdini Education, non-commercial",
+ "script": "scripts/houdini/tatooine/hero_tile.py",
+ "erosion": {
+  "node": "heightfield_erode_thermal",
+  "parms": {
+   "cutangle": 60,
+   "reposeangle": 34
+  },
+  "note": "the region bake carries the hydraulic erosion (6 m); Erode 3.0 diverged at a 1 m cell"
+ },
+ "height": "height.exr",
+ "masks": {
+  "flow": "flow.png",
+  "talus": "talus.png",
+  "bedrock": "bedrock.png",
+  "salt": "salt.png",
+  "wetness": "wetness.png",
+  "deposit": "deposit.png",
+  "sand": "sand.png",
+  "strata": "strata.png",
+  "class": "class.png",
+  "wind": "wind.png"
+ },
+ "bedsNote": "bed elevations are before the tilt: a bed at (x, z) sits tiltM lower; strata.png already includes it",
+ "sites": {
+  "mosEisleyPad": {
+   "x": -1600.0,
+   "z": 2600.0,
+   "radiusM": 650.0,
+   "levelM": 62.31094551086426
+  },
+  "homesteadPit": {
+   "x": 3000.0,
+   "z": -3600.0,
+   "radiusM": 14.0,
+   "depthM": 7.5
+  },
+  "chott": {
+   "cx": 5200.0,
+   "cz": -6400.0,
+   "rx": 4300.0,
+   "rz": 2600.0,
+   "rot": 25.0
+  }
+ },
+ "windToBearingDegFromEast": 20.0,
+ "maskNotes": {
+  "flow": "flow.png: log drained area, 0..1",
+  "talus": "talus.png: scree and talus aprons, 0..1",
+  "bedrock": "bedrock.png: bare rock, 0..1",
+  "salt": "salt.png: salt crust, 0..1",
+  "wetness": "wetness.png: damp ground, 0..1",
+  "deposit": "deposit.png: fresh alluvium (fans, wash beds), 0..1",
+  "sand": "sand.png: sand depth, 0.25 m per step (0..63.75 m)",
+  "strata": "strata.png: bed index + 1 (0 = no rock); see beds",
+  "class": "class.png: 1 reg, 2 sand sea, 3 rock, 4 talus, 5 salt pan, 6 damp margin, 7 badlands, 8 wash and fan, 9 Mos Eisley pad, 10 homestead pit",
+  "wind": "wind.png: R, G = wind direction x (east), z (north) as (v + 1) / 2; B = speed 0..1"
+ },
+ "offsetToRegionM": 80.77774047851562,
+ "window": {
+  "x0": 2726.0,
+  "z0": 2276.0,
+  "size": 2048,
+  "centre": [
+   3750.0,
+   3300.0
+  ]
+ },
+ "scatter": {
+  "file": "scatter.npz",
+  "count": 441007,
+  "fields": "x, z (region frame), y (bake datum of this tile, before the -lo), s (size, m), yaw, tilt (deg), kind (0..7)",
+  "kinds": [
+   "namaqualand_boulder_02",
+   "namaqualand_boulder_03",
+   "namaqualand_boulder_04",
+   "namaqualand_boulder_05",
+   "namaqualand_boulder_06",
+   "namaqualand_boulders_01",
+   "namaqualand_rocks_01",
+   "namaqualand_stones_01"
+  ],
+  "source": "Poly Haven, CC0"
+ }
+}

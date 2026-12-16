@@ -1,0 +1,365 @@
+{
+ "id": "tatooine-region",
+ "kind": "region",
+ "body": "tatooine",
+ "footprintKm": 24.576,
+ "samples": 4097,
+ "cornerAligned": true,
+ "metresPerPixel": 6.0,
+ "origin": "centre of the region is (0, 0); x east, z north, as src/tatooine/land/ground.js",
+ "northUp": true,
+ "rows": "row 0 is the north edge (z = +12288 m), column 0 the west edge (x = -12288 m)",
+ "reliefM": 399.414794921875,
+ "datumM": -2.090719223022461,
+ "heightUnit": "metres above the region's lowest point (add datumM for the bake's own datum)",
+ "seed": 1977,
+ "houdiniVersion": "22.0.508",
+ "licence": "Houdini Education, non-commercial",
+ "script": "scripts/houdini/tatooine/tatooine_region.py",
+ "erosion": {
+  "node": "heightfield_erode::3.0",
+  "iterations": 15,
+  "passes": {
+   "rock": {
+    "cutangle": 65,
+    "reposeangle": 34,
+    "bankangle": 70,
+    "weathering": 0.05,
+    "removal": 0.05,
+    "deposition": 0.5
+   },
+   "badlands": {
+    "cutangle": 65,
+    "reposeangle": 34,
+    "bankangle": 70,
+    "weathering": 0.05,
+    "removal": 0.3,
+    "deposition": 0.05
+   }
+  },
+  "blend": "badlands pass in the badlands, rock pass elsewhere; on rock, lowering scaled by bed erodability"
+ },
+ "height": "height.exr",
+ "masks": {
+  "flow": "flow.png",
+  "talus": "talus.png",
+  "bedrock": "bedrock.png",
+  "salt": "salt.png",
+  "wetness": "wetness.png",
+  "deposit": "deposit.png",
+  "sand": "sand.png",
+  "strata": "strata.png",
+  "class": "class.png",
+  "wind": "wind.png"
+ },
+ "beds": [
+  {
+   "index": 1,
+   "bottomM": -57.90928077697754,
+   "topM": -47.675888435288215,
+   "hardness": 0.103,
+   "kind": "soft"
+  },
+  {
+   "index": 2,
+   "bottomM": -47.675888435288215,
+   "topM": -38.15109728696983,
+   "hardness": 0.779,
+   "kind": "hard"
+  },
+  {
+   "index": 3,
+   "bottomM": -38.15109728696983,
+   "topM": -11.639897388662014,
+   "hardness": 0.14,
+   "kind": "soft"
+  },
+  {
+   "index": 4,
+   "bottomM": -11.639897388662014,
+   "topM": -6.632604319509033,
+   "hardness": 0.779,
+   "kind": "hard"
+  },
+  {
+   "index": 5,
+   "bottomM": -6.632604319509033,
+   "topM": 21.232020879790156,
+   "hardness": 0.136,
+   "kind": "soft"
+  },
+  {
+   "index": 6,
+   "bottomM": 21.232020879790156,
+   "topM": 31.56017577813806,
+   "hardness": 0.779,
+   "kind": "hard"
+  },
+  {
+   "index": 7,
+   "bottomM": 31.56017577813806,
+   "topM": 49.195256770308404,
+   "hardness": 0.096,
+   "kind": "soft"
+  },
+  {
+   "index": 8,
+   "bottomM": 49.195256770308404,
+   "topM": 57.68349062894859,
+   "hardness": 0.866,
+   "kind": "hard"
+  },
+  {
+   "index": 9,
+   "bottomM": 57.68349062894859,
+   "topM": 69.19367750537356,
+   "hardness": 0.242,
+   "kind": "soft"
+  },
+  {
+   "index": 10,
+   "bottomM": 69.19367750537356,
+   "topM": 77.72733353266433,
+   "hardness": 0.751,
+   "kind": "hard"
+  },
+  {
+   "index": 11,
+   "bottomM": 77.72733353266433,
+   "topM": 94.51430110344025,
+   "hardness": 0.237,
+   "kind": "soft"
+  },
+  {
+   "index": 12,
+   "bottomM": 94.51430110344025,
+   "topM": 107.03571500725303,
+   "hardness": 0.807,
+   "kind": "hard"
+  },
+  {
+   "index": 13,
+   "bottomM": 107.03571500725303,
+   "topM": 132.5667053314308,
+   "hardness": 0.155,
+   "kind": "soft"
+  },
+  {
+   "index": 14,
+   "bottomM": 132.5667053314308,
+   "topM": 144.31871153545663,
+   "hardness": 0.785,
+   "kind": "hard"
+  },
+  {
+   "index": 15,
+   "bottomM": 144.31871153545663,
+   "topM": 161.64953379333485,
+   "hardness": 0.251,
+   "kind": "soft"
+  },
+  {
+   "index": 16,
+   "bottomM": 161.64953379333485,
+   "topM": 167.83549062607176,
+   "hardness": 0.734,
+   "kind": "hard"
+  },
+  {
+   "index": 17,
+   "bottomM": 167.83549062607176,
+   "topM": 193.13543729184008,
+   "hardness": 0.156,
+   "kind": "soft"
+  },
+  {
+   "index": 18,
+   "bottomM": 193.13543729184008,
+   "topM": 207.13481370812576,
+   "hardness": 0.786,
+   "kind": "hard"
+  },
+  {
+   "index": 19,
+   "bottomM": 207.13481370812576,
+   "topM": 230.25071407350546,
+   "hardness": 0.186,
+   "kind": "soft"
+  },
+  {
+   "index": 20,
+   "bottomM": 230.25071407350546,
+   "topM": 232.09071922302246,
+   "hardness": 0.299,
+   "kind": "soft"
+  },
+  {
+   "index": 21,
+   "bottomM": 232.09071922302246,
+   "topM": 258.09071922302246,
+   "hardness": 0.909,
+   "kind": "hard"
+  },
+  {
+   "index": 22,
+   "bottomM": 258.09071922302246,
+   "topM": 283.3175459444343,
+   "hardness": 0.101,
+   "kind": "soft"
+  },
+  {
+   "index": 23,
+   "bottomM": 283.3175459444343,
+   "topM": 296.01541280095125,
+   "hardness": 0.826,
+   "kind": "hard"
+  },
+  {
+   "index": 24,
+   "bottomM": 296.01541280095125,
+   "topM": 323.5317208180748,
+   "hardness": 0.289,
+   "kind": "soft"
+  },
+  {
+   "index": 25,
+   "bottomM": 323.5317208180748,
+   "topM": 330.8681767709791,
+   "hardness": 0.783,
+   "kind": "hard"
+  },
+  {
+   "index": 26,
+   "bottomM": 330.8681767709791,
+   "topM": 342.09071922302246,
+   "hardness": 0.25,
+   "kind": "soft"
+  },
+  {
+   "index": 27,
+   "bottomM": 342.09071922302246,
+   "topM": 366.09071922302246,
+   "hardness": 0.938,
+   "kind": "hard"
+  },
+  {
+   "index": 28,
+   "bottomM": 366.09071922302246,
+   "topM": 382.6860220234425,
+   "hardness": 0.257,
+   "kind": "soft"
+  },
+  {
+   "index": 29,
+   "bottomM": 382.6860220234425,
+   "topM": 390.68311829373346,
+   "hardness": 0.72,
+   "kind": "hard"
+  },
+  {
+   "index": 30,
+   "bottomM": 390.68311829373346,
+   "topM": 416.42248950015687,
+   "hardness": 0.172,
+   "kind": "soft"
+  },
+  {
+   "index": 31,
+   "bottomM": 416.42248950015687,
+   "topM": 424.246573275864,
+   "hardness": 0.917,
+   "kind": "hard"
+  },
+  {
+   "index": 32,
+   "bottomM": 424.246573275864,
+   "topM": 444.4026932966769,
+   "hardness": 0.222,
+   "kind": "soft"
+  },
+  {
+   "index": 33,
+   "bottomM": 444.4026932966769,
+   "topM": 450.30121021332116,
+   "hardness": 0.948,
+   "kind": "hard"
+  },
+  {
+   "index": 34,
+   "bottomM": 450.30121021332116,
+   "topM": 467.6180201402749,
+   "hardness": 0.134,
+   "kind": "soft"
+  },
+  {
+   "index": 35,
+   "bottomM": 467.6180201402749,
+   "topM": 479.63180197818275,
+   "hardness": 0.885,
+   "kind": "hard"
+  },
+  {
+   "index": 36,
+   "bottomM": 479.63180197818275,
+   "topM": 498.48483019991914,
+   "hardness": 0.204,
+   "kind": "soft"
+  },
+  {
+   "index": 37,
+   "bottomM": 498.48483019991914,
+   "topM": 510.92528643495007,
+   "hardness": 0.748,
+   "kind": "hard"
+  },
+  {
+   "index": 38,
+   "bottomM": 510.92528643495007,
+   "topM": 521.844679252864,
+   "hardness": 0.107,
+   "kind": "soft"
+  },
+  {
+   "index": 39,
+   "bottomM": 521.844679252864,
+   "topM": 522.0907192230225,
+   "hardness": 0.162,
+   "kind": "soft"
+  }
+ ],
+ "bedsNote": "bed elevations are before the tilt: a bed at (x, z) sits tiltM lower; strata.png already includes it",
+ "sites": {
+  "mosEisleyPad": {
+   "x": -1600.0,
+   "z": 2600.0,
+   "radiusM": 650.0,
+   "levelM": 62.31094551086426
+  },
+  "homesteadPit": {
+   "x": 3000.0,
+   "z": -3600.0,
+   "radiusM": 14.0,
+   "depthM": 7.5
+  },
+  "chott": {
+   "cx": 5200.0,
+   "cz": -6400.0,
+   "rx": 4300.0,
+   "rz": 2600.0,
+   "rot": 25.0
+  }
+ },
+ "windToBearingDegFromEast": 20.0,
+ "maskNotes": {
+  "flow": "flow.png: log drained area, 0..1",
+  "talus": "talus.png: scree and talus aprons, 0..1",
+  "bedrock": "bedrock.png: bare rock, 0..1",
+  "salt": "salt.png: salt crust, 0..1",
+  "wetness": "wetness.png: damp ground, 0..1",
+  "deposit": "deposit.png: fresh alluvium (fans, wash beds), 0..1",
+  "sand": "sand.png: sand depth, 0.25 m per step (0..63.75 m)",
+  "strata": "strata.png: bed index + 1 (0 = no rock); see beds",
+  "class": "class.png: 1 reg, 2 sand sea, 3 rock, 4 talus, 5 salt pan, 6 damp margin, 7 badlands, 8 wash and fan, 9 Mos Eisley pad, 10 homestead pit",
+  "wind": "wind.png: R, G = wind direction x (east), z (north) as (v + 1) / 2; B = speed 0..1"
+ }
+}
