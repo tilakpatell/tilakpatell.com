@@ -22,9 +22,8 @@ describe('what each level asks of Astra', () => {
     }
     expect(LEVEL.ultra.elevate).toContain('plants');
     expect(LEVEL.ultra.elevate).toContain('sea-optics');
-    // `air` is off until it draws on the site's own route (it drew the hosted frame black, 2026-12-16):
-    // the clouds' light then reads Astra's baseline air
-    expect(LEVEL.ultra.elevate).not.toContain('air');
+    // the air's tables and the cloud pass go together: the clouds' light reads the tables
+    expect(LEVEL.ultra.elevate).toContain('air');
     expect(LEVEL.ultra.elevate).toContain('clouds');
     expect(levelOf('nope')).toBe(LEVEL.mid);
   });
