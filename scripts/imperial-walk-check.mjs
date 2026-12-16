@@ -99,6 +99,9 @@ try {
   await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=bridge`);
   await page.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'bridge' && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 });
   // the passage is built ahead, with no notice, while the bridge is walked
+  // nothing on the screen is a row of rooms, stations or views: the ship is walked
+  const rows = await hook(() => [...document.querySelectorAll('.imperial-rooms button, .imperial-views button, nav[aria-label="Ship views"] button, nav[aria-label="Stations"] button')].map((b) => b.textContent));
+  if (rows.length) fails.push(`the button rows are still on the screen: ${rows.join(', ')}`);
   const ahead = await page.waitForFunction(() => window.__imperialTour.built().includes('corridor'), null, { timeout: wait, polling: 250 }).then(() => true, () => false);
   if (!ahead) fails.push('the passage was not built while the walker stood on the bridge');
   await walkThrough('bridge', 'corridor', [0.3, 7.9], Math.PI);
@@ -195,7 +198,8 @@ try {
     const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
     const c = t.camera();
     c.position.set(0, 1.62, 0.25);
-    c.rotation.set(Math.atan2(1.26 - 1.62, 1.2), Math.PI / 2, 0);
+    // (the panel's rows, top down: command 1.71, battery 1.53, flight control 1.35, flight 1.17 m; its face 1.06 m off)
+    c.rotation.set(Math.atan2(1.17 - 1.62, 1.06), Math.PI / 2, 0);
     for (let i = 0; i < 4; i++) await frame();
     const prompt = [...document.querySelectorAll('.imperial-tour button')].map((b) => b.textContent).find((text) => /Ride to/.test(text)) ?? null;
     const from = t.where().at;
@@ -233,6 +237,44 @@ try {
   if (ride.built.includes('bridge')) fails.push(`the bridge still stood built on the flight deck: ${ride.built}`);
   await walkThrough('lift', 'hangar', [0.2, -0.7], 0, 5.5);
   await walkThrough('hangar', 'lift', [0.2, 30.6], Math.PI, 5.5);
+  // up to flight control by the panel's third row: the car's shortest ride, and out by its hatch
+  const up = await hook(async (limit) => {
+    const t = window.__imperialTour;
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+    const c = t.camera();
+    c.position.set(0, 1.62, 0.25);
+    c.rotation.set(Math.atan2(1.35 - 1.62, 1.06), Math.PI / 2, 0);
+    for (let i = 0; i < 4; i++) await frame();
+    const prompt = [...document.querySelectorAll('.imperial-tour button')].map((b) => b.textContent).find((text) => /Ride to/.test(text)) ?? null;
+    t.enter();
+    const t0 = performance.now();
+    let loading = 0;
+    while (!(t.car.phase === 'docked' && t.car.deck === 'control') && performance.now() - t0 < limit) {
+      await frame();
+      if (document.querySelector('.imperial-status')) loading++;
+    }
+    return { prompt, phase: t.car.phase, deck: t.car.deck, loading, built: t.built(), at: t.where().at };
+  }, 240000);
+  report.up = up;
+  if (!/flight control/i.test(up.prompt ?? '')) fails.push(`the panel’s third row gave no prompt for flight control: ${up.prompt}`);
+  if (up.phase !== 'docked' || up.deck !== 'control' || up.loading) fails.push(`the car did not come to flight control cleanly: ${JSON.stringify(up)}`);
+  await walkThrough('lift', 'control', [0.2, -0.7], 0, 5.5);
+  const booth2 = await person();
+  if (booth2.room !== 'control' || Math.abs(booth2.eye - 11.29) > 0.01) fails.push(`out of the car in flight control, on its deck: ${JSON.stringify(booth2)}`);
+  await shot('flight-control-from-the-lift');
+  // the ship from outside, and back aboard where the walker stood
+  const stoodAt = await person();
+  await hook(() => window.__imperialTour.outside());
+  await page.waitForFunction(() => window.__imperialTour.room()?.id === 'exterior' && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 });
+  await page.waitForTimeout(800);
+  const aboard = await hook(() => [...document.querySelectorAll('.imperial-tour button')].map((b) => b.textContent).find((text) => /aboard/i.test(text)) ?? null);
+  await shot('from-outside');
+  if (!aboard) fails.push('outside the ship, nothing offers the way back aboard');
+  await hook(() => window.__imperialTour.enter());
+  await page.waitForFunction(() => window.__imperialTour.room()?.id === 'control' && !document.querySelector('.imperial-status'), null, { timeout: wait, polling: 250 }).catch(() => fails.push('going aboard did not come back to flight control'));
+  const back = await person();
+  report.outside = { stoodAt, aboard, back };
+  if (back.x !== stoodAt.x || back.z !== stoodAt.z || back.eye !== stoodAt.eye) fails.push(`back aboard where the walker stood: ${JSON.stringify(back)} against ${JSON.stringify(stoodAt)}`);
 } catch (err) {
   if (!err.skip) fails.push(String(err));
 }
