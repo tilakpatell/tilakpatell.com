@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { exhaustOf, lightOf, plumeIn } from '../../lib/flight/exhaustSpec';
+import { kindOf, shimmerAt } from '../../lib/flight/engineKinds';
 import { mouthLights, thrust, trails } from '../../lib/flight/nozzle';
 import { BUILT, LENGTH } from './shipModels';
 import { sizeOf } from './scale';
@@ -116,7 +117,10 @@ export function createShipExhaust({ parent, engines, small = false }) {
   // (the main bank's flame, for the haze: its nozzles' middle, aft by the burn's reach of the cap's share of the ship)
   function placePlume(k) {
     const list = main?.list;
-    plume.k = list?.length ? k : 0;
+    // (the heat shimmer behind it is its kind's in the air round it: none in vacuum, engineKinds.js. Till 2026-12-16
+    // it wavered the picture at every boost in space, hardest over the stern itself: the owner, “the acceleration
+    // effect is making the back of the ships weird”)
+    plume.k = list?.length ? k * shimmerAt(kindOf(kind) ?? 'ion', engines.air ?? 0) : 0;
     if (!list?.length) return;
     plume.from.set(0, 0, 0);
     for (const e of list) plume.from.add(nozzle.fromArray(e.at));

@@ -27,6 +27,6 @@ Every kind keeps these:
 - **The glow is HDR and has depth.** `glow` gives the throat, the rim and the lip as radiance over the film’s white: an ion drive’s 2.2, 0.43 and 0.04, the throat as deep as the model’s own bell. Only the throat blooms, and the bloom stays under one bell’s width.
 - **Each nozzle is a light.** `light` is its reach in nozzle radii and its cone about the nozzle’s axis: one shaped light a nozzle, inside its bounds.
 - **Flicker is tiny and fast** (`flicker`: 2 to 7% at 19 to 31 Hz), the glow cools after shutdown (`cool`: 1.5 to 6 s to a twentieth), and the metal near the throat takes a heat tint (`heatTint`, in radii).
-- **Shimmer and the ground are the air’s.** No kind shimmers in vacuum; each stirs the ground from its own height (`ground`).
+- **Shimmer and the ground are the air’s.** No kind shimmers in vacuum; each stirs the ground from its own height (`ground`). The burn’s heat behind the ship you fly (`lib/three/speedFx.js`’s `hazeFrom`, drawn by `rush.js`’s `hazed`) is as strong as `shimmerAt(kind, air)` (`shipExhaust.js`’s `plume.k`): nothing in space, and it starts just past the mouth, never over the stern itself.
 
 Which ship has which kind, how many nozzles, and what draws it today: [the table of every ship](../superpowers/evidence/engines/2026-12-15-every-ship.md).
