@@ -24,7 +24,7 @@
 //   thick the belt's and the Trojans' bodies are at a point, against the belt's thickest (a share of the volume's)
 // periodYears(a) → Kepler's third law round the Sun
 
-import { orbitOf } from '../../lib/space/milkyway';
+import { eclipticToMap, mapToEcliptic, orbitOf } from '../../lib/space/milkyway';
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
@@ -134,12 +134,20 @@ export function eclipticAt({ a, e, i, node, peri, M }, at = M) {
 
 // (the ecliptic's x, its y and its north onto the map's x, −z and +y: a turn, not a mirror, the same hand as
 // solarSystem.js's frame, whose north is up)
-export function onMap([x, y, z], sunAt = [0, 0, 0]) {
+// (laid with the ecliptic's north up, then turned onto the map by its inclination to the galactic plane: milkyway.js's
+// eclipticToMap; `flat` is the ecliptic's own frame, which the density field is sampled and read in)
+function flat([x, y, z]) {
   const r = Math.hypot(x, y, z);
   const k = r > 0 ? orbitOf(r) / r : 0;
-  return [sunAt[0] + x * k, sunAt[1] + z * k, sunAt[2] - y * k];
+  return [x * k, z * k, -y * k];
 }
-export const longitudeOnMap = (at, sunAt = [0, 0, 0]) => Math.atan2(-(at[2] - sunAt[2]), at[0] - sunAt[0]);
+export function onMap(xyz, sunAt = [0, 0, 0]) {
+  const p = eclipticToMap(flat(xyz));
+  return [sunAt[0] + p[0], sunAt[1] + p[1], sunAt[2] + p[2]];
+}
+const flatOf = (at, sunAt) => mapToEcliptic([at[0] - sunAt[0], at[1] - sunAt[1], at[2] - sunAt[2]]);
+const longitudeFlat = (p) => Math.atan2(-p[2], p[0]);
+export const longitudeOnMap = (at, sunAt = [0, 0, 0]) => longitudeFlat(flatOf(at, sunAt));
 
 // The bodies' density on the map, from a sample of their orbits: an axisymmetric table in (distance from the Sun's
 // axis, height) for the belt, and one in (distance, height, longitude from L4 or L5) for the Trojans, each count
@@ -159,7 +167,7 @@ export function densityField({ samples = 60000, seed = 1801, jupiterAt = null, s
     return ir < 0 || ir >= NR || iy < 0 || iy >= NY ? -1 : ir * NY + iy;
   };
   for (const o of sampleBelt(samples, seed)) {
-    const p = onMap(eclipticAt(o), [0, 0, 0]);
+    const p = flat(eclipticAt(o));
     const c = cellOf(Math.hypot(p[0], p[2]), p[1]);
     if (c >= 0) belt[c]++;
   }
@@ -194,8 +202,8 @@ export function densityField({ samples = 60000, seed = 1801, jupiterAt = null, s
   const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
   const tN = Math.round(samples / 3);
   for (const o of sampleTrojans(tN, seed + 105, 0)) {
-    const p = onMap(eclipticAt(o), [0, 0, 0]);
-    const lon = longitudeOnMap(p);
+    const p = flat(eclipticAt(o));
+    const lon = longitudeFlat(p);
     const dl = wrap(lon - o.lead * 60 * DEG);
     const c = tCell(Math.hypot(p[0], p[2]), p[1], dl);
     if (c >= 0) trojan[c]++;
@@ -207,9 +215,7 @@ export function densityField({ samples = 60000, seed = 1801, jupiterAt = null, s
     for (let k = 0; k < TY * TL; k++) trojan[ir * TY * TL + k] /= vol * (most || 1);
   }
   const at = (x, y, z) => {
-    const dx = x - sunAt[0];
-    const dy = y - sunAt[1];
-    const dz = z - sunAt[2];
+    const [dx, dy, dz] = flatOf([x, y, z], sunAt);
     const R = Math.hypot(dx, dz);
     let d = 0;
     if (R >= inner && R < outer && Math.abs(dy) < top) {
