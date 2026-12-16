@@ -64,8 +64,18 @@ export async function loadHero(id, { detail = 'high', far: withFar = true, loade
   return near ? { ...near, far: withFar ? heroFrom(far) : null } : null;
 }
 
-export function heroMaterial(hero, { color = null, still = false } = {}) {
-  const material = rockMaterial({ paint: 0, still });
+// (the rock's surface, while the two are compared: 'regolith', rock.js's from scratch, or the noise's cracks and grit
+// as before; a development key, tp-rock-look, read in a dev build alone: scripts/rock-look-compare.mjs)
+export const ROCK_LOOK = (() => {
+  try {
+    return import.meta.env?.DEV ? (globalThis.localStorage?.getItem('tp-rock-look') ?? 'current') : 'current';
+  } catch {
+    return 'current';
+  }
+})();
+
+export function heroMaterial(hero, { color = null, still = false, look = ROCK_LOOK } = {}) {
+  const material = rockMaterial({ paint: 0, still, regolith: look === 'regolith' });
   material.flatShading = false;
   material.normalMap = hero.normalMap;
   material.aoMap = hero.aoMap;
