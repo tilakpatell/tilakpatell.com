@@ -284,6 +284,18 @@ describe('one saved sliver a fight (createSliver)', () => {
   });
 });
 
+describe('flying a capital ship', () => {
+  // (the owner: "make it so capital ships attack vader not small squardans too")
+  const count = (capital, id) => {
+    const d = createDirector({ rand: seeded(5) });
+    return run(d, 24000, { side: SIDES.starwars, zone: 'place', capital }).filter((g) => g.e === id).length;
+  };
+  it('brings the enemy capital ship far more often, and the fighters still come', () => {
+    expect(count(true, 'destroyer')).toBeGreaterThan(2 * count(false, 'destroyer'));
+    expect(count(true, 'hunt')).toBeGreaterThan(0);
+  });
+});
+
 describe('where you are: a place, a lane or the void', () => {
   const picks = (zone, side = SIDES.starwars, seed = 3) => {
     const d = createDirector({ rand: seeded(seed) });
