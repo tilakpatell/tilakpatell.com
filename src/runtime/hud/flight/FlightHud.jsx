@@ -131,9 +131,11 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
         <i />
         <i />
         <i />
-        <b className="universe-lock-name" />
-        <b className="universe-lock-dist" />
-        <b className="universe-lock-hp" />
+        {/* its name and range, one line on glass off the mark's corner, only while it is the pick (flight.css) */}
+        <span className="universe-lock-tag">
+          <b className="universe-lock-name" />
+          <b className="universe-lock-dist" />
+        </span>
       </span>
       <span className="universe-threat" />
       <span className="universe-threat" />

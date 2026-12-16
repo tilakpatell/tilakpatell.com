@@ -8,7 +8,7 @@
 //   createFrame() → the record, made once and filled in place every frame:
 //     { on, static, rect,
 //       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
-//       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
+//       lock:    { on, x, y, z, r (its size on the screen, px), hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
 //       lead:    { on, x, y, hot },
 //       incoming: { on, x, y, z, dist, shaken }: the nearest missile on you (lane 2, slice 6), its mark or its arrow;
 //         shaken: one just thrown off, none on you now (the warning says so in its place)
@@ -41,12 +41,14 @@
 //          to ({ id, name, at } | null: the pilot flown to), pod ({ at: { x, y, z }, name } | null: your cargo pod), goal ({ at: [x, y, z], reach, way,
 //          name, text, dist? } | null), navMin (34 by default), navMax }
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
-//   BRACKET      the lock's bracket in flight: ×2.6 its size on screen, 30 to 140 px
+//   BRACKET      the pick's mark in flight: the target's own size on the screen (×1), up to 0.84 of the view's height
+//                (`share`), so a capital ship's corners stay in the picture; the sheet adds the margin round it and the
+//                least it is drawn at, in the sight's unit (flight.css). A map may hand its own { k, min, max } (on foot)
 
 import { nose, onScreen, sideOf } from '../../../lib/combat/flight/targeting.js';
 import { HIT_ARC, hitAngle } from '../../../lib/combat/flight/incoming.js';
 
-export const BRACKET = { k: 2.6, min: 30, max: 140 };
+export const BRACKET = { k: 1, min: 0, share: 0.84 };
 const THREATS = 3;
 const NONE = Object.freeze([]);
 const MATES = 4;
@@ -178,7 +180,7 @@ export function fillFlight(frame, v, project) {
     lock.x = pt.x;
     lock.y = pt.y;
     lock.z = pt.z;
-    lock.r = clamp(px, b.min, b.max);
+    lock.r = clamp(px, b.min, b.max ?? v.h * b.share);
     lock.hot = v.hot;
     lock.name = v.lockName;
     lock.dist = s ? apart(t.at.x, t.at.y, t.at.z, s.x, s.y, s.z) : t.dist;

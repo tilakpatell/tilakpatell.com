@@ -55,9 +55,42 @@ describe('the sight', () => {
     expect(jsx).toContain('<svg className="sight" viewBox="-28 -28 56 56"');
     for (const c of ['sight-ring', 'sight-dot', 'sight-now', 'sight-hit', 'sight-crit', 'sight-kill']) expect(jsx).toContain(`className="${c}"`);
   });
+  it('cuts the pick’s settle too', () => {
+    expect(rules(reduced).find((x) => x.sel === '.universe-hud > span.universe-lock[data-on]').decls).toEqual(['animation: none']);
+  });
   it('cuts every motion of it when motion is reduced', () => {
     const r = rules(reduced).find((x) => x.sel.includes('.sight-ring'));
     for (const c of ['.sight-ring', '.sight-dot', '.sight-now', '.sight-hit', '.sight-crit', '.sight-kill']) expect(r.sel).toContain(c);
     expect(r.decls).toEqual(['animation: none', 'transition: none']);
+  });
+});
+
+// the pick's mark (the design's §3.3): one, at the target's own size, corners in the sight's line, its side by shape
+describe('the pick’s mark', () => {
+  const pick = rules(flat).filter((r) => /\.universe-lock(?![\w-])/.test(r.sel) && !/::(after|before)/.test(r.sel) && !r.sel.includes('-tag'));
+  const decl = (end) => pick.filter((r) => r.sel.endsWith(end)).flatMap((r) => r.decls);
+  it('is the hull’s size with a margin of four units a side, never under eighteen across, its arms a fifth of it', () => {
+    expect(decl(' .universe-lock')).toEqual(expect.arrayContaining(['--side: max(calc(var(--sight-u) * 18), calc(var(--r) + var(--sight-u) * 8))', '--arm: clamp(calc(var(--sight-u) * 5), calc(var(--side) / 5), calc(var(--sight-u) * 14))', 'width: var(--side)', 'height: var(--side)', 'color: var(--sight-ink)']));
+  });
+  it('is the sight’s line, with no fill and no glow', () => {
+    expect(decl(' .universe-lock > i')).toEqual(expect.arrayContaining(['border: var(--sight-line) solid currentColor', 'filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel))']));
+    const all = pick.flatMap((r) => r.decls);
+    expect(all.filter((d) => /^(background|box-shadow|outline)/.test(d))).toEqual([]);
+    expect(all.filter((d) => d.includes('drop-shadow') && d !== 'filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel))')).toEqual([]);
+  });
+  it('says nothing of a shot that will land: the reticle alone does', () => {
+    expect(rules(css).filter((r) => /\.universe-(lock|lead)[^,{]*\[data-hot\]/.test(r.sel) && r.sel.includes('universe-lock')).map((r) => r.sel)).toEqual([]);
+  });
+  it('tells its side by shape: a friend’s corners rounded, a neutral’s four flat ticks', () => {
+    expect(decl('[data-friend] > i:nth-child(1)')).toEqual(['border-top-left-radius: 100%']);
+    expect(decl('[data-neutral] > i')).toEqual(['border-width: 0']);
+    expect(decl('[data-neutral] > i:nth-child(1)')).toEqual(expect.arrayContaining(['height: 0', 'border-top-width: var(--sight-line)']));
+  });
+  it('has its name and range on one line of the HUD’s glass, and no bar', () => {
+    const tag = rules(flat).filter((r) => r.sel.endsWith(' .universe-lock-tag')).flatMap((r) => r.decls);
+    expect(tag).toEqual(expect.arrayContaining(['background: var(--hud-glass-ui)', 'border: 1px solid var(--hud-hairline)', 'font-size: var(--hud-fs-label)', 'white-space: nowrap']));
+    expect(css).not.toContain('universe-lock-hp');
+    expect(jsx).not.toContain('universe-lock-hp');
+    expect(jsx).toContain('<span className="universe-lock-tag">');
   });
 });
