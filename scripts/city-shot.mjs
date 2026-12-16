@@ -8,6 +8,7 @@ import { dirname } from 'node:path';
 import { chromium } from 'playwright-core';
 import { gridOf, shaftIn } from '../src/astra/city/city.js';
 import { districtAt, hubAt } from '../src/astra/city/districts.js';
+import { cityFarGLSL, farUniforms } from '../src/astra/city/far.js';
 import { cityWalkGLSL } from '../src/astra/city/glsl.js';
 import { unit } from '../src/astra/city/hash.js';
 import { cubePoint } from '../src/astra/city/lattice.js';
@@ -69,6 +70,7 @@ const exposure = Number(arg('exposure', exposureOf(sun[2])));
 const frag = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 ${cityWalkGLSL(near.length)}
+${cityFarGLSL()}
 ${cityShadeGLSL(near.length)}
 uniform vec3 uEye, uFwd, uRight, uUp; uniform vec2 uTan; uniform float uExposure;
 out vec4 o;
@@ -100,11 +102,12 @@ void main() {
   m += (h(gl_FragCoord.xy) - .5) * .012;
   o = vec4(m, 1.);
 }`;
-// What is brighter than white, for the bloom: only light sources and their glints reach it.
+// What is brighter than white, for the bloom: only light sources and their glints reach it, held to a
+// ceiling so a sunlit limb or the sun's disc blooms as a glow and not as the bloom's own coarse texels.
 const bright = `#version 300 es
 precision highp float;
 uniform sampler2D uHdr; out vec4 o;
-void main() { vec3 c = texelFetch(uHdr, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(max(c - 1.4, 0.), 1.); }`;
+void main() { vec3 c = texelFetch(uHdr, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(min(max(c - 1.4, 0.), 6.), 1.); }`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const tab = await browser.newPage({ viewport: { width: W, height: H } });
@@ -121,8 +124,8 @@ const result = await tab.evaluate(async ({ frag, post, bright, packed, u, W, H, 
   tex(0, packed.dirSize, packed.dir); tex(1, packed.lotsSize, packed.lots);
   const loc = (n) => gl.getUniformLocation(prog, n);
   gl.uniform1i(loc('uCtDir'), 0); gl.uniform1i(loc('uCtLots'), 1);
-  const sizes = { uCtGrid: 4, uCtRange: 4, uCtCut: 2, uCtDirSize: 4, uCtTurn: 4, uCtAt: 2, uCtStack: 4, uCtShaft: 2, uCtLook: 4, uCtHub: 4, uCtHubB: 4, uCtTrench: 4, uCtTrenchW: 4, uCtLanes: 1, uCtTime: 1, uCsLit: 4, uCsMirror: 1, uCsPixel: 1, uCsRise: 1, uExposure: 1 };
-  for (const [k, v] of Object.entries(u)) { if (k === 'uCtSeed') gl.uniform1uiv(loc(k), v); else gl[`uniform${sizes[k] || v.length}fv`](loc(k), v); }
+  const sizes = { uCfNs: 1, uCfRadius: 1, uCfFloor: 1, uCfCapital: 4, uCtGrid: 4, uCtRange: 4, uCtCut: 2, uCtDirSize: 4, uCtTurn: 4, uCtAt: 2, uCtStack: 4, uCtShaft: 2, uCtLook: 4, uCtHub: 4, uCtHubB: 4, uCtTrench: 4, uCtTrenchW: 4, uCtLanes: 1, uCtTime: 1, uCsLit: 4, uCsMirror: 1, uCsPixel: 1, uCsRise: 1, uExposure: 1 };
+  for (const [k, v] of Object.entries(u)) { if (k === 'uCtSeed' || k === 'uCfSeed') gl.uniform1uiv(loc(k), v); else gl[`uniform${sizes[k] || v.length}fv`](loc(k), v); }
   // The frame, drawn in strips so no one draw runs too long, into a float target.
   const target = (w, h, mips) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mips, gl.RGBA16F, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, fb }; };
   gl.activeTexture(gl.TEXTURE2);
@@ -147,7 +150,7 @@ const result = await tab.evaluate(async ({ frag, post, bright, packed, u, W, H, 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   return { url: globalThis.document.getElementById('c').toDataURL('image/png'), ms };
 }, { frag, post, bright, packed: { ...packed, dir: Array.from(packed.dir), lots: Array.from(packed.lots) }, W, H, RW, RH, ss, u: {
-  ...packed.uniforms, ...hubs.uniforms, uCtLanes: [g.profile.skylanes ? 1 : 0], uCtTime: [time], uEye: toGrid(district, eye), uFwd: toGrid(district, fwd), uRight: toGrid(district, right), uUp: toGrid(district, up),
+  ...packed.uniforms, ...hubs.uniforms, ...farUniforms(g), uCsEyeDir: place, uCsE1: hubs.frame.e1, uCsE2: hubs.frame.e2, uCtLanes: [g.profile.skylanes ? 1 : 0], uCtTime: [time], uEye: toGrid(district, eye), uFwd: toGrid(district, fwd), uRight: toGrid(district, right), uUp: toGrid(district, up),
   uCsSun: toGrid(district, sun), uCsLit: [homes, offices, wet, time], uCsGlow: glow, uCsMirror: [mirror], uCsPixel: [2 * Math.tan(45 * Math.PI / 360) / RH], uCsRise: [rise], uExposure: [exposure],
   uTan: [Math.tan(45 * Math.PI / 360) * W / H, Math.tan(45 * Math.PI / 360)],
 } });

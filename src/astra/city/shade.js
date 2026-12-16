@@ -6,7 +6,7 @@
 // their plant, streets with their lamps, wet after rain; and the sky and the air.
 // Used by scripts/city-shot.mjs now and by Astra's march later. Linear radiance in
 // units of the sun: a white wall square to a noon sun is about 1.
-// WebGL2 (GLSL ES 3.00); comes after cityWalkGLSL(count).
+// WebGL2 (GLSL ES 3.00); comes after cityWalkGLSL(count) and far.js's cityFarGLSL().
 import { KINDS, LAWS } from './districts.js';
 import { HUB_SLOTS, TRENCH_SLOTS } from './hubs.js';
 import { LAMPS } from './lights.js';
@@ -17,6 +17,10 @@ const v3 = (a) => `vec3(${a.map(f).join(', ')})`;
 // What a kind's buildings are like from afar, by the kind's place in KINDS.
 const MEDIAN = KINDS.map((k) => (LAWS[k].built ? LAWS[k].median : 0));
 const SHOPS = KINDS.map((k) => (['core', 'high', 'mid'].includes(k) ? 1 : 0));
+// A kind's street grid, for the far city: its block sizes (up to three, as w, d), how many, and its streets.
+const BLOCKS = KINDS.flatMap((k) => [0, 1, 2].map((n) => (LAWS[k].blocks?.[n] ? [LAWS[k].blocks[n][1], LAWS[k].blocks[n][0]] : [100, 100])));
+const BLOCK_COUNT = KINDS.map((k) => LAWS[k].blocks?.length ?? 1);
+const STREETS = KINDS.map((k) => (LAWS[k].built ? [LAWS[k].local, LAWS[k].collector, LAWS[k].every] : [20, 30, 4]));
 
 // The air: an urban haze (visibility about 40 km at the street) thinning with a
 // scale height, over the gas's own blue (Rayleigh, per metre at the surface).
@@ -42,6 +46,10 @@ uniform float uCsRise;   // the world's height scale
 
 const float CS_MEDIAN[${MEDIAN.length}] = float[](${MEDIAN.map(f).join(', ')});
 const float CS_SHOPS[${SHOPS.length}] = float[](${SHOPS.map(f).join(', ')});
+const vec2 CS_BLOCKS[${BLOCKS.length}] = vec2[](${BLOCKS.map((b) => `vec2(${f(b[0])}, ${f(b[1])})`).join(', ')});
+const float CS_BLOCK_COUNT[${BLOCK_COUNT.length}] = float[](${BLOCK_COUNT.map(f).join(', ')});
+const vec3 CS_STREETS[${STREETS.length}] = vec3[](${STREETS.map((b) => `vec3(${b.map(f).join(', ')})`).join(', ')});
+uniform vec3 uCsEyeDir, uCsE1, uCsE2; // the visitor's place on the planet and its frame's axes (hubs.js frameAt)
 const vec3 CS_GAS = ${v3(SKY.gas)};
 const float CS_HAZE = ${f(SKY.haze)};
 const float CS_PI = 3.14159265;
@@ -89,19 +97,47 @@ vec3 csSky(vec3 d) { return csSkyLit(d) + uCsGlow * (.12 + 1.6 * pow(1. - max(d.
 vec3 csSkyUp() { return csSky(vec3(0., 0., 1.)) * .3 + (csSky(normalize(vec3(1., 0., .6))) + csSky(normalize(vec3(-1., 0., .6))) + csSky(normalize(vec3(0., 1., .6))) + csSky(normalize(vec3(0., -1., .6)))) * .175; }
 
 // ---- the air between the eye and what it sees: extinction and in-scatter, thinning with height
+// A height's two densities integrated over a step whose height runs linearly from za to zb: exact
+// for a flat world, and per step along a curved one.
+vec2 csAirStep(float za, float zb, float dt) {
+  float hh = ${f(AIR.hazeHeight)}, hr = ${f(AIR.rayleighHeight)}, dz = zb - za;
+  za = max(za, -3000.); zb = max(zb, -3000.);
+  float haze = abs(dz) > 1e-3 ? hh * (exp(-za / hh) - exp(-zb / hh)) * dt / dz : exp(-za / hh) * dt;
+  float gas = abs(dz) > 1e-3 ? hr * (exp(-za / hr) - exp(-zb / hr)) * dt / dz : exp(-za / hr) * dt;
+  return vec2(haze, gas);
+}
 vec3 csAir(vec3 col, vec3 eye, vec3 d, float t) {
-  float z0 = max(eye.z, -3000.), dz = d.z * t;
-  float hh = ${f(AIR.hazeHeight)}, hr = ${f(AIR.rayleighHeight)};
-  float haze = abs(dz) > 1e-3 ? ${f(AIR.haze)} * hh * (exp(-z0 / hh) - exp(-(z0 + dz) / hh)) / d.z : ${f(AIR.haze)} * exp(-z0 / hh) * t;
-  float gas = abs(dz) > 1e-3 ? hr * (exp(-z0 / hr) - exp(-(z0 + dz) / hr)) / d.z : exp(-z0 / hr) * t;
-  vec3 tau = vec3(haze) + ${v3(AIR.rayleigh)} * gas;
+  vec2 depth;
+  if (eye.z < 1500. && t < 20000.) depth = csAirStep(eye.z, eye.z + d.z * t, t);
+  else {
+    // A high eye or a long way: the height over the planet's curve, a step at a time.
+    vec3 C = vec3(0., 0., -uCfRadius); depth = vec2(0.); float ta = 0., za = length(eye - C) - uCfRadius;
+    for (int i = 1; i <= 24; i++) { float tb = t * float(i) / 24., zb = length(eye + d * tb - C) - uCfRadius; depth += csAirStep(za, zb, tb - ta); ta = tb; za = zb; }
+  }
+  vec3 tau = vec3(${f(AIR.haze)} * depth.x) + ${v3(AIR.rayleigh)} * depth.y;
   vec3 T = exp(-max(tau, 0.));
-  float mu = dot(d, uCsSun);
-  vec3 sun = csSunLight();
-  // In-scatter: the horizon's sky colour, the sun's forward glow through the haze, the city's light at night.
-  vec3 hor = csSkyLit(normalize(vec3(d.xy, .04)));
-  vec3 inscat = hor * .85 + sun * csPhaseM(mu, .7) * 1.4 * CS_PI * .12 + uCsGlow * .7;
+  // In-scatter: the sun's light scattered by gas and haze into the ray (by the angle between them, so a
+  // ray straight down is as well defined as one to the horizon), lit by the sun as it stands where the
+  // ray ends; the sun's forward glow through the haze; twilight low round the horizon; the city's glow.
+  float mu = dot(d, uCsSun), el = dot(normalize(eye + d * t - vec3(0., 0., -uCfRadius)), uCsSun);
+  vec3 sun = vec3(1., .985, .96) * csTrans(el + .012);
+  vec3 scat = (CS_GAS * csPhaseR(mu) + CS_HAZE * csPhaseM(mu, ${f(SKY.g)})) / (CS_GAS + CS_HAZE);
+  float twi = smoothstep(-.16, .02, el) * (1. - smoothstep(.02, .14, el)) * smoothstep(-.16, -.02, el) * length(d.xy);
+  float toward = .5 + .5 * dot(normalize(d.xy + 1e-5), normalize(uCsSun.xy + 1e-5));
+  vec3 inscat = sun * scat * 5. * CS_PI * .55 + twi * mix(vec3(.012, .02, .05), vec3(.09, .045, .02), toward * toward)
+    + vec3(1., .985, .96) * csTrans(el) * csPhaseM(mu, .7) * 1.4 * CS_PI * .12 + uCsGlow * .7;
   return col * T + inscat * (1. - T);
+}
+
+// The sky from where the eye is: from the ground, csSky; higher, the air the ray still passes through,
+// lit as the air below is, over the dark of space and the sun's own disc, so a limb glows from orbit.
+vec3 csSkyFrom(vec3 eye, vec3 d) {
+  float h = max(eye.z, 0.);
+  if (h < 1500.) return csSky(d);
+  vec3 C = vec3(0., 0., -uCfRadius), oc = eye - C; float top = uCfRadius + 100000., b = dot(oc, d), c = dot(oc, oc) - top * top;
+  float tExit = -b + sqrt(max(b * b - c, 0.));
+  vec3 space = vec3(1., .97, .92) * 900. * smoothstep(.99995, .999985, dot(d, uCsSun));
+  return mix(csAir(space, eye, d, max(tExit, 0.)), csSky(d), exp(-(h - 1500.) / 6000.));
 }
 
 // ---- light on a surface
@@ -468,8 +504,14 @@ vec3 csLampsAt(vec3 pf, vec2 gp, int k, vec3 v, float rough, out vec3 specOut) {
 float csFloorT; int csFloorK; vec2 csFloorG; float csFloorShaft; vec3 csFloorN; float csFloorKind;
 void csFloor(vec3 eye, vec3 d) {
   csFloorT = -1.; csFloorK = 0; csFloorG = vec2(0.); csFloorShaft = 0.; csFloorN = vec3(0., 0., 1.); csFloorKind = 0.;
-  if (d.z >= 0.) return;
-  vec3 p0 = eye + d * (-eye.z / d.z); float nearest = 1.e30; int gk = 0;
+  // The planet under the visitor: its sphere, for what lies past the near districts and for a high eye.
+  vec3 C = vec3(0., 0., -uCfRadius), oc = eye - C;
+  float b = dot(oc, d), c2 = dot(oc, oc) - uCfRadius * uCfRadius, disc = b * b - c2, tSphere = disc > 0. ? -b - sqrt(disc) : -1.;
+  if (d.z >= 0. && tSphere <= 0.) return;
+  vec3 p0 = d.z < 0. ? eye + d * (-eye.z / d.z) : eye + d * tSphere; float nearest = 1.e30; int gk = 0;
+  bool near = false;
+  for (int i = 0; i < ${count}; i++) { vec4 m = uCtTurn[i]; vec2 q = vec2(m.x * p0.x + m.y * p0.y + uCtAt[i].x, m.z * p0.x + m.w * p0.y + uCtAt[i].y); if (length(q) < uCtDirSize[i].w * .5) near = true; }
+  if (!near || d.z >= 0.) { if (tSphere > 0.) { csFloorT = tSphere; csFloorKind = 4.; } return; }
   // A hub's basin: open ground at the surface round its megatower.
   for (int h = 0; h < ${HUB_SLOTS}; h++) {
     vec4 hb = uCtHubB[h];
@@ -504,6 +546,51 @@ void csFloor(vec3 eye, vec3 d) {
 }
 
 float csWide(float n, int k) { return mod(n, uCtRange[k].x) == 0. ? uCtGrid[k].w : uCtGrid[k].z; }
+
+// ---- the city past the near districts, on the planet's curve: each district its mean, drawn on its own
+// street grid (the far twin, far.js), its blocks' roofs by tone, their cast shadows, their lights at night.
+vec3 csFarGround(vec3 eye, vec3 d, float t) {
+  vec3 p = eye + d * t, C = vec3(0., 0., -uCfRadius), up = normalize(p - C);
+  vec3 dir = normalize(uCsEyeDir * uCfRadius + p.x * uCsE1 + p.y * uCsE2 + (p.z) * uCsEyeDir);
+  CfDistrict r = cfDistrict(dir);
+  // The sun as it stands over that place, not over the visitor: from orbit the day ends across the world.
+  float el = dot(up, uCsSun), px = t * uCsPixel / max(dot(-d, up), .05), lampsOn = 1. - smoothstep(-.05, .12, el);
+  vec3 sun = vec3(1., .985, .96) * 1.12 * csTrans(el), skyUp = csSkyUp() * clamp((el + .1) / (uCsSun.z + .1 + 1e-3), 0., 3.);
+  // Past a district under a pixel, its band's mean; a district's own grid when it is larger.
+  float wd = csFade(px / 4700.), tone = mix(cfTone(r), cfMeanTone(r), wd), sunN = max(el, 0.);
+  vec3 albedo = vec3(tone * 1.05, tone, tone * .95);
+  float lit = mix(cfLights(r, uCsLit.xy), cfMeanLights(r, uCsLit.xy), wd) * lampsOn, shade = 1.;
+  if (r.on < .5 && CF_MEDIAN[r.kind] > 0. && wd < .999) {
+    // Its street grid: the district's own angle and block, closed form (districts.js, streets.js).
+    uint ph = cfStep(cfStart(), r.hid); ph = cfStep(ph, ${32}u);
+    float angle = cfUnit(cfStep(ph, 2u)) * 1.5707963, q = dot(dir, r.centre);
+    int bk = r.kind * 3 + int(ctMix(cfStep(ph, 1u)) % uint(CS_BLOCK_COUNT[r.kind]));
+    vec2 blk = CS_BLOCKS[bk]; vec3 st = CS_STREETS[r.kind];
+    vec2 xy = vec2(dot(dir, r.e1), dot(dir, r.e2)) / q * uCfRadius;
+    vec2 g = vec2(xy.x * cos(angle) + xy.y * sin(angle), -xy.x * sin(angle) + xy.y * cos(angle));
+    vec2 pitch = blk + st.x, cell = floor(g / pitch), at = g - cell * pitch;
+    float wx0 = mod(cell.x, st.z) == 0. ? st.y : st.x, wx1 = mod(cell.x + 1., st.z) == 0. ? st.y : st.x;
+    float wy0 = mod(cell.y, st.z) == 0. ? st.y : st.x, wy1 = mod(cell.y + 1., st.z) == 0. ? st.y : st.x;
+    float lo = min(min(at.x - wx0 * .5, pitch.x - wx1 * .5 - at.x), min(at.y - wy0 * .5, pitch.y - wy1 * .5 - at.y));
+    float bh = csHash(r.id, cell.x, cell.y), H = CF_MEDIAN[r.kind] * uCsRise * (.5 + bh);
+    // Streets are asphalt and in shadow when the buildings toward the sun stand higher than the sun is steep.
+    float street = 1. - smoothstep(-.5 - px * .5, .5 + px * .5, lo);
+    vec2 sg = vec2(dot(uCsSun.xy, vec2(cos(angle), sin(angle))), dot(uCsSun.xy, vec2(-sin(angle), cos(angle))));
+    float reach = el > .02 ? H / el * length(sg) : 1e4;
+    vec2 back = at + normalize(sg + 1e-5) * min(reach, 60.);
+    float shadowed = street * step(0., min(min(back.x - wx0 * .5, pitch.x - wx1 * .5 - back.x), min(back.y - wy0 * .5, pitch.y - wy1 * .5 - back.y)));
+    vec3 roof = albedo * (.75 + .5 * bh) * mix(vec3(1.), vec3(1.08, .96, .88), step(.7, bh));
+    albedo = mix(roof, vec3(.09, .09, .095), street);
+    // Far off, the grid is its mean: a share of street, a share of roof, and the walls' shade between.
+    float wfar = csFade(px / min(pitch.x, pitch.y));
+    float streetShare = 1. - blk.x * blk.y / (pitch.x * pitch.y);
+    albedo = mix(albedo, mix(vec3(tone * 1.05, tone, tone * .95), vec3(.09), streetShare) * .9, wfar);
+    shade = mix(1. - shadowed, 1. - streetShare * clamp(H / max(el, .05) / pitch.x, 0., 1.) * .8, wfar);
+    lit *= mix(.4 + 1.2 * step(.4, csHash(r.id, cell.x + 9., cell.y)) + 2. * street, 1., wfar);
+  }
+  vec3 col = albedo * (sun * sunN * shade + skyUp * .8) + vec3(1., .8, .58) * lit;
+  return col;
+}
 
 // A hub's basin, a trench's floor or its wall.
 vec3 csHubGround(vec3 eye, vec3 d, float t, out float shadowOut) {
@@ -556,6 +643,7 @@ vec3 csHubGround(vec3 eye, vec3 d, float t, out float shadowOut) {
 }
 
 vec3 csGround(vec3 eye, vec3 d, float t, out float shadowOut) {
+  if (csFloorKind > 3.5) { shadowOut = 1.; return csFarGround(eye, d, t); }
   if (csFloorKind > .5) return csHubGround(eye, d, t, shadowOut);
   int k = csFloorK; vec2 gp = csFloorG; vec3 p = eye + d * t, v = -d;
   float px = t * uCsPixel / max(abs(d.z), .08);
@@ -706,7 +794,7 @@ vec3 csShade(vec3 eye, vec3 d, out float dist) {
     if (kind > 2.5 && span.y - span.x > 12. && p.z > span.y - 1.2) mt.emit += vec3(1., .05, .02) * .4 * lampsOn * step(.5, fract(uCsLit.w * .5 + lot.x * 7.));
     col = csLight(mt, p, v, s, env, skyUp, streetL, wallL, refl);
     col = csAir(col, eye, d, t);
-  } else if (tg > 0. && tg < 60000.) {
+  } else if (tg > 0.) {
     dist = tg; vec3 p = eye + d * tg;
     float s;
     col = csGround(eye, d, tg, s);
@@ -719,7 +807,7 @@ vec3 csShade(vec3 eye, vec3 d, out float dist) {
       col += F * uCsLit.z * refl * mix(.35, 1., puddle);
     }
     col = csAir(col, eye, d, tg);
-  } else { col = csSky(d); }
+  } else { col = csSkyFrom(eye, d); }
   // The lanes passed on the way: white coming, red going.
   float dusk = 1. - .8 * clamp(uCsSun.z * 3., 0., 1.);
   col += (vec3(1., .95, .85) * lanes.x + vec3(1., .12, .05) * lanes.y) * .012 * dusk;

@@ -186,11 +186,19 @@ function kindOf(value, h, centre, g, ground) {
   const land = ground ? ground(centre) : null, keep = g.profile.keep || {};
   if (land?.sea && keep.water !== false) return 'water';
   if (land && land.slope > (keep.relief ?? 0.15)) return 'open';
+  return kindByValue(value, h, g.planet && Math.abs(Math.asin(centre[1])) > 62 * DEG, g.planet);
+}
+
+// A district's kind from its land's value and its hash h (0..1), `polar` where a
+// planet-wide city's heat is shed (past 62 degrees of latitude), `planet` for a
+// planet-wide city (heat works stand among its middling districts too): the far
+// view averages this over h (far.js).
+export function kindByValue(value, h, polar, planet = true) {
   if (value <= 0.02) return 'none';
-  if (g.planet && Math.abs(Math.asin(centre[1])) > 62 * DEG && h < 0.5) return 'heat';
+  if (polar && h < 0.5) return 'heat';
   if (value > 0.72) return h < PARK ? 'park' : 'core';
   if (value > 0.5) return h < PARK ? 'park' : h < 0.1 ? 'port' : h < 0.6 ? 'high' : 'mid';
-  if (value > 0.3) return h < PARK ? 'park' : h < 0.18 ? 'works' : g.planet && h < 0.3 ? 'heat' : h < 0.64 ? 'mid' : 'old';
+  if (value > 0.3) return h < PARK ? 'park' : h < 0.18 ? 'works' : planet && h < 0.3 ? 'heat' : h < 0.64 ? 'mid' : 'old';
   return h < 0.3 ? 'works' : h < 0.55 ? 'old' : 'low';
 }
 
