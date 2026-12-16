@@ -7,14 +7,19 @@
 //
 // Writes <out>/<address>-bake-<n>.png (today's ground above, baked below)
 // and <out>/<address>-bake-<n>.f32 (the baked heights, metres, face by
-// face). The out folder defaults to lab/bake/.
+// face). The out folder defaults to lab/bake/. With --write, also the world's
+// levels as the site would fetch them: <out>/<address>/<N>.astb.gz for N, N/2
+// and N/4 (height; drained area, log2 of texels drained over 24; lake depth
+// over 200 m; crust), with their sizes.
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { worldOf } from '../src/lib/space/world.js'
 import { terrainHeight } from '../src/astra/terrain.js'
 import { bakeWorld } from '../src/astra/bake/world.js'
 import { locate } from '../src/astra/bake/grid.js'
+import { encodeBake, halve } from '../src/astra/bake/baked.js'
 
 const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback }
 const at = arg('at', 'u1:mw:0:2'), N = +arg('n', 256), steps = +arg('steps', 300), out = arg('out', 'lab/bake')
@@ -85,3 +90,39 @@ const top = draw(today), bottom = draw(baked)
 await sharp(Buffer.concat([top, bottom]), { raw: { width: W, height: 2 * H, channels: 3 } }).png().toFile(join(out, name + '.png'))
 writeFileSync(join(out, name + '.f32'), Buffer.from(new Float32Array(B.h).buffer))
 console.log('wrote', join(out, name + '.png'))
+
+if (process.argv.includes('--write')) {
+  const dir = join(out, o.id.replace(/[^a-z0-9]+/gi, '-'))
+  mkdirSync(dir, { recursive: true })
+  const { n, area } = B.grid
+  let fields = {
+    height: Float32Array.from(B.h),
+    area: Float32Array.from({ length: n }, (_, k) => Math.min(1, Math.log2(B.A[k] / (area[k] * world.radiusKm * world.radiusKm * 1e6)) / 24)),
+    lake: Float32Array.from(B.lake, d => Math.min(1, d / 200)),
+    crust: Float32Array.from(B.tectonics.crust),
+  }
+  let size = N, cellArea = area
+  for (let level = 0; level < 3; level++) {
+    const bytes = encodeBake({ N: size, key: `${o.id}/${o.seed}/${o.r}/${o.k}`, fields })
+    const gz = gzipSync(bytes, { level: 9 })
+    writeFileSync(join(dir, size + '.astb.gz'), gz)
+    console.log(`level ${size}: ${(bytes.length / 1048576).toFixed(2)} MB raw, ${(gz.length / 1048576).toFixed(2)} MB gzipped`)
+    // The next level: heights, lakes and crust by area; a river keeps its
+    // greatest drained area.
+    const M = size >> 1, next = {}
+    for (const [name, f] of Object.entries(fields)) {
+      if (name === 'area') {
+        const a = new Float32Array(6 * M * M)
+        for (let fc = 0; fc < 6; fc++) for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+          let m = 0
+          for (let d = 0; d < 4; d++) m = Math.max(m, f[fc * size * size + (2 * j + (d >> 1)) * size + 2 * i + (d & 1)])
+          a[fc * M * M + j * M + i] = m
+        }
+        next[name] = a
+      } else next[name] = halve(size, f, cellArea)
+    }
+    fields = next
+    cellArea = halve(size, cellArea, null).map(a => a * 4)
+    size = M
+  }
+}
