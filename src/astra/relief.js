@@ -126,6 +126,13 @@ export const RELIEF_WARP=.16
 export const RELIEF_RILLS=1.7
 // A gully octave is this deep beside a plain octave of the same scale.
 export const RELIEF_RILL_DEPTH=.3
+// Elevation 'gullies': a gully is cut only where the ground already falls, read as the running slope of
+// the coarser octaves in metres a metre (not the noise's own lattice gradient, which is large on a plain
+// too, and drew combed strokes across flat ground). It begins at 8 degrees and is whole at 24: rain runs
+// off a hillside in rills and sheets off a plain. And where a cell's corners disagree on the wave's phase
+// the gully fades out, where it used to sink into a trench along the line where they cancel.
+export const GULLY_SLOPE=[.14,.45]
+export const GULLY_AGREE=[.25,.65]
 const TAU=2*PI
 // Elevation 'dunes': wind-laid sand on a dry world's low ground.
 //
@@ -202,6 +209,9 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
  const {amp,crease,fine}=character
  const flat=1-abs(crease),vmin=-1+max(crease,0),span=2-abs(crease),wear=.12+.34*min(1,max(0,-crease))
  let h=0,weight=1,a=amp,wave=RELIEF_TOP,dx=0,dy=0,dz=0,ux=up[0],uy=up[1],uz=up[2],coarse=null
+ // Elevation 'gullies': the running slope in metres a metre, turned with the octaves' frame as D is.
+ const gullies=elevated('gullies')
+ let mx=0,my=0,mz=0
  for(let k=0;k<RELIEF_OCTAVES;k++){
   // Elevation 'landforms' on a dry world: the sum of the octaves of 100 m and up, which drylands.js lays as beds.
   if(coarse===null&&wave<STRATA_FINE)coarse=h
@@ -214,22 +224,37 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
   const dv=flat+crease*n.v/fold
   // The fall line: the running gradient without its vertical part.
   const dn=dx*ux+dy*uy+dz*uz,tx=dx-dn*ux,ty=dy-dn*uy,tz=dz-dn*uz,fall=sqrt(tx*tx+ty*ty+tz*tz)
-  const gate=k>0?smooth(.5,1.6,fall)*(character.forms?character.forms.rills:1):0
+  let gate=k>0?smooth(.5,1.6,fall)*(character.forms?character.forms.rills:1):0
+  if(gullies&&gate>0){
+   const mn=mx*ux+my*uy+mz*uz
+   gate=smooth(GULLY_SLOPE[0],GULLY_SLOPE[1],sqrt((mx-mn*ux)**2+(my-mn*uy)**2+(mz-mn*uz)**2))*(character.forms?character.forms.rills:1)
+  }
   if(gate>0){
    // Across the slope: up x fall.
    const sx=(uy*tz-uz*ty)/fall,sy=(uz*tx-ux*tz)/fall,sz=(ux*ty-uy*tx)/fall
    const along=TAU*RELIEF_RILLS*(n.f[0]*sx+n.f[1]*sy+n.f[2]*sz),c=n.c
-   let sum=0
+   let sum=0,sin=0
    for(let j=0;j<8;j++){
     const cx=j&1,cy=(j>>1)&1,cz=j>>2
     const w=(cx?n.u[0]:1-n.u[0])*(cy?n.u[1]:1-n.u[1])*(cz?n.u[2]:1-n.u[2])
-    sum+=w*Math.cos(along-TAU*RELIEF_RILLS*(cx*sx+cy*sy+cz*sz)+TAU*c[j])
+    const ph=along-TAU*RELIEF_RILLS*(cx*sx+cy*sy+cz*sz)+TAU*c[j]
+    sum+=w*Math.cos(ph);if(gullies)sin+=w*Math.sin(ph)
+   }
+   if(gullies){
+    // The blended wave's strength (1 where the corners agree) and its phase: gullies where it agrees.
+    const strength=sqrt(sum*sum+sin*sin),agree=smooth(GULLY_AGREE[0],GULLY_AGREE[1],strength),cs=sum/max(strength,1e-6)
+    v+=gate*agree*(RELIEF_RILL_DEPTH*(1.6*sqrt(cs*cs+.0036)-.75)-.5*v)
    }
    // Gully lines where the wave crosses zero; round ribs between.
-   v+=gate*(RELIEF_RILL_DEPTH*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v)
+   else v+=gate*(RELIEF_RILL_DEPTH*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v)
   }
-  h+=a*weight*see*(wave<100?fine:1)*v/(1+wear*(dx*dx+dy*dy+dz*dz))
+  const scale=a*weight*see*(wave<100?fine:1)/(1+wear*(dx*dx+dy*dy+dz*dz))
+  h+=scale*v
   weight*=1-RELIEF_WEIGHT+RELIEF_WEIGHT*min(1,max(0,1.5*(v-vmin)/span))
+  if(gullies){
+   const q=scale*dv/wave,gx=mx+q*n.x,gy=my+q*n.y,gz=mz+q*n.z
+   mx=R[0]*gx+R[1]*gy+R[2]*gz;my=R[3]*gx+R[4]*gy+R[5]*gz;mz=R[6]*gx+R[7]*gy+R[8]*gz
+  }
   // Add this octave's gradient and turn the sum into the next frame.
   const gx=dx+dv*n.x,gy=dy+dv*n.y,gz=dz+dv*n.z
   dx=R[0]*gx+R[1]*gy+R[2]*gz;dy=R[3]*gx+R[4]*gy+R[5]*gz;dz=R[6]*gx+R[7]*gy+R[8]*gz
@@ -321,7 +346,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;${elevated('dunes')||elevated('landforms')?`
   vec3 rel0=rel,up0=up;`:``}
   const float rill=${f(2*PI*RELIEF_RILLS)};
-  vec3 r=rel/wave,D=vec3(0.);
+  vec3 r=rel/wave,D=vec3(0.);${elevated('gullies')?`
+  vec3 M=vec3(0.);`:``}
   vec4 lo,hi;${elevated('landforms')?`
   float coarse=0.;bool laid=false;`:``}
   for(int k=0;k<${RELIEF_OCTAVES};k++){${elevated('landforms')?`
@@ -333,7 +359,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
     float fold=sqrt(n.w*n.w+.0064),v=flatness*n.w+crease*fold,dv=flatness+crease*n.w/fold;
     vec3 T=D-dot(D,up)*up;
     float fall=length(T),gate=k>0?smoothstep(.5,1.6,fall)${elevated('landforms')?`*uLandform.w`:``}:0.;
-    if(gate>0.){
+${elevated('gullies')?`    if(gate>0.){vec3 Mt=M-dot(M,up)*up;gate=smoothstep(${f(GULLY_SLOPE[0])},${f(GULLY_SLOPE[1])},length(Mt))${elevated('landforms')?`*uLandform.w`:``};}
+`:``}    if(gate>0.){
       // Gullies across the fall line: a plane wave from each corner.
       vec3 s=cross(up,T)/fall,f=fract(p),u=f*f*(3.-2.*f);
       float along=rill*dot(f,s);
@@ -341,10 +368,16 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
       vec4 c0=cos(along-x+${f(2*PI)}*lo),c1=cos(along-x-rill*s.z+${f(2*PI)}*hi);
       vec4 wx=vec4(1.-u.x,u.x,1.-u.x,u.x)*vec4(1.-u.y,1.-u.y,u.y,u.y);
       float sum=dot(wx,c0)*(1.-u.z)+dot(wx,c1)*u.z;
-      v+=gate*(${f(RELIEF_RILL_DEPTH)}*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v);
-    }
-    h+=a*weight*see*(wave<100.?character.z:1.)*v/(1.+wear*dot(D,D));
-    weight*=${f(1-RELIEF_WEIGHT)}+${f(RELIEF_WEIGHT)}*clamp(1.5*(v-vmin)/span,0.,1.);
+${elevated('gullies')?`      vec4 s0=sin(along-x+${f(2*PI)}*lo),s1=sin(along-x-rill*s.z+${f(2*PI)}*hi);
+      float sn=dot(wx,s0)*(1.-u.z)+dot(wx,s1)*u.z,strength=length(vec2(sum,sn)),cs=sum/max(strength,1e-6);
+      v+=gate*smoothstep(${f(GULLY_AGREE[0])},${f(GULLY_AGREE[1])},strength)*(${f(RELIEF_RILL_DEPTH)}*(1.6*sqrt(cs*cs+.0036)-.75)-.5*v);
+`:`      v+=gate*(${f(RELIEF_RILL_DEPTH)}*(1.6*sqrt(sum*sum+.0036)-.75)-.5*v);
+`}    }
+${elevated('gullies')?`    float scale=a*weight*see*(wave<100.?character.z:1.)/(1.+wear*dot(D,D));
+    h+=scale*v;
+    M=trReliefTurn*(M+(scale*dv/wave)*n.xyz);
+`:`    h+=a*weight*see*(wave<100.?character.z:1.)*v/(1.+wear*dot(D,D));
+`}    weight*=${f(1-RELIEF_WEIGHT)}+${f(RELIEF_WEIGHT)}*clamp(1.5*(v-vmin)/span,0.,1.);
     D=trReliefTurn*(D+dv*n.xyz);
     up=trReliefTurn*up;
     a*=wave>100.?${f(RELIEF_GAIN)}:${f(RELIEF_FINE_GAIN)};wave*=.5;
