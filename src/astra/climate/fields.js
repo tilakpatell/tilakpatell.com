@@ -18,8 +18,10 @@
 import { climateField, smooth } from './climatefield.js';
 import { BIOMES, biomeAt, standAt } from './biomefield.js';
 
+// The biome weights' names, made once: a vertex is asked for in the tens of thousands a block.
+export const W_KEYS = Object.freeze(BIOMES.map((b) => `w_${b}`));
 export const LIFE_FIELDS = Object.freeze(['canopy', 'canopyMean', 'edge', 'stems', 'treeHeight', 'grass', 'grassHeight', 'shrub',
-  'wet', 'frost', 'tMean', 'precip', 'biome', ...BIOMES.map((b) => `w_${b}`)]);
+  'wet', 'frost', 'tMean', 'precip', 'biome', ...W_KEYS]);
 
 // Where the clearings' finer octave (110 m) and coarser one (450 m) stop being
 // resolved: past 400 m between vertices a vertex carries the stand's mean.
@@ -27,13 +29,14 @@ const CLEAR_FROM = 60, CLEAR_TO = 400;
 
 export function lifeFields(world, heightFn, { face = 64 } = {}) {
   const field = climateField(world, (x, y, z) => heightFn([x, y, z], 0), { face });
-  const c = {}, b = {};
+  const c = {}, b = {}, site = { slope: 0, h: 0 };
   const seed = world.seed | 0, R = world.radiusKm;
   function fieldsFn(dir, footprint, out = {}, h, slope = 0) {
     const x = dir[0], y = dir[1], z = dir[2];
     if (h === undefined) h = heightFn(dir, footprint);
     field.at(x, y, z, c, h);
-    biomeAt(c, { slope, h }, b);
+    site.slope = slope; site.h = h;
+    biomeAt(c, site, b);
     const sea = h <= 0;
     const mean = sea ? 0 : b.canopy;
     // Forests grow in stands with clearings; open woodland (a savanna, a parkland) has its
@@ -54,8 +57,8 @@ export function lifeFields(world, heightFn, { face = 64 } = {}) {
     out.frost = c.tWarm <= 0 ? 1 : c.tCold >= 0 ? 0 : -c.tCold / (c.tWarm - c.tCold);
     out.tMean = c.tMean;
     out.precip = c.precip;
-    out.biome = BIOMES.indexOf(b.id);
-    for (const n of BIOMES) out[`w_${n}`] = b.w[n];
+    out.biome = b.index;
+    for (let k = 0; k < BIOMES.length; k++) out[W_KEYS[k]] = b.w[BIOMES[k]];
     return out;
   }
   return { field, fieldsFn, names: LIFE_FIELDS };
