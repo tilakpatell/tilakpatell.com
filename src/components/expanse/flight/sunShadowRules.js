@@ -30,6 +30,14 @@
 //   reachOf(up) → m: where the far square ends, by the lens's height over the ground (a ship's
 //     shadow is kept from high up)
 //   cascadesOf({ size, lens, reach }) → [{ begin, end, fadeStart, centre, radius, texel, disc, edge }, …]
+//   SUN_HALF → the tangent of the sun's half-width (0.265°): an edge widens this much each side per
+//     metre between the thing and the ground it shades
+//   CONTACT → m: the edge at contact (a foot on the ground), the least it is drawn
+//   GAPS → m: the gaps the filter tests the casters at, a point at a time, to find how far they stand
+//   gapOf([r…]) → m: how far the casters stand above a point, from the share of them farther than each
+//     GAPS gap (the area under that share, the trapezoids'), PENUMBRA's gap past the last
+//   edgeAt(gap) → m: the edge to each side under a caster that far, CONTACT to PENUMBRA (the widest,
+//     what the squares' borders are made for: PENUMBRA is the sun's over REACH_GAP)
 //
 // Pure: no three.js. Its bounds are proved in proofs/Proofs/SunShadow.lean.
 
@@ -38,6 +46,22 @@ export const CASCADE = Object.freeze({ split: 16, far: 160, fade: 0.1, back: 400
 export const TAPS = Object.freeze({ 4096: 16, 2048: 8, 1024: 5, 512: 4 });
 // texels: the filter's radius on a square too coarse for the penumbra, so its stair is still smoothed
 export const FLOOR = 0.6;
+// Sharp at contact, softening with distance: a sun's edge is its disc's width over the gap.
+export const SUN_HALF = Math.tan((0.53 * Math.PI) / 360);
+export const CONTACT = 0.01;
+export const REACH_GAP = PENUMBRA / SUN_HALF;
+export const GAPS = Object.freeze([0.5, 2, 6]);
+export function gapOf(shares) {
+  const r = GAPS.map((_, i) => Math.min(1, Math.max(0, shares[i] ?? 0)));
+  let area = 0, x = 0, last = 1;
+  GAPS.forEach((g, i) => {
+    area += ((g - x) * (last + r[i])) / 2;
+    x = g;
+    last = r[i];
+  });
+  return area + Math.max(0, REACH_GAP - x) * last;
+}
+export const edgeAt = (gap) => Math.min(PENUMBRA, Math.max(CONTACT, (Number.isFinite(gap) ? gap : REACH_GAP) * SUN_HALF));
 export const REACH_MAX = 1600;
 
 export function sliceSphere({ near, far, fov, aspect }) {

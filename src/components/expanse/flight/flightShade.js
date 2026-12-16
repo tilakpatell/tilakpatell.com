@@ -40,7 +40,10 @@
 
 import * as THREE from 'three';
 import { CODE } from './horizon';
-import { FLOOR } from './sunShadowRules';
+import { CONTACT, FLOOR, GAPS, REACH_GAP, SUN_HALF } from './sunShadowRules';
+
+// taps a point searches for its casters with, on every level (the level pays in the filter's own taps)
+export const SEARCH = 4;
 
 export const HORIZON_LINE = 'getDirectionalLightInfo( directionalLight, directLight );';
 export const SHADOW_LINE =
@@ -80,7 +83,23 @@ float flightSunShadow(sampler2DShadow map, SunLightShadow sh, int index) {
       c.xyz /= c.w;
       c.z += sh.shadowBias;
       float half_ = 0.5 * texel;
-      float disc = half_ < ${penumbra.toFixed(4)} ? sqrt(${(penumbra * penumbra).toFixed(6)} - half_ * half_) / texel : ${FLOOR.toFixed(2)};
+      // (sharp at contact, softening with distance: how far the casters stand over this point, from
+      // ${SEARCH} taps over the widest edge's disc, each tested here and at each gap nearer the sun)
+      float zk = length(vec3(m[0][2], m[1][2], m[2][2]));
+      float reachDisc = ${penumbra.toFixed(4)} / texel;
+      float b0 = 0.0;
+      vec3 bg = vec3(0.0);
+      for (int k = 0; k < ${SEARCH}; k++) {
+        vec2 uv = c.xy + vogelDiskSample(k, ${SEARCH}, phi + 1.7) * reachDisc / sh.shadowMapSize;
+        b0 += 1.0 - texture(map, vec3(uv, c.z));
+        bg.x += 1.0 - texture(map, vec3(uv, c.z - ${GAPS[0].toFixed(2)} * zk));
+        bg.y += 1.0 - texture(map, vec3(uv, c.z - ${GAPS[1].toFixed(2)} * zk));
+        bg.z += 1.0 - texture(map, vec3(uv, c.z - ${GAPS[2].toFixed(2)} * zk));
+      }
+      vec3 r = b0 > 0.5 ? clamp(bg / b0, 0.0, 1.0) : vec3(1.0);
+      float gap = ${(GAPS[0] / 2).toFixed(4)} * (1.0 + r.x) + ${((GAPS[1] - GAPS[0]) / 2).toFixed(4)} * (r.x + r.y) + ${((GAPS[2] - GAPS[1]) / 2).toFixed(4)} * (r.y + r.z) + ${(REACH_GAP - GAPS[2]).toFixed(4)} * r.z;
+      float pen = clamp(gap * ${SUN_HALF.toFixed(6)}, ${CONTACT.toFixed(4)}, ${penumbra.toFixed(4)});
+      float disc = half_ < pen ? sqrt(pen * pen - half_ * half_) / texel : ${FLOOR.toFixed(2)};
       float lit = 0.0;
       for (int k = 0; k < ${taps}; k++) lit += texture(map, vec3(c.xy + vogelDiskSample(k, ${taps}, phi) * disc / sh.shadowMapSize, c.z));
       lit = c.z <= 1.0 ? lit / ${taps}.0 : 1.0;
