@@ -125,6 +125,8 @@ import { paintById } from '../universe/paint';
 import { FASTEST, STOCK_LOADOUT, readLoadout, statsOf } from '../universe/outfit';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { createHullShadow } from './hullShadow';
+import { traceOf, writeTrace } from './eclipse';
+import { TRACED, castersFor, keyFix } from '../../lib/three/light/traced';
 import { ARRIVAL, HUNTER_GLB, createModels, finishShip } from './models';
 import { hunterModels } from './imperialFleet';
 import { plateHull } from '../../lib/three/hullSurface';
@@ -2650,6 +2652,7 @@ export async function create(canvas, ctx) {
   const t0 = performance.now();
   const sunWorld = new THREE.Vector3();
   const toShip = new THREE.Vector3();
+  const keyWay = new THREE.Vector3(); // (the way to the key, for the trace: eclipse.js)
   let first = true;
   let lastNow = 0;
   let lastFrame = 0; // (the wall clock at the last frame: the catch-up)
@@ -2817,6 +2820,13 @@ export async function create(canvas, ctx) {
       keys[0].intensity = 2.2 * light;
       keys[1].intensity = world.sunLights[1] ? 1.1 * light : 0;
       ambient.intensity = 0.22 + 0.12 * light;
+      // (and a point at a time on the hulls hullShadow.js teaches: the planet and its moons traced against the
+      // sun's disc from each lit point, the key the ship's shadow took given back on them, eclipse.js)
+      if (state.ship) {
+        keyWay.subVectors(keys[0].position, keys[0].target.position).normalize();
+        const trace = traceOf({ solids: world.solids, sunDir: world.sunLights[0].dir.toArray(), sunSize: world.sunLights[0].size, ship: [state.ship.x, state.ship.y, state.ship.z], most: castersFor(device().detail) });
+        writeTrace(TRACED, trace, camera, keyWay.toArray(), keyFix([light, light, light]));
+      } else TRACED.uSlTrace.value.set(0, 0);
     }
     const inTunnel = state.jump?.phase === 'tunnel';
     // (inside a level's area of its own, Kamino's storm, its dome is the sky: the galaxy's hidden)
