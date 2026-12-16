@@ -2,11 +2,13 @@
 // beside the camera gets the same light and depth pass as the ship you fly.
 // Fit after both have moved, before the space pass. Neither the sun’s
 // position nor the direction read by the cockpit and the house look moves.
-// Three's PCF: the star's true-size edge (lib/three/light/starShadow.js) rides
-// lib/three/light/finish.js's compile hook, which the galaxy's hulls do not take
-// (`sunAngle` is kept for when they do).
+// Its edge is the sun's true size (lib/three/light/starShadow.js) and a
+// planet's shadow falls on it a point at a time (traced.js, ./eclipse.js):
+// both ride lib/three/light/finish.js's compile hook, which a receiving hull
+// takes in part (`parts: ['traced']`), nothing of the map's look with them.
 import * as THREE from 'three';
-import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { SHADOW_TYPE, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { teachFinish } from '../../lib/three/light/finish';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { SIZE } from './battles';
 
@@ -16,6 +18,8 @@ export const SUN_DISC = 0.0675 * 0.11;
 export const sunAngle = (size = 1) => Math.atan(SUN_DISC * Math.max(0, size));
 
 const SIZES = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
+// what of the finish a galaxy hull takes: the traced eclipse (and, beside it, the star's edge)
+export const TAKES = Object.freeze(['traced']);
 const takes = (o) => shadowRoles(o.material).receive;
 
 // (the Star Destroyer's hull reads open, 11% of its edges a single triangle's,
@@ -27,6 +31,7 @@ function dress(group, detail, { sheets = true } = {}) {
     const { cast, receive } = shadowRoles(o.material);
     o.castShadow = cast;
     o.receiveShadow = receive;
+    if (receive) for (const m of [o.material].flat()) teachFinish(m, { parts: TAKES, pcss: detail });
   });
   if (sheets) castBothSides(group);
 }
@@ -58,7 +63,7 @@ export function createHullShadow(renderer, key, detail) {
   let of, signature, age = 0, size = base;
 
   maps.enabled = true;
-  maps.type = THREE.PCFShadowMap;
+  maps.type = SHADOW_TYPE;
   depth.autoUpdate = false;
   depth.intensity = 0;
   depth.needsUpdate = true; // initialise the sampler in the warm-up draw
@@ -113,7 +118,7 @@ export function createHullShadow(renderer, key, detail) {
       if (!own && !hull) return sleep();
       const fit = own && hull ? fitOf(own, hull, { reach: Infinity }) : own ?? hull;
       maps.enabled = true;
-      maps.type = THREE.PCFShadowMap;
+      maps.type = SHADOW_TYPE;
       maps.needsUpdate = true;
       shadow.setSize(size);
       shadow.star(sunAngle(sun));

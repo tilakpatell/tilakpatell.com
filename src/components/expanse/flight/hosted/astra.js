@@ -45,8 +45,9 @@ import { BEAT, ahead, nudge } from './progress';
 
 // Whether Astra scatters its own rocks on a world: not on a named one, whose rocks, debris and spires are the
 // owner's clutter, carried whole and drawn by the flight (lib/land/flight/namedSpec.js), so its ground has one
-// scatter and it is his; a generated world's are Astra's alone (its spec carries no clutter: hosted.js)
-export const astraScatters = (world) => !world?.named;
+// scatter and it is his; unless its row names Astra's stones for it (cover.stones, src/astra/stones.js), as
+// Gazorpazorp's does. A generated world's are Astra's alone (its spec carries no clutter: hosted.js)
+export const astraScatters = (world) => !world?.named || Boolean(world.cover?.stones);
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once

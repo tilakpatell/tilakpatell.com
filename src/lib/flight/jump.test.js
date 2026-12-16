@@ -40,6 +40,12 @@ describe('the jump: coming round onto it', () => {
 });
 
 describe('the jump: its length', () => {
+  it('never holds a jump’s tunnel for a blink: even a hop has seconds of it (the owner saw one frame)', () => {
+    // (the tunnel's own 650 ms and this: 2 s at least, and the far side of the map over 4)
+    expect(lengthOf(10)).toBeGreaterThanOrEqual(1.4);
+    expect(lengthOf(LENGTH.far)).toBeGreaterThanOrEqual(3.4);
+  });
+
   it('is a breath for a hop and grows by the log of the distance to its most', () => {
     expect(lengthOf(10)).toBe(LENGTH.least);
     expect(lengthOf(LENGTH.near)).toBe(LENGTH.least);
