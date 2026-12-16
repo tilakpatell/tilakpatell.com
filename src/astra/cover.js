@@ -109,7 +109,7 @@ const coverNear=ice=>{const x=Math.max(0,Math.min(1,ice/.15));return x*x*(3-2*x)
 //
 // as    the role it takes (one of COVER_LAYERS); a layer's id may be used in rules in its place
 // maps  the pair <maps>.webp (colour, with the scanned height in alpha) and <maps>_n.webp (normal x, y
-//       and gloss), the shape of Astra's own six, as scripts/astra-cover-pack.mjs writes them from a PBR set
+//       and roughness), the shape of Astra's own six, as scripts/astra-cover-pack.mjs writes them from a PBR set
 // size  metres across one tile; depth, the metres of relief its height spans
 // own   0..1, how far the layer keeps its scan's own colour, where Astra would tint it to the
 //       world's mineral and climate (1 for a sourced material that is the world's look)
@@ -160,6 +160,59 @@ export function coverMaterials(spec){
   size:layers.map((l,i)=>l?l.size:COVER_SIZE[i]),depth:layers.map((l,i)=>l?l.depth:COVER_DEPTH[i]),own:layers.map(l=>l?l.own:0),
   key:JSON.stringify([layers,rows])}
 }
+// A kind's own ground. A world with no water cycle had one table of Astra's six (rock, scree and sand, or
+// rock and snow), so an ice world was one snow scan from pole to pole and a dry world one sand. Each such
+// kind has layers and rules of its own here, in the shape a world brings its own in (coverMaterials), and a
+// world that brings none draws its kind's (render.js). The six roles keep their slots, so the layers cost
+// no more memory. Scans: src/astra/CREDITS.md, "Ground cover".
+//
+// The rules of these kinds read two fields a world without water has no use for (coverBare below): `wet`
+// is how bare the ground is and `wood` how broken.
+//  ice (6)      blocks of ice on steep ground and where the shell is broken, bare blue ice where the far
+//               ground shows its blue cores and on wind-scoured rises, firn round it, snow in the lee
+//  dry (2)      cracked mud on basin floors and in hollows, stony pavement on open ground, sand between
+//  airless (0)  regolith with stones in it, under the rock and scree of its slopes
+const INF_=1e9
+export const COVER_KINDS={
+ 6:{layers:[
+   {as:'rock',maps:'/astra/cover/ice_rubble',size:2.6,depth:.16,own:.35},
+   {as:'scree',maps:'/astra/cover/ice_rubble',size:2,depth:.12,own:.35},
+   {as:'soil',maps:'/astra/cover/ice_bare',size:3.2,depth:.02,own:.45},
+   {as:'grass',maps:'/astra/cover/ice_firn',size:2,depth:.04,own:.15},
+   {as:'snow',maps:'/astra/cover/cover_snow',size:2,depth:.05,own:.5}],
+  rules:[{layer:'rock',slope:[.92,INF_]},{layer:'scree',slope:[.55,.92]},{layer:'scree',wood:[.5,INF_]},
+   {layer:'soil',wet:[.58,INF_]},{layer:'grass',wet:[.26,.58]},{layer:'snow'}]},
+ 2:{layers:[
+   {as:'soil',maps:'/astra/cover/dry_mud',size:1.5,depth:.03,own:.25},
+   {as:'grass',maps:'/astra/cover/dry_pavement',size:4,depth:.06,own:.2}],
+  rules:[{layer:'rock',slope:[.75,INF_]},{layer:'scree',slope:[.4,.75]},{layer:'soil',wet:[.62,INF_],slope:[0,.14]},
+   {layer:'grass',wet:[0,.3]},{layer:'sand'}]},
+ 0:{layers:[
+   {as:'sand',maps:'/astra/cover/bare_regolith',size:1.5,depth:.05,own:0}],
+  rules:[{layer:'rock',slope:[.75,INF_]},{layer:'scree',slope:[.4,.75]},{layer:'sand'}]}
+}
+// How bare and how broken the ground of a world without water is at a point: [wet, wood] for the rule
+// table, from what the far ground already shows there, so the near ground is that ground seen close.
+//  blue    how blue the far ground is against its own brightness, (b - r) / luminance: an ice world's
+//          cores of clear ice against its white frost
+//  ice     trLand's ice, .97 less its cracks and stains
+//  drift   the near patch's wind field, about -1.3..1.3, some twelve metres across
+//  hollow  0..1, how far the point lies in a hollow of the patch
+//  z       height as a share of the world's relief
+// One body of text, valid as GLSL and as JavaScript (with clamp and smoothstep handed in).
+const bareBody=` float bare,broken;
+ if(kind==6.){
+  bare=clamp(.34+.5*smoothstep(.12,.4,blue)+.36*drift-.5*hollow,0.,1.);
+  broken=clamp((.97-ice)*1.7,0.,1.);
+ }else{
+  bare=clamp(.5*(1.-smoothstep(.03,.16,z))+.42*smoothstep(.1,.85,-drift)+.5*hollow,0.,1.);
+  broken=0.;
+ }
+`
+export const coverBare=new Function('kind','blue','ice','drift','hollow','z','clamp','smoothstep',
+ bareBody.replace(/float /g,'let ').replace(/(\d)\.(?!\d)/g,'$1')+' return [bare,broken]')
+export const coverBareOf=(kind,f)=>coverBare(kind,f.blue||0,f.ice??1,f.drift||0,f.hollow||0,f.z||0,
+ (x,a,b)=>Math.min(b,Math.max(a,x)),(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)})
 // A world's rows as the shader reads them, three vec4 a row:
 // (layer, s low, s high, z low) (z high, shore low, shore high, wet low) (wet high, wood low, wood high, biome or -1).
 export function coverRows(materials){
@@ -189,7 +242,7 @@ export function coverGrowth(W){return W[L.grass]+.85*W[L.soil]+.12*W[L.sand]}
 // the size of the layers, how many jittered samples soften an edge, and how
 // many steps find the displaced surface near the eye.
 export function coverLevel(quality){
- return {size:quality<.5?1024:2048,taps:quality<.44?1:quality<.7?4:9,steps:quality>.93?3:quality>.6?1:0}
+ return {size:quality<.5?1024:2048,taps:quality<.44?1:quality<.7?4:9,steps:quality>.93?3:quality>.6?2:1}
 }
 export const coverMemory=size=>Math.round(2*COVER_LAYERS.length*size*size*4*4/3/1048576)
 
@@ -225,6 +278,9 @@ int cvRule(int biome,float s,float z,float shore,float wet,float wood){
  }
 ${ruleBody}}
 int cvBiome(float m,float w){return ${BIOME_TEXT};}
+vec2 cvBare(float kind,float blue,float ice,float drift,float hollow,float z){
+${bareBody} return vec2(bare,broken);
+}
 // One layer through Astra's triangular lattice of turned scan patches. With
 // relief false only the height is read (three taps).
 void cvSample(int layer,vec2 m,float px,bool relief,out vec3 col,out vec3 mean,out float height,out vec2 grad,out float gloss){
@@ -330,7 +386,12 @@ void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float
 ${elevated('plants')?`  // Elevation 'plants': a grassland region is sward wall to wall; only banks
   // and real soaking leave bare soil in it.
   wet=max(wet*(1.-.6*uHerbs),max(1.-smoothstep(.5,3.2,shore),uSoak.x));
-`:''}  // Jittered samples of the rule table. The noise is anchored to the ground
+`:''}  // A world without water: how bare and how broken its ground is, from what the far ground shows here.
+  if(uKind!=1.){
+    vec2 bare=cvBare(uKind,(albedo.b-albedo.r)/max(.05,dot(albedo,vec3(.2126,.7152,.0722))),ice,drift,hollow,z);
+    wet=bare.x;wood=bare.y;
+  }
+  // Jittered samples of the rule table. The noise is anchored to the ground
   // at three scales, so an edge is a fixed irregular line with clumps.
   float n0=trField(uv/23.+7.),n1=trField(uv/2.7+3.),n2=trField(uv*2.9);
   float W[6]=float[6](0.,0.,0.,0.,0.,0.);
@@ -429,13 +490,16 @@ ${elevated('plants')?`  // Elevation 'plants': past the last blades a sward is s
     albedo=mix(albedo,vec3(.018,.042,.033),scan*pool*.8);
   }else{
     float rocky=W[0]+.5*W[1];
-    float cover=scan*mix(.51,.94,rocky)*(1.-.53*uDesert)*(1.-.5*ice);
+    // (a layer that keeps its own colour keeps its own relief and tone: an ice world's are its ground,
+    // where Astra's six on ice were held to half)
+    float mine=wa*cvOwn[first]+(1.-wa)*cvOwn[second];
+    float cover=scan*mix(mix(.51,.94,rocky)*(1.-.53*uDesert)*(1.-.5*ice),1.,mine);
     float repave=smoothstep(-.6,.56,drift+.8*fine);
     vec3 dry=mix(vec3(.92,.88,.79),vec3(.83,.85,.88),repave);
     albedo*=mix(vec3(1.),dry*mix(tone,vec3(dot(tone,vec3(.24,.69,.07))),.67),cover);
     // A world's own material shows as itself here too, where a dry world's
     // scans otherwise give only relief and tone to its mineral.
-    albedo=mix(albedo,col,scan*(wa*cvOwn[first]+(1.-wa)*cvOwn[second]));
+    albedo=mix(albedo,col,scan*mine);
     macro-=cover*.83*(relief-n*dot(n,relief));
     rough*=1.-.64*cover;
   }

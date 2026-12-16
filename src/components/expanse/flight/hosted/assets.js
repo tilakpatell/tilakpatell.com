@@ -7,7 +7,15 @@
 // read by name, so the hosted view needs no checkout and fetches nothing but
 // the site's own files.
 //
+//
+// The explorer's list is the baseline's. A switch's own pictures are not in it: the `cover` switch's
+// six scanned layers (src/astra/cover.js asks for `cover_<layer>` and `cover_<layer>_n` by name) are the
+// site's files under public/astra/cover/, named here, or Astra would look for them beside the page and
+// draw its flat grey stand-in for every layer.
+//
 //   assetsOf(manifest, base) → { name: url | [url, …] } (a catalogue in parts stays a list)
+//   COVER → the six layers' names, as cover.js has them
+//   coverAssets(root) → { cover_<layer>: url, cover_<layer>_n: url } under root (…/astra/cover/)
 
 const nameOf = (path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
 const under = (base, url) => (/^[a-z]+:|^\//.test(url) ? url : base + url);
@@ -18,3 +26,14 @@ export function assetsOf(manifest, base) {
   return out;
 }
 
+
+export const COVER = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand']);
+
+export function coverAssets(root) {
+  const out = {};
+  for (const layer of COVER) {
+    out[`cover_${layer}`] = `${root}cover_${layer}.webp`;
+    out[`cover_${layer}_n`] = `${root}cover_${layer}_n.webp`;
+  }
+  return out;
+}

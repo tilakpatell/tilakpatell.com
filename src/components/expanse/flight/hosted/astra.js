@@ -37,12 +37,14 @@ import '../../../../lib/space/astraSwitches.js';
 import { Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
 import { passes, things } from '../../../../lib/three/gpuWork';
-import { assetsOf } from './assets';
+import { assetsOf, coverAssets } from './assets';
 import { chartLight, hostedFrame, morningOf } from './frame';
 import { levelOf } from './levels';
 import { BEAT, ahead, nudge } from './progress';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
+// (the `cover` switch's scanned layers: the site's own files, ./assets.js)
+const COVER_AT = `${import.meta.env?.BASE_URL ?? '/'}astra/cover/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
 
 // the switches a level names that Astra does not have on (`clouds` is Astra's own to put down)
@@ -54,7 +56,7 @@ async function loadAstra(renderer, tier, stage, kind) {
     if (!r.ok) throw new Error(`Astra's pictures are not listed (${r.status})`);
     return r.json();
   });
-  window.ASSETS = assetsOf(manifest, BASE);
+  window.ASSETS = { ...assetsOf(manifest, BASE), ...coverAssets(COVER_AT) };
   const [elevate, render, catalog, expedition, generate, tides, meteorology] = await Promise.all([
     import('../../../../astra/elevate.js'),
     import('../../../../astra/render.js'),

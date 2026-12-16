@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
-import { assetsOf } from './assets';
+import { COVER, assetsOf, coverAssets } from './assets';
+import '../../../../lib/space/astraSwitches.js';
+import { COVER_KINDS, COVER_LAYERS } from '../../../../astra/cover.js';
 
 const DIR = 'public/astra/explorer';
 const manifest = JSON.parse(readFileSync(join(DIR, 'manifest.json'), 'utf8'));
@@ -28,4 +30,13 @@ describe('Astra’s pictures by name, on the site’s files', () => {
     expect(map.hyg.endsWith('.bin')).toBe(true);
   });
 
+  it('names the cover switch’s six layers on the site’s files, and ships every scan a kind’s own ground reads', () => {
+    expect([...COVER]).toEqual([...COVER_LAYERS]);
+    const cover = coverAssets('/astra/cover/');
+    expect(Object.keys(cover).length).toBe(12);
+    for (const url of Object.values(cover)) expect(existsSync(normalize(join('public', url))), url).toBe(true);
+    // (a kind's layers are asked by path: <maps>.webp and <maps>_n.webp, from the site's root)
+    for (const kind of Object.values(COVER_KINDS))
+      for (const layer of kind.layers) for (const end of ['.webp', '_n.webp']) expect(existsSync(normalize(join('public', layer.maps + end))), layer.maps + end).toBe(true);
+  });
 });

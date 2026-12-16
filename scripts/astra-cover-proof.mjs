@@ -113,13 +113,16 @@ export const SUBJECTS = {
   // an ice world as the site draws it today (its level table's switches), against the same with the near
   // ground's layers and the relief: the owner's low flight of 2026-12-16 (8 m over the ice)
   ice: {
-    at: 'u1:mw:1:5', old: ['plants', 'sea-optics', 'air', 'clouds'], new: ['plants', 'sea-optics', 'air', 'clouds', 'cover', 'relief'], low: 'ice-from-8m',
+    at: 'u1:mw:1:5', old: ['plants', 'sea-optics', 'air', 'clouds'], new: (process.env.NEW ?? 'plants,sea-optics,air,clouds,cover,relief').split(','), low: 'ice-from-8m',
     shots: {
       'ice-from-2km': { site: [20, 30], km: 2, look: -0.28, shimmer: true },
       'ice-from-100m': { site: [20, 30], km: 0.1, look: -0.3 },
       'ice-from-8m': { site: [20, 30], km: 0.008, look: -0.25 },
       'ice-on-foot': foot([20, 30]),
       'ice-close-ground': { site: [20, 30], km: 0.0017, look: -0.9 },
+      'ice-from-8m-low-sun': { site: [20, 30], km: 0.008, look: -0.25, time: 'dusk' },
+      'ice-from-8m-across-low-sun': { site: [20, 30], km: 0.008, look: -0.25, heading: 1.57, time: 'dusk' },
+      'ice-on-foot-low-sun': { ...foot([20, 30], 1.57), time: 'dusk' },
       'ice-from-orbit': { site: [20, 30], orbit: 1.6 },
       'second-place-from-8m': { site: [150, -30], km: 0.008, look: -0.25 },
     },
@@ -220,7 +223,8 @@ async function main() {
       // settled: frames drawn since the camera was placed, and over the ground its tiles ready
       const settled = await page.waitForFunction(([from, ground]) => window.proof.frames >= from + 8 && (!ground || window.proof.terrain !== false), [start, !shot.orbit], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
       // a world's own scans are built beside Astra's and swapped in when decoded: wait for them once
-      if (side === 'new' && S.materials && !result.swapped) { await page.waitForTimeout(Number(process.env.SWAP_MS ?? 20000)); result.swapped = true; }
+      // (a kind's own ground, cover.js's COVER_KINDS, is swapped in the same way: SWAP_MS asks for the wait)
+      if (side === 'new' && (S.materials || process.env.SWAP_MS) && !result.swapped) { await page.waitForTimeout(Number(process.env.SWAP_MS ?? 20000)); result.swapped = true; }
       const cost = await page.evaluate((n) => window.proof.time(n), FRAMES).catch((e) => ({ error: String(e) }));
       const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
       const ok = !!url && url.length > 1000;

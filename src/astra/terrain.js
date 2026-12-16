@@ -820,7 +820,19 @@ vec3 trPatchAt(vec2 p,float range) {
       height=mix(height,height*.55+dune,uDesert);
     }
     height+=trSand*(wind*.65+wind*wind*.21);
-${elevated('relief')?``:`    height-=abs(ridge+.22*drift)*(.65+4.1*trPeak);
+${elevated('cover')?`    if(uKind==6.){
+      // Sastrugi: snow the wind has cut into ridges a few metres long and up to a third of a metre
+      // high, sharp at the crest, lying where the drift is deep and gone where the ice is scoured bare
+      // (the same drift the cover's layers read: cover.js's coverBare).
+      float turn=fract(uSeed*.137)*6.2831853;
+      vec2 along=vec2(cos(turn),sin(turn));
+      vec2 s=vec2(dot(p,along),dot(p,vec2(-along.y,along.x)));
+      float cut=trField(vec2(s.x*.07,s.y*.31)+3.7)+.5*trField(vec2(s.x*.19,s.y*.83)+11.3);
+      float crest=1.-min(1.,abs(cut));
+      float deep=1.-smoothstep(-.5,.6,drift);
+      height+=(.34*crest*crest-.1)*deep+.03*trField(vec2(s.x*.6,s.y*2.9));
+    }
+`:``}${elevated('relief')?``:`    height-=abs(ridge+.22*drift)*(.65+4.1*trPeak);
 `}    float stone=0.;
     if(range<490.) {
       float talus=clamp(.29+.27*ridge+.25*drift-.13*trSand,.075,.65);
