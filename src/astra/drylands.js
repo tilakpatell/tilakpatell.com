@@ -11,9 +11,11 @@
 //   (the Colorado Plateau: USGS, "Colorado Plateau Province"; the stair-step profile of the Grand
 //   Staircase, NPS, "Grand Staircase"). Only the octaves of 100 m and up are laid: the metre-scale
 //   roughness stays on the benches and the cliffs, as on real rock.
-// - Canyons. Where the strata stand, two networks of meandering cuts (zero lines of a blended hash field,
-//   3 km and 768 m cells) sink the coarse ground before it is laid as beds, so every canyon's walls are
-//   stepped by the same beds as the mesas (the Grand Canyon's profile: alternating cliffs and slopes).
+// - Canyons. Where the beds stand, the relief's own valleys (its coarse sum under the plateau's level) are
+//   incised: sunk by up to CANYON_DEPTH beds before the ground is laid as beds, steepest at the rim, so a
+//   valley becomes a canyon that follows the ground's own fall and every wall steps down in the same beds
+//   as the mesas (the Grand Canyon's profile: alternating cliffs and slopes). Following the relief's
+//   valleys keeps them a network; a hash field's zero lines would close into rings no river cuts.
 // - Playas. In the low provinces of a dry world the coarse ground's hollows fill with silt and salt to a
 //   flat floor (Badwater, Bonneville): under a level set by the relief's amplitude the ground is held
 //   flat, joined to the slopes round it by a smooth minimum.
@@ -36,12 +38,16 @@ export const STRATA_FINE=100
 export const BENCH=[.06,.2],CLIFF=[.03,.3]
 // The strata's province: a blended hash at the relief's 6 km lattice over 1 less the world's share.
 export const STRATA_EDGE=.12
-// Canyons: [octave of the relief's lattices, half-width as a share of the field's run, depth in beds].
-export const CANYONS=[[1,.05,4],[3,.07,1.6]]
+// Uplift: a plateau's relief is a dissected one, hundreds of metres from rim to floor where the relief's
+// coarse sum has tens: on bedded ground the sum is raised by UPLIFT times itself, up to UPLIFT_REACH beds
+// each way, before it is incised and laid.
+export const UPLIFT=1.5,UPLIFT_REACH=4
+// Canyons: the deepest incision, in beds, and the depth of the old valley (in incisions) over which it is reached.
+export const CANYON_DEPTH=4,CANYON_SPAN=.8
 // Playas: hollows deeper than this share of the relief's 6 km amplitude are filled flat; the join's width (metres).
 export const PLAYA_LEVEL=.55,PLAYA_JOIN=6
 // Seed offsets, so each field is its own.
-const SEED_PROVINCE=211,SEED_CANYON=223,SEED_PLAYA=239,SEED_BED=251
+const SEED_PROVINCE=211,SEED_PLAYA=239,SEED_BED=251
 const octaveSeed=(seed,k)=>(seed+Math.imul(k,1664525))|0
 // A blended hash at a lattice position (x, y, z): value noise in 0..1 from eight corners, smoothstep weights.
 export function hashField(px,py,pz,seed){
@@ -90,7 +96,7 @@ export function drylandsOf(kind,seed,radiusKm,climate){
 // The most the forms move the relief, metres (the march's bound): a bed's rise, every canyon's cut.
 export function drylandBound(forms){
  if(!forms||!(forms.strata>0))return 0
- return forms.bed*(1+forms.canyon*CANYONS.reduce((n,c)=>n+c[2],0))
+ return forms.bed*(1+UPLIFT*UPLIFT_REACH+forms.canyon*CANYON_DEPTH)
 }
 // The relief's coarse sum h (octaves of STRATA_FINE and up), laid as the world's dry forms, metres.
 //  phase      the relief's per-octave lattice positions (relief.js's reliefPhase)
@@ -116,16 +122,10 @@ export function drylandAt(h,phase,forms,amp,sand=0,footprint=0){
  if(province<=0)return h
  const see=1-smooth(T,3*T,footprint)
  if(see<=0)return h
- // Canyons: cut before the beds are laid, so their walls step.
- let cut=0
- for(const [k,half,depth] of CANYONS){
-  const wave=6144/2**k
-  if(footprint>.5*half*wave)continue
-  const v=hashField(phase[k*3],phase[k*3+1],phase[k*3+2],octaveSeed(seed,SEED_CANYON+k))
-  const along=abs(2*v-1)/half
-  if(along<1){const s=1-along*along;cut+=depth*s*sqrt(s)}
- }
- return h+see*province*(stratify(h-forms.canyon*T*cut,T,seed,1)-h)
+ // Uplift, then canyons: the valleys incised before the beds are laid, so their walls step.
+ const C=UPLIFT_REACH*T,up=h+UPLIFT*min(C,max(-C,h))
+ const D=forms.canyon*CANYON_DEPTH*T,cut=D>0?D*smooth(0,CANYON_SPAN*D,-up):0
+ return h+see*province*(stratify(up-cut,T,seed,1)-h)
 }
 // The shader's uniform for a world's dry forms.
 export const drylandUniform=d=>d&&d.strata>0?[d.strata,d.bed,d.canyon,d.playa]:[0,1,0,0]
@@ -164,7 +164,7 @@ float trDryland(float h,vec3 rel,float amp,float sand,float footprint){
   if(uDryland.x<=0.)return h;
   uint world=uint(uLandform.z);
   float T=uDryland.y;
-  vec3 r=rel/${f(6144)},p0=uReliefPhase[0]+r;
+  vec3 p0=uReliefPhase[0]+rel/${f(6144)};
   float field=trHashField(p0,world+${SEED_PROVINCE}u*1664525u);
   float province=smoothstep(${f(1-STRATA_EDGE)}-uDryland.x,${f(1+STRATA_EDGE)}-uDryland.x,field)*(1.-smoothstep(.05,.35,sand))*(1.-smoothstep(80.,140.,amp));
   if(uDryland.w>0.&&province<1.){
@@ -178,20 +178,12 @@ float trDryland(float h,vec3 rel,float amp,float sand,float footprint){
   if(province<=0.)return h;
   float see=1.-smoothstep(T,3.*T,footprint);
   if(see<=0.)return h;
-  float cut=0.;
-  vec3 rk=r;
-  for(int k=0;k<=${CANYONS[CANYONS.length-1][0]};k++){
-${CANYONS.map(([k,half,depth])=>`    if(k==${k}&&footprint<=${f(.5*half*6144/2**k)}){
-      float v=trHashField(uReliefPhase[${k}]+rk,world+${SEED_CANYON+k}u*1664525u);
-      float along=abs(2.*v-1.)/${f(half)};
-      if(along<1.){float s=1.-along*along;cut+=${f(depth)}*s*sqrt(s);}
-    }
-`).join('')}    rk=2.*(trReliefTurn*rk);
-  }
-  return h+see*province*(trStratify(h-uDryland.z*T*cut,T,world)-h);
+  float C=${f(UPLIFT_REACH)}*T,up=h+${f(UPLIFT)}*clamp(h,-C,C);
+  float D=uDryland.z*${f(CANYON_DEPTH)}*T,cut=D>0.?D*smoothstep(0.,${f(CANYON_SPAN)}*D,-up):0.;
+  return h+see*province*(trStratify(up-cut,T,world)-h);
 }
 // The most the dry forms move the relief, metres.
 float trDrylandBound(){
-  return uDryland.x>0.?uDryland.y*(1.+uDryland.z*${f(CANYONS.reduce((n,c)=>n+c[2],0))}):0.;
+  return uDryland.x>0.?uDryland.y*(1.+${f(UPLIFT*UPLIFT_REACH)}+uDryland.z*${f(CANYON_DEPTH)}):0.;
 }
 `
