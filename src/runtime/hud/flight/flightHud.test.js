@@ -182,8 +182,8 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     };
   };
   // (the cluster's blocks, the kit's vitals and arms, and the parts round it: the altitude, the wanted strip, the radar)
-  const PARTS = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar'];
-  const MANY = { '.hud-arms-line': 3, '.hud-arms-pip': 8, '.universe-wanted-stars i': 5 };
+  const PARTS = ['.fc-lamps', '.fc-lamps-word', '.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar'];
+  const MANY = { '.fc-lamp': 4, '.hud-arms-line': 3, '.hud-arms-pip': 8, '.universe-wanted-stars i': 5 };
   // (the map: the overlay's parent, holding the cluster, which is itself here)
   const clusterDom = () => {
     const parts = Object.fromEntries(PARTS.map((s) => [s, clusterEl()]));
@@ -212,6 +212,28 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     return { root, hud, frame, place, overlay };
   };
 
+  it('lights a lamp a system: out only while one is hurt, amber under 0.6, red under 0.25, the worst one’s word beside', () => {
+    const { root, frame, place } = setUpCluster();
+    const lamps = root.many['.fc-lamp'];
+    const row = root.querySelector('.fc-lamps');
+    const word = root.querySelector('.fc-lamps-word');
+    const read = () => [row.hasAttribute('data-on'), lamps.map((l) => (l.hasAttribute('data-red') ? 'red' : l.hasAttribute('data-amber') ? 'amber' : 'sound')).join(' '), word.textContent];
+    frame.damage = { engines: 1, wings: 1, guns: 1, shields: 1 };
+    place();
+    expect(read()).toEqual([false, 'sound sound sound sound', '']);
+    Object.assign(frame.damage, { wings: 0.8 }); // (hurt, not yet amber: the row out, no word)
+    place();
+    expect(read()).toEqual([true, 'sound sound sound sound', '']);
+    Object.assign(frame.damage, { engines: 0.404, guns: 0.2, shields: 0.6 });
+    place();
+    expect(read()).toEqual([true, 'amber sound red sound', 'Guns 20%']);
+    expect(place()).toBe(0); // (the same again: nothing written)
+    Object.assign(frame.damage, { guns: 0.9 });
+    place();
+    expect(read()).toEqual([true, 'amber sound sound sound', 'Engines 40%']);
+    frame.damage = null; // (on foot: left as it was)
+    expect(place()).toBe(0);
+  });
   it('says how far the target is as the lock’s bracket does (frame.js’s distText)', () => {
     const { root, place } = setUpCluster();
     const said = (dist) => (place({ lock: { name: 'TIE Fighter', dist, tough: false, hp: 0 } }), root.querySelector('.fc-target-dist').textContent);
