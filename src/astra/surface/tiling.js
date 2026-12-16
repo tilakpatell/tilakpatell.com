@@ -61,22 +61,28 @@ const f = (x) => { const t = String(x); return /[.e]/.test(t) ? t : `${t}.`; };
 export const tilingGLSL = /* glsl */ `
 float gsHash(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float gsCellHash(vec2 c,float seed,float k){return gsHash(c.x*12.9898+c.y*78.233+seed*37.719+k*.5);}
-// One layer of a scan array at uv (tiles), hex-tiled: three turned, moved copies blended (see tiling.js).
-vec4 gsHexSample(highp sampler2DArray tex,vec2 uv,float layer,float seed){
+// One layer of a scan array at uv (tiles), hex-tiled: three turned, moved copies blended (see tiling.js);
+// taps 1 (Low) reads the heaviest copy alone. A normal layer (normal true) comes back as a tangent normal in
+// -1..1, each copy's turned back to the plane's frame.
+vec4 gsHexSample(highp sampler2DArray tex,vec2 uv,float layer,float seed,int taps,bool normal){
   float s=3.4641016*${f(TILING.cells)};
   vec2 g=uv*s,k=vec2(g.x,-.57735027*g.x+1.15470054*g.y),b=floor(k),fr=k-b;
   float fz=1.-fr.x-fr.y,up=fz<0.?1.:0.,sg=2.*up-1.;
   vec3 w=pow(max(vec3(-fz*sg,up-fr.y*sg,up-fr.x*sg),0.),vec3(${f(TILING.sharp)}));
   w/=w.x+w.y+w.z;
   vec2 dx=dFdx(uv),dy=dFdy(uv);
+  if(taps==1){float m=max(w.x,max(w.y,w.z));w=vec3(w.x>=m?1.:0.,w.x<m&&w.y>=m?1.:0.,w.x<m&&w.y<m?1.:0.);}
   vec4 sum=vec4(0.);
   for(int i=0;i<3;i++){
+    if(w[i]<=0.)continue;
     vec2 c=b+(i==0?vec2(up):i==1?vec2(up,1.-up):vec2(1.-up,up));
     vec2 centre=vec2(c.x,(c.y+.57735027*c.x)/1.15470054)/s;
     float a=6.2831853*gsCellHash(c,seed,1.);
     mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));
     vec2 at=centre+r*(uv-centre)+vec2(gsCellHash(c,seed,2.),gsCellHash(c,seed,3.))*64.;
-    sum+=w[i]*textureGrad(tex,vec3(at,layer),r*dx,r*dy);
+    vec4 t=textureGrad(tex,vec3(at,layer),r*dx,r*dy);
+    if(normal)t.xy=transpose(r)*(t.xy*2.-1.);
+    sum+=w[i]*t;
   }
   return sum;
 }
