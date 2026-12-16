@@ -133,3 +133,22 @@ export function meterView(sky, forward, sand = SAND_ALBEDO) {
   }
   return ev100FromLuminance(sum / n)
 }
+
+/** The moments a proof shoots, by name, each on a clear day with no storm. */
+export const PROOF_PINS = Object.freeze(['noon', 'low', 'sunset', 'night'])
+
+/**
+ * A pin for tatooineSky (and createTatooineLight's `pin`) by name: the day's own noon, low sun
+ * or binary sunset (the suns' separation changes by the day), or midnight, always clear.
+ * @param {'noon'|'low'|'sunset'|'night'} name
+ * @param {number} tSeconds the instant being shot
+ * @param {number|string} seed
+ * @returns {{ hour: number, storm: number, kind: string }}
+ */
+export function proofPin(name, tSeconds, seed) {
+  const t = skyTime(tSeconds, seed)
+  const k = keyHours(t.day, t.yearFraction)
+  const hour = { noon: k.noon, low: k.lowSun, sunset: k.binarySunset, night: 0.5 }[name]
+  if (hour === undefined) throw new Error(`proofPin: one of ${PROOF_PINS.join(', ')}, not ${name}`)
+  return { hour, storm: 0, kind: 'clear' }
+}

@@ -69,3 +69,16 @@ describe('the camera meter', () => {
     expect(meterView(s, f.map((x) => x / l))).toBeGreaterThan(s.ev100 + 2)
   })
 })
+
+describe('the proof pins', () => {
+  it('give a clear noon and the binary sunset of the day being shot', async () => {
+    const { proofPin } = await import('./state.js')
+    const noon = tatooineSky(T, 'tatooine', proofPin('noon', T, 'tatooine'))
+    expect(noon.weather.kind).toBe('clear')
+    expect(noon.suns[0].elevationDeg).toBeGreaterThan(50)
+    const sunset = tatooineSky(T, 'tatooine', proofPin('sunset', T, 'tatooine'))
+    expect(sunset.suns[1].elevationDeg).toBeGreaterThan(0.5)
+    expect(sunset.suns[1].elevationDeg).toBeLessThan(1.5)
+    expect(() => proofPin('dawn', T, 'tatooine')).toThrow()
+  })
+})
