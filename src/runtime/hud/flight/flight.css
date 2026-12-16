@@ -1,7 +1,7 @@
 /* The flight HUD's looks (FlightHud.jsx's markup, one for both maps): first
    the overlay, the gun line, the lock's brackets with its name, range and
    what it has left, the threats' and the mates' arrows, the lead pip and the
-   way to go (the universe map's, from universe.css, and the galaxy's kill X);
+   way to go (the universe map's, from universe.css);
    then the cluster's own blocks (the galaxy's, from its flight.css). It comes
    with the markup, so a map that draws the HUD has its looks. Each overlay
    rule is under :where(.universe-hud), which weighs nothing, so each weighs
@@ -15,6 +15,16 @@
   --hud-friend: #6dff9a; /* (an ally's, the radar's green) */
   --hud-neutral: #c9d2dc; /* (a rock's, a pack after someone else) */
   --nav: var(--engine, #e8eefc);
+  /* The sight's one language (the design: docs/superpowers/specs/2026-12-15-lock-on-and-flight-sight-design.md, §2).
+     --sight-u is its unit: a pixel up to a 1080-tall view, the same share of the picture above it (2 px at 2160), so a
+     mark is as large in the picture at 3840 wide as at 1280. --sight-line is its one stroke; --sight-ink every mark at
+     rest (the accent is the map's --hot, for what is live); --sight-keel the dark edge under a line, which holds it on
+     a sunlit planet (contact, never a glow); --sight-amber a weak spot's */
+  --sight-u: max(1px, calc(100dvh / 1080));
+  --sight-line: calc(var(--sight-u) * 1.5);
+  --sight-ink: rgb(255 255 255 / 0.86);
+  --sight-keel: rgb(3 4 10 / 0.7);
+  --sight-amber: #ffb347;
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -41,26 +51,57 @@
 @media (prefers-reduced-motion: reduce) {
   .universe-hud[data-static] > span[data-on] { animation: none; opacity: 0.6; }
 }
+/* a supported tablet, held at arm's length: the sight a quarter larger */
+@media (pointer: coarse) {
+  .universe-hud { --sight-u: calc(max(1px, 100dvh / 1080) * 1.25); }
+}
+
+/* The sight: where the guns meet. Line and gap, nothing filled and no glow. Its drawing is FlightHud.jsx's svg, whose
+   viewBox is in the sight's units, so a length here in px is that many --sight-u on the screen (a world's
+   --hud-reticle-line with it). At rest, four arcs of a ring open at the top, the foot and both sides, and a dot. When a
+   shot will land (data-hot, the "now"): the arcs meet in a whole ring, drawn in by a third, the dot gives way to four
+   ticks pointing in, and the line takes the accent: told by shape, and by colour as well. It is the one mark that
+   changes then. */
 :where(.universe-hud) .universe-reticle {
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border: var(--hud-reticle-line, 1.5px) solid rgb(255 255 255 / 0.6);
-  border-radius: 50%;
-  transition: opacity 0.18s, border-color 0.15s, box-shadow 0.15s;
+  width: calc(var(--sight-u) * 56);
+  height: calc(var(--sight-u) * 56);
+  margin: calc(var(--sight-u) * -28) 0 0 calc(var(--sight-u) * -28);
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
 }
-:where(.universe-hud) .universe-reticle::before,
-:where(.universe-hud) .universe-reticle::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: rgb(255 255 255 / 0.85);
+:where(.universe-hud) .sight {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--sight-ink);
+  stroke-width: var(--hud-reticle-line, 1.5px);
+  stroke-linecap: round;
 }
-:where(.universe-hud) .universe-reticle::before { width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; }
-:where(.universe-hud) .universe-reticle::after { width: 1px; height: 7px; margin: -17px 0 0 -0.5px; }
-:where(.universe-hud) .universe-reticle[data-hot] { border-color: var(--hot); box-shadow: 0 0 10px rgb(255 106 82 / 0.55); }
-:where(.universe-hud) .universe-reticle[data-hit] { animation: universe-hit 0.25s ease-out; }
+:where(.universe-hud) .sight-ring {
+  stroke-dasharray: 62 28; /* (of 360: four arcs of 62°, a gap of 28° on each axis) */
+  stroke-dashoffset: -14;
+  transition: stroke-dasharray var(--t-fast) ease-out, transform var(--t-fast) ease-out, stroke-width var(--t-fast) ease-out, stroke var(--t-fast) ease-out;
+}
+:where(.universe-hud) .sight-dot { fill: var(--sight-ink); stroke: none; transition: opacity var(--t-fast) ease-out; }
+:where(.universe-hud) :is(.sight-now, .sight-hit, .sight-crit, .sight-kill) { opacity: 0; transition: opacity var(--t-fast) ease-out; }
+:where(.universe-hud) .universe-reticle[data-hot] .sight-ring {
+  stroke: var(--hot);
+  stroke-dasharray: 90 0;
+  transform: scale(0.6923); /* (9 of 13: the ring drawn in to the ticks' feet) */
+  stroke-width: calc(var(--hud-reticle-line, 1.5px) * 1.4444); /* (13 of 9: the line kept its weight as the ring draws in) */
+}
+:where(.universe-hud) .universe-reticle[data-hot] .sight-dot { opacity: 0; }
+:where(.universe-hud) .universe-reticle[data-hot] .sight-now { opacity: 1; stroke: var(--hot); }
+/* a hit: four ticks on the diagonals, outside the ring, going out as they come; a weak spot's (lib/combat/zones.js) the
+   same doubled, in amber, in their place; a kill's longer, with four more on the axes. Each is there while its flag is */
+:where(.universe-hud) .universe-reticle[data-hit]:not([data-crit], [data-kill]) .sight-hit,
+:where(.universe-hud) .universe-reticle[data-crit]:not([data-kill]) .sight-crit,
+:where(.universe-hud) .universe-reticle[data-kill] .sight-kill { opacity: 1; animation: sight-tick var(--t-base) ease-out; }
+:where(.universe-hud) .sight-crit { stroke: var(--sight-amber); }
+@keyframes sight-tick {
+  from { opacity: 0.3; transform: scale(0.84); }
+}
 
 /* A flight-path marker: the ring and wings show where the ship is going
    through a slide. Its caption appears only on a closing collision course. */
@@ -106,44 +147,46 @@
   .universe-hud .universe-flight-path { transition: none; }
 }
 
-/* a hit on a weak spot (a fighter's cockpit: lib/combat/zones.js): the same flash, wider and in amber */
-:where(.universe-hud) .universe-reticle[data-crit] { animation: universe-crit 0.3s ease-out; }
 /* the crosshair on foot (runtime/hud's Reticle), ringed in the lock's colour */
 :where(.universe-hud) .universe-foot-reticle { --hud-accent: var(--hot); }
-@keyframes universe-hit {
-  from { scale: 1.5; border-color: #fff; box-shadow: 0 0 14px rgb(255 255 255 / 0.8); }
-}
-@keyframes universe-crit {
-  from { scale: 1.9; border-color: #ffb347; box-shadow: 0 0 18px rgb(255 179 71 / 0.9); }
-}
-:where(.universe-hud) .universe-lock,
+/* The pick's mark: one, on the one picked target, at its own size on the screen. --r is the hull's size there
+   (frame.js); the mark stands a margin of four units clear of it all round and is never under eighteen across, the
+   least that reads. Four corners in the sight's line, an arm a fifth of the side: no fill, no glow, and nothing of it
+   changes when a shot will land (the reticle's alone does). It settles on once as it is picked. */
 :where(.universe-hud) .universe-nav {
   --r: 40px;
   width: var(--r);
   height: var(--r);
   margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2);
 }
-:where(.universe-hud) .universe-lock { color: var(--hot); }
+:where(.universe-hud) .universe-lock {
+  --r: 40px;
+  --side: max(calc(var(--sight-u) * 18), calc(var(--r) + var(--sight-u) * 8));
+  --arm: clamp(calc(var(--sight-u) * 5), calc(var(--side) / 5), calc(var(--sight-u) * 14));
+  width: var(--side);
+  height: var(--side);
+  margin: calc(var(--side) / -2) 0 0 calc(var(--side) / -2);
+  color: var(--sight-ink);
+}
 :where(.universe-hud) .universe-lock > i {
   position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid currentColor;
-  filter: drop-shadow(0 0 3px rgb(255 106 82 / 0.5));
+  width: var(--arm);
+  height: var(--arm);
+  border: var(--sight-line) solid currentColor;
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
 }
 :where(.universe-hud) .universe-lock > i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
-:where(.universe-hud) .universe-lock[data-on] > i { animation: universe-lock-in 0.3s ease-out; }
-@keyframes universe-lock-in {
-  from { scale: 1.9; opacity: 0; }
+:where(.universe-hud) .universe-lock[data-on]:not([data-off]) { animation: sight-settle 180ms ease-out; }
+@keyframes sight-settle {
+  from { scale: 1.25; }
 }
-:where(.universe-hud) .universe-lock[data-hot] > i { border-color: #fff; border-width: 2px; }
 /* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring round the bracket filling clockwise as it
    acquires, the rest of it faint; whole and white once locked. The fill comes in quarters with motion reduced
    (frame.js), and no fill drawn off the screen (an arrow there) */
-:where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile])::after {
+:where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile]):not([data-off])::after {
   content: '';
   position: absolute;
   inset: -7px;
@@ -151,20 +194,55 @@
   background: conic-gradient(currentColor calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.16) 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
-:where(.universe-hud) .universe-lock[data-missile]::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
-.universe-hud > span.universe-lock[data-off]::after { content: none; }
-/* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend round (the corners bent into
-   a ring, never hot: no help onto it); a neutral a dashed square, its corners put away */
+:where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
+/* (no ring off the screen: there the mark is the arrow at the edge, which this rule once took away with the ring) */
+/* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend four arcs (the corners
+   rounded); a neutral four flat ticks at the middles of its sides, no corner at all */
 :where(.universe-hud) .universe-lock[data-friend] { color: var(--hud-friend); }
-:where(.universe-hud) .universe-lock[data-friend] > i { border-color: var(--hud-friend); border-width: 1.5px; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(1) { border-top-left-radius: 100%; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(2) { border-top-right-radius: 100%; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(3) { border-bottom-right-radius: 100%; }
 :where(.universe-hud) .universe-lock[data-friend] > i:nth-child(4) { border-bottom-left-radius: 100%; }
-:where(.universe-hud) .universe-lock[data-neutral] { color: var(--hud-neutral); outline: 1.5px dashed var(--hud-neutral); outline-offset: -1px; }
-:where(.universe-hud) .universe-lock[data-neutral] > i { display: none; }
-:where(.universe-hud) .universe-lock-name,
-:where(.universe-hud) .universe-lock-dist,
+:where(.universe-hud) .universe-lock[data-neutral] { color: var(--hud-neutral); }
+:where(.universe-hud) .universe-lock[data-neutral] > i { border-width: 0; }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(1) { left: calc(50% - var(--arm) / 2); height: 0; border-top-width: var(--sight-line); }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(2) { top: calc(50% - var(--arm) / 2); width: 0; border-right-width: var(--sight-line); }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(3) { right: calc(50% - var(--arm) / 2); height: 0; border-bottom-width: var(--sight-line); }
+:where(.universe-hud) .universe-lock[data-neutral] > i:nth-child(4) { bottom: calc(50% - var(--arm) / 2); width: 0; border-left-width: var(--sight-line); }
+/* its tag: the name and the range, one line on the HUD's glass, level with the mark's top and joined to its corner by
+   six units of line; on the mark's left where the right has no room (data-left, flightHud.js). The name in the sans,
+   the figure in the mono. Its state is not said here: the ship shows it, and the card has the numbers */
+:where(.universe-hud) .universe-lock-tag {
+  position: absolute;
+  left: calc(100% + var(--sight-u) * 6);
+  top: 0;
+  translate: 0 -50%;
+  display: flex;
+  gap: 0.45em;
+  align-items: baseline;
+  padding: 2px 7px;
+  border: 1px solid var(--hud-hairline);
+  border-radius: calc(var(--hud-radius, 6px) * 2 / 3);
+  background: var(--hud-glass-ui);
+  box-shadow: var(--hud-lift);
+  color: #fff;
+  font-size: var(--hud-fs-label); /* (the HUD's label: never under its floor) */
+  line-height: 1.35;
+  white-space: nowrap;
+}
+:where(.universe-hud) .universe-lock-tag::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: calc(var(--sight-u) * 6);
+  border-top: var(--sight-line) solid var(--sight-ink);
+}
+:where(.universe-hud) .universe-lock[data-left] .universe-lock-tag { left: auto; right: calc(100% + var(--sight-u) * 6); }
+:where(.universe-hud) .universe-lock[data-left] .universe-lock-tag::before { right: auto; left: 100%; }
+:where(.universe-hud) .universe-lock-name { font-family: var(--font-sans); font-weight: 600; }
+:where(.universe-hud) .universe-lock-dist { font-weight: 500; color: rgb(255 255 255 / 0.78); }
+:where(.universe-hud) .universe-lock-dist:empty { display: none; }
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
 :where(.universe-hud) .universe-mate-name,
@@ -179,19 +257,27 @@
   white-space: nowrap;
   text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
-:where(.universe-hud) .universe-lock-name { top: calc(100% + 5px); }
-:where(.universe-hud) .universe-lock-dist { top: calc(100% + 18px); opacity: 0.75; }
-/* the lead: a small diamond, filled once the nose is on it */
+/* The lead pip: where a shot would meet the pick, while one would reach it. Two half rings of five units' radius, each
+   pushed out from the middle by (1 − q) × 6 units: q is how far the rules trust the lead (sight.quality(), eased by
+   flightHud.js), so on a steady target the halves meet in one small ring and on a jinking one they stand apart with
+   the lead between them. The sight's line and ink; no fill, no glow, and unmoved by "now" (the reticle arriving on it
+   is the event) */
 :where(.universe-hud) .universe-lead {
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border: 1.5px solid var(--hot);
-  rotate: 45deg;
-  filter: drop-shadow(0 0 3px rgb(255 106 82 / 0.6));
-  transition: opacity 0.18s, background-color 0.15s;
+  --q: 1;
+  width: 0;
+  height: 0;
 }
-:where(.universe-hud) .universe-lead[data-hot] { background: #fff; border-color: #fff; }
+:where(.universe-hud) .universe-lead > i {
+  position: absolute;
+  top: calc(var(--sight-u) * -5);
+  width: calc(var(--sight-u) * 5);
+  height: calc(var(--sight-u) * 10);
+  box-sizing: border-box; /* (the radius is the line's outer edge: a true half ring) */
+  border: var(--sight-line) solid var(--sight-ink);
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
+}
+:where(.universe-hud) .universe-lead > i:nth-child(1) { right: 0; border-right: 0; border-radius: calc(var(--sight-u) * 5) 0 0 calc(var(--sight-u) * 5); translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0; }
+:where(.universe-hud) .universe-lead > i:nth-child(2) { left: 0; border-left: 0; border-radius: 0 calc(var(--sight-u) * 5) calc(var(--sight-u) * 5) 0; translate: calc((1 - var(--q)) * var(--sight-u) * 6) 0; }
 /* the way to go: a thin diamond round the place, its name and range over it
    (under it would sit on the place's own name) */
 :where(.universe-hud) .universe-nav { color: var(--nav); opacity: 0; }
@@ -210,63 +296,47 @@
 /* off the screen: an arrow at the edge, pointing the way, the labels beside it */
 .universe-hud > span[data-off] > i { display: none; }
 .universe-hud > span[data-off]::after {
+  /* (an open chevron: two strokes of nine units in the sight's line, pointing the way; not a filled wedge) */
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 0;
-  height: 0;
-  margin: -8px 0 0 -8px;
-  border: 8px solid transparent;
-  border-left: 14px solid currentColor;
-  border-right: 0;
-  transform-origin: 2px 50%;
-  rotate: var(--a, 0rad);
-  filter: drop-shadow(0 0 4px rgb(3 4 10 / 0.8));
+  box-sizing: border-box;
+  width: calc(var(--sight-u) * 9);
+  height: calc(var(--sight-u) * 9);
+  margin: calc(var(--sight-u) * -4.5) 0 0 calc(var(--sight-u) * -4.5);
+  border: var(--sight-line) solid currentColor;
+  border-left: 0;
+  border-bottom: 0;
+  rotate: calc(var(--a, 0rad) + 45deg);
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
 }
-/* (a locked friend's or neutral's arrow keeps its side by shape too: a ring at its base, or a dashed square, as its bracket) */
+/* (a picked friend's or neutral's arrow keeps its side by shape too: a small ring behind the chevron, or a flat tick) */
 .universe-hud > span.universe-lock[data-off]:is([data-friend], [data-neutral])::before {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
-  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  width: calc(var(--sight-u) * 6);
+  height: calc(var(--sight-u) * 6);
+  margin: calc(var(--sight-u) * -3) 0 0 calc(var(--sight-u) * -3);
+  border: var(--sight-line) solid currentColor;
+  border-radius: 50%;
+  translate: calc(cos(var(--a, 0rad)) * var(--sight-u) * -9) calc(sin(var(--a, 0rad)) * var(--sight-u) * -9);
 }
-.universe-hud > span.universe-lock[data-off][data-friend]::before { border-radius: 50%; }
-.universe-hud > span.universe-lock[data-off][data-neutral]::before { border-style: dashed; }
-.universe-hud > span.universe-lock[data-off][data-neutral] { outline: 0; }
-.universe-hud > span[data-off] .universe-lock-name,
+.universe-hud > span.universe-lock[data-off][data-neutral]::before { height: 0; border-width: var(--sight-line) 0 0; border-radius: 0; rotate: calc(var(--a, 0rad) + 90deg); }
+/* (the pick's tag under its arrow, no line to a corner that is not there) */
+.universe-hud > span.universe-lock[data-off] .universe-lock-tag { left: 50%; right: auto; top: calc(50% + 14px); translate: -50% 0; }
+.universe-hud > span.universe-lock[data-off] .universe-lock-tag::before { content: none; }
+/* (kept on the screen: set in from a side edge, and over the arrow by the foot: flightHud.js) */
+.universe-hud > span.universe-lock[data-off][data-east] .universe-lock-tag { left: auto; right: 0; translate: 0 0; }
+.universe-hud > span.universe-lock[data-off][data-west] .universe-lock-tag { left: 0; translate: 0 0; }
+.universe-hud > span.universe-lock[data-off][data-south] .universe-lock-tag { top: auto; bottom: calc(50% + 14px); }
 .universe-hud > span[data-off] .universe-nav-name,
 .universe-hud > span[data-off] .universe-mate-name,
 .universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
-.universe-hud > span[data-off] .universe-lock-dist,
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
-/* a tough one's bracket shows what it has left: a bar under its name */
-:where(.universe-hud) .universe-lock-hp {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 32px);
-  width: 34px;
-  height: 3px;
-  margin-left: -17px;
-  display: none;
-  background: rgb(255 106 82 / 0.25);
-}
-:where(.universe-hud) .universe-lock-hp::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  transform-origin: left;
-  scale: var(--hp, 1) 1;
-  transition: scale 0.15s;
-}
-:where(.universe-hud) .universe-lock[data-tough] .universe-lock-hp { display: block; }
-.universe-hud > span[data-off] .universe-lock-hp { top: calc(50% + 41px); }
-/* one coming at you, off the screen: a red arrow at the edge, pulsing */
 /* where a hit came from (lane 2, slice 7): a red arc round the reticle, a quarter of a ring centred on that side (0 at
    the top, ahead; clockwise), at the reticle (flightHud.js moves it there and turns it once a hit), fading as it goes */
 :where(.universe-hud) .universe-hitarc {
@@ -319,8 +389,7 @@
 .universe-hud > span.universe-warn:not([data-shaken]) .universe-warn-off,
 .universe-hud > span.universe-warn[data-shaken] .universe-warn-on { display: none; }
 .universe-hud > span.universe-warn[data-shaken] { border-color: rgb(141 255 173 / 0.6); background: rgb(4 24 12 / 0.78); color: #c8ffd8; }
-:where(.universe-hud) .universe-threat { color: var(--hot); }
-:where(.universe-hud) .universe-threat[data-on] { animation: universe-threat 0.9s ease-in-out infinite; }
+/* (the incoming missile's pulse: the one mark that does) */
 @keyframes universe-threat { 50% { opacity: 0.45; } }
 /* an ally off the screen: a green arrow at the edge, their callsign by it
    (as typed: no capitals forced on it) */
@@ -333,27 +402,17 @@
 .universe-hud > span.universe-pod[data-off][data-left] .universe-pod-name { left: 0; translate: 0 0; }
 
 @media (max-width: 767px) {
-  :where(.universe-hud) .universe-lock-name,
-  :where(.universe-hud) .universe-lock-dist,
+  :where(.universe-hud) .universe-lock-tag,
   :where(.universe-hud) .universe-nav-name,
   :where(.universe-hud) .universe-nav-dist { font-size: 0.7rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(.universe-hud) .universe-reticle[data-hit],
-  :where(.universe-hud) .universe-reticle[data-crit],
-  :where(.universe-hud) .universe-lock[data-on] > i { animation: none; }
-  :where(.universe-hud) .universe-threat[data-on] { animation: none; }
+  /* (the sight's states are cuts: no draw-in, no ticks going out) */
+  .universe-hud .universe-reticle[data-on] .sight :is(.sight-ring, .sight-dot, .sight-now, .sight-hit, .sight-crit, .sight-kill) { animation: none; transition: none; }
+  .universe-hud > span.universe-lock[data-on] { animation: none; }
   :where(.universe-hud) .universe-incoming[data-on] { animation: none; }
   .universe-hud > span { transition: none; }
-}
-
-/* the reticle's kill flash: a white X through the ring for a third of a second (the scene sets data-kill) */
-:where(.universe-hud) .universe-reticle[data-kill] {
-  scale: 1.7;
-  border-color: #fff;
-  background: linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%);
-  box-shadow: 0 0 14px rgb(255 255 255 / 0.8);
 }
 
 /* The flight cluster's own blocks (FlightHud.jsx's, in the HUD kit's

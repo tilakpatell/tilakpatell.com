@@ -36,7 +36,7 @@ export function layoutSceneLabels(items, { rect, signs = [], sun = null, previou
   return placeLabels(labels, { box, obstacles: signs, gap: 6, room: 4 });
 }
 
-// the nose's reticle (runtime/hud/flight/flight.css's .universe-reticle: a ring 24 px across and its tick 17 up),
+// the nose's reticle (runtime/hud/flight/flight.css's .universe-reticle: a ring 26 units across, a hit's ticks a moment beyond it),
 // as a box no name may cover, round its middle on the screen: names over it hid where the ship points
 export const NOSE_CLEAR = Object.freeze({ side: 15, up: 19, down: 15 });
 export const noseClear = (x, y, out = { x0: 0, y0: 0, x1: 0, y1: 0 }) => {
