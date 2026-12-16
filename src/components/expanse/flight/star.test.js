@@ -44,3 +44,15 @@ describe('a planet’s star', () => {
     expect(PLANETS.length).toBe(50);
   });
 });
+
+describe('a named world Astra draws', () => {
+  it('goes round its base’s star, so its sky has a day (Gazorpazorp: an orange dwarf)', () => {
+    const star = starOf({ id: 'gazorpazorp', address: 'n1:gazorpazorp', hosted: {} });
+    expect(star).toMatchObject({ class: 'K', companions: [] });
+    expect(star.color).toMatch(/^#[0-9a-f]{6}$/);
+    expect(star.size).toBeGreaterThan(0);
+  });
+  it('has none while it is the hand-made world', () => {
+    expect(starOf({ id: 'gazorpazorp' })).toBe(null);
+  });
+});
