@@ -69,3 +69,15 @@ describe('what the flight’s light adds to a shader', () => {
     expect(v).toContain('vFlightLight = aLight;');
   });
 });
+
+describe('a face that stands its own point in for the squares’ look-up', () => {
+  it('sets its lines between three’s shadow chunk and the squares’ filter', () => {
+    shadowFilter({ taps: 8, penumbra: 0.05 });
+    const m = new THREE.MeshLambertMaterial();
+    expect(teachShade(m, { stand: '\n#define FLIGHT_STOOD_IN 1' })).toBe(true);
+    const { fragmentShader: f } = compiled(m);
+    expect(f.indexOf('#define FLIGHT_STOOD_IN 1')).toBeGreaterThan(-1);
+    expect(f.indexOf('#define FLIGHT_STOOD_IN 1')).toBeLessThan(f.indexOf('float flightSunShadow('));
+    shadowFilter(null);
+  });
+});

@@ -1,10 +1,15 @@
 // The site's things in Astra's frame: what the flight draws in the hook
 // Astra calls before its edge resolve (src/astra/render.js's host hook,
-// `beforeResolve`). The frame Astra drew has its colour and a cleared depth;
-// the flight's scene is drawn into it as it is, with the leaves to depth
-// alone (./depth.js), so its ship, figures, wonders and landmarks are hidden
-// by Astra's hills and by each other, and no sky of its own is drawn over
-// Astra's.
+// `beforeResolve`). The flight's scene is drawn into the frame Astra drew as
+// it is, so its ship, figures, wonders and landmarks are hidden by Astra's
+// hills and by each other, and no sky of its own is drawn over Astra's.
+//
+// Where Astra wrote its depth between the flight camera's planes (its
+// elevation 'host-depth': the frame's `depth`, ./astra.js), that depth is
+// kept: Astra's own ground, trees and stones, pixel for pixel, hide what
+// stands behind them, and the leaves are not drawn. Otherwise the depth is
+// cleared and the leaves are drawn to it alone (./depth.js), a copy of
+// Astra's hills in 4 or 8 m triangles.
 //
 // The flight's chart is flat where Astra's sphere falls away (./frame.js's
 // dropAt): a thing standing off from the eye is let down by the fall at
@@ -12,8 +17,11 @@
 // a far hill stands on the hill Astra draws. The leaves fall per vertex in
 // their own shader.
 //
-//   hostedHook({ scene, camera, radius, roots }) → hook(gl) (roots: the groups whose children stand
-//     on the ground, each child let down as one; the scene's own children too)
+//   hostedHook({ scene, camera, radius, roots, screen }) → hook(gl, frame) (screen: ./depth.js's hostedScreen,
+//     updated from the frame before the scene is drawn) (roots: the groups whose children
+//     stand on the ground, each child let down as one; the scene's own children too; frame: the one
+//     Astra drew, its `depth` the planes it wrote its depth between, when it did, and its `groundDepth`
+//     the ground's depth as a texture, { texture, planes, size }, for a pass that reads it)
 //   fallOf(child, eye, radius) → metres the thing at `child`'s world place is let down
 
 import * as THREE from 'three';
@@ -28,13 +36,24 @@ export function fallOf(child, eye, radius) {
   return dropAt(at.x - eye.x, at.z - eye.z, radius);
 }
 
-export function hostedHook({ scene, camera, radius, roots = [] }) {
+// (whether Astra wrote its depth between this camera's planes, so it is kept and the leaves are not drawn)
+export const keepsDepth = (frame, camera) => Boolean(frame?.depth && frame.depth[0] === camera.near && frame.depth[1] === camera.far);
+
+export function hostedHook({ scene, camera, radius, roots = [], screen = null }) {
   const moved = [];
-  return (gl) => {
+  const hidden = [];
+  return (gl, frame) => {
     const eye = camera.getWorldPosition(new THREE.Vector3());
+    const keep = keepsDepth(frame, camera);
+    // (the sun's shadow on Astra's ground, read from its depth where it kept it: ./depth.js's hostedScreen)
+    screen?.update(frame, camera);
     for (const group of [scene, ...roots])
       for (const c of group.children) {
-        if (c.isCamera || c.isLight || roots.includes(c) || c.material?.name === 'flight-ground-hosted') continue;
+        if (c.material?.name === 'flight-ground-hosted') {
+          if (keep && c.visible) hidden.push(c);
+          continue;
+        }
+        if (c.isCamera || c.isLight || roots.includes(c)) continue;
         const fall = fallOf(c, eye, radius);
         if (fall < LEAST) continue;
         c.position.y -= fall;
@@ -45,7 +64,8 @@ export function hostedHook({ scene, camera, radius, roots = [] }) {
     scene.background = null;
     const clear = gl.autoClear;
     gl.autoClear = false;
-    gl.clearDepth();
+    if (!keep) gl.clearDepth();
+    for (const c of hidden) c.visible = false;
     try {
       gl.render(scene, camera);
     } finally {
@@ -56,6 +76,8 @@ export function hostedHook({ scene, camera, radius, roots = [] }) {
         c.updateMatrixWorld(true);
       }
       moved.length = 0;
+      for (const c of hidden) c.visible = true;
+      hidden.length = 0;
     }
   };
 }

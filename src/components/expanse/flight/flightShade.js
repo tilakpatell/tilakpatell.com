@@ -34,7 +34,9 @@
 //     of them dither and never band; and the point is lifted off its face by a share of that
 //     texel before it is looked up, so a coarse square does not shade its own slope (acne).
 //
-//   teachShade(material, { horizon, sun }) → whether the loop took its changes
+//   teachShade(material, { horizon, sun, stand }) → whether the loop took its changes (stand: lines set
+//     between three's shadow chunk and the squares' filter, for a face that stands its own point in for
+//     the varyings the filter reads: ./hosted/depth.js's screen)
 //   shadowFilter({ taps, penumbra } | null): the filter every material taught from here on is given
 //   HORIZON_LINE, SHADOW_LINE, SUN_LOOP: the lines of three's chunk it changes
 
@@ -125,7 +127,7 @@ reflectedLight.indirectSpecular *= FLIGHT_SKY;
 `;
 
 let warned = false;
-export function teachShade(material, { horizon = false, sun = null } = {}) {
+export function teachShade(material, { horizon = false, sun = null, stand = '' } = {}) {
   if (material.userData.flightShade) return material.userData.flightShade.ok;
   const chunk = THREE.ShaderChunk.lights_fragment_begin;
   const ok = chunk.includes(HORIZON_LINE) && chunk.includes(SHADOW_LINE);
@@ -151,7 +153,7 @@ export function teachShade(material, { horizon = false, sun = null } = {}) {
     const squares = squaresNow();
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>${PARS}`)
-      .replace('#include <shadowmap_pars_fragment>', squares ? `#include <shadowmap_pars_fragment>${sunPars(squares)}` : '#include <shadowmap_pars_fragment>')
+      .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>${stand}${squares ? sunPars(squares) : ''}`)
       .replace('#include <lights_fragment_begin>', loopFor(squares))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>${SKY}`);
     // (a hook taught before this one may have written three's loop out already, the crew's body

@@ -66,7 +66,7 @@ import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
-import { FRAME_METER, GROUND_AO, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, GROUND_AO, hostedShadeOn, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -75,6 +75,9 @@ import { createSnowSky } from './snowSky';
 import { createHostedAstra } from './hosted/astra';
 import { groundOf } from './hosted/contact';
 import { hostedHook } from './hosted/hook';
+import { STAND, hostedScreen } from './hosted/depth';
+import { teachShade } from './flightShade';
+import { groundDepthOf } from '../../../lib/three/light/hostShade';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
@@ -247,7 +250,7 @@ export default {
       shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
     };
     if (turning) shadeNow();
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts, hostedShade: Boolean(hosted && plan) && hostedShadeOn({ dev: Boolean(import.meta.env?.DEV), search: typeof location !== 'undefined' ? location.search : '' }) });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = hosted ? null : createWater(view.scene, spec, { tier });
@@ -583,7 +586,13 @@ export default {
     };
     // a hosted planet's frame: Astra's picture from the camera, the site's scene drawn into it before
     // Astra's resolve (./hosted/hook.js); before Astra is made, nothing (the world is built behind the descent)
-    const hook = hosted ? hostedHook({ scene: view.scene, camera: view.camera, radius: spec.round.radius, roots: [ground.root] }) : null;
+    // (the sun's shadow on Astra's ground where Astra keeps its depth: the screen's face, behind HOSTED_SHADE)
+    const screen = hosted && plan && hostedShadeOn({ dev: Boolean(import.meta.env?.DEV), search: typeof location !== 'undefined' ? location.search : '' }) ? hostedScreen(spec.round.radius, { groundDepthOf }) : null;
+    if (screen) {
+      teachShade(screen.material, { stand: STAND });
+      view.scene.add(screen.mesh);
+    }
+    const hook = hosted ? hostedHook({ scene: view.scene, camera: view.camera, radius: spec.round.radius, roots: [ground.root], screen }) : null;
     let lastHosted = null;
     const drawHosted = () => {
       const at = rt.origin?.at ?? [0, 0, 0];
