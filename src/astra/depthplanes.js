@@ -3,11 +3,10 @@
 // camera with a near and a far plane would, so its own things hide behind its
 // hills and in front of them. Alone, Astra keeps its own planes (0.045 m to
 // 5.5 km on most worlds; on a molten one, out to 125 km), each pass as it always
-// has. A host that draws its own things into Astra's frame (the site's flight:
-// src/components/expanse/flight/hosted/) gives its camera's planes as v.depth,
-// [near, far] in metres, and with the elevation 'host-depth' every pass that
-// writes or reads depth takes them, so the host's things are hidden by what
-// Astra drew with no ground of their own.
+// has. A host that draws its own things into Astra's frame (the site's hosted
+// flight) gives its camera's planes as v.depth, [near, far] in metres, and with
+// the elevation 'host-depth' every pass that writes or reads depth takes them,
+// so the host's things are hidden by what Astra drew with no ground of their own.
 //
 //   planesOf(v, near, far) → [near, far] (m): the host's, or the pass's own
 //   windowDepth([near, far], z) → the depth (0…1) a point z metres ahead is written at
