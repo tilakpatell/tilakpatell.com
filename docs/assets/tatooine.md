@@ -79,10 +79,10 @@ A scan stalls the simplifier with its thousands of UV islands (the outcrop held 
 | `softrock` | [Rock Surface](https://polyhaven.com/a/rock_surface) | smooth wind-worn soft sandstone |
 | `bedded` | [Cliff Side](https://polyhaven.com/a/cliff_side), recoloured pale ochre | bedded sandstone cliff with its strata |
 | `badlands` | [Dirt Aerial 02](https://polyhaven.com/a/dirt_aerial_02) | badlands clay cut by rills |
-| `lag` | [Coast Sand 05](https://polyhaven.com/a/coast_sand_05) | coarse lag sand and grit in the troughs |
+| `lag` | [Sand 03](https://polyhaven.com/a/sand_03) | coarse lag sand and grit in the troughs |
 | `pavement` | [Rocks Ground 03](https://polyhaven.com/a/rocks_ground_03) | desert pavement, a packed floor of small stones |
 
-The WebP is what every level loads, at full size on Ultra (the owner, 16 Dec: “If WebP gives better visuals use that and make it work as we assume this is graphic card accelerated”), so it is encoded high: colour at quality 92, normal and height at 95, ARM at 90. The 19 sets come to 481 MB, most of it the 4K and 8K normals. A recoloured set is the scan multiplied by `toneMatrix` (desaturated toward its own grey, brightened, tinted), and `index.json` records the tone.
+The ground a visitor walks on (the owner, 16 Dec: “I wanna see us walking on the terrain and the sand and rock grains being photorealistic”) is close-up scans of 1.8 to 3 m: `sand`, `lag`, `pavement` and `mudstone` carry an 8K colour and normal (0.2 to 0.37 mm a pixel) and a 16-bit height, `height.16.png` at 4K, for parallax that holds at the feet. No CC0 scan of wind ripples exists, so the scene makes them. The WebP is what every level loads, at full size on Ultra (the owner, 16 Dec: “If WebP gives better visuals use that and make it work as we assume this is graphic card accelerated”), so it is encoded high: colour at quality 92, normal and height at 95, ARM at 90. The 19 sets come to 481 MB, most of it the 4K and 8K normals. A recoloured set is the scan multiplied by `toneMatrix` (desaturated toward its own grey, brightened, tinted), and `index.json` records the tone.
 
 ## Mos Eisley: the game's town, its lost layer baked back
 

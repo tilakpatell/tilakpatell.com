@@ -29,6 +29,13 @@ describe('Tatooine’s surfaces', () => {
     const grey = toneMatrix({ sat: 0 });
     for (const row of grey) expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
   });
+  it('gives the ground underfoot an 8K and a 16-bit height', () => {
+    for (const name of ['sand', 'lag', 'pavement', 'mudstone']) {
+      const files = filesOf(name).map((f) => f.file);
+      expect(files).toContain('color.8k.webp');
+      expect(files).toContain('height.16.png');
+    }
+  });
   it('reads a scan’s size in metres from its millimetres', () => {
     expect(metresOf({ dimensions: [2000, 2000] })).toBe(2);
     expect(metresOf({ dimensions: [1500, 3000] })).toBe(3);
