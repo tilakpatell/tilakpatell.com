@@ -5,7 +5,7 @@
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?pin=noon|low|sunset|night  a proof pin: that moment on a clear day (state.js's proofPin)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele|sky|devil|life|km|storm|dunes|moon the camera (moon: a long lens on ?which=0|1|2) (storm: upwind, where a haboob comes from) (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky|devil|life|km|kmdown|storm|dunes|moon the camera (kmdown: 1 km up, 25° down) (moon: a long lens on ?which=0|1|2) (storm: upwind, where a haboob comes from) (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -53,6 +53,7 @@ const views = {
   devil: { at: [0, 1.7, 0], look: [180, 60, -523] },
   life: { at: [0, 30, 0], look: [0, 0, -100] },
   km: { at: [0, 1000, 0], look: [0, 700, -3000] },
+  kmdown: { at: [0, 1000, 0], look: [0, 0, -2145] },
   dunes: { at: [120, 12, -120], look: [380, 10, -330] },
 }
 const v = views[q.get('view') ?? 'ground'] ?? views.ground

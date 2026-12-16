@@ -12,7 +12,7 @@ import { meterView, SAND_ALBEDO, tatooineSky } from './state.js'
 import { frontFromPin } from './haboob.js'
 import { coefficientsRGB, secondDust } from './air.js'
 import { blackbodyColor } from './spectrum.js'
-import { adaptEV, nightVision, preExposure } from './exposure.js'
+import { adaptEV, cameraEV, nightVision, preExposure } from './exposure.js'
 import { levelOf } from './quality.js'
 import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX, SOURCES, STARS_FRAGMENT, STARS_VERTEX } from './skyShader.js'
 import { skyRotation, starCatalogue, starLux } from './stars.js'
@@ -35,11 +35,11 @@ const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2])
 
 /**
  * @param {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
- *   quality?: string, seed?: number|string, compensation?: number (stops over the averaging
- *   meter; +1 by default, as a photographer opens up for bright sand),
+ *   quality?: string, seed?: number|string, compensation?: number (stops over the camera's
+ *   exposure, exposure.js's cameraEV; 0 by default),
  *   pin?: { hour?: number, storm?: number } }} o
  */
-export function createTatooineLight({ renderer, scene, camera, quality = 'high', seed = 'tatooine', compensation = 1, pin = {} }) {
+export function createTatooineLight({ renderer, scene, camera, quality = 'high', seed = 'tatooine', compensation = 0, pin = {} }) {
   const level = levelOf(quality)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
@@ -239,7 +239,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       state = tatooineSky(tSeconds, seed, { ...pin, at, ...(pinnedFront ? { haboob: pinnedFront } : {}) })
       // the camera meters what it looks at, as a real one does
       camera.getWorldDirection(forward)
-      targetEV = meterView(state, forward.toArray(), SAND_ALBEDO)
+      targetEV = cameraEV(state.ev100, meterView(state, forward.toArray(), SAND_ALBEDO))
       stateAge = 0
     }
     ev = adaptEV(ev, targetEV, dt)

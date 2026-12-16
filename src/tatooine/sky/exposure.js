@@ -49,3 +49,16 @@ export function nightVision(ev100, sunsUp = false) {
   const night = [0.55, 0.85, 1.45]
   return { stops: 2.2 * s, tint: night.map((c) => 1 + (c - 1) * s) }
 }
+
+/**
+ * The camera's exposure from both meters: the incident one (the light falling on the scene,
+ * which shows sand, rock and snow at their own brightness) unless the view is far brighter than
+ * that light makes the ground (looking into a low sun's sky), when it stops down past it, by
+ * what the view exceeds that by, so the binary sunset still silhouettes the dunes.
+ * @param {number} incident EV100 from the illuminance on level ground
+ * @param {number} reflected EV100 from the view's mean luminance (meterView)
+ * @param {number} [allowance] stops the view may read over the incident meter before it counts (a pale desert's own excess)
+ */
+export function cameraEV(incident, reflected, allowance = 1.5) {
+  return incident + Math.max(0, reflected - incident - allowance)
+}
