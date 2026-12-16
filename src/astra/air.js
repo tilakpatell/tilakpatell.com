@@ -4,6 +4,7 @@ import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
+import {fogGLSL} from './fog.js'
 // A periodic weather map shares one sampler with a small volume of smooth
 // turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
 // a wrapping border for hardware bilinear filtering across tile boundaries.
@@ -294,7 +295,7 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`+cloudLightGLSL+precipGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+`+cloudLightGLSL+precipGLSL+fogGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -314,6 +315,11 @@ float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
       float a=low?from+(float(i)+.5)*span:max(from,.6)+(float(i-n+upper)+.5)*high;
       float rise=(a-h)*H*slant;
       tau+=(low?span:high)*slant*cloudBody(airDensity(p+sunDir*rise,a,.00002+.06*rise,false));
+    }
+    // Fog over the point (fog.js) dims the sun on the ground as a thin cloud does.
+    if(uFog.x>0.) {
+      float z=(h-uFog.y)*uFog.z;
+      if(z<6.) tau+=uFog.x*fogBank(p,2.)*(z<0.?1.-z:exp(-z))/uFog.z*slant;
     }
     // The bright base above still lights its own shadow a little.
     return .18+.82*exp(-tau);
@@ -392,7 +398,8 @@ bool airClear=false;
     }
     float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
     float t=mix(prev,nextT,.5+within);
-    float dt=(nextT-prev)/H;
+    float dt=(nextT-prev)/H;${elevated('clouds')?`
+    float from=prev;`:``}
     prev=nextT;
     vec3 p=tangent+rd*t;
     float r=length(p),h=max(0.,(r-1.)/H);
@@ -468,6 +475,39 @@ bool airClear=false;
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
         source+=dC*(direct*lit+ambient);
         extinction+=dC;
+      }
+      // Fog on the ground (fog.js): the step's share of the layer in closed
+      // form between its two ends, so a layer thinner than the step is never
+      // missed; its banks at the sample. Lit by the sun through the fog above
+      // and whatever cloud stands that way (the gaps are shafts), by what a
+      // deep layer passes on, and by the sky.
+      if(uFog.x>0.) {
+        // Heights over the layer's base, in depths; the ground may lie under the datum.
+        float za=((length(tangent+rd*from)-1.)/H-uFog.y)*uFog.z;
+        float zb=((length(tangent+rd*nextT)-1.)/H-uFog.y)*uFog.z;
+        if(min(za,zb)<6.) {
+          float bank=fogBank(p,dt*H*uRadius);
+          float dF=uFog.x*bank*fogMean(za,zb);
+          if(dF>.0001) {
+            float z=((r-1.)/H-uFog.y)*uFog.z,slant=1./max(mu,.08);
+            // The layer's own depth overhead, and along the sun.
+            float over=uFog.x*bank*(z<0.?1.-z:exp(-z))/uFog.z;
+            float shade=over*slant;
+            if(mu>.02) {
+              float wide=max(4.*footprint,.00008);
+              shade+=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
+                +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
+            } else shade=60.;
+            float phase=mix(airPhase(muView,.8),airPhase(muView,-.15),.25);
+            vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
+            // A thin mist scatters the light it meets once, a quarter of it
+            // each way; in a deep fog the light scatters until the fog is as
+            // bright as a white ground under the same sun and sky.
+            float deep=.25+.6*(1.-exp(-uFog.x*bank/uFog.z));
+            source+=dF*(direct*(exp(-shade)*phase+deep*max(0.,mu)*cloudStreams(shade,0.).y)+deep*sky/(1.+cloudBeta*.5*over));
+            extinction+=dF;
+          }
+        }
       }
       // What falls under the cloud (precip.js): rain and snow are a medium
       // too, lit by what reaches them. The cloud they fall from is read
