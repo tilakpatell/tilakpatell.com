@@ -66,6 +66,7 @@ import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
+import { ownBall, ownBay } from './places/homeBays';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
 import { springStep } from '../../lib/spring';
@@ -175,7 +176,10 @@ export const PARK_GAP = { near: PARK, deep: PARK * 4, in: ORBIT_IN, out: ORBIT_O
 
 export const PLANETS = BODIES.map((id) => {
   const u = byId(id);
-  const place = { id, at: POSITIONS[id], r: u.size, reach: REACH[id], trench: u.trench };
+  // (a station that is its own hangar is met by a ball inside its hull, clear of its door: its walls are met as they
+  // are, places/homeBays.js's bayMeets; it keeps its reach and its room, `size`, where the drive and the autopilot read)
+  const ball = u.kind === 'core' ? ownBall(ownBay(id)) : null;
+  const place = { id, at: POSITIONS[id], r: ball ?? u.size, size: u.size, reach: REACH[id], trench: u.trench };
   // (Earth, at the middle of the stations' ring: the autopilot goes round it as wide as it went round the home sun
   // that stood there, 110, which keeps a hop across the ring out of the room where the drive is shut)
   if (id === EARTH) place.berth = 75 * SUN_SCALE;
@@ -239,7 +243,7 @@ export const isGoal = (id) => goalAt(id) !== null;
 // a station's door, and well clear of the sun, which the autopilot goes round)
 const HOME_RAMP = 300; // (the ship's own room to slow in, so not grown with the home system about its sun: scale.js)
 const HOME_TOP = 0.4;
-const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p) => ({ at: p.at, r: p.r, room: 8 })), { at: HOME_AT, r: 75 * SUN_SCALE, room: 20 * SUN_SCALE }]; // (a door's room is the ship's; and what stands at the ring's middle, Earth where the home sun was, keeps the room the sun had, so the drive opens between the stations as it did)
+const HOME_BODIES = [...PLANETS.filter((p) => byId(p.id).kind === 'core').map((p) => ({ at: p.at, r: p.size ?? p.r, room: 8 })), { at: HOME_AT, r: 75 * SUN_SCALE, room: 20 * SUN_SCALE }]; // (a door's room is the ship's; and what stands at the ring's middle, Earth where the home sun was, keeps the room the sun had, so the drive opens between the stations as it did)
 // how much of the home system's own handling there is at (x, z): 1 in it
 // and out past it till deep space's drive is open all the way, then easing
 // to 0. There the boost gets going harder, and the autopilot comes in to

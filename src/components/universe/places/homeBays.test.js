@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAY, FLY_IN, HULL, TUNNEL, WAYS, bayAt, bayMeets, fliesIn, homeBerth, mouthAt, otherWay, ownBay, screenUrl, wayOf } from './homeBays';
+import { BAY, FLY_IN, HULL, TUNNEL, WAYS, bayAt, bayMeets, fliesIn, homeBerth, mouthAt, otherWay, ownBall, ownBay, ownDoorAt, screenUrl, wayOf } from './homeBays';
 import { METRE } from '../foot';
 import { BERTH } from './home/station/projects/plan';
 import { UNIVERSES, byId } from '../universes';
@@ -117,13 +117,17 @@ describe('a station with its own hangar: its door the mouth, its hull what is me
   const m = mouthAt([10, 2, -4], 18, yaw, own);
   // (a point from the door's middle: out along the face, across (the dock's −x), up, metres)
   const at = (out, across, up) => [m.at[0] + (m.face[0] * out + m.face[2] * across) * METRE, m.at[1] + up * METRE, m.at[2] + (m.face[2] * out - m.face[0] * across) * METRE];
-  it('is the door’s middle, the hull hung under the station, in the door’s own measures', () => {
+  it('is the door’s middle, the hangar the station itself, in the door’s own measures', () => {
     expect(ownBay('experience')).toBeNull();
     expect(ownBay('home')?.berth.pads.map((p) => p.r)).toEqual([21, 9, 9]);
-    // (under the station, below its underside, out along its face)
-    expect(m.at[1]).toBeLessThan(2 - 18 / 2);
+    // (the hull's middle is the station's: no mast, nothing hung under it; the door no further off than the hull's own half
+    // length, and within its half height of the station's middle)
+    const all = own.hull.solid;
+    const span = (lo, hi) => (Math.max(...all.map((b) => b[hi])) - Math.min(...all.map((b) => b[lo]))) * METRE;
+    expect(Math.abs(m.at[1] - 2)).toBeLessThanOrEqual(span('y0', 'y1') / 2);
     const out = (m.at[0] - 10) * m.face[0] + (m.at[2] + 4) * m.face[2];
     expect(out).toBeGreaterThan(0);
+    expect(out).toBeLessThanOrEqual(span('z0', 'z1') / 2 + 1e-9);
     expect(m.r).toBeCloseTo(BERTH.reach * METRE, 9);
     expect(m.deck).toBeCloseTo(BERTH.door.y * METRE - 0.08, 9);
     expect(homeBerth({ id: 'projects', place: 'Projects', size: 18, accent: '#6fd3ff' }, yaw, [10, 2, -4]).mouth.shape).toEqual(m.shape);
@@ -138,6 +142,29 @@ describe('a station with its own hangar: its door the mouth, its hull what is me
     expect(wall.normal[0]).toBeCloseTo(m.face[0], 6);
     expect(wall.normal[2]).toBeCloseTo(m.face[2], 6);
     expect(bayMeets(m, at(40, 0, 12), at(-10, 0, 12))).not.toBeNull();
+  });
+  it('stands its hull at the station’s middle', () => {
+    for (const id of ['home', 'projects']) {
+      const o = ownBay(id);
+      const all = o.hull.solid;
+      const mid = (lo, hi) => (Math.max(...all.map((b) => b[hi])) + Math.min(...all.map((b) => b[lo]))) / 2;
+      const d = o.berth.door;
+      expect(ownDoorAt(o)).toEqual([(d.x - mid('x0', 'x1')) * METRE, (d.y - mid('y0', 'y1')) * METRE, (d.z - mid('z0', 'z1')) * METRE]);
+    }
+  });
+  it('keeps the map’s ball of a hangar station inside its hull, clear of its door', () => {
+    for (const id of ['home', 'projects']) {
+      const o = ownBay(id);
+      const r = ownBall(o);
+      const [dx, dy, dz] = ownDoorAt(o);
+      expect(r).toBeGreaterThan(0);
+      // (the ball round the station's middle does not reach the door, so the run in reaches it)
+      expect(r).toBeLessThan(Math.hypot(dx, dy, dz));
+      // (and it is inside every side of the hull's box)
+      const all = o.hull.solid;
+      for (const [lo, hi] of [['x0', 'x1'], ['y0', 'y1'], ['z0', 'z1']]) expect(r).toBeLessThanOrEqual(((Math.max(...all.map((b) => b[hi])) - Math.min(...all.map((b) => b[lo]))) / 2) * METRE);
+    }
+    expect(ownBall(null)).toBeNull();
   });
   it('meets the hangar’s back wall from inside it, facing in', () => {
     const hit = bayMeets(m, at(-60, 0, 0), at(-120, 0, 0));

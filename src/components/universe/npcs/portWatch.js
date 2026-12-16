@@ -14,7 +14,7 @@ export const onWatch = (npc) => ESTABLISHED.has(npc.brain);
 // The merchant brain reads the live centre through x, y, z as its port moves.
 export const npcStation = (p) => ({
   id: p.id,
-  r: p.r ?? p.reach,
+  r: p.size ?? p.r ?? p.reach, // (a station that is its own hangar is met by a smaller ball than the room round it: ship.js)
   at: { get x() { return p.at[0]; }, get y() { return p.at[1]; }, get z() { return p.at[2]; } },
 });
 
