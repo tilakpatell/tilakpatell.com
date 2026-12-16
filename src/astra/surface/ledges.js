@@ -13,9 +13,10 @@
 //  - Soft self-shadow: from that point toward the sun, the nearest clearance of the profile over the distance
 //    gone (the penumbra's cone) is the sun's share. A ledge's shadow on the bed under it is as tall as the
 //    ledge stands out times the sun's rise against the face, so it grows as the sun climbs and is hard at the lip.
-//  - The sky under an overhang: the share of the upper sky a point still sees past the ledges above it, the
-//    sine of the lowest angle from it to their lips (cosine-weighted, the profile drawn out sideways), so an
-//    undercut is near black in the shade and a ledge's top sees the whole sky.
+//  - The sky under an overhang: the share of the face's hemisphere a point still sees past the ledges above
+//    it, cosine-weighted with the profile drawn out sideways: the lower half (the ground's bounce) and the
+//    upper half up to the lowest angle to a lip, (1 + sin of that angle) / 2. Deep under a ledge, out of the
+//    sun and with half its light gone, an undercut is near black; a ledge's top sees it all.
 // Beyond the march's range the same profile still gives the normal, the shadow and the sky at the pixel
 // itself, so the ledges keep their shade out to 200 m and more; past the beds a pixel can resolve, a bed's
 // relief fades to the face (as cliffbands.js's tone does), so nothing shimmers. The big steps of a cliff
@@ -29,21 +30,22 @@
 //   reliefAt(z, bedOf, foot) → metres out (+) or in (−) of the face
 //   pomHit(view, frame, z0, bedOf, foot, steps) → t along the view ray where it meets the profile
 //   sunShare(z, toSun, frame, bedOf, foot, steps) → 0..1, the sun the point sees past the ledges
-//   skyShare(z, frame, bedOf, foot, steps) → 0..1, the upper sky it sees
+//   skyShare(z, frame, bedOf, foot, steps) → 0.5..1, the share of its hemisphere it sees (an ambient occlusion)
 //   ledgesGLSL: lgLedges(...) → LedgeOut, the same rules
 const { min, max, sqrt, hypot } = Math;
 
 export const LEDGE = Object.freeze({
-  stand: 0.3, //      a hard bed stands out this share of its thickness
-  standMax: 1.2, //    metres, at most (a sandstone ledge on the Book Cliffs stands out a metre or so)
-  cut: 0.35, //        a soft bed is cut back this share of its thickness, under a hard one
-  cutMax: 1.5, //      metres, at most
+  stand: 0.45, //     a hard bed stands out this share of its thickness
+  standMax: 1.5, //    metres, at most (a sandstone ledge on the Book Cliffs stands out a metre or two)
+  cut: 0.7, //         a soft bed is cut back this share of its thickness, under a hard one: a shale slope of
+  //                   about 35° from the face under its ledge, as the Painted Hills' beds weather
+  cutMax: 2.5, //      metres, at most
   lip: 0.06, //        the share of a hard bed over which its underside rises to the ledge: near square
   crown: 0.15, //      the share of its top that is weathered round
   open: 0.35, //       a soft bed with no ledge over it is cut back only this share of its depth
   shelf: 0.3, //       the share of a soft bed's foot over which it runs out onto the hard bed below it
   penumbra: 0.03, //   the sun's penumbra, as clearance over distance (the disc's half-angle, widened to the pixel)
-  reach: 4, //         metres up the face the shadow and the sky look for a lip
+  reach: 6, //         metres up the face the shadow and the sky look for a lip
   near: [15, 25], //   metres from the eye over which the parallax fades out (its cost is only paid near)
 });
 // the relief's bounds: the face as drawn is the top of the tallest ledge, and the march goes no deeper than the
@@ -113,7 +115,8 @@ export function sunShare(z, toSun, frame, bedOf, foot = 0, steps = 16) {
   return share;
 }
 
-// The upper sky the point sees past the ledges above it: the sine of the lowest angle to a lip above.
+// The share of its hemisphere the point sees past the ledges above it: (1 + the sine of the lowest angle to a
+// lip above) / 2.
 export function skyShare(z, frame, bedOf, foot = 0, steps = 12) {
   const x0 = reliefAt(z, bedOf, foot);
   let sky = 1;
@@ -121,7 +124,7 @@ export function skyShare(z, frame, bedOf, foot = 0, steps = 12) {
     const dz = (LEDGE.reach * i * i) / (steps * steps), out = reliefAt(z + dz, bedOf, foot) - x0;
     if (out > 0) sky = min(sky, dz / sqrt(dz * dz + out * out));
   }
-  return sky;
+  return 0.5 + 0.5 * sky;
 }
 
 // The profile's normal at strata height z, from its slope over a step no finer than the pixel.
@@ -138,7 +141,7 @@ struct LedgeOut{
   vec3 offset;  // m the eye's ray went into the face before it met the relief: read the scans there
   vec3 normal;  // the profile's normal (the face's own, where there is no relief)
   float sun;    // the sun's share past the ledges above, 0..1
-  float sky;    // the upper sky's share past them, 0..1
+  float sky;    // the share of its hemisphere open past them, 0.5..1 (an ambient occlusion)
 };
 float lgRelief(float z,float foot){
   vec4 b=lgBed(z);
@@ -201,6 +204,7 @@ LedgeOut lgLedges(vec3 rel,vec3 n,vec3 u,float z,vec3 sun,float foot,float face,
     float d=${f(LEDGE.reach)}*float(i*i)/float(ks*ks),out_=face*lgRelief(zq+d,foot)-x0;
     if(out_>0.)o.sky=min(o.sky,d*inversesqrt(d*d+out_*out_));
   }
+  o.sky=.5+.5*o.sky;
   return o;
 }
 `;
