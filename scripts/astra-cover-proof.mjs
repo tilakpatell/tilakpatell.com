@@ -53,6 +53,21 @@ const descent = (site, second) => ({
   'standing': foot(site),
   'second-place-from-100m': { site: second, km: 0.1, look: -0.2 },
 });
+// a world kind's ground, old against new, from orbit to close, at noon and under a sun about 25 degrees up
+const SITE_LIST = ['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'weather'];
+const kind = (at, site, second, name) => ({
+  at, old: SITE_LIST, new: (process.env.NEW ?? [...SITE_LIST, 'cover'].join()).split(','), low: `${name}-from-8m`,
+  shots: {
+    [`${name}-from-orbit`]: { site, orbit: 1.6 },
+    [`${name}-from-2km`]: { site, km: 2, look: -0.28 },
+    [`${name}-from-8m`]: { site, km: 0.008, look: -0.25 },
+    [`${name}-from-8m-across-low-sun`]: { site, km: 0.008, look: -0.25, heading: 1.57, time: 'low' },
+    [`${name}-on-foot-low-sun`]: { ...foot(site, 1.57), time: 'low' },
+    [`${name}-close-ground`]: { site, km: 0.0017, look: -0.9 },
+    [`${name}-close-ground-low-sun`]: { site, km: 0.0017, look: -0.9, heading: 1.57, time: 'low' },
+    'second-place-from-8m-across-low-sun': { site: second, km: 0.008, look: -0.25, heading: 1.57, time: 'low' },
+  },
+});
 export const SUBJECTS = {
   plants: {
     at: PELARA, old: [], new: ['plants'], low: 'forest-on-foot',
@@ -137,10 +152,15 @@ export const SUBJECTS = {
       'ice-from-8m-low-sun': { site: [20, 30], km: 0.008, look: -0.25, time: 'low' },
       'ice-from-8m-across-low-sun': { site: [20, 30], km: 0.008, look: -0.25, heading: 1.57, time: 'low' },
       'ice-on-foot-low-sun': { ...foot([20, 30], 1.57), time: 'low' },
+      'ice-close-ground-low-sun': { site: [20, 30], km: 0.0017, look: -0.9, heading: 1.57, time: 'low' },
       'ice-from-orbit': { site: [20, 30], orbit: 1.6 },
       'second-place-from-8m': { site: [150, -30], km: 0.008, look: -0.25 },
     },
   },
+  // a dry world and an airless one as the site draws them, without and with their kind's own near ground
+  // (cover.js's COVER_KINDS): Ossa away from its sand seas, and Talyra
+  dry: kind('u1:mw:0:1', [150, -30], [60, 10], 'dry'),
+  airless: kind('u1:mw:8:0', [20, 30], [150, -30], 'rock'),
   relief: {
     at: PELARA, old: [], new: ['relief'], low: 'grassland-from-2km',
     shots: {
