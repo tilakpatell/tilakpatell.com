@@ -56,7 +56,7 @@ const out=await page.evaluate(({frag,px,cases,N,U})=>{
  for(const k of cases){
   gl.uniform3fv(gl.getUniformLocation(pr,'uReliefPhase'),new Float32Array(k.phase))
   gl.uniform3fv(gl.getUniformLocation(pr,'R0'),k.rel);gl.uniform3fv(gl.getUniformLocation(pr,'U0'),k.up);gl.uniform3fv(gl.getUniformLocation(pr,'C0'),k.ch)
-  gl.uniform4fv(gl.getUniformLocation(pr,'uLandform'),U.uLandform);gl.uniform3fv(gl.getUniformLocation(pr,'uIcePoles'),U.uIcePoles);gl.uniform4fv(gl.getUniformLocation(pr,'uDryland'),U.uDryland);gl.uniform1f(gl.getUniformLocation(pr,'uStrata'),U.uStrata)
+  for(const [k,v] of Object.entries(U)){const at=gl.getUniformLocation(pr,k);if(!at)continue;const a=[].concat(v);if(a.length===1)gl.uniform1f(at,a[0]);else if(k==='uIcePoles')gl.uniform3fv(at,a);else gl.uniform4fv(at,a)}
   gl.drawArrays(gl.POINTS,0,1);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,buf);res.push(buf[0])
  }
  return res
