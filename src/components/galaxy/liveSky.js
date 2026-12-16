@@ -36,7 +36,7 @@
 //     soon(): capture at once (a new system), made(): how many captures have become the environment, dispose() }
 
 import * as THREE from 'three';
-import { createSkyReflect } from '../universe/skyReflect';
+import { createSkyReflect } from '../universe/shared/rig';
 
 export const LIVE_SKY = Object.freeze({
   ultra: Object.freeze({ size: 512, every: 2 }),

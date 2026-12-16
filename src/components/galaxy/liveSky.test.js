@@ -15,7 +15,7 @@ vi.mock('three', async (orig) => {
   return { ...three, PMREMGenerator };
 });
 const probe = vi.hoisted(() => ({ steps: [] }));
-vi.mock('../universe/skyReflect', () => ({
+vi.mock('../universe/shared/rig', () => ({
   createSkyReflect: () => ({
     texture: { id: 'cube' },
     step: (dt, o) => (probe.steps.push(o), probe.steps.length % 6 === 0),
