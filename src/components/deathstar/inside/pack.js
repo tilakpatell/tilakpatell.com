@@ -23,6 +23,8 @@ export const PACK = {
     '/models/galaxy/crew/senateguard.glb',
     '/models/galaxy/crew/tiepilot.glb',
     '/models/galaxy/crew/vader.glb',
+    '/models/seven-forms/vader.glb', // the Star Destroyer tour's Vader, the owner's own figure, and his clips (runtime/imperial/deckPerson.js)
+    '/models/seven-forms/vader.anim',
     '/models/cockpit/chewie.glb', // Chewbacca: the cockpit's Meshy model, rigged as the crew are
     '/models/deathstar/c3po.glb', // C-3PO, rigged again on the crew's skeleton
     '/models/galaxy/surface/gonk.glb',
