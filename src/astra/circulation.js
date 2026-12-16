@@ -4,7 +4,7 @@
 // https://oceanservice.noaa.gov/facts/how-hurricanes-form.html
 // https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure
 import {Vector3} from 'three'
-import {terrainHeight} from './terrain.js'
+import {baseGround} from './terrain.js'
 import {currentAt} from './currents.js'
 import {cyclonePhysics,cycloneSlice,cycloneWind,seaLevelPressure} from './cyclone.js'
 
@@ -40,8 +40,10 @@ function position(track,t){
  const heading=atan2(track.dx*(1-.76*t)*cos(b),track.dy*(1+.64*t))
  return {a:atan2(sin(a),cos(a)),b,normal:radial(a,b),heading}
 }
+// (the ground the river network stands on: its valleys end at the sea's level, never under it, so a land-or-sea
+// ask needs no network, which costs seconds to build)
 function sea(o,n){
- return terrainHeight(n,1,o.seed,o.r,!!o.map,o.eq||o.temp||0,0,true)<=0
+ return baseGround(n,1,o.seed,o.r,!!o.map,o.eq||o.temp||0)<=0
 }
 function birth(o,slot,index,born,duration){
  const earth=o.id==='s3',introductory=o.id==='u1:mw:0:2'&&index===0

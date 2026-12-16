@@ -43,7 +43,7 @@ export const MODELS = {
   armorer: { uid: 'e3e74228d7fc41b58f36ae110f58b690', legs: { crotch: 0.38 }, as: 'the Armorer', metres: 1.75, yaw: 0, tris: 8000, tex: 512 },
   // ── every world: droids and cargo ──
   // an MSE-6 mouse droid
-  mousedroid: { uid: 'bc78bbf16cf74d2580980e3123458348', machine: true, as: 'the mouse droids', metres: 0.5, along: 'z', yaw: Math.PI / 2, tris: 1000, tex: 256 },
+  mousedroid: { uid: 'd0dc8e23ce2646218cd7e87b0d7e1b07', machine: true, as: 'the mouse droids', metres: 0.5, along: 'z', yaw: Math.PI / 2, tris: 14000, tex: 2048, maps: 2048 },
   // an R-series astromech, not Artoo
   astromech: { uid: '4d478a8e98f34c6193ee5d57817b3d9f', machine: true, as: 'the astromech droids', metres: 1.1, yaw: 0, tris: 4000, tex: 512 },
   // an R5 unit in Imperial grey

@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations} from '../elevate.js'
-import {DUNE_TRAINS,DUNE_LEE,DUNE_REPOSE,DUNE_FRAMES,RELIEF_TOP,duneHeight,duneProfile,duneShare,duneAt,reliefPhase,reliefAt,reliefGLSL} from '../relief.js'
+import {DUNE_TRAINS,DUNE_LEE,DUNE_REPOSE,DUNE_FRAMES,DUNEFIELD_TRAINS,DUNEFIELD_FRAMES,RELIEF_TOP,duneHeight,duneProfile,duneShare,duneAt,duneWind,duneHash,reliefPhase,reliefAt,reliefGLSL} from '../relief.js'
 import {worldSand,setWorldSand} from '../dunes.js'
 
 const lattice=(i,j)=>{const x=Math.sin((i&511)*127.1+(j&511)*311.7)*43758.5453;return x-Math.floor(x)}
@@ -105,5 +105,63 @@ test('The shader carries the same trains',async()=>{
   assert.ok(on.includes(`uReliefPhase[${k}]`))
   assert.ok(on.includes(String(Math.fround(DUNE_FRAMES[i][4]))),'the octave\'s frame')
   assert.ok(on.includes(String(Math.fround(crests))+'.,')||on.includes(String(crests)+'.,'))
+ }
+})
+// Elevation 'dunefields': sand seas as fields whose crests break, fork and turn.
+test('Dune fields: off, the trains as they were; on, crests along the local wind, breaking, in fields',()=>{
+ const up=[1,0,0],m=6.0e6,P=(y,z)=>reliefPhase(m,y,z)
+ const trains=[0,1,2,3].map(i=>duneAt(P(i*731,i*977),lattice,up,1))
+ setElevations(['relief','dunes','dunefields'])
+ try{
+  const fields=[0,1,2,3].map(i=>duneAt(P(i*731,i*977),lattice,up,1))
+  assert.notDeepEqual(fields,trains,'the switch moves the ground')
+  // walk along the local wind from a point in a full field, and across it
+  let y0=0,z0=0
+  for(let i=0;i<400;i++){const w=duneWind(P(i*977,i*613),lattice,up);if(w&&w[3]>=1){y0=i*977;z0=i*613;break}}
+  const [wx,wy,wz]=duneWind(P(y0,z0),lattice,up),along=Math.hypot(wy,wz),dy=wy/along,dz=wz/along
+  assert.ok(Math.abs(wx)<1e-12,'the wind lies along the ground')
+  const at=(s,c)=>duneAt(P(y0+s*dy-c*dz,z0+s*dz+c*dy),lattice,up,1)
+  let high=0,steep=0,crests=0,across=0,rising=false,prev=at(0,0)
+  for(let s=.5;s<1500;s+=.5){
+   const h=at(s,0),slope=(h-prev)/.5
+   assert.ok(h>=0&&h<=duneHeight(spacing(DUNEFIELD_TRAINS[0]))+duneHeight(spacing(DUNEFIELD_TRAINS[1]))+1e-9)
+   high=Math.max(high,h);steep=Math.max(steep,Math.abs(slope))
+   if(rising&&slope<-.2)crests++
+   rising=slope>.02?true:slope<-.2?false:rising
+   prev=h
+  }
+  rising=false;prev=at(0,0)
+  for(let c=.5;c<1500;c+=.5){const h=at(0,c),slope=(h-prev)/.5;if(rising&&slope<-.2)across++;rising=slope>.02?true:slope<-.2?false:rising;prev=h}
+  assert.ok(high>8,`the tallest dune along 1.5 km of wind is ${high.toFixed(1)} m`)
+  assert.ok(steep<1,`steepest ${(Math.atan(steep)*180/Math.PI).toFixed(0)} degrees`)
+  assert.ok(crests>10&&across<crests/2,`${crests} slip faces along the wind, ${across} across it`)
+  // the same spacing as the trains', on twice the corners
+  assert.ok(Math.abs(spacing(DUNEFIELD_TRAINS[0])-spacing(DUNE_TRAINS[0]))<1e-9)
+  // a sand sea has flats: some ground in a sea carries no dunes
+  let flat=0
+  for(let i=0;i<400;i++){const w=duneWind(P(i*1531,i*2297),lattice,up);if(w&&w[3]===0)flat++}
+  assert.ok(flat>20&&flat<380,`${flat} of 400 points between fields`)
+ }finally{setElevations([])}
+})
+test('A dune field\'s corners each have their own phase, unrelated to their neighbours\'',()=>{
+ // (the lattice is a smooth value noise; the trains take a corner's lattice value, so neighbours agree)
+ let near=0
+ for(let i=0;i<2000;i++)near+=Math.abs(duneHash(i,i*3,i*7,0)-duneHash(i+1,i*3,i*7,0))<.1?1:0
+ assert.ok(near/2000<.25,`neighbours within a tenth of a turn: ${(100*near/2000).toFixed(0)}%`)
+ assert.equal(duneHash(3,4,5,0),duneHash(3+512,4-512,5,0),'the lattice wraps at 512 cells')
+ assert.notEqual(duneHash(3,4,5,0),duneHash(3,4,5,1),'each train its own')
+})
+test('The shader carries the fields only with the switch on, and the trains as they were without it',async()=>{
+ setElevations(['relief','dunes'])
+ const off=(await import('../relief.js?dunes-only')).reliefGLSL
+ setElevations(['relief','dunes','dunefields'])
+ const on=(await import('../relief.js?dunefields')).reliefGLSL
+ setElevations([])
+ assert.doesNotMatch(off,/trDunefieldTrain|trDuneHash/)
+ assert.match(off,/float trDunes\(/)
+ assert.match(on,/float trDunes\(/);assert.match(on,/float trDuneTrains\(/);assert.match(on,/trDunefieldTrain/)
+ for(const [i,[k]] of DUNEFIELD_TRAINS.entries()){
+  assert.ok(on.includes(`uReliefPhase[${k}]`))
+  assert.ok(on.includes(String(Math.fround(DUNEFIELD_FRAMES[i][4]))),'the octave\'s frame')
  }
 })

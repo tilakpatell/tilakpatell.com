@@ -1,8 +1,8 @@
 // Manual check, not in npm test (needs Chromium): node src/astra/tests/dunes-gpu.mjs
 // The shader's dunes (trDunes, inside trReliefDetail) against the CPU's duneAt at 64 random points
 // of a world that is all sand: the same sum less the relief's, so what is compared is the dunes alone.
-// Fails over 5 cm (a dune is 14 m).
-globalThis.__ASTRA_ELEVATE__='relief,dunes'
+// Fails over 5 cm (a dune is 14 m). DUNEFIELDS=1 checks the fields ('dunefields') in place of the trains.
+globalThis.__ASTRA_ELEVATE__=process.env.DUNEFIELDS?'relief,dunes,dunefields':'relief,dunes'
 const R=new URL('../',import.meta.url).href
 const {createTerrainTexture}=await import(R+'terrain.js')
 const {reliefGLSL,reliefPhase,reliefAt,duneAt,RELIEF_OCTAVES}=await import(R+'relief.js')

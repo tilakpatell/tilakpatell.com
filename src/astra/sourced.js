@@ -9,6 +9,18 @@ import * as T from 'three'
 // Astra's form (woodland.js's treeForms index) to the packed species' folder.
 export const SOURCED={0:'/astra/plants/black-spruce',2:'/astra/plants/red-oak'}
 export const LEVELS=['near','mid','far']
+// A world's own ground herbs, named by its row's cover (Astra's world object: cover.herbs, each
+// { species, per100m2, where: { dry: [from, to], slope: [from, to] } }), packed as the trees are; grove.js plants them.
+export const HERBS={'yucca-rostrata':'/astra/plants/yucca-rostrata'}
+// a stand's tree is a grown form (forest-, open-); a herb is every living form of its species
+export const treeForm=name=>/^(forest|open)-/.test(name)
+export const herbForm=name=>!/^(snag|stump)/.test(name)
+// the spacing in metres a herb's density asks (one a cell of that side), and whether a spot takes it
+export const herbSpacing=per100m2=>Math.sqrt(100/Math.max(.001,per100m2))
+export function herbAt(rule,dry,slope){
+ const d=rule.where?.dry??[0,1],s=rule.where?.slope??[0,9]
+ return dry>=d[0]&&dry<=d[1]&&slope>=s[0]&&slope<=s[1]
+}
 // The level a tree is drawn at by its distance in metres: the author's model
 // to 36 m (where grove.js hands its own near form over), leaves first to 80 m,
 // the widened sprays past it. Under Mid quality every tree goes a level down.
@@ -45,7 +57,7 @@ export function sourcedPieces(info){
 // Load a species: its index, every grown form at its three levels, and its
 // maps at the quality's size. Resolves to {info,forms:{name:[level][piece]
 // geometry}, maps:{piece:{map,normal}}}; rejects on any failed file.
-export async function loadSourced(folder,quality=1,anisotropy=8){
+export async function loadSourced(folder,quality=1,anisotropy=8,keep=treeForm){
  const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([
   import('three/examples/jsm/loaders/GLTFLoader.js'),
   import('three/examples/jsm/libs/meshopt_decoder.module.js')])
@@ -67,7 +79,7 @@ export async function loadSourced(folder,quality=1,anisotropy=8){
   maps[p.name]={map:colour,normal}
  }))
  const forms={}
- const names=Object.keys(info.forms).filter(n=>/^(forest|open)-/.test(n))
+ const names=Object.keys(info.forms).filter(keep)
  await Promise.all(names.map(async name=>{
   forms[name]=await Promise.all(LEVELS.map(async level=>{
    const gltf=await loader.loadAsync(`${root}${name}.${level}.glb`)

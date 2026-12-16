@@ -14,7 +14,7 @@ const memory = (init = {}) => {
 describe('the site’s settings', () => {
   it('start from the defaults', () => {
     expect(read(memory())).toEqual(DEFAULTS);
-    expect(DEFAULTS).toEqual({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', mode: 'system', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
+    expect(DEFAULTS).toEqual({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', mode: 'system', sound: true, volume: 1, music: 1, voices: 1, effects: 1, voicesOn: true, askBigDownload: true, capped: null });
   });
 
   it('take in what the older keys already say', () => {
@@ -31,8 +31,8 @@ describe('the site’s settings', () => {
 
   it('come back as they were written, and keep the older keys in step', () => {
     const store = memory();
-    write({ quality: 'ultra', three: 'on', sharpness: 1.5, motion: 'reduced', sound: false, volume: 0.4, music: 0.3, voices: 0.7, voicesOn: false, askBigDownload: false }, store);
-    expect(read(store)).toMatchObject({ quality: 'ultra', three: 'on', sharpness: 1.5, motion: 'reduced', sound: false, volume: 0.4, music: 0.3, voices: 0.7, voicesOn: false, askBigDownload: false });
+    write({ quality: 'ultra', three: 'on', sharpness: 1.5, motion: 'reduced', sound: false, volume: 0.4, music: 0.3, voices: 0.7, effects: 0.6, voicesOn: false, askBigDownload: false }, store);
+    expect(read(store)).toMatchObject({ quality: 'ultra', three: 'on', sharpness: 1.5, motion: 'reduced', sound: false, volume: 0.4, music: 0.3, voices: 0.7, effects: 0.6, voicesOn: false, askBigDownload: false });
     expect(JSON.parse(store.getItem(KEY)).v).toBe(1);
     expect(store.getItem('tp-quality')).toBe('ultra');
     expect(store.getItem('tp-3d')).toBe('on');
@@ -41,7 +41,7 @@ describe('the site’s settings', () => {
     expect(store.getItem('tp-motion')).toBe('reduced');
     expect(store.getItem('tp-ask-download')).toBe('off');
     expect(store.getItem('tp-voices')).toBe('off');
-    expect(JSON.parse(store.getItem('tp-volume'))).toEqual({ master: 0.4, music: 0.3, voices: 0.7 });
+    expect(JSON.parse(store.getItem('tp-volume'))).toEqual({ master: 0.4, music: 0.3, voices: 0.7, effects: 0.6 });
   });
 
   it('forget the older keys when set back to Auto', () => {
