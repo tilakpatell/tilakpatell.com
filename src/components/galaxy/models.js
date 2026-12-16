@@ -420,8 +420,7 @@ const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 // `asMade` keeps its surfaces as they were made, its glow alone turned up:
 // a map is the truth, and the clamp would scale every texel of it; the
 // X-wing's glass, rough 0.04, and its steel are what its cut gave them)
-export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
-  const { asMade = false } = def;
+export async function finishShip(kind, root, { asMade = false } = MODELS[kind] ?? {}) {
   paintCapital(root, kind);
   await plateShip(root, kind);
   root.traverse((o) => {
@@ -441,8 +440,8 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   });
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
-  // (the first Death Star's trench deepened on its Ultra cut, the file HD_MAPS names: deathStarTrench.js)
-  if (kind === 'deathstar' && def.url === HD_MAPS.deathstar) dressDeathStar(root);
+  // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
+  if (kind === 'deathstar') dressDeathStar(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
