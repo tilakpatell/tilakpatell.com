@@ -19,6 +19,9 @@
 /* (the loading line reads over it: a step over the cover) */
 .fly-cover[data-on] ~ .fly-loading { z-index: calc(var(--z-nav) - 1); }
 @media (prefers-reduced-motion: reduce) { .fly-cover { transition: none; } }
+/* the site's scroll progress (ScrollSaber.jsx) is no part of a flight: a page with nothing to scroll, it sat in the
+   picture's bottom-left corner as a lit hilt. Put away in a world, as the other worlds' sheets do */
+html[data-world] .saber-progress { display: none; }
 /* come down from the universe, the cloud is the wait: no card over it. Where it is, said to a screen
    reader from the start; shown to the eye, a quiet line low on the cloud, only once the wait has been
    a long one (6 s: a world made behind the dive is never waited for here at all, pages/Fly.jsx) */
