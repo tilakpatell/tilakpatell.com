@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Matrix3, Matrix4, Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
 import { MORNING, bodyAxes, chartLight, dropAt, hostedFrame, morningOf } from './frame';
+import { MORNING_UP } from '../../../../lib/land/flight/astraSpec';
 
 // nav.js's own sums (src/astra/nav.js, tick's last lines), written out again: the frame the
 // hosted one must equal where the camera stands on the landing spot itself
@@ -125,5 +126,34 @@ describe('the frame Astra draws a hosted planet from', () => {
     expect(d).toBeLessThan(1.3);
     expect(Math.abs(h(d) - MORNING)).toBeLessThan(0.08);
     expect(h(d + 0.01)).toBeGreaterThan(h(d));
+  });
+
+  it('looks through the year when this turn’s star never climbs that high: the spot’s polar night or low winter sun', () => {
+    // (a world turning once a day round y, a year of 10 days, its pole tipped 60° so the star's declination
+    // swings ±60°: on day 0 it stands 60° south, and a spot at 53° north never sees it)
+    const o = { spin: 1, period: 10 };
+    let season = 0;
+    const spun = (d) => new Matrix3().setFromMatrix4(new Matrix4().makeRotationY(d * 2 * Math.PI));
+    const light = () => {
+      const dec = (-60 * Math.cos((season / 10) * 2 * Math.PI) * Math.PI) / 180;
+      return new Vector3(Math.cos(dec), Math.sin(dec), 0);
+    };
+    const at = [0.6, 0.8, 0];
+    const h = (day) => ((season = day), new Vector3(...at).applyMatrix3(spun(day)).dot(light()));
+    let updated = null;
+    const d = morningOf(o, at, { frame: (_, day) => spun(day), update: (day) => ((season = day), (updated = day)), light });
+    expect(updated).toBe(d);
+    expect(d).toBeGreaterThan(1);
+    expect(d).toBeLessThan(10);
+    expect(Math.abs(h(d) - MORNING)).toBeLessThan(0.08);
+    expect(h(d + 0.01)).toBeGreaterThan(h(d));
+    // (and the first day's best was night: the fault this looks past)
+    let first = -2;
+    for (let i = 0; i < 48; i++) first = Math.max(first, h(i / 48));
+    expect(first).toBeLessThan(0);
+  });
+
+  it('starts a visit at the height the spec’s spot was chosen for', () => {
+    expect(MORNING_UP).toBe(MORNING);
   });
 });

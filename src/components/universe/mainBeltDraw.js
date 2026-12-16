@@ -24,6 +24,7 @@
 
 import * as THREE from 'three';
 import { createBelt, TONES } from './belt';
+import { heroMaterial, loadBody } from './heroRocks';
 import { densityField, eclipticAt, onMap, sampleBelt, sampleTrojans, longitudeOnMap, seeded } from './mainBelt';
 import { SOLAR_MINOR } from './solarSystem';
 import { SKY_FAR } from './deepspace';
@@ -130,9 +131,15 @@ export function bandPoints(orbits, sunAt) {
   return points;
 }
 
-function minorBodies(tier) {
+// the bodies drawn from a measured shape model, baked by scripts/asteroid-bake.mjs (public/models/universe/rocks/<id>-*):
+// worn once its file comes, in the body's own colour, its geometry a unit sphere of equal volume scaled by its radius;
+// the rest a sphere of their size, flattened as measured
+export const BODY_MODELS = Object.freeze(['ceres', 'vesta', 'pallas']);
+
+function minorBodies(tier, detail) {
   const seg = tier === 'low' ? [48, 32] : tier === 'ultra' ? [160, 100] : [96, 64];
-  return SOLAR_MINOR.map((b) => {
+  let gone = false;
+  const bodies = SOLAR_MINOR.map((b) => {
     // (airless: lit by the Sun alone, no sky fill, as belt.js's rocks)
     const material = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.97, metalness: 0, envMapIntensity: 0 });
     const mesh = new THREE.Mesh(sphereGeometry(b.r, ...seg), material);
@@ -140,6 +147,21 @@ function minorBodies(tier) {
     mesh.scale.y = FLAT[b.id] ?? 1;
     return { body: b, mesh };
   });
+  for (const one of bodies) {
+    if (!BODY_MODELS.includes(one.body.id)) continue;
+    loadBody(one.body.id, { detail }).then((hero) => {
+      if (gone || !hero) return;
+      const { mesh, body } = one;
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.geometry = hero.geometry;
+      mesh.material = heroMaterial(hero, { color: body.color, still: true });
+      mesh.scale.setScalar(body.r);
+      one.model = hero.rung;
+    });
+  }
+  bodies.release = () => (gone = true);
+  return bodies;
 }
 
 export function createMainBelt(map, { tier = 'high', detail = tier, small = false, jupiterAt, sunAt, dpr = 1, prepare = null } = {}) {
@@ -149,7 +171,7 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
   const band = bandPoints(beltOrbits({ count: small ? BAND_POINTS.low : BAND_POINTS[tier] ?? BAND_POINTS.high, jupiterAt, sunAt }), sunAt);
   band.material.uniforms.uDpr.value = dpr;
   group.add(band);
-  const bodies = minorBodies(tier);
+  const bodies = minorBodies(tier, detail);
   for (const { mesh } of bodies) group.add(mesh);
   const density = densityField({ samples: small ? 30000 : 60000, jupiterAt, sunAt });
   const rocks = tileRocks();
@@ -201,6 +223,7 @@ export function createMainBelt(map, { tier = 'high', detail = tier, small = fals
       field.dispose();
       band.geometry.dispose();
       band.material.dispose();
+      bodies.release();
       for (const { mesh } of bodies) {
         mesh.geometry.dispose();
         mesh.material.dispose();
