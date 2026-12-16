@@ -13,6 +13,17 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
   - `crests.bin`: two bytes a texel, n×n: the brinks (`bake/crests.js`);
   - `land.json`: the sizes, the height range, the class names and how the dunes were grown.
 
+  With `--houdini <patch dir>`, the land comes from a Houdini patch (the spec on #3001, 7784230249), on the patch's own grid:
+  - the patch's height is the ground;
+  - dunes grow on its `sandDepth` (`bake/patchLand.js`), turned to its `wind`;
+  - its masks give the classes.
+
+  `scripts/tatooine/houdini.mjs` (tested) reads the patch:
+  - `meta.json`;
+  - OpenEXR scanline files, uncompressed, ZIPS or ZIP, HALF or FLOAT;
+  - PNG masks at 8 or 16 bits;
+  - row 0 the south edge.
+
   The output is committed. A re-bake replaces about 17 MB, so re-bake when the land's shape changes and not for small edits.
  — the route, `#/tatooine`: a page that is the world's canvas and one line of credits for the scanned models (`<ModelCredits where="tatooine" line />`, as their CC BY licences ask), with the site's footer left off (`src/App.jsx`).
   - Phones never reach it: it is one of `UNLISTED_WORLDS` (`src/components/universe/online/whereKey.js`), so `handheld/rules.js` holds it to the big-screen rule.
@@ -27,6 +38,11 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
   - `ground.js` (tested): `loadGround()` fetches and decodes the bake (`decodeLand`). `tatooineGround(x, z)` returns `[height, nx, ny, nz]`, the ground everything stands on, the same for every player (seed 1977). `tatooineHeight(x, z)` is the height alone, for the light lane's `light.setGround`. `groundAllows(kind, x, z)` is its herds' `allowed`, decided by slope until the bake's masks arrive. It is the height field plus the detail the vertices carry, from 24 m down to 0.75 m. The shader adds finer detail, down to about 5 cm, to the normal alone.
   - `bake/` (tested): what the bake (slice 2) grows the land from, run ahead of time and the same for everyone.
     - `dunes.js` is Werner's cellular dune model. Slabs hop downwind, settle in the 15° wind shadow, and slump to the angle of repose. One wind grows barchans, two winds grow linear dunes, and winds from every side grow star dunes. It is seeded, and it keeps its sand.
+    - `patchLand.js` makes the land from a Houdini patch:
+      - **Height:** the patch's height, plus dunes 0.4 of the sand's depth (up to 120 m).
+      - **Dune kind, by supply:** barchans where the sand is thin, linear dunes from 15–35 m deep, star dunes from 60–90 m.
+      - **Orientation:** each field is turned to the local wind.
+      - **Classes, from the masks:** salt as the pan, wet salt as the margin, sand, steep rock as sandstone, rounded rock as soft rock, scree and washes as the reg, the rest hardpan.
     - `regions.js` lays out the region:
       - the chott at the landing, flat to a few centimetres, with a damp margin;
       - hardpan with a berm;
