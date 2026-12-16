@@ -12,7 +12,7 @@ import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -534,11 +534,13 @@ describe('the galaxy’s models', () => {
 
     it('are what only an ultra device loads (a quarter of a gigabyte of graphics memory), turned as the lighter cut is', () => {
       const m = withHq(base, 'ultra');
-      expect(m.deathstar).toEqual({ url: HD_MAPS.deathstar, nose: 0 });
+      // (the first one's 4096 cut with its baked metal-rough map: PBR, below)
+      expect(m.deathstar).toEqual({ url: PBR.deathstar.ultra, nose: 0, asMade: true, ownMaps: true });
+      expect(PBR.deathstar.ultra).toBe(HD_MAPS.deathstar.replace('.glb', '.pbr.glb'));
       expect(m.deathstar2).toEqual({ url: HD_MAPS.deathstar2, nose: 0 });
       for (const detail of ['high', 'mid', 'low']) {
         const n = withHq(base, detail);
-        expect(n.deathstar, detail).toEqual(base.deathstar);
+        if (detail !== 'high') expect(n.deathstar, detail).toEqual(base.deathstar);
         expect(n.deathstar2, detail).toEqual(base.deathstar2);
       }
     });
@@ -548,6 +550,46 @@ describe('the galaxy’s models', () => {
       const m = withHq(base, 'high');
       expect(lodUrl('deathstar2', m)).toBe('/models/galaxy/lod/deathstar2.glb');
       expect(lodUrl('deathstar', m)).toBe(null);
+    });
+  });
+
+  describe('the owner’s finest cuts (PBR)', () => {
+    const base = { executor: { url: '/models/galaxy/executor.glb', nose: 0 }, nebulon: { url: '/models/galaxy/nebulon.glb', nose: 0 }, deathstar: { url: '/models/universe/death-star.glb', nose: 0 }, ywing: { url: '/t.glb', nose: 0 } };
+    const supplied = { executor: '/models/galaxy/pbr/executor.glb', nebulon: '/models/galaxy/pbr/nebulon.glb', deathstar: '/models/universe/pbr/death-star.glb', ywing: '/models/galaxy/pbr/ywing.glb' };
+    const saved = { ...PBR };
+    beforeEach(() => Object.assign(PBR, supplied));
+    afterEach(() => {
+      for (const k of Object.keys(PBR)) delete PBR[k];
+      Object.assign(PBR, saved);
+    });
+
+    it('is what High and Ultra draw, over any cut above, as made and with no plates', () => {
+      for (const detail of ['high', 'ultra']) {
+        const m = withHq(base, detail);
+        for (const kind of Object.keys(supplied)) {
+          expect(m[kind], `${detail} ${kind}`).toMatchObject({ url: supplied[kind], asMade: true, ownMaps: true });
+          expect(m[kind].max, `${detail} ${kind}`).toBeUndefined();
+        }
+        // (the Nebulon-B keeps its close-up cut's far copy and hit shape: the same hull)
+        expect(m.nebulon.hq).toBe(true);
+        expect(m.executor.nose).toBe(0);
+      }
+    });
+
+    it('leaves Mid and Low the existing files', () => {
+      for (const detail of ['mid', 'low']) expect(withHq(base, detail)).toEqual(base);
+    });
+
+    it('names only files the site serves', () => {
+      for (const url of Object.values(saved).flatMap((u) => (typeof u === 'string' ? [u] : Object.values(u)))) expect(existsSync(at(url)), url).toBe(true);
+    });
+
+    it('draws each level its own file where a row names one a level', () => {
+      PBR.deathstar = { high: '/h.glb', ultra: '/u.glb' };
+      expect(withHq(base, 'high').deathstar.url).toBe('/h.glb');
+      expect(withHq(base, 'ultra').deathstar.url).toBe('/u.glb');
+      PBR.deathstar = { ultra: '/u.glb' };
+      expect(withHq(base, 'high').deathstar).toEqual(base.deathstar);
     });
   });
 
