@@ -3501,8 +3501,8 @@
   },
   "meshy/senateguard": {
     "source": "https://www.meshy.ai",
-    "id": "01a114da-9de9-73bf-b240-7c1af9209de0",
-    "name": "the Senate guards, generated for this site with Meshy AI (scripts/meshy-galaxy.mjs, described by look, rigged by Meshy)",
+    "id": "01a27e22-495a-75f4-88b8-4cf29dbdb278",
+    "name": "the Senate guards, generated for this site with Meshy AI (multi-image to 3D, meshy-7.5, 4K geometry, 8K PBR maps, from pictures of the guard first made by scripts/meshy-galaxy.mjs, task 01a114da-9de9-73bf-b240-7c1af9209de0, and the prompt 'guard'; rigged by Meshy at 1.85 m; cut to 60,000 triangles and 2,048 maps, the visor darkened from its own maps, 16 December 2026)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -8715,62 +8715,62 @@
   "gen3d/ship-shuttle": {
     "source": "https://www.meshy.ai",
     "id": "01a27d65-1046-722b-95d0-7027e6096d83",
-    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-gozanti": {
     "source": "https://www.meshy.ai",
     "id": "01a27d65-6f02-7705-96f5-714d78b286f6",
-    "name": "the Imperial Gozanti-class cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Imperial Gozanti-class cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-transport": {
     "source": "https://www.meshy.ai",
     "id": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
-    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; cut for the site by scripts/gen3d",
+    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-twilight": {
     "source": "https://www.meshy.ai",
     "id": "01a27d35-9883-7605-a077-01fa18e0c256",
-    "name": "the Twilight, the battered freighter with its one long boom wing, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures and the site’s earlier model’s top and rear views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Twilight, the battered freighter with its one long boom wing, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures and the site’s earlier model’s top and rear views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-zeta": {
     "source": "https://www.meshy.ai",
     "id": "01a27d2d-94cb-704e-b286-c9293e250721",
-    "name": "the Zeta-class cargo shuttle with its four tall wings, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures, meshy-7.5, 4k geometry, 8k PBR maps) and re-textured from the same picture (Meshy re-texture task 01a27d33-909f-706c-a9ff-940354743df1, meshy-7, 8K PBR); cut for the site by scripts/gen3d",
+    "name": "the Zeta-class cargo shuttle with its four tall wings, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures, meshy-7.5, 4k geometry, 8k PBR maps) and re-textured from the same picture (Meshy re-texture task 01a27d33-909f-706c-a9ff-940354743df1, meshy-7, 8K PBR); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/ship-naboocruiser": {
     "source": "https://www.meshy.ai",
     "id": "01a27d33-c477-752a-9f38-d0ad4f764f3a",
-    "name": "the Naboo J-type star skiff, a chrome boomerang yacht, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "name": "the Naboo J-type star skiff, a chrome boomerang yacht, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
   },
   "gen3d/station-dish": {
     "source": "https://www.meshy.ai",
@@ -8901,5 +8901,108 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/crew-admiral-piett": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
+    "name": "Admiral Piett, an Imperial fleet admiral in an olive-grey uniform, generated for this site with Meshy AI (text to 3D, then remeshed to 300k triangles and rigged by Meshy, rigging task 01a27cbf-863e-7178-a2ca-815acc89cbf3); seated on the 2017 game's skeleton by scripts/guest-rig.mjs and cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Seated on Star Wars Battlefront II (2017)’s skeleton by scripts/guest-rig.mjs; cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-kit-ion-cannon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-e235-7026-b301-7a058394a198",
+    "name": "a twin-barrel warship ion cannon turret of the site’s own design, coil-wrapped barrels, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-heavy-twin": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-bc87-763c-a955-f37a0928ab36",
+    "name": "a heavy twin-barrel warship turret of the site’s own design, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-heavy-twin-sep": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-f475-744e-a402-f55bd666c44a",
+    "name": "a heavy twin-barrel droid-battleship turret of the site’s own design, ribbed shell house, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-point-defence": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-ce56-7794-85ee-918aed693a38",
+    "name": "a quad-barrel point-defence turret of the site’s own design with a sensor dome, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "meshy/gazorpgate-real": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27dd6-b86a-733a-b028-10ffe1f0efc0",
+    "name": "Gazorpazorp’s women’s gate, retextured as real weathered painted plaster and bronze with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/rm-astra/gazorpgate.glb, beside the owner’s c137/rm/gazorpgate.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
+    "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K, its look a picture of a from-scratch Meshy gate (scripts/meshy-rm/gazorpgate-look.jpg) chosen over the plain retexture and the new model side by side. 55 credits in all: the plain retexture (10), the from-scratch gate (35, not shipped) and this (10)."
+  },
+  "meshy/gazorp-ship-real": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27dbb-825f-778a-a923-7672fc8ab3b8",
+    "name": "A Gazorpian ship, retextured as real worn painted steel with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/rm-astra/gazorp-ship.glb, beside the owner’s c137/rm/gazorp-ship.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
+    "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K from a written look. 10 credits."
+  },
+  "meshy/gazorphead": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27dde-0bb1-73e4-8833-3188f9534c95",
+    "name": "Gazorpazorp’s floating stone head, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/rm-astra/gazorphead.glb, hanging over the plain on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
+    "derived": "Made from scratch from a description of the show's head in the atlas (entry 20): text to 3D at 4K PBR, its 2.17 million triangles cut to 200,000 with meshoptimizer. 35 credits."
+  },
+  "rm-astra/rosette": {
+    "source": "https://sketchfab.com/3d-models/realistic-hd-beaked-yucca-2230-1a0da8faf2c54e65a1d8eb39151b914e",
+    "id": "1a0da8faf2c54e65a1d8eb39151b914e",
+    "name": "Realistic HD Beaked yucca (22/30), its maps to WebP and meshopt-compressed, unchanged otherwise: public/models/rm-astra/rosette.glb",
+    "authors": [
+      "PlantCatalog"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "Gazorpazorp's spiky rosettes (atlas entry 20), round its gate and its pit"
+  },
+  "rm-astra/boulder-red": {
+    "source": "https://sketchfab.com/3d-models/red-big-stone-82ed6e8d09b140b9816c39dc17946932",
+    "id": "82ed6e8d09b140b9816c39dc17946932",
+    "name": "Red Big Stone, its 4K maps to WebP, the scanned ground round its foot cut away (the lowest 16% of its height), meshopt-compressed: public/models/rm-astra/boulder-red.glb",
+    "authors": [
+      "3dhdscan"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
   }
 }
