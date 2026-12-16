@@ -530,7 +530,14 @@ bool airClear=false;
             float albedo=mix(${glf(FOG.ground[0])},${glf(FOG.ground[1])},clamp(uRegion.x,0.,1.));
             vec2 many=fogDiffuse(total,over,mu,albedo);
             float phase=${glf(1-FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.g/(1+FOG.g))})+${glf(FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.peak)});
-            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*phase+.5*many.x)+.5*sky*many.y);
+            // In deep cold the fog is ice (halo.js): its tumbling crystals
+            // throw the rings, its level plates the sundogs and the pillar.
+            vec3 crystal=vec3(0.);
+            if(uFogIce.x+uFogIce.y>0.) {
+              crystal=uFogIce.x*airHalo(muView);
+              if(uFogIce.y>0.) crystal+=uFogIce.y*airPlates(p/r,rd,sunDir);
+            }
+            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*(phase+crystal)+.5*many.x)+.5*sky*many.y);
             extinction+=dF;
           }
         }

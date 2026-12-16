@@ -26,6 +26,11 @@ Astra is the owner’s planet renderer: a generated world drawn per pixel, from 
   - the 22° and 46° rings stand at the minimum deviation through a hexagonal crystal’s 60° and 90° faces, by ice’s refractive index at each channel (Warren’s table);
   - so they sit at 21.6° to 22.3° and 45.2° to 47.1°, red inside;
   - each is sharp at its inner edge and fades outward, as bright as the sun’s column to the ice lets it be.
+- In deep cold the ground’s fog is ice, diamond dust (`halo.js`’s `crystals`, `airPlates`; the frame’s `uFogIce`, from the place’s temperature or a forecast’s `fog.temp`):
+  - it begins at −8 °C and is all ice by −25 °C (`fog.js`’s `FOG.frost`); from about −10 to −22 °C its crystals are plates, colder they are columns (Bailey and Hallett 2009);
+  - what tumbles throws the rings; half the plates fall level, and throw the sundogs and the pillar;
+  - the sundogs stand at the 22° ring’s place for a sun on the horizon, further out as it climbs (Bravais’s index), and none past a sun at 60.75°;
+  - the pillar is the sun in the plates’ faces: over and under a sun on the horizon, under the horizon (the subsun) for a higher sun seen from over the dust.
 
 ## What the site does not use, and why
 
