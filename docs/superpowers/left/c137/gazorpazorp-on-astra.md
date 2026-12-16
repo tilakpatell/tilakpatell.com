@@ -21,7 +21,7 @@ Researched 2026-12-16 (the owner: "research the actual universe … to understan
 - **The women's city is underground**, in an ochre cavern lit by shafts: floors of mint and aqua nested ovals in cream paving, a cream monument with a tall fin and peach shell reliefs, a lime glass colonnade, a giant salmon mushroom canopy, a domed shop. The walkable site stands its gate on the surface as the city's way in, which the flight keeps.
 - **People:** tall Gazorpian women with a second pair of arms raised from the head; the men, brutish, outside. Mar-Sha and Morty Jr. are the named ones.
 
-How the pilot is mapped from this, in order: the gate on a level flat (not a dune crest); a tilted shelf and a mesa near it; boulder fields (the Namaqualand scans already used) and rosettes; the seep; the floating head over the plain between the gate and the landing (done, 2026-12-16); the giant in the sky. The cavern city is a second look, after the surface is right.
+How the pilot is mapped from this, in order: the gate on a level flat (not a dune crest); a tilted shelf and a mesa near it; boulder fields (the Namaqualand scans already used) and rosettes (PlantCatalog's beaked yucca round the gate and the pit, 2026-12-16; a dark, dry one with a flowering stalk still to find); the seep; the floating head over the plain between the gate and the landing (done, 2026-12-16); the giant in the sky. The cavern city is a second look, after the surface is right.
 
 ## What is left
 
