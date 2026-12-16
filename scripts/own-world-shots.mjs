@@ -9,7 +9,7 @@
 //     [VIEWS=arrival,air,near] [PLACES=id,id] [SETTLE=20] [WARM=75] [DEVELOP=1]
 //     [ELEVATE=cover+relief+air]   Astra's lifted picture (its switches, src/astra/elevate.js, joined by +), as
 //     scripts/named-world-shots.mjs asks for it: the ground Astra can already draw, on no level yet
-//   (settings as NAME=value arguments or in the environment; BASE the page's server, CHROME the browser)
+//   (settings as NAME=value arguments or in the environment; BASE the page's server, CHROME the browser, ANGLE its GL)
 //   posesOf(spec) → [{ name, title, ship }]: where the ship is put for each picture (pure)
 //
 // Writes <OUT>/<world>.<view>.<level>.png and <OUT>/<world>-sheet.<level>.jpg.
@@ -17,6 +17,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { heightOn } from '../src/lib/land/flight/hosted.js';
 import { namedRow } from '../src/lib/land/flight/namedAstra.js';
 import { planetSpecOf } from '../src/lib/land/flight/planetSpec.js';
@@ -37,10 +38,14 @@ function poseAt(spec, p, { back, up, bearing = 2.2, pitch, aside = 0.2 }) {
 export function posesOf(spec, { views = ['arrival', 'air', 'near'], places = null, sunward = 2.2 } = {}) {
   const out = views.includes('arrival') ? [{ name: 'arrival', title: 'as the flight opens', ship: null }] : [];
   for (const p of spec.pois.filter((q) => !places || places.includes(q.id))) {
-    // (how far back: by the biggest thing standing in the place's middle, so it fills a third of the frame)
-    const size = Math.max(0, ...(spec.landmarks ?? []).filter((l) => l.at === p.id).flatMap((l) => l.parts.filter((q) => q.centre).map((q) => q.metres))) || p.r;
-    if (views.includes('air')) out.push({ name: `${p.id}-air`, title: `${p.name}, from the air`, ship: poseAt(spec, p, { back: size * 2.4, up: size * 0.7, bearing: sunward + 0.45, aside: 0.3 }) });
-    if (views.includes('near')) out.push({ name: `${p.id}-near`, title: `${p.name}, close`, ship: poseAt(spec, p, { back: size * 1.3, up: Math.max(8, size * 0.12), bearing: sunward - 0.4, pitch: 0.02, aside: 0.42 }) });
+    // (how far back: by the biggest thing standing in the place's middle, so it fills a third of the frame; a place
+    // laid out by hand, by how far its things reach from its middle, and one more picture from inside it, low)
+    const here = (spec.landmarks ?? []).filter((l) => l.at === p.id).flatMap((l) => l.parts);
+    const reach = Math.max(0, ...here.flatMap((q) => (q.spots ?? []).map(([x, z]) => Math.hypot(x, z) + q.metres / 2)));
+    const size = reach ? reach * 1.1 : Math.max(0, ...here.filter((q) => q.centre).map((q) => q.metres)) || p.r;
+    if (views.includes('air')) out.push({ name: `${p.id}-air`, title: `${p.name}, from the air`, ship: poseAt(spec, p, { back: size * (reach ? 1.5 : 2.4), up: size * (reach ? 0.5 : 0.7), bearing: sunward + 0.45, aside: reach ? 0.12 : 0.3 }) });
+    if (views.includes('near')) out.push({ name: `${p.id}-near`, title: `${p.name}, close`, ship: poseAt(spec, p, { back: size * (reach ? 0.75 : 1.3), up: Math.max(8, size * 0.12), bearing: sunward - 0.4, pitch: 0.02, aside: reach ? 0.25 : 0.42 }) });
+    if (views.includes('near') && reach) out.push({ name: `${p.id}-inside`, title: `${p.name}, from inside it, 6 m up`, ship: poseAt(spec, p, { back: size * 0.18, up: 6, bearing: sunward + 1.2, pitch: 0.03, aside: 0.5 }) });
   }
   return out;
 }
@@ -60,7 +65,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const settle = Number(opt('SETTLE', 20)) * 1000;
   mkdirSync(out, { recursive: true });
 
-  const browser = await chromium.launch({ executablePath: opt('CHROME', '/opt/pw-browsers/chromium'), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // (the machine's own graphics chip where it has one: scripts/lib/chromium.mjs; the desktop's proofs set ANGLE and CHROME)
+  const angle = angleFor();
+  const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', headless: true, args: launchArgs({ angle }) });
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   await ctx.addInitScript((q) => {
     for (const [k, v] of [['tp-intro', '1'], ['tp-quality', q], ['tp-sound', 'off'], ['tp-tour', 'skipped'], ['tp-worlds', JSON.stringify('load')]]) window.localStorage.setItem(k, v);
@@ -86,6 +93,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       await page.waitForTimeout(pose.ship ? settle : 6000);
       // (posed again, so the frame is from where it was asked, whatever the ship flew meanwhile; two frames to draw it)
       await put();
+      // (the light asked again where the ship now is: at a few seconds a frame the flight's own clock would take
+      // minutes to, and everything standing stays the colour of the hour the visit opened at)
+      await page.evaluate(() => { const d = window.__FLIGHT__?.day; d?.at?.(d.t); });
       // (and the frame's own meter given a moment to settle on the new view: flight/lightRules.js's frameExposure)
       if (pose.ship) await page.waitForTimeout(5000).then(put);
       await page.evaluate(() => new Promise((done) => window.requestAnimationFrame(() => window.requestAnimationFrame(done))));
@@ -103,7 +113,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const rows = Math.ceil(shots.length / cols);
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const label = (text, w, h, size) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#0b1118"/><text x="14" y="${Math.round(h * 0.66)}" font-family="sans-serif" font-size="${size}" fill="#e8eef4">${esc(text)}</text></svg>`);
-  const tiles = [{ input: label(`${row.site.name}: ${/^[aeiou]/.test(row.site.type) ? 'an' : 'a'} ${row.site.type} world of the site’s own on Astra’s ground (base ${row.base}), ${level}, ${width}×${height}, ${opt('DRAWN', 'software drawing')}${opt('ELEVATE', '') ? `, elevate ${opt('ELEVATE')}` : ''}`, width * cols, head, 22), left: 0, top: 0 }];
+  const tiles = [{ input: label(`${row.site.name}: ${/^[aeiou]/.test(row.site.type) ? 'an' : 'a'} ${row.site.type} world of the site’s own on Astra’s ground (base ${row.base}), ${level}, ${width}×${height}, ${opt('DRAWN', angle === 'swiftshader' ? 'software drawing' : `drawn by the graphics chip (${angle})`)}${opt('ELEVATE', '') ? `, elevate ${opt('ELEVATE')}` : ''}`, width * cols, head, 22), left: 0, top: 0 }];
   shots.forEach((s, i) => {
     const left = (i % cols) * width, top = head + Math.floor(i / cols) * (height + bar);
     tiles.push({ input: label(s.title, width, bar, 18), left, top }, { input: s.file, left, top: top + bar });

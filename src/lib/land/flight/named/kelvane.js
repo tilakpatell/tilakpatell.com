@@ -10,7 +10,7 @@
 // Its people cut ice. The Cutting Works is their camp, laid out by hand as a place that is lived in: the quarry
 // face under its block crane at the uphill edge, the block yard with its saw rig below it, a crawler with three
 // sledges on the haul road, two rows of cabins, the stores yard, the meltwater tower, a windbreak of ice blocks
-// to the west with its gate, and a lamp mast every forty metres. All made for it (Meshy), to one set of materials:
+// to the west with its gate, and a lamp mast every thirty metres, all inside 130 m of its middle. All made for it (Meshy), to one set of materials:
 // sawn blue-white ice, grey timber, rusted steel, tin, faded orange paint, amber lamps. Beside the camp, Lantern
 // Station (the survey's cabins on stilts), and to the west the Glass Garden, real ice pillars scanned in New York
 // (Sketchfab, CC BY). public/games/credits.json has each; docs/assets/own-worlds.md says how they were made.
@@ -21,15 +21,15 @@ const model = (name, metres, more = {}) => Object.freeze({ url: `/${G}-${name}.g
 const made = (name, metres, spots, more = {}) => model(name, metres, { ultra: `${G}-${name}.ultra.glb`, spots: Object.freeze(spots.map((s) => Object.freeze(s))), ...more });
 
 const CAMP = Object.freeze([
-  made('icecut', 48, [[0, -150, 0]]),
-  made('blockyard', 38, [[-55, -60, 0.3]]),
-  made('haul', 34, [[45, 15, 1.4]]),
-  made('cabins', 28, [[-95, 55, 0.2], [75, 85, 3.3], [-20, 120, 0]]),
-  made('stores', 34, [[100, -55, -0.4]]),
-  made('watertower', 15, [[-25, 60, 1]], { along: 'y' }),
-  made('windwall', 48, [[-175, -40, 1.45], [-165, 80, 1.75], [-110, 175, 2.6]]),
-  made('lampmast', 9, [[-40, 15, 0], [5, 30, 1], [45, 55, 2], [-65, 95, 3], [25, 105, 4], [90, 20, 5], [-110, -5, 0.5], [0, -70, 1.5], [65, -100, 2.5], [-35, -110, 3.5], [130, 60, 4.5], [-140, 120, 5.5]], { along: 'y' }),
-  model('ice-forms', 40, { spots: Object.freeze([Object.freeze([150, -150, 0.4]), Object.freeze([-190, -150, 2]), Object.freeze([175, 150, 4])]) }),
+  made('icecut', 48, [[0, -85, 0]]),
+  made('blockyard', 38, [[-48, -38, 0.3]]),
+  made('stores', 34, [[52, -40, -0.4]]),
+  made('haul', 34, [[10, 8, 1.4]]),
+  made('cabins', 28, [[-58, 30, 0.2], [48, 42, 3.3], [-8, 62, 0]]),
+  made('watertower', 15, [[-22, 28, 1]], { along: 'y' }),
+  made('windwall', 48, [[-105, -30, 1.45], [-100, 45, 1.75], [-60, 100, 2.6]]),
+  made('lampmast', 9, [[-25, -5, 0], [10, -18, 1], [38, 8, 2], [-40, 55, 3], [18, 60, 4], [70, 10, 5], [-75, 0, 0.5], [0, -50, 1.5], [35, -70, 2.5], [-30, -75, 3.5], [80, 60, 4.5], [-80, 75, 5.5]], { along: 'y' }),
+  model('ice-forms', 40, { spots: Object.freeze([Object.freeze([95, -95, 0.4]), Object.freeze([-115, -100, 2]), Object.freeze([110, 95, 4])]) }),
 ]);
 
 export default Object.freeze({
@@ -45,7 +45,7 @@ export default Object.freeze({
     name: 'Kelvane',
     type: 'ice',
     pois: Object.freeze([
-      Object.freeze({ id: 'cutting-works', name: 'The Cutting Works', at: Object.freeze([0, -250]), r: 250, edge: 90 }),
+      Object.freeze({ id: 'cutting-works', name: 'The Cutting Works', at: Object.freeze([0, -250]), r: 170, edge: 90 }),
       Object.freeze({ id: 'lantern-station', name: 'Lantern Station', at: Object.freeze([500, 0]), r: 140, edge: 70 }),
       Object.freeze({ id: 'glass-garden', name: 'The Glass Garden', at: Object.freeze([-1500, 0]), r: 160, edge: 70 }),
     ]),
