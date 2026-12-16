@@ -19,6 +19,7 @@
 // The octave sum with a weight carried from octave to octave follows the
 // weighted-strength fractal of FastNoise2 (MIT; see CREDITS.md).
 import {elevated} from './elevate.js'
+import {formsAt,landformGLSL} from './landforms.js'
 const {floor,abs,min,max,sqrt,PI}=Math
 export const RELIEF_OCTAVES=14
 export const RELIEF_TOP=6144
@@ -210,7 +211,7 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
   const dv=flat+crease*n.v/fold
   // The fall line: the running gradient without its vertical part.
   const dn=dx*ux+dy*uy+dz*uz,tx=dx-dn*ux,ty=dy-dn*uy,tz=dz-dn*uz,fall=sqrt(tx*tx+ty*ty+tz*tz)
-  const gate=k>0?smooth(.5,1.6,fall):0
+  const gate=k>0?smooth(.5,1.6,fall)*(character.forms?character.forms.rills:1):0
   if(gate>0){
    // Across the slope: up x fall.
    const sx=(uy*tz-uz*ty)/fall,sy=(uz*tx-ux*tz)/fall,sz=(ux*ty-uy*tx)/fall
@@ -235,6 +236,8 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
  }
  // Elevation 'dunes': sand lies over the relief of a dry world's flat provinces.
  if(character.sand>0)h+=duneAt(phase,lattice,up,duneShare(character.sand,amp),footprint)
+ // Elevation 'landforms': craters and ice tectonics (landforms.js) stand on the relief.
+ if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance)
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
@@ -301,14 +304,14 @@ ${DUNE_TRAINS.map(([k,crests,part],i)=>{
 }
 // The most the dunes add to the relief's bound, metres.
 float trDuneBound(){return uReliefSand*${f(DUNE_TRAINS.reduce((n,[k,crests,part])=>n+part*duneHeight(RELIEF_TOP/2**k/crests),0))};}
-`:``}// character: x amp (metres at the 6 km octave), y crease, z fine.
+`:``}${elevated('landforms')?landformGLSL:``}// character: x amp (metres at the 6 km octave), y crease, z fine.
 // rel: metres from the datum point under the eye to the point's.
 // up: the planet's outward normal there.
 // Returns the detail's height in metres; the same sum as reliefAt.
 float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float tolerance){
   float amp=character.x,crease=character.y;
   float flatness=1.-abs(crease),vmin=-1.+max(crease,0.),span=2.-abs(crease),wear=.12+.34*clamp(-crease,0.,1.);
-  float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;${elevated('dunes')?`
+  float weight=1.,a=amp,wave=${f(RELIEF_TOP)},h=0.;${elevated('dunes')||elevated('landforms')?`
   vec3 rel0=rel,up0=up;`:``}
   const float rill=${f(2*PI*RELIEF_RILLS)};
   vec3 r=rel/wave,D=vec3(0.);
@@ -320,7 +323,7 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
     vec4 n=trReliefNoise(p,lo,hi);
     float fold=sqrt(n.w*n.w+.0064),v=flatness*n.w+crease*fold,dv=flatness+crease*n.w/fold;
     vec3 T=D-dot(D,up)*up;
-    float fall=length(T),gate=k>0?smoothstep(.5,1.6,fall):0.;
+    float fall=length(T),gate=k>0?smoothstep(.5,1.6,fall)${elevated('landforms')?`*uLandform.w`:``}:0.;
     if(gate>0.){
       // Gullies across the fall line: a plane wave from each corner.
       vec3 s=cross(up,T)/fall,f=fract(p),u=f*f*(3.-2.*f);
@@ -338,7 +341,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
     a*=wave>100.?${f(RELIEF_GAIN)}:${f(RELIEF_FINE_GAIN)};wave*=.5;
     r=2.*(trReliefTurn*r);
   }${elevated('dunes')?`
-  h+=trDunes(rel0,up0,amp,footprint);`:``}
+  h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
+  h+=trForms(rel0,up0,amp,footprint,tolerance);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three
