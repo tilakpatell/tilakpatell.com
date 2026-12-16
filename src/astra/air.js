@@ -343,6 +343,9 @@ uniform float uAirFrame;
 uniform int uCloudTaps;
 vec3 airThrough=vec3(1.);
 bool airClear=false;
+// airSteady: no jitter along the step (the aerial-perspective volume, airvolume.js,
+// whose cells are too few for the frames to average it out).
+bool airSteady=false;
 `:``}vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
   if(uAir<=0.) return base;
   float H=airH(), center=-dot(ro,rd);
@@ -390,7 +393,7 @@ bool airClear=false;
       float a=float(i+1-nFront-nBody)/float(nBack);
       nextT=mix(leave,end,a*a);
     }
-    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
+    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear||airSteady?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
     float t=mix(prev,nextT,.5+within);
     float dt=(nextT-prev)/H;
     prev=nextT;

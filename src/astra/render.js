@@ -125,7 +125,7 @@ export async function renderer(canvas,host={}){
  const quad=new T.PlaneGeometry(2,2)
  const reflectGrove=createBackwater()
  // Elevation 'clouds': the air and cloud march in its own target.
- const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam):null
+ const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam,{air:!!host.air}):null
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
@@ -444,5 +444,5 @@ export async function renderer(canvas,host={}){
   if(layers)await layers.ready
   surfaceReady=true
  }
- return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady}}
+ return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady},get air(){return cloudPass?.air??null}}
 }

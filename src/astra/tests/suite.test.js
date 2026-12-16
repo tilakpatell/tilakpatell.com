@@ -17,6 +17,7 @@ import { execPath } from 'node:process';
 
 export const SUITE = [
   'air-tables.mjs',
+  'air-volume.mjs',
   'basalt.mjs',
   'biome-edges.mjs',
   'biomes.mjs',
