@@ -16,7 +16,8 @@
   </head>
   <body>
     <!-- One subject drawn by one real-time path, for scripts/light/bench.mjs (through the dev server):
-         ?subject=spheres|shadow|/models/…glb&path=universe|galaxy|stage|capital|viewer&view=three&light=deep|planet&w=&h=
+         ?subject=spheres|shadow|gloss|edge|sky|/models/…glb&path=universe|fleet|galaxy|stage|capital|viewer&view=three
+         &light=deep|planet|sky&frame=edge&plate=1&shadow=hero&w=&h=
          The subject stands where src/lib/light/benchScene.js puts it, under its star, so the reference
          (scripts/light/trace.mjs) draws the same. Each path is built from the site's own code where the
          code can be reached (joinPicture, houseOn, the livery, finishShip, tune, dressShip, lightImperial);
@@ -42,7 +43,10 @@
       import { finishShip } from '/src/components/galaxy/models.js';
       import { createStageSky } from '/src/components/universe/shipyard/stageSky.js';
       import { DOCK, HULL_OFFSET, SPAN } from '/src/components/universe/shipyard/shipStage.js';
-      import { partsOf, planetRadiance, stageOf } from '/src/lib/light/benchScene.js';
+      import { FRAMES, partsOf, planetRadiance, plateFor, skyMap, stageOf } from '/src/lib/light/benchScene.js';
+      import { SKY_REFLECT, createSkyReflect, reflectTier } from '/src/components/universe/skyReflect.js';
+      import { createSpaceEnvironment } from '/src/components/universe/spaceEnvironment.js';
+      import { createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
       import { keyOffsets } from '/src/lib/three/pictureRules.js';
 
       const q = new URLSearchParams(location.search);
@@ -61,11 +65,11 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0, 0, 0);
       const v3 = (a) => new THREE.Vector3(...a);
-      const ship = subject !== 'spheres' && subject !== 'shadow';
+      const ship = subject.startsWith('/');
 
       // ── the subject ──
       let root;
-      if (subject === 'spheres' || subject === 'shadow') {
+      if (!ship) {
         root = new THREE.Group();
         for (const p of partsOf(subject)) {
           const m = new THREE.MeshStandardMaterial({ name: p.name, color: new THREE.Color(...p.material.base), metalness: p.material.metal, roughness: p.material.rough });
@@ -81,13 +85,24 @@
       }
       root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(root, true);
-      const stage = stageOf({ box: [box.min.toArray(), box.max.toArray()], view: q.get('view') ?? 'three', light: q.get('light') ?? 'deep', aspect: W / H });
+      const stage = stageOf({ box: [box.min.toArray(), box.max.toArray()], view: q.get('view') ?? 'three', light: q.get('light') ?? 'deep', aspect: W / H, frame: FRAMES[q.get('frame')] ?? null });
       // (placed as the reference places it: centred on its box, its longest side 1)
       const holder = new THREE.Group();
       holder.add(root);
       root.position.sub(v3(stage.centre));
       holder.scale.setScalar(stage.scale);
       scene.add(holder);
+      // &plate=1: the white plate a ship's shadow falls on, behind it along the star's ray (benchScene.js's
+      // plateFor, where the reference has it); not the ship's, so no path's ship treatment reaches it
+      if (q.get('plate')) {
+        const p = plateFor([box.min.toArray(), box.max.toArray()]);
+        const plate = new THREE.Mesh(new THREE.PlaneGeometry(p.size, p.size), new THREE.MeshStandardMaterial({ name: 'bench plate', color: new THREE.Color(...p.material.base), metalness: 0, roughness: p.material.rough }));
+        plate.position.set(...p.at).sub(v3(stage.centre));
+        plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v3(p.normal));
+        plate.userData.benchPlate = true;
+        plate.castShadow = plate.receiveShadow = true;
+        holder.add(plate);
+      }
       holder.updateMatrixWorld(true);
 
       const camera = new THREE.PerspectiveCamera(stage.fov, stage.aspect, 0.01, 1e5);
@@ -113,6 +128,34 @@
         scene.add(ball.clone());
         void n;
       }
+      // light=sky: the known sky (benchScene.js's skyAt) as a dome round everything, looked up by direction as the
+      // reference looks its map up, so both see one sky
+      const domeOf = () => {
+        const sky = skyMap(512, 256);
+        const rgba = new Float32Array(sky.w * sky.h * 4);
+        for (let i = 0; i < sky.w * sky.h; i++) rgba.set([sky.data[i * 3], sky.data[i * 3 + 1], sky.data[i * 3 + 2], 1], i * 4);
+        const map = new THREE.DataTexture(rgba, sky.w, sky.h, THREE.RGBAFormat, THREE.FloatType);
+        map.magFilter = map.minFilter = THREE.LinearFilter;
+        map.wrapS = THREE.RepeatWrapping;
+        map.needsUpdate = true;
+        return new THREE.Mesh(
+          new THREE.SphereGeometry(5000, 64, 32),
+          new THREE.ShaderMaterial({
+            name: 'bench.sky',
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: { uSky: { value: map } },
+            vertexShader: 'varying vec3 vDir;\nvoid main() {\n  vDir = position;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
+            fragmentShader: 'uniform sampler2D uSky;\nvarying vec3 vDir;\nvoid main() {\n  vec3 d = normalize(vDir);\n  vec2 uv = vec2(atan(d.z, d.x) / 6.283185307179586 + 0.5, 0.5 - asin(clamp(d.y, -1.0, 1.0)) / 3.141592653589793);\n  gl_FragColor = vec4(texture2D(uSky, uv).rgb, 1.0);\n}',
+          }),
+        );
+      };
+      const skyGroup = new THREE.Group();
+      if (stage.sky) {
+        skyGroup.add(domeOf());
+        scene.add(skyGroup);
+        backdrop.add(domeOf());
+      }
       const pmrem = new THREE.PMREMGenerator(renderer);
       const spaceEnv = () => pmrem.fromScene(backdrop, 0, 0.1, 1e5).texture;
 
@@ -137,9 +180,37 @@
         light.shadow.bias = off.bias;
         holder.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
       };
+      // The hero's own shadow as the universe map casts it (spaceLight.js:200–240 and 385–392): lib/three/light/
+      // heroShadow.js's box round what takes the shadow, its bias and its edge, three's PCF, each mesh casting
+      // and taking by its material
+      const heroShadowOn = (light) => {
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
+        const shadow = createHeroShadow(light, { size: 2048 });
+        const round = new THREE.Box3().setFromObject(holder, true).getBoundingSphere(new THREE.Sphere());
+        shadow.fit(round.center, round.radius);
+        holder.traverse((o) => {
+          if (!o.isMesh) return;
+          const { cast, receive } = shadowRoles(o.material);
+          o.castShadow = cast;
+          o.receiveShadow = receive;
+        });
+      };
+      // The sky a hull mirrors as the universe map makes it (scene.js:568 and 625–628): the sky drawn into a cube
+      // round the ship, the ship hidden (skyReflect.js), and the environment made from that cube at its gain
+      // (spaceEnvironment.js, joined: no painted star, no fill)
+      const capturedSky = () => {
+        const reflect = createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) });
+        let whole = false;
+        for (let i = 0; i < 24 && !whole; i++) whole = reflect.step(1, { ready: true, hide: [holder] });
+        if (!whole) throw new Error('the sky capture never finished');
+        const maker = createSpaceEnvironment(renderer, null, { joined: true });
+        maker.setSky(reflect.texture, SKY_REFLECT.gain);
+        return maker.make().texture;
+      };
       const materials = () => {
         const out = new Set();
-        holder.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => m && out.add(m)));
+        holder.traverse((o) => o.isMesh && !o.userData.benchPlate && [o.material].flat().forEach((m) => m && out.add(m)));
         return [...out];
       };
 
@@ -152,10 +223,14 @@
         // (shipModelsCore.js's FINISH and SHIP_PROFILE) and the livery's starlight rim (liveryCore.js's BACK).
         async universe() {
           const key = keyAt(new THREE.DirectionalLight('#fff8f0', 2.35));
-          scene.environment = spaceEnv();
+          scene.environment = stage.sky ? capturedSky() : spaceEnv();
           joinPicture({ renderer, scene, tier, space: true, toneMap: false, shadows: false });
           scene.environmentIntensity = 1;
-          shadowOn(key, 2048);
+          // (the ship you fly casts its own shadow; the map's other ships cast and take none: glbFleet.js sets
+          // neither, which scripts/light/paths.test.mjs watches)
+          // (&shadow=hero: by the map's own shadow code, heroShadowOn; without it, the stand-in the first cases
+          // were measured under, kept so their baselines stand: docs/superpowers/left/one-picture/)
+          if (path !== 'fleet') q.get('shadow') === 'hero' ? heroShadowOn(key) : shadowOn(key, 2048);
           if (ship) {
             dressShip(root);
             const paintable = PAINTABLE[kind];
@@ -181,6 +256,10 @@
             }
           }
           return { tone: 'map-film', exposure: 0.84 / (2.35 / Math.PI) };
+        },
+        // The universe map's other ships (glbFleet.js): its light and its sky, no shadow cast or taken.
+        async fleet() {
+          return PATHS.universe();
         },
         // The galaxy map, its battles and the warfront (src/components/galaxy/scene.js:219–236, 322–339, 2774–2776):
         // the key at 2.2, an ambient of 0.34 at full light, the house look, the system's environment (its sun a
@@ -243,6 +322,14 @@
 
       const made = await PATHS[path]();
       Object.assign(info, made);
+      // light=sky: no star, so every light of the path is put out and what is left is what it mirrors
+      if (stage.sky) {
+        const lights = [];
+        scene.traverse((o) => o.isLight && lights.push(o));
+        for (const l of lights) l.parent.remove(l);
+        renderer.shadowMap.enabled = false;
+        info.notes.push('the path’s lights put out: the sky alone');
+      }
       // &furnace=1: the white furnace. Every light of the path taken out and a white sky put in its place, the
       // path's own materials and its own environment strength kept: a white metal sphere then shows how much
       // of the sky the path's surface sends back (1 in the reference, bsdf.test.js)
