@@ -214,7 +214,7 @@ export async function main() {
     await browser.close();
     vite?.kill();
   }
-  const gate = gateOf(report);
+  const gate = gateOf(report, { whole: MODE === 'ci' && !val('--only') && !val('--paths') });
   report.gate = gate;
   writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 1));
   writeFileSync(join(OUT, 'report.md'), gate.markdown);

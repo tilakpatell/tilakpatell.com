@@ -14,7 +14,8 @@
 // render(scene, { width, height, spp, workers, seed }) → Promise<{ width, height, rgb: Float32Array }>, linear
 //   radiance a pixel in the site's unit, and `alpha` (0 where the eye saw only sky)
 // sceneOf({ mesh, stage, env }) → a scene: `mesh` loadGlb's or meshOf's, placed on `stage` (benchScene.js's
-//   stageOf), `env` an optional { w, h, data: Float32Array RGB } equirectangular radiance map
+//   stageOf), `env` an optional { w, h, data: Float32Array RGB } equirectangular radiance map, laid out as
+//   three reads one (+x at the middle column), rows from the top
 // meshOf(parts) → a mesh from code: parts [{ kind: 'sphere' | 'plate', at, size, material }] (the bench's
 //   spheres and plates; a material { base, metal, rough, emissive?, f0? })
 
@@ -145,13 +146,28 @@ function tracer(scene) {
     const t = -b - Math.sqrt(disc);
     return t > 1e-4 ? t : Infinity;
   }
+  // the sky's radiance along d: an equirectangular map looked up as three looks one up (equirectUv: +x at the
+  // middle column, −z a quarter turn before it), its rows from the top (+y first, as an .hdr has them),
+  // bilinear, wrapping round
   function sky(d) {
     if (!scene.env) return [0, 0, 0];
     const { w, h, data } = scene.env;
-    const u = 0.5 + Math.atan2(d[0], -d[2]) / (2 * PI);
-    const v = Math.acos(Math.max(-1, Math.min(1, d[1]))) / PI;
-    const i = (Math.min(h - 1, Math.floor(v * h)) * w + Math.min(w - 1, Math.floor(u * w))) * 3;
-    return [data[i], data[i + 1], data[i + 2]];
+    const x = (0.5 + Math.atan2(d[2], d[0]) / (2 * PI)) * w - 0.5;
+    const y = Math.min(h - 1, Math.max(0, (0.5 - Math.asin(Math.max(-1, Math.min(1, d[1]))) / PI) * h - 0.5));
+    const x0 = Math.floor(x);
+    const y0 = Math.floor(y);
+    const fx = x - x0;
+    const fy = y - y0;
+    const xa = ((x0 % w) + w) % w;
+    const xb = (xa + 1) % w;
+    const yb = Math.min(h - 1, y0 + 1);
+    const out = [0, 0, 0];
+    for (let c = 0; c < 3; c++) {
+      const a = data[(y0 * w + xa) * 3 + c] * (1 - fx) + data[(y0 * w + xb) * 3 + c] * fx;
+      const b = data[(yb * w + xa) * 3 + c] * (1 - fx) + data[(yb * w + xb) * 3 + c] * fx;
+      out[c] = a * (1 - fy) + b * fy;
+    }
+    return out;
   }
 
   // what a surface is at a hit: its frame and its reflectance
@@ -245,6 +261,20 @@ function tracer(scene) {
   const mis = (a, b) => (a * a) / (a * a + b * b);
   const inStar = (d) => dot(d, sdir) >= cosMax;
 
+  // whether the star's light along d reaches o: stopped by the planet and by any face, but for a canopy's
+  // coverage, which lets it by as often as it lets the eye by
+  function open(o, d, rnd) {
+    if (hitPlanet(o, d) !== Infinity) return false;
+    for (let pass = 0; pass < 16; pass++) {
+      const hit = hitMesh(o, d);
+      if (!hit) return true;
+      if (!scene.materials[scene.mat[hit.tri]].blend) return false;
+      if (rnd() <= shade(hit, d).alpha) return false;
+      o = offset(hit.p, d, 1);
+    }
+    return false;
+  }
+
   function radiance(o, d, rnd) {
     const L = [0, 0, 0];
     const thr = [1, 1, 1];
@@ -298,7 +328,7 @@ function tracer(scene) {
         const ph = 2 * PI * u2;
         const ld = [0, 1, 2].map((i) => st[i] * sn * Math.cos(ph) + sb[i] * sn * Math.sin(ph) + sdir[i] * ct);
         const wi = toLocal(f, ld);
-        if (wi[2] > 0 && dot(ld, s.ng) > 0 && !hitMesh(po, ld) && hitPlanet(po, ld) === Infinity) {
+        if (wi[2] > 0 && dot(ld, s.ng) > 0 && open(po, ld, rnd)) {
           const fe = evaluate(s.surf, wo, wi);
           const w = mis(1 / omega, pdfOf(s.surf, wo, wi));
           for (let c = 0; c < 3; c++) L[c] += (thr[c] * fe[c] * Lstar[c] * omega * w);
