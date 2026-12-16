@@ -1,0 +1,77 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T08:22:36.785Z",
+ "minutes": 1.7,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49650685304",
+ "commit": "523a781fcc4085523c84b51ceaf953ce4f1c10d7",
+ "plan": {
+  "ref": "claude/destroyer-decks-rooms",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "destroyer-decks-alive",
+  "pr": true,
+  "script": {
+   "name": "imperial-tour-check",
+   "file": "scripts/imperial-tour-check.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [
+    "--quality",
+    "ultra",
+    "--rooms",
+    "gunnery",
+    "--size",
+    "3840x2160",
+    "--angles",
+    "--tag",
+    "new"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 6925
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\imperial-tour-check.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 6931,
+  "vramFreeStartMb": 25676,
+  "vramPeakMb": 14823,
+  "hostFreeMinMb": 99825,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 14843,
+  "adapterSharedPeakMb": 1190,
+  "browserDedicatedPeakMb": 7388,
+  "browserSharedPeakMb": 1058,
+  "vramAddedMb": 7892,
+  "hostUsedMb": 94280
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
