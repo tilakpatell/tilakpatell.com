@@ -31,6 +31,9 @@
 // starRadius(suns) → u
 // orbitOf(au) → u from its star; auOf(u) → back
 // moonOrbitOf(planetRadiusU, orbitInPlanetRadii) → u from its planet
+// ECLIPTIC_TILT → the Solar System's ecliptic against the galactic plane, the map's (60.2°, radians)
+// eclipticToMap([x, y, z]) → a vector laid with the ecliptic's north up (+y), the Sun on −x from Earth, turned onto the
+//   map: about the map's z by ECLIPTIC_TILT, so the Sun stands that far above a level ship at home; mapToEcliptic back
 // holeShadow(suns) → u: a black hole's shadow (SHADOW Schwarzschild radii), on the body's law
 // (how big and how bright a far body is drawn is not here: that law is lib/space/apparent.js, the star field's)
 // IN_SYSTEM_JUMP, jumpSeconds(lightYears) → how long the jump's tunnel is between stars
@@ -68,6 +71,17 @@ export const starRadius = (suns) => bodyRadius(suns * SUNS);
 export const orbitOf = (au) => EARTH_ORBIT * au ** POWER;
 export const auOf = (u) => (u / EARTH_ORBIT) ** (1 / POWER);
 export const moonOrbitOf = (planetRadius, orbitInRadii) => planetRadius * orbitInRadii ** POWER;
+
+// The ecliptic is inclined 60.2° to the galactic plane (the angle between the IAU's north galactic pole and the
+// ecliptic's north pole). With the map's plane the galaxy's and every ship level in it, the home system laid in the map's
+// plane put its Sun on a level deck's horizon, edge-on (docs/decisions/2026-12-15-the-key-meets-a-level-ship-edge-on-
+// till-systems-are-inclined.md). The turn is about the map's z, which keeps the Sun-to-Earth line in the map's x-y
+// plane and lifts the Sun by the whole of the tilt as seen from home.
+export const ECLIPTIC_TILT = (60.2 * Math.PI) / 180;
+const TILT_COS = Math.cos(ECLIPTIC_TILT);
+const TILT_SIN = Math.sin(ECLIPTIC_TILT);
+export const eclipticToMap = ([x, y, z]) => [x * TILT_COS + y * TILT_SIN, -x * TILT_SIN + y * TILT_COS, z];
+export const mapToEcliptic = ([x, y, z]) => [x * TILT_COS - y * TILT_SIN, x * TILT_SIN + y * TILT_COS, z];
 
 // a hole's shadow is SHADOW of its Schwarzschild radii across (2.95325 km to a sun's mass)
 export const SHADOW = 2.6;
