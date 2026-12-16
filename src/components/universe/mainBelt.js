@@ -109,9 +109,15 @@ export function sampleTrojans(n, seed = 1906, jupiterLongitude = 0) {
 
 // Kepler's equation, E − e sin E = M, by Newton's method
 export function eccentricAnomaly(M, e) {
-  let E = e < 0.8 ? M : Math.PI;
-  for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-  return E;
+  // (a comet's e near 1 converges slowly from π: iterate till the step is gone, at most 60 times)
+  const m = ((M % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  let E = e < 0.8 ? m : Math.PI;
+  for (let k = 0; k < 60; k++) {
+    const step = (E - e * Math.sin(E) - m) / (1 - e * Math.cos(E));
+    E -= step;
+    if (Math.abs(step) < 1e-12) break;
+  }
+  return E + (M - m);
 }
 
 // (`peri` here is the argument of perihelion's sum with the node, the longitude of perihelion ϖ, as JPL's tables
