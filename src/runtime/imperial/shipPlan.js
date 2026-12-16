@@ -14,7 +14,8 @@
 //     made: 'owner' for a room he built, 'site' for one added since
 //   HULL: the hull's box, and halfBeam(z): its half width at a station (the wedge's plan)
 //   inHull(point) → bool; roomInHull(id) → bool: all eight corners inside the wedge's plan and the box
-//   LIFTS: { [id]: { stops: [{ deck, at }], speed } }; rideSeconds(lift, from, to)
+//   LIFTS: { [id]: { stops: [{ deck, at }], speed } }; rideSeconds(lift, from, to): a car that runs
+//     down the tower and along the spine, a lobby at each room's door
 //   wayBetween(a, b) → { walk: metres, ride: seconds, seconds }   by the corridors and the lifts
 //   UNPLACED: rooms that are not yet at a true place, each with why (the walkable ship's open work)
 
@@ -70,42 +71,44 @@ export const UNPLACED = Object.freeze({
   cockpit: 'a fighter’s own seat: it moves with its fighter, in the hangar',
 });
 
-// The lifts: a car ridden between decks. The tower lift serves the bridge's deck, the battery
-// deck and the flight deck down the tower's axis; the battery deck's cross passage runs out to the
-// port turrets from its stop.
+// The lifts: a car ridden between decks, and along them. A capital ship's lift runs its shafts
+// both ways, down the tower and forward along the spine, so one car goes from the passage behind
+// the bridge to the turret's stack or to the hangar's own lift door. Each stop is a lobby at its
+// room's door: the passage's aft end, the hatch of the gunnery room, the hangar's aft lift.
 const stop = (deck, at) => Object.freeze({ deck, at: Object.freeze(at) });
 export const LIFTS = Object.freeze({
   tower: Object.freeze({
-    speed: 14,
+    speed: 18,
     stops: Object.freeze([
       stop('command', [0, ROOMS.corridor.at[1], ROOMS.corridor.at[2] + 18.25]),
-      stop('battery', [0, GUNNERY_AT[1], ROOMS.corridor.at[2] + 18.25]),
-      stop('flight', [0, HANGAR_AT[1], ROOMS.corridor.at[2] + 18.25]),
+      stop('battery', [GUNNERY_AT[0], GUNNERY_AT[1], GUNNERY_AT[2] + 9.5]),
+      stop('flight', [0, HANGAR_AT[1], HANGAR_AT[2] + 33]),
     ]),
   }),
 });
 const stopOf = (lift, deck) => LIFTS[lift]?.stops.find((s) => s.deck === deck) ?? null;
-// a car gathers and sheds its speed over two seconds each: a ride is never under four
+const square = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+// a car runs its shafts square to the hull (down, across, along), and gathers and sheds its
+// speed over two seconds each: a ride is never under four
 export function rideSeconds(lift, from, to) {
   const a = stopOf(lift, from), b = stopOf(lift, to);
   if (!a || !b) return Infinity;
   if (from === to) return 0;
-  return Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) / LIFTS[lift].speed + 4;
+  return square(a.at, b.at) / LIFTS[lift].speed + 4;
 }
 
-const flat = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
-// From one room's origin to another's: on foot along its own deck to the lift, the ride, and on
-// foot from the lift to the room (a deck's passages run square to the hull: across, then along).
+// From one room's origin to another's by the quick way: on foot to the room's own lift lobby, the
+// ride, and on foot from the far lobby (a deck's passages run square to the hull). Two rooms on
+// one deck are walked.
 export function wayBetween(a, b, who = PEOPLE.crew) {
   const A = ROOMS[a], B = ROOMS[b];
   if (!A || !B) return null;
+  const level = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[2] - q[2]);
   if (A.deck === B.deck) {
-    const walk = Math.abs(A.at[0] - B.at[0]) + Math.abs(A.at[2] - B.at[2]);
+    const walk = level(A.at, B.at);
     return { walk, ride: 0, seconds: walk / who.walk };
   }
-  const up = stopOf('tower', A.deck), down = stopOf('tower', B.deck);
-  const square = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[2] - q[2]);
-  const walk = square(A.at, up.at) + square(down.at, B.at);
+  const walk = level(A.at, stopOf('tower', A.deck).at) + level(stopOf('tower', B.deck).at, B.at);
   const ride = rideSeconds('tower', A.deck, B.deck);
-  return { walk, ride, seconds: walk / who.walk + ride, crow: flat(A.at, B.at) };
+  return { walk, ride, seconds: walk / who.walk + ride };
 }

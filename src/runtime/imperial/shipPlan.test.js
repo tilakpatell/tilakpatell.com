@@ -5,6 +5,8 @@ import { HARDPOINTS } from '../../lib/three/destroyerTurrets';
 import { BRIDGE_AT } from './bow';
 import { CONTROL } from './control';
 import { GUNNERY } from './gunnery';
+import { RAIL } from './deckKit';
+import { FITTINGS } from './deckFittings';
 import { HULL, LIFTS, boxOf, PEOPLE, ROOMS, SIZES, UNPLACED, halfBeam, inHull, rideSeconds, roomInHull, wayBetween } from './shipPlan';
 
 describe('the people who walk the ship', () => {
@@ -32,6 +34,9 @@ describe('what a person meets', () => {
     expect(SIZES.rail).toBeCloseTo(1.1);
     expect(SIZES.seat).toBeCloseTo(0.5);
     expect(SIZES.stair).toBeLessThanOrEqual(0.19);
+    // the added rooms are built to them: their rails, their seats' width
+    expect(RAIL).toBe(SIZES.rail);
+    expect(FITTINGS.seat.size).toEqual(['x', 0.56]);
   });
   it('fits every room over the tallest of them, and a viewport’s sill under the shortest’s eye', () => {
     for (const [id, r] of Object.entries(ROOMS)) expect(r.size[1], id).toBeGreaterThan(PEOPLE.vader.height + 0.9);
@@ -83,22 +88,22 @@ describe('the rooms inside the hull', () => {
 });
 
 describe('the way between rooms', () => {
-  it('rides the tower lift between the three decks: 337 m from the bridge’s deck to the flight deck in under half a minute', () => {
+  it('runs one car down the tower and along the spine, with a lobby at each room’s own door', () => {
     expect(LIFTS.tower.stops.map((s) => s.deck)).toEqual(['command', 'battery', 'flight']);
-    const ride = rideSeconds('tower', 'command', 'flight');
-    expect(ride).toBeGreaterThan(20);
-    expect(ride).toBeLessThan(30);
+    for (const s of LIFTS.tower.stops) expect(inHull(s.at), s.deck).toBe(true);
     expect(rideSeconds('tower', 'command', 'command')).toBe(0);
     expect(rideSeconds('tower', 'command', 'nowhere')).toBe(Infinity);
+    // 337 m down and about 607 m forward, at 18 m/s
+    expect(rideSeconds('tower', 'command', 'flight')).toBeGreaterThan(50);
+    expect(rideSeconds('tower', 'command', 'flight')).toBeLessThan(62);
   });
-  it('says how long the walk from the bridge to the hangar is, and that the lift is what makes it walkable', () => {
-    const way = wayBetween('bridge', 'hangar');
-    // on foot along each deck: about 27 m to the lift, then 640 m forward along the flight deck's passage
-    expect(way.walk).toBeGreaterThan(600);
-    expect(way.walk).toBeLessThan(720);
-    expect(way.seconds / 60).toBeGreaterThan(7);
-    expect(way.seconds / 60).toBeLessThan(9);
-    expect(way.ride).toBeLessThan(30);
+  it('takes anyone from the bridge to the hangar, or to the guns, in under two minutes door to door', () => {
+    for (const to of ['hangar', 'gunnery', 'control']) {
+      const way = wayBetween('bridge', to, PEOPLE.piett);
+      expect(way.seconds, to).toBeLessThan(120);
+      expect(way.walk, to).toBeLessThan(110);
+    }
+    expect(wayBetween('gunnery', 'hangar').seconds).toBeLessThan(120);
   });
   it('walks one deck without a lift', () => {
     expect(wayBetween('bridge', 'corridor')).toMatchObject({ ride: 0 });
