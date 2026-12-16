@@ -186,7 +186,7 @@
 /* the missile lock (lane 2, slice 5; lib/combat/flight/ordnance.js): a ring round the bracket filling clockwise as it
    acquires, the rest of it faint; whole and white once locked. The fill comes in quarters with motion reduced
    (frame.js), and no fill drawn off the screen (an arrow there) */
-:where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile])::after {
+:where(.universe-hud) .universe-lock:is([data-acquiring], [data-missile]):not([data-off])::after {
   content: '';
   position: absolute;
   inset: -7px;
@@ -194,8 +194,8 @@
   background: conic-gradient(currentColor calc(var(--acq, 0) * 1turn), rgb(255 255 255 / 0.16) 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
-:where(.universe-hud) .universe-lock[data-missile]::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
-.universe-hud > span.universe-lock[data-off]::after { content: none; }
+:where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after { background: #fff; filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.7)); }
+/* (no ring off the screen: there the mark is the arrow at the edge, which this rule once took away with the ring) */
 /* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend four arcs (the corners
    rounded); a neutral four flat ticks at the middles of its sides, no corner at all */
 :where(.universe-hud) .universe-lock[data-friend] { color: var(--hud-friend); }
@@ -296,41 +296,47 @@
 /* off the screen: an arrow at the edge, pointing the way, the labels beside it */
 .universe-hud > span[data-off] > i { display: none; }
 .universe-hud > span[data-off]::after {
+  /* (an open chevron: two strokes of nine units in the sight's line, pointing the way; not a filled wedge) */
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 0;
-  height: 0;
-  margin: -8px 0 0 -8px;
-  border: 8px solid transparent;
-  border-left: 14px solid currentColor;
-  border-right: 0;
-  transform-origin: 2px 50%;
-  rotate: var(--a, 0rad);
-  filter: drop-shadow(0 0 4px rgb(3 4 10 / 0.8));
+  box-sizing: border-box;
+  width: calc(var(--sight-u) * 9);
+  height: calc(var(--sight-u) * 9);
+  margin: calc(var(--sight-u) * -4.5) 0 0 calc(var(--sight-u) * -4.5);
+  border: var(--sight-line) solid currentColor;
+  border-left: 0;
+  border-bottom: 0;
+  rotate: calc(var(--a, 0rad) + 45deg);
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
 }
-/* (a locked friend's or neutral's arrow keeps its side by shape too: a ring at its base, or a dashed square, as its bracket) */
+/* (a picked friend's or neutral's arrow keeps its side by shape too: a small ring behind the chevron, or a flat tick) */
 .universe-hud > span.universe-lock[data-off]:is([data-friend], [data-neutral])::before {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
-  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  width: calc(var(--sight-u) * 6);
+  height: calc(var(--sight-u) * 6);
+  margin: calc(var(--sight-u) * -3) 0 0 calc(var(--sight-u) * -3);
+  border: var(--sight-line) solid currentColor;
+  border-radius: 50%;
+  translate: calc(cos(var(--a, 0rad)) * var(--sight-u) * -9) calc(sin(var(--a, 0rad)) * var(--sight-u) * -9);
 }
-.universe-hud > span.universe-lock[data-off][data-friend]::before { border-radius: 50%; }
-.universe-hud > span.universe-lock[data-off][data-neutral]::before { border-style: dashed; }
+.universe-hud > span.universe-lock[data-off][data-neutral]::before { height: 0; border-width: var(--sight-line) 0 0; border-radius: 0; rotate: calc(var(--a, 0rad) + 90deg); }
 /* (the pick's tag under its arrow, no line to a corner that is not there) */
 .universe-hud > span.universe-lock[data-off] .universe-lock-tag { left: 50%; right: auto; top: calc(50% + 14px); translate: -50% 0; }
 .universe-hud > span.universe-lock[data-off] .universe-lock-tag::before { content: none; }
+/* (kept on the screen: set in from a side edge, and over the arrow by the foot: flightHud.js) */
+.universe-hud > span.universe-lock[data-off][data-east] .universe-lock-tag { left: auto; right: 0; translate: 0 0; }
+.universe-hud > span.universe-lock[data-off][data-west] .universe-lock-tag { left: 0; translate: 0 0; }
+.universe-hud > span.universe-lock[data-off][data-south] .universe-lock-tag { top: auto; bottom: calc(50% + 14px); }
 .universe-hud > span[data-off] .universe-nav-name,
 .universe-hud > span[data-off] .universe-mate-name,
 .universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
-/* one coming at you, off the screen: a red arrow at the edge, pulsing */
 /* where a hit came from (lane 2, slice 7): a red arc round the reticle, a quarter of a ring centred on that side (0 at
    the top, ahead; clockwise), at the reticle (flightHud.js moves it there and turns it once a hit), fading as it goes */
 :where(.universe-hud) .universe-hitarc {
@@ -383,8 +389,7 @@
 .universe-hud > span.universe-warn:not([data-shaken]) .universe-warn-off,
 .universe-hud > span.universe-warn[data-shaken] .universe-warn-on { display: none; }
 .universe-hud > span.universe-warn[data-shaken] { border-color: rgb(141 255 173 / 0.6); background: rgb(4 24 12 / 0.78); color: #c8ffd8; }
-:where(.universe-hud) .universe-threat { color: var(--hot); }
-:where(.universe-hud) .universe-threat[data-on] { animation: universe-threat 0.9s ease-in-out infinite; }
+/* (the incoming missile's pulse: the one mark that does) */
 @keyframes universe-threat { 50% { opacity: 0.45; } }
 /* an ally off the screen: a green arrow at the edge, their callsign by it
    (as typed: no capitals forced on it) */
@@ -406,7 +411,6 @@
   /* (the sight's states are cuts: no draw-in, no ticks going out) */
   .universe-hud .universe-reticle[data-on] .sight :is(.sight-ring, .sight-dot, .sight-now, .sight-hit, .sight-crit, .sight-kill) { animation: none; transition: none; }
   .universe-hud > span.universe-lock[data-on] { animation: none; }
-  :where(.universe-hud) .universe-threat[data-on] { animation: none; }
   :where(.universe-hud) .universe-incoming[data-on] { animation: none; }
   .universe-hud > span { transition: none; }
 }
