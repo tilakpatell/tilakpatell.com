@@ -49,10 +49,12 @@ const CACHE = join(ROOT, 'node_modules', '.cache', 'tatooine-moseisley');
 
 // which of the level's meshes are the town's buildings
 export const TOWN = /^(moseisley_(house|dome|tower|dockingbay)_|house_0|wall_01_|cantina_01_(exterior|dome)|bazaar_dome_01$|auctionhouse_01$|junkyardhouse_01|dockingbay_01$|dockingbay_01_floor)/;
-// the scan a material's plaster layer is baked from, by its shader
-export function scanFor(shader = '', name = '') {
+// the scan a material's lost layer is baked from: plaster into the buildings'
+// presets; painted metal only into a door or shutter that came with no maps
+// at all (a prop preset with its own maps keeps them: wood stays wood)
+export function scanFor(shader = '', name = '', hasMaps = false) {
   if (/BuildingPreset|Plaster|MosEisleyBase|LarsHomesteadCircle(Floor)?_01$/i.test(shader)) return { scan: 'adobe', strength: 0.9 };
-  if (/Door|Shutter|Metal|Props/i.test(shader + name)) return { scan: 'paintedmetal', strength: 0.6 };
+  if (!hasMaps && /Door|Shutter/i.test(shader + name)) return { scan: 'paintedmetal', strength: 0.6 };
   return null;
 }
 // the colour and normal master a material names (its extras' texture slots)
@@ -142,8 +144,8 @@ async function scan(name) {
 async function bakeMaterial(doc, mat, source, size) {
   const { default: sharp } = await import('sharp');
   const extras = source.extras ?? {};
-  const use = scanFor(extras.shader, source.name);
   const { colour, normal } = mastersOf(extras.textures);
+  const use = scanFor(extras.shader, source.name, !!colour);
   const colourBuf = colour ? await master(colour) : null;
   const normalBuf = normal ? await master(normal.replace(/\.png$/, '__normal.png')) : null;
   const tris = [];

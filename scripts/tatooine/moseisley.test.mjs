@@ -10,6 +10,8 @@ describe('Mos Eisley from the bucket', () => {
     expect(scanFor('Levels/MP/Tatooine_01/Objects/_ShaderPresets/SS_MosEisley_BuildingPreset_03').scan).toBe('adobe');
     expect(scanFor('Objects/Props/ObjectSets/Tatooine/LarsHomesteadDoors_01/SS_LarsHomesteadCircle_01_Door_01').scan).toBe('paintedmetal');
     expect(scanFor('Shaders/SS_Glass')).toBe(null);
+    // a prop preset with its own maps keeps them, whatever it is called
+    expect(scanFor('Shaders/Presets/SS_PropsMetallicPreset_1UV_TextureArray_01', 'M_Door_Wood', true)).toBe(null);
   });
   it('finds a material’s colour and normal masters by the game’s slot names', () => {
     expect(mastersOf({ ColorSmoothness: 'a_c.png', Normal: 'a_n.png' })).toEqual({ colour: 'a_c.png', normal: 'a_n.png' });
