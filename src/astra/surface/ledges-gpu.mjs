@@ -1,8 +1,8 @@
-// Manual check, not in npm test (needs Chromium): node src/astra/tests/ledges-gpu.mjs
+// Manual check, not in npm test (needs Chromium): node src/astra/surface/ledges-gpu.mjs
 // The shader's lgLedges against the CPU's ledges.js on a face of beds 4 m apart (a soft bed of 2.5 m under a
 // hard one of 1.5 m), at random strata heights, views and suns: the relief's shadow, its sky and the eye's
 // ray's depth into it. Fails (exit 1) over 0.03 of a share or 2 cm of depth.
-const S = new URL('../surface/', import.meta.url).href;
+const S = new URL('./', import.meta.url).href;
 const { ledgesGLSL, frameOf, pomHit, sunShare, skyShare } = await import(S + 'ledges.js');
 const { chromium } = await import('playwright-core');
 
