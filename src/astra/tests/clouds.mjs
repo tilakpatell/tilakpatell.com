@@ -30,8 +30,9 @@ test('The clouds elevation is off unless asked for, and then moves the march out
     assert.ok(units(main)<=16&&units(main)===units(air),'no sampler unit is added')
     const added=names(airGLSL).filter(n=>!names(airOnly).includes(n))
     assert.equal(units(airGLSL),units(airOnly))
-    // the frame's count, the sun taps, what falls (precip.js) and the ground's fog (fog.js): no texture among them
-    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps','uFog','uPrecip'])
+    // the frame's count, the sun taps, what falls (precip.js), the ground's fog (fog.js) and its
+    // crystals in deep cold (halo.js): no texture among them
+    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps','uFog','uFogIce','uPrecip'])
   }finally{setElevations([])}
 })
 
@@ -89,4 +90,21 @@ test('A marched pixel\'s jitter shares no part of a step with its row, and cover
   }finally{setElevations([])}
   // the film's last step: half an eight-bit level of noise either way
   assert.ok(cloudFrags.final.includes('+grain/255.'))
+})
+
+test('Under the cloud the sun reaches the air through it: shafts in its gaps, a shaded haze under a deck',async()=>{
+  try{
+    setElevations(['air','clouds'])
+    const {airGLSL}=await import('../air.js?shafts')
+    // one function for the cloud along the sun, read once a sample and shared with the fog
+    assert.ok(airGLSL.includes('float airCloudOver(vec3 p,float h,float mu,float footprint,vec3 sunDir,float H)'))
+    assert.ok(airGLSL.includes('vec3 shafted=cloudOver<0.?direct:direct*exp(-cloudOver);'))
+    assert.ok(airGLSL.includes('vec3 source=spectral*(shafted*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));'))
+    assert.ok(airGLSL.includes('float cloud=cloudOver>=0.?cloudOver:airCloudOver(p,h,mu,footprint,sunDir,H);'))
+    // only under the cloud's tops, only in the body of the march, never in the clear-air fallback
+    assert.ok(airGLSL.includes('if(uCloud>0.&&!airClear&&h<.5&&i>=nFront&&i<nFront+nBody) cloudOver=airCloudOver('))
+    setElevations(['air'])
+    const {airGLSL:air}=await import('../air.js?shafts-air-only')
+    assert.ok(!air.includes('airCloudOver')&&air.includes('vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));'),'without clouds the air is as it was')
+  }finally{setElevations([])}
 })

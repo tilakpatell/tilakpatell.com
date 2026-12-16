@@ -1,0 +1,12 @@
+# Thalmere, an ocean world of the site's own, its harbour laid out by hand
+
+**Thalmere, an ocean world of the site's own, its harbour laid out by hand, off** (2026-12-16, `claude/atlas-thalmere-harbour`, the lane "Atlas worlds, originals"; [the decision](../../../decisions/2026-12-16-a-world-new-to-the-site-carries-its-own-half-in-its-row.md)). The second world new to the site, after Kelvane, of the atlas's ocean kind: a sea round the whole planet, low islands, temperate, its people's town standing in the water.
+
+- **Base, by hand:** `u1:mw:10189:2`, a temperate ocean world of a G star with two moons: 6,806 km in radius at 284 K and 1.82 bar, 78 % sea. Thalmere's own: 6,800 km, cloud 0.45, haze 0.12.
+- **Spot, measured:** open water at 12° N 98° W, no land within 2.5 km and islands up to 124 m high on half the horizon at 7.5 km (`node scripts/named-astra-spot.mjs --base u1:mw:10189:2 --r 6800 --sea --view 2.5`). The row is `afloat`: Astra's sea is its datum, so each place stands at the waterline, exactly where it is written.
+- **The Sailhalls, a harbour town laid out by hand** (`named/thalmere.js`'s `HARBOUR`): four halls roofed with upturned hulls in verdigris copper scales in its middle; nine fish-houses on stilts along its north waterfront and its south side; five houses on piles round its edge; twelve skiffs moored off the jetties; six rafts out on the harvest grounds. Thirty-six things, every one inside 170 m and none within half their sizes of another; each sunk to its waterline by `lift`.
+- **Beside it:** the Tide Beacon, and the Stacks (real sea stacks scanned in Donegal).
+- **Models:** the halls and the beacon made for it with Meshy (70 credits, before this pull request); the stacks, the fish-houses, the houses on piles, the skiffs and the rafts are credited Sketchfab models, CC BY 4.0: [the assets page](../../../assets/own-worlds.md). The account's Meshy balance was 5 credits when the town was laid out, so nothing new was made.
+- **Held by** `named/thalmere.test.js` through `fixtures/ownWorld.js`: the base's kind, climate, star and moons, the radius, the spot and every place over open water exactly where written, each part at its waterline, the town's five kinds and thirty-six standing, each inside the place and none in another, each model's files and credit.
+
+What it still lacks is in [the lane's left entry](../../left/universe/thalmere-what-it-still-lacks.md).

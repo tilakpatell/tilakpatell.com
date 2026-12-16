@@ -841,6 +841,44 @@ vec3 csMirror(vec3 p, vec3 r, float reach) {
 }
 
 // ---- a ray from the eye through the city: what it meets, lit, through the air. dist: how far, or -1 for the sky.
+// ---- what the walk met (ctHit), lit, before the air: a building's wall or roof, its plant, a block's
+// solid, a bridge, a megatower. Astra's march calls this and puts its own air over it.
+vec3 csBuilt(vec3 eye, vec3 d, float t, vec3 n, vec4 lot, vec4 rect, vec2 span, float kind, int k) {
+  vec3 p = eye + d * t, v = -d;
+  vec3 sun = csSunLight(), skyUp = csSkyUp();
+  CsMat mt;
+  bool wall = abs(n.z) < .5;
+  if (kind > .5 && kind < 2.5) mt = csSolid(p, n, kind, k, t, d);
+  else if (kind > 3.5 && wall) mt = csTowerWall(p, d, n, lot, rect, t);
+  else if (kind > 3.5) mt = csTowerTop(p, n, rect, t, d);
+  else if (kind > 2.5) mt = csPlant(p, n, lot, rect, span, k, t, d);
+  else if (!wall) mt = csRoof(p, n, lot, rect, k, t, d);
+  else mt = csFacade(p, d, n, lot, rect, k, t);
+  // The sun's shadow: a second walk toward it.
+  float nl = dot(mt.n, uCsSun), s = 0.;
+  if (nl > 0. && uCsSun.z > 0. && mt.sun > .001) { vec3 q = p + n * .08; int keepK = ctDistrict; s = ctHit(q, uCsSun, 2500.) >= 0. ? 0. : 1.; ctDistrict = keepK; }
+  // What the point sees round it: sky, street and the facing wall, by the canyon's height.
+  float H = CS_MEDIAN[int(uCtLook[k].w)] * uCsRise * 1.15, W = uCtGrid[k].z;
+  // A megatower stands alone in its basin: its walls see the sky over the city's roofs.
+  if (kind > 3.5) { H = CS_MEDIAN[int(uCtLook[k].w)] * uCsRise; W = 1000.; }
+  vec3 env = wall ? csWallView(p.z, H, W) : vec3(1., 0., 0.);
+  if (kind > .5 && kind < 2.5) { float sky = uCtGrid[k].z / length(vec2(uCtGrid[k].z, 2. * max(-p.z, 0.) + H)); env = vec3(sky, .5 - .5 * sky, .5 - .5 * sky); }
+  // The street's light and the facing wall's, as each is lit at this hour.
+  float street = clamp(1. - H / max(W * tan(asin(clamp(uCsSun.z, 0., 1.))) + 1e-3, 1e-3), 0., 1.);
+  vec3 streetL = vec3(.16, .155, .15) * mix(1., .55, uCsLit.z) * (sun * max(uCsSun.z, 0.) * (.25 + .5 * street) + skyUp * .5);
+  vec3 wallL = vec3(.36, .34, .31) * (sun * max(uCsSun.z, 0.) * .35 + skyUp * .45) + vec3(1., .82, .6) * csLitShare(k) * .00014;
+  // At night the street's lamps and the shops light the walls from below.
+  float lampsOn = 1. - smoothstep(-.05, .12, uCsSun.z);
+  streetL += csLampColour(k) * 2.e-5 * lampsOn * mix(1., 2.2, uCsLit.z);
+  vec3 r = reflect(d, mt.n), refl = vec3(0.);
+  bool wantMirror = mt.glass > .02 || (mt.rough < .2 && !wall);
+  if (wantMirror) refl = csMirror(p + mt.n * .1, r, 3000.);
+  else refl = r.z > 0. ? csSky(r) * mix(.4, 1., env.x) : streetL;
+  // Aviation lights: red at a mast's head after dark, slowly blinking.
+  if (kind > 2.5 && span.y - span.x > 12. && p.z > span.y - 1.2) mt.emit += vec3(1., .05, .02) * .4 * lampsOn * step(.5, fract(uCsLit.w * .5 + lot.x * 7.));
+return csLight(mt, p, v, s, env, skyUp, streetL, wallL, refl);
+}
+
 vec3 csShade(vec3 eye, vec3 d, out float dist) {
   ctLanes = vec2(0.);
   float t = ctHit(eye, d, 14000.);
@@ -851,38 +889,8 @@ vec3 csShade(vec3 eye, vec3 d, out float dist) {
   vec3 sun = csSunLight(), skyUp = csSkyUp();
   bool built = t >= 0. && (tg < 0. || t < tg);
   if (built) {
-    dist = t; vec3 p = eye + d * t, v = -d;
-    CsMat mt;
-    bool wall = abs(n.z) < .5;
-    if (kind > .5 && kind < 2.5) mt = csSolid(p, n, kind, k, t, d);
-    else if (kind > 3.5 && wall) mt = csTowerWall(p, d, n, lot, rect, t);
-    else if (kind > 3.5) mt = csTowerTop(p, n, rect, t, d);
-    else if (kind > 2.5) mt = csPlant(p, n, lot, rect, span, k, t, d);
-    else if (!wall) mt = csRoof(p, n, lot, rect, k, t, d);
-    else mt = csFacade(p, d, n, lot, rect, k, t);
-    // The sun's shadow: a second walk toward it.
-    float nl = dot(mt.n, uCsSun), s = 0.;
-    if (nl > 0. && uCsSun.z > 0. && mt.sun > .001) { vec3 q = p + n * .08; int keepK = ctDistrict; s = ctHit(q, uCsSun, 2500.) >= 0. ? 0. : 1.; ctDistrict = keepK; }
-    // What the point sees round it: sky, street and the facing wall, by the canyon's height.
-    float H = CS_MEDIAN[int(uCtLook[k].w)] * uCsRise * 1.15, W = uCtGrid[k].z;
-    // A megatower stands alone in its basin: its walls see the sky over the city's roofs.
-    if (kind > 3.5) { H = CS_MEDIAN[int(uCtLook[k].w)] * uCsRise; W = 1000.; }
-    vec3 env = wall ? csWallView(p.z, H, W) : vec3(1., 0., 0.);
-    if (kind > .5 && kind < 2.5) { float sky = uCtGrid[k].z / length(vec2(uCtGrid[k].z, 2. * max(-p.z, 0.) + H)); env = vec3(sky, .5 - .5 * sky, .5 - .5 * sky); }
-    // The street's light and the facing wall's, as each is lit at this hour.
-    float street = clamp(1. - H / max(W * tan(asin(clamp(uCsSun.z, 0., 1.))) + 1e-3, 1e-3), 0., 1.);
-    vec3 streetL = vec3(.16, .155, .15) * mix(1., .55, uCsLit.z) * (sun * max(uCsSun.z, 0.) * (.25 + .5 * street) + skyUp * .5);
-    vec3 wallL = vec3(.36, .34, .31) * (sun * max(uCsSun.z, 0.) * .35 + skyUp * .45) + vec3(1., .82, .6) * csLitShare(k) * .00014;
-    // At night the street's lamps and the shops light the walls from below.
-    float lampsOn = 1. - smoothstep(-.05, .12, uCsSun.z);
-    streetL += csLampColour(k) * 2.e-5 * lampsOn * mix(1., 2.2, uCsLit.z);
-    vec3 r = reflect(d, mt.n), refl = vec3(0.);
-    bool wantMirror = mt.glass > .02 || (mt.rough < .2 && !wall);
-    if (wantMirror) refl = csMirror(p + mt.n * .1, r, 3000.);
-    else refl = r.z > 0. ? csSky(r) * mix(.4, 1., env.x) : streetL;
-    // Aviation lights: red at a mast's head after dark, slowly blinking.
-    if (kind > 2.5 && span.y - span.x > 12. && p.z > span.y - 1.2) mt.emit += vec3(1., .05, .02) * .4 * lampsOn * step(.5, fract(uCsLit.w * .5 + lot.x * 7.));
-    col = csLight(mt, p, v, s, env, skyUp, streetL, wallL, refl);
+    dist = t;
+    col = csBuilt(eye, d, t, n, lot, rect, span, kind, k);
     col = csAir(col, eye, d, t);
   } else if (tg > 0.) {
     dist = tg; vec3 p = eye + d * tg;

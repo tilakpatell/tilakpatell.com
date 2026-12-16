@@ -28,6 +28,14 @@ Six living forms from a 5.5 m sapling to a 22.2 m forest tree and a 15.4 m open-
 
 Astra's form 0, the same species. Six living forms from a 4.1 m juvenile to a 14.9 m old boreal tree and a 9.6 m open-grown one, a 9.2 m dead tree and a saw-cut stump; 44 MB in all (maps 14 MB at 4,096 and 2,048 px, from sources up to 8,192). The true mature range is 9 to 20 m. The cut face has no colour map in the source: its colour is its factor (`colour` in `index.json`) under its normal map.
 
+## A world's own herbs
+
+A world's row may name ground herbs on Astra's world object: `cover: { herbs: [{ species, per100m2, where: { dry, slope } }] }`. `src/astra/sourced.js`'s `HERBS` lists the species packed for it. `grove.js` loads a species' living forms (`herbForm`: all but snags and stumps) the first time a world names it. It plants one a cell of the side its density asks (`herbSpacing`: 0.15 a hundred square metres is one every 25.8 m), nearest first, out to 95 m (60 m under Mid), below 120 m of altitude. A herb stands only where the region's dryness and the ground's slope over a metre are inside its row's ranges (`herbAt`). Each takes a form at random, the level its distance asks, a random turn and size (0.8 to 1.2), sunk 4 cm. Held by `src/astra/tests/sourced.mjs`.
+
+## Beaked yucca
+
+Three forms of *Yucca rostrata* for Gazorpazorp (asked by the Rick and Morty worlds lane): two rosettes on the ground with their flowering stalks (1.22 and 1.75 m) and a young rosette without one (1.03 m), 84,000, 112,000 and 23,000 triangles near; solid leaves, not cutouts; 5.2 MB in all, maps 0.8 MB.
+
 ## Credits
 
 | what | files | source | author | licence |
@@ -48,6 +56,9 @@ Astra's form 0, the same species. Six living forms from a 4.1 m juvenile to a 14
 | Black spruce (*Picea mariana*), old open-grown tree | `public/astra/plants/black-spruce/open-5.*.glb` | [Realistic HD Black spruce (5/38)](https://sketchfab.com/3d-models/8ebbff34d0be40498308eeca5b6ddb2f) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Black spruce (*Picea mariana*), standing dead mature tree | `public/astra/plants/black-spruce/snag.*.glb` | [Realistic HD Black spruce (34/38)](https://sketchfab.com/3d-models/005a861735254a8fb416c7deb58a3198) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Black spruce (*Picea mariana*), broken trunk base | `public/astra/plants/black-spruce/stump.*.glb` | [Realistic HD Black spruce (37/38)](https://sketchfab.com/3d-models/8422cbfa49cd4e258ab93f072cd1b9d5) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Beaked yucca (*Yucca rostrata*), rosette on the ground with its flowering stalk | `public/astra/plants/yucca-rostrata/rosette-flower-1.*.glb` | [Realistic HD Beaked yucca (1/30)](https://sketchfab.com/3d-models/4007b8fe229d4cc3aeabbf73e564422d) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Beaked yucca (*Yucca rostrata*), rosette on the ground with its flowering stalk | `public/astra/plants/yucca-rostrata/rosette-flower-2.*.glb` | [Realistic HD Beaked yucca (2/30)](https://sketchfab.com/3d-models/cb44128002a145898036dc48c1feba3a) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Beaked yucca (*Yucca rostrata*), young rosette, no flower | `public/astra/plants/yucca-rostrata/rosette.*.glb` | [Realistic HD Beaked yucca (22/30)](https://sketchfab.com/3d-models/1a0da8faf2c54e65a1d8eb39151b914e) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## Their use
 
