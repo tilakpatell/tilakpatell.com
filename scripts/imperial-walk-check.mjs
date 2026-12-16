@@ -236,7 +236,8 @@ try {
   await visit('corridor');
   if (args['skip-lift']) throw Object.assign(new Error('skip'), { skip: true });
   // the lift: down the passage, into the car by its aft door, a deck chosen at the wall panel, the
-  // ride, and out onto the flight deck
+  // ride, out into the flight deck's passage (the owner's passage placed whole again) and through
+  // the hangar's aft airlock onto the flight deck
   await page.waitForFunction(() => window.__imperialTour.built().includes('lift'), null, { timeout: wait, polling: 250 }).catch(() => fails.push('the car was not built while the walker stood in the passage'));
   await walkThrough('corridor', 'lift', [0.2, 17.1], Math.PI, 5.5);
   const ride = await hook(async (limit) => {
@@ -261,7 +262,7 @@ try {
       const stamp = performance.now();
       const slow = stamp - lastFrame > 200;
       lastFrame = stamp;
-      if (slow && t.car.share() < 0.985) t.car.step(0.4, t.built().includes('hangar'));
+      if (slow && t.car.share() < 0.985) t.car.step(0.4, t.built().includes('flightway'));
       top = Math.max(top, Math.hypot(...t.car.velocity()));
       rode += Math.hypot(...t.where().at.map((v, i) => v - last[i]));
       last = t.where().at;
@@ -283,10 +284,15 @@ try {
   if (!/flight deck/i.test(ride.prompt ?? '')) fails.push(`the panel’s flight row gave no prompt to ride there: ${ride.prompt}`);
   if (ride.phase !== 'docked' || ride.deck !== 'flight') fails.push(`the car did not reach the flight deck in 240 s: ${ride.phase} for ${ride.deck}`);
   if (ride.loading) fails.push(`a loading notice showed for ${ride.loading} frames of the ride`);
-  if (!ride.built.includes('hangar')) fails.push(`the hangar was not built by the time the car reached its deck: ${ride.built}`);
+  if (!ride.built.includes('flightway')) fails.push(`the flight deck's passage was not built by the time the car reached its deck: ${ride.built}`);
   if (ride.built.includes('bridge')) fails.push(`the bridge still stood built on the flight deck: ${ride.built}`);
-  await walkThrough('lift', 'hangar', [0.2, -0.7], 0, 5.5);
-  await walkThrough('hangar', 'lift', [0.2, 30.6], Math.PI, 5.5);
+  await walkThrough('lift', 'flightway', [0.2, -0.7], 0, 5.5);
+  // (the passage's 36.5 m are walked on a real chip; in software the check stands at its forward door)
+  await doorOpen('airlock-open-from-the-flight-deck-passage', [0.3, -16.3], 0, 'hangar-aft');
+  await walkThrough('flightway', 'hangar', [0.3, -17.1], 0, 5.5);
+  await doorOpen('airlock-open-from-the-hangar', [0.3, 29.4], Math.PI, 'hangar-aft');
+  await walkThrough('hangar', 'flightway', [0.2, 30.6], Math.PI, 5.5);
+  await walkThrough('flightway', 'lift', [0.2, 17.1], Math.PI, 5.5);
   // up to flight control by the panel's third row: the car's shortest ride, and out by its hatch
   const up = await hook(async (limit) => {
     const t = window.__imperialTour;
