@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createSpeedFeel } from '../flight/speedFeel';
-import { createSpeedFx, hazeFrom, rushFrom, vanishAt } from './speedFx';
+import { createSpeedFx, hazeFrom, rushFrom, shipDisc, vanishAt } from './speedFx';
 
 const DRIVE = { cruise: 3.3, boost: 12, top: 900 };
 
@@ -84,9 +84,9 @@ describe('the rush out from the ship', () => {
   it('goes out from the pilot’s seat at 0.8 of it, else from the ship where the camera draws it', () => {
     const p = post();
     rushFrom(p, 0.5, { seat: [0.4, 0.6] });
-    expect(p.calls[0]).toEqual([0.4, 0.4, 0.6, 0.4, 0.6]);
+    expect(p.calls[0]).toEqual([0.4, 0.4, 0.6, 0.4, 0.6, 0]);
     rushFrom(p, 0.5, { seat: true });
-    expect(p.calls.pop()).toEqual([0.4, 0.5, 0.5, 0.5, 0.5]);
+    expect(p.calls.pop()).toEqual([0.4, 0.5, 0.5, 0.5, 0.5, 0]);
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
     camera.updateMatrixWorld();
     const ship = new THREE.Object3D();
@@ -96,7 +96,7 @@ describe('the rush out from the ship', () => {
     expect(p.calls[1][0]).toBe(0.5);
     expect(p.calls[1][1]).toBeCloseTo(0.5, 6);
     expect(p.calls[1][2]).toBeCloseTo(0.5, 6);
-    expect(p.calls[1].slice(3)).toEqual(p.calls[1].slice(1, 3));
+    expect(p.calls[1].slice(3, 5)).toEqual(p.calls[1].slice(1, 3));
   });
   it('pours back toward where the flight heads, given its heading in the camera’s space', () => {
     const p = post();
@@ -105,8 +105,31 @@ describe('the rush out from the ship', () => {
     const heading = new THREE.Vector3(0, 0.2, -1).normalize();
     rushFrom(p, 0.5, { seat: true, camera, heading });
     expect(p.calls[0].slice(0, 3)).toEqual([0.4, 0.5, 0.5]);
-    expect(p.calls[0].slice(3)).toEqual(vanishAt(heading.toArray(), camera));
+    expect(p.calls[0].slice(3, 5)).toEqual(vanishAt(heading.toArray(), camera));
     expect(p.calls[0][4]).toBeGreaterThan(0.5);
+  });
+  it('holds the ship’s own disc still: its bounding sphere’s radius on the canvas, none from the seat', () => {
+    const p = post();
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.updateMatrixWorld();
+    const ship = new THREE.Group();
+    ship.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4)));
+    ship.position.set(0, 0, -10);
+    ship.updateMatrixWorld(true);
+    rushFrom(p, 0.5, { ship, camera });
+    // (half the box's diagonal, 2.29, at 10 off, through a 50° lens: as a share of the height)
+    const want = (Math.hypot(2, 1, 4) / 2) / (10 * 2 * Math.tan((25 * Math.PI) / 180));
+    expect(p.calls[0][5]).toBeCloseTo(want, 6);
+    expect(shipDisc(ship, camera)).toBeCloseTo(want, 6);
+    // twice as far, half as big; and none behind the camera
+    ship.position.z = -20;
+    ship.updateMatrixWorld(true);
+    expect(shipDisc(ship, camera)).toBeCloseTo(want / 2, 6);
+    ship.position.z = 5;
+    ship.updateMatrixWorld(true);
+    expect(shipDisc(ship, camera)).toBe(0);
+    rushFrom(p, 0.5, { seat: true, ship, camera });
+    expect(p.calls.pop()[5]).toBe(0);
   });
   it('is none at rest, or with nowhere to go out from', () => {
     const p = post();
@@ -118,7 +141,7 @@ describe('the rush out from the ship', () => {
     const p = post();
     rushFrom(p, 0, { seat: true, least: 0.3 });
     rushFrom(p, 0.5, { seat: true, least: 0.3 });
-    expect(p.calls).toEqual([[0.3, 0.5, 0.5, 0.5, 0.5], [0.4, 0.5, 0.5, 0.5, 0.5]]);
+    expect(p.calls).toEqual([[0.3, 0.5, 0.5, 0.5, 0.5, 0], [0.4, 0.5, 0.5, 0.5, 0.5, 0]]);
   });
 });
 
