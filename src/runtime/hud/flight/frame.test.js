@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createFrame, fillFlight } from './frame.js';
+import { PARTS } from '../../../lib/combat/flight/shipDamage.js';
+import { LAMP, LAMPS, createFrame, fillFlight, lampOf } from './frame.js';
 
 const project = (x, y, z, out) => ((out.x = x), (out.y = y), (out.z = z), out);
 const P = (x, y, z) => ({ x, y, z });
@@ -193,5 +194,16 @@ describe('where a hit came from', () => {
     expect(fill({ hitSide: null }).arc.on).toBe(false);
     expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, ship: null }).arc.on).toBe(false);
     expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, on: false }).arc.on).toBe(false);
+  });
+});
+
+describe('the system lamps', () => {
+  it('names the four systems the rules damage, in the row’s order', () => {
+    expect(LAMPS.map(([part]) => part)).toEqual(PARTS);
+    expect(createFrame().damage).toBe(null);
+  });
+  it('is amber under 0.6 and red under 0.25', () => {
+    expect(LAMP).toEqual({ amber: 0.6, red: 0.25 });
+    expect([1, 0.6, 0.599, 0.25, 0.249, 0].map(lampOf)).toEqual([0, 0, 1, 1, 2, 2]);
   });
 });

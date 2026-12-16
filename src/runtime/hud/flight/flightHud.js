@@ -33,6 +33,7 @@ import { speedShown, speedText } from './speedShown.js';
 import { createPresence } from '../presence.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
+import { LAMPS, lampOf } from './frame.js';
 
 // how fast the pip's halves follow the lead's worth, a second: they breathe, never flick (the design's §3.4)
 export const PIP_RATE = 6;
@@ -93,6 +94,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       speed: p('.fc-speed'),
       speedN: p('.fc-speed-n'),
       kills: p('.fc-kills-n'),
+      lamps: p('.fc-lamps'),
+      lamp: map ? [...map.querySelectorAll('.fc-lamp')].map(box) : [],
+      lampsWord: p('.fc-lamps-word'),
       target: p('.fc-target'),
       tName: p('.fc-target-name'),
       tDist: p('.fc-target-dist'),
@@ -168,6 +172,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   const str = (el, k) => (el.textContent = String(k));
   // (k: the speed's tenths, or below nothing the speed set's, -1 - k, while the touch stick moves it)
   const spd = (el, k) => (el.textContent = speedText(k));
+  // (k: a system's place in LAMPS × 1000 and its share in hundredths: its word and what it has left)
+  const lampWord = (el, k) => (el.textContent = k < 0 ? '' : `${LAMPS[Math.floor(k / 1000)][1]} ${k % 1000}%`);
   const bounty = (el, k) => (el.textContent = k ? priced(k) : ''); // (in the ship's money: lib/money.js)
   const fiftieths = (el, k) => el.style.setProperty('--v', String(k / 50));
   const setMark = (el, k) => el.style.setProperty('--set', String(k / 50));
@@ -360,6 +366,27 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         put(e.speedN, 'spn', n, spd);
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
+      // the four systems' lamps: each by what it has left, the row out only while one is hurt, the worst one's word
+      // beside it while that one is amber or worse (whole numbers compared: no string made on a frame that changes none)
+      const dm = f.damage;
+      if (dm && e.lamps) {
+        let hurt = false;
+        let worst = -1;
+        let least = 1;
+        for (let i = 0; i < e.lamp.length && i < LAMPS.length; i++) {
+          const h = dm[LAMPS[i][0]];
+          const level = lampOf(h);
+          flag(e.lamp[i], 'data-amber', level === 1);
+          flag(e.lamp[i], 'data-red', level === 2);
+          if (h < 1) hurt = true;
+          if (level > 0 && h < least) {
+            least = h;
+            worst = i;
+          }
+        }
+        flag(e.lamps, 'data-on', hurt);
+        put(e.lampsWord, 'word', worst < 0 ? -1 : worst * 1000 + Math.max(0, Math.round(least * 100)), lampWord);
+      }
       const t = f.target;
       flag(e.target, 'data-on', Boolean(t));
       if (t) {
