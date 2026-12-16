@@ -38,6 +38,7 @@ import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
 import {fogUniform} from './fog.js'
+import {planesOf} from './depthplanes.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -112,6 +113,8 @@ export async function renderer(canvas,host={}){
  if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)])}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
+ // A host's depth planes (v.depth, m), which the ground writes its depth between; none given, its own (depthplanes.js).
+ if(elevated('host-depth'))u.uDepthPlanes=uniform(new T.Vector2())
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
  u.uInv.value=new T.Matrix3()
  u.uContours.value=new Float32Array([3.1,1,7.4,.46,16.2,.23,41.9,.121,116,.065,234,.031,562,.014])
@@ -382,6 +385,7 @@ export async function renderer(canvas,host={}){
  const marshBasis=v.marsh?marshFrame(v.marsh.type):null
  let vars={uRelief:o===earth?grids.regional:texture('relief'),...field,...dustUniforms(v),...ventVars,uMarshX:marshBasis?new T.Vector4(...marshBasis.across,v.marsh.x):new T.Vector4(),uMarshY:marshBasis?new T.Vector4(...marshBasis.along,v.marsh.y):new T.Vector4(),uBackwater:new T.Vector2(v.marsh?.weight||0,reflected?v.marsh.weight*(1.-clamp((v.clearance*o.r-.065)/.075,0,1)):0),uSeaDetail:texture(molten?'meltgrain':'seadetail'),uHotEdge:patch?.hotEdge||new V(9999,0,0),...v.waveFields,...tracksUniforms(v),...giantUniforms(v),uIceZone:new T.Vector4(climate?.biomeId==='glacier'?weight:0,climate?.temp??-90,climate?.annual??50,(climate?.biomeId==='tundra'||climate?.biomeId==='taiga')?weight:0),uCirrus:new T.Vector4(o.world?.haze??(o.map==='mars'?.51:.15),o.world?.jet||1,+!!o.world?.stellarLock,+(o.map==='mars'||o.k===2&&o.eq<485&&o.air>0)),uPatchOrigin:new T.Vector3(patch?.u||0,patch?.v||0,patch?.fade||0),uSoak:new T.Vector2(Math.max(sat,damp),v.event?.kind==='mudslide'?sat:0),uUnderfoot:new T.Vector2(eye.length()-1-v.clearance,+(v.clearance*o.r<1&&inlandWater(v)?.edge<0)),uTalusTaps:3,uEruption:vent?new T.Vector4(vent.age,vent.strength,vent.row,vent.col):new T.Vector4(0,0,0,0),uHabitat:habitat,uHerbs:weight*({grassland:.94,savanna:.47,temperate:.75,wetland:.89,tundra:.51}[id]||0),uSoil:coverOn?0:soil,uFlash:v.flash,uDesert:(climate?.desert||0)*weight,uStress:v.geology?.activity||0,uRegion:region,uWeather:weatherInfo,uBasinCount:o.k===1&&!o.map?6:0,...drainage(o),...plateUniforms(o),...reliefUniforms(v),...groveVars,...companions(v,v.dayNumber),uForest:v.forest,uForestFloor:texture(soil&&!coverOn?'forestfloor':'strata'),uForestNormal:texture(soil&&!coverOn?'forestnormal':'stratanormal'),...(layers?coverVars(quality,o):{}),uHole:o.hole||0,uLocalSlope:patch?.slope||new V(),uRidgeTaps:quality>.6?8:4,uNormalTaps:quality<.44?4:8,uContactTaps:quality>.6?14:9,uShadowTaps:quality>.93?5:quality>.48?3:2,uTide:v.tide||0,uTideAxis:v.water?.axis||new V(),uNight:reflected||texture(o===earth||o.i===9?"earth_nightmap":"earth"),uParentMap:texture(o===earth?"moon":o.parent?solar[o.parent]?.map||"earth":"earth"),uClimate:o.eq||o.temp||0,uSky:target.texture,uView:view,uMap:texture(o.qso?'stars_milky_way':map),uEye:eye,uLight:L,uSource:(close||o.star?s:light).clone().normalize().applyMatrix3(local),uTint:tint,uEarth:+(o===earth),uRadius:o.r,uMapped:+!!o.map,uKind:o.k??-1,uSeed:o.seed,uColor:new T.Color(o.tint||0xe2ad7a),uAir:o.air||0,uCloud:v.clouds?(o.cloud||0):0,uRay:o.ray||[0,0,0],uTime:time,uTerrainLo:new V(eye.x-Math.fround(eye.x),eye.y-Math.fround(eye.y),eye.z-Math.fround(eye.z)),uClearance:v.clearance,o,uQuality:quality,uExposure:exposure,uScale:scale,uShift:shift,uRings:+(o.i===6||o.rings===true),uSunSize:close&&o!==sun?Math.min(.23,sun.r/pos.length()):o.star?(Math.min(.3,o.star.r/s.length())):0,uDraw:+(!o.gal&&d<2400),uPx:2*scale.y/H,uPixel:Math.max(.74,sh/1220),uPower:v.starPower,uFade:field.uFade}
  if(elevated('lava')&&molten)Object.assign(vars,lavaUniforms(v))
+ if(u.uDepthPlanes)u.uDepthPlanes.value.fromArray(planesOf(v,0,0))
  if(airAtlas)Object.assign(vars,airAtlas.uniforms(v,vars))
  // Elevation 'drainage': the world's river network in the uDEM unit, which
  // only Earth's grid reads.

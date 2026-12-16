@@ -2,6 +2,7 @@ import * as T from 'three'
 import {surfaceLight} from './photometry.js'
 import {terrainHeight} from './terrain.js'
 import {volcanoCenterline,volcanoPoint,vcRift,vcShore,vcDrain} from './volcano.js'
+import {planesOf} from './depthplanes.js'
 
 // A reduced Lagrangian model inspired by Lastic et al., 2022 and
 // Pretorius et al., 2024. Sky and terrain share a body-fixed reference
@@ -508,7 +509,7 @@ function create(){
   u.scale.value.copy(v.scale);u.shift.value=v.shift||0;u.age.value=t;u.inverse.value=1/s
   u.day.value=day;u.exposure.value=v.exposure||1
   const clip=u.clip.value
-  clip.set(v.clearance*o.r>.45?.002:.000065,125)
+  clip.fromArray(planesOf(v,v.clearance*o.r>.45?2:.065,125000)).multiplyScalar(.001)
   u.lightning.value=reduced||!site.discharges.length?0:air*.16*(graph(t-9.64,.092)+graph(t-16.15,.103)+graph(t-23.08,.089))
   const column=s*style.column*site.confinement
   const fountain=passive?intensity:intensity*smooth(family===0||family===2?47:34,25,t)

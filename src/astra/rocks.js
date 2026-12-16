@@ -1,6 +1,7 @@
 import {terrainPatch,terrainHeight,inlandWater} from './terrain.js'
 import {surfaceLight} from './photometry.js'
 import {basaltLight,coolingJoint,createLavaGrid} from './basalt.js'
+import {planesOf} from './depthplanes.js'
 
 const tau=Math.PI*2, sat=x=>Math.max(0,Math.min(1,x))
 const fade=x=>{x=sat(x);return x*x*(3-2*x)}
@@ -353,7 +354,7 @@ export function createRocks(T,texture){
   cam.quaternion.setFromRotationMatrix(orient.setFromMatrix3(orientation))
   cam.position.set(0,alt,0)
   cam.fov=Math.atan(v.scale.y)*360/Math.PI
-  cam.near=hot?.065:.045;cam.far=hot?125000:5500
+  ;[cam.near,cam.far]=planesOf(v,hot?.065:.045,hot?125000:5500)
   cam.setViewOffset(v.w,v.h,-v.w*(v.shift||0)*.5,0,v.w,v.h)
   const light=sun.position.copy(v.light).applyMatrix3(world).normalize()
   const wet=v.clouds?c.precipitation||0:0,desert=c.desert||0,frost=c.snow||0
