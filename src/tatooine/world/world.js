@@ -31,7 +31,7 @@ export async function createTatooineWorld({ canvas, view }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 60000)
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300000)
   const ground = groundWorld()
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
