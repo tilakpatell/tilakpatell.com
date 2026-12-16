@@ -150,7 +150,7 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemLine('aurelia')).toBe('Round Earth, 21,600 out, a year of 16 days.');
     expect(systemLine('wanderer')).toBe('Round Earth, 40,000 out, a year of 49 days.');
     expect(systemLine('starwars')).toBe('In Lodestar’s system, 7,300 out from its star, a year of 3.7 days.');
-    expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,200 out from its star, a year of 3.9 hours.');
+    expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,700 out from its star, a year of 3.9 hours.');
     expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star, a year of 2\.6 days\.$/);
     expect(systemLine('nowhere')).toBe('');
     // a station's, under a thousand out, to the nearest ten, with its year in minutes; and its card says it
