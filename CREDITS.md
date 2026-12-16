@@ -28,9 +28,9 @@ Each one is its artist's, used under the Creative Commons licence it's published
 
 | Model | Artist | Licence | On the site |
 | --- | --- | --- | --- |
-| [Big Boulder](https://sketchfab.com/3d-models/d25c7784bc68468d88add544db970e3f) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
 | [Classical musical Instrument - Sitar](https://sketchfab.com/3d-models/classical-musical-instrument-sitar-deef326cddd04784be5d704c4fc44533) | [Amagi_Arts](https://sketchfab.com/natsuboy304) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the sitar by the music planet |
 | [Granite stone grey 02](https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
+| [Granite stone pink 01](https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
 | [Gray Big Rock](https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
 | [High Poly X-Wing Fighter](https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767) | [charles.woods](https://sketchfab.com/charles.woods) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the X-wing you fly, and the galaxy's X-wings |
 | [Millennium Falcon](https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1) | [Johnson Martin](https://sketchfab.com/Johnson-Martin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting |

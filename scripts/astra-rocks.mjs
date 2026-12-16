@@ -33,7 +33,7 @@ export const SETS = {
     stones: [
       { slug: 'big-grey', uid: '70b586d54a1e46ab9398f25369a39df3', title: 'Gray Big Rock' },
       { slug: 'grey-block', uid: '5fc842920aca4d3e86627674ef14e702', title: 'Granite stone grey 02' },
-      { slug: 'boulder', uid: 'd25c7784bc68468d88add544db970e3f', title: 'Big Boulder' },
+      { slug: 'pink-granite', uid: 'd5d3a5a60ddf459783614b9b73c2895a', title: 'Granite stone pink 01' },
       { slug: 'weathered', uid: '506f25b6a2724f8ba67ab26cff66bdf3', title: 'Weathered stone' },
     ],
   },
@@ -81,6 +81,26 @@ async function raw(uid) {
     if (!process.argv.includes('--keep-raw')) rmSync(zip);
   }
   return dir;
+}
+
+/** The share of a stone's height whose upward-facing triangles are its scan's ground, and how upward they face. */
+export const SKIRT = { band: 0.1, up: 0.5 };
+/** Whether a triangle (its three corners' y, its normal's y over its length) is ground brought with the scan. */
+export const isSkirt = (ys, up, foot, height) => Math.max(...ys) < foot + SKIRT.band * height && up > SKIRT.up;
+function skirtless(doc) {
+  const prims = doc.getRoot().listMeshes().flatMap((mesh) => mesh.listPrimitives());
+  let foot = Infinity, top = -Infinity;
+  for (const prim of prims) { const p = prim.getAttribute('POSITION').getArray(); for (let i = 1; i < p.length; i += 3) { foot = Math.min(foot, p[i]); top = Math.max(top, p[i]); } }
+  for (const prim of prims) {
+    const p = prim.getAttribute('POSITION').getArray(), idx = prim.getIndices().getArray(), kept = [];
+    for (let t = 0; t < idx.length; t += 3) {
+      const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]].map((i) => [p[3 * i], p[3 * i + 1], p[3 * i + 2]]);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (!isSkirt([a[1], b[1], c[1]], n[1] / (Math.hypot(...n) || 1), foot, top - foot)) kept.push(idx[t], idx[t + 1], idx[t + 2]);
+    }
+    prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(kept)).setBuffer(doc.getRoot().listBuffers()[0]));
+  }
 }
 
 async function pack(kind) {
@@ -132,6 +152,9 @@ async function pack(kind) {
       for (const node of doc.getRoot().listNodes()) { const mesh = node.getMesh(); if (mesh) { transformMesh(mesh, node.getWorldMatrix()); node.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); } }
       for (const n of doc.getRoot().listNodes()) if (!n.getMesh()) n.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
       await doc.transform(joinPrims(), weld());
+      // a boulder scanned where it lay brings a ring of its ground: the upward faces of its lowest tenth go (the
+      // foot is sunk below the world's ground, so the open edge left is never seen)
+      skirtless(doc);
       // centred, its foot at 0, its widest half-width 1
       const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
       const half = Math.max(max[0] - min[0], max[2] - min[2]) / 2;

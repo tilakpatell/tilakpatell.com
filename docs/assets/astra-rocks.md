@@ -14,7 +14,7 @@ A set is a few stones of one rock. Each stone is three files of geometry alone (
 | `mid` | stones | 3,000 |
 | `far` | pebbles | 480 |
 
-Each stone's maps are its own scan's: colour, normal and roughness (glTF's green channel), WebP at 2,048 and 1,024 px, never enlarged. `index.json` lists each stone's height at that half-width, its triangles a level, its map sizes and its colour's mean in linear light.
+A boulder scanned where it lay brings a ring of its ground: the packer drops the upward-facing triangles of its lowest tenth (`SKIRT`, `isSkirt`), and the open edge left is under the world's ground. A scan whose ground ring is not flat enough for that (3DHDscan's Big Boulder) is not taken. Each stone's maps are its own scan's: colour, normal and roughness (glTF's green channel), WebP at 2,048 and 1,024 px, never enlarged. `index.json` lists each stone's height at that half-width, its triangles a level, its map sizes and its colour's mean in linear light.
 
 ## How the ground draws one
 
@@ -24,7 +24,7 @@ What it costs: the set is 16 MB on disk (maps 15 MB, geometry 1.2 MB). On the GP
 
 ## Grey granite
 
-Four stones by 3DHDscan, each scanned whole: a dark grey boulder (0.85 of its width high), a brown-grey block (1.02), a rounded boulder (0.92) and a weathered stone (0.79).
+Four stones by 3DHDscan: a dark grey boulder scanned where it lay (0.85 of its half-width high), and three scanned whole in the hand, a brown-grey block (1.02), a tall pink granite stone (1.72) and a weathered stone (0.79).
 
 ## Credits
 
@@ -32,7 +32,7 @@ Four stones by 3DHDscan, each scanned whole: a dark grey boulder (0.85 of its wi
 | --- | --- | --- | --- | --- |
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/big-grey.*.glb` | [Gray Big Rock](https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/grey-block.*.glb` | [Granite stone grey 02](https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/boulder.*.glb` | [Big Boulder](https://sketchfab.com/3d-models/d25c7784bc68468d88add544db970e3f) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/pink-granite.*.glb` | [Granite stone pink 01](https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/weathered.*.glb` | [Weathered stone](https://sketchfab.com/3d-models/506f25b6a2724f8ba67ab26cff66bdf3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## Their use

@@ -7030,16 +7030,16 @@
     "as": "Grey granite stone on generated planets",
     "file": "/astra/rocks/granite/grey-block.near.glb"
   },
-  "astra-rocks-granite-boulder": {
-    "title": "Big Boulder",
+  "astra-rocks-granite-pink-granite": {
+    "title": "Granite stone pink 01",
     "author": "3DHDscan",
     "authorUrl": "https://sketchfab.com/3dhdscan",
     "license": "CC-BY-4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/d25c7784bc68468d88add544db970e3f",
+    "source": "https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a",
     "where": "universe",
     "as": "Grey granite stone on generated planets",
-    "file": "/astra/rocks/granite/boulder.near.glb"
+    "file": "/astra/rocks/granite/pink-granite.near.glb"
   },
   "astra-rocks-granite-weathered": {
     "title": "Weathered stone",

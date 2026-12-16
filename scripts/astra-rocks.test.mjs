@@ -45,3 +45,11 @@ describe('Astra’s scanned stones', () => {
 it('is credited on its assets page with the table the script writes', () => {
   expect(readFileSync('docs/assets/astra-rocks.md', 'utf8')).toContain(credits());
 });
+
+it('drops a scan’s ground ring, the upward faces of its lowest tenth, and keeps the stone', async () => {
+  const { isSkirt } = await import('./astra-rocks.mjs');
+  expect(isSkirt([0.01, 0.02, 0.03], 0.95, 0, 1)).toBe(true);
+  expect(isSkirt([0.01, 0.02, 0.03], -0.9, 0, 1)).toBe(false);
+  expect(isSkirt([0.05, 0.12, 0.08], 0.95, 0, 1)).toBe(false);
+  expect(isSkirt([0.5, 0.6, 0.55], 0.95, 0, 1)).toBe(false);
+});
