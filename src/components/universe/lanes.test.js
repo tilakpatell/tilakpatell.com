@@ -313,6 +313,10 @@ const levelShips = () =>
 // And Earth, the travel world, went home on 2026-12-14, to the middle of the stations' ring (layout.js's EARTH,
 // the real-galaxy lane): the lanes laid about it, the fourth ship's local and departing lanes, and those alone,
 // were taken again that day, stored where they are laid now; every other lane came out as it was.
+// And the Curve's worlds were drawn at their own worlds' sizes on 2026-12-16 (universes.js's MOONS, the size audit),
+// their spiral spread to keep them apart (layout.js's SECTOR_STEP and SECTOR_HEIGHT): the lanes laid about one of
+// them (the fifth and sixth ships' local and departing lanes, the seventh to tenth ships' docking lanes), and those
+// alone, were taken again that day; every other lane came out as it was.
 const ADDED = new Set(['lodestar', 'vault', 'brio', 'volt', 'auryn', 'laurel', 'maris', 'solano']);
 // (the Veil and the Cradle, 2026-12-16: at their true sizes they lie alone in open space, open nebulae, deep.js's
 // `open`; each moved from where its neighbourhood held it, the Veil from (-272800, -250, 119200) and the Cradle from
