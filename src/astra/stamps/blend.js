@@ -3,7 +3,8 @@
 // centre), how big (its footprint across, km, stretched by `stretch`), how
 // high (its relief, m), turned by `angle` (a cosine and sine, so no
 // trigonometry decides the bake), perhaps mirrored, and how:
-//   'add'  the form stands on the ground as it is (volcanoes, ranges);
+//   'add'  what the form raises above its rim stands on the ground as it is
+//          (volcanoes, ranges; a lower plain in the source is not the form);
 //   'set'  the form replaces the ground about the local level, keeping a
 //          share `keep` of the ground's own relief (canyons, calderas,
 //          craters, fjords), so the ground's grain runs on through it.
@@ -24,9 +25,13 @@ export function frameOf(c) {
 }
 
 const fade = t => t * t * (3 - 2 * t)
-// Value noise on a 4 x 4 lattice over the stamp, from the hash: 0..1.
+// The outline's warp: value noise on a 3 x 3 and a 7 x 7 lattice over the
+// stamp, from the hash, -1..1.
 function warpField(seed, u, v, axis) {
-  const x = u * 4, y = v * 4, i = Math.floor(x), j = Math.floor(y), fx = fade(x - i), fy = fade(y - j)
+  return 0.7 * (2 * octave(seed, u * 3, v * 3, axis) - 1) + 0.3 * (2 * octave(seed + 1, u * 7, v * 7, axis) - 1)
+}
+function octave(seed, x, y, axis) {
+  const i = Math.floor(x), j = Math.floor(y), fx = fade(x - i), fy = fade(y - j)
   const at = (a, b) => hash32(seed, axis, a, b) / 4294967296
   return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy
 }
@@ -51,7 +56,7 @@ function linear(f, N, x, y) {
   return (f[j * N + i] * (1 - tx) + f[j * N + i + 1] * tx) * (1 - ty) + (f[(j + 1) * N + i] * (1 - tx) + f[(j + 1) * N + i + 1] * tx) * ty
 }
 
-export const WARP = 0.035
+export const WARP = 0.08
 
 // Where texel k falls in the placement's stamp, as stamp coordinates 0..1,
 // or null outside its square.
@@ -66,8 +71,8 @@ function stampCoords(pos, k, p, frame, R, out) {
   const v = (-a * sn + b * cs) / (size * p.stretch[1]) + 0.5
   if (p.mirror) u = 1 - u
   if (u < -WARP || u > 1 + WARP || v < -WARP || v > 1 + WARP) return null
-  out[0] = u + WARP * (2 * warpField(p.warp, u, v, 0) - 1)
-  out[1] = v + WARP * (2 * warpField(p.warp, u, v, 1) - 1)
+  out[0] = u + WARP * warpField(p.warp, u, v, 0)
+  out[1] = v + WARP * warpField(p.warp, u, v, 1)
   return out
 }
 
@@ -98,7 +103,7 @@ export function blendStamps(grid, h, placements, library, { radiusM, level }) {
       const k = hit[t], m = at[t * 3 + 2]
       if (m <= 0) continue
       const sh = cubic(s.height, N, at[t * 3] * N - 0.5, at[t * 3 + 1] * N - 0.5) * p.reliefM
-      if (p.mode === 'add') h[k] += m * sh
+      if (p.mode === 'add') h[k] += m * (sh > 0 ? sh : 0)
       else h[k] += m * (base + sh + p.keep * (h[k] - base) - h[k])
       touched++
     }

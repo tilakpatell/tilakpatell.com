@@ -87,7 +87,7 @@ export function flood(h, N) {
   }
   const A = new Float64Array(n).fill(1)
   for (let t = n - 1; t >= 0; t--) { const k = order[t]; if (rec[k] >= 0) A[rec[k]] += A[k] }
-  return { A, filled: key }
+  return { A, filled: key, rec, order }
 }
 
 // The form's long axis: the principal axis of its relief under the mask,
@@ -167,15 +167,16 @@ export function cleanStamp(dem, { N = 256, kind, body, id, source, radius = null
   // crater's floor) is the form's own, however flat.
   const { filled } = flood(height, N)
   for (let k = 0; k < N * N; k++) form[k] = Math.max(form[k], smooth((filled[k] - height[k] - 0.02) / 0.06))
-  const mask = new Uint8Array(N * N), edge = 0.15 * N
+  // A form that fills its window fades over its outer half-radius, round, so
+  // no window's square shows where it ends.
+  const mask = new Uint8Array(N * N), edge = 0.45
   for (let k = 0; k < N * N; k++) {
     const i = k % N, j = (k / N) | 0
-    const toEdge = Math.min(i, j, N - 1 - i, N - 1 - j)
     // An edifice or a crater ends at its recipe's radius (a share of the
     // half-window), so a neighbouring range is not part of it.
     const r = Math.hypot(i + 0.5 - N / 2, j + 0.5 - N / 2) / (N / 2)
     const round = radius === null ? 1 : smooth((radius - r) / 0.15 + 0.5)
-    mask[k] = Math.round(255 * form[k] * round * smooth(toEdge / edge))
+    mask[k] = Math.round(255 * form[k] * round * smooth((1 - r) / edge))
   }
   return { N, kind, body, id, source, axis: axisOf(height, mask, N), footprintKm: w * cellM / 1000, reliefM: relief, cellM: w * cellM / N, height, flow, rough, mask }
 }
