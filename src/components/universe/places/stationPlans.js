@@ -20,7 +20,8 @@
 import { createHull } from '../../../lib/three/hull/build';
 import { CURVE } from './stationPlansCurve';
 import { WEATHERED } from './stationPlansWeathered';
-import { LIGHT, PAINT, approach, bayHousing, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, hulk, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
+import { WRECK_SHIPS } from './shipWrecks';
+import { LIGHT, PAINT, approach, bayHousing, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
 
 export const TILE = 26;
 
@@ -285,14 +286,16 @@ function ownHaven(h) {
 // a salvage crane, a few lit windows, its hangar a patched shed on one side.
 function ownGrave(h) {
   h.at([0, 0, -4], null, (q) => drum(q, 6, 28, { paint: PAINT.bone, accent: PAINT.rust, cols: 8, belt: 0.16 }));
+  // (the hulks are ships one can name, the wreck field's own, places/shipWrecks.js: a frigate snapped in two, a
+  // freighter whose spine broke, a gunship's bow, another frigate; each drawn its length off the plan's)
   const hulks = [
-    [[-22, 8, -8], [0.2, 0.5, 0.35], 34, 6.5, PAINT.bone],
-    [[22, -6, -10], [-0.3, 2.6, -0.2], 30, 7.5, PAINT.steel],
-    [[4, 16, -22], [0.5, 1.5, 0.9], 26, 5.5, PAINT.rust],
-    [[-8, -16, -18], [1.2, 0.3, -0.5], 28, 6, PAINT.olive],
+    [[-22, 8, -8], [0.2, 0.5, 0.35], 34, WRECK_SHIPS.frigate, 64],
+    [[22, -6, -10], [-0.3, 2.6, -0.2], 30, WRECK_SHIPS.freighter, 60],
+    [[4, 16, -22], [0.5, 1.5, 0.9], 26, WRECK_SHIPS.gunship, 62],
+    [[-8, -16, -18], [1.2, 0.3, -0.5], 28, WRECK_SHIPS.frigate, 64],
   ];
-  for (const [at, rot, len, r, paint] of hulks) {
-    h.at(at, rot, (q) => hulk(q, len, r, { paint, lamps: 4 }));
+  for (const [at, rot, len, ship, long] of hulks) {
+    h.at(at, rot, (q) => ship(q), len / long);
     // a scaffold from the core to each hulk
     h.beam('dark', [0, at[1] * 0.4, -4], [at[0] * 0.7, at[1] * 0.8, at[2] * 0.8 - 1], 0.5, { square: true, color: PAINT.steel });
     h.fine((f) => f.beam('dark', [0, at[1] * 0.4 + 4, -4], [at[0] * 0.75, at[1] * 0.7, at[2] * 0.9], 0.16, { seg: 6, color: PAINT.steel }));
