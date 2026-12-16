@@ -311,7 +311,7 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // A model's nozzles in its own file's frame, for its engines' bank (lib/three/engineBank.js): each mouth's middle,
 // the way its exhaust leaves, its radius. The X-wing's four are measured on galaxy/hero/xwing.glb's own engine
 // file: each can's pipe ends at z 5.98, 0.24 across its radius, and its engine layer ('xwingEngineGlow', the
-// sleeve round its throat) runs down to z 5.111, 3.6 radii in: each cut's own depth is measured from its faces
+// sleeve round its throat) runs down to z 5.111, 3.6 radii in
 // (heroMounts.test.js holds them to the file). The mouth was first put at z 5.52, half a metre inside the pipe:
 // the faces a pilot sees from the chase seat were then outside the nozzle, unlit, mirroring the sky.
 // What a ship's bank is told beside its nozzles. The Falcon's file paints its grille's blue in its picture and
@@ -319,7 +319,7 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // on screen (exhaustSpec.js); and a grille is a sheet of light where a bell has a throat: brighter by `gain`.
 // A fighter's cans are a few pixels across from the chase seat: at a bell's radiance its thrust did not read as it
 // flew, cruise and boost alike. Its drive burns hotter for its size than a capital ship's bells: three times.
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 }, xwing: { gain: 3 } };
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 }, xwing: { gain: 9 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);
@@ -331,7 +331,7 @@ function FALCON_GRILLE() {
   });
 }
 export const HERO_NOZZLES = {
-  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.98], aft: [0, 0, 1], r: 0.24 }))),
+  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.98], aft: [0, 0, 1], r: 0.24, depth: 3.7 }))),
   destroyer: imperialNozzles('destroyer'),
   // The Falcon's sublight grille is one curved slot, not bells: thirteen sections end to end round its stern,
   // each a slot as high as the file's own 'Drive' strip (1.0, its middle 0.6 under the hull's plane) and as long
