@@ -18,6 +18,12 @@
 //     coat: false leaves the clear coat off
 //   glow(colour, strength = 4) → an unlit emitter, one a colour and strength, kept a page
 //   screenMat(texture, boost = 1.4, { transparent, additive, opacity, side }) → an unlit lit screen
+//   L.std(maps, o?, tile = 2), L.plain(o, tile = 0), L.phys(o, tile = 0): a material of a station’s own, the
+//     reference’s makeLib’s three makers (a painted surface’s maps, ./maps.js’s of(); a plain standard one; a
+//     physical one), freed with the rest;  L.roomSet(wall, floor, ceilColour, { wall, floor, wallTile,
+//     floorTile, ceil }) → { wall, floor, ceil }: a room’s three from its surfaces’ names, the walls and
+//     ceiling laid by where they stand, the floor taking the mirror;  L.wuv(m), L.fl(m): those two flags;
+//     L.own(texture): a texture a station made that is freed with the library
 //   userData on each, for the builder and the room: tile, worldUV, planar (it takes the floor’s mirror),
 //     detail ([scale, lean, rough] where it is not the room’s default; false for none), envI (how
 //     strongly it reads the room’s cube), shared (the room takes a copy of its own)
@@ -82,11 +88,40 @@ export function createLibrary(maps, { coat = true } = {}) {
     if (!m) made.set(name, (m = build(name)));
     return m;
   };
+  // (a station’s own materials, the reference’s std, plain and phys, and the textures it hands over)
+  const own = [];
+  const ownTex = [];
+  const mine = (m, tile) => {
+    m.userData.shared = true;
+    m.userData.tile = tile;
+    own.push(m);
+    return m;
+  };
+  // (a surface by its name, or its maps as given: the reference passed T.<name>)
+  const surface = (name) => (typeof name === 'string' ? maps.of(name) : name);
+  const std = (t, o = {}, tile = 2) => mine(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1, ...o }), tile);
+  const wuv = (m) => ((m.userData.worldUV = true), m);
+  const fl = (m) => ((m.userData.planar = true), m);
   const L = {
     made: () => [...made.keys()],
+    std,
+    plain: (o, tile = 0) => mine(new THREE.MeshStandardMaterial(o), tile),
+    phys: (o, tile = 0) => mine(new THREE.MeshPhysicalMaterial(o), tile),
+    wuv,
+    fl,
+    roomSet: (wall, floor, ceilColour = 0xa0a4aa, o = {}) => ({
+      wall: wuv(std(surface(wall), o.wall || {}, o.wallTile || 2)),
+      floor: fl(std(surface(floor), o.floor || {}, o.floorTile || 2)),
+      ceil: wuv(std(surface(o.ceil || 'ceil'), { color: ceilColour }, 2)),
+    }),
+    own: (t) => (ownTex.push(t), t),
     dispose() {
       for (const m of made.values()) m.dispose();
       made.clear();
+      for (const m of own) m.dispose();
+      own.length = 0;
+      for (const t of ownTex) t.dispose();
+      ownTex.length = 0;
     },
   };
   for (const name of Object.keys(LOOKS)) if (!name.startsWith('rm.')) Object.defineProperty(L, name, { get: () => get(name), enumerable: true });

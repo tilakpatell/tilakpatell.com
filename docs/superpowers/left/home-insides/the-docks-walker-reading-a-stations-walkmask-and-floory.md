@@ -1,0 +1,3 @@
+# The dock's walker reading a station's walkMask and floorY
+
+The stage (`src/components/universe/places/home/station/stage.js`) gives an owner’s station’s `walkable(x, z, feet)` and `floorY(x, z, feet)` (his runner’s, `home/station/walk.js`, tested), but the dock’s walker (`places/dockScene.js`) still reads the plan’s rooms alone. His Experience, Résumé, Contact and Terminal have round rooms, wells and upper decks (`hangar-source/app/js/stations/<id>*.js` on `claude/hangar-source` at `7cff4296`): before they are ported past step 9 of [the recipe](../../../architecture/universe-home-stations.md#porting-a-station-onto-the-kit), the walker should ask the staged station where a foot may go and how high the floor is, in the station’s own frame (`station.local(point)`).

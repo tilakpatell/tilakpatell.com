@@ -1,0 +1,3 @@
+# The graveyard station's hulks as ships
+
+**The graveyard station's hulks as ships** (2026-12-15, `claude/stations-graveyard-ships`; the structures lane's step 6). The four hulks round the universe's own graveyard station (`stationPlans.js`'s `ownGrave`) were `stationParts.js`'s `hulk`, a three-quarter tube. They are now the wreck field's ships from `shipWrecks.js`: two frigates, a freighter and a gunship. Each is drawn its old tube's length, at the same place, turn and scaffold. [Before and after at 3,840 × 2,160](../../evidence/space-exteriors/2026-12-15-graveyard-ships.md). Software GL only.

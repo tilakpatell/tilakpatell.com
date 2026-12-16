@@ -167,22 +167,51 @@ describe('placeOf', () => {
 });
 
 describe('speed', () => {
-  // CPU time, not the clock: under a loaded machine the wall clock counts the waiting too.
+  // This thread's own CPU time. Not the wall clock, which counts the waiting on a loaded machine, and not the
+  // process's CPU time either, which counts every other test file running beside this one in the same
+  // process: that read 697 to 2,556 ms on CI's runners for work that takes 360 to 420 ms.
   const cpu = () => {
-    const u = process.cpuUsage();
+    const u = (process.threadCpuUsage ?? process.cpuUsage).call(process);
     return (u.user + u.system) / 1000;
   };
-  it('makes ten middle-layer sectors it has never made in under 600 ms', () => {
-    fullSector(UNIVERSE, 9, 0, 9);
+  // A fixed piece of work of the same kind as a sector's (seeded draws, powers and roots, small rows made and
+  // dropped), timed beside the sectors. A runner half as fast takes twice as long over both, so the budget is
+  // held as a share of it: SECTORS_PER_YARD is 600 ms on the machine the budget was set on, where the yard
+  // takes 100 ms (measured there, the least of five: see the number beside it).
+  const yard = () => {
+    let h = 0x9e3779b9;
+    let sum = 0;
+    for (let i = 0; i < YARD; i++) {
+      h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) + i;
+      const u = (h >>> 0) / 4294967296;
+      const row = { a: u ** 0.275, b: Math.sqrt(1 + u), c: Math.cbrt(2 + u), d: [u, 1 - u] };
+      sum += row.a + row.b + row.c + row.d[0];
+    }
+    return sum;
+  };
+  // (1,500,000 turns took 79.4 ms there, so 1,900,000 take 100)
+  const YARD = 1_900_000;
+  const SECTORS_PER_YARD = 6;
+  const least = (run) => {
     let best = Infinity;
     for (let b = 0; b < 3; b++) {
       const t = cpu();
-      // (ten new ones each pass: a sector made again comes from astraSystems.js's kept layouts, which is not what
-      // a pilot crossing into new space waits for)
-      for (let k = 0; k < 10; k++) fullSector(UNIVERSE, 10 + 10 * b + k, 0, 3);
+      run(b);
       best = Math.min(best, cpu() - t);
     }
-    expect(best).toBeLessThan(600);
+    return best;
+  };
+  it('makes ten middle-layer sectors it has never made in under 600 ms of the machine the budget was set on', () => {
+    fullSector(UNIVERSE, 9, 0, 9);
+    yard();
+    // (ten new ones each pass: a sector made again comes from astraSystems.js's kept layouts, which is not what
+    // a pilot crossing into new space waits for; the yard timed before and after, the lesser taken)
+    const before = least(() => yard());
+    const sectors = least((b) => {
+      for (let k = 0; k < 10; k++) fullSector(UNIVERSE, 10 + 10 * b + k, 0, 3);
+    });
+    const unit = Math.min(before, least(() => yard()));
+    expect(sectors / unit, `${sectors.toFixed(0)} ms for ten sectors, ${unit.toFixed(0)} ms for the yard`).toBeLessThan(SECTORS_PER_YARD);
   });
 });
 
