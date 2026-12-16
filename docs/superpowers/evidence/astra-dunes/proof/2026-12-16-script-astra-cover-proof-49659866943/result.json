@@ -1,0 +1,170 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T08:59:57.117Z",
+ "minutes": 11,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49659866943",
+ "commit": "80eefc7d03e5409663ba87206763ec194376f5ad",
+ "plan": {
+  "ref": "claude/astra-dunes",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "astra-dunes",
+  "pr": true,
+  "script": {
+   "name": "astra-cover-proof",
+   "file": "scripts/astra-cover-proof.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [
+    "dunes"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 1976
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\astra-cover-proof.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "dunes.dune-sea-from-2km.ultra.new.png",
+   "bytes": 17770,
+   "blank": false
+  },
+  {
+   "file": "dunes.dune-sea-from-2km.ultra.old.png",
+   "bytes": 16442,
+   "blank": false
+  },
+  {
+   "file": "dunes.dune-sea-from-60km.ultra.new.png",
+   "bytes": 54182,
+   "blank": false
+  },
+  {
+   "file": "dunes.dune-sea-from-60km.ultra.old.png",
+   "bytes": 53326,
+   "blank": false
+  },
+  {
+   "file": "dunes.dune-sea-from-orbit.ultra.new.png",
+   "bytes": 83406,
+   "blank": false
+  },
+  {
+   "file": "dunes.dune-sea-from-orbit.ultra.old.png",
+   "bytes": 83406,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-from-300m-across-the-wind.ultra.new.png",
+   "bytes": 121482,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-from-300m-across-the-wind.ultra.old.png",
+   "bytes": 119116,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-from-300m.low.new.png",
+   "bytes": 68628,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-from-300m.low.old.png",
+   "bytes": 64626,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-from-300m.ultra.new.png",
+   "bytes": 69310,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-from-300m.ultra.old.png",
+   "bytes": 64608,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-on-foot-at-dusk.ultra.new.png",
+   "bytes": 4956,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-on-foot-at-dusk.ultra.old.png",
+   "bytes": 4858,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-on-foot.ultra.new.png",
+   "bytes": 75762,
+   "blank": false
+  },
+  {
+   "file": "dunes.dunes-on-foot.ultra.old.png",
+   "bytes": 64230,
+   "blank": false
+  },
+  {
+   "file": "dunes.sand-close-ground.ultra.new.png",
+   "bytes": 113802,
+   "blank": false
+  },
+  {
+   "file": "dunes.sand-close-ground.ultra.old.png",
+   "bytes": 113948,
+   "blank": false
+  },
+  {
+   "file": "dunes.second-place-from-2km.ultra.new.png",
+   "bytes": 51642,
+   "blank": false
+  },
+  {
+   "file": "dunes.second-place-from-2km.ultra.old.png",
+   "bytes": 47436,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 1976,
+  "vramFreeStartMb": 30631,
+  "vramPeakMb": 12504,
+  "hostFreeMinMb": 105931,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 5155,
+  "adapterSharedPeakMb": 1525,
+  "browserDedicatedPeakMb": 2824,
+  "browserSharedPeakMb": 1348,
+  "vramAddedMb": 10528,
+  "hostUsedMb": 88174
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
