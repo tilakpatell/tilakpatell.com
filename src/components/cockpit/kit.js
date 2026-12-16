@@ -220,6 +220,7 @@ export function glassMat({ tint = '#cfe3ef', opacity = 0.07, rim = 0.32, smudge 
   mat.customProgramCacheKey = () => `cockpit-glass-${opacity}-${rim}-${smudge}`;
   // (the live probe's reflection reads this: ./liveProbe.js)
   mat.userData.glass = true;
+  mat.userData.glassDirt = true; // (its shader's `d`, the smudges and scratches here, which the probe's glazing lights: ./liveProbe.js's SUN)
   // how the light outside catches the smudges (the tunnel's blue, the portal's green)
   mat.userData.setLight = (c) => mat.userData.shader?.uniforms.uLight.value.copy(c);
   return mat;
