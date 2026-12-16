@@ -1,0 +1,3 @@
+# The galaxy is still drawn under its jump’s tunnel
+
+The universe map leaves its picture out on the beats the runtime says nobody sees ([the decision](../../../decisions/2026-12-16-the-map-leaves-its-picture-out-under-a-jumps-dark.md)); the galaxy and the Curve are told the same (`render`’s third argument) and take no notice. The galaxy’s jump between systems holds its tunnel longest of all, while the next system is built in the scene’s frame. To do the same there, `galaxy/scene.js`’s `render` must leave out `post.render` and what reads the frame just drawn (`liveSky.step`, the hull’s shadow) on an unseen beat, and a frame-by-frame capture must show the system the tunnel opens onto is whole. Measure it first with `scripts/perf-probe.mjs galaxy`.

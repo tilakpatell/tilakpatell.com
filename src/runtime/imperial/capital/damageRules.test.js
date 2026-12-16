@@ -225,3 +225,83 @@ describe('the crews and the marks', () => {
     expect(scarsOf(w.ship().systems, mountsOf(w.ship())).find((s) => s.id === 'engines').at).toEqual(MOUNTS.engines.at);
   });
 });
+
+describe('the flown fighter under fire (onFighterHit)', () => {
+  const out = (w, at, yaw = 0) => (w.fighter = { at: [...at], yaw, pitch: 0, bank: 0, yawRate: 0, pitchRate: 0, speed: 120 });
+  function near({ onFighterHit } = {}) {
+    release('destroyer');
+    const w = createWatch();
+    const fight = createFight(w, { onFighterHit });
+    fight.arm(side, { squadron: 1, range: 4000 });
+    fight.battle.foes = fight.battle.foes.filter((f) => f.small).slice(0, 1);
+    const foe = fight.battle.foes[0];
+    foe.orbit = null;
+    foe.velocity = [0, 0, 0];
+    foe.at = [3000, 0, 0];
+    return { w, fight, foe };
+  }
+
+  it('an enemy fighter within reach of the flown fighter fires at it, not at the ship', () => {
+    const { w, fight } = near();
+    out(w, [3000, 0, -600]);
+    enemyFire(w, fight, 0);
+    expect(fight.battle.bolts).toHaveLength(1);
+    expect(fight.battle.bolts[0].aim).toBe('fighter');
+  });
+
+  it('leads the flown fighter: the bolt is laid ahead of where it is', () => {
+    const { w, fight } = near();
+    // flying across the line of fire (yaw π/2: along −x or +x; either way not along the bolt)
+    out(w, [3000, 0, -600], Math.PI / 2);
+    enemyFire(w, fight, 0);
+    const v = fight.battle.bolts[0].velocity;
+    // straight at it would be along −z alone
+    expect(Math.abs(v[0])).toBeGreaterThan(1);
+  });
+
+  it('a bolt that meets the fighter tells the page once, with the damage and where it came from', () => {
+    const hits = [];
+    const { w, fight, foe } = near({ onFighterHit: (h) => hits.push(h) });
+    out(w, [3000, 0, -600]);
+    w.fighter.speed = 0; // (held still, so the lead is where it is)
+    enemyFire(w, fight, 0);
+    foe.next = Infinity;
+    const all = run(w, fight, 1.5);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].damage).toBeGreaterThan(0);
+    expect(hits[0].from).toEqual([3000, 0, 0]);
+    expect(all.filter((e) => e.type === 'fighter-hit')).toHaveLength(1);
+    expect(fight.battle.bolts.filter((b) => b.aim === 'fighter')).toHaveLength(0);
+  });
+
+  it('a bolt the fighter has flown out of the way of misses, and flies on laid on nothing', () => {
+    const hits = [];
+    const { w, fight, foe } = near({ onFighterHit: (h) => hits.push(h) });
+    out(w, [3000, 0, -600]);
+    w.fighter.speed = 0;
+    enemyFire(w, fight, 0);
+    foe.next = Infinity;
+    w.fighter.at = [3000, 200, -600]; // (jinked after the shot)
+    run(w, fight, 1.5);
+    expect(hits).toHaveLength(0);
+    expect(fight.battle.bolts.some((b) => b.aim === 'fighter')).toBe(false);
+  });
+
+  it('a bolt laid on the fighter after it has landed is laid on nothing', () => {
+    const hits = [];
+    const { w, fight, foe } = near({ onFighterHit: (h) => hits.push(h) });
+    out(w, [3000, 0, -600]);
+    enemyFire(w, fight, 0);
+    foe.next = Infinity;
+    w.fighter = null;
+    run(w, fight, 1.5);
+    expect(hits).toHaveLength(0);
+  });
+
+  it('with no fighter out, an enemy fighter still goes for the ship', () => {
+    const { w, fight, foe } = near();
+    foe.at = [600, 0, 0];
+    enemyFire(w, fight, 0);
+    expect(fight.battle.bolts[0]?.aim).not.toBe('fighter');
+  });
+});

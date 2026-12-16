@@ -71,9 +71,13 @@ void main() {
 `;
 
 const HOT = [1, 0.62, 0.32]; // a hull hit's spark and flash where no colour is given: the metal's own fire
+// (a colour as the guns' looks give it is a CSS string, '#ff4a3d': read through a THREE.Color, never as .r of a
+// string, whose NaN went into the pool's light and blackened every lit hull from the first shot on)
+const parsed = new THREE.Color();
 const unitColour = (c, out) => {
   if (!c) return out.splice(0, 3, ...HOT), out;
-  const [r, g, b] = Array.isArray(c) ? c : [c.r, c.g, c.b];
+  const [r, g, b] = Array.isArray(c) ? c : typeof c === 'object' ? [c.r, c.g, c.b] : (parsed.set(c), [parsed.r, parsed.g, parsed.b]);
+  if (![r, g, b].every(Number.isFinite)) return out.splice(0, 3, ...HOT), out;
   const m = Math.max(r, g, b, 1e-6);
   out[0] = r / m;
   out[1] = g / m;
