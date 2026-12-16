@@ -117,10 +117,16 @@ export const headingOf = (yaw) => Math.round((((-yaw * 180) / Math.PI) % 360) + 
 
 // where a place's buildings stand: a part's `count` of them seeded round the
 // place, between `inner` and `outer` of its r (0.12 and 0.7 unless the part
-// says), the centre part in its middle, the same every visit → [{ part, x, z, yaw }]
+// says), the centre part in its middle, the same every visit → [{ part, x, z, yaw }].
+// A part with `spots` ([[east, south, yaw], …], metres from the place's middle) stands one at each, as
+// written: a place laid out by hand (a camp, a street), which takes nothing from the seed
 export function settle(poi, parts, rnd) {
   const out = [];
   for (const part of parts) {
+    if (part.spots) {
+      for (const [dx, dz, yaw = 0] of part.spots) out.push({ part, x: poi.at[0] + dx, z: poi.at[1] + dz, yaw });
+      continue;
+    }
     for (let k = 0; k < (part.count ?? 1); k++) {
       if (part.centre) {
         out.push({ part, x: poi.at[0], z: poi.at[1], yaw: part.yaw ?? 0 });
@@ -159,7 +165,8 @@ export function tinted(root, tint) {
 // which is where any asset host is resolved
 // (and at the ultra level alone, a part's ultra cut first where it names one, `ultra`: the same model with its own
 // maps at their own size, catalog/ultra.js's; High and under never fetch it)
-export const modelSources = (m, { strong, ultra = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), m.url];
+// (and at Low a part's lightest cut first where it names one, `lo`: a place of many models stays inside Low's budget)
+export const modelSources = (m, { strong, ultra = false, low = false }) => [...(ultra && m.ultra ? [`/${m.ultra}`] : []), ...(strong && m.hq ? [`/${m.hq}`] : []), ...(low && m.lo ? [`/${m.lo}`] : []), m.url];
 
 // a landmark's model scaled so its length along `along` ('x', 'y', 'z', or
 // 'max': its longest) is `metres`, its foot on y = 0 (the galaxy's models
@@ -269,7 +276,7 @@ export default {
       if (!poi) continue;
       const spots = settle(poi, l.parts, seeded(spec.seed ^ l.id.length * 7919));
       for (const part of l.parts) {
-        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra' })).then((got) => {
+        fetchModel(modelSources(part, { strong, ultra: tier === 'ultra', low: tier === 'low' })).then((got) => {
           if (!got || gone) return;
           const model = part.tint ? tinted(got.scene, part.tint) : got.scene;
           for (const at of spots.filter((x) => x.part === part)) {
