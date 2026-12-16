@@ -47,8 +47,6 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
-// (named worlds alone go into a folder of their own, so their faults never enter the survey's)
-const OUT = join(ROOT, arg('out', only.length && only.every((id) => worlds.find((w) => w.id === id)?.named) ? 'lab/astra-judge/named' : 'lab/astra-judge/shots'));
 const SIZE = parseSize(arg('size'));
 const { width: W, height: H } = SIZE;
 const JOBS = Number(arg('jobs', '2'));
@@ -61,6 +59,8 @@ const unknown = only.filter((id) => !worlds.some((w) => w.id === id));
 if (unknown.length) throw new Error(`--only: no such world in scripts/astra-judge/worlds.json: ${unknown.join(', ')}`);
 // (a named world, `named`, is judged only when asked for by --only: the survey's thirty stay the same list every run)
 const list = only.length ? only.map((id) => worlds.find((w) => w.id === id)) : surveyWorlds(worlds);
+// (named worlds alone go into a folder of their own, so their faults never enter the survey's)
+const OUT = join(ROOT, arg('out', only.length && only.every((id) => worlds.find((w) => w.id === id)?.named) ? 'lab/astra-judge/named' : 'lab/astra-judge/shots'));
 
 // the page and its copy of Astra, a folder a run (two runs at once, a survey and a lane's branch, do not share one)
 const HOST_AT = `lab/astra-judge/host/${process.pid}`;
