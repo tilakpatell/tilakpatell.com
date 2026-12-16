@@ -6,6 +6,8 @@
 // HERO_DEAL: the rocks a belt's four shapes wear, in shape order: four different bodies, so the near rocks are not
 //   one asteroid
 // heroUrl(id, level) → the file
+// heroSteps(detail) → [first, then]: the levels a belt wears its heroes at, in order: the lowest rung first (with the
+//   far one: 1.2 MB for the four bodies, so the stand-ins go at once), then the level's own, or null where that is it
 // heroFrom(gltf) → { geometry, normalMap, aoMap } | null: the level's mesh in floats, its node's transform baked in
 //   (the file's positions are whole numbers scaled by their node), with its tangents; and its baked maps
 // HERO_FAR: the rung every far rock wears, whatever the tier
@@ -28,6 +30,11 @@ export const HERO_LEVEL = Object.freeze({ ultra: 150000, high: 30000, mid: 6000,
 export const HERO_DEAL = Object.freeze(['frag-a', 'eros', 'itokawa', 'bennu']);
 
 export const heroUrl = (id, level) => `/models/universe/rocks/${id}-${level}.glb`;
+
+export const heroSteps = (detail) => {
+  const level = HERO_LEVEL[detail] ? detail : 'high';
+  return level === 'low' ? ['low', null] : ['low', level];
+};
 
 const floats = (attr) => {
   if (!attr || attr.array instanceof Float32Array) return attr;
