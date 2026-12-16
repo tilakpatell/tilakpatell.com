@@ -93,3 +93,25 @@ describe('a desert sky', () => {
     expect(towardSun[0]).toBeGreaterThan(towardSun[2] * 1.3)
   })
 })
+
+describe('the ozone layer', () => {
+  it('has a column within 10% of a fine march from below the layer, 20% from inside it at a slant', async () => {
+    const { opticalDepthsMarched } = await import('./air.js')
+    for (const h of [0, 2000, 20000, 30000]) {
+      for (const mu of [1, 0.5, 0.2, 0.1]) {
+        const a = opticalDepths(h, mu)[2]
+        const b = opticalDepthsMarched(h, mu)[2]
+        expect(Math.abs(a - b) / Math.max(b, 1)).toBeLessThan(h < 10000 ? 0.1 : 0.2)
+      }
+    }
+  })
+
+  it('turns the sky above a setting sun violet: red and blue up on green', () => {
+    const zenith = [0, 1, 0]
+    const sunset = [sun(0.5, 270)]
+    const withOzone = skyRadiance(zenith, sunset, airParams())
+    const noOzone = skyRadiance(zenith, sunset, { ...airParams(), ozoneScale: 0 })
+    const violet = (c) => (c[0] + c[2]) / (2 * c[1])
+    expect(violet(withOzone)).toBeGreaterThan(violet(noOzone) * 1.05)
+  })
+})

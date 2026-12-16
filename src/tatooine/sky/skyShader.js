@@ -4,7 +4,7 @@
 // reads it and draws each sun's disc with its limb darkened. GLSL for three's
 // WebGLRenderer, which the Tatooine scene uses. Values in the table are
 // radiance in units of LUT_UNIT cd/m², so a half float never clips.
-import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, PLANET_RADIUS, RAYLEIGH_SCALE_HEIGHT, SECOND_DUST } from './air.js'
+import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, OZONE_HALF_WIDTH, OZONE_PEAK, PLANET_RADIUS, RAYLEIGH_SCALE_HEIGHT, SECOND_DUST } from './air.js'
 
 /** One table texel holds radiance / LUT_UNIT. */
 export const LUT_UNIT = 1e4
@@ -17,7 +17,10 @@ export const AIR_GLSL = /* glsl */ `
 #define H_R ${f(RAYLEIGH_SCALE_HEIGHT)}
 #define H_M ${f(DUST_SCALE_HEIGHT)}
 #define PI 3.141592653589793
+#define OZ_PEAK ${f(OZONE_PEAK)}
+#define OZ_HALF ${f(OZONE_HALF_WIDTH)}
 uniform vec3 uRayleigh;
+uniform vec3 uOzone;
 uniform vec3 uDustScatter;
 uniform vec3 uDustAbsorb;
 uniform float uG;
@@ -32,9 +35,21 @@ float toTop(float r, float mu) {
 bool hitsGround(float r, float mu) {
   return mu < 0.0 && r * r * (mu * mu - 1.0) + PLANET_R * PLANET_R >= 0.0;
 }
-vec2 densities(float h) {
+vec3 densities(float h) {
   h = max(h, 0.0);
-  return vec2(exp(-h / H_R), exp(-h / H_M));
+  return vec3(exp(-h / H_R), exp(-h / H_M), max(0.0, 1.0 - abs(h - OZ_PEAK) / OZ_HALF));
+}
+// as air.js's ozoneColumn
+float ozoneColumn(float height, float mu) {
+  float r = PLANET_R + max(height, 0.0);
+  float rs = PLANET_R + OZ_PEAK;
+  float sin2 = (r / rs) * (r / rs) * (1.0 - mu * mu);
+  float full = OZ_HALF / max(sqrt(max(0.0, 1.0 - sin2)), 0.035);
+  if (height <= OZ_PEAK - OZ_HALF) return full;
+  if (height >= OZ_PEAK + OZ_HALF) return 0.0;
+  float a = (height - (OZ_PEAK - OZ_HALF)) / OZ_HALF;
+  float b = (OZ_PEAK + OZ_HALF - height) / OZ_HALF;
+  return full * (height < OZ_PEAK ? 1.0 - 0.5 * a * a : 0.5 * b * b);
 }
 // the Chapman function in its large-X form, as air.js's chapmanColumn
 float erfcx(float y) { return 2.0 / (sqrt(PI) * (y + sqrt(y * y + 4.0 / PI))); }
@@ -47,17 +62,17 @@ float chapmanColumn(float height, float mu, float H) {
   float ht = X * s - PLANET_R / H;
   return H * (2.0 * exp(-max(ht, 0.0)) * chapman(X * s, 0.0) - exp(-h) * chapman(X, -mu));
 }
-vec2 opticalDepths(float h, float mu) {
-  if (hitsGround(PLANET_R + h, mu)) return vec2(1e12);
-  return vec2(chapmanColumn(h, mu, H_R), chapmanColumn(h, mu, H_M));
+vec3 opticalDepths(float h, float mu) {
+  if (hitsGround(PLANET_R + h, mu)) return vec3(1e12);
+  return vec3(chapmanColumn(h, mu, H_R), chapmanColumn(h, mu, H_M), ozoneColumn(h, mu));
 }
 float rayleighPhase(float mu) { return 3.0 / (16.0 * PI) * (1.0 + mu * mu); }
 float miePhase(float mu, float g) {
   float g2 = g * g;
   return 3.0 * (1.0 - g2) * (1.0 + mu * mu) / (8.0 * PI * (2.0 + g2) * pow(1.0 + g2 - 2.0 * g * mu, 1.5));
 }
-vec3 extinction(vec2 depth) {
-  return exp(-(uRayleigh * depth.x + (uDustScatter + uDustAbsorb) * depth.y));
+vec3 extinction(vec3 depth) {
+  return exp(-(uRayleigh * depth.x + (uDustScatter + uDustAbsorb) * depth.y + uOzone * depth.z));
 }
 // radiance toward view from a height, by both suns and the secondary source;
 // the path's transmittance at 550 nm comes back in pathT
@@ -72,7 +87,7 @@ vec3 skyRadiance(vec3 view, float h0, int steps, out float pathT) {
     len = toTop(r0, mu);
   }
   vec3 sum = vec3(0.0);
-  vec2 depth = vec2(0.0);
+  vec3 depth = vec3(0.0);
   float n = float(steps);
   // steps grow with distance (t = len·(i/n)²), as in air.js
   for (int i = 0; i < 64; i++) {
@@ -83,17 +98,17 @@ vec3 skyRadiance(vec3 view, float h0, int steps, out float pathT) {
     float t = 0.5 * (a + b);
     vec3 p = vec3(0.0, r0, 0.0) + view * t;
     float rp = length(p);
-    vec2 d = densities(rp - PLANET_R);
+    vec3 d = densities(rp - PLANET_R);
     vec3 src = uSecond * (uRayleigh * d.x + ${f(SECOND_DUST)} * uDustScatter * d.y);
     vec3 up = p / rp;
     for (int s = 0; s < 2; s++) {
-      vec2 toSun = opticalDepths(rp - PLANET_R, dot(up, uSunDir[s]));
+      vec3 toSun = opticalDepths(rp - PLANET_R, dot(up, uSunDir[s]));
       if (toSun.x > 1e11) continue;
       float c = dot(view, uSunDir[s]);
       src += uSunRGB[s] * extinction(toSun) * (uRayleigh * d.x * rayleighPhase(c) + uDustScatter * d.y * miePhase(c, uG));
     }
     // each step integrated exactly for its own extinction, as in air.js
-    vec3 sigma = uRayleigh * d.x + (uDustScatter + uDustAbsorb) * d.y;
+    vec3 sigma = uRayleigh * d.x + (uDustScatter + uDustAbsorb) * d.y + uOzone * d.z;
     vec3 within = (1.0 - exp(-sigma * ds)) / max(sigma, vec3(1e-12));
     sum += extinction(depth) * src * within;
     depth += d * ds;

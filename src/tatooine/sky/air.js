@@ -10,6 +10,10 @@ export const ATMOSPHERE_TOP = PLANET_RADIUS + 100e3
 export const RAYLEIGH_SCALE_HEIGHT = 8000
 export const DUST_SCALE_HEIGHT = 1600
 
+/** The ozone layer: a tent of density peaking at 25 km, 15 km either side. */
+export const OZONE_PEAK = 25e3
+export const OZONE_HALF_WIDTH = 15e3
+
 /** Reference wavelengths for red, green and blue, in nm. */
 export const RGB_NM = Object.freeze([680, 550, 440])
 
@@ -81,7 +85,10 @@ export function coefficients(nm, params) {
   const rayleigh = 13.558e-6 * (550 / nm) ** 4.08
   const dustScatter = ((params.aod * (1 - params.absorption)) / DUST_SCALE_HEIGHT) * (550 / nm) ** 0.3
   const dustAbsorb = ((params.aod * params.absorption) / DUST_SCALE_HEIGHT) * (550 / nm) ** 2.6
-  return { rayleigh, dustScatter, dustAbsorb }
+  // ozone's Chappuis band (peak near 600 nm), at the layer's peak density: it takes
+  // orange and green out of the long twilight paths, so the sky above a sunset goes violet
+  const ozone = (params.ozoneScale ?? 1) * 2.3e-6 * Math.exp(-0.5 * ((nm - 590) / 60) ** 2)
+  return { rayleigh, dustScatter, dustAbsorb, ozone }
 }
 
 /** The same at the three reference wavelengths, for the shader. */
@@ -91,13 +98,32 @@ export function coefficientsRGB(params) {
     rayleigh: c.map((k) => k.rayleigh),
     dustScatter: c.map((k) => k.dustScatter),
     dustAbsorb: c.map((k) => k.dustAbsorb),
+    ozone: c.map((k) => k.ozone),
   }
 }
 
-/** Relative densities (1 at sea level) of the molecules and the dust at a height. */
+/** Relative densities of the molecules and the dust (1 at sea level) and the ozone (1 at its peak) at a height. */
 export function densities(height) {
   const h = Math.max(0, height)
-  return [Math.exp(-h / RAYLEIGH_SCALE_HEIGHT), Math.exp(-h / DUST_SCALE_HEIGHT)]
+  return [Math.exp(-h / RAYLEIGH_SCALE_HEIGHT), Math.exp(-h / DUST_SCALE_HEIGHT), Math.max(0, 1 - Math.abs(h - OZONE_PEAK) / OZONE_HALF_WIDTH)]
+}
+
+/**
+ * The ozone column from a height toward a direction, metres at peak density: the
+ * layer's whole column over the cosine of the ray's zenith angle where it crosses
+ * the peak (a thin shell), half of it when the ray starts inside the layer above the peak.
+ */
+export function ozoneColumn(height, mu) {
+  const r = PLANET_RADIUS + Math.max(0, height)
+  const rs = PLANET_RADIUS + OZONE_PEAK
+  const sin2 = (r / rs) ** 2 * (1 - mu * mu)
+  const muShell = Math.sqrt(Math.max(0, 1 - sin2))
+  const full = OZONE_HALF_WIDTH / Math.max(muShell, 0.035)
+  if (height <= OZONE_PEAK - OZONE_HALF_WIDTH) return full
+  if (height >= OZONE_PEAK + OZONE_HALF_WIDTH) return 0
+  // inside the layer: the share of it still above
+  const above = height < OZONE_PEAK ? 1 - 0.5 * ((height - (OZONE_PEAK - OZONE_HALF_WIDTH)) / OZONE_HALF_WIDTH) ** 2 : 0.5 * ((OZONE_PEAK + OZONE_HALF_WIDTH - height) / OZONE_HALF_WIDTH) ** 2
+  return full * above
 }
 
 /** Distance from radius r, at cosine-of-zenith mu, to the top of the air. */
@@ -145,35 +171,37 @@ export function chapman(X, mu) {
  */
 export function opticalDepths(height, mu) {
   const r = PLANET_RADIUS + height
-  if (hitsGround(r, mu)) return [Infinity, Infinity]
-  return [chapmanColumn(height, mu, RAYLEIGH_SCALE_HEIGHT), chapmanColumn(height, mu, DUST_SCALE_HEIGHT)]
+  if (hitsGround(r, mu)) return [Infinity, Infinity, Infinity]
+  return [chapmanColumn(height, mu, RAYLEIGH_SCALE_HEIGHT), chapmanColumn(height, mu, DUST_SCALE_HEIGHT), ozoneColumn(height, mu)]
 }
 
 /** The same, marched with steps that grow with distance: for tests. */
 export function opticalDepthsMarched(height, mu, steps = 4096) {
   const r = PLANET_RADIUS + height
-  if (hitsGround(r, mu)) return [Infinity, Infinity]
+  if (hitsGround(r, mu)) return [Infinity, Infinity, Infinity]
   const len = toTop(r, mu)
   let m = 0
   let d = 0
+  let o = 0
   for (let i = 0; i < steps; i++) {
     const a0 = len * (i / steps) ** 2
     const a1 = len * ((i + 1) / steps) ** 2
     const ds = a1 - a0
     const t = 0.5 * (a0 + a1)
     const h = Math.sqrt(r * r + t * t + 2 * r * t * mu) - PLANET_RADIUS
-    const [a, b] = densities(h)
+    const [a, b, z] = densities(h)
     m += a * ds
     d += b * ds
+    o += z * ds
   }
-  return [m, d]
+  return [m, d, o]
 }
 
 /** Transmittance at a wavelength through the given path lengths. */
 export function transmittanceAt(nm, depths, params) {
   if (!Number.isFinite(depths[0])) return 0
   const k = coefficients(nm, params)
-  return Math.exp(-(k.rayleigh * depths[0] + (k.dustScatter + k.dustAbsorb) * depths[1]))
+  return Math.exp(-(k.rayleigh * depths[0] + (k.dustScatter + k.dustAbsorb) * depths[1] + k.ozone * (depths[2] ?? 0)))
 }
 
 export const rayleighPhase = (mu) => (3 / (16 * Math.PI)) * (1 + mu * mu)
@@ -197,7 +225,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
  */
 export function skyRadiance(view, suns, params, { height = 0, steps = 24, second: given } = {}) {
   const k = coefficientsRGB(params)
-  const ext = [0, 1, 2].map((i) => ({ m: k.rayleigh[i], d: k.dustScatter[i] + k.dustAbsorb[i] }))
+  const ext = [0, 1, 2].map((i) => ({ m: k.rayleigh[i], d: k.dustScatter[i] + k.dustAbsorb[i], o: k.ozone[i] }))
   const r0 = PLANET_RADIUS + height
   const mu = view[1]
   const ground = hitsGround(r0, mu)
@@ -213,6 +241,7 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, second
   const second = given ?? defaultSecond(suns, params)
   let depthM = 0
   let depthD = 0
+  let depthO = 0
   // each step integrated exactly for its own extinction (Hillaire 2020): the
   // light scattered in a step and dimmed within it is S·(1 − e^(−σΔ))/σ
   for (let i = 0; i < steps; i++) {
@@ -220,7 +249,7 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, second
     const t = 0.5 * (at(i) + at(i + 1))
     const p = [view[0] * t, r0 + view[1] * t, view[2] * t]
     const rp = Math.hypot(p[0], p[1], p[2])
-    const [a, b] = densities(rp - PLANET_RADIUS)
+    const [a, b, z] = densities(rp - PLANET_RADIUS)
     const up = [p[0] / rp, p[1] / rp, p[2] / rp]
     const src = [0, 1, 2].map((c) => second[c] * (k.rayleigh[c] * a + SECOND_DUST * k.dustScatter[c] * b))
     for (const sun of suns) {
@@ -231,18 +260,19 @@ export function skyRadiance(view, suns, params, { height = 0, steps = 24, second
       const pr = rayleighPhase(cos)
       const pm = miePhase(cos, params.g)
       for (let c = 0; c < 3; c++) {
-        const tr = Math.exp(-(ext[c].m * toSun[0] + ext[c].d * toSun[1]))
+        const tr = Math.exp(-(ext[c].m * toSun[0] + ext[c].d * toSun[1] + ext[c].o * toSun[2]))
         src[c] += sun.rgb[c] * tr * (k.rayleigh[c] * a * pr + k.dustScatter[c] * b * pm)
       }
     }
     for (let c = 0; c < 3; c++) {
-      const sigma = ext[c].m * a + ext[c].d * b
-      const toCam = Math.exp(-(ext[c].m * depthM + ext[c].d * depthD))
+      const sigma = ext[c].m * a + ext[c].d * b + ext[c].o * z
+      const toCam = Math.exp(-(ext[c].m * depthM + ext[c].d * depthD + ext[c].o * depthO))
       const within = sigma > 0 ? (1 - Math.exp(-sigma * ds)) / sigma : ds
       out[c] += toCam * src[c] * within
     }
     depthM += a * ds
     depthD += b * ds
+    depthO += z * ds
   }
   return out
 }

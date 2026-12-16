@@ -53,6 +53,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     uRayleigh: { value: new THREE.Vector3() },
     uDustScatter: { value: new THREE.Vector3() },
     uDustAbsorb: { value: new THREE.Vector3() },
+    uOzone: { value: new THREE.Vector3() },
     uG: { value: 0.76 },
     uSunDir: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
     uSunRGB: { value: [new THREE.Vector3(), new THREE.Vector3()] },
@@ -124,6 +125,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     airUniforms.uRayleigh.value.fromArray(k.rayleigh)
     airUniforms.uDustScatter.value.fromArray(k.dustScatter)
     airUniforms.uDustAbsorb.value.fromArray(k.dustAbsorb)
+    airUniforms.uOzone.value.fromArray(k.ozone)
     airUniforms.uG.value = s.air.g
     aerial.tAirRayleigh.value.fromArray(k.rayleigh)
     aerial.tAirDustScatter.value.fromArray(k.dustScatter)
