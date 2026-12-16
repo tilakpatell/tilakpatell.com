@@ -3,13 +3,17 @@ import { GROUP, GROUPS, groupById, groupOf, groupPx, groupStates, rangeToOpen } 
 import { HAND_MARKS, presetView } from './marks';
 import { stageFrame, stageView } from './stage';
 import { destinationById } from '../nav';
+import { WONDERS } from '../deep';
+
+const OPEN = new Set(WONDERS.filter((w) => w.open).map((w) => w.id));
 
 const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
 const at = (range, focus = [0, 0, 0]) => groupStates(stageView({ range, focus }), frame);
 
 describe('the parts of space the hand-made places belong to', () => {
   it('puts every hand-made place of the map’s in one, and only one (the old pocket’s, still in Fly to, in none)', () => {
-    const places = HAND_MARKS.filter((m) => m.pickable && destinationById(m.id)?.sector !== 'rickmorty');
+    // (an open nebula, deep.js's `open`, is no one's: alone in open space, as the Maw is not, in no part of space's group)
+    const places = HAND_MARKS.filter((m) => m.pickable && destinationById(m.id)?.sector !== 'rickmorty' && !OPEN.has(m.id));
     for (const m of places) expect(groupOf(m.id), m.id).not.toBeNull();
     const all = GROUPS.flatMap((g) => g.members.filter((id) => !id.startsWith('chart:')));
     expect(new Set(all).size).toBe(all.length);

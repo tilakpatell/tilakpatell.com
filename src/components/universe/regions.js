@@ -37,7 +37,9 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // (the Vault is left out: a sealed pocket is in no region and has no beacon, so the Core's two groups, their hubs
 // and the lanes laid from them are as they were before it was put there)
 // (Earth is home: the middle of the stations' ring, layout.js's EARTH, a member of the home system and no far place)
-const FAR = PLACES.filter((p) => p.kind !== 'station' && p.kind !== 'vault' && p.id !== EARTH && mapSectorOf(...p.at) === 'main');
+// (an open nebula, deep.js's `open`, is alone in open space and no region's place: its old region holds it as it
+// was, OPEN_WAS below, so no beacon moves or is renamed)
+const FAR = PLACES.filter((p) => p.kind !== 'station' && p.kind !== 'vault' && p.id !== EARTH && mapSectorOf(...p.at) === 'main' && !wonderById(p.id)?.open);
 const STATIONS = [...ORDER.filter((id) => byId(id).kind === 'core'), EARTH];
 
 // what a hub must stay out of: every place by CLEAR of its reach, and
@@ -117,6 +119,16 @@ const EARTH_WAS = (() => {
   const n = NEIGHBOURHOODS.find((x) => x.id === 'earthside');
   return { id: EARTH, neighbourhood: n.id, at: [n.centre[0] + 3640, n.centre[1] + 560, n.centre[2] - 7280], reach: REACH[EARTH] };
 })();
+// The open nebulae where their regions were laid with them, 2026-12-16: the Veil in the Old Roads, the Cradle at the
+// Stage's middle, each its region's biggest place, so its id and name. At their true sizes they lie alone in open
+// space (deep.js's `open`), and the beacons the fleet war's fronts and far fights are shared online by must not move
+// or be renamed: each is weighed in its region as it was, its old point and its old reach, for the region's id, its
+// name and its hub, as Earth's is for Earthside's hub. Nothing reads where the clouds are now.
+const OPEN_WAS = Object.freeze([
+  Object.freeze({ id: 'veil', neighbourhood: 'oldroads', at: Object.freeze([-272800, -250, 119200]), reach: 700 }),
+  Object.freeze({ id: 'cradle', neighbourhood: 'stage', at: Object.freeze([-58000, 175, 295000]), reach: 600 }),
+]);
+const LAID_ORDER = new Map(PLACES.map((p, k) => [p.id, k]));
 const CORE_GROUPS = 2; // how many regions the places left round the Core make
 export const REGION_COUNT = NEIGHBOURHOODS.length + CORE_GROUPS; // (besides the home system's)
 
@@ -127,7 +139,9 @@ const LATER_SUNS = new Set(WONDERS.filter((w) => w.sun).map((w) => w.id));
 // lone place's is, where the middle of its members would stand on the ring one of them goes round)
 // (`was`: places that stood in the region when its beacon was laid and have left it, weighed in its middle still, so
 // the beacon stays where it was: Earth, which was Earthside's and is home now)
-function regionOf(all, name, i, by = null, was = []) {
+// (`held`: an open nebula weighed where it was, as a member, for the id, the name and the middle: OPEN_WAS)
+function regionOf(all, name, i, by = null, was = [], held = []) {
+  if (held.length) all = [...held, ...all].sort((a, b) => LAID_ORDER.get(a.id) - LAID_ORDER.get(b.id)); // (in the map's order, the cloud where it stood)
   const first = all.filter((p) => !LATER_SUNS.has(p.id));
   const g = first.length ? first : all;
   const biggest = g.reduce((a, b) => (b.reach > a.reach ? b : a));
@@ -142,9 +156,9 @@ function build() {
   const left = FAR.filter((p) => !rows.some((r) => r.g.includes(p)));
   rows.push(...cluster(left, CORE_GROUPS).map((g) => ({ name: null, neighbourhood: null, g })));
   const rest = rows
-    .map((r) => ({ ...r, mid: centroid(r.g) }))
+    .map((r) => ({ ...r, mid: centroid([...r.g, ...OPEN_WAS.filter((o) => o.neighbourhood === r.neighbourhood)]) })) // (in the order they were laid)
     .sort((a, b) => Math.atan2(a.mid[2], a.mid[0]) - Math.atan2(b.mid[2], b.mid[0]))
-    .map((r, i) => ({ ...regionOf(r.g, r.name, i, r.by, r.neighbourhood === EARTH_WAS.neighbourhood ? [EARTH_WAS] : []), neighbourhood: r.neighbourhood }));
+    .map((r, i) => ({ ...regionOf(r.g, r.name, i, r.by, r.neighbourhood === EARTH_WAS.neighbourhood ? [EARTH_WAS] : [], OPEN_WAS.filter((o) => o.neighbourhood === r.neighbourhood)), neighbourhood: r.neighbourhood }));
   const home = { id: 'home', name: 'The home system', members: STATIONS, hub: [0, 0, HOME_RADIUS + 240], neighbourhood: null };
   return [home, ...rest];
 }
