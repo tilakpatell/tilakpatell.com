@@ -8711,5 +8711,25 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-lightcruiser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27db1-c74d-727f-bfee-4c70550bb1df",
+    "name": "the Imperial Arquitens-class light cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.25 of Meshy’s (paint is not metal) and its colour map darkened a fifth toward the reference’s grey; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+  },
+  "gen3d/ship-lucrehulk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27db1-b4d0-752a-8ce6-bbc16333eac2",
+    "name": "the Separatist Lucrehulk-class battleship, its ring, central sphere and towers, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.42 of Meshy’s (paint is not metal); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
   }
 }
