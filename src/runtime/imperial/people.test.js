@@ -10,6 +10,9 @@ describe('the two people the Destroyer is walked as', () => {
     const people = createPeople();
     expect(people.who).toBe('vader');
     expect(people.me().eye).toBeCloseTo(1.89, 2);
+    // (over a deck that is not at its room's zero: flight control's)
+    expect(people.eye()).toBeCloseTo(1.89, 2);
+    expect(people.eye(9.4)).toBeCloseTo(11.29, 2);
     people.swap();
     expect(people.me().eye).toBeCloseTo(1.62, 2);
     expect(PEOPLE.vader.eye).toBeGreaterThan(PEOPLE.piett.eye + 0.2);

@@ -10,6 +10,8 @@
 //   RUN: how many times his walk a person runs at
 //   createPeople(who = 'vader') → people
 //     people.who, people.other: ids;  people.me(): his PEOPLE row (height, eye, stride, walk)
+//     people.eye(floor = 0) → the height of his eye over a deck that stands at `floor` in its room's metres
+//       (flight control's is 9.4 m over the hangar's, in the hangar's own frame)
 //     people.speed(run) → metres a second
 //     people.has(power) → bool: the Force is Vader's alone
 //     people.leave({ room, x, z, yaw, pitch }): where the one walked now stands
@@ -35,6 +37,7 @@ export function createPeople(who = 'vader') {
     who: WHO.includes(who) ? who : 'vader',
     get other() { return WHO.find((id) => id !== people.who); },
     me: () => PEOPLE[people.who],
+    eye: (floor = 0) => floor + PEOPLE[people.who].eye,
     speed: (run = false) => PEOPLE[people.who].walk * (run ? RUN : 1),
     has: () => people.who === 'vader',
     at: (id) => places[id] ?? null,

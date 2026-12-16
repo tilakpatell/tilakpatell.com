@@ -206,7 +206,7 @@ export function create(canvas, ctx) {
     camera.position.fromArray(view.position);
     camera.lookAt(...view.target);
     // (a room is entered at the eye of whoever walks it: the room's other views are its own)
-    if (onFoot(current) && (index === 0 || from)) camera.position.y = people.me().eye;
+    if (onFoot(current) && (index === 0 || from)) camera.position.y = people.eye(current.floor);
     current.select?.(view);
     if (id === 'corridor' && from) {
       camera.position.z = from === 'bridge' ? -14.8 : 14.8;
@@ -364,7 +364,7 @@ export function create(canvas, ctx) {
     next.camera.rotation.order = 'YXZ';
     next.camera.rotation.set(eye.rotation.x, eye.rotation.y, 0);
     // (every deck's floor is level across a doorway: the eye of whoever walks, whatever the room's views stood at)
-    next.camera.position.set(clamp(at.x, left, right), people.me().eye, at.z);
+    next.camera.position.set(clamp(at.x, left, right), people.eye(next.floor), at.z);
     show(next);
     watch.stand(null);
     helm = false;
@@ -387,7 +387,7 @@ export function create(canvas, ctx) {
     if (!active || current?.id !== to.room) return inform();
     const c = current.camera;
     c.rotation.order = 'YXZ';
-    c.position.set(to.x, people.me().eye, to.z);
+    c.position.set(to.x, people.eye(current.floor), to.z);
     c.rotation.set(to.pitch, to.yaw, 0);
     staff();
     door = nearby();
