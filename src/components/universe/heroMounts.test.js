@@ -49,6 +49,19 @@ describe('the X-wing’s nozzles on its own file', () => {
     }, 60000);
 });
 
+describe('the RV’s jets on its own file', () => {
+  for (const file of ['/models/universe/rv-wings.glb', '/models/universe/rv-wings.hq.glb', '/models/universe/rv-wings.lo.glb'])
+    it(`finds the inside of both pods of ${file} in its two nozzles, and next to none of its body`, async () => {
+      const nozzles = HERO_NOZZLES.rv;
+      expect(nozzles).toHaveLength(2);
+      const prims = await read(file);
+      const count = [0, 0];
+      for (const p of prims.filter((q) => q.material === 'RV_Wings')) facesIn(p.positions, p.index, nozzles, { matrix: p.matrix }).count.forEach((n, i) => (count[i] += n));
+      for (const n of count) expect(n).toBeGreaterThan(100);
+      for (const p of prims.filter((q) => q.material === 'RV_Body')) expect(facesIn(p.positions, p.index, nozzles, { matrix: p.matrix }).faces.length).toBe(0);
+    }, 60000);
+});
+
 describe('the Falcon’s grille on its own file', () => {
   for (const file of ['/models/universe/arrivals/falcon.glb', '/models/universe/arrivals/falcon-sm.glb'])
     it(`holds the whole 'Drive' strip of ${file} in its thirteen slots, each with its share`, async () => {

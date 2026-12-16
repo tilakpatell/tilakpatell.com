@@ -63,6 +63,7 @@ export const SUITE = [
   'rocks.mjs',
   'routes.mjs',
   'shade.mjs',
+  'sourced.mjs',
   'sky-locations.mjs',
   'splashes.mjs',
   'stand.mjs',

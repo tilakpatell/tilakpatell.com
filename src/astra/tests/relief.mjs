@@ -97,3 +97,23 @@ test('The point under the eye carries the relief the shader adds to',()=>{
  assert.ok(u.uReliefCharacter[0]>0&&Number.isFinite(u.uReliefGround))
  assert.equal(u.uReliefPhase.length,R.RELIEF_OCTAVES*3)
 })
+
+test('The lattice phase is centred on zero and reads the same a period away',async()=>{
+ const M=6625840
+ // The terrain noise as the renderer uploads it, read as the shader reads it.
+ const {createTerrainTexture}=await import('../terrain.js')
+ const px=createTerrainTexture({DataTexture:function(d){this.image={data:d}},RepeatWrapping:0,LinearMipmapLinearFilter:0,LinearFilter:0,RGBAFormat:0}).image.data
+ const lattice=(i,j)=>px[((i&511)+(j&511)*512)*4]/255
+ let s=7;const rnd=()=>((s=Math.imul(s^(s>>>15),0x2c1b3c6d)+0x9e3779b9>>>0)/4294967296)
+ for(let i=0;i<40;i++){
+  const p=[(2*rnd()-1)*M,(2*rnd()-1)*M,(2*rnd()-1)*M]
+  const phase=R.reliefPhase(...p,new Float64Array(R.RELIEF_OCTAVES*3))
+  // Within half a period of zero, where a float holds the most of a cell.
+  for(const v of phase)assert.ok(v>=-256&&v<=256,String(v))
+  // The detail is the same function with every phase moved a whole period,
+  // so centring moves no ground.
+  const far=phase.map((v,k)=>v+512*((k%5)-2))
+  const ch={amp:60,crease:.4,fine:1},up=p.map(v=>v/Math.hypot(...p))
+  assert.ok(Math.abs(R.reliefAt(phase,lattice,ch,up)-R.reliefAt(far,lattice,ch,up))<1e-9)
+ }
+})
