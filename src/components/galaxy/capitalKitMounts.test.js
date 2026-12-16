@@ -35,7 +35,7 @@ describe('the site’s gun kit on the capital ships whose models name no gun', (
     const file = () => {
       const g = new Group();
       const t = new Group();
-      t.name = 'turret';
+      t.name = 'Turret';
       g.add(t);
       return { scene: g };
     };
@@ -44,8 +44,8 @@ describe('the site’s gun kit on the capital ships whose models name no gun', (
     expect(turrets).toHaveLength(KIT_MOUNTS.nebulon.length);
     turrets.forEach((t, i) => {
       expect(t.gun).toBe(i);
-      expect(t.pivot.name).toBe('turret');
-      expect(t.rest).toEqual([0, 0, -1]);
+      expect(t.pivot.name).toBe('Turret');
+      expect(t.rest).toEqual([0, 0, 1]);
       expect(t.mount.position.toArray()).toEqual(KIT_MOUNTS.nebulon[i].at);
       expect(t.mount.parent).toBe(fitted);
     });

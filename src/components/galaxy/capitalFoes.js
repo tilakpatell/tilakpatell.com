@@ -129,12 +129,12 @@ export function splitTurrets(model, kind) {
   return out;
 }
 
-// The site's gun kit (public/models/gen3d/gun-kit-*.glb, its own designs): a gun's longest side, in its
-// file's units, and where its files are
-export const KIT = Object.freeze({ span: 1.9, url: (gun) => `/models/gen3d/gun-kit-${gun}.glb` });
+// The site's gun kit (public/models/gen3d/gun-kit-*.glb, its own designs): its gun house's width in its
+// file's units (metres, 10 m wide), where its barrels rest (+z), and where its files are
+export const KIT = Object.freeze({ width: 10, rest: Object.freeze([0, 0, 1]), url: (gun) => `/models/gen3d/gun-kit-${gun}.glb` });
 
-// each of a kind's kit mounts with its gun stood on it: { mount, pivot (the gun's `turret`, turned about y),
-// rest (its barrels' way, −z), gun (its index in gunsOf(kind)) }
+// each of a kind's kit mounts with its gun stood on it: { mount, pivot (the gun's `Turret`, turned about y),
+// rest (its barrels' way, +z), gun (its index in gunsOf(kind)) }
 export async function kitTurrets(fitted, kind, load = loadGLTF) {
   const out = [];
   const files = new Map();
@@ -143,13 +143,13 @@ export async function kitTurrets(fitted, kind, load = loadGLTF) {
     const file = files.get(m.gun);
     if (!file) continue;
     const gun = cloneScene(file);
-    gun.scale.setScalar(m.size / KIT.span);
+    gun.scale.setScalar(m.size / KIT.width);
     const mount = new Group();
     mount.name = `kit ${m.gun} ${i}`;
     mount.position.fromArray(m.at);
     mount.add(gun);
     fitted.add(mount);
-    out.push({ mount, pivot: gun.getObjectByName('turret') ?? gun, rest: [0, 0, -1], gun: i });
+    out.push({ mount, pivot: gun.getObjectByName('Turret') ?? gun, rest: [...KIT.rest], gun: i });
   }
   return out;
 }
