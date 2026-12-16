@@ -33,9 +33,12 @@ import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts
 import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
 import { ARTOO, GAME_ARTOO, droid, rearDeck } from './xwingDroid';
 import { loadGLTF } from '../../../lib/three/gltfCache';
-import { loadPart } from '../parts';
+import { loadPart, scanned } from '../parts';
 
 const EYE = [0, 1.02, 0.18];
+// the struts' and the ring's scanned paint (ambientCG's PaintedMetal004 in grey: public/models/cockpit/parts/tex/
+// frame-paint/): how many times over a face, and the tint that brings the scan's own grey down to the frame's old one
+const FRAME_SCAN = { repeat: 2, tint: 0x5c6068 };
 // the real switch panels on each side console: how deep each is across the console (m), and where along it each
 // stands, by side (the left's forward end is the throttle's)
 const CONSOLE_PANEL = { deep: 0.14, at: { [-1]: [-0.15], 1: [-0.15, 0.15] } };
@@ -166,6 +169,11 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // (painted gunmetal: at 0.65 metalness the frame was a mirror of Yavin's
   // warm light and read as bronze)
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.62, metalness: 0.28 });
+  // (its struts, the canopy's ring and the cowl in a scanned painted metal once the maps have come, ../parts.js: the
+  // flat grey they were tinted to its own colour, chipped, rubbed and rough where hands and years have been)
+  scanned(frameMat, 'frame-paint', { level: level?.id ?? 'high', repeat: FRAME_SCAN.repeat, root: 'models/cockpit/parts/tex' })
+    .then((m) => m.color.set(FRAME_SCAN.tint))
+    .catch(() => {});
   const black = new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.7, metalness: 0.3 });
   const red = new THREE.MeshStandardMaterial({ color: 0xa62a1f, roughness: 0.55, metalness: 0.1 });
   const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });
