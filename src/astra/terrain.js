@@ -1231,14 +1231,12 @@ ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.${e
     float dh=t*(2.*b+t)/(r+pr);
     float local=tangentMix*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,t));
     float d=uClearance+dh-t*dot(rd,trLocalSlope);
-    if(local<1.){
+    if(local<1.${elevated('true-ground')?`||anchored`:``}){
 ${elevated('streams')&&elevated('drainage')?`      // Streams only lower the ground (their fill stays under a few metres),
       // so far above it the plain height bounds it and streams are skipped;
       // near it they are cut at this step's footprint.
       trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uPx;
 `:``}      float offset=trHeight(point/pr,H)*reliefScale;
-    if(local<1.${elevated('true-ground')?`||anchored`:``}){
-      float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
 ${elevated('true-ground')?`      // Near the ground: the world's ground measured from the ground under the
       // eye at every distance, the rule of the close march, never the eye's
