@@ -4,6 +4,7 @@
     { "who": "rick", "host": "han", "bodies": { "rick": "public/games/meshy/rick.glb" }, "grip": [0.087, 0.033, 0.031], "source": "game" },
     { "who": "morty", "host": "lando", "bodies": { "morty": "public/games/meshy/morty.glb" }, "grip": [0.069, 0.026, 0.024], "source": "game, at his hand's size: 0.79 of the man's" },
     { "who": "walt", "host": "bossk", "bodies": { "walt": "public/models/cockpit/walt.glb" }, "grip": [0.087, 0.033, 0.031], "source": "game" },
-    { "who": "jesse", "host": "lando", "bodies": { "jesse": "public/models/cockpit/jesse.glb" }, "grip": [0.087, 0.033, 0.031], "source": "game" }
+    { "who": "jesse", "host": "lando", "bodies": { "jesse": "public/models/cockpit/jesse.glb" }, "grip": [0.087, 0.033, 0.031], "source": "game" },
+    { "who": "piett", "host": "han", "bodies": { "piett": "lab/assets/guests-src/piett.glb" }, "grip": [0.087, 0.033, 0.031], "source": "game" }
   ]
 }

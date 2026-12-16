@@ -4,7 +4,7 @@
 // addition beside each room, never part of it: nothing of the room moves
 // for them. By the living cast's rules they have no names and no lines.
 //
-//   posts: [{ id, kind: 'officer' | 'trooper', at: [x, z], y?, yaw?, beat?: [[x, z], …], pace?, known?, height? }]
+//   posts: [{ id, kind: 'officer' | 'trooper' | 'admiral', at: [x, z], y?, yaw?, beat?: [[x, z], …], pace?, known?, height? }]
 //     known: 'piett' for the one known person among them (Admiral Piett: the game's own officer in
 //     olive-grey, wearing the game's own rank badge, at his 1.73 m; he has the lines already recorded for him and no new ones);
 //     height: a figure's height in metres where it is not the body's own
@@ -24,7 +24,13 @@ import { cutFor, faceAlongZ, loadWalrusBody, packUrls } from '../../lib/three/wa
 export const BODIES = Object.freeze({
   officer: '/models/galaxy/bf2017/crew/officer.glb',
   trooper: '/models/galaxy/bf2017/crew/stormtrooper.glb',
+  // the generated admiral (public/models/gen3d/crew-admiral-piett*, credited there): a body of the
+  // owner's own on the game's skeleton, at Piett's 1.73 m as made, moved by the game's own clips
+  admiral: '/models/gen3d/crew-admiral-piett.glb',
 });
+// a body's cut for a level: the game's bodies by lib/three/walrus's rule, a generated one by gen3d's four
+const GEN3D = Object.freeze({ ultra: '.ultra', high: '.hq', mid: '', low: '.lo' });
+export const bodyFile = (kind, level = 'high') => (BODIES[kind].startsWith('/models/gen3d/') ? BODIES[kind].replace(/\.glb$/, `${GEN3D[level] ?? GEN3D.high}.glb`) : cutFor(BODIES[kind], level));
 // The game's officer wears white; a fleet officer's tunic, breeches and cap are olive-grey. The
 // colour is laid over the body's own maps on this figure's own copies of its materials: the cloth's
 // weave, seams and shading stay the game's, and its black boots, belt and gloves stay black.
@@ -88,16 +94,15 @@ export async function createCrew(scene, posts, { level = 'high', camera = null }
   root.name = 'deck-crew';
   const missing = [];
   const figures = (await Promise.all(posts.map(async (post, n) => {
-    const url = BODIES[post.kind];
-    const body = await loadWalrusBody(cutFor(url, level), { packs })
-      .catch(() => loadWalrusBody(cutFor(url, 'low'), { packs }))
+    const body = await loadWalrusBody(bodyFile(post.kind, level), { packs })
+      .catch(() => loadWalrusBody(bodyFile(post.kind, 'low'), { packs }))
       .catch(() => null);
     if (!body) {
       missing.push(post.id);
       return null;
     }
     faceAlongZ(body.model);
-    if (post.known === 'piett') uniform(body.model);
+    if (post.known === 'piett' && post.kind === 'officer') uniform(body.model);
     const holder = new T.Group();
     holder.add(body.model);
     holder.userData.crew = post.id;

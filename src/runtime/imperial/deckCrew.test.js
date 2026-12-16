@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, BODY_HEIGHT, OLIVE_GREY, PACE, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
+import { existsSync } from 'node:fs';
+import { BODIES, bodyFile, BODY_HEIGHT, OLIVE_GREY, PACE, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
 import { GUNNERY, GUNNERY_CREW } from './gunnery';
 import { CONTROL, CONTROL_CREW } from './control';
@@ -115,5 +116,14 @@ describe('Admiral Piett on the bridge', () => {
     expect(g).toBeGreaterThan(r);
     expect(r).toBeGreaterThan(b);
     expect(g - b).toBeLessThan(40);
+  });
+});
+
+describe('the generated admiral’s body', () => {
+  it('has a committed cut for every level, and the game’s bodies keep the game’s own rule', () => {
+    for (const level of ['ultra', 'high', 'mid', 'low']) expect(existsSync(`public${bodyFile('admiral', level)}`), level).toBe(true);
+    expect(bodyFile('admiral', 'low')).toMatch(/crew-admiral-piett\.lo\.glb$/);
+    expect(bodyFile('officer', 'low')).toMatch(/officer\.lod1\.glb$/);
+    expect(Object.keys(BODIES)).toEqual(['officer', 'trooper', 'admiral']);
   });
 });
