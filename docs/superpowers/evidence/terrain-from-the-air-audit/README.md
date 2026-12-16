@@ -66,3 +66,9 @@ This lane writes both, one pull request with a low-sun flown pair, cut after #30
 - **The shader's twin:** `trCraters(cell, fr, up, seed, density, scale, see, inout hp, rp, wp, out rk, out wk, inout fresh)`. The shader against the CPU: `node src/astra/tests/landforms-gpu.mjs`, held under 5 cm.
 
 The ice and rock lane reviews the pull request and does not reshape the loop under it.
+
+## C. Straight seams at 3 km over Kora: not seen at this pose
+
+The terrain lead saw faint dead-straight seams at 3 km over Kora (`u1:mw:0:6`) on `main`, in the old picture too, and none in the CPU hillshade, so they would be the march's or the shading's. Drawn here: `SIZE=960x540 ONLY=from-2km FRAMES=6 node scripts/astra-cover-proof.mjs true-ground` (on #3077's branch; its old side is the flight's picture with `relief`, `dunes` and `cover`, `main`'s ground), Kora at 40° E 20° N, 2 km up, looking 0.28 rad down, software GL. **No straight seam shows** at 960 × 540. What does show is paint: long winding dark veins on a white sheet and, in the near kilometre, a dark polygonal crack net, the ice shading block's marks that `landforms` takes out once it is on at every level (the site's list on `main` does not name it yet).
+
+Not ruled out: a seam at another place, height or sun, or one that shows only at 4K (the lead's frames). Next try, if it is seen again: its address, camera and level, so the march's step and the shading's triplanar maps (`trWeights`, `x⁶`-weighted projections that change axis along straight lines on the sphere) can be told apart by turning each off.
