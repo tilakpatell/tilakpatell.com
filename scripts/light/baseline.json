@@ -125,28 +125,28 @@
   "agree": 0.17
  },
  "xwing/deep/universe": {
-  "error": 0.28,
-  "energy": 0.011,
+  "error": 0.279,
+  "energy": 0.008,
   "lit": 0.093,
-  "shade": 0.903
+  "shade": 0.896
  },
  "xwing/deep/galaxy": {
-  "error": 0.92,
-  "energy": 0.68,
-  "lit": 0.548,
-  "shade": 1.831
+  "error": 0.917,
+  "energy": 0.678,
+  "lit": 0.547,
+  "shade": 1.828
  },
  "xwing/deep/stage": {
-  "error": 0.576,
-  "energy": 0.335,
+  "error": 0.573,
+  "energy": 0.332,
   "lit": 0.055,
-  "shade": 2.026
+  "shade": 2.024
  },
  "xwing/deep/viewer": {
-  "error": 2.565,
-  "energy": 1.788,
-  "lit": 1.343,
-  "shade": 3.926
+  "error": 2.56,
+  "energy": 1.785,
+  "lit": 1.342,
+  "shade": 3.924
  },
  "xwing/deep/universe~galaxy": {
   "agree": 0.67
@@ -167,28 +167,28 @@
   "agree": 1.453
  },
  "xwing/planet/universe": {
-  "error": 0.278,
-  "energy": 0.028,
+  "error": 0.276,
+  "energy": 0.026,
   "lit": 0.086,
-  "shade": 0.813
+  "shade": 0.802
  },
  "xwing/planet/galaxy": {
-  "error": 0.889,
-  "energy": 0.655,
+  "error": 0.886,
+  "energy": 0.653,
   "lit": 0.546,
-  "shade": 1.467
+  "shade": 1.465
  },
  "xwing/planet/stage": {
-  "error": 0.551,
-  "energy": 0.309,
+  "error": 0.549,
+  "energy": 0.307,
   "lit": 0.054,
-  "shade": 1.655
+  "shade": 1.653
  },
  "xwing/planet/viewer": {
-  "error": 2.504,
-  "energy": 1.762,
+  "error": 2.498,
+  "energy": 1.76,
   "lit": 1.341,
-  "shade": 3.553
+  "shade": 3.551
  },
  "xwing/planet/universe~galaxy": {
   "agree": 0.627
@@ -209,28 +209,28 @@
   "agree": 1.453
  },
  "tie/deep/universe": {
-  "error": 0.296,
+  "error": 0.295,
   "energy": 0.047,
   "lit": 0.045,
   "shade": 0.01
  },
  "tie/deep/galaxy": {
-  "error": 2.326,
-  "energy": 1.15,
-  "lit": 0.844,
-  "shade": 4.936
+  "error": 2.315,
+  "energy": 1.145,
+  "lit": 0.839,
+  "shade": 4.931
  },
  "tie/deep/capital": {
-  "error": 1.103,
-  "energy": 0.854,
-  "lit": 0.415,
-  "shade": 5.146
+  "error": 1.096,
+  "energy": 0.849,
+  "lit": 0.411,
+  "shade": 5.141
  },
  "tie/deep/viewer": {
-  "error": 5.829,
-  "energy": 2.628,
-  "lit": 2.059,
-  "shade": 7.074
+  "error": 5.805,
+  "energy": 2.623,
+  "lit": 2.055,
+  "shade": 7.069
  },
  "tie/deep/universe~galaxy": {
   "agree": 1.197
@@ -251,28 +251,28 @@
   "agree": 1.774
  },
  "tie/planet/universe": {
-  "error": 0.309,
+  "error": 0.307,
   "energy": 0.052,
   "lit": 0.058,
-  "shade": 0.178
+  "shade": 0.177
  },
  "tie/planet/galaxy": {
-  "error": 1.801,
-  "energy": 0.912,
-  "lit": 0.838,
-  "shade": 1.994
+  "error": 1.793,
+  "energy": 0.908,
+  "lit": 0.835,
+  "shade": 1.991
  },
  "tie/planet/capital": {
-  "error": 0.943,
-  "energy": 0.739,
-  "lit": 0.512,
-  "shade": 2.839
+  "error": 0.937,
+  "energy": 0.735,
+  "lit": 0.509,
+  "shade": 2.836
  },
  "tie/planet/viewer": {
-  "error": 4.768,
-  "energy": 2.39,
-  "lit": 2.165,
-  "shade": 4.325
+  "error": 4.751,
+  "energy": 2.386,
+  "lit": 2.162,
+  "shade": 4.321
  },
  "tie/planet/universe~galaxy": {
   "agree": 0.964
@@ -459,5 +459,175 @@
  },
  "destroyer/planet/capital~viewer": {
   "agree": 1.175
+ },
+ "gloss/deep/universe": {
+  "error": 0.199,
+  "energy": 0.153,
+  "lit": 0.148,
+  "shade": 0.111,
+  "glint": 0.802,
+  "peak": 0.634
+ },
+ "gloss/deep/galaxy": {
+  "error": 0.763,
+  "energy": 0.512,
+  "lit": 0.471,
+  "shade": 1.659,
+  "glint": 0.68,
+  "peak": 0.75
+ },
+ "gloss/deep/stage": {
+  "error": 0.498,
+  "energy": 0.102,
+  "lit": 0.074,
+  "shade": 2.509,
+  "glint": 0.351,
+  "peak": 0.803
+ },
+ "gloss/deep/capital": {
+  "error": 0.204,
+  "energy": 0.187,
+  "lit": 0.182,
+  "shade": 0.094,
+  "glint": 0.838,
+  "peak": 0.669
+ },
+ "gloss/deep/universe~galaxy": {
+  "agree": 0.665
+ },
+ "gloss/deep/universe~stage": {
+  "agree": 0.255
+ },
+ "gloss/deep/universe~capital": {
+  "agree": 0.033
+ },
+ "gloss/deep/galaxy~stage": {
+  "agree": 0.41
+ },
+ "gloss/deep/galaxy~capital": {
+  "agree": 0.698
+ },
+ "gloss/deep/stage~capital": {
+  "agree": 0.288
+ },
+ "edge/deep/universe": {
+  "error": 0.102,
+  "energy": 0.143,
+  "lit": 0.097,
+  "shade": 1.921,
+  "edgeWidth": 0.323,
+  "edgeShift": 0.025
+ },
+ "edge/deep/galaxy": {
+  "error": 1.191,
+  "energy": 0.848,
+  "lit": 0.584,
+  "shade": 3.236,
+  "edgeWidth": 1.097,
+  "edgeShift": 0.012
+ },
+ "edge/deep/universe~galaxy": {
+  "agree": 0.991
+ },
+ "sky/sky/universe": {
+  "error": 0.182,
+  "energy": 0.089,
+  "lit": 0.109,
+  "shade": 0.008
+ },
+ "sky/sky/capital": {
+  "error": 0.182,
+  "energy": 0.089,
+  "lit": 0.108,
+  "shade": 0.005
+ },
+ "sky/sky/universe~capital": {
+  "agree": 0
+ },
+ "xwing-shade/deep/universe": {
+  "error": 1.419,
+  "energy": 0.302,
+  "lit": 0.282,
+  "shade": 3.997,
+  "stray": 0.035
+ },
+ "xwing-shade/deep/galaxy": {
+  "error": 1.479,
+  "energy": 0.793,
+  "lit": 0.399,
+  "shade": 4.331,
+  "stray": 0.04
+ },
+ "xwing-shade/deep/universe~galaxy": {
+  "agree": 0.491
+ },
+ "falcon-shade/deep/universe": {
+  "error": 8.559,
+  "energy": 2.066,
+  "lit": 1.384,
+  "shade": 5.563,
+  "stray": 0.021
+ },
+ "falcon-shade/deep/galaxy": {
+  "error": 8.595,
+  "energy": 2.189,
+  "lit": 0.799,
+  "shade": 7.17,
+  "stray": 0.026
+ },
+ "falcon-shade/deep/universe~galaxy": {
+  "agree": 0.123
+ },
+ "xwing-cast/deep/universe": {
+  "error": 0.065,
+  "energy": 0.068,
+  "lit": 0.054,
+  "shade": 0.16,
+  "cast": 0.163,
+  "castDark": 0.003
+ },
+ "xwing-cast/deep/galaxy": {
+  "error": 0.859,
+  "energy": 0.753,
+  "lit": 0.716,
+  "shade": 0.908,
+  "cast": 0.191,
+  "castDark": 0.365
+ },
+ "xwing-cast/deep/universe~galaxy": {
+  "agree": 0.821
+ },
+ "tie-cast/deep/fleet": {
+  "error": 0.189,
+  "energy": 0.062,
+  "lit": 0.052,
+  "shade": 2.365,
+  "cast": 0.998,
+  "castDark": 0.956
+ },
+ "tie-cast/deep/galaxy": {
+  "error": 0.86,
+  "energy": 0.733,
+  "lit": 0.717,
+  "shade": 1.798,
+  "cast": 0.174,
+  "castDark": 0.355
+ },
+ "tie-cast/deep/capital": {
+  "error": 0.223,
+  "energy": 0.025,
+  "lit": 0.087,
+  "shade": 2.31,
+  "cast": 0.998,
+  "castDark": 0.956
+ },
+ "tie-cast/deep/fleet~galaxy": {
+  "agree": 0.672
+ },
+ "tie-cast/deep/fleet~capital": {
+  "agree": 0.037
+ },
+ "tie-cast/deep/galaxy~capital": {
+  "agree": 0.709
  }
 }
