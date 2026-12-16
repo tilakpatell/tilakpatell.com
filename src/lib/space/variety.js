@@ -4,7 +4,7 @@
 // universe and the flight, with any siblings known or none, describe the same
 // planet (the endless universe's spec, section E).
 //
-// Siblings never look alike: a planet's dominant colour is one slot of its
+// Rows outside Astra use the colour tables below. Siblings never look alike: a planet's dominant colour is one slot of its
 // family's table, chosen by its index in its system through a shuffle seeded
 // by the system, so two siblings of one family take different slots; the
 // table keeps every family's slots apart, so siblings of two families do
@@ -26,6 +26,7 @@
 //     fauna, exotic, poiKinds, settled, sea } (character: { kind, sea, peaks, rough: its hills' scale, scale: its shapes' size };
 //     settled: a forest or ocean world with people on it, SETTLED of them)
 
+import { coloursOf, weatherOf } from './worldProfile.js';
 import { fold, hash64 } from './hash64.js';
 import { seeded } from '../seeded.js';
 import { canonicalId } from './planetIds.js';
@@ -353,7 +354,24 @@ function seaOf(family, water, character, weather, exotic, rnd) {
   return { kind, shallow, deep, chop, rough: Math.round((0.04 + 0.26 * chop) * 100) / 100, clear, caps };
 }
 
+// Astra fixes the colours and weather before the map draws its first disc.
+// Use the same data as the spec without importing flight or making terrain.
+function fromProfile(row) {
+  const o = row.astra;
+  const family = familyOf(row.type);
+  const { palette, sky } = coloursOf(o, row);
+  const wet = o.k === 1 || (o.ocean ?? 0) > 0;
+  const water = wet ? { kind: 'sea', colour: palette.deep } : family === 'lava' ? { kind: 'lava' } : null;
+  const character = { kind: 'astra', sea: o.ocean ?? 0, peaks: 300, rough: 1, scale: 1 };
+  return {
+    family, dominant: dominantOf(palette, water), palette, water, character, sky,
+    weather: weatherOf(o), flora: null, fauna: null, exotic: null,
+    poiKinds: poiKindsOf(family, row), settled: false, sea: null,
+  };
+}
+
 export function varietyOf(row) {
+  if (row.address && row.astra) return fromProfile(row);
   const id = canonicalId(row.id) ?? String(row.id).toLowerCase();
   const family = row.type === 'ringed' ? 'ringed' : familyOf(row.type);
   const palRnd = streamOf(row, 'palette');

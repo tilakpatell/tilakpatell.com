@@ -3,6 +3,7 @@ import { createSaves } from '../../../runtime/saves';
 import { hereZone, orbitingPlace } from '../places/around';
 import { carry, carryFrames } from '../places/carry';
 import { atTime } from '../places/ids';
+import { parkPlace } from '../places/park';
 import { resolvePlace } from '../places/resolve';
 import { createFirstMinute } from './firstMinute';
 import { readSaved, whereOf, writeSaved } from './where';
@@ -86,8 +87,9 @@ describe('the first minute’s settle and the scene’s carry', () => {
   });
 
   it('starts the carry from the time it settled at, so the planet’s motion isn’t put on the ship twice', () => {
-    const p0 = atTime(resolvePlace(PLANET, { t: T0 }), T0);
-    const saved = whereOf({ x: p0[0] + 300, y: p0[1] + 20, z: p0[2] - 40, heading: 1.2 }, { place: PLANET, t: T0 });
+    // Save at the actual park so the ship is within this planet’s carry zone.
+    const park = parkPlace(resolvePlace(PLANET, { t: T0 }), [0, 0], T0);
+    const saved = whereOf(park, { place: PLANET, t: T0 });
     const body = resolvePlace(PLANET, { t: T0 + 600 });
     const r = rig({ saved, find: (id, n) => (n >= 3 && id === PLANET ? body : null), missing: (id, n) => n < 3, now: T0 + 580 });
     r.state.carryT = T0 + 580; // (the page's start, before its first frame)
@@ -105,6 +107,7 @@ describe('the first minute’s settle and the scene’s carry', () => {
     expect(r.state.carryT).toBe(T0 + 600);
     // the scene's next frame: carried by the planet from carryT to the clock, the offset as the settle left it
     const off = r.first.debug.offset();
+    for (let i = 0; i < 3; i++) expect(off[i]).toBeCloseTo(park.offset[i], 1);
     const frames = carryFrames([], body, 0.5);
     const was = xyz(r.state.ship);
     r.state.ship = carry(r.state.ship, frames, r.state.carryT, T0 + 600);

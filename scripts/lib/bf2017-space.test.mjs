@@ -95,6 +95,9 @@ describe('the maps a kit’s shader graph binds', () => {
     for (const material of ['MC_80_Met', 'MC_80_Met_lods', 'MC_80_light_Met']) {
       expect(GRAPH_MAPS.mc80[material], material).toEqual([{ slot: 'color', name: 'gameplay/vehicles/capital/mc80/mc80_paneltile_breakup_02_rgba' }]);
     }
+    // (the two hulls the max writer refused for want of colour: their graphs' own panel colour)
+    expect(GRAPH_MAPS.arquitens.M_ImperialCruiser_PanelTile_01_lods[0].name).toMatch(/imperialcruiser\/t_imperialcruiser_paneltile_breakup_02_rgba$/);
+    expect(GRAPH_MAPS.lucrehulk.M_LucrehulkClass_DroidBattleShip_MainHull_01_lods[0].name).toMatch(/t_lucrehulkclass_droidbattleship_paneltile_breakup_02_rgba$/);
   });
 });
 

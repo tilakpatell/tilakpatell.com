@@ -391,7 +391,7 @@ export const MOONS = [
     palette: { base: '#b88a3a', dark: '#6a4a2a', light: '#d8aa5a', glow: '#ffe0a0' },
     air: { colour: '#ffe0a0', density: 1.2, top: 1.05 },
   },
-  // and more from the show, in the sector since: Pluto, the snakes' planet, Nuptia 4, the resort, Cronenberg World and the Purge Planet
+  // and more from the show, in the sector since: Pluto, the snakes' planet, Nuptia 4, the resort, Earth C-137 (the Cronenbergs') and the Purge Planet
   {
     id: 'pluto',
     label: 'Pluto',
@@ -462,21 +462,24 @@ export const MOONS = [
     air: { colour: '#e9a040', density: 1.4, top: 1.06 },
   },
   {
+    // (atlas entry 01, Earth C-137: the Earth Rick and Morty left to the Cronenbergs. The id stays, for a save and a link)
     id: 'cronenberg',
-    label: 'Cronenberg World',
+    label: 'Earth C-137',
     kind: 'moon',
     world: null,
-    place: 'Cronenberg World',
+    place: 'Earth C-137',
     go: 'Land on',
     to: '/c-137/cronenberg',
+    big: true, // (a whole world: the cruiser lands on it, and the card and the nav map say so)
     crew: 'rickmorty',
-    swatch: '#c88a6a',
-    accent: '#ffc8a0',
-    rim: '#d8e07a',
+    swatch: '#5a8c48',
+    accent: '#94d5ee',
+    rim: '#94d5ee',
     size: 0.44 * MOON,
     sector: 'rickmorty',
-    palette: { base: '#8a6a4a', dark: '#4a3a2a', light: '#c8a07a', glow: '#d8e07a' },
-    air: { colour: '#e0b898', density: 1.5, top: 1.06 },
+    // (an Earth twin: deep blue sea, temperate green land, white cloud, under Rayleigh-blue air)
+    palette: { base: '#3a6a9a', dark: '#1e3a5a', light: '#5a8c48', glow: '#e5fdfe' },
+    air: { colour: '#94d5ee', density: 1.5, top: 1.06 },
   },
   {
     id: 'purge',

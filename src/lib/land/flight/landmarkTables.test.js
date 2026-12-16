@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CLUTTER_KIT, CLUTTER_KIT_OF, COVER_KIT, COVER_PER_KM2, EXOTIC_KIT, coverWet, FLORA_TRUNKS, LANDMARKS, LANDMARK_MIN, POI_KITS, SITE_PLACES, TREE_HEIGHT, clutterKitOf, coverOf, landmarkRowsOf } from './landmarkTables.js';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
-import { planetSpecOf as generatedSpecOf } from './planetSpec.js';
+import { rowSpecOf as generatedSpecOf } from './planetSpec.js';
 import { lookupOf, randomSystems } from './fixtures/generated.js';
 import { CLUTTER_KINDS } from './leafMesh.js';
 

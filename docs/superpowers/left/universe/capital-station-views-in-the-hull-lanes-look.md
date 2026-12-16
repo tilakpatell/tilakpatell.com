@@ -1,0 +1,8 @@
+# The capital ship’s station views at the owner’s bar
+
+2026-12-15, `src/runtime/imperial/capital/outside.js`. The owner, that day: “Make sure its ultra high def and textures and accurate also it needs to have the colors and look and reflections be correct.” The helm’s and the fighter’s views build and light the hull exactly as the hull lane does for the tour’s exterior (`loadDestroyer`, `lightDestroyer`, the one picture, the sky’s glow as the environment, both shadows), so its material and reflections are that lane’s, here as there.
+
+- The sheet at Ultra, 3,840 px, on the owner’s desktop (`docs/superpowers/evidence/capital-ship/README.md` has the command and what each frame must show), judged against the bar; software frames at Low only steered the work.
+- A sky of the galaxy’s own (the stars where the ship is, the hull lane’s backdrop) in place of `skyStars`’ even field of points.
+- When #2731 (the bridge with the real bow beyond its glass and live consoles) is on `main`: in `tour.js`, `watch.onStep(({ ship, pose }) => { setShip(ship); setOutside(outsideFor(pose, STANDING)); })` (its `shipState.js` and `outsideState.js`, owed by #2731), so the bridge’s consoles read the helm’s orders and the view through the windows comes round as the ship turns. Until then the bridge’s outside is its painted world, which does not turn, and the helm is read back in one line at the foot of the screen; that line goes when the consoles show the same.
+- The station spots (`deck.js`’s `TOUR_DECK`) give way to the deck lane’s table (deckStations.js, owed by #2731: command at `0, −4.4`, hangar at `0, 24`): one import.

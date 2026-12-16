@@ -34,13 +34,24 @@
 import { cleanName, createLimiter } from '../../universe/shared/online';
 import { NET_CELL, parseTag } from '../../../lib/net/cells';
 import { canonicalId } from '../../../lib/space/planetIds';
+import { oldOfAstra } from '../../../lib/space/oldIds.js';
 
 export const APP_ID = 'tilakpatel-portfolio-flight';
 export const ROOM = (planetId) => `fly-v1:${planetId}`;
 
+// The one name of the ground a spec flies over, for its room and its builds. An Astra world is reached by
+// its own address, by its old sector id, and by any old id whose planet or moon index wrapped onto it
+// (lib/space/oldIds.js's heldBody): all of them are one ground, so pilots there share a room and see each
+// other's builds. It is the old id where the address has one (what the builds made before Astra's worlds
+// are stored under), the address past the old range, and a named world's own id as it always was.
+export function worldKeyOf(spec) {
+  if (!spec?.address) return spec?.id ?? null;
+  return canonicalId(oldOfAstra(spec.address) ?? '') ?? spec.address;
+}
+
 export function netKeyOf(id, chart = null) {
   const canon = canonicalId(id);
-  const base = canon ? canon.replace(/:/g, '_').replace(/,/g, 'c') : String(id);
+  const base = (canon ?? String(id)).replace(/:/g, '_').replace(/,/g, 'c');
   return chart ? `${base}_k${String(chart).replace(',', 'c')}` : base;
 }
 
@@ -48,7 +59,9 @@ export function netKeyOf(id, chart = null) {
 export const RATES = { pose: [20, 30], shot: [10, 12], hit: [10, 12], built: [1, 3], gone: [1, 3], hi: [1, 4], event: [0.5, 3] };
 export const flightLimiter = () => createLimiter(RATES);
 
-const FAR = 1e6; // metres from the planet's origin, at most (the ground streams on; this is sanity, not a border)
+// The seeded planets share a single chart, up to half a circumference
+// from their origin in metres. The tag still has to name the pilot's cell.
+const FAR = 1e8;
 const ALT = [-1000, 40000]; // metres, below and above the datum
 const SPEED_MAX = 400; // metres a second: the fastest ship flat out, and a margin
 const SHOT_MAX = 1500; // a bolt's speed, the ship's under it
