@@ -1,0 +1,3 @@
+# The ui hooks in a module of their own
+
+**The ui hooks in a module of their own** (2026-12-16, `claude/ui-hooks`, #2797). `src/components/ui.jsx` exported two hooks, `useOnceVisible` and `useFitTitle`, under `react-refresh/only-export-components` disables. They moved verbatim, with their comments and the title-measuring queue `useFitTitle` uses, to `src/components/uiHooks.js`; `ui.jsx` imports `useOnceVisible` from there (no re-export), and the six importers (`SitarDivider`, `Motifs`, `Footer`, `experience/RoleBanner`, `pages/Projects`, `pages/Experience`) import them from `uiHooks` directly. `lint-disables` 47 → 45, its budget lowered to 45. The test suite passes unchanged.

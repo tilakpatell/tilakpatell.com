@@ -26,6 +26,7 @@
 
 import * as THREE from 'three';
 import { levelOf } from '../../../../../lib/three/built/roomRules';
+import { walkable } from './walk';
 
 // how near a thing you stand to use it: the reference aimed at it from up to `range` metres; on foot in the
 // dock you walk up to it
@@ -50,6 +51,34 @@ function freeTree(root) {
     }
     if (o.isLight) free(o.shadow?.map), o.dispose?.();
   });
+}
+
+// The stage’s walkable and floorY (its own frame) read from the dock’s: the plan’s turn and move undone
+// (dock = R(TURN) · own + AT, three’s turn about y). The walk area is the rooms’ floors in the dock’s layout,
+// so walkable here is his mask and his blocks alone (./walk.js, everywhere else open); floorY only where the
+// module has its own.
+const EVERYWHERE = Object.freeze([Object.freeze([-Infinity, Infinity, -Infinity, Infinity])]);
+export function groundOf(station, module, { TURN, AT }) {
+  const c = Math.cos(TURN);
+  const s = Math.sin(TURN);
+  const own = (x, z) => {
+    const dx = x - AT[0];
+    const dz = z - AT[2];
+    return [c * dx - s * dz, s * dx + c * dz];
+  };
+  const lift = AT[1] ?? 0;
+  return {
+    walkable: (x, z, feet = 0) => {
+      const [ox, oz] = own(x, z);
+      return walkable(ox, oz, feet - lift, { walk: EVERYWHERE, blocks: station.ctx.blocks, walkMask: module.walkMask });
+    },
+    floorY: module.floorY
+      ? (x, z, feet = 0) => {
+          const [ox, oz] = own(x, z);
+          return module.floorY(ox, oz, feet - lift) + lift;
+        }
+      : undefined,
+  };
 }
 
 export function createStationScene({ module: moduleIn, stand, roomOf, tier, detail = tier, things, add, stage: host, keep, load = null, models = {}, stations = [], act = {}, answer = () => undefined, staging = () => import('./stage') }) {
@@ -140,6 +169,10 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, deta
       since = 0;
     },
     cube: () => (station ? (station.zones[module.hub].env ?? null) : null),
+    // the station’s own say on its floor, in the dock’s frame (the walker’s ground): where a walker may stand
+    // (his walkMask, his blocks on their own floors) and, for a station with decks or stairs, the floor there;
+    // null until it is built
+    ground: () => (station && !failed ? groundOf(station, module, stand) : null),
     // what the reference keeps out of its GTAO (its glass, its dust, its sky): the dock's occlusion()
     noAO: () => station?.ctx.noAO ?? null,
     offers(spot) {

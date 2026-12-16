@@ -26,7 +26,7 @@
          shade is not the map's).
            ?mode=hero|fleet &kind=destroyer &quality=ultra|low &w=1280&h=720 &air=0
          window.__engines = { state: { ready, error }, kinds: { hero, fleet }, info(), shot(view, state), measure(state) }
-           view: close (dead astern, the nozzles filling the frame), astern, quarter,
+           view: close (dead astern, the nozzles filling the frame), chase (the chase seat), astern, quarter,
              side, below, far
            state: idle, cruise or boost
            measure(state) → the numbers of docs/architecture/engines.md's table: each
@@ -40,6 +40,7 @@
       import { buildShip, CREW_INK, LENGTH } from '/src/components/universe/shipModels.js';
       import { mountHero } from '/src/components/universe/shipyard/shipStage.js';
       import { createPost } from '/src/components/universe/post.js';
+      import { hazeFrom } from '/src/lib/three/speedFx.js';
       import { GLB, createFleet } from '/src/components/universe/glbFleet.js';
       import { BUILT_KINDS } from '/src/components/universe/trafficModels.js';
       import { SHIP_SIZE } from '/src/components/universe/scale.js';
@@ -222,6 +223,8 @@
           side: [right.clone().addScaledVector(aft, 0.12), centre, fit(whole * 0.8)],
           below: [aft.clone().multiplyScalar(0.55).addScaledVector(up, -1), centre, fit(whole * 0.8)],
           far: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 4.5)],
+          // (the chase seat: behind and a little over the ship, as flightRig.js's chaseViewOf has it, the stern low in the frame)
+          chase: [aft.clone().addScaledVector(up, 0.28), centre.clone().addScaledVector(up, whole * 0.12), fit(whole * 1.05)],
         };
         const [dir, at, dist] = VIEWS[view] ?? VIEWS.close;
         camera.position.copy(at).addScaledVector(dir.normalize(), dist);
@@ -276,7 +279,11 @@
         return lightPool(lit);
       }
 
-      const draw = () => post.render(W, H);
+      // (the burn's heat behind the ship you fly, drawn as the map draws it: lib/three/speedFx.js's hazeFrom)
+      const draw = () => {
+        if (exhaust?.plume) hazeFrom(post, exhaust.plume, { camera, space: map, t });
+        post.render(W, H);
+      };
       const gl = renderer.getContext();
       function grab() {
         const px = new Uint8Array(W * H * 4);
@@ -306,6 +313,29 @@
         const mask = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) mask[i] = px[i * 4] > 127 ? 1 : 0;
         return mask;
+      }
+
+      // one moment of a flight, on from the last: `seconds` more at a throttle and a boost, then the frame. For a
+      // strip of an engine lighting, boosting and being cut (scripts/engine-clip.mjs): the spool and the cooling show
+      async function moment(view = 'quarter', throttle = 1, boost = 0, power = 1, seconds = 0.5) {
+        frameOn(view);
+        const banks = [];
+        ship.traverse((o) => o.userData.engineBank === true && banks.push(bankOf(o.parent)));
+        for (const b of banks) if (b) b.clock = () => t;
+        engines.mesh.visible = engines.flames.visible = true;
+        const n = Math.max(1, Math.round(seconds * 30));
+        for (let i = 0; i < n; i++) {
+          t += 1 / 30;
+          drive(throttle, boost, power);
+          tick(1 / 30);
+          engines.update(t, camera, H);
+          for (const b of banks) b?.step(t);
+        }
+        lightPool(true);
+        frameOn(view);
+        draw();
+        await new Promise((r) => requestAnimationFrame(r));
+        return { t: +t.toFixed(2), glow: banks.filter(Boolean).map((b) => +b.state.glow.toFixed(3)), level: banks.filter(Boolean).map((b) => +b.level.toFixed(3)) };
       }
 
       async function shot(view = 'close', name = 'cruise') {
@@ -412,7 +442,7 @@
         return { state: name, lightsOn: dark.lightsOn, bells, hull: { pixels: plate.reduce((a, b) => a + b, 0), clippedSunEnginesOn: clippedShare(sunOn.px, plate), clippedSunEnginesOff: clippedShare(sunOff.px, plate) }, cost };
       }
 
-      window.__engines = { state, info, shot, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };
+      window.__engines = { state, info, shot, moment, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };
       build().then(
         () => (state.ready = true),
         (err) => {
