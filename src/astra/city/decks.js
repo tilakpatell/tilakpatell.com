@@ -26,6 +26,20 @@ export function bridgeAt(seed, axis, line, slot, level) {
   return { centre: (slot + 0.5 + 0.4 * (unit(seed, 72, axis, line, slot, level) - 0.5)) * SLOT, width: 10 + 14 * unit(seed, 73, axis, line, slot, level) };
 }
 
+// The bridges of the four street lines a cell (bi, bj) of a district's grid
+// touches, as boxes in the grid frame: `[x0, y0, x1, y1, top]`, each
+// BRIDGE_THICK deep. `pattern` is the district's, `stack` its `stackOf`.
+export function cellBridges(seed, pattern, stack, bi, bj) {
+  const out = [], pitchP = pattern.w + pattern.local, pitchQ = pattern.d + pattern.local;
+  const wide = (k) => (((k % pattern.every) + pattern.every) % pattern.every === 0 ? pattern.collector : pattern.local);
+  for (let side = 0; side < 2; side++) for (let level = 0; level < stack.levels; level++) {
+    const top = -level * stack.pitch, lp = bi + side, cp = lp * pitchP, wp = wide(lp) / 2, lq = bj + side, cq = lq * pitchQ, wq = wide(lq) / 2;
+    for (let m = Math.floor(bj * pitchQ / SLOT); m <= Math.floor((bj + 1) * pitchQ / SLOT); m++) { const b = bridgeAt(seed, 0, lp, m, level); if (b) out.push([cp - wp, b.centre - b.width / 2, cp + wp, b.centre + b.width / 2, top]); }
+    for (let m = Math.floor(bi * pitchP / SLOT); m <= Math.floor((bi + 1) * pitchP / SLOT); m++) { const b = bridgeAt(seed, 1, lq, m, level); if (b) out.push([b.centre - b.width / 2, cq - wq, b.centre + b.width / 2, cq + wq, top]); }
+  }
+  return out;
+}
+
 // One built district in eight has a shaft: a round cut 360 to 1,000 m across
 // and one to two and a half kilometres deep, where air, light and freight go
 // down. Its middle is in the district's flat frame, within a quarter of the

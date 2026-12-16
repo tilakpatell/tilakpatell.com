@@ -4,12 +4,16 @@
 // texels each. Everything is in the district's grid frame: metres from the
 // district's centre, turned by the pattern's angle, z up from its ground.
 import { shaftIn } from './city.js';
-import { stackOf } from './decks.js';
+import { BRIDGE_THICK, cellBridges, stackOf } from './decks.js';
 import { TIERS } from './massing.js';
 import { AVENUE } from './streets.js';
 import { blockOf } from './tables.js';
 
 // Texels a lot: its rectangle; tiers 0 and 1; tiers 2 and 3; its id and height.
+// A bridge is written after a block's lots in the same four texels: its
+// rectangle, then (0, its top), then (its underside, 0).
+// A block's count in the directory is its lots plus BRIDGES times its bridges.
+export const BRIDGES = 1024;
 export const LOT_TEXELS = 4;
 export const LOTS_WIDE = 1024;
 
@@ -24,19 +28,25 @@ export function blockRange(district) {
 
 // `{ dir, dirSize, lots, lotsSize, count, uniforms }`: `dir` is RGBA32F, a texel
 // a block (first lot, lot count, tallest roof, 1 when open plus 2 when its solid under the surface stands); `lots` is RGBA32F,
-// LOTS_WIDE across, `LOT_TEXELS` a lot in reading order.
+// LOTS_WIDE across, `LOT_TEXELS` a lot or a bridge in reading order.
+// `count` is how many of both it holds.
 export function packDistrict(district, g, ground) {
   const range = blockRange(district), { bi0, bj0, ni, nj } = range;
-  const dir = new Float32Array(ni * nj * 4), rows = [];
+  const dir = new Float32Array(ni * nj * 4), rows = [], stack = stackOf(g.profile, district.law);
   for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
     const block = blockOf(district, bi0 + i, bj0 + j, g, ground), at = (j * ni + i) * 4;
-    dir[at] = rows.length; dir[at + 1] = block.lots.length; dir[at + 2] = block.top; dir[at + 3] = (block.open ? 1 : 0) + (block.base ? 2 : 0);
+    // A block that stands carries the bridges of the streets round it.
+    const bridges = block.base && stack.levels ? cellBridges(district.id, district.pattern, stack, bi0 + i, bj0 + j) : [];
+    dir[at] = rows.length; dir[at + 1] = block.lots.length + BRIDGES * bridges.length; dir[at + 2] = block.top; dir[at + 3] = (block.open ? 1 : 0) + (block.base ? 2 : 0);
     for (const lot of block.lots) rows.push([block, lot]);
+    for (const bridge of bridges) rows.push([null, bridge]);
   }
   const high = Math.max(1, Math.ceil(rows.length * LOT_TEXELS / LOTS_WIDE));
   const lots = new Float32Array(LOTS_WIDE * high * 4);
   rows.forEach(([block, lot], n) => {
-    const at = n * LOT_TEXELS * 4, x0 = block.p + lot.x0, y0 = block.q + lot.y0;
+    const at = n * LOT_TEXELS * 4;
+    if (!block) { lots.set([lot[0], lot[1], lot[2], lot[3], 0, lot[4], 0, 0, lot[4] - BRIDGE_THICK], at); return; }
+    const x0 = block.p + lot.x0, y0 = block.q + lot.y0;
     lots.set([x0, y0, x0 + lot.width, y0 + lot.depth], at);
     for (let k = 0; k < TIERS; k++) { const t = lot.tiers[k]; lots[at + 4 + 2 * k] = t ? t.inset : 0; lots[at + 5 + 2 * k] = t ? t.top : 0; }
     lots.set([(lot.id >>> 8) / 16777216, lot.height, lot.storeys, 0], at + 12);
@@ -44,7 +54,7 @@ export function packDistrict(district, g, ground) {
   const p = district.pattern, cut = p.diagonal !== null && p.diagonal !== undefined;
   // The avenue's normal in the grid frame.
   const a = cut ? p.diagonal - p.angle : 0;
-  const stack = stackOf(g.profile, district.law), shaft = shaftIn(district, g, ground), at = shaft ? toGrid(district, [shaft.x, shaft.y, 0]) : [0, 0];
+  const shaft = shaftIn(district, g, ground), at = shaft ? toGrid(district, [shaft.x, shaft.y, 0]) : [0, 0];
   return {
     dir, dirSize: [ni, nj], lots, lotsSize: [LOTS_WIDE, high], count: rows.length,
     uniforms: {

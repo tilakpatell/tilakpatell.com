@@ -644,3 +644,32 @@ describe('a vertical city: decks, bridges, shafts and lanes', async () => {
     expect(dark.toward + dark.away).toBe(0);
   });
 });
+
+describe('a district’s table as a file', async () => {
+  const { RULES, decodeTable, encodeTable, tableName } = await import('./store.js');
+  const { packDistrict } = await import('./pack.js');
+  const g = gridOf({ ...PLANET, levels: 150, shafts: true }, R);
+  let district = null;
+  for (const d of directions(4000, 51)) { const at = districtAt(d, g).district; if (at.kind === 'mid') { district = at; break; } }
+  it('reads back exactly as written, and names itself by world, rules and address', () => {
+    const packed = packDistrict(district, g), file = encodeTable(packed, district, 'somewhere'), back = decodeTable(file);
+    expect(back.count).toBe(packed.count);
+    expect(back.dirSize).toEqual(packed.dirSize);
+    expect(back.lotsSize).toEqual(packed.lotsSize);
+    expect(back.uniforms).toEqual(packed.uniforms);
+    expect(back.at).toEqual([district.f, district.i, district.j]);
+    expect(Array.from(back.dir)).toEqual(Array.from(packed.dir));
+    expect(Array.from(back.lots)).toEqual(Array.from(packed.lots));
+    expect(tableName('somewhere', district)).toBe(`somewhere/r${RULES}/${district.f}-${district.i}-${district.j}.cty`);
+    // No slack is written: the file is its header, the directory and the lots in use.
+    expect(file.byteLength).toBeLessThan(600 + packed.dir.byteLength + packed.count * 64);
+  });
+  it('refuses what is not a table, or one written by other rules', () => {
+    expect(decodeTable(new ArrayBuffer(4))).toBeNull();
+    expect(decodeTable(new Uint8Array(64).buffer)).toBeNull();
+    const file = encodeTable(packDistrict(district, g), district), text = new TextDecoder().decode(new Uint8Array(file, 8, 20));
+    expect(text.startsWith(`{"rules":${RULES},`)).toBe(true);
+    new Uint8Array(file)[8 + 9] = 0x39; // the rules' number becomes another
+    expect(decodeTable(file)).toBeNull();
+  });
+});

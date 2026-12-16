@@ -4,7 +4,7 @@
 // the canyons; a diagonal avenue and a round shaft are cut out of what they
 // cross. On the way it gathers the light of the lanes it passes.
 import { shaftIn } from './city.js';
-import { BRIDGE_THICK, LANES, SLOT, bridgeAt, laneGlow, laneHeading, laneHeight, stackOf } from './decks.js';
+import { BRIDGE_THICK, LANES, cellBridges, laneGlow, laneHeading, laneHeight, stackOf } from './decks.js';
 import { toGrid } from './pack.js';
 import { AVENUE } from './streets.js';
 import { blockOf } from './tables.js';
@@ -54,14 +54,7 @@ export function castDistrict(district, g, o, d, { reach = 6000, blocks = 96, cac
       if (block.base) meet(block.p, block.q, -stack.depth, block.p + block.w, block.q + block.d, 0, { kind: 'base', lot: null, roof: 0 });
       // The bridges of the four street lines this cell touches: a block that stands carries them, so a
       // district's bridges end where its ground does.
-      if (block.base) for (let side = 0; side < 2; side++) for (let level = 0; level < stack.levels; level++) {
-        const top = -level * stack.pitch;
-        if (low > top) continue;
-        const lp = bi + side, cp = lp * pitchP, wp = wide(lp) / 2;
-        for (let m = Math.floor(bj * pitchQ / SLOT); m <= Math.floor((bj + 1) * pitchQ / SLOT); m++) { const b = bridgeAt(district.id, 0, lp, m, level); if (b) meet(cp - wp, b.centre - b.width / 2, top - BRIDGE_THICK, cp + wp, b.centre + b.width / 2, top, { kind: 'bridge', lot: null, roof: top }); }
-        const lq = bj + side, cq = lq * pitchQ, wq = wide(lq) / 2;
-        for (let m = Math.floor(bi * pitchP / SLOT); m <= Math.floor((bi + 1) * pitchP / SLOT); m++) { const b = bridgeAt(district.id, 1, lq, m, level); if (b) meet(b.centre - b.width / 2, cq - wq, top - BRIDGE_THICK, b.centre + b.width / 2, cq + wq, top, { kind: 'bridge', lot: null, roof: top }); }
-      }
+      if (block.base) for (const [x0, y0, x1, y1, top] of cellBridges(district.id, pattern, stack, bi, bj)) if (low <= top) meet(x0, y0, top - BRIDGE_THICK, x1, y1, top, { kind: 'bridge', lot: null, roof: top });
     }
     if (lanes && block.base) {
       // The lanes over this cell's collector streets, where the ray comes nearest each inside the cell.
