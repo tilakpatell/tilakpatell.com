@@ -117,7 +117,7 @@ async function main() {
       await page.evaluate((x) => window.proof.place(x), shot);
       let calm = 0;
       for (let k = 0; k < 400 && calm < 3; k++) { await page.waitForTimeout(100); calm = (await page.evaluate(() => window.proof.terrain !== false && window.proof.settled())) ? calm + 1 : 0; }
-      const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
+      const url = await page.evaluate(() => (window.proof.picture ? window.proof.picture() : document.getElementById('host').toDataURL('image/png'))).catch(() => null);
       if (url) {
         const file = `${world}.dive.${level}.${side}.${String(n).padStart(3, '0')}.png`;
         const [cw, ch] = (process.env.CLIP_SIZE ?? '1280x720').split('x').map(Number);
