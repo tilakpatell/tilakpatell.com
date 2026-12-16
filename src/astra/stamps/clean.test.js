@@ -85,4 +85,12 @@ describe('cleaning a stamp', () => {
     for (let k = 0; k < N * N; k++) { const i = k % N, j = (k / N) | 0; if (!i || !j || i === N - 1 || j === N - 1) out += A[k] }
     expect(out).toBe(N * N)
   })
+  it('takes a hand-made source as it is: its own outline, no tilt taken out, any N', () => {
+    const c = cone({ tilt: 0 }), w = c.w, form = new Float32Array(w * w)
+    for (let k = 0; k < w * w; k++) form[k] = (k % w) < w / 2 ? 1 : 0 // the source says: only the west half
+    const s = cleanStamp(c, { N: 128, ...meta, detrend: false, form })
+    expect(s.N).toBe(128); expect(s.height.length).toBe(128 * 128)
+    expect(s.mask[64 * 128 + 40]).toBeGreaterThan(200)
+    expect(s.mask[64 * 128 + 90]).toBe(0)
+  })
 })
