@@ -175,7 +175,8 @@ vec3 astraSun(float mu){
   if(uAstraAir.x<=0.)return vec3(1.);
   float H=max(uAstraAir.x*.1,.000005);
   float col=1./(.53*abs(mu)+sqrt(.2209*mu*mu+.63662*H));
-  float mie=(.01+.04*uAstraAir.y)*sqrt(max(0.,uAstraRay.g)/.122);
+  // (src/astra/aerosol.js's measured column: 0.12 on an Earth-like world)
+  float mie=(.03+.6*uAstraAir.y)*sqrt(max(0.,uAstraRay.g)/.122);
   return exp(-min(vec3(7.),(uAstraRay+mie)*max(0.,col-.61)));
 }
 // Adapted from Astra photometry.js and terrain.js. Diffuse and GGX are in

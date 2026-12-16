@@ -1,0 +1,136 @@
+{
+  "id": "lutetia",
+  "name": "21 Lutetia",
+  "source": {
+    "file": "ro-a-osinac_osiwac-5-lutetia-shape-v1_0_002m.bds",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/lutetia/a_old_versions/ro-a-osinac_osiwac-5-lutetia-shape-v1_0_002m.bds",
+    "bytes": 61478912,
+    "sha256": "e0a1a5b747088e5cf4e474cb322ccef0928c6bbc9d963061db84ff1eaec54346",
+    "plates": 1586194,
+    "vertices": 793099,
+    "units": "km",
+    "licence": "PDS archive data, free to use with the credit",
+    "licenceUrl": "https://pds-smallbodies.astro.umd.edu/",
+    "credit": "Shape model: T. L. Farnham, from ESA/Rosetta OSIRIS images (MPS for the OSIRIS team), via the PDS Small Bodies Node and NAIF"
+  },
+  "meanRadiusM": 49203.9,
+  "boundingRadius": 1.37515,
+  "extent": [
+    2.26997,
+    1.7245,
+    2.45769
+  ],
+  "principalAxes": [
+    2.54616,
+    2.08381,
+    1.71748
+  ],
+  "principalAxesM": [
+    125281,
+    102532,
+    84506.8
+  ],
+  "normalMap": "tangent",
+  "levels": [
+    {
+      "file": "lutetia-150000.glb",
+      "target": 150000,
+      "triangles": 150000,
+      "vertices": 78322,
+      "bytes": 2884668,
+      "uv": "own",
+      "charts": 47,
+      "textures": {
+        "baseColour": 4,
+        "normal": 4096,
+        "orm": 4096,
+        "height": 4096
+      },
+      "height": {
+        "scale": 0.00155576,
+        "offset": -0.000777657
+      },
+      "occlusionMean": 0.990078
+    },
+    {
+      "file": "lutetia-30000.glb",
+      "target": 30000,
+      "triangles": 30000,
+      "vertices": 16101,
+      "bytes": 805284,
+      "uv": "own",
+      "charts": 27,
+      "textures": {
+        "baseColour": 4,
+        "normal": 2048,
+        "orm": 2048,
+        "height": 2048
+      },
+      "height": {
+        "scale": 0.00300342,
+        "offset": -0.00159984
+      },
+      "occlusionMean": 0.990119
+    },
+    {
+      "file": "lutetia-6000.glb",
+      "target": 6000,
+      "triangles": 6000,
+      "vertices": 3840,
+      "bytes": 233464,
+      "uv": "shared with 30000",
+      "charts": 27,
+      "textures": {
+        "baseColour": 4,
+        "normal": 1024,
+        "orm": 1024,
+        "height": 1024
+      },
+      "height": {
+        "scale": 0.00834123,
+        "offset": -0.00416353
+      },
+      "occlusionMean": 0.9902
+    },
+    {
+      "file": "lutetia-1200.glb",
+      "target": 1200,
+      "triangles": 1200,
+      "vertices": 906,
+      "bytes": 68976,
+      "uv": "shared with 30000",
+      "charts": 27,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.038716,
+        "offset": -0.0193461
+      },
+      "occlusionMean": 0.990465
+    },
+    {
+      "file": "lutetia-250.glb",
+      "target": 250,
+      "triangles": 250,
+      "vertices": 224,
+      "bytes": 49228,
+      "uv": "shared with 30000",
+      "charts": 27,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.136602,
+        "offset": -0.0633774
+      },
+      "occlusionMean": 0.990384
+    }
+  ]
+}

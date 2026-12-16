@@ -16,6 +16,7 @@ const PELARA = 'u1:mw:0:2';
 const FOREST = [-160.2, -28.2]; // broken cumulus at the survey's noon
 const TAIGA = [-140.64, -47.8]; // under a deck
 const TUNDRA = [-152.64, -49.75]; // in it at 2 km
+const DUNES = [-146.4, -27.18]; // the dune sea (src/astra/events.js's dust storm site)
 export const SWITCHES = Object.freeze(['air', 'clouds']);
 export const SETS = Object.freeze({ old: Object.freeze([]), new: SWITCHES });
 
@@ -39,6 +40,9 @@ export const VIEWS = Object.freeze([
     ['clear', { perKm: 0 }, 'the same view without fog: the pair\'s other half'],
     ['fog', { perKm: 12, depth: 120, cover: 0.7 }, 'a dense dawn fog in banks, lit through the cloud above in shafts, glowing toward the low sun'],
   ].map(([kind, fog, shows]) => ({ name: `dawn-${Math.round(h * 1000)}m-${kind}`, shows: `${shows}, from ${Math.round(h * 1000)} m over the open tundra`, at: PELARA, site: TUNDRA, h, look: h < 0.05 ? 0.03 : -0.08, sunUp: 3, face: 'toward', fog }))),
+  // desert dust (air.js's dust in the march, beside the measured haze): the dune sea on a calm day
+  { name: 'desert-dust-ground', shows: 'the dune sea at eye level, the sun 30 degrees up across the view: the far dunes going into a yellow-brown haze, the zenith still blue', at: PELARA, site: DUNES, h: 0.0017, look: 0.03, sunUp: 30, face: 'across' },
+  { name: 'desert-dust-from-9km', shows: 'the dune sea from 9 km across the sun: the dust a layer near 1.6 km deep under a blue sky, its top a soft line on the horizon', at: PELARA, site: DUNES, h: 9, look: -0.25, sunUp: 40, face: 'across' },
   // the ice halos (src/astra/halo.js): the sun 25 degrees up in the frame's middle, so the 22 degree ring
   // stands just inside its sides, in whatever cirrus is there
   // diamond dust (src/astra/halo.js): a thin ice fog at -15 C over the tundra, the place's sun low,

@@ -16,10 +16,12 @@ import { readdirSync } from 'node:fs';
 import { execPath } from 'node:process';
 
 export const SUITE = [
+  'aerosol.mjs',
   'air-tables.mjs',
   'snowlook.mjs',
   'weathercover.mjs',
   'lightning.mjs',
+  'wetness.mjs',
   'basalt.mjs',
   'biome-edges.mjs',
   'biomes.mjs',
@@ -64,6 +66,7 @@ export const SUITE = [
   'lights.mjs',
   'marsh.mjs',
   'marshplants.mjs',
+  'near-ground.mjs',
   'mudslide.mjs',
   'plates.mjs',
   'precip.mjs',
