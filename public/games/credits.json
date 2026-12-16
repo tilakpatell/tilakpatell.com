@@ -8901,5 +8901,105 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-sailhall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d79-6de3-728c-9f64-8f86c6008d74",
+    "name": "a harbour hall under an upturned hull, with two rotor-sail towers, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d79-8251-7263-9dfe-cc84965e78d2",
+    "name": "a tide beacon of stacked coral-stone drums under a copper cap, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-stacks": {
+    "source": "https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650",
+    "id": "2ed0cf52a4f543b4b4f628da8e676650",
+    "name": "sea stacks, scanned in Altanwinny Bay, Donegal (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "Carraig Nua Geoscience (Gweedore)"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-tessarim-gnomon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "name": "a colossal stone sundial, its gnomon a leaning blade of sandstone, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-ring": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-2685-70a1-842e-a79320231563",
+    "name": "a ruined stepped observatory with its bronze ring fallen, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-anvil": {
+    "source": "https://sketchfab.com/3d-models/desert-rock-formation-judean-desert-israel-faada592a83a4a05825e9140bb295688",
+    "id": "faada592a83a4a05825e9140bb295688",
+    "name": "a desert rock formation, scanned in the Judean Desert (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "Doron Altaratz (doron_altaratz)"
+    ],
+    "license": "CC BY-NC-SA 4.0 (its description’s word; its licence field says CC BY, and the stricter is kept: non-commercial, and this cut carries the same licence)",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-irrowen-raincatcher": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d93-6888-7401-bb2e-63672fa48bae",
+    "name": "a rain-catcher tower: a mossy stone cistern under a great copper funnel, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-irrowen-market": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d93-7ad8-7315-bd6c-372d0a77e1dd",
+    "name": "a market hall on stilts under steep woven roofs, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-brannoch-steading": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d93-8fbe-77db-825e-0e5031555462",
+    "name": "a turf-roofed steading of basalt columns round a steam vent, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-brannoch-glasshouse": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d93-a317-7451-befa-7b636f89c4f6",
+    "name": "three glasshouses heated by a fumarole, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
