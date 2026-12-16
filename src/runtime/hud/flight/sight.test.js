@@ -94,3 +94,20 @@ describe('the pick’s mark', () => {
     expect(jsx).toContain('<span className="universe-lock-tag">');
   });
 });
+
+// the lead pip (the design's §3.4): two halves that close as the rules trust the lead
+describe('the lead pip', () => {
+  const pip = rules(flat).filter((r) => r.sel.includes('.universe-lead'));
+  it('is two half rings in the sight’s line, pushed apart by what the lead lacks', () => {
+    const half = pip.find((r) => r.sel.endsWith('.universe-lead > i')).decls;
+    expect(half).toEqual(expect.arrayContaining(['border: var(--sight-line) solid var(--sight-ink)', 'height: calc(var(--sight-u) * 10)']));
+    expect(pip.find((r) => r.sel.endsWith('> i:nth-child(1)')).decls).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0');
+    expect(pip.find((r) => r.sel.endsWith('> i:nth-child(2)')).decls).toContain('translate: calc((1 - var(--q)) * var(--sight-u) * 6) 0');
+    expect(jsx).toMatch(/<span className="universe-lead">\s*<i \/>\s*<i \/>\s*<\/span>/);
+  });
+  it('has no fill, no glow, and nothing for “now”', () => {
+    const all = pip.flatMap((r) => r.decls);
+    expect(all.filter((d) => /^(background|box-shadow)/.test(d) || (d.includes('drop-shadow') && !d.includes('var(--sight-keel)')))).toEqual([]);
+    expect(pip.filter((r) => r.sel.includes('[data-hot]'))).toEqual([]);
+  });
+});

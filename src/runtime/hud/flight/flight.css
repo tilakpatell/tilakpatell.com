@@ -257,17 +257,27 @@
   white-space: nowrap;
   text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
-/* the lead: a small diamond, filled once the nose is on it */
+/* The lead pip: where a shot would meet the pick, while one would reach it. Two half rings of five units' radius, each
+   pushed out from the middle by (1 − q) × 6 units: q is how far the rules trust the lead (sight.quality(), eased by
+   flightHud.js), so on a steady target the halves meet in one small ring and on a jinking one they stand apart with
+   the lead between them. The sight's line and ink; no fill, no glow, and unmoved by "now" (the reticle arriving on it
+   is the event) */
 :where(.universe-hud) .universe-lead {
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border: 1.5px solid var(--hot);
-  rotate: 45deg;
-  filter: drop-shadow(0 0 3px rgb(255 106 82 / 0.6));
-  transition: opacity 0.18s, background-color 0.15s;
+  --q: 1;
+  width: 0;
+  height: 0;
 }
-:where(.universe-hud) .universe-lead[data-hot] { background: #fff; border-color: #fff; }
+:where(.universe-hud) .universe-lead > i {
+  position: absolute;
+  top: calc(var(--sight-u) * -5);
+  width: calc(var(--sight-u) * 5);
+  height: calc(var(--sight-u) * 10);
+  box-sizing: border-box; /* (the radius is the line's outer edge: a true half ring) */
+  border: var(--sight-line) solid var(--sight-ink);
+  filter: drop-shadow(0 var(--sight-u) 0 var(--sight-keel));
+}
+:where(.universe-hud) .universe-lead > i:nth-child(1) { right: 0; border-right: 0; border-radius: calc(var(--sight-u) * 5) 0 0 calc(var(--sight-u) * 5); translate: calc((1 - var(--q)) * var(--sight-u) * -6) 0; }
+:where(.universe-hud) .universe-lead > i:nth-child(2) { left: 0; border-left: 0; border-radius: 0 calc(var(--sight-u) * 5) calc(var(--sight-u) * 5) 0; translate: calc((1 - var(--q)) * var(--sight-u) * 6) 0; }
 /* the way to go: a thin diamond round the place, its name and range over it
    (under it would sit on the place's own name) */
 :where(.universe-hud) .universe-nav { color: var(--nav); opacity: 0; }

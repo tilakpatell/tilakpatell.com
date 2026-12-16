@@ -32,6 +32,8 @@ describe('the flight HUD’s record', () => {
     expect(fill({ lock: { ...LOCK, hpMax: undefined } }).lock.tough).toBe(false);
     expect([{}, { t: 0.86 }, { x: 5 }, { x: 10 }].map((d) => fill({ lock: LOCK, lead: { ...LEAD, ...d } }).lead.on)).toEqual([true, false, false, true]);
     expect(fill({ lead: LEAD }).lead.on).toBe(false);
+    // (how far it is trusted, for the pip's halves: the rules' own, held to 0…1; whole where a map says none)
+    expect([{}, { quality: 0.3 }, { quality: 1.4 }, { quality: -1 }, { quality: 0.5, reduced: true }].map((o) => fill({ lock: LOCK, lead: LEAD, ...o }).lead).map((l) => [l.q, l.cut])).toEqual([[1, false], [0.3, false], [1, false], [0, false], [0.5, true]]);
   });
   it('arrows the threats off the screen, nearest first, at most 3, leaving out the lock and the calm', () => {
     const f = fill({ lock: { ...F, size: 1 }, cands: [A, B, C, E, D, F, G] });

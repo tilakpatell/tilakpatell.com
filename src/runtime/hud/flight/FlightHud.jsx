@@ -156,7 +156,11 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
       <span className="universe-pod">
         <b className="universe-pod-name" />
       </span>
-      <span className="universe-lead" />
+      {/* the lead pip: two half rings that close as the rules trust the lead (--q, flightHud.js; flight.css) */}
+      <span className="universe-lead">
+        <i />
+        <i />
+      </span>
       {/* where a hit came from (lane 2, slice 7): an arc round the reticle on that side, a moment (flightHud.js) */}
       <span className="universe-hitarc" />
       {/* a missile on you (lane 2, slice 6): its mark where it is, or an arrow at the edge, and the warning with what to
