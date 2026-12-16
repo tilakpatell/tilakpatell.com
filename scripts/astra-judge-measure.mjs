@@ -101,7 +101,14 @@ const { worlds: listed } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-jud
 // (a world with an art style, a named row's `style`: its colour is the style's, so a colour fault says so; the gate is
 // as it is, its threshold the owner's to change)
 const styleOf = (id) => listed.find((w) => w.id === id)?.style ?? null;
-const fault = (f) => faults.push({ ...f, ...(f.measure === 'colour' && styleOf(f.world) ? { style: styleOf(f.world), note: `style: ${styleOf(f.world)}${f.note ? `; ${f.note}` : ''}` } : {}), lane: owner(f.measure, f.view, f.type, air), laneName: LANES[owner(f.measure, f.view, f.type, air)] });
+// (the owner, 2026-12-16, on a styled world's colour being held to Earth's photographs: "run whatever you want". A
+// world with an art style keeps its style's colour: a colour fault there is listed as `style`, never high or medium;
+// its scale, shimmer, detail and every other measure are held to the photographs as any world's are)
+const fault = (f) => {
+  const style = f.measure === 'colour' ? styleOf(f.world) : null;
+  const lane = owner(f.measure, f.view, f.type, air);
+  faults.push({ ...f, ...(style ? { style, severity: 'style', note: `style: ${style}${f.note ? `; ${f.note}` : ''}` } : {}), lane, laneName: LANES[lane] });
+};
 for (const id of worlds) {
   const rec = JSON.parse(readFileSync(join(SHOTS, id, 'shots.json'), 'utf8'));
   const type = rec.type;
@@ -182,7 +189,7 @@ for (const t of trees.filter((x) => x.wrong)) {
 rows.push({ name: 'scale', trees });
 
 // 3. the ranking: high before medium, then by how far past its threshold
-const rank = { high: 0, medium: 1, low: 2 };
+const rank = { high: 0, medium: 1, low: 2, style: 3 };
 faults.sort((x, y) => rank[x.severity] - rank[y.severity] || (y.score ?? 0) - (x.score ?? 0));
 faults.forEach((f, i) => (f.rank = i + 1));
 mkdirSync(OUT, { recursive: true });
