@@ -103,6 +103,7 @@ export function createSharedWorld({
   let signing = null;
   let busy = false; // a build or a take-down on its way
   let toldLocal = false;
+  let toldGone = false;
   let localN = 0;
   let boltN = 0;
   let bolts = []; // { id, p, v, life, turret, mine }
@@ -115,6 +116,15 @@ export function createSharedWorld({
 
   // what a held entity is, drawn and aimed
   const show = (e) => {
+    // (a world that is a giant now, under Astra's generator, where the old one had ground: e:1,0:0:0, e:1,0:0:4
+    // and e:1,0:2:0 of the roster. Nothing stands on a cloud deck, so what was built there is kept in the store
+    // as it was, not drawn, and the visit says so once)
+    if (spec.soft) {
+      adrift.set(e.id, e);
+      if (!toldGone) toast('The ground built on here is gone: what was built is kept, not shown.');
+      toldGone = true;
+      return;
+    }
     const g = grounded(e, groundVersion, groundAt, standNear);
     // (no land in reach to stand it on: kept in the store as it was, not drawn, listed by adrift())
     if (g.adrift) {
@@ -195,7 +205,7 @@ export function createSharedWorld({
 
   async function unbuild(ship) {
     if (busy) return;
-    const mine = readOnly ? null : nearestOwn(all(), ship, owner);
+    const mine = readOnly || spec.soft ? null : nearestOwn(all(), ship, owner);
     if (!mine) return toast(`None of yours within ${BUILD.reach} m.`);
     if (!loader) {
       local.delete(mine.id);
@@ -256,7 +266,7 @@ export function createSharedWorld({
   function prompt(ship) {
     const can = canBuild(ship, groundAt(ship.x, ship.z), spec.pois);
     const near = online?.peers() ?? [];
-    return { build: can.ok && !spec.soft && !readOnly, unbuild: !readOnly && Boolean(nearestOwn(all(), ship, owner)), shield: Math.round(shield), others: near.length, allies: near.filter((p) => allyOf(p.id)).length, kept: Boolean(db) && !readOnly };
+    return { build: can.ok && !spec.soft && !readOnly, unbuild: !readOnly && !spec.soft && Boolean(nearestOwn(all(), ship, owner)), shield: Math.round(shield), others: near.length, allies: near.filter((p) => allyOf(p.id)).length, kept: Boolean(db) && !readOnly };
   }
 
   return {

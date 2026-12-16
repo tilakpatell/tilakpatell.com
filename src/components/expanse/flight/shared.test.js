@@ -138,6 +138,25 @@ describe('building', () => {
     expect(w.toasts()).toEqual(['Nothing stands on a cloud deck.']);
   });
 
+  it('keeps what was built before a world became a giant, unshown, and says so once', async () => {
+    // (e:1,0:0:0, e:1,0:0:4 and e:1,0:2:0 were rock under the old generator and are giants under Astra's)
+    const spec = planetSpecOf('e:1,0:0:4');
+    expect(spec).toMatchObject({ soft: true, buildable: true });
+    const w = world({ spec });
+    await flush();
+    const turret = (id) => ({ id, type: 'turret', owner: 'me', x: 5, y: 2, z: 5, rot: [0, 0, 0], hp: 100, terrainVersion: 7 });
+    w.loader.emit({ type: 'add', entity: turret('a') });
+    w.loader.emit({ type: 'add', entity: turret('b') });
+    expect(w.draw.structures.size).toBe(0);
+    expect(w.shared.adrift().map((e) => e.id)).toEqual(['a', 'b']);
+    expect(w.toasts()).toEqual(['The ground built on here is gone: what was built is kept, not shown.']);
+    // (none of it fires, and none of it is taken down from a cloud deck)
+    expect(w.shared.prompt(low({ x: 5, z: 5 }))).toMatchObject({ build: false, unbuild: false });
+    w.shared.step(0.016, low({ x: 5, z: 5 }), snap(['KeyX']));
+    await flush();
+    expect(w.loader.removed).toEqual([]);
+  });
+
   it('with no durable layer, says so once and builds a turret of this visit’s own', async () => {
     const w = world({ durable: false });
     await flush();
