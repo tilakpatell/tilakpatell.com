@@ -4,6 +4,8 @@
 // the old side's Astra draws from: Astra's own nav places them (`place` as
 // the cover proof's), with no Astra renderer behind it.
 //
+// The ground's shadow on itself is the air lane's too (shadownodes.js: a heightfield 64 km round the eye,
+// marched toward the sun), dimming the sun alone.
 // The air is the air lane's (src/astra/atmosphere/nodes.js, a march per
 // pixel in TSL): the sky on a dome round the eye, the air between the eye
 // and the ground (applyAir, before the film), the sky's light as the
@@ -24,6 +26,7 @@ import { astraWorld } from './src/planet/astraWorld.js';
 import { createGround } from './src/planet/mesh.js';
 import { airOf } from './src/atmosphere/medium.js';
 import { createAirNodes } from './src/atmosphere/nodes.js';
+import { createShadowNodes } from './src/atmosphere/shadownodes.js';
 import { groundLook } from './surface.js';
 import * as THREE from 'three/webgpu';
 import * as tsl from 'three/tsl';
@@ -72,8 +75,10 @@ try {
   dome.material.colorNode = air.sky(normalize(positionWorld)).mul(float(SUN));
   dome.frustumCulled = false;
   const skyScene = new Scene();
+  const heightScene = new Scene();
   skyScene.add(dome);
-  let look = null;
+  let look = null, heightMaterial = null;
+  const shadow = createShadowNodes({ THREE, tsl }, { level, spanM: 64000 });
   const m = o.r * 1000;
   const ground = createGround({
     world: astraWorld(profile), profile, elevate, tau,
@@ -84,8 +89,15 @@ try {
       material.colorNode = look.colorNode;
       material.roughnessNode = look.roughnessNode;
       material.normalNode = look.normalNode;
-      material.emissiveNode = air.skyLight(normalWorld).mul(material.colorNode ?? tsl.materialColor).mul(float(SUN / Math.PI));
-      material.outputNode = vec4(air.applyAir(output.rgb.div(float(SUN)), normalize(positionWorld), length(positionWorld).div(1000)).mul(float(SUN)), output.a);
+      const sky = air.skyLight(normalWorld).mul(material.colorNode ?? tsl.materialColor).mul(float(SUN / Math.PI));
+      material.emissiveNode = sky;
+      // the ground's shadow on itself dims the sun alone (what is lit less the sky's light), never the sky's
+      const lit = output.rgb.sub(sky).mul(shadow.terrainSun(positionWorld)).add(sky);
+      material.outputNode = vec4(air.applyAir(lit.div(float(SUN)), normalize(positionWorld), length(positionWorld).div(1000)).mul(float(SUN)), output.a);
+      // the field of heights: the chunks as they are drawn (their morph), each texel the ground's height there
+      heightMaterial = new MeshBasicNodeMaterial();
+      heightMaterial.positionNode = nodes.position;
+      heightMaterial.toneMapped = false;
     },
     makeWorker: () => new Worker(new URL('./src/planet/build.worker.js', import.meta.url), { type: 'module' }),
     workers: Math.max(2, Math.min(6, cores - 1)), maxInFlight: 24,
@@ -165,6 +177,23 @@ try {
       air.update({ up: upV, altKm: (Math.hypot(eye[0], eye[1], eye[2]) - m) / 1000, sun: light });
       sun.color.copy(air.sunColour.value);
       ground.update({ eye, camera, heightPx: v.h });
+      // the ground's shadow on itself: its field round the eye, made again as the eye or the sun moves
+      // (drawn from the chunks this view chose: a peak outside the view casts nothing yet)
+      const d = [eye[0] / Math.hypot(...eye), eye[1] / Math.hypot(...eye), eye[2] / Math.hypot(...eye)];
+      const under = m + ground.groundAt(d);
+      const east = new Vector3(0, 1, 0).cross(upV).normalize();
+      shadow.update(gl, {
+        centre: new Vector3(d[0] * under - eye[0], d[1] * under - eye[1], d[2] * under - eye[2]), up: upV, north: upV.clone().cross(east), sun: light,
+        drawHeights: (r, cam, target, heightNode) => {
+          heightMaterial.colorNode = vec4(heightNode(positionWorld), 0, 0, 1);
+          heightScene.overrideMaterial = heightMaterial;
+          heightScene.add(ground.group);
+          r.setRenderTarget(target);
+          r.render(heightScene, cam);
+          r.setRenderTarget(null);
+          scene.add(ground.group);
+        },
+      });
       const timing = proof.timing;
       const t0 = performance.now();
       gl.autoClear = true;
