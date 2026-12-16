@@ -147,6 +147,7 @@ import { createPickupFx } from './pickupFx';
 import { createRadar } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
+import { createSightLayer } from '../../runtime/hud/flight/sightLayer.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, clearLine, paceOf } from '../../lib/flight/jump';
@@ -2502,7 +2503,8 @@ export async function create(canvas, ctx) {
   // the overlay (the kit's, runtime/hud/flight: frame.js's record filled from
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
-  const flightHud = createFlightHud({ distText });
+  const sightLayer = createSightLayer({ parent: scene, camera }); // (the pick's mark drawn in the picture, placed by the HUD's writer)
+  const flightHud = createFlightHud({ distText, layer: sightLayer });
   const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
@@ -3639,6 +3641,7 @@ export async function create(canvas, ctx) {
       shots.dispose();
       hullShadow.dispose();
       disposeTree(scene);
+      sightLayer.dispose();
       post.dispose();
       env?.dispose();
       liveSky.dispose();

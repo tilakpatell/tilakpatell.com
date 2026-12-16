@@ -10,11 +10,14 @@
 //   node scripts/astra-cover-proof.mjs <subject> [SIZE=3840x2160] [ONLY=forest-foot,forest-60m] [FRAMES=40]
 //   subjects: plants (trees at their kind's height, the sward, light in shade),
 //             cover (the near ground's scanned layers), relief (the ground's detail),
-//             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
+//             drainage (relief and rivers), streams (drainage and the streams below it), dunes (sand seas on a dry world, over relief),
 //             world-cover (a world's own layers and rules), flight-ice and flight-temperate (a planet from orbit
 //             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
 //             proposed as every level's default), every-switch-<dry|ice|rock|lava|wet> (the visitors' list before
 //             2026-12-16 against every switch, Ultra and Low from orbit, 10 km and 100 m)
+//             to standing, as a hosted flight draws it and with relief and cover), true-ground (the near ground as the
+//             world's own ground, not the eye's tangent plane, low over an ice world's hills), together (cover, plants and relief: the set
+//             proposed as every level's default)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -168,6 +171,19 @@ export const SUBJECTS = {
       'jungle-on-foot': foot(JUNGLE),
     },
   },
+  // streams (the drainage below the network, streams.js) over the network alone: a forest's valleys
+  // from 2 km and 100 m, where the coordinator asked frame time old against new, and from orbit to standing
+  streams: {
+    at: PELARA, old: ['drainage'], new: ['drainage', 'streams'], low: 'forest-from-2km',
+    shots: {
+      'forest-from-orbit': { site: FOREST, orbit: 1.6 },
+      'forest-from-2km': { site: FOREST, km: 2, look: -0.28, shimmer: true },
+      'forest-from-100m': { site: FOREST, km: 0.1, look: -0.2 },
+      'forest-from-8m': { site: FOREST, km: 0.008, look: -0.12 },
+      'forest-standing': foot(FOREST),
+      'alpine-from-2km': { site: ALPINE, km: 2, look: -0.28 },
+      },
+    },
   // the scanned stones (src/astra/stones.js) against rocks.js's fragments: on a rocky alpine slope and on a dry world
   stones: {
     at: PELARA, old: [], new: ['plants'], low: 'alpine-on-foot',
@@ -215,6 +231,21 @@ export const SUBJECTS = {
   }])),
   'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent([40, 20], [-120, -35]) },
   'flight-temperate': { at: PELARA, old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent(GRASS, ALPINE) },
+  // the near ground as the world's own ground (Astra's 'true-ground') against the eye's tangent plane, on the
+  // ground the flight draws with relief, dunes and cover on: Kora, an ice world, low over its hills
+  'true-ground': {
+    at: 'u1:mw:0:6', old: [...HOSTED, 'relief', 'dunes', 'cover'], new: [...HOSTED, 'relief', 'dunes', 'cover', 'true-ground'], low: 'from-100m',
+    shots: {
+      'from-orbit': { site: [40, 20], orbit: 1.6 },
+      'from-2km': { site: [40, 20], km: 2, look: -0.28 },
+      'from-300m': { site: [40, 20], km: 0.3, look: -0.12 },
+      'from-100m': { site: [40, 20], km: 0.1, look: -0.1 },
+      'from-30m': { site: [40, 20], km: 0.03, look: -0.08 },
+      'from-30m-across': { site: [40, 20], km: 0.03, look: -0.08, heading: 1.57 },
+      'standing': foot([40, 20]),
+      'second-place-from-30m': { site: [-120, -35], km: 0.03, look: -0.08 },
+    },
+  },
 };
 
 /** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */
@@ -271,9 +302,10 @@ async function main() {
     writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-cover-proof/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(S[side])};`));
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
     const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+    // said as it happens too, so a run that never settles still shows why
+    page.on('pageerror', (e) => { errors.push(String(e.message ?? e)); console.error(side, 'page error:', String(e.message ?? e).slice(0, 400)); });
     // a program that did not compile draws nothing true: the run fails and says which
-    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); } });
+    page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) { broken.push(`${side}: ${m.text().slice(0, 600)}`); console.error(side, m.text().slice(0, 1500)); } });
     // what the page warned of (a world's materials refused, a map that did not load), kept with the result
     page.on('console', (m) => { if (m.type() === 'warning' && /^Astra: /.test(m.text())) { warned.push(`${side}: ${m.text()}`); console.log(side, m.text()); } });
     await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}${side === 'new' && S.materials ? `&materials=${encodeURIComponent(JSON.stringify(S.materials))}` : ''}`);

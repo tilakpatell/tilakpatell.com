@@ -1,8 +1,8 @@
 # Real planets, photographed: references by kind, distance and light
 
-The owner, 2026-12-16, asked for research agents to help make generated worlds real, and every terrain lane is to set its PICTURE beside “a real photograph of the same kind of ground” (#3001, comment 7775228460). These are those photographs: 54 of them, chosen by the kind of world (wet, dry, lava, airless rock, ice), the distance the site draws from (orbit, 10 km, 1 km, 100 m, 2 m) and the light (noon, low sun, overcast). Their numbers are in [the targets](2026-12-16-real-planets-as-targets.md).
+The owner, 2026-12-16, asked for research agents to help make generated worlds real, and every terrain lane is to set its PICTURE beside “a real photograph of the same kind of ground” (#3001, comment 7775228460). These are those photographs: 57 of them, chosen by the kind of world (wet, dry, lava, airless rock, ice), the distance the site draws from (orbit, 10 km, 1 km, 100 m, 2 m) and the light (noon, low sun, overcast). Their numbers are in [the targets](2026-12-16-real-planets-as-targets.md).
 
-**Where they come from.** All 54 are NASA works from the NASA Image and Video Library (`images-api.nasa.gov`), so they are in the public domain under NASA's media guidelines. Each is credited in [`sources.json`](2026-12-16-real-planet-references/sources.json) with its title, centre, date, source page and size. They are references only: nothing under `docs/` is shipped in the site (`RULES.md`, the asset rules). Each is stored at 1,920 px on its long side, or at its library size where that is smaller, as JPEG quality 82. They add to the judge's 60 references at 768 px (`docs/superpowers/evidence/astra-judge/references/`) and do not replace them. Wikimedia Commons and USGS refused this network on the day, as they did for the judge.
+**Where they come from.** All 57 are NASA works from the NASA Image and Video Library (`images-api.nasa.gov`), so they are in the public domain under NASA's media guidelines. Each is credited in [`sources.json`](2026-12-16-real-planet-references/sources.json) with its title, centre, date, source page and size. They are references only: nothing under `docs/` is shipped in the site (`RULES.md`, the asset rules). Each is stored at 1,920 px on its long side, or at its library size where that is smaller, as JPEG quality 82. They add to the judge's 60 references at 768 px (`docs/superpowers/evidence/astra-judge/references/`) and do not replace them. Wikimedia Commons and USGS refused this network on the day, as they did for the judge.
 
 **Names.** `<kind>-<distance>-<light>--<NASA id>.jpg`. Distance is the frame's scale: about the width of ground in view, or the camera's height for an oblique view. Mars orbital frames from HiRISE count as 1 km. Rover panoramas count as 100 m.
 
@@ -44,6 +44,7 @@ The owner, 2026-12-16, asked for research agents to help make generated worlds r
 
 | distance | light | file | what |
 | --- | --- | --- | --- |
+| orbit | noon | [`lava-orbit-noon--PIA02308.jpg`](2026-12-16-real-planet-references/lava-orbit-noon--PIA02308.jpg) | Global image of Io true color (Galileo) |
 | 10 km | noon | [`lava-10km-noon--sts068-214-035.jpg`](2026-12-16-real-planet-references/lava-10km-noon--sts068-214-035.jpg) | Eruption of Kliuchevskoi volcano (1994) |
 | 10 km | noon | [`lava-10km-noon--iss073e0429432.jpg`](2026-12-16-real-planet-references/lava-10km-noon--iss073e0429432.jpg) | Europe's tallest and most active volcano, Mount Etna (2025) |
 | 10 km | noon | [`lava-10km-noon--iss020e009048.jpg`](2026-12-16-real-planet-references/lava-10km-noon--iss020e009048.jpg) | Earth Observations taken by the Expedition 20 crew (2009) |
@@ -60,6 +61,8 @@ The owner, 2026-12-16, asked for research agents to help make generated worlds r
 
 | distance | light | file | what |
 | --- | --- | --- | --- |
+| orbit | noon | [`airless-orbit-noon--PIA11245.jpg`](2026-12-16-real-planet-references/airless-orbit-noon--PIA11245.jpg) | Mercury as Never Seen Before (MESSENGER) |
+| orbit | low sun | [`airless-orbit-low-sun--PIA17280.jpg`](2026-12-16-real-planet-references/airless-orbit-low-sun--PIA17280.jpg) | Mercury, A View from Afar (MESSENGER) |
 | orbit | noon | [`airless-orbit-noon--GSFC_20171208_Archive_e001861.jpg`](2026-12-16-real-planet-references/airless-orbit-noon--GSFC_20171208_Archive_e001861.jpg) | Full Moon (2017) |
 | 10 km | low-sun | [`airless-10km-low-sun--as17-145-22287.jpg`](2026-12-16-real-planet-references/airless-10km-low-sun--as17-145-22287.jpg) | Oblique view of Copernicus crater (1972) |
 | 10 km | low-sun | [`airless-10km-low-sun--AS12-47-6876.jpg`](2026-12-16-real-planet-references/airless-10km-low-sun--AS12-47-6876.jpg) | Apollo 12 Mission image - High oblique view of crater Copernicus and Carpathian Mt. range  (1969) |
@@ -89,9 +92,12 @@ The owner, 2026-12-16, asked for research agents to help make generated worlds r
 
 ## Gaps, for a second set
 
-- **Wet, at 100 m and 2 m:** no green hillside, forest floor, river gravel or soil close-up under these terms. The nearest are the lava set's Iceland frames (bare volcanic ground).
-- **Lava from orbit** (Io's whole disc) and **lava at 2 m on Earth** (pahoehoe close up): only Mars's Gusev basalt (`PIA06102`).
-- **Ice at 100 m and 2 m:** one field frame (`e000153`, a balloon launch on the ice shelf). No sastrugi, crevasse or blue-ice close-ups.
-- **Mercury,** at any distance.
+Added on 2026-12-16: Io's whole disc in true colour (`PIA02308`), and Mercury from afar at noon and at low sun (`PIA11245`, `PIA17280`). MESSENGER's enhanced-colour frames are left out because they are false colour.
 
-These need USGS, Wikimedia Commons (CC or public domain) or Openverse, which were unreachable from this network on 2026-12-16. A session with access fills them by the same names, with each credit in `sources.json`.
+Still open:
+- **Wet, at 100 m and 2 m:** no green hillside, forest floor, river gravel or soil close-up in NASA's library. The nearest are the lava set's Iceland frames, which show bare volcanic ground.
+- **Lava at 2 m on Earth** (pahoehoe close up): only Mars's Gusev basalt (`PIA06102`).
+- **Ice at 100 m and 2 m:** one field frame (`e000153`). No sastrugi, crevasse or blue-ice close-ups.
+- **Mercury, closer than orbit.**
+
+Wikimedia Commons is the source for these (CC or public domain, its API's `imageinfo` gives each file's licence). From this session's network on 2026-12-16 it answered 429 to every request but one, even at one request every 12 s with a descriptive User-Agent. A session on another network fills them by the same names, with each credit in `sources.json`.
