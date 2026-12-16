@@ -3501,8 +3501,8 @@
   },
   "meshy/senateguard": {
     "source": "https://www.meshy.ai",
-    "id": "01a114da-9de9-73bf-b240-7c1af9209de0",
-    "name": "the Senate guards, generated for this site with Meshy AI (scripts/meshy-galaxy.mjs, described by look, rigged by Meshy)",
+    "id": "01a27e22-495a-75f4-88b8-4cf29dbdb278",
+    "name": "the Senate guards, generated for this site with Meshy AI (multi-image to 3D, meshy-7.5, 4K geometry, 8K PBR maps, from pictures of the guard first made by scripts/meshy-galaxy.mjs, task 01a114da-9de9-73bf-b240-7c1af9209de0, and the prompt 'guard'; rigged by Meshy at 1.85 m; cut to 60,000 triangles and 2,048 maps, the visor darkened from its own maps, 16 December 2026)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
