@@ -1,0 +1,210 @@
+{
+ "id": "pelara-coast",
+ "type": "ocean",
+ "src": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\src\\astra",
+ "elevate": [],
+ "at": "u1:mw:0:2",
+ "site": [
+  -54.099336,
+  -15.125088
+ ],
+ "size": [
+  3840,
+  2160
+ ],
+ "sizeLabel": "native 4K, 3840 x 2160",
+ "frames": 3,
+ "up": true,
+ "readyS": 2199,
+ "world": {
+  "id": "u1:mw:0:2",
+  "name": "Pelara",
+  "k": 1,
+  "r": 6625.84,
+  "kind": "Temperate ocean world",
+  "temp": 285.7601929221857,
+  "ocean": 0.7909646376781166,
+  "ice": 0.11695922831125723,
+  "air": 0.015
+ },
+ "errors": [],
+ "pageErrors": [],
+ "shots": [
+  {
+   "name": "ultra-orbit-noon",
+   "file": "ultra-orbit-noon.png",
+   "quality": "ultra",
+   "view": "orbit",
+   "time": "noon",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 0.00001822330419531948,
+    "hourAngle": -0.00001822330419531948,
+    "date": 1779113013153.3066,
+    "view": "orbit"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 3,
+   "terrain": true,
+   "ok": true,
+   "ms": 115040
+  },
+  {
+   "name": "ultra-high-noon",
+   "file": "ultra-high-noon.png",
+   "quality": "ultra",
+   "view": "high",
+   "time": "noon",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 0.00001822330419531948,
+    "hourAngle": -0.00001822330419531948,
+    "date": 1779113013153.3066,
+    "view": "high"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 36,
+   "terrain": true,
+   "ok": true,
+   "ms": 234936
+  },
+  {
+   "name": "ultra-low-noon",
+   "file": "ultra-low-noon.png",
+   "quality": "ultra",
+   "view": "low",
+   "time": "noon",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 0.00001822330419531948,
+    "hourAngle": -0.00001822330419531948,
+    "date": 1779113013153.3066,
+    "view": "low"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 1,
+   "terrain": true,
+   "ok": true,
+   "ms": 225657
+  },
+  {
+   "name": "ultra-low-dusk",
+   "file": "ultra-low-dusk.png",
+   "quality": "ultra",
+   "view": "low",
+   "time": "dusk",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 1.4077627952246985e-12,
+    "hourAngle": 1.4599999999985922,
+    "date": 1779041969723.0764,
+    "view": "low"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 1,
+   "terrain": true,
+   "ok": true,
+   "ms": 303796
+  },
+  {
+   "name": "ultra-foot-noon",
+   "file": "ultra-foot-noon.png",
+   "quality": "ultra",
+   "view": "foot",
+   "time": "noon",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 0.00001822330419531948,
+    "hourAngle": -0.00001822330419531948,
+    "date": 1779113013153.3066,
+    "view": "foot"
+   },
+   "settled": true,
+   "frames": 4,
+   "frameMs": 1,
+   "terrain": true,
+   "ok": true,
+   "ms": 409872
+  },
+  {
+   "name": "ultra-foot-dusk",
+   "file": "ultra-foot-dusk.png",
+   "quality": "ultra",
+   "view": "foot",
+   "time": "dusk",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 1.4077627952246985e-12,
+    "hourAngle": 1.4599999999985922,
+    "date": 1779041969723.0764,
+    "view": "foot"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 1,
+   "terrain": true,
+   "ok": true,
+   "ms": 401205
+  },
+  {
+   "name": "low-low-noon",
+   "file": "low-low-noon.png",
+   "quality": "low",
+   "view": "low",
+   "time": "noon",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 0.00001822330419531948,
+    "hourAngle": -0.00001822330419531948,
+    "date": 1779113013153.3066,
+    "view": "low"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 1,
+   "terrain": true,
+   "ok": true,
+   "ms": 300955
+  },
+  {
+   "name": "low-foot-noon",
+   "file": "low-foot-noon.png",
+   "quality": "low",
+   "view": "foot",
+   "time": "noon",
+   "spot": {
+    "a": -0.9442115363426992,
+    "b": -0.2639825852538841,
+    "land": 0,
+    "err": 0.00001822330419531948,
+    "hourAngle": -0.00001822330419531948,
+    "date": 1779113013153.3066,
+    "view": "foot"
+   },
+   "settled": true,
+   "frames": 3,
+   "frameMs": 1,
+   "terrain": true,
+   "ok": true,
+   "ms": 200144
+  }
+ ]
+}
