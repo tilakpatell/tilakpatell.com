@@ -9,7 +9,7 @@ describe('the space light the map draws', () => {
     expect(lightMode('?light=nonsense')).toBe('current');
   });
   it('from scratch, takes light only from what is in the scene', () => {
-    expect(lightPlan('scratch')).toEqual({ floor: false, hullFill: false, envDiffuse: true, star: true });
-    expect(lightPlan('current')).toEqual({ floor: true, hullFill: true, envDiffuse: true, star: false });
+    expect(lightPlan('scratch')).toEqual({ floor: false, hullFill: false, envDiffuse: true });
+    expect(lightPlan('current')).toEqual({ floor: true, hullFill: true, envDiffuse: true });
   });
 });

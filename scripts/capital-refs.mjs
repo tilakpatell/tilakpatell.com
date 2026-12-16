@@ -28,7 +28,7 @@ const [sw, sh] = String(args.size ?? '2048x2048').split('x').map(Number);
 const screen = { width: sw || 2048, height: sh || 2048 };
 await mkdir(out, { recursive: true });
 
-// the angles, as multiples of the ship's length from its middle (x to starboard, y up, −z the bow)
+// the angles, as multiples of the model's longest side from its own middle (x to starboard, y up, −z the bow)
 const ANGLES = [
   ['front', [0, 0.1, -1.35], [0, 0, 0], 40],
   ['left', [-1.35, 0.08, 0], [0, 0, 0], 40],
@@ -83,11 +83,32 @@ try {
       b.bolts.length = 0;
       b.foes.push({ id: `ref-${k}`, kind: k, small: false, at: [...at], velocity: [0, 0, 0], radius: m * 0.3, hull: 1e9, hullMax: 1e9, shields: 0, shieldsMax: 0, metres: m, orbit: null, next: Infinity });
       const scene = t.room().scene;
-      const before = scene.children.length;
+      // (only a group that was not on the stage before this kind: an earlier kind's model is never taken for it)
+      const before = new Set(scene.children);
       for (let i = 0; i < 240; i++) {
         await new Promise((r) => setTimeout(r, 250));
-        const root = scene.children.slice(before).find((o) => o.isGroup && o.children.some((c) => c.isGroup));
-        if (root) return true;
+        const meshy = (o) => { let m = false; o.traverse((c) => { m ||= Boolean(c.isMesh); }); return m; };
+        // (a ship whose model is one mesh comes as a group of meshes, not of groups: any new object with a mesh in it)
+        const root = scene.children.find((o) => !before.has(o) && !o.isLight && meshy(o));
+        if (!root) continue;
+        // its own bounds, from its meshes' boxes in the world (the drawn model's size, whatever the length table says)
+        await new Promise((r) => setTimeout(r, 500));
+        root.updateMatrixWorld(true);
+        const V = root.position.constructor;
+        const lo = new V(Infinity, Infinity, Infinity), hi = new V(-Infinity, -Infinity, -Infinity), c = new V();
+        root.traverse((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          const b = o.geometry.boundingBox;
+          for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+            o.localToWorld(c.set(x, y, z));
+            lo.min(c);
+            hi.max(c);
+          }
+        });
+        const middle = root.getWorldPosition(new V());
+        window.__ref = { root, centre: [(lo.x + hi.x) / 2 - middle.x, (lo.y + hi.y) / 2 - middle.y, (lo.z + hi.z) / 2 - middle.z], size: Math.max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z) };
+        return Number.isFinite(window.__ref.size) && window.__ref.size > 0;
       }
       return false;
     }, [kind, metres, AT]);
@@ -96,15 +117,24 @@ try {
       continue;
     }
     for (const [name, eye, to, fov] of ANGLES) {
-      await page.evaluate(([e, t2, f, at, m]) => {
-        window.__imperialTour.room().outside.look = { at: e.map((v, i) => at[i] + v * m), to: t2.map((v, i) => at[i] + v * m), fov: f };
-      }, [eye, to, fov, AT, metres]);
+      // framed to the model's own bounds: its longest side in place of the length, about its own middle
+      await page.evaluate(([e, t2, f, at]) => {
+        const { centre, size } = window.__ref;
+        const mid = at.map((v, i) => v + centre[i]);
+        window.__imperialTour.room().outside.look = { at: e.map((v, i) => mid[i] + v * size), to: t2.map((v, i) => mid[i] + v * size), fov: f };
+      }, [eye, to, fov, AT]);
       await page.waitForTimeout(1200);
       const file = `${kind}-${name}.jpg`;
       await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 90, timeout: 120000 });
-      rows.push({ kind, metres, model: true, angle: name, shot: file });
+      rows.push({ kind, metres, model: true, angle: name, shot: file, size: await page.evaluate(() => Math.round(window.__ref.size)) });
       console.log(JSON.stringify(rows.at(-1)));
     }
+    // the stage cleared before the next kind: this model off it (the fight's draw takes a foe off only when it is killed)
+    await page.evaluate(() => {
+      const { root } = window.__ref;
+      root.parent?.remove(root);
+      window.__ref = null;
+    });
   }
 } finally {
   await writeFile(join(out, 'report.json'), JSON.stringify({ quality, size: screen, rows, errors }, null, 2));

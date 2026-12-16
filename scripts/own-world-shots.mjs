@@ -35,6 +35,24 @@ function poseAt(spec, p, { back, up, bearing = 2.2, pitch, aside = 0.2 }) {
   return { x, y: Math.max(ground, here) + up, z, yaw: Math.atan2(x - p.at[0], z - p.at[1]) + aside, pitch: pitch ?? -Math.atan2(up * 0.55, back), roll: 0, speed: 12 };
 }
 
+// a bearing from a place's middle and a distance along it where the ship stands clearest of what is laid out there
+// (`spots`, [east, south] with each thing's own reach): the "inside" picture's, so the ship is in no mast or wall
+const CLEAR = 12;
+export function clearSpot(parts, { from, near, far }) {
+  // (what stands in the place's middle is a thing too)
+  const things = parts.flatMap((q) => (q.spots ?? (q.centre ? [[0, 0]] : [])).map(([x, z]) => ({ x, z, r: q.metres / 2 })));
+  let best = { bearing: from, back: near, clear: -Infinity };
+  for (let i = 0; i < 24; i++) {
+    for (const back of [near, (near + far) / 2, far]) {
+      const bearing = from + (i * Math.PI) / 12;
+      const x = Math.sin(bearing) * back, z = Math.cos(bearing) * back;
+      const clear = Math.min(Infinity, ...things.map((t) => Math.hypot(t.x - x, t.z - z) - t.r));
+      if (clear > best.clear + 1e-9) best = { bearing, back, clear };
+    }
+  }
+  return best;
+}
+
 // (`sunward`: the bearing from a place toward the sun, radians from south round to east, the flight's frame: the
 // camera stands on the lit side of what it pictures; none given, a fixed bearing)
 export function posesOf(spec, { views = ['arrival', 'air', 'near'], places = null, sunward = 2.2 } = {}) {
@@ -46,8 +64,16 @@ export function posesOf(spec, { views = ['arrival', 'air', 'near'], places = nul
     const reach = Math.max(0, ...here.flatMap((q) => (q.spots ?? []).map(([x, z]) => Math.hypot(x, z) + q.metres / 2)));
     const size = reach ? reach * 1.1 : Math.max(0, ...here.filter((q) => q.centre).map((q) => q.metres)) || p.r;
     if (views.includes('air')) out.push({ name: `${p.id}-air`, title: `${p.name}, from the air`, ship: poseAt(spec, p, { back: size * (reach ? 1.5 : 2.4), up: size * (reach ? 0.5 : 0.7), bearing: sunward + 0.45, aside: reach ? 0.12 : 0.3 }) });
-    if (views.includes('near')) out.push({ name: `${p.id}-near`, title: `${p.name}, close`, ship: poseAt(spec, p, { back: size * (reach ? 0.75 : 1.3), up: Math.max(8, size * 0.12), bearing: sunward - 0.4, pitch: 0.02, aside: reach ? 0.25 : 0.42 }) });
-    if (views.includes('near') && reach) out.push({ name: `${p.id}-inside`, title: `${p.name}, from inside it, 6 m up`, ship: poseAt(spec, p, { back: size * 0.18, up: 6, bearing: sunward + 1.2, pitch: 0.03, aside: 0.5 }) });
+    // (the ship two widths back from the biggest thing in the place's middle and well to one side, so that thing
+    // is seen whole beside it; a place laid out by hand, from its edge)
+    const middle = Math.max(0, ...here.filter((q) => q.centre).map((q) => q.metres));
+    const back = reach ? Math.max(size * 0.75, middle * 2.1) : size * 2.1;
+    if (views.includes('near')) out.push({ name: `${p.id}-near`, title: `${p.name}, close`, ship: poseAt(spec, p, { back, up: Math.max(8, back * 0.14), bearing: sunward - 0.4, pitch: 0.02, aside: reach && !middle ? 0.25 : 0.42 }) });
+    // (from inside: only where there is room among its things for the ship, CLEAR metres from each)
+    if (views.includes('near') && reach) {
+      const at = clearSpot(here, { from: sunward + 1.2, near: size * 0.14, far: size * 0.3 });
+      if (at.clear >= CLEAR) out.push({ name: `${p.id}-inside`, title: `${p.name}, from inside it, 6 m up`, ship: poseAt(spec, p, { back: at.back, up: 6, bearing: at.bearing, pitch: 0.03, aside: 0.5 }) });
+    }
   }
   return out;
 }
@@ -90,16 +116,21 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const pose of poses) {
     const file = join(out, `${world}.${pose.name}.${level}.png`);
     try {
-      const put = () => (pose.ship ? page.evaluate((s) => { window.__FLIGHT__.ship = s; }, pose.ship) : null);
-      await put();
+      // (the ship held where it was put, every frame: left to fly it is 240 m on by the picture, the camera behind
+      // it still catching up, and low among a place's things it strikes one and sets down)
+      await page.evaluate((s) => {
+        window.clearInterval(window.__SHOT_HOLD__);
+        if (!s) return;
+        const hold = () => { window.__FLIGHT__.ship = s; };
+        hold();
+        window.__SHOT_HOLD__ = window.setInterval(hold, 30);
+      }, pose.ship);
       await page.waitForTimeout(pose.ship ? settle : 6000);
-      // (posed again, so the frame is from where it was asked, whatever the ship flew meanwhile; two frames to draw it)
-      await put();
       // (the light asked again where the ship now is: at a few seconds a frame the flight's own clock would take
       // minutes to, and everything standing stays the colour of the hour the visit opened at)
       await page.evaluate(() => { const d = window.__FLIGHT__?.day; d?.at?.(d.t); });
       // (and the frame's own meter given a moment to settle on the new view: flight/lightRules.js's frameExposure)
-      if (pose.ship) await page.waitForTimeout(5000).then(put);
+      if (pose.ship) await page.waitForTimeout(5000);
       await page.evaluate(() => new Promise((done) => window.requestAnimationFrame(() => window.requestAnimationFrame(done))));
       await page.screenshot({ path: file, timeout: 300000 });
       shots.push({ file, title: pose.title });

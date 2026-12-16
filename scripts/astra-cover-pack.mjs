@@ -6,7 +6,8 @@
 //
 //   <out>.webp    colour as the scan has it (sRGB), the height in alpha (0 the hollows, 255 the tops)
 //   <out>_n.webp  the normal's x and y in red and green (OpenGL's y up; --directx turns a y-down map over),
-//                 gloss in blue (1 less the roughness)
+//                 roughness in blue, as Astra's own six hold it and its shading reads it (until 2026-12-16
+//                 this wrote 1 less the roughness, so a matte scan was drawn glossy and ice dull)
 //
 // A set with no height map takes mid-height (the layer then joins its
 // neighbours by weight alone); one with no roughness map takes a matte 0.8.
@@ -23,7 +24,7 @@ export function pack({ size, color, height, normal, roughness, directx = false }
     a[4 * i + 3] = height ? height[i] : 128;
     b[3 * i] = normal ? normal[3 * i] : 128;
     b[3 * i + 1] = normal ? (directx ? 255 - normal[3 * i + 1] : normal[3 * i + 1]) : 128;
-    b[3 * i + 2] = roughness ? 255 - roughness[i] : 204;
+    b[3 * i + 2] = roughness ? roughness[i] : 204;
   }
   return { colour: a, surface: b };
 }

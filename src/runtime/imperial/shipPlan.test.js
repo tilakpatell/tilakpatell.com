@@ -82,7 +82,7 @@ describe('the rooms inside the hull', () => {
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) expect(apart(ROOMS[ids[i]], ROOMS[ids[j]]), `${ids[i]} and ${ids[j]}`).toBe(true);
   });
   it('names the rooms that have no true place yet', () => {
-    expect(Object.keys(UNPLACED).sort()).toEqual(['cockpit', 'deck', 'training']);
+    expect(Object.keys(UNPLACED).sort()).toEqual(['cockpit', 'deck']);
     for (const id of Object.keys(UNPLACED)) expect(ROOMS[id]).toBeUndefined();
   });
 });
@@ -97,20 +97,24 @@ describe('the way between rooms', () => {
     expect(rideSeconds('tower', 'command', 'flight')).toBeGreaterThan(50);
     expect(rideSeconds('tower', 'command', 'flight')).toBeLessThan(62);
   });
-  it('takes anyone from the bridge to the hangar, or to the guns, in under two minutes door to door', () => {
-    for (const to of ['hangar', 'gunnery', 'control']) {
+  it('takes anyone from the bridge to the guns in under two minutes door to door, and to the hangar in two and a half', () => {
+    for (const to of ['gunnery', 'control']) {
       const way = wayBetween('bridge', to, PEOPLE.piett);
       expect(way.seconds, to).toBeLessThan(120);
       expect(way.walk, to).toBeLessThan(110);
     }
-    expect(wayBetween('gunnery', 'hangar').seconds).toBeLessThan(120);
+    // (the flight deck's lobby is at its passage's aft door: the owner's 36.5 m passage is walked to the hangar)
+    const hangar = wayBetween('bridge', 'hangar', PEOPLE.piett);
+    expect(hangar.seconds).toBeLessThan(150);
+    expect(hangar.walk).toBeLessThan(150);
+    expect(wayBetween('gunnery', 'hangar').seconds).toBeLessThan(150);
   });
   it('walks one deck without a lift', () => {
     expect(wayBetween('bridge', 'corridor')).toMatchObject({ ride: 0 });
-    // (flight control is a deck of its own, 9.4 m over the flight deck: the lift's shortest ride)
+    // (flight control is a deck of its own, 9.4 m over the flight deck and 30 m forward of its lobby: the lift's shortest ride)
     const up = wayBetween('hangar', 'control');
     expect(up.ride).toBeGreaterThanOrEqual(4);
-    expect(up.ride).toBeLessThan(6);
+    expect(up.ride).toBeLessThan(7);
     expect(up.seconds).toBeLessThan(60);
     expect(wayBetween('bridge', 'nowhere')).toBe(null);
   });
