@@ -119,7 +119,7 @@ describe('a station with its own hangar: its door the mouth, its hull what is me
   const at = (out, across, up) => [m.at[0] + (m.face[0] * out + m.face[2] * across) * METRE, m.at[1] + up * METRE, m.at[2] + (m.face[2] * out - m.face[0] * across) * METRE];
   it('is the door’s middle, the hangar the station itself, in the door’s own measures', () => {
     expect(ownBay('experience')).toBeNull();
-    expect(ownBay('home')?.berth.pads.map((p) => p.r)).toEqual([21, 9, 9]);
+    expect(ownBay('home')?.berth.pads.map((p) => p.r)).toEqual([31.5, 13.5, 13.5]); // (Home's bay half as large again as Projects': home/station/home/plan.js's SCALE)
     // (the hull's middle is the station's: no mast, nothing hung under it; the door no further off than the hull's own half
     // length, and within its half height of the station's middle)
     const all = own.hull.solid;

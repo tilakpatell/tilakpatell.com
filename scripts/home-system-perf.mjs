@@ -25,7 +25,7 @@ const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const levels = String(args.quality ?? 'low,ultra').split(',');
 const [W, H] = String(args.size ?? '1280x720').split('x').map(Number);
-const out = resolve(args.out ?? 'lab/home-system-perf');
+const out = resolve(args.out ?? process.env.OUT ?? 'lab/home-system-perf'); // (OUT: the desktop proof's folder, scripts/desktop/proof.mjs)
 const port = Number(args.port ?? 5323);
 const base = process.env.BASE ?? `http://localhost:${port}`;
 
