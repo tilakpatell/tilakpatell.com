@@ -328,7 +328,7 @@ export const withHq = (models, detail) =>
 // the plain one on Mid, lo on Low. Their maps are the truth (`asMade`,
 // `ownMaps`). REMADE_ON false puts every old file back.
 export const REMADE_ON = true;
-export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport', lightcruiser: 'ship-lightcruiser' };
+export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport', lightcruiser: 'ship-lightcruiser', zeta: 'ship-zeta' };
 // (not the Lucrehulk: its 18 turrets are the old file's own `CannonA` parts, split at load by
 // capitalFoes.js and placed by capitalHardpoints.js; its one-mesh remake, gen3d/ship-lucrehulk,
 // waits until it carries those cannon as named parts in the same places)
