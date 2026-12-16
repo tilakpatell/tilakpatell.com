@@ -20,7 +20,7 @@
          &light=deep|planet|sky&frame=edge&plate=1&shadow=hero&w=&h=
          The subject stands where src/lib/light/benchScene.js puts it, under its star, so the reference
          (scripts/light/trace.mjs) draws the same. Each path is built from the site's own code where the
-         code can be reached (joinPicture, houseOn, the livery, finishShip, tune, dressShip, lightImperial);
+         code can be reached (joinPicture, houseOn, the livery, finishShip, tune, settle, dressShip, lightImperial);
          where a path's numbers live inside a scene, they are copied here with the file and line, and
          scripts/light/paths.test.js holds them to the source. The page draws scene-linear light into a
          float target (three maps tone only on the way to the screen), and hands it back as
@@ -34,6 +34,7 @@
       import * as THREE from 'three';
       import { gltfLoader } from '/src/lib/three/gltf.js';
       import { SHIP_PROFILE, tune } from '/src/lib/three/gltf.js';
+      import { settle } from '/src/lib/three/shipClass.js';
       import { dressShip } from '/src/lib/three/shipLook.js';
       import { joinPicture } from '/src/lib/three/picture.js';
       import { houseOn } from '/src/lib/three/house.js';
@@ -257,7 +258,12 @@ const pcssOn = (m, detail) => {
                 Object.assign(m, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
                 m.userData.finished = true;
               }
-              if (!m.userData.finished && !asMade) tune(m, SHIP_PROFILE);
+              // (shipModelsCore.js: each read as what it is, lib/three/shipClass.js; not the Destroyer, its file's own.
+              // The TIE keeps the ship profile it was benched with, though the map's fleet draws it as its file is:
+              // docs/superpowers/left/universe/the-benchs-tie-is-not-the-maps.md)
+              if (kind === 'tie') tune(m, SHIP_PROFILE);
+              else if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: asMade ? undefined : SHIP_PROFILE.roughness });
+              else if ('envMapIntensity' in m) m.envMapIntensity = 1;
               // (glbFleet.js:198–207: a fleet TIE's roughness held at 0.7 at most)
               if (kind === 'tie') m.roughness = Math.min(m.roughness, 0.7);
             }

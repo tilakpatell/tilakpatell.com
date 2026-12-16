@@ -7,7 +7,9 @@ import { CASES, table } from './starCases';
 // keeps passing; a case that fails may come nearer, never go further than the distance written here. A fix
 // that brings one nearer lowers its number here in the same pull request, so the table shows it.
 const STANDING = {
-  'colour-sun': 0.01,
+  // (the Sun white, as a camera balanced on it sees it, the site's one white balance: so a daylight camera's
+  // reading of it is the one that fails; docs/decisions/2026-12-16-the-sun-is-white-to-a-camera-balanced-on-it.md)
+  'colour-sun-d65': 0.01,
   'square-4': 9.42, 'square-mercury': 1.65, 'square-venus': 0.57, 'square-mars': 0.53, 'square-jupiter': 1.48, 'square-neptune': 4.51, 'square-heliopause': 6.91,
   'shade-rock-deep': 24.78, 'shade-hull-deep': 26.93, 'shade-hull-leo': 0.65,
   'penumbra-M': 1.71, 'penumbra-K': 0.72, 'penumbra-A': 1.21, 'penumbra-B': 3.12, 'penumbra-near-sun': 4.73,

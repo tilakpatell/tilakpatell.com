@@ -1,0 +1,3 @@
+# The hull fill, set to the GPU's numbers or removed
+
+Left by the environment and reflections lane (2026-12-16). `liveryCore.js`'s `HULL_FILL` (0.35, #2933) is a fill with no source in the scene, a stopgap against `docs/health/GRAPHICS.md` ("Light"). Since #3002 the captured sky lights the shade too (`spaceLight.js`'s `envDiffuse`), and the ship-light lead's #3092 reads hulls as paint. Shoot `node scripts/ship-light-measure.mjs` (SHIPS=xwing,falcon POSES=far-rim,station,belt,home-sunward LEVELS=ultra,low) on the owner's GPU, then set `HULL_FILL` so the X-wing's far-rim shade reads 60 to 75 of 255 with the lit side at least 2.5 times brighter, or remove it if the cube and planet-shine already carry the shade. One small PR with the numbers before and after.
