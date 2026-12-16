@@ -5,7 +5,8 @@
 // it's tested in Node; the law it applies is lib/combat/contact.js's, and
 // the scene plays out what the hit it answers does.
 //
-// createShipHits({ sources, cool = CONTACT.cool, radius = SHIP.radius }) →
+// createShipHits({ sources, cool = CONTACT.cool, radius = SHIP.radius }) → (radius: a number, or a
+//   function read each sweep: a ship flown bigger than a fighter is met where it is drawn)
 //   { sweep(before, after, dt, now) → hit | null, sources }
 // before, after: your ship's states last frame and this (ship.js's).
 // sources: functions answering this frame's bodies from one system each
@@ -65,7 +66,11 @@ const FIGHTER = 0.36;
 const INERTIA = 20;
 const LONG = 2.5;
 
-export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHIP.radius } = {}) {
+export function createShipHits({ sources = [], cool = CONTACT.cool, radius: radiusOf = SHIP.radius } = {}) {
+  // (your ship's body: a number, or a function read each sweep, for a ship flown bigger than a fighter)
+  const sizeNow = () => (typeof radiusOf === 'function' ? radiusOf() : radiusOf);
+  // (a function is not read until the first sweep: the scene hands one over before what it reads is made)
+  let radius = typeof radiusOf === 'function' ? SHIP.radius : radiusOf;
   const met = new Map(); // key → when it was last met
   const all = [];
   const vYou = [0, 0, 0];
@@ -77,10 +82,12 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
   const kick = [0, 0, 0];
   const meA = { mass: MASS, vel: vYou };
   const meB = { mass: MASS, vel: vThemArr };
-  const probe = probeSphere(radius); // (your ship against a hull: a ball of its body)
+  let probe = probeSphere(radius); // (your ship against a hull: a ball of its body)
   const you = { at0: [0, 0, 0], at1: [0, 0, 0], basis: I, scale: 1 };
 
   function sweep(before, after, dt, now) {
+    const r0 = sizeNow();
+    if (r0 !== radius) (radius = r0), (probe = probeSphere(radius));
     all.length = 0;
     let most = 0;
     for (const source of sources) {

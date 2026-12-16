@@ -1,0 +1,96 @@
+{
+ "set": "Orange desert boulders",
+ "rock": "weathered desert sandstone and granite",
+ "author": "several",
+ "licence": "CC BY 4.0",
+ "sizes": [
+  2048,
+  1024
+ ],
+ "stones": {
+  "rawscan-14": {
+   "source": "3b8de09bc6344f46a493d86e4e4d9678",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 15004,
+    "mid": 3000,
+    "far": 480
+   },
+   "mean": [
+    0.2625,
+    0.1517,
+    0.0986
+   ],
+   "height": 0.901
+  },
+  "red-rock": {
+   "source": "66b9ecc1a1a14a2e8e7234e9363b7360",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 3996,
+    "mid": 3000,
+    "far": 480
+   },
+   "mean": [
+    0.2714,
+    0.1688,
+    0.0856
+   ],
+   "height": 1.267
+  },
+  "red-big": {
+   "source": "82ed6e8d09b140b9816c39dc17946932",
+   "maps": {
+    "_c": [
+     2048,
+     1024
+    ],
+    "_n": [
+     2048,
+     1024
+    ],
+    "_r": [
+     2048,
+     1024
+    ]
+   },
+   "triangles": {
+    "near": 16000,
+    "mid": 2998,
+    "far": 411
+   },
+   "mean": [
+    0.1269,
+    0.1065,
+    0.0956
+   ],
+   "height": 0.825
+  }
+ }
+}
