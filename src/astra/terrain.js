@@ -16,6 +16,7 @@ import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
 import {worldSand} from './dunes.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
+import {createStreams} from './streams.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -238,10 +239,34 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     const m=radiusKm*1000,cut=drainageCut(drainageTable(seed,radiusKm),x,y,z,h*H*m,m,tide,smooth(.105,.47,h))
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
+  if(kind===1&&!mapped&&!regional&&!building&&!streaming&&h>0&&elevated('streams')){
+    // Streams (streams.js): the valleys of the levels below the network,
+    // cut before relief, which fades on their floors by the bank.
+    const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m)
+    h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
+  }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
-  if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
+  if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
   return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
+}
+// Elevation 'streams' (streams.js): the levels of drainage below the
+// network's. Their nodes stand on the ground as the network left it, without
+// relief and without themselves.
+let streaming=0
+const streamSets=new Map()
+function streamsOf(seed,radiusKm){
+  const key=groundKey(seed,radiusKm)+(elevated('drainage')?'/drainage':'')
+  let set=streamSets.get(key)
+  if(!set){
+    const m=radiusKm*1000
+    // Each node also reads the bank the ground left (the network's, with drainage on): a stream on
+    // a river's floor ends there, and its profile rises from that river's water.
+    set=createStreams((x,y,z)=>{streaming++;try{return terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*m}finally{streaming--}},seed,m,{bank:()=>groundBank})
+    if(streamSets.size>=DRAIN_HELD)streamSets.delete(streamSets.keys().next().value)
+    streamSets.set(key,set)
+  }
+  return set
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
