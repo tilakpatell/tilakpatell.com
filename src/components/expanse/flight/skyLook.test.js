@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, LIGHT, dayOf, hourOf, noonAt, noonOf, skyLookOf, skyOf, sunOver, sunWays, wayShare } from './skyLook';
+import { rowSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { PLANETS, flightRoute, planetSpecOf } from './planets';
 import { spotQuery } from '../../../lib/land/flight/spot';
 import { chartedAt } from '../../../lib/land/flight/generated';
@@ -8,7 +9,7 @@ import { linearOf, luma } from '../../../lib/colour';
 // Vaeselil, a forest under spores (Xieequu, e:-13,-19:0:1, was, till its planets formed by their star's light)
 const VAESELIL = 'e:1,0:6:0';
 const STAR = { color: '#fff4ea', size: 160, class: 'G' };
-const spec = planetSpecOf(VAESELIL);
+const spec = rowSpecOf(VAESELIL);
 const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const len = (v) => Math.hypot(...v);
 // the planet charted where its sun is `h` high (the sine): noon turned toward the far side

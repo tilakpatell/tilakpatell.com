@@ -7,10 +7,10 @@ import { DECK_EXPOSURE } from './rules'
 import { deckLight } from './deckLight'
 import { dress } from './deckSurface'
 import { beamsOf, createLamps } from './deckLamps'
-import { createDisplays } from './deckDisplays'
 import { createBow, outside } from './bow'
 import { lampOf, readout, shipNow } from './shipState'
-import { outsideNow } from './outsideState'
+import { outsideNow, STANDING } from './outsideState'
+import { createCrew } from './deckCrew'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -50,7 +50,7 @@ function deck(scene,texture) {
         float ao=.23+.77*smoothstep(0.,1.6,min(8.64+pos.y,min(8.3-abs(pos.x),8.41-length(vec2(pos.x,max(0.,pos.y))))));
         ao*=.63+.37*smoothstep(.0,.23,min(abs(1.2-abs(pos.x)),abs(5.4-abs(pos.x)))+max(0.,abs(pos.y+2.)-4.52));
         // Sunlight cut by the sloping frames crosses only the brushed paint.
-        vec3 paint=vec3(.024,.026,.029)+vec3(.04,.042,.045)*getShadowMask();
+        vec3 paint=vec3(.019,.029,.043)+vec3(.031,.044,.055)*getShadowMask();
         vec3 c=(reflected*shine/9.+paint*(.45+wear*1.7))*ao;
         gl_FragColor=vec4(c*(1.-groove*.78),1.);
         #include <tonemapping_fragment>
@@ -71,7 +71,7 @@ function deck(scene,texture) {
 function sky() {
   const mat=new T.ShaderMaterial({
     side:T.DoubleSide, depthWrite:false,
-    uniforms:{uSun:{value:new T.Vector3()},uWorld:{value:new T.Vector4()},uSea:{value:new T.Vector3()},uCloud:{value:new T.Vector3()},uAir:{value:new T.Vector3()}},
+    uniforms:{uStanding:{value:1},uSun:{value:new T.Vector3()},uWorld:{value:new T.Vector4()},uSea:{value:new T.Vector3()},uCloud:{value:new T.Vector3()},uAir:{value:new T.Vector3()}},
     vertexShader:`
       varying vec3 dir;
       void main(){
@@ -82,7 +82,7 @@ function sky() {
     `,
     fragmentShader:`
       varying vec3 dir;
-      uniform vec3 uSun,uSea,uCloud,uAir; uniform vec4 uWorld;
+      uniform vec3 uSun,uSea,uCloud,uAir; uniform vec4 uWorld; uniform float uStanding;
       float hash(vec2 p){
         vec3 x=fract(p.xyx*.1031);
         x+=dot(x,x.yzx+33.33);
@@ -115,15 +115,15 @@ function sky() {
         vec3 ctr=uWorld.xyz; float size=uWorld.w;
         float t=dot(d,ctr);
         float delta=t*t-1.+size*size;
-        float lit=clamp(.55+dot(d,uSun)*.9,.05,1.);
+        float lit=uStanding>.5 ? clamp(.79-d.x*1.24,.05,1.) : clamp(.55+dot(d,uSun)*.9,.05,1.);
         if(size>0. && delta>0. && t>0.){
           vec3 n=normalize(d*(t-sqrt(delta))-ctr);
-          float light=max(dot(n,uSun)*.8+.2,0.);
+          float light=uStanding>.5 ? max(dot(n,normalize(vec3(-.65,.55,-.25))),0.) : max(dot(n,uSun)*.8+.2,0.);
           vec2 p=n.xz*12.;
           float f=fbm(p*1.6+fbm(p));
           float cloud=fbm(p*5.+f*3.5);
           c=mix(uSea,uCloud,smoothstep(.32,.91,cloud*.58+f*.6))*light*1.35;
-          c+=uAir*.45*exp(-delta*12.)*lit;
+          c+=(uStanding>.5 ? vec3(.08,.23,.55) : uAir*.45)*exp(-delta*12.)*lit;
         }
         if(size>0. && t>0.) c+=lit*uAir*(exp(-abs(delta)*38.)+exp(-abs(delta)*280.)*1.7);
         gl_FragColor=vec4(c,1.);
@@ -142,13 +142,51 @@ function raster(w,h,paint){
   return tex
 }
 
+function scope(n,rng) {
+  const color=['#68ffaf','#a1d3ff','#ffc595','#8fe6ff'][n]
+  const map=raster(768,576,c=>{
+    c.fillStyle='#081823'; c.fillRect(0,0,768,576)
+    c.strokeStyle=c.fillStyle=c.shadowColor=color; c.shadowBlur=6
+    c.lineWidth=3
+    c.globalAlpha=.28
+    for(let i=0;i<768;i+=36){ c.fillRect(i,0,2,576); c.fillRect(0,i,768,2) }
+    c.globalAlpha=.83
+    c.strokeRect(14,14,740,548)
+    c.font='bold 20px monospace'
+    c.fillText(['NAV // 03','RELAY // 01','SYNC // 24','AUX // 17'][n],36,48)
+    c.save(); c.translate(306,285)
+    if(n%2===0){
+      for(let i=1;i<6;i++){c.beginPath(); c.arc(0,0,i*45,0,Math.PI*2); c.stroke()}
+      for(let i=0;i<90;i++){c.rotate(Math.PI/45); c.fillRect(0,228,2,i%5?7:15)}
+      for(let i=0;i<14;i++) c.fillRect(rng()*300-150,rng()*275-138,9,9)
+      c.rotate(-1); c.fillRect(0,-3,225,5)
+      for(let i=0;i<40;i++){c.globalAlpha=.55-i/75;c.fillRect(0,0,222,5);c.rotate(-.02)}
+    } else {
+      for(let i=0;i<11;i++){
+        c.beginPath()
+        for(let j=-6;j<=6;j++) c.lineTo(j*32+i*8-35,i*25-65-130*Math.exp(-Math.pow(j-i*.25,2)*.25)*rng())
+        c.stroke()
+      }
+    }
+    c.restore()
+    for(let i=0;i<20;i++){c.fillRect(617,53+i*21,28+rng()*90,4)}
+    c.font='bold 15px monospace'
+    for(let i=0;i<4;i++) c.fillText(String(1397*n+i*17).padStart(6,'0'),624,480+i*20)
+    c.shadowBlur=0; c.fillStyle='rgba(0,0,0,.42)'
+    for(let i=0;i<576;i+=5) c.fillRect(0,i,768,2)
+  })
+  return new T.MeshBasicMaterial({map,color:new T.Color(1.7,1.7,1.7)})
+}
+
 // The bridge's fittings (./deckLamps.js): six lanes of louvred banks over
 // the walk and the pits (each twelve lamps of 1.55 m pitch, one area light a
 // lane), the consoles' glow in each pit and at the side stations, the door's
 // lamp, and three battle lamps on the trunk that the alarm lights.
 const LANES=[-9.73,-6.21,-2.69,2.69,6.21,9.73]
+// (the room's own lamp colour, as it was made: its lights were 0x97cbff, its lamp faces 2.2, 3.3, 5.1)
+const BRIDGE_LAMP=Object.freeze([.59,.8,1]), BRIDGE_FACE=Object.freeze([2.2,3.3,5.1])
 export const BRIDGE_FIXTURES = Object.freeze([
-  ...LANES.map((x,i)=>({id:'bank-'+i, kind:'bank', at:[x,3.8,-.237], size:[.75,18.32], power:Math.abs(x)<3?5.2:4})),
+  ...LANES.map((x,i)=>({id:'bank-'+i, kind:'bank', at:[x,3.8,-.237], size:[.75,18.32], colour:BRIDGE_LAMP, power:Math.abs(x)<3?5.2:4})),
   ...[-1,1].flatMap(s=>[-1.6,1.3,4.2].map((z,i)=>({id:`pit-${s<0?'port':'starboard'}-${i}`, kind:'glow', at:[s*3.2,-.32,z], size:[.44,.33], colour:[.62,.9,1], power:2.6, reach:4.5}))),
   ...[-1,1].map(s=>({id:`side-${s<0?'port':'starboard'}`, kind:'glow', at:[s*8.9,1.8,3.15], size:[.58,.43], colour:[.62,.9,1], power:5, reach:6})),
   {id:'door', kind:'glow', at:[0,3.2,8.2], size:[.9,.06], colour:[1,.2,.14], power:2.4, reach:5},
@@ -161,6 +199,18 @@ export const BRIDGE_AIR = Object.freeze({
   haze: [0.0105, 0.011, 0.012], sigma: 0.03, reach: 24, exposure: DECK_EXPOSURE,
 })
 
+// The bridge's watch (./deckCrew.js), an addition beside the room: an officer
+// at ease at the glass, one walking the command walk, one in each pit behind
+// its consoles (the seats wait for a seated clip), a trooper each side of the door.
+export const BRIDGE_CREW = Object.freeze([
+  { id: 'watch-glass', kind: 'officer', at: [-0.62, -7.1], yaw: 0.12 },
+  { id: 'watch-walk', kind: 'officer', at: [0.52, 5.6], beat: [[0.52, 5.6], [0.52, -2.6]] },
+  { id: 'pit-port', kind: 'officer', at: [-4.7, 2.4], y: -1.7, yaw: -Math.PI / 2 },
+  { id: 'pit-starboard', kind: 'officer', at: [4.7, -0.4], y: -1.7, yaw: Math.PI / 2 },
+  { id: 'door-port', kind: 'trooper', at: [-2.4, 7.6], yaw: 0 },
+  { id: 'door-starboard', kind: 'trooper', at: [2.4, 7.6], yaw: 0 },
+])
+
 export async function bridge(texture,{renderer}){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(62,1,.06,4000)
@@ -168,16 +218,14 @@ export async function bridge(texture,{renderer}){
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const metal=(color,roughness=.46,metalness=.27)=>new T.MeshStandardMaterial({color,roughness,metalness})
   const basic=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)})
-  // A warship's greys: near-black machine paint, gunmetal, pale armour
-  // paint and bare trim, under hard white lamps (the colour is the lamps').
-  const black=metal(0x0f1113,.5,.3), dark=metal(0x26292d,.48,.3), gun=metal(0x42464b,.36,.45),
-    light=metal(0x969a9e,.42,.22), trim=metal(0x7d8186,.27,.85), paint=metal(0x696d72,.5,.2),
-    rubber=metal(0x0d0d0f,.9,0)
-  const lamps=createLamps(scene,BRIDGE_FIXTURES)
-  const white=lamps.faces.white, battle=lamps.faces.red, red=basic(1.2,.02,.03),
-    amber=basic(2.2,.95,.22), blue=basic(.3,1.1,2.4), ivory=basic(2.6,2.4,2.1)
-  const displays=createDisplays()
-  const screens=displays.materials
+  // (the paints, the lit colours and the four scopes are as the room was made)
+  const black=metal(0x11151a), dark=metal(0x282e37), gun=metal(0x434951,.35),
+    light=metal(0x939aa4,.4), trim=metal(0x747a85,.29,.52), paint=metal(0x69717c),
+    rubber=metal(0x101014,.88,.1), red=basic(1.94,.005,.044),
+    amber=basic(2.7,1,.25), blue=basic(.16,1.3,3.7), ivory=basic(3.5,3.1,2.65)
+  const screens=[0,1,2,3].map(n=>scope(n,rng))
+  const lamps=createLamps(scene,BRIDGE_FIXTURES,{face:BRIDGE_FACE})
+  const white=lamps.faces.white
   const insignia = new T.MeshBasicMaterial({
     transparent:true, depthWrite:false,
     map:raster(1024,1024,c=>{
@@ -224,7 +272,7 @@ export async function bridge(texture,{renderer}){
     c.fillStyle=g;c.fillRect(0,0,128,128)
   })
   const glows=[0xaddaff,0xff3121,0xffbd65].map(color=>new T.MeshBasicMaterial({
-    color,map:bloom,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.16,side:T.DoubleSide
+    color,map:bloom,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.47,side:T.DoubleSide
   }))
   const unit=new T.BoxGeometry(), soft=new RoundedBoxGeometry(1,1,1,1,.075),
     cylinder=new T.CylinderGeometry(.5,.5,1,16), knob=new T.CylinderGeometry(.5,.5,1,7), flat=new T.PlaneGeometry()
@@ -269,7 +317,7 @@ export async function bridge(texture,{renderer}){
   }
   // A low sun through the nine windows reaches the command walk
   // between the mullions and the sills.
-  const key=new T.DirectionalLight(0xfff4e6,2.6)
+  const key=new T.DirectionalLight(0xe1efff,2.04)
   // (the sun stands where it is outside, 32 m off along its true direction)
   const out=outsideNow()
   key.position.set(...out.sun).multiplyScalar(32);scene.add(key)
@@ -281,15 +329,16 @@ export async function bridge(texture,{renderer}){
     const strip=y>53 && y<67 && x%16<2 && y%4<3
     const l=ceiling ? 3.6 : strip ? 1.7 : y>63 ? .128 : .043
     const i=(y*256+x)*4
-    ; [l*.93,l*.965,l,1].forEach((v,j)=>panels[i+j]=T.DataUtils.toHalfFloat(v))
+    ;[l*.71,l*.86,l,1].forEach((v,j)=>panels[i+j]=T.DataUtils.toHalfFloat(v))
   }
   const env=new T.DataTexture(panels,256,128,T.RGBAFormat,T.HalfFloatType)
   env.mapping=T.EquirectangularReflectionMapping
   env.needsUpdate=true
   scene.environment=env
-  scene.environmentIntensity=.5
+  scene.environmentIntensity=.65
   const skyMat=sky()
   { const u=skyMat.uniforms, w=out.world
+    u.uStanding.value=out===STANDING?1:0
     u.uSun.value.set(...out.sun)
     u.uWorld.value.set(...(w?.dir??[0,-1,0]),w?.radius??0)
     if(w){ u.uSea.value.set(...w.sea); u.uCloud.value.set(...w.cloud); u.uAir.value.set(...w.air) } }
@@ -341,7 +390,8 @@ export async function bridge(texture,{renderer}){
       for(let j=-2;j<=2;j++){
         const x=j*bay/5
         box(dark,x,.37,.375,bay/5-.009,.61,.21,soft,.105)
-        if(j!==0 && j!==1) indicator(x,.49,.513,.043,j===-1?.25:.105,j===-1?battle:white)
+        if(j!==0 && j!==1) indicator(x,.49,.513,.043,j===-1?.25:.105,j===-1?red:white)
+        if(j===-1) glow(x,.48,.55,.58,.9,1)
       }
       frame(0,.78,.37,0,()=>{
         box(paint,0,0,0,bay-.01,.47,.145)
@@ -551,6 +601,7 @@ export async function bridge(texture,{renderer}){
     box(light,0,3.378,.502,3.679,.631,.488,soft)
     box(black,0,3.36,.747,2.45,.359,.11)
     for(let k=-1;k<=1;k++) box(red,.311*k,3.332,.824,.243,.058,.037)
+    glow(0,3.348,.858,1.739,.546,1)
   })
 
   // Exposed trunk lines and louvered overhead light banks.
@@ -571,7 +622,7 @@ export async function bridge(texture,{renderer}){
           for(let k of [-1,1]){
             box(trim,x+k*.421,3.798,z,.064,.165,1.277)
             box(black,x+k*.634,3.851,z,.226,.075,1.287)
-            box(k===1?battle:gun,x+k*.637,3.804,z,.077,.027,.344)
+            box(k===1?red:gun,x+k*.637,3.804,z,.077,.027,.344)
           }
         } else {
           box(dark,x,3.796,z,.599,1.553,.483,cylinder,Math.PI/2)
@@ -592,7 +643,7 @@ export async function bridge(texture,{renderer}){
     box(black,0,3.771,-8+i*2.8,.586,.486,2.799)
     box(gun,0,3.563,-8+i*2.8,.49,.12,2.764)
     box(black,0,3.503,-8+i*2.8,.255,.035,2.712)
-    for(let j=0;j<7;j++) box(j===2?battle:dark,0,3.472,-9.147+i*2.8+.381*j,.14,.029,.31)
+    for(let j=0;j<7;j++) box(j===2?red:dark,0,3.472,-9.147+i*2.8+.381*j,.14,.029,.31)
   }
   for(const {m,geo,transforms} of batches.values()){
     const batch=new T.InstancedMesh(geo,m,transforms.length)
@@ -605,12 +656,13 @@ export async function bridge(texture,{renderer}){
   const bow=await createBow(renderer)
   bow.root.traverse(o=>{ if(o.isMesh) o.renderOrder=-5 })
   scene.add(bow.root)
-  displays.prime(readout(shipNow()))
   const spots=[
     {name:'Command walk',position:[0,1.63,5.48],target:[0,.79,-6.2]},
-    {name:'Observation deck',position:[0,1.7,-7.82],target:[0,-.35,-16]},
+    {name:'Observation deck',position:[-.81,1.62,-5.61],target:[1.97,1.67,-11.62]},
     {name:'Crew pits',position:[.93,1.56,2.97],target:[3.23,-.22,-.04]},
-    {name:'Aft stations',position:[-5.92,1.62,6.93],target:[-7.973,1.15,3.87]}
+    {name:'Aft stations',position:[-5.92,1.62,6.93],target:[-7.973,1.15,3.87]},
+    // (an addition: at the glass, where the bow is in sight)
+    {name:'At the glass',position:[0,1.7,-7.82],target:[0,-.35,-16]}
   ]
   camera.position.fromArray(spots[0].position)
   camera.lookAt(...spots[0].target)
@@ -622,7 +674,10 @@ export async function bridge(texture,{renderer}){
     const edge=x<3.9 ? -4.8+(x-1.2)*(1.3/2.7) : -3.5+(x-3.9)*1.2
     return z<edge-.28
   }
+  const crew=await createCrew(scene,BRIDGE_CREW,{camera})
   const unshadow=deckLight(scene,key,14)
+  // (the room's shadow is drawn once: whoever walks casts none into it, and stands on the corners' shading)
+  crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
   outside(bow.root)
   // The hull is drawn once a frame, in the room's own pass: the deck's
   // mirror and the corners' occlusion leave it out (it is a kilometre off).
@@ -631,14 +686,13 @@ export async function bridge(texture,{renderer}){
   let clock=0
   return {
     scene,camera,bounds,spots,walkable,air:{...BRIDGE_AIR,hide:[bow.root]},
-    fixtures:BRIDGE_FIXTURES, lamps, displays, bow,
+    fixtures:BRIDGE_FIXTURES, lamps, bow, crew, live:true,
     // the ship's state, each frame: the lamps on its alarm, the consoles' boards
     update(dt){
       clock+=dt
-      const state=readout(shipNow())
-      lamps.set(lampOf(state.alarm,clock))
-      displays.step(dt,state)
+      lamps.set(lampOf(readout(shipNow()).alarm,clock))
+      crew.update(dt)
     },
-    dispose(){ unshadow(); bow.dispose(); lamps.dispose(); displays.dispose() }
+    dispose(){ unshadow(); crew.dispose(); bow.dispose(); lamps.dispose() }
   }
 }

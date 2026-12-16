@@ -2,7 +2,8 @@ import { fighters } from './fighters'
 import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { deckLight } from './deckLight'
-import { beamsOf, createLamps, LAMP_WHITE } from './deckLamps'
+import { createCrew } from './deckCrew'
+import { beamsOf, createLamps } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -37,7 +38,7 @@ export const HANGAR_PROPS = Object.freeze([
 // three tubes abreast over eleven bays, an area light the bank's size; the
 // marker lamps let into the deck along each flight line.
 export const HANGAR_FIXTURES = Object.freeze([
-  ...[-1, 1].map((s) => ({ id: s < 0 ? 'bank-port' : 'bank-starboard', kind: 'bank', at: [s * 6.64, 19.74, 0], size: [2.6, 65.3], power: 15 })),
+  ...[-1, 1].map((s) => ({ id: s < 0 ? 'bank-port' : 'bank-starboard', kind: 'bank', at: [s * 6.64, 19.74, 0], size: [2.6, 65.3], colour: [0.75, 0.857, 1], power: 15 })),
   ...[-1, 1].flatMap((s) => [-20, 0, 20].map((z, i) => ({ id: `line-${s < 0 ? 'port' : 'starboard'}-${i}`, kind: 'glow', at: [s * 4.83, 0.25, z], size: [0.25, 0.25], power: 3, reach: 7 }))),
 ])
 export const HANGAR_AIR = Object.freeze({
@@ -45,29 +46,40 @@ export const HANGAR_AIR = Object.freeze({
   haze: [0.0125, 0.013, 0.014], sigma: 0.016, reach: 60, exposure: DECK_EXPOSURE,
 })
 
-export function hangar(texture){
+// The flight deck's crew (./deckCrew.js), an addition beside the room: a
+// trooper walking each flight line, an officer at ease by the lift and two
+// more by a berth, looking over its fighter.
+export const HANGAR_CREW = Object.freeze([
+  { id: 'line-port', kind: 'trooper', at: [-3.2, 24], beat: [[-3.2, 24], [-3.2, -22]] },
+  { id: 'line-starboard', kind: 'trooper', at: [3.2, -22], beat: [[3.2, -22], [3.2, 24]], offset: 11 },
+  { id: 'lift-officer', kind: 'officer', at: [-2.2, 27.2], yaw: 0.3 },
+  { id: 'berth-officer', kind: 'officer', at: [-4.6, 9.2], yaw: 1.1 },
+  { id: 'berth-trooper', kind: 'trooper', at: [-4.2, 10.6], yaw: 1.4 },
+])
+
+export async function hangar(texture){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, .06, 360)
   const V = (...p) => new T.Vector3(...p), pi = Math.PI, H=pi/2, sides=[-1,1]
-  // (a warship's greys: the colour in the room is the lamps')
-  const gray=0x6b6f75, ice=0x8f9499, steel=0x43474c, dark=0x17191c, black=0x0a0b0d
-  const lamp=new T.Color(LAMP_WHITE[0]*6,LAMP_WHITE[1]*6,LAMP_WHITE[2]*6), red=new T.Color(2,.002,.001), amber=new T.Color(4,.84,.07)
+  const gray=0x667181, ice=0x8a9bad, steel=0x414851, dark=0x16191e, black=0x090c11
+  const lamp=new T.Color(5.25,6,7), red=new T.Color(2,.002,.001), amber=new T.Color(4,.84,.07)
   let seed=7411
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296}
   scene.background = new T.Color(0x000208)
+  scene.fog=new T.FogExp2(0x243c5d,.0164)
   // Linear radiance for bright ceiling fixtures and side-wall strip reflections.
   const data=new Uint16Array(256*128*4)
   for(let y=0;y<128;y++) for(let x=0;x<256;x++){
     const top=y>80, bright=top ? x%53<7 && y<119 : (y>49 && x%24<2)
     const l=bright ? 6 : y>60 ? .17 : .048
     const i=(y*256+x)*4
-    ; [l*.93,l*.965,l,1].forEach((v,j)=> data[i+j]=T.DataUtils.toHalfFloat(v))
+    ;[l*.8,l,l*1.3,1].forEach((v,j)=> data[i+j]=T.DataUtils.toHalfFloat(v))
   }
   const env=new T.DataTexture(data,256,128,T.RGBAFormat,T.HalfFloatType)
   env.mapping=T.EquirectangularReflectionMapping
   env.needsUpdate=true
   scene.environment=env
-  scene.environmentIntensity=.6
+  scene.environmentIntensity=.71
   const lamps=createLamps(scene,HANGAR_FIXTURES)
   const light = (x,y,z,c,l) => {
     const d=new T.DirectionalLight(c,l)
@@ -76,7 +88,7 @@ export function hangar(texture){
     return d
   }
   // Sunlight cuts through the launch aperture, grazing each row in turn.
-  const key=light(7,12,-54,0xfff4e6,3.4)
+  const key=light(7,12,-54,0xc6deff,3.1)
   const plate = new T.MeshStandardMaterial({color:0xffffff,metalness:.58,roughness:.274})
   const glass = new T.MeshStandardMaterial({color:0x283953,metalness:.94,roughness:.096,envMapIntensity:.68,transparent:true,opacity:.32,depthWrite:false})
   const glow = new T.MeshBasicMaterial()
@@ -151,7 +163,7 @@ export function hangar(texture){
   ctx.fillStyle=grad
   ctx.fillRect(0,0,128,128)
   const tex=new T.CanvasTexture(flareMap)
-  const halo=new T.SpriteMaterial({map:tex,color:0xe6f0ff,opacity:.3,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+  const halo=new T.SpriteMaterial({map:tex,color:0xa0d3ff,opacity:.47,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
   const alert=halo.clone()
   alert.color.set(0xff2805)
   alert.opacity=.54
@@ -178,14 +190,14 @@ export function hangar(texture){
       for(let j=0;j<3;j++){
         const a=x-1.8+j*1.8
         B(a,11.8,.33,1.64,7.5,.25,dark)
-        P(a,11.8,.54,1.265,7.09,.22,0x34373b)
+        P(a,11.8,.54,1.265,7.09,.22,0x313740)
         B(a,14.25,.67,.82,1.6,.16,black)
         for(let t=0;t<9;t++) B(a,13.61+t*.16,.773,.76,.048,.036,steel)
       }
       B(x,3.5,.48,4.65,4.7,.24,dark)
       for(const sign of sides){
         P(x+sign*.88,3.1,.68,1.686,3.9,.2,steel)
-        P(x+sign*.65,3.66,.79,.78,2.4,.14,0x222427)
+        P(x+sign*.65,3.66,.79,.78,2.4,.14,0x20232a)
         P(x+sign*1.5,2.63,.805,.065,2.61,.096,gray)
       }
       B(x,5.37,.71,3.9,.5,.175,black)
@@ -347,7 +359,7 @@ export function hangar(texture){
         B(s*7.76,8,.18,15.4,16,.7,steel)
         for(let k=0;k<4;k++){
           B(s*(2+k*3.26),6.77,.61,3.13,12.95,.26,dark)
-          P(s*(2+k*3.26),6.82,.87,2.74,11.87,.38,0x3b3f44)
+          P(s*(2+k*3.26),6.82,.87,2.74,11.87,.38,0x384049)
           for(let j=0;j<5;j++) B(s*(2+k*3.26),3+j*.25,1.08,2.05,.126,.22,dark)
         }
       }
@@ -472,8 +484,8 @@ export function hangar(texture){
         float seam=1.-smoothstep(.001,.004,min(abs(fract(p.x)-.5),abs(fract(p.y)-.5)));
         vec3 c=min(refl,vec3(2.4))*max(.031,.213-r*.36);
         float rails=length(vec2(abs(tile.x)-4.83,mod(tile.y+2.4,4.8)-2.4));
-        c+=vec3(.045,.048,.054)*exp(-3.9*rails);
-        vec3 paint=vec3(.009,.0095,.011)+vec3(.03,.031,.034)*getShadowMask();
+        c+=vec3(.026,.046,.082)*exp(-3.9*rails);
+        vec3 paint=vec3(.006,.011,.017)+vec3(.022,.033,.049)*getShadowMask();
         c+=paint*(.27+2.75*r+.8*s);
         // The plane's +Y runs towards -Z. Only the four occupied rows
         // occlude the strip lights, with tight contact under both skids.
@@ -639,13 +651,15 @@ export function hangar(texture){
     }
     return true
   }
+  const crew=await createCrew(scene,HANGAR_CREW,{camera})
   const unshadow=deckLight(scene,key,34)
+  crew.figures.filter(f=>f.post.beat).forEach(f=>f.holder.traverse(o=>{ if(o.isMesh) o.castShadow=false }))
   let clock=0
   return {
     scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR,props:HANGAR_PROPS,
-    fixtures:HANGAR_FIXTURES, lamps,
+    fixtures:HANGAR_FIXTURES, lamps, crew,
     // the banks drop on the ship's alarm (the capital lane's ship: ./shipState.js)
-    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)) },
-    dispose(){ unshadow(); lamps.dispose() }
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    dispose(){ unshadow(); crew.dispose(); lamps.dispose() }
   }
 }

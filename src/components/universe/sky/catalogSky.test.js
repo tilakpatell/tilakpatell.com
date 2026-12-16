@@ -108,7 +108,8 @@ it('takes the whole of HYG as one draw, and refuses a plate of the wrong length'
   // least, and its decode over the two Gaussians)
   const { vertexShader: v, fragmentShader: f } = stars.material;
   expect(v).toContain('float amp = min(2.1, flux) * 0.66 * uGain;');
-  expect(v).toContain('amp >= 0.021 ?');
+  expect(v).toContain('kept >= 0.021 ?');
+  expect(v).toContain('float kept = min(2.1, exp2(clamp((5.7 - mag - seenMag()) * 0.81, -12.0, 6.6))) * 0.66 * uGain;');
   expect(v).toContain('gl_PointSize = max(1.0, natural);');
   expect(v).not.toContain('max(5.0');
   expect(f).toContain('astraSkyLight(vLight * starProfile(');

@@ -5,6 +5,7 @@ import { dress } from './deckSurface'
 import { beamsOf, createLamps, lampEnv, LAMP_WHITE } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { createCrew } from './deckCrew'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 function deck(scene,wear){
@@ -89,7 +90,15 @@ export const CORRIDOR_AIR = Object.freeze({
   haze: [0.0095, 0.01, 0.0108], sigma: 0.03, reach: 36, exposure: DECK_EXPOSURE,
 })
 
-export function corridor(texture){
+// The passage's traffic (./deckCrew.js), an addition beside the room: two
+// troopers on patrol, one each way, and an officer walking between the lifts.
+export const CORRIDOR_CREW = Object.freeze([
+  { id: 'patrol-forward', kind: 'trooper', at: [0.62, 13], beat: [[0.62, 13], [0.62, -13]] },
+  { id: 'patrol-aft', kind: 'trooper', at: [-0.62, -13], beat: [[-0.62, -13], [-0.62, 13]], offset: 7 },
+  { id: 'officer-passage', kind: 'officer', at: [0.1, -10], beat: [[0.1, -10], [0.1, 9]], pace: 1.3, offset: 15 },
+])
+
+export async function corridor(texture){
   const scene=new T.Scene()
   scene.background=new T.Color(0x030406)
   const camera = new T.PerspectiveCamera(68,1,.027,62)
@@ -406,10 +415,11 @@ export function corridor(texture){
     scene.add(mesh)
   }
   let clock=0
+  const crew=await createCrew(scene,CORRIDOR_CREW,{camera})
   return {
-    scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR,props:CORRIDOR_PROPS,
+    scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR,props:CORRIDOR_PROPS,crew,
     fixtures:CORRIDOR_FIXTURES, lamps,
-    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)) },
-    dispose(){ lamps.dispose(); scene.environment?.dispose() }
+    update(dt){ clock+=dt; lamps.set(lampOf(readout(shipNow()).alarm,clock)); crew.update(dt) },
+    dispose(){ crew.dispose(); lamps.dispose(); scene.environment?.dispose() }
   }
 }

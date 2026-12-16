@@ -7,9 +7,15 @@
 // buildWreck(i, { detail }) → { slots, triangles } (pure: lib/three/hull/build.js's buffers)
 // wreckParts({ level, load }) → [[{ geometry, material }, …] × 3] and dispose(): a mesh a material a
 //   wreck, the materials shared by all three
+// wreckMesh(plan, { level, detail, scale, repeat, dead, seed, load }) → { group, materials, triangles,
+//   dispose() }: one dead ship on its own, a mesh a material and the materials its own (a fight's
+//   derelict, a giant's hulk), drawn `scale` world units long a plan unit; its plating a repeat every
+//   `repeat` world units however big it is drawn, so its panels are a ship's beside a ship; `dead`
+//   leaves out what gives light (no room lit, no lamp burning)
 
+import * as THREE from 'three';
 import { createHull } from '../../lib/three/hull/build';
-import { hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
+import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
 import { WRECK_SHIPS } from './places/shipWrecks';
 
 // (a field is sixty hulls, most of them far: Mid and Low take the light cut, the same hulls without their
@@ -30,7 +36,7 @@ export function buildWreck(i, { detail = 1 } = {}) {
 }
 
 export function wreckParts({ level = 'high', load } = {}) {
-  const mats = hullMaterialsNow({ level, live: true, ...(load ? { load } : {}) });
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : {}) });
   const made = [];
   const wrecks = WRECKS.map((_, i) =>
     Object.entries(buildWreck(i, { detail: DETAIL[level] ?? 1 }).slots)
@@ -46,6 +52,36 @@ export function wreckParts({ level = 'high', load } = {}) {
     dispose() {
       for (const g of made) g.dispose();
       for (const m of Object.values(mats)) if (m?.isMaterial) m.dispose();
+    },
+  };
+}
+
+const LIT = new Set(['room', 'glow', 'blink']);
+
+export function wreckMesh(plan, { level = 'high', detail, scale = U, repeat = TILE * U, dead = false, seed = 'wreck', load } = {}) {
+  const hull = createHull({ detail: detail ?? DETAIL[level] ?? 1, texel: scale / repeat, seed });
+  hull.at([0, 0, 0], null, (q) => plan(q), 1);
+  const { slots, triangles } = hull.done();
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : {}) });
+  const group = new THREE.Group();
+  const used = new Set();
+  for (const [slot, b] of Object.entries(slots)) {
+    if (!mats[slot] || !b.position.length || (dead && LIT.has(slot))) continue;
+    const m = new THREE.Mesh(hullGeometry(b), mats[slot]);
+    m.name = `wreck:${slot}`;
+    group.add(m);
+    used.add(mats[slot]);
+  }
+  for (const m of Object.values(mats)) if (m?.isMaterial && !used.has(m)) m.dispose();
+  group.scale.setScalar(scale);
+  return {
+    group,
+    materials: [...used],
+    triangles,
+    dispose() {
+      group.removeFromParent();
+      group.traverse((o) => o.isMesh && o.geometry.dispose());
+      for (const m of used) m.dispose();
     },
   };
 }

@@ -42,7 +42,9 @@ describe('a generated world, read from Astra', () => {
           opened++;
         }
         // (an old index past what Astra holds wraps round its planets: every old place is a world)
-        expect(worldOf(`e:${s}:${i}:${n}`)?.id).toBe(`${addressOf(`e:${s}:${i}`)}:0`);
+        const past = worldOf(`e:${s}:${i}:${n}`);
+        if (n < 7) expect(past.id).toBe(`${system.id}:0`);
+        else expect(past).toBeNull();
       }
     expect(opened).toBeGreaterThan(300);
   });
@@ -73,4 +75,12 @@ describe('a generated world, read from Astra', () => {
     }
     expect(windy).toBeGreaterThan(3);
   });
+});
+
+it('keeps distant sectors distinct past the legacy numbering range and rejects unsafe coordinates', () => {
+  const ids = ['E:256,0:0', 'E:256,0,16:0', 'E:4294967552,0:0'];
+  const addresses = ids.map(addressOf);
+  expect(new Set(addresses).size).toBe(ids.length);
+  for (const a of addresses) expect(Number(a.split(':')[2])).toBeGreaterThan(2 ** 33);
+  expect(addressOf('E:9007199254740992,0:0')).toBeNull();
 });

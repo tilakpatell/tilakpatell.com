@@ -9,7 +9,7 @@ import { teachShade } from './flightShade';
 import { fakeWorkers } from './fixtures/ground';
 import { STRIP } from './look';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
-import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
+import { rowSpecOf as planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
 import { planetSpecOf as rosterSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { createOrigin } from '../../../runtime/origin';

@@ -9,7 +9,7 @@ import { orbitAt } from '../gen/orbits';
 import { surveyGain } from '../../universe/shared/sky';
 import { modAir } from './astraAir';
 
-const world = planetSpecOf('e:1,0:6:0');
+const world = planetSpecOf('e:1,0:0:3');
 const source = starPlace(world);
 
 describe('sky above a generated flight', () => {
@@ -44,7 +44,7 @@ describe('sky above a generated flight', () => {
 
   it('omits the survey away from the home neighbourhood and on unsupported devices', () => {
     const chart = nightChart(world,source);
-    const remote = planetSpecOf('e:-14,-20:1:1');
+    const remote = planetSpecOf('e:-14,-20:2:1');
     const away = nightChart(remote,starPlace(remote));
     expect(surveyGain(chart.site)).toBeGreaterThan(0);
     expect(surveyGain(away.site)).toBe(0);

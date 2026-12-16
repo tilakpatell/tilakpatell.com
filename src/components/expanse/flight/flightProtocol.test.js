@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_ID, RATES, ROOM, flightLimiter, netKeyOf, readBuilt, readGone, readHi, readHit, readPose, readShot, readEvent, writeEvent, writeHi, writePose, writeShot } from './flightProtocol';
+import { worldKeyOf, APP_ID, RATES, ROOM, flightLimiter, netKeyOf, readBuilt, readGone, readHi, readHit, readPose, readShot, readEvent, writeEvent, writeHi, writePose, writeShot } from './flightProtocol';
 import { NET_CELL, cellTag, parseTag } from '../../../lib/net/cells';
 import { fullSector } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
@@ -62,6 +62,14 @@ describe('the flight’s wire', () => {
     expect(readPose([5000, 0, 5000, 0, 0, 0, 100, 0], 'hoth/2,2')).not.toBeNull();
     // (a pilot just over the edge, before their tag's caught up, is let be)
     expect(readPose([NET_CELL + 100, 0, 10, 0, 0, 0, 300, 0], 'hoth/0,0')).not.toBeNull();
+  });
+
+  it('round-trips a pilot on the far side of a fixed Astra chart', () => {
+    const x = 14766901;
+    const z = -7943912;
+    const tag = cellTag(netKeyOf('u1:mw:2049:3'), `${Math.floor(x / NET_CELL)},${Math.floor(z / NET_CELL)}`);
+    expect(readPose(writePose({ ...ship, x, z }), tag)).toMatchObject({ x, z });
+    expect(readPose(writePose({ ...ship, x, z }), 'u1_mw_2049_3/0,0')).toBeNull();
   });
 
   it('a hello is a cleaned name and a ship kind, or a pilot and none', () => {
@@ -144,8 +152,10 @@ describe('the room’s name', () => {
 
     // (the thirteen, and 200 more: the first layer's own after them)
     const ids = [...new Set([...PLANETS.slice(37).map((p) => p.id), ...idsOf(1, 0, 0, 113), ...idsOf(2, 1, -3, 100)].map((id) => id.toLowerCase()))];
-    expect(ids.length).toBe(213);
+    // Old addresses beyond a smaller Astra system alias its first worlds.
+    expect(ids).toHaveLength(216);
     const keys = [];
+    ids.push('u1:mw:2049:3', 'u1:mw:2049:3:0');
     for (const [id, chart] of [...ids.flatMap((id) => [[id, null], [id, '4,7']]), ['e:-999999,-999999,-999999:9999:99:9', '99,99']]) {
       const k = netKeyOf(id, chart);
       expect(k.length, k).toBeLessThanOrEqual(64);
@@ -159,5 +169,22 @@ describe('the room’s name', () => {
       // (either case is the one place)
       expect(netKeyOf(id.toUpperCase(), '4,7')).toBe(netKeyOf(id.toLowerCase(), '4,7'));
     }
+  });
+});
+
+describe('the one name of a ground', () => {
+  it('is the same for an old id, an old id wrapped onto it and its own Astra address', async () => {
+    const { planetSpecOf } = await import('./planets');
+    // (Astra's system holds four planets where the old one held seven: slot 4 wraps onto slot 0, 5 onto 1)
+    const keys = ['e:1,0:0:1', 'E:1,0:0:5', 'u1:mw:2049:1'].map((id) => worldKeyOf(planetSpecOf(id)));
+    expect(new Set(keys)).toEqual(new Set(['e:1,0:0:1']));
+    expect(worldKeyOf(planetSpecOf('e:1,0:0:0'))).toBe(worldKeyOf(planetSpecOf('e:1,0:0:4')));
+    expect(worldKeyOf(planetSpecOf('e:1,0:0:0'))).not.toBe(keys[0]);
+  });
+
+  it('is a named world’s own id, and nothing for no spec', async () => {
+    const { planetSpecOf } = await import('./planets');
+    expect(worldKeyOf(planetSpecOf('hoth'))).toBe('hoth');
+    expect(worldKeyOf(null)).toBeNull();
   });
 });

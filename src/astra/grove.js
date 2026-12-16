@@ -12,7 +12,8 @@ import {leafShadow} from './penumbra.js'
 import {standVisibility} from './stand.js'
 import {terrainPatch,terrainHeight,createTerrainTexture,inlandWater} from './terrain.js'
 import {elevated} from './elevate.js'
-import {coverSampler,coverWeights,coverGrowth} from './cover.js'
+import {eachCell} from './cells.js'
+import {coverSampler,coverWeights,coverGrowth,coverMaterials,coverWorldRule} from './cover.js'
 import {surfaceLight} from './photometry.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
@@ -211,6 +212,54 @@ function grassGeometry(straw=false){
  }
  return grass.geometry()
 }
+// Elevation 'plants': a wider tuft for the sward past the near clumps,
+// blades of mixed heights with dead thatch among them, so a cell of ground
+// is covered and not dotted.
+function swardGeometry(wide=1,count=36){
+ const grass=model(),r=stream(197+count)
+ for(let i=0;i<count;i++){
+  const a=r()*tau,dist=Math.sqrt(r())*.55,p=radial(a).multiplyScalar(dist);p.y=-.04
+  const b=a+.9*r(),d=radial(b).multiplyScalar(.05+.17*r());d.y=.12+r()*.4
+  const thatch=r()<.22
+  if(thatch){d.y*=.55;d.multiplyScalar(1.3)}
+  grass.blade(p,d,(.007+.013*r())*wide,(r()-.5)*.16,.45+.8*r(),thatch)
+ }
+ return grass.geometry()
+}
+// How far a level draws blades, and how many: only as far as a blade still
+// resolves, past which the ground's own shading is the sward (cover.js).
+// The same sward on every level, its blades nearer and thinner where a
+// machine is weaker.
+export function swardLevel(quality){
+ return quality>.6?{reach:30,density:.86}:quality>.44?{reach:26,density:.8}:{reach:22,density:.5}
+}
+// Share of the ground a ring of tufts covers, from the planted instances:
+// each tuft a disc of its radius times its size, clipped at full cover.
+export function swardCover(tufts,inner,outer){
+ let area=0
+ for(const [x,z,r] of tufts){const d=Math.hypot(x,z);if(d>=inner&&d<outer)area+=Math.PI*r*r}
+ return Math.min(1,area/(Math.PI*(outer*outer-inner*inner)))
+}
+// Elevation 'plants', light in shade. SHADE_SKY: the share of the open sky's
+// light that still reaches a surface the canopy shades from the star (a
+// closed broadleaf canopy passes 5 to 10 % of the sun but most of the sky's
+// diffuse light arrives from the sides and through gaps; with the leaves'
+// own scattered light, about two thirds of the open value under a wood's
+// edge, which is where a walker's eye mostly is).
+export const SHADE_SKY=.66
+// LEAF_THROUGH: sky light a thin leaf passes to its underside, per unit of
+// the leaf's own reflectance: the sky's ambient radiance for a white
+// surface in this scene (HemisphereLight 1.53 x its colour 0.6, over pi:
+// 0.29) times a leaf's transmittance over its reflectance in red, green and
+// blue (about 0.5, 1.2, 0.7: Gates et al. 1965, Applied Optics 4, 11).
+export const LEAF_THROUGH=[.29*.5,.29*1.2,.29*.7]
+// The light on a surface in full shade as a share of the same surface in
+// the open under the sky alone, at a shadow factor (0.31 where the star is
+// fully hidden) and a wetness: the baseline's, and with 'plants'.
+export function shadeShare(factor,wet=0,plants=true){
+ const dim=factor+(1-factor)*wet*.65
+ return dim+(plants?(1-dim)*SHADE_SKY:0)
+}
 // Skip the heavy instanced pass on open ocean. Within sight of a forested
 // shore, keep the distant stands independent of the habitat under the eye.
 const shoreUp=new V(),shoreEast=new V(),shoreNorth=new V(),shorePoint=new V()
@@ -329,7 +378,12 @@ export function createGrove(texture){
      float upness=groveNormal.y;
      float deposit=frost*smoothstep(.21,.78,upness+.14*sin(dot(vGrove.xz,vec2(6.1,5.7))));
      outgoingLight=mix(outgoingLight*(1.-.22*wet),vec3(.43,.52,.62)*min(1.,.018+length(outgoingLight)*6.),deposit*.87);
-     outgoingLight*=mix(factor,1.,wet*.65);
+     outgoingLight*=mix(factor,1.,wet*.65);${elevated('plants')?`
+     // Elevation 'plants': what shades a leaf or a trunk from the star does
+     // not put out the sky. The line above dims the sky's light with the
+     // star's; this gives back the share of it a canopy lets through, so
+     // bark and needles in shade stay a dark colour and never go to black.
+     outgoingLight+=reflectedLight.indirectDiffuse*(1.-mix(factor,1.,wet*.65))*${SHADE_SKY.toFixed(2)};`:``}
      ${bark||solid||key==='litter'?'':`
       // Leaf transmission is strongest when viewing the star through
       // a backlit blade. The shadow map attenuates this lobe as well.
@@ -338,7 +392,12 @@ export function createGrove(texture){
       float forward=pow(max(0.,-dot(groveDirection,toEye)),4.);
       float bladeLight=through*(.36+.45*forward)*(.21+.79*factor);
       outgoingLight+=diffuseColor.rgb*groveLight*vec3(.84,1.15,.48)*bladeLight;
-      outgoingLight+=diffuseColor.rgb*vec3(.104,.154,.092)*daylight*(.41+.59*factor);
+      outgoingLight+=diffuseColor.rgb*vec3(.104,.154,.092)*daylight*(.41+.59*factor);${elevated('plants')?`
+      // Elevation 'plants': thin leaves pass the sky's own diffuse light
+      // through to their undersides, strongest looking up into a crown, so a
+      // canopy against an overcast sky reads green-grey and never black.
+      float skyBehind=clamp(-toEye.y,0.,1.);
+      outgoingLight+=diffuseColor.rgb*vec3(${LEAF_THROUGH.map(c=>c.toFixed(3))})*daylight*(.35+.65*skyBehind)*(1.-.4*through);`:''}
      `}
      ${key==='glow'?`
      float phase=tick*1.38+vGrove.y*1.7;
@@ -425,6 +484,7 @@ export function createGrove(texture){
  }
  const wild=createJungle(T,true,true)
  const herbs=mesh(grassGeometry(),'grass',4800),hay=mesh(grassGeometry(true),'grass',2048)
+ const plantsOn=elevated('plants'),sward=plantsOn?mesh(swardGeometry(),'grass',3600):null
  const fern=mesh(wild.fern,'grass',1160),bloom=mesh(wild.bloom,'grass',240),brush=mesh(wild.brush,'grass',560)
  let tropical
  function rainforest(){
@@ -463,6 +523,18 @@ export function createGrove(texture){
  // can stand. Answers are kept per planted cell, which never moves.
  const coverOn=elevated('cover')
  const fields=coverOn?coverSampler(createTerrainTexture(T).image.data):null
+ // Plants stand where the ground drawn lets them: by the world's own rule table where it has one
+ // (cover.js's coverMaterials), read once a world; a block that is refused draws Astra's own, as in render.js.
+ const worldRules=new WeakMap()
+ function worldRule(o){
+  if(!o.materials)return undefined
+  let rule=worldRules.get(o.materials)
+  if(!rule){
+   try{rule=coverWorldRule(coverMaterials(o.materials))}catch{rule=coverWorldRule(null)}
+   worldRules.set(o.materials,rule)
+  }
+  return rule
+ }
  const standing=new Map()
  let standingSite=''
  function prepare(gl,v){
@@ -595,7 +667,7 @@ export function createGrove(texture){
     const bank=inlandWater({obj:v.obj,eye:n})?.edge??4
     const water=bank<.24?bank*.041*relief*R:flatLand?40:y+shore
     const [n0,n1,n2]=fields.jitter(u+x*scale,w+z*scale)
-    g=coverGrowth(coverWeights(v.obj.k,{s,z:zr,shore:water,wet:1-clamp01((water-.5)/2.7),wood:fields.wood(c,zr),moisture:c.moisture,warmth:c.warmth},4,n0,n1,n2))
+    g=coverGrowth(coverWeights(v.obj.k,{s,z:zr,shore:water,wet:1-clamp01((water-.5)/2.7),wood:fields.wood(c,zr),moisture:c.moisture,warmth:c.warmth},4,n0,n1,n2,worldRule(v.obj)))
     standing.set(key,g)
     return g
    }
@@ -605,24 +677,24 @@ export function createGrove(texture){
     // unit terrain chart boundary. Only the last cell has irregular width.
     const N=Math.round(8192/stride),seedShift=(v.obj.seed*.135-Math.floor(v.obj.seed*.135))*84
     const first=Math.floor(seedShift/stride),end=first+N-1,last=8192-(N-1)*stride
-    for(let ai=ix-R;ai<=ix+R;ai++)for(let bi=iy-R;bi<=iy+R;bi++){
+    eachCell(ix,iy,R,(ai,bi)=>{
       const xTile=Math.floor((ai-first)/N),zTile=Math.floor((bi-first)/N)
       const a=ai-N*xTile,b=bi-N*zTile
       let d=rnd(a,b,seed)
       const density=marsh?marsh.weight:(grass?.77+.13*wood:sparse?(biome==='wetland'?.24:.12):Math.min(.89,.11+.65*v.forest+.17*wood))*coast
-      if(d>density)continue
+      if(d>density)return
       let x=(a*stride+xTile*8192+rnd(a,b,77)*(a===end?last:stride)-u)/scale
       let z=(b*stride+zTile*8192+rnd(b,a,919)*(b===end?last:stride)-w)/scale
       const range=Math.hypot(x,z,grass?0:alt*.68)
-      if(range>=reach||landAt&&!landAt(x,z))continue
-      if(coverOn&&!marsh&&rnd(a,b,907)>=growth(step+':'+a+':'+b,x,z))continue
+      if(range>=reach||landAt&&!landAt(x,z))return
+      if(coverOn&&!marsh&&rnd(a,b,907)>=growth(step+':'+a+':'+b,x,z))return
       const k=rnd(a,b,574),q=rnd(a,b,35),f=clamp01((reach-range)/(reach*.22))
       const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
       const tone=.68+.41*rnd(a,b,53)+.14*patch
       if(grass){
-       if(range<.24||frost.value>.91)continue
+       if(range<.24||frost.value>.91)return
        let m=point(x,z,.023)
-       if(!flatLand&&m.y+shore<.85)continue
+       if(!flatLand&&m.y+shore<.85)return
        const avoid=clamp01((range-.24)/1.36)
        const size=(.48+q*.88)*f*groundFade*(1-.86*frost.value)*(.73+.47*patch)
        const pick=rnd(a,b,155)
@@ -635,7 +707,7 @@ export function createGrove(texture){
         }
         else if(pick<.197+.109*wood){plant=fern;height*=1.48*avoid}
         else if(pick<.309+.14*wood){plant=tropical.litter;height*=.85}
-        else continue
+        else return
        }else if(pick<.045+.062*dry){plant=brush;height*=.96*avoid}
        else if(pick<.057+.064*dry+.113*moisture*patch+.067*wood){plant=fern;height*=(1.16+.2*maritime)*avoid}
        else if(pick<.093+.04*dry+.105*moisture*patch&&patch>.46&&frost.value<.12&&latitude<.83)plant=fern
@@ -644,14 +716,14 @@ export function createGrove(texture){
       }else{
        const elevation=marsh?peat(x,z):0
        const pool=marsh?marshForm(marsh.type,elevation,patch,k,d/density):null
-       if(marsh&&!pool)continue
+       if(marsh&&!pool)return
        const m=point(x,z,.32)
        if(marsh){
         // Bury each root in the peat datum, including when submerged.
         const ground=elevation-Math.max(0,marsh.elevation)-.11
         m.y+=marsh.weight*(ground-m.y)
        }
-       if(!flatLand&&m.y+shore<1.5+4*q)continue
+       if(!flatLand&&m.y+shore<1.5+4*q)return
        const tropicalTree=!sparse&&jungle>.001&&rnd(a,b,111)<jungle
        const mix=rnd(a,b,77+seed)
        const form=tropicalTree?jungleForm(region,a,b,seed,k,q,mix):null
@@ -660,10 +732,10 @@ export function createGrove(texture){
        const pair=(tropicalTree?tropical.rows:trees)[which][range<36+15*rnd(a,b,21)?0:1]
        const rootRoom=clamp01((range-.67-.43*maritime)/(1.18+.42*maritime))
        const size=(pool?.64+.58*q:tropicalTree?form.size:.37+.91*q**1.26)*f*(sparse?.91:clamp01(v.forest*5))*rootRoom
-       if(size<.045)continue
+       if(size<.045)return
        const yaw=tau*rnd(a,b,713)
        const stretch=stature*(pool?.stretch??form?.stretch??1)
-       if((!sparse||pool&&elevation>-.19)&&deadwood(a,b,seed,x,z,range,point,shore,flatLand,size,stretch))continue
+       if((!sparse||pool&&elevation>-.19)&&deadwood(a,b,seed,x,z,range,point,shore,flatLand,size,stretch))return
        if(form?.epiphytes&&which!==2&&range<43)place(tropical.liana,yaw,size,m,.93,stretch)
        for(let idx=0;idx<pair.length;idx++){
         if(idx===2&&(form?!form.epiphytes:mix>(pool?.88:.36)))continue
@@ -678,13 +750,47 @@ export function createGrove(texture){
         emitters.push({id:v.obj.id+'@'+missing+':'+a+':'+b,x:m.x,y:m.y,z:m.z,height,radius,family})
        }
       }
-    }
+    })
+   }
+   // Elevation 'plants': the sward goes on past the near clumps in wider
+   // tufts, a ring at a time, each tuft as wide as its cell.
+   const tufts=plantsOn?[]:null
+   const spread=(step,inner,reach,density,into)=>{
+    const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1,wide=step/.95
+    eachCell(ix,iy,R,(a,b)=>{
+     if(rnd(a,b,seed+311)>density*(.77+.13*wood)/.77)return
+     const x=(a*stride+rnd(a,b,79)*stride-u)/scale,z=(b*stride+rnd(b,a,917)*stride-w)/scale
+     const range=Math.hypot(x,z)
+     if(range<inner-3||range>=reach||landAt&&!landAt(x,z))return
+     if(coverOn&&rnd(a,b,907)>=growth('s'+step+':'+a+':'+b,x,z))return
+     const m=point(x,z,.02)
+     if(!flatLand&&m.y+shore<.85)return
+     const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
+     const size=(.82+.42*rnd(a,b,41))*(.8+.3*patch)*clamp01((range-inner+3)/6)*clamp01((reach-range)/10)*(1-.86*frost.value)*wide
+     if(size<.05)return
+     place(into,tau*rnd(a,b,574),size,m,.68+.41*rnd(a,b,53)+.14*patch,1/wide)
+     tufts.push([x,z,.55*size])
+    })
    }
    ecology.plant(biome,{u,w,scale,alt,quality:1,seed,point,shore,v,axes,patch,landAt,growth:coverOn?growth:null})
    if(sparse&&alt<(marsh?.type==='glades'?406:300))grow(marsh?6.03:8.75,marsh?.type==='glades'?272:marsh?200:158,false)
    if(!biome){
     if(alt<195)grow(5.55,131,false)
     if(alt<38)grow(.47,17+3*wood,true)
+   }
+   // The sward wherever the region is open grass: the near clumps are
+   // grove's own or ecology's, and the tufts carry them on.
+   const grassy=!biome?1:{grassland:1,temperate:.8,savanna:.55,tundra:.55}[biome]||0
+   if(sward&&alt<38&&grassy>0){
+    const level=swardLevel(v.quality??1),near=17+3*wood
+    spread(.95,near,level.reach,level.density*grassy,sward)
+   }
+   if(tufts){
+    // What the sward covers at 5, 20 and 80 m, for the pictures' check.
+    for(let k=0;k<herbs.count;k++){herbs.getMatrixAt(k,temp.matrix);const e=temp.matrix.elements;tufts.push([e[12],e[14],.23*Math.hypot(e[0],e[2])])}
+    const near=tufts.slice(tufts.length-herbs.count)
+    globalThis.__ASTRA_SWARD__={cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
+     nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count,herbs:herbs.count}
    }
    for(const m of all){
     m.visible=m.count>0

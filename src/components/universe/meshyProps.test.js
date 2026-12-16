@@ -51,13 +51,16 @@ describe('the universe’s props', () => {
     expect(p.geometry.boundingBox.getSize(new THREE.Vector3()).x).toBeCloseTo(1, 5); // (the made one untouched)
   });
 
-  it('keeps the built shape on the low tier, and fetches nothing', async () => {
+  // (the owner's rule, 2026-12-14: every level draws Ultra's picture, made cheaper, never with something left out;
+  // the low tier drew the built stand-ins and never the models, 2026-12-15)
+  it('puts the model in on the low tier too, fetched when a mesh asks for it, with nothing warmed ahead', async () => {
     const loader = loaderOf(model());
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
     const was = mesh.geometry;
-    expect(await upgrade(mesh, 'ore', { tier: 'low', loader })).toBe(false);
-    expect(mesh.geometry).toBe(was);
-    expect(loader.loadAsync).not.toHaveBeenCalled();
+    expect(await upgrade(mesh, 'ore', { tier: 'low', loader })).toBe(true);
+    expect(mesh.geometry).not.toBe(was);
+    expect(mesh.userData.prop).toBe('ore');
+    expect(loader.loadAsync.mock.calls.map(([url]) => url)).toEqual([propUrl('ore')]);
   });
 
   it('puts the model in from mid up, fetched once for every mesh that wants it, with its look', async () => {
@@ -144,7 +147,7 @@ describe('the universe’s props', () => {
   it('keeps the built shape when the file fails', async () => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
     const was = mesh.geometry;
-    expect(await upgrade(mesh, 'mine', { loader: { loadAsync: async () => Promise.reject(new Error('404')) } })).toBe(false);
+    expect(await upgrade(mesh, 'comet', { loader: { loadAsync: async () => Promise.reject(new Error('404')) } })).toBe(false);
     expect(mesh.geometry).toBe(was);
   });
 
@@ -173,7 +176,7 @@ describe('the universe’s props', () => {
     expect(await pending).toBe(true);
   });
 
-  it('warms what an event brings, from mid up, one after another, and nothing on the low tier', async () => {
+  it('warms what an event brings, from mid up, one after another, and nothing ahead on the low tier', async () => {
     const loader = loaderOf(model());
     await warmProps({ tier: 'low', loader, now: true });
     expect(loader.loadAsync).not.toHaveBeenCalled();

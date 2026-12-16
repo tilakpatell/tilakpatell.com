@@ -10,10 +10,11 @@
 //   lightsOf(fixtures) → [{ id, kind, type: 'area' | 'point', at, size, colour, power, reach }]   (pure)
 //   beamsOf(fixtures, { drop, spread, strength }) → the banks as lampAir's beams   (pure)
 //   unlit(fixtures) → [id]   the rows that would draw a fitting and light nothing, or light with no fitting (pure)
-//   lampEnv() → a small reflection of a lamp-lit room (a bright roof band, dim walls), for a room's metal
-//   createLamps(scene, fixtures) → { lights, faces: { white, red }, set({ white, red }), dispose() }
+//   lampEnv(colour) → a small reflection of a lamp-lit room (a bright roof band, dim walls), for a room's metal
+//   createLamps(scene, fixtures, { face }) → { lights, faces: { white, red }, set({ white, red }), dispose() }
 //     `faces`: the two lit materials the room builds its lamp faces from, so
-//     the alarm dims and reddens the fittings and the light together.
+//     the alarm dims and reddens the fittings and the light together. `face`:
+//     the lit face's own colour where a room was made with one (linear RGB).
 
 import * as T from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -44,7 +45,7 @@ export function unlit(fixtures) {
 const FACE = 2.6;
 let ready = false;
 
-export function createLamps(scene, fixtures) {
+export function createLamps(scene, fixtures, { face = LAMP_WHITE.map((c) => c * FACE) } = {}) {
   if (!ready) {
     RectAreaLightUniformsLib.init();
     ready = true;
@@ -67,7 +68,7 @@ export function createLamps(scene, fixtures) {
     return { row, light };
   });
   function set({ white: w = 1, red: r = 0 } = {}) {
-    white.color.setRGB(LAMP_WHITE[0] * FACE * w, LAMP_WHITE[1] * FACE * w, LAMP_WHITE[2] * FACE * w);
+    white.color.setRGB(face[0] * w, face[1] * w, face[2] * w);
     // (a battle lamp's glass is a dull red when it is out, never black)
     red.color.setRGB(0.12 + 2.6 * r, 0.004 + 0.1 * r, 0.004 + 0.06 * r);
     for (const { row, light } of rows) light.intensity = row.power * (row.kind === 'battle' ? r : row.kind === 'bank' ? w : 0.6 + 0.4 * w);
@@ -86,15 +87,16 @@ export function createLamps(scene, fixtures) {
 }
 
 // What polished metal gives back in a room lit from its roof: a band of
-// lamp-white panels overhead, dim walls, a dark deck. Half floats, 64 × 32.
-export function lampEnv() {
+// lamp panels overhead in the lamps' colour, dim walls, a dark deck. Half
+// floats, 64 × 32.
+export function lampEnv(colour = LAMP_WHITE) {
   const w = 64, h = 32;
   const data = new Uint16Array(w * h * 4);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const l = y > 25 && x % 8 < 2 ? 3.2 : y > 15 ? 0.13 : 0.04;
       const i = (y * w + x) * 4;
-      [l * LAMP_WHITE[0], l * LAMP_WHITE[1], l * LAMP_WHITE[2], 1].forEach((v, j) => { data[i + j] = T.DataUtils.toHalfFloat(v); });
+      [l * colour[0], l * colour[1], l * colour[2], 1].forEach((v, j) => { data[i + j] = T.DataUtils.toHalfFloat(v); });
     }
   }
   const env = new T.DataTexture(data, w, h, T.RGBAFormat, T.HalfFloatType);

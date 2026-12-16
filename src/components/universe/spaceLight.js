@@ -67,7 +67,7 @@ import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
 import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
-import { levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
+import { discAlbedo, levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
 import { TRACE, TRACED, castersFor, keyFix, shadeAt } from '../../lib/three/light/traced';
 import { litBy } from './lighting';
 import { tintOf } from './keyShade';
@@ -158,7 +158,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const albedoOf = (id) => {
     if (!albedo.has(id)) {
       const c = linear(worlds.albedo(id));
-      albedo.set(id, [c.r, c.g, c.b]);
+      // (a page's colour is not a planet's: seen whole it is whitened by its air and cloud, spaceSH.js's discAlbedo)
+      albedo.set(id, discAlbedo([c.r, c.g, c.b]));
     }
     return albedo.get(id);
   };
@@ -411,7 +412,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
             c.reach = m.reach;
             if (c.strength > 0) candidates.push(c);
           });
-        } else if (ex?.plume?.heat > 0 && b) {
+        } else if (ex?.plume?.heat > 0 && b && !ex.plume.banked) {
           const r = b.r * (group?.matrixWorld.getMaxScaleOnAxis() ?? 1);
           // (a little aft of the nozzles, down the flame: not on the hull itself)
           engineLight.at.subVectors(ex.plume.to, ex.plume.from);

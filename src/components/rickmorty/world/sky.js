@@ -41,6 +41,7 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
       sunDir: { value: sunDir },
       clouds: { value: look.clouds },
       moons: { value: look.moons },
+      deck: { value: 0 },
       t: { value: 0 },
       ...(peak && { land: { value: null }, peak: { value: peak }, hasLand: { value: false } }),
     },
@@ -59,7 +60,7 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
       }`,
     fragmentShader: `
       uniform vec3 top, mid, low, sunCol, sunDir;
-      uniform float clouds, moons, t;
+      uniform float clouds, moons, deck, t;
       varying vec3 vDir;
       #ifdef FAR_LAND
       varying float azimuth;
@@ -85,17 +86,21 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
         float s = dot(d, sunDir);
         c += sunCol * (pow(max(s, 0.0), 220.0) * 1.4 + pow(max(s, 0.0), 12.0) * 0.12);
         c = mix(c, sunCol * 1.5, smoothstep(0.9993, 0.9996, s));
-        if (clouds > 0.0 && h > 0.0) {
+        // (deck: the cloud the weather adds, 0 a fair day to 1 a storm's whole sky: the
+        // same flat clouds grown till they meet, greyer underneath; ../air.js)
+        if ((clouds > 0.0 || deck > 0.0) && h > 0.0) {
           // a layer of cloud overhead, seen in perspective down to the horizon
           vec2 p = d.xz / (h + 0.06) * 1.25 + vec2(t * 0.012, t * 0.004);
           float n = cloud(p);
-          float edge = 0.6 - clouds * 0.04;
+          float edge = 0.6 - clouds * 0.04 - deck * 0.4 + (clouds > 0.0 ? 0.0 : 0.12);
           float body = smoothstep(edge, edge + 0.012, n);
           // shaded underneath: the same cloud a little nearer the horizon
           float lit = smoothstep(edge + 0.02, edge + 0.035, cloud(p + vec2(0.0, 0.0) + normalize(sunDir.xz) * 0.16));
-          vec3 shade = mix(vec3(0.78, 0.83, 0.95), vec3(1.0), lit);
+          // (a deck is lit from above only: its underside goes to a storm's grey, and the haze under it with it)
+          float grey = mix(1.0, 0.62, deck);
+          vec3 shade = mix(vec3(0.78, 0.83, 0.95), vec3(1.0), lit) * grey;
           float fade = smoothstep(0.015, 0.09, h);
-          c = mix(c, mix(low, shade, fade * 0.9 + 0.1), body * fade);
+          c = mix(c, mix(low * mix(1.0, 0.72, deck), shade, fade * 0.9 + 0.1), body * fade);
         }
         if (moons > 0.0) {
           vec3 m1 = normalize(vec3(0.55, 0.32, -0.75));
@@ -151,6 +156,10 @@ export function makeSky(radius = 520, look = STREET_SKY, place) {
       u.sunCol.value.set(l.sun);
       u.clouds.value = l.clouds ?? 0;
       u.moons.value = l.moons ?? 0;
+    },
+    // the cloud the weather adds over the look's own (0…1)
+    setDeck(k) {
+      u.deck.value = k;
     },
     update(t, camera) {
       u.t.value = t;

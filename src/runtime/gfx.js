@@ -14,7 +14,7 @@
 // clears what's drawn on it.
 //
 // makeGfx({ backend, renderer, canvas, compile, upload, post, isLost,
-//   release, fit }) → { backend, renderer, canvas, size, ratio, setSize(w, h),
+//   release, fit }) → { backend, renderer, canvas, size, ratio, setSize(w, h, nextRatio?),
 //   setRatio(r), compile, upload, post, snapshot(host), lost, dispose() }
 
 export function makeGfx({ backend, renderer, canvas, compile, upload, post, isLost = () => false, release = () => {}, fit = (w, h, r) => r }) {
@@ -46,7 +46,10 @@ export function makeGfx({ backend, renderer, canvas, compile, upload, post, isLo
     get lost() {
       return isLost();
     },
-    setSize(w, h) {
+    // On a viewport-dependent budget, apply the new size and ratio
+    // together so the GPU never allocates the larger box at its old ratio.
+    setSize(w, h, nextRatio = ratio) {
+      ratio = nextRatio;
       size.w = Math.max(1, Math.round(w));
       size.h = Math.max(1, Math.round(h));
       apply();

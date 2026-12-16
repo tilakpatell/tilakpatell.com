@@ -4,7 +4,7 @@
 // the gate that with every elevation off Astra is its commit a9405ee, in its
 // shader text and its CPU ground; and tests/air-tables.mjs, the air tables
 // checked against a path-traced sky (tests/air-reference.mjs).
-// (run by hand: tests/relief-gpu.mjs and tests/drainage-gpu.mjs, the shader's relief and valleys
+// (run by hand: tests/relief-gpu.mjs, tests/drainage-gpu.mjs and tests/dunes-gpu.mjs, the shader's relief, valleys and dunes
 // against their CPU twins, which need Chromium;
 // tests/erosion.mjs, `node src/astra/tests/erosion.mjs`; and the flight
 // controller against a solver in another language, `python src/astra/tests/reference.py`, which
@@ -21,18 +21,22 @@ export const SUITE = [
   'biome-edges.mjs',
   'biomes.mjs',
   'catalog-planets.mjs',
+  'cells.mjs',
   'chart.mjs',
   'circulation.mjs',
   'climate.mjs',
+  'cloudlight.mjs',
   'clouds.mjs',
   'companions.mjs',
   'continuity.mjs',
+  'cover-world.mjs',
   'cover.mjs',
   'currents.mjs',
   'cyclone.mjs',
   'drainage.mjs',
   'dustlight.mjs',
   'earth-grid.mjs',
+  'dunes.mjs',
   'elevate-baseline.mjs',
   'eruption.mjs',
   'flight.mjs',
@@ -53,18 +57,23 @@ export const SUITE = [
   'marshplants.mjs',
   'mudslide.mjs',
   'plates.mjs',
+  'precip.mjs',
   'quasar.mjs',
   'relief.mjs',
   'rocks.mjs',
   'routes.mjs',
+  'shade.mjs',
   'sky-locations.mjs',
   'splashes.mjs',
   'stand.mjs',
   'storms.mjs',
+  'sward.mjs',
   'swell.mjs',
   'system-browser.mjs',
   'thermal-geology.mjs',
   'tides.mjs',
+  'truecrowns.mjs',
+  'truescale.mjs',
   'variants.mjs',
   'volcanism.mjs',
   'weather-ground.mjs',
@@ -76,7 +85,7 @@ export const SUITE = [
 describe('Astra’s own suite', () => {
   it('names every test file but the hand-run ones and the shared reference', () => {
     const files = readdirSync('src/astra/tests').filter((f) => f.endsWith('.mjs'));
-    expect([...SUITE, 'air-reference.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs'].sort()).toEqual(files.sort());
+    expect([...SUITE, 'air-reference.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs', 'dunes-gpu.mjs'].sort()).toEqual(files.sort());
   });
 
   it('passes', { timeout: 180_000 }, () => {

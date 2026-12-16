@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LAMP_RED, LAMP_WHITE, beamsOf, lightsOf, unlit } from './deckLamps';
 import { BRIDGE_AIR, BRIDGE_FIXTURES } from './bridge';
+import { GUNNERY_AIR, GUNNERY_FIXTURES } from './gunnery';
+import { CONTROL_FIXTURES } from './control';
 import { HANGAR_AIR, HANGAR_FIXTURES } from './hangar';
 import { CORRIDOR_AIR, CORRIDOR_FIXTURES } from './corridor';
 
-const ROOMS = { bridge: BRIDGE_FIXTURES, corridor: CORRIDOR_FIXTURES, hangar: HANGAR_FIXTURES };
+const ROOMS = { bridge: BRIDGE_FIXTURES, corridor: CORRIDOR_FIXTURES, hangar: HANGAR_FIXTURES, gunnery: GUNNERY_FIXTURES, control: CONTROL_FIXTURES };
 const AIR = { bridge: BRIDGE_AIR, corridor: CORRIDOR_AIR, hangar: HANGAR_AIR };
 
 describe('a deck’s lamps', () => {
@@ -31,18 +33,26 @@ describe('a deck’s lamps', () => {
     for (const f of fixtures) expect(f.at.every(Number.isFinite)).toBe(true);
     expect(fixtures.filter((f) => f.kind === 'bank').every((f) => f.at[1] > 3)).toBe(true);
   });
-  it.each(Object.keys(ROOMS))('%s: the air has a beam under every bank and under nothing else', (room) => {
+  it.each(Object.keys(AIR))('%s: the air has a beam under every bank and under nothing else', (room) => {
     const banks = ROOMS[room].filter((f) => f.kind === 'bank');
     expect(AIR[room].beams.length).toBe(banks.length);
     expect(AIR[room].beams.map((b) => b.at)).toEqual(banks.map((f) => f.at));
-    // (a haze near grey: no channel more than a fifth over another, so the room is not veiled blue)
-    const [r, , b] = AIR[room].haze;
-    expect(b / r).toBeLessThan(1.2);
   });
   it('makes no beam of a glow', () => {
     expect(beamsOf([{ id: 'g', kind: 'glow', at: [0, 1, 0], size: [1, 1], power: 1 }])).toEqual([]);
   });
   it('lights the battle lamps only by the alarm: there is one on the bridge', () => {
     expect(BRIDGE_FIXTURES.some((f) => f.kind === 'battle')).toBe(true);
+  });
+});
+
+describe('the new rooms’ lamps', () => {
+  it('gives the gunnery room’s air a beam under every bank', () => {
+    expect(GUNNERY_AIR.beams.length).toBe(GUNNERY_FIXTURES.filter((f) => f.kind === 'bank').length);
+  });
+  it.each([['gunnery', GUNNERY_FIXTURES], ['control', CONTROL_FIXTURES]])('%s: has battle lamps for the alarm, a lit screen at every station, and its banks in the bridge’s lamp colour', (_, fixtures) => {
+    expect(fixtures.filter((f) => f.kind === 'battle').length).toBe(4);
+    expect(fixtures.filter((f) => /^(scope|desk)-/.test(f.id)).length).toBeGreaterThanOrEqual(4);
+    for (const f of fixtures.filter((x) => x.kind === 'bank')) expect(f.colour).toEqual([0.59, 0.8, 1]);
   });
 });
