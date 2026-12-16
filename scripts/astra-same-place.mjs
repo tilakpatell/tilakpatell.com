@@ -5,6 +5,7 @@
 // by side with the differences, into one picture.
 //
 //   node scripts/astra-same-place.mjs [--world u1:mw:0:2] [--out same-place.png] [--gpu]
+// (the picture goes to --out, else to $OUT/same-place.png: a desktop proof collects $OUT)
 //
 // The profiles: the shader as built today (exact-taps off), with its filtered reads made as a GPU
 // that cuts its bilinear weights to 8 bits makes them; the same in software GL, which filters
@@ -80,7 +81,8 @@ const {mkdtempSync}=await import('node:fs')
 const {tmpdir}=await import('node:os')
 const {join}=await import('node:path')
 const dir=mkdtempSync(join(tmpdir(),'same-place-'))
-const self=new URL(import.meta.url).pathname
+const {fileURLToPath}=await import('node:url')
+const self=fileURLToPath(import.meta.url)
 const run=(taps,filter,key)=>execFileSync(process.execPath,[self,'--profile',taps,filter,join(dir,`pic-${key}.bin`),'--world',ID,...(GPU?['--gpu']:[])],{stdio:'inherit'})
 run('off','eight','A');run('off','built','B');run('on','eight','C');run('off','cpu','D')
 const {default:sharp}=await import('sharp')
@@ -113,5 +115,5 @@ panels.forEach(([buf,t1,t2],n)=>{const x=G+(n%cols)*(TW+G),y=40+G+Math.floor(n/c
  comps.push({input:buf,raw:{width:W,height:W,channels:3},left:x,top:y})
  svg+=`<text x="${x}" y="${y+W+20}" font-size="13" font-weight="bold">${esc(t1)}</text><text x="${x}" y="${y+W+40}" font-size="12">${esc(t2)}</text>`})
 svg+='</svg>'
-await sharp({create:{width:CW,height:CH,channels:3,background:'#1b1d22'}}).composite([...comps,{input:Buffer.from(svg),left:0,top:0}]).png().toFile(flag('--out','same-place.png'))
+await sharp({create:{width:CW,height:CH,channels:3,background:'#1b1d22'}}).composite([...comps,{input:Buffer.from(svg),left:0,top:0}]).png().toFile(flag('--out',join(process.env.OUT??'.','same-place.png')))
 console.log('A',stats(H.A,H.D),'| B',stats(H.B,H.D),'| C',stats(H.C,H.D),'| A vs B',stats(H.A,H.B))
