@@ -172,11 +172,11 @@ export const DESTINATIONS = [
       id,
       name: station ? u.label : u.world,
       kind: station ? 'station' : 'world',
-      type: station ? 'Station' : u.label,
+      type: station ? 'Station' : u.page ? 'Planet' : u.label,
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}. ${systemLine(id)}`.trim() : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
+      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}. ${systemLine(id)}`.trim() : u.page ? `${u.world}. Here you find the ${u.page} page. ${systemLine(id)}`.trim() : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
