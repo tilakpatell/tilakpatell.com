@@ -71,6 +71,16 @@ describe('liveryNodes, the twin of livery', () => {
     expect(read(q.paintOn)).toBe(0);
   });
 
+  it('the rim reads every uniform livery.js’s rim reads: no ship lit differently by its renderer', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+    const rim = source('./livery.js').match(/const RIM = `([\s\S]*?)`;/)[1];
+    const used = [...new Set(rim.match(/\bu[A-Z]\w+/g))];
+    expect(used).toEqual(expect.arrayContaining(['uRimColour', 'uRimStrength', 'uBackColour', 'uBackDir', 'uHullFill']));
+    const twin = source('./liveryNodes.js');
+    for (const name of used) expect(twin, name).toContain(`u.${name}`);
+  });
+
   it('unlit, noPaint and ink are left alone, as the GLSL leaves them', () => {
     const basic = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
     const crew = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());

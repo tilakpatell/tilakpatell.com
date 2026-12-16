@@ -34,9 +34,9 @@ export const CAR = Object.freeze({
 });
 export const DECKS = Object.freeze([
   Object.freeze({ deck: 'command', room: 'corridor', name: 'Command deck' }),
-  Object.freeze({ deck: 'battery', room: 'gunnery', name: 'Battery deck' }),
+  Object.freeze({ deck: 'battery', room: 'batteryway', name: 'Battery deck' }),
   Object.freeze({ deck: 'control', room: 'control', name: 'Flight control' }),
-  Object.freeze({ deck: 'flight', room: 'hangar', name: 'Flight deck' }),
+  Object.freeze({ deck: 'flight', room: 'flightway', name: 'Flight deck' }),
 ]);
 const LIFT = LIFTS.tower;
 const RAMP = 2, DOOR = 1;
@@ -47,7 +47,7 @@ export const placeAt = (deck) => (stopAt(deck) ? [stopAt(deck)[0], stopAt(deck)[
 const side = (room, x, z, out, y = 0) => Object.freeze({ room, x, z, out, y });
 // each room's own aft door (the edge of its walked floor), and the car's forward door
 // (flight control's hatch is in the hangar's frame, on its deck 9.4 m up)
-const THRESHOLD = Object.freeze({ corridor: [17.3, 1.2], gunnery: [6.05, 1.0], control: [36.9, 1.0, 9.4], hangar: [30.8, 1.2] });
+const THRESHOLD = Object.freeze({ corridor: [17.3, 1.2], batteryway: [17.3, 1.2], control: [36.9, 1.0, 9.4], flightway: [17.3, 1.2] });
 export const DOORS = Object.freeze(DECKS.map(({ deck, room }) => Object.freeze({
   id: 'lift-' + deck, kind: 'lift', deck, half: Math.min(CAR.door, THRESHOLD[room][1]),
   a: side(room, 0, THRESHOLD[room][0], 1, THRESHOLD[room][2] ?? 0), b: side('lift', 0, -CAR.reach, -1),

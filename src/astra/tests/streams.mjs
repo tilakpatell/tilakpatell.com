@@ -68,6 +68,23 @@ test('The answer at a point does not depend on what was asked before it',()=>{
  for(let i=0;i<pts.length;i++)assert.ok(Math.abs(first[i]-second[i])<1e-9,`${first[i]} against ${second[i]}`)
 })
 
+test('The world\'s height at a point does not depend on what was asked before it, with plates and relief on too',()=>{
+ // (terrainHeight asks the ground for the nodes a cut needs, so a first ask at a place builds nodes and a
+ // second finds them: the bank each outer ask reads must be its own, not the last node's; 2026-12-16 the
+ // dot-matrix patch's ground read 42 m apart at one point, asked twice, with every switch on)
+ setElevations(['plates','relief','drainage','streams'])
+ try{
+  const at=d=>terrainHeight({x:d[0],y:d[1],z:d[2]},1,pelara.seed,pelara.r,false,pelara.eq)*R
+  // places no other test asks: the patch's own and fresh land round the sites
+  const fresh=[norm([0.199,0.98,-0.00038]),...sites.map(c=>along(c,9000,1.3))]
+  for(const c of fresh){
+   const pts=[...Array(12)].map((_,i)=>along(c,i*53.9,1.7*i))
+   const first=pts.map(at),again=pts.map(at)
+   for(let i=0;i<pts.length;i++)assert.ok(Math.abs(first[i]-again[i])<1e-9,`${first[i]} then ${again[i]}`)
+  }
+ }finally{setElevations(['drainage','streams'])}
+})
+
 test('The ground stays whole: no step between points half a metre apart',()=>{
  const st=createStreams(raw,pelara.seed,R)
  let worst=0
