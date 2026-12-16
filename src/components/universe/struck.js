@@ -30,6 +30,12 @@ import { createDamage, effectsOf, hitPart, mend, partFacing, worst } from '../..
 // what the HUD says of the system a hit got through to
 const WORDS = { engines: 'Engines hit', wings: 'Wing hit', guns: 'Guns hit', shields: 'Shield generator hit' };
 
+// The flash where a shot marks your plating: a spark on the hull, not a ball round the ship. It was 0.3 across, twice
+// the ship's own radius (ship.js's SHIP.radius, 0.15), and three times over white, so the bloom spread it into an
+// orange cloud bigger than the X-wing that hid it whenever it was hit with the shields low. Now a third of the
+// ship's radius, hot enough to bloom a little and no more; the shield's blue while they hold, the hull's orange after.
+export const HIT_FLASH = Object.freeze({ size: 0.05, life: 0.25, shield: Object.freeze([0.6, 1.1, 2]), hull: Object.freeze([1.9, 1, 0.4]) });
+
 export function createStruck({ parent, flashes, reduced, state, hurt, note = () => {}, scars = null, reaches = true, light = null }) {
   const ownHull = createOwnHull();
   const bucket = createBucket();
@@ -64,7 +70,7 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
     if (!on) return;
     const up = state.shield >= 35;
     parent.worldToLocal(at.copy(on.point));
-    flashes.at(at, { size: 0.3, life: 0.3, color: up ? [0.9, 1.7, 3.2] : [3.0, 1.6, 0.6] });
+    flashes.at(at, { size: HIT_FLASH.size, life: HIT_FLASH.life, color: up ? HIT_FLASH.shield : HIT_FLASH.hull });
     // (and real light there, off the plating toward where the bolt came from: a flare on the shields while they hold)
     if (light) {
       // (the hull's reach in the map's units: the pivot's own, through its scale and the map's)
