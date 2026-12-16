@@ -4,7 +4,10 @@ import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
+import {fogGLSL,FOG} from './fog.js'
 import {haloGLSL} from './halo.js'
+// A number as GLSL writes a float.
+const glf=x=>Number.isInteger(x)?x+'.':String(x)
 // A periodic weather map shares one sampler with a small volume of smooth
 // turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
 // a wrapping border for hardware bilinear filtering across tile boundaries.
@@ -295,7 +298,7 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`+cloudLightGLSL+precipGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+`+cloudLightGLSL+precipGLSL+fogGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -315,6 +318,11 @@ float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
       float a=low?from+(float(i)+.5)*span:max(from,.6)+(float(i-n+upper)+.5)*high;
       float rise=(a-h)*H*slant;
       tau+=(low?span:high)*slant*cloudBody(airDensity(p+sunDir*rise,a,.00002+.06*rise,false));
+    }
+    // Fog over the point (fog.js) dims the sun on the ground as a thin cloud does.
+    if(uFog.x>0.) {
+      float z=(h-uFog.y)*uFog.z;
+      if(z<6.) tau+=uFog.x*fogBank(p,2.)*(z<0.?1.-z:exp(-z))/uFog.z*slant;
     }
     // The bright base above still lights its own shadow a little.
     return .18+.82*exp(-tau);
@@ -340,6 +348,8 @@ float airPhase(float cosine,float g) {
 ${elevated('clouds')?`
 // Elevation 'clouds': the march runs in its own pass (cloudpass.js). It leaves
 // what the air lets through in airThrough; airClear marches the air alone.
+// uAirFrame: this frame's share of a step added to every pixel's jitter
+// (cloudpass.js's airJitter).
 uniform float uAirFrame;
 uniform int uCloudTaps;
 vec3 airThrough=vec3(1.);
@@ -367,7 +377,7 @@ bool airClear=false;
   float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
   float mie=airMie();${elevated('air')?`
   vec3 dustTint=airDustTint(mie);`:``}
-  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame*.61803399`:``})-.5;
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame`:``})-.5;
   float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
   vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
   // Three ordered intervals: thin high atmosphere, dense lower atmosphere,
@@ -393,7 +403,8 @@ bool airClear=false;
     }
     float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
     float t=mix(prev,nextT,.5+within);
-    float dt=(nextT-prev)/H;
+    float dt=(nextT-prev)/H;${elevated('clouds')?`
+    float from=prev;`:``}
     prev=nextT;
     vec3 p=tangent+rd*t;
     float r=length(p),h=max(0.,(r-1.)/H);
@@ -472,6 +483,45 @@ bool airClear=false;
         float ice=smoothstep(.92,1.05,h);
         source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient);
         extinction+=dC;
+      }
+      // Fog on the ground (fog.js): the step's share of the layer in closed
+      // form between its two ends, so a layer thinner than the step is never
+      // missed; its banks at the sample. Lit by the sun through the fog above
+      // and whatever cloud stands that way (the gaps are shafts), by what a
+      // deep layer passes on, and by the sky.
+      if(uFog.x>0.) {
+        // Heights over the layer's base, in depths; the ground may lie under the datum.
+        float za=((length(tangent+rd*from)-1.)/H-uFog.y)*uFog.z;
+        float zb=((length(tangent+rd*nextT)-1.)/H-uFog.y)*uFog.z;
+        if(min(za,zb)<6.) {
+          float bank=fogBank(p,dt*H*uRadius);
+          float dF=uFog.x*bank*fogMean(za,zb);
+          if(dF>.0001) {
+            float z=((r-1.)/H-uFog.y)*uFog.z,slant=1./max(mu,.08);
+            // The fog's optical depth over the point, and from the ground up
+            // (the ground at the base, or at the point where it lies below).
+            float column=uFog.x*bank/uFog.z,over=column*(z<0.?1.-z:exp(-z)),total=column*max(1.,1.-z);
+            // The sun at the fog's top: through whatever cloud stands that
+            // way, so the gaps between clouds are shafts in it.
+            float cloud=60.;
+            if(mu>.02) {
+              float wide=max(4.*footprint,.00008);
+              cloud=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
+                +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
+            }
+            vec3 sun=direct*exp(-cloud)*step(0.,mu);
+            vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
+            // Once: the droplets' phase, its forward peak (g squared of it)
+            // the glow round a sun seen through the fog, and the sun's beam
+            // delta-scaled as the two-stream takes it. More than once:
+            // fogDiffuse, over ground as white as its snow.
+            float albedo=mix(${glf(FOG.ground[0])},${glf(FOG.ground[1])},clamp(uRegion.x,0.,1.));
+            vec2 many=fogDiffuse(total,over,mu,albedo);
+            float phase=${glf(1-FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.g/(1+FOG.g))})+${glf(FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.peak)});
+            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*phase+.5*many.x)+.5*sky*many.y);
+            extinction+=dF;
+          }
+        }
       }
       // What falls under the cloud (precip.js): rain and snow are a medium
       // too, lit by what reaches them. The cloud they fall from is read
