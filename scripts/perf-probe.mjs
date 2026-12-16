@@ -207,6 +207,31 @@ const JOURNEYS = {
     await wait(page, 5000);
     mark('end');
   },
+  // the jump to hyperspace alone, with nothing else going on: a hop to a
+  // world of the map and a long jump to a wonder, each from the ship coming
+  // round to its drop out (`jump:<id>`), then the seconds after it lands
+  // (`out:<id>`), so a hitch in the jump is not one of a fight's
+  async universeJump(page, mark) {
+    const until = (fn, arg, timeout = 120000) =>
+      page
+        .waitForFunction(fn, arg, { timeout, polling: 100 })
+        .then(() => true)
+        .catch(() => false);
+    mark('load');
+    await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 300000 });
+    mark('settle');
+    await wait(page, 6000);
+    for (const id of ['marvel', 'ember']) {
+      // (the drive charges between two jumps: asked again till it takes)
+      await until((to) => Boolean(window.__universeDebug.state.jump) || (window.__universeDebug.travel(to, 'hyper'), false), id, 60000);
+      mark(`jump:${id}`);
+      await until(() => !window.__universeDebug.state.jump, null, 180000);
+      mark(`out:${id}`);
+      await wait(page, 5000);
+    }
+    mark('end');
+  },
   async galaxy(page, mark) {
     mark('load');
     await page.goto(`${this.base}/${this.q}#/galaxy/tatooine`, { waitUntil: 'domcontentloaded' });
