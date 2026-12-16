@@ -47,6 +47,7 @@ const FS_PARS = `
 varying vec3 vHsPos;
 varying vec3 vHsNrm;
 uniform float uHsOn;
+uniform float uHsLayer;
 uniform float uHsGain;
 uniform vec4 uHsScars[ ${SCARS} ];
 uniform int uHsScarCount;
@@ -94,14 +95,16 @@ if ( uHsOn > 0.5 ) {
   float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 );
   // grime: broad stains, and streaks drawn aft
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
-  hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)};
+  hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)} * uHsLayer;
+  hsTone = mix( 1.0, hsTone, uHsLayer ); // (a material taught the level alone keeps its own tone)
   vec3 hsC = diffuseColor.rgb;
   float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
   hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG ); // (its hue as the file has it: the level alone moves)
-  hsBurn = hsScar();
+  hsBurn = hsScar() * uHsLayer;
   hsC = mix( hsC, vec3( 0.022, 0.02, 0.019 ), hsBurn * 0.94 );
   diffuseColor.rgb = hsC;
   hsRough = hsA.z * ${f(SURFACE.rough[0])} * ( hsHash( hsA.xy + 77.7 ) - 0.5 ) + hsB.z * ${f(SURFACE.rough[1])} * ( hsHash( hsB.xy + 3.3 ) - 0.5 ) + hsG * 0.6;
+  hsRough *= uHsLayer;
 }`;
 const FS_ROUGH = `
 roughnessFactor = clamp( mix( roughnessFactor + hsRough, 0.95, hsBurn ), 0.28, 1.0 );`;
@@ -135,9 +138,9 @@ export function plateHull(root, { white = null } = {}) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     for (const m of [].concat(o.material)) {
-      if (!m?.isMeshStandardMaterial || !SURFACE.names.test(m.name ?? '') || m.userData.hullSurface) continue;
+      if (!m?.isMeshStandardMaterial || !SURFACE.level.test(m.name ?? '') || m.userData.hullSurface) continue;
       // (the mesh's place in the hull's own metres, whatever the hull is mounted in)
-      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
+      const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsLayer: { value: SURFACE.names.test(m.name ?? '') ? 1 : 0 }, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
       const before = m.onBeforeCompile;
       const key = m.customProgramCacheKey;
       m.onBeforeCompile = function (sh, r) {

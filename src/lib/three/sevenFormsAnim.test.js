@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { readAnim, rootAt, sampleAnim, toClip } from './sevenFormsAnim';
+import { STAND, readAnim, rootAt, sampleAnim, standClip, standFrames, toClip } from './sevenFormsAnim';
 import { MOVES } from '../combat/sevenForms';
 
 const load = (name) => readAnim(readFileSync(new URL(`../../../public/models/seven-forms/${name}`, import.meta.url)));
@@ -77,5 +77,47 @@ describe('the Seven Forms duelist model', () => {
     for (const bone of load('duelist.anim').bones) expect(joints.has(`mixamorig:${bone}`), bone).toBe(true);
     const names = [...json.nodes, ...json.meshes].map((n) => n.name ?? '').join(' ');
     expect(names).not.toMatch(/rifle|gun|blaster|weapon/i);
+  });
+});
+
+describe('a figure’s stand at ease', () => {
+  const angle = (q, a, b) => {
+    const dot = Math.abs(q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3]) / (Math.hypot(q[a], q[a + 1], q[a + 2], q[a + 3]) * Math.hypot(q[b], q[b + 1], q[b + 2], q[b + 3]));
+    return 2 * Math.acos(Math.min(1, dot));
+  };
+  for (const who of ['vader', 'duelist']) {
+    it(`${who}: is the file’s own keys, still, upright and closed on itself`, () => {
+      const anim = load(`${who}.anim`);
+      const clip = anim.clips[STAND.from];
+      const nb = anim.bones.length;
+      const frames = standFrames();
+      expect(frames[0]).toBe(frames.at(-1));
+      expect(frames.every((f) => Number.isInteger(f) && f >= 0 && f < clip.n)).toBe(true);
+      // forth and back: no key is held twice running, and the turn-round is a single key
+      expect(frames.slice(1).every((f, i) => f !== frames[i])).toBe(true);
+      // still: no bone turns more than a degree between two keys, across the clip’s seam as well
+      let most = 0;
+      for (let i = 1; i < frames.length; i++) for (let b = 0; b < nb; b++) most = Math.max(most, angle(clip.q, (frames[i - 1] * nb + b) * 4, (frames[i] * nb + b) * 4));
+      expect(most).toBeLessThan(Math.PI / 180);
+      // upright on its feet: the hips stay at their standing height, within a centimetre and a half
+      const heights = frames.map((f) => clip.hp[f * 3 + 1]);
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.015);
+      expect(Math.min(...heights)).toBeGreaterThan(0.9);
+      const three = standClip(anim);
+      expect(three.validate()).toBe(true);
+      expect(three.tracks).toHaveLength(23);
+      expect(three.duration).toBeCloseTo((frames.length - 1) / 30, 5);
+      expect(three.duration).toBeGreaterThan(3.5);
+      // the first and the last key are one: it loops with no seam
+      for (const track of three.tracks) {
+        const size = track.getValueSize();
+        expect([...track.values.slice(0, size)]).toEqual([...track.values.slice(-size)]);
+      }
+    });
+  }
+  it('refuses a stand outside its clip', () => {
+    const anim = load('vader.anim');
+    expect(() => standClip(anim, { spans: [[0, 9999]] })).toThrow();
+    expect(() => standClip(anim, { from: 'nothing' })).toThrow();
   });
 });

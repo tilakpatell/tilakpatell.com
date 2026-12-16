@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { HOME_BEACONS, NODES, nodeById, rampOf } from './waypoints';
-import FIXTURE from './__fixtures__/nodes.json';
+import TAKEN from './__fixtures__/nodes.json';
+
+// (rows retaken, each noted: the Veil's and the Cradle's own ramps, 2026-12-16, which go with the clouds to open space
+// at their true sizes, deep.js's `open`: the Veil's from [-272940.161739, -250, 120311.195162], the Cradle's from
+// [-57055.66969, 175, 295172.743349]. Every beacon keeps its id, name and point: regions.js's OPEN_WAS)
+const RETAKEN = { 'ramp:veil': [-388955.600831, -250, 75404.512517], 'ramp:cradle': [-114043.895349, 175, 290086.393847] };
+const FIXTURE = TAKEN.map((n) => (RETAKEN[n.id] ? { ...n, at: RETAKEN[n.id] } : n));
 import { LAID, POSITIONS, REACH } from './layout';
 import { ringAt } from './systems';
 import { setWorldsTime, worldsLaid } from './worldsNow';
@@ -42,6 +48,17 @@ describe('the waypoints', () => {
       expect({ kind: n.kind, region: n.region, name: n.name, place: n.place ?? null }, n.id).toEqual({ kind: f.kind, region: f.region, name: f.name, place: f.place });
       n.at.forEach((v, k) => expect(v, `${n.id}[${k}]`).toBeCloseTo(f.at[k], 5));
     });
+  });
+
+  it('keeps every beacon of main on 2026-12-16 its id, name and point, the full list (they are shared online)', () => {
+    const beacons = TAKEN.filter((n) => n.kind === 'beacon');
+    expect(beacons.length).toBeGreaterThan(10);
+    expect(NODES.filter((n) => n.kind === 'beacon').map((n) => n.id)).toEqual(beacons.map((n) => n.id));
+    for (const b of beacons) {
+      const n = nodeById(b.id);
+      expect({ region: n.region, name: n.name }, b.id).toEqual({ region: b.region, name: b.name });
+      n.at.forEach((v, k) => expect(v, `${b.id}[${k}]`).toBeCloseTo(b.at[k], 5));
+    }
   });
 
   it('finds a node by id, and a place by its ramp', () => {

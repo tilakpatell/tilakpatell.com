@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createBelt } from './belt';
-import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroMaterial, heroUrl, loadHero } from './heroRocks';
+import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroMaterial, heroSteps, heroUrl, loadBody, loadHero } from './heroRocks';
 
 // a level as the loader hands it over: whole numbers scaled by their node, tangents and uvs with them
 function level(triangles) {
@@ -79,6 +79,65 @@ describe('the hero rocks', () => {
     const credits = JSON.parse(readFileSync(new URL('../../../public/models/universe/rocks/credits.json', import.meta.url), 'utf8'));
     for (const id of HERO_DEAL) expect(credits[id]?.license, id).toBeTruthy();
     belt.dispose();
+  });
+});
+
+describe('the hero rocks, in two steps', () => {
+  it('wears the lowest rung first, then the level’s own: the stand-ins go on a megabyte, not on Ultra’s 25', () => {
+    expect(heroSteps('low')).toEqual(['low', null]);
+    expect(heroSteps('mid')).toEqual(['low', 'mid']);
+    expect(heroSteps('high')).toEqual(['low', 'high']);
+    expect(heroSteps('ultra')).toEqual(['low', 'ultra']);
+    expect(heroSteps('nonsense')).toEqual(['low', 'high']);
+    // (the first step's files, the four bodies' lowest and far rungs, are small)
+    const bytes = (rung) => [...new Set(HERO_DEAL)].reduce((n, id) => n + statSync(new URL(`../../../public${heroUrl(id, rung)}`, import.meta.url)).size, 0);
+    expect(bytes(HERO_LEVEL.low) + bytes(HERO_FAR)).toBeLessThan(1.5e6);
+  });
+
+  it('wears the level’s rung over the first, close batches only, the far ones kept', async () => {
+    const loader = { loadAsync: async (url) => level(url) };
+    const low = await loadHero('step-rock', { detail: 'low', loader });
+    const high = await loadHero('step-rock', { detail: 'high', far: false, loader });
+    const belt = createBelt({ count: 200 });
+    const far = () => new THREE.MeshStandardMaterial({ vertexColors: true });
+    belt.wear([{ ...low, material: new THREE.MeshStandardMaterial() }], far);
+    const farGeometry = belt.group.children[0].geometry;
+    belt.wear([{ ...high, material: new THREE.MeshStandardMaterial() }], null);
+    for (const mesh of belt.group.children) {
+      expect(mesh.geometry).toBe(farGeometry);
+      expect(mesh.children.find((c) => c.name.startsWith('close belt rock')).geometry).toBe(high.geometry);
+    }
+    belt.dispose();
+  });
+});
+
+describe('a big body’s model', () => {
+  it('takes the level’s rung, or the next one down where its ladder stops short', async () => {
+    const asked = [];
+    // (a body baked from 45,056 triangles: no 150,000 rung)
+    const loader = { loadAsync: async (url) => (asked.push(url), url.endsWith(`-${HERO_LEVEL.ultra}.glb`) ? Promise.reject(new Error('404')) : level(url)) };
+    const ultra = await loadBody('short-body', { detail: 'ultra', loader });
+    expect(ultra.rung).toBe(HERO_LEVEL.high);
+    expect(asked.slice(0, 2)).toEqual([heroUrl('short-body', HERO_LEVEL.ultra), heroUrl('short-body', HERO_LEVEL.high)]);
+    // (a big body never takes the far rocks' coarse rungs: 30,000 on Low)
+    const low = await loadBody('short-body', { detail: 'low', loader });
+    expect(low.rung).toBe(HERO_LEVEL.high);
+    const none = await loadBody('no-body', { detail: 'mid', loader: { loadAsync: async () => Promise.reject(new Error('404')) } });
+    expect(none).toBe(null);
+  });
+
+  it('has the bodies the belt draws from models baked and credited', async () => {
+    const { BODY_MODELS } = await import('./mainBeltDraw');
+    const credits = JSON.parse(readFileSync(new URL('../../../public/models/universe/rocks/credits.json', import.meta.url), 'utf8'));
+    for (const id of BODY_MODELS) {
+      const record = JSON.parse(readFileSync(new URL(`../../../public/models/universe/rocks/${id}.json`, import.meta.url), 'utf8'));
+      // (Ceres and Vesta from Dawn, NASA science data; Pallas a CC BY mesh)
+      expect(record.source.licence, id).toMatch(/^(CC0-1\.0|CC-BY-4\.0)/);
+      expect(credits[id]?.authors?.length, id).toBeGreaterThan(0);
+      for (const l of record.levels) expect(existsSync(new URL(`../../../public/models/universe/rocks/${l.file}`, import.meta.url)), l.file).toBe(true);
+      // (the rung a big body takes on Low there: 30,000)
+      expect(record.levels.some((l) => l.target === HERO_LEVEL.high), id).toBe(true);
+    }
   });
 });
 
