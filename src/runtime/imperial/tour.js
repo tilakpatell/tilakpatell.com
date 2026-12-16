@@ -137,7 +137,7 @@ export function create(canvas, ctx) {
     for (const join of JOINS) {
       const side = sideOf(join, room.id);
       if (!side || (opens.get(join.id) ?? 0) < DOOR.pass) continue;
-      bounds = widen(bounds, side);
+      bounds = widen(bounds, side, join.half);
       aprons.push([side, join.half]);
     }
     if (!aprons.length) return room;
@@ -431,12 +431,14 @@ export function create(canvas, ctx) {
       return;
     }
     const eye = current.camera;
-    const at = arrive(to, from, eye.position.x);
-    const [left, right] = next.bounds;
+    const at = arrive(to, from, [eye.position.x, eye.position.z]);
+    // (the far room's floor with the doorway's own, which stands open: he arrives on it)
+    const [left, right, front, rear] = floorOf(next).bounds;
     next.camera.rotation.order = 'YXZ';
-    next.camera.rotation.set(eye.rotation.x, eye.rotation.y, 0);
+    // (the same heading, turned as the far room is turned against this one)
+    next.camera.rotation.set(eye.rotation.x, eye.rotation.y + at.turn, 0);
     // (every deck's floor is level across a doorway: the eye of whoever walks, whatever the room's views stood at)
-    next.camera.position.set(clamp(at.x, left, right), people.eye(next.floor), at.z);
+    next.camera.position.set(clamp(at.x, left, right), people.eye(next.floor), clamp(at.z, front, rear));
     show(next);
     watch.stand(null);
     helm = false;
@@ -702,7 +704,8 @@ export function create(canvas, ctx) {
         look.multiplyScalar(speed * dt);
         walk(floorOf(current), camera.position, look.x, look.z);
         // a doorway of the ship's plan is walked through: the next room is the one drawn from here
-        const out = car.phase === 'docked' ? crossing(id, camera.position.x, camera.position.z, look.z, doorsNow()) : crossing(id, camera.position.x, camera.position.z, look.z);
+        const step = [look.x, look.z];
+        const out = car.phase === 'docked' ? crossing(id, camera.position.x, camera.position.z, step, doorsNow()) : crossing(id, camera.position.x, camera.position.z, step);
         if (out) {
           pass(out);
           return true;

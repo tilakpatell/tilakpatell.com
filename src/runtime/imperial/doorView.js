@@ -1,6 +1,7 @@
 // The room beyond an open door, drawn through it. The far room's own scene is drawn into a
-// float picture from the same eye moved to the same place in that room (./deckDoor.js's
-// `across`: the two door planes are one), with what stands on the near side of its door cut
+// float picture from the same eye moved to the same place in that room, turned as that room is
+// turned against this one (./deckDoor.js's `through`: the two door planes are one), with what
+// stands on the near side of its door cut
 // away (its own leaves and the wall behind them), and the near room shows that picture in its
 // doorway: a pane at the door's plane, behind its leaves, that reads the picture at its own
 // pixel. So the far room lines up with the near one exactly, from any place and at any angle,
@@ -21,7 +22,7 @@
 //     view.dispose()
 
 import * as T from 'three';
-import { across, cut, planeOf } from './deckDoor';
+import { cut, frameOf, through } from './deckDoor';
 
 export const SHARE = Object.freeze({ ultra: 1, high: 0.75, mid: 0.6, low: 0.5 });
 // the doorway's dark, for a mirror's eye: the far room's light is not in it
@@ -31,6 +32,7 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
   const share = SHARE[level] ?? SHARE.high;
   const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: true });
   const eye = new T.PerspectiveCamera();
+  const turn = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
   const plane = new T.Plane();
   const size = new T.Vector2();
   let main = null;
@@ -55,9 +57,10 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
     if (panes.has(key)) return panes.get(key);
     const mesh = new T.Mesh(new T.PlaneGeometry(half * 2, height), material);
     mesh.name = 'door-view';
-    // facing into the room: its walker leaves by `out`, so the pane looks back along −out
-    mesh.position.set(side.x, (side.y ?? 0) + height / 2, planeOf(side));
-    mesh.rotation.y = side.out < 0 ? 0 : Math.PI;
+    // at the door's plane, facing into the room: back along the way a walker leaves by
+    const f = frameOf(side);
+    mesh.position.set(f.mid[0], f.y + height / 2, f.mid[1]);
+    mesh.rotation.y = Math.atan2(-f.dir[0], -f.dir[1]);
     mesh.visible = false;
     mesh.frustumCulled = true;
     mesh.onBeforeRender = (r, scene, camera) => {
@@ -85,10 +88,10 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
     mesh.visible = open > 0.001;
     if (!mesh.visible) return;
     main = camera;
-    const [dx, dy, dz] = across(from, to);
+    const way = through(from, to);
     eye.copy(camera, false);
-    eye.position.set(camera.position.x + dx, camera.position.y + dy, camera.position.z + dz);
-    eye.quaternion.copy(camera.quaternion);
+    eye.position.fromArray(way.point(camera.position.toArray()));
+    eye.quaternion.copy(turn.setFromAxisAngle(up, way.turn)).multiply(camera.quaternion);
     eye.updateMatrixWorld(true);
     const { normal, constant } = cut(to);
     plane.normal.set(...normal);

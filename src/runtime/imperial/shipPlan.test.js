@@ -82,7 +82,7 @@ describe('the rooms inside the hull', () => {
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) expect(apart(ROOMS[ids[i]], ROOMS[ids[j]]), `${ids[i]} and ${ids[j]}`).toBe(true);
   });
   it('names the rooms that have no true place yet', () => {
-    expect(Object.keys(UNPLACED).sort()).toEqual(['cockpit', 'deck', 'training']);
+    expect(Object.keys(UNPLACED).sort()).toEqual(['cockpit', 'deck']);
     for (const id of Object.keys(UNPLACED)) expect(ROOMS[id]).toBeUndefined();
   });
 });

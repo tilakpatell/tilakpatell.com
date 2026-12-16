@@ -89,6 +89,9 @@ export const CORRIDOR_FIXTURES = Object.freeze([
 // front of the end wall behind them) and slide 1.2 m each into the jambs; its clear opening, for
 // the room beyond drawn through it (./doorView.js): half its width, its height.
 export const CORRIDOR_DOOR = Object.freeze({ plane: 17.99, travel: 1.2, half: 1.15, height: 2.82 })
+// Each side hatch: two leaves that meet at its middle, slid 0.8 m each fore and aft along the wall;
+// its plane 1.9 m out from the passage's middle, behind the leaves' face; its clear opening.
+export const HATCH = Object.freeze({ plane: 1.9, travel: 0.8, half: 0.83, height: 2.71 })
 export const CORRIDOR_AIR = Object.freeze({
   beams: beamsOf(CORRIDOR_FIXTURES, { drop: 3.36, spread: 0.75, strength: 0.7 }),
   haze: [0.0095, 0.01, 0.0108], sigma: 0.03, reach: 36, exposure: DECK_EXPOSURE,
@@ -233,6 +236,7 @@ export async function corridor(texture){
     for(const y of [.22,1.25,2.31,3.11])box(s*2.005,y,z,.033,.123,.143,gray)
   }
   // Lift access hatch inset between the structural ribs.
+  const hatches=[]
   function hatch(s,z){
     const label = new T.Mesh(bandLabel,hatchLabels[s<0?0:1])
     label.rotation.y=-s*pi/2
@@ -246,16 +250,20 @@ export async function corridor(texture){
     box(s*1.948,1.463,z,.068,2.805,1.905,black)
     for(const f of [-1,1]){
       const zz=z+.417*f
+      // (its two leaves are drawn apart from the room's batches, so they slide along the wall: ./deckDoor.js)
+      into=new Map()
       box(s*1.892,1.374,zz,.054,2.68,.823,gray)
       rim(s*1.855,1.36,zz,.03,2.179,.672,steel)
       rim(s*1.839,1.36,zz,.009,2.143,.632,gray)
+      box(s*1.836,1.46,z+f*.145,.029,1.868,.027,edge)
+      box(s*1.83,1.876,z+f*.145,.033,.631,.035,black)
+      hatches.push({s,f,own:into})
+      into=null
       box(s*1.938,1.425,z+f*.994,.188,2.834,.163,steel)
       box(s*1.839,1.358,z+f*.995,.031,2.67,.06,black)
       box(s*1.816,2.604,z+f*.772,.104,.29,.682,edge,f*.766)
       for(let j=0;j<6;j++)
         box(s*1.797,.33+j*.386,z+f*.987,.046,.044,.109,steel)
-      box(s*1.836,1.46,z+f*.145,.029,1.868,.027,edge)
-      box(s*1.83,1.876,z+f*.145,.033,.631,.035,black)
     }
     box(s*1.893,2.889,z,.172,.303,1.768,edge)
     box(s*1.792,2.854,z,.039,.104,.922,black)
@@ -431,7 +439,9 @@ export async function corridor(texture){
   // Each end door's two leaves, each its own group, slid apart into the jambs as the door opens:
   // the forward pair is the bridge's doorway, the aft pair the lift's (./shipWalk.js, ./liftCar.js).
   const door=()=>({leaves:[],half:CORRIDOR_DOOR.half,height:CORRIDOR_DOOR.height})
-  const doors={'bridge-aft':door(),'lift-command':door()}
+  const doors={'bridge-aft':door(),'lift-command':door(),
+    // the port hatch (C6) is the training room's door: its leaves slide fore and aft along the wall
+    'training-hatch':{leaves:[],half:HATCH.half,height:HATCH.height}}
   for(const {f,s,own} of ends){
     const group=new T.Group()
     group.name='corridor-door-leaf'
@@ -439,6 +449,16 @@ export async function corridor(texture){
     scene.add(group)
     doors[f<0?'bridge-aft':'lift-command'].leaves.push({group,dir:s,travel:CORRIDOR_DOOR.travel})
   }
+  for(const {s,f,own} of hatches){
+    if(s>0)continue
+    const group=new T.Group()
+    group.name='corridor-hatch-leaf'
+    instance(own,group)
+    scene.add(group)
+    doors['training-hatch'].leaves.push({group,dir:f,travel:HATCH.travel,axis:'z'})
+  }
+  // (the starboard hatch, B4, still takes its prompt: its leaves stand as built)
+  for(const {s,own} of hatches) if(s>0) instance(own,scene)
   let clock=0
   const crew=await createCrew(scene,CORRIDOR_CREW,{camera})
   return {

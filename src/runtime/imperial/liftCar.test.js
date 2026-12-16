@@ -97,7 +97,7 @@ describe('the Destroyer’s lift car', () => {
     const doors = [...JOINS, DOORS.find((d) => d.deck === 'command')];
     const into = crossing('corridor', 0.3, 17.3, 0.03, doors);
     expect(into.to.room).toBe('lift');
-    expect(arrive(into.to, into.from, 0.3)).toEqual({ room: 'lift', x: 0.3, z: -0.8 });
+    expect(arrive(into.to, into.from, 0.3)).toEqual({ room: 'lift', x: 0.3, z: -0.8, turn: 0 });
     expect(crossing('lift', 0.3, -CAR.reach, -0.03, doors).to.room).toBe('corridor');
     // (the car is not at the flight deck: the hangar's aft door stays a wall)
     expect(crossing('hangar', 0, 30.8, 0.03, doors)).toBe(null);
@@ -110,7 +110,8 @@ describe('the Destroyer’s lift car', () => {
     expect(crossing('hangar', 0, 30.8, 0.03, booth)).toBe(null);
     expect([...riding.free].sort()).toEqual(['bridge', 'corridor']);
     const docked = plan(layoutOf(doors), 'bridge', shut, ['bridge']);
-    expect([...docked.build].sort()).toEqual(['bridge', 'corridor', 'lift']);
+    // (two doors from the bridge: the car, and the training room off the passage's port hatch)
+    expect([...docked.build].sort()).toEqual(['bridge', 'corridor', 'lift', 'training']);
   });
 
   it('is called to a deck at once', () => {

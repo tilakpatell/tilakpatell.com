@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOR, across, apron, cut, eased, planeOf, slide, stepOpen, wants, widen } from './deckDoor';
+import { DOOR, apron, cut, eased, frameOf, headingOf, planeOf, slide, stepOpen, through, wants, widen } from './deckDoor';
 
 // a room's aft door: its walked floor ends at 8.05, its leaves stand at 9.09
 const aft = { room: 'bridge', x: 0, z: 8.05, plane: 9.09, out: 1 };
@@ -35,23 +35,59 @@ describe('a door on the decks', () => {
     expect(apron(aft, 1.2, 0, 7.5)).toBe(false);
     expect(apron(fore, 1.2, 0.3, -17.8)).toBe(true);
     expect(apron(fore, 1.2, 0.3, -17.2)).toBe(false);
-    expect(widen([-7.67, 7.67, -7.86, 8.05], aft)).toEqual([-7.67, 7.67, -7.86, 9.09]);
-    expect(widen([-1.65, 1.65, -17.3, 17.3], fore)).toEqual([-1.65, 1.65, -18.02, 17.3]);
+    expect(widen([-7.67, 7.67, -7.86, 8.05], aft, 1.2)).toEqual([-7.67, 7.67, -7.86, 9.09]);
+    expect(widen([-1.65, 1.65, -17.3, 17.3], fore, 1.2)).toEqual([-1.65, 1.65, -18.02, 17.3]);
   });
 
   it('finds the far room at the same place: its plane is the near one’s', () => {
-    const [dx, dy, dz] = across(aft, fore);
-    expect([dx, dy]).toEqual([0, 0]);
-    expect(planeOf(aft) + dz).toBeCloseTo(planeOf(fore));
+    const way = through(aft, fore);
+    expect(way.turn).toBeCloseTo(0);
+    const near = (p) => way.point(p).map((v) => Math.round(v * 1e6) / 1e6);
+    expect(near([0.4, 1.6, planeOf(aft)])).toEqual([0.4, 1.6, planeOf(fore)]);
     // a point a metre past the near plane is a metre inside the far room; one short of it, outside
-    expect(10.09 + dz).toBeCloseTo(-17.02);
-    expect(8.09 + dz).toBeCloseTo(-19.02);
+    expect(near([0.4, 1.6, 10.09])[2]).toBeCloseTo(-17.02);
+    expect(near([0.4, 1.6, 8.09])[2]).toBeCloseTo(-19.02);
     // and a deck that stands higher in its room's own metres (flight control's, in the hangar's) is met level
-    expect(across({ x: 0, z: 1, out: 1 }, { x: 0, z: 2, out: -1, y: 9.4 })[1]).toBe(9.4);
+    expect(through({ x: 0, z: 1, out: 1 }, { x: 0, z: 2, out: -1, y: 9.4 }).point([0, 1.6, 1])[1]).toBeCloseTo(11);
+  });
+
+  it('takes a door in a side wall into a room that faces another way, turning the heading with it', () => {
+    // the passage's west hatch (out along −x) into a room whose door looks along 3π/8 from its middle
+    const hatch = { room: 'corridor', mid: [-1.9, 4.5], dir: [-1, 0], edge: 0.25 };
+    const a = (3 * Math.PI) / 8;
+    const door = { room: 'training', mid: [8.31 * Math.cos(a), 8.31 * Math.sin(a)], dir: [Math.cos(a), Math.sin(a)], edge: 0.36 };
+    const way = through(hatch, door);
+    // walking out west (yaw π/2) is walking in against the room's door, toward its middle
+    const yaw = Math.PI / 2 + way.turn;
+    // (a yaw looks along (−sin, −cos) on the deck: here against the door's way out)
+    expect(-Math.sin(yaw)).toBeCloseTo(-door.dir[0]);
+    expect(-Math.cos(yaw)).toBeCloseTo(-door.dir[1]);
+    expect(headingOf([-1, 0])).toBeCloseTo(Math.PI / 2);
+    // the hatch's middle is the door's; a metre out of the hatch is a metre in toward the room's middle
+    const mid = way.point([-1.9, 1.6, 4.5]);
+    expect(mid[0]).toBeCloseTo(door.mid[0]);
+    expect(mid[2]).toBeCloseTo(door.mid[1]);
+    const inside = way.point([-2.9, 1.6, 4.5]);
+    expect(Math.hypot(inside[0], inside[2])).toBeCloseTo(7.31);
+    // and the walker's right stays his right: half a metre aft (+z, the right of a walker going west)
+    const right = way.point([-1.9, 1.6, 4.0]);
+    const f = frameOf(door);
+    const back = [right[0] - door.mid[0], right[2] - door.mid[1]];
+    expect(back[0] * -f.right[0] + back[1] * -f.right[1]).toBeCloseTo(0.5);
+    // there and back is where it started
+    const home = through(door, hatch).point(way.point([-2.5, 1.6, 4.8]));
+    expect(home[0]).toBeCloseTo(-2.5);
+    expect(home[2]).toBeCloseTo(4.8);
+    // its floor is walked up to the plane, and the room's bounds take it in
+    expect(apron(hatch, 0.8, -1.8, 4.5)).toBe(true);
+    expect(apron(hatch, 0.8, -1.5, 4.5)).toBe(false);
+    expect(apron(hatch, 0.8, -1.8, 5.5)).toBe(false);
+    expect(widen([-1.65, 1.65, -17.3, 17.3], hatch, 0.8)).toEqual([-1.9, 1.65, -17.3, 17.3]);
   });
 
   it('cuts what stands on the near side of the far door, and keeps the far room', () => {
     const { normal, constant } = cut(fore);
+    expect(normal[0] === 0 && normal[1] === 0).toBe(true);
     const side = ([x, y, z]) => normal[0] * x + normal[1] * y + normal[2] * z + constant;
     // the far room's inside, from its walked edge on, is kept
     expect(side([0, 1.5, -17.3])).toBeGreaterThan(0);
@@ -74,5 +110,9 @@ describe('a door on the decks', () => {
     slide([port, starboard], 0);
     expect(port.group.position.x).toBe(-0);
     slide(undefined, 1);
+    // a hatch's leaves run along z
+    const aft2 = { group: { position: { x: 0, z: 0 } }, dir: 1, travel: 0.8, axis: 'z' };
+    slide([aft2], 1);
+    expect(aft2.group.position).toEqual({ x: 0, z: 0.8 });
   });
 });
