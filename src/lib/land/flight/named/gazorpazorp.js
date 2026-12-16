@@ -1,7 +1,9 @@
 // gazorpazorp: a named world drawn by Astra, one row (../namedAstra.js says what each key means; a new world is a file
 // here and a line in ./index.js, made by `node scripts/named-index.mjs`).
-// The Rick and Morty lane's pilot world, on since 2026-12-16 (its picture on Astra's ground is better than the
-// hand-made one). Atlas entry 20: a level dust plain with tilted shelves and mesas under an amber sky, and a very large
+// The Rick and Morty lane's pilot world. Its switch stays off until it passes the world generation checklist
+// (docs/health/WORLD-GENERATION.md, #3075): its lines answered in #2961 and the lane's #2900 comment; what fails is in
+// `needs`, each naming its lane. `?named=1` draws it as it is.
+// Atlas entry 20: a level dust plain with tilted shelves and mesas under an amber sky, and a very large
 // dark red-brown banded giant filling a corner of the sky. Its base is a desert moon of that giant in Astra's catalogue
 // (the Astra coordinator's ruling R21: the giant drawn by physics, by orbit and phase): u1:mw:4772:4:0, 301 K, 0.49 bar,
 // no sea, tidally locked to a ringed gas giant of 75,087 km that spans 20.7° of its sky, round an F star. The row keeps
@@ -13,11 +15,19 @@
 // What it still lacks: docs/superpowers/left/c137/gazorpazorp-on-astra.md.
 export default Object.freeze({
   id: 'gazorpazorp',
-  on: true,
+  on: false,
   ground: 1,
   base: 'u1:mw:4772:4:0',
   astra: Object.freeze({ r: 5768, tint: 0xdc9030, parentTint: 0xa44211 }),
   spot: Object.freeze({ lat: 12, lon: -25 }),
   style: 'rick-and-morty',
-  needs: Object.freeze([]),
+  needs: Object.freeze([
+    'its ground by cause: a level plain with tilted shelves and mesas, no dunes (a relief style a row sets: the terrain lead)',
+    'its own layers: desert pavement, cracked clay, the seep (ground up close)',
+    'its cover from its own stones and rosettes (biomes: #3127 and astra-herbs)',
+    'one air for the things standing on it (air and sky)',
+    'its forecast drawn on Astra\'s ground (weather)',
+    'contact shadows (ground lighting)',
+    'its proof: the owner\'s GPU pictures from orbit, in flight and on foot, old and new',
+  ]),
 });
