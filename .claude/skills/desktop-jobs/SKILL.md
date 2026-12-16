@@ -68,6 +68,11 @@ node scripts/desktop/ask.mjs qwen NAME --task "what to change, where" --files "a
   --proof "npx vitest run a.test.js" [--proof "npx eslint a.js"] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50] [--dry-run]
 ```
 
+Also `--from FILE` (the task from a file), `--batch tasks.json` (several), `--wait` (print its end),
+`--mode answer --task "a question"` (answered as the issue's comment, no PR) and
+`--mode picture --ref BRANCH --picture "--proof sheet --routes /x" [--pr N]` (the GPU's pictures
+and numbers by `proof-run.mjs`, no model tokens; the lane judges the look).
+
 A model on the desktop's own server does it with a full set of tools; the job
 branches (`qwen/NAME`), runs the proof itself, commits with the `Docs:` line,
 and opens a **draft** pull request labelled `qwen` with the proof's result and

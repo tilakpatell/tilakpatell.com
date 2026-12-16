@@ -20,7 +20,7 @@
 //     then, and for good where it failed: `load`/`now` are meshyProps' loadProp/propNow unless a test's);
 //     material.uniforms uSun (world, unit), uRock (its colour), one for every shape
 //   warmRocks({ tier, load }) → Promise: the shapes fetched (nothing on the low tier, which draws the stone)
-//   rockMaterial({ tier }), rockGeometry(tier) → the stone's parts (a unit across, 500 faces low, 1,280 above)
+//   rockMaterial(), rockGeometry(tier) → the stone's parts (a unit across, 500 faces low, 1,280 above)
 //   createRibbon(count, material) → { mesh, set(points: [x, y, z][], widths(i) → w, eye: Vector3) }
 
 import * as THREE from 'three';
@@ -211,9 +211,9 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 // (the uniforms every shape of one set of rocks shares: its star and its colour; and its own maps)
-const shared = (tier) => ({ uSun: { value: new THREE.Vector3(0, 1, 0) }, uRock: { value: new THREE.Color(0.42, 0.37, 0.33) }, uBump: { value: tier === 'low' ? 0 : 0.07 } });
+const shared = () => ({ uSun: { value: new THREE.Vector3(0, 1, 0) }, uRock: { value: new THREE.Color(0.42, 0.37, 0.33) }, uBump: { value: 0.07 } });
 const own = (common) => ({ ...common, uMap: { value: null }, uMean: { value: 0.2 }, uNormalMap: { value: null }, uNormalScale: { value: new THREE.Vector2(1, 1) } });
-export function rockMaterial({ tier = 'mid', uniforms = own(shared(tier)) } = {}) {
+export function rockMaterial({ uniforms = own(shared()) } = {}) {
   return new THREE.ShaderMaterial({ uniforms, vertexShader: ROCK_VERT, fragmentShader: ROCK_FRAG });
 }
 const rocks = new Map();
@@ -283,7 +283,7 @@ export function shapeGeometry(geometry) {
 // seed of its own for its veins; all hidden till placed.
 export function createRocks(count, { tier = 'mid', shapes = tier === 'low' ? [] : ROCK_SHAPES, load = loadProp, now = propNow } = {}) {
   const group = new THREE.Group();
-  const common = shared(tier);
+  const common = shared();
   const kinds = shapes.length ? shapes : [null];
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const parts = kinds.map((name, k) => {

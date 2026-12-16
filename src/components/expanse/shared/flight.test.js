@@ -380,6 +380,7 @@ describe('the face stays light', () => {
       'src/lib/space/hash64.js',
       'src/lib/space/planetIds.js',
       'src/lib/space/variety.js',
+      'src/lib/space/worldProfile.js',
       'src/lib/space/worldTables.js',
     ]);
   });

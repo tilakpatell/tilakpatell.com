@@ -14,6 +14,7 @@ import { fieldKey, planetField } from '../../../lib/land/flight/field.js';
 import { rasterFor } from '../../../lib/land/flight/mapRaster.js';
 import { tuftsFor } from '../../../lib/land/flight/tufts.js';
 import { leafLight } from './horizon.js';
+import { arrivalSite } from './arrive/capital.js';
 
 // one field a planet (a round one's, a spot): its noises are built once, not once a leaf
 const fields = new Map();
@@ -25,6 +26,13 @@ self.onmessage = (e) => {
   const k = fieldKey(spec);
   let field = fields.get(k);
   if (!field) fields.set(k, (field = planetField(spec)));
+  if (msg.type === 'berth') {
+    // A Destroyer's footprint spans thousands of ground samples. Search
+    // here while the dive keeps drawing on the main thread.
+    const site = arrivalSite(msg.mode, msg.landing, field.heightAt, spec.water, spec.pois);
+    self.postMessage({ key, site });
+    return;
+  }
   if (msg.type === 'raster') {
     const { biome, height } = rasterFor(field, leaf);
     self.postMessage({ key, biome, height }, [biome.buffer, height.buffer]);

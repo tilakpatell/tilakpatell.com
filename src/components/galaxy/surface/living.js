@@ -20,7 +20,8 @@
 //     `props`; on low no grass clumps, the blades being its grass)
 //   keepOf({ site, heightAt, solids, avoid, clearings, busy, wade, bound, edge, inside }) →
 //     keep(x, z, row): nothing on a place's flat or by the landing (`avoid`,
-//     the scene's), in the water, in a wall or past the ground's edge (`bound`
+//     the scene's), on the site's paving (a street, a drive: VERGE off its
+//     edge), in the water, in a wall or past the ground's edge (`bound`
 //     metres from the origin, the world's reach and a little; `edge` across
 //     the ground's square; both Infinity in the free roam, roam.js) or
 //     within `inside` metres of it (the far land's own cover, flora.js's
@@ -48,6 +49,7 @@ import { budget } from '../../../lib/budgets';
 import { TILE, coverTile, tilesAround } from '../../../lib/land/cover';
 import { createKitScatter } from '../../../lib/three/kitScatter';
 import { HALF } from './terrain';
+import { paveOff } from './groundPaint';
 import { pushOut } from './walker';
 
 export const SIZE = { near: TILE / 2, cover: TILE, mid: 2 * TILE, trees: 4 * TILE };
@@ -63,6 +65,7 @@ const SPEND = 2; // ms a frame laying tiles, at most
 const UNDER = 12; // metres: a tile this near is laid this frame, whatever it costs
 const EDGE = 12; // metres inside the ground's square nothing is laid past
 const WALL = 0.6; // metres a bush or a tuft keeps from a wall
+export const VERGE = { plants: 0.5, trees: 2.5 }; // metres a plant, and a tree's trunk, keep from a paving's edge
 const SPREAD = 12; // metres a clump's members may stand past their tile's edge, at most
 
 export function reachOf(level) {
@@ -76,12 +79,16 @@ export function shareOf(level) {
 }
 
 export function keepOf({ site, heightAt, solids = null, avoid, clearings = [], busy = () => false, wade = null, bound = (site.reach ?? HALF) + 40, edge = HALF - EDGE, inside = 0 }) {
+  // (a site's paving, groundPaint.js's: a street or a drive, where nothing grows; a tree keeps VERGE.trees off its edge)
+  const paving = site.paving ?? [];
   return (x, z, row) => {
     if (Math.abs(x) > edge || Math.abs(z) > edge || Math.hypot(x, z) > bound) return false;
     if (inside && Math.hypot(x, z) < inside) return false;
     const pad = row.clear ?? 4;
     for (const v of avoid) if (Math.hypot(x - v.at[0], z - v.at[1]) < v.r + pad) return false;
     if (wade != null && heightAt(x, z) < wade + (row.above ?? 0.2)) return false;
+    const verge = row.band === 'trees' ? VERGE.trees : VERGE.plants;
+    for (const s of paving) if (paveOff(s, x, z) < verge) return false;
     if (row.band === 'trees') return true;
     for (const v of clearings) if (Math.hypot(x - v.at[0], z - v.at[1]) < v.r + pad) return false;
     if (busy(x, z)) return false;
