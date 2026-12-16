@@ -76,7 +76,9 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 512, probe: true, lights: 1, trace: TRACE.tier.low }, // (one light: the nozzle that shows most, so Low's stern is lit by its engines as Ultra's is, 2026-12-15)
+  // (the near worlds' light on the probe on every level, 2026-12-16: without it Low's hull in a world's light was the sky's
+  // shade alone; it is two worlds' 128 rays on the CPU a frame, and nothing drawn)
+  low: { worlds: true, shadow: 512, probe: true, lights: 1, trace: TRACE.tier.low }, // (one light: the nozzle that shows most, so Low's stern is lit by its engines as Ultra's is, 2026-12-15)
   // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame; and the cube round the ship, small and slow (skyReflect.js's low): with no fill and no ambient in space, what it reflects is most of the light in a hull's shade, and without it Low's ship is a different picture)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
