@@ -42,10 +42,13 @@ export async function createTatooineWorld({ canvas, view }) {
   scene.add(drawn.mesh)
 
   const load = SKY['../sky/light.js']
+  // The sky's instant is the world's, shared by every player: seconds since the
+  // epoch, or a proof's own instant (?t=) running on from when the page opened.
+  const opened = performance.now()
+  const worldTime = () => (view.t ?? null) !== null ? view.t + (performance.now() - opened) / 1000 : Date.now() / 1000
   // a proof's moment (?pin=noon|low|sunset|night), at the same instant update is given
-  const startT = performance.now() / 1000
   const pinOf = view.pin && SKY_STATE['../sky/state.js'] ? (await SKY_STATE['../sky/state.js']()).proofPin : null
-  const pin = pinOf ? pinOf(view.pin, startT, 'tatooine') : undefined
+  const pin = pinOf ? pinOf(view.pin, worldTime(), 'tatooine') : undefined
   const light = load
     ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine', ...(pin ? { pin } : {}) })
     : standInLight(scene)
@@ -108,8 +111,9 @@ export async function createTatooineWorld({ canvas, view }) {
     last = now
     if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     place()
-    light.update(now / 1000, dt)
-    life?.update(now / 1000, dt, camera, light.state, light.heat)
+    const t = worldTime()
+    light.update(t, dt)
+    life?.update(t, dt, camera, light.state, light.heat)
     hook.patches = drawn.update(camera)
     renderer.render(scene, camera)
     hook.frames++

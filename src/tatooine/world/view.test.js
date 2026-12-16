@@ -17,6 +17,10 @@ describe('the Tatooine view', () => {
     expect(viewFrom(new URLSearchParams('pin=sunset')).pin).toBe('sunset')
     expect(viewFrom(new URLSearchParams('pin=dawn')).pin).toBe(null)
   })
+  it('takes a proof’s instant, and none by default so the sky runs on world time', () => {
+    expect(viewFrom(new URLSearchParams('t=1800000000')).t).toBe(1800000000)
+    expect(viewFrom(new URLSearchParams('')).t).toBe(null)
+  })
   it('ignores a quality it does not know', () => {
     expect(viewFrom(new URLSearchParams('q=potato')).quality).toBe('high')
   })

@@ -1,5 +1,5 @@
 // Where the camera starts and how it flies: read from the address, so a
-// proof can name a viewpoint and a moment (?x=&z=&eye=&yaw=&pitch=&q=&pin=), and moved by the
+// proof can name a viewpoint and a moment (?x=&z=&eye=&yaw=&pitch=&q=&pin=&t=), and moved by the
 // keys and a drag. Pure: the world applies it to its camera.
 
 export const QUALITIES = Object.freeze(['ultra', 'high', 'mid', 'low'])
@@ -32,6 +32,8 @@ export function viewFrom(params) {
     pitch: num(params.get('pitch'), base.pitch, -89.9, 89.9),
     quality: QUALITIES.includes(q) ? q : 'high',
     pin: PINS.includes(params.get('pin')) ? params.get('pin') : null,
+    // a proof's instant, seconds since the epoch, so every run shoots the same day
+    t: num(params.get('t'), null, 0, 1e11),
   }
 }
 
