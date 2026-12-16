@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { createRenderer, disposeTree } from '../../../lib/three/renderer';
 import { joinPicture } from '../../../lib/three/picture';
-import { loadCore } from '../../../lib/three/core';
+import { CORE, loadCore } from '../../../lib/three/core';
 import { budget } from '../../../lib/device';
 import { STEP, gridHeight } from '../ground/patch';
 import { makeGround } from '../ground/ground';
-import { groundGeometry, groundMaterial } from '../ground/draw';
+import { groundGeometry, groundMaterial, meansOf, sizesOf } from '../ground/draw';
 import { ROLES } from '../ground/splat';
 import { registry } from '../zones/index';
 import { createSky } from './sky';
@@ -68,7 +68,7 @@ export function createGamingWorld(canvas, { onLost, tier = budget().tier } = {})
     grid = made.grid;
     const small = tier === 'low';
     const scans = await Promise.all(ROLES.map((r) => loadCore(r, { small }).catch(() => null)));
-    const material = groundMaterial(THREE, scans);
+    const material = groundMaterial(THREE, scans, { sizes: sizesOf(CORE), means: meansOf(CORE) });
     ground = new THREE.Group();
     const near = new THREE.Mesh(groundGeometry(THREE, made), material);
     const far = new THREE.Mesh(groundGeometry(THREE, { grid: made.far, splat: made.farSplat }), material);

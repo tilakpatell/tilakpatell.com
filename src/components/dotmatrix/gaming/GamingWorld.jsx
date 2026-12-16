@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useFrameLoop } from '../../../lib/hooks';
 import { capturePointer } from '../../../lib/pointer';
 import { newView, moveView } from './view';
 
@@ -14,17 +15,15 @@ const KEYS = { KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', 
 export default function GamingWorld() {
   const canvasRef = useRef(null);
   const [state, setState] = useState({ ready: false, zone: null, error: null });
+  const live = useRef({ world: null, view: newView(), held: new Map(), zone: null });
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     let world = null;
-    let raf = 0;
     let gone = false;
-    let view = newView();
-    let last = 0;
-    let zone = null;
-    const held = new Map();
+    const held = live.current.held;
+    const at = live.current;
     const down = (e) => {
       const k = KEYS[e.code];
       if (k) held.set(e.code, k);
@@ -32,7 +31,7 @@ export default function GamingWorld() {
     const up = (e) => held.delete(e.code);
     const wheel = (e) => {
       e.preventDefault();
-      view = moveView(view, { zoom: Math.sign(e.deltaY) }, 0.12);
+      at.view = moveView(at.view, { zoom: Math.sign(e.deltaY) }, 0.12);
     };
     let drag = null;
     const press = (e) => {
@@ -41,8 +40,7 @@ export default function GamingWorld() {
     };
     const slide = (e) => {
       if (!drag || e.pointerId !== drag.id) return;
-      view = { ...view, yaw: view.yaw - (e.clientX - drag.x) * 0.005 };
-      view = moveView(view, { tilt: (e.clientY - drag.y) * 0.3 }, 0.016);
+      at.view = moveView({ ...at.view, yaw: at.view.yaw - (e.clientX - drag.x) * 0.005 }, { tilt: (e.clientY - drag.y) * 0.3 }, 0.016);
       drag.x = e.clientX;
       drag.y = e.clientY;
     };
@@ -57,22 +55,8 @@ export default function GamingWorld() {
         (r) => !gone && setState((s) => ({ ...s, ready: true, ms: r.ms })),
         (e) => !gone && setState((s) => ({ ...s, error: String(e?.message ?? e) })),
       );
-      window.__dmGaming__ = { get view() { return view; }, set: (v) => (view = { ...view, ...v }), info: () => world.info() };
-      const tick = (ms) => {
-        const dt = Math.min(0.05, last ? (ms - last) / 1000 : 0);
-        last = ms;
-        const move = {};
-        for (const [name, sign] of held.values()) move[name] = (move[name] ?? 0) + sign;
-        view = moveView(view, move, dt);
-        world.render(view, ms);
-        const here = world.zoneAt(view.x, view.z)?.name ?? null;
-        if (here !== zone) {
-          zone = here;
-          setState((s) => ({ ...s, zone }));
-        }
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
+      at.world = world;
+      window.__dmGaming__ = { get view() { return at.view; }, set: (v) => (at.view = { ...at.view, ...v }), info: () => world.info() };
     });
 
     window.addEventListener('keydown', down);
@@ -85,7 +69,7 @@ export default function GamingWorld() {
     canvas.addEventListener('pointercancel', lift);
     return () => {
       gone = true;
-      cancelAnimationFrame(raf);
+      at.world = null;
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('resize', fit);
@@ -98,6 +82,21 @@ export default function GamingWorld() {
       world?.dispose();
     };
   }, []);
+
+  // the frame: the keys held move the camera, the scene draws, the zone below is named when it changes
+  useFrameLoop((dt, ms) => {
+    const at = live.current;
+    if (!at.world) return;
+    const move = {};
+    for (const [name, sign] of at.held.values()) move[name] = (move[name] ?? 0) + sign;
+    at.view = moveView(at.view, move, dt / 1000);
+    at.world.render(at.view, ms);
+    const here = at.world.zoneAt(at.view.x, at.view.z)?.name ?? null;
+    if (here !== at.zone) {
+      at.zone = here;
+      setState((s) => ({ ...s, zone: here }));
+    }
+  }, true);
 
   return (
     <div className="relative h-[100svh] w-full overflow-hidden bg-black">

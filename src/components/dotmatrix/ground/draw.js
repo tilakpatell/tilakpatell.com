@@ -1,6 +1,6 @@
 // The gaming world's ground on the classic renderer: ./ground.js's grid as one
 // mesh, painted with ./splat.js's four photo scans (src/lib/three/core.js's
-// loadCore: Poly Haven, CC0; colour, normal and ARM maps), each at its real
+// loadCore, which the scene calls: Poly Haven, CC0; colour, normal and ARM maps), each at its real
 // size, blended by the weights on each vertex. Physically based: a standard
 // material, its colour, roughness and occlusion from the scans, its normal the
 // ground's bent by the scans' (in the world's frame, so a slope keeps its
@@ -8,11 +8,12 @@
 // it, chained after this material's own shader.
 //
 //   groundGeometry(THREE, { grid, splat }) → BufferGeometry (position, normal, uv, splat)
-//   groundMaterial(THREE, scans) → MeshStandardMaterial (scans: ROLES' { map, normalMap, arm }, in order)
+//   groundMaterial(THREE, scans, { sizes, means }) → MeshStandardMaterial (scans: ROLES' { map, normalMap, arm },
+//     in order; sizes, means: sizesOf(CORE), meansOf(CORE))
+//   sizesOf(core), meansOf(core) → each scan's tile in metres and the brightness it is centred on
 //   SCAN_GLSL: the fragment's uniforms and its blend (pure strings, tested)
 
 import { ROLES } from './splat.js';
-import { CORE } from '../../../lib/three/core.js';
 
 export function groundGeometry(THREE, { grid, splat }) {
   const { n, step, half, heights } = grid;
@@ -42,9 +43,10 @@ export function groundGeometry(THREE, { grid, splat }) {
   return g;
 }
 
-// metres a tile of each scan covers, in ROLES' order, and the brightness each is centred on
-export const SIZES = ROLES.map((r) => CORE[r]?.metres ?? 2);
-export const MEANS = ROLES.map((r) => CORE[r]?.mean ?? 0.8);
+// metres a tile of each scan covers, in ROLES' order, and the brightness each is centred on, from the
+// kit's index (lib/three/core's CORE, read by the caller: the gaming world's scene wears the scans)
+export const sizesOf = (core) => ROLES.map((r) => core[r]?.metres ?? 2);
+export const meansOf = (core) => ROLES.map((r) => core[r]?.mean ?? 0.8);
 // each ground's own colour (sRGB): the scans are detail centred on one brightness
 // (scripts/galaxy-textures.mjs), so the colour is the ground's and the scan its grain
 export const TINTS = Object.freeze({ grass: 0x56702f, gravel: 0x8c8271, rock: 0x7a746a, sand: 0xb8a27c });
@@ -90,7 +92,7 @@ export const SCAN_GLSL = {
   ].join('\n'),
 };
 
-export function groundMaterial(THREE, scans) {
+export function groundMaterial(THREE, scans, { sizes = ROLES.map(() => 2), means = ROLES.map(() => 0.8) } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   const blank = (r, g, b) => {
     const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
@@ -101,8 +103,8 @@ export function groundMaterial(THREE, scans) {
   const FLAT = blank(128, 128, 255);
   const ARM = blank(255, 230, 0);
   const uniforms = {
-    uSizes: { value: new THREE.Vector4(...SIZES) },
-    uMeans: { value: new THREE.Vector4(...MEANS) },
+    uSizes: { value: new THREE.Vector4(...sizes) },
+    uMeans: { value: new THREE.Vector4(...means) },
     uTints: { value: ROLES.map((r) => new THREE.Color(TINTS[r])) },
   };
   ROLES.forEach((_, i) => {

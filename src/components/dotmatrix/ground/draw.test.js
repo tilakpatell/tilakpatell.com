@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { MEANS, SCAN_GLSL, SIZES, TINTS, groundGeometry, groundMaterial } from './draw';
+import { SCAN_GLSL, TINTS, groundGeometry, groundMaterial, meansOf, sizesOf } from './draw';
+import SCANS from '../../../../public/cc0/galaxy/index.json';
 import { ROLES } from './splat';
 
 const grid = { n: 3, step: 10, half: 10, heights: Float32Array.from([0, 1, 2, 0, 1, 2, 0, 1, 2]) };
@@ -17,9 +18,10 @@ describe('the ground drawn', () => {
   });
 
   it('wears each scan at its real size', () => {
-    expect(SIZES).toHaveLength(ROLES.length);
-    SIZES.forEach((s) => expect(s).toBeGreaterThan(0));
-    MEANS.forEach((m) => expect(m).toBeGreaterThan(0.3));
+    const sizes = sizesOf(SCANS);
+    expect(sizes).toEqual(ROLES.map((r) => SCANS[r].metres));
+    meansOf(SCANS).forEach((m) => expect(m).toBeGreaterThan(0.3));
+    expect(groundMaterial(THREE, [], { sizes }).userData.groundUniforms.uSizes.value.x).toBe(sizes[0]);
     ROLES.forEach((r) => expect(TINTS[r]).toBeTypeOf('number'));
   });
 
