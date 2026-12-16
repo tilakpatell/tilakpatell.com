@@ -216,6 +216,13 @@
   "owner": "none: not a fault",
   "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
  },
+ "models/galaxy/acclamator.pbr.glb": {
+  "faults": [
+   "flat"
+  ],
+  "owner": "none: not a fault",
+  "why": "the baked finest cut (scripts/ship-maps-bake.mjs): its hull has no colour map of its own and is plated at run time, as the old cut is; its panels carry their baked normal and metal-rough"
+ },
  "models/galaxy/coreship.glb": {
   "faults": [
    "flat"
