@@ -471,8 +471,8 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   });
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
-  // (the first Death Star's trench deepened on its Ultra cut, the file HD_MAPS names: deathStarTrench.js)
-  if (kind === 'deathstar' && def.url === HD_MAPS.deathstar) dressDeathStar(root);
+  // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
+  if (kind === 'deathstar') dressDeathStar(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
