@@ -22,7 +22,8 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
   - `meta.json`;
   - OpenEXR scanline files, uncompressed, ZIPS or ZIP, HALF or FLOAT;
   - PNG masks at 8 or 16 bits;
-  - row 0 the south edge.
+  - row 0 the south edge;
+  - an optional instance list, `meta.json`'s `instances` (`{ file, models }`): eleven float32s a record, checked to be whole records.
 
   The output is committed. A re-bake replaces about 17 MB, so re-bake when the land's shape changes and not for small edits.
  — the route, `#/tatooine`: a page that is the world's canvas and one line of credits for the scanned models (`<ModelCredits where="tatooine" line />`, as their CC BY licences ask), with the site's footer left off (`src/App.jsx`).
@@ -78,7 +79,15 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
     - talus on the Jundland's sandstone.
 
     It names every credited file literally, as `src/data/modelCredits.test.js` reads it.
-  - `propsDraw.js` draws them, each model instanced twice. The quality's own cut is drawn within 120 m and the 20k-triangle cut out to 900 m (buildings to 6 km). Which instances each tier draws is chosen again whenever the camera has moved 20 m. Each material gets the light lane's air once, even when meshes share it.
+  - `instances.js` (tested) reads what Houdini placed, when the land carries it, and then it stands in for `props.js`'s scatter. A record is eleven float32s in the patch's frame (x east, y north, z up):
+    - the model, an index into `instances.models`;
+    - where it stands, x and y;
+    - its lift above the ground the scene draws (negative sinks it);
+    - `N` and `up`, Houdini's copy-to-points attributes: where the model's front (+Z) and top (+Y) point;
+    - its scale.
+
+    The bake copies the records to `instances.bin` unchanged and counts any it would leave out: an unnamed model, a number that is not finite, or no scale. The scene squares the front to the top, so a model keeps its tilt to the ground.
+  - `propsDraw.js` draws them, each model instanced twice. Houdini's placements bring their own lift and axes; the rest stand upright, sunk by the manifest's `sink`. The quality's own cut is drawn within 120 m and the 20k-triangle cut out to 900 m (buildings to 6 km). Which instances each tier draws is chosen again whenever the camera has moved 20 m. Each material gets the light lane's air once, even when meshes share it.
   - `surfaces.js` (tested): which of the assets lane's scanned sets (its CC0 ground scans, served under `textures/tatooine` with their `index.json`) each baked class wears:
     - the pan: salt crust, scaled ×5 so its plates are 1–3 m;
     - the damp margin: salt margin;

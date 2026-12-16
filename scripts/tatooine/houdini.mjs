@@ -9,6 +9,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
+import { INSTANCE_FLOATS } from '../../src/tatooine/land/instances.js'
 
 // ---- OpenEXR ----
 
@@ -179,7 +180,8 @@ function field(dir, file, want = 'one') {
 /**
  * Load a patch folder: { meta, n, metres, height: Float32Array, masks: { name: Float32Array }, wind: [Float32Array x3] | null }.
  * The horizon (eight channels) and the bent normal (three) are lists of arrays.
- * Every field is checked to be on the patch's grid.
+ * Every field is checked to be on the patch's grid. `instances` is Houdini's
+ * placements ({ models, data: Float32Array }), or null.
  */
 export function loadPatch(dir) {
   const meta = JSON.parse(readFileSync(join(dir, existsSync(join(dir, 'meta.json')) ? 'meta.json' : `${dir.split('/').pop()}.json`), 'utf8'))
@@ -198,5 +200,13 @@ export function loadPatch(dir) {
     else masks[name] = f.data[0]
   }
   const metres = meta.metresPerPixel ?? (meta.footprintKm * 1000) / (n - 1)
-  return { meta, n, metres, height: h.data[0], masks, wind }
+  // what Houdini placed on it (src/tatooine/land/instances.js): eleven float32s a record
+  let instances = null
+  const list = meta.instances
+  if (list?.file && existsSync(join(dir, list.file))) {
+    const b = readFileSync(join(dir, list.file))
+    if (b.length % (4 * INSTANCE_FLOATS)) throw new Error(`${list.file} is ${b.length} bytes: not whole records of ${INSTANCE_FLOATS} float32s`)
+    instances = { models: list.models ?? [], data: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }
+  }
+  return { meta, n, metres, height: h.data[0], masks, wind, instances }
 }

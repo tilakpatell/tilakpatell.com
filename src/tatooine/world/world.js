@@ -9,6 +9,7 @@ import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/g
 import { createGroundMesh } from '../land/groundMesh.js'
 import { loadSurfaces } from '../land/surfaceTextures.js'
 import { layersOf } from '../land/surfaces.js'
+import { readInstances } from '../land/instances.js'
 import { placeProps } from '../land/props.js'
 import { createProps } from '../land/propsDraw.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
@@ -82,11 +83,12 @@ export async function createTatooineWorld({ canvas, view }) {
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
     : null
 
-  // the rocks, the homestead, the vaporators, the sandcrawler and the houses (props.js)
+  // the rocks, the homestead, the vaporators, the sandcrawler and the houses: where
+  // Houdini placed them when its land carries an instance list (instances.js), else props.js
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   const props = ground.classes
-    ? createProps({ scene, light, placements: placeProps(ground.share, ground.seed), ground, quality: view.quality, manifest, base })
+    ? createProps({ scene, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed), ground, quality: view.quality, manifest, base })
     : null
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }

@@ -8,6 +8,7 @@
 //   public/tatooine/land/crests.bin  n×n texels, 2 bytes each: the brink's share, and the slip face's fall as a share of a turn
 //   public/tatooine/land/light.bin   (from a patch with light maps) m×m texels: sky visibility, AO at 2 m and at 50 m, 0..255
 //   public/tatooine/land/horizon.bin (from a patch with a horizon) m×m texels: eight horizon angles (horizon.js's bytes)
+//   public/tatooine/land/instances.bin (from a patch with an instance list) Houdini's records, unchanged (instances.js)
 //   public/tatooine/land/land.json    n, m, size, lo, hi, the classes' names, the seed, how it was grown
 //
 //   node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>] [--houdini <patch dir>]
@@ -23,6 +24,7 @@ import { REGIMES } from '../../src/tatooine/land/bake/dunes.js'
 import { seaTile } from '../../src/tatooine/land/bake/seas.js'
 import { crestMask } from '../../src/tatooine/land/bake/crests.js'
 import { horizonByte } from '../../src/tatooine/land/horizon.js'
+import { INSTANCE_FLOATS, readInstances } from '../../src/tatooine/land/instances.js'
 import { CLASSES, landAt } from '../../src/tatooine/land/bake/regions.js'
 import { patchLandAt, tileTop } from '../../src/tatooine/land/bake/patchLand.js'
 import { loadPatch } from './houdini.mjs'
@@ -168,6 +170,18 @@ if (horizonMap) {
   writeFileSync(join(out, 'horizon.bin'), Buffer.from(hz.buffer))
 }
 
+// what Houdini placed on its land, copied through (src/tatooine/land/instances.js); the scene reads it in
+let instanceMeta = null
+if (PATCH?.instances) {
+  const { models, data } = PATCH.instances
+  const { placements, dropped } = readInstances(data, models)
+  const half = SIZE / 2
+  const outside = placements.filter((p) => Math.abs(p.x) > half || Math.abs(p.z) > half).length
+  writeFileSync(join(out, 'instances.bin'), Buffer.from(data.buffer, data.byteOffset, data.byteLength))
+  instanceMeta = { models, count: data.length / INSTANCE_FLOATS }
+  console.log(`instances: ${placements.length} placed${dropped ? `, ${dropped} left out (an unnamed model or a bad number)` : ''}${outside ? `, ${outside} off the land` : ''}`)
+}
+
 const meta = {
   version: 1,
   seed: TATOOINE_SEED,
@@ -176,6 +190,7 @@ const meta = {
   m: CLASS_GRID,
   light: Boolean(lightMaps),
   horizon: Boolean(horizonMap),
+  ...(instanceMeta ? { instances: instanceMeta } : {}),
   ...(PATCH ? { houdini: { id: PATCH.meta.id, metresPerPixel: PATCH.metres, n: PATCH.n, houdini: PATCH.meta.houdini ?? null, network: PATCH.meta.network ?? null } } : {}),
   lo,
   hi,

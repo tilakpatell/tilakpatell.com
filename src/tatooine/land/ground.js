@@ -78,6 +78,12 @@ export async function loadGround(base = '/tatooine/land/') {
     flag ? get(name).then(async (r) => ({ m: meta.m, per, data: new Uint8Array(await r.arrayBuffer()) })).catch(() => null) : null
   world.light = await optional(meta.light, 'light.bin', 4)
   world.horizon = await optional(meta.horizon, 'horizon.bin', 8)
+  // what Houdini placed on it (instances.js), when the bake has it; it stands in for props.js's scatter
+  world.instances = meta.instances
+    ? await get('instances.bin')
+        .then(async (r) => ({ models: meta.instances.models, data: new Float32Array(await r.arrayBuffer()) }))
+        .catch(() => null)
+    : null
   // the brinks sand streams off in a wind, for the light lane's storms (bake/crests.js); optional
   world.crests = await get('crests.bin')
     .then(async (r) => ({ n: meta.n, data: new Uint8Array(await r.arrayBuffer()) }))

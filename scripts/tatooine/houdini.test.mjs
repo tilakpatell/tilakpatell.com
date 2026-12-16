@@ -136,5 +136,20 @@ describe("reading Houdini's land", () => {
     expect(p.masks.missing).toBeUndefined()
     expect(p.masks.horizon.length).toBe(8)
     expect(p.masks.horizon[2][0]).toBe(10) // h2, east
+    expect(p.instances).toBeNull()
+  })
+
+  it("loads a patch's instance list, and refuses one that is not whole records", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'houdini-'))
+    const n = 3
+    writeFileSync(join(dir, 'height.exr'), writeExr({ width: n, height: n, channels: { height: ramp(n, n, () => 2) } }))
+    const records = new Float32Array([1, 10, 20, -0.25, 0, 1, 0, 0, 0, 1, 1.5])
+    writeFileSync(join(dir, 'instances.bin'), Buffer.from(records.buffer))
+    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ id: 't', metresPerPixel: 6, instances: { file: 'instances.bin', models: ['boulder1', 'vaporator'] } }))
+    const p = loadPatch(dir)
+    expect(p.instances.models).toEqual(['boulder1', 'vaporator'])
+    expect([...p.instances.data]).toEqual([...records])
+    writeFileSync(join(dir, 'instances.bin'), Buffer.from(records.buffer, 0, 40))
+    expect(() => loadPatch(dir)).toThrow(/whole records/)
   })
 })
