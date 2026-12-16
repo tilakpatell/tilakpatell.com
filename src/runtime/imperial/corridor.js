@@ -236,7 +236,7 @@ export async function corridor(texture){
     for(const y of [.22,1.25,2.31,3.11])box(s*2.005,y,z,.033,.123,.143,gray)
   }
   // Lift access hatch inset between the structural ribs.
-  const hatches=[]
+  const hatches=[], plates=new Map()
   function hatch(s,z){
     const label = new T.Mesh(bandLabel,hatchLabels[s<0?0:1])
     label.rotation.y=-s*pi/2
@@ -246,6 +246,8 @@ export async function corridor(texture){
     sign.position.set(1.782*s,3.067,z)
     scene.add(sign)
     scene.add(label)
+    // (the code plate is on the aft leaf: it slides with it)
+    plates.set(s,label)
     box(s*2.047,1.52,z,.17,3.024,2.082,edge)
     box(s*1.948,1.463,z,.068,2.805,1.905,black)
     for(const f of [-1,1]){
@@ -454,6 +456,7 @@ export async function corridor(texture){
     const group=new T.Group()
     group.name='corridor-hatch-leaf'
     instance(own,group)
+    if(f>0&&plates.has(s))group.add(plates.get(s))
     scene.add(group)
     doors['training-hatch'].leaves.push({group,dir:f,travel:HATCH.travel,axis:'z'})
   }

@@ -98,9 +98,9 @@ async function walkThrough(from, to, at, yaw, deep = 4.5) {
   return row;
 }
 
-// Stand within reach of the bridge's aft door facing it: its leaves open in under a second and
-// the pane in the doorway is shown; then it shuts once the walker is out of reach.
-async function doorOpen(name, at, yaw) {
+// Stand within reach of a door facing it (the bridge's aft door, unless another is named): its
+// leaves open in under a second and the pane in the doorway is shown.
+async function doorOpen(name, at, yaw, id = 'bridge-aft') {
   await hook(([x, z, heading]) => {
     const c = window.__imperialTour.camera();
     c.position.x = x;
@@ -108,7 +108,7 @@ async function doorOpen(name, at, yaw) {
     c.rotation.set(0, heading, 0);
   }, [...at, yaw]);
   const t0 = Date.now();
-  const opened = await page.waitForFunction(() => (window.__imperialTour.doors()['bridge-aft'] ?? 0) >= 1, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+  const opened = await page.waitForFunction((door) => (window.__imperialTour.doors()[door] ?? 0) >= 1, id, { timeout: 60000, polling: 100 }).then(() => true, () => false);
   if (!opened) fails.push(`${name}: the door did not open for the walker at it`);
   await page.waitForTimeout(600);
   const pane = await hook(() => {
@@ -137,6 +137,18 @@ try {
   await doorOpen('door-open-from-the-passage', [0.3, -16.3], 0);
   await walkThrough('corridor', 'bridge', [0.3, -17.1], 0);
   await doorOpen('door-open-from-the-bridge', [0.3, 7.1], Math.PI);
+  // the passage's port hatch (C6) into the training room, turned 3π/8 against the passage, and back:
+  // its leaves slide along the wall and each room is seen through it from the other
+  await walkThrough('bridge', 'corridor', [0.3, 7.9], Math.PI);
+  await doorOpen('hatch-open-from-the-passage', [-0.6, 4.5], Math.PI / 2, 'training-hatch');
+  await walkThrough('corridor', 'training', [-1.2, 4.6], Math.PI / 2);
+  {
+    // (the training room's door: its plane 8.31 m out along 3π/8 from the room's middle)
+    const a = (3 * Math.PI) / 8, [dx, dz] = [Math.cos(a), Math.sin(a)];
+    await doorOpen('hatch-open-from-the-training-room', [dx * 6.6, dz * 6.6], Math.atan2(-dx, -dz), 'training-hatch');
+    await walkThrough('training', 'corridor', [dx * 7.6, dz * 7.6], Math.atan2(-dx, -dz));
+  }
+  await walkThrough('corridor', 'bridge', [0.3, -17.1], 0);
   const end = await state();
   report.built = end.built;
   if (!end.built.includes('bridge') || !end.built.includes('corridor')) fails.push(`both rooms should stand built at the door: ${end.built}`);
