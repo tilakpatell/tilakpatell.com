@@ -54,17 +54,6 @@ export function hashWide(x,y,z,seed){
 }
 const again=h=>{h=(h+0x9e3779b9)|0;h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16;return h>>>0}
 const octaveSeed=(seed,k)=>(seed+Math.imul(k,1664525))|0
-// The bearing's cosines to a crater's two own directions (from its hash): d is the point from the site,
-// less its part along up, over its length rho.
-const bearing=[0,0]
-function bearingOf(dx,dy,dz,lift,ux,uy,uz,rho,c){
- if(rho<1e-9){bearing[0]=bearing[1]=0;return bearing}
- const tx=(dx-lift*ux)/rho,ty=(dy-lift*uy)/rho,tz=(dz-lift*uz)/rho
- const ax=(c&1023)/1023-.5,ay=((c>>>10)&1023)/1023-.5,az=(c>>>20)/4095-.5
- bearing[0]=2*(tx*ax+ty*ay+tz*az)*INV_ROOT3;bearing[1]=2*(tx*ay+ty*az+tz*ax)*INV_ROOT3
- return bearing
-}
-const INV_ROOT3=1/sqrt(3)
 
 // Craters. Octaves CRATER_FIRST..CRATER_LAST of the relief's lattices: cells of 6,144 m down to 6 m.
 export const CRATER_FIRST=0,CRATER_LAST=10
@@ -104,11 +93,6 @@ export function craterFresh(x,age){
  const young=max(0,1-3*age)
  return young*young*(x<1?.5+.5*x:1-smooth(1,CRATER_EJECTA[1],x))
 }
-// A rim is not a true circle: its radius is drawn in by up to CRATER_WOBBLE of itself, by the bearing from
-// the centre (an egg and a two-lobed part, each crater's own). c1 and c2: the bearing's cosines to two of
-// the crater's own directions. Never under 1, so a crater never reaches past its lattice's neighbours.
-export const CRATER_WOBBLE=.24
-export const craterWobble=(c1,c2)=>1+CRATER_WOBBLE*(.5+.25*c1+.25*(2*c2*c2-1))
 // Large craters, in the base ground: BASIN_OCTAVES lattices on the unit sphere, cells of 12.3 km doubling
 // (rims 2.5 to 118 km across where the world is big enough to hold them). Over a width that falls with
 // gravity a crater is complex (Pike 1977): depth grows only as D^0.301 and the rim as D^0.399, the floor
@@ -167,13 +151,14 @@ export function basinsAt(x,y,z,forms,radiusKm){
    const dx=fx-cx-2*CRATER_JITTER*((a&1023)/1023-.5),dy=fy-cy-2*CRATER_JITTER*(((a>>>10)&1023)/1023-.5),dz=fz-cz-2*CRATER_JITTER*((a>>>20)/4095-.5)
    const lift=dx*x+dy*y+dz*z,across2=dx*dx+dy*dy+dz*dz-lift*lift
    const draw=(b>>>16)/65535,radius=CRATER_SMALL+CRATER_SPAN*draw*draw
-   if(across2>=CRATER_EJECTA[1]*CRATER_EJECTA[1]*radius*radius)continue
+   if(across2>=OUTER*radius*radius)continue
    const near=1-smooth(CRATER_REACH[0],CRATER_REACH[1],abs(lift))
    if(near<=0)continue
    const D=2*radius*cell
    craterShape(D,turn,shape)
-   const rho=sqrt(max(0,across2)),w=bearingOf(dx,dy,dz,lift,x,y,z,rho,again(b))
-   h+=near*D*craterProfile(rho/radius*craterWobble(w[0],w[1]),present/forms.craters,shape[0],shape[1],shape[2],shape[3])
+   // the same outline as the detail's craters: one rule for every rim
+   const rho=sqrt(max(0,across2)),o=craterOutline(dx-lift*x,dy-lift*y,dz-lift*z,x,y,z,again(b))
+   h+=near*D*craterProfile(rho/(radius*o),present/forms.craters,shape[0],shape[1],shape[2],shape[3])
   }
  }
  // Maria: the lava plain floods the large craters to ghosts and lies below the highlands.
@@ -436,13 +421,6 @@ float trCraterOutline(vec3 v,vec3 up,uint c){
 // fresh: how freshly dug by a young crater, summed (trFormsMarked's marks.w).
 // An octave's craters in metres (scale: its cell), each overprinting those before it of its octave and,
 // as far as it is near their size, hp, the last octave's (rp, wp: the radius that ruled there and how much). rk, wk: the same here.
-// A rim's radius drawn in by the bearing from the centre: landforms.js's craterWobble.
-float trCraterWobble(vec3 d,float lift,vec3 up,float rho,uint c){
-  if(rho<1e-9)return ${f(1+CRATER_WOBBLE*.25)};
-  vec3 t=(d-lift*up)/rho,a=vec3(float(c&1023u)/1023.,float((c>>10)&1023u)/1023.,float(c>>20)/4095.)-.5;
-  float c1=2.*dot(t,a)*${f(1/Math.sqrt(3))},c2=2.*dot(t,a.yzx)*${f(1/Math.sqrt(3))};
-  return 1.+${f(CRATER_WOBBLE)}*(.5+.25*c1+.25*(2.*c2*c2-1.));
-}
 float trCraters(ivec3 cell,vec3 fr,vec3 up,uint seed,float density,float scale,float see,inout float hp,float rp,float wp,out float rk,out float wk,inout float fresh){
   float h=0.,lk=0.;
   wk=0.;
@@ -611,7 +589,7 @@ float trBasins(vec3 n,float radiusKm){
       vec3 d=fr-vec3(o)-${f(2*CRATER_JITTER)}*jitter;
       float lift=dot(d,n),across2=dot(d,d)-lift*lift;
       float draw=float(b>>16)/65535.,radius=${f(CRATER_SMALL)}+${f(CRATER_SPAN)}*draw*draw;
-      if(across2>=${f(CRATER_EJECTA[1]*CRATER_EJECTA[1])}*radius*radius)continue;
+      if(across2>=${f(OUTER)}*radius*radius)continue;
       float near=1.-smoothstep(${f(CRATER_REACH[0])},${f(CRATER_REACH[1])},abs(lift));
       if(near<=0.)continue;
       float D=2.*radius*size,q=D/turn;
@@ -621,7 +599,7 @@ float trBasins(vec3 n,float radiusKm){
         shape.z=.55*smoothstep(1.,2.,q);shape.w=.25*shape.x*smoothstep(1.5,3.,q);
       }
       float rho=sqrt(max(0.,across2));
-      h+=near*D*trCraterProfile(rho/radius*trCraterWobble(d,lift,n,rho,trFormAgain(b)),present/uLandform.x,shape);
+      h+=near*D*trCraterProfile(rho/(radius*trCraterOutline(d-lift*n,n,trFormAgain(b))),present/uLandform.x,shape);
     }
     size*=2.;
   }
