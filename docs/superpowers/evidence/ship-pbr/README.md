@@ -14,7 +14,7 @@ Every ship has these in the same way, set at load by `src/lib/three/shipLook.js`
 ## What the rows show
 
 - Files read here: 87. Files only published to the bucket (the Venator's, the MC80's and the CR90's max and ultra cuts, the surface fighters): not read here. Their sizes are in `../bucket-best/after.tsv`.
-- Short on the top cut (colour under 1,024, or no normal or metal-rough map): 17, named with their fix in `scripts/ship-audit.test.mjs`'s `SHORT`. The B-wing, Lambda shuttle and gunboat have no maps at all.
+- Short on the top cut (colour under 1,024, or no normal or metal-rough map): 17 when first counted, 9 since the Nebulon-B and Delta-7 close-ups and the Death Star's two cuts and the Acclamator (given maps baked from their own colour, `scripts/ship-maps-bake.mjs`) passed, named with their fix in `scripts/ship-audit.test.mjs`'s `SHORT`. The B-wing, Lambda shuttle and gunboat have no maps at all.
 - Missing UVs on some primitives: the Star Destroyer (8 of 11), the Falcon (3 of 6), the Imperial fighters' glass, the fleet cuts of the Venator and the Arquitens. Mostly glass and glow parts drawn in a flat colour. The Venator's served `venator.glb` has 12 of 14.
 - Vertex colours: none of the game's ships carries `COLOR_0` but the Star Destroyer's one glow part and the far copies. The Venator's red markings are not in any served file.
 

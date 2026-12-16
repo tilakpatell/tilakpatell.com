@@ -104,7 +104,8 @@ vec3 fieldStars(vec2 uv,float px,float radius,float density,float strength){
   // (kept only if it would still show seenMag() magnitudes fainter, as the sky's other points are,
   // sky/seen.js: three layers of them, thousands to a frame, were a grain over the band; at SEEN.dim
   // the brightest of the first layer are left)
-  if(bright*strength*exp2(-.81*seenMag())<.0115)return vec3(0.);
+  // (the band's grain keeps its own cut, seen.js's GRAIN, as the sky's points take its dim)
+  if(bright*strength*exp2(-.81*seenGrainMag())<.0115)return vec3(0.);
   vec2 q=fract(p)-.5+(h.xy-.5)*.76;
   float pitch=max(.012,px*radius);
   float width=max(.57*pitch,.028+.017*bright);

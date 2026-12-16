@@ -1,34 +1,22 @@
-/* The flight's map (./FlightMap.jsx, ./PlanetMap.jsx): the kit's minimap in
-   the flight's skin (white glass, the night's ink), the waypoint's line, and
-   the full map's card. Text over the world on glass at 0.86, never blurred. */
-.fly-minimap { --hud-glass: rgb(255 255 255 / 0.86); --hud-ink: #1a1f2b; --hud-accent: #ff6b4a; }
-.fly-minimap .hud-minimap-disc { border-color: rgb(255 255 255 / 0.9); box-shadow: 0 6px 22px rgb(26 31 43 / 0.28); }
-
+/* The flight's map (./FlightMap.jsx, ./PlanetMap.jsx): the waypoint's line,
+   on the kit's chip glass at the top's middle while one is set, and the full
+   map's card. No minimap: nothing over the picture till it is asked for. */
 .fly-waypoint {
   position: absolute;
   top: var(--hud-pad);
   left: 50%;
   z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
   max-width: min(22rem, calc(100% - 2 * var(--hud-pad)));
-  margin: 0;
-  padding: 0.3rem 0.35rem 0.3rem 0.7rem;
-  border-radius: var(--r-panel);
-  background: rgb(255 255 255 / 0.86);
-  color: #1a1f2b;
-  font: 600 0.85rem/1.2 var(--font-sans);
-  box-shadow: 0 4px 16px rgb(26 31 43 / 0.2);
+  padding-right: 0.35rem;
   transform: translateX(-50%);
   pointer-events: auto;
 }
-.fly-minimap .fly-waypoint { position: static; transform: none; max-width: 100%; }
-.fly-waypoint-arrow { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #ff6b4a; color: #fff; font-size: 0.9rem; line-height: 1; }
+.fly-waypoint-arrow { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--hud-accent); color: var(--hud-accent-ink); font-size: 0.85rem; line-height: 1; }
 .fly-waypoint-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fly-waypoint-dist { color: #2b3d55; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fly-waypoint-clear { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #2b3d55; font-size: 1.1rem; cursor: pointer; }
-.fly-waypoint-clear:hover, .fly-waypoint-clear:focus-visible { background: rgb(26 31 43 / 0.08); }
+.fly-waypoint-dist { color: var(--hud-muted); font-family: var(--hud-num-face); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* (its × takes a 36 px press on its pad, .hit-pad, 44 by touch: UI rule 2) */
+.fly-waypoint-clear { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--hud-muted); font-size: 1.05rem; cursor: pointer; }
+.fly-waypoint-clear:hover, .fly-waypoint-clear:focus-visible { background: rgb(255 255 255 / 0.1); color: var(--hud-ink); }
 
 /* the full map: a card over the world, the HUD's frame giving it the pointer back */
 .fly-map {
