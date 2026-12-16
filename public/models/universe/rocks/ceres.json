@@ -1,0 +1,136 @@
+{
+  "id": "ceres",
+  "name": "1 Ceres",
+  "source": {
+    "file": "dawn_ceres_grv_icq0512_v2.bds",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_ceres_grv_icq0512_v2.bds",
+    "bytes": 112542720,
+    "sha256": "7503298f8f0e469fe5c6af1aef5adabe6ac0ed79a6212d5852fe0097ca419e54",
+    "plates": 3145728,
+    "vertices": 1579014,
+    "units": "km",
+    "licence": "CC0-1.0 (NASA science data)",
+    "licenceUrl": "https://science.data.nasa.gov/about/license",
+    "credit": "Shape model: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), global ICQ model, via NAIF"
+  },
+  "meanRadiusM": 469724,
+  "boundingRadius": 1.03472,
+  "extent": [
+    2.06501,
+    1.91773,
+    2.05929
+  ],
+  "principalAxes": [
+    2.06438,
+    2.05508,
+    1.91705
+  ],
+  "principalAxesM": [
+    969687,
+    965319,
+    900484
+  ],
+  "normalMap": "tangent",
+  "levels": [
+    {
+      "file": "ceres-150000.glb",
+      "target": 150000,
+      "triangles": 149972,
+      "vertices": 77476,
+      "bytes": 5404072,
+      "uv": "own",
+      "charts": 12,
+      "textures": {
+        "baseColour": 4,
+        "normal": 4096,
+        "orm": 4096,
+        "height": 4096
+      },
+      "height": {
+        "scale": 0.00282003,
+        "offset": -0.00148601
+      },
+      "occlusionMean": 0.988934
+    },
+    {
+      "file": "ceres-30000.glb",
+      "target": 30000,
+      "triangles": 29990,
+      "vertices": 15822,
+      "bytes": 1428964,
+      "uv": "own",
+      "charts": 8,
+      "textures": {
+        "baseColour": 4,
+        "normal": 2048,
+        "orm": 2048,
+        "height": 2048
+      },
+      "height": {
+        "scale": 0.00644265,
+        "offset": -0.00339781
+      },
+      "occlusionMean": 0.988734
+    },
+    {
+      "file": "ceres-6000.glb",
+      "target": 6000,
+      "triangles": 5986,
+      "vertices": 3577,
+      "bytes": 425032,
+      "uv": "shared with 30000",
+      "charts": 8,
+      "textures": {
+        "baseColour": 4,
+        "normal": 1024,
+        "orm": 1024,
+        "height": 1024
+      },
+      "height": {
+        "scale": 0.0121891,
+        "offset": -0.00613661
+      },
+      "occlusionMean": 0.989207
+    },
+    {
+      "file": "ceres-1200.glb",
+      "target": 1200,
+      "triangles": 1200,
+      "vertices": 818,
+      "bytes": 122064,
+      "uv": "shared with 30000",
+      "charts": 8,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.0240119,
+        "offset": -0.00869383
+      },
+      "occlusionMean": 0.989223
+    },
+    {
+      "file": "ceres-250.glb",
+      "target": 250,
+      "triangles": 250,
+      "vertices": 202,
+      "bytes": 89232,
+      "uv": "shared with 30000",
+      "charts": 8,
+      "textures": {
+        "baseColour": 4,
+        "normal": 512,
+        "orm": 512,
+        "height": 512
+      },
+      "height": {
+        "scale": 0.0581095,
+        "offset": -0.0073878
+      },
+      "occlusionMean": 0.989207
+    }
+  ]
+}

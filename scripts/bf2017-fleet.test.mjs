@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PUBLISHED from '../src/data/galaxyAssets.json';
 import { FLEET_FALCON, heroFile } from '../src/lib/heroFile.js';
-import { HQ, ULTRA, lodUrl, modelsAt } from '../src/components/galaxy/models.js';
+import { HQ, REMADE, REMADE_ON, ULTRA, lodUrl, modelsAt, remadeUrl } from '../src/components/galaxy/models.js';
 import { MODELS as VEHICLES } from '../src/components/galaxy/surface/catalog/bf2017-vehicles.js';
 import { FLEET, writtenTurn } from './bf2017-fleet.mjs';
 import { qmul } from './lib/rig-clips.mjs';
@@ -28,7 +28,7 @@ describe('the fleets on the game’s ships', () => {
       if (file === 'falcon') {
         expect(row.url).toBe(FLEET_FALCON);
         expect(PUBLISHED['models/galaxy/falcon.glb'].bytes).toBeGreaterThan(0);
-      } else expect([`/models/galaxy/${file}.glb`, `/models/galaxy/hq/${file}.glb`], file).toContain(row.url);
+      } else expect([`/models/galaxy/${file}.glb`, `/models/galaxy/hq/${file}.glb`, ...(REMADE_ON && REMADE[file] ? [remadeUrl(file, 'mid')] : [])], file).toContain(row.url); // (a kind made again with Meshy draws its remake while REMADE_ON)
       expect(row.nose, file).toBeCloseTo(nose, 9);
     }
     // (the Falcon in flight is the drop's landmark Falcon without its legs)
@@ -64,7 +64,7 @@ describe('the fleets on the game’s ships', () => {
       } else expect(ULTRA[file], file).toBeUndefined();
     }
     // (every kit capital's row is the fleet's file, bow to +z)
-    for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser']) expect(MODELS[kind].url, kind).toBe(`/models/galaxy/${kind}.glb`);
+    for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk', 'lightcruiser']) expect(MODELS[kind].url, kind).toBe(REMADE_ON && REMADE[kind] ? remadeUrl(kind, 'mid') : `/models/galaxy/${kind}.glb`); // (the Arquitens draws its Meshy remake while REMADE_ON)
     // (the Star Destroyer is the site's own, with no ultra cut of the game's kit and no file of it left)
     expect(MODELS.destroyer.url).toBe('/models/imperial/star-destroyer.glb');
     expect(ULTRA.destroyer).toBeUndefined();
