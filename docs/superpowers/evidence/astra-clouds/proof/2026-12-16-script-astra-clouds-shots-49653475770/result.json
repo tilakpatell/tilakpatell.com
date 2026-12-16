@@ -1,0 +1,101 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T08:36:04.249Z",
+ "minutes": 4,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49653475770",
+ "commit": "8e8ca5290db949a55c3c59eb2fd347828d29e6fc",
+ "plan": {
+  "ref": "claude/astra-precip-volume",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "astra-clouds",
+  "pr": true,
+  "script": {
+   "name": "astra-clouds-shots",
+   "file": "scripts/astra-clouds-shots.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [],
+   "env": {
+    "SIZE": "3840x2160",
+    "VIEWS": "weather-rain-under-the-deck,weather-snow-on-the-tundra,weather-showers-under-cumulus"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 7179
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\astra-clouds-shots.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "new.weather-rain-under-the-deck.ultra.png",
+   "bytes": 111930,
+   "blank": false
+  },
+  {
+   "file": "new.weather-showers-under-cumulus.ultra.png",
+   "bytes": 116278,
+   "blank": false
+  },
+  {
+   "file": "new.weather-snow-on-the-tundra.ultra.png",
+   "bytes": 98848,
+   "blank": false
+  },
+  {
+   "file": "old.weather-rain-under-the-deck.ultra.png",
+   "bytes": 114018,
+   "blank": false
+  },
+  {
+   "file": "old.weather-showers-under-cumulus.ultra.png",
+   "bytes": 101728,
+   "blank": false
+  },
+  {
+   "file": "old.weather-snow-on-the-tundra.ultra.png",
+   "bytes": 115006,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 7179,
+  "vramFreeStartMb": 25428,
+  "vramPeakMb": 8147,
+  "hostFreeMinMb": 103482,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 7491,
+  "adapterSharedPeakMb": 1772,
+  "browserDedicatedPeakMb": 3714,
+  "browserSharedPeakMb": 1691,
+  "vramAddedMb": 968,
+  "hostUsedMb": 90623
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}

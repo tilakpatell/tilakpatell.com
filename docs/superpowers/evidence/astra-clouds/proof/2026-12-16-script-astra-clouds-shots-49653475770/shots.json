@@ -1,0 +1,160 @@
+{
+ "size": [
+  3840,
+  2160
+ ],
+ "frames": 24,
+ "switches": {
+  "old": [],
+  "new": [
+   "air",
+   "clouds"
+  ]
+ },
+ "pictures": [
+  {
+   "file": "old.weather-rain-under-the-deck.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "weather-rain-under-the-deck",
+   "shows": "steady rain under the taiga's deck from 250 m: grey curtains, the far ground closing in a few km",
+   "at": "u1:mw:0:2",
+   "site": [
+    -140.64,
+    -47.8
+   ],
+   "spot": {
+    "date": 1779036820550.8018,
+    "hour": 0.4,
+    "sunAzimuth": 0.7047685497964618,
+    "sunAltitude": 0.9641635565105806,
+    "h": 0.25,
+    "look": 0.02,
+    "heading": 2.2755648765913583
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "old.weather-snow-on-the-tundra.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "weather-snow-on-the-tundra",
+   "shows": "heavy snow on the tundra at eye level: the view closed to a few hundred metres",
+   "at": "u1:mw:0:2",
+   "site": [
+    -152.64,
+    -49.75
+   ],
+   "spot": {
+    "date": 1779039905505.77,
+    "hour": 0.4,
+    "sunAzimuth": 0.6745010189369921,
+    "sunAltitude": 0.9380056020547098,
+    "h": 0.0017,
+    "look": 0.02,
+    "heading": 2.2452973457318888
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 10
+  },
+  {
+   "file": "old.weather-showers-under-cumulus.ultra.png",
+   "set": "old",
+   "level": "ultra",
+   "view": "weather-showers-under-cumulus",
+   "shows": "showers under broken cumulus from 500 m, the sun across them: curtains under the clouds, sunlit ground between",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779032437084.5571,
+    "hour": 1.0389827414815618,
+    "sunAzimuth": 1.634154755278784,
+    "sunAltitude": 0.6108652374572539,
+    "h": 0.5,
+    "look": 0.05,
+    "heading": 3.2049510820736806
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.weather-rain-under-the-deck.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "weather-rain-under-the-deck",
+   "shows": "steady rain under the taiga's deck from 250 m: grey curtains, the far ground closing in a few km",
+   "at": "u1:mw:0:2",
+   "site": [
+    -140.64,
+    -47.8
+   ],
+   "spot": {
+    "date": 1779036820550.8018,
+    "hour": 0.4,
+    "sunAzimuth": 0.7047685497964618,
+    "sunAltitude": 0.9641635565105806,
+    "h": 0.25,
+    "look": 0.02,
+    "heading": 2.2755648765913583
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  },
+  {
+   "file": "new.weather-snow-on-the-tundra.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "weather-snow-on-the-tundra",
+   "shows": "heavy snow on the tundra at eye level: the view closed to a few hundred metres",
+   "at": "u1:mw:0:2",
+   "site": [
+    -152.64,
+    -49.75
+   ],
+   "spot": {
+    "date": 1779039905505.77,
+    "hour": 0.4,
+    "sunAzimuth": 0.6745010189369921,
+    "sunAltitude": 0.9380056020547098,
+    "h": 0.0017,
+    "look": 0.02,
+    "heading": 2.2452973457318888
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 1
+  },
+  {
+   "file": "new.weather-showers-under-cumulus.ultra.png",
+   "set": "new",
+   "level": "ultra",
+   "view": "weather-showers-under-cumulus",
+   "shows": "showers under broken cumulus from 500 m, the sun across them: curtains under the clouds, sunlit ground between",
+   "at": "u1:mw:0:2",
+   "site": [
+    -160.2,
+    -28.2
+   ],
+   "spot": {
+    "date": 1779032437084.5571,
+    "hour": 1.0389827414815618,
+    "sunAzimuth": 1.634154755278784,
+    "sunAltitude": 0.6108652374572539,
+    "h": 0.5,
+    "look": 0.05,
+    "heading": 3.2049510820736806
+   },
+   "settled": true,
+   "ok": true,
+   "frameMs": 0
+  }
+ ]
+}
