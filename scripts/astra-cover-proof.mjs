@@ -124,6 +124,20 @@ export const SUBJECTS = {
       'second-place-from-2km': { site: [150, -30], km: 2, look: -0.28 },
     },
   },
+  // an ice world as the site draws it today (its level table's switches), against the same with the near
+  // ground's layers and the relief: the owner's low flight of 2026-12-16 (8 m over the ice)
+  ice: {
+    at: 'u1:mw:1:5', old: ['plants', 'sea-optics', 'air', 'clouds'], new: ['plants', 'sea-optics', 'air', 'clouds', 'cover', 'relief'], low: 'ice-from-8m',
+    shots: {
+      'ice-from-2km': { site: [20, 30], km: 2, look: -0.28, shimmer: true },
+      'ice-from-100m': { site: [20, 30], km: 0.1, look: -0.3 },
+      'ice-from-8m': { site: [20, 30], km: 0.008, look: -0.25 },
+      'ice-on-foot': foot([20, 30]),
+      'ice-close-ground': { site: [20, 30], km: 0.0017, look: -0.9 },
+      'ice-from-orbit': { site: [20, 30], orbit: 1.6 },
+      'second-place-from-8m': { site: [150, -30], km: 0.008, look: -0.25 },
+    },
+  },
   relief: {
     at: PELARA, old: [], new: ['relief'], low: 'grassland-from-2km',
     shots: {
