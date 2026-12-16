@@ -1,6 +1,6 @@
 # Credits
 
-[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 265 3D models from 138 artists on Sketchfab, 215 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
+[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 272 3D models from 138 artists on Sketchfab, 215 free scans, skies and kit pieces, 60 photos, open fonts and public data. Thank you, all of you.
 
 > **Made something here and I've missed you, got your name wrong, or you'd like it taken down?** Message me at [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell) and I'll fix it straight away, or open a pull request.
 
@@ -29,8 +29,10 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | Model | Artist | Licence | On the site |
 | --- | --- | --- | --- |
 | [Classical musical Instrument - Sitar](https://sketchfab.com/3d-models/classical-musical-instrument-sitar-deef326cddd04784be5d704c4fc44533) | [Amagi_Arts](https://sketchfab.com/natsuboy304) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the sitar by the music planet |
+| [Granite stone brown 02](https://sketchfab.com/3d-models/585b09b796e745be960f80fdb6bcd4a0) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Yellow sandstone stone on generated planets |
 | [Granite stone grey 02](https://sketchfab.com/3d-models/5fc842920aca4d3e86627674ef14e702) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
 | [Granite stone pink 01](https://sketchfab.com/3d-models/d5d3a5a60ddf459783614b9b73c2895a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
+| [Granite stone yello 01](https://sketchfab.com/3d-models/feba4a4b232e4e848df6a5a775eb26cb) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Yellow sandstone stone on generated planets |
 | [Gray Big Rock](https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
 | [High Poly X-Wing Fighter](https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767) | [charles.woods](https://sketchfab.com/charles.woods) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the X-wing you fly, and the galaxy's X-wings |
 | [Millennium Falcon](https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1) | [Johnson Martin](https://sketchfab.com/Johnson-Martin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting |
@@ -54,7 +56,12 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | [Star Wars; X-wing Fighter](https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9) | [Heataker](https://sketchfab.com/Heataker) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the X-wings crossing the universe map |
 | [Star Wars: CR-90](https://sketchfab.com/3d-models/star-wars-cr-90-60e26a508ca84126b30f01461f60086e) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Corellian corvettes |
 | [Star Wars: The Clone Wars: Venator Prefab](https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e) | [ShineyFX](https://sketchfab.com/ShineyFX) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Star Destroyer’s walls, doors, lights and floor, with a new 4K finish |
+| [Stone black 1](https://sketchfab.com/3d-models/738c91671bf2440e9b4e15477874cbc1) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Black stone stone on generated planets |
+| [Stone black 2](https://sketchfab.com/3d-models/357eec738391460dac2567eb27461b26) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Black stone stone on generated planets |
+| [Stone black 3](https://sketchfab.com/3d-models/8a08e2306d4341998760a80bde04a099) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Black stone stone on generated planets |
 | [Weathered stone](https://sketchfab.com/3d-models/506f25b6a2724f8ba67ab26cff66bdf3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Grey granite stone on generated planets |
+| [Yello rock 2](https://sketchfab.com/3d-models/b50074c7ae6f4b30931c5d3f45f34f4a) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Yellow sandstone stone on generated planets |
+| [Yello rock 3](https://sketchfab.com/3d-models/ef0e5c67c9934c34988036161bac620b) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Yellow sandstone stone on generated planets |
 
 ### A galaxy far, far away: in space
 

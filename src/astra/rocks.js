@@ -2,7 +2,7 @@ import {terrainPatch,terrainHeight,inlandWater} from './terrain.js'
 import {surfaceLight} from './photometry.js'
 import {basaltLight,coolingJoint,createLavaGrid} from './basalt.js'
 import {elevated} from './elevate.js'
-import {STONES,loadStones,scannedMaterial} from './stones.js'
+import {STONE_SETS,loadStones,scannedMaterial,stoneSet} from './stones.js'
 
 const tau=Math.PI*2, sat=x=>Math.max(0,Math.min(1,x))
 const fade=x=>{x=sat(x);return x*x*(3-2*x)}
@@ -339,20 +339,25 @@ export function createRocks(T,texture){
  const ex=new V(),ez=new V(),offset=new V(),normal=new V(),Y=new V(0,1,0)
  let previous=null
  // Elevation 'plants': scanned stones (stones.js) for the boulders, stones and pebbles of a world that is not
- // molten, each bank a pool a stone at its level; until they are in, or if a file fails, the fragments stand
- // in. globalThis.__ASTRA_STONES__ says whether they are still loading (the proof tools wait on it).
- let scans=null,asked=false
- function ask(quality){
-  asked=true
-  const state=globalThis.__ASTRA_STONES__={pending:true,loaded:false,failed:false}
-  loadStones(STONES,quality).then(list=>{
-   scans=[0,1,2].map(bank=>list.map(stone=>batch(stone.levels[bank],scannedMaterial(stone,weather),[530,230,112][bank])))
-   previous=null;state.loaded=true
-  },e=>{state.failed=true;console.warn('Astra: scanned stones not loaded, the fragments stand in: '+(e?.message??e))})
-   .finally(()=>{state.pending=false})
+ // molten, in the set its ground would break into, each bank a pool a stone at its level; a set loads the first
+ // time a world asks for it, and until it is in, or if a file fails, the fragments stand in.
+ // globalThis.__ASTRA_STONES__ says whether any is still loading (the proof tools wait on it).
+ const scans={},asked={}
+ function ask(set,quality){
+  asked[set]=true
+  const state=globalThis.__ASTRA_STONES__??={pending:0,loaded:[],failed:[]}
+  state.pending++
+  loadStones(STONE_SETS[set],quality).then(list=>{
+   scans[set]=[0,1,2].map(bank=>list.map(stone=>{
+    const mesh=batch(stone.levels[bank],scannedMaterial(stone,weather),[530,230,112][bank])
+    mesh.visible=false
+    return mesh
+   }))
+   previous=null;state.loaded.push(set)
+  },e=>{state.failed.push(set);console.warn('Astra: scanned stones ('+set+') not loaded, the fragments stand in: '+(e?.message??e))})
+   .finally(()=>{state.pending--})
  }
  function draw(gl,v){
-  if(elevated('plants')&&!asked)ask(v.quality??1)
   const o=v.obj,c=v.climate||{},radius=o.r*1000,alt=v.clearance*radius
   const hot=o.k===2&&(o.eq||o.temp)>1100
   if(![0,1,2,6].includes(o.k)||!(alt>=0&&alt<(hot?260:130))||v.forest>.76||c.biomeId==='salt')return
@@ -414,7 +419,9 @@ export function createRocks(T,texture){
     }
     grid.update(v.lavaField,patch,ex,ez,o.id||o.seed)
    }
-   const scanned=!!scans&&!hot
+   const set=stoneSet(o.k,c.biomeId,desert)
+   if(elevated('plants')&&!hot&&!asked[set])ask(set,v.quality??1)
+   const scanned=!hot&&scans[set]
    const seed=Math.floor((o.seed||0)*512),grade=sat(slope.length()*4+peak*.65)
    const surf=shore.kind?fade((13+shore.level)/13):0
    const dense=hot?.97:(o.k===1?.35+.67*grade+.38*surf:o.k===6?.44:.88)*(1-.76*desert)*(1-.83*(v.forest||0))
@@ -538,7 +545,7 @@ export function createRocks(T,texture){
       if(surf>.0)size*=1.+surf*(tier===2?.36:tier===1?.21:-.24)
       if(size<.014||size<.0017*Math.max(alt,range))continue
       const bank=size>.58&&range<49?2:size>.135?1:0
-      const pool=scanned?scans[bank]:groups[bank]
+      const pool=scanned?scanned[bank]:groups[bank]
       const mesh=pool[Math.floor(R(12)*pool.length)]
       if(mesh.count>=mesh.instanceMatrix.count)continue
       const depth=size*(.42+.55*R(13)),tall=size*(.29+.63*R(14)),yaw=direction+R(15)*1.7
