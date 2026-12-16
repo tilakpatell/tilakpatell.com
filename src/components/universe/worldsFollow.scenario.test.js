@@ -18,6 +18,9 @@ const STILL = [
   /neighbourhoods\.js\.NEIGHBOURHOODS\.\d+\.centre$/,
   /regions\.js\.REGIONS\.\d+\.hub$/,
   /chart\/groups\.js\.GROUPS\.\d+\.at$/,
+  // an owner’s station’s own plan (places/home/station/<id>/plan.js): metres in the station’s own frame, its bay’s
+  // mouth a hundred or two from its back wall, so the way in (BAY.approach) lies near a station by its value alone
+  /^\.\/places\/home\/station\/[a-z]+\/plan\.js\./,
 ];
 // (and, by what they are rather than their path, a beacon's waypoint and a region's name on the chart)
 const nth = (path, re) => Number(re.exec(path)?.[1] ?? -1);
