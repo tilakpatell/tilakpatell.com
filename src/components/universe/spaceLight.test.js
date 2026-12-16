@@ -105,7 +105,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false, envDiffuse = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false, envDiffuse = false, skyBase = null } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -154,12 +154,22 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
     touch,
     skyLevel,
     envDiffuse,
+    skyBase,
     ...(noAmbient ? { ambient: null } : {}),
   });
   return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
 }
 
 describe('the space light on the map', () => {
+  it('with the captured sky lighting the shade, the probe carries only what the floor adds over the sky', () => {
+    const floored = [0.1, 0.1, 0.1];
+    const bare = [0.0073, 0.0071, 0.0068];
+    const { light } = setUp('high', { skyLevel: () => floored, skyBase: () => bare, envDiffuse: true, none: true });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    const mean = shMean(light.probe.sh.coefficients.map((v) => v.toArray()));
+    for (let i = 0; i < 3; i++) expect(mean[i]).toBeCloseTo(floored[i] - bare[i], 6);
+  });
   it('from scratch, lights the shade by the captured sky and keeps the sky off the probe, so it is counted once', () => {
     const sky = [0.01, 0.01, 0.012];
     const { light } = setUp('high', { skyLevel: () => sky, envDiffuse: true, none: true });

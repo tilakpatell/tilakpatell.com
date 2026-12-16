@@ -149,7 +149,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], envDiffuse = false }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], envDiffuse = false, skyBase = null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -404,8 +404,11 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       const own = !indoors && skyLevel ? skyLevel() : null;
       if (own) for (let i = 0; i < 3; i++) level[i] = own[i];
       else for (const [i, c] of ['r', 'g', 'b'].entries()) level[i] = ambient ? ambient.color[c] * ambient.intensity : 0;
-      // (from scratch, lightMode.js: the captured sky lights the shade itself, so the probe carries the near worlds alone)
-      const skyOnProbe = own && envDiffuse ? [0, 0, 0] : level;
+      // (with the captured sky lighting the shade itself, lightMode.js's envDiffuse, the probe carries only what the floor
+      // adds over the sky's own level, skyBase(), and the near worlds: the sky counted once. From scratch there is no
+      // floor, so the probe carries the worlds alone)
+      const base = own && envDiffuse ? (skyBase?.() ?? own) : null;
+      const skyOnProbe = base ? level.map((v, i) => Math.max(0, v - base[i])) : level;
       FINISH.uSlEnvDiffuse.value = own && on.probe && !envDiffuse ? 0 : 1;
       FINISH.uSlMean.value.set(level[0], level[1], level[2]);
       seen.length = 0;

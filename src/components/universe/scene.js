@@ -493,6 +493,8 @@ export async function create(canvas, ctx) {
   let inSpace = true;
   const LIT = lightPlan(lightMode()); // (main's space light, or the one from scratch with ?light=scratch: lightMode.js)
   const skyLevel = () => (inSpace ? (skyOwn ??= readSkyLevel(T['sky-glow'], KEY_FULL, undefined, { floor: LIT.floor })) : null);
+  let skyBare = null;
+  const skyBase = () => (inSpace ? (skyBare ??= readSkyLevel(T['sky-glow'], KEY_FULL, undefined, { floor: false })) : null); // (the sky's own level, what the captured sky gives the shade: the probe takes the rest of the floor)
   // the key's direction in world space, shared with every planet, which
   // puts its own sun in the key's place (lib/three/bodyLight.js, through planets.js)
   const keyW = { value: LIGHT.clone() };
@@ -586,7 +588,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => (blasts.glows(into), hunters?.wreckGlows?.(into), into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null, fleet: (p, r) => traffic?.near(p, r) ?? [], envDiffuse: LIT.envDiffuse }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => (blasts.glows(into), hunters?.wreckGlows?.(into), into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null, fleet: (p, r) => traffic?.near(p, r) ?? [], envDiffuse: LIT.envDiffuse, skyBase }); // (each thunk reads a name declared further down)
   // (drawn at the same Ultra target as the map's canvas, including on rotation:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's

@@ -2,8 +2,9 @@
 // scratch as well as adding to it, compare the two and take the best). `?light=scratch` in the address draws the
 // light built from what is in the scene alone; without it, the light on main.
 //
-//   current (main's): the probe at the sky's level held at skyLevel.js's floor, the environment's diffuse off (the probe
-//     the one diffuse light), the hull's own fill in its shade (liveryCore.js's HULL_FILL), no star in the environment
+//   current (main's): the captured sky lights the shade (the environment's diffuse on, 2026-12-16, agreed with the ship
+//     light lead), the probe carrying what skyLevel.js's floor adds over the sky and the near worlds, the hull's own
+//     fill in its shade (liveryCore.js's HULL_FILL), no star in the environment
 //   scratch: the captured sky lights the shade as well as the glints (the environment's diffuse on, the probe carrying
 //     only the near worlds' light, so the sky is counted once), no floor and no fill with no source, and the star a
 //     small bright disc in the environment, so a plate can catch it
@@ -17,7 +18,7 @@ export function lightMode(search = typeof location === 'undefined' ? '' : locati
 }
 
 const PLANS = {
-  current: Object.freeze({ floor: true, hullFill: true, envDiffuse: false, star: false }),
+  current: Object.freeze({ floor: true, hullFill: true, envDiffuse: true, star: false }),
   scratch: Object.freeze({ floor: false, hullFill: false, envDiffuse: true, star: true }),
 };
 export const lightPlan = (mode) => PLANS[mode] ?? PLANS.current;
