@@ -342,6 +342,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     flag(e.root, 'data-layered', f.layered);
     flag(e.root, 'data-pip-layered', f.pipLayered);
     flag(e.root, 'data-ring-layered', f.ringLayered);
+    flag(e.root, 'data-reticle-layered', f.reticleLayered);
   }
 
   // what the quiet HUD has out (presence.js), on the cluster's root
