@@ -14,9 +14,9 @@
 //   rim({ colour, dir, key, back }), dispose() }
 // complement(key) → [r, g, b]
 
-import { cameraViewMatrix, clamp, dot, max, metalness, min, mix, normalView, normalize, positionViewDirection, pow, select, smoothstep, vec3, vec4 } from 'three/tsl';
+import { cameraViewMatrix, clamp, diffuseColor, dot, max, metalness, min, mix, normalView, normalize, positionViewDirection, pow, select, smoothstep, vec3, vec4 } from 'three/tsl';
 import { asNode, follow, isSun, onColor, onDirect, onLight } from '../../lib/three/hookNodes';
-import { createLiveryWith } from './liveryCore';
+import { BACK_EDGE, EDGE_FROM, createLiveryWith } from './liveryCore';
 
 export { complement } from './liveryCore';
 
@@ -55,7 +55,8 @@ function teach(material, uniforms) {
     (light) => {
       const graze = clamp(dot(normalView, positionViewDirection), 0, 1).oneMinus();
       const edge = pow(graze, 3);
-      let back = u.uBackColour.mul(edge.mul(graze)).mul(clamp(dot(backV(), positionViewDirection).negate(), 0, 1)).mul(clamp(dot(normalView, backV()).add(0.35), 0, 1));
+      const thin = smoothstep(EDGE_FROM, 1, graze);
+      let back = u.uBackColour.mul(BACK_EDGE).mul(diffuseColor.rgb).mul(thin.mul(thin)).mul(clamp(dot(backV(), positionViewDirection).negate(), 0, 1)).mul(clamp(dot(normalView, backV()).add(0.35), 0, 1));
       // (metal's own reflection already gives that edge: livery.js)
       if (m.isMeshStandardMaterial) back = back.mul(metalness.oneMinus());
       return light.add(u.uRimColour.mul(u.uRimStrength).mul(edge).mul(max(0, dot(normalView, rimV())))).add(back);
