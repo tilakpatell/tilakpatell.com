@@ -65,3 +65,24 @@ describe('how much light, and from how big a disc', () => {
     expect(lommelSeeliger(0.1, 0.1)).toBe(0.5);
   });
 });
+
+describe('a glint of a star drawn as a point, widened to its disc', async () => {
+  const { keyAlpha, keyRoughness } = await import('./realStar');
+  const { discAlpha, glintPeak, angularRadius } = await import('./physics');
+  it('is discAlpha of the disc’s angular radius', () => {
+    for (const [r, R, d] of [[0.15, 1, 215], [0.15, 1, 4], [0.5, 2, 10], [0.05, 1, 1.2]]) expect(keyAlpha(r, R, d)).toBeCloseTo(discAlpha(r * r, angularRadius(R, d)), 12);
+  });
+  it('leaves a glint at home almost as it was, and caps it near the star under the half-float ceiling', () => {
+    expect(keyAlpha(0.15, 1, 215) / (0.15 * 0.15)).toBeLessThan(1.02);
+    const E = 2.35 * (215 / 4) ** 2;
+    const point = (0.92 * E) / (4 * Math.PI * 0.15 ** 4);
+    const disc = (0.92 * E) / (4 * Math.PI * keyAlpha(0.15, 1, 4) ** 2);
+    expect(point).toBeGreaterThan(65504);
+    expect(disc).toBeLessThan(65504);
+    expect(disc).toBeCloseTo(glintPeak({ irradiance: E, radius: angularRadius(1, 4), alpha: 0.15 ** 2, f0: 0.92 }), 6);
+  });
+  it('holds inside the star, and as a roughness is √α′', () => {
+    expect(keyAlpha(0, 1, 0.5)).toBe(0.5);
+    expect(keyRoughness(0.3, 1, 50) ** 2).toBeCloseTo(keyAlpha(0.3, 1, 50), 12);
+  });
+});

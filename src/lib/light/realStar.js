@@ -114,3 +114,15 @@ export const SHADE = Object.freeze({
 // earthshine on the new Moon: about 10 lux against 133,000 (Montañés-Rodríguez et al. 2005 put the full Earth's
 // light at the Moon near 0.1 to 0.2 W/m², 10 to 20 lux): the night side reads about 13 stops under the day side
 export const EARTHSHINE = 10 / SPACE.solarLux;
+
+// keyAlpha(roughness, starRadius, distance) → the GGX α (three's: roughness²) a star drawn as a point light must be
+// shaded with for its glint to be the disc's (physics.js's discAlpha): √(α² + (sin θ / 2)²), sin θ = r / d. At home
+// the Sun's disc changes a polished glint by about 1 %; four of its radii out (θ 14.5°) it caps the peak about 31
+// times lower, under what a half-float frame holds. keyRoughness(…) → the same as a roughness, √α′, for a shader
+// that takes roughness. Inside the star (d ≤ r) the disc fills half the sky: sin θ is 1.
+export function keyAlpha(roughness, starRadius, distance) {
+  const a = roughness * roughness;
+  const s = distance > starRadius ? starRadius / distance : 1;
+  return Math.hypot(a, s / 2);
+}
+export const keyRoughness = (roughness, starRadius, distance) => Math.sqrt(keyAlpha(roughness, starRadius, distance));
