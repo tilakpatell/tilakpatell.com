@@ -17,10 +17,8 @@ describe('a walked room’s finish', () => {
     const scanned = std(0xffffff, 0.3, 0.9, { map: new THREE.Texture() });
     const lamp = std(0, 0, 1, { emissive: 0xffe5c8, emissiveIntensity: 6 });
     const glass = std(0xffffff, 0, 0.1, { transparent: true, opacity: 0.2 });
-    const own = std(0x808080, 0.5, 0.5);
-    own.onBeforeCompile = () => {};
     const kept = std(0x808080, 0.5, 0.5);
-    expect([plain, scanned, lamp, glass, own].map((m) => plainOf(m))).toEqual([true, false, false, false, false]);
+    expect([plain, scanned, lamp, glass].map((m) => plainOf(m))).toEqual([true, false, false, false]);
     expect(plainOf(kept, new Set([kept]))).toBe(false);
 
     const root = new THREE.Group();
@@ -30,6 +28,14 @@ describe('a walked room’s finish', () => {
     expect(plain.userData.deckSurface).toBe('bare');
     expect(finishRoom(root, { scan: new THREE.Texture() })).toBe(1); // (the kept one now; the plain one not twice)
     expect(finishRoom(root, {})).toBe(0);
+  });
+
+  it('dresses only the finishes a build names as its plain ones', () => {
+    const named = std(0x8d8984, 0.72, 0.4);
+    const patched = std(0x4e4841, 0.38, 0.19); // (a finish with a patch of its own, not named)
+    const root = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), named), new THREE.Mesh(new THREE.BoxGeometry(), patched));
+    expect(finishRoom(root, { scan: new THREE.Texture(), only: new Set([named]) })).toBe(1);
+    expect(patched.userData.deckSurface).toBeUndefined();
   });
 
   it('lifts a black paint to the floor no real paint is under', () => {

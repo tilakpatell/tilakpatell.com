@@ -305,7 +305,9 @@ export async function buildInside({ tier = 'high' } = {}) {
     scan.wrapS = scan.wrapT = THREE.RepeatWrapping;
     scan.anisotropy = 8;
   }
-  finishRoom(root, { scan, floors: [0], skip: new Set([...k.emissives, ...cabin.emissives]) });
+  // (the hold's plain finishes by name: its glossed floor, the scanned plate and padding, and the cabin's own keep theirs)
+  const plain = new Set([m.black, m.rubber, m.steel, m.aluminium, m.graphite, m.bronze, m.slate, m.enamel, m.orange, m.blue, m.brass, m.red]);
+  finishRoom(root, { scan, floors: [0], skip: new Set([...k.emissives, ...cabin.emissives]), only: plain });
 
   // (what each corner keeps from the light, baked once off the page's thread into the built rooms' meshes, as the
   // Destroyer's decks are: stationFinish.js's bake, read by the finish the house look teaches; the glass, the glows,
