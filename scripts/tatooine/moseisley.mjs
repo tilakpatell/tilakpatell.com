@@ -392,6 +392,10 @@ async function main(argv) {
   for (const m of list) {
     try {
       manifest[short(m)] = await one(io, m);
+      // each shared sheet's detail, for a scene that lays the scan itself up
+      // close at full density: which scan, how many repeats along U and V,
+      // and the metres one unit of the sheet's UV spans along each
+      manifest.sheets = Object.assign(manifest.sheets ?? {}, Object.fromEntries([...sheets.values()].map((x) => [x.sheet, { scan: x.scan, repeats: x.repeats, metres: x.metres }])));
       await writeFile(manifestFile, `${JSON.stringify(manifest, null, 1)}\n`);
     } catch (e) {
       console.log(`${short(m)}: ${e.message}`);
