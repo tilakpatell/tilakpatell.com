@@ -88,9 +88,21 @@ export function stratify(h,T,seed,strength){
 //  canyon   how strongly its plateaus are cut, 0..1
 //  playa    the share of its low provinces that hold a dry lake floor, 0..1
 // Zeros on a world that is not a dry rocky world with air.
+// A named world says its own (setWorldDrylands, by its seed, when its row is registered: module data, the
+// same on every machine), as dunes.js's setWorldSand says its sand: a level plain of shelves and mesas, say,
+// with no dunes, is {strata:.9, bed:35, canyon:.2, playa:.3} here and a sand share of 0 there.
 const hash01=seed=>{const x=Math.sin(seed*12.9898+78.233)*43758.5453;return x-floor(x)}
+const named=new Map()
+export function setWorldDrylands(seed,style){
+ const {strata,bed,canyon,playa}=style||{}
+ for(const [name,v,lo,hi] of [['strata',strata,0,1],['bed',bed,5,200],['canyon',canyon,0,1],['playa',playa,0,1]])
+  if(!(v>=lo&&v<=hi))throw new Error(`drylands: a world's ${name} is ${lo} to ${hi}`)
+ named.set(seed,{strata,bed,canyon,playa})
+}
 export function drylandsOf(kind,seed,radiusKm,climate){
  if(kind!==2||climate>1100||radiusKm<1000)return {strata:0,bed:0,canyon:0,playa:0}
+ const own=named.get(seed)
+ if(own)return {...own}
  return {strata:.3+.5*hash01(seed+41.3),bed:22+28*hash01(seed+43.9),canyon:.4+.6*hash01(seed+47.1),playa:.25+.5*hash01(seed+53.7)}
 }
 // The most the forms move the relief, metres (the march's bound): a bed's rise, every canyon's cut.

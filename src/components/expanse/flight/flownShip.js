@@ -4,10 +4,12 @@
 // steps out of it (the map's units scaled back to metres, as ./walker.js
 // scales the figure). It comes from the universe's face (shared/ship.js),
 // loaded lazily behind the first frames, so the flight's chunk carries no
-// hull; the wedge flies until it is in and its shaders are made (`warm`, the
-// module's, as the walker's), and flies on where it can't be had. A
-// Destroyer must have the actual hull and bay, so the flight keeps its
-// wedge hidden and waits on the berth and both models before revealing it.
+// hull; the wedge is hidden as it starts and nothing is shown until the
+// ship's own model is mounted and its shaders made (`warm`, the module's, as
+// the walker's): never the wedge, nor the built hull turning into the model.
+// A model that never comes leaves the built hull to fly. A Destroyer must
+// have the actual hull and bay, so the flight waits on the berth and both
+// models before revealing it.
 //
 // Its engines glow with the ship's speed and go out once it's parked; the
 // crew sat aboard are put away while someone is out walking (the one who
@@ -53,7 +55,7 @@ export function createFlownShip(view, { load = faceOf, warm = () => {}, capital 
   let deployment = null;
   let placed;
   const atSite = capital ? new Promise((resolve) => { placed = resolve; }) : null;
-  if (capital) view.hideStandIn?.();
+  view.hideStandIn?.(); // (the wedge never shown first: the ship's own model, or the wedge back only if no ship comes)
   const dress = () => {
     hero.park(site?.mode !== 'hover' && PARKED.includes(phase));
     hero.seated(phase !== 'walk');
@@ -63,18 +65,22 @@ export function createFlownShip(view, { load = faceOf, warm = () => {}, capital 
     worn = view.wear(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: chaseOf(hero), ...hold });
     dress();
   };
+  let asked = null; // (the kind loaded: a Destroyer's wedge stays hidden, it must have its own hull)
   const ready = (async () => {
     try {
       const face = await load();
       if (!face || gone) return false;
       pending = await face.loadHeroShip({ ready: warm, ...(capital ? { kind: 'destroyer' } : {}) });
       if (gone || !pending) return false;
-      const waitForModel = Boolean(capital) || pending.kind === 'destroyer';
-      if (waitForModel) {
-        if (!capital) view.hideStandIn?.();
-        if (pending.kind !== 'destroyer' || !(await pending.whole) || gone) return false;
-      } else {
-        // Other ships can still fly on their compiled stand-in.
+      asked = pending.kind;
+      // Every ship is shown as itself or not at all (the owner, 2026-12-16: “the underlying ship loads before the
+      // actual ship loads”): the wedge is hidden and the built hull never worn till its own model is mounted over it
+      // (loadHeroShip's `whole`, its shaders made by `warm`). A Destroyer must have its model; another ship whose
+      // model never comes flies on its built hull, warmed first.
+      const whole = await pending.whole;
+      if (gone) return false;
+      if (pending.kind === 'destroyer' && !whole) return false;
+      if (!whole) {
         const group = pending.group;
         await Promise.resolve().then(() => warm(group)).catch(() => {});
         if (gone) return false;
@@ -82,14 +88,6 @@ export function createFlownShip(view, { load = faceOf, warm = () => {}, capital 
       hero = pending;
       pending = null;
       if (!capital) mount();
-      if (!waitForModel) {
-        // Only a hull that swaps in flight needs a second ground fit.
-        hero.whole.then((ok) => {
-          if (!ok || gone) return;
-          worn?.fit();
-          dress();
-        });
-      }
       return true;
     } catch {
       return false;
@@ -98,6 +96,10 @@ export function createFlownShip(view, { load = faceOf, warm = () => {}, capital 
       pending = null;
     }
   })();
+  // (no ship to be had at all: the wedge flies, as it always could)
+  ready.then((ok) => {
+    if (!ok && !gone && !capital && asked !== 'destroyer') view.showStandIn?.();
+  });
 
   const release = () => {
     pilot?.off();
