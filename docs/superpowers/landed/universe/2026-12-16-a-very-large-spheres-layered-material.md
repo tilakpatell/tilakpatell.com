@@ -1,0 +1,3 @@
+# A very large sphere's layered material
+
+**A very large sphere's layered material** (2026-12-16, `claude/sphere-detail-material`; the structures lane, at the orchestrator's ask). `src/lib/three/sphereDetail.js`'s `SphereDetailMaterial` keeps a body's own colour map as its macro layer and lays a tiling detail set over it, triplanar in the sphere's own space at a world size. A second octave comes in close on Ultra, and each octave fades where it would glitter. It has no pattern of its own; another lane applies it to a body. Costs per level: 18, 9, 6 and 0 texture reads a pixel. Tested (`sphereDetail.test.js`); [drawn at 3,840 × 2,160](../../evidence/space-exteriors/2026-12-16-sphere-detail.md). Software GL only.
