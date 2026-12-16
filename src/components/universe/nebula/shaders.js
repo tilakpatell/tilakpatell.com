@@ -39,8 +39,12 @@ uniform float uTime;
 // cloud (its noise carried along a slow line, never turned) and the cloud
 // swells and settles by a few per cent, each on its own beat, on the
 // scene's clock, which stands still under reduced motion.
-vec3 nebFlow(vec3 seed) { return vec3(0.011, 0.004, -0.008) * uTime + 0.02 * sin(uTime * vec3(0.05, 0.037, 0.043) + seed * 6.2832); }
-float nebBreath(vec3 seed) { return 1.0 + 0.035 * sin(uTime * 0.21 + seed.x * 6.2832); }
+// A nebula's figure is a function of where in it a point is, and nothing else: its gas is still. It drifted (0.011 of
+// the noise a second) and breathed (its reach 3.5 % in and out), so between two looks seconds apart its knots and gaps
+// were not the same, and flown into it rearranged round the ship (the owner's flicker; the orchestrator, from the RTX
+// 5090: "not the same cloud getting closer"). A real one does not change in a lifetime. (A spiral still turns: nebVortex.)
+vec3 nebFlow(vec3 seed) { return 0.02 * sin(seed * 6.2832); }
+float nebBreath(vec3 seed) { return 1.0; }
 // The spirals (rules.js's vortex, form 3), the one form that turns: a point
 // carried round its eye, the whole turning as one (so nothing smears however
 // long it's watched) and twisted, the more the further in, so its gas lies
