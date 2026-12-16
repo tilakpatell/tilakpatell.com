@@ -41,6 +41,8 @@ export function createLandscape(grid, radiusM) {
     donors: new Int32Array(n), first: new Int32Array(n + 1),
     // fixed: texels held at their height and drained across (a tile's rim); null for a whole world.
     fixed: null,
+    // hard: each texel's erodibility as a share of K (a caprock less than 1); null for one rock everywhere.
+    hard: null,
   }
 }
 
@@ -163,7 +165,7 @@ export function step(L, U, { K, dt, sea = 0 }) {
     // out of it and is worn from the step it stands above the sea.
     if (r === k) { if (U[k] > 0 && !(L.fixed && L.fixed[k])) h[k] += U[k] * dt; continue }
     const base = h[r] > sea ? h[r] : sea
-    const F = K * dt * Math.sqrt(A[k]) / d[k]
+    const F = (L.hard ? K * L.hard[k] : K) * dt * Math.sqrt(A[k]) / d[k]
     let next = (h[k] + U[k] * dt + F * base) / (1 + F)
     const top = base + TALUS * d[k]
     if (next > top) next = top

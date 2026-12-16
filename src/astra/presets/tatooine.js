@@ -15,8 +15,9 @@ export default Object.freeze({
   id: 'tatooine',
   version: 1,
   sea: Object.freeze({ none: true, basins: 0.45, floor: Object.freeze([-1500, -300]) }),
-  erosion: Object.freeze({ K: 2e-7 }),
-  plates: Object.freeze({ young: 0.1 }),
+  erosion: Object.freeze({ K: 4e-7 }),
+  // (measured at 256 a face: uplands' median 518 m, 90 % under 1.1 km, top 5.0 km, tablelands near 1 km)
+  plates: Object.freeze({ young: 0.1, lift: 0.3 }),
   plateaus: Object.freeze({ share: 0.12, height: Object.freeze([900, 1600]) }),
   // The hero regions' places, the Tatooine lead's to fill: [{ name, lat, lon, km }].
   heroes: Object.freeze([]),

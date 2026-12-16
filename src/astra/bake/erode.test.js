@@ -84,6 +84,15 @@ describe('the bake’s erosion: stream power, solved implicitly (Braun and Wille
     }
   })
 
+  it('wears a hard rock slower: a caprock stands higher than the same ground of soft rock', () => {
+    const soft = world(16), hard = world(16)
+    hard.L.hard = new Float64Array(hard.g.n).fill(0.25)
+    for (let s = 0; s < 40; s++) { step(soft.L, soft.U, params); step(hard.L, hard.U, params) }
+    let a = 0, b = 0
+    for (let k = 0; k < soft.g.n; k++) if (soft.L.h[k] > 0) { a += soft.L.h[k]; b += hard.L.h[k] }
+    expect(b).toBeGreaterThan(a * 1.5)
+  })
+
   it('holds a tile’s rim: fixed texels keep their height and take the drainage across the edge', () => {
     const { g, L, U } = world(16)
     L.fixed = new Uint8Array(g.n)

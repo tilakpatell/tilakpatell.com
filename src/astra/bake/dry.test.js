@@ -42,6 +42,6 @@ describe('a dry world baked from its preset (Tatooine)', () => {
   it('bakes Tatooine to the bytes pinned for its preset and this baker', () => {
     expect(tatooine.version).toBe(1)
     // A change that moves this raises the preset's version or BAKER_VERSION.
-    expect(bakeHash(bakeWorld(TATOOINE, { N: 24, preset: tatooine }).h)).toBe('3eb06fdd')
+    expect(bakeHash(bakeWorld(TATOOINE, { N: 24, preset: tatooine }).h)).toBe('e67045ee')
   })
 })

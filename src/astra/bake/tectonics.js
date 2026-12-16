@@ -80,6 +80,8 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean: worldOcean = 0.
   const dry = !!(preset && preset.sea && preset.sea.none)
   const ocean = dry ? preset.sea.basins : worldOcean
   const youngShare = preset && preset.plates && preset.plates.young != null ? preset.plates.young : 0.55
+  // plates.lift scales every belt's lift (an old, slow world lifts less).
+  const liftScale = preset && preset.plates && preset.plates.lift != null ? preset.plates.lift : 1
   const set = plateSet(seed, radiusKm, kind)
   const { count, site, spin } = set
   const key = (Math.imul(Math.floor(seed * 1000) | 0, 2654435761) ^ Math.floor(radiusKm)) | 0
@@ -208,6 +210,7 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean: worldOcean = 0.
       }
     }
     if (young) U[k] += LIFT * belt; else Uold[k] += LIFT * belt
+    U[k] *= liftScale; Uold[k] *= liftScale
     // A dry world's old sea basins: the same floor, shallower, and dry.
     if (dry && crust[k] === CRUST.ocean) {
       const [lo, hi] = preset.sea.floor, f = clamp((-h - 150) / 5000, 0, 1.6)

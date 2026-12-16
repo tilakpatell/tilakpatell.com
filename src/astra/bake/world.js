@@ -28,6 +28,7 @@ export const K = 5e-7
 export const FREEBOARD = 650
 export const REBOUND = 8e6
 export const ISOSTASY = 0.5
+export const CAPROCK = 0.25
 // A range can stand only so high before its own weight spreads it (the
 // crust's strength: Everest's 8.8 km is near the limit): lift fades from
 // COLLAPSE[0] to nothing at COLLAPSE[1], and a belt widens into a plateau.
@@ -84,6 +85,9 @@ function run(L, T, grid, from, to, steps, dt, k) {
   const { n, nbr, count } = grid
   const sea = T.dry ? -1e9 : 0
   if (T.dry) { L.fixed = new Uint8Array(n); for (let i = 0; i < n; i++) if (T.crust[i] === 0) L.fixed[i] = 1 }
+  // A tableland's caprock wears at CAPROCK of the rock round it: its top
+  // stays flat and its rim, the softer beds under it, retreats as a cliff.
+  if (T.plateau && T.plateau.includes(1)) { L.hard = new Float64Array(n).fill(1); for (let i = 0; i < n; i++) if (T.plateau[i]) L.hard[i] = CAPROCK }
   const U = new Float64Array(n), took = new Float64Array(n), spread = new Float64Array(n)
   for (let s = 0; s < steps; s++) {
     const t = from + (to - from) * s / steps
