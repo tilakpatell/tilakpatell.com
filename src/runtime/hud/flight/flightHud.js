@@ -14,7 +14,8 @@
 // altitude and the wanted strip as the universe map wrote them; and the
 // radar drawn on a tick's points.
 //
-//   createFlightHud({ distText, draw = drawRadar, clock }) → { place(root, frame), writes }
+//   createFlightHud({ distText, draw = drawRadar, clock, layer }) → { place(root, frame), writes }
+//     layer: the sight's layer in the scene (sightLayer.js: { place(frame), hide() }), or none: placed with the overlay
 //     root: the overlay's .universe-hud element, or null (nothing is written)
 //     distText(d): a distance in the map's unit, for the lock, the nav and the card
 //     draw(canvas, points, { range, dpr }): the radar's picture (radarDraw.js)
@@ -48,7 +49,7 @@ export const pokeHud = (root, now = clockNow()) => {
 // a target's side, said on its card
 const SIDE_WORD = { foe: 'Foe', friend: 'Friend', neutral: 'Neutral' };
 
-export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }) {
+export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, layer = null }) {
   let els = null;
   const kit = createFlightCluster();
   const presence = createPresence();
@@ -200,9 +201,15 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   const LOW = 48; // (px from the open area's foot: an arrow this low has its range above it)
   function place(r, f) {
     hud.writes = 0;
+    // (the sight's layer in the scene, sightLayer.js: the pick's corners there while the overlay shows, none without it)
+    if (layer) {
+      if (r) layer.place(f);
+      else layer.hide();
+    }
     if (!r) return;
     if (!els || els.root.el !== r || gone(els, f)) els = read(r);
     flag(els.root, 'data-static', f.static);
+    flag(els.root, 'data-layered', f.layered); // (the pick's corners are drawn in the scene: the sheet puts the overlay's away)
     const { reticle, lock, lead, nav } = f;
     const e = els;
     if (e.reticle) {

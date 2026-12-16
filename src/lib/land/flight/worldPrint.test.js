@@ -33,10 +33,20 @@ const PRINTS = {
     'u1:mw:8:0': { heights: '164848dc', map: '6cf98a71' },
     'u1:mw:0:3:0': { heights: '8b06514f', map: '17b5853c' },
   },
+  // (13: dunefields, lavafields and true-ground on; the two dry worlds' heights move, no map does; Node 22)
+  13: {
+    'u1:mw:0:2': { heights: 'f4d8d7dd', map: '33a3c2cd' },
+    'u1:mw:0:1': { heights: '1b966350', map: 'ddbc9993' },
+    'u1:mw:0:6': { heights: '780bd9fe', map: '8cc05cf6' },
+    'u1:mw:0:0': { heights: '5ddea053', map: '84cca5a2' },
+    'u1:mw:0:2:0': { heights: '6014a65a', map: 'b965525b' },
+    'u1:mw:8:0': { heights: '164848dc', map: '6cf98a71' },
+    'u1:mw:0:3:0': { heights: '8b06514f', map: '17b5853c' },
+  },
 };
 // The switches the prints were taken with: a switch that moves the ground changes them.
 const PRINTED_WITH = ['plates', 'relief', 'drainage', 'cache', 'cover', 'plants', 'air', 'clouds', 'sea-optics', 'sea-spectrum', 'stars', 'lava',
-  'variants', 'dunes', 'weather', 'landforms', 'exact-taps'];
+  'variants', 'dunes', 'weather', 'landforms', 'dunefields', 'lavafields', 'true-ground', 'exact-taps'];
 
 describe('worldPrint', () => {
   it('reads the same directions in every engine: unit vectors from + − × ÷ and √, six faces of n × n', () => {
