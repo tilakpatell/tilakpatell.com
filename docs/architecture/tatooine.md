@@ -11,6 +11,7 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
 - `scripts/tatooine/bake.mjs` — bakes the land: `node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>]`, about 1 minute. `--preview` writes each dune tile's hillshade as a PNG. It grows the two dune tiles, lays out the region with `bake/regions.js`, and writes three files to `public/tatooine/land/`:
   - `height.bin`: uint16 heights, n×n;
   - `classes.bin`: eight class shares a texel, m×m;
+  - `crests.bin`: two bytes a texel, n×n: the brinks (`bake/crests.js`);
   - `land.json`: the sizes, the height range, the class names and how the dunes were grown.
 
   The output is committed. A re-bake replaces about 17 MB, so re-bake when the land's shape changes and not for small edits.
@@ -37,6 +38,7 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
       - the reg to the south.
 
       `landAt(x, z)` gives the height and each class's share.
+    - `crests.js` finds the brinks: where ground gentler than 20° breaks a texel downhill onto ground steeper than 26°. Per texel, R is the brink's share and G the slip face's fall as a share of a turn. The bake writes it as `crests.bin`, and the world passes it to the light lane's `light.setCrests` for sand streaming off the dunes in a wind.
     - `seas.js` turns a regime into a tile of metres. It grows the sea on 24 m cells for 1,500 sweeps, lifts it onto 12 m cells, smooths it, and cuts the slip faces there. The cut runs along the regime's resultant, to the nearest of eight directions, so a diagonal face stands as one face, not as a stair of rows. The tallest dunes are 98 m (barchans) and 114 m (linear).
     - `sculpt.js` smooths the slabs into a surface and cuts the slip faces: walking downwind past a crest, the lee falls at 32° to the floor between dunes, and the windward back is left as it grew. The tests hold the lee at 30–32° and the back under 8°.
   - `field.js` (tested): the height field. It covers 24,576 m square at 2,049² samples, read by a Catmull-Rom bicubic with its gradient, and past its edge it eases to its rim's height over 600 m, so beyond the region lies a flat plain to the skyline.

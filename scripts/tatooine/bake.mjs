@@ -5,6 +5,7 @@
 //
 //   public/tatooine/land/height.bin   n×n heights, uint16 little-endian, h = lo + v/65535·(hi−lo)
 //   public/tatooine/land/classes.bin  m×m texels, 8 bytes each: the share of each class, 0..255
+//   public/tatooine/land/crests.bin  n×n texels, 2 bytes each: the brink's share, and the slip face's fall as a share of a turn
 //   public/tatooine/land/land.json    n, m, size, lo, hi, the classes' names, the seed, how it was grown
 //
 //   node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>]
@@ -16,6 +17,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { REGIMES } from '../../src/tatooine/land/bake/dunes.js'
 import { seaTile } from '../../src/tatooine/land/bake/seas.js'
+import { crestMask } from '../../src/tatooine/land/bake/crests.js'
 import { CLASSES, landAt } from '../../src/tatooine/land/bake/regions.js'
 import { REGION, TATOOINE_SEED } from '../../src/tatooine/land/ground.js'
 
@@ -104,6 +106,8 @@ hi = Math.ceil(hi + 1)
 const h16 = new Uint16Array(N * N)
 for (let k = 0; k < N * N; k++) h16[k] = Math.round(((heights[k] - lo) / (hi - lo)) * 65535)
 writeFileSync(join(out, 'height.bin'), Buffer.from(h16.buffer))
+
+writeFileSync(join(out, 'crests.bin'), Buffer.from(crestMask(heights, N, REGION / (N - 1)).buffer))
 
 const classes = new Uint8Array(M * M * 8)
 for (let j = 0; j < M; j++) {
