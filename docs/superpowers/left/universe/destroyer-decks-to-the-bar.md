@@ -1,6 +1,6 @@
 # The Destroyer’s decks to the owner’s bar
 
-2026-12-15, `src/runtime/imperial/` (the map’s entry: `docs/architecture/runtime.md`; the criteria and numbers: `docs/superpowers/evidence/destroyer-decks-alive/README.md`). The bridge is on the shared deck modules. Left, in order (the rooms are the owner’s own: their shapes, colours and designs stay as made, and the work goes round them):
+2026-12-15, `src/runtime/imperial/` (the map’s entry: `docs/architecture/destroyer-tour.md`; the criteria and numbers: `docs/superpowers/evidence/destroyer-decks-alive/README.md`). The bridge is on the shared deck modules. Left, in order (the rooms are the owner’s own: their shapes, colours and designs stay as made, and the work goes round them):
 
 - For the owner to say: which screens, if any, may print the ship’s live state (`deckDisplays.js` is ready and on none), and whether the corridor’s walls may leave his hand-written lit shader for a lit material (#2747 is held on that).
 
