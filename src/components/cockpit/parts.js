@@ -4,6 +4,12 @@
 //
 //   partUrl(name, level) → the cut for a quality level: `hq` at high and ultra, the full file at mid, `lo` at low
 //   loadPart(name, level) → Promise<Object3D>: a copy of the part, its meshes casting and taking shadows
+//   scanUrls(name, level, root) → { color, normal, arm }: a scanned set's maps under public/<root>/<name>/ (root
+//     `hq/tex`, the site's sets, unless said), the 512 px cut at mid and low   (pure)
+//   scanned(material, name, { level, repeat, root }) → Promise<material>: the set's maps put on a built material as they
+//     load (colour over its own as a tint, the normal, and the ARM map as occlusion, roughness and metalness), each
+//     repeated `repeat` times over the material's UVs
+import * as THREE from 'three';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 
 const CUT = { ultra: 'hq', high: 'hq', mid: '', low: 'lo' };
@@ -17,4 +23,26 @@ export async function loadPart(name, level) {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   return root;
+}
+
+const FULL = { ultra: true, high: true };
+export const scanUrls = (name, level = 'high', root = 'hq/tex') => {
+  const base = `${import.meta.env?.BASE_URL ?? '/'}${root}/${name}/`.replace(/\/\/+/g, '/');
+  const cut = FULL[level] ? '' : '-512';
+  return { color: `${base}color${cut}.webp`, normal: `${base}normal${cut}.jpg`, arm: `${base}arm${cut}.jpg` };
+};
+
+export async function scanned(material, name, { level = 'high', repeat = 1, root } = {}) {
+  const urls = scanUrls(name, level, root);
+  const loader = new THREE.TextureLoader();
+  const [color, normal, arm] = await Promise.all([urls.color, urls.normal, urls.arm].map((u) => loader.loadAsync(u)));
+  for (const t of [color, normal, arm]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+    t.anisotropy = 8;
+  }
+  color.colorSpace = THREE.SRGBColorSpace;
+  Object.assign(material, { map: color, normalMap: normal, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1 });
+  material.needsUpdate = true;
+  return material;
 }
