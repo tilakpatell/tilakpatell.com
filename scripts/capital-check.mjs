@@ -52,7 +52,7 @@ const fails = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 
 const open = (query) => page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&${query}`, { waitUntil: 'domcontentloaded' });
-const ready = () => page.waitForFunction(() => document.querySelector('.imperial-views button') && !document.querySelector('.imperial-status'), null, { timeout: 300000, polling: 250 }).then(() => true, () => false);
+const ready = () => page.waitForFunction(() => (document.querySelector('.imperial-tour[data-ready="true"]') || document.querySelector('.imperial-views button')) && !document.querySelector('.imperial-status'), null, { timeout: 300000, polling: 250 }).then(() => true, () => false);
 const room = (id) => page.waitForFunction((want) => window.__imperialTour?.room?.()?.id === want && !document.querySelector('.imperial-status'), id, { timeout: 300000, polling: 250 }).then(() => true, () => false);
 const state = () =>
   page.evaluate(() => {
