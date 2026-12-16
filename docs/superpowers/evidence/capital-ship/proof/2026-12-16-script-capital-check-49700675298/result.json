@@ -1,0 +1,107 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T07:35:48.168Z",
+ "minutes": 1.4,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49700675298",
+ "commit": "875312f30304ea7fb3e540c016a786ef52b84c87",
+ "plan": {
+  "ref": "claude/capital-own-turrets",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "capital-ship",
+  "pr": true,
+  "script": {
+   "name": "capital-check",
+   "file": "scripts/capital-check.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [
+    "--quality",
+    "ultra",
+    "--size",
+    "3840x2160",
+    "--steps",
+    "angles"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 3015
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\capital-check.mjs"
+  }
+ ],
+ "exit": 1,
+ "pictures": [
+  {
+   "file": "outside-down-the-deck-from-over-the-stern-ultra-new.jpg",
+   "bytes": 63642,
+   "blank": false
+  },
+  {
+   "file": "outside-the-drives-from-astern-ultra-new.jpg",
+   "bytes": 36564,
+   "blank": false
+  },
+  {
+   "file": "outside-the-keel-and-the-bay-from-below-ultra-new.jpg",
+   "bytes": 32548,
+   "blank": false
+  },
+  {
+   "file": "outside-the-starboard-batteries-from-abeam-ultra-new.jpg",
+   "bytes": 180840,
+   "blank": false
+  },
+  {
+   "file": "outside-the-tower-and-its-deck-close-ultra-new.jpg",
+   "bytes": 142556,
+   "blank": false
+  },
+  {
+   "file": "outside-the-whole-ship-from-the-starboard-bow-ultra-new.jpg",
+   "bytes": 43972,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 3015,
+  "vramFreeStartMb": 29592,
+  "vramPeakMb": 15550,
+  "hostFreeMinMb": 95832,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 15577,
+  "adapterSharedPeakMb": 4848,
+  "browserDedicatedPeakMb": 5132,
+  "browserSharedPeakMb": 1839,
+  "vramAddedMb": 12535,
+  "hostUsedMb": 98273
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": false,
+ "why": [
+  "the script exited 1"
+ ]
+}

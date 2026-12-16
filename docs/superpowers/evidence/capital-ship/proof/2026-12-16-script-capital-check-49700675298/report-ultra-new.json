@@ -1,0 +1,50 @@
+{
+  "quality": "ultra",
+  "tag": "new",
+  "rows": [
+    {
+      "room": "outside",
+      "view": "the whole ship from the starboard bow",
+      "quality": "ultra",
+      "tag": "new",
+      "shot": "outside-the-whole-ship-from-the-starboard-bow-ultra-new.jpg"
+    },
+    {
+      "room": "outside",
+      "view": "the starboard batteries from abeam",
+      "quality": "ultra",
+      "tag": "new",
+      "shot": "outside-the-starboard-batteries-from-abeam-ultra-new.jpg"
+    },
+    {
+      "room": "outside",
+      "view": "the tower and its deck close",
+      "quality": "ultra",
+      "tag": "new",
+      "shot": "outside-the-tower-and-its-deck-close-ultra-new.jpg"
+    },
+    {
+      "room": "outside",
+      "view": "down the deck from over the stern",
+      "quality": "ultra",
+      "tag": "new",
+      "shot": "outside-down-the-deck-from-over-the-stern-ultra-new.jpg"
+    },
+    {
+      "room": "outside",
+      "view": "the keel and the bay from below",
+      "quality": "ultra",
+      "tag": "new",
+      "shot": "outside-the-keel-and-the-bay-from-below-ultra-new.jpg"
+    },
+    {
+      "room": "outside",
+      "view": "the drives from astern",
+      "quality": "ultra",
+      "tag": "new",
+      "shot": "outside-the-drives-from-astern-ultra-new.jpg"
+    }
+  ],
+  "fails": [],
+  "errors": []
+}
