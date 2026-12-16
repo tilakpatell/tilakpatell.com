@@ -11,7 +11,7 @@ Looked at one by one, against the owner’s “photorealistic … not like a 50 
 3. **The TIEs read as wire frames.** Their panels are tan lines round black, at every distance (`combat-ultra-06-seat-fight.webp`, top left): the panel faces take no light.
 4. **The HUD does not grow with the screen.** At 3,840 wide the flight panel, the reticle, the lock’s corners and its name are a few millimetres across; the lock’s label is unreadable.
 5. **Nothing tells a hit from a miss on the enemy**, and the ship that is shot (shields 100 to 6 in four pictures) shows no damage but the sparks.
-6. **The seat’s pictures are the chase view**: the script’s V did not reach the map on that run, and the ship sat still (its W did not either), which is why it was shot down in nine seconds. Both are the script’s faults and are mended (it now holds the throttle and the trigger through the map’s own state, and says the speed and the view with each picture).
+6. **The seat’s pictures are the chase view**: the script’s V did not reach the map on that run, and the ship sat still (its W did not either), which is why it was shot down in nine seconds. It was down by the seventh picture, so the last five of each level are of empty space. All three are the script’s faults and are mended (it also holds the shields over a sliver, so the ship is in every picture): it now holds the throttle and the trigger through the map’s own state, and says the speed and the view with each picture.
 
 ## The frame times, and why they are not evidence yet
 

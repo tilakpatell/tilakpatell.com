@@ -89,6 +89,9 @@ for (const level of LEVELS) {
           // (and under way whatever holds the throttle after a pose: a fight is not flown standing still)
           const d = window.__universeDebug;
           if (d.state.ship && d.state.ship.speed < 2) d.state.ship = { ...d.state.ship, speed: 2.6 };
+          // (and never shot down mid-run: on the desktop's first run the ship went at the sixth picture and five of
+          // the eleven were of empty space; the shields are held over a sliver, low enough that hits reach the systems)
+          if (d.state.shield < 8) d.state.shield = 8;
         }
         if (!window.__combatShotsDone) requestAnimationFrame(hold);
       };
