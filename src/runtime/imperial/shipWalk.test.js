@@ -10,6 +10,8 @@ describe('the Destroyer walked as one ship', () => {
     expect(hull).toEqual([1.2 + ROOMS.bridge.at[0], 1.62 + ROOMS.bridge.at[1], -3 + ROOMS.bridge.at[2]]);
     expect(toRoom('bridge', hull).map((v) => Math.round(v * 1e6) / 1e6)).toEqual(p);
     expect(toHull('training', p)).toBe(null);
+    // flight control is built in the hangar's frame: its deck is the plan's own height for the room
+    expect(toHull('control', [0, 9.4, 34.05])).toEqual([...ROOMS.control.at]);
   });
 
   it.each(JOINS)('$id: two placed rooms meet at one doorway, on one deck, a door’s depth apart', (join) => {
