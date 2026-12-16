@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KINDS, inArc } from '../../../lib/capital/batteries';
 import { release } from '../../../lib/capital/flown';
 import * as orders from '../../../lib/capital/orders';
-import { addFoe, createBattle, RANGE, spawnBolt, stepBattle } from './battle';
+import { addFoe, createBattle, GUN_HEALTH, gunAt, gunWorks, RANGE, spawnBolt, stepBattle } from './battle';
+import { createFight } from './fight';
 import { lineFrom } from './foeLine';
 import { boltFrom, fireByHand, layIn, leadOn, shipFire, SLICE } from './gunnery';
 import { createWatch } from './watch';
@@ -226,5 +227,90 @@ describe('who the ship fights', () => {
     centre = [9000, 0, 0];
     stepBattle(battle, 0.1);
     expect(Math.hypot(f.at[0] - 9000, f.at[2])).toBeCloseTo(f.orbit.r, 6);
+  });
+});
+
+describe('a ship taken apart by its guns', () => {
+  const guns = [[-0.06, 0, 0.03], [0.06, 0, 0.03], [-0.07, 0, 0.24], [0.07, 0, 0.24]];
+  function engaged() {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm({ ships: [{ kind: 'venator', metres: 1137, guns, fire: 'republic' }], fighters: [] }, { squadron: 0, range: 3000 });
+    const foe = fight.battle.foes[0];
+    foe.hull = foe.hullMax = 1e6;
+    foe.shields = 0;
+    w.spawn('command');
+    fight.nextTarget();
+    return { w, fight, foe };
+  }
+
+  it('takes the target’s guns one after another from the command station, then the whole ship again', () => {
+    const { w, fight } = engaged();
+    expect(fight.nextPart()).toMatchObject({ ok: true, part: 0, of: 4 });
+    expect(w.ship().targetPart).toBe('gun:0');
+    expect(fight.nextPart().part).toBe(1);
+    fight.nextPart();
+    fight.nextPart();
+    expect(fight.nextPart()).toMatchObject({ ok: true, part: null });
+    expect(w.ship().targetPart).toBeNull();
+    w.stand('gunnery');
+    expect(fight.nextPart()).toMatchObject({ ok: false, why: 'station' });
+  });
+
+  it('lays the batteries on that gun, and the bolts strike it and nothing else of the ship', () => {
+    const { w, fight, foe } = engaged();
+    fight.nextPart();
+    const hull = foe.hull;
+    const seen = [];
+    for (let t = 0; t < 40 && gunWorks(foe, 0); t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+      seen.push(...fight.drain().filter((e) => e.type === 'part'));
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((e) => e.part === 0)).toBe(true);
+    // each landed at the gun's own mount, not on the ship's sphere
+    const mount = gunAt(foe, 0);
+    expect(Math.hypot(...seen[0].at.map((v, i) => v - mount[i]))).toBeLessThan(40);
+    expect(foe.gunHealth[0]).toBe(0);
+    expect(seen.at(-1).out).toBe(true);
+    expect(foe.gunHealth.slice(1)).toEqual([GUN_HEALTH, GUN_HEALTH, GUN_HEALTH]);
+    expect(foe.hull).toBe(hull);
+  });
+
+  it('a gun knocked out fires no more, and a ship with none left is silent', () => {
+    const { w, fight, foe } = engaged();
+    foe.gunHealth = [0, 0, 0, GUN_HEALTH];
+    const from = new Set();
+    for (let i = 0; i < 6; i++) {
+      foe.next = 0;
+      fight.step(0.01);
+      const b = fight.battle.bolts.filter((x) => x.by === foe.id).at(-1);
+      from.add(b.at.map((v) => Math.round(v)).join());
+    }
+    // every shot from the one gun left (the ship drifts a little between them)
+    const last = gunAt(foe, 3);
+    for (const b of fight.battle.bolts.filter((x) => x.by === foe.id)) expect(Math.abs(b.at[0] - last[0])).toBeLessThan(400);
+    foe.gunHealth = [0, 0, 0, 0];
+    fight.battle.bolts.length = 0;
+    for (let t = 0; t < 30; t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+    }
+    expect(fight.battle.bolts.filter((x) => x.by === foe.id)).toEqual([]);
+    expect(fight.nextPart()).toMatchObject({ ok: false, why: 'parts' });
+    expect(from.size).toBeGreaterThan(0);
+  });
+
+  it('a ship’s shields take a hit on its gun first', () => {
+    const { w, fight, foe } = engaged();
+    foe.shields = foe.shieldsMax = 200;
+    fight.nextPart();
+    for (let t = 0; t < 8; t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+    }
+    expect(foe.shields).toBeLessThan(200);
+    expect(foe.gunHealth[0]).toBe(GUN_HEALTH);
   });
 });

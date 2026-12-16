@@ -157,7 +157,8 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
       // (the lead is the sensors' work: past what they still see, or blind, the gunner has their eye alone)
       const seen = foe && Math.hypot(foe.at[0] - from[0], foe.at[1] - from[1], foe.at[2] - from[2]) <= sensorReach(ship);
       const aim = seen ? leadOn(watch, b, foe, fight.mounts) : null;
-      mark.visible = Boolean(aim);
+      // (the mark is the gunner's own: a picture taken from outside the ship has none)
+      mark.visible = Boolean(aim) && !out.look;
       if (aim) {
         mark.position.fromArray(aim.at);
         mark.scale.setScalar(Math.hypot(aim.at[0] - from[0], aim.at[1] - from[1], aim.at[2] - from[2]) * 0.012);

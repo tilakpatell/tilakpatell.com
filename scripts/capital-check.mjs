@@ -20,7 +20,8 @@ const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
 const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,angles,touch').split(',');
-const out = resolve(HERE, String(args.out ?? 'lab/capital'));
+// (on the owner's desktop the proof runner says where pictures go, OUT: what is written anywhere else is not collected)
+const out = resolve(HERE, String(process.env.OUT ?? args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
 const tag = String(args.tag ?? 'new');
 const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
