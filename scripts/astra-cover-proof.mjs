@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
-import { ELEVATIONS } from '../src/astra/elevate.js';
+import { ELEVATE } from '../src/lib/space/astraSwitches.js';
 import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/photoreal.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -190,9 +190,9 @@ export const SUBJECTS = {
   // a planet as it is flown, height by height: what the site drew before the ground's own switches went on
   // against the same with relief, dunes and cover. An ice world (Kora) and a temperate one.
   // every switch on (the owner, 2026-12-16: "nothing should be switched off"): the visitors' list before it against
-  // elevate.js's every name, a world of each kind, from orbit, from 10 km and near the ground, Ultra and Low each
+  // the site's list (src/lib/space/astraSwitches.js), a world of each kind, from orbit, from 10 km and near the ground, Ultra and Low each
   ...Object.fromEntries([['dry', 'u1:mw:0:1', [150, -30], ERG], ['ice', 'u1:mw:0:6', [40, 20], [-120, -35]], ['rock', 'u1:mw:8:0', [20, 30], [-120, -35]], ['lava', 'u1:mw:0:0', [150, -30], [-60, 10]], ['wet', PELARA, ALPINE, FOREST]].map(([kind, at, site, second]) => [`every-switch-${kind}`, {
-    at, old: VISITORS_BEFORE, new: [...ELEVATIONS], low: 'from-100m', lows: ['from-orbit', 'from-10km', 'from-100m'],
+    at, old: VISITORS_BEFORE, new: [...ELEVATE], low: 'from-100m', lows: ['from-orbit', 'from-10km', 'from-100m'],
     shots: { 'from-orbit': { site, orbit: 1.6 }, 'from-10km': { site, km: 10, look: -0.35 }, 'from-100m': { site, km: 0.1, look: -0.2 }, standing: foot(site), 'second-place-from-10km': { site: second, km: 10, look: -0.35 } },
   }])),
   'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent([40, 20], [-120, -35]) },

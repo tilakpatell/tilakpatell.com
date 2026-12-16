@@ -146,9 +146,9 @@ describe('planetSpecOf', () => {
 // seated on gentle ground of the new field, and e:1,0:2:1's wreck moves a few metres. No field of the fifty moved.)
 // (10: a generated planet turned to its star charted round its lit face: e:1,0:0:1 and e:1,0:0:2, and their aliases, move
 // their spot and places. No field of the fifty moved.)
-// (12: every one of Astra's switches on: plates, landforms, drainage and streams move the generated worlds' ground,
+// (12: Astra's switches on: plates, landforms and drainage move the generated worlds' ground,
 // and their places are seated again on it. 11 is held for #2988. No field of the fifty moved.)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: '73a17477' };
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
