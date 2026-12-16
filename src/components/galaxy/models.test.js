@@ -534,11 +534,13 @@ describe('the galaxy’s models', () => {
 
     it('are what only an ultra device loads (a quarter of a gigabyte of graphics memory), turned as the lighter cut is', () => {
       const m = withHq(base, 'ultra');
-      expect(m.deathstar).toEqual({ url: HD_MAPS.deathstar, nose: 0 });
+      // (the first one's 4096 cut with its baked metal-rough map: PBR, below)
+      expect(m.deathstar).toEqual({ url: PBR.deathstar.ultra, nose: 0, asMade: true, ownMaps: true });
+      expect(PBR.deathstar.ultra).toBe(HD_MAPS.deathstar.replace('.glb', '.pbr.glb'));
       expect(m.deathstar2).toEqual({ url: HD_MAPS.deathstar2, nose: 0 });
       for (const detail of ['high', 'mid', 'low']) {
         const n = withHq(base, detail);
-        expect(n.deathstar, detail).toEqual(base.deathstar);
+        if (detail !== 'high') expect(n.deathstar, detail).toEqual(base.deathstar);
         expect(n.deathstar2, detail).toEqual(base.deathstar2);
       }
     });
@@ -579,7 +581,15 @@ describe('the galaxy’s models', () => {
     });
 
     it('names only files the site serves', () => {
-      for (const url of Object.values(saved)) expect(existsSync(at(url)), url).toBe(true);
+      for (const url of Object.values(saved).flatMap((u) => (typeof u === 'string' ? [u] : Object.values(u)))) expect(existsSync(at(url)), url).toBe(true);
+    });
+
+    it('draws each level its own file where a row names one a level', () => {
+      PBR.deathstar = { high: '/h.glb', ultra: '/u.glb' };
+      expect(withHq(base, 'high').deathstar.url).toBe('/h.glb');
+      expect(withHq(base, 'ultra').deathstar.url).toBe('/u.glb');
+      PBR.deathstar = { ultra: '/u.glb' };
+      expect(withHq(base, 'high').deathstar).toEqual(base.deathstar);
     });
   });
 

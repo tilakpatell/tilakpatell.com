@@ -280,17 +280,24 @@ export const HD_MAPS = {
   deathstar: '/models/universe/death-star.hq.glb',
   deathstar2: '/models/galaxy/deathstar2.hq.glb',
 };
-// The owner's finest cuts (2026-12-15): each the same mesh and UVs as the
-// file it stands over, with its full colour, normal and metal-rough maps,
-// drawn on High and Ultra, where it takes the place of any cut above; Mid and
-// Low keep the existing file and its plates. The maps are the truth: such a
-// row is `asMade` and `ownMaps` (finishShip binds it no plate sidecar).
-export const PBR = {};
+// The SHORT ships' finest cuts (2026-12-15, scripts/ship-maps-bake.mjs):
+// each ship's own file, its mesh, UVs and colour maps byte for byte, with a
+// normal and a metal-rough map made from its colour wherever it had none,
+// drawn on High and Ultra (over any cut above); Mid and Low keep the old
+// file and its plates. A row is a file for both levels, or one a level. Such
+// a row is `asMade` and `ownMaps`: its maps are the truth, and the plates
+// dress only its bare hull, and lay their detail over a colour map under
+// 1,024 (hullPlates.js's bindPlates, `own`).
+export const PBR = {
+  freighter: '/models/galaxy/freighter.pbr.glb',
+  acclamator: '/models/galaxy/acclamator.pbr.glb',
+  deathstar: { high: '/models/universe/death-star.pbr.glb', ultra: '/models/universe/death-star.hq.pbr.glb' },
+};
 const HQ_DETAILS = new Set(['high', 'ultra']);
 // (a table of kind → url laid over the models that have the kind, the same nose)
 const over = (models, table) => Object.fromEntries(Object.entries(table).filter(([k]) => models[k]).map(([k, url]) => [k, { ...models[k], url }]));
 // (over the row it stands on, so its nose and far copy hold; no `max` above it)
-const finest = (models) => ({ ...models, ...Object.fromEntries(Object.entries(PBR).filter(([k]) => models[k]).map(([k, url]) => [k, { ...models[k], max: undefined, url, asMade: true, ownMaps: true }])) });
+const finest = (models, detail) => ({ ...models, ...Object.fromEntries(Object.entries(PBR).filter(([k, url]) => models[k] && (typeof url === 'string' || url[detail])).map(([k, url]) => [k, { ...models[k], max: undefined, url: typeof url === 'string' ? url : url[detail], asMade: true, ownMaps: true }])) });
 export const withHq = (models, detail) =>
   HQ_DETAILS.has(detail)
     ? finest({
@@ -302,7 +309,7 @@ export const withHq = (models, detail) =>
         ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
         ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
-      })
+      }, detail)
     : LIGHT_DETAILS.has(detail)
       ? { ...models, ...over(models, LIGHT_CUTS) }
       : models;
