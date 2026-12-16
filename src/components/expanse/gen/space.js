@@ -1,9 +1,8 @@
-// One sector of the one space: today's middle layer exactly as it was (legacy
-// first), then systems appended in 3D, the lattice of small things, and a
-// resolver for any generated id. makeSector stays as it is; this composes it.
-// Pure (no React, DOM or three.js), so it runs in Node.
+// One sector of the Expanse. The middle layer starts with makeSector's
+// systems. The rest fill the cube, alongside the lattice of small things.
+// Both layers use the same Astra systems and run in a worker or in Node.
 //
-// fullSector(universe, sx, sy, sz, { things = true, lattice = things, extras = SECTOR_EXTRAS, arrivals, clearings } = {}) → {
+// fullSector(universe, sx, sy, sz, { things = true, lattice = things, extras = SECTOR_EXTRAS, arrivals, clearings, starsOnly = false } = {}) → {
 //   id: sectorKey, sx, sy, sz, seed, origin: [x, y, z],
 //   systems (legacy first on sy 0, then appended, then named families with reserved numbers),
 //   wonders (today's on the middle layer, [] elsewhere),
@@ -11,6 +10,7 @@
 //   things (a ThingSet, empty when things is false), extras ({ [list]: rows }),
 //   beacons (today's on the middle layer, the same rule at the sector's height elsewhere),
 //   legacy: { systems, wonders } (where the appended part begins) }
+//   starsOnly returns after placing the generated stars. Used for distant specks.
 //   things: false makes neither the lattice nor any list; lattice: false (things true) makes the
 //   lists alone; extras is for tests. What appended systems keep out of holds whatever they are,
 //   so a system's id never depends on them. arrivals (for tests) is the arrival's gargantuan
@@ -48,6 +48,7 @@
 //   sector's lattice and stations, a worker's moons before withMoons) is null, not a throw
 
 import { parseSpaceId, sectorCentre, sectorKey } from '../../../lib/space/address.js';
+import { heldBody } from '../../../lib/space/oldIds.js';
 import { systemAtNumber } from '../../../lib/space/families';
 import { appendFamilies } from './families';
 import { CUBE_HALF } from './cube';
@@ -127,7 +128,8 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
   const attempts = home ? int(rng, 100, 150) : int(rng, 200, 300);
   const d = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz));
   // (the factions are a stream of their own, and a star needs none of them)
-  const base = light && !outs.length ? { id, d } : { id, d, band: factionBand(d), local: localFactions(rngOf(seed), id, d) };
+  const pocket = seed !== sectorSeedOf(UNIVERSE, sx, sy, sz);
+  const base = light && !outs.length ? { id, d } : { id, d, pocket, band: factionBand(d), local: localFactions(rngOf(seed), id, d) };
   const grid = gridOf();
   for (const s of sector.systems) grid.add(s.at);
   const fixed = [...sector.wonders.map((w) => w.at), ...Object.values(sector.beacons).map((b) => b.at)];
@@ -158,7 +160,7 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
     }
     if (!at) continue;
     grid.add(at);
-    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(sSeed, d) } : built(sSeed, ctx, at));
+    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(`${id}:${i}`) } : built(sSeed, ctx, at));
   }
 }
 
@@ -169,8 +171,7 @@ export function leadSystems(universe, sx, sy, sz, most = LEAD, { whole = false }
   const id = sectorKey(sx, sy, sz);
   if (sy === 0) {
     if (whole) return legacyLead(universe, sx, sz, most, { whole });
-    const d = Math.max(Math.abs(sx), Math.abs(sz));
-    return legacyLead(universe, sx, sz, most).map(({ i, at, seed }) => ({ id: `${id}:${i}`, i, at, star: starOf(seed, d) }));
+    return legacyLead(universe, sx, sz, most).map(({ i, at }) => ({ id: `${id}:${i}`, i, at, star: starOf(`${id}:${i}`) }));
   }
   const seed = sectorSeedOf(universe, sx, sy, sz);
   const sector = { id, sx, sy, sz, seed, origin: sectorCentre(sx, sy, sz), systems: [], wonders: [], beacons: beaconsOf(sx, sz, seed, sy) };
@@ -189,7 +190,7 @@ export function leadSystem(universe, id) {
   return leadSystems(universe, p.sx, p.sy, p.sz, p.system + 1, { whole: true })[p.system] ?? null;
 }
 
-export function fullSector(universe, sx, sy, sz, { things = true, lattice = things, extras = SECTOR_EXTRAS, arrivals = null, clearings = null } = {}) {
+export function fullSector(universe, sx, sy, sz, { things = true, lattice = things, extras = SECTOR_EXTRAS, arrivals = null, clearings = null, starsOnly = false } = {}) {
   const id = sectorKey(sx, sy, sz);
   const seed = sectorSeedOf(universe, sx, sy, sz);
   const origin = sectorCentre(sx, sy, sz);
@@ -216,7 +217,8 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
   const clear = clearings ?? (shared ? arrivalClearings() : []);
   const big = g ? [g, ...came] : [...came];
   const walls = [...big.map((b) => ({ id: 'gargantuan', at: b.at, r: b.size + GARGANTUAN.systems })), ...clear.map(({ id, at, r, bare = r }) => ({ id, at, r: bare }))];
-  appendSystems(sector, walls.length ? [...outs, ...walls] : outs);
+  appendSystems(sector, walls.length ? [...outs, ...walls] : outs, { light: starsOnly });
+  if (starsOnly) return sector;
   sector.stations = stationsOf(sector);
   if (things) {
     const d = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz));
@@ -293,6 +295,10 @@ export function placeIn(sector, p) {
   const system = systemAtNumber(sector, p.system);
   if (!system) return null;
   if (p.planet === undefined) return { kind: 'system', row: system, sector };
+  if (system.address) {
+    const body = heldBody(system.planets, p.planet, p.moon, (o) => o.moonList);
+    return body ? { ...body, sector } : null;
+  }
   const planet = system.planets?.[p.planet];
   if (!planet) return null;
   if (p.moon === undefined) return { kind: 'planet', row: planet, sector };

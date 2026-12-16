@@ -10,8 +10,8 @@ vi.mock('./portalSpillModelLoad', () => ({
 }));
 
 const { createPortalSpill } = await import('./portalSpill');
-const { COUCH_METRES, MODEL_THINGS } = await import('./portalSpillModels');
-const { SPILL } = await import('./portalSpillPlan');
+const { MODEL_THINGS } = await import('./portalSpillModels');
+const { METRE } = await import('./foot');
 
 const AT = [-3000, 40, 900];
 const R = 55;
@@ -35,10 +35,9 @@ describe('the rift throws its nine models', () => {
     expect(shown.length).toBeGreaterThan(0);
     const one = shown.find((h) => h.children[0]?.name === 'model:crystal');
     expect(one).toBeTruthy();
-    // (fully grown, a palm's size beside a couch of the average size the built ones are thrown at)
-    const couch = ((SPILL.thing.size[0] + SPILL.thing.size[1]) / 2) * R;
-    expect(one.scale.x).toBeLessThanOrEqual((couch * MODEL_THINGS.crystal.metres * 1.31) / COUCH_METRES);
-    expect(one.scale.x).toBeGreaterThan((couch * MODEL_THINGS.crystal.metres * 0.5) / COUCH_METRES);
+    // (grown, its real size: the pop at most 1.3 times it)
+    expect(one.scale.x).toBeLessThanOrEqual(MODEL_THINGS.crystal.metres * METRE * 1.31);
+    expect(one.scale.x).toBeGreaterThan(MODEL_THINGS.crystal.metres * METRE * 0.5);
     spill.dispose();
   });
 });

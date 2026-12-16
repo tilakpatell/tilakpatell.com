@@ -8,6 +8,7 @@ describe('the Star Destroyer tour', () => {
     expect(entryView('cockpit')).toEqual({ room: 'cockpit' });
     expect(entryView('constructor')).toEqual({ room: 'bridge' });
     expect(entryView(null)).toEqual({ room: 'bridge' });
+    expect(entryView('sortie')).toEqual({ room: 'sortie' });
   });
   it('connects the ends of the passage to the aft doors', () => {
     expect(destination('bridge', 0, 7, Math.PI)).toBe('corridor');

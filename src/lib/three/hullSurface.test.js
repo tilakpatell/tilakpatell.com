@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
+import { ASTRA } from './filmTone';
+import { LEVEL, paintGain } from './hullLevel';
+import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, setHullLight, scar, surfaceShader, turretAt } from './hullSurface';
 
 const FILE_MEAN = 0.5 * 0.9 * 0.58; // the paint map, the factor, the vertex colours
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
@@ -18,18 +20,38 @@ function hull() {
   return { root, mats };
 }
 
-describe('the paint is the file’s', () => {
-  it('has no gain, no ceiling and no lean of its own: every term is a multiplier round one', () => {
+describe('the paint’s level follows the scene, its hue is the file’s', () => {
+  it('levels by a live gain, his paint as it is till a scene hands its light in, and leans no field warm or cool', () => {
     for (const k of ['gain', 'knee', 'ceiling', 'hue']) expect(SURFACE[k], k).toBeUndefined();
     const fs = surfaceShader(physical()).fragmentShader;
-    expect(fs).not.toContain('hsPaint');
+    expect(fs).toContain('uniform float uHsGain;');
+    expect(fs).toContain('if ( uHsGain <= 1.0 ) return a;');
+    expect(fs).toContain(`return max( a, ${LEVEL.knee} + `);
+    expect(fs).toContain('hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG );');
     expect(fs).not.toContain('hsLean');
-    expect(fs).toContain('hsC *= hsTone * ( 1.0 - hsG );');
-    // the mean of a field's tone over its hash is one: the layer moves no hull's mean grey but by its grime
+    // the mean of a field's tone over its hash is one
     let sum = 0;
     for (let i = 0; i <= 100; i++) sum += fieldTone(i / 100);
     expect(sum / 101).toBeCloseTo(1, 12);
     expect(FILE_MEAN).toBeCloseTo(0.26, 2);
+  });
+  it('takes the scene’s white when it is taught, and a new one as the scene’s exposure moves', () => {
+    const { root, mats } = hull();
+    plateHull(root);
+    const u = mats['Painted alloy'].userData.hullSurface;
+    expect(u.uHsGain.value).toBe(1);
+    expect(setHullLight(root, ASTRA.exposure)).toBeCloseTo(paintGain(ASTRA.exposure), 12);
+    expect(u.uHsGain.value).toBeCloseTo(1.9516, 3);
+    expect(mats['Drive casings'].userData.hullSurface.uHsGain).toBe(u.uHsGain); // (one number a hull)
+    setHullLight(root, 1.2);
+    expect(u.uHsGain.value).toBeCloseTo(paintGain(1.2), 12);
+    setHullLight(root, 10);
+    expect(u.uHsGain.value).toBe(1);
+    const other = hull();
+    plateHull(other.root, { white: ASTRA.exposure });
+    expect(other.mats['Painted alloy'].userData.hullSurface.uHsGain.value).toBeCloseTo(1.9516, 3);
+    expect(u.uHsGain.value).toBe(1); // (another hull's light is its own)
+    expect(setHullLight(new THREE.Group(), 0.84)).toBe(1);
   });
   it('keeps a field within a tenth of its neighbours’ mean', () => {
     expect(fieldTone(0)).toBeCloseTo(0.9, 12);

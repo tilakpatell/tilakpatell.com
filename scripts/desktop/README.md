@@ -333,6 +333,21 @@ node scripts/desktop/ask.mjs qwen ship-lint \
 gh workflow run qwen.yml -f name=… -f task=… -f files=… -f proof="a | b" -f docs="none, …"   # the same, from the Actions tab's form
 ```
 
+Cheaper ways to ask, from any session:
+
+```
+node scripts/desktop/ask.mjs qwen NAME --from task.md --files … --proof … --docs …   # the task's words from a file
+node scripts/desktop/ask.mjs qwen --batch tasks.json                                 # several at once: [{ name, task, files, proof, docs, … }] or JSON lines
+node scripts/desktop/ask.mjs qwen NAME … --wait [MINUTES]                            # follow it and print its end: the PR, the answer or the failure
+```
+
+Two more kinds of task, by `--mode` (or `mode:` in the body):
+
+- **`answer`**: a question only the desktop can answer (the GPU's state, a file there, a quick measurement). The worker looks with the same tools, changes nothing in its checkout, and its answer (with every command it ran) is the issue's closing comment. No proof or docs needed: `ask.mjs qwen gpu-now --mode answer --task "How much VRAM is free, and what holds it?" --wait`.
+- **`picture`**: pictures and numbers on the real GPU, with **no model at all** (no tokens). The job runs `scripts/desktop/proof-run.mjs` (the desktop proofs' runner) with `--ref` and the `--picture` arguments, keeps `result.json` and the pictures as the run's artifact, and comments what it found (pass, the GPU, the renderers, context lost, blank pictures, VRAM, and that a frame time beside the loaded model is not a performance measurement) on the issue and, with `--pr N`, on that lane's pull request. It never judges a picture: the lane does. `ask.mjs qwen hoth-sheet --mode picture --ref claude/x --picture "--proof sheet --routes /universe --levels ultra,low" --pr 2711`.
+
+A code task's draft reads in the reviewer's order: the task as given, what the worker says it did, the diff, the proof's output, the tally, and every command it ran and file it wrote on the desktop (also the run's `commands.log`). `--effort low|medium|high` sets the model's reasoning effort (low by default: it is quicker).
+
 The issue's body, if you write it by hand (label `qwen`): `files:`, one
 `proof:` a line, `docs:`, optional `rules:` lines and `turns: 80  minutes: 50`,
 then a line `task:` and the task in as many lines as it takes. Status:

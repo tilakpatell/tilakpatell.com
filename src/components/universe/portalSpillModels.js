@@ -11,11 +11,9 @@
 //   base colour by hue (0 … 1 round the wheel), how far from that hue still
 //   counts (`width`), and how grey a part may be and still shine (`sat`).
 // MODEL_KINDS: the nine, in order.
-// COUCH_METRES: how long the couch of portalSpillProps.js stands for (its
-//   geometry is about one unit across): the measure the nine are sized against,
-//   so a palm-sized thing comes out palm-sized beside it.
-// modelScale(kind, couch) → the scale a model a unit long (portalSpillModelLoad.js
-//   fits each so) is drawn at, beside a couch drawn `couch` long: its real size.
+// modelScale(kind, metre) → the scale a model a unit long (portalSpillModelLoad.js
+//   fits each so) is drawn at, a metre being `metre` map units (foot.js's METRE,
+//   as portalSpillProps.js's METRES are): its real size.
 
 const glow = (deg, width, gain, sat = 0.3) => Object.freeze({ hue: deg / 360, width: width / 360, sat, gain });
 
@@ -33,9 +31,7 @@ export const MODEL_THINGS = Object.freeze({
 export const MODEL_KINDS = Object.freeze(Object.keys(MODEL_THINGS));
 export const isModelThing = (kind) => Object.hasOwn(MODEL_THINGS, kind);
 
-export const COUCH_METRES = 2.1;
-
-export const modelScale = (kind, couch) => (couch * MODEL_THINGS[kind].metres) / COUCH_METRES;
+export const modelScale = (kind, metre) => MODEL_THINGS[kind].metres * metre;
 
 // How much a colour (linear rgb, 0 … 1) shines under a `glow`: 1 at its hue, saturated and not black, 0 away
 // from it. The same sum the shader does (portalSpillModelLoad.js), here to be tested.

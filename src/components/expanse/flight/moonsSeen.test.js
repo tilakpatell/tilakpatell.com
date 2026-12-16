@@ -6,8 +6,8 @@ import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLoo
 import { planetSpecOf } from './planets';
 
 // a gas giant with five moons, and a rock with two (e:-14,-20's first systems)
-const GIANT = 'e:-14,-20:0:0';
-const ROCK = 'e:-14,-20:1:1';
+const GIANT = 'e:-14,-20:2:5';
+const ROCK = 'e:-14,-20:2:1';
 const rowOf = (id) => placeOf(UNIVERSE, id.toUpperCase()).row;
 
 describe('what hangs in a generated world’s sky', () => {
@@ -37,6 +37,11 @@ describe('what hangs in a generated world’s sky', () => {
     expect(up.size).toBeLessThanOrEqual(MOONS_SEEN.planet[1]);
     for (const o of others) expect(o.size).toBeLessThan(up.size);
     expect(moonsSeen({ id: `${GIANT}:0` })[0].size).toBe(MOONS_SEEN.planet[1]); // (a giant close by: as big as the sky gives one)
+  });
+
+  it('keeps the resolved sky on saved moon links even when the moon wraps onto a planet', () => {
+    expect(moonsSeen({ id: `${ROCK}:8` })).toEqual(moonsSeen({ id: `${ROCK}:0` }));
+    expect(moonsSeen({ id: 'e:1,0:0:6:0' })).toEqual(moonsSeen({ id: 'e:1,0:0:2' }));
   });
 
   it('knows nothing of a rogue world, the fifty’s named worlds, a system or junk', () => {

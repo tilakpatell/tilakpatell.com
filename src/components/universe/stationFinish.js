@@ -11,12 +11,12 @@
 //                           open, till it is) and the mean the finish lifts the
 //                           ambient by, guessed, set before the house look
 //                           teaches its material (spaceLight.js reads both then)
-//   bakeStationAO(root, { tier, reach }) → Promise<{ points, ms } | null>
+//   bakeStationAO(root, { reach }) → Promise<{ points, ms } | null>
 //                           the occlusion of every part under `root` with an
 //                           `_ao`, from them all, baked off the page's thread
 //                           (stationAO.worker.js, lib/three/light/aoBake.js)
 //                           and written in; the lift set from what it found.
-//                           None on low, or where no worker starts.
+//                           None where no worker starts.
 //                           (the bake itself is stationAOBake.js's, pure)
 
 import * as THREE from 'three';
@@ -76,8 +76,10 @@ const start = () => {
   return worker;
 };
 
-export function bakeStationAO(root, { tier = 'high', reach = null } = {}) {
-  if (tier === 'low' || !start()) return Promise.resolve(null);
+export function bakeStationAO(root, { reach = null } = {}) {
+  // (on every tier: the bake is the worker's, once, and the shading a vertex's, free to draw; the low tier
+  // went without its contact shading until 2026-12-15: the owner's rule, nothing left out at any level)
+  if (!start()) return Promise.resolve(null);
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
   const parts = [];

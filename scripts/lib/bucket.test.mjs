@@ -37,6 +37,8 @@ describe('the keys', () => {
   it('drops the whitespace a paste leaves, and is null without both', () => {
     expect(keysOf({ R2_ACCESS_KEY_ID: ' abc\n', R2_SECRET_ACCESS_KEY: 'def\r\n' })).toEqual({ id: 'abc', secret: 'def' });
     expect(keysOf({ R2_ACCESS_KEY_ID: 'abc' })).toBeNull();
+    expect(keysOf({ ACCESS_KEY: 'abc', SECRET_ACCESS_KEY: 'def' })).toEqual({ id: 'abc', secret: 'def' });
+    expect(keysOf({ R2_ACCESS_KEY: 'abc', R2_SECRET_KEY: 'def', ACCESS_KEY: 'x' })).toEqual({ id: 'abc', secret: 'def' });
     expect(bucketEnv({})).toBeNull();
     expect(bucketEnv({ R2_ACCESS_KEY_ID: 'a', R2_SECRET_ACCESS_KEY: 'b' }).base).toBe(ENDPOINT);
   });

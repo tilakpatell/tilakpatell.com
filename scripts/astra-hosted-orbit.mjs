@@ -9,6 +9,7 @@
 //   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
 //   … --ground --lon -101.05 --lat -0.32 --heading 1.2   (over that spot, in degrees, facing `heading` radians; without --ground, the orbit camera over it)
 //   … --elevate lava                                  (Astra's switches by name, on top of the level's)
+//   … --ground --flow day --along 0.35 --side 1.5 --turn 0.6 --km 0.0017   (beside a traced lava flow on the star's side, or night)
 //
 // What it does. It copies Astra's renderer, the site's own code (src/astra:
 // its render.js takes a host's renderer, does not resize its canvas, stands
@@ -75,7 +76,7 @@ if (process.argv.includes('--ground')) {
   query.set('ground', '1');
   query.set('km', arg('km', '2'));
   query.set('look', arg('look', '-0.3'));
-  if (arg('heading') !== undefined) query.set('heading', arg('heading'));
+  for (const k of ['heading', 'flow', 'along', 'side', 'turn']) if (arg(k) !== undefined) query.set(k, arg(k));
 }
 for (const k of ['lon', 'lat']) if (arg(k) !== undefined) query.set(k, arg(k));
 // --elevate lava,…: Astra's switches by name, on top of the level's (src/astra/elevate.js reads ?elevate=)

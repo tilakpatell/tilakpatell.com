@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createTuftField, TUFT_FAST, TUFT_FLYING, TUFT_PRIORITY } from './tuftField';
 import { WORKER, inClearing } from './groundCore';
 import { MAP_PRIORITY } from './map';
-import { planetSpecOf } from './planets';
+import { rowSpecOf as planetSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { createWorkerPool } from '../../../runtime/workers';
 import { TUFT, fadeOf } from '../../../lib/land/flight/tufts';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
