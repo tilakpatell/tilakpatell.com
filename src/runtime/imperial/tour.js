@@ -250,6 +250,8 @@ export function create(canvas, ctx) {
       note: current?.note?.() || said || null,
       helm,
       who: people.who,
+      // the ship's plan, while it is open (M): where the one walked is, where the other was left, the car's deck
+      schematic: planOpen ? { here: current?.id ?? null, other: people.at(people.other)?.room ?? null, car: car.deck } : null,
       attacks: helm ? attacks : null,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
@@ -474,6 +476,12 @@ export function create(canvas, ctx) {
     inform();
     invalidate();
   }
+  // The ship's plan (M): open and shut; it is told afresh whenever the walker comes to another room.
+  let planOpen = false;
+  function openPlan(open = !planOpen) {
+    planOpen = Boolean(open);
+    inform();
+  }
   // The ship seen from outside, and back aboard where the walker stood. The one view that is not
   // walked to: it is no place in the ship.
   let inside = null;
@@ -581,6 +589,8 @@ export function create(canvas, ctx) {
     if (e.code === 'KeyV' && !e.repeat && !helm) return swap();
     // O: the ship from outside, and back
     if (e.code === 'KeyO' && !e.repeat && !helm) return outside();
+    // M: the ship's plan, open and shut (./shipSchematic.js)
+    if (e.code === 'KeyM' && !e.repeat && !helm) return openPlan();
     // at the helm, T lays the ship's batteries on the next ship of the enemy's line
     if (helm && e.code === 'KeyT' && !e.repeat) return target();
     // P lays them on the target's own guns, one after another, to take it apart
@@ -637,7 +647,7 @@ export function create(canvas, ctx) {
   }
 
   return {
-    change, enter, place, power, spawn, swap, outside, watch, target, part, attack, ground, where,
+    change, enter, place, power, spawn, swap, outside, openPlan, watch, target, part, attack, ground, where,
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },

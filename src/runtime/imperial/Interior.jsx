@@ -5,6 +5,7 @@ import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
 import { NAMES } from './people';
+import { Schematic } from './Schematic';
 import './tour.css';
 
 const load = () => import('./tour');
@@ -64,7 +65,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
               {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
-              {afoot && !ui.helm && !touch && ` · V walk as ${other} · O see her from outside`}
+              {afoot && !ui.helm && !touch && ` · V walk as ${other} · O see her from outside · M the ship’s plan`}
             </p>
           )}
           {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
@@ -104,6 +105,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             <div className="imperial-powers">
               <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
               <TouchButton size={52} aria-label="See the ship from outside" onPress={() => view.current?.outside()}>Outside</TouchButton>
+              <TouchButton size={52} aria-label="The ship’s plan" onPress={() => view.current?.openPlan()}>Plan</TouchButton>
             </div>
           )}
           {walked && vader && !ui.helm && touch && (
@@ -127,6 +129,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           )}
           {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
           {ui.door && !ui.busy && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
+          {ui.schematic && !ui.busy && <Schematic {...ui.schematic} otherName={other} onClose={() => view.current?.openPlan(false)} />}
         </>}
       >
         {ui.room === 'deck' && !ui.busy && (

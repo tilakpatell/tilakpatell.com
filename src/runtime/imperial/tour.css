@@ -113,3 +113,41 @@
 .imperial-powers .hud-touch {
   font-size: var(--hud-fs-label);
 }
+
+/* The ship's plan (M, ./Schematic.jsx): a dialog in the room the HUD leaves, on the kit's glass. */
+.imperial-schematic {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hud-under, 4rem) + 0.5rem);
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--hud-pad, 1rem));
+  max-height: calc(100% - var(--hud-under, 4rem) - var(--guide-clear, 4rem));
+  overflow: auto;
+  padding: 0.75rem 1rem 0.875rem;
+  background: var(--hud-glass-ui);
+  box-shadow: inset 0 1px 0 var(--hud-lift), 0 0 0 1px var(--hud-hairline);
+  border-radius: var(--hud-radius);
+  pointer-events: auto;
+}
+.imperial-schematic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.imperial-schematic-head h2 { font-size: var(--hud-fs-value); font-weight: 600; }
+.imperial-schematic svg { display: block; max-width: 100%; height: auto; }
+.imperial-schematic text { dominant-baseline: middle; }
+.imperial-schematic-deck { font-size: var(--hud-fs-label); fill: var(--muted, currentColor); }
+.imperial-schematic-name { font-size: var(--hud-fs-label); text-anchor: middle; fill: currentColor; }
+.imperial-schematic-mark { font-size: var(--hud-fs-label); text-anchor: middle; fill: var(--hud-accent-0); }
+.imperial-schematic-mark.is-other { fill: currentColor; }
+.imperial-schematic-room { fill: transparent; stroke: var(--hud-hairline); stroke-width: 1; }
+.imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent-0) 22%, transparent); stroke: var(--hud-accent-0); }
+.imperial-schematic-room.is-other { stroke: currentColor; stroke-dasharray: 3 2; }
+.imperial-schematic-door, .imperial-schematic-lobby { stroke: var(--hud-hairline); stroke-width: 2; }
+.imperial-schematic-shaft { stroke: var(--hud-hairline); stroke-width: 4; }
+.imperial-schematic-car { fill: currentColor; }
+.imperial-schematic-car.is-here { fill: var(--hud-accent-0); }
+.imperial-schematic-note { margin-top: 0.5rem; font-size: var(--hud-fs-label); }
