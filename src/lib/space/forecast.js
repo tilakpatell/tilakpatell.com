@@ -16,6 +16,7 @@
 // in the world's body frame ([x, y, z] or { x, y, z }); altitude metres over
 // the ground. Units: °C, %, m/s, m, mm/h (melted), g/m³, 1/m, flashes a minute.
 
+import './astraSwitches.js';
 import { weatherAt } from '../../astra/circulation.js';
 import { nearestVolcano } from '../../astra/volcano.js';
 import {

@@ -18,6 +18,7 @@
 //   namedAstraSpecOf(w, { row, force }) → the hosted spec for planetTables' row `w`, or null: no row, its
 //     switch off (unless `force`, for the checks and the shots), its base missing, or a base with no ground
 
+import '../../space/astraSwitches.js';
 import { all } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
 import { landsOn } from '../../space/world.js';

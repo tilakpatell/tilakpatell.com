@@ -42,9 +42,13 @@ import { BEAT, ahead, nudge } from './progress';
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
 
-// Astra's modules, in the order its own page loads them: the assets' names and the level's switches set first
+// Astra's modules, in the order its own page loads them: the assets' names set first. The level's switches
+// were set before any of Astra loaded (lib/space/astraSwitches.js); Astra is asked here what it took, and a
+// planet is not drawn as another picture than the level names
 async function loadAstra(renderer, tier, stage, kind) {
-  globalThis.__ASTRA_ELEVATE__ = [...levelOf(tier).elevate];
+  const { elevations } = await import('../../../../astra/elevate.js');
+  const asked = [...levelOf(tier).elevate].sort().join(), took = elevations().sort().join();
+  if (asked !== took) throw new Error(`Astra's switches are not the level's: asked ${asked || 'none'}, took ${took || 'none'}`);
   const manifest = await fetch(`${BASE}manifest.json`).then((r) => {
     if (!r.ok) throw new Error(`Astra's pictures are not listed (${r.status})`);
     return r.json();

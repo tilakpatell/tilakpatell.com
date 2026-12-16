@@ -7,8 +7,11 @@
 // resolve: that would be another picture.
 //
 // The switches of Astra's lifted picture (its src/elevate.js, read from
-// `globalThis.__ASTRA_ELEVATE__` as its modules load) are named here by
-// level. Every level names the same ones: a switch is part of the picture,
+// `globalThis.__ASTRA_ELEVATE__` as its first module loads) are one list,
+// lib/space/astraSwitches.js's, which sets it before Astra loads; a list set
+// here, when a planet is flown, came after Astra had read none (found
+// 2026-12-16: every switch below was off on the site until then). Each
+// level's row carries the list. Every level names the same ones: a switch is part of the picture,
 // and a level that cannot afford one is given fewer steps of it inside
 // Astra, never the picture without it. A switch that moves the ground
 // (elevate.js's TERRAIN_ELEVATIONS) must be on at every level or none, or
@@ -30,6 +33,8 @@
 //   LEVEL → { low, mid, high, ultra }: { quality, elevate }
 //   levelOf(tier) → the row for a site tier (Mid's for one it does not know)
 
+import { ASTRA_SWITCHES } from '../../../../lib/space/astraSwitches.js';
+
 //
 // `air` and `clouds` (2026-12-15, on the owner's word through the
 // orchestrator): the air's scattering tables, so dust, rain and humid haze
@@ -41,7 +46,7 @@
 // evaluations a pixel a frame in cloud at Ultra against the baseline's 135;
 // the sun taps fall with Astra's quality (3 on Low), and a device without
 // half-float targets keeps the baseline march (src/astra/cloudgate.js).
-const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds']);
+const ELEVATE = ASTRA_SWITCHES;
 
 export const LEVEL = Object.freeze({
   low: Object.freeze({ quality: 0.5, elevate: ELEVATE }),

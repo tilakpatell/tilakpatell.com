@@ -3,6 +3,7 @@
 // Only plain rows cross the worker boundary. Never send Astra’s cyclic
 // references or vectors, nor run an independent climate roll in orbit.
 
+import '../../../lib/space/astraSwitches.js';
 import { milky } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
 import { generatedStar, systemSketch } from '../../../astra/generate.js';
