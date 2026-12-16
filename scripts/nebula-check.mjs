@@ -5,12 +5,10 @@
 //
 //   node scripts/nebula-check.mjs [--url http://127.0.0.1:5173] [--quality high] [--out lab/universe/nebula-check.json] [--shots <dir>] [--chromium /path]
 //
-// 1. Parallax: at the veil-side pose, the Veil shot with the nebulae on
-//    and off (the difference is the cloud), then again with the camera
-//    moved 2,500 to its right (the spec's 5,000 takes the vast cloud past
-//    the frame's edge, and a cut cloud's centroid lags). The cloud's centroid must move as its
-//    projection says it does (at least 100 px predicted, measured within
-//    max(8 px, 10 %)).
+// 1. Parallax: the Veil seen from ten of its bounding radii, shot with the nebulae on and off (the difference is
+//    the cloud), then again with the eye moved three tenths of that distance to its right. The cloud's largest part
+//    must move as its middle's projection says (at least 100 px predicted, measured within max(8 px, 10 %)): from
+//    ten radii every sheet of a remnant is within a tenth of its middle's distance.
 // 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own
 //    axis. The picture's turn is read from two of the map's points
 //    projected before and after; the cloud must turn within 3° of it (on
