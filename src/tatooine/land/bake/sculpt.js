@@ -35,22 +35,24 @@ export function blur(src, n, r) {
 
 /**
  * The slip faces: heights in metres on an n×n periodic grid of `cell`
- * metres, cut for each of `winds` (a grid direction [dx, dy], one of
- * east, north, west or south) at `deg` degrees. Returns a new field.
+ * metres, cut for each of `winds` (a grid direction [dx, dy], each -1, 0 or
+ * 1: the four axes and the four diagonals) at `deg` degrees. A face across
+ * a diagonal wind is cut along the diagonal, so it stands as one face, not
+ * as a stair of rows. Returns a new field.
  */
 export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24) {
-  const drop = Math.tan((deg * Math.PI) / 180) * cell
+  const slope = Math.tan((deg * Math.PI) / 180)
   let out = Float32Array.from(height)
   const line = new Float32Array(n), low = new Float32Array(n)
   for (const [dx, dy] of winds) {
     const src = out
     out = Float32Array.from(src)
+    const drop = slope * cell * Math.hypot(dx, dy)
     for (let row = 0; row < n; row++) {
-      // the line of cells along the wind, in the order the wind crosses them
-      const at = (k) => {
-        const t = ((k % n) + n) % n
-        return dx ? row * n + (dx > 0 ? t : n - 1 - t) : (dy > 0 ? t : n - 1 - t) * n + row
-      }
+      // the line of cells along the wind, in the order the wind crosses them: a
+      // row, a column or a diagonal, each n cells round the periodic grid
+      const x0 = dx && !dy ? 0 : row, y0 = dx && !dy ? row : 0
+      const at = (k) => (((y0 + dy * k) % n) + n) % n * n + ((((x0 + dx * k) % n) + n) % n)
       for (let k = 0; k < n; k++) line[k] = src[at(k)]
       for (let k = 0; k < n; k++) {
         let m = Infinity

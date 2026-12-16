@@ -6,12 +6,12 @@ Tatooine is the example custom world: a standalone, photoreal world built from s
 
 ### The world
 
-- `scripts/tatooine/bake.mjs` — bakes the land: `node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 512] [--sweeps 400]`, about 3.5 minutes. It grows the three dune tiles, lays out the region with `bake/regions.js`, and writes three files to `public/tatooine/land/`:
+- `scripts/tatooine/bake.mjs` — bakes the land: `node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>]`, about 1 minute. `--preview` writes each dune tile's hillshade as a PNG. It grows the two dune tiles, lays out the region with `bake/regions.js`, and writes three files to `public/tatooine/land/`:
   - `height.bin`: uint16 heights, n×n;
   - `classes.bin`: eight class shares a texel, m×m;
   - `land.json`: the sizes, the height range, the class names and how the dunes were grown.
 
-  Until the land's shape is settled the output isn't committed, and the world draws slice 1's test land in its place.
+  The output is committed. A re-bake replaces about 17 MB, so re-bake when the land's shape changes and not for small edits.
  — the route, `#/tatooine`: a page that is the world's canvas and nothing else, with the site's footer left off (`src/App.jsx`).
   - Phones never reach it: it is one of `UNLISTED_WORLDS` (`src/components/universe/online/whereKey.js`), so `handheld/rules.js` holds it to the big-screen rule.
   - The address names a viewpoint: `?view=pan|near|km|crest|orbit`, overridden by `x`, `z`, `eye` (metres above the ground), `yaw`, `pitch` and `q=ultra|high|mid|low`. These are the land's proof views.
@@ -25,13 +25,14 @@ Tatooine is the example custom world: a standalone, photoreal world built from s
       - hardpan with a berm;
       - the gully of soft rounded beds to the west;
       - Mos Eisley's basin to the north-west;
-      - the dune sea to the east: barchans, then linear, then star dunes;
+      - the dune sea to the east: barchans, then linear, then star dunes. Each sea is laid at its own angle with a slow warp. The star dunes are the linear sea crossed with itself 60° apart: a cellular star sea on a square grid grows a maze of right angles instead;
       - the Jundland's sandstone beds to the north, drawn by Astra's `bedStep`;
       - the reg to the south.
 
       `landAt(x, z)` gives the height and each class's share.
+    - `seas.js` turns a regime into a tile of metres. It grows the sea on 24 m cells for 1,500 sweeps, lifts it onto 12 m cells, smooths it, and cuts the slip faces there. The cut runs along the regime's resultant, to the nearest of eight directions, so a diagonal face stands as one face, not as a stair of rows. The tallest dunes are 98 m (barchans) and 114 m (linear).
     - `sculpt.js` smooths the slabs into a surface and cuts the slip faces: walking downwind past a crest, the lee falls at 32° to the floor between dunes, and the windward back is left as it grew. The tests hold the lee at 30–32° and the back under 8°.
-  - `field.js` (tested): the height field. It covers 24,576 m square at 2,049² samples, read by a Catmull-Rom bicubic with its gradient, and past its edge it eases to its rim's height.
+  - `field.js` (tested): the height field. It covers 24,576 m square at 2,049² samples, read by a Catmull-Rom bicubic with its gradient, and past its edge it eases to its rim's height over 600 m, so beyond the region lies a flat plain to the skyline.
   - `noise.js` (tested): value noise with an analytic gradient on a 32-bit integer hash, and its octave sums. Each has a GLSL twin that hashes the same way.
   - `lod.js` (tested): a CDLOD quadtree. Patches are 16 m at level 0, up to a 65,536 m root, with level `l` reaching 48·2^l m. Vertices morph to the parent's grid over the last 30% of a level's reach. The tests hold that the patches tile the root, that neighbours are within one level, and that the morph is whole at a level's edge, so no crack.
   - `groundMesh.js`: the drawing.

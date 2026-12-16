@@ -9,7 +9,8 @@
 //   the hollows (the Kenobi series' gully).
 // - The reg to the south: a gravel plain, gently rolling.
 // - The dune sea to the east: barchans at its edge, linear dunes, then star
-//   dunes in its core. Grown by dunes.js, cut by sculpt.js, laid here as tiles.
+//   dunes in its core. Grown by dunes.js, cut by sculpt.js (seas.js), laid
+//   here as tiles; the star dunes are two linear seas crossed.
 // - The Jundland to the north: sandstone mesas, buttes and canyons, in beds
 //   drawn by Astra's bedStep.
 // - Mos Eisley's basin to the north-west: flat ground for the town. The game's
@@ -60,6 +61,23 @@ function beds(x, z, seed, top, list, soften) {
   return h
 }
 
+// Each sea is laid at its own angle (radians) and bent by a slow warp, so no
+// crest runs ruler-straight or lines up with the grid it grew on. The star
+// dunes are the linear sea laid twice, 60° apart, the higher of the two kept:
+// where the ridges cross they stand as peaks with arms (a cellular star sea
+// on a square grid grows a maze of right angles instead).
+export const SEA_TURN = Object.freeze({ barchan: 0.32, linear: -0.21, star: 0.61, star2: 0.61 + Math.PI / 3 })
+export const SEA_WARP = Object.freeze({ wave: 1600, reach: 160 })
+
+const w3 = [0, 0, 0]
+/** A sea's height at world (x, z): its tile, turned and warped. */
+export function seaAt(name, tile, x, z, seed) {
+  const a = SEA_TURN[name] ?? 0, c = Math.cos(a), s = Math.sin(a)
+  const u = c * x - s * z + SEA_WARP.reach * fbm(x, z, seed + 71, SEA_WARP.wave, 1, 3, 0.5, 0, w3)[0]
+  const v = s * x + c * z + SEA_WARP.reach * fbm(x, z, seed + 73, SEA_WARP.wave, 1, 3, 0.5, 0, w3)[0]
+  return tileAt(tile, u, v)
+}
+
 /** A periodic tile's height at (x, z) metres, read bilinearly: tile = { n, cell, h }. */
 export function tileAt(tile, x, z) {
   const gx = x / tile.cell, gz = z / tile.cell
@@ -72,7 +90,7 @@ export function tileAt(tile, x, z) {
 
 /**
  * The land at (x, z): out.h in metres and out.w the class shares (summing to 1),
- * from the seed and the dune tiles ({ barchan, linear, star }, any may be absent).
+ * from the seed and the dune tiles ({ barchan, linear }, either may be absent).
  */
 export function landAt(x, z, seed, tiles = {}, out = { h: 0, w: new Float32Array(CLASSES.length) }) {
   const w = out.w
@@ -120,9 +138,9 @@ export function landAt(x, z, seed, tiles = {}, out = { h: 0, w: new Float32Array
   const sea = smooth(D.from, D.full, x + 0.25 * Math.abs(z)) * (1 - town)
   if (sea > 0) {
     const core = smooth(D.full, D.full + 3000, x)
-    const barchan = tiles.barchan ? tileAt(tiles.barchan, x, z) : 0
-    const linear = tiles.linear ? tileAt(tiles.linear, x, z) : 0
-    const star = tiles.star ? tileAt(tiles.star, x, z) : 0
+    const barchan = tiles.barchan ? seaAt('barchan', tiles.barchan, x, z, seed) : 0
+    const linear = tiles.linear ? seaAt('linear', tiles.linear, x, z, seed) : 0
+    const star = tiles.linear ? Math.max(seaAt('star', tiles.linear, x, z, seed), seaAt('star2', tiles.linear, x + 911, z - 437, seed)) : 0
     const deep = smooth(D.full + 2500, D.full + 4500, x)
     const dunes = (1 - core) * barchan + core * ((1 - deep) * linear + deep * star)
     h += sea * dunes

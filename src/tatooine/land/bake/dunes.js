@@ -17,13 +17,21 @@
 //
 // Pure and seeded: the same regime and seed give the same sea.
 
-// The wind's four grid directions: east, north, west, south (+x, -y, -x, +y on the grid).
+// The wind's grid directions: east, north, west, south (+x, -y, -x, +y on
+// the grid), then the diagonals north-east, north-west, south-west, south-east.
 export const DIRS = Object.freeze([
   [1, 0],
   [0, -1],
   [-1, 0],
   [0, 1],
+  [1, -1],
+  [-1, -1],
+  [-1, 1],
+  [1, 1],
 ])
+
+// A cell's four neighbours, across which sand slumps.
+const AXES = DIRS.slice(0, 4)
 
 // In slabs: the steepest step between neighbours (the angle of repose) and
 // the shadow's slope behind a crest (15°, Werner's), per cell.
@@ -38,10 +46,12 @@ export const REGIMES = Object.freeze({
     [1, 0.5],
   ]),
   star: Object.freeze([
-    [0, 0.3],
-    [1, 0.25],
-    [2, 0.25],
-    [3, 0.2],
+    [0, 0.2],
+    [5, 0.18],
+    [3, 0.16],
+    [4, 0.16],
+    [2, 0.15],
+    [6, 0.15],
   ]),
 })
 
@@ -88,9 +98,10 @@ export function inShadow(sea, x, y, d) {
   const here = h[y * n + x]
   const top = sea.top ?? (sea.top = h.reduce((m, v) => Math.max(m, v), 0))
   // look upwind until even the tallest crest in the sea could not shade this cell
-  for (let k = 1; k < n && SHADOW * k <= top - here; k++) {
+  const step = SHADOW * Math.hypot(dx, dy) // a diagonal step is √2 cells long
+  for (let k = 1; k < n && step * k <= top - here; k++) {
     const up = h[wrap(y - dy * k, n) * n + wrap(x - dx * k, n)]
-    if (up - here >= SHADOW * k) return true
+    if (up - here >= step * k) return true
   }
   return false
 }
@@ -106,7 +117,7 @@ function slump(sea, x, y) {
     const cy = stack.pop(), cx = stack.pop()
     const i = cy * n + cx
     let from = -1, to = -1, drop = REPOSE
-    for (const [dx, dy] of DIRS) {
+    for (const [dx, dy] of AXES) {
       const j = wrap(cy + dy, n) * n + wrap(cx + dx, n)
       if (h[i] - h[j] > drop) (drop = h[i] - h[j]), (from = i), (to = j)
       if (h[j] - h[i] > drop) (drop = h[j] - h[i]), (from = j), (to = i)
@@ -117,7 +128,7 @@ function slump(sea, x, y) {
     for (const c of [from, to]) {
       const ox = c % n, oy = (c / n) | 0
       stack.push(ox, oy)
-      for (const [dx, dy] of DIRS) stack.push(wrap(ox + dx, n), wrap(oy + dy, n))
+      for (const [dx, dy] of AXES) stack.push(wrap(ox + dx, n), wrap(oy + dy, n))
     }
   }
 }

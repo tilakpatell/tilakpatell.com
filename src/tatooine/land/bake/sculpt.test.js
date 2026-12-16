@@ -36,3 +36,15 @@ describe('the slip face', () => {
     expect(b[5 * n + 5]).toBeCloseTo(4, 3)
   })
 })
+
+describe('a slip face across a diagonal wind', () => {
+  it('stands at the angle of repose along the diagonal', () => {
+    const n = 64, cell = 4, h = new Float32Array(n * n)
+    // a ridge across the north-east wind: its crest along x + y = n
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = Math.max(0, 30 - Math.abs(((x + y) % n) - n / 2) * cell * 0.07)
+    const cut = slipFaces(h, n, cell, [[1, 1]])
+    const s = slopes(cut, n, cell, [1, 1])
+    expect(s.down).toBeGreaterThan(30)
+    expect(s.down).toBeLessThanOrEqual(32.01)
+  })
+})

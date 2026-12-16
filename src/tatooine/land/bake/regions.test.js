@@ -41,7 +41,7 @@ describe("the land's layout", () => {
   })
   it('lays the dune tiles in the sea and nowhere near the landing', () => {
     const tile = { n: 4, cell: 10, h: new Float32Array(16).fill(30) }
-    const tiles = { barchan: tile, linear: tile, star: tile }
+    const tiles = { barchan: tile, linear: tile }
     expect(at(9000, 0, tiles).h - at(9000, 0).h).toBeCloseTo(30, 0)
     expect(at(0, 0, tiles).h).toBe(at(0, 0).h)
   })

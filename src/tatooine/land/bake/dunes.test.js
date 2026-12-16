@@ -40,3 +40,16 @@ describe('the dune sea', () => {
     expect(crests).toBeLessThan(n / 4)
   })
 })
+
+describe('the slump', () => {
+  it('relaxes a column to the angle of repose across the axes, keeping its sand', async () => {
+    const { relax } = await import('./dunes.js')
+    const sea = createSea(9, 0, 1)
+    sea.h[4 * 9 + 4] = 12
+    relax(sea)
+    expect(mass(sea)).toBe(12)
+    expect(steepest(sea)).toBeLessThanOrEqual(REPOSE)
+    // the axes take the sand: a diagonal neighbour stands no higher than an axis one
+    expect(sea.h[3 * 9 + 3]).toBeLessThanOrEqual(sea.h[3 * 9 + 4])
+  })
+})
