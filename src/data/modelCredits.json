@@ -7150,5 +7150,16 @@
     "where": "universe",
     "as": "the vanity in the RV's coach",
     "file": "/models/universe/aboard/rv-vanity.glb"
+  },
+  "rv-coach-dinette": {
+    "title": "Diner booth final",
+    "author": "Nick (HeadphoneActor)",
+    "authorUrl": "https://sketchfab.com/HeadphoneActor",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/diner-booth-final-c976b6f9406d4fc0af94a4fb60270ed6",
+    "where": "universe",
+    "as": "the dinette in the RV's coach",
+    "file": "/models/universe/aboard/rv-dinette.glb"
   }
 }

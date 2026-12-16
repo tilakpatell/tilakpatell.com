@@ -52,9 +52,7 @@ const USES = [
 // did not (a counter 0.9 m high and 0.6 m deep; a dinette bench 0.45 m high; a short double bed 1.37 × 1.9 m)
 const box = (x0, x1, z0, z1, y1) => ({ box: { x0, x1, z0, z1, y0: 0, y1 } });
 const SOLIDS = [
-  box(-W, -0.5, 0.2, 0.65, 0.95), // the dinette's forward bench
-  box(-W, -0.45, 0.7, 1.4, 0.74), // its table
-  box(-W, -0.5, 1.45, 1.9, 0.95), // its aft bench
+  box(-W, -0.04, 0.2, 1.9, 0.95), // the dinette: its two benches and the table between (the model's 1.14 m deep)
   box(0.55, W, 1.3, 2.9, 0.9), // the galley counter, the sink and the hob
   box(0.55, W, 2.9, 3.4, 1.85), // the refrigerator's column
   box(-W, -0.6, 2.1, 3.4, 0.45), // the sofa
