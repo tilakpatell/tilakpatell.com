@@ -1,6 +1,6 @@
 # The home system and the Home hangar, 16 December
 
-Software GL (SwiftShader, no graphics chip), Low, 1280×720, on `claude/home-system-perf-hangar`. These pictures show what changed, not how it looks on a real chip. The 4K pictures from the owner's RTX 5090 are asked for in a desktop proof run.
+Software GL (SwiftShader, no graphics chip), Low, 1280×720, on `claude/home-system-perf-hangar`. These pictures show what changed, not how it looks on a real chip. The 4K pictures from the owner's RTX 5090 are asked for in one desktop proof run: `node scripts/desktop/proof.mjs script --ref claude/home-system-perf-hangar --script home-system-proof` (`scripts/home-system-proof.mjs` runs the probe, then the bay shot, at Ultra and Low).
 
 | | before | after |
 | --- | --- | --- |
