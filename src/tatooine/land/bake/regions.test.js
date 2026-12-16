@@ -51,3 +51,11 @@ describe("the land's layout", () => {
     expect(tileAt(tile, 2.5, 2)).toBeCloseTo(1)
   })
 })
+
+describe('the bed step', () => {
+  it('is Astra’s strata.js bedStep, to the last digit', async () => {
+    const { bedStep } = await import('./regions.js')
+    const astra = await import('../../../astra/strata.js')
+    for (const d of [-80, -30, -5, 0, 4, 12, 60]) expect(bedStep(d, 70)).toBeCloseTo(astra.bedStep(d, 70), 10)
+  })
+})
