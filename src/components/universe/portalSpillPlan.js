@@ -12,6 +12,8 @@
 // THINGS, SHIPS: the rift's kinds (a thing is one of portalSpillProps.js's;
 //   a ship is one of the fleet's built kinds, trafficModels.js); HOME_THINGS,
 //   HOME_SHIPS the way home's; ALL_THINGS, ALL_SHIPS every kind there is
+// RIFT_THINGS: what the rift's trickle throws: THINGS and the nine models
+//   (MODEL_KINDS, drawn as models; not in ALL_THINGS, which is the built ones)
 // SPILL: how often each comes, how long it lasts, how many at once
 // TRICKLES: { rift, home }, each { things, ships, thing, ship }: a portal's
 //   own kinds, and seconds between one of its things and the next, and
@@ -22,7 +24,11 @@
 // thingPath(seed, age), shipPath(seed, age) → where one is, how grown, how
 //   much of the portal's goo is still on it
 
+import { MODEL_KINDS } from './portalSpillModels';
+
 export const THINGS = Object.freeze(['couch', 'telly', 'flask', 'pickle', 'box', 'mailbox']);
+// (and with the rift's things, the nine models beside them: portalSpillModels.js)
+export const RIFT_THINGS = Object.freeze([...THINGS, ...MODEL_KINDS]);
 export const SHIPS = Object.freeze(['meeseeks', 'gromflomite', 'zigerion', 'squanchship', 'saucer', 'mortyfighter']);
 export const HOME_THINGS = Object.freeze(['plumbus', 'wafers', 'portalgun', 'flask', 'box']);
 export const HOME_SHIPS = Object.freeze(['mortyfighter', 'saucer', 'meeseeks']);
@@ -39,7 +45,7 @@ export const SPILL = Object.freeze({
 });
 
 export const TRICKLES = Object.freeze({
-  rift: Object.freeze({ things: THINGS, ships: SHIPS, thing: SPILL.thing.every, ship: SPILL.ship.every }),
+  rift: Object.freeze({ things: RIFT_THINGS, ships: SHIPS, thing: SPILL.thing.every, ship: SPILL.ship.every }),
   // the way home: calmer, as its show is (portalShow.js's SHOWS.back)
   home: Object.freeze({ things: HOME_THINGS, ships: HOME_SHIPS, thing: 4.6, ship: 31 }),
 });

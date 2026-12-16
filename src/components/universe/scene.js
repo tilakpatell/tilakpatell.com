@@ -193,6 +193,7 @@ import { GLB, createFleet } from './glbFleet';
 import { createHullBuilds } from '../../lib/combat/hullBuilds';
 import { createHitHulls } from './hitHulls';
 import { createStruck } from './struck';
+import { createHitFx } from '../../lib/three/fx/hitFx';
 import { createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 import { ECLIPSE } from './eclipse';
 import { createKeyShade } from './keyShade';
@@ -566,7 +567,8 @@ export async function create(canvas, ctx) {
   // what metal reflects, and the passes after the scene (post.js): its
   // shaders linked first, a slice at a time (./prepFrame.js's pace), so its
   // first making doesn't hold the page on their links
-  const envMaker = createSpaceEnvironment(renderer, T['sky-glow'], { joined: true }); // (the sky alone: the key is the sun, and the picture has no fill)
+  // (at the probe's own size, ./skyReflect.js's `pmrem`: Ultra's 512, the rest 256)
+  const envMaker = createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem }); // (the sky alone: the key is the sun, and the picture has no fill)
   await envMaker.prime({ frame: () => prepFrame() });
   let env = envMaker.make();
   await breathe();
@@ -575,7 +577,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, glints: (into) => hitFx.glows(into), reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
   // (drawn at the same Ultra target as the map's canvas, including on rotation:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -1266,6 +1268,17 @@ export async function create(canvas, ctx) {
   const { engines, exhaust } = createPlumes({ parent: map, small }); // (the cutscene’s ship wears the same: ./shipDress.js)
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls, wells: (x, y, z) => wellAt(x, y, z) }); // (black holes' pulls on it too: wellAt, declared further down, wellFall.js)
   const pops = createCrash(map, { tier });
+  // a bolt meeting a ship that lives: a flash of real light on its plating, hot sparks and a scorch, in place of
+  // a pop's fireball and plates; and every bolt in flight a light the pool may take (lib/three/fx/hitFx.js)
+  const hitFx = createHitFx(map, { level: device().detail, bolts: () => boltsLit() });
+  function* boltsLit() {
+    for (const b of guns.bolts) if (b.on) yield { at: b.at, colour: b.look?.colour ?? '#ff4a3d' };
+    if (hunters) yield* hunters.bolts();
+  }
+  const strike = (hh, normal, colour = null) => {
+    hitFx.strike({ point: hh.at, normal, size: hh.size ?? 0.3, colour });
+    scarOn({ on: hh.on ?? null, at: hh.at, normal }, (hh.size ?? 0.3) * 0.35, 8);
+  };
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
   // shakes still says its k (state.shake, the most of them), and the feel
   // takes it as trauma, decaying at 1.4 a second as the old shake did and as
@@ -3280,7 +3293,8 @@ export async function create(canvas, ctx) {
       spaceCast.hit(hh.id, { d: Math.hypot(dx, (state.ship.y ?? 0) - hh.at.y, dz), behind: v.x * dx + v.z * dz < 0, ram });
       if (hh.down) spaceCast.downed(hh.id);
     }
-    pops.hit({ point: hh.at, normal, radius: hh.down ? hh.size * 1.8 : hh.crit ? 0.34 : 0.2 });
+    if (hh.down) pops.hit({ point: hh.at, normal, radius: hh.size * 1.8 });
+    else strike(hh, normal);
     if (hh.down) burn(hh.at, hh.size);
     if (hh.down) {
       state.kills += 1;
@@ -3293,7 +3307,8 @@ export async function create(canvas, ctx) {
     }
   };
   const pilotShot = (ph, punch, damage, normal, ram = false) => {
-    pops.hit({ point: ph.at, normal, radius: ph.down ? ph.size * 1.8 : 0.2 });
+    if (ph.down) pops.hit({ point: ph.at, normal, radius: ph.size * 1.8 });
+    else strike(ph, normal);
     if (ph.down) burn(ph.at, ph.size);
     if (ph.hunter) {
       net?.hunterHit(ph.id, ph.hunter, punch);
@@ -3865,7 +3880,7 @@ export async function create(canvas, ctx) {
   // scorch once they're low
   // (and what a hunter's shot does: the bucket, that mark, the shake, the ion hold, who hit you; struck.js, the
   // galaxy's too since lane 2's slice 6)
-  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
+  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, light: (o) => hitFx.strike(o), hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
   const struckOn = struck.mark;
   const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
   // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
@@ -4073,6 +4088,10 @@ export async function create(canvas, ctx) {
     pops.hit({ point: new THREE.Vector3(h.at.x, h.at.y, h.at.z), normal: popDir.set(h.normal.x, h.normal.y, h.normal.z), radius: 0.3 });
     if (state.clock >= state.safeUntil) hurt(outcome.damage);
     if (!state.ship || state.crash) return; // (that was the last of the shields)
+    // the crash as a body's (shipHits.js, lib/combat/flight/impact.js): the system it struck takes its share
+    // whatever the shields hold, and the ship is spun by a blow off its middle (not with motion reduced)
+    if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
+    if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
       state.shake = Math.max(state.shake, 0.9);
       state.kick = Math.max(state.kick, 0.6);
@@ -6567,8 +6586,8 @@ export async function create(canvas, ctx) {
     backLight.strength = key.intensity;
     // (the fill's light as it stands: none where there is no fill, so no edge is lit by nothing)
     rimLight.copy(fill.color).multiplyScalar(inSpace && l.fill.id === null ? Math.min(1, fill.intensity / Math.max(l.fill.strength, 1e-3)) : 1);
-    state.model?.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight });
-    capitalLight.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight });
+    state.model?.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight, shade: inSpace ? 1 : 0 }); // (a hull's own light in its shade, in space: liveryCore.js's HULL_FILL)
+    capitalLight.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight, shade: inSpace ? 1 : 0 });
     // a crash's smoke and dust lit as a lit surface is (three's Lambert: the light over π), from the
     // key's star where the camera is, in the map's frame (the impact's near it), shadow and all
     smokeLight.dir.set(-l.key.dir[0], -l.key.dir[1], -l.key.dir[2]);
@@ -6879,6 +6898,7 @@ export async function create(canvas, ctx) {
     pulse.update(dt, camLocal.toArray()); // the arrival ring: from the planet's edge out past its moons, fading
     const crashBusy = crashFx.update(dt, camera);
     const popBusy = pops.update(dt, camera);
+    const hitBusy = hitFx.update(dt, camera);
     hullScars?.update(dt);
     fightSteps(dt, state.catchUp, shotStep);
     for (let i = 0; i < shotStep.n; i++) powerBolts.update(shotStep.each); // (a power's bolts on the fight's clock: moveBolts)
@@ -6887,7 +6907,7 @@ export async function create(canvas, ctx) {
     const gunBusy = gunPortal.update(dt);
     const emergeBusy = emergeShot.frame(dt); // (Rick's portal home shutting, the gate's mouth flaring: emergeOutScene.js)
     if (GATE_ID) planetOf[GATE_ID]?.flare?.(emergeShot.flash);
-    const fxBusy = crashBusy || popBusy || gunBusy || emergeBusy || Boolean(state.crash?.swallow);
+    const fxBusy = crashBusy || popBusy || hitBusy || gunBusy || emergeBusy || Boolean(state.crash?.swallow);
     if (traffic) {
       for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow, camera, px: size.h })) {
         if (e.type === 'spotted') {
