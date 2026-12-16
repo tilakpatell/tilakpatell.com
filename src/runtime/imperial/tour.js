@@ -29,6 +29,8 @@ const rooms = {
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
   training: [() => import('./training'), 'corridor-wear'],
+  gunnery: [() => import('./gunnery'), 'bridge-metal'],
+  control: [() => import('./control'), 'bridge-metal', 'corridor-wear'],
   // the capital ship's stations taken: views that draw themselves (./capital/)
   ...STATION_ROOMS,
 };
@@ -226,7 +228,7 @@ export function create(canvas, ctx) {
       release(current);
       current = { ...next, id, maps, fov: next.camera.fov };
       const shadows = frame.renderer.shadowMap;
-      shadows.enabled = ['deck', 'hangar', 'bridge', 'training'].includes(id);
+      shadows.enabled = ['deck', 'hangar', 'bridge', 'training', 'gunnery', 'control'].includes(id);
       shadows.type = T.PCFShadowMap;
       busy = false;
       pace.reset();

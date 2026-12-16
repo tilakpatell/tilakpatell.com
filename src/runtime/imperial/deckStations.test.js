@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { routeBetween, spawnAt, stationsOf } from '../../lib/capital/stations';
 import { EYE, TOUR_DECK } from './deckStations';
+import { GUNNERY } from './gunnery';
 
 describe('the stations on the walked decks', () => {
   it('stands command at the head of the bridge’s walk and the hangar on its flight line', () => {
-    expect(stationsOf(TOUR_DECK)).toEqual(['command', 'hangar']);
+    expect(stationsOf(TOUR_DECK)).toEqual(['command', 'gunnery', 'hangar']);
     expect(spawnAt(TOUR_DECK, 'command')).toEqual({ room: 'bridge', x: 0, z: -4.4, yaw: 0, station: 'command' });
     expect(spawnAt(TOUR_DECK, 'hangar')).toMatchObject({ room: 'hangar', station: 'hangar' });
   });
-  it('starts a station with no room yet at the lift', () => {
-    expect(spawnAt(TOUR_DECK, 'gunnery')).toEqual({ room: 'corridor', x: 0, z: -14.8, yaw: Math.PI, station: null });
+  it('stands gunnery behind the port gun-layer’s seat, the viewport ahead, on the room’s open deck', () => {
+    const spot = spawnAt(TOUR_DECK, 'gunnery');
+    expect(spot).toEqual({ room: 'gunnery', x: -1.1, z: -1.45, yaw: 0, station: 'gunnery' });
+    // clear of the stations and their seats (they reach z = fore + 2.9) and forward of the dais's rail
+    expect(spot.z).toBeGreaterThan(GUNNERY.fore + 2.9);
+    expect(spot.z).toBeLessThan(GUNNERY.dais.z - GUNNERY.dais.depth / 2);
+  });
+  it('walks from command to gunnery by the corridor, and reaches flight control through the hangar', () => {
+    expect(routeBetween(TOUR_DECK, 'command', 'gunnery')).toEqual(['bridge', 'corridor', 'gunnery']);
+    expect(TOUR_DECK.doors.some((d) => d.a === 'hangar' && d.b === 'control')).toBe(true);
   });
   it('walks from command to the hangar by the corridor', () => {
     expect(routeBetween(TOUR_DECK, 'command', 'hangar')).toEqual(['bridge', 'corridor', 'hangar']);
