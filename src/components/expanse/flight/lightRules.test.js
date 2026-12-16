@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, albedoOf, bounceOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { GROUND_AO, METER, albedoOf, bounceOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 import { planetSpecOf } from './planets';
@@ -195,5 +195,14 @@ describe('bounceOf: the ground as the sky light\'s lower half', () => {
     const night = bounceOf({ albedo: [0.9, 0.5, 0.2], sun: [5, 5, 5], sunSin: -0.2, sky: [0.1, 0.1, 0.1] });
     expect(night[0] / night[2]).toBeCloseTo(0.9 / 0.2, 6);
     expect(night[0]).toBeCloseTo((0.9 * 0.1) / Math.PI, 6);
+  });
+});
+
+describe('GROUND_AO: the ground\'s contact shade', () => {
+  it('reaches past a rock and a ship\'s skids, and stays a contact shade, not a valley\'s', () => {
+    expect(GROUND_AO.radius).toBeGreaterThanOrEqual(1);
+    expect(GROUND_AO.radius).toBeLessThanOrEqual(3);
+    expect(GROUND_AO.intensity).toBeGreaterThan(0.5);
+    expect(GROUND_AO.intensity).toBeLessThanOrEqual(1);
   });
 });

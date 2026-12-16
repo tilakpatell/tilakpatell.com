@@ -172,6 +172,12 @@ export function zenithMean(pixels, size, tanHalf) {
 
 export const GAIN = { min: 0.1, max: 2 };
 
+// The ground's contact shade (the runtime's 'ao' pass, three's GTAO at half size, on every level a
+// graphics chip develops, the first thing shed when frames run late): what stands on the ground sits in
+// it, as the Star Destroyer's rooms sit in theirs (radius 0.7 m there). Out of doors the things are larger
+// (a rock of a metre or two, a ship's skids, a walker's feet), so the search reaches 1.5 m.
+export const GROUND_AO = { radius: 1.5, thickness: 1, intensity: 0.9 };
+
 // The ground as the sky's lower half sees it: the light it sends back up, its own colour under the
 // sun's and the sky's light (Lambert: albedo × (the sun × the sine of its height + the sky) / π), each
 // channel in linear light. A thing's underside and shade see this: bright off sunlit snow, dim off
