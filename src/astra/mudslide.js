@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {terrainPatch} from './terrain.js'
 import {surfaceLight} from './photometry.js'
+import {planesOf} from './depthplanes.js'
 
 const {sin,cos,max,min,abs,sqrt,floor,exp}=Math,V=T.Vector3
 const clamp=(x,a,b)=>max(a,min(b,x))
@@ -229,6 +230,7 @@ function build(){
   for(let k=6;k<9;k++)orientation.elements[k]*=-1
   cam.quaternion.setFromRotationMatrix(new T.Matrix4().setFromMatrix3(orientation))
   cam.fov=Math.atan(v.scale.y)*360/Math.PI
+  ;[cam.near,cam.far]=planesOf(v,.045,5500)
   cam.setViewOffset(v.w,v.h,-v.w*(v.shift||0)*.5,0,v.w,v.h)
   const light=sun.position.copy(v.light).applyMatrix3(world).normalize()
   const rgb=surfaceLight(o),gain=v.exposure??1,g=o.g||9.81
