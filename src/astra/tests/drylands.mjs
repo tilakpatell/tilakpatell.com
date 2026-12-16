@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations} from '../elevate.js'
-import {bedProfile,bedOf,stratify,drylandsOf,drylandAt,drylandBound,hashField,drylandUniform,BENCH,CLIFF,STRATA_FINE} from '../drylands.js'
+import {setWorldDrylands,bedProfile,bedOf,stratify,drylandsOf,drylandAt,drylandBound,hashField,drylandUniform,BENCH,CLIFF,STRATA_FINE} from '../drylands.js'
 import {formsOf,formUniforms,formBound} from '../landforms.js'
 import {reliefPhase,reliefAt,reliefCharacter} from '../relief.js'
 import {terrainHeight} from '../terrain.js'
@@ -145,4 +145,17 @@ test('The same ground for every asker: the height function carries the beds once
  assert.ok(Number.isFinite(before))
  setElevations([])
  assert.ok(hashField(.5,.5,.5,1)>=0&&hashField(.5,.5,.5,1)<=1&&STRATA_FINE===100)
+})
+test('A named world says its own beds, as it says its sand; only on a dry world, and checked',()=>{
+ const style={strata:.9,bed:35,canyon:.2,playa:.3}
+ setWorldDrylands(77001,style)
+ assert.deepEqual(drylandsOf(2,77001,5200,500),style)
+ const got=drylandsOf(2,77001,5200,500);got.bed=1
+ assert.deepEqual(drylandsOf(2,77001,5200,500),style,'the registered style is not shared out to be changed')
+ assert.deepEqual(drylandsOf(2,77001,5200,1500),{strata:0,bed:0,canyon:0,playa:0},'a lava world lays no beds, named or not')
+ assert.notDeepEqual(drylandsOf(2,77002,5200,500),style,'other worlds keep their own')
+ for(const bad of [{...style,strata:2},{...style,bed:0},{...style,canyon:-1},{strata:.5}])assert.throws(()=>setWorldDrylands(77003,bad))
+ setElevations(['relief','landforms'])
+ assert.equal(formsOf(2,77001,5200,500).bed,35)
+ setElevations([])
 })
