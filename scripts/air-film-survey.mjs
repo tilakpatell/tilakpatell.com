@@ -18,7 +18,7 @@
 // Writes <OUT>/<world>/<shot>.jpg|png (the judge's), <OUT>/measures.json and <OUT>/measures.md.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { BAR, filmMeasure, misses } from './lib/film-measure.mjs';
@@ -43,8 +43,9 @@ async function measure(file) {
 
 mkdirSync(OUT, { recursive: true });
 if (!process.argv.includes('--measure-only')) {
+  // the judge joins --out onto the repository's root, so it is given relative to it (an absolute Windows path joined so is no path)
   const r = spawnSync(process.execPath, [join(ROOT, 'scripts/astra-judge.mjs'), '--only', WORLDS.join(','), '--shots', SHOTS.join(','),
-    '--elevate', ELEVATE.join(','), '--size', SIZE, '--jobs', '1', '--out', OUT], { stdio: 'inherit', cwd: ROOT, env });
+    '--elevate', ELEVATE.join(','), '--size', SIZE, '--jobs', '1', '--out', relative(ROOT, OUT)], { stdio: 'inherit', cwd: ROOT, env });
   if (r.status !== 0) console.error(`air-film-survey: the judge exited ${r.status}; measuring what it drew`);
 }
 
