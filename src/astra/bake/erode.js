@@ -39,6 +39,8 @@ export function createLandscape(grid, radiusM) {
     rec: new Int32Array(n), d: new Float64Array(n), stack: new Int32Array(n),
     heap: new Int32Array(n), done: new Uint8Array(n),
     donors: new Int32Array(n), first: new Int32Array(n + 1),
+    // fixed: texels held at their height and drained across (a tile's rim); null for a whole world.
+    fixed: null,
   }
 }
 
@@ -88,7 +90,13 @@ function fillFrom(L, sea) {
   const { grid: { n, nbr, count }, h, fill, done, dist } = L
   done.fill(0)
   let size = 0
-  for (let k = 0; k < n; k++) if (h[k] <= sea) { fill[k] = sea; done[k] = 1; size = push(L, size, k) }
+  const fixed = L.fixed
+  for (let k = 0; k < n; k++) {
+    // Outlets: the sea, and a tile's held rim (a region refined inside a
+    // coarser bake drains across its edge at the coarser ground's height).
+    if (h[k] <= sea) { fill[k] = sea; done[k] = 1; size = push(L, size, k) }
+    else if (fixed && fixed[k]) { fill[k] = h[k]; done[k] = 1; size = push(L, size, k) }
+  }
   while (size > 0) {
     const c = pop(L, size); size--
     for (let t = 0; t < count[c]; t++) {
@@ -107,7 +115,7 @@ function route(L, sea) {
   const { grid: { n, nbr, count }, h, fill, rec, d, dist } = L
   for (let k = 0; k < n; k++) {
     rec[k] = k; d[k] = 1
-    if (h[k] <= sea) continue
+    if (h[k] <= sea || (L.fixed && L.fixed[k])) continue
     let best = 0
     for (let t = 0; t < count[k]; t++) {
       const q = nbr[k * 8 + t], s = (fill[k] - fill[q]) / dist[k * 8 + t]
@@ -153,7 +161,7 @@ export function step(L, U, { K, dt, sea = 0 }) {
     const k = stack[i], r = rec[k]
     // The sea floor is lifted but not worn by rivers: an island arc rises
     // out of it and is worn from the step it stands above the sea.
-    if (r === k) { if (U[k] > 0) h[k] += U[k] * dt; continue }
+    if (r === k) { if (U[k] > 0 && !(L.fixed && L.fixed[k])) h[k] += U[k] * dt; continue }
     const base = h[r] > sea ? h[r] : sea
     const F = K * dt * Math.sqrt(A[k]) / d[k]
     let next = (h[k] + U[k] * dt + F * base) / (1 + F)

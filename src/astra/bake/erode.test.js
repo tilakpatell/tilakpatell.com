@@ -84,6 +84,16 @@ describe('the bake’s erosion: stream power, solved implicitly (Braun and Wille
     }
   })
 
+  it('holds a tile’s rim: fixed texels keep their height and take the drainage across the edge', () => {
+    const { g, L, U } = world(16)
+    L.fixed = new Uint8Array(g.n)
+    const held = []
+    for (let k = 0; k < g.n; k++) if (L.h[k] > 0 && k % 97 === 0) { L.fixed[k] = 1; held.push([k, L.h[k]]) }
+    for (let s = 0; s < 20; s++) step(L, U, params)
+    for (const [k, h] of held) { expect(L.h[k]).toBe(h); expect(L.rec[k]).toBe(k) }
+    for (let k = 0; k < g.n; k++) if (L.h[k] > 0 && !L.fixed[k]) expect(L.rec[k]).not.toBe(k)
+  })
+
   it('bakes the same bytes every time', () => {
     const run = () => {
       const { L, U } = world(12)
