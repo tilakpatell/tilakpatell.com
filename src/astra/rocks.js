@@ -5,6 +5,8 @@ import {elevated} from './elevate.js'
 import {STONE_SETS,loadStones,scannedMaterial,stonesOf} from './stones.js'
 
 const tau=Math.PI*2, sat=x=>Math.max(0,Math.min(1,x))
+// the farthest scanned boulders on High and up, in metres (0.59 of it below), and the far grounds asked a rebuild
+export const FAR_REACH=1100, FAR_ASKS=250
 const fade=x=>{x=sat(x);return x*x*(3-2*x)}
 function random(x,z,seed){
  let h=Math.imul(x,1597334677)^Math.imul(z,3812015801)^Math.imul(seed,2246822507)
@@ -336,13 +338,17 @@ export function createRocks(T,texture){
  shadow.forceSinglePass=true
  const contact=batch(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),shadow,3400)
  const point=new T.Object3D(),color=new T.Color(),axes=new T.Matrix3(),orient=new T.Matrix4()
- const ex=new V(),ez=new V(),offset=new V(),normal=new V(),Y=new V(0,1,0)
+ const ex=new V(),ez=new V(),offset=new V(),normal=new V(),Y=new V(0,1,0),far=new V()
  let previous=null
  // Elevation 'plants': scanned stones (stones.js) for the boulders, stones and pebbles of a world that is not
  // molten, in the set its ground would break into, each bank a pool a stone at its level; a set loads the first
  // time a world asks for it, and until it is in, or if a file fails, the fragments stand in.
  // globalThis.__ASTRA_STONES__ says whether any is still loading (the proof tools wait on it).
  const scans={},asked={}
+ // A far stone's ground (the full height, relief and all, as the shader draws it) is asked once a cell: a few
+ // hundred new cells a rebuild, the rest on the frames after (farGround, farOwed).
+ const farGround=new Map()
+ let farKey='',farOwed=false
  function ask(set,keepTint,quality){
   const key=set+(keepTint?'/own':'')
   asked[key]=true
@@ -350,7 +356,7 @@ export function createRocks(T,texture){
   state.pending++
   loadStones(STONE_SETS[set],quality).then(list=>{
    scans[key]=[0,1,2].map(bank=>list.map(stone=>{
-    const mesh=batch(stone.levels[bank],scannedMaterial(stone,weather,keepTint),[530,230,112][bank])
+    const mesh=batch(stone.levels[bank],scannedMaterial(stone,weather,keepTint),[900,300,140][bank])
     mesh.visible=false
     return mesh
    }))
@@ -361,7 +367,10 @@ export function createRocks(T,texture){
  function draw(gl,v){
   const o=v.obj,c=v.climate||{},radius=o.r*1000,alt=v.clearance*radius
   const hot=o.k===2&&(o.eq||o.temp)>1100
-  if(![0,1,2,6].includes(o.k)||!(alt>=0&&alt<(hot?260:130))||v.forest>.76||c.biomeId==='salt')return
+  // Elevation 'plants': stones are drawn by their distance from the eye and their size on screen, never by
+  // the eye's height, so from as high as the farthest tier reaches (FAR_REACH)
+  const anchoredOn=elevated('plants')&&!hot,farReach=v.quality>.45?FAR_REACH:.59*FAR_REACH
+  if(![0,1,2,6].includes(o.k)||!(alt>=0&&alt<(hot?260:anchoredOn?farReach:130))||v.forest>.76||c.biomeId==='salt')return
   const patch=terrainPatch(v)
   const {up,scale,u,v:w,i,j,height,ground,peak,slope,edge}=patch
   const shore=rockShore(v,patch)
@@ -405,7 +414,7 @@ export function createRocks(T,texture){
   }
   const high=v.quality>.45
   const key=[o.id,o.seed,i,j,high,hot,!!v.lavaField,c.biomeId,Math.round(desert*64),Math.round((v.forest||0)*12),shore.kind,shore.wet].join('/')
-  if(!previous||key!==previous.key||Math.abs(u-previous.u)+Math.abs(w-previous.w)>.009*scale||Math.abs(alt-previous.alt)>.13){
+  if(!previous||key!==previous.key||Math.abs(u-previous.u)+Math.abs(w-previous.w)>.009*scale||Math.abs(alt-previous.alt)>(anchoredOn?Math.max(.13,.02*alt):.13)||farOwed){
    previous={u,w,alt,key}
    for(const mesh of all)mesh.count=0
    for(const row of groups)for(const mesh of row){
@@ -505,18 +514,25 @@ export function createRocks(T,texture){
    }
    // Use integer periods of the same split chart as the ray-marched patch.
    // Large fragments shed smaller, related pieces at their feet.
-   for(let tier=2;tier>=0;tier--){
-    const stride=[.5,2,8][tier],limit=[17,52,116][tier]*(high?1:.69)
-    if(alt>limit*1.2)continue
+   // With scans, a fourth tier of boulders out to the far reach, each on its own ground
+   const anchored=!!scanned
+   if(anchored&&farKey!==key){farGround.clear();farKey=key}
+   if(farGround.size>40000)farGround.clear()
+   let farAsked=0
+   farOwed=false
+   const eyeGround=anchored?terrainHeight(up,o.k,o.seed,o.r,!!o.map,o.eq||o.temp||0,v.tide||0):0
+   for(let tier=anchored?3:2;tier>=0;tier--){
+    const stride=[.5,2,8,32][tier],limit=tier===3?farReach:[17,52,116][tier]*(high?1:.69)
+    if(anchored?alt>limit:alt>limit*1.2)continue
     const size=limit*scale/stride,steps=Math.ceil(size)+1,period=8192/stride-1
     const X=Math.floor(u/stride),Z=Math.floor(w/stride)
     for(let a=X-steps;a<=X+steps;a++)for(let b=Z-steps;b<=Z+steps;b++){
      const x=a & period,z=b & period,k=seed+7049*tier
      const scatter=.51+.28*Math.sin(.113*x*stride+.26*z*stride+seed)+.21*Math.cos(.071*x*stride-.31*z*stride)
-     if(random(x,z,k)>(.18+.65*scatter)*dense)continue
+     if(random(x,z,k)>(.18+.65*scatter)*dense*(tier===3?.45:1))continue
      const px=((a+random(x,z,k+1))*stride-u)/scale,pz=((b+random(x,z,k+2))*stride-w)/scale
-     const s0=(.054+.286*random(x,z,k+3)**2)*stride*(tier===1?1.33:1)*(.76+.44*scatter)
-     const fragments=tier===2?2+Math.floor(4*random(x,z,k+4)):tier===1?1+Math.floor(3*random(x,z,k+4)):1
+     const s0=tier===3?(1.1+2.2*random(x,z,k+3)**2)*(.76+.44*scatter):(.054+.286*random(x,z,k+3)**2)*stride*(tier===1?1.33:1)*(.76+.44*scatter)
+     const fragments=tier===3?1+Math.floor(2*random(x,z,k+4)):tier===2?2+Math.floor(4*random(x,z,k+4)):tier===1?1+Math.floor(3*random(x,z,k+4)):1
      const direction=tau*random(x,z,k+5)
      for(let f=0;f<fragments;f++){
       const hash=k+f*241,R=n=>random(x,z,hash+n)
@@ -525,9 +541,9 @@ export function createRocks(T,texture){
       offset[i]=px+distance*Math.cos(angle)
       offset[j]=pz+distance*Math.sin(angle)
       offset[plane]=-(offset[i]*up[i]+offset[j]*up[j])/up[plane]
-      const range=offset.length()
-      if(range>limit||range<.37)continue
-      let size=edge*s0*(f?.15+.53*R(11):1)*fade((limit-range)/(.22*limit))*fade((limit*1.2-alt)/(.39*limit))*fade((range-.32)/Math.max(.5,s0*1.7))
+      const range=offset.length(),reach=anchored?Math.hypot(range,alt):range
+      if(reach>limit||range<.37)continue
+      let size=edge*s0*(f?.15+.53*R(11):1)*fade((limit-reach)/(.22*limit))*(anchored?1:fade((limit*1.2-alt)/(.39*limit)))*fade((range-.32)/Math.max(.5,s0*1.7))
       let gap=1000
       if(hot){
        grid.sample(offset[i],offset[j],lobe)
@@ -544,13 +560,27 @@ export function createRocks(T,texture){
       }
       // Lateral stone size increases where waves winnow the fines.
       if(surf>.0)size*=1.+surf*(tier===2?.36:tier===1?.21:-.24)
-      if(size<.014||size<.0017*Math.max(alt,range))continue
-      const bank=size>.58&&range<49?2:size>.135?1:0
+      if(size<.014||size<.0017*(anchored?reach:Math.max(alt,range)))continue
+      const bank=anchored?(size>.58&&reach<49?2:size>.135&&reach<300?1:0):size>.58&&range<49?2:size>.135?1:0
       const pool=scanned?scanned[bank]:groups[bank]
       const mesh=pool[Math.floor(R(12)*pool.length)]
       if(mesh.count>=mesh.instanceMatrix.count)continue
       const depth=size*(.42+.55*R(13)),tall=size*(.29+.63*R(14)),yaw=direction+R(15)*1.7
-      let y=height(offset.x,offset.y,offset.z)
+      let y
+      if(tier===3){
+       // a far boulder on the ground at its own cell, not the tangent plane under the eye
+       const cell=a+':'+b+':'+f
+       let h=farGround.get(cell)
+       if(h===undefined){
+        if(farAsked>=FAR_ASKS){farOwed=true;continue}
+        farAsked++
+        far.copy(up).multiplyScalar(radius).add(offset).normalize()
+        h=terrainHeight(far,o.k,o.seed,o.r,!!o.map,o.eq||o.temp||0,v.tide||0)
+        farGround.set(cell,h)
+       }
+       far.copy(up).multiplyScalar(radius).add(offset).normalize()
+       y=radius*(far.dot(up)*(1+h)-(1+eyeGround))
+      }else y=height(offset.x,offset.y,offset.z)
       if(shore.wet){
        const x=offset.dot(ex),z=offset.dot(ez)
        // Waves move through a static field of bed-anchored rock. The
@@ -563,7 +593,8 @@ export function createRocks(T,texture){
       // sub-pixel bump. Bury the wide base slightly in the regolith.
       const span=Math.max(.14,size*.66)
       const probe=axis=>height(offset.x+axis.x*span,offset.y+axis.y*span,offset.z+axis.z*span)
-      if(shore.wet)normal.set(-bedX,1,-bedZ).normalize()
+      if(tier===3)normal.copy(Y)
+      else if(shore.wet)normal.set(-bedX,1,-bedZ).normalize()
       else normal.set((y-probe(ex))/span,1,(y-probe(ez))/span).normalize()
       offset.applyMatrix3(axes)
       // A scan stands on its own foot (stones.js): sunk a little into the ground, never squashed flat.
