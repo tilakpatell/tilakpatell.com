@@ -28,7 +28,7 @@ export const KIT = Object.freeze([
   { id: 'office-slab', w: 60.8, d: 96.85, h: 212, front: SOUTH, kinds: ['core'], turns: 4 },
   { id: 'brick-mid-rise', w: 36.8, d: 24.8, h: 24.01, front: SOUTH, kinds: ['old', 'mid', 'high'] },
   { id: 'podium-tower', w: 39.9, d: 39.9, h: 64.08, front: SOUTH, kinds: ['core', 'high', 'mid'], turns: 4 },
-  { id: 'white-slab', w: 87, d: 29.53, h: 101.91, front: SOUTH, kinds: ['core', 'high'], weight: 0.5 },
+  { id: 'white-slab', w: 87, d: 29.53, h: 101.91, front: SOUTH, kinds: ['core', 'high'], weight: 0.15 },
   { id: 'old-block', w: 42.31, d: 62.02, h: 24.79, front: SOUTH, kinds: ['old', 'mid'], whole: true },
   { id: 'twin-high-rise', w: 100.5, d: 49.75, h: 89.93, front: SOUTH, kinds: ['core', 'high'], whole: true },
 ].map((m) => Object.freeze({ whole: false, turns: 1, weight: 1, ...m })));
