@@ -33,15 +33,12 @@ import { bezels, footwell, labels, mergeConduits, screenAtlas, sheen, stickParts
 import { HIPS, harness, looseHarness, seatParts } from './xwingSeat';
 import { ARTOO, GAME_ARTOO, droid, rearDeck } from './xwingDroid';
 import { loadGLTF } from '../../../lib/three/gltfCache';
-import { lipOf, loadPart, pointsOf, seatFit } from '../parts';
+import { loadPart } from '../parts';
 
 const EYE = [0, 1.02, 0.18];
-// where the built seat's pan meets its front edge ([y, z], round ./xwingSeat.js's HIPS), and the most a seat may be
-// across between the side consoles: a real seat is fitted to these (../parts.js)
-const SEAT_LIP = [0.36, 0.01];
-const SEAT_WIDE = 0.62;
-// the real switch panels on each side console: how deep each is across the console (m), and where along it each stands
-const CONSOLE_PANEL = { deep: 0.14, at: [-0.15, 0.15] };
+// the real switch panels on each side console: how deep each is across the console (m), and where along it each
+// stands, by side (the left's forward end is the throttle's)
+const CONSOLE_PANEL = { deep: 0.14, at: { [-1]: [-0.15], 1: [-0.15, 0.15] } };
 const PILOT = 'rebelpilot'; // (lib/cast/bodies.js: the game's X-wing pilot, in the orange flight suit Luke flies in at Yavin)
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const SUN_HALO = 0.08; // the halo round the sun, at its fullest
@@ -234,10 +231,10 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // two real switch panels on a side console (`con`, a plane 0.6 × 0.16 m in its own x and y, facing +z), each turned
   // to run along it, scaled to its depth (CONSOLE_PANEL) and stood on its face; one load, a copy a panel
   const panelLoad = loadPart('switches', level?.id ?? 'high').catch(() => null);
-  const fitPanels = (con) =>
+  const fitPanels = (con, sx) =>
     panelLoad.then((real) => {
       if (!real) return;
-      for (const x of CONSOLE_PANEL.at) {
+      for (const x of CONSOLE_PANEL.at[sx]) {
         const p = real.clone();
         p.rotation.z = Math.PI / 2;
         const box = new THREE.Box3().setFromObject(p);
@@ -245,7 +242,11 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
         p.scale.setScalar(k);
         box.setFromObject(p);
         p.position.set(x - (box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -box.min.z);
+        // (placed on the console, then carried into `inside` where it stands: what is added to `still` once the
+        // cockpit is built is never drawn)
         con.add(p);
+        con.updateMatrixWorld(true);
+        inside.attach(p);
       }
     });
   for (const sx of [-1, 1]) {
@@ -268,7 +269,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     consoles.push(con);
     // (on it, two real switch panels once they have come: the Apollo command module's, ../parts.js; laid on its face
     // along its length, as deep as it is, their guarded toggles standing off it)
-    fitPanels(con);
+    fitPanels(con, sx);
     const out = new THREE.Vector3(0, 0, 1).transformDirection(con.matrixWorld);
     for (let i = 0; i < 6; i++) knobSpots.push({ at: new THREE.Vector3(-0.27 + i * 0.03 + (sx > 0 ? 0.36 : 0), 0.05, 0.001).applyMatrix4(con.matrixWorld), n: out, spin: i * 1.9 + sx });
     for (const u of [-0.29, 0.29]) for (const v of [-0.07, 0.07]) bolts.push({ at: new THREE.Vector3(u, v, 0.001).applyMatrix4(con.matrixWorld), n: out });
@@ -459,19 +460,6 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // the seat, its harness (./xwingSeat.js) and its rails
   const seatP = seatParts(mats);
   inside.add(seatP.group);
-  // (a real seat in its place once it has come: a scanned Martin-Baker Mk V, ../parts.js, its lip where the built
-  // pan's is, at its true size narrowed only to the cockpit's width; the built one's meshes then hidden, the group
-  // kept so it still settles to the pilot's hips)
-  loadPart('seat', level?.id ?? 'high')
-    .then((real) => {
-      const box = new THREE.Box3().setFromObject(real);
-      const fit = seatFit({ lip: lipOf(pointsOf(real)), width: box.max.x - box.min.x }, { at: SEAT_LIP, wide: SEAT_WIDE });
-      real.scale.setScalar(fit.scale);
-      real.position.set(...fit.position);
-      for (const m of [...seatP.group.children]) m.visible = false;
-      seatP.group.add(real);
-    })
-    .catch(() => {});
   // the ship's droid, in its socket behind you, seen when you look round
   // (the game's astromech; the site's r2d2.glb where his file won't come)
   const astro = droid(mats, { model: loadGLTF(GAME_ARTOO).catch(() => loadGLTF(ARTOO)) });

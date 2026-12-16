@@ -34,9 +34,8 @@ const ONLY = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const LIGHT = 0.6; // the light cut's share of the triangles
 
 // name → [Sketchfab uid, triangles, what it is in a cockpit, { below }]: `below`, the share of the scan's height from
-// its foot that is cut away before the rest (a museum's stand under a scanned seat)
+// its foot that is cut away before the rest (a museum's stand under a scanned part)
 export const PARTS = {
-  seat: ['6d602718d12d455cbcd9edd3bd0322e7', 40000, 'the pilot’s ejection seat (a Martin-Baker Mk V)', { below: 0.18 }],
   switches: ['b01232380685412a8485c5dd3be4265a', 40000, 'the side consoles’ switch panels (the Apollo command module’s)'],
 };
 

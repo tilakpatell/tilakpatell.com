@@ -1,25 +1,4 @@
 {
-  "seat": {
-    "src": "sketchfab:6d602718d12d455cbcd9edd3bd0322e7",
-    "hq": {
-      "bytes": 353992,
-      "tris": 39999
-    },
-    "size": [
-      0.784,
-      1.647,
-      1.35
-    ],
-    "from": 147346,
-    "mid": {
-      "bytes": 353992,
-      "tris": 39999
-    },
-    "lo": {
-      "bytes": 192392,
-      "tris": 24000
-    }
-  },
   "switches": {
     "src": "sketchfab:b01232380685412a8485c5dd3be4265a",
     "hq": {
