@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
 import { imperialHull } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
-import { GLB, IMPERIAL_KINDS, TIE_READING, createFleet } from './glbFleet';
+import { GLB, IMPERIAL_KINDS, createFleet } from './glbFleet';
 
 // a model as GLTFLoader gives one: twice as wide as it is long, off centre
 const wide = () => {
@@ -250,11 +250,5 @@ describe('the Star Wars fleet on the map', () => {
     expect(GLB.xwing.url).toBe('/models/galaxy/surface/xwing.lod1.glb');
     expect(GLB.corvette.url).toBe('/models/universe/cr90.glb');
     for (const row of Object.values(GLB)) expect(row.url).not.toMatch(/gen3d|universe\/slave1/);
-  });
-});
-
-describe('a TIE’s file, read', () => {
-  it('reads its solar wings as paint (cells under glass), nothing else by name', () => {
-    expect(TIE_READING).toEqual({ solar: 'paint' });
   });
 });

@@ -39,15 +39,12 @@ import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { findBank } from '../../lib/three/bankHook';
 import { drawables, nextFrame } from '../../lib/three/gpuWork';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
-import { settle } from '../../lib/three/shipClass';
 import { farCut } from '../galaxy/shared/models';
 import { reserveHull } from './startAhead';
 import { fitScale } from './shipFit';
 import { buildTraffic } from './trafficModels';
 
 export const IMPERIAL_KINDS = ['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiestriker', 'tiedefender'];
-// how a TIE's file is read by its materials' names: its solar panels as paint (lib/three/shipClass.js)
-export const TIE_READING = Object.freeze({ solar: 'paint' });
 
 // which way each one's nose points as it comes (turned to +z), and whether
 // there's a built one to fly until it's here
@@ -180,10 +177,6 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
               await finish(kind, root);
               if (dead) return;
             }
-            // A TIE's materials read as what they are (lib/three/shipClass.js), on this fleet's copy: its `solar`
-            // wings are cells under glass, paint, where their metal map (half of it between paint and metal)
-            // mirrored a black sky; its `trim`, black paint at an albedo of 0, a hole no light showed the shape of.
-            if (kind !== 'destroyer' && IMPERIAL_KINDS.includes(kind)) root.traverse((o) => [o.material].flat().forEach((m) => settle(m, { as: TIE_READING })));
             // centred, nose to +z, 1 long nose to tail (or 1 at its biggest
             // side, for the kinds shipFit.js fits that way)
             const turn = new THREE.Group();

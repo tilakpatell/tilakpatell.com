@@ -258,10 +258,9 @@ const pcssOn = (m, detail) => {
                 Object.assign(m, kind === 'xwing' ? { metalnessMap: null, roughnessMap: null } : {}, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
                 m.userData.finished = true;
               }
-              // (shipModelsCore.js: each read as what it is, lib/three/shipClass.js; not the Destroyer, its file's own;
-              // a fleet TIE by glbFleet.js's TIE_READING, its solar wings as paint)
-              if (kind === 'tie') settle(m, { as: { solar: 'paint' } });
-              else if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: asMade ? undefined : SHIP_PROFILE.roughness });
+              // (shipModelsCore.js: each read as what it is, lib/three/shipClass.js; not the Destroyer, its file's own,
+              // nor a fleet TIE, which glbFleet.js draws as its file is)
+              if (!m.userData.finished && kind !== 'destroyer' && kind !== 'tie') settle(m, { paint: asMade ? undefined : SHIP_PROFILE.roughness });
               else if ('envMapIntensity' in m) m.envMapIntensity = 1;
               // (glbFleet.js:198–207: a fleet TIE's roughness held at 0.7 at most)
               if (kind === 'tie') m.roughness = Math.min(m.roughness, 0.7);

@@ -99,4 +99,3 @@ describe('the ships you fly', () => {
     for (const e of HERO_ENGINES.destroyer) expect(e.colour).toBe('#bfe4ff');
   });
 });
-
