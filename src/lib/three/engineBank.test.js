@@ -96,7 +96,7 @@ describe('a ship’s engines as one bank on its own model', () => {
 
   it('takes each bell’s depth from the faces found in it', () => {
     expect(depthsOf([0.55, 0], nozzles)).toEqual([0.55, 0.35]);
-    expect(depthsOf([9, 0.2], nozzles)).toEqual([3, 0.35]);
+    expect(depthsOf([9, 0.2], nozzles)).toEqual([4, 0.35]);
     expect(depthsOf([1, 1], [{ ...nozzles[0], depth: 2 }, nozzles[1]])).toEqual([2, 1]);
   });
 

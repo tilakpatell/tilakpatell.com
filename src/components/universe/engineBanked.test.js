@@ -137,10 +137,11 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     expect(bank.nozzles).toHaveLength(4);
     expect(bank.lights()).toHaveLength(4);
     expect(bank.found.unmapped).toEqual([]);
-    // the owner's own parts stay as his file made them: the part across each mouth is still drawn, at its authored
-    // strength; what went is the throttle driving it and the layer to 3.3 times white (the starburst)
+    // the owner's own parts stay as his file made them: the part across each mouth is still drawn, in its own
+    // colour, and follows the thrust between a rest ember and 1.8; what went is the layer at 3.3 times white
     for (const d of cards) expect(d.visible).toBe(true);
-    expect(card.emissiveIntensity).toBe(1);
+    expect(card.emissiveIntensity).toBeGreaterThan(0.15);
+    expect(card.emissiveIntensity).toBeLessThan(1.8);
     expect(card.emissive.r).toBeCloseTo(1);
     expect(layer.userData.engineLayer).toBe(true);
     expect(layer.emissive.g).toBeCloseTo(0.45);
