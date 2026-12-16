@@ -57,3 +57,20 @@ describe('the slip face’s toe', () => {
     expect(smoothMax(5, -20, TOE)).toBeCloseTo(5, 0)
   })
 })
+
+describe('a slip face along its crest', () => {
+  it('is no single plane: its steepest angle differs row to row, within 3° under repose', () => {
+    const n = 64, cell = 4, h = new Float32Array(n * n)
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = Math.max(0, 30 - Math.abs(x - n / 2) * cell * 0.1)
+    const cut = slipFaces(h, n, cell, [[1, 0]], 32, 24, 0.25)
+    const rowSteepest = (y) => {
+      let m = 0
+      for (let x = 0; x < n - 1; x++) m = Math.max(m, cut[y * n + x] - cut[y * n + x + 1])
+      return (Math.atan(m / cell) * 180) / Math.PI
+    }
+    const angles = Array.from({ length: n }, (_, y) => rowSteepest(y))
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(1)
+    expect(Math.min(...angles)).toBeGreaterThan(28.5)
+    expect(Math.max(...angles)).toBeLessThanOrEqual(32.01)
+  })
+})
