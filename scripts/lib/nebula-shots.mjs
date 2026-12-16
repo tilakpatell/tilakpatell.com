@@ -126,8 +126,9 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
         const { state, scene, THREE } = window.__universeDebug;
         const g = scene.getObjectByName(`deep-${nid}`);
         if (!g) throw new Error(`no deep-${nid} in the scene`);
-        const { WONDERS } = await import('/src/components/universe/deep.js');
-        const cloud = WONDERS.find((w) => w.id === nid).cloud;
+        // (its gas's radius from the renderer's own list, nebula/index.js's list(), as the page draws it; the size each
+        // had before its true size, nebula/size.js, where a page has no list)
+        const cloud = scene.getObjectByName('nebulae')?.userData.list?.().find((c) => c.id === nid)?.r ?? { veil: 5500, cradle: 6000 }[nid];
         const middle = g.position.clone();
         const v = state.held.view;
         window.__nebulaFrom ??= {};
@@ -178,11 +179,12 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   // Veil's middle and a point above it) projected before and after; the
   // cloud must turn by that, within 3°.
   await pose('veil-side');
-  await page.evaluate(async () => {
+  await page.evaluate(() => {
     const { state, scene, THREE } = window.__universeDebug;
     const veil = scene.getObjectByName('deep-veil').position.clone();
-    const { WONDERS } = await import('/src/components/universe/deep.js');
-    const cloud = WONDERS.find((w) => w.id === 'veil').cloud;
+    // (its gas's radius from the renderer's own list, nebula/index.js's list(); 5,500, the Veil's before its true
+    // size, where a page has none)
+    const cloud = scene.getObjectByName('nebulae')?.userData.list?.().find((c) => c.id === 'veil')?.r ?? 5500;
     const v = state.held.view;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
     const eye = v.target.clone().addScaledVector(fwd, -v.dist);
