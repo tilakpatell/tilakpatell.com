@@ -26,3 +26,21 @@ Theme: a world of ice-cutters. One set of materials through everything: sawn blu
 | `atlas-kelvane-ice-forms` | ice formations, scanned at Ice Castles, New York (335,490 triangles at source) | [Ice Castles NY, Ice Formations](https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be) | Katie Alois (kalois) | CC BY 4.0 |
 
 Looked at and not used: “Svalbard Ausfonna Glacier Wall” by Sircher (CC BY 4.0). It is a thin sheet, the glacier’s top with a strip of its front and nothing under it, and stood on level ice it reads as slabs floating over the ground.
+
+## Thalmere (ocean)
+
+Theme: a tide-harvest people whose town stands in the sea. Verdigris copper scales over pale coral stone, weathered grey timber gone green at the waterline, white rotor-sail towers with a faded teal stripe. Its row is `named/thalmere.js`, off. The Sailhalls is a harbour town laid out by hand (`named/thalmere.js`'s `HARBOUR`): four halls in its middle, nine fish-houses on stilts along its waterfront, five houses on piles round its edge, twelve skiffs moored and six rafts out on the harvest grounds, thirty-six things inside 170 m. The halls and the beacon were made for it (70 credits); the town's other four things are credited Sketchfab models, chosen when the account's Meshy credits had run out.
+
+| file | what | source | author | licence |
+| --- | --- | --- | --- | --- |
+| `atlas-thalmere-sailhall` | a harbour hall under an upturned hull roofed in copper scales, with two rotor-sail towers, on its quay | Meshy task `01a27d79-6de3-728c-9f64-8f86c6008d74` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-thalmere-beacon` | a tide beacon of stacked coral-stone drums under a copper cap | Meshy task `01a27d79-8251-7263-9dfe-cc84965e78d2` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-thalmere-stacks` | sea stacks, scanned in Altanwinny Bay, Donegal (592,574 triangles at source) | [Sea stacks in Altanwinny Bay](https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650) | Carraig Nua Geoscience (Gweedore) | CC BY 4.0 |
+| `atlas-thalmere-fishhouse` | a fish-house on stilts with its jetty (123,942 triangles at source) | [Dock Pier](https://sketchfab.com/3d-models/dock-pier-9528bbe1ecb04ea8bae283c773e1fcb5) | pixol3d | CC BY 4.0 |
+| `atlas-thalmere-lakehouse` | a tall timber house on piles green with weed | [Medieval Lake Village, House 4](https://sketchfab.com/3d-models/medieval-lake-village-house-4-with-interiors-e628862beddc4bb294d31e2515f1bf31) | aagames | CC BY 4.0 |
+| `atlas-thalmere-skiff` | an old green-painted clinker skiff | [Old Boat](https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437) | donnichols | CC BY 4.0 |
+| `atlas-thalmere-raft` | a log raft with its gear | [Raft](https://sketchfab.com/3d-models/raft-48fb810caf0941328a6619a9a948b565) | _SeF_ | CC BY 4.0 |
+
+Looked at and not used: a harbour tug scanned at Milford Haven (its owner's name on its hull), a beached buoy and a Venetian boat on its trailer (each scanned with the ground it stood on), and a Mirror dinghy on a bed of leaves.
+
+A scan made in the older specular-glossiness way (the house on piles) is turned to metal-roughness before it is cut (`scripts/atlas-dressing.mjs`'s `stood`): the publisher scales only metal-roughness maps, and its 8K maps would otherwise leave a cut over its budget.

@@ -43,7 +43,8 @@ export function aerialOf(spec, far = 21000) {
   const rayH = Math.max(100, (p.scaleHeight || 1) * 1000);
   const mieH = rayH / MIE_SHALLOW;
   // (the aerosol's whole column, as astraAir.js's airUniforms has it)
-  const column = (0.01 + 0.04 * (p.haze ?? 0)) * Math.sqrt(Math.max(0, p.ray[1]) / 0.122);
+  // (src/astra/aerosol.js's measured column: 0.12 on an Earth-like world)
+  const column = (0.03 + 0.6 * (p.haze ?? 0)) * Math.sqrt(Math.max(0, p.ray[1]) / 0.122);
   return { ray: p.ray.map((v) => Math.max(0, v) / rayH), rayH, mie: column / mieH, mieH };
 }
 

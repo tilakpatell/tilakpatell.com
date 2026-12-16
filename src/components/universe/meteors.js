@@ -115,8 +115,8 @@ export function meetsRock(r, a, b, reach, geometry, clock) {
   return l < grid.face(hp.x, hp.y, hp.z) + reach / Math.min(hs.x, hs.y, hs.z);
 }
 
-// (a broken fragment for a stream of broken rock; S-type, the belt's stony tone)
-export const STORM_ROCK = Object.freeze({ id: 'frag-a', color: '#898277' });
+// (Lutetia's measured shape, from Rosetta's camera, for a stream of broken rock; S-type, the belt's stony tone)
+export const STORM_ROCK = Object.freeze({ id: 'lutetia', color: '#898277' });
 
 export function createMeteors(parent, { small = false, tier = 'high', detail = tier } = {}) {
   const MAX = small ? 16 : METEOR.count;

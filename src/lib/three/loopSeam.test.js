@@ -47,8 +47,23 @@ describe('loopSeam', () => {
     expect(closeLoop(clip)).toBe(false);
   });
 
-  it('leaves a bone that ends half a turn away alone (another pose, not a seam: the B2’s idle hand, 178°)', () => {
-    expect(closeLoop(turn(178))).toBe(false);
+  it('plays a cycle whose bone ends half a turn away forward then back (the B2’s idle hand, 178°): no seam, no spin', () => {
+    const clip = turn(178);
+    const mid = clip.tracks[0].values.slice(0, 60);
+    expect(closeLoop(clip)).toBe(true);
+    expect(clip.duration).toBeCloseTo(2, 6);
+    expect(loopGap(clip).degrees).toBeLessThan(0.01);
+    // the first half is the clip as it was, and every step of the way back is one it took going
+    expect(Array.from(clip.tracks[0].values.slice(0, 60))).toEqual(Array.from(mid));
+    const v = clip.tracks[0].values;
+    const n = v.length / 4;
+    const p = new THREE.Quaternion();
+    const q = new THREE.Quaternion();
+    let worst = 0;
+    for (let i = 1; i < n; i++) worst = Math.max(worst, p.fromArray(v, (i - 1) * 4).angleTo(q.fromArray(v, i * 4)));
+    expect((worst * 180) / Math.PI).toBeLessThan(60);
+    // (and it stays so: a second call finds nothing to do)
+    expect(closeLoop(clip)).toBe(false);
   });
 
   it('closes a shared clip once (a second call finds nothing to do)', () => {
