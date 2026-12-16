@@ -11,7 +11,8 @@ export const modAir = (m) => m - Math.round(m / 32768) * 32768;
 
 export function airUniforms(p) {
   const h = p?.air ? Math.max(.00001, p.air * .1) : 0;
-  const haze = p ? (.010 + .04*p.haze) * Math.sqrt(Math.max(0,p.ray[1])/.122) : 0;
+  // (src/astra/aerosol.js's measured column: 0.12 on an Earth-like world)
+  const haze = p ? (.03 + .6*p.haze) * Math.sqrt(Math.max(0,p.ray[1])/.122) : 0;
   return {
     asRay: { value: new Vector4(...(p?.ray ?? [0,0,0]), h) },
     asAir: { value: new Vector4(haze, p?.scaleHeight || 1, p?.cloud ?? 0, p?.seed ?? 0) },
