@@ -40,8 +40,6 @@ const ANGLES = [
   ['starboard-flank-close', [0.45, 0.22, -0.15], [0.08, 0.02, 0.1], 36],
   ['dorsal-close', [0.12, 0.4, 0.35], [0, 0.03, 0], 36],
 ];
-// a kind's length where the hull table has none: the galaxy's battles' own (src/components/galaxy/battles.js's SIZE, in metres)
-const BATTLE_METRES = { venator: 1137, hammerhead: 315, interdictor: 600, acclamator: 752, munificent: 825, providence: 1088, lucrehulk: 3170 };
 const AT = [40000, 0, 0]; // (far off the Star Destroyer's beam: she is in no frame)
 
 const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
@@ -71,9 +69,9 @@ try {
   // the pictures are of the model alone: the tour's own interface is taken off the frame
   await page.addStyleTag({ content: '.hud, .imperial-status { visibility: hidden !important; }' });
   for (const kind of KINDS) {
-    const metres = HULLS[kind]?.metres ?? BATTLE_METRES[kind];
+    const metres = HULLS[kind]?.metres;
     if (!metres) {
-      rows.push({ kind, metres: null, model: false, why: 'no length in src/data/hulls.js or the battles’ table' });
+      rows.push({ kind, metres: null, model: false, why: 'no length in src/data/hulls.js' });
       continue;
     }
     // this kind alone: every other ship, fighter and bolt out of the fight

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HULLS } from '../../data/hulls';
-import { BATTLE_METRES, fireOf, foeSide, metresOf } from './capitalFoes';
+import { fireOf, foeSide, metresOf } from './capitalFoes';
 import { gunsOf, HARDPOINTS } from './capitalHardpoints';
 import { MODELS } from './models';
 
@@ -27,7 +27,7 @@ describe('who a flown capital ship fights', () => {
 
   it('fields the Clone Wars’ ships at their own lengths, each firing from its own guns, in its own side’s colour', () => {
     expect(metresOf('moncal')).toBe(HULLS.moncal.metres);
-    expect(metresOf('venator')).toBe(BATTLE_METRES.venator);
+    expect(metresOf('venator')).toBe(HULLS.venator.metres);
     const republic = foeSide('geonosis', { war: 'clone', side: 'light' });
     expect(republic.ships[0]).toMatchObject({ kind: 'venator', metres: 1137, fire: 'republic' });
     expect(republic.ships[0].guns).toBe(HARDPOINTS.venator);
