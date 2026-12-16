@@ -16,6 +16,8 @@
 //   SIZE    the canvas, default 2560x1440 (measured at BAR.width, 1400, as the bar was)
 //   SHOTS   judge shot names, default every view at noon and dawn on Ultra and at noon on Low
 // Writes <OUT>/<world>/<shot>.jpg|png (the judge's), <OUT>/measures.json and <OUT>/measures.md.
+// The judge runs as a child with this process's node flags first (judgeArgs, tested), so on the desktop the
+// GPU hook (scripts/desktop/proof-hook.mjs, by --import) reaches the Chromium it draws with.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
