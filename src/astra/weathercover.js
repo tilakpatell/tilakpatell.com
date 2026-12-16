@@ -21,8 +21,9 @@ export const COVER=Object.freeze({half:64,above:60,below:20,every:4})
 
 export function coverFrame(patch,eye){
   const {up,i}=patch
-  // (the grove's level axes: patch axis i on the ground plane, and up × it)
-  const ex=up.clone().set(0,0,0);ex.setComponent(i,1);ex.projectOnPlane(up).normalize()
+  // (the grove's level axes: patch axis i on the ground plane, and up × it. terrainPatch names the axis by its
+  // letter, 'x' or 'z', and grove.js's prepare sets ex[i]=1; a number is taken as its letter)
+  const ex=up.clone().set(0,0,0);ex[typeof i==='number'?'xyz'[i]:i]=1;ex.projectOnPlane(up).normalize()
   const ez=up.clone().cross(ex).normalize()
   // (the weather's: east from the eye, across = up × east; weather.js's draw)
   const u=eye.clone().normalize()
