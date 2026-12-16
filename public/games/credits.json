@@ -8771,5 +8771,15 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/station-dish": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cbc-7f06-7681-a0a0-efec974f42e6",
+    "name": "a stepped concave emitter dish for a very large station, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
