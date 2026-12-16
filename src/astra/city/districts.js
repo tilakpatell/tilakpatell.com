@@ -1,7 +1,7 @@
 // From a direction on the planet to its district: the land's value, the hubs
 // that raise it, the district's kind and the laws its streets, lots and heights
 // follow. All closed forms of integer hashes; nothing here walks the planet.
-import { hash, unit } from './hash.js';
+import { hash, signed, unit } from './hash.js';
 import { DISTRICTS, angleBetween, cellOf, cornersOf, cubeDirection, cubePoint, edgeHash, jittered, sectorsAcross } from './lattice.js';
 import { lampOf } from './lights.js';
 
@@ -112,13 +112,13 @@ export function trenchAt(d, g) {
     const p = corners[k], q = corners[(k + 1) % 4], a = hubAt(p, g), b = hubAt(q, g);
     if (!a || !b) continue;
     const h = edgeHash(p, q, g.seed, SALT.edge);
-    const half = 250 + 750 * (h / 4294967296);
+    const half = 250 + 750 * ((h >>> 8) / 16777216);
     const A = a.direction, B = b.direction;
     const n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]];
     const l = Math.hypot(n[0], n[1], n[2]);
     const off = Math.abs(Math.asin((d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / l)) * g.radius;
     const span = angleBetween(A, B);
-    if (off < half && angleBetween(d, A) <= span && angleBetween(d, B) <= span && (!found || half - off > found.inside)) found = { half, inside: half - off, id: h, depth: 150 + 350 * ((h >>> 8) % 1024) / 1024 };
+    if (off < half && angleBetween(d, A) <= span && angleBetween(d, B) <= span && (!found || half - off > found.inside)) found = { half, inside: half - off, id: h, depth: 150 + 350 * (h & 255) / 255 };
   }
   return found;
 }
@@ -134,7 +134,7 @@ export function wander(d, g) {
   const u = smooth(x - X), v = smooth(y - Y), w = smooth(z - Z);
   const out = [0, 0, 0];
   for (let k = 0; k < 3; k++) {
-    const n = (i, j, l) => hash(X + i, Y + j, Z + l, g.seed, SALT.warp, k) / 2147483648 - 1;
+    const n = (i, j, l) => signed(X + i, Y + j, Z + l, g.seed, SALT.warp, k);
     const lerp = (a, b, t) => a + (b - a) * t;
     out[k] = d[k] + amp * lerp(lerp(lerp(n(0, 0, 0), n(1, 0, 0), u), lerp(n(0, 1, 0), n(1, 1, 0), u), v), lerp(lerp(n(0, 0, 1), n(1, 0, 1), u), lerp(n(0, 1, 1), n(1, 1, 1), u), v), w);
   }
@@ -176,7 +176,7 @@ export function districtAt(direction, g, ground) {
     const kind = kindOf(value, unit(id, SALT.kind), centre, g, ground), law = LAWS[kind];
     const corners = cornersOf(c.f, c.i, c.j, g.nd);
     // Each border's arterial: 30 to 40 m, one in six a boulevard of 60.
-    const borders = corners.map((p, k) => { const h = edgeHash(p, corners[(k + 1) % 4], g.seed, SALT.edge) / 4294967296; return h < 1 / 6 ? 60 : 30 + 10 * ((h * 97) % 1); });
+    const borders = corners.map((p, k) => { const h = (edgeHash(p, corners[(k + 1) % 4], g.seed, SALT.edge) >>> 8) / 16777216; return h < 1 / 6 ? 60 : 30 + 10 * ((h * 97) % 1); });
     let pattern = null;
     if (law.built) {
       const block = law.blocks[hash(id, SALT.pattern, 1) % law.blocks.length];

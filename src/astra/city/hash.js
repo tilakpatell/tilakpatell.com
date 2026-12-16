@@ -20,12 +20,15 @@ export function hash(...ints) {
   return mix(h);
 }
 
-// A hash as a number in [0, 1).
-export const unit = (...ints) => hash(...ints) / 4294967296;
+// A hash as a number in [0, 1): its top 24 bits, so a shader's 32-bit float
+// holds the very same number and the two never disagree at a threshold.
+export const unit = (...ints) => (hash(...ints) >>> 8) / 16777216;
+// The same in [-1, 1).
+export const signed = (...ints) => (hash(...ints) >>> 8) / 8388608 - 1;
 
 // A standard normal from two hashes of the same address (Box and Muller).
 export function normal(...ints) {
-  const a = (hash(...ints, 0x51ed) + 1) / 4294967297;
+  const a = ((hash(...ints, 0x51ed) >>> 8) + 1) / 16777217;
   const b = unit(...ints, 0x2f6b);
   return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b);
 }

@@ -3,7 +3,7 @@
 // whole coordinates on the cube's surface (each 0..n, one of them 0 or n), so
 // the faces that meet at an edge name a shared corner the same way and compute
 // the same point for it with no pass over the whole.
-import { hash } from './hash.js';
+import { hash, signed } from './hash.js';
 
 const QUARTER = Math.PI / 4;
 // Face f: its fixed axis is f >> 1, on the positive side when f is odd; the two
@@ -55,7 +55,7 @@ export const JITTER = 0.3;
 // A corner moved by a hash of its own address: whoever asks gets the same point.
 export function jittered(p, n, seed, salt, amount = JITTER) {
   const d = cubeDirection(p, n), reach = amount * (Math.PI / 2) / n / Math.sqrt(3);
-  const o = (k) => (hash(p[0], p[1], p[2], seed, salt, k) / 2147483648 - 1) * reach;
+  const o = (k) => signed(p[0], p[1], p[2], seed, salt, k) * reach;
   return norm([d[0] + o(1), d[1] + o(2), d[2] + o(3)]);
 }
 
