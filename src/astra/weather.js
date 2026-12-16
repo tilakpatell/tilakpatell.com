@@ -20,7 +20,9 @@ uniform vec3 offset,velocity,sun,lightColor;
 uniform vec2 scale;
 uniform vec2 ground,depthPlanes;
 uniform highp sampler2D relief;
-uniform vec4 patchOffset;
+${elevated('weather')?`uniform highp sampler2D cover;
+uniform vec4 coverRot,coverK;
+`:''}uniform vec4 patchOffset;
 uniform float sand,alt,force${elevated('weather')?',frost':''};
 uniform float shift,clock,snow,wet,pixel,gravity;
 out vec2 uv;
@@ -87,7 +89,16 @@ ${elevated('weather')?`  // (frost: the saltating grains are snow lifted off the
     }
     world.y=h-alt+dot(world.xz,ground);
   }
-  vec3 q=toCamera*world;
+${elevated('weather')?`  // (under a canopy nothing falls: weathercover.js's map of what stands over the ground, from above)
+  if(coverK.w>.5){
+    vec2 g=vec2(dot(coverRot.xy,world.xz),dot(coverRot.zw,world.xz));
+    vec2 st=.5+vec2(g.x,-g.y)/(2.*coverK.z);
+    if(st.x>0.&&st.y>0.&&st.x<1.&&st.y<1.){
+      float d=textureLod(cover,st,0.).r;
+      if(d<.999&&world.y+alt<coverK.x-d*coverK.y-.3)return;
+    }
+  }
+`:''}  vec3 q=toCamera*world;
   float r=length(q);
   if(q.z<.15||r>.5*cell||abs(q.x+shift*scale.x*q.z)>scale.x*q.z+.1*cell||
       abs(q.y)>scale.y*q.z+.1*cell)return;
@@ -276,6 +287,7 @@ export function createWeather(T,noise){
   u.depthPlanes={value:new T.Vector2()}
   for(const k of ['offset','velocity','sun','lightColor'])u[k]={value:new V()}
   u.toCamera={value:new T.Matrix3()}
+  if(drifting){u.cover={value:new T.DataTexture(new Uint8Array(4),1,1)};u.coverRot={value:new T.Vector4(1,0,0,1)};u.coverK={value:new T.Vector4()}}
   u.scale={value:new T.Vector2()}
   const material=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:u,vertexShader,fragmentShader,
     transparent:true,depthTest:true,depthWrite:false,toneMapped:false})
@@ -321,6 +333,12 @@ export function createWeather(T,noise){
     u.force.value=(cell?.power||0)*(v.reduced?.31:1)
     u.alt.value=altitude
     updateContact(v,east,across,altitude)
+    if(drifting){
+      // (what stands over the ground, from render.js's pass: weathercover.js; none, nothing held back)
+      const c=v.weatherCover
+      u.coverK.value.set(c?.top??0,c?.span??1,c?.half??1,c?1:0)
+      if(c){u.cover.value=c.map;u.coverRot.value.fromArray(c.rot)}
+    }
     if(lifted>wet){
       const slope=terrainPatch(v).slope
       u.ground.value.set(east.dot(slope),across.dot(slope))

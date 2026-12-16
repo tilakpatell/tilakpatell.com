@@ -26,15 +26,11 @@
 // lying on the ground drifts and blows in the wind from 5 m/s, falling or not (src/astra/weather.js's
 // saltation, white). No height moves. Cost: the weather pass's own particles, drawn now on a cold
 // windy world too; none where the wind is calm or no snow lies.
-//
-// `cover` (2026-12-16, the owner's "it looks like a painted texture for the ground", "This is for any
-// generated planet"): the near ground per pixel from scanned layers by cause, joined by height, with
-// parallax at every level (src/astra/cover.js), and for a world with no water cycle its kind's own
-// ground (ice, dry, airless: COVER_KINDS). No height moves. Cost: one array texture, 256 MB at 2,048 px
-// a layer on Mid and up and 64 MB at 1,024 on Low, in place of the forest pair it does not load; in the
-// near patch nine, four or one samples of the rule table a pixel and three, two or one parallax steps,
-// by level. Its frame time on a graphics chip is not measured yet.
-export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'weather', 'cover']);
+// `relief`, `dunes` (which rides relief) and `cover` are the ground's own (2026-12-16, on the owner's "it looks like
+// a painted texture for the ground"): detail from 6 km to 0.75 m, sand seas on dry worlds, and the near ground's
+// scanned layers by slope, height and wetness. `relief` and `dunes` move the ground, so they are on for every
+// level and thread here, and the ground's version (TERRAIN_VERSION) went to 9 with them.
+export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'relief', 'dunes', 'cover', 'weather']);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)
 if (globalThis.__ASTRA_ELEVATE__ == null) globalThis.__ASTRA_ELEVATE__ = [...ELEVATE];

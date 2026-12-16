@@ -37,14 +37,17 @@ import '../../../../lib/space/astraSwitches.js';
 import { Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
 import { passes, things } from '../../../../lib/three/gpuWork';
-import { assetsOf, coverAssets } from './assets';
+import { assetsOf } from './assets';
 import { chartLight, hostedFrame, morningOf } from './frame';
 import { levelOf } from './levels';
 import { BEAT, ahead, nudge } from './progress';
 
+// Whether Astra scatters its own rocks on a world: not on a named one, whose rocks, debris and spires are the
+// owner's clutter, carried whole and drawn by the flight (lib/land/flight/namedSpec.js), so its ground has one
+// scatter and it is his; a generated world's are Astra's alone (its spec carries no clutter: hosted.js)
+export const astraScatters = (world) => !world?.named;
+
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
-// (the `cover` switch's scanned layers: the site's own files, ./assets.js)
-const COVER_AT = `${import.meta.env?.BASE_URL ?? '/'}astra/cover/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
 
 // the switches a level names that Astra does not have on (`clouds` is Astra's own to put down)
@@ -56,7 +59,7 @@ async function loadAstra(renderer, tier, stage, kind) {
     if (!r.ok) throw new Error(`Astra's pictures are not listed (${r.status})`);
     return r.json();
   });
-  window.ASSETS = { ...assetsOf(manifest, BASE), ...coverAssets(COVER_AT) };
+  window.ASSETS = assetsOf(manifest, BASE);
   const [elevate, render, catalog, expedition, generate, tides, meteorology] = await Promise.all([
     import('../../../../astra/elevate.js'),
     import('../../../../astra/render.js'),
@@ -72,7 +75,7 @@ async function loadAstra(renderer, tier, stage, kind) {
   const missing = switchesMissing(levelOf(tier).elevate, elevate.elevations());
   if (missing.length) throw new Error(`Astra did not take the switches ${missing.join(', ')}`);
   let hook = null;
-  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, beforeResolve: (gl, v) => hook?.(gl, v) });
+  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, scatter: astraScatters, beforeResolve: (gl, v) => hook?.(gl, v) });
   // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
   view.variant({ kind, quality: levelOf(tier).quality });
   // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)

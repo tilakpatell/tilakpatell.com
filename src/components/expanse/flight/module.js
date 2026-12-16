@@ -66,13 +66,14 @@ import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
-import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, GROUND_AO, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
 import { createSnowAir } from './snowAir';
 import { createSnowSky } from './snowSky';
 import { createHostedAstra } from './hosted/astra';
+import { groundOf } from './hosted/contact';
 import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
@@ -300,10 +301,11 @@ export default {
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
     const field = planetField(spec);
-    const groundAt = (x, z) => {
-      const h = ground.heightUnder(x, z);
-      return Number.isFinite(h) ? h : field.heightAt(x, z);
-    };
+    // (what a ship and a walker touch: the leaf drawn, and on a hosted planet Astra's own height: ./hosted/contact.js)
+    const groundAt = groundOf(spec, ground, field);
+    // (the ground a crash meets and a respawn rises from: what is drawn, which on a hosted planet is Astra's own
+    // height and always there; elsewhere the leaf, NaN until it is in)
+    const drawnUnder = spec.hosted ? groundAt : (x, z) => ground.heightUnder(x, z);
     // the chase camera kept over the ground drawn and the rocks and trees on it, never inside one
     // (CAM_PAD wider than each, for the lens's own reach); where nothing is drawn, the field's ground
     view.setFloor((x, z, y, pad = CAM_PAD) => {
@@ -314,7 +316,7 @@ export default {
 
     // (declared before the models' fetches above resolve; assigned here)
     house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, hdr, ...PHYSICAL } });
-    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'output', develop: { level: tier } }]) : null;
+    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'ao', scene: view.scene, camera: view.camera, ...GROUND_AO }, { kind: 'output', develop: { level: tier } }]) : null;
     // (shaders readied for the frame they are drawn into: a target's program maps no tone)
     const readied = () => post?.composer.readBuffer;
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
@@ -335,7 +337,10 @@ export default {
     const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
     if (turning) renderer.toneMappingExposure = exposureGoal();
     else meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
-    const light = createFlightLight({ renderer, view, plan, tier });
+    // (the ground's colour, the sky light's lower half: the mean of the palette it is drawn in, ./ground.js's siteOf)
+    const ground0 = siteOf(spec).ground.palette;
+    const groundAlbedo = new THREE.Color(ground0.low).lerp(new THREE.Color(ground0.high ?? ground0.low), 0.5);
+    const light = createFlightLight({ renderer, view, plan, tier, albedo: groundAlbedo });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
     // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
@@ -632,7 +637,7 @@ export default {
           at: () => landing.at(),
           teleport: (x, z) => landing.teleport(x, z),
           depth: () => ground.depthUnder(...here()),
-          under: () => ground.heightUnder(...here()),
+          under: () => drawnUnder(...here()),
         },
       },
       shared,
@@ -752,7 +757,7 @@ export default {
         // where that isn't in yet, the ship holds still a frame and asks again
         if (down) {
           ground.update(ship);
-          const h = ground.heightUnder(ship.x, ship.z);
+          const h = drawnUnder(ship.x, ship.z);
           if (Number.isFinite(h)) {
             ship = { ...ship, y: h + RESPAWN_UP, pitch: 0, roll: 0, speed: restartSpeed };
             down = false;
@@ -782,7 +787,7 @@ export default {
         sync();
         if (!out) ground.update(run ? run.focus(ship, landing.phase) : ship);
         // (a crash only on ground drawn: what isn't in yet can't be hit)
-        const g = ground.heightUnder(ship.x, ship.z);
+        const g = drawnUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
         // (a wonder flown into is a crash as the ground is; through an arch's gap is clear)
         const struck = landing.phase === 'fly' ? (wonders.hit(ship) ?? (view.landmarks?.hit(ship) ? 'A building' : null)) : null;
@@ -930,7 +935,7 @@ export default {
       // (the planet's wonders round the ship: which kinds, how many placed)
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
-      groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      groundUnder: () => drawnUnder(ship.x, ship.z),
       // (the ground drawn at any point, the field's where none is in, and where the scene's origin is:
       // scripts/ground-seat-check.mjs holds everything placed to it)
       heightAt: (x, z) => groundAt(x, z),
