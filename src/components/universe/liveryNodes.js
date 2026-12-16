@@ -3,7 +3,8 @@
 // (lib/three/hookNodes.js) where livery.js swaps three's chunks:
 //
 //   map_fragment's paint           onColor (diffuseColor once the texture's read)
-//   emissivemap_fragment's rim     onLight (added to the light out, as the emissive is)
+//   emissivemap_fragment's rim     onLight (added to the light out, as the emissive is: the fill's rim, the
+//                                  key's thin edge from behind and the hull's own fill in its shade)
 //   the fill's light, scaled       onDirect (the directional light from the rim's way)
 //
 // A classic material comes back as its node twin, on the mesh in its
@@ -60,7 +61,10 @@ function teach(material, uniforms) {
       let back = u.uBackColour.mul(BACK_EDGE).mul(diffuseColor.rgb).mul(thin.mul(thin)).mul(clamp(dot(backV(), positionViewDirection).negate(), 0, 1)).mul(clamp(dot(normalView, backV()).add(0.35), 0, 1));
       // (metal's own reflection already gives that edge: livery.js)
       if (m.isMeshStandardMaterial) back = back.mul(metalness.oneMinus());
-      return light.add(u.uRimColour.mul(u.uRimStrength).mul(edge).mul(max(0, dot(normalView, rimV())))).add(back);
+      // (the hull's own light in its shade, liveryCore.js's HULL_FILL: from the fill's way, wrapped to none on the far
+      // side, on paint and metal alike: livery.js's)
+      const fill = diffuseColor.rgb.mul(u.uHullFill).mul(clamp(dot(normalView, rimV()).mul(0.5).add(0.5), 0, 1));
+      return light.add(u.uRimColour.mul(u.uRimStrength).mul(edge).mul(max(0, dot(normalView, rimV())))).add(back).add(fill);
     },
     'paint:rim',
   );
