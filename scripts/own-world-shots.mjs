@@ -30,13 +30,15 @@ function poseAt(spec, p, { back, up, bearing = 2.2, pitch, aside = 0.2 }) {
   return { x, y: Math.max(ground, here) + up, z, yaw: Math.atan2(x - p.at[0], z - p.at[1]) + aside, pitch: pitch ?? -Math.atan2(up * 0.55, back), roll: 0, speed: 12 };
 }
 
-export function posesOf(spec, { views = ['arrival', 'air', 'near'], places = null } = {}) {
+// (`sunward`: the bearing from a place toward the sun, radians from south round to east, the flight's frame: the
+// camera stands on the lit side of what it pictures; none given, a fixed bearing)
+export function posesOf(spec, { views = ['arrival', 'air', 'near'], places = null, sunward = 2.2 } = {}) {
   const out = views.includes('arrival') ? [{ name: 'arrival', title: 'as the flight opens', ship: null }] : [];
   for (const p of spec.pois.filter((q) => !places || places.includes(q.id))) {
     // (how far back: by the biggest thing standing in the place's middle, so it fills a third of the frame)
     const size = Math.max(0, ...(spec.landmarks ?? []).filter((l) => l.at === p.id).flatMap((l) => l.parts.filter((q) => q.centre).map((q) => q.metres))) || p.r;
-    if (views.includes('air')) out.push({ name: `${p.id}-air`, title: `${p.name}, from the air`, ship: poseAt(spec, p, { back: size * 2.4, up: size * 0.7, aside: 0.3 }) });
-    if (views.includes('near')) out.push({ name: `${p.id}-near`, title: `${p.name}, close`, ship: poseAt(spec, p, { back: size * 1.3, up: Math.max(8, size * 0.12), bearing: 2.2, pitch: 0.02, aside: 0.42 }) });
+    if (views.includes('air')) out.push({ name: `${p.id}-air`, title: `${p.name}, from the air`, ship: poseAt(spec, p, { back: size * 2.4, up: size * 0.7, bearing: sunward + 0.45, aside: 0.3 }) });
+    if (views.includes('near')) out.push({ name: `${p.id}-near`, title: `${p.name}, close`, ship: poseAt(spec, p, { back: size * 1.3, up: Math.max(8, size * 0.12), bearing: sunward - 0.4, pitch: 0.02, aside: 0.42 }) });
   }
   return out;
 }
@@ -54,7 +56,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [width, height] = opt('SIZE', '960x540').split('x').map(Number);
   const out = opt('OUT', 'lab/own-world-shots');
   const settle = Number(opt('SETTLE', 20)) * 1000;
-  const poses = posesOf(spec, { views: opt('VIEWS', 'arrival,air,near').split(','), places: opt('PLACES', '') ? opt('PLACES').split(',') : null });
   mkdirSync(out, { recursive: true });
 
   const browser = await chromium.launch({ executablePath: opt('CHROME', '/opt/pw-browsers/chromium'), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -69,6 +70,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   await page.waitForFunction(() => window.__RUNTIME__?.status === 'on' && window.__FLIGHT__?.hosted?.drawn(), null, { timeout: 1500000, polling: 1000 });
   // (the light on what stands there settles over the first minute of a visit: the pictures wait for it)
   await page.waitForTimeout(Number(opt('WARM', 75)) * 1000);
+  // (where the sun stands, so each place is pictured from its lit side: the flight's own word, lib skyLook's frame)
+  const sun = await page.evaluate(() => window.__FLIGHT__?.day?.sun?.()?.dir ?? null);
+  const sunward = sun ? Math.atan2(sun[0], sun[2]) : undefined;
+  console.log(sun ? `sun ${sun.map((v) => v.toFixed(2)).join(', ')}: pictured from bearing ${sunward.toFixed(2)}` : 'no sun told: a fixed bearing');
+  const poses = posesOf(spec, { views: opt('VIEWS', 'arrival,air,near').split(','), places: opt('PLACES', '') ? opt('PLACES').split(',') : null, ...(sun ? { sunward } : {}) });
   const shots = [];
   for (const pose of poses) {
     const file = join(out, `${world}.${pose.name}.${level}.png`);

@@ -8,7 +8,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { lookup } from '../../../../astra/expedition.js';
-import { sequelIn } from '../../../../components/galaxy/sequel.js';
 import { GENTLE, heightOn } from '../hosted.js';
 import { planetSpecOf } from '../planetSpec.js';
 import { WORLDS } from '../planetTables.js';
@@ -21,9 +20,9 @@ const filesOf = (part) => [part.url.replace(/^\//, ''), part.hq, part.ultra].fil
 
 export function ownWorldChecks(row, { k, temp, star, moonOf = null, spotSlope = 0.06 }) {
   const { id, site } = row;
-  // (its own name: no world the site already has, nothing of the sequel era)
+  // (its own name: no world the site already has. Nothing of the sequel era either: components/galaxy/sequel.test.js
+  // reads every file under src for that)
   expect(WORLDS.some((w) => w.id === id || w.name.toLowerCase() === site.name.toLowerCase()), id).toBe(false);
-  expect(sequelIn(`${id} ${site.name} ${site.pois.map((p) => p.name).join(' ')}`)).toBeNull();
 
   const base = lookup(row.base);
   expect(base.k, 'the base’s kind').toBe(k);
