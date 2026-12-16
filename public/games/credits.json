@@ -8711,5 +8711,35 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-shuttle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d65-1046-722b-95d0-7027e6096d83",
+    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-gozanti": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d65-6f02-7705-96f5-714d78b286f6",
+    "name": "the Imperial Gozanti-class cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-transport": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
+    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
