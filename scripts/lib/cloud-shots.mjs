@@ -33,7 +33,7 @@ export const VIEWS = Object.freeze([
   { name: 'weather-showers-under-cumulus', shows: 'showers under broken cumulus from 500 m, the sun across them: curtains under the clouds, sunlit ground between', at: PELARA, site: FOREST, h: 0.5, look: 0.05, sunUp: 35, face: 'across', precip: { rate: 6, snow: 0, far: 14 } },
   // the ice halos (src/astra/halo.js): the sun 25 degrees up in the frame's middle, so the 22 degree ring
   // stands just inside its sides, in whatever cirrus is there
-  { name: 'cirrus-halo-toward', shows: 'the sun 25 degrees up through high thin cirrus: the 22 degree ring, red inside, at the frame\'s sides', at: PELARA, site: FOREST, h: 0.0017, look: 0.44, sunUp: 25, face: 'toward' },
+  { name: 'cirrus-halo-toward', shows: 'the sun 25 degrees up through high thin cirrus over the open tundra: the 22 degree ring, red inside, at the frame\'s sides', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.44, sunUp: 25, face: 'toward' },
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */
