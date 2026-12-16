@@ -22,8 +22,7 @@ import { MOONS, UNIVERSES } from './universes.js';
 import { WONDERS } from './deep.js';
 import { MOON } from './layout.js';
 import { ROCK_SCALE } from './scale.js';
-import { fullSector } from '../expanse/gen/space.js';
-import { UNIVERSE } from '../expanse/gen/seed.js';
+import { UNIVERSE, fullSector } from '../expanse/shared/gen.js';
 
 const PC = 3.0857e16; // m
 const KM = 1000;
