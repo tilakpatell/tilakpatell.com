@@ -41,7 +41,11 @@
 export const STREAMS_AFTER = Object.freeze(['streams']);
 export const ELEVATE = Object.freeze([
   'plates', 'relief', 'drainage', 'cache', 'cover', 'plants', 'air', 'clouds', 'sea-optics', 'sea-spectrum', 'stars', 'lava',
-  'variants', 'dunes', 'weather', 'landforms',
+  'variants', 'dunes', 'weather', 'landforms', 'dunefields', 'lavafields', 'true-ground',
+  // `exact-taps` (2026-12-16, one world per seed): the shader's height reads its noise exactly, never through a
+  // GPU's 8-bit filter, so every machine draws the ground collision reads (docs/decisions/2026-12-16-one-world-
+  // per-seed.md). No CPU height moves: no ground version. Its frame time on the RTX 5090 is still to be taken.
+  'exact-taps',
 ]);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)

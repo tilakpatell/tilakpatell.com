@@ -4,7 +4,8 @@
 // the gate that with every elevation off Astra is its commit a9405ee, in its
 // shader text and its CPU ground; and tests/air-tables.mjs, the air tables
 // checked against a path-traced sky (tests/air-reference.mjs).
-// (run by hand: tests/relief-gpu.mjs, tests/drainage-gpu.mjs, tests/dunes-gpu.mjs, tests/drylands-gpu.mjs, tests/streams-gpu.mjs and tests/lavafields-gpu.mjs, the shader's relief, valleys, dunes, dry forms, streams and lava fields
+// (run by hand, and in CI's Chromium job: tests/height-gpu.mjs, the shader's height against the CPU's on a
+// GPU that filters exactly and on one that cuts its weights to 8 bits; run by hand: tests/relief-gpu.mjs, tests/drainage-gpu.mjs, tests/dunes-gpu.mjs, tests/drylands-gpu.mjs, tests/streams-gpu.mjs and tests/lavafields-gpu.mjs, the shader's relief, valleys, dunes, dry forms, streams and lava fields
 // against their CPU twins, which need Chromium;
 // tests/erosion.mjs, `node src/astra/tests/erosion.mjs`; and the flight
 // controller against a solver in another language, `python src/astra/tests/reference.py`, which
@@ -19,8 +20,12 @@ export const SUITE = [
   'aerosol.mjs',
   'air-tables.mjs',
   'snowlook.mjs',
+  'groundstate.mjs',
+  'cliffbands.mjs',
+  'snowlie.mjs',
   'weathercover.mjs',
   'lightning.mjs',
+  'wetness.mjs',
   'basalt.mjs',
   'biome-edges.mjs',
   'biomes.mjs',
@@ -45,6 +50,7 @@ export const SUITE = [
   'dunes.mjs',
   'elevate-baseline.mjs',
   'eruption.mjs',
+  'exactmath.mjs',
   'flight.mjs',
   'flowers.mjs',
   'fog.mjs',
@@ -65,6 +71,7 @@ export const SUITE = [
   'lights.mjs',
   'marsh.mjs',
   'marshplants.mjs',
+  'near-ground.mjs',
   'mudslide.mjs',
   'plates.mjs',
   'precip.mjs',
@@ -78,6 +85,7 @@ export const SUITE = [
   'sky-locations.mjs',
   'splashes.mjs',
   'stand.mjs',
+  'sameworld.mjs',
   'strata.mjs',
   'streams.mjs',
   'storms.mjs',
@@ -99,7 +107,7 @@ export const SUITE = [
 describe('Astra’s own suite', () => {
   it('names every test file but the hand-run ones and the shared reference', () => {
     const files = readdirSync('src/astra/tests').filter((f) => f.endsWith('.mjs'));
-    expect([...SUITE, 'air-reference.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs', 'dunes-gpu.mjs', 'landforms-gpu.mjs', 'drylands-gpu.mjs', 'streams-gpu.mjs', 'lavafields-gpu.mjs'].sort()).toEqual(files.sort());
+    expect([...SUITE, 'air-reference.mjs', 'exactmath-prints.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs', 'dunes-gpu.mjs', 'landforms-gpu.mjs', 'drylands-gpu.mjs', 'streams-gpu.mjs', 'lavafields-gpu.mjs', 'height-gpu.mjs'].sort()).toEqual(files.sort());
   });
 
   it('passes', { timeout: 180_000 }, () => {

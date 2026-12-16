@@ -1,0 +1,3 @@
+# `proofs/Proofs/AstraLedges.lean`
+
+the strata’s ledges and their shadows (`src/astra/surface/ledges.js` and its GLSL twin `lgLedges`). A ledge standing `p` out past a point under it throws its shadow `p · rise / across` down the face, the sun’s rise over its approach to the face: a point that far or less under the lip is in the shadow (`band_height`), and the band is taller as the sun climbs and the ledge stands further out (`band_mono`). The soft shadow’s share lies in [0, 1] (`share_mem`), and the ambient light left under the ledges, `bounce + (1 − bounce) · s`, lies in [bounce, 1] (`sky_mem`). <!-- astra -->
