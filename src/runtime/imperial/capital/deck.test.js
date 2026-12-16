@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { routeBetween, spawnAt, stationsOf, STATIONS } from '../../../lib/capital/stations';
+import { TOUR_DECK as DECK } from '../deckStations';
 import { FACING, IN_PLACE, REACH, spotOf, STATION_OF_VIEW, stationNear, TOUR_DECK, VIEW_OF } from './deck';
 
 describe('the tour’s deck', () => {
   it('has a spot for every station, each in a room the tour walks', () => {
     expect(stationsOf(TOUR_DECK)).toEqual(STATIONS.map((s) => s.id));
-    for (const id of stationsOf(TOUR_DECK)) expect(['bridge', 'corridor', 'hangar']).toContain(spawnAt(TOUR_DECK, id).room);
+    for (const id of stationsOf(TOUR_DECK)) expect(['bridge', 'corridor', 'hangar', 'gunnery']).toContain(spawnAt(TOUR_DECK, id).room);
   });
 
   it('spawns you where spawnAt says, at each station', () => {
-    expect(spawnAt(TOUR_DECK, 'command')).toEqual({ room: 'bridge', x: 0, z: -6.3, yaw: 0, station: 'command' });
-    expect(spawnAt(TOUR_DECK, 'gunnery')).toMatchObject({ room: 'bridge', station: 'gunnery' });
-    expect(spawnAt(TOUR_DECK, 'hangar')).toEqual({ room: 'hangar', x: 0, z: -24, yaw: 0, station: 'hangar' });
+    // (where the deck lane's own table stands them: ../deckStations.js)
+    expect(spawnAt(TOUR_DECK, 'command')).toEqual({ room: 'bridge', ...DECK.stations.command, station: 'command' });
+    expect(spawnAt(TOUR_DECK, 'gunnery')).toEqual({ room: 'gunnery', ...DECK.stations.gunnery, station: 'gunnery' });
+    expect(spawnAt(TOUR_DECK, 'hangar')).toEqual({ room: 'hangar', ...DECK.stations.hangar, station: 'hangar' });
   });
 
   it('starts a station the deck lacks at the lift, with no station to take', () => {
     const bare = { ...TOUR_DECK, stations: { command: TOUR_DECK.stations.command } };
-    expect(spawnAt(bare, 'gunnery')).toEqual({ room: 'corridor', x: 0, z: 0, yaw: 0, station: null });
+    expect(spawnAt(bare, 'gunnery')).toEqual({ ...TOUR_DECK.lift, yaw: TOUR_DECK.lift.yaw ?? 0, station: null });
   });
 
-  it('walks from the bridge to the hangar by the corridor', () => {
+  it('walks from the bridge to the hangar and the gunnery by the corridor', () => {
     expect(routeBetween(TOUR_DECK, 'command', 'hangar')).toEqual(['bridge', 'corridor', 'hangar']);
-    expect(routeBetween(TOUR_DECK, 'command', 'gunnery')).toEqual(['bridge']);
+    expect(routeBetween(TOUR_DECK, 'command', 'gunnery')).toEqual(['bridge', 'corridor', 'gunnery']);
   });
 
   it('offers a station’s view only at its spot, facing it', () => {
