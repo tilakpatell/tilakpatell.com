@@ -1,3 +1,4 @@
+import { starHex } from '../../../lib/space/starSpectrum';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { addBodies } from '../gen/systems';
@@ -107,7 +108,7 @@ describe('the nearest systems, built whole', () => {
       const m = made.find((b) => b.opts.small);
       expect(m.group.position.toArray()).toEqual(moonAt(moons[0], A.planets[0], t));
     }
-    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star), system: A }]);
+    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: starHex(A.star), strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star), system: A }]);
     const solids = near.solids();
     expect(solids.map((s) => s.id)).toEqual(['A', 'A:0', ...moons.map((m) => m.id), 'A:1']);
     const row = solids[1];
@@ -174,7 +175,7 @@ describe('the nearest systems, built whole', () => {
         expect(second.dir.distanceTo(to.transformDirection(group.matrixWorld))).toBeLessThan(1e-9);
         expect(second.disc).toBeCloseTo(disc, 8);
         const strength = lightShare(900, fullOf(C.star)) * 0.6 * disc / primary.disc;
-        const colour = new THREE.Color(c.color).multiplyScalar(strength);
+        const colour = new THREE.Color(starHex(c)).multiplyScalar(strength);
         second.color.toArray().forEach((value, i) => expect(value).toBeCloseTo(colour.toArray()[i], 8));
       });
     }

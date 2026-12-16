@@ -69,6 +69,13 @@
   .imperial-tour .hud-brand { max-width: min(49rem, 70%); }
 }
 
+/* Who is walked now, of the two people. */
+.imperial-who {
+  width: max-content;
+  justify-self: start;
+  font-size: var(--hud-fs-label);
+}
+
 /* The Force meter: a label and a bar its fill set by the frame loop (--force, 0…1). */
 .imperial-force {
   display: flex;
