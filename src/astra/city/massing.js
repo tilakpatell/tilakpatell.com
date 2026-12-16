@@ -7,6 +7,8 @@ import { normal, unit } from './hash.js';
 export const GROUND_FLOOR = 5;
 // A megatower steps back at a sky lobby about every eighty storeys.
 export const LOBBY = 300;
+// The most tiers a mass has: what a lot's slot in a district's table holds.
+export const TIERS = 4;
 // The tallest thing the rules will raise, in metres.
 export const CEILING = 2000;
 
@@ -27,9 +29,10 @@ export function heightOf(law, value, rise, ...lot) {
 export const slenderness = (...lot) => 6 + 6 * unit(...lot, 9) ** 2;
 
 // The building a lot of `width` by `depth` metres carries: `heightOf`, held to
-// what its footprint can stand.
-export function buildingOn(law, value, rise, width, depth, ...lot) {
-  const free = heightOf(law, value, rise, ...lot), most = Math.min(width, depth) * slenderness(...lot);
+// what its footprint can stand and to the `ceiling` its place allows (Infinity
+// where nothing holds it down).
+export function buildingOn(law, value, rise, width, depth, ceiling, ...lot) {
+  const free = heightOf(law, value, rise, ...lot), most = Math.min(ceiling, Math.min(width, depth) * slenderness(...lot));
   if (free.height <= most) return free;
   const storeys = Math.max(1, Math.floor((most - GROUND_FLOOR) / law.storey) + 1);
   return { storeys, height: GROUND_FLOOR + (storeys - 1) * law.storey };
@@ -48,7 +51,7 @@ export function massOf(width, depth, height, street, law, ...lot) {
     const room = least / 2 - inset;
     inset += Math.min(room * 0.45, Math.max(2, least * (0.08 + 0.1 * unit(...lot, 21, tiers.length))));
     top = Math.min(height, top + LOBBY * (0.8 + 0.4 * unit(...lot, 22, tiers.length)));
-    if (tiers.length >= 7) top = height;
+    if (tiers.length >= TIERS - 1) top = height;
     tiers.push({ inset, top });
   }
   return tiers;

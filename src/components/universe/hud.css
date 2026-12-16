@@ -82,8 +82,11 @@
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) { --hud-cluster-right: 24px; }
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) :is(.universe-prompt, .universe-wayin, .universe-jump, .universe-earn) { translate: calc(-50% - 12px) 0; }
   /* (a word on the HUD a moment, a station's shortage or an event's shock among them, wraps clear of the hold's gauge
-     bottom left, at most 220 px from the edge: on one line at 1024 px a long one ran under it) */
-  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-prompt[data-note] { max-width: min(40rem, calc(100% - 2 * (var(--hud-edge, 16px) + 232px) - 24px)); white-space: normal; text-align: center; text-wrap: balance; border-radius: var(--r-panel); }
+     bottom left, at most 220 px from the edge: on one line at 1024 px a long one ran under it. The prompt is zoomed with
+     the HUD (flight.css's --hud-zoom, 2 at 2160p), and a percentage of its box was taken from the zoomed width: at
+     3840 × 2160 the arrival's line was 51 px wide, a letter a line through the ship. So the room is the screen's, in
+     page pixels, the gauges' at the HUD's scale, all divided back by the zoom: scripts/hud-note-check.mjs) */
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-prompt[data-note] { max-width: min(40rem, calc((100vw - 2 * (var(--hud-edge, 16px) + 232px * var(--hud-zoom, 1)) - 24px) / var(--hud-zoom, 1))); white-space: normal; text-align: center; text-wrap: balance; border-radius: var(--r-panel); }
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-hint { right: 36px; }
   /* (what you've just earned, over the prompt as it says, so over the cluster too: at 112px it lay in the cluster's middle; the
      cluster's height is on the page, FlightHud's) */

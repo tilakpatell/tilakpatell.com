@@ -33,6 +33,10 @@ const HINTS = {
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
+// the HUD's look (./tour.css): thin, the graphics standard's (docs/health/GRAPHICS.md); `&hud=boxed` in
+// the address keeps the old boxed rows, for setting the two side by side
+const hudLook = () => (typeof window !== 'undefined' && /[?&]hud=boxed\b/.test(window.location.hash + window.location.search) ? 'boxed' : 'thin');
+
 export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false, onFighterHit }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
@@ -56,7 +60,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   return (
-    <section className="imperial-tour" aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
+    <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
       <Hud
         touch={touch}
