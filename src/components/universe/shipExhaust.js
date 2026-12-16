@@ -246,6 +246,11 @@ export function createShipExhaust({ parent, engines, small = false }) {
     clear,
     plume,
     // the flame as a light on its hull and what's near (spaceLight.js): between its hot core and its rim (exhaustSpec.js's lightOf)
+    // the engines' health in a fight (struck.damage().engines, 1 whole … 0): a banked ship's nozzles dim by it,
+    // stutter under a half and lose a bell under a quarter (lib/three/engineBank.js's dimsOf)
+    damaged(health) {
+      main?.handle.bank?.damaged(health);
+    },
     get colour() {
       const rim = glow ?? main?.list[0].colour ?? '#8fd0ff';
       const [r, g, b] = lightOf(rim, plume.heat || 1, kind ? exhaustOf(kind).drive : 'ion').colour;
