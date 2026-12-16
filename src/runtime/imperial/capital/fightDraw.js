@@ -25,6 +25,7 @@
 //   FIRE_EVERY: seconds between a burning system's bursts
 
 import * as T from 'three';
+import { chainOf } from '../../../lib/three/fx/blastChain';
 import { boltGeometry, boltMaterials } from '../../../lib/three/bolts';
 import { createExplosions } from '../../../lib/three/explosions';
 import { createHullScars, scarTexture } from '../../../lib/three/fx/hullScars';
@@ -53,6 +54,8 @@ export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLO
 export const FIRE_EVERY = 0.7;
 // radians a second a foe's own turret turns at
 export const FOE_SLEW = 0.5;
+// a hull section's blast: the size of each burst its chain walks along it (metres, before the chain's own spread)
+export const SECTION_BLAST = 70;
 const TAU = Math.PI * 2;
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
@@ -108,6 +111,10 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   }
   const pool = createLightPool(scene, POOL[tier] ?? 8);
   const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
+  // a broken section's blasts still to come, each at its own moment of the draw's clock
+  const chained = [];
+  const chains = [];
+  let clock = 0;
   const shellGeo = new T.SphereGeometry(1, 48, 32);
   const drawn = new Map(); // foe id → { root, shell, hits, at }
   const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28, scorch: true }) : null;
@@ -152,6 +159,12 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
 
   return {
     update(dt, camera, height = 720) {
+      clock += Math.max(0, dt);
+      for (let i = chained.length - 1; i >= 0; i--) {
+        if (chained[i].t > clock) continue;
+        blasts.burst(new T.Vector3().fromArray(chained[i].at), chained[i].size, null);
+        chained.splice(i, 1);
+      }
       turrets?.update(dt);
       // the enemy, where the battle has them, each heading the way it moves
       for (const foe of battle.foes) {
@@ -212,6 +225,12 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
             marks.add(hull, at, out, { size: look.blast * (e.shield ? 3 : 1.6), life: e.shield ? 1.2 : 5, shield: e.shield });
           }
           blasts.burst(way.fromArray(e.at), look.blast * (e.shield ? 0.4 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
+          continue;
+        }
+        if (e.type === 'section-break') {
+          // a hull section going: the damage lane's chain of blasts walked along it (lib/three/fx/blastChain.js)
+          for (const b of chainOf(e.at, { seed: chains.length + 1, size: 1 })) chained.push({ at: b.at, t: clock + b.t, size: SECTION_BLAST * b.size });
+          chains.push(e.id);
           continue;
         }
         if (e.type === 'fighter-hit') {
