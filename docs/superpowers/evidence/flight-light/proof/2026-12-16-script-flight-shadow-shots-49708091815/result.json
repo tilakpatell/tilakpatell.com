@@ -1,0 +1,152 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T09:46:18.555Z",
+ "minutes": 7.5,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49708091815",
+ "commit": "37012ebafa9306690fc66deb35d94872388a661e",
+ "plan": {
+  "ref": "claude/ground-shadows-every-level",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "flight-light",
+  "pr": true,
+  "script": {
+   "name": "flight-shadow-shots",
+   "file": "scripts/flight-shadow-shots.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [
+    "e:1,0:0:6",
+    "--levels",
+    "ultra,high,mid,low"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 3087
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\flight-shadow-shots.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "new-foot-high-high.png",
+   "bytes": 103234,
+   "blank": false
+  },
+  {
+   "file": "new-foot-high-low.png",
+   "bytes": 105230,
+   "blank": false
+  },
+  {
+   "file": "new-foot-high-mid.png",
+   "bytes": 103190,
+   "blank": false
+  },
+  {
+   "file": "new-foot-high-ultra.png",
+   "bytes": 105138,
+   "blank": false
+  },
+  {
+   "file": "new-foot-low-high.png",
+   "bytes": 169968,
+   "blank": false
+  },
+  {
+   "file": "new-foot-low-low.png",
+   "bytes": 171142,
+   "blank": false
+  },
+  {
+   "file": "new-foot-low-mid.png",
+   "bytes": 173002,
+   "blank": false
+  },
+  {
+   "file": "new-foot-low-ultra.png",
+   "bytes": 179824,
+   "blank": false
+  },
+  {
+   "file": "new-landed-high-high.png",
+   "bytes": 91464,
+   "blank": false
+  },
+  {
+   "file": "new-landed-high-low.png",
+   "bytes": 92624,
+   "blank": false
+  },
+  {
+   "file": "new-landed-high-mid.png",
+   "bytes": 92074,
+   "blank": false
+  },
+  {
+   "file": "new-landed-high-ultra.png",
+   "bytes": 97412,
+   "blank": false
+  },
+  {
+   "file": "new-landed-low-high.png",
+   "bytes": 133006,
+   "blank": false
+  },
+  {
+   "file": "new-landed-low-low.png",
+   "bytes": 132224,
+   "blank": false
+  },
+  {
+   "file": "new-landed-low-mid.png",
+   "bytes": 134860,
+   "blank": false
+  },
+  {
+   "file": "new-landed-low-ultra.png",
+   "bytes": 136722,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 3087,
+  "vramFreeStartMb": 29520,
+  "vramPeakMb": 7398,
+  "hostFreeMinMb": 107349,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 7417,
+  "adapterSharedPeakMb": 1537,
+  "browserDedicatedPeakMb": 4293,
+  "browserSharedPeakMb": 1490,
+  "vramAddedMb": 4311,
+  "hostUsedMb": 86756
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}

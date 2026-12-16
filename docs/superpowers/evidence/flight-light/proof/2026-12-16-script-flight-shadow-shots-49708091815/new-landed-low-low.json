@@ -1,0 +1,92 @@
+{
+ "tag": "new",
+ "view": "landed",
+ "sun": 0.20000068687079042,
+ "level": "low",
+ "size": [
+  3840,
+  2160
+ ],
+ "canvas": [
+  3840,
+  2160
+ ],
+ "target": [
+  3840,
+  2160
+ ],
+ "samples": 0,
+ "ratio": 1,
+ "light": {
+  "shadows": true,
+  "map": 512,
+  "taps": 4,
+  "penumbra": 0.05,
+  "reach": 160,
+  "squares": [
+   {
+    "end": 16,
+    "radius": 19.609483938902237,
+    "texel": 0.07720269267284345,
+    "disc": 0.41163708286708445,
+    "edge": 0.05
+   },
+   {
+    "end": 160,
+    "radius": 196.09483938902238,
+    "texel": 0.7720269267284345,
+    "disc": 0.6,
+    "edge": 0.6029723054271966
+   }
+  ],
+  "env": true,
+  "gain": 2,
+  "size": 64,
+  "casters": 22,
+  "rung": "full",
+  "exposure": 1,
+  "developed": {
+   "level": "low",
+   "samples": 0,
+   "smaa": true,
+   "ao": false,
+   "dither": true
+  },
+  "metered": null
+ },
+ "shadow": {
+  "radius": 2,
+  "bias": -0.000025214649831060808,
+  "normalBias": 0.02,
+  "near": 1,
+  "far": 500
+ },
+ "phase": "down",
+ "withMap": {
+  "calls": 106,
+  "tris": 1041098
+ },
+ "without": {
+  "calls": 94,
+  "tris": 931361
+ },
+ "squares": [
+  {
+   "end": 16,
+   "radius": 19.609483938902237,
+   "texel": 0.07720269267284345,
+   "disc": 0.41163708286708445,
+   "edge": 0.05
+  },
+  {
+   "end": 160,
+   "radius": 196.09483938902238,
+   "texel": 0.7720269267284345,
+   "disc": 0.6,
+   "edge": 0.6029723054271966
+  }
+ ],
+ "taps": 4,
+ "mapCalls": 12,
+ "mapTris": 109737
+}
