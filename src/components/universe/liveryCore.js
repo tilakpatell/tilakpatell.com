@@ -43,6 +43,15 @@ export function complement(key) {
   return c.map((v) => (v * l) / lc);
 }
 
+// A hull's own light in its shade, in open space (2026-12-16, the live fix "a ship's shade reads from the chase
+// seat"): the irradiance, in the map's unit (the home key is 2.35), that a face turned to the fill's way takes,
+// falling to none on a face turned from it (a wrap: half at the terminator). It stands for what a real hull has
+// that the map's probe does not carry: the sky and nebulae's diffuse at the eye's exposure, light off the ship's own
+// plating, and its running lights. The chase camera mostly sees the side away from the star, which had only the
+// sky's floor (skyLevel.js, about 0.1): the X-wing's shade read 16 of 255 on the owner's GPU, 28 % of the hull under
+// 40. One number, for the ship-light lead's lighting model to retune; rocks don't take it (they have no livery).
+export const HULL_FILL = 0.35;
+
 export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
   const shared = {
     paintHull: { value: new THREE.Color() },
@@ -56,6 +65,8 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
     uFillGrey: { value: Math.min(1, Math.max(0, light.grey ?? 0)) },
     uBackColour: { value: new THREE.Color(0, 0, 0) },
     uBackDir: { value: new THREE.Vector3(0, 1, 0) },
+    // (HULL_FILL as a radiance, E / π, on in space: rim()'s `shade`)
+    uHullFill: { value: 0 },
   };
   const backK = light.back ?? BACK;
   const grey = Math.min(1, Math.max(0, light.grey ?? 0));
@@ -92,7 +103,8 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
       shared.paintTrim.value.set(paint.trim);
     },
     // the light on its edges (lighting.js's fill), each frame
-    rim({ colour, dir, key, back = null }) {
+    rim({ colour, dir, key, back = null, shade = 0 }) {
+      shared.uHullFill.value = (HULL_FILL / Math.PI) * Math.max(0, shade);
       if (Array.isArray(colour)) shared.uRimColour.value.setRGB(colour[0], colour[1], colour[2]);
       else shared.uRimColour.value.copy(colour);
       if (key) {
