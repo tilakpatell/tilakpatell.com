@@ -11,8 +11,7 @@
 //   ACC, ACCH: the station’s colour (a number, a CSS colour)
 //   HB, LB, AB, CB, GB, SB, OB: the rooms’ inside boxes { x0, x1, z0, z1, h }, his frame: the hangar, the lift
 //     lobby, the atrium, the cantina, the garden, the screen room, the observation gallery
-//   REF, SCALE, HANGAR: the true-size bay it is scaled from, how many times, and the hangar’s ship volume: its box,
-//     its middle line, its door, its pads (largest first)
+//   HANGAR: the hangar’s ship volume: its box, its middle line, its door, its pads (largest first)
 //   BAY: his record of where a visiting ship comes in (mouth, pad, padR, approach), over the larger hangar
 //   DOME, ORR: the atrium’s dome and the orrery under it
 //   door(a, b, y1, accent?), hole(a, b, y1): an opening, his
@@ -34,37 +33,22 @@ export const ACC = 0xffd27a,
 
 // The hangar’s ship volume, his frame, metres. He drew this bay round a twelve-metre fighter (40 by 28 m under 14, a
 // mouth 32 by 11, a pad of 7.5 m). The site’s ships are their true size (the owner, 2026-12-14: “Scale the ship
-// correctly in the hangars”): a light freighter is 35 m long, so the bay was made the size Projects’ is, 72 by 104 m
-// under 24, its mouth 50 by 16 (REF). Since 16 December the bay is the station on the map (homeHull.js), and the owner
-// found it “so small and not scaled”: three freighters long where a station a kilometre and more across had stood.
-// So it is SCALE times that, every measure of the ship volume together (the room, the mouth, the pads and where they
-// stand), as a capital ship’s docking bay is: 108 by 156 m under 36, its mouth 75 by 24, pad 01 taking a hull of up
-// to 57 m. Nothing in it is scaled: a bench, a crate, a lamp and a door are the size he made them, and every ship is
-// its true length. Its back wall, where the lobby leaves, stands where his stood (z 0), so every room behind it is
-// where he put it; the mouth goes out to z −156, and the bay grows east and west about the way in.
-//   REF: the true-size bay it is scaled from (Projects’ still); SCALE: how many times it;
+// correctly in the hangars”): a light freighter is 35 m long, so the bay is the size Projects’ is, 72 by 104 m under
+// 24, its mouth 50 by 16, from the same panels, trusses and lamps, nothing in it scaled. Its back wall, where the
+// lobby leaves, stands where his stood (z 0), so every room behind it is where he put it; the mouth goes out to
+// z −104, and the bay grows east and west about the way in.
 //   x0 … x1, z0 … z1, h: the room; cx: its middle line; door: half its width and its height;
-//   pads: where ships stand, the largest first (r: the pad’s radius; a pad takes a hull its paint holds), each as far
-//   in from the mouth, as a share of the bay, as Projects’: pad 01 38 m in on REF, the two a fighter’s size 82 m in,
-//   either side of the way
-export const REF = Object.freeze({
-  w: 72,
-  d: 104,
+//   pads: where ships stand, the largest first (r: the pad’s radius; a pad takes a hull its paint holds), each the
+//   same way from the mouth as Projects’: pad 01 38 m in, the two a fighter’s size 82 m in, either side of the way
+export const HANGAR = Object.freeze({
+  x0: -36,
+  x1: 36,
+  z0: -104,
+  z1: 0,
   h: 24,
+  cx: 0,
   door: Object.freeze({ half: 25, h: 16 }),
   pads: Object.freeze([Object.freeze({ id: '01', x: 0, z: -66, r: 21 }), Object.freeze({ id: '02', x: 15, z: -22, r: 9 }), Object.freeze({ id: '03', x: -15, z: -22, r: 9 })]),
-});
-export const SCALE = 1.5;
-const k = (v) => Math.round(v * SCALE * 100) / 100;
-export const HANGAR = Object.freeze({
-  x0: -k(REF.w / 2),
-  x1: k(REF.w / 2),
-  z0: -k(REF.d),
-  z1: 0,
-  h: k(REF.h),
-  cx: 0,
-  door: Object.freeze({ half: k(REF.door.half), h: k(REF.door.h) }),
-  pads: Object.freeze(REF.pads.map((p) => Object.freeze({ id: p.id, x: k(p.x), z: k(p.z), r: k(p.r) }))),
 });
 
 // His interior boxes. Rooms that share a door stand 1.2 m apart (two wall thicknesses). (Not frozen: the shell’s
@@ -85,8 +69,8 @@ export const BAY = Object.freeze({
   padR: HANGAR.pads[0].r,
   // (straight in along +z at x 0, level with the middle of the mouth: his, moved with it)
   approach: Object.freeze([
-    [0, 7, HANGAR.z0 - k(92)],
-    [0, 6, HANGAR.z0 - k(32)],
+    [0, 7, HANGAR.z0 - 92],
+    [0, 6, HANGAR.z0 - 32],
     [0, 5, HANGAR.z0 - 2],
     [0, 2.5, HANGAR.pads[0].z],
   ]),

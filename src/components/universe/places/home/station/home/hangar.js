@@ -2,8 +2,7 @@
 // stations/home.js (buildHangar, buildLobby), converted onto the site’s kit
 // and built to ./plan.js’s HANGAR. He drew this bay round a twelve-metre
 // fighter; the site’s ships are their true size, so the same walls, trusses,
-// lamps and paint are laid over a room 108 by 156 m under 36 (./plan.js’s
-// HANGAR: Projects’ true-size bay half as large again, a capital ship’s docking bay).
+// lamps and paint are laid over a room 72 by 104 m under 24, as Projects’ is.
 // Nothing is scaled: a bench, a sconce, a crate and a console are the size he
 // made them. What stood by the back wall stands by it still; what stood by a
 // side wall stands by that wall, out where it is now; what stood by the mouth

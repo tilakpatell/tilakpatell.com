@@ -21,10 +21,10 @@ describe('Home’s concourse, the owner’s station', () => {
   it('is his seven rooms, staged by itself, the bay its true size and the wings through doors of the atrium', () => {
     expect(home.staged).toBe(true);
     expect([...layout.rooms.keys()]).toEqual(['bay', 'lobby', 'hall', 'cantina', 'garden', 'gallery', 'screen']);
-    // (the atrium his, 48 by 16; the bay a capital ship’s docking bay, half as large again as Projects’, its mouth the dock’s, its back wall at z 0)
+    // (the atrium his, 48 by 16; the bay the size a light freighter needs, its mouth the dock’s, its back wall at z 0)
     expect([home.hall.w, home.hall.d]).toEqual([48, 16]);
-    expect([B.bay.x1 - B.bay.x0, B.bay.z1 - B.bay.z0, B.bay.h]).toEqual([108, 156, 36]);
-    expect([B.bay.z0, B.bay.z1]).toEqual([0, 156]);
+    expect([B.bay.x1 - B.bay.x0, B.bay.z1 - B.bay.z0, B.bay.h]).toEqual([72, 104, 24]);
+    expect([B.bay.z0, B.bay.z1]).toEqual([0, 104]);
     for (const id of ['lobby', 'hall', 'screen']) expect(B[id].z1, id).toBeLessThanOrEqual(0);
     for (const id of ['cantina', 'garden', 'gallery', 'screen']) expect(layout.doors.get(`hall-${id}`), id).toMatchObject({ a: 'hall', b: id, kind: 'arch' });
     expect(layout.rooms.get('gallery').kind).toBe('observation');
