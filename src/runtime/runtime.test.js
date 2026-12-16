@@ -1517,6 +1517,47 @@ describe('the picture’s source and cadence (lane N2)', () => {
     }
   });
 
+  it('tells a world with no step which beats under a whole cover nobody sees: three in four, never the first nor one after it lifts', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    await rt.mount({ id: 'u', create: () => fakeWorld({ draw, wants: () => true }) }, {}, fakeHost());
+    loop.tick(100);
+    expect(draw.mock.calls.at(-1)[0].unseen).toBe(false);
+    draw.mockClear();
+    const tunnel = {};
+    setScreenOpaque(tunnel, true);
+    try {
+      for (let i = 1; i <= 8; i++) loop.tick(100 + 16 * i);
+      expect(draw.mock.calls.map(([f]) => f.unseen)).toEqual([false, true, true, true, false, true, true, true]);
+      // (every beat keeps its own time: the draw is the simulation)
+      expect(draw.mock.calls[5][0].dt).toBeCloseTo(0.016);
+    } finally {
+      setScreenOpaque(tunnel, false);
+    }
+    draw.mockClear();
+    loop.tick(100 + 16 * 9);
+    loop.tick(100 + 16 * 10);
+    expect(draw.mock.calls.map(([f]) => f.unseen)).toEqual([false, false]);
+  });
+
+  it('never says a beat unseen to a world that steps apart from its draw: its draw goes by instead', async () => {
+    const { setScreenOpaque } = await import('../lib/screenCover');
+    const draw = vi.fn();
+    const { rt, loop } = make();
+    await rt.mount({ id: 'u', create: () => fakeWorld({ step: vi.fn(), draw, wants: () => true }) }, {}, fakeHost());
+    loop.tick(100);
+    draw.mockClear();
+    const tunnel = {};
+    setScreenOpaque(tunnel, true);
+    try {
+      for (let i = 1; i <= 8; i++) loop.tick(100 + 16 * i);
+      expect(draw.mock.calls.map(([f]) => f.unseen)).toEqual([false, false]);
+    } finally {
+      setScreenOpaque(tunnel, false);
+    }
+  });
+
   it('draws a world’s first frame under a whole cover all the same', async () => {
     const { setScreenOpaque } = await import('../lib/screenCover');
     const draw = vi.fn();
