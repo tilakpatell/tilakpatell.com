@@ -13,11 +13,13 @@
 //   two ships met, so the push and the closing speed are read there.
 // closingSpeed(vYou, vThem, normal) → how fast the two close along `normal`
 //   (pointing from them toward you), 0 when they part.
-// contact(into, size) → { kind: 'glance' | 'ram', damage, punch, keep, push }:
+// contact(into, size) → { kind: 'glance' | 'ram', damage, punch, keep, push, wreck }:
 //   under `soft` a glance (no harm, most of your speed kept); else a ram
 //   (shields lost by the other ship's size and the closing speed, capped;
 //   `punch` hits on the other ship; `keep` the share of your speed kept);
-//   `push` how hard the other ship's knocked off its line (shove's).
+//   `push` how hard the other ship's knocked off its line (shove's); `wreck`
+//   a ram from `wreck` closing speed into a fighter (no longer than
+//   `wreckSize`): the other ship is destroyed outright, not punched.
 // shove(into, size) → units a second added to the other ship's way, along
 //   the contact: `shove` of the closing speed, less for a ship bigger than
 //   `shoveSize`, capped.
@@ -46,6 +48,8 @@ export const CONTACT = {
   glance: 0.85, // and after a glance
   punchEvery: 5, // a ram is one hit on the other ship, and one more for each of these units a second past `soft`
   punchMost: 4,
+  wreck: 6, // the closing speed from which a ram destroys the other ship outright (a TIE flies at 19 to 23: met head on, it is gone)
+  wreckSize: 0.6, // when it is no longer than this (a fighter; a bigger ship takes the ram as punches)
   shove: 0.5, // the share of the closing speed the other ship's knocked off its line by
   shoveSize: 0.5, // a ship longer than this is knocked less, by its length
   shoveMost: 6,
@@ -111,7 +115,7 @@ export function closingSpeed(vYou, vThem, normal) {
 
 export function contact(into, size) {
   const push = shove(into, size);
-  if (into < CONTACT.soft) return { kind: 'glance', damage: 0, punch: 0, keep: CONTACT.glance, push };
+  if (into < CONTACT.soft) return { kind: 'glance', damage: 0, punch: 0, keep: CONTACT.glance, push, wreck: false };
   const past = into - CONTACT.soft;
   return {
     kind: 'ram',
@@ -119,6 +123,7 @@ export function contact(into, size) {
     punch: Math.min(CONTACT.punchMost, 1 + Math.floor(past / CONTACT.punchEvery)),
     keep: CONTACT.slow,
     push,
+    wreck: into >= CONTACT.wreck && size <= CONTACT.wreckSize,
   };
 }
 
