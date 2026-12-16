@@ -34,6 +34,8 @@
 //       lib/physics (a cuboid round the part: { shape, at, size }, unit frame, times the metres)
 //   EXPOSED[kind] → [{ part, shape }]: what a break shows that the model has no geometry for (a torn
 //     root, a ruptured bell): the pieces to be made, none yet
+//   CLASS_PARTS[class] → the part kinds every measured ship of that class has (classes.js's ids)
+//   the small craft that fight the player, the TIEs, the A-wing and the Y-wing, are lib/combat/shipPartsFighters.js's rows
 //   TRIS: the budget a kind not yet measured is given, by size class: { fighter, corvette, capital }
 //   FIT_FLOOR: the least fit a measured kind may have
 //   partsOf(kind) → the row, or null for a kind not done
@@ -43,19 +45,27 @@
 //   gaps(kinds) → the kinds asked for that have no measured row yet (the sphere still stands in)
 
 import { HEAVY_BATTERIES, TURRET } from '../capital/destroyerHardpoints';
+import { FIGHTER_FIT, FIGHTERS } from './shipPartsFighters';
+import { AFT, BY_HAND, FWD, box, r3 } from './shipPartsFrame';
 
 export const TRIS = Object.freeze({ fighter: 600, corvette: 4000, capital: 12000 });
 export const FIT_FLOOR = 0.97;
-export const PART_KINDS = Object.freeze(['cockpit', 'engine', 'wing', 'panel', 'foil', 'gun', 'shield', 'turret', 'bridge', 'hangar', 'sensors', 'tractor', 'dock', 'droid', 'body']);
+export const PART_KINDS = Object.freeze(['cockpit', 'engine', 'wing', 'panel', 'foil', 'gun', 'shield', 'turret', 'bridge', 'hangar', 'sensors', 'tractor', 'dock', 'droid', 'ordnance', 'body']);
+// what every measured ship of a class has (lib/combat/flight/classes.js's ids): its job needs them. A
+// bomber's ordnance is its bay or launcher; a capital's are lib/capital/systems.js's places
+export const CLASS_PARTS = Object.freeze({
+  interceptor: Object.freeze(['cockpit', 'engine', 'gun']),
+  fighter: Object.freeze(['cockpit', 'engine']),
+  bomber: Object.freeze(['cockpit', 'engine', 'gun', 'ordnance']),
+  gunship: Object.freeze(['cockpit', 'engine']),
+  freighter: Object.freeze(['cockpit', 'engine', 'turret']),
+  support: Object.freeze(['cockpit', 'engine']),
+  corvette: Object.freeze(['bridge', 'engine', 'turret']),
+  capital: Object.freeze(['bridge', 'engine', 'turret', 'hangar', 'shield', 'sensors', 'tractor']),
+});
 export const MATERIALS = Object.freeze(['plating', 'glass', 'engine', 'panel', 'shield-emitter']);
 
 const PI = Math.PI;
-const r3 = (v) => Math.round(v * 1e4) / 1e4;
-// a box from its middle and its size
-const box = ([x, y, z], [sx, sy, sz]) => [x - sx / 2, y - sy / 2, z - sz / 2, x + sx / 2, y + sy / 2, z + sz / 2].map(r3);
-const AFT = [0, 0, -1];
-const FWD = [0, 0, 1];
-const BY_HAND = 'placed by hand on the drawn model';
 
 // ── the ships you fly ──
 
@@ -223,12 +233,13 @@ const FIT = {
   rv: { tris: 4000, fit: 0.978 },
   cruiser: { tris: 6000, fit: 0.973 },
   destroyer: { tris: 9000, fit: 0.974 },
+  ...FIGHTER_FIT,
 };
 
 const inBox = (b, [x, y, z]) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
 const volume = (b) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
 
-const DONE = { xwing, falcon, rv, cruiser, destroyer };
+const DONE = { xwing, falcon, rv, cruiser, destroyer, ...FIGHTERS };
 
 export const BREAKS = Object.freeze(['wing', 'panel', 'foil', 'engine', 'turret', 'sensors', 'shield']);
 const mid = (b) => [0, 1, 2].map((k) => (b[k] + b[k + 3]) / 2);
