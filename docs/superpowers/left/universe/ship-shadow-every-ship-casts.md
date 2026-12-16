@@ -1,0 +1,3 @@
+# Every ship casts and takes the key’s shadow
+
+The key’s shadow on the map and in the galaxy is one box round the ship you fly (and a station or one capital by it). Hunters, wingmen, traffic and the capitals that are not yours neither cast nor take it: a fighter under a capital’s hull is not darkened, and a turret on a capital you do not fly does not shade it. Give each ship near the camera a box of its own (or cascades by distance), texel-snapped where more than one caster shares a box, its edge `lib/three/light/starShadow.js`’s, with a texel stated per class (`densityTable`). The space-flight shadow lane, 2026-12-16.
