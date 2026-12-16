@@ -211,5 +211,17 @@
       "texture_resolution": "8k",
       "enable_pbr": true
     }
+  },
+  "turret:turbolaser-octuple": {
+    "task": "01a27b85-9a68-71f6-845a-6230575d3cab",
+    "words": true,
+    "model": "meshy-7.5",
+    "settings": {
+      "geometry_resolution": "4k",
+      "should_remesh": false,
+      "texture_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true
+    }
   }
 }

@@ -297,8 +297,8 @@
  {
   "group": "galaxy",
   "kind": "delta7",
-  "ultra": "/models/galaxy/delta7.glb",
-  "high": "/models/galaxy/delta7.glb",
+  "ultra": "/models/galaxy/hq/delta7.glb",
+  "high": "/models/galaxy/hq/delta7.glb",
   "mid": "/models/galaxy/delta7.glb",
   "low": "/models/galaxy/delta7.glb"
  },
@@ -345,8 +345,8 @@
  {
   "group": "galaxy",
   "kind": "ig2000",
-  "ultra": "/models/galaxy/ig2000.glb",
-  "high": "/models/galaxy/ig2000.glb",
+  "ultra": "/models/galaxy/hq/ig2000.glb",
+  "high": "/models/galaxy/hq/ig2000.glb",
   "mid": "/models/galaxy/ig2000.glb",
   "low": "/models/galaxy/ig2000.glb"
  },

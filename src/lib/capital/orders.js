@@ -14,7 +14,8 @@
 //     says otherwise); hangar: whether the hangar works
 //     o: { type, by: 'player' | 'officer', station (the player's), …the order's own }
 //       course: { yaw, pitch, throttle } (−1 … 1, −1 … 1, 0 … 1; what the helm steers toward)
-//       target: { id } (what the batteries and attacks are laid on; null clears it)
+//       target: { id, part } (what the batteries and attacks are laid on; null clears it. `part`: one
+//         of the target's own systems to take it apart by, kept as ship.targetPart; null for the whole ship)
 //       launch: {} and land: { mouth, fighter } (hangar.js's)
 //       fire: { battery, target: { dir, small } } (a battery laid by hand; batteries.js's canFire)
 //       attack: { id, facts } (one of attacks.js's ATTACKS, with the scene's facts: the target, the
@@ -46,6 +47,7 @@ export function createShip({ length, mass, batteries, fighters = 1 } = {}) {
     motion: { yawRate: 0, pitchRate: 0, speed: 0 },
     course: { yaw: 0, pitch: 0, throttle: 0 },
     target: null,
+    targetPart: null,
     bay: createBay({ fighters }),
     batteries: Object.fromEntries(guns.map((b) => [b.id, b])),
     attacks: createAttacks(),
@@ -76,7 +78,7 @@ export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = ef
     case 'course':
       return done(ship, o, { course: { yaw: clamp(o.yaw, -1, 1), pitch: clamp(o.pitch, -1, 1), throttle: clamp(o.throttle, 0, 1) } });
     case 'target':
-      return done(ship, o, { target: o.id ?? null });
+      return done(ship, o, { target: o.id ?? null, targetPart: o.id != null ? (o.part ?? null) : null });
     case 'launch': {
       const r = launch(ship.bay, now, { hangar });
       return r.ok ? done(ship, o, { bay: r.bay }) : no(ship, r.why);
