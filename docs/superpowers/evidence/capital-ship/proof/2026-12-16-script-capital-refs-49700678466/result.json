@@ -1,0 +1,71 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T05:58:51.818Z",
+ "minutes": 0.3,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49700678466",
+ "commit": "875312f30304ea7fb3e540c016a786ef52b84c87",
+ "plan": {
+  "ref": "claude/capital-own-turrets",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "capital-ship",
+  "pr": true,
+  "script": {
+   "name": "capital-refs",
+   "file": "scripts/capital-refs.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [
+    "--quality",
+    "ultra",
+    "--size",
+    "2048x2048",
+    "--kinds",
+    "venator,moncal,lightcruiser,corvette,nebulon,gozanti"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 22295
+ },
+ "browser": null,
+ "rows": [],
+ "renderers": [],
+ "exit": 1,
+ "pictures": [],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 22351,
+  "vramFreeStartMb": 10256,
+  "vramPeakMb": 22374,
+  "hostFreeMinMb": 38391,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 22409,
+  "adapterSharedPeakMb": 274,
+  "browserDedicatedPeakMb": 4802,
+  "browserSharedPeakMb": 169,
+  "vramAddedMb": 23,
+  "hostUsedMb": 155714
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": false,
+ "why": [
+  "no renderer was recorded: nothing drew on the chip",
+  "the script exited 1"
+ ]
+}
