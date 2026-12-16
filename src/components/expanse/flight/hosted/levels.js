@@ -7,8 +7,9 @@
 // resolve: that would be another picture.
 //
 // The switches of Astra's lifted picture (its src/elevate.js, read from
-// `globalThis.__ASTRA_ELEVATE__` as its modules load) are named here by
-// level. Every level names the same ones: a switch is part of the picture,
+// `globalThis.__ASTRA_ELEVATE__` as its first module loads, which is why the
+// list itself is set by src/lib/space/astraSwitches.js, before any
+// import of Astra's) are named here by level. Every level names the same ones: a switch is part of the picture,
 // and a level that cannot afford one is given fewer steps of it inside
 // Astra, never the picture without it. A switch that moves the ground
 // (elevate.js's TERRAIN_ELEVATIONS) must be on at every level or none, or
@@ -46,7 +47,7 @@
 // lying on the ground drifts and blows in the wind from 5 m/s, falling or not (src/astra/weather.js's
 // saltation, white). No height moves. Cost: the weather pass's own particles, drawn now on a cold
 // windy world too; none where the wind is calm or no snow lies.
-const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'weather']);
+import { ELEVATE } from '../../../../lib/space/astraSwitches.js';
 
 export const LEVEL = Object.freeze({
   low: Object.freeze({ quality: 0.5, elevate: ELEVATE }),
