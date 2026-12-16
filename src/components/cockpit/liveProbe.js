@@ -60,8 +60,46 @@ gn = dot( gn, gv ) > 0.0 ? - gn : gn;
 vec3 gr = boxReflectAt( vGlassW, reflect( gv, gn ), 0.05 );
 float gf = 0.08 + 0.92 * pow( 1.0 - abs( dot( gn, gv ) ), 5.0 );
 vec3 shine = textureCubeUV( envMap, envMapRotation * gr, 0.04 ).rgb * gf * glassShine;
+// the star on the pane (SUN): off the face, a sharp highlight, GGX at the pane's polish, as gf weighs it; and
+// looked at through the glass, its light caught forward in the smudges and the fine scratches (GLASS_DIRT's)
+vec3 gs = normalize( glassSun );
+vec3 gh = normalize( gs - gv );
+float ga = glassPolish * glassPolish;
+float gd = dot( gn, gh ) * dot( gn, gh ) * ( ga - 1.0 ) + 1.0;
+float spec = ga / ( 3.14159265 * gd * gd ) * max( dot( gn, gs ), 0.0 ) * ( 0.08 + 0.92 * pow( 1.0 - max( dot( gh, - gv ), 0.0 ), 5.0 ) );
+float toward = max( dot( gv, gs ), 0.0 );
+#ifdef GLASS_DIRT
+float grime = d;
+#else
+float grime = 0.0;
+#endif
+float glare = ( grime * 0.9 + 0.015 ) * ( pow( toward, 64.0 ) * 1.4 + pow( toward, 8.0 ) * 0.025 );
+shine += min( glassSunColour * ( spec + glare ), vec3( 64.0 ) );
 gl_FragColor = vec4( gl_FragColor.rgb * gl_FragColor.a + shine, gl_FragColor.a );
 `;
+
+// The pane's polish (GGX's roughness) for the star's highlight on it: SUN. A canopy's acrylic or glass, a little
+// worn: the sun's disc spread to a tight hot spot, not a pin that flickers between pixels.
+export const SUN = Object.freeze({ polish: 0.09 });
+
+// the cabin's key, toward it and its light, for the glass (the first directional light under the scene that casts
+// shadows, else the first at all), kept a scene
+const keys = new WeakMap();
+const keyOf = (scene) => {
+  if (keys.has(scene)) return keys.get(scene);
+  let first = null;
+  let casting = null;
+  scene.traverse?.((o) => {
+    if (!o.isDirectionalLight) return;
+    first ??= o;
+    if (o.castShadow) casting ??= o;
+  });
+  const k = casting ?? first;
+  keys.set(scene, k);
+  return k;
+};
+const from = new THREE.Vector3();
+const to = new THREE.Vector3();
 
 const LIT = (m) => m && (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial);
 
@@ -218,7 +256,15 @@ function glazed(m, texture, uniforms) {
   m.blendEquation = THREE.AddEquation;
   m.blendSrc = THREE.OneFactor;
   m.blendDst = THREE.OneMinusSrcAlphaFactor;
-  const shine = { glassShine: { value: m.userData.shine ?? 1 } };
+  const shine = { glassShine: { value: m.userData.shine ?? 1 }, glassSun: { value: new THREE.Vector3(0, 1, 0) }, glassSunColour: { value: new THREE.Color(0, 0, 0) }, glassPolish: { value: SUN.polish } };
+  if (m.userData.glassDirt) m.defines = { ...m.defines, GLASS_DIRT: '' };
+  // (the star as the cabin is lit by it now, read before the pane is drawn: its key's way and light)
+  m.onBeforeRender = (renderer, scene) => {
+    const k = keyOf(scene);
+    if (!k) return shine.glassSunColour.value.setRGB(0, 0, 0);
+    shine.glassSun.value.copy(k.getWorldPosition(from).sub(k.target.getWorldPosition(to)));
+    shine.glassSunColour.value.copy(k.color).multiplyScalar(k.visible ? k.intensity : 0);
+  };
   const before = m.onBeforeCompile;
   const ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
   m.onBeforeCompile = (shader, renderer) => {
@@ -228,7 +274,7 @@ function glazed(m, texture, uniforms) {
       .replace('void main() {', 'varying vec3 vGlassW;\nvarying vec3 vGlassN;\nvoid main() {')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGlassW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvGlassN = mat3( modelMatrix ) * normal;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `varying vec3 vGlassW;\nvarying vec3 vGlassN;\nuniform float glassShine;\n#include <cube_uv_reflection_fragment>\n${boxReflect}\nvoid main() {`)
+      .replace('void main() {', `varying vec3 vGlassW;\nvarying vec3 vGlassN;\nuniform float glassShine;\nuniform vec3 glassSun;\nuniform vec3 glassSunColour;\nuniform float glassPolish;\n#include <cube_uv_reflection_fragment>\n${boxReflect}\nvoid main() {`)
       .replace('#include <premultiplied_alpha_fragment>', GLASS);
   };
   m.customProgramCacheKey = () => `${ownKey ? ownKey.call(m) : String(before ?? '')}|glazed`;
