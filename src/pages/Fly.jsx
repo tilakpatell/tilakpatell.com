@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { PLANETS, flightRoute } from '../components/expanse/flight/planets';
+import { capitalOf } from '../lib/land/flight/entry';
 import { LEAVE_FADE } from '../components/expanse/flight/landing';
 import { universePathFor } from '../lib/view';
 import { WorldHost, runtime, useWorld } from '../runtime';
@@ -67,7 +68,8 @@ export default function Fly() {
   const arrival = ARRIVALS.includes(state?.arrival) ? state.arrival : ARRIVALS.includes(asked) ? asked : null;
   const from = state?.from === 'universe' || (arrival && !state?.arrival) ? 'universe' : null;
   // (a new planet, or a new spot on one, is a new world: the key builds it again)
-  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={from} cover={cover} row={row} arrival={arrival} />;
+  const capital = capitalOf(state);
+  return <Flight key={`${route.spec.id}${search}:${capital ?? ''}`} capital={capital} spec={route.spec} landing={route.landing} from={from} cover={cover} row={row} arrival={arrival} />;
 }
 
 const COLOUR = /^#[0-9a-f]{6}$/i;
@@ -78,7 +80,7 @@ const ARRIVALS = ['smooth', 'crash'];
 // where it was entered from and `cover` the colour it comes in under; `row`, a generated planet's
 // (from the universe), what a walk on it harvests (useGroundHarvest: the one market); `arrival`,
 // 'smooth' or 'crash', the way in flown (expanse/flight/arrive/), or null
-function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
+function Flight({ spec, landing, from, cover, row = null, arrival = null, capital = null }) {
   useDocumentTitle(`${spec.name} · Planet flight`);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -87,7 +89,7 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   const [contact, setContact] = useState(null);
   const numbers = useRef({});
   const reduced = useReducedMotion();
-  const [props] = useState(() => ({ spec, landing, from, arrival, reduced, cover }));
+  const [props] = useState(() => ({ spec, landing, from, arrival, reduced, cover, capital }));
   // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with
   // motion calmed, on the site or the system, as the universe's landing reads it)
   const [leaving, setLeaving] = useState(false);
@@ -137,7 +139,8 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
     else if (e.type === 'landing') setOffer((was) => (was && JSON.stringify(was) === JSON.stringify(e) ? was : e));
     else if (e.type === 'leave') ascent.current?.start();
   }, []);
-  const { host, status, meant, rt, progress } = useWorld(flightModule, { props, onEvent });
+  const [attempt, setAttempt] = useState(0);
+  const { host, status, meant, rt, progress } = useWorld(flightModule, { props, onEvent, attempt });
   // the way up: the map made behind the climb and handed the canvas (ascent.js), or the cover and the route
   const [rising, setRising] = useState(false);
   const ascentWith = useRef(null);
@@ -234,12 +237,18 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
             from the start, and for the eye only once the wait has been a long one, flight.css's fly-down) */}
         {down && (
           <p className="fly-down" role="status">
-            Coming down over {spec.name}
+            Coming down over {spec.name}{progress?.value > 0 ? ` · ${Math.floor(progress.value * 100)}%` : ''}
           </p>
         )}
         {/* (the veil every other way in waits under, while the world is on its way; the line alone where it is not coming) */}
         <LoadingVeil className="fly-veil" shown={meant && status !== 'on' && !down} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
-        {!meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
+        {status === 'failed' ? (
+          <div className="fly-loading" role="alert">
+            <p>Couldn’t load {spec.name}.</p>
+            <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+            <button type="button" className="btn" onClick={() => navigate(universePathFor(pathname))}>Universe map</button>
+          </div>
+        ) : !meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}
           seismic={Boolean(spec.round && spec.astra && !spec.soft)}

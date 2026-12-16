@@ -65,6 +65,7 @@
 
 import { AXES, KEYS, SHARED_KEYS } from './keys';
 import { SHIP, settles } from './flightRules';
+import { CAPITAL, capitalLift } from './arrive/capital';
 import { TOUCH_SLOPE, canLand, climbOn, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
 import { turned } from '../../../lib/footCamera';
@@ -171,7 +172,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   const hatch = () => {
     const s = Math.sin(rest.yaw);
     const c = Math.cos(rest.yaw);
-    return { x: rest.x - c * STEP_OUT.side + s * STEP_OUT.back, z: rest.z + s * STEP_OUT.side + c * STEP_OUT.back, r: 1 };
+    const side = STEP_OUT.side + (rest.capital ? CAPITAL.beam / 2 : 0);
+    return { x: rest.x - c * side + s * STEP_OUT.back, z: rest.z + s * side + c * STEP_OUT.back, r: 1 };
   };
   // his step: to his spot behind you (the other side, or further back, where that is the hatch), at the
   // pair's pace, turned toward it as he goes and toward the way you face once there
@@ -198,7 +200,10 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     const by = [...around, { x: me.x, z: me.z, r: 0.45 }];
     putMate(footing.step(mate, { move, turn, strafe: 0, run: p.run, jump: false }, dt, by));
   };
-  const dist = () => Math.hypot(place[0] - rest.x, place[2] - rest.z);
+  const dist = () => {
+    const door = rest.capital ? hatch() : rest;
+    return Math.hypot(place[0] - door.x, place[2] - door.z);
+  };
   const near = () => Boolean(walker && rest) && dist() <= BOARD;
 
   const land = (ship = seen) => {
@@ -216,9 +221,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   // out on the ship's left, a step back, facing as it does (its nose is −sin yaw, −cos yaw)
   const out = () => {
     if (phase !== 'down') return false;
-    const s = Math.sin(rest.yaw);
-    const c = Math.cos(rest.yaw);
-    put(footing.stand(rest.x - c * STEP_OUT.side + s * STEP_OUT.back, rest.z + s * STEP_OUT.side + c * STEP_OUT.back, rest.yaw));
+    const door = hatch();
+    put(footing.stand(door.x, door.z, rest.yaw));
     jump.reset();
     go('walk');
     return true;
@@ -249,7 +253,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   };
   // parked: straight up into a hover, stopped there, flying
   const rise = () => {
-    if (phase !== 'down') return false;
+    if (phase !== 'down' || rest.capital) return false;
     path = risePath(rest, groundAt);
     began = now();
     after = 'fly';
@@ -257,7 +261,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     return true;
   };
   const lift = (to) => {
-    path = liftPath(rest, groundAt, SHIP.speedMin);
+    path = rest.capital ? capitalLift(rest) : liftPath(rest, groundAt, SHIP.speedMin);
     began = now();
     after = to;
     go('lift');
@@ -277,7 +281,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   // what the HUD's buttons can do, as CAN's bits (info's `can`, read without making it)
   const cans = () =>
     (phase === 'fly' && walkable && seen && canLand(seen, groundAt) ? CAN.land : 0) |
-    (phase === 'down' ? CAN.out | CAN.takeoff | CAN.rise : 0) |
+    (phase === 'down' ? CAN.out | CAN.takeoff | (rest.capital ? 0 : CAN.rise) : 0) |
     (phase === 'walk' && near() ? CAN.in : 0) |
     (phase === 'fly' && canLeave ? CAN.leave : 0) |
     (phase === 'arrive' && arrival?.still != null && arriveT >= arrival.still ? CAN.take : 0);
@@ -376,11 +380,12 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       if (pressed(snap, DOWN_KEYS.out) || snap?.tapped?.x) out();
       else if (pressed(snap, DOWN_KEYS.takeoff) || snap?.tapped?.y) lift('leave');
       else if (pressed(snap, DOWN_KEYS.rise) || snap?.tapped?.a) rise();
-      else if (pressed(snap, DOWN_KEYS.faster) || (touch > 0 && !(touched > 0))) lift('fly');
+      else if (!rest.capital && (pressed(snap, DOWN_KEYS.faster) || (touch > 0 && !(touched > 0)))) lift('fly');
     } else if (phase === 'walk') {
       s = rest;
       around[0].x = rest.x;
       around[0].z = rest.z;
+      around[0].r = rest.capital ? CAPITAL.beam / 2 : PARKED_R;
       // (and everything standing round the walker: trees, rocks, wonders; nothing is walked through)
       around.length = 1;
       if (place) for (const o of solidsAt(place[0], place[2], place[1])) around.push(o);

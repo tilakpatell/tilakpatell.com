@@ -81,7 +81,9 @@ export const SITE = {
   // (about a dozen dark spiky rosettes in a view, some with a tall stalk: the dry
   // kit's scrub, sparse and charred dark as the entry's plants are)
   flora: { biome: 'dry', density: 0.25, tint: { Leaves: { recolour: '#453732' }, Leaves_NormalTree: { recolour: '#3a2e2a' }, Grass: { recolour: '#6a5034' }, PathRocks: { recolour: '#bd5c27' } } },
+  // (in free roam the dust is the forecast's, ../../air.js; the mission's course keeps this thin drift and its own wall)
   weather: [{ kind: 'sand', count: 400 }],
+  sound: { wind: 0.8, rain: 0, sea: 0, lava: 0, critters: 0, ground: 'sand' },
   // (turned so the two climb out facing north, the gate ahead)
   land: { at: [0, 0], yaw: -0.5 },
   places: [

@@ -202,11 +202,25 @@ export async function renderer(canvas,host={}){
   if(metres<=0)return -1
   const x=(.5+Math.atan2(n.z,n.x)/(2*Math.PI))*4096
   const y=(.5-Math.asin(clamp(n.y,-1,1))/Math.PI)*2048
+  const h=clamp((4150-metres)/1750,0,1)*clamp((.94-Math.abs(n.y))/.08,0,1)
+  // Elevation 'plants': the map's texels are 7 to 10 km across; read four
+  // and blend them, so a stand thins across a texel and never ends along
+  // its straight edge.
+  if(plantsOn)return h*mapCover(x-.5,y-.5)
   const i=4*((Math.floor(x)&4095)+4096*clamp(Math.floor(y),0,2047))
   const r=thumb[i],g=thumb[i+1],b=thumb[i+2]
   const v=clamp((g-r+11)/22,0,1)*clamp((g-b-1)/20,0,1)
-  const h=clamp((4150-metres)/1750,0,1)*clamp((.94-Math.abs(n.y))/.08,0,1)
   return h*v*clamp((164-r)/54,0,1)
+ }
+ const plantsOn=elevated('plants')
+ function texelCover(x,y){
+  const i=4*((x&4095)+4096*clamp(y,0,2047))
+  const r=thumb[i],g=thumb[i+1],b=thumb[i+2]
+  return clamp((g-r+11)/22,0,1)*clamp((g-b-1)/20,0,1)*clamp((164-r)/54,0,1)
+ }
+ function mapCover(x,y){
+  const x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0
+  return (1-fy)*((1-fx)*texelCover(x0,y0)+fx*texelCover(x0+1,y0))+fy*((1-fx)*texelCover(x0,y0+1)+fx*texelCover(x0+1,y0+1))
  }
  function cover(v){
   const {obj:o,eye}=v
@@ -242,6 +256,8 @@ export async function renderer(canvas,host={}){
  coverQuality=quality
  let ratio=Math.min(v.dpr,4096/w,4096/h),W=Math.max(2,Math.round(w*ratio)),H=Math.max(2,Math.round(h*ratio))
  const kept=host.gl?{autoClear:gl.autoClear,toneMapping:gl.toneMapping,target:gl.getRenderTarget()}:null
+ // A failed first draw gives the shared renderer back to the map too.
+ try {
  if(kept){const size=gl.getDrawingBufferSize(new T.Vector2());W=size.x;H=size.y;gl.autoClear=false;gl.toneMapping=T.ACESFilmicToneMapping}
  else if(canvas.width!==W||canvas.height!==H)gl.setSize(W,H,false)
  // The sky target supplies only stars and the survey background. Full
@@ -370,7 +386,9 @@ export async function renderer(canvas,host={}){
  if(v.pilot)drawFlight(gl,v)
  host.beforeResolve?.(gl,v)
  if(v.quality>.39)resolve(gl,W,H,o.k===2&&(o.eq||o.temp)>1100&&v.clearance<.24)
- if(kept){gl.autoClear=kept.autoClear;gl.toneMapping=kept.toneMapping;gl.setRenderTarget(kept.target);gl.resetState()}
+ } finally {
+  if(kept){gl.autoClear=kept.autoClear;gl.toneMapping=kept.toneMapping;gl.resetState();gl.setRenderTarget(kept.target)}
+ }
  }
  const orbital=v=>v.obj.gal||v.obj.qso||[3,4,5,7].includes(v.obj.k)||v.clearance>=.48
  const warm=['melt','meltgrain','strata','stratanormal','seadetail','relief','forestfloor','forestnormal','bark','barknormal','pine','ash','oak']
