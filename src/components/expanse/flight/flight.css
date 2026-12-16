@@ -19,14 +19,17 @@
 /* (the loading line reads over it: a step over the cover) */
 .fly-cover[data-on] ~ .fly-loading { z-index: calc(var(--z-nav) - 1); }
 @media (prefers-reduced-motion: reduce) { .fly-cover { transition: none; } }
+/* the site's scroll progress (ScrollSaber.jsx) is no part of a flight: a page with nothing to scroll, it sat in the
+   picture's bottom-left corner as a lit hilt. Put away in a world, as the other worlds' sheets do */
+html[data-world] .saber-progress { display: none; }
 /* come down from the universe, the cloud is the wait: no card over it. Where it is, said to a screen
    reader from the start; shown to the eye, a quiet line low on the cloud, only once the wait has been
    a long one (6 s: a world made behind the dive is never waited for here at all, pages/Fly.jsx) */
 .fly-down { position: fixed; left: 50%; bottom: 12vh; z-index: calc(var(--z-nav) - 1); margin: 0; padding: 0.4rem 0.9rem; border-radius: var(--r-panel); background: rgb(255 255 255 / 0.7); color: #1a1f2b; font-size: var(--fs-sm); transform: translateX(-50%); opacity: 0; pointer-events: none; animation: fly-down-in 0.6s ease 6s forwards; }
 @keyframes fly-down-in { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fly-down { animation-duration: 0.01s; } }
-/* the wait every other way in has (worlds/LoadingVeil); and no HUD reading zeros until the world has drawn */
-.fly-veil:not(.is-done) ~ .hud, .fly-down ~ .hud, .fly-loading[role="alert"] ~ .hud { visibility: hidden; }
+/* the wait every other way in has (worlds/LoadingVeil); and no HUD reading zeros until the world has drawn (the plain "Coming down" line too) */
+.fly-veil:not(.is-done) ~ .hud, .fly-down ~ .hud, .fly-loading ~ .hud { visibility: hidden; }
 /* The HUD is the kit's own (its dark glass, its ink, its accent): a clean picture, the speed and the
    height in one chip at the foot's left, figures in the kit's number face, the units a step smaller
    and muted (FlightHud.jsx). */
