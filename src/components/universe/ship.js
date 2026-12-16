@@ -649,7 +649,11 @@ function stepOnce(s, input, dt, solids, space) {
     // even with the assist all the way up and the pulse drive fully open.
     const stopping = capital && !input.autopilot ? CAPITAL.stop : 1;
     const brake = capital ? Math.max(hull.brake, stopping) : hull.brake;
-    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
+    const openOwn = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
+    // A capital at its own speed or under, flown by hand, slows as it does at home wherever it is. Out in the
+    // open the brakes and the coasting are the pulse drive's, some fifteen to twenty times home's: on a hull
+    // ten seconds gathering way they took all of it off in a frame, and it hopped (the owner, 2026-12-16)
+    const own = capital && !input.autopilot && Math.abs(s.speed) <= boost && openOwn > 0 ? (throttle === 0 ? SHIP.coast * coastOf(assist) * stopping : SHIP.brake * brake) * odK : openOwn;
     accel = Math.max(drive, own);
   }
   const speed = s.speed + clamp(target - s.speed, -accel * dt, accel * dt);

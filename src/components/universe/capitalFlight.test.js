@@ -54,6 +54,47 @@ describe('a capital ship under way', () => {
     }
   });
 
+  it('gathers way and loses it smoothly out in the open, ahead and astern: no frame’s speed jumps', () => {
+    // (the owner, 2026-12-16: “doesn't actually go forward and stuff and backwards it's like hopping”. Out where
+    // the drive is open the coasting and the brakes were the pulse drive's, some twenty times the home's: the
+    // hull took ten seconds to gather way and lost it all in one frame)
+    const hz = 60;
+    let ship = still;
+    let worst = 0;
+    const run = (input, seconds) => {
+      for (let i = 0; i < seconds * hz; i++) {
+        const next = step(ship, { ...stock, ...input }, 1 / hz, [], deep).ship;
+        const moved = Math.hypot(next.x - ship.x, next.y - ship.y, next.z - ship.z);
+        const before = Math.abs(ship.speed) / hz;
+        worst = Math.max(worst, Math.abs(moved - before) * hz * hz); // (the change in way, a second a second)
+        ship = next;
+      }
+    };
+    run({ throttle: 1 }, 12);
+    expect(ship.speed).toBeCloseTo(cruise);
+    run({ throttle: 0 }, 1);
+    expect(ship.speed).toBeGreaterThan(cruise / 2); // (let go, she carries her way)
+    run({ throttle: -1 }, 0.25);
+    expect(ship.speed).toBeGreaterThan(0); // (and the retros take their time, not a frame)
+    run({ throttle: -1 }, 14);
+    expect(ship.speed).toBeLessThan(0);
+    run({ throttle: 1 }, 6);
+    expect(ship.speed).toBeGreaterThan(0);
+    run({ throttle: 1, boost: false }, 6);
+    run({ throttle: 0 }, 30);
+    expect(ship.speed).toBe(0);
+    // never a change of way harder than her retros at home (ship.js's CAPITAL.stop of the map's brakes); the
+    // frame that took all her way off at once was some ten times that
+    expect(worst).toBeLessThanOrEqual(SHIP.brake * 0.2 + 1e-6);
+  });
+
+  it('stops from her own boost over a second or so under the retros, in the open as at home', () => {
+    const from = { ...still, speed: boost };
+    expect(fly({ throttle: -1 }, 0.5, { from }).speed).toBeGreaterThan(0);
+    expect(fly({ throttle: -1 }, 6, { from }).speed).toBeLessThanOrEqual(0);
+    expect(fly({ throttle: 0 }, 3, { from }).speed).toBeGreaterThan(fly({ throttle: -1 }, 3, { from }).speed);
+  });
+
   it('keeps a small ship and a garage build at the full open drive speed', () => {
     for (const kind of ['cruiser', 'rv', 'xwing', 'falcon', null]) {
       const tune = { core: coreStats(kind) };
