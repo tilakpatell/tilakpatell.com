@@ -84,3 +84,22 @@ export function createLamps(scene, fixtures, { face = LAMP_WHITE.map((c) => c * 
     },
   };
 }
+
+// What polished metal gives back in a room lit from its roof: a band of
+// lamp panels overhead in the lamps' colour, dim walls, a dark deck. Half
+// floats, 64 × 32.
+export function lampEnv(colour = LAMP_WHITE) {
+  const w = 64, h = 32;
+  const data = new Uint16Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const l = y > 25 && x % 8 < 2 ? 3.2 : y > 15 ? 0.13 : 0.04;
+      const i = (y * w + x) * 4;
+      [l * colour[0], l * colour[1], l * colour[2], 1].forEach((v, j) => { data[i + j] = T.DataUtils.toHalfFloat(v); });
+    }
+  }
+  const env = new T.DataTexture(data, w, h, T.RGBAFormat, T.HalfFloatType);
+  env.mapping = T.EquirectangularReflectionMapping;
+  env.needsUpdate = true;
+  return env;
+}

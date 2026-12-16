@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createFrame, fillFlight } from './frame.js';
+import { PARTS } from '../../../lib/combat/flight/shipDamage.js';
+import { LAMP, LAMPS, createFrame, fillFlight, lampOf } from './frame.js';
 
 const project = (x, y, z, out) => ((out.x = x), (out.y = y), (out.z = z), out);
 const P = (x, y, z) => ({ x, y, z });
@@ -23,14 +24,17 @@ describe('the flight HUD’s record', () => {
     const slid = fill({ reach: 40, course: { direction: [0, 1, 1], danger: false } }).path;
     expect([slid.on, slid.x, slid.y]).toEqual([true, 720, 490]);
   });
-  it('brackets the lock ×2.6, 30 to 140, and leads it', () => {
+  it('marks the lock at its own size on the screen, no wider than 0.84 of the view’s height, and leads it', () => {
     const { lock } = fill({ lock: LOCK, lockName: 'TIE', hot: true });
     expect(lock).toMatchObject({ on: true, x: 700, y: 400, z: 50, hot: true, name: 'TIE', text: null, tough: true });
-    expect([lock.r, lock.dist, lock.hp].map(r6)).toEqual(['93.600000', r6(Math.sqrt(5400)), '0.666667']);
-    expect([500, 5, -5].map((z) => fill({ lock: { ...LOCK, at: P(700, 400, z) } }).lock.r)).toEqual([30, 140, 30]);
+    expect([lock.r, lock.dist, lock.hp].map(r6)).toEqual(['36.000000', r6(Math.sqrt(5400)), '0.666667']);
+    expect([500, 5, -5].map((z) => fill({ lock: { ...LOCK, at: P(700, 400, z) } }).lock.r).map(r6)).toEqual(['3.600000', '360.000000', '0.000000']);
+    expect(fill({ lock: { ...LOCK, at: P(700, 400, 1) } }).lock.r).toBe(756); // (a hull that fills the view: 0.84 of 900)
     expect(fill({ lock: { ...LOCK, hpMax: undefined } }).lock.tough).toBe(false);
     expect([{}, { t: 0.86 }, { x: 5 }, { x: 10 }].map((d) => fill({ lock: LOCK, lead: { ...LEAD, ...d } }).lead.on)).toEqual([true, false, false, true]);
     expect(fill({ lead: LEAD }).lead.on).toBe(false);
+    // (how far it is trusted, for the pip's halves: the rules' own, held to 0…1; whole where a map says none)
+    expect([{}, { quality: 0.3 }, { quality: 1.4 }, { quality: -1 }, { quality: 0.5, reduced: true }].map((o) => fill({ lock: LOCK, lead: LEAD, ...o }).lead).map((l) => [l.q, l.cut])).toEqual([[1, false], [0.3, false], [1, false], [0, false], [0.5, true]]);
   });
   it('arrows the threats off the screen, nearest first, at most 3, leaving out the lock and the calm', () => {
     const f = fill({ lock: { ...F, size: 1 }, cands: [A, B, C, E, D, F, G] });
@@ -190,5 +194,16 @@ describe('where a hit came from', () => {
     expect(fill({ hitSide: null }).arc.on).toBe(false);
     expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, ship: null }).arc.on).toBe(false);
     expect(fill({ hitSide: { from: P(700, 450, 0), age: 0.1 }, on: false }).arc.on).toBe(false);
+  });
+});
+
+describe('the system lamps', () => {
+  it('names the four systems the rules damage, in the row’s order', () => {
+    expect(LAMPS.map(([part]) => part)).toEqual(PARTS);
+    expect(createFrame().damage).toBe(null);
+  });
+  it('is amber under 0.6 and red under 0.25', () => {
+    expect(LAMP).toEqual({ amber: 0.6, red: 0.25 });
+    expect([1, 0.6, 0.599, 0.25, 0.249, 0].map(lampOf)).toEqual([0, 0, 1, 1, 2, 2]);
   });
 });

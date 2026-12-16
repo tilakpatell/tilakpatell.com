@@ -7,29 +7,14 @@
 //   canvasTex, wrapText, paintDecal, fontsReady, FONT_D, FONT_M (./signs.js);  seeded (./paint.js)
 //   hot(ctx, zone, parent, size, pos, label, fn, range = 9, markOff = null) → an unseen box that makes
 //     something usable: label the prompt (or a function that says it), fn what using it does
-//   TAU, clamp, lerp, smooth
-
-import * as THREE from 'three';
+//   TAU, clamp, lerp, smooth (./hot.js)
+//   the shared shell (./shell.js: room, hull, bay, field, panel, nameSign, markers, …) as `S`, and the
+//   furniture and plants (./props.js: sofa, plant, tree, consoleStand, …) as `P`
 
 export { createBuilder, boxGeo, mesh } from './builder';
 export { glow, screenMat } from './library';
 export { canvasTex, wrapText, paintDecal, fontsReady, FONT_D, FONT_M } from './signs';
 export { seeded } from './paint';
-
-const PROXY = new THREE.MeshBasicMaterial({ visible: false });
-export function hot(ctx, zone, parent, size, pos, label, fn, range = 9, markOff = null) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), PROXY);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.userData.hot = { label, fn, zone, range, markOff };
-  parent.add(m);
-  ctx.hots.push(m);
-  return m;
-}
-
-export const TAU = Math.PI * 2;
-export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const lerp = (a, b, t) => a + (b - a) * t;
-export const smooth = (a, b, v) => {
-  const t = clamp((v - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
+export { hot, TAU, clamp, lerp, smooth } from './hot';
+export * as S from './shell';
+export * as P from './props';
