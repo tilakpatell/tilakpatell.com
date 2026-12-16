@@ -158,18 +158,25 @@ const hashOf = (text) => {
 
 // the ground as this leaf draws it, the field's past its edge: what a thing's footprint stands on
 // (./seat.js's seatOn, the one rule: on the lowest ground under it, never hovering on a slope)
-const drawnOn = (leaf, heights, n, field) => (x, z) => {
-  const h = heightOn(leaf, heights, n, x, z);
-  return Number.isFinite(h) ? h : (field?.heightAt?.(x, z) ?? NaN);
-};
+// (the ground a piece stands on is the ground drawn: on a planet the site draws, the leaf itself; on a
+// hosted planet Astra marches its own height at every pixel and the leaf is a coarser copy of it, 4 to 8 m
+// a triangle, off by up to a metre or two with relief on, so a piece is seated on the field, which is
+// Astra's own height, as the ship and the walker stand)
+const drawnOn = (spec, leaf, heights, n, field) =>
+  spec?.hosted && field?.heightAt
+    ? (x, z) => field.heightAt(x, z)
+    : (x, z) => {
+        const h = heightOn(leaf, heights, n, x, z);
+        return Number.isFinite(h) ? h : (field?.heightAt?.(x, z) ?? NaN);
+      };
 const footOf = (ground, x, z, kindName, scale) => seatOn(ground, x, z, (CLUTTER_FOOT[kindName] ?? 0) * scale)?.y ?? NaN;
 
 // A city's lots: a `grid` of lots `grid` metres a side, the share `cover`
 // built on, each lot's tower one of `kinds`, `scale` a range (its height,
 // in hundreds of metres), a little off the lot's middle. Seeded by the lot,
 // not the leaf, so every leaf that holds a lot builds the same tower there.
-function lotsFor(c, leaf, heights, n, pois, rows, field) {
-  const ground = drawnOn(leaf, heights, n, field);
+function lotsFor(c, leaf, heights, n, pois, rows, field, spec) {
+  const ground = drawnOn(spec, leaf, heights, n, field);
   const g = c.grid;
   const kinds = c.kinds.map((k) => CLUTTER_KINDS.indexOf(k)).filter((k) => k >= 0);
   if (!kinds.length) return;
@@ -204,14 +211,14 @@ function forestFor(spec, c, leaf, heights, n, field, tier, rows) {
   const kind = CLUTTER_KINDS.indexOf('trunk');
   const step = leaf.size / (n - 1);
   const tide = spec.water ? spec.water.level + 1.2 : -Infinity;
-  const ground = drawnOn(leaf, heights, n, field);
+  const ground = drawnOn(spec, leaf, heights, n, field);
   for (let iz = leaf.z0 / 32; iz < (leaf.z0 + leaf.size) / 32; iz++)
     for (let ix = leaf.x0 / 32; ix < (leaf.x0 + leaf.size) / 32; ix++) {
       const rnd = seeded(seed ^ Math.imul(ix, 0x57a84b21) ^ Math.imul(iz, 0x27d4eb2f));
       const x = (ix + 0.11 + rnd() * 0.78) * 32, z = (iz + 0.11 + rnd() * 0.78) * 32;
       const stand = grove(x, z);
       if (rnd() >= weight * (0.22 + 0.79 * stand)) continue;
-      const y = heightOn(leaf, heights, n, x, z);
+      const y = spec.hosted ? ground(x, z) : heightOn(leaf, heights, n, x, z);
       if (y < tide) continue;
       const u = (x - leaf.x0) / step, v = (z - leaf.z0) / step;
       const i = Math.floor(v) * n + Math.floor(u);
@@ -230,10 +237,10 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
   if (!spec.clutter?.length) return new Float32Array(0);
   const rows = [];
   const pois = spec.pois ?? [];
-  const ground = drawnOn(leaf, heights, n, field);
+  const ground = drawnOn(spec, leaf, heights, n, field);
   for (const c of spec.clutter) {
     if (c.grid) {
-      if (leaf.d >= Math.max(GRID_DEEPEST, c.depth ?? GRID_DEEPEST)) lotsFor(c, leaf, heights, n, pois, rows, field);
+      if (leaf.d >= Math.max(GRID_DEEPEST, c.depth ?? GRID_DEEPEST)) lotsFor(c, leaf, heights, n, pois, rows, field, spec);
       continue;
     }
     if (c.kind === 'trunk' && spec.astra && spec.type === 'forest' && !['floating', 'glowing'].includes(spec.exotic)) {
@@ -265,7 +272,7 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
         const share = c.where[spec.biomes?.[field.biomeAt(x, z)]?.id] ?? 0;
         if (share < 1 && ((yaw / (Math.PI * 2)) * 7) % 1 >= share) continue;
       }
-      const y = heightOn(leaf, heights, n, x, z);
+      const y = spec.hosted ? ground(x, z) : heightOn(leaf, heights, n, x, z);
       // (a `dry` row, a generated world's ground cover, grows only over its sea: no fern on the seabed)
       if (c.dry && spec.water && y < spec.water.level + DRY) continue;
       const scale = (0.7 + 0.6 * r * r) * (c.size ?? 1);

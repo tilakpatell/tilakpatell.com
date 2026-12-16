@@ -1,4 +1,4 @@
-import { CLUTTER_FOOT } from './seat.js';
+import { CLUTTER_FOOT, seatOn } from './seat.js';
 import { describe, expect, it } from 'vitest';
 import { CLUTTER_DEPTHS, CLUTTER_KINDS, DENSITY, SKIRT, SOLID, makeLeaf } from './leafMesh';
 import { heightOn } from './sample';
@@ -316,6 +316,33 @@ describe('makeLeaf', () => {
     it('knows how big a solid kind is', () => {
       for (const k of ['tower', 'slab', 'needle']) expect(SOLID[k]).toMatchObject({ r: expect.any(Number), h: 100 });
       expect(SOLID.rock).toBeUndefined();
+    });
+  });
+
+  describe('on a hosted planet', () => {
+    // (a generated world Astra draws, given a row of pieces to stand on it: the leaf is a coarser copy of the
+    // ground Astra marches, so a piece seated on the leaf floats or sinks in Astra's picture by the copy's error)
+    const base = planetSpecOf('e:1,0:0:3');
+    const spec = { ...base, clutter: [{ kind: 'debris', perKm2: 600, depth: 5 }] };
+    const field = planetField(spec);
+    const leaves = [leafOf(5, 31, 31), leafOf(5, 32, 31), leafOf(5, 31, 32), leafOf(5, 32, 32)];
+
+    it('stands each piece on Astra’s own height, as the ship and the walker stand', () => {
+      expect(base.hosted).toBeTruthy();
+      let pieces = 0, leafOff = 0;
+      for (const leaf of leaves) {
+        const m = makeLeaf(spec, leaf, { n, field, tier: 'high' });
+        for (let r = 0; r < m.clutter.length; r += 6) {
+          const [x, y, z, , scale, kind] = m.clutter.subarray(r, r + 6);
+          const want = seatOn((a, b) => field.heightAt(a, b), x, z, (CLUTTER_FOOT[CLUTTER_KINDS[kind]] ?? 0) * scale).y;
+          expect(Math.abs(y - want)).toBeLessThan(0.01);
+          leafOff = Math.max(leafOff, Math.abs(heightOn(leaf, m.heights, n, x, z) - want));
+          pieces++;
+        }
+      }
+      expect(pieces).toBeGreaterThan(10);
+      // (and the leaf's copy is off the true ground there by more than a piece can hide)
+      expect(leafOff).toBeGreaterThan(0.1);
     });
   });
 });
