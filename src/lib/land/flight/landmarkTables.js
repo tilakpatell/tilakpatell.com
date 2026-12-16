@@ -156,11 +156,10 @@ export const LANDMARKS = {
     depot: [one('commandpost'), ...ring('impcrate', 8, 60, 1, 0.2), ...ring('empirecrate', 6, 100, 1), ...ring('lamp', 6, 140)],
   },
   // (the women's gate is the owner's model, as the map's landing stands it, retextured as real stone (models/rm-astra/:
-  // scripts/meshy-rm-worlds.mjs), the planet's floating stone head (atlas entry 20) 90 m over the plain between the
-  // gate and the landing, facing the landing, with a Gazorpian ship parked on the flat
+  // scripts/meshy-rm-worlds.mjs), with a Gazorpian ship parked on the flat
   // outside; the men's pit a ring of the walkable site's boulders; quiver trees as the landing scatters them)
   gazorpazorp: {
-    gate: [{ ...glb('gazorphead', [30, 140], 0, 60, 'models/rm-astra'), y: 90, solid: false }, glb('gazorpgate', [0, 0], 0, 16, 'models/rm-astra'), glb('gazorp-ship', [-46, -38], 2.4, 22, 'models/rm-astra'), ...stones(5, 70, 9.5, 0.4), ...stones(4, 48, 4.6, 1.1), ...rosettes(9, 34, 0.15), ...rosettes(7, 62, 0.5), ...quivers(6, 95, 0.2)],
+    gate: [glb('gazorpgate', [0, 0], 0, 16, 'models/rm-astra'), glb('gazorp-ship', [-46, -38], 2.4, 22, 'models/rm-astra'), ...stones(5, 70, 9.5, 0.4), ...stones(4, 48, 4.6, 1.1), ...rosettes(9, 34, 0.15), ...rosettes(7, 62, 0.5), ...quivers(6, 95, 0.2)],
     arena: [...stones(10, 16, 4.2), redStone([-26, -8], 0.9, 9.5), ...rosettes(8, 30, 0.3), ...quivers(5, 60, 0.5)],
   },
   squanch: { venue: [one(TOWER, [0, 0], 0, 5), ...ring(k('House_Cylinder'), 5, 60, 3), ...ring('lamp', 6, 35), one('stall', [20, -20])] },
