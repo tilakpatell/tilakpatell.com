@@ -43,7 +43,7 @@
 
 import * as THREE from 'three';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { FORM_INDEX, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { FORM_INDEX, columnOf, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
@@ -273,7 +273,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     seen.sort((a, b) => a.p.dist - b.p.dist);
     // (the eye adapted to the glow round it: the most of the sky any cloud fills, rules.js's adaptGain)
     let share = 0;
-    for (const e of entries.values()) share = Math.max(share, skyShare(Math.hypot(e.desc.at[0] - cam[0], e.desc.at[1] - cam[1], e.desc.at[2] - cam[2]), e.desc.r));
+    for (const e of entries.values()) share = Math.max(share, skyShare(Math.hypot(e.desc.at[0] - cam[0], e.desc.at[1] - cam[1], e.desc.at[2] - cam[2]), e.desc.r) * columnOf(e.desc.form));
     shared.uGain.value = adaptGain(share);
     if (seen.length > row.drawn) seen.length = row.drawn;
     for (let i = 0; i < Math.min(row.nearMax, seen.length); i++) seen[i].detail = detailAt(seen[i].p.dist, seen[i].e.desc.r);

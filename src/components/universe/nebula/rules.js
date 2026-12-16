@@ -235,6 +235,11 @@ export function skyShare(dist, r) {
   if (Math.abs(1 - x) < 1e-9) return 0.5;
   return 0.5 * (1 + ((1 - x * x) / (2 * x)) * Math.log(Math.abs((1 + x) / (1 - x))));
 }
+// How much of a filled ball's gas a form holds along a line through it: a remnant's is a hollow shell, its gas
+// between FORMS.shell.inner and .outer of its reach, so from inside it the eye is ringed by a shell's gas, not a ball's.
+// Taken as a ball's, the eye adapted to a quarter at a remnant's middle and its faint face-on sheets went black (the
+// orchestrator, from the RTX 5090: "inside 0.6 radii the Veil is all but gone, a few faint wisps on black").
+export const columnOf = (form) => (form === 'shell' ? FORMS.shell.outer - FORMS.shell.inner : 1);
 export const adaptGain = (share) => 1 / (1 + ADAPT * Math.min(1, Math.max(0, share)));
 
 // the cloud you are in, the deepest of those that hold you, and how deep
