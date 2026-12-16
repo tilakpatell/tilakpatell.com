@@ -56,4 +56,13 @@ describe('a shade baked into a hull’s vertex colours, lifted for the light of 
     const lifted = liftShade(geo([0.25]), { gamma: 0.5 });
     expect(lifted.getAttribute('color').getX(0)).toBeCloseTo(0.5, 2);
   });
+
+  it('lifts a part whose paint is in its colours by a plain gain, held at white', () => {
+    const lifted = liftShade(geo([0.2, 0.5, 0.9]), { scale: 1.5 });
+    const c = lifted.getAttribute('color');
+    expect(c.getX(0)).toBeCloseTo(0.3, 2);
+    expect(c.getX(1)).toBeCloseTo(0.75, 2);
+    expect(c.getX(2)).toBeCloseTo(1, 6);
+    expect(liftShade(geo([0.2]), { scale: 1 }).getAttribute('color').getX(0)).toBeCloseTo(0.2, 2);
+  });
 });

@@ -17,6 +17,8 @@
 //   shadeGamma(values, target)   → the power, 0 … 1, that brings the values' mean to the target (1: as they are)
 //   liftShade(geometry, { target, gamma }) → a geometry with the shade lifted (the same one when it has no
 //                                  colours, is bright enough or was lifted before); `gamma`, another hull's power
+//                                  or `scale`, a plain gain held at white, for a part whose paint is in its
+//                                  colours too (a power would lift the paint with the shade)
 import * as THREE from 'three';
 
 export const SUNLIT = 0.8;
@@ -51,15 +53,16 @@ export function shadeMean(geometry) {
   return c ? meanOf(greens(c), 1) : 1;
 }
 
-export function liftShade(geometry, { target = SUNLIT, gamma = null } = {}) {
+export function liftShade(geometry, { target = SUNLIT, gamma = null, scale = null } = {}) {
   const from = geometry?.getAttribute?.('color');
   if (!from || geometry.userData.shadeLifted) return geometry;
-  const g = gamma ?? shadeGamma(greens(from), target);
-  if (!(g < 1)) return geometry;
+  const g = scale ? 1 : (gamma ?? shadeGamma(greens(from), target));
+  if (!(g < 1) && !(scale > 1)) return geometry;
+  const k = scale > 1 ? scale : 1;
   // (in the file's own number type: a byte a channel stays a byte)
   const to = new THREE.BufferAttribute(new from.array.constructor(from.count * from.itemSize), from.itemSize, from.normalized);
   for (let i = 0; i < from.count; i++) {
-    to.setXYZ(i, from.getX(i) ** g, from.getY(i) ** g, from.getZ(i) ** g);
+    to.setXYZ(i, Math.min(1, k * from.getX(i) ** g), Math.min(1, k * from.getY(i) ** g), Math.min(1, k * from.getZ(i) ** g));
     if (from.itemSize > 3) to.setW(i, from.getW(i));
   }
   const out = new THREE.BufferGeometry();
@@ -71,6 +74,6 @@ export function liftShade(geometry, { target = SUNLIT, gamma = null } = {}) {
   out.boundingSphere = geometry.boundingSphere;
   out.drawRange = { ...geometry.drawRange };
   out.name = geometry.name;
-  out.userData = { ...geometry.userData, shadeLifted: g };
+  out.userData = { ...geometry.userData, shadeLifted: scale > 1 ? scale : g };
   return out;
 }

@@ -375,9 +375,13 @@ const finish = (kind, model) =>
     // (the Falcon's decks carry their baked occlusion in their vertex colours, which glTF multiplies into the paint:
     // half the star's light gone from the sunlit side. Lifted for a star's light, lib/three/bakedShade.js; the file's
     // own colours, and every other place that draws the hull, are as they were)
-    if (SUNLIT_SHADE[kind] && [o.material].flat().some((m) => PAINTABLE[kind]?.test(m.name))) o.geometry = liftShade(o.geometry);
+    // (its side wall, `Rim`, has its paint in those colours too, so it takes the decks' lift as a plain gain: by area
+    // their shade goes 0.58 → 0.85)
+    const lift = SUNLIT_SHADE[kind];
+    if (lift && [o.material].flat().some((m) => PAINTABLE[kind]?.test(m.name))) o.geometry = liftShade(o.geometry);
+    else if (lift?.gain && [o.material].flat().some((m) => lift.gain.test(m.name))) o.geometry = liftShade(o.geometry, { scale: lift.by });
   });
-const SUNLIT_SHADE = { falcon: true };
+const SUNLIT_SHADE = { falcon: { gain: /^Rim$/, by: 0.85 / 0.58 } };
 
 // the models that take over from the built ships, when they load (the
 // cruiser is built by the C-137 page's own code instead; see scene.js): the
