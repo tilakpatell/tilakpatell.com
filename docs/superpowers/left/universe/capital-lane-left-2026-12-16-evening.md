@@ -1,0 +1,12 @@
+# The capital lane, what is left (16 December, second session)
+
+Written by the capital lane's second session on 16 December for whichever session comes next. The live state (branches, heads, what the captain holds) is the lane's comment on issue #2900; this file is what stays undone.
+
+- **Guns for the ten capital models with none** (moncal, providence, munificent, acclamator, interdictor, lightcruiser, hammerhead, nebulon, corvette, gozanti): the owner's go-ahead came at 09:24. The brief, a shared kit of three of the site's own designs (Anvil heavy battery, Thicket point defence, Lantern ion projector; named parts `Base`, `Turret`, `Barrels`, `Muzzle_n`; sizes per ship), is in the lane's comment on #2900 and was sent to the ship-models lane. Left: the files, then each ship's hardpoints placed on its own model's decks (`scripts/capital-hardpoints.mjs` reads them back into `src/components/galaxy/capitalHardpoints.js`), the guns mounted as turrets the gunnery already aims and fires, a test per ship that it has guns at its hardpoints, and one PICTURE REQUEST per ship. None of it is to look like a film's turret.
+- **The Lucrehulk's 18 cannon** stay on the owner's own file (`CannonA`); a remake waits until it carries them as named parts in the same places.
+- **Destruction by section**: the reader is on `main` (`src/lib/capital/sections.js`). Left: the fight's hits reaching the hull sections, a knock-out or break starting the damage lane's `chainOf(blastPoints(...))`, smoke keyed `sd:<section>`, wreckage on a break cut from the ship's own mesh. Waits on the ship-parts lane's section rows and the damage lane's `chainOf` and wreckage.
+- **The Destroyer against fighters**: flak and the mark are built (#3016). Left: the key and the tablet tap that mark the fighter nearest the crosshair, the mark drawn; an aim cone at a hand-laid point-defence gun; a mark on each fighter held at a size the eye can follow.
+- **Capital ships attacking Vader**: inside a battle, #3041; outside one, the rules are #3072. Left: the space-combat lane's wiring of them into the map's scene.
+- **The check scripts** (#3074): the touch step's measuring of the Ahead button times out; the black keel is the ship-light lane's look, not framing.
+- **The tour's HUD** (#3005): the shared kit's own buttons (`src/runtime/hud/`) stay boxed; the heading, target and damage are still words, not shown in the world.
+- **Nothing of this lane has been seen on a real graphics card since the first run**: every PICTURE REQUEST on #2900 is still owed.

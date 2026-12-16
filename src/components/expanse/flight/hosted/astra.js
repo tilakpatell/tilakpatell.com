@@ -36,10 +36,16 @@
 import '../../../../lib/space/astraSwitches.js';
 import { Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
+import { passes, things } from '../../../../lib/three/gpuWork';
 import { assetsOf } from './assets';
 import { chartLight, hostedFrame, morningOf } from './frame';
 import { levelOf } from './levels';
 import { BEAT, ahead, nudge } from './progress';
+
+// Whether Astra scatters its own rocks on a world: not on a named one, whose rocks, debris and spires are the
+// owner's clutter, carried whole and drawn by the flight (lib/land/flight/namedSpec.js), so its ground has one
+// scatter and it is his; a generated world's are Astra's alone (its spec carries no clutter: hosted.js)
+export const astraScatters = (world) => !world?.named;
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
@@ -69,7 +75,7 @@ async function loadAstra(renderer, tier, stage, kind) {
   const missing = switchesMissing(levelOf(tier).elevate, elevate.elevations());
   if (missing.length) throw new Error(`Astra did not take the switches ${missing.join(', ')}`);
   let hook = null;
-  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, beforeResolve: (gl, v) => hook?.(gl, v) });
+  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, scatter: astraScatters, beforeResolve: (gl, v) => hook?.(gl, v) });
   // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
   view.variant({ kind, quality: levelOf(tier).quality });
   // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)
@@ -179,9 +185,11 @@ export function createHostedAstra({ renderer, spec, tier }) {
       };
       astra.meteorology.weatherClock(weather, v);
       light = chartLight(chart, x, z, toward, basis);
-      astra.setHook(hook);
+      // (Astra's own passes are drawn outside the frame guard, the site's things in the hook inside it:
+      // lib/three/gpuWork's passes and things)
+      astra.setHook(hook ? (gl, f) => things(() => hook(gl, f)) : null);
       try {
-        astra.view.draw(v);
+        passes(() => astra.view.draw(v));
       } finally {
         astra.setHook(null);
       }

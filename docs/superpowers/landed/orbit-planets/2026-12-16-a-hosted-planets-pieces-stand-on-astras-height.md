@@ -1,0 +1,8 @@
+# A hosted planet's pieces stand on Astra's height
+
+**A hosted planet's pieces stand on Astra's height** (2026-12-16, `claude/hosted-things-on-the-height`, on #3052). On a planet Astra draws, `src/lib/land/flight/leafMesh.js` seats the site's clutter, forest trunks and city lots on the field (Astra's own height, `src/lib/land/flight/hosted.js`), not on the leaf, which there is only a coarser copy of the ground Astra marches (4 m a triangle on High and Ultra, 8 m on Low and Mid). Every planet the site draws itself is seated as before, on its leaf.
+
+- Why. The world generation checklist's line 9, “nothing stands on a copy of the ground”, and the owner's “why would there be polygons”. #3052 stood the ship and the walker on Astra's height; the pieces still stood on the leaf's triangles. In the test's case (a generated world given a row of debris, the leaves under the spot at the test's grid) a piece stood up to 0.47 m off the ground Astra draws.
+- Who it reaches. A generated world carries no clutter of the site's (Astra's own rocks are its only scatter), so this is for the named worlds on Astra's ground, each of which carries two or three rows of the owner's clutter and is off today: it holds before the first two pilots turn on.
+- Cost. A piece's seat reads the field about nine times (its middle and a ring round its foot), each a CPU sample of Astra's height (2 to 10 µs with relief on), in the leaf's worker; no draw call or triangle is added.
+- Tests: `src/lib/land/flight/leafMesh.test.js` (on a hosted planet each piece stands where `seatOn` over the field puts it, within a centimetre, where the leaf's copy is off by more than 10 cm).
