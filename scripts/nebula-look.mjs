@@ -5,6 +5,7 @@
 //
 //   node scripts/nebula-look.mjs [--quality high|mid|low|ultra] [--nebula cradle|veil]
 //     [--radii 3,2,1.3] (how far off its middle each outside shot is, in its gas's radii)
+//     [--side 120] (seen from that many degrees round it, about the map's up, from the side the pose sees it from; the shots are then <nebula>-<radii>r-<side>.png)
 //     [--inside no] (leave out the shot from inside: the Cradle's, at the map's in-nebula pose)
 //     [--time no] (the pictures alone, no frame timed: a 4K frame in software takes a minute and more)
 //     [--size 3840x2160] (the frame, in real pixels; 1280x720 when left out, a working size and no picture to hand in)
@@ -49,9 +50,11 @@ const tier = typeof args.quality === 'string' ? args.quality : 'high';
 const nebula = typeof args.nebula === 'string' ? args.nebula : 'cradle';
 const radii = (typeof args.radii === 'string' ? args.radii : '3,2,1.3').split(',').map(Number).filter((n) => n > 0);
 const inside = args.inside !== 'no';
+const side = Number(args.side ?? 0);
 const timed = Math.max(1, Number(args.frames ?? 3));
 const untimed = args.time === 'no';
-const out = resolve(ROOT, typeof args.out === 'string' ? args.out : `lab/universe/nebula-look/${tier}`);
+// (a desktop proof names where a script's pictures go: scripts/desktop/proof-run.mjs's OUT)
+const out = typeof args.out === 'string' ? resolve(ROOT, args.out) : process.env.OUT ? join(process.env.OUT, `${nebula}-${tier}`) : resolve(ROOT, `lab/universe/nebula-look/${tier}`);
 const [W, H] = (typeof args.size === 'string' ? args.size : '1280x720').split('x').map(Number);
 if (!(W > 0 && H > 0)) throw new Error('--size is <width>x<height>');
 
@@ -162,7 +165,7 @@ try {
   let warm = false;
   for (const r of radii) {
     await page.evaluate(
-      async ([id, k]) => {
+      async ([id, k, turn]) => {
         const { state, scene, THREE } = window.__universeDebug;
         const g = scene.getObjectByName(`deep-${id}`);
         if (!g) throw new Error(`no deep-${id} in the scene`);
@@ -174,11 +177,13 @@ try {
         const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
         const eye = v.target.clone().addScaledVector(fwd, -v.dist);
         // from the side it was seen from, level with it, that many radii off its middle, its heart in the middle of the frame
-        const from = at.clone().add(eye.sub(at).setY(0).setLength(cloud * k));
+        // (the side is taken once, from the pose: every shot of a run is on one line)
+        window.__lookFrom ??= eye.sub(at).setY(0).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), (turn * Math.PI) / 180);
+        const from = at.clone().addScaledVector(window.__lookFrom, cloud * k);
         v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, at, new THREE.Vector3(0, 1, 0)));
         v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
       },
-      [nebula, r],
+      [nebula, r, side],
     );
     if (!warm) {
       // (the first view, untimed: the gas's volume is made in a worker and the slots' program compiled as a cloud first comes near)
@@ -186,7 +191,7 @@ try {
       await page.waitForFunction(() => window.__universe().frames(2).then(() => window.__universeDebug.scene.getObjectByName('nebula-clouds')?.material.uniforms.uNurseryReady?.value !== 0), null, { timeout: 300000, polling: 1000 });
       await page.evaluate(() => window.__universe().frames(4));
     }
-    await take(`${nebula}-${r}r`);
+    await take(side ? `${nebula}-${r}r-${side}` : `${nebula}-${r}r`);
   }
   if (inside) {
     await page.evaluate(() => window.__universe().pose('in-nebula'));
