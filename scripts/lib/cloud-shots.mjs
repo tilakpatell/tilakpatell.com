@@ -7,7 +7,8 @@
 // noon, or `sunUp`, its height over the horizon in degrees, which the driver
 // finds the hour for) and where the camera faces: a compass heading
 // in radians, or 'toward' / 'away' / 'across' by the sun's own azimuth there.
-// A weather view names what falls (`precip`, src/astra/precip.js's frame).
+// A weather view names what falls (`precip`, src/astra/precip.js's frame); a fog view
+// its fog (`fog`, src/astra/fog.js's { perKm, depth, cover }).
 // Every picture is named for what it shows; `old` is main's picture (every
 // switch off), `new` the lane's (SWITCHES on).
 
@@ -31,6 +32,13 @@ export const VIEWS = Object.freeze([
   { name: 'weather-rain-under-the-deck', shows: 'steady rain under the taiga\'s deck from 250 m: grey curtains, the far ground closing in a few km', at: PELARA, site: TAIGA, h: 0.25, look: 0.02, sun: 0.4, face: 'across', precip: { rate: 8, snow: 0 } },
   { name: 'weather-snow-on-the-tundra', shows: 'heavy snow on the tundra at eye level: the view closed to a few hundred metres', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.02, sun: 0.4, face: 'across', precip: { rate: 2.5, snow: 1 } },
   { name: 'weather-showers-under-cumulus', shows: 'showers under broken cumulus from 500 m, the sun across them: curtains under the clouds, sunlit ground between', at: PELARA, site: FOREST, h: 0.5, look: 0.05, sunUp: 35, face: 'across', precip: { rate: 6, snow: 0, far: 14 } },
+  // fog on the ground (src/astra/fog.js), each from the same camera without and with it, as a host gives it:
+  // a dawn's dense radiation fog in banks over seven tenths of the ground, the sun 3 degrees up toward the camera's
+  // right, so its light comes through the cloud above in shafts and the fog's forward glow is in the frame
+  ...[0.008, 0.06, 0.3].flatMap((h) => [
+    ['clear', { perKm: 0 }, 'the same view without fog: the pair\'s other half'],
+    ['fog', { perKm: 12, depth: 120, cover: 0.7 }, 'a dense dawn fog in banks, lit through the cloud above in shafts, glowing toward the low sun'],
+  ].map(([kind, fog, shows]) => ({ name: `dawn-${Math.round(h * 1000)}m-${kind}`, shows: `${shows}, from ${Math.round(h * 1000)} m over the open tundra`, at: PELARA, site: TUNDRA, h, look: h < 0.05 ? 0.03 : -0.08, sunUp: 3, face: 'toward', fog }))),
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */

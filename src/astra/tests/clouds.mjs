@@ -30,8 +30,8 @@ test('The clouds elevation is off unless asked for, and then moves the march out
     assert.ok(units(main)<=16&&units(main)===units(air),'no sampler unit is added')
     const added=names(airGLSL).filter(n=>!names(airOnly).includes(n))
     assert.equal(units(airGLSL),units(airOnly))
-    // the frame's count, the sun taps, and what falls (precip.js): no texture among them
-    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps','uPrecip'])
+    // the frame's count, the sun taps, what falls (precip.js) and the ground's fog (fog.js): no texture among them
+    assert.deepEqual(added.sort(),['uAirFrame','uCloudTaps','uFog','uPrecip'])
   }finally{setElevations([])}
 })
 
