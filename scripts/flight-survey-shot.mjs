@@ -10,6 +10,9 @@
 //   FREEZE=<ms> …                  (the page's clock pinned there, so every run meets the same weather)
 //   DEVELOP=1 …                    (the frame developed and shadowed though the renderer is software: ?develop)
 //   PIN=1 …                        (the sun's shadows held on whatever the frames: software GL would shed them)
+//   ELEVATE=plants,air …           (Astra's switches for this run, in place of the site's list; `none` for
+//                                  Astra's baseline. The page's alone: the terrain worker keeps the site's, so
+//                                  a switch that moves the ground is not tried this way)
 //
 //   <planet>@t:noon | t:day | t:dusk | t:midnight   (one spot, where the planet spawns you, its
 //                                  day turned to that hour by __FLIGHT__.day: a planet that turns)
@@ -61,6 +64,11 @@ for (const arg of asks) {
     set('tp-tour', 'skipped');
     set('tp-worlds', JSON.stringify('load'));
   }, quality);
+  if (process.env.ELEVATE != null) {
+    await ctx.addInitScript((list) => {
+      globalThis.__ASTRA_ELEVATE__ = list;
+    }, process.env.ELEVATE === 'none' ? [] : process.env.ELEVATE.split(','));
+  }
   if (process.env.FREEZE) {
     await ctx.addInitScript((t0) => {
       const p0 = window.performance.now();

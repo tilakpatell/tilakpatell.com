@@ -10,10 +10,16 @@
 // thickness next to none, the Trojans' clouds about L4 and L5). The rocks are belt.js's (its shapes, the hero rocks,
 // their spin and light), the four largest bodies spheres of their measured size, flattening and albedo.
 //
-// createMainBelt(map, { tier, small, jupiterAt, sunAt }) → { group, rocks, field, frame, update(cam, t, viewProjection,
+// createMainBelt(map, { tier, detail, small, jupiterAt, sunAt }) (`detail` the quality level in force, device()'s: the hero
+//   rocks' rung, heroRocks.js;
+//   `prepare(root)`, belt.js's: the scene compiles the hero rocks' shaders as they come) → { group, rocks, field, frame, update(cam, t, viewProjection,
 //   focal), dispose() }: `rocks` and `frame` are the rock field the ship can hit (rockHits.js), `field` the
 //   rocks' draw (hide, show)
 // tileRocks({ size, count, seed }) → the tile's rocks, in the block's 27 copies (pure)
+// shownAt(rock, corner, density, size) → whether a rock of the block, its middle at `corner`, is a body there (pure):
+//   its draw against the density is a hash of the tile of the world it stands in and its place in the tile, so a rock
+//   is the same, shown or not, whichever copy of the tile it is as the block steps (a draw a copy flipped about half
+//   the rocks within 2,000 units of the ship at every step: scripts/belt-pop-count.mjs)
 // MAIN_TILE: the tile's side and rocks per tile; BAND_POINTS: the far band's points by level
 
 import * as THREE from 'three';
@@ -43,12 +49,24 @@ export function tileRocks({ size = MAIN_TILE.size, count = MAIN_TILE.count, seed
   for (let ix = -1; ix <= 1; ix++)
     for (let iy = -1; iy <= 1; iy++)
       for (let iz = -1; iz <= 1; iz++)
-        for (const o of tile) {
-          // (each copy its own draw against the density: `u`, so a copy is not its neighbour's twin in what shows)
-          const u = rand();
-          rocks.push({ x: o.x + ix * size, y: o.y + iy * size, z: o.z + iz * size, sx: o.s, sy: o.s * o.sy, sz: o.s * o.sz, rx: o.rx, ry: o.ry, rz: o.rz, shape: o.shape, tone: o.tone, tint: o.tint, r: o.s * Math.max(1, o.sy, o.sz) * 0.9, u });
-        }
+        tile.forEach((o, k) => {
+          // (`k` its place in the tile and `cell` its copy: shownAt draws for it by the world's tile it stands in)
+          rocks.push({ x: o.x + ix * size, y: o.y + iy * size, z: o.z + iz * size, sx: o.s, sy: o.s * o.sy, sz: o.s * o.sz, rx: o.rx, ry: o.ry, rz: o.rz, shape: o.shape, tone: o.tone, tint: o.tint, r: o.s * Math.max(1, o.sy, o.sz) * 0.9, k, cell: [ix, iy, iz] });
+        });
   return rocks;
+}
+
+// a uniform draw from whole numbers (the world's tile and a rock's place in it), the same wherever it is asked
+const drawOf = (tx, ty, tz, k) => {
+  let h = Math.imul(tx | 0, 374761393) ^ Math.imul(ty | 0, 668265263) ^ Math.imul(tz | 0, 1274126177) ^ Math.imul(k + 1, 2246822519);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+export function shownAt(o, corner, density, size = MAIN_TILE.size) {
+  const [cx, cy, cz] = Array.isArray(corner) ? corner : [corner.x, corner.y, corner.z];
+  const u = drawOf(Math.round(cx / size) + o.cell[0], Math.round(cy / size) + o.cell[1], Math.round(cz / size) + o.cell[2], o.k);
+  return u < density.at(cx + o.x, cy + o.y, cz + o.z);
 }
 
 const BAND_VERT = `
@@ -124,7 +142,7 @@ function minorBodies(tier) {
   });
 }
 
-export function createMainBelt(map, { tier = 'high', small = false, jupiterAt, sunAt, dpr = 1 } = {}) {
+export function createMainBelt(map, { tier = 'high', detail = tier, small = false, jupiterAt, sunAt, dpr = 1, prepare = null } = {}) {
   const group = new THREE.Group();
   group.name = 'main-belt';
   map.add(group);
@@ -135,7 +153,7 @@ export function createMainBelt(map, { tier = 'high', small = false, jupiterAt, s
   for (const { mesh } of bodies) group.add(mesh);
   const density = densityField({ samples: small ? 30000 : 60000, jupiterAt, sunAt });
   const rocks = tileRocks();
-  const field = createBelt({ rocks, spin: 0, tier, detail: tier, small, heroes: true });
+  const field = createBelt({ rocks, spin: 0, tier, detail, small, heroes: true, prepare });
   field.group.name = 'main-belt-rocks';
   group.add(field.group);
   const corner = new THREE.Vector3(Infinity, 0, 0);
@@ -146,7 +164,7 @@ export function createMainBelt(map, { tier = 'high', small = false, jupiterAt, s
     let any = false;
     for (let i = 0; i < rocks.length; i++) {
       const o = rocks[i];
-      const off = o.u >= density.at(corner.x + o.x, corner.y + o.y, corner.z + o.z);
+      const off = !shownAt(o, corner, density, S);
       if (off !== Boolean(culled[i])) (off ? field.hide : field.show)(i);
       culled[i] = off ? 1 : 0;
       if (!off) any = true;
