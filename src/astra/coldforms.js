@@ -193,6 +193,9 @@ export function coldAt(phase,up,forms,amp=0,footprint=0,fall=null){
 export const FLOW_SLOPE=[Math.tan(2*PI/180),Math.tan(8*PI/180)],CRACK_SLOPE=[Math.tan(4*PI/180),Math.tan(8*PI/180)]
 export const ICEFALL_SLOPE=[Math.tan(12*PI/180),Math.tan(20*PI/180)],ICEFALL_WIDER=.5,ICEFALL_DEEPER=.6
 export const MORAINE=[6,8,.5]
+// The base ground's slope (terrain.js) is a centred difference over this reach each way along the ground, in
+// metres: past the base's finest lattice (about 244 m on an ice world) a shorter reach reads only its smoothing.
+export const BASE_FALL_REACH=200
 const still={flow:0,crack:0,fall:0,edge:0,dir:[0,1,0]}
 // What the ice does at a point: flow, crack, fall (icefall) and edge (moraine), each 0..1, and dir, the direction
 // its crevasses' wave runs (the fall line where ice flows, the world's stretch where it is still).

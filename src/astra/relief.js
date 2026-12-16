@@ -260,7 +260,7 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
   // the slope's part along the ground
   const t=grade[0]*up[0]+grade[1]*up[1]+grade[2]*up[2]
   grade[0]-=t*up[0];grade[1]-=t*up[1];grade[2]-=t*up[2]
-  h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,null,grade)
+  h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,null,grade,character.baseFall||null)
  }
  return h
 }
@@ -368,7 +368,7 @@ ${elevated('landforms')?`    if(k<=${FALL_LAST}){grade+=back*(a*weight*see*dv/(w
     r=2.*(trReliefTurn*r);
   }${elevated('dunes')?`
   h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
-  h+=trForms(rel0,up0,amp,footprint,tolerance,grade-dot(grade,up0)*up0);`:``}
+  h+=trForms(rel0,up0,amp,footprint,tolerance,grade-dot(grade,up0)*up0+trBaseFall);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three

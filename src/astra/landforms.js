@@ -219,7 +219,9 @@ const corner={h:0}
 //  marks      if given, takes where the point stands on the ice's forms: ridge and crack, each 0..1 (what the
 //             drawing colours by, so paint follows form: the shader's trIce gives the same)
 //  fall       the relief's slope along the ground, world frame, metres a metre (relief.js): ice flows down it
-export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null,fall=null){
+//  baseFall   the base ground's slope along the ground on an ice world (terrain.js, a centred difference over
+//             coldforms.js's BASE_FALL_REACH): added to fall, since on ice the relief alone barely slopes
+export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null,fall=null,baseFall=null){
  if(marks)marks.ridge=marks.crack=0
  if(!forms)return 0
  // A crater is there or not by the world's share alone: a share that varied over the ground would cut a
@@ -300,7 +302,7 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null,
   wave*=.5
  }
  // Elevation 'landforms' on ice: what wind and flow make (coldforms.js); on a rock world's maria, their wrinkle ridges.
- return h+hp+coldAt(phase,up,forms,amp,footprint,fall)+wrinkleAt(phase,up,forms,mare,footprint)
+ return h+hp+coldAt(phase,up,forms,amp,footprint,fall&&baseFall?[fall[0]+baseFall[0],fall[1]+baseFall[1],fall[2]+baseFall[2]]:fall||baseFall)+wrinkleAt(phase,up,forms,mare,footprint)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
 export function formUniforms(forms){
@@ -315,6 +317,8 @@ export const landformGLSL=/* glsl */`
 // x: the share of corners with a crater, y: ice tectonics 0..1, z: the world's hash seed, w: gullies 0 or 1.
 uniform vec4 uLandform;
 uniform vec3 uIcePoles[2];
+// The base ground's slope along the ground on an ice world, set by the march once a pixel (terrain.js).
+vec3 trBaseFall=vec3(0.);
 uint trFormHash(ivec3 c,uint seed){
   uint h=(uint(c.x&511)*73856093u)^(uint(c.y&511)*19349663u)^(uint(c.z&511)*83492791u)^seed;
   h^=h>>16;h*=0x7feb352du;h^=h>>15;h*=0x846ca68bu;h^=h>>16;

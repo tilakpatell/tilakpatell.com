@@ -16,6 +16,7 @@ import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
+import {BASE_FALL_REACH} from './coldforms.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
@@ -244,7 +245,24 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
   if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),formsOf(kind,seed,radiusKm,climate)).h/(radiusKm*1000)
+  const forms=formsOf(kind,seed,radiusKm,climate)
+  // Elevation 'landforms' on ice: the base ground's slope, which the relief on ice barely has, for its glaciers.
+  const baseFall=forms&&forms.ice>0?baseSlope(x,y,z,kind,seed,radiusKm,mapped,climate,tide,dry,regional):null
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),forms,baseFall).h/(radiusKm*1000)
+}
+// The base ground's slope at a unit direction, along the ground in the world's frame, metres a metre: a
+// centred difference over BASE_FALL_REACH each way on two axes (four base heights).
+function baseSlope(x,y,z,kind,seed,radiusKm,mapped,climate,tide,dry,regional){
+  const m=radiusKm*1000,k=BASE_FALL_REACH/m
+  let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
+  const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
+  const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex
+  plain++
+  try{
+    const at=(a,b,c)=>terrainHeight({x:x+a*k,y:y+b*k,z:z+c*k},kind,seed,radiusKm,mapped,climate,tide,dry,regional)*m
+    const ge=(at(ex,ey,ez)-at(-ex,-ey,-ez))/(2*BASE_FALL_REACH),gn=(at(nx,ny,nz)-at(-nx,-ny,-nz))/(2*BASE_FALL_REACH)
+    return [ex*ge+nx*gn,ey*ge+ny*gn,ez*ge+nz*gn]
+  }finally{plain--}
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
@@ -289,7 +307,7 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,forms=null) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,forms=null,baseFall=null) {
   const zr=base/H,m=radiusKm*1000
   const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
   character.amp*=smooth(.072,1.68,groundBank)
@@ -297,6 +315,8 @@ function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,forms=null) {
   character.sand=sand
   // Elevation 'landforms': what the world's ground carries (landforms.js).
   character.forms=forms
+  // and on ice, the base ground's slope for its glaciers (terrainHeight's baseSlope)
+  if(baseFall)character.baseFall=baseFall
   return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z]),character}
 }
 function baseHeight(n,o,tide) {
@@ -1036,6 +1056,10 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
   float lastT=t, lastD=1., nearest=1.e8, tangentError=.0011;
 ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.);
   vec3 reliefFar=vec3(0.,0.,1.),reliefSeed=fract(uSeed*(35./2048.))*13.*vec3(1.,-1.,2.);
+`:``}${(elevated('landforms')&&elevated('relief'))?`  // Elevation 'landforms' on ice: the base ground's slope for its glaciers, taken once a pixel at its
+  // first step inside the relief's bound (terrainHeight's baseSlope on the CPU, at the point itself).
+  bool baseFallSet=uLandform.y<=0.;
+  trBaseFall=vec3(0.);
 `:``}  // Close to tangency, a few metres of elevation can hide a distant range.
   // Concentrate extra samples there, leaving the nadir and empty sky cheap.
   float grazing=(1.-smoothstep(.04,.42,abs(b)))*(1.-smoothstep(.024,.18,r-1.));
@@ -1066,7 +1090,13 @@ ${elevated('relief')?`    if(reliefOn){
       float bound=${RELIEF_BOUND.toFixed(1)}*character.x${elevated('dunes')?`+trDuneBound()`:``}${(elevated('landforms')&&elevated('relief'))?`+trFormBound()`:``};
       if(d*metres>2.*bound)d-=bound/metres;
       else{
-        vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
+        vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));${(elevated('landforms')&&elevated('relief'))?`
+        if(!baseFallSet){
+          baseFallSet=true;
+          vec3 n=point/pr,e=normalize(cross(n,vec3(.31,.82,.48))),q=cross(n,e);
+          float k=${BASE_FALL_REACH.toFixed(1)}/metres;
+          trBaseFall=(e*(trHeight(normalize(n+e*k),H)-trHeight(normalize(n-e*k),H))+q*(trHeight(normalize(n+q*k),H)-trHeight(normalize(n-q*k),H)))*(metres/${(2*BASE_FALL_REACH).toFixed(1)});
+        }`:``}
         float detail=trReliefDetail(rel,point/pr,character,t*metres*uReliefPixel,.25*t*.00024*metres);
         d-=(detail-local*uReliefGround)*reliefScale/metres;
       }
