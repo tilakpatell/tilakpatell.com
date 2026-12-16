@@ -57,3 +57,19 @@ describe('what the light lane asks of the ground', () => {
     expect(createGround).toBeTypeOf('function')
   })
 })
+
+describe('the baked land', () => {
+  it('decodes its heights and class texels', async () => {
+    const { decodeLand, createGround } = await import('./ground.js')
+    const meta = { n: 2, m: 1, lo: -10, hi: 90, classes: ['pan', 'damp'] }
+    const h = new Uint8Array(new Uint16Array([0, 65535, 32768, 6554]).buffer)
+    const c = Uint8Array.from([255, 0, 0, 0, 0, 0, 0, 0])
+    const land = decodeLand(meta, h, c)
+    expect(land.heights[0]).toBeCloseTo(-10, 3)
+    expect(land.heights[1]).toBeCloseTo(90, 3)
+    const g = createGround({ n: 2, size: 100, ...land })
+    expect(g.share('pan', 0, 0)).toBe(1)
+    expect(g.share('damp', 0, 0)).toBe(0)
+    expect(g.share('nothing', 0, 0)).toBe(0)
+  })
+})

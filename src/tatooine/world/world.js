@@ -5,7 +5,7 @@
 // sun and sky light the ground so the land can be judged.
 
 import * as THREE from 'three'
-import { groundAllows, groundWorld, tatooineHeight } from '../land/ground.js'
+import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
 import { fly, lookDirection } from './view.js'
 
@@ -32,7 +32,11 @@ export async function createTatooineWorld({ canvas, view }) {
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 60000)
-  const ground = groundWorld()
+  // the baked land; slice 1's test land if it cannot be fetched
+  const ground = await loadGround(`${import.meta.env?.BASE_URL ?? '/'}tatooine/land/`).catch((e) => {
+    console.warn(e.message)
+    return groundWorld()
+  })
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
 

@@ -6,14 +6,30 @@ Tatooine is the example custom world: a standalone, photoreal world built from s
 
 ### The world
 
-- `src/pages/Tatooine.jsx` — the route, `#/tatooine`: a page that is the world's canvas and nothing else, with the site's footer left off (`src/App.jsx`).
+- `scripts/tatooine/bake.mjs` — bakes the land: `node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 512] [--sweeps 400]`, about 3.5 minutes. It grows the three dune tiles, lays out the region with `bake/regions.js`, and writes three files to `public/tatooine/land/`:
+  - `height.bin`: uint16 heights, n×n;
+  - `classes.bin`: eight class shares a texel, m×m;
+  - `land.json`: the sizes, the height range, the class names and how the dunes were grown.
+
+  Until the land's shape is settled the output isn't committed, and the world draws slice 1's test land in its place.
+ — the route, `#/tatooine`: a page that is the world's canvas and nothing else, with the site's footer left off (`src/App.jsx`).
   - Phones never reach it: it is one of `UNLISTED_WORLDS` (`src/components/universe/online/whereKey.js`), so `handheld/rules.js` holds it to the big-screen rule.
   - The address names a viewpoint: `?view=pan|near|km|crest|orbit`, overridden by `x`, `z`, `eye` (metres above the ground), `yaw`, `pitch` and `q=ultra|high|mid|low`. These are the land's proof views.
 - `src/tatooine/` — the standalone world. `fence.test.js` fails on any import from outside three.js, `src/tatooine/` and Astra's generator modules (`src/astra/*.js`). The land lane owns the scene, the route, the ground and the fence ([its design](https://github.com/tilakpatell/tilakpatell.com/issues/3001#issuecomment-7775388731)).
 - `src/tatooine/land/` — the ground.
-  - `ground.js` (tested): `tatooineGround(x, z)` returns `[height, nx, ny, nz]`, the ground everything stands on, the same for every player (seed 1977). `tatooineHeight(x, z)` is the height alone, for the light lane's `light.setGround`. `groundAllows(kind, x, z)` is its herds' `allowed`, decided by slope until the bake's masks arrive. It is the height field plus the detail the vertices carry, from 24 m down to 0.75 m. The shader adds finer detail, down to about 5 cm, to the normal alone.
+  - `ground.js` (tested): `loadGround()` fetches and decodes the bake (`decodeLand`). `tatooineGround(x, z)` returns `[height, nx, ny, nz]`, the ground everything stands on, the same for every player (seed 1977). `tatooineHeight(x, z)` is the height alone, for the light lane's `light.setGround`. `groundAllows(kind, x, z)` is its herds' `allowed`, decided by slope until the bake's masks arrive. It is the height field plus the detail the vertices carry, from 24 m down to 0.75 m. The shader adds finer detail, down to about 5 cm, to the normal alone.
   - `bake/` (tested): what the bake (slice 2) grows the land from, run ahead of time and the same for everyone.
     - `dunes.js` is Werner's cellular dune model. Slabs hop downwind, settle in the 15° wind shadow, and slump to the angle of repose. One wind grows barchans, two winds grow linear dunes, and winds from every side grow star dunes. It is seeded, and it keeps its sand.
+    - `regions.js` lays out the region:
+      - the chott at the landing, flat to a few centimetres, with a damp margin;
+      - hardpan with a berm;
+      - the gully of soft rounded beds to the west;
+      - Mos Eisley's basin to the north-west;
+      - the dune sea to the east: barchans, then linear, then star dunes;
+      - the Jundland's sandstone beds to the north, drawn by Astra's `bedStep`;
+      - the reg to the south.
+
+      `landAt(x, z)` gives the height and each class's share.
     - `sculpt.js` smooths the slabs into a surface and cuts the slip faces: walking downwind past a crest, the lee falls at 32° to the floor between dunes, and the windward back is left as it grew. The tests hold the lee at 30–32° and the back under 8°.
   - `field.js` (tested): the height field. It covers 24,576 m square at 2,049² samples, read by a Catmull-Rom bicubic with its gradient, and past its edge it eases to its rim's height.
   - `noise.js` (tested): value noise with an analytic gradient on a 32-bit integer hash, and its octave sums. Each has a GLSL twin that hashes the same way.
@@ -21,7 +37,7 @@ Tatooine is the example custom world: a standalone, photoreal world built from s
   - `groundMesh.js`: the drawing.
     - One grid patch is instanced over the chosen patches: 64 cells on Ultra and High (0.25 m at the camera), 48 on Mid, 32 on Low. Patches outside the frustum are culled.
     - It is lifted in the vertex shader from an R32F texture of the field. The shadow pass lifts the same vertices.
-    - The normal comes from the true surface at each pixel, never from the triangles. Albedo is mixed from `albedo.js` by distance and slope.
+    - The normal comes from the true surface at each pixel, never from the triangles. Albedo comes from the baked classes, read from two RGBA8 textures and given colours by `albedo.js`'s `CLASS_ALBEDO`. Rock takes over on steep slopes.
   - `albedo.js` (tested): the ground's linear albedos (pan and hardpan, sand, old sand, soft rock), pale and low in saturation after the owner's reference pictures. Also `GROUND_MEAN_ALBEDO`, about 0.49, which the light lane meters for.
   - `testLand.js` (tested): slice 1's stand-in land until the bake replaces it. It has a hardpan with mounds and a berm at the landing, linear dunes past 5 km with slip faces at 32°, and mesas to the north-east.
 - `src/tatooine/world/` — the scene.

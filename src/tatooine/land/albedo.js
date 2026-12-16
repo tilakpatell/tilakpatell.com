@@ -12,6 +12,24 @@ export const ALBEDO = Object.freeze({
   oldSand: Object.freeze([0.47, 0.35, 0.23]),
   // the gully's soft rock: weathered mudstone and soft sandstone
   softRock: Object.freeze([0.5, 0.47, 0.42]),
+  // the reg: gravel, varnished a little darker
+  reg: Object.freeze([0.42, 0.37, 0.3]),
+  // the Jundland's sandstone, warmer
+  sandstone: Object.freeze([0.52, 0.4, 0.29]),
+  // the pan's damp margin
+  damp: Object.freeze([0.36, 0.33, 0.28]),
+})
+
+// Each baked class's albedo, in the bake's class order (bake/regions.js's CLASSES).
+export const CLASS_ALBEDO = Object.freeze({
+  pan: ALBEDO.hardpan,
+  hardpan: ALBEDO.hardpan,
+  reg: ALBEDO.reg,
+  sand: ALBEDO.sand,
+  softRock: ALBEDO.softRock,
+  sandstone: ALBEDO.sandstone,
+  damp: ALBEDO.damp,
+  town: ALBEDO.hardpan,
 })
 
 /** Rec. 709 luminance of a linear colour. */
