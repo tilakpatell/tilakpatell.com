@@ -32,7 +32,7 @@ Where things live and how the bigger pieces fit: a map of the code, not a copy o
 | [The world runtime](architecture/runtime.md) | `src/runtime/`, the planet flight | [the runtime’s](superpowers/HANDOFF-runtime.md), [the engine floor](superpowers/HANDOFF-engine-floor.md) |
 | [Graphics and devices](architecture/graphics.md) | multiplayer, the renderers on WebGL and WebGPU, the device tiers and quality levels | [the runtime’s](superpowers/HANDOFF-runtime.md), [the engine floor](superpowers/HANDOFF-engine-floor.md) |
 | [What every part shares](architecture/shared.md) | the libraries under `src/lib/` more than one area reads (the AI, the animation layer, things in hand, voice, the stream, WebAssembly, the faces), drawing a Rick portal | none of its own |
-| [The light](architecture/light.md) | the light every world shares: `src/lib/three/light/` | none of its own |
+| [The light](architecture/light.md) | the light every world shares: `src/lib/three/light/`; and what right looks like for it, the reference renderer and its bench (`src/lib/light/`, `scripts/light/`) | none of its own |
 | [Models, the durable world, hosting and tests](architecture/models-and-tests.md) | the models and whose they are, the durable world, the hosting, the tests | none of its own |
 
 ## Finding a part
