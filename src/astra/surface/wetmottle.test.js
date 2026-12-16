@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOTTLE, mottleAt, mottleGLSL } from './wetmottle.js';
+import { groundGLSL } from './ground.js';
 
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
@@ -52,5 +53,13 @@ describe('the GLSL twin', () => {
     expect(mottleGLSL).toContain('vec2 wmMottle(float wet,vec3 tile,float scan,float steep,float smoothness,float foot)');
     for (const k of ['shed', 'edge', 'glint', 'glintFull']) expect(mottleGLSL).toContain(String(MOTTLE[k]));
     expect(mottleGLSL.replace(/\/\/.*$/gm, '')).not.toMatch(/\b(patch|sample|filter|input|output|common|partition|active|resource)\b/);
+  });
+});
+
+describe('in the ground’s composite', () => {
+  it('wets the ground by the mottle, not by one sheen, and smooths it only where it glints', () => {
+    expect(groundGLSL).toContain('vec2 wm=wmMottle(cav.z*(1.-w[5]),g.tile,height,steep,1.-rough,g.footprint);');
+    expect(groundGLSL).toContain('gsWet(albedo,rough,wm.x,pool,porosity,sheen*wm.y/max(wm.x,1e-3));');
+    expect(groundGLSL).toContain('o.wet=max(wm.x,pool);');
   });
 });

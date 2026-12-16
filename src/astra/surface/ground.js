@@ -23,6 +23,7 @@ import { cliffBandsGLSL } from '../cliffbands.js';
 import { COVER_SIZE } from '../cover.js';
 import { groundNoiseGLSL } from './groundnoise.js';
 import { thawGLSL } from './thaw.js';
+import { mottleGLSL } from './wetmottle.js';
 
 // Astra's six Poly Haven scans (public/astra/cover/, 2048 px), in cover.js's order, at their published sizes
 export const SCANS = Object.freeze(['rock', 'scree', 'soil', 'grass', 'snow', 'sand'].map((name, i) => ({ name, maps: `/astra/cover/cover_${name}`, size: COVER_SIZE[i] })));
@@ -59,7 +60,7 @@ struct GroundIn{
   float lift;      // m the strata are lifted here (their dip, worked out per chunk in float64); 0 without
 };
 struct GroundOut{vec3 albedo;vec3 normal;float roughness;float metalness;float ao;float wet;};
-${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}
+${splatGLSL}${tilingGLSL}${lookGLSL}${cliffBandsGLSL}${groundNoiseGLSL}${thawGLSL}${mottleGLSL}
 const float gsScanOf[6]=float[6](${scanIndex});
 // One scan layer, triplanar: colour and height (c), tangent normals carried to the planet frame and roughness (n).
 void gsScan(int layer,vec3 tile,vec3 tri,vec3 geo,out vec4 c,out vec4 n){
@@ -119,7 +120,9 @@ GroundOut groundSurface(GroundIn g){
   // share, and only on near-level ground and out of the crests
   float level=.32*uGroundClock.y;
   float pool=step(.001,uGroundClock.y)*smoothstep(level+.04,level-.04,height)*(1.-smoothstep(.06,.18,steep))*(1.-smoothstep(0.,.4,crest))*(1.-w[5]);
-  gsWet(albedo,rough,cav.z*(1.-w[5]),pool,porosity,sheen);
+  // the water mottled by the scan's height: high spots dry first, glints where the grain is smooth (wetmottle.js)
+  vec2 wm=wmMottle(cav.z*(1.-w[5]),g.tile,height,steep,1.-rough,g.footprint);
+  gsWet(albedo,rough,wm.x,pool,porosity,sheen*wm.y/max(wm.x,1e-3));
   GroundOut o;
   o.albedo=albedo;
   o.normal=normalize(geo+bump*(1.-pool)*(1.-smoothstep(.02,.3,g.footprint)*.6));
@@ -127,7 +130,7 @@ GroundOut groundSurface(GroundIn g){
   o.metalness=0.;
   // the scans' own cavities, faded where a pixel spans more than a stone
   o.ao=ledge*cav.y*mix(1.,.55+.45*height,1.-smoothstep(.02,.2,g.footprint));
-  o.wet=max(cav.z*(1.-w[5]),pool);
+  o.wet=max(wm.x,pool);
   return o;
 }
 `;
