@@ -25,7 +25,7 @@ const H = Number(process.env.H ?? 720);
 // tunnel, just before the flash (the Falcon's plan; cockpit/timeline.js)
 // (MOMENTS=wings:5600,out:10500 for a launch with its own plan: the RV's wings out, and the look at it from outside)
 const MOMENTS = process.env.MOMENTS ? Object.fromEntries(process.env.MOMENTS.split(',').map((m) => [m.split(':')[0], Number(m.split(':')[1])])) : { push: 1400, stretch: 2050, tunnel: 2500, peak: 2900 };
-const VEHICLES = ['falcon', 'xwing', 'cruiser', 'rv'];
+const VEHICLES = ['falcon', 'xwing', 'cruiser', 'rv', 'destroyer'];
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : ['falcon', 'xwing'];
 for (const n of names) if (!VEHICLES.includes(n)) throw new Error(`no vehicle ${n} (there are ${VEHICLES.join(', ')})`);

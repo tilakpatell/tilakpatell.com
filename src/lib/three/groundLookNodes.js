@@ -18,7 +18,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, If, abs, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, floor, fract, length, mat2, mix, normalWorldGeometry, normalize, positionWorld, pow, roughness, select, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, cameraPosition, cameraViewMatrix, clamp, cos, dot, float, floor, fract, fwidth, length, mat2, mix, normalWorldGeometry, normalize, positionWorld, pow, roughness, select, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { noiseTexture } from './noiseTex';
 import { loadScan, scanOf } from './scansNodes';
 import { splatOf } from './splatNodes';
@@ -143,7 +143,9 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     c.assign(mix(c, u.uAccent, smoothstep(cover, cover.add(0.12), nBig.mul(0.7).add(nMid.mul(0.45))).mul(step(0.001, u.uHeights.w))));
     c.assign(mix(c, u.uDeep, smoothstep(0.62, 0.8, nMid).mul(0.35).mul(u.uGrain.z)));
     // rock where it's steep
-    const rock = smoothstep(u.uHeights.z, u.uHeights.z.add(0.14), slope.add(nMid.sub(0.5).mul(0.16))).toVar();
+    // (by the pixel's size, as the GLSL: the edge's noise gone where finer than a pixel, the edge widened by the slope's turn across one and by the pixel's size)
+    const rockFoot = length(fwidth(xz));
+    const rock = smoothstep(u.uHeights.z, u.uHeights.z.add(fwidth(slope).mul(2.5).max(rockFoot.mul(0.05)).min(0.4).add(0.14)), slope.add(nMid.sub(0.5).mul(0.16).mul(smoothstep(1.5, 8.0, rockFoot).oneMinus()))).toVar();
     const rockC = u.uRock.mul(gTex(vec2(xz.x.mul(0.004).add(xz.y.mul(0.003)), vGround.y.mul(0.035))).b.mul(0.4).add(0.78));
     c.assign(mix(c, rockC, rock));
     // darker toward the water's edge

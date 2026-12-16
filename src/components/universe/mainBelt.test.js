@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KIRKWOOD, MAIN_BELT, beltWeight, densityField, eccentricAnomaly, eclipticAt, longitudeOnMap, onMap, periodYears, sampleBelt, sampleTrojans } from './mainBelt';
-import { tileRocks, MAIN_TILE } from './mainBeltDraw';
+import { tileRocks, MAIN_TILE, shownAt } from './mainBeltDraw';
 import { SOLAR_MINOR, moveSolar } from './solarSystem';
 import { SUN } from './layout';
 import { auOf, orbitOf } from '../../lib/space/milkyway';
@@ -95,6 +95,39 @@ describe('the main belt, from Kepler', () => {
     const rocks = tileRocks();
     expect(rocks).toHaveLength(MAIN_TILE.count * 27);
     for (const o of rocks) expect(Math.max(Math.abs(o.x), Math.abs(o.y), Math.abs(o.z))).toBeLessThanOrEqual(1.5 * MAIN_TILE.size);
+  });
+
+  it('keeps each rock shown or hidden as the block steps a tile: nothing near the ship pops', () => {
+    const rocks = tileRocks();
+    const S = MAIN_TILE.size;
+    // (a density that varies over the world, so a draw tied to the copy would flip rocks)
+    const density = { at: (x, y, z) => 0.3 + 0.2 * Math.sin(x / 7000) * Math.cos(z / 9000) + 0.1 * Math.sin(y / 5000) };
+    const key = (o, c) => [c[0] + o.x, c[1] + o.y, c[2] + o.z].map(Math.round).join(',');
+    for (const step of [[S, 0, 0], [0, S, 0], [0, 0, -S], [S, S, S]]) {
+      const c0 = [40 * S, -3 * S, 12 * S];
+      const c1 = c0.map((v, i) => v + step[i]);
+      const before = new Map(rocks.map((o) => [key(o, c0), shownAt(o, c0, density)]));
+      let shared = 0;
+      let shown = 0;
+      for (const o of rocks) {
+        const b = before.get(key(o, c1));
+        if (b === undefined) continue;
+        shared++;
+        const a = shownAt(o, c1, density);
+        if (a) shown++;
+        expect(a).toBe(b);
+      }
+      expect(shared).toBeGreaterThanOrEqual((rocks.length * 8) / 27); // (two thirds of the block stay for a step along an axis, eight of its 27 for one across all three)
+      expect(shown).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows about as many rocks as the density says', () => {
+    const rocks = tileRocks();
+    const half = { at: () => 0.5 };
+    const share = rocks.filter((o) => shownAt(o, [0, 0, 0], half)).length / rocks.length;
+    expect(share).toBeGreaterThan(0.45);
+    expect(share).toBeLessThan(0.55);
   });
 
   it('has Ceres, Vesta, Pallas and Hygiea in the belt, at their real tilt', () => {
