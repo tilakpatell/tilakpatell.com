@@ -21,7 +21,8 @@ const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const KINDS = String(args.kinds ?? 'venator,moncal,lightcruiser,corvette,nebulon,gozanti,hammerhead,interdictor,acclamator,munificent,providence,lucrehulk').split(',');
 const quality = String(args.quality ?? 'ultra');
-const out = resolve(HERE, String(args.out ?? 'lab/capital-refs'));
+// (on the owner's desktop the proof runner says where pictures go, OUT: what is written anywhere else is not collected)
+const out = resolve(HERE, String(process.env.OUT ?? args.out ?? 'lab/capital-refs'));
 const port = Number(args.port ?? 5297);
 const [sw, sh] = String(args.size ?? '2048x2048').split('x').map(Number);
 const screen = { width: sw || 2048, height: sh || 2048 };
