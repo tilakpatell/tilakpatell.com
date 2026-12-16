@@ -1,0 +1,7 @@
+# Astra snow: the snow layer's glints and wind relief
+
+**Astra snow: the snow layer's glints and wind relief** (2026-12-16, `claude/astra-snow-look`). The owner's screenshot of a generated ice world from 8 m (`claude/pictures-owner`): "the ice has no glint or grain". Agreed with Astra ground up close (session_01HdSkfF6MguFDPGX8vjVApb): `cover.js`, its rule table and its scans are theirs; the `snow` layer's look and what falls or blows are this lane's.
+
+- `src/astra/snowlook.js`: `SNOW_LOOK`, GLSL functions with no texture and every name prefixed `snl`, for the cover's snow layer to call: `snlGlint` (one crystal a cell at a random spot and tilt, 0.34 rad Rayleigh, half the cells holding one; a lobe of about 3 degrees about the half-vector; cells anchored to the ground, three to six pixels across, the next size blended in, so none is under a pixel, pops or crawls) and `snlTilt` (drifts 0.34 m high, sastrugi 0.13 m, ripples 5 mm along the wind, each fading by the pixel's size on the ground: to 0.9 m, 0.3 m and 6 cm a pixel). The same rules as the flight's own snow ground (`src/lib/three/ground/snow.js`, #2947). `GLINT` holds the numbers, `glintCell` the cells a footprint draws.
+- Tested in `src/astra/tests/snowlook.mjs` (the functions' signatures, no foreign names or textures, cells never under three pixels and blending without a jump); compiled in WebGL2 in the container's browser.
+- Not yet called: the snow layer's line in `cover.js` is ground up close's to add (or this lane's with their word), behind the `weather` switch.

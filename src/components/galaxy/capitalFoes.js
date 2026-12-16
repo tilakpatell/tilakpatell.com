@@ -20,6 +20,7 @@ import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { dressShip } from '../../lib/three/shipLook';
 import { templateFor } from './battles';
 import { gunsOf } from './capitalHardpoints';
+import { KIT_MOUNTS } from './capitalKitMounts';
 import { finishShip, MODELS } from './models';
 
 // a kind's true length: the hull table's (src/data/hulls.js, the one table)
@@ -128,6 +129,31 @@ export function splitTurrets(model, kind) {
   return out;
 }
 
+// The site's gun kit (public/models/gen3d/gun-kit-*.glb, its own designs): its gun house's width in its
+// file's units (metres, 10 m wide), where its barrels rest (+z), and where its files are
+export const KIT = Object.freeze({ width: 10, rest: Object.freeze([0, 0, 1]), url: (gun) => `/models/gen3d/gun-kit-${gun}.glb` });
+
+// each of a kind's kit mounts with its gun stood on it: { mount, pivot (the gun's `Turret`, turned about y),
+// rest (its barrels' way, +z), gun (its index in gunsOf(kind)) }
+export async function kitTurrets(fitted, kind, load = loadGLTF) {
+  const out = [];
+  const files = new Map();
+  for (const [i, m] of KIT_MOUNTS[kind].entries()) {
+    if (!files.has(m.gun)) files.set(m.gun, await load(KIT.url(m.gun)));
+    const file = files.get(m.gun);
+    if (!file) continue;
+    const gun = cloneScene(file);
+    gun.scale.setScalar(m.size / KIT.width);
+    const mount = new Group();
+    mount.name = `kit ${m.gun} ${i}`;
+    mount.position.fromArray(m.at);
+    mount.add(gun);
+    fitted.add(mount);
+    out.push({ mount, pivot: gun.getObjectByName('Turret') ?? gun, rest: [...KIT.rest], gun: i });
+  }
+  return out;
+}
+
 export async function loadFoe(kind) {
   const def = MODELS[kind];
   if (!def?.url) return null;
@@ -153,6 +179,11 @@ export async function loadFoe(kind) {
   const guns = gunsOf(kind) ?? [];
   fitted.updateMatrixWorld(true);
   const at = new Vector3();
+  // a kind whose model names no gun: the site's gun kit stood at its places, each turret turning as the model's own do
+  if (!turrets.length && KIT_MOUNTS[kind]) {
+    fitted.userData.turrets = await kitTurrets(fitted, kind);
+    return fitted;
+  }
   fitted.userData.turrets = turrets.map((t) => {
     t.mount.getWorldPosition(at);
     let best = -1, least = Infinity;

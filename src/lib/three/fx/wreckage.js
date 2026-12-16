@@ -13,9 +13,15 @@
 // place with `place(id, pos, q)` and its own stepping stops.
 //
 // createWreckage(parent, { level, smoke, load }) → {
-//   add(piece, { q, key }) → key: a piece in `parent`'s space; q the
-//     orientation of the ship it came off ([x, y, z, w], its collider's
-//     axes are that ship's), key its name here (the piece's id by default)
+//   add(piece, { q, key, object, scale }) → key: a piece in `parent`'s space;
+//     q the orientation of the ship it came off ([x, y, z, w], its collider's
+//     axes are that ship's), key its name here (the piece's id by default);
+//     object: the ship's own torn part (./ownParts.js's cut, its origin the
+//     collider's middle) drawn in place of a wreckage model, `scale` the
+//     ship model's scale into `parent`; the wreckage models are then the
+//     inner debris thrown with it (`debris(piece, n)`)
+//   debris(piece, n, { q }) → keys: n of the debris chunks from where the
+//     piece broke, small, scattered round its way
 //   place(key, pos, q): set where it is (a physics body's); stops its own motion
 //   stub(group, part, length) → the stub's object: a part's torn root on
 //     `group` (a ship's model, nose +z, `length` its units a ship),
@@ -96,6 +102,7 @@ function heated(material) {
 
 // how hot a heated material is: its emissive, where it has a mask to glow through
 function setHeat(m, heat, colour) {
+  if (m.userData.setHeat) return m.userData.setHeat(heat, colour); // (an own part's glow layer: ./ownParts.js)
   if (!m.userData.glows) return;
   m.emissive.copy(colour);
   m.emissiveIntensity = heat;
@@ -164,7 +171,7 @@ export function createWreckage(parent, { level = 'high', smoke = null, load = de
   };
 
   const api = {
-    add(piece, { q = [0, 0, 0, 1], key = piece?.id ?? `piece-${n}` } = {}) {
+    add(piece, { q = [0, 0, 0, 1], key = piece?.id ?? `piece-${n}`, object = null, scale = 1 } = {}) {
       if (!piece || disposed) return null;
       n += 1;
       key = String(key);
@@ -182,12 +189,30 @@ export function createWreckage(parent, { level = 'high', smoke = null, load = de
       parent.add(group);
       const p = { s, group, name, fit, size: { x: size[0], y: size[1], z: size[2] }, materials: [], placed: false, inner: null };
       pieces.set(key, p);
-      if (ready.has(name)) dressPiece(p);
+      if (object) {
+        // the ship's own torn part (./ownParts.js), drawn as it was on the ship
+        object.scale.setScalar(scale);
+        p.group.add(object);
+        p.materials = object.userData.materials ?? [];
+      } else if (ready.has(name)) dressPiece(p);
       else
         want(name).then(() => {
           if (pieces.get(key) === p) dressPiece(p);
         });
       return key;
+    },
+    debris(piece, count = 2, { q = [0, 0, 0, 1], rand = Math.random } = {}) {
+      if (!piece) return [];
+      const size = piece.collider?.size ?? [1, 1, 1];
+      const most = Math.max(...size);
+      const keys = [];
+      for (let i = 0; i < count; i++) {
+        const k = 0.12 + 0.12 * rand();
+        const kick = [0, 1, 2].map(() => (2 * rand() - 1) * most * 0.6);
+        const bit = { id: `${piece.id}-bit${i}`, kind: 'debris', pos: [...piece.pos], vel: piece.vel.map((v, j) => v + kick[j]), spin: [0, 1, 2].map(() => (2 * rand() - 1) * 4), mass: 0, collider: { shape: 'cuboid', size: [most * k, most * k, most * k * 0.4] } };
+        keys.push(api.add(bit, { q }));
+      }
+      return keys;
     },
     place(key, pos, q) {
       const p = pieces.get(String(key));

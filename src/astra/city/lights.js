@@ -6,18 +6,29 @@
 // when as deep as wide, a tenth at five deep (proofs/Proofs/CityCanyon.lean).
 export const skyShare = (height, width) => (height <= 0 ? 1 : width / Math.hypot(width, 2 * height));
 
+// What a wall sees at height z in a long canyon W wide whose facing wall stands
+// H high: the shares of sky (with whatever lies past a lower facing roof), of
+// ground and of the facing wall. Each is half the difference of the sines of
+// the angles that bound it, so the three sum to 1; a wall sees more sky the
+// higher it is, and no facing wall on open ground (proofs/Proofs/CityWall.lean).
+// shade.js's csWallView is the same in GLSL.
+export function wallView(z, H, W) {
+  const rise = (x) => x / Math.hypot(W, x), top = rise(H - z), foot = rise(-z);
+  return { sky: (1 - top) / 2, ground: (1 + foot) / 2, wall: (top - foot) / 2 };
+}
+
 // A street needs its lamps at noon once it sees less than this share of sky.
 export const LAMP_LIT_SHARE = 0.1;
 
-// The share of windows lit at a local hour (0..24). Homes: dark by day, most at
-// 20:00, a few through the night. Offices: lit through the working day and the
+// The share of windows lit at a local hour (0..24). Homes: dark by day, two in
+// five at 20:30 (a lit city is mostly dark windows), a few through the night. Offices: lit through the working day and the
 // evening, cleaners' floors after. Both are smooth and never 0 or 1.
 const bump = (h, centre, width) => { const d = Math.abs(((h - centre + 36) % 24) - 12); return Math.exp(-(d * d) / (2 * width * width)); };
 export function litShare(hour, homes) {
   const h = ((hour % 24) + 24) % 24;
   return homes
-    ? 0.04 + 0.62 * bump(h, 20.5, 2.6) + 0.12 * bump(h, 6.8, 1.1)
-    : 0.08 + 0.55 * bump(h, 17.5, 3.4) + 0.2 * bump(h, 9, 2.5);
+    ? 0.03 + 0.38 * bump(h, 20.5, 2.6) + 0.08 * bump(h, 6.8, 1.1)
+    : 0.06 + 0.36 * bump(h, 17.5, 3.4) + 0.14 * bump(h, 9, 2.5);
 }
 
 // A pattern and its mean, blended by how much of a period a pixel covers

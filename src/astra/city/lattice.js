@@ -76,3 +76,11 @@ export const angleBetween = (a, b) => {
 export const sectorsAcross = (radiusKm, sectorKm = 150) => Math.max(1, Math.round(Math.PI / 2 * radiusKm / sectorKm));
 // Districts across a sector: a district is then about 4.7 km.
 export const DISTRICTS = 32;
+
+// A sector's name on the map: a column in letters (A to Z, then AA, across the
+// six faces in turn) and a row in numbers, as a chart's squares are named.
+export function sectorName(f, i, j, ns) {
+  let n = f * ns + i, letters = '';
+  do { letters = String.fromCharCode(65 + (n % 26)) + letters; n = Math.floor(n / 26) - 1; } while (n >= 0);
+  return `${letters}-${j + 1}`;
+}
