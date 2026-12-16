@@ -11,7 +11,7 @@ The lane's measurements of the tunnels: hyperspace, the great portals' crossings
 | | frames under the overlay | frames the page drew | page draws | overlay draws |
 | --- | --- | --- | --- | --- |
 | main | 33 | 33 | 2,660 | 91 |
-| branch (`createCoverSkip`) | 23 | 18 | 1,318 | 61 |
+| branch (a counter of its own, since replaced by main's `unseen`, which does the same) | 23 | 18 | 1,318 | 61 |
 
 On the branch, the frames in the dark draw the map on the first beat and every fourth after that (0 draws on the rest). The frames once the tunnel opens draw it whole.
 

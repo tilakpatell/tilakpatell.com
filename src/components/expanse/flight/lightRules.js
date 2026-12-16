@@ -172,6 +172,13 @@ export function zenithMean(pixels, size, tanHalf) {
 
 export const GAIN = { min: 0.1, max: 2 };
 
+// On a hosted planet Astra draws the ground, so the site's sun shadow never reached it: what stands on
+// it read as set down on a picture. With HOSTED_SHADE the site's leaves there (./hosted/depth.js's
+// hostedShade) take the sun's squares and multiply Astra's pixels by the share of light they keep.
+// Off until its pictures are judged (`?hostedShade` on the dev server turns it on).
+export const HOSTED_SHADE = false;
+export const hostedShadeOn = ({ dev = false, search = '' } = {}) => HOSTED_SHADE || (dev && /[?&]hostedShade\b/.test(search));
+
 // The ground's contact shade (the runtime's 'ao' pass, three's GTAO at half size, on every level a
 // graphics chip develops, the first thing shed when frames run late): what stands on the ground sits in
 // it, as the Star Destroyer's rooms sit in theirs (radius 0.7 m there). Out of doors the things are larger

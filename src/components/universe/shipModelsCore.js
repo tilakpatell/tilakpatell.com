@@ -34,8 +34,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seg as segments } from '../../lib/detail';
-import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
+import { SHIP_PROFILE } from '../../lib/three/gltf';
 import { liftShade } from '../../lib/three/bakedShade';
+import { settle } from '../../lib/three/shipClass';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { lightDestroyer } from '../../lib/three/destroyer';
@@ -303,8 +304,9 @@ const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0 }; // (the Star Destroyer
 export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Main|Details)_Shader1$/, destroyer: /^Painted alloy$/ };
 // a model whose other surfaces were given their values as it was cut
 // (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
-// which the ship profile's satin and metal would undo: only its paint is
-// finished here
+// which the ship profile's satin would undo: its paint is finished here, and
+// the rest only read into their classes' whole ranges (lib/three/shipClass.js),
+// not the satin's; the Star Destroyer's not at all (its hull lane's)
 const AS_MADE = new Set(['xwing', 'destroyer']);
 // the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
 // Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
@@ -548,8 +550,12 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           // Only the Star Destroyer's bell cores and liners glow, at their own strength; no other of its
           // materials is taken for an engine light.
           if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
-          if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
-          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
+          // Each read as what it is (lib/three/shipClass.js): paint, bare metal, glass or a light, never a half
+          // metal, glass never rough, black paint never a hole, the sky in it the scene's own, 1 (not the ship
+          // profile's half metal 0.65 or its sky at 1.3). Not a paint this file has finished above, nor the Star
+          // Destroyer's, the captain's own file's paint and steel (AS_MADE): those keep their own and the sky at 1.
+          if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
+          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? 1;
           sharpenMaterial(m);
           // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,
           // bright at full thrust, never the 3.3 times white the throttle drove it to. And it is a light, not a

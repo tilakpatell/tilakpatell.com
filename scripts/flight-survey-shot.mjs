@@ -37,7 +37,7 @@ const hours = String(flag('hours', 'noon,dusk')).split(',');
 const out = process.env.OUT ?? 'lab/survey';
 const quality = process.env.QUALITY ?? 'high';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const dev = process.env.DEVELOP ? '&develop' : '';
+const dev = `${process.env.DEVELOP ? '&develop' : ''}${process.env.HOSTED_SHADE ? '&hostedShade' : ''}`;
 const label = process.env.LABEL ? `-${process.env.LABEL}` : '';
 const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 720) };
 mkdirSync(out, { recursive: true });
