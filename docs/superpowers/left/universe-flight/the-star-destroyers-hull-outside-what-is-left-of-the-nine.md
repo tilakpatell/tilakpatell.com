@@ -11,4 +11,4 @@
 - **The fleet’s fill** ([its line](../galaxy/the-galaxys-imperial-hulls-still-carry-a-fill.md)), the hold in a planet’s air, and the tour’s outside: none measured.
 - **Accuracy**, judged in words and numbers against reference: the hull’s grey, plate against trench, how specular the plates are, the tower, the detail bands.
 - **Turrets.** `turretAt` is null: the file’s guns are part of its one hull mesh. Tracking and recoil need the model re-exported with its guns as nodes of their own (the owner’s file; not a thing to model here).
-- **Lights that light the hull** beyond `lightDestroyer`’s three lamps, and the node renderer’s twin of the paint’s layer.
+- **Lights that light the hull** beyond `lightDestroyer`’s three lamps. (The node renderer’s twin of the paint’s layer is `lib/three/hullSurfaceNodes.js`.)

@@ -30,7 +30,7 @@ These were measured on the shift’s effect alone, on a page of twelve HUD-sized
 
 Only the HUD’s pieces move (`hudSkin.js`’s `MOVES`). What covers the view only fades: the labels pinned to the places across it, the nav map over it and the kit’s frame.
 
-**The cruiser opens Rick’s portal, the shared one** (`universe/shift.css`). It is the transparent bake every CSS portal on the site uses (`lib/three/rick-portal.webp`, [Drawing a Rick portal](../architecture/shared.md#drawing-a-rick-portal)):
+**The cruiser opens Rick’s portal, the shared one** (`universe/shift.css`). It is the transparent bake every CSS portal on the site uses (`lib/three/rick-portal.webp`, [Drawing a Rick portal](../architecture/rick-portal.md#drawing-a-rick-portal)):
 
 - It swirls open as the HUD goes down, as the site’s CSS portal opens (`rickmorty.css`’s `rm-open`).
 - It turns at the loading swirl’s pace (`rm-spin`).

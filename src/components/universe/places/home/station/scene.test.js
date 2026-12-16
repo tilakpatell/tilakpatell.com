@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { LEVELS } from '../../../../../lib/three/built/roomRules';
-import { createStationScene } from './scene';
+import { createStationScene, groundOf } from './scene';
 
 const module = { default: { id: 'test', hub: 'hangar' } };
 const host = (w = 3840, h = 2160) => {
@@ -107,5 +107,26 @@ describe('what a station leaves behind', () => {
     expect(freed.geo).toHaveBeenCalled();
     expect(freed.mat).toHaveBeenCalled();
     expect(freed.map).toHaveBeenCalled();
+  });
+});
+
+describe('the station’s say on its floor, read from the dock (groundOf)', () => {
+  // (a station turned half round and moved, as Home’s plan stands it: a block at its own (2, 0, 5), a well at its own (-4, 3))
+  const stand = { TURN: Math.PI, AT: [10, 0, 20] };
+  const station = { ctx: { blocks: [[2, 0, 5, 1]] } };
+  const module = { walkMask: (x, z) => Math.hypot(x + 4, z - 3) > 1, floorY: (x) => (x > 6 ? 3 : 0) };
+  const g = groundOf(station, module, stand);
+  it('undoes the plan’s turn and move: the block and the well stop a walker at their dock places', () => {
+    expect(g.walkable(8, 15, 0)).toBe(false); // (own 2, 5)
+    expect(g.walkable(14, 17, 0)).toBe(false); // (own -4, 3)
+    expect(g.walkable(10, 20, 0)).toBe(true);
+  });
+  it('lets a block stop only a walker on its own floor', () => {
+    expect(g.walkable(8, 15, 3)).toBe(true);
+  });
+  it('reads the module’s floor there, and gives none where the module has no floorY', () => {
+    expect(g.floorY(10 - 7, 20, 0)).toBe(3); // (own x 7)
+    expect(g.floorY(10, 20, 0)).toBe(0);
+    expect(groundOf(station, {}, stand).floorY).toBeUndefined();
   });
 });

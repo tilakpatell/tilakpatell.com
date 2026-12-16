@@ -395,3 +395,16 @@ describe('a planet’s sky, as numbers', () => {
     expect(a).toEqual(b);
   });
 });
+
+describe('noonUnder', () => {
+  it('is sunOver turned back: the spot under a sun put back under that sun', async () => {
+    const { noonUnder, sunOver } = await import('./skyLook');
+    const spec = { round: { at: [0.3, 0.8, -0.52], radius: 6e6, arrival: [4200, -1300] } };
+    for (const noon of [[1, 0, 0], [0.2, 0.9, 0.4], [-0.5, -0.1, 0.86]]) {
+      const n = Math.hypot(...noon);
+      const want = noon.map((v) => v / n);
+      const back = noonUnder(spec, sunOver(spec, want).dir);
+      back.forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
+    }
+  });
+});
