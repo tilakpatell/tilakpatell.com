@@ -409,3 +409,71 @@ describe('a block listed whole, and a ray through a district', async () => {
     expect(walls).toBeGreaterThan(200);
   });
 });
+
+describe('a district’s lot table', async () => {
+  const { LOT_TEXELS, LOTS_WIDE, blockRange, packDistrict, toGrid } = await import('./pack.js');
+  const { blockOf } = await import('./tables.js');
+  const { TIERS } = await import('./massing.js');
+  const { WALK_BLOCKS, cityWalkGLSL } = await import('./glsl.js');
+  const g = gridOf(PLANET, R);
+  let district = null;
+  for (const d of directions(4000, 31)) { const at = districtAt(d, g).district; if (at.kind === 'mid') { district = at; break; } }
+  const packed = packDistrict(district, g);
+
+  it('holds every block the district can reach, and each block’s lots as blockOf lists them', () => {
+    const range = blockRange(district), [ni, nj] = packed.dirSize;
+    expect([ni, nj]).toEqual([range.ni, range.nj]);
+    expect(ni * range.pitchP).toBeGreaterThan(Math.hypot(district.width, district.depth));
+    expect(packed.dir.length).toBe(ni * nj * 4);
+    expect(packed.lotsSize[0]).toBe(LOTS_WIDE);
+    expect(packed.lots.length).toBeGreaterThanOrEqual(packed.count * LOT_TEXELS * 4);
+    let lots = 0;
+    for (let k = 0; k < 400; k++) {
+      const i = hash(k, 1) % ni, j = hash(k, 2) % nj, at = (j * ni + i) * 4, block = blockOf(district, range.bi0 + i, range.bj0 + j, g);
+      expect(packed.dir[at + 1]).toBe(block.lots.length);
+      expect(packed.dir[at + 2]).toBeCloseTo(block.top, 3);
+      expect(packed.dir[at + 3]).toBe(block.open ? 1 : 0);
+      block.lots.forEach((lot, n) => {
+        const o = (packed.dir[at] + n) * LOT_TEXELS * 4;
+        expect(packed.lots[o]).toBeCloseTo(block.p + lot.x0, 2);
+        expect(packed.lots[o + 3] - packed.lots[o + 1]).toBeCloseTo(lot.depth, 2);
+        expect(lot.tiers.length).toBeLessThanOrEqual(TIERS);
+        lot.tiers.forEach((t, m) => { expect(packed.lots[o + 4 + 2 * m]).toBeCloseTo(t.inset, 3); expect(packed.lots[o + 5 + 2 * m]).toBeCloseTo(t.top, 3); });
+        expect(packed.lots[o + 13]).toBeCloseTo(lot.height, 3);
+        lots++;
+      });
+    }
+    expect(lots).toBeGreaterThan(500);
+  });
+  it('turns a vector into the grid’s frame without changing its length, and names the shader’s uniforms', () => {
+    const v = toGrid(district, [3, 4, 5]);
+    expect(Math.hypot(v[0], v[1])).toBeCloseTo(5, 12);
+    expect(v[2]).toBe(5);
+    for (const name of Object.keys(packed.uniforms)) expect(cityWalkGLSL(1)).toContain(name);
+    expect(packed.uniforms.uCtGrid).toEqual([district.pattern.w, district.pattern.d, district.pattern.local, district.pattern.collector]);
+    expect(WALK_BLOCKS).toBeGreaterThanOrEqual(96);
+  });
+  it('gathers the districts round a visitor, nearest first, each with the visitor’s frame turned into its own', async () => {
+    const { nearDistricts, packNear } = await import('./pack.js');
+    const eye = district.centre.map((x, k) => x + 900 * district.e1[k] / g.radius), l = Math.hypot(...eye), e = eye.map((x) => x / l);
+    const near = nearDistricts(g, e, 6, districtAt);
+    expect(near.length).toBeGreaterThanOrEqual(3);
+    expect(near[0].district).toBe(districtAt(e, g).district);
+    for (let k = 1; k < near.length; k++) expect(near[k].far).toBeGreaterThanOrEqual(near[k - 1].far);
+    const first = near[0].district;
+    for (const n of near) {
+      // A turn keeps lengths, and a point 300 m east and 200 m north of the visitor lands where the district's own frame puts it.
+      const [a, b, c, d2] = n.turn;
+      expect(a * d2 - b * c).toBeCloseTo(1, 4);
+      const p = [0, 1, 2].map((k) => e[k] + (300 * first.e1[k] + 200 * first.e2[k]) / g.radius), pl = Math.hypot(...p), dirn = p.map((x) => x / pl);
+      const q = dirn[0] * n.district.centre[0] + dirn[1] * n.district.centre[1] + dirn[2] * n.district.centre[2];
+      const own = toGrid(n.district, [(dirn[0] * n.district.e1[0] + dirn[1] * n.district.e1[1] + dirn[2] * n.district.e1[2]) / q * g.radius, (dirn[0] * n.district.e2[0] + dirn[1] * n.district.e2[1] + dirn[2] * n.district.e2[2]) / q * g.radius, 0]);
+      expect(a * 300 + b * 200 + n.at[0]).toBeCloseTo(own[0], 0);
+      expect(c * 300 + d2 * 200 + n.at[1]).toBeCloseTo(own[1], 0);
+    }
+    const all = packNear(near, g);
+    expect(all.uniforms.uCtGrid.length).toBe(near.length * 4);
+    expect(all.dirSize[1]).toBe(near.reduce((s, n) => s + packDistrict(n.district, g).dirSize[1], 0));
+    expect(all.count).toBe(near.reduce((s, n) => s + packDistrict(n.district, g).count, 0));
+  });
+});

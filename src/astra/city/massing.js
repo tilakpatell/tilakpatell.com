@@ -7,6 +7,8 @@ import { normal, unit } from './hash.js';
 export const GROUND_FLOOR = 5;
 // A megatower steps back at a sky lobby about every eighty storeys.
 export const LOBBY = 300;
+// The most tiers a mass has: what a lot's slot in a district's table holds.
+export const TIERS = 4;
 // The tallest thing the rules will raise, in metres.
 export const CEILING = 2000;
 
@@ -48,7 +50,7 @@ export function massOf(width, depth, height, street, law, ...lot) {
     const room = least / 2 - inset;
     inset += Math.min(room * 0.45, Math.max(2, least * (0.08 + 0.1 * unit(...lot, 21, tiers.length))));
     top = Math.min(height, top + LOBBY * (0.8 + 0.4 * unit(...lot, 22, tiers.length)));
-    if (tiers.length >= 7) top = height;
+    if (tiers.length >= TIERS - 1) top = height;
     tiers.push({ inset, top });
   }
   return tiers;
