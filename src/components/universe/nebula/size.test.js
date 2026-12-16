@@ -21,7 +21,7 @@ describe('a nebula’s size', () => {
     expect(cradle).toBeLessThanOrEqual(SPACINGS.birth[1]);
   });
 
-  it('lies in open space: no hand-made place inside its gas, each clear by three times its reach (deep.js NEBULA_AT)', () => {
+  it('lies in open space: no hand-made place inside its gas or touching it (deep.js NEBULA_AT)', () => {
     for (const id of ['veil', 'cradle']) {
       const n = wonder(id);
       for (const w of WONDERS.filter((x) => x.id !== id && (!x.sector || x.sector === 'main'))) expect(dist(w.at, n.at), `${id} and ${w.id}`).toBeGreaterThan(n.cloud + (w.cloud ?? w.r));
