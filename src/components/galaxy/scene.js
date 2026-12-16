@@ -125,6 +125,8 @@ import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { createHullShadow } from './hullShadow';
 import { ARRIVAL, HUNTER_GLB, createModels, finishShip } from './models';
 import { hunterModels } from './imperialFleet';
+import { plateHull } from '../../lib/three/hullSurface';
+import { ASTRA } from '../../lib/three/filmTone';
 import { createSky } from './sky';
 import { createLiveSky } from './liveSky';
 import { wildsSeen } from './skyBeacons';
@@ -370,7 +372,9 @@ export async function create(canvas, ctx) {
   const dust = createDust({ small });
   scene.add(dust.points);
 
-  const models = createModels({ prepare: (o) => warm(o) });
+  // (the Star Destroyer's paint at the flown one's level, by the map's light: lib/three/hullSurface.js)
+  const paintHull = (hull) => plateHull(hull, { white: ASTRA.exposure });
+  const models = createModels({ prepare: (o) => warm(o), plate: paintHull });
   const bolts = createBolts(scene, { count: small ? 90 : 180 });
   const flashes = createFlashes(scene, { count: small ? 32 : 56 });
   const crashFx = createCrash(scene);
@@ -789,7 +793,7 @@ export async function create(canvas, ctx) {
     dress();
     if (SHIP_MODELS[kind]) {
       const model = state.model;
-      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]))
+      shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: paintHull, white: ASTRA.exposure })
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
         .then((m) => {
           if (!m) return;
