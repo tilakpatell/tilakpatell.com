@@ -20,7 +20,7 @@
 // weighted-strength fractal of FastNoise2 (MIT; see CREDITS.md).
 import {elevated} from './elevate.js'
 import {formsAt,landformGLSL} from './landforms.js'
-import {drylandAt,STRATA_FINE} from './drylands.js'
+import {drylandAt,yardangAt,STRATA_FINE} from './drylands.js'
 import {lavafieldsGLSL} from './lavafields.js'
 import {strataAt} from './strata.js'
 const {floor,abs,min,max,sqrt,PI}=Math
@@ -249,6 +249,8 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,mark
  // ... and its layered rock, cut into mesas and canyons (strata.js), which marks a cliff and its bed.
  if(character.forms?.strata>0)h+=strataAt(phase,up,character.forms.strata,character.forms.seed,marks)
  else if(marks)strataAt(phase,up,0,0,marks)
+ // ... and its yardangs, on bare low ground along the wind (drylands.js).
+ if(character.forms?.yardang>0)h+=yardangAt(phase,up,character.forms,amp,character.sand>0?duneShare(character.sand,amp):0,footprint)
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
@@ -361,7 +363,8 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
   h+=trForms(rel0,up0,amp,footprint,tolerance);
   vec2 beds;
-  h+=trStrata(rel0,up0,beds);`:``}
+  h+=trStrata(rel0,up0,beds);
+  h+=trYardangs(rel0,up0,amp,${elevated('dunes')?`uReliefSand*(1.-smoothstep(8.+20.*uReliefSand,20.+40.*uReliefSand,amp))`:`0.`},footprint);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three
