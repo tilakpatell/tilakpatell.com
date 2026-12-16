@@ -58,7 +58,9 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } 
 // Keep saved local x,z and sample the new height, including on old aliases.)
 // (9: Astra's `relief` and `dunes` are on, so its ground carries detail from 6 km down to 0.75 m and dry
 // worlds their sand seas. Keep saved local x,z and sample the new height.)
-export const TERRAIN_VERSION = 9;
+// (10: a generated planet turned to its star is charted round its lit face, not its north-east, so a direct
+// route comes down by day; its places move with the spot. Keep saved local x,z and sample the new height.)
+export const TERRAIN_VERSION = 10;
 // the ground version a spec's builds are stored with: the generated worlds' TERRAIN_VERSION, and for a named world
 // Astra draws its own count over it (./namedAstra.js's `ground`), so each named world's ground moves alone and a
 // build made on the hand-made ground takes its height again the day its world turns on
