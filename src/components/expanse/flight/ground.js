@@ -423,6 +423,8 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       cityEpoch++;
       return p.mesh;
     },
+    // the model its nearest traffic is drawn as (./cityTraffic.js's setShips): the meshes made, to be adopted
+    cityShips: (models) => traffic?.setShips(models) ?? [],
     // the city's models are all in, or given up on: from now a kind with no model wears its code-built shape
     citySettled() {
       if (citySettled) return;
@@ -604,6 +606,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     heroTower: (made) => sink.heroTower(made),
     cityModel: (kind, ring, made) => sink.cityModel(kind, ring, made),
     citySettled: () => sink.citySettled(),
+    cityShips: (models) => sink.cityShips(models),
     // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
     kitsIn: () => sink.kitsIn(),
     stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),

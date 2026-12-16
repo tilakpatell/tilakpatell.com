@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CITY_MODELS, CITY_RINGS, cityModelsOf } from './cityModels.js';
+import { CITY_MODELS, CITY_RINGS, cityModelsOf, cityShipsOf } from './cityModels.js';
 import { SOLID } from './leafMesh.js';
 import { WORLDS } from './planetTables.js';
 
@@ -27,5 +27,11 @@ describe('a city world’s buildings as models', () => {
     expect(cityModelsOf('coruscant').tower.near).toBeUndefined();
     expect(WORLDS.find((x) => x.id === 'coruscant').hero.url).toMatch(/corutower\.glb$/);
     expect(cityModelsOf('tatooine')).toBeNull();
+  });
+
+  it('names the vehicle Coruscant’s nearest traffic is drawn as, both cuts there', () => {
+    const cab = cityShipsOf('coruscant');
+    for (const ring of ['near', 'lo']) expect(existsSync(`public${cab[ring].url}`), cab[ring].url).toBe(true);
+    expect(cityShipsOf('tatooine')).toBeNull();
   });
 });

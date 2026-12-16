@@ -53,7 +53,7 @@ import { PHYSICAL, houseOn } from '../../../lib/three/house';
 import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
-import { cityModelsOf } from '../../../lib/land/flight/cityModels';
+import { cityModelsOf, cityShipsOf } from '../../../lib/land/flight/cityModels';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS, budget, device } from '../../../lib/device';
 import { local } from '../../../lib/hooks';
@@ -308,6 +308,13 @@ export default {
         );
       }
     Promise.allSettled(cityAsks).then(() => !gone && ground.citySettled());
+    // (and the vehicle its nearest traffic is drawn as, on every level but Low, whose traffic is its lights)
+    const cab = tier === 'low' ? null : cityShipsOf(spec.id);
+    if (cab)
+      Promise.all([fetchModel(modelSources(cab.near, { strong })), fetchModel(modelSources(cab.lo, { strong }))]).then(([near, lo]) => {
+        if (gone || !near || !lo) return;
+        for (const mesh of ground.cityShips({ near: near.scene, lo: lo.scene })) house?.adopt(mesh);
+      });
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
     const field = planetField(spec);

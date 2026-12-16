@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LANE, createCityTraffic, lanesOf } from './cityTraffic';
+import { LANE, SHIPS, createCityTraffic, lanesOf, nearestOf } from './cityTraffic';
 
 describe('a city’s air traffic', () => {
   it('lays its lanes at the heights given, both ways along both of the grid’s streets, the same every time', () => {
@@ -64,5 +64,53 @@ describe('a city’s air traffic', () => {
     traffic.update(ship, 11);
     expect(Array.from(pos.array.slice(0, 3))).not.toEqual(first);
     traffic.dispose();
+  });
+
+  it('picks the vehicles nearest the eye, nearest first, none past its reach and no more than it may draw', () => {
+    const dist = new Float32Array([900, 40, 300, 10, 651, 120]);
+    expect(nearestOf(dist)).toEqual([3, 1, 5, 2]);
+    expect(nearestOf(dist, { most: 2 })).toEqual([3, 1]);
+    expect(nearestOf(dist, { far: 50 })).toEqual([3, 1]);
+  });
+
+  it('draws its nearest vehicles as the model given, the close ones the full cut and the rest the light one, each nose down its lane', () => {
+    const root = new THREE.Group();
+    const traffic = createCityTraffic(root, { grid: 150, heights: [400, 500], tier: 'ultra' });
+    const model = () => {
+      const scene = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 6), new THREE.MeshStandardMaterial());
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), new THREE.MeshStandardMaterial());
+      glass.position.set(0, 1, 0.5);
+      scene.add(body, glass);
+      return scene;
+    };
+    // (before a model: its lights alone)
+    traffic.update({ x: 0, y: 450, z: 0 }, 3);
+    expect(root.children).toHaveLength(1);
+    const made = traffic.setShips({ near: model(), lo: model() });
+    // (a pool for each of the model's meshes, a ring: nothing is merged, each keeps its own material)
+    expect(made.map((m) => m.name)).toEqual(['flight-city-ship-near', 'flight-city-ship-near', 'flight-city-ship-lo', 'flight-city-ship-lo']);
+    expect(traffic.setShips({ near: model(), lo: model() })).toEqual([]);
+    traffic.update({ x: 0, y: 450, z: 0 }, 3);
+    const [nearBody, nearGlass, loBody] = made;
+    expect(nearBody.count).toBeLessThanOrEqual(SHIPS.near);
+    expect(loBody.count).toBeLessThanOrEqual(SHIPS.lo);
+    expect(nearBody.count + loBody.count).toBeGreaterThan(0);
+    expect(nearGlass.count).toBe(nearBody.count);
+    // (a drawn vehicle stands on a point of the traffic, its glass a metre over its body, and it runs along a street)
+    const pool = loBody.count ? made[2] : nearBody, glass = loBody.count ? made[3] : nearGlass;
+    const m = new THREE.Matrix4(), g = new THREE.Matrix4();
+    pool.getMatrixAt(0, m);
+    glass.getMatrixAt(0, g);
+    const at = new THREE.Vector3().setFromMatrixPosition(m), over = new THREE.Vector3().setFromMatrixPosition(g);
+    expect(over.y - at.y).toBeCloseTo(1, 5);
+    const pos = traffic.mesh.geometry.attributes.position;
+    let on = false;
+    for (let i = 0; i < pos.count && !on; i++) on = Math.hypot(pos.getX(i) - at.x, pos.getY(i) - at.y, pos.getZ(i) - at.z) < 1e-3;
+    expect(on).toBe(true);
+    const nose = new THREE.Vector3(0, 0, 1).transformDirection(m);
+    expect(Math.max(Math.abs(nose.x), Math.abs(nose.z))).toBeCloseTo(1, 5);
+    traffic.dispose();
+    expect(root.children).toEqual([]);
   });
 });
