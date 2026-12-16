@@ -19,10 +19,16 @@
 //     from the middle by (1 − q) × 6 units, of five units' radius, as the sheet draws them. Pure, tested.
 //   ringQuads(r, line, share, out) → the number of strokes written: an arc of a ring of radius r from the top clockwise
 //     as far round as `share` (0…1), RING strokes to the whole, the rest of `out` left as nought. Pure, tested.
+//   reticleQuads(now, u, out) → the number of quads written: the reticle as FlightHud.jsx's svg draws it, in px round
+//     the guns' meeting point. At rest four arcs of a 13-unit ring, open on the axes, and a dot; now (a shot will land:
+//     the record's `hot`) the ring whole and drawn in to 9 units, four ticks pointing in and no dot. Pure, tested.
+//   tickQuads(kind, u, out) → the number written: a hit's four diagonal ticks outside the ring, a weak spot's the same
+//     doubled, a kill's eight (kind 'hit' | 'crit' | 'kill'), as the svg's paths. Pure, tested.
 //   SIDE_INK  the colour of each side's mark, as the sheet has it (--sight-ink's white, --hud-friend, --hud-neutral)
 //   markSize(r, u, out) → out { side, arm, line }: the mark's size in px as the sheet has it (flight.css's --side,
 //     --arm and --sight-line) for a hull `r` px across at the sight's unit `u`. Pure, tested against the sheet.
-//   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh, pip, ring, track }
+//   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh, pip, ring, track,
+//     reticle, ticks }
 //     ring and track: the missile lock's ring round the pick's mark, its arc in the ink (in the map's accent, brighter
 //     than the film's white so its own bloom is the sight's one glow, once locked: frame.accent) and its faint whole
 //     coarse: a coarse pointer (the page's, unless said); zoom(): the HUD's scale now (the window's, by frame.js's hudZoom)
@@ -51,6 +57,54 @@ export function ringQuads(r, line, share, out = new Float32Array(RING * 12)) {
     stroke(out, k, r * Math.sin(a0), r * Math.cos(a0), r * Math.sin(a1), r * Math.cos(a1), line);
   }
   return n;
+}
+
+export const AMBER = 0xffb347; // (a weak spot's ticks: the sheet's --sight-amber)
+export const RETICLE_QUADS = RING + 4; // (the most the reticle takes: the whole ring and four ticks)
+
+// a stroke between two points given in the svg's units (y down), scaled by the unit and turned to y up
+const svgStroke = (out, i, x0, y0, x1, y1, u) => stroke(out, i, x0 * u, -y0 * u, x1 * u, -y1 * u, 1.5 * u);
+
+export function reticleQuads(now, u, out = new Float32Array(RETICLE_QUADS * 12)) {
+  out.fill(0);
+  const line = 1.5 * u;
+  let i = 0;
+  if (now) {
+    // the whole ring at 9 units, and four ticks from it 3 units in along the axes
+    const r = 9 * u;
+    for (let k = 0; k < RING; k++) {
+      const a0 = (k / RING) * Math.PI * 2;
+      const a1 = ((k + 1) / RING) * Math.PI * 2;
+      stroke(out, i++, r * Math.cos(a0), r * Math.sin(a0), r * Math.cos(a1), r * Math.sin(a1), line);
+    }
+    for (const [x0, y0, x1, y1] of [[0, -9, 0, -6], [0, 9, 0, 6], [-9, 0, -6, 0], [9, 0, 6, 0]]) svgStroke(out, i++, x0, y0, x1, y1, u);
+    return i;
+  }
+  // four arcs of 62°, from 14° to 76° in each quarter (the svg's dash: 62 on, 28 off, begun 14 round), and the dot
+  const r = 13 * u;
+  for (let q = 0; q < 4; q++) {
+    for (let k = 0; k < ARC; k++) {
+      const a0 = ((q * 90 + 14 + (k / ARC) * 62) * Math.PI) / 180;
+      const a1 = ((q * 90 + 14 + ((k + 1) / ARC) * 62) * Math.PI) / 180;
+      stroke(out, i++, r * Math.cos(a0), r * Math.sin(a0), r * Math.cos(a1), r * Math.sin(a1), line);
+    }
+  }
+  stroke(out, i++, -u, 0, u, 0, 2 * u); // (the dot: two units across)
+  return i;
+}
+
+// the svg's tick paths, a stroke each: [x0, y0, x1, y1]
+const TICKS = {
+  hit: [[10.6, 10.6, 14.1, 14.1], [-10.6, 10.6, -14.1, 14.1], [10.6, -10.6, 14.1, -14.1], [-10.6, -10.6, -14.1, -14.1]],
+  crit: [[11.6, 9.6, 15.1, 13.1], [9.6, 11.6, 13.1, 15.1], [-11.6, 9.6, -15.1, 13.1], [-9.6, 11.6, -13.1, 15.1], [11.6, -9.6, 15.1, -13.1], [9.6, -11.6, 13.1, -15.1], [-11.6, -9.6, -15.1, -13.1], [-9.6, -11.6, -13.1, -15.1]],
+  kill: [[10.6, 10.6, 17, 17], [-10.6, 10.6, -17, 17], [10.6, -10.6, 17, -17], [-10.6, -10.6, -17, -17], [0, -15, 0, -24], [0, 15, 0, 24], [-15, 0, -24, 0], [15, 0, 24, 0]],
+};
+
+export function tickQuads(kind, u, out = new Float32Array(8 * 12)) {
+  out.fill(0);
+  const t = TICKS[kind] ?? [];
+  for (let i = 0; i < t.length; i++) svgStroke(out, i, t[i][0], t[i][1], t[i][2], t[i][3], u);
+  return t.length;
 }
 
 export const SIDE_INK = Object.freeze({ foe: 0xffffff, friend: 0x6dff9a, neutral: 0xc9d2dc });
@@ -202,6 +256,25 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   const track = ringMesh('sight-ring-track', TRACK);
   const ring = ringMesh('sight-ring', 0.86);
   let ringDrawn = -1;
+  // the reticle and its ticks, at the guns' meeting point: two more meshes of the same kind
+  const quadIndex = (n) => Array.from({ length: n }, (_, q) => [q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3]).flat();
+  const flat = (name, n) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 12), 3));
+    g.setIndex(quadIndex(n));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.86, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.name = name;
+    m.frustumCulled = false;
+    m.matrixAutoUpdate = false;
+    m.visible = false;
+    m.renderOrder = 10;
+    parent.add(m);
+    return m;
+  };
+  const reticle = flat('sight-reticle', RETICLE_QUADS);
+  const ticks = flat('sight-ticks', 8);
+  let reticleDrawn = -1;
+  let ticksDrawn = -1;
   let accent = '';
   const size = { side: 0, arm: 0, line: 0 };
   const local = new THREE.Matrix4();
@@ -213,6 +286,7 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     placeMark(frame);
     placePip(frame);
     placeRing(frame);
+    placeReticle(frame);
   }
   function placeMark(frame) {
     const lock = frame.lock;
@@ -296,7 +370,43 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     ring.matrixWorldNeedsUpdate = true;
     track.matrixWorldNeedsUpdate = true;
   }
+  function placeReticle(frame) {
+    const ret = frame.reticle;
+    const on = Boolean(frame.on && !frame.foot && ret.on && ret.z > 0 && frame.h > 0);
+    frame.reticleLayered = on;
+    reticle.visible = on;
+    if (!on) {
+      ticks.visible = false;
+      return;
+    }
+    const u = zoom() * (coarse ? 1.25 : 1);
+    // (one whole number: now or not, and the unit in quarter pixels)
+    const key = (ret.hot ? 1 : 0) * 1e6 + Math.round(u * 4);
+    if (key !== reticleDrawn) {
+      reticleDrawn = key;
+      reticleQuads(ret.hot, u, reticle.geometry.attributes.position.array);
+      reticle.geometry.attributes.position.needsUpdate = true;
+      reticle.material.color.set(ret.hot ? frame.accent || '#ff6a52' : 0xffffff);
+    }
+    put(reticle, frame, ret.x, ret.y, ret.z);
+    // a hit's, a weak spot's or a kill's ticks, the kill's over the others, while the record's flag is up (no going
+    // out: in the scene they are there or not, as with motion reduced)
+    const kind = ret.kill ? 'kill' : ret.crit ? 'crit' : ret.hit ? 'hit' : null;
+    ticks.visible = Boolean(kind);
+    if (!kind) return;
+    const tk = (kind === 'kill' ? 2 : kind === 'crit' ? 1 : 0) * 1e6 + Math.round(u * 4);
+    if (tk !== ticksDrawn) {
+      ticksDrawn = tk;
+      tickQuads(kind, u, ticks.geometry.attributes.position.array);
+      ticks.geometry.attributes.position.needsUpdate = true;
+      ticks.material.color.set(kind === 'crit' ? AMBER : 0xffffff);
+    }
+    ticks.matrix.copy(reticle.matrix);
+    ticks.matrixWorldNeedsUpdate = true;
+  }
   function hide() {
+    reticle.visible = false;
+    ticks.visible = false;
     mesh.visible = false;
     pip.visible = false;
     ring.visible = false;
@@ -305,7 +415,7 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   function dispose() {
     parent.remove(mesh);
     parent.remove(pip);
-    for (const m of [ring, track]) {
+    for (const m of [ring, track, reticle, ticks]) {
       parent.remove(m);
       m.geometry.dispose();
       m.material.dispose();
@@ -315,5 +425,5 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     material.dispose();
     pip.material.dispose();
   }
-  return { place, hide, dispose, mesh, pip, ring, track };
+  return { place, hide, dispose, mesh, pip, ring, track, reticle, ticks };
 }

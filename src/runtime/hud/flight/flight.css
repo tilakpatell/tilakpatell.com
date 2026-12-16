@@ -198,6 +198,7 @@
 /* (drawn in the scene itself, at the target's depth: sightLayer.js. The overlay keeps the tag and the ring) */
 .universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }
 .universe-hud[data-pip-layered] > .universe-lead > i { display: none; }
+.universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }
 @keyframes sight-settle {
   from { scale: 1.25; }
 }
