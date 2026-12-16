@@ -4,8 +4,7 @@
 // transparent where the plate is untouched: a soot-black heart, burnt paint
 // browning to its edge, a faint heat tint past it, and the variant's shape:
 // a bolt's strike, a burst, a graze along the plate, a splash, a cluster of
-// hits, a melt. ./hullScars.js lays them once its hit-light change (#2889)
-// has landed.
+// hits, a melt. ./hullScars.js lays them (its `scorch: true`).
 //
 //   SCORCH: the six names
 //   scorchFile(name, level) → its path under public/ (the .lo cut at low and mid)
