@@ -339,6 +339,10 @@ export const HERO_NOZZLES = {
   // its middle at z −15.9), in arrivals/falcon.glb's own frame, stern −z. The strip is the throat itself: a
   // mouth a hair aft of it, a throat a hair deep.
   falcon: FALCON_GRILLE(),
+  // the RV's two jets, in its own file's frame (its nose is +x): each pod under a wing ends in an open ring at
+  // x -0.301, 0.047 in radius, about y -0.136 and z 0.51 either side, the pod's works a radius and a third inside
+  // (heroMounts.test.js holds them to the three cuts of the file)
+  rv: [-1, 1].map((sz) => ({ at: [-0.301, -0.136, sz * 0.51], aft: [-1, 0, 0], r: 0.047 })),
 };
 // The part a model's file lays across each mouth (the X-wing's 'xwingEngineGlowTrans'): the owner's own, so it
 // stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
