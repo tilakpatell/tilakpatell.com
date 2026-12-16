@@ -44,7 +44,7 @@ export const SKILLS = Object.freeze(skills.map((s) => Object.freeze({ label: s.l
 export const FOCUS = Object.freeze(focusAreas.map((f) => Object.freeze({ title: f.title, body: f.body })));
 
 // (a role’s colour on the screen room’s slide: the room’s, his; the site’s data has none)
-const ROLE_ACCENT = Object.freeze({ aws: '#ff9900', rtx: '#6aa8ff', bose: '#e6e6e6', pendar: '#ff5a4a', empowerreg: '#5fe0d0', src: '#b98cff' });
+export const ROLE_ACCENT = Object.freeze({ aws: '#ff9900', rtx: '#6aa8ff', bose: '#e6e6e6', pendar: '#ff5a4a', empowerreg: '#5fe0d0', src: '#b98cff' });
 /** Newest first, as the site lists them. */
 export const ROLES = Object.freeze(roles.map((r) => Object.freeze({ id: r.id, org: r.company, shortTitle: r.shortTitle, when: fmtRange(r), accent: ROLE_ACCENT[r.id] ?? '#ffd27a' })));
 
