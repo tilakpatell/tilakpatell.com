@@ -79,6 +79,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     uSunRadius: { value: Array.from({ length: SOURCES }, () => 0.004) },
     uMoonLit: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
     uGround: { value: new THREE.Vector3() },
+    uAerialGround: { value: 1 },
+    uCamAbove: { value: 1.7 },
     uDiscs: { value: 1 },
   }
   const domeMaterial = new THREE.ShaderMaterial({
@@ -125,7 +127,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   const drawSize = new THREE.Vector2()
 
   // the environment: the same dome and far sand, no discs, no exposure (scaled by environmentIntensity)
-  const envUniforms = { ...domeUniforms, uExposure: { value: 1 / LUT_UNIT }, uDiscs: { value: 0 } }
+  const envUniforms = { ...domeUniforms, uExposure: { value: 1 / LUT_UNIT }, uDiscs: { value: 0 }, uAerialGround: { value: 0 } }
   const envMaterial = new THREE.ShaderMaterial({ vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT, uniforms: envUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false })
   const envScene = new THREE.Scene()
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32), envMaterial))
@@ -162,6 +164,9 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
 
   // the air in the ground's and the props' materials
   const aerial = aerialUniforms(THREE)
+  // the dome's far ground and the environment's share the air with the land's materials
+  Object.assign(domeUniforms, aerial)
+  Object.assign(envUniforms, aerial)
   const devils = createDevils(scene, aerial)
   let groundHeight = () => 0
 
@@ -228,6 +233,9 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     const exposure = preExposure(ev, compensation - night.stops)
     setAir(state, exposure)
 
+    domeUniforms.uCamAbove.value = camera.position.y - groundHeight(camera.position.x, camera.position.z)
+    // the sky table is seen from the camera's own height, so from a kilometre up the horizon dips as it should
+    airUniforms.uHeight.value = Math.max(2, domeUniforms.uCamAbove.value)
     const prev = renderer.getRenderTarget()
     renderer.setRenderTarget(lut)
     renderer.render(lutScene, lutCamera)
@@ -329,6 +337,10 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     },
     get ev100() {
       return ev
+    },
+    /** The sky table, for checks (its texels hold radiance / LUT_UNIT, the path's transmittance in alpha). */
+    get table() {
+      return lut
     },
   }
 }

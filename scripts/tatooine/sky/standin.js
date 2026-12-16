@@ -3,8 +3,9 @@
 // lane's homestead and vaporators (standinWorld.js) under the real sky and suns.
 // Dev only (Vite serves it at /scripts/tatooine/sky/standin.html); never built.
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
+//   ?pin=noon|low|sunset|night  a proof pin: that moment on a clear day (state.js's proofPin)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele|sky|devil|life the camera (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky|devil|life|km the camera (km: 1 km up, over the land's far edge) (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -16,7 +17,7 @@ import { createLife } from '../../../src/tatooine/life/draw.js'
 import { buildStandinWorld } from './standinWorld.js'
 import { lifeNear } from '../../../src/tatooine/life/herds.js'
 import { createTatooineLight } from '../../../src/tatooine/sky/light.js'
-import { keyHours } from '../../../src/tatooine/sky/state.js'
+import { keyHours, proofPin } from '../../../src/tatooine/sky/state.js'
 import { skyTime } from '../../../src/tatooine/sky/clock.js'
 
 const q = new URLSearchParams(location.search)
@@ -28,7 +29,7 @@ const moments = (() => {
   const k = keyHours(t.day, t.yearFraction)
   return { noon: k.noon, low: k.lowSun, sunset: k.binarySunset }
 })()
-const pin = { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm'), kind: q.get('kind') ?? undefined }
+const pin = q.has('pin') ? proofPin(q.get('pin'), t0, seed) : { hour: num('hour') ?? moments[q.get('moment')], storm: num('storm'), kind: q.get('kind') ?? undefined }
 const quality = q.get('quality') ?? 'high'
 
 // ?reversed=1: a reversed depth buffer, as the land lane's renderer has
@@ -51,6 +52,7 @@ const views = {
   sky: { at: [0, 1.7, 0], look: [0, 60, -100] },
   devil: { at: [0, 1.7, 0], look: [180, 60, -523] },
   life: { at: [0, 30, 0], look: [0, 0, -100] },
+  km: { at: [0, 1000, 0], look: [0, 700, -3000] },
 }
 const v = views[q.get('view') ?? 'ground'] ?? views.ground
 camera.position.set(v.at[0], height(v.at[0], v.at[2]) + v.at[1], v.at[2])
@@ -84,6 +86,14 @@ const hook = (window.__tatooineSky__ = {
   ev100: NaN,
   frames: 0,
   // stop drawing after the next frame, so a screenshot of a 4K page does not wait on frames being drawn
+  // one column of the sky table at an azimuth, rows bottom to top: [v, r, g, b, a] (checks)
+  table(column = 0) {
+    const t = light.table
+    const out = new Uint16Array(4 * t.height)
+    renderer.readRenderTargetPixels(t, column, 0, 1, t.height, out)
+    const half = (h) => THREE.DataUtils.fromHalfFloat(h)
+    return Array.from({ length: t.height }, (_, i) => [(i + 0.5) / t.height, ...Array.from(out.slice(4 * i, 4 * i + 4), half)])
+  },
   hold() {
     holding = true
     return new Promise((resolve) => (held = resolve))

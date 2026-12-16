@@ -5,6 +5,7 @@
 // WebGLRenderer, which the Tatooine scene uses. Values in the table are
 // radiance in units of LUT_UNIT cd/m², so a half float never clips.
 import { ATMOSPHERE_TOP, DUST_SCALE_HEIGHT, OZONE_HALF_WIDTH, OZONE_PEAK, PLANET_RADIUS, RAYLEIGH_SCALE_HEIGHT } from './air.js'
+import { AERIAL_GLSL } from '../air/aerialShader.js'
 
 /** One table texel holds radiance / LUT_UNIT. */
 export const LUT_UNIT = 1e4
@@ -162,6 +163,7 @@ void main() {
 
 export const DOME_VERTEX = /* glsl */ `
 varying vec3 vDir;
+varying vec3 vTatWorld; // declared for the aerial chunk the fragment shares; unused here
 void main() {
   vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   vec4 p = projectionMatrix * viewMatrix * vec4((modelMatrix * vec4(position, 1.0)).xyz, 1.0);
@@ -186,13 +188,26 @@ uniform float uSunRadius[${SOURCES}];  // angular radii, radians
 uniform vec3 uMoonLit[3];     // a moon's radiance where the suns light it square on, through the air
 uniform vec3 uGround;         // the far sand's radiance, cd/m², seen below the horizon through the air
 uniform float uDiscs;         // 0 for the environment bake (the suns are lights there)
+uniform float uAerialGround;  // 1: the far ground through the same air as the land's materials
+uniform float uCamAbove;      // the camera's height above the ground under it, metres
 varying vec3 vDir;
+${AERIAL_GLSL}
 void main() {
   vec3 dir = normalize(vDir);
   vec4 sky = texture2D(uLut, lutUv(dir));
   vec3 L = sky.rgb * ${f(LUT_UNIT)};
-  // below the horizon: the far desert, dimmed by the air in front of it
-  if (dir.y < 0.0) L += uGround * sky.a;
+  if (dir.y < 0.0) {
+    if (uAerialGround > 0.5) {
+      // below the horizon, past where the land is drawn: the same flat ground the land lane
+      // draws, at the distance it would stand, through the same aerial perspective as its
+      // materials (applyAir), so the two meet without a step
+      float d = min(max(uCamAbove, 0.5) / max(-dir.y, 1e-5), 400000.0);
+      L = tatooineAir(uGround * uExposure, cameraPosition + dir * d) / max(uExposure, 1e-12);
+    } else {
+      // the environment: the far desert, dimmed by the air in front of it
+      L += uGround * sky.a;
+    }
+  }
   for (int s = 0; s < 2; s++) {
     float d = acos(clamp(dot(dir, uSunDir[s]), -1.0, 1.0)) / uSunRadius[s];
     if (d < 1.0 && uDiscs > 0.5) {
