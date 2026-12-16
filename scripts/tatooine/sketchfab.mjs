@@ -35,7 +35,6 @@ export const SOURCES = {
   boulder1: { uid: '8f9f49e44b6648febbb553090607743a', metres: 3.2, along: 'w', sink: 0.25, as: 'a pale desert boulder (scanned in the Judean Desert)' },
   boulder2: { uid: 'b2c2ed2d5dee4362ace6ec38338da284', metres: 6, along: 'w', sink: 0.4, as: 'a rounded weathered desert rock (scanned at Makhtesh Ramon)' },
   honeycomb: { uid: '9068689ad69f43ec917d46076f755853', metres: 12, along: 'w', sink: 0.5, as: 'a heavily eroded honeycombed sandstone outcrop' },
-  tafoni: { uid: '852d3b2b53a14ef6b84f3964aa7d8bb7', metres: 5, along: 'w', sink: 0.3, as: 'a tafoni-pitted rock face (scanned in the Owens River gorge)' },
   talus1: { uid: '5206d4d96c2d428b9c1f7ee0e13bcffb', metres: 7, along: 'w', sink: 0.2, as: 'a dry rock pile, talus at a cliff’s foot' },
   talus2: { uid: '36eedbf03e064f8490d891f4b8338dc9', metres: 4, along: 'w', sink: 0.15, as: 'a smaller pile of loose rock' },
 };

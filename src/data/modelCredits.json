@@ -7305,17 +7305,6 @@
     "as": "a heavily eroded honeycombed sandstone outcrop",
     "file": "/models/tatooine/honeycomb.glb"
   },
-  "tatooine-tafoni": {
-    "title": "Tafoni from lower Owens River gorge",
-    "author": "Karl A. Lang",
-    "authorUrl": "https://sketchfab.com/karllang",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/tafoni-from-lower-owens-river-gorge-852d3b2b53a14ef6b84f3964aa7d8bb7",
-    "where": "tatooine",
-    "as": "a tafoni-pitted rock face (scanned in the Owens River gorge)",
-    "file": "/models/tatooine/tafoni.glb"
-  },
   "tatooine-talus1": {
     "title": "Rock Pile Scan Dry 1",
     "author": "Pers Scans",

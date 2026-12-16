@@ -633,47 +633,6 @@
     "from": "meshy",
     "made": "drawn from words"
   },
-  "tafoni": {
-    "metres": 5,
-    "along": "w",
-    "sink": 0.3,
-    "cuts": {
-      "ultra": {
-        "file": "tafoni.ultra.glb",
-        "tris": 299999,
-        "tex": 8192,
-        "bytes": 2188164
-      },
-      "hq": {
-        "file": "tafoni.hq.glb",
-        "tris": 119990,
-        "tex": 4096,
-        "bytes": 1044596
-      },
-      "mid": {
-        "file": "tafoni.glb",
-        "tris": 58669,
-        "tex": 2048,
-        "bytes": 591240
-      },
-      "lo": {
-        "file": "tafoni.lo.glb",
-        "tris": 19424,
-        "tex": 1024,
-        "bytes": 218964
-      }
-    },
-    "size": [
-      5,
-      3.63,
-      1.57
-    ],
-    "footprint": 2.62,
-    "from": "sketchfab",
-    "source": "https://sketchfab.com/3d-models/tafoni-from-lower-owens-river-gorge-852d3b2b53a14ef6b84f3964aa7d8bb7",
-    "author": "Karl A. Lang",
-    "license": "CC Attribution"
-  },
   "talus1": {
     "metres": 7,
     "along": "w",

@@ -29,7 +29,6 @@ Each cut is simplified from the raw source (never from the cut above), its maps 
 | `boulder1` | a pale desert boulder, 3.2 m, 0.25 m into the sand | [Photogrammetric Rock Scan, Judean Desert](https://sketchfab.com/3d-models/8f9f49e44b6648febbb553090607743a), Doron Altaratz | CC BY 4.0 |
 | `boulder2` | a rounded weathered rock, 6 m | [Desert Rock Formation, Makhtesh Ramon](https://sketchfab.com/3d-models/b2c2ed2d5dee4362ace6ec38338da284), Doron Altaratz | CC BY 4.0 |
 | `honeycomb` | a heavily eroded, honeycombed sandstone outcrop, 12 m | [Miller's Cows (Heavily Eroded Sandstone)](https://sketchfab.com/3d-models/9068689ad69f43ec917d46076f755853), gallopingold | CC BY 4.0 |
-| `tafoni` | a tafoni-pitted rock face, 5 m | [Tafoni from lower Owens River gorge](https://sketchfab.com/3d-models/852d3b2b53a14ef6b84f3964aa7d8bb7), Karl A. Lang | CC BY 4.0 |
 | `talus1` | a dry rock pile, talus at a cliff’s foot, 7 m | [Rock Pile Scan Dry 1](https://sketchfab.com/3d-models/5206d4d96c2d428b9c1f7ee0e13bcffb), Pers Scans | CC BY 4.0 |
 | `talus2` | a smaller pile of loose rock, 4 m | [Free rock pile scan](https://sketchfab.com/3d-models/36eedbf03e064f8490d891f4b8338dc9), svivancom | CC BY 4.0 |
 
