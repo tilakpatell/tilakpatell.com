@@ -17,7 +17,8 @@
 // ends: the canvas's buffer, the scene's target and the PNG are each held to
 // --size, as scripts/nebula-look.mjs holds a shot. ffprobe then reads the
 // film back: its codec, size, frame count, rate and colour tags must be the
-// ones asked for. <out>.mp4 is the film, <out>.json what was drawn and probed.
+// ones asked for. <out>.mp4 is the film, <out>.json what was drawn and probed,
+// and <out>-frame-<n>.png its first, middle and last frames.
 //
 // It starts the dev server (the poses are a DEV hook) unless --url names one.
 // Exit 1 on a page error, a frame under size or a film that probes wrong.
@@ -48,7 +49,8 @@ const [W, H] = (typeof args.size === 'string' ? args.size : '3840x2160').split('
 const count = Math.max(2, Number(args.frames ?? 120));
 const fps = Number(args.fps ?? 24);
 const radii = filmRadii(Number(args.from ?? 6), Number(args.to ?? 0.9), count);
-const out = resolve(ROOT, typeof args.out === 'string' ? args.out : `lab/universe/nebula-film/${nebula}-${tier}`);
+// (a desktop proof names where a script's pictures go: scripts/desktop/proof-run.mjs's OUT)
+const out = typeof args.out === 'string' ? resolve(ROOT, args.out) : process.env.OUT ? join(process.env.OUT, `${nebula}-${tier}`) : resolve(ROOT, `lab/universe/nebula-film/${nebula}-${tier}`);
 const framesDir = `${out}-frames`;
 
 let server = null;
@@ -98,6 +100,7 @@ const report = { tier, nebula, size: [W, H], frames: count, fps, radii: [radii[0
 let failed = 0;
 try {
   await rm(framesDir, { recursive: true, force: true });
+  await mkdir(dirname(out), { recursive: true });
   await mkdir(framesDir, { recursive: true });
   await page.goto(`${base}/?quality=${tier}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 900000, polling: 250 });
@@ -144,6 +147,8 @@ try {
     const under = [['the canvas’s buffer', real.buffer], ['the scene’s target', real.scene], ['the frame', [meta.width, meta.height]]].filter(([, [w, h]]) => w < W || h < H);
     if (under.length) throw new Error(`frame ${i + 1}: ${under.map(([what, [w, h]]) => `${what} is ${w} × ${h}`).join(', ')}, under ${W} × ${H}`);
     await writeFile(join(framesDir, `${String(i + 1).padStart(5, '0')}.png`), png);
+    // (three of its frames kept as pictures beside the film: the first, the middle and the last)
+    if (i === 0 || i === Math.floor(count / 2) || i === count - 1) await writeFile(`${out}-frame-${String(i + 1).padStart(5, '0')}.png`, png);
     if (i === 0) Object.assign(report, real);
     if (i % 12 === 0 || i === count - 1) console.log(`frame ${i + 1} of ${count}, ${radii[i].toFixed(2)} radii`);
   }

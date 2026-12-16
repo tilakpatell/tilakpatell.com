@@ -53,7 +53,8 @@ const inside = args.inside !== 'no';
 const side = Number(args.side ?? 0);
 const timed = Math.max(1, Number(args.frames ?? 3));
 const untimed = args.time === 'no';
-const out = resolve(ROOT, typeof args.out === 'string' ? args.out : `lab/universe/nebula-look/${tier}`);
+// (a desktop proof names where a script's pictures go: scripts/desktop/proof-run.mjs's OUT)
+const out = typeof args.out === 'string' ? resolve(ROOT, args.out) : process.env.OUT ? join(process.env.OUT, `${nebula}-${tier}`) : resolve(ROOT, `lab/universe/nebula-look/${tier}`);
 const [W, H] = (typeof args.size === 'string' ? args.size : '1280x720').split('x').map(Number);
 if (!(W > 0 && H > 0)) throw new Error('--size is <width>x<height>');
 
