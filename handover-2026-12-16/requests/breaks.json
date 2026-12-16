@@ -1,0 +1,11 @@
+{
+ "look": "Photoreal battle wreckage of a science-fiction spacecraft: torn painted metal with bare bright metal at the breaks, bent structure, soot and scorching, exposed wiring. One piece alone, as it would tumble in space.",
+ "items": {
+  "break-wing-stub": "The inboard third of one long thin starfighter wing, snapped off: flat pale grey wing plating with a red stripe, a torn main spar, ribs and bundles of cabling exposed at the ragged break face, an empty cannon mount at the tip end.",
+  "break-panel-shard": "Half of a large flat hexagonal solar panel wing torn along a diagonal: a bent dark grey frame with radial spokes, cracked black solar cells, and a short thick pylon stub at the centre with exposed conduit.",
+  "break-bell-ruptured": "One cylindrical starfighter engine nozzle split open and petalled outward like a burst pipe: scorched black inside, heat-blued metal petals, a turbine stub visible at the root.",
+  "break-hull-section": "A small starfighter fuselage broken straight across behind the cockpit: an open cross-section showing ring frames, wiring looms, pipes and the back of a pilot seat; pale grey outer plating with scorched edges.",
+  "break-debris-chunks": "Eight separate burnt chunks of hull plating and structure of different shapes, from 0.3 m to 2 m across: bare torn metal edges, soot, bent stiffeners, no clean faces, laid out apart from each other.",
+  "break-turret-wreck": "A capital warship gun turret blown off its mounting ring: a pale grey armoured gun house with a bent, drooping barrel, the round base ring torn and twisted, the open underside showing gears and cabling."
+ }
+}

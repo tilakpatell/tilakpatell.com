@@ -1,0 +1,9 @@
+{
+ "look": "Photoreal military starship interior hardware: dark blue-grey painted metal and bare gunmetal, worn at the edges, built as a real manufactured object with seams, fasteners and wear. One object alone.",
+ "items": {
+  "imperial-operator-seat": "A fixed crew seat for a console station. A low square-backed bucket seat on a single round pedestal with a round floor plate; flat padded seat and back in black ribbed rubber or vinyl; short blocky armrests; gunmetal-grey shell; no headrest. About 0.56 m wide, seat 0.5 m high, back to 1.2 m.",
+  "imperial-laying-yoke": "A gun-layer's aiming control. A gunmetal floor column 1.0 m tall topped by a horizontal bar with two vertical black rubber grips 0.34 m apart, a small red firing key on top of the bar, and a thin cable conduit running down the column to a bolted floor flange.",
+  "imperial-console-handset": "A communications handset on a desk cradle. A black rectangular handset 0.22 m long with a coiled black cord, resting in a shallow gunmetal cradle.",
+  "imperial-capacitor": "A tall energy capacitor for a heavy gun battery. A vertical cylinder 0.6 m across and 2.7 m tall, gunmetal with four machined collar rings, a vertical inset gauge slot with amber lit segments, a thick coolant pipe leaving its cap, and a bolted base flange."
+ }
+}

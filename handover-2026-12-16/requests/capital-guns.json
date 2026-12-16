@@ -1,0 +1,16 @@
+{
+ "look": "Photoreal studio-scale filming miniature of a warship gun mount: physically based painted metal with fine engraved panel lines, small rivets, hatches and greebles, light weathering. One gun mount alone, with a flat underside to sit on a hull.",
+ "items": {
+  "venator-heavy-turbolaser": "A heavy dual turbolaser turret. A squat round drum base on a stepped collar; on it an armoured box gun house with a sloped front face; two long thick parallel barrels side by side, each with a muzzle collar; the drum is about as wide as the house is long. Pale grey armour with a dark red painted stripe across the gun house; darker gunmetal barrels.",
+  "venator-medium-turbolaser": "A medium dual turbolaser mount, low and compact: a small flat round turntable, a low wedge-shaped armoured house, two medium parallel barrels side by side. Pale grey armour, darker gunmetal barrels, no coloured trim.",
+  "venator-point-defence": "A small point-defence twin laser cannon: a ball mount held in a two-armed fork on a short round pedestal, with two short thin parallel barrels. Pale hull grey with darker barrels.",
+  "mc80-turbolaser-blister": "A heavy turbolaser battery for an organic-hulled cruiser. No box turret: a low smooth rounded oval blister with soft flowing edges, and one short thick barrel in a ball mount at its centre. Warm off-white to sand coloured hull plating, dark grey barrel.",
+  "mc80-ion-cannon-blister": "An ion cannon battery for an organic-hulled cruiser: a low smooth rounded oval blister with soft flowing edges, and one wide barrel in a ball mount with a dish-shaped collar and a ringed tip. Warm off-white to sand coloured hull plating, dark grey barrel.",
+  "arquitens-dual-turbolaser": "A dual turbolaser turret for a light cruiser: a flat octagonal turntable, a low wedge-shaped faceted armoured house, two medium parallel barrels side by side with muzzle rings. Matte light cool grey armour, darker gunmetal barrels.",
+  "arquitens-quad-laser": "A quad laser turret: a ball mount on a short round pedestal with four short barrels arranged in a square, two above two. Matte light cool grey, darker barrels.",
+  "cr90-dual-turbolaser": "A dual turbolaser turret for a corvette: a round drum turret, a short armoured gun house on top, two parallel barrels. White painted armour with one dark red band around the drum, grey barrels.",
+  "cr90-single-laser": "A small single laser cannon: a small rounded side blister with one thin long barrel on a swivel. White painted armour, grey barrel.",
+  "nebulon-turbolaser": "A turbolaser battery for a frigate: a small boxy single-barrel gun mount on a round swivel collar, one medium barrel with a stepped muzzle. Weathered light grey with streaks and chipped paint.",
+  "gozanti-laser-turret": "A twin laser ball turret: a sphere in a round collar with two short parallel barrels, a small armoured sight window on the ball. Matte light cool grey, darker barrels."
+ }
+}

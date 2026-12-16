@@ -1,0 +1,162 @@
+{
+ "executor": {
+  "task": "01a27baf-2236-72a2-9cd6-19294f07dfc0",
+  "file": "galaxy/executor.glb",
+  "style": "A colossal dagger-shaped dreadnought: matte light cool grey painted warship hull plating with fine engraved panel lines, small hatches and greebles, light weathering, chipped paint and grime along the edges; a dense city of dark grey towers along its spine; rows of tiny lit windows",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "shuttle": {
+  "task": "01a27baf-39a1-7021-844e-5e1ec2506300",
+  "file": "galaxy/shuttle.glb",
+  "style": "A tri-wing shuttle: clean white-grey painted hull panels with fine panel lines, dark tinted cockpit glass, grey wing hinges, light wear",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "lightcruiser": {
+  "task": "01a27baf-5e45-7086-8367-98f9c0aaa8aa",
+  "file": "galaxy/lightcruiser.glb",
+  "style": "A light cruiser: matte light cool grey painted warship hull plating with fine engraved panel lines, small hatches and greebles, light weathering, chipped paint and grime along the edges; darker grey engine section",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "gozanti": {
+  "task": "01a27baf-7520-73dc-9373-18a310080f8d",
+  "file": "galaxy/gozanti.glb",
+  "style": "An armoured freighter cruiser: matte light cool grey painted warship hull plating with fine engraved panel lines, small hatches and greebles, light weathering, chipped paint and grime along the edges; darker underside with docking clamps",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "lucrehulk": {
+  "task": "01a27baf-84e9-77e9-a002-53fae3da08b2",
+  "file": "galaxy/lucrehulk.glb",
+  "style": "A huge ring-shaped battleship: blue-grey painted hull plating with fine panel lines, darker blue-grey bands, a tan-grey central sphere, weathering",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "coreship": {
+  "task": "01a27baf-94e8-7235-b7a4-edf995571852",
+  "file": "galaxy/coreship.glb",
+  "style": "A spherical core ship: tan-grey and blue-grey painted hull plating with fine panel lines and antenna clusters, weathering",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "acclamator": {
+  "task": "01a27baf-a58f-7474-bc74-367119d17655",
+  "file": "galaxy/acclamator.glb",
+  "style": "A wedge-shaped assault ship: pale grey painted hull plating with fine panel lines and dark red painted stripes, weathering",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "freighter": {
+  "task": "01a27baf-b2db-7620-91c3-c4783d45d6a0",
+  "file": "galaxy/freighter.glb",
+  "style": "A worn light freighter: off-white and pale grey hull plating with exposed mechanical greebles, dark rust-red accent panels, heavy grime and scorch marks",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "transport": {
+  "task": "01a27baf-c6a7-77d4-935c-1ae2fa9c04a2",
+  "file": "galaxy/transport.glb",
+  "style": "A rounded medium transport: weathered off-white shell plating, exposed dark cargo pods and pipework underneath, grime",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "ig2000": {
+  "task": "01a27baf-d64c-7614-9ed1-61f5071f32cf",
+  "file": "galaxy/ig2000.glb",
+  "style": "A compact assault fighter: dark gunmetal and dull grey painted plating with fine panel lines, exposed engine machinery, wear",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "nebulon": {
+  "task": "01a27baf-e963-7286-b8cf-13dc8b4d5ddb",
+  "file": "galaxy/hq/nebulon.glb",
+  "style": "A long spindly escort frigate: weathered light grey painted hull plating with fine panel lines, exposed machinery along its spar, grime streaks",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "death-star": {
+  "task": "01a27baf-fdaa-72a1-9487-07ef283f66e4",
+  "file": "universe/death-star.hq.glb",
+  "style": "A moon-sized battle station: medium grey armour plating in a dense grid of city-block panels and trenches, an equatorial trench, a large concave dish, tiny lit windows",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "death-star@2": {
+  "task": "01a27bb3-d908-72a4-9b8c-1cb935a2a1d2",
+  "file": "universe/death-star.hq.glb",
+  "style": "refs/death-star.jpg",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "freighter@2": {
+  "task": "01a27bb3-e022-7506-82a5-0c1e8a793e8f",
+  "file": "galaxy/freighter.glb",
+  "style": "refs/freighter.jpg",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "acclamator@2": {
+  "task": "01a27bb3-e7b5-7596-bcdd-f735d8f1e380",
+  "file": "galaxy/acclamator.glb",
+  "style": "refs/acclamator.jpg",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ },
+ "death-star@3": {
+  "task": "01a27bc9-8d34-721e-8278-e5af2733e9fd",
+  "file": "universe/death-star.hq.glb",
+  "style": "refs/death-star.jpg",
+  "settings": {
+   "ai_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_original_uv": true
+  }
+ }
+}

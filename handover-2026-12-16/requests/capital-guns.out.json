@@ -1,0 +1,46 @@
+{
+ "venator-heavy-turbolaser": {
+  "prompt": "A heavy dual turbolaser turret. A squat round drum base on a stepped collar; on it an armoured box gun house with a sloped front face; two long thick parallel barrels side by side, each with a muzzle collar; the drum is about as wide as the house is long. Pale grey armour with a dark red painted stripe across the gun house; darker gunmetal barrels. Visible welded seams, bolted access panels, hydraulic cable strain reliefs, and flat underside for hull mounting. No base, no ground, no background.",
+  "texture": "Pale grey painted armour with a dark red stripe, darker gunmetal barrels. Fine engraved panel lines, small rivets, hatches, and greebles. Light weathering, dust accumulation in crevices, chipped paint edges. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "venator-point-defence": {
+  "prompt": "A small point-defence twin laser cannon: a ball mount held in a two-armed fork on a short round pedestal, with two short thin parallel barrels. Pale hull grey with darker barrels. Includes visible pivot joints, hydraulic lines, fasteners, and a flat mounting plate. No base, no ground, no background.",
+  "texture": "Pale hull grey paint with darker barrels. Matte finish with subtle wear, scratches, and dust. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "mc80-ion-cannon-blister": {
+  "prompt": "An ion cannon battery for an organic-hulled cruiser: a low smooth rounded oval blister with soft flowing edges, and one wide barrel in a ball mount with a dish-shaped collar and a ringed tip. Warm off-white to sand coloured hull plating, dark grey barrel. Features seamless moulding, subtle panel gaps, and a flat underside. No base, no ground, no background.",
+  "texture": "Warm off-white to sand coloured hull plating, dark grey barrel. Smooth organic surfaces with slight grain, minor discoloration, and soft wear. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "arquitens-quad-laser": {
+  "prompt": "A quad laser turret: a ball mount on a short round pedestal with four short barrels arranged in a square, two above two. Matte light cool grey, darker barrels. Includes pivot mechanisms, cable routing, bolts, and a flat mounting base. No base, no ground, no background.",
+  "texture": "Matte light cool grey with darker barrels. Fine surface imperfections, rivets, and light weathering. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "cr90-single-laser": {
+  "prompt": "A small single laser cannon: a small rounded side blister with one thin long barrel on a swivel. White painted armour, grey barrel. Features swivel joints, fasteners, and a flat underside for hull integration. No base, no ground, no background.",
+  "texture": "White painted armour, grey barrel. Smooth finish with minor scuffs, dirt, and wear. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "gozanti-laser-turret": {
+  "prompt": "A twin laser ball turret: a sphere in a round collar with two short parallel barrels, a small armoured sight window on the ball. Matte light cool grey, darker barrels. Includes pivot arms, bolts, and a flat mounting plate. No base, no ground, no background.",
+  "texture": "Matte light cool grey, darker barrels. Subtle scratches, dust, and wear on the sphere and collar. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "venator-medium-turbolaser": {
+  "prompt": "A medium dual turbolaser mount, low and compact: a small flat round turntable, a low wedge-shaped armoured house, two medium parallel barrels side by side. Pale grey armour, darker gunmetal barrels, no coloured trim. Constructed with visible weld seams along the wedge edges and small hex bolts securing the turntable. The barrels feature subtle cooling fins and cable strain reliefs at the breech. Fine engraved panel lines divide the armour plates, while tiny rivets dot the housing sides. The underside is flat for mounting. No base, no ground, no background.",
+  "texture": "Pale grey painted metal with fine engraved panel lines and small rivets. Darker gunmetal barrels show slight wear. Light weathering includes dust in crevices and minor edge chipping. Matte finish with subtle specular highlights on curved surfaces. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "mc80-turbolaser-blister": {
+  "prompt": "A heavy turbolaser battery for an organic-hulled cruiser. No box turret: a low smooth rounded oval blister with soft flowing edges, and one short thick barrel in a ball mount at its centre. Warm off-white to sand coloured hull plating, dark grey barrel. The blister features seamless moulded curves and subtle surface undulations. The ball mount has visible pivot joints and hydraulic lines. Small fasteners secure the barrel housing. The underside is flat for integration. No base, no ground, no background.",
+  "texture": "Warm off-white to sand coloured hull plating with a smooth, organic finish. Dark grey barrel shows slight metallic sheen. Light weathering includes dust accumulation in recesses and minor surface scratches. Matte to semi-gloss transition on curves. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "arquitens-dual-turbolaser": {
+  "prompt": "A dual turbolaser turret for a light cruiser: a flat octagonal turntable, a low wedge-shaped faceted armoured house, two medium parallel barrels side by side with muzzle rings. Matte light cool grey armour, darker gunmetal barrels. Sharp geometric facets define the housing, with visible weld beads at plate junctions. Small bolts secure the octagonal base. The barrels feature distinct muzzle rings and breech mechanisms with cable strain reliefs. Fine panel lines run along the wedge faces. The underside is flat. No base, no ground, no background.",
+  "texture": "Matte light cool grey armour with sharp geometric facets. Darker gunmetal barrels show slight wear. Fine engraved panel lines and small rivets add detail. Light weathering includes dust in crevices and minor edge abrasion. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "cr90-dual-turbolaser": {
+  "prompt": "A dual turbolaser turret for a corvette: a round drum turret, a short armoured gun house on top, two parallel barrels. White painted armour with one dark red band around the drum, grey barrels. The drum features vertical panel seams and small rivets. The gun house has angular plates with visible weld lines. The barrels include breech covers and cable strain reliefs. Small bolts secure the drum to the base. The underside is flat for mounting. No base, no ground, no background.",
+  "texture": "White painted armour with one dark red band around the drum. Grey barrels show slight metallic wear. Light weathering includes dust in panel seams and minor chipping on edges. Matte finish with subtle specular highlights. Physically based materials, no lighting or shadow painted into the colour."
+ },
+ "nebulon-turbolaser": {
+  "prompt": "A turbolaser battery for a frigate: a small boxy single-barrel gun mount on a round swivel collar, one medium barrel with a stepped muzzle. Weathered light grey with streaks and chipped paint. The boxy mount features sharp edges with visible weld seams and small bolts. The swivel collar has pivot points and hydraulic lines. The barrel includes a stepped muzzle and breech mechanism with cable strain reliefs. Panel lines divide the armour plates. The underside is flat. No base, no ground, no background.",
+  "texture": "Weathered light grey with streaks and chipped paint. Darker gunmetal barrel shows wear. Fine engraved panel lines and small rivets add detail. Dust accumulation in crevices and edge abrasion. Matte finish with subtle specular highlights. Physically based materials, no lighting or shadow painted into the colour."
+ }
+}

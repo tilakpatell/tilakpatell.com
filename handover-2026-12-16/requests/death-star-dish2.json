@@ -1,0 +1,10 @@
+{
+ "death-star-dish-2": {
+  "images": [
+   "dish-b.jpg",
+   "dish-a.jpg"
+  ],
+  "prompt": "The superlaser dish of a moon-sized battle station, as one separate part: a huge shallow concave circular bowl sunk into armour plating, its inner surface smooth and stepped in broad concentric rings like a satellite dish, a wide flat raised rim around its edge, ONE single small dark circular emitter eye exactly at the centre of the bowl, perfectly concentric with every ring, nothing else near it, and eight thin straight tributary beam channels running radially from the rim down to the centre. No spokes or fan blades, no turbine. Seen straight on it is a clean circle; the bowl is about one sixth as deep as it is wide.",
+  "texture": "Matte dark blue-grey armour plate with fine engraved panel lines in concentric and radial rows, small access hatches, a slightly lighter grey raised rim, dust and faint streaks; the centre eye near black. Physically based materials, no lighting or shadow painted into the colour."
+ }
+}

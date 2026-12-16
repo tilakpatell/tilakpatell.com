@@ -1,0 +1,6 @@
+{
+ "neutrino-device": {
+  "prompt": "A home-made science-fiction countdown gadget built on a garage workbench, a film prop. A dull steel sphere the size of a bowling ball is clamped in a welded square frame of angle iron. On its front is a red seven-segment countdown display in a black bezel, three toggle switches, and one large red push button under a flip-up guard. A tangle of coloured wires runs from the display into the sphere, a large square lantern battery is strapped to the frame, and a yellow and black warning sticker is stuck on the sphere. Weld beads, rust spots and worn wire insulation show it was made by hand. No base, no ground, no background.",
+  "texture": "Dull steel sphere with scratches and minor rust. Welded angle iron frame with rough weld beads. Black bezel and red display. Coloured wires with insulation wear. Yellow and black warning sticker with slight peeling. Physically based materials, no lighting or shadow painted into the colour."
+ }
+}

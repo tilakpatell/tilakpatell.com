@@ -1,0 +1,555 @@
+{
+ "microverse-battery": {
+  "task": "01a27b85-f7ff-7307-b023-1357bbe66847",
+  "at": "2026-12-15T21:05:12.067Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A device the size and boxy shape of a car battery, with a dark blue-grey painted steel case, rounded corners, and a carry handle. Two lead terminal posts sit on top, clamped by a thick red cable and a thick black cable. The front face features a round thick-glass porthole glowing soft green-white, revealing a tiny starfield and a miniature planet inside. A small hand-painted hazard sticker is affixed nearby. Visible seams run along the case edges, with rivets securing the handle and cable terminals. The paint shows minor scratches and wear consistent with use. The glass porthole has a slight bevel and reflection. No base, no ground, no background.",
+  "texture": "Dark blue-grey painted steel with chipped edges and rust spots. Lead terminals are dull and oxidized. The glass porthole is clear with internal luminescence. The hazard sticker is faded paper with peeling corners. Cables are rubberized with slight grime. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "interdimensional-cable-box": {
+  "task": "01a27b86-0cf4-76b8-90f6-62e077525eef",
+  "at": "2026-12-15T21:05:17.910Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "An ordinary black plastic cable television set-top box with a green LED clock on its front. Modified in a garage, a bare green circuit board and a glowing cyan crystal held in a bent metal bracket are bolted on top. Loose red, yellow, and blue wires soldered in through the box's vent slots. A strip of grey duct tape holds it together. Visible screw heads secure the bracket. The plastic casing shows molded seams and slight warping. The crystal emits a soft internal glow. Wires have solder joints and heat shrink tubing. No base, no ground, no background.",
+  "texture": "Matte black plastic with dust and fingerprints. The green circuit board has exposed copper traces. The cyan crystal is translucent and glowing. Grey duct tape is wrinkled and adhesive-stained. Wires are colored vinyl with metallic solder points. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "dark-matter-fuel-cell": {
+  "task": "01a27b86-23a9-71c9-9d83-8172d430fbd8",
+  "at": "2026-12-15T21:05:22.647Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A hand-built science-fiction fuel cell of concentrated dark matter. A thick glass cylinder about 30 cm tall is held between two machined steel end caps by four threaded rods with nuts. Inside, a dense black-violet fluid with a faint purple glow and slow swirls. A brass fill valve is on the top cap, alongside a pressure gauge and a hand-written masking-tape label. The steel caps show machining marks and slight corrosion. The glass has a slight green tint at edges. Threads on rods are visible. No base, no ground, no background.",
+  "texture": "Thick glass with subtle refraction. Machined steel caps are brushed metal with oily sheen. The fluid is viscous, black-violet with internal luminescence. Brass valve is tarnished gold. Masking tape is beige paper with handwritten ink. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "death-crystal": {
+  "task": "01a27b86-362f-7130-b466-96497265ca72",
+  "at": "2026-12-15T21:05:28.339Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A single alien crystal shard that fits in the palm of a hand. An elongated irregular hexagonal point, translucent magenta-pink with a brighter glowing core. Sharp natural facets catch the light. Small fractures and cloudy inclusions are visible inside. The base is rough and broken, with a little grey matrix rock still attached. The crystal surface is smooth and glassy, while the rock base is porous and matte. The glow emanates from within, illuminating the pink hue. No base, no ground, no background.",
+  "texture": "Translucent magenta-pink glass with internal cloudy inclusions and fractures. The core glows brighter. The grey matrix rock base is rough, porous, and matte. Facets are sharp and reflective. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "dog-intelligence-helmet": {
+  "task": "01a27b86-4c6b-722f-9da0-554f4d1a7b5d",
+  "at": "2026-12-15T21:05:33.863Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A helmet sized for a small dog's head. A grey steel skullcap like an upturned bowl with riveted bands over the crown. A row of three small indicator bulbs (red, yellow, green) is on the front. A short wire antenna with a red tip protrudes. A pack of four AA batteries is strapped to one side with wires running into the cap. A brown leather chin strap with a buckle secures it. Rivets are visible on bands. The steel has a brushed finish. Wires are insulated and soldered. No base, no ground, no background.",
+  "texture": "Brushed grey steel with minor scratches. Rivets are metallic and raised. Indicator bulbs are colored glass. The antenna wire is thin and flexible. AA batteries are standard cylindrical cells. Brown leather strap is worn and creased with a metal buckle. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "butter-robot": {
+  "task": "01a27b86-622b-72ce-b9cb-e3b66af73e27",
+  "at": "2026-12-15T21:05:39.092Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A small tabletop robot, about 20 cm tall. It features a rectangular head like a small camera, wider than tall, with two round dark glass lens eyes side by side. A thin neck stalk connects to a small boxy torso. Two thin jointed metal arms end in two-finger pincers. It rolls on two small rubber tank treads. The body is brushed grey aluminium with visible screws and a few exposed wires at the joints. Realistic construction includes moulding seams, fastener heads, and slight wear on the metal surfaces. No base, no ground, no background.",
+  "texture": "Brushed grey aluminium with visible machining marks and screw heads. Dark glass lenses reflect light. Rubber treads show slight wear. Exposed wires have insulation texture. Metallic joints show grease traces. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "mega-seeds": {
+  "task": "01a27b86-7678-7739-9446-71bab21ca374",
+  "at": "2026-12-15T21:05:44.526Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A cluster of three alien seeds from a mega tree. Each is a bulbous teardrop seed pod about the size of a plum. The skin is glossy magenta to violet with short blunt thorns and a pale green stem end. One pod is split open, revealing rows of small seeds glowing yellow-green inside wet pink flesh. The pods are clustered together naturally. Realistic details include subtle surface imperfections on the skin and moist texture on the exposed interior. No base, no ground, no background.",
+  "texture": "Glossy magenta to violet skin with subtle bumps from thorns. Pale green stem end. Wet pink flesh inside the split pod. Glowing yellow-green seeds. Smooth, organic surface with slight translucency. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "freeze-ray": {
+  "task": "01a27b86-a6e3-7795-a8f0-6ee04da61844",
+  "at": "2026-12-15T21:05:57.812Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A mad scientist's freeze ray pistol. A chunky grey metal pistol body has a short barrel ending in a wide chrome emitter ring around a pale blue glass lens. On top, a clear glass canister of glowing icy blue coolant is held by two metal bands. Cooling fins are behind the emitter. A black rubber grip and a simple trigger complete the design. Frost and condensation surround the barrel. Realistic details include metal seams, rubber texture, and glass reflections. No base, no ground, no background.",
+  "texture": "Chunky grey metal with brushed finish. Chrome emitter ring with reflections. Pale blue glass lens. Clear glass canister with glowing blue coolant. Black rubber grip with texture. Frost and condensation on the barrel. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "szechuan-sauce-tub": {
+  "task": "01a27b86-bf98-745f-af59-368dc95ca974",
+  "at": "2026-12-15T21:06:05.387Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A fast-food dipping sauce tub. A small shallow rounded-rectangle tub of thin translucent plastic about 6 cm long has a peel-back foil lid, with one corner peeled open. Inside is a dark glossy brown-red sauce. The foil is printed in cream and brown with the words SZECHUAN SAUCE in plain bold letters. Realistic details include plastic moulding lines, foil creases, and sauce viscosity. No base, no ground, no background.",
+  "texture": "Thin translucent plastic with slight flexibility. Peel-back foil lid with creases. Cream and brown printing on foil. Dark glossy brown-red sauce with reflective surface. Smooth plastic interior. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "turbolaser-gun": {
+  "task": "01a27b63-65e8-7024-81b7-c59c19e359ae",
+  "note": "the Star Destroyer turret, submitted earlier",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "venator-heavy-turbolaser": {
+  "task": "01a27b99-d8f4-7293-8ba2-362f8284e301",
+  "at": "2026-12-15T21:26:54.816Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A heavy dual turbolaser turret. A squat round drum base on a stepped collar; on it an armoured box gun house with a sloped front face; two long thick parallel barrels side by side, each with a muzzle collar; the drum is about as wide as the house is long. Pale grey armour with a dark red painted stripe across the gun house; darker gunmetal barrels. Visible welded seams, bolted access panels, hydraulic cable strain reliefs, and flat underside for hull mounting. No base, no ground, no background.",
+  "texture": "Pale grey painted armour with a dark red stripe, darker gunmetal barrels. Fine engraved panel lines, small rivets, hatches, and greebles. Light weathering, dust accumulation in crevices, chipped paint edges. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "venator-point-defence": {
+  "task": "01a27b99-ede9-74d5-ab13-63d7984359a7",
+  "at": "2026-12-15T21:26:59.731Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A small point-defence twin laser cannon: a ball mount held in a two-armed fork on a short round pedestal, with two short thin parallel barrels. Pale hull grey with darker barrels. Includes visible pivot joints, hydraulic lines, fasteners, and a flat mounting plate. No base, no ground, no background.",
+  "texture": "Pale hull grey paint with darker barrels. Matte finish with subtle wear, scratches, and dust. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "mc80-ion-cannon-blister": {
+  "task": "01a27b9a-010c-7642-be26-02f9152e370d",
+  "at": "2026-12-15T21:27:05.886Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "An ion cannon battery for an organic-hulled cruiser: a low smooth rounded oval blister with soft flowing edges, and one wide barrel in a ball mount with a dish-shaped collar and a ringed tip. Warm off-white to sand coloured hull plating, dark grey barrel. Features seamless moulding, subtle panel gaps, and a flat underside. No base, no ground, no background.",
+  "texture": "Warm off-white to sand coloured hull plating, dark grey barrel. Smooth organic surfaces with slight grain, minor discoloration, and soft wear. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "arquitens-quad-laser": {
+  "task": "01a27b9a-18ea-7229-94c1-23f160aee481",
+  "at": "2026-12-15T21:27:10.606Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A quad laser turret: a ball mount on a short round pedestal with four short barrels arranged in a square, two above two. Matte light cool grey, darker barrels. Includes pivot mechanisms, cable routing, bolts, and a flat mounting base. No base, no ground, no background.",
+  "texture": "Matte light cool grey with darker barrels. Fine surface imperfections, rivets, and light weathering. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "cr90-single-laser": {
+  "task": "01a27b9a-2b61-719f-912f-6598a5ee4988",
+  "at": "2026-12-15T21:27:15.937Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A small single laser cannon: a small rounded side blister with one thin long barrel on a swivel. White painted armour, grey barrel. Features swivel joints, fasteners, and a flat underside for hull integration. No base, no ground, no background.",
+  "texture": "White painted armour, grey barrel. Smooth finish with minor scuffs, dirt, and wear. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "gozanti-laser-turret": {
+  "task": "01a27b9a-4026-7333-b61f-170c50893524",
+  "at": "2026-12-15T21:27:21.028Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A twin laser ball turret: a sphere in a round collar with two short parallel barrels, a small armoured sight window on the ball. Matte light cool grey, darker barrels. Includes pivot arms, bolts, and a flat mounting plate. No base, no ground, no background.",
+  "texture": "Matte light cool grey, darker barrels. Subtle scratches, dust, and wear on the sphere and collar. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "venator-medium-turbolaser": {
+  "task": "01a27b9a-544b-7534-944d-5bcafdb75dff",
+  "at": "2026-12-15T21:27:26.493Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A medium dual turbolaser mount, low and compact: a small flat round turntable, a low wedge-shaped armoured house, two medium parallel barrels side by side. Pale grey armour, darker gunmetal barrels, no coloured trim. Constructed with visible weld seams along the wedge edges and small hex bolts securing the turntable. The barrels feature subtle cooling fins and cable strain reliefs at the breech. Fine engraved panel lines divide the armour plates, while tiny rivets dot the housing sides. The underside is flat for mounting. No base, no ground, no background.",
+  "texture": "Pale grey painted metal with fine engraved panel lines and small rivets. Darker gunmetal barrels show slight wear. Light weathering includes dust in crevices and minor edge chipping. Matte finish with subtle specular highlights on curved surfaces. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "mc80-turbolaser-blister": {
+  "task": "01a27b9a-697d-7384-adc2-2bbbc41191b7",
+  "at": "2026-12-15T21:27:30.825Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A heavy turbolaser battery for an organic-hulled cruiser. No box turret: a low smooth rounded oval blister with soft flowing edges, and one short thick barrel in a ball mount at its centre. Warm off-white to sand coloured hull plating, dark grey barrel. The blister features seamless moulded curves and subtle surface undulations. The ball mount has visible pivot joints and hydraulic lines. Small fasteners secure the barrel housing. The underside is flat for integration. No base, no ground, no background.",
+  "texture": "Warm off-white to sand coloured hull plating with a smooth, organic finish. Dark grey barrel shows slight metallic sheen. Light weathering includes dust accumulation in recesses and minor surface scratches. Matte to semi-gloss transition on curves. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "arquitens-dual-turbolaser": {
+  "task": "01a27b9a-7a8a-71bd-b45e-ae662344a83b",
+  "at": "2026-12-15T21:27:35.857Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A dual turbolaser turret for a light cruiser: a flat octagonal turntable, a low wedge-shaped faceted armoured house, two medium parallel barrels side by side with muzzle rings. Matte light cool grey armour, darker gunmetal barrels. Sharp geometric facets define the housing, with visible weld beads at plate junctions. Small bolts secure the octagonal base. The barrels feature distinct muzzle rings and breech mechanisms with cable strain reliefs. Fine panel lines run along the wedge faces. The underside is flat. No base, no ground, no background.",
+  "texture": "Matte light cool grey armour with sharp geometric facets. Darker gunmetal barrels show slight wear. Fine engraved panel lines and small rivets add detail. Light weathering includes dust in crevices and minor edge abrasion. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "cr90-dual-turbolaser": {
+  "task": "01a27b9a-8e27-76fc-9a24-6953dcd26e84",
+  "at": "2026-12-15T21:27:43.423Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A dual turbolaser turret for a corvette: a round drum turret, a short armoured gun house on top, two parallel barrels. White painted armour with one dark red band around the drum, grey barrels. The drum features vertical panel seams and small rivets. The gun house has angular plates with visible weld lines. The barrels include breech covers and cable strain reliefs. Small bolts secure the drum to the base. The underside is flat for mounting. No base, no ground, no background.",
+  "texture": "White painted armour with one dark red band around the drum. Grey barrels show slight metallic wear. Light weathering includes dust in panel seams and minor chipping on edges. Matte finish with subtle specular highlights. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "nebulon-turbolaser": {
+  "task": "01a27b9a-ab9e-72a1-a5f9-267c51f4a113",
+  "at": "2026-12-15T21:27:48.519Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A turbolaser battery for a frigate: a small boxy single-barrel gun mount on a round swivel collar, one medium barrel with a stepped muzzle. Weathered light grey with streaks and chipped paint. The boxy mount features sharp edges with visible weld seams and small bolts. The swivel collar has pivot points and hydraulic lines. The barrel includes a stepped muzzle and breech mechanism with cable strain reliefs. Panel lines divide the armour plates. The underside is flat. No base, no ground, no background.",
+  "texture": "Weathered light grey with streaks and chipped paint. Darker gunmetal barrel shows wear. Fine engraved panel lines and small rivets add detail. Dust accumulation in crevices and edge abrasion. Matte finish with subtle specular highlights. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "imperial-operator-seat": {
+  "task": "01a27b9f-82ae-70ef-84e8-53f6a65c5bdc",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T21:33:06.106Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A fixed crew seat for a console station, modeled as a single manufactured object. It features a low square-backed bucket seat mounted on a single round pedestal with a round floor plate. The flat padded seat and back are covered in black ribbed rubber or vinyl. Short blocky armrests flank the seating area. The underlying shell is gunmetal-grey. There is no headrest. Dimensions are approximately 0.56 m wide, seat height 0.5 m, and back height 1.2 m. Visible seams, fasteners, and edge wear indicate industrial assembly. Wall thickness is consistent with heavy-duty fabrication. No base, no ground, no background.",
+  "texture": "Dark blue-grey painted metal and bare gunmetal show edge wear. Black ribbed rubber or vinyl padding appears matte and slightly scuffed. Surfaces exhibit realistic scratches, dust accumulation in crevices, and chipped paint revealing metal underneath. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "imperial-console-handset": {
+  "task": "01a27b9f-973a-7497-8ed1-d9ea67383ec1",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T21:33:11.706Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A communications handset on a desk cradle, presented as one isolated object. The black rectangular handset measures 0.22 m long and rests in a shallow gunmetal cradle. A coiled black cord connects the handset to the cradle base. The design emphasizes functional simplicity with molded plastic surfaces and metal structural elements. Visible seams, fasteners, and slight wear on edges suggest heavy use. The cradle features a recessed area for secure placement. Cable strain reliefs are integrated at connection points. The object stands alone without support structures. No base, no ground, no background.",
+  "texture": "Matte black plastic handset shows minor scuffs and gloss variation from handling. Gunmetal cradle exhibits brushed metal texture with edge wear and oxidation. Coiled cord has a rubberized finish with slight dust accumulation. Surfaces reflect light realistically without baked shadows. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "imperial-laying-yoke": {
+  "task": "01a27b9f-ad1f-754e-9ac3-91779de51ea0",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T21:33:16.768Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A gun-layer's aiming control, a gunmetal floor column 1.0 m tall topped by a horizontal bar with two vertical black rubber grips 0.34 m apart, a small red firing key on top of the bar, and a thin cable conduit running down the column to a bolted floor flange. The column features visible weld seams and rivet heads along its length. The rubber grips show molded texture and slight compression wear. The red firing key sits in a recessed metal housing with a protective rim. The cable conduit is secured by metal clamps spaced evenly along the column. The floor flange is thick steel with hexagonal bolts. No base, no ground, no background.",
+  "texture": "Dark blue-grey painted metal and bare gunmetal, worn at the edges revealing silver. Black rubber grips with matte finish and slight grime. Red plastic firing key with glossy surface. Steel bolts show oxidation and paint chipping. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "imperial-capacitor": {
+  "task": "01a27b9f-c0f6-75f6-a5aa-d18edce59a9a",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T21:33:21.633Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A tall energy capacitor for a heavy gun battery, a vertical cylinder 0.6 m across and 2.7 m tall, gunmetal with four machined collar rings, a vertical inset gauge slot with amber lit segments, a thick coolant pipe leaving its cap, and a bolted base flange. The cylinder surface shows longitudinal manufacturing seams and rivet lines. The machined collars have sharp edges and tool marks. The gauge slot is recessed into the metal with a glass cover. The coolant pipe connects via a heavy-duty flange with multiple bolts. The base flange is wide and thick, secured with large hex bolts. No base, no ground, no background.",
+  "texture": "Gunmetal cylinder with brushed finish and dark blue-grey paint patches. Machined collars are bare silver metal. Amber gauge segments glow softly behind glass. Coolant pipe is dark rubber or metal with wear. Bolted flange shows rust and paint wear. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "break-wing-stub": {
+  "task": "01a27bb9-8699-7091-8ec8-5a00726ee6fd",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T22:01:31.099Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The inboard third of one long thin starfighter wing, snapped off, floats alone. Flat pale grey wing plating features a red stripe running along its length. The ragged break face exposes a torn main spar, structural ribs, and bundles of cabling. An empty cannon mount sits at the tip end. Realistic construction details include visible rivets, panel seams, and cable strain reliefs securing the exposed wiring. The metal shows bare bright surfaces at the breaks where the paint has sheared away. Bent structure indicates high-impact damage. Soot and scorching mark the surfaces near the fracture. The piece tumbles in zero gravity, isolated from any other debris or environment. No base, no ground, no background.",
+  "texture": "Flat pale grey painted metal with a distinct red stripe. Bare bright metal at the ragged break edges. Soot and scorching stains near the fracture. Exposed wiring has insulated coatings. Scorched black areas on inner structural components. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "break-bell-ruptured": {
+  "task": "01a27bb9-9bab-7301-83a4-cd2db2215663",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T22:01:35.919Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "One cylindrical starfighter engine nozzle split open and petalled outward like a burst pipe. The interior surface is scorched black, contrasting with the exterior. The metal petals exhibit heat-blued coloration, indicating extreme thermal stress. A turbine stub remains visible at the root, attached to the fractured structure. Realistic manufacturing details include weld seams, flange bolts, and heat shield layering. The metal thickness varies, showing torn edges where the rupture occurred. Soot accumulates in the crevices of the opened petals. The object floats independently in space, capturing the aftermath of catastrophic failure. No base, no ground, no background.",
+  "texture": "Scorched black interior surfaces. Heat-blued metal petals with iridescent oxidation. Bare bright metal at the torn rupture edges. Soot accumulation in crevices. Turbine stub shows metallic wear. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "break-debris-chunks": {
+  "task": "01a27bb9-ae3f-72ed-84cc-5468693ab96d",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T22:01:42.072Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "Eight separate burnt chunks of hull plating and structure, varying in shape from 0.3 m to 2 m across, float apart from each other. Each piece displays bare torn metal edges, soot coverage, and bent stiffeners. There are no clean faces on any fragment. Realistic details include fastener holes, panel gaps, and internal ribbing exposed by the destruction. The metal thickness is consistent with spacecraft hull construction. Soot and scorching mark the surfaces heavily. The chunks tumble independently in zero gravity, isolated from one another. Each fragment retains its specific geometry and damage pattern. No base, no ground, no background.",
+  "texture": "Bare torn metal edges with bright sheen. Heavy soot and scorching on surfaces. Bent stiffeners show structural deformation. No clean faces remain. Varied metallic tones from heat exposure. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "break-panel-shard": {
+  "task": "01a27bb9-c645-7245-8b84-333383643b0f",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T22:01:46.853Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "Half of a large flat hexagonal solar panel wing torn along a diagonal. A bent dark grey frame with radial spokes supports cracked black solar cells. A short thick pylon stub sits at the centre with exposed conduit. The metal shows bare bright edges at the breaks, contrasting with the painted surface. Soot and scorching mark the fracture lines. Exposed wiring dangles from the conduit. The structure is bent and twisted, indicating violent impact. Wall thickness is visible at the torn edges. Seams and fasteners are broken or missing. The panel is a single isolated piece, as it would tumble in space. No base, no ground, no background.",
+  "texture": "Dark grey painted metal frame with bare bright silver at torn edges. Cracked black solar cells with glossy surfaces. Soot and scorching stains near breaks. Exposed conduit shows rubber and metal textures. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "break-hull-section": {
+  "task": "01a27bb9-d8f0-731f-b153-1f2f7dbaf971",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T22:01:53.894Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A small starfighter fuselage broken straight across behind the cockpit. An open cross-section reveals ring frames, wiring looms, pipes, and the back of a pilot seat. Pale grey outer plating surrounds the interior, with scorched edges at the break. The metal is bent and deformed. Bare bright metal is visible where the plating tore away. Soot and scorching cover the exposed interior components. Exposed wiring is tangled among the pipes. The structure is a single isolated piece, as it would tumble in space. Wall thickness is evident at the fracture. Seams and fasteners are broken. No base, no ground, no background.",
+  "texture": "Pale grey outer plating with scorched black edges. Bare bright metal at breaks. Interior shows dark wiring looms and metallic pipes. Soot and scorching stains on surfaces. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "break-turret-wreck": {
+  "task": "01a27bb9-f474-7751-bd78-0c3ee8f1ea47",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-15T22:01:58.364Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A capital warship gun turret blown off its mounting ring. A pale grey armoured gun house features a bent, drooping barrel. The round base ring is torn and twisted. The open underside shows gears and cabling. The metal is bent and deformed. Bare bright metal is visible at the breaks. Soot and scorching mark the fracture lines. Exposed wiring is tangled among the gears. The structure is a single isolated piece, as it would tumble in space. Wall thickness is evident at the fracture. Seams and fasteners are broken or missing. No base, no ground, no background.",
+  "texture": "Pale grey armoured plating with bare bright metal at breaks. Soot and scorching stains near fractures. Interior gears and cabling show metallic and rubber textures. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "death-star-dish": {
+  "task": "01a27c96-c1c6-70a5-a1db-0f217912309e",
+  "kind": "images",
+  "images": [
+   "dish-a.jpg",
+   "dish-b.jpg"
+  ],
+  "at": "2026-12-16T02:03:09.249Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The superlaser dish of a moon-sized battle station, as one separate part: a huge shallow concave circular bowl sunk into armour plating, its inner surface smooth and stepped in broad concentric rings like a satellite dish, a wide flat raised rim around its edge, a small dark circular emitter eye at the exact centre, and eight thin straight tributary beam channels running radially from the rim down to the centre. No spokes or fan blades, no turbine. Seen straight on it is a clean circle; the bowl is about one sixth as deep as it is wide.",
+  "texture": "Matte dark blue-grey armour plate with fine engraved panel lines in concentric and radial rows, small access hatches, a slightly lighter grey raised rim, dust and faint streaks; the centre eye near black. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "imperial-admiral": {
+  "task": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
+  "kind": "words",
+  "images": [],
+  "at": "2026-12-16T02:28:40.581Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "Full-body character, a starship admiral, standing in a relaxed A-pose, arms slightly away from the body, facing forward, neutral expression. A slight lean man of fifty, 1.73 m, clean-shaven, peaked grey-green officer cap with a small silver disc. Plain olive-grey double-breasted tunic with stand collar; a chest rank plaque of two rows of six small squares, red above blue; a silver code cylinder at each shoulder; wide black belt with silver buckle; grey-green riding breeches; tall black boots; black gloves. Realistic proportions. No base, no ground, no background.",
+  "texture": "Olive-grey wool gabardine with a fine weave, crisp pressed seams; matte black leather belt and gloves, polished black boots with soft reflections; silver metal buckle, cap disc and code cylinders; natural skin with visible pores. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "death-star-dish-2": {
+  "task": "01a27cbc-7f06-7681-a0a0-efec974f42e6",
+  "kind": "images",
+  "images": [
+   "dish-b.jpg",
+   "dish-a.jpg"
+  ],
+  "at": "2026-12-16T02:44:21.841Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The superlaser dish of a moon-sized battle station, as one separate part: a huge shallow concave circular bowl sunk into armour plating, its inner surface smooth and stepped in broad concentric rings like a satellite dish, a wide flat raised rim around its edge, ONE single small dark circular emitter eye exactly at the centre of the bowl, perfectly concentric with every ring, nothing else near it, and eight thin straight tributary beam channels running radially from the rim down to the centre. No spokes or fan blades, no turbine. Seen straight on it is a clean circle; the bowl is about one sixth as deep as it is wide.",
+  "texture": "Matte dark blue-grey armour plate with fine engraved panel lines in concentric and radial rows, small access hatches, a slightly lighter grey raised rim, dust and faint streaks; the centre eye near black. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "dish": {
+  "task": "01a27cbc-7f06-7681-a0a0-efec974f42e6",
+  "kind": "images",
+  "images": [
+   "dish-b.jpg",
+   "dish-a.jpg"
+  ],
+  "at": "2026-12-16T02:44:21.841Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The superlaser dish of a moon-sized battle station, as one separate part: a huge shallow concave circular bowl sunk into armour plating, its inner surface smooth and stepped in broad concentric rings like a satellite dish, a wide flat raised rim around its edge, ONE single small dark circular emitter eye exactly at the centre of the bowl, perfectly concentric with every ring, nothing else near it, and eight thin straight tributary beam channels running radially from the rim down to the centre. No spokes or fan blades, no turbine. Seen straight on it is a clean circle; the bowl is about one sixth as deep as it is wide.",
+  "texture": "Matte dark blue-grey armour plate with fine engraved panel lines in concentric and radial rows, small access hatches, a slightly lighter grey raised rim, dust and faint streaks; the centre eye near black. Physically based materials, no lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ }
+}
