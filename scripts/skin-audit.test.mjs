@@ -14,6 +14,8 @@ describe('a model’s faults', () => {
     expect(speciesSkinned(json, { materials: { bark: { sizes: [2048] } } })).toBe(false);
     expect(speciesSkinned(json, null)).toBe(false);
     expect(speciesSkinned({ materials: [] }, { materials: {} })).toBe(false);
+    expect(speciesSkinned({ materials: [{ name: 'boulder' }] }, { stones: { boulder: { maps: { _c: [2048, 1024] } } } })).toBe(true);
+    expect(speciesSkinned({ materials: [{ name: 'boulder' }] }, { stones: { boulder: { maps: {} } } })).toBe(false);
   });
   it('is flat when half its triangles have no colour map, emissive map or vertex colour', () => {
     const json = { ...base, textures: [], images: [], materials: [{}], meshes: [{ primitives: [prim(0, { TEXCOORD_0: 1 })] }] };
