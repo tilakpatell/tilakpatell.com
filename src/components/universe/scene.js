@@ -130,7 +130,8 @@ import { buildSun } from './sun';
 import { placeSun } from './solarLimb';
 import { createSolarBodies } from './solarDraw';
 import { SOLAR_SOLIDS } from './solarGoals';
-import { SOLAR_PLANETS } from './solarSystem';
+import { SOLAR_BODIES, SOLAR_PLANETS } from './solarSystem';
+import { createMainBelt } from './mainBeltDraw';
 import { MAP_LENS, aberrationFor, createPost, createSpaceEnvironment } from './post';
 import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
@@ -498,6 +499,9 @@ export async function create(canvas, ctx) {
   // and the rim: a ring of ice right round the edge of the map (layout.js's RIM)
   const rim = createBelt({ small: Math.min(window.innerWidth, window.innerHeight) < 600, band: RIM, seed: 2049, tones: ['#c9d8e8', '#9fb4c8', '#dfe8f2', '#8ea0b4'], scale: 14, spin: 0.0012, count: 700, tier: device().tier });
   map.add(rim.group);
+  // the main belt round the Sun, between Mars and Jupiter, and the Trojans on Jupiter's orbit: a band of bodies from
+  // afar, rocks round the ship as sparse as the belt is where it flies, Ceres, Vesta, Pallas and Hygiea (mainBeltDraw.js)
+  const mainBelt = createMainBelt(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   const dust = createDust({ small: Math.min(window.innerWidth, window.innerHeight) < 600 });
   map.add(dust.points);
   const camLocal = new THREE.Vector3();
@@ -643,6 +647,7 @@ export async function create(canvas, ctx) {
   const RIM_SPIN = 0.0012;
   const rockFields = [
     { id: 'rim', grid: rockGrid(rim.rocks, 60), ring: RIM, spin: RIM_SPIN, field: rim },
+    { id: 'main-belt', grid: rockGrid(mainBelt.rocks, 60), frame: mainBelt.frame, field: mainBelt.field },
     { id: 'debris', grid: rockGrid(deep.debris.rocks, 20), box: boxOf(deep.debris.rocks), field: deep.debris },
   ];
   const smashed = new Map(rockFields.map((f) => [f.id, new Map()]));
@@ -3946,7 +3951,7 @@ export async function create(canvas, ctx) {
       for (const [i, back] of gone) {
         if (state.clock < back) continue;
         gone.delete(i);
-        f.field.show(i);
+        if (!f.frame?.culled?.(i)) f.field.show(i);
       }
     }
     let hit = null;
@@ -3967,7 +3972,8 @@ export async function create(canvas, ctx) {
         b = { x: to.x - d.x, y: to.y - d.y, z: to.z - d.z };
         if (!nearBox(a, b, f.box)) continue;
       }
-      const h = sweep(f.grid, a, b, SHIP.radius, smashed.get(f.id));
+      const gone = smashed.get(f.id);
+      const h = sweep(f.grid, a, b, SHIP.radius, f.frame?.culled ? { has: (i) => gone.has(i) || f.frame.culled(i) } : gone);
       if (h && (!hit || h.t < hit.t)) hit = { ...h, f };
     }
     if (!hit) return;
@@ -7065,6 +7071,7 @@ export async function create(canvas, ctx) {
     const beltFocal = size.h * drawnAt / (2 * tanHalf);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
     rim.update(t, viewProj, beltFocal);
+    mainBelt.update(camLocal, t, viewProj, beltFocal);
     // the cockpit over the world, once the camera's in the seat
     const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown && !ride.gunner());
     if (showCab) cabFrame(dt, t);
@@ -8537,6 +8544,7 @@ export async function create(canvas, ctx) {
       mapSky.dispose();
       twinkle.dispose();
       rim.dispose();
+      mainBelt.dispose();
       novae.dispose();
       speedFx.dispose();
       traffic?.dispose();

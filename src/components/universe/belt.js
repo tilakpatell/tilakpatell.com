@@ -42,7 +42,7 @@ const BOULDER = 40;
 // eye's curves, at the type's geometric albedo: docs/superpowers/specs/2026-12-14-asteroids-design.md): two stony (S,
 // Sq), two carbon-dark (C, Ch), a metal-bearing X and a K. An asteroid is nearly grey, and the dark kinds are a
 // quarter as bright as the stony: the orange-browns these were are no rock's colour.
-const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
+export const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
@@ -111,8 +111,10 @@ const airless = (m) => {
   return m;
 };
 
-export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier } = {}) {
-  const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
+// (`rocks`: a list already sown, in beltRocks's shape, for a field laid elsewhere: mainBeltDraw.js's rocks round the
+// ship in the main belt, which wear the hero rocks as the home belt did (`heroes`) and have no fines of their own)
+export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier, rocks: sown = null, heroes = band === BELT } = {}) {
+  const rocks = sown ?? beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = airless(rockMaterial({ tier }));
   mat.flatShading = false;
   mat.vertexColors = true;
@@ -125,14 +127,14 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   // (under the first shape's batch, as its close rocks are: the group's own children stay the four shapes, which
   // beltCells.js and the node renderer's twin count; a batch with nothing to draw is hidden only when no arc of
   // the belt is in view)
-  const extras = [createFines({ band, seed, scale, tones, tier, small })];
+  const extras = sown ? [] : [createFines({ band, seed, scale, tones, tier, small })];
   if (home) extras.push(createBeltDust({ band }));
-  belt.group.children[0].add(...extras);
+  if (extras.length) belt.group.children[0].add(...extras);
   // and its rocks as baked hero rocks (heroRocks.js), four bodies, measured and generated, dealt across its
   // shapes, once the files are in: the close rocks on the level's rung, the far on the last. The shader's finer
   // cracks and grit still go over them; its painted pits do not (paint 0), as the baked maps shade the rock's own.
   let gone = false;
-  if (home) {
+  if (heroes) {
     const ids = [...new Set(HERO_DEAL)];
     Promise.all(ids.map((id) => loadHero(id, { detail }))).then((loaded) => {
       if (gone || loaded.some((hero) => !hero)) return;
@@ -148,7 +150,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
         () => {
           const m = airless(rockMaterial({ tier }));
           m.flatShading = false;
-          farSmaller(m, band);
+          if (home) farSmaller(m, band);
           return m;
         },
       );

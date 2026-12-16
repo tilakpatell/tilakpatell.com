@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
-import { SOLAR_BODIES } from './solarSystem';
+import { SOLAR_BODIES, SOLAR_MINOR } from './solarSystem';
 import { SUN, ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
@@ -74,7 +74,7 @@ describe('where there is to go', () => {
     }
     expect(DESTINATIONS.filter((d) => d.kind === 'station').map((d) => d.id)).toEqual(stations);
     expect(DESTINATIONS.filter((d) => d.kind === 'world').map((d) => d.id)).toEqual(worlds);
-    expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual([...WONDERS.map((w) => w.id), 'sun', ...SOLAR_BODIES.map((p) => p.id)]);
+    expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual([...WONDERS.map((w) => w.id), 'sun', ...SOLAR_BODIES.map((p) => p.id), ...SOLAR_MINOR.map((p) => p.id)]);
     // a world has its page; a wonder has none
     expect(destinationById('marvel').to).toBe('/avengers/citadel');
     expect(destinationById('aurelia').to).toBeNull();
