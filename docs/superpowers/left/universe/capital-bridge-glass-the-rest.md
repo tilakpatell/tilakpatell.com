@@ -7,3 +7,6 @@
 - Not looked at: the fight through the glass in a frame (the one Low frame taken had nothing ahead), the bolts’ lights on the room, and a blast’s quad in a turned group.
 - The helm’s line of text at the foot and the attacks’ buttons crowd the bridge’s own views at 1,280 px: they go when the deck lane’s consoles print `readout(ship)` and take the orders.
 - The gunnery station moves into its room when #2804 (a draft that night) is on `main` and `deckStations.js` lists it; the stations become places walked to in the one continuous interior the owner has asked the deck lane for.
+- The deck lane’s own outside group, `spaceOf(room)` (bow.js, owed by #2862: the hull’s frame, hidden from the room’s mirror and occlusion by the room itself): when it is on `main`, `bridgeGlass.js` hangs its group in that one, with no offset of its own and no entry in `air.hide`.
+- The tour’s part of the map moves to its own page (docs/architecture/destroyer-tour.md, owed by #2866): the capital folder’s entry goes with it.
+- The stations’ places come from the ship’s one plan in the hull’s frame (shipPlan.js, owed by #2866: the bridge, a gunnery in turret stack port-1, the hangar over the ventral bay, flight control, a tower lift) in place of `deck.js`’s table, and are walked or ridden to.
