@@ -197,7 +197,7 @@ if(record){
 }else{
  const base=JSON.parse(fs.readFileSync(store,'utf8'))
  test('The switch lists the agreed elevations and starts with all of them off',()=>{
-  assert.deepEqual([...ELEVATIONS],['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','exact-taps'])
+  assert.deepEqual([...ELEVATIONS],['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants','dunes','weather','landforms','streams','lavafields','exact-taps'])
   assert.deepEqual(elevations(),[])
   assert.equal(terrainVersion(),0)
   for(const name of ELEVATIONS)assert.equal(elevated(name),false)

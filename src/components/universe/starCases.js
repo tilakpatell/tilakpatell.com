@@ -13,7 +13,7 @@
 
 import { starHex, starSpectrum } from '../../lib/space/starSpectrum';
 import { linearOf } from '../../lib/colour';
-import { CLASS_KELVIN, D65, EARTHSHINE, SHADE, adapt, discRadiusAtEqualLight, duv, irradiance, starColour, xyzOfLinear } from '../../lib/light/realStar';
+import { CLASS_KELVIN, D65, EARTHSHINE, SHADE, adapt, discRadiusAtEqualLight, duv, irradiance, keyAlpha, starColour, xyzOfLinear } from '../../lib/light/realStar';
 import { MATERIALS, SPACE as REAL, angularRadius, glintPeak } from '../../lib/light/physics';
 import { orbitOf } from '../../lib/space/milkyway';
 import { KEY, STARS, lightAt } from './lighting';
@@ -41,7 +41,8 @@ function colours() {
   }
   const sun = linearOf(STARS[0].colour);
   out.push(row({ id: 'colour-sun', group: 'colour', what: 'the Sun, white-balanced to itself', site: sun, real: [1, 1, 1], off: duv(xyz(sun), D65), unit: 'duv', target: TARGET.duv, owner: 'universe/lighting.js' }));
-  // (a camera on daylight, D65, sees the Sun a little warm: the reading the site's '#fff6eb' may mean)
+  // (a camera on daylight, D65, sees the Sun a little warm, as the site's '#fff6eb' had it till 2026-12-16; the site
+  // is balanced on the Sun, a G star's light white, so this row is the one held as failing)
   const d65Sun = adapt(xyz(starColour(5772)), D65, D65);
   out.push(row({ id: 'colour-sun-d65', group: 'colour', what: 'the Sun, on a daylight (D65) camera', site: sun, real: d65Sun, off: duv(xyz(sun), adapt(xyz([1, 1, 1]), xyz(starColour(6504)), D65)), unit: 'duv', target: TARGET.duv, owner: 'universe/lighting.js' }));
   return out;
@@ -99,11 +100,12 @@ function penumbra() {
 }
 
 
-// a polished glint: the site draws a star as a point light (three's GGX, α = roughness²), so its glint's peak is
-// F0 · E / (4π α²) whatever the star's size; a real star's disc caps it (physics.js's glintPeak). At home the two
-// agree; near the Sun the point's peak is tens of times the disc's, and by the square law it passes what the
-// map's half-float frame holds (65,504): an Inf, and NaN through the lens's blur (claude/sun-square-law's black
-// hull with white speckles at four radii)
+// a polished glint: the site draws a star as a point light (three's GGX), but since 2026-12-16 the key's lobe is
+// widened by its star's disc where it is drawn (lib/three/light/finish.js's slDiscRough: realStar.js's keyAlpha,
+// α′ = √(α² + (sin θ / 2)²)), so its peak is F0 · E / (4π α′²); a real star's disc caps it (physics.js's
+// glintPeak). As a point (α′ = α) the peak near the Sun was tens of times the disc's and past what the map's
+// half-float frame holds (65,504): an Inf, and NaN through the lens's blur (claude/sun-square-law's black hull
+// with white speckles at four radii)
 export const HALF_MAX = 65504;
 function glints() {
   const sun = STARS[0];
@@ -115,7 +117,8 @@ function glints() {
   for (const [name, d] of [['home', home], ['4 radii', 4 * sun.r]]) {
     const E = KEY * irradiance(d, home);
     const radius = angularRadius(sun.r, d);
-    const site = (f0 * E) / (4 * Math.PI * alpha * alpha);
+    const drawn = keyAlpha(al.roughness[0], sun.r, d);
+    const site = (f0 * E) / (4 * Math.PI * drawn * drawn);
     const real = glintPeak({ irradiance: E, radius, alpha, f0 });
     const tag = name.split(' ')[0];
     out.push(row({ id: `glint-${tag}`, group: 'glint', what: `polished aluminium's glint of the Sun at ${name}, by the square law`, site, real, off: abs2(site / real), unit: 'stops', target: 0.5, owner: 'ship-light lead (the key drawn as a disc: discAlpha)' }));

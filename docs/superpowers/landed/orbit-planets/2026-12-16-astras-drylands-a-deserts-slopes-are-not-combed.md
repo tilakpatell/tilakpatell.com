@@ -1,0 +1,7 @@
+# Astra's drylands: a desert's slopes are not combed
+
+**Astra's drylands: a desert's slopes are not combed** (2026-12-16, `claude/astra-dry-washes`, the desert and lava terrain lane, on the Astra coordinator's finding at `u1:mw:1:1` from 300 m: comb-like ribs over a whole dry plain). Under `landforms` (off by default), a dry world of 2,000 km and up was given the gullies of a world with a water cycle (`formsOf`'s `rills: 1`): the relief's gully plane-waves on every slope of the plain, radiating ribs in every frame. A desert is cut by rare floods, so its slopes now carry a share of a wet world's gullies, 0.15 to 0.35 by the world's seed (`drylands.js`'s `DRY_RILLS`, read by `formsOf` through `drylandsOf`); a named world may say its own with `setWorldDrylands`, `rills` 0 for none. The gully wave itself (`RELIEF_RILLS`, `RELIEF_RILL_DEPTH`) is the terrain generation lead's, unchanged.
+
+- **Seen** (CPU hillshades, world seed 77, 5,200 km, a 3 km patch under a low light): with `relief` the plain is radiating ribs; with `landforms` and the dry share the ribs are gone, the craters and an even fine roughness stand.
+- **Measured** (the RMS of the height's tangent second difference, 300 points on each of three dry worlds): 4.5 to 9.0 cm at 1 m and 47 to 109 cm at 8 m, still over the world generation checklist's bars (2 and 20 cm).
+- **Held by** `src/astra/tests/drylands.mjs` (every dry world's share in its range and under a wet world's, none on a small one, a named world's own), and `src/astra/tests/landforms.mjs`'s dry row, now a share and not 1.

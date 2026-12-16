@@ -66,7 +66,7 @@ import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
-import { FRAME_METER, GROUND_AO, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, GROUND_AO, hostedShadeOn, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -247,7 +247,7 @@ export default {
       shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
     };
     if (turning) shadeNow();
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts, hostedShade: Boolean(hosted && plan) && hostedShadeOn({ dev: Boolean(import.meta.env?.DEV), search: typeof location !== 'undefined' ? location.search : '' }) });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = hosted ? null : createWater(view.scene, spec, { tier });

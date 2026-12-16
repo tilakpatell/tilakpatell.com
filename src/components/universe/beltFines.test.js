@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createBelt } from './belt';
 import { BELT_DUST, FAR, FINES, createBeltDust, createFines, fineBodies, fineSize, finesFor, hgPhase, lambertPhase } from './beltFines';
-import { BELT, RIM } from './layout';
+import { HOME_BAND, RIM } from './layout';
 import { SHIP } from './ship';
 
 describe('a belt’s small bodies', () => {
@@ -56,24 +56,24 @@ describe('a belt’s small bodies', () => {
       last = at(d);
     }
     expect(at(90)).toBeLessThan(lambertPhase(0) / 5);
-    expect(createFines({ band: BELT, tier: 'low', tones: ['#898277'] }).material.vertexShader).toContain('exp(-3.332 * pow(tanHalf, 0.631))');
+    expect(createFines({ band: HOME_BAND, tier: 'low', tones: ['#898277'] }).material.vertexShader).toContain('exp(-3.332 * pow(tanHalf, 0.631))');
   });
 
   it('sows them across the band as the rocks are, the same every time', () => {
-    const a = fineBodies({ band: BELT, count: 4000, tones: ['#8b857c', '#6f6a63'] });
-    const b = fineBodies({ band: BELT, count: 4000, tones: ['#8b857c', '#6f6a63'] });
+    const a = fineBodies({ band: HOME_BAND, count: 4000, tones: ['#8b857c', '#6f6a63'] });
+    const b = fineBodies({ band: HOME_BAND, count: 4000, tones: ['#8b857c', '#6f6a63'] });
     expect(a.position).toEqual(b.position);
     expect(a.size).toEqual(b.size);
-    const width = BELT.outer - BELT.inner;
+    const width = HOME_BAND.outer - HOME_BAND.inner;
     let inBand = 0;
     for (let i = 0; i < 4000; i++) {
       const r = Math.hypot(a.position[i * 3], a.position[i * 3 + 2]);
-      expect(r).toBeGreaterThan(BELT.inner - width * 0.13);
-      expect(r).toBeLessThan(BELT.outer + width * 0.13);
-      expect(Math.abs(a.position[i * 3 + 1])).toBeLessThanOrEqual(BELT.height / 2);
+      expect(r).toBeGreaterThan(HOME_BAND.inner - width * 0.13);
+      expect(r).toBeLessThan(HOME_BAND.outer + width * 0.13);
+      expect(Math.abs(a.position[i * 3 + 1])).toBeLessThanOrEqual(HOME_BAND.height / 2);
       expect(a.size[i]).toBeGreaterThanOrEqual(FINES.least * 0.999);
       expect(a.size[i]).toBeLessThanOrEqual(FINES.most * 1.001);
-      if (r > BELT.inner && r < BELT.outer) inBand++;
+      if (r > HOME_BAND.inner && r < HOME_BAND.outer) inBand++;
     }
     expect(inBand / 4000).toBeGreaterThan(0.97);
     // (another band's are sized by its scale, as its rocks are)
@@ -89,7 +89,7 @@ describe('a belt’s small bodies', () => {
   });
 
   it('is one draw of points, its light already times its cover, writing no depth', () => {
-    const points = createFines({ band: BELT, tier: 'low', tones: ['#8b857c'] });
+    const points = createFines({ band: HOME_BAND, tier: 'low', tones: ['#8b857c'] });
     expect(points.isPoints).toBe(true);
     expect(points.geometry.attributes.position.count).toBe(finesFor({ tier: 'low' }));
     const m = points.material;
@@ -114,7 +114,7 @@ describe('a belt’s small bodies', () => {
   });
 
   it('adds the dust as a trace of light over the band, and to the home belt alone', () => {
-    const dust = createBeltDust({ band: BELT });
+    const dust = createBeltDust({ band: HOME_BAND });
     expect(dust.material.blending).toBe(THREE.AdditiveBlending);
     expect(dust.material.depthWrite).toBe(false);
     expect(BELT_DUST.strength).toBeLessThan(0.01);
@@ -133,7 +133,7 @@ describe('a belt’s small bodies', () => {
     expect(FAR.least).toBeGreaterThan(0);
     expect(FAR.least).toBeLessThan(1);
     // (from anywhere in the band, a rock within the band's own width of the ship is its own size)
-    expect(FAR.near * ((BELT.inner + BELT.outer) / 2)).toBeGreaterThan(BELT.outer - BELT.inner);
+    expect(FAR.near * ((HOME_BAND.inner + HOME_BAND.outer) / 2)).toBeGreaterThan(HOME_BAND.outer - HOME_BAND.inner);
     const shaders = (band) => {
       const belt = createBelt({ count: 200, band });
       const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
@@ -141,8 +141,8 @@ describe('a belt’s small bodies', () => {
       material.onBeforeCompile(shader, null);
       return { vertex: shader.vertexShader, key: material.customProgramCacheKey() };
     };
-    expect(shaders(BELT).vertex).toContain('beltAway');
-    expect(shaders(BELT).key).toContain('far-smaller');
+    expect(shaders(HOME_BAND).vertex).toContain('beltAway');
+    expect(shaders(HOME_BAND).key).toContain('far-smaller');
     expect(shaders(RIM).vertex).not.toContain('beltAway');
   });
 });
