@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, PACE, WAIT, beatAt, lengthOf } from './deckCrew';
+import { BODIES, BODY_HEIGHT, OLIVE_GREY, PACE, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
 import { GUNNERY, GUNNERY_CREW } from './gunnery';
 import { CONTROL, CONTROL_CREW } from './control';
@@ -97,5 +97,23 @@ describe('the new rooms’ watches', () => {
   });
   it('names no one in either', () => {
     expect([...GUNNERY_CREW, ...CONTROL_CREW].every((p) => p.name === undefined && p.line === undefined)).toBe(true);
+  });
+});
+
+describe('Admiral Piett on the bridge', () => {
+  const piett = BRIDGE_CREW.find((p) => p.known === 'piett');
+  it('is the one known person of the watch, on the game’s own officer, at 1.73 m, with no line of his own here', () => {
+    expect(BRIDGE_CREW.filter((p) => p.known).length).toBe(1);
+    expect(piett).toMatchObject({ kind: 'officer', height: 1.73 });
+    expect(piett.line).toBeUndefined();
+    expect(scaleFor(piett.height) * BODY_HEIGHT).toBeCloseTo(1.73);
+    expect(scaleFor(undefined)).toBe(1);
+  });
+  it('wears a fleet officer’s olive-grey over the game’s own cloth: tunic, breeches and cap, nothing else', () => {
+    expect(UNIFORM).toEqual(['M_Torso_05', 'M_Leg_03', 'SP_ImperialOfficer_Hat_mat_hat']);
+    const [r, g, b] = [OLIVE_GREY >> 16, (OLIVE_GREY >> 8) & 255, OLIVE_GREY & 255];
+    expect(g).toBeGreaterThan(r);
+    expect(r).toBeGreaterThan(b);
+    expect(g - b).toBeLessThan(40);
   });
 });

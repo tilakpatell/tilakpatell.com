@@ -4,7 +4,10 @@
 // addition beside each room, never part of it: nothing of the room moves
 // for them. By the living cast's rules they have no names and no lines.
 //
-//   posts: [{ id, kind: 'officer' | 'trooper', at: [x, z], y?, yaw?, beat?: [[x, z], …], pace? }]
+//   posts: [{ id, kind: 'officer' | 'trooper', at: [x, z], y?, yaw?, beat?: [[x, z], …], pace?, known?, height? }]
+//     known: 'piett' for the one known person among them (Admiral Piett: the game's own officer in
+//     olive-grey, wearing the game's own rank badge, at his 1.73 m; he has the lines already recorded for him and no new ones);
+//     height: a figure's height in metres where it is not the body's own
 //     a post with no beat stands at ease facing `yaw` (0 the bow, −z); one
 //     with a beat walks it end to end and back, waiting WAIT seconds at each end
 //   beatAt(post, seconds) → { x, z, yaw, speed }   where a post's figure is (pure)
@@ -22,6 +25,15 @@ export const BODIES = Object.freeze({
   officer: '/models/galaxy/bf2017/crew/officer.glb',
   trooper: '/models/galaxy/bf2017/crew/stormtrooper.glb',
 });
+// The game's officer wears white; a fleet officer's tunic, breeches and cap are olive-grey. The
+// colour is laid over the body's own maps on this figure's own copies of its materials: the cloth's
+// weave, seams and shading stay the game's, and its black boots, belt and gloves stay black.
+// (a pale tint: it multiplies the cloth's own mid-grey, and lands on an olive-grey of about a third)
+export const OLIVE_GREY = 0xb9bfad;
+export const UNIFORM = Object.freeze(['M_Torso_05', 'M_Leg_03', 'SP_ImperialOfficer_Hat_mat_hat']);
+export const BODY_HEIGHT = 1.77;
+export const scaleFor = (height) => (height > 0 ? height / BODY_HEIGHT : 1);
+
 export const WAIT = 4; // seconds stood at each end of a beat
 export const PACE = 1.15; // metres a second: a watch-keeper's walk
 // The game's own unarmed clips (lib/three/walrusSets/npc.js): hands empty, never a rifle's hold.
@@ -56,6 +68,20 @@ export function beatAt(post, seconds = 0) {
   return { x: ax + (bx - ax) * k, z: az + (bz - az) * k, yaw, speed: walking ? pace : 0 };
 }
 
+function uniform(model) {
+  const own = new Map();
+  model.traverse((o) => {
+    if (!o.isMesh || !UNIFORM.includes(o.material?.name)) return;
+    if (!own.has(o.material)) {
+      const copy = o.material.clone();
+      copy.color.setHex(OLIVE_GREY);
+      own.set(o.material, copy);
+    }
+    o.material = own.get(o.material);
+  });
+  return own.size;
+}
+
 export async function createCrew(scene, posts, { level = 'high', camera = null } = {}) {
   const packs = packUrls(null);
   const root = new T.Group();
@@ -71,9 +97,11 @@ export async function createCrew(scene, posts, { level = 'high', camera = null }
       return null;
     }
     faceAlongZ(body.model);
+    if (post.known === 'piett') uniform(body.model);
     const holder = new T.Group();
     holder.add(body.model);
     holder.userData.crew = post.id;
+    holder.scale.setScalar(scaleFor(post.height));
     body.model.traverse((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;
     });

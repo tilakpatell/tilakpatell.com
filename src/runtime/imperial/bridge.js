@@ -210,7 +210,8 @@ export const BRIDGE_AIR = Object.freeze({
 // at ease at the glass, one walking the command walk, one in each pit behind
 // its consoles (the seats wait for a seated clip), a trooper each side of the door.
 export const BRIDGE_CREW = Object.freeze([
-  { id: 'watch-glass', kind: 'officer', at: [-0.62, -7.1], yaw: 0.12 },
+  // Admiral Piett at the glass: the game's own officer in a fleet officer's olive-grey, at his own height
+  { id: 'piett', kind: 'officer', known: 'piett', height: 1.73, at: [-0.62, -7.1], yaw: 0.12 },
   { id: 'watch-walk', kind: 'officer', at: [0.52, 5.6], beat: [[0.52, 5.6], [0.52, -2.6]] },
   { id: 'pit-port', kind: 'officer', at: [-4.7, 2.4], y: -1.7, yaw: -Math.PI / 2 },
   { id: 'pit-starboard', kind: 'officer', at: [4.7, -0.4], y: -1.7, yaw: Math.PI / 2 },
