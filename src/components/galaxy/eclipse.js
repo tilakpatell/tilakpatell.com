@@ -8,8 +8,9 @@
 //
 //   traceOf({ solids, parent, sunDir, sunSize, ship, most }) → { star: { at, r }, casters: [{ at, r }] }
 //     (world space; the worlds nearest the ship first, `most` of them)
-//   writeTrace(uniforms, trace, camera, keyDir) → uniforms: TRACED's, in the camera's view, shadows on and
-//     reflections off (the galaxy has no probe of the worlds to lay them on)
+//   writeTrace(uniforms, trace, camera, keyDir, fix) → uniforms: TRACED's, in the camera's view, shadows on and
+//     reflections off (the galaxy has no probe of the worlds to lay them on); `fix` the key's light given back
+//     on a hull that traces its own shadow (traced.js's keyFix of what the scene took off the key at the ship)
 
 import * as THREE from 'three';
 import { sunAngle } from './hullShadow';
@@ -29,7 +30,7 @@ export function traceOf({ solids = [], parent = null, sunDir, sunSize = 1, ship,
 }
 
 const v = new THREE.Vector3();
-export function writeTrace(u, { star, casters }, camera, keyDir) {
+export function writeTrace(u, { star, casters }, camera, keyDir, fix = [1, 1, 1]) {
   const view = camera.matrixWorldInverse;
   v.set(...star.at).applyMatrix4(view);
   u.uSlStar.value.set(v.x, v.y, v.z, star.r);
@@ -45,7 +46,7 @@ export function writeTrace(u, { star, casters }, camera, keyDir) {
     u.uSlWorldAir.value[i].set(1, 1, 1, 0);
   }
   u.uSlKeyDir.value.set(...keyDir).transformDirection(view);
-  u.uSlKeyFix.value.set(1, 1, 1);
+  u.uSlKeyFix.value.set(fix[0], fix[1], fix[2]);
   u.uSlTrace.value.set(1, 0);
   return u;
 }

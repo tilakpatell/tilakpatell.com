@@ -48,8 +48,13 @@ describe('the first sun over the galaxy', () => {
   it('frames the flown hull as it moves and refits on a model swap', () => {
     const { renderer, key, shadows, hero, ship, pane, flare, camera } = rig();
     shadows.frame(camera, hero, []);
-    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: THREE.PCFShadowMap, needsUpdate: true }); // (three's PCF: the galaxy's hulls take no finish, so no star's edge yet)
-    for (const m of [ship.material, pane.material, flare.material]) expect(m.userData.slPcss).toBeUndefined();
+    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: THREE.BasicShadowMap, needsUpdate: true }); // (raw depth: the star's edge)
+    // (what takes the shadow takes the traced part of the finish and the star's edge; nothing of the map's look)
+    for (const m of [ship.material, pane.material]) {
+      expect(m.userData.slPcss).toBe('high');
+      expect(m.customProgramCacheKey()).toContain('|parts:traced|pcss12.20');
+    }
+    expect(flare.material.userData.slPcss).toBeUndefined();
     expect(key.castShadow && ship.castShadow && ship.receiveShadow).toBe(true);
     expect(pane.receiveShadow && !pane.castShadow).toBe(true);
     expect(flare.castShadow || flare.receiveShadow).toBe(false);
