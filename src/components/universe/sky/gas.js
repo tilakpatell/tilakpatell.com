@@ -12,6 +12,8 @@
 // gasFor([x, y, z]) → { key, bodies: [{ centre: [x, y, z] (its middle less the place, in sectors),
 //   r (sectors), colours: [hex × 3], seed, form, fine, dust, glow }] }, nearest first
 // gasSize({ small, level }) → a face of the gas's cube, in pixels
+// WITHIN, withinOf(dist, r) → the share of its glow a body gives from `dist` off its middle: all of it from
+//   outside, WITHIN.least from inside
 
 import { SECTOR } from '../../../lib/space/address';
 import { REGION_SPAN, gasNear } from '../../../lib/space/gas';
@@ -23,6 +25,14 @@ const STEP = Object.freeze([2000, 12000]);
 // far gas is faint (the dust between), and gone before the bodies that count
 // from here stop being looked for (gasNear's ring), so none comes or goes at a blink
 const FAR = Object.freeze([REGION_SPAN * 1.6, REGION_SPAN * 2.8]);
+
+// A body the place is inside lies all round it: marched, its light is a lift over the whole frame and no
+// longer a cloud (the owner, 2026-12-14: "Astras background looks so much better"; an empty square of sky
+// beside Astra's was three times as bright, and magenta). So a body gives its whole glow only from outside
+// itself, and WITHIN.least of it from inside, eased across its edge: gas is seen as clouds with dark sky
+// between, and from inside one the sky is the stars' (proofs/Proofs/SkyGas.lean: within_bounds, within_mono).
+export const WITHIN = Object.freeze({ least: 0.02, from: 0.7, to: 1.3 });
+export const withinOf = (dist, r) => WITHIN.least + (1 - WITHIN.least) * smooth(WITHIN.from * r, WITHIN.to * r, dist);
 
 const SIZE = { ultra: 768, high: 576, mid: 384, low: 192 };
 export const gasSize = ({ small = false, level = null } = {}) => (small ? SIZE.low : (SIZE[level] ?? SIZE.mid));
@@ -42,7 +52,7 @@ export function gasFor(point) {
   const p = at.map((v) => Math.round(v / step) * step + 0);
   const found = [];
   for (const b of gasNear(p, GAS_MOST)) {
-    const glow = b.glow * (1 - smooth(FAR[0], FAR[1], b.dist));
+    const glow = b.glow * (1 - smooth(FAR[0], FAR[1], b.dist)) * withinOf(b.dist, b.r);
     if (glow <= 0) continue;
     found.push({ near: b.dist - b.r, body: { centre: [0, 1, 2].map((i) => (b.at[i] - p[i]) / SECTOR), r: b.r / SECTOR, colours: b.colours, seed: b.seed, form: b.form, fine: b.fine, dust: b.dust, glow } });
   }
