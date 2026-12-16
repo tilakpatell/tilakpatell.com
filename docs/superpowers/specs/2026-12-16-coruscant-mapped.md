@@ -4,11 +4,17 @@ The owner, 2026-12-16: “Also can we land and walk and it has levels research t
 
 ## The planet
 
-- **One city, pole to pole.** 12,240 km across, a 24-hour day, four moons, no seas (its water is piped from the poles). No bare ground is seen anywhere: where the towers stop there are more towers below.
-- **5,127 levels.** Level 5127 is the top, open to the sky: the Federal District, the Senate, the Jedi Temple, 500 Republica. Each level down is older, darker and poorer; below about Level 5000 no daylight reaches. Level 1313 is the underworld the stories go to: streets under a ceiling, lit by signs.
-- **The portals.** Round shafts hundreds of metres across cut straight down through the levels, lit rings marking each, wide enough to fly a freighter down. They are how a ship goes between the surface and the underworld.
-- **The skylanes.** Traffic in ruled lanes at many heights, between the towers and across the canyons, day and night.
-- **Its districts.** The Federal District (the Senate, its plaza and Processional Way to the Temple); the Works, the old industrial quarter, stacks and smoke; the Uscru entertainment district (the Outlander Club); CoCo Town (Dex's Diner); Monument Plaza, where the one bare peak of the old mountains stands through the floor.
+From the universe's own account (the research: branch `claude/research-ships-in-other-games`, `research/coruscant-as-the-universe-describes-it.md`, each fact with its source there):
+
+- **One city, pole to pole**, 12,240 km across (a degree of latitude is 106.8 km), a 24-hour day, four moons (Centax-1, -2, -3 and Hesperidium), a small blue-white sun far off, the climate artificial. No seas: the water is melted at the poles and piped across the city.
+- **Levels counted up from the ground.** Level 1 is the first city, buried and lightless; Level 5127 is the surface, where the plazas and streets are; towers rise over it to about 6,000 m. Wealth rises with height. About 3000 to 5000 is lived in under lamps; 1000 to 3000 is the deep underworld (Level 1313: narrow streets between the great structural towers, signs, broken conduits); the lowest fifty are ruins.
+- **What joins the levels:** the underworld portals (shafts for ventilation and shipping that starships fly down), elevated maglevs above and below the surface, turbolifts in the towers.
+- **Skylanes:** traffic on ruled routes at fixed heights between the towers, heaviest early and late in the day.
+- **How it is divided:** sectors named by coordinates (H-46, "Sah'c Town"), each zoned by purpose (senatorial, financial, industrial).
+- **The core** is the Federal District, in the northern hemisphere: the Senate under a dome over 2 km across, 500 Republica, and the Jedi Temple, 1 km tall in a precinct kept low so it rules the skyline. Round it: the Financial District (30 km²), the Works (flat, burnt out, smoke), Verity, Uscru (the opera above, the clubs below), CoCo Town. Umate, the last peak of the old mountains, shows through the floor of Monument Plaza.
+- **From orbit:** the night side a continuous field of light under thin controlled cloud.
+
+No source gives the distances between the famous places, a map of the planet, or a level's height. Those are decided here, on the planet's real size.
 
 ## What the site has today
 
@@ -21,27 +27,50 @@ Two Coruscants, not yet one:
 
 As of this change the flight is met at night, its towers are buildings with lit windows and weathered levels, traffic runs in lanes, and the Senate and the Temple stand in lamps.
 
-## The map (the flight's metres, the Senate's dome at the origin, north up the −z)
+## The map, at the planet's size
 
-| place | at (x, z) | level | state |
-| --- | --- | --- | --- |
-| The Galactic Senate | 0, 0 | 5127 | stands; lamps at night |
-| The Jedi Temple | 1400, −600 | 5127 | stands; lamps at night |
-| The Processional Way | between them | 5127 | to build: a lit avenue and its statues from the Senate's plaza to the Temple's steps |
-| 500 Republica | −1100, 250 | 5127 | to place: the ground site's model, at the flight's scale |
-| A landing platform | −800, 500 | 5127 | stands |
-| Landing platforms, tiered | on the megablocks' faces | 5100 to 5127 | to build: pads at several heights a ship sets down on, with a way inside |
-| CoCo Town, Dex's Diner | −500, −950 | 5127 | to place |
-| The Uscru district, the Outlander Club | 700, −1000 | 5127 | to place; signs |
-| The Works | −1500, −900 | 5127 down | to place: stacks, smoke, the trenches the row's `works` biome already cuts |
-| Monument Plaza | 2400, 900 | 5127 | to build: the one bare peak through the floor |
-| A portal | 600, 1100 | 5127 to 1313 | to build: a shaft 400 m across, rings of light by the level, flown down |
-| Level 1313 | under the portal | 1313 | to build: a walkable level under a ceiling, signs for light |
+The planet is 6,120 km in radius and the map is laid on it (the owner: “they are still subject to the size ofthe planet which is data we have and thus we can map these worlds”). The Senate's dome is the origin, at the row's spot, 30° N 60° W on Astra's sphere (the Federal District is in the northern hemisphere); x is metres east, z metres south, and each place's latitude and longitude follow from them. The flight's ground reaches about 38 km, so the core is one flown place; what is further is the sphere's.
+
+**The core**
+
+| place | district | at (x, z), m | on the planet | level | state |
+| --- | --- | --- | --- | --- | --- |
+| The Galactic Senate | Federal District | 0, 0 | 30.000° N, 60.000° W | 5127 | stands, at 460 m across; true size is a dome over 2 km with a kilometre of offices round it |
+| The Senate Plaza and the Avenue of the Core Founders | Federal District | 0, −1,600 | 30.015° N, 60.000° W | 5127 | to build: the plaza before the dome, statues down the avenue |
+| Monument Plaza (Umate, the last peak) | Federal District | 0, −5,000 | 30.047° N, 60.000° W | 5127 | to build: a kilometre south of the Temple, the one bare rock through the floor |
+| The Jedi Temple, in its low-rise precinct | Temple Precinct | 0, −6,000 | 30.056° N, 60.000° W | 5127 | stands, at 420 m, 1.5 km from the Senate; true size is 1 km tall over low roofs so it rules the skyline for kilometres |
+| The Processional Way | Temple Precinct | 0, −5,500 | 30.051° N, 60.000° W | 5127 | to build: the avenue to the Temple's steps (the ground site has it) |
+| 500 Republica | Federal District | −3,200, −800 | 30.007° N, 60.035° W | 5127 and 1,000 storeys up | to place: the ground site's model; 53 skydocks |
+| A landing platform | Federal District | −800, 500 | 29.995° N, 60.009° W | 5127 | stands |
+| Sah'c Town (sector H−46) | borders the Federal District | −3,500, 3,500 | 29.967° N, 60.038° W | 5127 | to place: a canyon lined with towers and a maglev |
+| The Financial District (30 km²) | east of the Federal District | 7,500, 0 | 30.000° N, 59.919° W | 5127 | the Cities lane's: banks' towers, the densest and tallest |
+| The Works | beyond the Financial District | 15,000, 2,500 | 29.977° N, 59.838° W | 5127 down | to place the ground site's stacks; the Cities lane's ground: flat, burnt out, smoke |
+| The Verity District | west, on the Black Line maglev | −8,000, −1,500 | 30.014° N, 60.086° W | 5127 | the Cities lane's: noted for its towers |
+| The Uscru District: the opera above, the Outlander Club below | near the Temple | 3,000, −4,500 | 30.042° N, 59.968° W | 5127 and about 4000 | to place: the ground site's club; signs |
+| CoCo Town, Dex's Diner | south-west | −5,000, 6,000 | 29.944° N, 60.054° W | 5127 | to place: the ground site's diner; worn streets, a shuttle route |
+| Westport | south-west of the Temple | −7,000, −3,000 | 30.028° N, 60.076° W | 5127 | to build: a starport's pads |
+| An underworld portal | between the Senate and the Works | 4,500, 3,500 | 29.967° N, 59.951° W | 5127 to 1313 | to build: a shaft 400 m across, rings of light by the level, flown down |
+| Level 1313 | under the portal | 4,500, 3,500 | 29.967° N, 59.951° W | 1313 | to build: streets under a ceiling, lit by signs |
+| The Ambassadorial Sector (25 km²) | 30 km from the Senate | 21,000, −21,000 | 30.197° N, 59.773° W | 5127 | the Cities lane's: villas, its own small port |
+
+**The planet beyond the core**
+
+| place | on the planet | what it is |
+| --- | --- | --- |
+| The polar caps and their melt stations | 86° N and 86° S | the only ice; the pipes run from here |
+| The Western Sea (Legends) | 28° N, 110° W | the one sheet of open water, made, with floating islands |
+| The Factory District | 30° S, 120° E | the antipode of the Federal District: ruined works, nothing over 50 storeys |
+| The Southern Underground | 82° S | old tunnels down to the bedrock |
+| Sectors by coordinates | a grid of 10° of longitude by 10° of latitude, lettered west to east and numbered north to south | the Federal District's is its own; H-46 is Sah'c Town's by name alone |
+
+**Sizes.** The site's rule is one true scale. The Senate stands at 460 m where its dome is over 2 km, and the Temple at 420 m, 1.5 km from the Senate, where it is 1 km tall and kilometres off. Bringing both to size, and the Temple to its place north of the Senate with Monument Plaza and the Processional Way between, changes the owner's row (`planetTables.js`: the two places and their landmarks' metres) and is the next change after this one, on his GPU's picture of it.
+
+**A level's height.** 5,127 levels cannot each be a storey (that is 15 to 20 km of city). Here a level is a deck of the megastructure: the surface, Level 5127, is the flight's floor; a hundred levels is about 300 m in the upper city, so the towers' crowns stand near Level 5330 and Level 1313 is drawn as one deck at the foot of its portal, not 11 km down.
 
 ## The order
 
-1. **The city reads as one city at night** (this change): buildings, lit windows, lanes, moons, landmarks lit.
-2. **Find and reach the places.** The Senate and the Temple marked on the flight's map and from the air (beacons); the collision of a building made its drawn size; pads at several heights to set down on.
+1. **The city reads as one city at night** (this change): buildings, lit windows, lanes, moons, landmarks lit. The city itself, from 2 km to the horizon and from orbit, is the Cities lane's generator (`docs/superpowers/specs/2026-12-16-cities-on-astra-design.md`, #3003), with this change as the side it is compared against.
+2. **The places at their size and in their places** (the table above), and found: the Senate and the Temple marked on the flight's map and from the air (beacons); the collision of a building made its drawn size; pads at several heights to set down on.
 3. **Ships, not only lights.** The site's own speeders and freighters (the owner's models) along the nearest lanes, the lights beyond.
 4. **No bare ground.** Lower roofs and lit streets between the towers; the far city's lights on the dome past the ground's reach.
 5. **The portal and Level 1313.**
