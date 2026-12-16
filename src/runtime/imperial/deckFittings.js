@@ -21,7 +21,8 @@ import { loadGLTF } from '../../lib/three/gltfCache';
 
 const DIR = '/models/gen3d/deck-imperial-';
 export const FITTINGS = Object.freeze({
-  seat: Object.freeze({ file: 'operator-seat', size: Object.freeze(['y', 1.2]), turn: 0 }),
+  // (by its width: a seat is as wide as a person's, 0.56 m, and its back comes to about a metre)
+  seat: Object.freeze({ file: 'operator-seat', size: Object.freeze(['x', 0.56]), turn: 0 }),
   yoke: Object.freeze({ file: 'laying-yoke', size: Object.freeze(['y', 1.08]), turn: 0 }),
   handset: Object.freeze({ file: 'console-handset', size: Object.freeze(['x', 0.22]), turn: 0 }),
   // (its gauge slot is amber paint in the model's colour map, on its +z side: lit from that paint)
