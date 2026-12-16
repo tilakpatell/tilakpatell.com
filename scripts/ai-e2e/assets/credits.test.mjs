@@ -38,6 +38,9 @@ describe('reading a credit', () => {
     expect(covers(credit, 'public/models/c137/rm/lod/hq/fart.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/fart.lod1.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/fart.far.glb')).toBe(true);
+    // (a baked finest cut, and one of its hq: scripts/ship-maps-bake.mjs)
+    expect(covers(credit, 'public/models/c137/rm/fart.pbr.glb')).toBe(true);
+    expect(covers(credit, 'public/models/c137/rm/fart.hq.pbr.glb')).toBe(true);
     expect(covers(credit, 'public/models/c137/rm/farter.glb')).toBe(false);
     expect(covers({ key: 'tex/armour', name: 'armour' }, 'public/games/tex/armour/arm.webp')).toBe(true);
     expect(covers({ key: 'x', file: 'public/models/sketchfab/x.glb' }, 'public/models/sketchfab/x.glb')).toBe(true);
