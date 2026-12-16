@@ -18,7 +18,7 @@ import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
 import {curveOf,crestOf,rockShare,groundFieldsGLSL} from './groundfields.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
-import {createStreams} from './streams.js'
+import {createStreams,streamsGLSL,LEVELS as STREAM_LEVELS} from './streams.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -250,7 +250,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     // cut before relief, which fades on their floors by the bank. They need
     // the network: their coarsest rivers end on its floors, where they would
     // otherwise be followed to the sea.
-    const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m)
+    const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m,undefined,footprint)
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
@@ -275,6 +275,44 @@ function streamsOf(seed,radiusKm){
     streamSets.set(key,set)
   }
   return set
+}
+// The streams round the eye as the shader reads them (streams.js's window):
+// one table of W x 2W a level, levels stacked, for the world in view. A level
+// is rebuilt when the eye has drifted an eighth of its window from the
+// window's centre, into a scratch table a few milliseconds a frame, and
+// copied in only when whole, so the shader never reads half a window. Until
+// a level's first window is whole its W is 0 and the shader cuts none of it.
+export const STREAM_W=128
+const STREAM_SLICE=3
+let streamView=null
+export function streamWindow(T,o,eye){
+  if(!elevated('streams')||!elevated('drainage')||!o||o.k!==1||o.map)return null
+  const key=groundKey(o.seed,o.r)+'/drainage',W=STREAM_W,L=STREAM_LEVELS.length
+  if(streamView?.key!==key){
+    streamView?.tex.dispose()
+    const data=new Float32Array(W*2*W*L*4)
+    const tex=new T.DataTexture(data,W,2*W*L,T.RGBAFormat,T.FloatType)
+    tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true
+    streamView={key,data,scratch:new Float32Array(data.length),tex,frames:new Array(L).fill(null),job:null,
+      cell:[...Array(L)].map(()=>new T.Vector4()),c:[...Array(L)].map(()=>new T.Vector3()),e1:[...Array(L)].map(()=>new T.Vector3()),e2:[...Array(L)].map(()=>new T.Vector3())}
+  }
+  const v=streamView,set=streamsOf(o.seed,o.r),l=Math.hypot(eye.x,eye.y,eye.z),dir=[eye.x/l,eye.y/l,eye.z/l]
+  if(!v.job)for(let k=0;k<L;k++){
+    const f=v.frames[k],c=set.cellAt(k,dir)
+    if(f&&f.f===c.f&&Math.abs(c.i-(f.i+W/2))<W/8&&Math.abs(c.j-(f.j+W/2))<W/8)continue
+    v.job={k,gen:set.windowLevel(k,dir,W,v.scratch)};break
+  }
+  const start=performance.now()
+  while(v.job&&performance.now()-start<STREAM_SLICE){
+    const r=v.job.gen.next()
+    if(!r.done)continue
+    const k=v.job.k,rows=W*2*W*4
+    v.data.set(v.scratch.subarray(k*rows,(k+1)*rows),k*rows)
+    v.frames[k]=r.value;v.tex.needsUpdate=true;v.job=null
+    const f=r.value
+    v.cell[k].set(f.f,f.i,f.j,W);v.c[k].set(...f.centre);v.e1[k].set(...f.e1);v.e2[k].set(...f.e2)
+  }
+  return {uStreams:v.tex,uStreamCell:v.cell,uStreamC:v.c,uStreamE1:v.e1,uStreamE2:v.e2}
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
@@ -661,7 +699,11 @@ vec3 trWeights(vec3 n) {
 }
 ${erosionGLSL}
 ${rangeGLSL}
-${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('landforms')&&elevated('relief')?groundFieldsGLSL:``}${elevated('drainage')?drainageGLSL:``}${marshGLSL}
+${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('landforms')&&elevated('relief')?groundFieldsGLSL:``}${elevated('drainage')?drainageGLSL:``}${elevated('streams')&&elevated('drainage')?streamsGLSL+`
+// Metres one height sample stands for, for streams: the march, the shading
+// and each ridge tap set it before they ask trHeight (streams.js's foot).
+float trStreamFoot=0.;
+`:``}${marshGLSL}
 vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y
@@ -801,6 +843,14 @@ ${elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
     // Drainage (drainage.js): the valleys of the world's river network.
     float metres=uRadius*1000.;
     vec4 cut=trDrainage(n,h*H*metres,metres,trTide()*metres,smoothstep(.105,.47,h));
+    h-=cut.x/(H*metres);
+    if(cut.y<trBank){trBank=cut.y;trChannel=cut.zw;}
+  }
+`:``}${elevated('streams')&&elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
+    // Streams (streams.js): the levels of drainage below the network,
+    // each skipped where its spacing is under two of trStreamFoot.
+    float metres=uRadius*1000.;
+    vec4 cut=trStreams(n,h*H*metres,metres,trStreamFoot);
     h-=cut.x/(H*metres);
     if(cut.y<trBank){trBank=cut.y;trChannel=cut.zw;}
   }
@@ -1101,7 +1151,11 @@ ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.);
     float local=tangentMix*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,t));
     float d=uClearance+dh-t*dot(rd,trLocalSlope);
     if(local<1.){
-      float offset=trHeight(point/pr,H)*reliefScale;
+${elevated('streams')&&elevated('drainage')?`      // Streams only lower the ground (their fill stays under a few metres),
+      // so far above it the plain height bounds it and streams are skipped;
+      // near it they are cut at this step's footprint.
+      trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uReliefPixel;
+`:``}      float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
       d=mix(start+dh-offset,d,local);
 ${elevated('relief')?`      reliefFar=trReliefCharacter(uKind,(offset-(uKind==1.?trTide():0.))/H,uKind==1.?smoothstep(.105,.47,offset/H):smoothstep(.092,.34,offset/H),contour(point/pr*9.+reliefSeed));
@@ -1636,11 +1690,14 @@ ${elevated('cover')?coverGLSL:''}vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,fl
   vec4 reach=vec4(0.);
 ${elevated('drainage')?`  vec2 channel=vec2(0.);
 `:``}#ifdef ASTRA_ORBIT
-  h=trHeight(n,H);bank=trBank;carved=trCarving;reach=trReach;
+${elevated('streams')&&elevated('drainage')?`  trStreamFoot=pixel*uRadius*1000.;
+`:``}  h=trHeight(n,H);bank=trBank;carved=trCarving;reach=trReach;
 #else
   bool shadowTest=dist<.09&&mu>-.055&&mu<.83&&uQuality>.36;
   for(int j=-1;j<uRidgeTaps;j++){
-    float y=trHeight(j<0?n:normalize(n+sunDir*span),H);
+${elevated('streams')&&elevated('drainage')?`    // The pixel's own footprint, then each ridge tap's spacing.
+    trStreamFoot=(j<0?pixel:span)*uRadius*1000.;
+`:``}    float y=trHeight(j<0?n:normalize(n+sunDir*span),H);
     if(j<0){
       h=y;bank=trBank;carved=trCarving;reach=trReach;
 ${elevated('drainage')?`      channel=trChannel;

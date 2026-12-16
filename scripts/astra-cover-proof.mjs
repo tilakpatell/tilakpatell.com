@@ -10,7 +10,7 @@
 //   node scripts/astra-cover-proof.mjs <subject> [SIZE=3840x2160] [ONLY=forest-foot,forest-60m] [FRAMES=40]
 //   subjects: plants (trees at their kind's height, the sward, light in shade),
 //             cover (the near ground's scanned layers), relief (the ground's detail),
-//             drainage (relief and rivers), dunes (sand seas on a dry world, over relief),
+//             drainage (relief and rivers), streams (drainage and the streams below it), dunes (sand seas on a dry world, over relief),
 //             world-cover (a world's own layers and rules), flight-ice and flight-temperate (a planet from orbit
 //             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
 //             proposed as every level's default)
@@ -159,6 +159,17 @@ export const SUBJECTS = {
       'jungle-from-2km': { site: JUNGLE, km: 2, look: -0.28, shimmer: true },
       'grassland-from-2km': { site: GRASS, km: 2, look: -0.28, shimmer: true },
       'jungle-on-foot': foot(JUNGLE),
+    },
+  },
+  // streams (the drainage below the network, streams.js) over the network alone: a forest's valleys
+  // from 2 km and 100 m, where the coordinator asked frame time old against new, and at 8 m
+  streams: {
+    at: PELARA, old: ['drainage'], new: ['drainage', 'streams'], low: 'forest-from-2km',
+    shots: {
+      'forest-from-2km': { site: FOREST, km: 2, look: -0.28, shimmer: true },
+      'forest-from-100m': { site: FOREST, km: 0.1, look: -0.2 },
+      'forest-from-8m': { site: FOREST, km: 0.008, look: -0.12 },
+      'alpine-from-2km': { site: ALPINE, km: 2, look: -0.28 },
     },
   },
   // a planet as it is flown, height by height: what the site drew before the ground's own switches went on
