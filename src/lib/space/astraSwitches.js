@@ -14,10 +14,10 @@
 // each to it; the hosted flight checks what Astra answers before it draws).
 // A page or a test that has already set the list keeps its own.
 //
-// The list is one for every level (components/expanse/flight/hosted/levels.js
-// says why: a switch is part of the picture, and one that moves the ground
-// must be the same for every visitor) and for the terrain worker, which
-// loads Astra's height in its own global and must stand on the same ground.
+// The list is one for every level (the hosted flight's level table says why:
+// a switch is part of the picture, and one that moves the ground must be the
+// same for every visitor) and for the terrain worker, which loads Astra's
+// height in its own global and must stand on the same ground.
 //
 //   ASTRA_SWITCHES → the names, each one of src/astra/elevate.js's ELEVATIONS
 

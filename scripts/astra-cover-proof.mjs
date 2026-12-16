@@ -120,6 +120,8 @@ export const SUBJECTS = {
       'ice-from-8m': { site: [20, 30], km: 0.008, look: -0.25 },
       'ice-on-foot': foot([20, 30]),
       'ice-close-ground': { site: [20, 30], km: 0.0017, look: -0.9 },
+      'ice-from-orbit': { site: [20, 30], orbit: 1.6 },
+      'second-place-from-8m': { site: [150, -30], km: 0.008, look: -0.25 },
     },
   },
   relief: {
