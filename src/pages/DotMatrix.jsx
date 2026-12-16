@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import DotMatrixWorld from '../components/dotmatrix/DotMatrixWorld';
 import { cartInfo, useFound } from '../components/dotmatrix/found';
 import { CARTRIDGES, H, MAP, START, VILLAGERS, W, legend } from '../components/dotmatrix/rules';
@@ -8,6 +8,10 @@ import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import { projectById } from '../data/projects';
 import { useDocumentTitle } from '../lib/hooks';
 import { wayOut } from '../components/worlds/worlds';
+
+// the gaming world, behind ?gaming=1 until its zones are whole
+// (docs/superpowers/specs/2026-12-15-dot-matrix-gaming-world-design.md)
+const GamingWorld = lazy(() => import('../components/dotmatrix/gaming/GamingWorld'));
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -140,6 +144,21 @@ const KEYS = [
 ];
 
 export default function DotMatrix() {
+  const [params] = useSearchParams();
+  if (params.get('gaming') === '1') return <Gaming />;
+  return <Island />;
+}
+
+function Gaming() {
+  useDocumentTitle('Dot Matrix');
+  return (
+    <Suspense fallback={<div className="h-[100svh] bg-black" />}>
+      <GamingWorld />
+    </Suspense>
+  );
+}
+
+function Island() {
   const way = wayOut(useLocation().pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle('Dot Matrix');
   const found = useFound();
