@@ -2,7 +2,7 @@
 // The shader's mcMacro against the CPU's macro.js at random ground-anchored points, scan heights, moistures
 // and footprints, across the tile coordinate's whole wrap. Fails (exit 1) over 0.01 in the tone, dryness,
 // cavity or bare share (its sky share is the cavity's, scaled).
-const S = new URL('../surface/', import.meta.url).href;
+const S = new URL('./', import.meta.url).href;
 const { macroGLSL, macroAt } = await import(S + 'macro.js');
 const { groundNoiseGLSL } = await import(S + 'groundnoise.js');
 const { chromium } = await import('playwright-core');
