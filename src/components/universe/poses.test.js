@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { HOME_AT, BELT, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
 import { ceilingAt } from './ship';
-import { ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
+import { BELT_AU, ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
+import { MAIN_BELT, densityField } from './mainBelt';
+import { auOf } from '../../lib/space/milkyway';
 import { RIM } from './layout';
 import { UNIVERSE, fullSector } from '../expanse/shared/gen';
 import { HOME_RADIUS } from './layout';
@@ -52,12 +54,16 @@ describe('the fixed poses', () => {
     expect(norm(sub(p.at, [100, 0, 0]))[2]).toBeCloseTo(1, 3);
   });
 
-  it('the belt pose is inside the belt, level with it', () => {
-    const { at } = poseFor('belt');
-    const r = Math.hypot(at[0], at[2]);
-    expect(r).toBeGreaterThan(BELT.inner);
-    expect(r).toBeLessThan(BELT.outer);
-    expect(Math.abs(at[1])).toBeLessThan(BELT.height);
+  it('puts the belt poses in the main belt round the Sun, where its rocks are thickest, not round Earth', () => {
+    const density = densityField({ sunAt: SUN.at });
+    for (const name of ['belt', 'belt-sun']) {
+      const { at } = poseFor(name);
+      const au = auOf(Math.hypot(at[0] - SUN.at[0], at[1] - SUN.at[1], at[2] - SUN.at[2]));
+      expect(au, name).toBeGreaterThan(MAIN_BELT.inner);
+      expect(au, name).toBeLessThan(MAIN_BELT.outer);
+      expect(density.at(...at), name).toBeGreaterThan(0.6);
+    }
+    expect(BELT_AU).toBe(2.4);
   });
 
   it('keeps the maw pose out of its pull, with the Maw in view', () => {
@@ -72,10 +78,11 @@ describe('the fixed poses', () => {
   it('puts the sun behind the ship at belt-sun too, out in the belt and low over it', () => {
     const p = poseFor('belt-sun');
     expect(dot(norm(sub(p.at, p.eye)), norm(sub(SUN.at, p.eye)))).toBeGreaterThan(0.97);
+    // (out in the main belt, 2.4 AU, and low over its middle: within a hundredth of the way out of its plane)
     const out = Math.hypot(p.at[0] - SUN.at[0], p.at[2] - SUN.at[2]);
-    expect(out).toBeGreaterThan(BELT.inner);
-    expect(out).toBeLessThan(BELT.outer);
-    expect(Math.abs(p.at[1])).toBeLessThan(BELT.height * 2);
+    expect(auOf(out)).toBeGreaterThan(MAIN_BELT.inner);
+    expect(auOf(out)).toBeLessThan(MAIN_BELT.outer);
+    expect(Math.abs(p.at[1] - SUN.at[1])).toBeLessThan(out * 0.05);
   });
   it('puts the sun behind the ship at falcon-sun, the eye a few lengths off', () => {
     const p = poseFor('falcon-sun');

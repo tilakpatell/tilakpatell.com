@@ -1,3 +1,4 @@
+import { GROUND_AO } from './lightRules';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import flight, { AXES, KEYS, inputOf, modelSources, placeLandmark, settle, spawnOf, tierAt, tinted } from './module';
@@ -305,8 +306,9 @@ describe('the flight module', () => {
     rt.gfx.compile = vi.fn(() => Promise.resolve());
     const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });
     expect(chains.length).toBe(1);
-    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'output']);
-    expect(chains[0][1].develop).toEqual({ level: 'mid' });
+    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'ao', 'output']);
+    expect(chains[0][1]).toMatchObject({ radius: GROUND_AO.radius, intensity: GROUND_AO.intensity });
+    expect(chains[0][2].develop).toEqual({ level: 'mid' });
     // (the dome and the air write light: worked back from this frame's exposure)
     const { scene } = chains[0][0];
     const sky = scene.children.find((o) => o.material?.uniforms?.uShown);
@@ -364,6 +366,9 @@ describe('the flight module', () => {
     expect(modelSources(m, { strong: true })).toEqual(['/models/a.ultra.glb', '/models/a.lod1.glb']);
     expect(modelSources(m, { strong: false })).toEqual(['/models/a.lod1.glb']);
     expect(modelSources({ url: '/models/b.glb' }, { strong: true })).toEqual(['/models/b.glb']);
+    // (and on Low a part's lightest cut first where it names one, `lo`)
+    expect(modelSources({ url: '/models/c.glb', lo: 'models/c.lo.glb', hq: 'models/c.hq.glb' }, { strong: false, low: true })).toEqual(['/models/c.lo.glb', '/models/c.glb']);
+    expect(modelSources({ url: '/models/c.glb', lo: 'models/c.lo.glb' }, { strong: false })).toEqual(['/models/c.glb']);
     // (a part's ultra cut, at the ultra level alone and before everything else; High never asks for it)
     const u = { url: '/models/c.glb', ultra: 'models/c.ultra.glb' };
     expect(modelSources(u, { strong: true, ultra: true })).toEqual(['/models/c.ultra.glb', '/models/c.glb']);
@@ -394,6 +399,16 @@ describe('the flight module', () => {
       expect(d).toBeLessThanOrEqual(0.7 * 260 + 1e-9);
     }
     expect(settle(poi, parts, seeded(4))).toEqual(a);
+  });
+
+  it('stands a part at each of its own spots, as written, and takes nothing from the seed for it', () => {
+    const poi = { at: [900, 600], r: 260 };
+    const seeded20 = { url: 'b', count: 20 };
+    const placed = { url: 'c', spots: [[10, -20, 1.5], [-40, 5]] };
+    const a = settle(poi, [placed, seeded20], seeded(4));
+    expect(a.slice(0, 2)).toEqual([{ part: placed, x: 910, z: 580, yaw: 1.5 }, { part: placed, x: 860, z: 605, yaw: 0 }]);
+    // (the seeded part's places are what they were with no placed part before it)
+    expect(a.slice(2)).toEqual(settle(poi, [seeded20], seeded(4)));
   });
 
   it('scales a landmark by its longest side, asked to', () => {

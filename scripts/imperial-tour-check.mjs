@@ -106,6 +106,8 @@ const facts = () =>
       if (o.name === 'force-props') return;
       // (the crew are people, not the room's metal: counted apart)
       if (o.name === 'deck-crew') { out.crew = o.children.length; return; }
+      // (one of the two people, stood where he was left: his own figure, not the room's)
+      if (o.name === 'deck-person') return;
       // (flight control stands beside the owner's hangar, whose own lights are his: a room says so with `borrows`)
       if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : scene.userData.borrows ? 0 : out.loose++;
       if (o.isMesh && !o.userData.outside && !o.userData.borrowed) {

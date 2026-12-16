@@ -5,6 +5,7 @@ import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import { STATIONS } from '../../lib/capital/stations';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
+import { NAMES } from './people';
 import './tour.css';
 
 const load = () => import('./tour');
@@ -20,14 +21,17 @@ const names = {
   control: 'Flight control',
 };
 // the stations' views are reached from their stations, not from the rooms' row
-const all = { ...names, ...STATION_NAMES };
+const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
+// what the one prompt says: a station's verb, a ride to a deck from the lift's panel, a fighter boarded, a door
+const DECK_NAMES = { command: 'command deck', battery: 'battery deck', flight: 'flight deck' };
+const verbOf = (door) => STATION_VERBS[door] ?? (door.startsWith('ride:') ? 'Ride to the ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
 const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
-export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false, onFighterHit }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -39,8 +43,12 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
+  // the rooms walked on a person's own feet, where the two people are switched between
+  const afoot = walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift';
+  const vader = ui.who !== 'piett';
+  const other = NAMES[vader ? 'piett' : 'vader'];
   const outside = ui.room === 'exterior';
   const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
@@ -65,10 +73,12 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           {!ui.busy && !ui.error && (
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
-              {walked && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {afoot && !ui.helm && !touch && ` · V walk as ${other}`}
             </p>
           )}
-          {walked && !ui.busy && (
+          {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
+          {walked && vader && !ui.busy && (
             <p className="imperial-force hud-chip" ref={meter}>
               <span>Force</span>
               <span className="imperial-force-bar" aria-hidden="true"><i /></span>
@@ -100,7 +110,12 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
               <TouchButton size={64} aria-label="Boost" onPress={() => view.current?.press('ShiftLeft', true)} onRelease={() => view.current?.press('ShiftLeft', false)}>Boost</TouchButton>
             </div>
           )}
-          {walked && !ui.helm && touch && (
+          {afoot && !ui.helm && touch && (
+            <div className="imperial-powers">
+              <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
+            </div>
+          )}
+          {walked && vader && !ui.helm && touch && (
             <div className="imperial-powers">
               {[['push', 'Push'], ['pull', 'Pull'], ['grip', 'Grip'], ['slam', 'Slam'], ['sense', 'Sense']].map(([name, label]) => (
                 <TouchButton key={name} size={52} aria-label={label} onPress={() => view.current?.power(name)}>{label}</TouchButton>
@@ -126,7 +141,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </div>
           )}
           {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
-          {ui.door && !ui.busy && <Prompt touch={touch} verb={STATION_VERBS[ui.door] ?? (ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[ui.door].toLowerCase())} onClick={() => view.current?.enter()} />}
+          {ui.door && !ui.busy && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
         </>}
       >
         {ui.room === 'deck' && !ui.busy && (

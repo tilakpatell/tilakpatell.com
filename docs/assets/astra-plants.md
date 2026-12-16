@@ -24,6 +24,12 @@ With the `plants` switch, `src/astra/sourced.js` loads every species `SOURCED` n
 
 Six living forms from a 5.5 m sapling to a 22.2 m forest tree and a 15.4 m open-grown one 20.7 m across, a 5.7 m snag and a stump; 42 MB in all (maps 8.1 MB, bark 512 x 4,096, leaves 2,048). The true mature range is 20 to 30 m (`src/astra/woodland.js`'s `TRUE_HEIGHT`).
 
+## Black spruce
+
+Astra's form 0, the same species. Six living forms from a 4.1 m juvenile to a 14.9 m old boreal tree and a 9.6 m open-grown one, a 9.2 m dead tree and a saw-cut stump; 44 MB in all (maps 14 MB at 4,096 and 2,048 px, from sources up to 8,192). The true mature range is 9 to 20 m. The cut face has no colour map in the source: its colour is its factor (`colour` in `index.json`) under its normal map.
+
+## Credits
+
 | what | files | source | author | licence |
 | --- | --- | --- | --- | --- |
 | Northern red oak (*Quercus rubra*), sapling in a closed stand, summer | `public/astra/plants/red-oak/forest-1.*.glb` | [Realistic HD Northern red oak (76/138)](https://sketchfab.com/3d-models/4a22e3c26c0f4834b09683754878b5d9) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -34,5 +40,15 @@ Six living forms from a 5.5 m sapling to a 22.2 m forest tree and a 15.4 m open-
 | Northern red oak (*Quercus rubra*), mature open-grown tree, summer | `public/astra/plants/red-oak/open-5.*.glb` | [Realistic HD Northern red oak (20/138)](https://sketchfab.com/3d-models/28957f61f8cb4a93997fc11e52146d98) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Northern red oak (*Quercus rubra*), standing dead trunk | `public/astra/plants/red-oak/snag.*.glb` | [Realistic HD Northern red oak (133/138)](https://sketchfab.com/3d-models/50e11bc3b82d4662afe550ff7ac5bea8) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Northern red oak (*Quercus rubra*), stump and roots | `public/astra/plants/red-oak/stump.*.glb` | [Realistic HD Northern red oak (137/138)](https://sketchfab.com/3d-models/b71023d11f3844fe8b80bd2776dac052) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), juvenile tree in a closed stand | `public/astra/plants/black-spruce/forest-1.*.glb` | [Realistic HD Black spruce (17/38)](https://sketchfab.com/3d-models/61f8684460e84642828926daa0669e7f) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), adult tree in a closed stand | `public/astra/plants/black-spruce/forest-2.*.glb` | [Realistic HD Black spruce (18/38)](https://sketchfab.com/3d-models/97d859df746444629e0a404de2948981) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), mature tree in a closed stand | `public/astra/plants/black-spruce/forest-3.*.glb` | [Realistic HD Black spruce (19/38)](https://sketchfab.com/3d-models/3232c3022f2947b7999de0941ede5653) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), old tree in a closed stand | `public/astra/plants/black-spruce/forest-4.*.glb` | [Realistic HD Black spruce (20/38)](https://sketchfab.com/3d-models/6d5a1c8af0c14b329e9ed22b8f3bcbb1) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), old boreal tree | `public/astra/plants/black-spruce/forest-5.*.glb` | [Realistic HD Black spruce (15/38)](https://sketchfab.com/3d-models/427c20903d2244a08579a5c35d2fc96b) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), old open-grown tree | `public/astra/plants/black-spruce/open-5.*.glb` | [Realistic HD Black spruce (5/38)](https://sketchfab.com/3d-models/8ebbff34d0be40498308eeca5b6ddb2f) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), standing dead mature tree | `public/astra/plants/black-spruce/snag.*.glb` | [Realistic HD Black spruce (34/38)](https://sketchfab.com/3d-models/005a861735254a8fb416c7deb58a3198) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Black spruce (*Picea mariana*), broken trunk base | `public/astra/plants/black-spruce/stump.*.glb` | [Realistic HD Black spruce (37/38)](https://sketchfab.com/3d-models/8422cbfa49cd4e258ab93f072cd1b9d5) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-The red oak is drawn wherever a stand plants Astra's `Red oak` form, since 2026-12-16. Each is used under its Creative Commons Attribution licence: the author is named here, and on the site's credits page from the change that first draws one (`node scripts/astra-plants.mjs credits --site`), and the changes made are those above (levels of detail, maps re-encoded, axes turned).
+## Their use
+
+The red oak is drawn wherever a stand plants Astra's `Red oak` form, and the black spruce its `Black spruce` form, since 2026-12-16. Each is used under its Creative Commons Attribution licence: the author is named here, and on the site's credits page from the change that first draws one (`node scripts/astra-plants.mjs credits --site`), and the changes made are those above (levels of detail, maps re-encoded, axes turned).

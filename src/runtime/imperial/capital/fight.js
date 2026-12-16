@@ -2,7 +2,9 @@
 // room is drawn, with the ship's own batteries firing on the command station's target a few a
 // frame (./gunnery.js). What happened is kept for whichever view draws it. Pure.
 //
-//   createFight(watch) → fight
+//   createFight(watch, { onFighterHit }) → fight   onFighterHit({ damage, from, kind, by }): lent by the
+//     page that mounts the fight (src/runtime does not import a map's struck state), told each time an
+//     enemy bolt meets the flown fighter (from: where the bolt was fired, metres in space)
 //   fight.battle → ./battle.js's state
 //   fight.arm(side, opts)   the enemy's line laid out, once (./foeLine.js; the fighters circle the ship)
 //   fight.manned: the battery the gunner has taken (the ship's own fire leaves it alone), or null
@@ -26,7 +28,7 @@ import { turnToShip } from './space';
 
 export const KEEP = 64;
 
-export function createFight(watch) {
+export function createFight(watch, { onFighterHit = null } = {}) {
   const battle = createBattle();
   let cursor = 0;
   let foeCursor = 0;
@@ -57,7 +59,10 @@ export function createFight(watch) {
       if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing });
       foeCursor = enemyFire(watch, fight, foeCursor);
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
-      for (const e of strikes(watch, fight)) events.push(e);
+      for (const e of strikes(watch, fight, Math.min(Math.max(0, dt), 0.1))) {
+        events.push(e);
+        if (e.type === 'fighter-hit') onFighterHit?.({ damage: e.damage, from: e.from, kind: e.kind, by: e.by });
+      }
       if (events.length > KEEP) events = events.slice(-KEEP);
     },
     drain() {
