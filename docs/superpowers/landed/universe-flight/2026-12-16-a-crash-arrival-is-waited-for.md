@@ -1,0 +1,8 @@
+# A crash arrival is waited for, and one that cannot be made is said
+
+2026-12-16 on `claude/crash-arrival-waits`, the planet flight’s third piece. The fault: a dive at the boost onto a generated rocky planet logged “The arrival was skipped: the arrival took over 4000 ms, at ground” and began flying, where it should crash.
+
+- **The arrival had a time, and the dive did not.** A world made behind the map’s dive readied its arrival inside one fixed time (4 s, then 30 s for a hosted world), though the dive now holds for as long as the world is coming (#2835). A slow machine ran out of it with the ground still arriving, and the crash was dropped for a flying start.
+- **Now only a stall gives it up.** For a hosted world and a Star Destroyer’s, `arrive/prepare.js` takes a `stall` in place of the time: the steps are given up after 30 s (`run.js`’s `STALL`) in which no step ended and the ground step sent no word that it is still coming. The ground step sends one each time what the ground holds changes (its leaves, its holes, what is under the ship). A world readied under the page’s own cover keeps its 4 s.
+- **A crash that cannot be made is said.** When the arrival asked for was a crash and it was given up all the same, the visitor is told on the first live frame (“The crash could not be made ready here. You come in flying.”), once, where it used to be the console’s alone.
+- Tested: `prepare.test.js` (five minutes of a slow ground kept by its words; a step that stops is given up and named), `module.test.js` (the line said once). Not seen in a browser: a hot dive in a software renderer takes minutes, and the check for it is `node scripts/descent-check.mjs`’s third step on a graphics chip.

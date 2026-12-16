@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFrame, distText } from './frame.js';
-import { createFlightHud } from './flightHud.js';
+import { PIP_RATE, createFlightHud } from './flightHud.js';
 
 // (a stand-in element: its last writes in `at`, their count in `n`; all writes in `total`)
 let total = 0;
@@ -25,7 +25,7 @@ const setUp = () => {
   const f = Object.assign(createFrame(), { on: true, rect: { x: 0, y: 0, w: 1440, h: 900 } });
   Object.assign(f.reticle, { on: true, x: 720.04, y: 449.96, hot: true, hit: false, kill: true });
   Object.assign(f.lock, { on: true, x: 700, y: 400, z: 50, r: 93.6, hot: false, name: 'TIE', dist: 12.34, text: null, tough: true, hp: 2 / 3 });
-  Object.assign(f.lead, { on: true, x: 710.06, y: 440, hot: true });
+  Object.assign(f.lead, { on: true, x: 710.06, y: 440, hot: true, q: 1 });
   const again = () => (hud.place(root, f), hud.writes);
   again();
   return { $, root, threats, mates, f, again };
@@ -35,12 +35,35 @@ describe('the flight HUD’s writer', () => {
   it('writes the gun line and the lock as placeHud did', () => {
     const { $, f, again } = setUp();
     expect($.reticle.at).toEqual({ 'data-on': true, transform: 'translate3d(720.0px, 450.0px, 0)', 'data-hot': true, 'data-hit': false, 'data-kill': true, 'data-crit': false });
-    expect($.lock.at).toEqual({ 'data-on': true, transform: 'translate3d(700.0px, 400.0px, 0)', 'data-off': false, '--r': '94px', 'data-hot': false, 'data-friend': false, 'data-neutral': false, 'data-acquiring': false, 'data-missile': false, 'data-tough': true, '--hp': '0.667' }); // (a foe: neither side's mark; no missile lock)
+    expect($.lock.at).toEqual({ 'data-on': true, transform: 'translate3d(700.0px, 400.0px, 0)', 'data-off': false, '--r': '94px', 'data-left': false, 'data-friend': false, 'data-neutral': false, 'data-acquiring': false, 'data-missile': false, 'data-tough': true, '--hp': '0.667' }); // (a foe: neither side's mark; no missile lock)
     expect([$['lock-name'].at.text, $['lock-dist'].at.text]).toEqual(['TIE', '12']);
     f.lock.dist = 9.96;
     const tenth = [again(), $['lock-dist'].at.text];
     f.lock.text = '12 m';
     expect([...tenth, again(), $['lock-dist'].at.text]).toEqual([1, '10.0', 1, '12 m']);
+  });
+  it('closes the pip’s halves as the lead is trusted: set as it comes on, eased after, a cut with motion reduced', () => {
+    let now = 1000;
+    const lead = el();
+    const root = Object.assign(el(), { querySelector: (c) => (c === '.universe-lead' ? lead : null), querySelectorAll: () => [] });
+    const hud = createFlightHud({ distText, clock: () => now });
+    const f = Object.assign(createFrame(), { on: true, rect: { x: 0, y: 0, w: 1440, h: 900 } });
+    Object.assign(f.lead, { on: true, x: 700, y: 400, q: 0.4, cut: false });
+    hud.place(root, f);
+    expect([lead.at.transform, lead.at['--q']]).toEqual(['translate3d(700.0px, 400.0px, 0)', '0.40']); // (as it comes on: where it is)
+    f.lead.q = 1;
+    f.lead.x = 760; // (its place is the rules', at once: never eased)
+    now += 100;
+    hud.place(root, f);
+    expect([lead.at.transform, lead.at['--q']]).toEqual(['translate3d(760.0px, 400.0px, 0)', (0.4 + 0.6 * (1 - Math.exp(-PIP_RATE * 0.1))).toFixed(2)]);
+    for (let i = 0; i < 30; i++) (now += 100), hud.place(root, f);
+    expect(lead.at['--q']).toBe('1.00');
+    hud.place(root, f);
+    expect(hud.writes).toBe(0); // (still: nothing written)
+    Object.assign(f.lead, { q: 0.2, cut: true });
+    now += 16;
+    hud.place(root, f);
+    expect(lead.at['--q']).toBe('0.20');
   });
   it('draws the missile lock’s ring: filling as it acquires, whole once locked', () => {
     const { $, f, again } = setUp();

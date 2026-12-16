@@ -32,6 +32,10 @@ import { drawRadar } from './radarDraw.js';
 import { speedShown, speedText } from './speedShown.js';
 import { createPresence } from '../presence.js';
 import { priced } from '../../../lib/money';
+import { approach } from '../../../lib/ease.js';
+
+// how fast the pip's halves follow the lead's worth, a second: they breathe, never flick (the design's §3.4)
+export const PIP_RATE = 6;
 
 // (when a fight key was last pressed, by the overlay it was pressed over)
 const poked = new WeakMap();
@@ -51,6 +55,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   let lastPoke = -Infinity;
   const radarOpts = { range: 0, dpr: 1 }; // (the radar's options, one record)
   const edge = { x: 0, y: 0, angle: 0 };
+  // (the pip's halves: how closed they are drawn, and when that was last stepped)
+  const pip = { q: 1, at: 0, on: false };
   // an element and the last of each thing written to it (a distance, a number
   // with a fraction, in a slot of its own: see dist)
   const box = (el) => (el ? { el, last: {}, d: new Float64Array(1) } : null);
@@ -169,6 +175,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   const px = (k) => `${k}px`;
   const rad = (k) => `${(k / 1000).toFixed(3)}rad`;
   const share = (k) => (k / 1000).toFixed(3);
+  const hundredths = (k) => (k / 100).toFixed(2);
   // a bracket at its point when that's in view, else an arrow at the edge of
   // the open area pointing the way (`sized`: the lock's and the way's, which
   // have a size, `p.r` in px; read only from those, so its load meets only
@@ -214,7 +221,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       flag(e.lock, 'data-on', lock.on);
       if (lock.on) {
         mark(e.lock, lock, f.rect, true);
-        flag(e.lock, 'data-hot', lock.hot);
+        // (its tag on the side with room: left of the mark in the right of the view; the mark itself says nothing of a
+        // shot that will land: the reticle alone does)
+        flag(e.lock, 'data-left', Boolean(f.rect) && lock.x > f.rect.x + f.rect.w * 0.72);
         // (its side by the bracket's shape as well as its colour: flight.css)
         flag(e.lock, 'data-friend', lock.side === 'friend');
         flag(e.lock, 'data-neutral', lock.side === 'neutral');
@@ -290,9 +299,15 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     if (e.lead) {
       flag(e.lead, 'data-on', lead.on);
       if (lead.on) {
+        // (its place is the rules' lead, to the tenth of a pixel, never eased: a pip that lags is a pip that lies. Its
+        // halves close as the rules trust it: eased, so they breathe; set at once as it comes on or with motion reduced)
         move(e.lead, tenths(lead.x), tenths(lead.y));
-        flag(e.lead, 'data-hot', lead.hot);
+        const now = clock();
+        pip.q = pip.on && !lead.cut ? approach(pip.q, lead.q, PIP_RATE, Math.min(0.1, Math.max(0, (now - pip.at) / 1000))) : lead.q;
+        pip.at = now;
+        prop(e.lead, '--q', Math.round(pip.q * 100), hundredths);
       }
+      pip.on = lead.on;
     }
     if (e.nav) {
       flag(e.nav, 'data-on', nav.on);

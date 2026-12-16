@@ -1,0 +1,3 @@
+# The seeded test moves in beside the Shire's rules
+
+**The seeded test moves in beside the Shire's rules** (2026-12-15, `claude/health-boundaries-seeded`). `src/lib/seeded.test.js` checked that `src/lib/seeded.js` draws the same numbers as the Shire's own `seeded`, so it imported `src/components/middleearth/shire/rules.js`: a lib file reaching up into components, one of `boundary-breaks`' rows. The test moved whole to `src/components/middleearth/shire/seeded.test.js` with `git mv`, its body unchanged, and its two imports rewritten to `../../../lib/seeded` and `./rules`. `boundary-breaks` 475 → 474, its budget lowered to 474. The test passes from its new folder (`npx vitest run src/components/middleearth/shire/seeded.test.js`, 1 test).

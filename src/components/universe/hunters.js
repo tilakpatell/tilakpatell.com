@@ -21,7 +21,7 @@
 // pirates on a freighter), and it shoots at that instead until you deal with
 // it, or turns on you if you shoot at it.
 //
-// createHunters(parent, { small, fleet, factions, kinds, solids, engines, wells }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
+// createHunters(parent, { small, fleet, factions, kinds, solids, engines, wells, detail, camera }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
 //   update(dt, t, ship, draw) → events,
 //   hit(from, to, damage) → hit or null, damage(id, n) → hit or null (a hit
 //   another pilot's shot made, told to you), pull(at, r, speed, secs, daze),
@@ -35,6 +35,8 @@
 //   bodies: the ones in the fight as shipHits.js's bodies (a rammer is not
 //   one: its own burst on you stands), a ram taken as damage(id, punch) and
 //   knocking it off its line (the law's knock) }
+// A hurt one trails smoke from where it was last hit and burns under a
+// quarter (lib/three/fx/hurtSmoke.js, at `detail`'s cost, sorted from `camera`).
 // `solids` is what they fly round: ship.js's, or a function giving them (the
 // galaxy's change from system to system).
 // One that comes in where you can see it (`ahead`, or waiting `at` a lane's
@@ -65,6 +67,8 @@ import { FACTIONS, HUNTER_KINDS, LASER, NAMES, createHunt, hasTrait } from './hu
 import { fallShape } from './wellFall';
 import { castMaterial } from '../../lib/three/castLookNodes';
 import { scorchScars } from '../../lib/three/castMarks';
+import { hurtOf } from '../../lib/three/fx/hurtLook';
+import { createHurtSmoke } from '../../lib/three/fx/hurtSmoke';
 
 export { FACTIONS, HUNTER_KINDS, NAMES };
 
@@ -73,7 +77,7 @@ export { FACTIONS, HUNTER_KINDS, NAMES };
 // `cast`: the living cast's (spaceCast.js's createSpaceCast): who each one
 // is; a pack after you brings back whoever of its faction got away from you
 // with cause, its scorch drawn on its model, its name on the lock
-export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null, cast = null } = {}) {
+export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null, cast = null, detail = 'high', camera = null } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
   const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones, wells });
   const pool = {}; // kind → models not in use
@@ -82,6 +86,17 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const jumping = new Map(); // hunter → seconds since it dropped out of hyperspace, while it's coming in
   let undrawn = 0; // the seconds of steps stepped but not drawn (update's `draw`), for the next drawn one
   const flashes = createJumpFlashes(parent, { most: 6 });
+  // a hurt one's smoke and fire, from where it was last hit (lib/three/fx/hurtSmoke.js): its health read from
+  // the rules (h.hp / h.type.hp, or the damage contract's systems once a hunter carries them), kept nowhere here
+  const smoke = createHurtSmoke(parent, { level: detail });
+  const smokeAt = new THREE.Vector3();
+  const hitAt = (h, at) => {
+    const m = h?.view;
+    if (!m?.size || !at) return;
+    m.group.updateWorldMatrix(true, false);
+    m.group.worldToLocal(parent.localToWorld(smokeAt.set(at.x, at.y, at.z)));
+    h.smokeSite = [(2 * smokeAt.x) / m.size.x, (2 * smokeAt.y) / m.size.y, (2 * smokeAt.z) / m.size.z].map((v) => Math.max(-1, Math.min(1, v)));
+  };
   const pose = { k: 1, width: 1, length: 1, back: 0, flash: 0 }; // (hyperIn's, filled in place)
   const way = new THREE.Vector3();
   const laserGeo = boltGeometry(0.009, LASER.length); // (lib/three/bolts: a hot core in its own glow)
@@ -140,6 +155,8 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     view.scorched = false;
   };
   const give = (h) => {
+    smoke.forget(h.id); // (its smoke stays where it was left, and thins out)
+    h.smokeSite = null;
     if (!h.view) return;
     unscorch(h.view);
     h.view.group.removeFromParent();
@@ -162,6 +179,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const answer = (r) => {
     if (!r) return null;
     if (r.down) give(r.hunter);
+    else hitAt(r.hunter, r.at);
     // (normal: the way the plating it met faces, where the hit was on its hull)
     return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, faction: r.hunter.pack.faction, prey: Boolean(r.hunter.pack.prey && !r.hunter.pack.angry), ...(r.normal ? { normal: new THREE.Vector3(r.normal[0], r.normal[1], r.normal[2]) } : null), ...(r.zone ? { zone: r.zone, crit: r.crit } : null) };
   };
@@ -263,7 +281,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
           engines.set(h.view.engine, { throttle: Math.min(1, k), boost: Math.max(0, Math.min(1, (k - 0.85) * 4)) });
         }
         h.view.update(t);
+        // hurt: smoke from where it was hit, thickening as it weakens, burning under a quarter
+        if (h.hp < h.type.hp && g.visible && !jumping.has(h) && !h.falling && h.view.size) smoke.feed(h.id, g, h.view.size, hurtOf(h.systems ?? h.hp / h.type.hp), drawnDt, { seed: h.id, sites: h.smokeSite ? { hull: h.smokeSite } : null });
       }
+      smoke.step(drawnDt, typeof camera === 'function' ? camera() : camera);
       flashes.sweep();
       hunt.lasers.forEach((l, i) => {
         const m = beams[i];
@@ -298,6 +319,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       for (const h of [...shown]) give(h);
       hunt.clear();
       for (const m of beams) m.visible = false;
+      smoke.clear();
     },
 
     get count() {
@@ -340,6 +362,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       for (const m of [...Object.values(laserMats), ionMat, missileMat].flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
       flashes.dispose();
+      smoke.dispose();
     },
   };
 }

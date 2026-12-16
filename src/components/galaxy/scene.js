@@ -2499,6 +2499,7 @@ export async function create(canvas, ctx) {
     v.lockText = null;
     v.bracket = undefined;
     v.lead = state.lead;
+    v.quality = sight.quality(); // (how far the lead is trusted: the pip's two halves, runtime/hud/flight)
     v.life = sightIn.life;
     v.missile = state.missile;
     v.incoming = state.incoming ?? null;
