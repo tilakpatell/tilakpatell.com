@@ -41,7 +41,7 @@ export const WORDS = Object.freeze({
   ramp: 'The ramp is sealed: we are in space',
 });
 
-export function createAboard({ scene, map, renderer, tier = 'high' }) {
+export function createAboard({ scene, map, renderer, tier = 'high', airOf = null }) {
   const layout = buildLayout(FALCON);
   let building = null;
   let built = null;
@@ -56,6 +56,12 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
   let clock = 0;
   let climb = null; // { from: y, to: spot, t }
   let envWas = null;
+  // the decks' chain (src/runtime/imperial/picture.js), fetched the first time you stand up: the inside drawn as the
+  // Star Destroyer's rooms are, GTAO in its corners, the air under its lamps, bloom and the film (deck: { picture,
+  // camera, size }); the renderer's own film given back as you sit down (filmWas)
+  let deck = null;
+  let deckLoading = null;
+  let filmWas = null;
   const open = (id) => !String(id).startsWith('floor:');
   const focus = new THREE.Vector3(); // (where the picture's key fits its shadow: round you)
   const sunDir = new THREE.Vector3(0.3, 0.6, -0.75).normalize(); // (toward the star, in the ship's frame: start's, from the flight)
@@ -90,10 +96,26 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       // (the inside's environment, the picture's bake of its own dark sky, worn by the whole scene while the map is
       // hidden; the scene's own given back as you sit down)
       envWas = { env: scene.environment, k: scene.environmentIntensity };
-    } else if (envWas) {
-      scene.environment = envWas.env;
-      scene.environmentIntensity = envWas.k;
-      envWas = null;
+      filmWas ??= { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, space: renderer.outputColorSpace };
+      if (!deckLoading)
+        deckLoading = import('../../../runtime/imperial/picture')
+          .then(({ createPicture }) => {
+            deck = { picture: createPicture(renderer, { level: tier, samples: Math.min(4, renderer.capabilities?.maxSamples ?? 0) }), camera: null, size: null };
+          })
+          .catch((e) => console.warn('aboard: the decks’ picture did not load', e));
+    } else {
+      if (envWas) {
+        scene.environment = envWas.env;
+        scene.environmentIntensity = envWas.k;
+        envWas = null;
+      }
+      if (filmWas) {
+        renderer.toneMapping = filmWas.toneMapping;
+        renderer.toneMappingExposure = filmWas.exposure;
+        renderer.outputColorSpace = filmWas.space;
+        filmWas = null;
+      }
+      if (deck) deck.camera = null; // (the room taken again next time: its passes fitted to the camera then)
     }
   };
 
@@ -204,6 +226,23 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       if (body) focus.set(body.x, body.y + 1, body.z);
       picture?.follow(focus, { value: 0, now: clock * 1000 });
     },
+    // the inside drawn through the decks' chain, as the Star Destroyer's rooms are: false until it has loaded (the
+    // map's own post draws it meanwhile, scene.js); the room's air from the rooms' own airOf where they give one
+    draw(camera, w, h, ratio) {
+      if (phase !== 'inside' || !deck || !built) return false;
+      const { picture } = deck;
+      if (!deck.size || deck.size[0] !== w || deck.size[1] !== h || deck.size[2] !== ratio) {
+        picture.setSize(w, h, ratio);
+        deck.size = [w, h, ratio];
+      }
+      if (deck.camera !== camera) {
+        picture.room(built.root, camera, { exposure: DECK_FILM, ...(built.air ?? airOf?.(built) ?? {}) });
+        deck.camera = camera;
+      }
+      picture.tick(clock);
+      picture.render();
+      return true;
+    },
     // the film's exposure for the inside, against the map's (scene.js multiplies it by its own card's): metered for
     // the lamps, as a camera indoors would be
     exposure: () => (phase === 'inside' ? EXPOSE : 1),
@@ -221,6 +260,7 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
     },
     dispose() {
       picture?.dispose();
+      deck?.picture.dispose();
       if (built) {
         scene.remove(built.root);
         built.dispose();
@@ -233,3 +273,7 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
 // the film's gain aboard over the map's card (tuned by eye on High in software GL: the hold's lamp reads as a lit
 // room at it, the canopy's star does not blow out the cockpit)
 export const EXPOSE = 2.0;
+
+// the decks' film over the inside (times the one picture's exposure, as each of the Destroyer's rooms says its own,
+// runtime/imperial/picture.js): the walk's own EXPOSE, which lit the Falcon's lamps under the map's card, carried over
+export const DECK_FILM = EXPOSE;
