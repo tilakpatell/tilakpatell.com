@@ -41,7 +41,8 @@ function colours() {
   }
   const sun = linearOf(STARS[0].colour);
   out.push(row({ id: 'colour-sun', group: 'colour', what: 'the Sun, white-balanced to itself', site: sun, real: [1, 1, 1], off: duv(xyz(sun), D65), unit: 'duv', target: TARGET.duv, owner: 'universe/lighting.js' }));
-  // (a camera on daylight, D65, sees the Sun a little warm: the reading the site's '#fff6eb' may mean)
+  // (a camera on daylight, D65, sees the Sun a little warm, as the site's '#fff6eb' had it till 2026-12-16; the site
+  // is balanced on the Sun, a G star's light white, so this row is the one held as failing)
   const d65Sun = adapt(xyz(starColour(5772)), D65, D65);
   out.push(row({ id: 'colour-sun-d65', group: 'colour', what: 'the Sun, on a daylight (D65) camera', site: sun, real: d65Sun, off: duv(xyz(sun), adapt(xyz([1, 1, 1]), xyz(starColour(6504)), D65)), unit: 'duv', target: TARGET.duv, owner: 'universe/lighting.js' }));
   return out;
