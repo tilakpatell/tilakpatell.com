@@ -1,9 +1,10 @@
 // The first Death Star's dish, the part made for it (public/models/gen3d/
 // station-dish*.glb: concentric steps and one eye in the middle), seated in
-// the socket of his own dish on Ultra and High, in place of his bowl. His bowl
+// the socket of his own dish on every level, in place of his bowl. His bowl
 // is a shallow cone of a few hundred triangles with the dish's detail painted
 // on it (the owner: "Death Star looks bad for the dish maybe make parts of it
-// separately"). Mid and Low keep his file as it is.
+// separately"). Every level has the same part, a lighter cut lower down
+// (RULES.md, "Every level is the same picture").
 //
 // The numbers are measured off the files, in his scene's own frame (the hull
 // a sphere of radius 10, the dish 20.5° north, toward +z):
@@ -24,20 +25,19 @@
 //     colour is his hull's mean instead, its map left off, and it is painted
 //     metal as his hull is (metalness 0.15 of its map); its relief is its own
 //     steps and its normal and metal-rough maps.
-//   DISH_FILES: the cut a level loads (Ultra the part's 120,000 triangles
-//     and 4K colour, High its 48,000), none below.
+//   DISH_FILES: the cut a level loads: Ultra 120,000 triangles (2.8 MB),
+//     High 48,000 (2.3 MB), Mid 24,000 (0.76 MB, its normal and metal-rough
+//     maps at 1,024), Low 7,800 (0.24 MB, at 512). Every cut is the same part
+//     in the same frame (its middle, radius and front rim within 0.002).
 //
 // dishPlacement(socket, part) → { position, quaternion, scale }: where the
 //   part goes in his scene's frame: scaled to his bowl, its axis turned onto
 //   the socket's, its front rim on the mount's plane. Pure, tested.
 // seatDish(root, level, load) → Promise<Object3D | null>: the part laid into
 //   his loaded model (`root`, his file's scene) for the level, his bowl
-//   hidden; null (and his bowl kept) on a level without one, or when the
-//   part's file does not come.
-//   The cost on Ultra: 120,000 triangles and one draw more and the file's
-//   1.9 MB (its 4K colour map downloaded but not drawn, its 2K normal and
-//   metal-rough drawn), less his bowl's 1,126 triangles; on High 48,000 and
-//   the same. Mid and Low: nothing.
+//   hidden; null (and his bowl kept) when the part's file does not come.
+//   The cost: one draw more and the cut's triangles and file (DISH_FILES; its
+//   colour map is downloaded but not drawn), less his bowl's 1,126 triangles.
 
 import * as THREE from 'three';
 import { dressShip } from '../../lib/three/shipLook';
@@ -45,7 +45,7 @@ import { dressShip } from '../../lib/three/shipLook';
 export const DISH_SOCKET = Object.freeze({ centre: Object.freeze([0.001, 3.357, 9.098]), axis: Object.freeze([0, 0.348, 0.937]), radius: 2.5 });
 export const DISH_PART = Object.freeze({ centre: Object.freeze([0, 0.0004, 0.0099]), axis: Object.freeze([0, 0.342, 0.9397]), radius: 0.953, front: 0.075 });
 export const DISH_LOOK = Object.freeze({ color: Object.freeze([0.2141, 0.2168, 0.2147]), metalness: 0.15 });
-export const DISH_FILES = Object.freeze({ ultra: '/models/gen3d/station-dish.ultra.glb', high: '/models/gen3d/station-dish.hq.glb' });
+export const DISH_FILES = Object.freeze({ ultra: '/models/gen3d/station-dish.ultra.glb', high: '/models/gen3d/station-dish.hq.glb', mid: '/models/gen3d/station-dish.glb', low: '/models/gen3d/station-dish.lo.glb' });
 const BOWL = /^Dish_Death/; // (his bowl's mesh, as three names it: not `Dish_mount_…`)
 
 export function dishPlacement(socket = DISH_SOCKET, part = DISH_PART) {

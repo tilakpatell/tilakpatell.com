@@ -28,10 +28,11 @@ describe('the dish part, seated in his dish’s socket', () => {
     expect(middle.length()).toBeLessThan(10);
   });
 
-  it('is his hull’s colour, painted metal, from Ultra and High files alone', () => {
+  it('is his hull’s colour, painted metal, a cut of the one part on every level', () => {
     for (const k of DISH_LOOK.color) expect(k).toBeCloseTo(0.215, 2);
     expect(DISH_LOOK.metalness).toBeLessThan(0.5);
-    expect(Object.keys(DISH_FILES).sort()).toEqual(['high', 'ultra']);
+    expect(Object.keys(DISH_FILES).sort()).toEqual(['high', 'low', 'mid', 'ultra']);
+    expect(new Set(Object.values(DISH_FILES)).size).toBe(4);
   });
 });
 
@@ -67,12 +68,17 @@ describe('seatDish', () => {
     expect(mesh.castShadow && mesh.receiveShadow).toBe(true);
   });
 
-  it('leaves his dish as it is on Mid and Low, and when the part does not come', async () => {
-    for (const level of ['mid', 'low']) {
+  it('seats the level’s own cut on every level', async () => {
+    for (const level of ['ultra', 'high', 'mid', 'low']) {
       const { root, bowl } = his();
-      expect(await seatDish(root, level, async () => part())).toBeNull();
-      expect(bowl.visible).toBe(true);
+      const asked = [];
+      expect(await seatDish(root, level, async (url) => (asked.push(url), part())), level).not.toBeNull();
+      expect(asked).toEqual([DISH_FILES[level]]);
+      expect(bowl.visible).toBe(false);
     }
+  });
+
+  it('keeps his dish when the part does not come', async () => {
     const { root, bowl } = his();
     expect(await seatDish(root, 'high', () => Promise.reject(new Error('offline')))).toBeNull();
     expect(bowl.visible).toBe(true);
