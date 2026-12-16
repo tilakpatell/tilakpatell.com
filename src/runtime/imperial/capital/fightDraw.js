@@ -110,7 +110,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
   const shellGeo = new T.SphereGeometry(1, 48, 32);
   const drawn = new Map(); // foe id → { root, shell, hits, at }
-  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28 }) : null;
+  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28, scorch: true }) : null;
   const at = new T.Vector3(), out = new T.Vector3(), aimAt = new T.Vector3(), local = new T.Vector3();
   let burn = 0;
   // the hull's own turrets worked, and its standing damage burnt into its plating (the hull lane's scar)

@@ -7,7 +7,7 @@
 import * as T from 'three'
 
 // Astra's form (woodland.js's treeForms index) to the packed species' folder.
-export const SOURCED={2:'/astra/plants/red-oak'}
+export const SOURCED={0:'/astra/plants/black-spruce',2:'/astra/plants/red-oak'}
 export const LEVELS=['near','mid','far']
 // The level a tree is drawn at by its distance in metres: the author's model
 // to 36 m (where grove.js hands its own near form over), leaves first to 80 m,
@@ -40,7 +40,7 @@ export function sourcedMapSize(sizes,quality=1){
 // Materials a pool keeps apart: wood and twigs are bark (opaque, no wind of
 // a leaf's own), leaves are cut out by their alpha.
 export function sourcedPieces(info){
- return Object.entries(info.materials).map(([name,m])=>({name,cutout:!!m.cutout,roughness:m.roughness??.85,normal:!!m.normal,sizes:m.sizes}))
+ return Object.entries(info.materials).map(([name,m])=>({name,cutout:!!m.cutout,roughness:m.roughness??.85,normal:!!m.normal,sizes:m.sizes,colour:m.colour??null}))
 }
 // Load a species: its index, every grown form at its three levels, and its
 // maps at the quality's size. Resolves to {info,forms:{name:[level][piece]
@@ -53,15 +53,17 @@ export async function loadSourced(folder,quality=1,anisotropy=8){
  const info=await (await fetch(root+'index.json')).json()
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const pieces=sourcedPieces(info),textures=new T.TextureLoader()
+ // (a glTF's UVs read a picture from its top-left corner: three's GLTFLoader sets flipY off, so do these)
  const map=(file,colour)=>textures.loadAsync(root+'maps/'+file).then(t=>{
-  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
+  t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy
   if(colour)t.colorSpace=T.SRGBColorSpace
   return t
  })
  const maps={}
  await Promise.all(pieces.map(async p=>{
   const size=sourcedMapSize(p.sizes,quality)
-  const [colour,normal]=await Promise.all([map(`${p.name}.${size}.webp`,true),p.normal?map(`${p.name}_n.${size}.webp`,false):null])
+  // a piece with no colour map (a cut face) is its colour factor (`colour`) and its normal map alone
+  const [colour,normal]=await Promise.all([p.colour?null:map(`${p.name}.${size}.webp`,true),p.normal?map(`${p.name}_n.${size}.webp`,false):null])
   maps[p.name]={map:colour,normal}
  }))
  const forms={}

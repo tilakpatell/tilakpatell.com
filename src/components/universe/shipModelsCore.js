@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seg as segments } from '../../lib/detail';
 import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
+import { liftShade } from '../../lib/three/bakedShade';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { lightDestroyer } from '../../lib/three/destroyer';
@@ -276,7 +277,10 @@ const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv, destroyer }
 // the RV's and the cruiser's stand-ins (and the tiers that show: modules.js).
 const FIT = {
   built: { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 },
-  xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
+  // (the X-wing's stripes: on its own colour maps 56% of the fuselage's red texels and 40% of the wings' sit under
+  // 0.62 saturation, so a chosen paint took them for hull; with the band at 0.5 and red's lead, 82% and 97% are
+  // marks and 0.06% and 0.3% of the plain hull's texels)
+  xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 },
   falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },
   rv: { mid: 0.32, marks: [0.58, 0.7], dark: [0.06, 0.1, 0.7], keep: 0.03 },
   cruiser: { mid: 0.28, marks: [0.5, 0.7], keep: 0.05 },
@@ -360,7 +364,11 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // profile (lib/three/gltf: a satin at its roughest, no metal in it; the
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
-const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
+// (the X-wing's hull carries its own metal-rough map, read from its own colour: scripts/xwing-maps.mjs, its clean
+// paint at that same 0.6. It keeps it, and takes the flat paint only where it has none. The Falcon takes the satin
+// over its maps, as it always has: the light bench holds its look, scripts/light/bench.mjs.)
+export const FINISH = { xwing: PAINT, falcon: PAINT };
+const OWN_MAPS = new Set(['xwing']);
 // The Star Destroyer you fly carries no light of its own on its hull (#2701, the Photoreal rule): no fill, no
 // exhaust from lib/three/imperial.js's lightImperial, which is not called on it. Its paint and steel are the file's
 // (AS_MADE), its sky the scene's (ENV), its bells their authored strength (`bells` below, #2699), and its lamps
@@ -370,8 +378,17 @@ const finish = (kind, model) =>
   FINISH[kind] &&
   model.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !(OWN_MAPS.has(kind) && (m.roughnessMap || m.metalnessMap))) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    // (the Falcon's decks carry their baked occlusion in their vertex colours, which glTF multiplies into the paint:
+    // half the star's light gone from the sunlit side. Lifted for a star's light, lib/three/bakedShade.js; the file's
+    // own colours, and every other place that draws the hull, are as they were)
+    // (its side wall, `Rim`, has its paint in those colours too, so it takes the decks' lift as a plain gain: by area
+    // their shade goes 0.58 → 0.85)
+    const lift = SUNLIT_SHADE[kind];
+    if (lift && [o.material].flat().some((m) => PAINTABLE[kind]?.test(m.name))) o.geometry = liftShade(o.geometry);
+    else if (lift?.gain && [o.material].flat().some((m) => lift.gain.test(m.name))) o.geometry = liftShade(o.geometry, { scale: lift.by });
   });
+const SUNLIT_SHADE = { falcon: { gain: /^Rim$/, by: 0.85 / 0.58 } };
 
 // the models that take over from the built ships, when they load (the
 // cruiser is built by the C-137 page's own code instead; see scene.js): the

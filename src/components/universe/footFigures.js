@@ -78,7 +78,8 @@ export const PARTY = {
   ],
   xwing: [
     { id: 'luke', name: 'Luke', ...castSpec('luke'), ...armed('luke') },
-    { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' }, ...armed('artoo') },
+    // (the game's astromech on his own skeleton and clips, at the film's 1.09 m; the built droid only where his file won't come: footScene.js)
+    { id: 'artoo', name: 'Artoo', ...castSpec('astromech'), tall: 1.09, ...armed('artoo') },
   ],
   // (the Star Destroyer's: Vader, the game's own body and its clips, and the officer of his bridge)
   destroyer: [
