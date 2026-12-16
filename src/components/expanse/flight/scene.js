@@ -135,7 +135,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
   // (a galaxy world's own suns, as its ground has them: drawn in the sky, and lighting it)
-  const suns = spec.suns?.length ? spec.suns : null;
+  // (met at night, its sun is down: what stands in its sky and lights it is the night's own key, a moon)
+  const suns = !spec.astra && spec.night?.key ? [spec.night.key] : spec.suns?.length ? spec.suns : null;
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
   // drawn by ./sky.js): its air, its light and its fog are that look's. Authored worlds keep the
   // dome, the light and the fog they always had
