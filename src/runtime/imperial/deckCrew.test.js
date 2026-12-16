@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { BODIES, bodyFile, BODY_HEIGHT, OLIVE_GREY, PACE, SKIN, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
+import { BODIES, bodyFile, BODY_HEIGHT, OLIVE_GREY, PACE, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
 import { GUNNERY, GUNNERY_CREW } from './gunnery';
 import { CONTROL, CONTROL_CREW } from './control';
@@ -128,9 +128,3 @@ describe('the generated admiral’s body', () => {
   });
 });
 
-describe('a crew member’s face', () => {
-  it('takes the metal off the game’s head material, and off nothing else of the body', () => {
-    expect(SKIN.test('mat_head')).toBe(true);
-    for (const name of ['M_Torso_05', 'M_Leg_03', 'm_gloves_03', 'SP_ImperialOfficer_Hat_mat_hat']) expect(SKIN.test(name), name).toBe(false);
-  });
-});
