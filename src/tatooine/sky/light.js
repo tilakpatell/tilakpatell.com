@@ -13,7 +13,8 @@ import { coefficientsRGB } from './air.js'
 import { blackbodyColor } from './spectrum.js'
 import { adaptEV, preExposure } from './exposure.js'
 import { levelOf } from './quality.js'
-import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX } from './skyShader.js'
+import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX, STARS_FRAGMENT, STARS_VERTEX } from './skyShader.js'
+import { skyRotation, starCatalogue, starLux } from './stars.js'
 import { aerialUniforms, applyAir } from '../air/aerialShader.js'
 import { heatAt } from '../air/heat.js'
 
@@ -89,6 +90,34 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   dome.renderOrder = -1000
   dome.onBeforeRender = (_r, _s, cam) => dome.position.copy(cam.position)
   scene.add(dome)
+
+  // the stars: the seed's catalogue, at their own brightness through the same exposure and air
+  const catalogue = starCatalogue(seed)
+  const starGeo = new THREE.BufferGeometry()
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(catalogue.flatMap((c) => c.dir), 3))
+  starGeo.setAttribute('lux', new THREE.Float32BufferAttribute(catalogue.map((c) => starLux(c.magnitude)), 1))
+  starGeo.setAttribute('tint', new THREE.Float32BufferAttribute(catalogue.flatMap((c) => blackbodyColor(c.temperatureK).map((v, j) => v * WHITE[j])), 3))
+  const starUniforms = {
+    uSky: { value: new THREE.Matrix3() },
+    uLut: { value: lut.texture },
+    uExposure: domeUniforms.uExposure,
+    uPixelSolidAngle: { value: 1e-7 },
+    uSigma: { value: 0.65 * renderer.getPixelRatio() },
+  }
+  const starMaterial = new THREE.ShaderMaterial({
+    vertexShader: STARS_VERTEX,
+    fragmentShader: STARS_FRAGMENT,
+    uniforms: starUniforms,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+  })
+  const stars = new THREE.Points(starGeo, starMaterial)
+  stars.name = 'tatooine-stars'
+  stars.frustumCulled = false
+  stars.renderOrder = -999
+  scene.add(stars)
+  const drawSize = new THREE.Vector2()
 
   // the environment: the same dome and far sand, no discs, no exposure (scaled by environmentIntensity)
   const envUniforms = { ...domeUniforms, uExposure: { value: 1 / LUT_UNIT }, uDiscs: { value: 0 } }
@@ -171,6 +200,13 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     renderer.render(lutScene, lutCamera)
     renderer.setRenderTarget(prev)
 
+    // the stars turn with the shared clock; a pixel's solid angle sets their radiance
+    const m = skyRotation(tSeconds)
+    starUniforms.uSky.value.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8])
+    renderer.getDrawingBufferSize(drawSize)
+    const fovY = camera.isPerspectiveCamera ? (camera.fov * Math.PI) / 180 : 1
+    starUniforms.uPixelSolidAngle.value = ((2 * Math.tan(fovY / 2)) / Math.max(1, drawSize.y)) ** 2
+
     envAge += dt
     if (envAge >= level.envEverySec || !envTarget) {
       const next = pmrem.fromScene(envScene, 0, 0.1, 100, { size: level.envSize })
@@ -202,7 +238,9 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   }
 
   function dispose() {
-    scene.remove(dome, ...suns, ...suns.map((l) => l.target))
+    scene.remove(dome, stars, ...suns, ...suns.map((l) => l.target))
+    starGeo.dispose()
+    starMaterial.dispose()
     for (const l of suns) l.shadow.map?.dispose()
     lut.dispose()
     envTarget?.dispose()

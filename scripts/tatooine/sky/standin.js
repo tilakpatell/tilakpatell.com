@@ -3,7 +3,7 @@
 // Dev only (Vite serves it at /scripts/tatooine/sky/standin.html); never built.
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele     the camera (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky the camera (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -65,6 +65,7 @@ const views = {
   ground: { at: [0, 1.7, 0], look: [2, 1.2, -20] },
   sunset: { at: [0, 1.7, 0], look: [-40, 4, 4] },
   high: { at: [0, 120, 80], look: [0, 0, -200] },
+  sky: { at: [0, 1.7, 0], look: [0, 60, -100] },
 }
 const v = views[q.get('view') ?? 'ground'] ?? views.ground
 camera.position.set(v.at[0], height(v.at[0], v.at[2]) + v.at[1], v.at[2])

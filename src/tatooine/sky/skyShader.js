@@ -196,3 +196,38 @@ void main() {
   #include <colorspace_fragment>
 }
 `
+
+/** The stars: points on the far plane, each a small Gaussian of its own illuminance, dimmed by the air above. */
+export const STARS_VERTEX = /* glsl */ `
+#define PI 3.141592653589793
+${LUT_MAP_GLSL}
+attribute float lux;       // illuminance above the air
+attribute vec3 tint;       // colour, unit luminance
+uniform mat3 uSky;         // celestial to world
+uniform sampler2D uLut;    // alpha: the air's transmittance along the line of sight
+uniform float uExposure;
+uniform float uPixelSolidAngle;
+uniform float uSigma;      // the star's spread, device pixels
+varying vec3 vColor;
+void main() {
+  vec3 dir = normalize(uSky * position);
+  float through = dir.y > -0.02 ? texture2D(uLut, lutUv(dir)).a : 0.0;
+  // radiance at the peak of a Gaussian of unit integral spread over uSigma pixels
+  vColor = tint * lux * through * uExposure / (uPixelSolidAngle * 2.0 * PI * uSigma * uSigma);
+  vec4 p = projectionMatrix * viewMatrix * vec4(cameraPosition + dir * 1000.0, 1.0);
+  gl_Position = p.xyww;
+  gl_PointSize = 6.0 * uSigma;
+}
+`
+
+export const STARS_FRAGMENT = /* glsl */ `
+uniform float uSigma;
+varying vec3 vColor;
+void main() {
+  vec2 q = (gl_PointCoord - 0.5) * 6.0 * uSigma;
+  float w = exp(-dot(q, q) / (2.0 * uSigma * uSigma));
+  gl_FragColor = vec4(vColor * w, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`
