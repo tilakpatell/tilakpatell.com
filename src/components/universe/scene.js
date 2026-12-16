@@ -148,6 +148,7 @@ import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
 import { createShots } from './shotForms';
 import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { joinPicture } from '../../lib/three/picture';
+import { turnToward } from '../../lib/three/light/turn';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
@@ -6465,12 +6466,14 @@ export async function create(canvas, ctx) {
 
   // The scene's lights from the stars (lighting.js), at where the camera is:
   // the key and the fill turned to come from the stars that light it, each
-  // eased (2 a second on each part of the way and the colour, so flying
+  // eased (the way by 2 radians a second on the sphere, in the map's own axes and then turned with the
+  // map, so a turn of the ship never leaves the light behind its star and no turn can strand it:
+  // lib/three/light/turn.js; the colour 2 a second on each part, so flying
   // from the home sun to Ember the light turns orange over the trip), the
   // ambient tinted in a nebula; and every planet's sun turned with the map.
   // A supernova's flash is a star while it burns. All at once on the first
   // frame and under reduced motion.
-  const lightNow = { key: new THREE.Vector3().copy(LIGHT), fill: new THREE.Vector3(0.7, -0.4, -0.3).normalize(), first: true };
+  const lightNow = { key: new THREE.Vector3().copy(LIGHT), fill: new THREE.Vector3(0.7, -0.4, -0.3).normalize(), keyMap: new THREE.Vector3().copy(LIGHT), fillMap: new THREE.Vector3(0.7, -0.4, -0.3).normalize(), first: true }; // (key, fill: the way toward each in the world; keyMap, fillMap: in the map's axes, where they are eased)
   const dayLight = { key: [0, 0, 0], fill: [0, 0, 0], ambient: [0, 0, 0] };
   const rushSeat = [0.5, 0.5]; // (the rush's middle from the pilot's seat)
   // (what lit the last frame: the flares are drawn for its key and fill)
@@ -6490,12 +6493,6 @@ export async function create(canvas, ctx) {
   const footSun = new THREE.Vector3(); // (the landed planet's, for the crew's day: its own vector, kept)
   const lightColour = new THREE.Color();
   const rimLight = new THREE.Color();
-  const toward = (v, to, k) => {
-    v.x += Math.max(-k, Math.min(k, to.x - v.x));
-    v.y += Math.max(-k, Math.min(k, to.y - v.y));
-    v.z += Math.max(-k, Math.min(k, to.z - v.z));
-    return v;
-  };
   const tint = (c, to, k) => {
     c.r += Math.max(-k, Math.min(k, to.r - c.r));
     c.g += Math.max(-k, Math.min(k, to.g - c.g));
@@ -6542,8 +6539,8 @@ export async function create(canvas, ctx) {
     const k = lightNow.first || reduced ? Infinity : 2 * dt;
     lightNow.first = false;
     // (the way toward each light, in the world's axes: back along the way its light goes)
-    toward(lightNow.key, lightTo.set(...l.key.dir).negate().applyAxisAngle(Y_AXIS, state.yaw), k).normalize();
-    toward(lightNow.fill, lightTo.set(...l.fill.dir).negate().applyAxisAngle(Y_AXIS, state.yaw), k).normalize();
+    lightNow.key.copy(turnToward(lightNow.keyMap, lightTo.set(...l.key.dir).negate(), k)).applyAxisAngle(Y_AXIS, state.yaw);
+    lightNow.fill.copy(turnToward(lightNow.fillMap, lightTo.set(...l.fill.dir).negate(), k)).applyAxisAngle(Y_AXIS, state.yaw);
     key.position.copy(lightNow.key).multiplyScalar(50);
     keyW.value.copy(lightNow.key);
     fill.position.copy(lightNow.fill).multiplyScalar(50);
