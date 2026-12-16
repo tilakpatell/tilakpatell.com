@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ZOOM_STEPS, createFrame, hudZoom } from './frame.js';
-import { ARC, QUADS, SIDE_INK, cornerQuads, createSightLayer, markQuads, markSize, pipQuads } from './sightLayer.js';
+import { ARC, GLOW, QUADS, RING, SIDE_INK, TRACK, cornerQuads, createSightLayer, markQuads, markSize, pipQuads, ringQuads } from './sightLayer.js';
 
 const css = readFileSync(new URL('./flight.css', import.meta.url), 'utf8');
 
@@ -167,10 +167,53 @@ describe('the pick’s mark in the scene', () => {
     layer.place(frame);
     expect([frame.pipLayered, layer.pip.visible]).toEqual([false, false]);
   });
+  it('draws the missile ring’s arc from the top, clockwise, as far round as the lock has come', () => {
+    expect(css).toContain('inset: calc(var(--sight-u) * -5)');
+    const q = new Float32Array(RING * 12);
+    expect([0, 0.25, 0.4, 1].map((k) => ringQuads(10, 1.5, k, q))).toEqual([0, RING / 4, Math.ceil(RING * 0.4), RING]);
+    // (a quarter: from the top round to the right, never past it, every point the ring's radius out)
+    const n = ringQuads(10, 1.5, 0.25, q);
+    const pts = [];
+    for (let i = 0; i < n * 4; i++) pts.push([q[i * 3], q[i * 3 + 1]]);
+    for (const [x, y] of pts) {
+      expect(x).toBeGreaterThanOrEqual(-0.76);
+      expect(y).toBeGreaterThanOrEqual(-0.76);
+      expect(Math.abs(Math.hypot(x, y) - 10)).toBeLessThanOrEqual(0.76);
+    }
+    expect([...q.slice(n * 12)].every((v) => v === 0)).toBe(true);
+  });
+  it('rings the mark while a missile locks, round it five units out; once locked, whole in the accent, over the film’s white', () => {
+    const { layer, frame } = setUp();
+    frame.accent = '#ff6a52';
+    Object.assign(frame.lock, { missile: 'acquiring', acq: 0.5 });
+    layer.place(frame);
+    expect([frame.ringLayered, layer.ring.visible, layer.track.visible, layer.track.material.opacity]).toEqual([true, true, true, TRACK]);
+    // (the mark 44 across at the unit: the ring's middle 22 + 5 − 0.75 out)
+    const p = layer.ring.geometry.attributes.position.array;
+    expect(+Math.hypot(p[0] + p[3], p[1] + p[4]).toFixed(2) / 2).toBeCloseTo(26.25, 1);
+    expect(layer.ring.material.color.getHex()).toBe(0xffffff);
+    Object.assign(frame.lock, { missile: 'locked', acq: 1 });
+    layer.place(frame);
+    expect([layer.ring.visible, layer.track.visible]).toEqual([true, false]);
+    const c = layer.ring.material.color;
+    const want = new THREE.Color('#ff6a52').multiplyScalar(GLOW);
+    expect([c.r, c.g, c.b].map((v) => +v.toFixed(4))).toEqual([want.r, want.g, want.b].map((v) => +v.toFixed(4)));
+    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(1);
+    Object.assign(frame.lock, { missile: 'none' });
+    layer.place(frame);
+    expect([frame.ringLayered, layer.ring.visible, layer.track.visible]).toEqual([false, false, false]);
+  });
+  it('draws no ring where the mark is not drawn in the scene', () => {
+    const { layer, frame } = setUp();
+    Object.assign(frame.lock, { missile: 'acquiring', acq: 0.5, x: 1700 });
+    layer.place(frame);
+    expect([frame.ringLayered, layer.ring.visible]).toEqual([false, false]);
+  });
   it('goes with its scene', () => {
     const { parent, layer } = setUp();
     expect(parent.children).toContain(layer.mesh);
     expect(parent.children).toContain(layer.pip);
+    expect(parent.children).toContain(layer.ring);
     layer.dispose();
     expect(parent.children).toEqual([]);
   });

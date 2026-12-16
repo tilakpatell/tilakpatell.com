@@ -17,10 +17,14 @@
 //     corner) or a neutral's ticks, the rest of `out` left as nought (a quad of no size draws nothing). Pure, tested.
 //   pipQuads(q, u, out) → out: the lead pip's two half rings as 2 × ARC strokes in px round its middle, each pushed out
 //     from the middle by (1 − q) × 6 units, of five units' radius, as the sheet draws them. Pure, tested.
+//   ringQuads(r, line, share, out) → the number of strokes written: an arc of a ring of radius r from the top clockwise
+//     as far round as `share` (0…1), RING strokes to the whole, the rest of `out` left as nought. Pure, tested.
 //   SIDE_INK  the colour of each side's mark, as the sheet has it (--sight-ink's white, --hud-friend, --hud-neutral)
 //   markSize(r, u, out) → out { side, arm, line }: the mark's size in px as the sheet has it (flight.css's --side,
 //     --arm and --sight-line) for a hull `r` px across at the sight's unit `u`. Pure, tested against the sheet.
-//   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh, pip }
+//   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh, pip, ring, track }
+//     ring and track: the missile lock's ring round the pick's mark, its arc in the ink (in the map's accent, brighter
+//     than the film's white so its own bloom is the sight's one glow, once locked: frame.accent) and its faint whole
 //     coarse: a coarse pointer (the page's, unless said); zoom(): the HUD's scale now (the window's, by frame.js's hudZoom)
 //     parent: what the map's ships hang in (the universe map's `map` group: a thing hung at its scene's root is not
 //     drawn there; the galaxy's scene); the mark is placed in that parent's frame; camera: the map's; place fills frame.layered and moves the mesh:
@@ -33,6 +37,22 @@ const pageZoom = () => (typeof window === 'undefined' ? 1 : hudZoom(window.inner
 
 export const ARC = 6; // (a friend's corner: a quarter ring in this many strokes)
 export const QUADS = 4 * ARC; // (the most any side's mark takes)
+export const RING = 48; // (a whole ring in this many strokes)
+export const TRACK = 0.2; // (the ring's faint whole, under the arc: the sheet's white at 0.2)
+export const GLOW = 2.2; // (the locked ring over the film's white, so the map's own bloom takes it: the sight's one glow)
+
+export function ringQuads(r, line, share, out = new Float32Array(RING * 12)) {
+  out.fill(0);
+  const n = Math.max(0, Math.ceil(RING * (share < 0 ? 0 : share > 1 ? 1 : share) - 1e-9)); // (an empty arc is nought, not −0)
+  const end = (share > 1 ? 1 : share) * Math.PI * 2;
+  for (let k = 0; k < n; k++) {
+    const a0 = (k / RING) * Math.PI * 2;
+    const a1 = Math.min(((k + 1) / RING) * Math.PI * 2, end);
+    stroke(out, k, r * Math.sin(a0), r * Math.cos(a0), r * Math.sin(a1), r * Math.cos(a1), line);
+  }
+  return n;
+}
+
 export const SIDE_INK = Object.freeze({ foe: 0xffffff, friend: 0x6dff9a, neutral: 0xc9d2dc });
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -163,6 +183,26 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   pip.renderOrder = 10;
   parent.add(pip);
   let pipDrawn = -1;
+  // the missile lock's ring: a faint whole (the track) and the arc over it, each its own few quads round the mark
+  const ringIndex = index.length >= RING * 6 ? index.slice(0, RING * 6) : Array.from({ length: RING }, (_, q) => [q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3]).flat();
+  const ringMesh = (name, opacity) => {
+    const p = new THREE.Float32BufferAttribute(new Float32Array(RING * 12), 3);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', p);
+    g.setIndex(ringIndex);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.name = name;
+    m.frustumCulled = false;
+    m.matrixAutoUpdate = false;
+    m.visible = false;
+    m.renderOrder = 10;
+    parent.add(m);
+    return m;
+  };
+  const track = ringMesh('sight-ring-track', TRACK);
+  const ring = ringMesh('sight-ring', 0.86);
+  let ringDrawn = -1;
+  let accent = '';
   const size = { side: 0, arm: 0, line: 0 };
   const local = new THREE.Matrix4();
   const inverse = new THREE.Matrix4();
@@ -172,6 +212,7 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   function place(frame) {
     placeMark(frame);
     placePip(frame);
+    placeRing(frame);
   }
   function placeMark(frame) {
     const lock = frame.lock;
@@ -224,17 +265,55 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     }
     put(pip, frame, lead.x, lead.y, Math.max(camera.near * 2, lead.z));
   }
+  function placeRing(frame) {
+    const lock = frame.lock;
+    const on = Boolean(frame.layered && lock.missile !== 'none');
+    frame.ringLayered = on;
+    const locked = on && lock.missile === 'locked';
+    ring.visible = on;
+    track.visible = on && !locked;
+    if (!on) return;
+    // (round the mark, five units out: the sheet's inset; the arc as far round as the lock has come, whole once locked)
+    const u = zoom() * (coarse ? 1.25 : 1);
+    const r = size.side / 2 + 5 * u - size.line / 2;
+    const share = locked ? 1 : lock.acq;
+    const key = (locked ? 1 : 0) * 1e12 + Math.round(share * 1000) * 1e6 + Math.round(r * 4) * 64 + Math.round(u * 4);
+    if (key !== ringDrawn) {
+      ringDrawn = key;
+      ringQuads(r, size.line, share, ring.geometry.attributes.position.array);
+      ring.geometry.attributes.position.needsUpdate = true;
+      ringQuads(r, size.line, 1, track.geometry.attributes.position.array);
+      track.geometry.attributes.position.needsUpdate = true;
+      ring.material.color.set(0xffffff);
+      if (locked) ring.material.color.set(frame.accent || '#ff6a52').multiplyScalar(GLOW);
+      accent = locked ? frame.accent : '';
+    } else if (locked && frame.accent !== accent) {
+      accent = frame.accent;
+      ring.material.color.set(accent || '#ff6a52').multiplyScalar(GLOW);
+    }
+    ring.matrix.copy(mesh.matrix);
+    track.matrix.copy(mesh.matrix);
+    ring.matrixWorldNeedsUpdate = true;
+    track.matrixWorldNeedsUpdate = true;
+  }
   function hide() {
     mesh.visible = false;
     pip.visible = false;
+    ring.visible = false;
+    track.visible = false;
   }
   function dispose() {
     parent.remove(mesh);
     parent.remove(pip);
+    for (const m of [ring, track]) {
+      parent.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+    }
     geometry.dispose();
     pipGeometry.dispose();
     material.dispose();
     pip.material.dispose();
   }
-  return { place, hide, dispose, mesh, pip };
+  return { place, hide, dispose, mesh, pip, ring, track };
 }
