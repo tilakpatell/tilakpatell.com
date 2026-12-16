@@ -5,7 +5,7 @@
 //    moisture, dries toward straw. It is a field, not a texture, so it never repeats and has no tile to hide;
 //  - the clumps, 1.6 m with the scan's own height: tussocks stand up, and the low parts between them are in
 //    their own shade (darker, seeing less sky), the cavity the critique asks of the scan's height;
-//  - bare patches, 3.2 m: where the clumps thin out on drier ground, the cover gives way to the soil under it
+//  - bare patches, 3.2 and 12.8 m: where the clumps thin out on drier ground, the cover gives way to the soil under it
 //    (the composite moves that share of the cover's weight to the soil layer), with soft, round edges.
 // Under the pixel, each fades to its mean: the clumps' darks keep their average, so far turf is not
 // brighter than near turf, and the bare patches become the share of the ground that is bare. Geometry grass
@@ -30,10 +30,12 @@ export const MACRO = Object.freeze({
   scanShare: 0.8, // the share of a clump's height that is the scan's own (the rest the clumps' noise)
   dark: 0.75, //  a full low between the clumps is this much darker
   sky: 0.5, //    and sees this much less sky
-  patch: 3.2, //  metres: the bare patches
-  bareBase: 0.42, // the patch threshold at middling moisture
+  patch: [3.2, 12.8], // metres: the bare patches' two octaves, so they come in clusters of all sizes, not one
+  //                     size of blob over the whole field (that reads as camouflage from 200 m)
+  patchWeights: [0.55, 0.45],
+  bareBase: 0.34, // the patch threshold at middling moisture
   bareDry: 0.5, //   how much more bare ground drier ground opens
-  bareMacro: 0.3, // and the macro's paler sweeps
+  bareMacro: 0.7, // and the macro's paler sweeps: the bare ground gathers in them and is rare in the lush
   edge: 0.1, //   half-width of a patch's edge, in the noise: soil shows through thinning turf, not a cut-out
   bareMost: 0.75, // a bare patch keeps this little of its cover at most: a few blades and litter stay
 });
@@ -55,9 +57,11 @@ export function macroAt(tile, scan, moisture, foot = 0) {
   const nearLow = (1 - s * scan - (1 - s) * c) ** 2, farLow = a * a - s * a + (s * s) / 3;
   const low = keepC * nearLow + (1 - keepC) * farLow;
   // the bare patches, their edge widened by what the pixel no longer resolves
-  const keepP = keepOf(MACRO.patch, foot), p = unit(gradient(tile, PERIOD / MACRO.patch));
+  let pn = 0, lostP = 0;
+  MACRO.patch.forEach((s, k) => { const keep = keepOf(s, foot); pn += MACRO.patchWeights[k] * keep * gradient(tile, PERIOD / s); lostP += MACRO.patchWeights[k] * (1 - keep); });
+  const p = unit(pn);
   const b = MACRO.bareBase + MACRO.bareDry * (0.5 - moisture) + MACRO.bareMacro * (0.5 - m);
-  const e = MACRO.edge + 0.25 * (1 - keepP);
+  const e = MACRO.edge + 0.25 * lostP;
   return { macro, dry, cavity: 1 - MACRO.dark * low, ao: 1 - MACRO.sky * low, bare: MACRO.bareMost * smooth(p - e, p + e, b) };
 }
 
@@ -77,10 +81,11 @@ vec4 mcMacro(vec3 tile,float scan,float moisture,float foot,out float bare){
   const float s=${f(MACRO.scanShare)};
   float a=1.-(1.-s)*c,nearLow=1.-s*scan-(1.-s)*c;
   float low=mix(a*a-s*a+s*s/3.,nearLow*nearLow,keepC);
-  float keepP=1.-smoothstep(.5,2.,foot/${f(MACRO.patch)});
-  float p=clamp(.5+.85*gnGradient(tile,${Math.round(PERIOD / MACRO.patch)}),0.,1.);
+  float kp0=1.-smoothstep(.5,2.,foot/${f(MACRO.patch[0])}),kp1=1.-smoothstep(.5,2.,foot/${f(MACRO.patch[1])});
+  float p=clamp(.5+.85*(${f(MACRO.patchWeights[0])}*kp0*gnGradient(tile,${Math.round(PERIOD / MACRO.patch[0])})+${f(MACRO.patchWeights[1])}*kp1*gnGradient(tile,${Math.round(PERIOD / MACRO.patch[1])})),0.,1.);
+  float lostP=${f(MACRO.patchWeights[0])}*(1.-kp0)+${f(MACRO.patchWeights[1])}*(1.-kp1);
   float b=${f(MACRO.bareBase)}+${f(MACRO.bareDry)}*(.5-moisture)+${f(MACRO.bareMacro)}*(.5-m);
-  float e=${f(MACRO.edge)}+.25*(1.-keepP);
+  float e=${f(MACRO.edge)}+.25*lostP;
   bare=${f(MACRO.bareMost)}*smoothstep(p-e,p+e,b);
   return vec4(tone,dry,1.-${f(MACRO.dark)}*low,1.-${f(MACRO.sky)}*low);
 }
