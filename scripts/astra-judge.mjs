@@ -20,7 +20,8 @@
 //   --keep         leave a world whose <out>/<world>/shots.json exists as it is
 //   --only a,b     these worlds (ids of worlds.json), in this order; given more than once, the lists join      --shots a,b   these shots (ultra-low-noon, shimmer-a, ...)
 //   --src dir      another checkout's src/astra (a lane's worktree), read only
-//   --elevate a,b  Astra's switches (src/astra/elevate.js) set for the run; none by default
+//   --elevate a,b  Astra's switches (src/astra/elevate.js) set for the run; by default the flight's own
+//                  (hosted/levels.js: plants, sea-optics, air, clouds today); --elevate none for the baseline
 //   --frames n     frames drawn after a camera is placed before its capture (default 3)
 //   --minutes n    start no world n minutes after the run began (a desktop script stops at 40: --minutes 34,
 //                  then the next run with --keep and the same --out resumes); no limit by default
@@ -68,7 +69,13 @@ rmSync(HOST, { recursive: true, force: true });
 mkdirSync(HOST, { recursive: true });
 // --src judges another checkout's Astra (a lane's branch, e.g. a worktree's src/astra); --elevate names its switches (src/astra/elevate.js)
 const SRC = arg('src') ? join(process.cwd(), arg('src')) : join(ROOT, 'src/astra');
-const ELEVATE = (arg('elevate', '') ?? '').split(',').filter(Boolean);
+// by default the switches a visitor's flight draws with (hosted/levels.js: the same list at every level), so the judge
+// scores the ground that is flown; --elevate names another set, --elevate none the baseline
+let FLIGHT_ELEVATE = [];
+// planet flight: begin (scripts/flight-island.mjs removes this block: with no flight, the judge draws Astra's baseline)
+FLIGHT_ELEVATE = [...(await import('../src/components/expanse/flight/hosted/levels.js')).LEVEL.ultra.elevate];
+// planet flight: end
+const ELEVATE = arg('elevate') === 'none' ? [] : arg('elevate') ? arg('elevate').split(',').filter(Boolean) : FLIGHT_ELEVATE;
 cpSync(SRC, join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes('/tests') });
 cpSync(join(ROOT, 'scripts/astra-judge/host.js'), join(HOST, 'host.js'));
 writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-judge/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(ELEVATE)};`));
