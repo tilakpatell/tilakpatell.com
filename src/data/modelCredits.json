@@ -1676,7 +1676,7 @@
     "also": [
       "galaxy"
     ],
-    "note": "The author's mesh and textures, rigged on a humanoid skeleton with Meshy (meshy.ai) so it can walk."
+    "note": "Made with Meshy AI (meshy.ai, multi-image to 3D, meshy-7.5, 4K geometry, 8K PBR maps; task 01a27db4-87c4-76e0-b923-b600512c49ff) from pictures of the author's model above (front, side and back) and the prompt 'pilot', remeshed to 300,000 triangles and rigged on a humanoid skeleton with Meshy at 1.80 m, cut to 60,000 triangles and 2,048 colour, normal and roughness-metal maps (16 December 2026). The author's model, which it replaces, was 6,008 triangles with one 512 colour map."
   },
   "crew-vader": {
     "title": "Darth Vader",
