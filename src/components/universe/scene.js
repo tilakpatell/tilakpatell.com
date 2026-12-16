@@ -4073,6 +4073,10 @@ export async function create(canvas, ctx) {
     pops.hit({ point: new THREE.Vector3(h.at.x, h.at.y, h.at.z), normal: popDir.set(h.normal.x, h.normal.y, h.normal.z), radius: 0.3 });
     if (state.clock >= state.safeUntil) hurt(outcome.damage);
     if (!state.ship || state.crash) return; // (that was the last of the shields)
+    // the crash as a body's (shipHits.js, lib/combat/flight/impact.js): the system it struck takes its share
+    // whatever the shields hold, and the ship is spun by a blow off its middle (not with motion reduced)
+    if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
+    if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
       state.shake = Math.max(state.shake, 0.9);
       state.kick = Math.max(state.kick, 0.6);
