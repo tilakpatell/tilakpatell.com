@@ -38,7 +38,7 @@ export const SIZES = Object.freeze(
     { id: 'destroyer', thing: 'Imperial Star Destroyer', u: mapLength('destroyer'), real: 1600, source: 'data/hulls.js' },
     { id: 'station', thing: 'a home station, across', u: 2 * Math.max(...cores.map((u) => u.size)), real: null, source: 'universe/universes.js CORE × STATION' },
     { id: 'rock', thing: 'a home belt rock, middling', u: 0.27 * ROCK_SCALE, real: null, source: 'universe/scale.js ROCK_SCALE × 0.27' },
-    { id: 'rmmoon', thing: 'a Rick and Morty moon, across', u: 2 * Math.max(...MOONS.map((m) => m.size)), real: null, source: 'universe/universes.js MOONS' },
+    { id: 'rmmoon', thing: 'a Rick and Morty world (Gazorpazorp), across', u: 2 * MOONS.find((m) => m.id === 'gazorpazorp').size, real: null, source: 'universe/universes.js MOONS, bodyRadius of its Astra radius' },
     { id: 'moon', thing: 'the Moon, across', u: 2 * MOON.r, real: 3474.8 * KM, source: 'universe/layout.js MOON, bodyRadius(0.2727)' },
     { id: 'earth', thing: 'Earth, across', u: 2 * EARTH_R, real: 12742 * KM, source: 'lib/space/milkyway.js EARTH_R' },
     { id: 'fandom', thing: 'a fandom world, across (the largest)', u: 2 * Math.max(...fandoms.map((u) => u.size)), real: null, source: 'universe/universes.js FANDOMS × WORLD_SCALE' },

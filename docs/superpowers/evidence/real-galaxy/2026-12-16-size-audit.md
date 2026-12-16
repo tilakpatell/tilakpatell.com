@@ -31,7 +31,7 @@ The map has two rulers. `src/data/hulls.js`’s `MAP_METRE` (0.027 map units a m
 
 Each is more than a factor of three off what stands beside it on the same ruler.
 
-1. **The moons of the Rick and Morty worlds** (about 650 m across) are smaller than a Star Destroyer (1,600 m) and half a home station. Moons are drawn smaller than the ships that visit them.
+1. **The moons of the Rick and Morty worlds** (about 650 m across) are smaller than a Star Destroyer (1,600 m) and half a home station. Moons are drawn smaller than the ships that visit them. *Closed 2026-12-16 ([the record](../../landed/universe/2026-12-16-the-curves-worlds-at-their-own-size.md)).*
 2. **Earth** (6.4 km across) is four Star Destroyers long, and the Moon under two. On the ships’ ruler the home bodies are 1,200 to 2,000 times too small; on the stars’ ruler (`U`) they are 3,000 (the Sun) to 35,000 (the Moon) times too big. They are true to neither.
 3. **Generated planets and stars against the home system’s.** A generated Earth-sized planet is 52 u across where Earth is 172, and a generated Sun-like star 330 u where the Sun is 2,874: one law (`bodyRadius`) for home, another (`astraSystems.js`’s 26 and 165) for the rest, 3.3 and 8.7 times apart.
 4. **A generated system is 50 times smaller than the home system.** Its outermost orbit is at most about 2,940 u; Earth’s alone is 150,000.
