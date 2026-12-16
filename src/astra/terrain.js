@@ -16,6 +16,7 @@ import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
+import {STRATA_BEDS,STRATA_CANYONS} from './strata.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 import {createStreams} from './streams.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
@@ -605,6 +606,8 @@ export function inlandWater(v) {
 }
 
 
+// A number as GLSL reads it: always with a point.
+const f=v=>{const t=String(v);return /[.e]/.test(t)?t:t+'.'}
 export const terrainGLSL = /* glsl */ `
 vec3 trEmission=vec3(0.);
 float trFire=0.;
@@ -1869,7 +1872,18 @@ ${elevated('cover')?'    cover=clamp(cover+scan*(.5-cvLift)*1.6*min(cover,1.-cov
   }
 #endif
   glacierMaterial(n,rd,dist,pixel,h/H,water,rock,ice,albedo,macro,micro,rough,puddle);
-${elevated('landforms')&&elevated('relief')?`  if((uLandform.x>0.||uLandform.y>0.)&&uMapped<.5){
+${elevated('landforms')&&elevated('relief')?`  if(uStrata>0.&&uMapped<.5){
+    // A bed's cliff shows its layers: bands that run level along the wall, red beds and pale ones.
+    vec2 beds;
+    trStrata(trReliefOffset(rd,dist,H),n,beds);
+    float band=.5+.5*sin(beds.y*140.+2.*sin(beds.y*37.));
+    albedo=mix(albedo,albedo*mix(vec3(.62,.42,.33),vec3(1.12,1.,.86),band),.75*beds.x*(1.-water));
+    rock=max(rock,.9*beds.x);
+    // A mesa's top is its hard bed, darkened by its varnish; a canyon's floor is pale with its wash.
+    float bench=smoothstep(${f(STRATA_BEDS[STRATA_CANYONS][0])},${f(STRATA_BEDS[STRATA_BEDS.length-1][0])},beds.y)-.5*(1.-smoothstep(${f(STRATA_BEDS[0][0])},${f(STRATA_BEDS[STRATA_CANYONS-1][0])},beds.y));
+    albedo*=mix(vec3(1.),bench>0.?vec3(.8,.68,.6):vec3(1.12,1.08,1.),abs(bench)*.7*(1.-beds.x)*(1.-water));
+  }
+`:``}${elevated('landforms')&&elevated('relief')?`  if((uLandform.x>0.||uLandform.y>0.)&&uMapped<.5){
     // Paint follows form (landforms.js): colour is taken where the forms stand.
     vec4 marks;
     trFormsMarked(trReliefOffset(rd,dist,H),n,0.,pixel*uRadius*1000.,0.,marks);

@@ -21,6 +21,7 @@
 import {elevated} from './elevate.js'
 import {formsAt,landformGLSL} from './landforms.js'
 import {drylandAt,STRATA_FINE} from './drylands.js'
+import {strataAt} from './strata.js'
 const {floor,abs,min,max,sqrt,PI}=Math
 export const RELIEF_OCTAVES=14
 export const RELIEF_TOP=6144
@@ -237,13 +238,14 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
   ux=vx;uy=vy;uz=vz
   a*=wave>100?RELIEF_GAIN:RELIEF_FINE_GAIN;wave*=.5
  }
- // Elevation 'landforms': a dry world's beds, canyons and dry lakes (drylands.js), on the coarse sum alone.
- const dry=character.forms?.strata>0
- if(dry){if(coarse===null)coarse=h;h+=drylandAt(coarse,phase,character.forms,amp,character.sand>0?duneShare(character.sand,amp):0,footprint)-coarse}
+ // Elevation 'landforms': a dry world's dry lakes (drylands.js), filled on the coarse sum alone.
+ if(character.forms?.playa>0){if(coarse===null)coarse=h;h+=drylandAt(coarse,phase,character.forms,amp)-coarse}
  // Elevation 'dunes': sand lies over the relief of a dry world's flat provinces.
  if(character.sand>0)h+=duneAt(phase,lattice,up,duneShare(character.sand,amp),footprint)
  // Elevation 'landforms': craters and ice tectonics (landforms.js) stand on the relief.
  if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance)
+ // ... and its layered rock, cut into mesas and canyons (strata.js).
+ if(character.forms?.strata>0)h+=strataAt(phase,up,character.forms.strata,character.forms.seed)
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
@@ -351,10 +353,12 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   }${elevated('landforms')?`
   if(uDryland.x>0.){
     if(!laid)coarse=h;
-    h+=trDryland(coarse,rel0,amp,${elevated('dunes')?`uReliefSand*(1.-smoothstep(8.+20.*uReliefSand,20.+40.*uReliefSand,amp))`:`0.`},footprint)-coarse;
+    h+=trDryland(coarse,rel0,amp)-coarse;
   }`:``}${elevated('dunes')?`
   h+=trDunes(rel0,up0,amp,footprint);`:``}${elevated('landforms')?`
-  h+=trForms(rel0,up0,amp,footprint,tolerance);`:``}
+  h+=trForms(rel0,up0,amp,footprint,tolerance);
+  vec2 beds;
+  h+=trStrata(rel0,up0,beds);`:``}
   return h;
 }
 // The slope of the detail at rel, metres per metre, tangent to up: three

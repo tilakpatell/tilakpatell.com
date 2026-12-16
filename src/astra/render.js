@@ -108,8 +108,8 @@ export async function renderer(canvas,host={}){
  if(elevated('clouds'))u.uFog=uniform(new T.Vector4())
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
- // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
- if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)])}
+ // Elevation 'landforms': a world's craters, ice tectonics, layered rock and dry lakes (terrain.js's reliefUniforms).
+ if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uDryland=uniform(new T.Vector4());u.uStrata=uniform(0)}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
