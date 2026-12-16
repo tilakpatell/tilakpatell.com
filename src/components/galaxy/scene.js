@@ -146,7 +146,7 @@ import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/fram
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
-import { alignInput, paceOf } from '../../lib/flight/jump';
+import { alignInput, clearLine, paceOf } from '../../lib/flight/jump';
 import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, muzzleOf, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
@@ -1762,7 +1762,9 @@ export async function create(canvas, ctx) {
       }
       return false;
     }
-    const dir = courseTo(state.sys, to);
+    // (the course, off this system's star or a world standing on it: lib/flight/jump.js's clearLine)
+    const course = courseTo(state.sys, to);
+    const dir = state.ship ? clearLine([state.ship.x, state.ship.y, state.ship.z], course, state.space?.solids) : course;
     jumpDir.set(...dir);
     state.auto = null;
     powers.cancel();
