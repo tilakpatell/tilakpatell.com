@@ -1,8 +1,8 @@
-// One generated district drawn by the shader's own walk (src/astra/city/glsl.js) in a headless browser:
-// the lane's check of the walk as a picture, before it is inside Astra's march. It shades with a sun,
-// a second walk for the shadow, a sky, haze and a window pattern filtered to its mean; it has no real
-// materials and no Astra air, so it is a check of form, light and filtering, never a proof frame.
-//   node scripts/city-shot.mjs --kind core --rise 1 --alt 900 --pitch -0.42 --yaw 0.6 --hour 13 --districts 9 --levels 150 --shafts --lanes --size 1280x720 --out lab/city-look/shot.png
+// One generated district and the districts round it, drawn by the shader's own walk (src/astra/city/
+// glsl.js) and the city's light and materials (shade.js) in a headless browser, through a film: the
+// lane's look at the city as a picture before it is inside Astra's march. Software GL on a flat plane
+// with its own air, not Astra's: a check of the look, never a proof frame.
+//   node scripts/city-shot.mjs --kind core --rise 1 --alt 900 --pitch -0.42 --yaw 0.6 --hour 13 --districts 9 --levels 150 --shafts --lanes --size 1280x720 --ss 2 --out lab/city-look/shot.png
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { chromium } from 'playwright-core';

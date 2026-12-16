@@ -6,6 +6,17 @@
 // when as deep as wide, a tenth at five deep (proofs/Proofs/CityCanyon.lean).
 export const skyShare = (height, width) => (height <= 0 ? 1 : width / Math.hypot(width, 2 * height));
 
+// What a wall sees at height z in a long canyon W wide whose facing wall stands
+// H high: the shares of sky (with whatever lies past a lower facing roof), of
+// ground and of the facing wall. Each is half the difference of the sines of
+// the angles that bound it, so the three sum to 1; a wall sees more sky the
+// higher it is, and no facing wall on open ground (proofs/Proofs/CityWall.lean).
+// shade.js's csWallView is the same in GLSL.
+export function wallView(z, H, W) {
+  const rise = (x) => x / Math.hypot(W, x), top = rise(H - z), foot = rise(-z);
+  return { sky: (1 - top) / 2, ground: (1 + foot) / 2, wall: (top - foot) / 2 };
+}
+
 // A street needs its lamps at noon once it sees less than this share of sky.
 export const LAMP_LIT_SHARE = 0.1;
 

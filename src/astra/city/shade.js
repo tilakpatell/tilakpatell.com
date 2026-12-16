@@ -154,11 +154,11 @@ vec3 csRoom(vec3 q, vec3 r, vec4 box, float depth, float id, float lit, vec3 lam
   // Light: a lamp at the ceiling's middle when lit, else the day coming in through the window and fading inward.
   vec3 lampAt = vec3(.5 * (box.x + box.z), box.w - .15, depth * .45);
   vec3 toL = lampAt - h; float dl = length(toL);
-  vec3 lampLight = lamp * lit * (.0045 / (1. + dl * dl * .08)) * mix(.6, 1., faceLight);
+  vec3 lampLight = lamp * lit * (.003 / (1. + dl * dl * .08)) * mix(.6, 1., faceLight);
   vec3 dayLight = daylight * (.12 + .5 * exp(-hw / 2.5)) * faceLight;
   vec3 col = albedo * (lampLight + dayLight);
   // The lamp itself, seen on the ceiling.
-  if (th == ty && r.y > 0.) col += lamp * lit * .035 * (office ? smoothstep(.45, .3, abs(fract(h.z / 1.8) - .5)) * step(abs(hu - .5), .4) : exp(-dot(h.xz - lampAt.xz, h.xz - lampAt.xz) / .08));
+  if (th == ty && r.y > 0.) col += lamp * lit * .02 * (office ? smoothstep(.45, .3, abs(fract(h.z / 1.8) - .5)) * step(abs(hu - .5), .4) : exp(-dot(h.xz - lampAt.xz, h.xz - lampAt.xz) / .08));
   return col;
 }
 
@@ -224,13 +224,16 @@ CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
   float dirt = clamp(mix(streak, (age * .5 + .2) * streakNoise * .5, wfar) + topSoot + foot + runoff * .6, 0., .85);
   wallCol *= 1. - dirt * .6;
   wallRough = min(1., wallRough + dirt * .2);
+  // A masonry wall's string course at each floor, a lighter band a little proud of it.
+  if (style == 2 && fl >= 0. && csHash(id, 25., 0.) < .6) wallCol = mix(wallCol, wallCol * 1.25 + .03, step(fy, .22 / sh) * (1. - wsv));
   CsMat mt = csMat(wallCol, wallRough, n);
   if (style == 0) mt.metal = step(.5, hue) * .9; // anodised frames and spandrel caps
   // A curtain wall's spandrel is glass too, opaque behind: the floor's slab and its insulation.
   float spandrel = style == 0 ? (1. - inY) * step(z, height - .6) : 0.;
   // ---- the window: glass at the back of a recess, traced as a box
   float lit = step(csHash(id, bi + 4096. * step(.5, abs(ng.x)) + floor(bi / 3.) * 0., fl), csLitShare(k));
-  if (style == 0) lit = step(csHash(id, floor(bi / 4.) + 4096. * step(.5, abs(ng.x)), fl), csLitShare(k));
+  // Offices are lit a floor's zone at a time (about fifteen metres of it), homes a window at a time.
+  if (office && !shop) lit = step(csHash(id, floor(u / 15.) + 4096. * step(.5, abs(ng.x)), fl), csLitShare(k));
   if (shop) lit = step(csHash(id, bi, 77.), .8);
   vec3 lamp = office ? mix(vec3(1., .93, .84), vec3(.88, .94, 1.), csHash(id, 19., 0.)) : mix(vec3(1., .74, .46), vec3(1., .84, .64), csHash(id, bi, fl + 9.));
   vec3 glassTint = style == 0 ? (hue < .25 ? vec3(.5, .66, .7) : hue < .5 ? vec3(.46, .5, .52) : hue < .75 ? vec3(.62, .52, .4) : vec3(.72, .78, .78)) : vec3(.86, .9, .89);
@@ -256,9 +259,17 @@ CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
       float blind = csHash(id, bi + 17., fl) < (office ? .35 : .5) ? mix(.15, .85, csHash(id, bi + 19., fl)) : 0.;
       float rv = (h.y - o.y) / (o.w - o.y);
       vec3 room = csRoom(vec3(h.x, h.y - o.y, 0.), r, vec4(o.x, -o.y + (fl < 0. ? 0. : 0.), o.z, sh - o.y), office ? mix(6., 12., csHash(id, 21., 0.)) : mix(3.5, 6., csHash(id, bi, fl + 21.)), id + bi * .0137 + fl * .00071, lit, lamp, daylight, office);
-      if (rv > 1. - blind) room = (office ? vec3(.62, .62, .6) : mix(vec3(.7, .66, .58), vec3(.45, .3, .2), csHash(id, bi, fl + 23.))) * (daylight * .35 + lamp * lit * .0035);
+      if (rv > 1. - blind) room = (office ? vec3(.62, .62, .6) : mix(vec3(.7, .66, .58), vec3(.45, .3, .2), csHash(id, bi, fl + 23.))) * (daylight * .35 + lamp * lit * .001);
       if (shop) room = mix(room, lamp * lit * .003 * (.6 + .4 * csNoise(vec3(h.x * 2., h.y * 2., bi))), .7);
       win.behind = room * glassTint;
+      // The window's own frame round the glass, a mullion down a wide one and a transom across a tall one.
+      if (style != 0 && !shop) {
+        float fw = .065, gu = h.x - o.x, gv = h.y - o.y, wu = o.z - o.x, wv = o.w - o.y;
+        float frame = 1. - step(fw, gu) * step(fw, wu - gu) * step(fw, gv) * step(fw, wv - gv);
+        if (wu > 1.25) frame = max(frame, step(abs(gu - wu * .5), fw * .6));
+        if (style == 2 && wv > 1.6) frame = max(frame, step(abs(gv - wv * .72), fw * .6));
+        if (frame > .5) { vec3 paint = csHash(id, 24., 0.) < .55 ? vec3(.62, .6, .56) : vec3(.07, .07, .075); win = csMat(paint * (1. - .25 * dirt), .55, n); win.sun = sunIn; }
+      }
       // Glass is not quite flat: each pane tilts a little, so the reflections break pane by pane.
       float pane = csHash(id, bi * 7. + 3., fl + 5.), pane2 = csHash(id, bi * 7. + 4., fl + 5.);
       float bow = style == 0 ? .012 : .006;
@@ -283,7 +294,7 @@ CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
     float gs = style == 0 ? .96 : share;
     // A room's light keeps its own pattern until the room itself is under a pixel, then its share.
     float roomW = style == 0 ? bay * 4. : bay, litFar = mix(lit, csLitShare(k), max(csFade(px / roomW), csFade(px / sh)));
-    vec3 roomMean = (lamp * litFar * .0007 + daylight * .16) * glassTint;
+    vec3 roomMean = (lamp * litFar * .0005 + daylight * .16) * glassTint;
     mt.albedo = mix(mt.albedo, wallCol * (1. - (style == 0 ? 0. : share)) * (1. - .12 * float(style == 2)), wfar);
     mt.glass = mix(mt.glass, gs, wfar); mt.f0 = style == 0 ? glassF0 : mix(mt.f0, .04, wfar); mt.tint = glassTint;
     mt.behind = mix(mt.behind, roomMean * (style == 0 ? (1. - (1. - share) * .9) : 1.), wfar);
