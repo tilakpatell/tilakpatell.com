@@ -1,0 +1,74 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-16T02:34:52.128Z",
+ "minutes": 41,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49641921698",
+ "commit": "2cf1f0af7fdf63f7ec45ae76d7f8b12648079a2e",
+ "plan": {
+  "ref": "claude/named-worlds-shots-lifted",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "named-worlds",
+  "pr": true,
+  "script": {
+   "name": "named-world-shots",
+   "file": "scripts/named-world-shots.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [],
+   "env": {
+    "WORLD": "tatooine",
+    "LEVELS": "ultra",
+    "SIZE": "3840x2160",
+    "ELEVATE": "cover+relief+air+plates"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 30392
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\named-world-shots.mjs"
+  }
+ ],
+ "exit": 1,
+ "pictures": [],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 30392,
+  "vramFreeStartMb": 2215,
+  "vramPeakMb": 31360,
+  "hostFreeMinMb": 13034,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 31257,
+  "adapterSharedPeakMb": 2631,
+  "browserDedicatedPeakMb": 860,
+  "browserSharedPeakMb": 2371,
+  "vramAddedMb": 968,
+  "hostUsedMb": 181071
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "not a performance measurement: 2.2 GB of VRAM free at the start (the machine's other jobs hold the rest; under 8 GB a 4K scene spills into shared memory)",
+ "pass": false,
+ "why": [
+  "the script exited 1"
+ ]
+}
