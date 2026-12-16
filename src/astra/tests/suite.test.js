@@ -66,6 +66,7 @@ export const SUITE = [
   'lights.mjs',
   'marsh.mjs',
   'marshplants.mjs',
+  'near-ground.mjs',
   'mudslide.mjs',
   'plates.mjs',
   'precip.mjs',

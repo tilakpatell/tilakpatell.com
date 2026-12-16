@@ -41,7 +41,7 @@
 export const STREAMS_AFTER = Object.freeze(['streams']);
 export const ELEVATE = Object.freeze([
   'plates', 'relief', 'drainage', 'cache', 'cover', 'plants', 'air', 'clouds', 'sea-optics', 'sea-spectrum', 'stars', 'lava',
-  'variants', 'dunes', 'weather', 'landforms',
+  'variants', 'dunes', 'weather', 'landforms', 'dunefields', 'lavafields', 'true-ground',
 ]);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)

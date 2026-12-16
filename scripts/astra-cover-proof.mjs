@@ -15,6 +15,9 @@
 //             to standing, as a hosted flight draws it and with relief and cover), together (cover, plants and relief: the set
 //             proposed as every level's default), every-switch-<dry|ice|rock|lava|wet> (the visitors' list before
 //             2026-12-16 against every switch, Ultra and Low from orbit, 10 km and 100 m)
+//             to standing, as a hosted flight draws it and with relief and cover), true-ground (the near ground as the
+//             world's own ground, not the eye's tangent plane, low over an ice world's hills), together (cover, plants and relief: the set
+//             proposed as every level's default)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -228,6 +231,21 @@ export const SUBJECTS = {
   }])),
   'flight-ice': { at: 'u1:mw:0:6', old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent([40, 20], [-120, -35]) },
   'flight-temperate': { at: PELARA, old: HOSTED, new: [...HOSTED, 'relief', 'dunes', 'cover'], low: 'from-8m', shots: descent(GRASS, ALPINE) },
+  // the near ground as the world's own ground (Astra's 'true-ground') against the eye's tangent plane, on the
+  // ground the flight draws with relief, dunes and cover on: Kora, an ice world, low over its hills
+  'true-ground': {
+    at: 'u1:mw:0:6', old: [...HOSTED, 'relief', 'dunes', 'cover'], new: [...HOSTED, 'relief', 'dunes', 'cover', 'true-ground'], low: 'from-100m',
+    shots: {
+      'from-orbit': { site: [40, 20], orbit: 1.6 },
+      'from-2km': { site: [40, 20], km: 2, look: -0.28 },
+      'from-300m': { site: [40, 20], km: 0.3, look: -0.12 },
+      'from-100m': { site: [40, 20], km: 0.1, look: -0.1 },
+      'from-30m': { site: [40, 20], km: 0.03, look: -0.08 },
+      'from-30m-across': { site: [40, 20], km: 0.03, look: -0.08, heading: 1.57 },
+      'standing': foot([40, 20]),
+      'second-place-from-30m': { site: [-120, -35], km: 0.03, look: -0.08 },
+    },
+  },
 };
 
 /** The pictures a subject gets: every angle on Ultra, one on Low, each old then new. */

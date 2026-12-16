@@ -509,8 +509,23 @@ export function terrainPatch(v) {
   const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))
   const here=reliefOn?reliefH(up):0
   const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
+  // Elevation 'true-ground': the world's own base ground at an offset, in
+  // metres over the ground under the eye, the same at every eye position and
+  // height, in place of a plane through the eye's foot (which moved hills by
+  // 10 to 21 m as they were passed: docs/superpowers/evidence/terrain-from-the-air/).
+  // A height is asked along the vertical through the offset: read once under
+  // the offset, then again where that height puts the ground (on a steep wall
+  // the second read moves it by up to a quarter of a metre).
+  const trueGround=elevated('true-ground')
+  const rise=(x,y,z)=>{
+    const d2=x*x+y*y+z*z
+    if(d2<1e-12)return 0
+    const foot=up.clone().multiplyScalar(radius*(1+ground)).add({x,y,z})
+    const first=(sample(foot.clone().normalize())-ground)*radius
+    return (sample(foot.addScaledVector(up,first-.5*d2/radius).normalize())-ground)*radius
+  }
   function height(x,y,z) {
-    const d2=x*x+y*y+z*z,h=x*slope.x+y*slope.y+z*slope.z
+    const d2=x*x+y*y+z*z,h=trueGround?rise(x,y,z):x*slope.x+y*slope.y+z*slope.z
     const d=Math.sqrt(d2+(h-radius*v.clearance)**2)*scale
     const weight=fade*(1-smooth(limit*.48,limit,d))
     const du=(i==='x'?x:z)*scale,dv=(j==='y'?y:z)*scale
@@ -712,7 +727,7 @@ vec3 trCamera=vec3(0.);
 vec3 trLocalSlope=vec3(0.);
 vec3 trUp=vec3(0.);
 vec2 trPatchOrigin=vec2(0.);
-float trCell=1., trSea=0., trSand=0., trPeak=0., trBase=0., trActive=0.;
+float trCell=1., trSea=0., trSand=0., trPeak=0., trBase=0., trActive=0.${elevated('true-ground')?`, trGround=0., trH=1.`:``};
 float trLimit=1.,trLocalFade=0.;
 ${waveGLSL}
 
@@ -1052,8 +1067,10 @@ float trCloseHit(vec3 rd,float limit,float b) {
   float incline=b-dot(rd,trLocalSlope);
   float altitude=uClearance*trCell;
   float bend=.5*(1.-b*b)/trCell;
-  if(trLocalFade<=0.${elevated('relief')?`&&uReliefCharacter.x<=0.`:``}){
-    float discriminant=incline*incline-4.*bend*altitude;
+  if(trLocalFade<=0.${elevated('true-ground')?`&&trSea>.99`:``}${elevated('relief')?`&&uReliefCharacter.x<=0.`:``}){
+${elevated('true-ground')?`    // At sea the ground is the water's level: a sphere, met in closed form.
+    incline=b;
+`:``}    float discriminant=incline*incline-4.*bend*altitude;
     if(incline>=0.||discriminant<=0.)return limit;
     return min(limit,2.*altitude/(-incline+sqrt(discriminant)));
   }
@@ -1066,7 +1083,12 @@ float trCloseHit(vec3 rd,float limit,float b) {
   for(int i=0;i<budget+6;i++) {
     float field=trPatch(trPatchOrigin+t*stepUV,t).x;
     if(i==0)trBase=field;
-    float d=altitude+t*(incline+t*bend)-(field-trBase)*trPatchWeight(t);
+${elevated('true-ground')?`    // The world's own ground at the ray point, measured from the ground under
+    // the eye (trGround), never a plane through the eye's foot: a hill stays
+    // where it is as the eye passes or climbs (docs/superpowers/evidence/
+    // terrain-from-the-air/). trLocalSlope steers the step alone.
+    float rise=trSea>.99?0.:(trHeight(normalize(trCamera+rd*(t/trCell)),trH)-trGround)*trCell;
+    float d=altitude+t*(b+t*bend)-rise-(field-trBase)*trPatchWeight(t);`:`    float d=altitude+t*(incline+t*bend)-(field-trBase)*trPatchWeight(t);`}
 ${elevated('relief')?`    if(uReliefCharacter.x>0.){
       // World-anchored relief, unfaded: metres from the datum under the eye.
       float unit=uRadius*1000./trCell;
@@ -1083,7 +1105,7 @@ ${elevated('relief')?`    if(uReliefCharacter.x>0.){
     if(d<max(.00012,t*.00017))return t;
     if(t>0. && d/t<error){error=d/t;closest=t;}
     prev=t;clearance=d;
-    float speed=max(${elevated('relief')?`.36`:`.25`},.32-incline+trPeak*.19);
+    float speed=max(${elevated('relief')?`.36`:`.25`},.32-incline+trPeak*.19)${elevated('true-ground')?`+.12`:``};
     float stride=d/speed;
     if(d<.45)stride=min(stride,d*1.09);
     stride=max(stride,.0008+t*.00055);
@@ -1131,8 +1153,15 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
 #ifdef ASTRA_ORBIT
   return tSphere;
 #else
-  if(r>1.48) return tSphere;
-  float reliefScale=1.-smoothstep(1.18,1.48,r);
+${elevated('true-ground')?`  // Elevation 'true-ground': the dive does not grow the world. The relief is
+  // whole wherever its height spans half a pixel at the planet's edge, and
+  // fades only while it is under one (between a quarter and half a pixel),
+  // where nobody can see it go: never scaled with the eye's distance.
+  float limbPixel=max(1.e-9,sqrt(max(0.,r*r-1.))*uPx);
+  float reliefSpan=1.11*H/limbPixel;
+  if(reliefSpan<.25) return tSphere;
+  float reliefScale=smoothstep(.25,.5,reliefSpan);`:`  if(r>1.48) return tSphere;
+  float reliefScale=1.-smoothstep(1.18,1.48,r);`}
   float top=1.11*H*reliefScale;
   float disc=b*b-(r-1.-top)*(r+1.+top);
   if(disc<0. || (r>1.+top && b>=0.)) return 1.e8;
@@ -1140,12 +1169,19 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
   float end=-b+sqrt(disc);
   bool orbit=r>1.15&&tSphere<1.e7&&-dot(normalize(ro+rd*tSphere),rd)>.22;
   if(orbit)t=tSphere;
-  float start=r-1., tangentMix=0.;
+  float start=r-1., tangentMix=0.;${elevated('true-ground')?`
+  bool anchored=false;`:``}
   if(uClearance>=0. && r<1.+2.*H) {
     vec3 pole=normalize(ro);
     float ground=uUnderfoot.x;
     start=ground+max(uClearance,1.e-10);
-    t=0.;
+    t=0.;${elevated('true-ground')?`
+    // The base ground under the eye as the shader computes it: every height
+    // near the eye is measured from it, so the CPU's twin and the GPU's cannot
+    // disagree at the foot.
+    anchored=true;
+    trH=H;
+    trGround=trHeight(pole,H);`:``}
     if(uClearance<H*.065) {
       // Resolve the nearby tangent plane once per ray. At this scale the
       // atlas and any 8-bit filtered elevation samples are too coarse for
@@ -1195,14 +1231,17 @@ ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.${e
     float dh=t*(2.*b+t)/(r+pr);
     float local=tangentMix*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,t));
     float d=uClearance+dh-t*dot(rd,trLocalSlope);
-    if(local<1.){
+    if(local<1.${elevated('true-ground')?`||anchored`:``}){
 ${elevated('streams')&&elevated('drainage')?`      // Streams only lower the ground (their fill stays under a few metres),
       // so far above it the plain height bounds it and streams are skipped;
       // near it they are cut at this step's footprint.
       trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uPx;
 `:``}      float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
-      d=mix(start+dh-offset,d,local);
+${elevated('true-ground')?`      // Near the ground: the world's ground measured from the ground under the
+      // eye at every distance, the rule of the close march, never the eye's
+      // tangent plane.
+      d=anchored?uClearance+dh-(offset-trGround*reliefScale):start+dh-offset;`:`      d=mix(start+dh-offset,d,local);`}
 ${elevated('relief')?`      reliefFar=trReliefCharacter(uKind,(offset-(uKind==1.?trTide():0.))/H,uKind==1.?smoothstep(.105,.47,offset/H):smoothstep(.092,.34,offset/H),contour(point/pr*9.+reliefSeed));
       reliefFar.x*=smoothstep(.072,1.68,trBank);
 `:``}    }
@@ -1216,7 +1255,7 @@ ${elevated('relief')?`    if(reliefOn){
       else{
         vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
         float detail=trReliefDetail(rel,point/pr,character,t*metres*uReliefPixel,.25*t*.00024*metres);
-        d-=(detail-local*uReliefGround)*reliefScale/metres;
+        d-=(detail-${elevated('true-ground')?`(anchored?uReliefGround:0.)`:`local*uReliefGround`})*reliefScale/metres;
       }
     }
 `:``}    if(refine>0){
@@ -1228,7 +1267,7 @@ ${elevated('relief')?`    if(reliefOn){
     }
     if(d<0.) {
       float root=mix(lastT,t,lastD/max(lastD-d,1.e-12));
-      if(local==0.&&uQuality>.48&&-d>max(2.e-9,t*.00006)){
+      if(${elevated('true-ground')?`(local==0.||anchored)`:`local==0.`}&&uQuality>.48&&-d>max(2.e-9,t*.00006)){
         highT=t;highD=d;t=inVent?mix(lastT,t,.5):root;refine=inVent?5:2;continue;
       }
       return max(1.e-10,root);
@@ -1785,8 +1824,20 @@ ${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': where t
   if(uEarth>.5&&water<.999)macro=earthSlope(n,pixel*uRadius)*min(1.,resolved*1.18);
   if(uClearance>=0. && uClearance<H*.065) {
     float local=(1.-smoothstep(H*.025,H*.065,uClearance))*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,dist));
-    macro=mix(macro,trLocalSlope,local);
-  }
+${elevated('true-ground')?`    if(local>0.){
+      // The world's own slope at the hit, over two pixels and never under
+      // 8 m (the base's finest octave is hundreds of metres): the ground the
+      // march draws, not the slope of a plane through the eye's foot.
+      vec3 e1=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),e2=cross(n,e1);
+      float s=max(2.*pixel,8./(uRadius*1000.));
+      vec3 world=(e1*(trHeight(normalize(n+e1*s),H)-trHeight(normalize(n-e1*s),H))
+                 +e2*(trHeight(normalize(n+e2*s),H)-trHeight(normalize(n-e2*s),H)))/(2.*s);
+      trBank=bank;trCarving=carved;trReach=reach;
+${elevated('drainage')?`      trChannel=channel;
+`:``}      macro=mix(macro,world,local);
+    }
+`:`    macro=mix(macro,trLocalSlope,local);
+`}  }
   vec3 micro=grain.xyz*mix(1.,uEarth>.5?.37:.77,mountain);
   float rough=mix(1.,.6,ice);
   float castLight=1.,contact=1.,rock=0.,drift=0.,finish=.8,scan=0.,puddle=0.;
