@@ -4,7 +4,7 @@
 // this folder's (./rooms.js): the helm's over the bow, a battery's own, the fighter's.
 //
 //   TOUR_DECK: the deck (rooms, doors, the lift, the stations' spots; metres in each room's own
-//     frame, yaw the camera's: 0 looks forward, −z)
+//     frame, yaw the camera's: 0 looks forward, −z): the deck lane's table, ../deckStations.js, whole
 //   VIEW_OF: { command: 'helm', gunnery: 'battery', hangar: 'sortie' } and STATION_OF_VIEW its inverse
 //   IN_PLACE: the stations taken without leaving their room: the helm is the bridge itself, the bow
 //     through its own windows ('helm' takes it, 'helm-off' gives it up)
@@ -13,19 +13,13 @@
 //     within REACH of a station's spot and facing within FACING of its yaw
 //   spotOf(view, deck) → { room, x, z, yaw } | null   where leaving a view puts you back
 
-export const TOUR_DECK = Object.freeze({
-  rooms: [{ id: 'bridge', x: 0, z: 0 }, { id: 'corridor', x: 0, z: 0 }, { id: 'hangar', x: 0, z: 0 }],
-  doors: [{ a: 'bridge', b: 'corridor' }, { a: 'corridor', b: 'hangar' }],
-  lift: { room: 'corridor', x: 0, z: 0, yaw: 0 },
-  stations: {
-    // the forward end of the command walk, before the windows
-    command: { room: 'bridge', x: 0, z: -6.3, yaw: 0 },
-    // the rail over the port crew pit, until the decks have a gunnery room
-    gunnery: { room: 'bridge', x: -0.8, z: 1.2, yaw: Math.PI / 2 },
-    // the centre aisle, before the launch aperture
-    hangar: { room: 'hangar', x: 0, z: -24, yaw: 0 },
-  },
-});
+import { TOUR_DECK as DECK } from '../deckStations';
+
+// The deck is the deck lane's own table (../deckStations.js: its rooms, doors, lift, and where the
+// command and hangar stations stand in the rooms it builds), with the gunnery's place added here
+// until its room stands: the rail over the bridge's port crew pit.
+export const GUNNERY_FOR_NOW = Object.freeze({ room: 'bridge', x: -0.8, z: 1.2, yaw: Math.PI / 2 });
+export const TOUR_DECK = Object.freeze({ ...DECK, stations: Object.freeze({ gunnery: GUNNERY_FOR_NOW, ...DECK.stations }) });
 
 export const VIEW_OF = Object.freeze({ command: 'helm', gunnery: 'battery', hangar: 'sortie' });
 export const STATION_OF_VIEW = Object.freeze({ helm: 'command', battery: 'gunnery', sortie: 'hangar' });

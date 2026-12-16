@@ -15,6 +15,10 @@ import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
 import { createFight } from './capital/fight';
+import { createBridgeGlass } from './capital/bridgeGlass';
+import { outsideFor } from './capital/space';
+import { setShip } from './shipState';
+import { setOutside, STANDING } from './outsideState';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -70,6 +74,12 @@ export function create(canvas, ctx) {
   // the fight round it (./capital/fight.js): the enemy's line is one of the galaxy's own battles,
   // lent by the page (ctx.loadFoes: the galaxy's shared face), laid out once it has come
   const fight = createFight(watch);
+  // the decks read the one ship and what lies outside her as she heads now (./shipState.js, ./outsideState.js)
+  const unstep = watch.onStep(({ ship, pose }) => {
+    setShip(ship);
+    setOutside(outsideFor(pose, STANDING));
+  });
+  let glass = null;
   fight.standing = TOUR_WORLD;
   let loadFoe = null;
   ctx.loadFoes?.().then((galaxy) => {
@@ -234,6 +244,9 @@ export function create(canvas, ctx) {
       dress(current);
       sizePicture();
       arm(current);
+      // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js)
+      glass?.dispose();
+      glass = id === 'bridge' ? createBridgeGlass({ room: current, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail }) : null;
       place(Math.max(0, index), from);
       held = berth;
     } catch (err) {
@@ -448,6 +461,7 @@ export function create(canvas, ctx) {
         inform();
       }
       current.update?.(dt);
+      glass?.update(dt, camera, height);
       if (force) {
         // (the Force's one clock, the same its casts are timed by)
         const t = performance.now() / 1000;
@@ -467,6 +481,10 @@ export function create(canvas, ctx) {
       active = false;
       signal.abort();
       force?.dispose();
+      glass?.dispose();
+      unstep();
+      setShip(null);
+      setOutside(null);
       release(current);
       picture.dispose();
       frame.dispose();

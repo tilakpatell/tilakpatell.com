@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { routeBetween, spawnAt, stationsOf, STATIONS } from '../../../lib/capital/stations';
+import { TOUR_DECK as DECK } from '../deckStations';
 import { FACING, IN_PLACE, REACH, spotOf, STATION_OF_VIEW, stationNear, TOUR_DECK, VIEW_OF } from './deck';
 
 describe('the tour’s deck', () => {
@@ -9,14 +10,15 @@ describe('the tour’s deck', () => {
   });
 
   it('spawns you where spawnAt says, at each station', () => {
-    expect(spawnAt(TOUR_DECK, 'command')).toEqual({ room: 'bridge', x: 0, z: -6.3, yaw: 0, station: 'command' });
+    // (where the deck lane's own table stands them: ../deckStations.js)
+    expect(spawnAt(TOUR_DECK, 'command')).toEqual({ room: 'bridge', ...DECK.stations.command, station: 'command' });
     expect(spawnAt(TOUR_DECK, 'gunnery')).toMatchObject({ room: 'bridge', station: 'gunnery' });
-    expect(spawnAt(TOUR_DECK, 'hangar')).toEqual({ room: 'hangar', x: 0, z: -24, yaw: 0, station: 'hangar' });
+    expect(spawnAt(TOUR_DECK, 'hangar')).toEqual({ room: 'hangar', ...DECK.stations.hangar, station: 'hangar' });
   });
 
   it('starts a station the deck lacks at the lift, with no station to take', () => {
     const bare = { ...TOUR_DECK, stations: { command: TOUR_DECK.stations.command } };
-    expect(spawnAt(bare, 'gunnery')).toEqual({ room: 'corridor', x: 0, z: 0, yaw: 0, station: null });
+    expect(spawnAt(bare, 'gunnery')).toEqual({ ...TOUR_DECK.lift, yaw: TOUR_DECK.lift.yaw ?? 0, station: null });
   });
 
   it('walks from the bridge to the hangar by the corridor', () => {

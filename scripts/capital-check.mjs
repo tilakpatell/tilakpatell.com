@@ -88,7 +88,8 @@ const hold = (ok, what) => { if (!ok) { fails.push(what); console.error(`FAIL ${
 
 try {
   if (steps.includes('stations')) {
-    const want = { command: ['bridge', 0, -6.3], gunnery: ['bridge', -0.8, 1.2], hangar: ['hangar', 0, -24] };
+    // (where the deck's table stands each: src/runtime/imperial/deckStations.js, and the gunnery's place for now)
+    const want = { command: ['bridge', 0, -4.4], gunnery: ['bridge', -0.8, 1.2], hangar: ['hangar', 0, 24] };
     for (const [id, [where, x, z]] of Object.entries(want)) {
       await open(`station=${id}`);
       hold(await ready(), `station ${id} loads`);
@@ -111,7 +112,7 @@ try {
     await run(26);
     const s = await state();
     await keys(['KeyD', 'KeyW'], false);
-    hold(Math.abs(s.eye[0]) < 0.02 && Math.abs(s.eye[1] + 6.3) < 0.02, `the keys steer the ship and do not walk the player: ${JSON.stringify(s.eye)}`);
+    hold(Math.abs(s.eye[0]) < 0.02 && Math.abs(s.eye[1] + 4.4) < 0.02, `the keys steer the ship and do not walk the player: ${JSON.stringify(s.eye)}`);
     hold(early.motion.yawRate > 0 && early.motion.yawRate < s.turnMax, `the turn builds: ${early.motion.yawRate} after 4 s`);
     hold(s.motion.yawRate <= s.turnMax + 1e-9 && s.motion.yawRate > 0.9 * s.turnMax, `the turn holds at its limit: ${s.motion.yawRate} of ${s.turnMax}`);
     hold(s.motion.speed > 0 && s.motion.speed < 0.4 * s.speedMax, `half a minute is nowhere near full speed: ${s.motion.speed} of ${s.speedMax}`);
