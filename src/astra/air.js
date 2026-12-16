@@ -4,7 +4,9 @@ import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
-import {fogGLSL} from './fog.js'
+import {fogGLSL,FOG} from './fog.js'
+// A number as GLSL writes a float.
+const glf=x=>Number.isInteger(x)?x+'.':String(x)
 // A periodic weather map shares one sampler with a small volume of smooth
 // turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
 // a wrapping border for hardware bilinear filtering across tile boundaries.
@@ -490,21 +492,27 @@ bool airClear=false;
           float dF=uFog.x*bank*fogMean(za,zb);
           if(dF>.0001) {
             float z=((r-1.)/H-uFog.y)*uFog.z,slant=1./max(mu,.08);
-            // The layer's own depth overhead, and along the sun.
-            float over=uFog.x*bank*(z<0.?1.-z:exp(-z))/uFog.z;
-            float shade=over*slant;
+            // The fog's optical depth over the point, and from the ground up
+            // (the ground at the base, or at the point where it lies below).
+            float column=uFog.x*bank/uFog.z,over=column*(z<0.?1.-z:exp(-z)),total=column*max(1.,1.-z);
+            // The sun at the fog's top: through whatever cloud stands that
+            // way, so the gaps between clouds are shafts in it.
+            float cloud=60.;
             if(mu>.02) {
               float wide=max(4.*footprint,.00008);
-              shade+=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
+              cloud=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
                 +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
-            } else shade=60.;
-            float phase=mix(airPhase(muView,.8),airPhase(muView,-.15),.25);
+            }
+            vec3 sun=direct*exp(-cloud)*step(0.,mu);
             vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
-            // A thin mist scatters the light it meets once, a quarter of it
-            // each way; in a deep fog the light scatters until the fog is as
-            // bright as a white ground under the same sun and sky.
-            float deep=.25+.6*(1.-exp(-uFog.x*bank/uFog.z));
-            source+=dF*(direct*(exp(-shade)*phase+deep*max(0.,mu)*cloudStreams(shade,0.).y)+deep*sky/(1.+cloudBeta*.5*over));
+            // Once: the droplets' phase, its forward peak (g squared of it)
+            // the glow round a sun seen through the fog, and the sun's beam
+            // delta-scaled as the two-stream takes it. More than once:
+            // fogDiffuse, over ground as white as its snow.
+            float albedo=mix(${glf(FOG.ground[0])},${glf(FOG.ground[1])},clamp(uRegion.x,0.,1.));
+            vec2 many=fogDiffuse(total,over,mu,albedo);
+            float phase=${glf(1-FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.g/(1+FOG.g))})+${glf(FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.peak)});
+            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*phase+.5*many.x)+.5*sky*many.y);
             extinction+=dF;
           }
         }
