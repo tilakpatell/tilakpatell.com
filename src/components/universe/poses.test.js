@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_AT, BELT, POSITIONS, REACH, SUN } from './layout';
+import { HOME_AT, HOME_BAND, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
 import { ceilingAt } from './ship';
 import { BELT_AU, ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
@@ -92,7 +92,7 @@ describe('the fixed poses', () => {
     expect(dot(toShip, toSun)).toBeGreaterThan(0.97);
     expect(len(sub(p.eye, p.at))).toBeLessThan(2);
     // clear of the belt's rocks (well above them), under the ceiling, looking down a little
-    expect(p.at[1]).toBeGreaterThan(BELT.height * 2);
+    expect(p.at[1]).toBeGreaterThan(HOME_BAND.height * 2);
     // (under the ceiling where it is: the Sun is an orbit from home, out under deep space's)
     expect(p.at[1]).toBeLessThan(ceilingAt(p.at[0], p.at[2]) - 5);
     expect(p.eye[1]).toBeGreaterThan(p.at[1]);

@@ -5,6 +5,7 @@ import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
 import {fogGLSL,FOG} from './fog.js'
+import {haloGLSL} from './halo.js'
 // A number as GLSL writes a float.
 const glf=x=>Number.isInteger(x)?x+'.':String(x)
 // A periodic weather map shares one sampler with a small volume of smooth
@@ -297,7 +298,18 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`+cloudLightGLSL+precipGLSL+fogGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+// The cloud's optical depth along the sun over a point under it: two coarse
+// taps, on the deck and above it (one on Low), 60 with the sun down. What it
+// takes from the sun is what the air and the fog under the cloud lose: the
+// gaps between clouds are shafts, an overcast deck shades the haze under it.
+float airCloudOver(vec3 p,float h,float mu,float footprint,vec3 sunDir,float H){
+  if(mu<=.02) return 60.;
+  float slant=1./max(mu,.08),wide=max(4.*footprint,.00008);
+  if(uQuality<.6) return slant*.62*cloudBody(airDensity(p+sunDir*(H*max(0.,.35-h)*slant),max(h,.35),2.*wide,false));
+  return slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
+    +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
+}
+`+cloudLightGLSL+precipGLSL+fogGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -416,8 +428,14 @@ bool airClear=false;
     // Light scattered once from the sun and, from the planet's table, light
     // scattered more than once. The grade keeps Astra's noon blue.
     vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
-    vec3 dS=dM*dustTint;
-    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));
+    vec3 dS=dM*dustTint;${elevated('clouds')?`
+    // Under the cloud the sun reaches the air through it (airCloudOver):
+    // crepuscular rays where it has gaps, a shaded haze under a deck.
+    float cloudOver=-1.;
+    if(uCloud>0.&&!airClear&&h<.5&&i>=nFront&&i<nFront+nBody) cloudOver=airCloudOver(p,h,mu,(t+center)*max(uPx,.0004),sunDir,H);
+    vec3 shafted=cloudOver<0.?direct:direct*exp(-cloudOver);
+    vec3 source=spectral*(shafted*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));`:`
+    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));`}
 `:`vec3 extinction=dR+dM;
     vec3 source=direct*(phaseR*dR*spectral+phaseM*dM)+daylight*(dR*.10*spectral+dM*.13);`}
     // Fine suspended dust can forward scatter a blue aureole close to
@@ -477,7 +495,10 @@ bool airClear=false;
           +.4*cloudBody(airDensity(p*(1.+H*.32/r),h+.32,4.*footprint,false));
         vec3 ambient=${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
-        source+=dC*(direct*lit+ambient);
+        // The cirrus is ice: its first scattering throws the halos (halo.js),
+        // as bright as the sun's column to it lets them be.
+        float ice=smoothstep(.92,1.05,h);
+        source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient);
         extinction+=dC;
       }
       // Fog on the ground (fog.js): the step's share of the layer in closed
@@ -499,12 +520,7 @@ bool airClear=false;
             float column=uFog.x*bank/uFog.z,over=column*(z<0.?1.-z:exp(-z)),total=column*max(1.,1.-z);
             // The sun at the fog's top: through whatever cloud stands that
             // way, so the gaps between clouds are shafts in it.
-            float cloud=60.;
-            if(mu>.02) {
-              float wide=max(4.*footprint,.00008);
-              cloud=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
-                +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
-            }
+            float cloud=${elevated('air')?`cloudOver>=0.?cloudOver:`:``}airCloudOver(p,h,mu,footprint,sunDir,H);
             vec3 sun=direct*exp(-cloud)*step(0.,mu);
             vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
             // Once: the droplets' phase, its forward peak (g squared of it)
@@ -514,7 +530,14 @@ bool airClear=false;
             float albedo=mix(${glf(FOG.ground[0])},${glf(FOG.ground[1])},clamp(uRegion.x,0.,1.));
             vec2 many=fogDiffuse(total,over,mu,albedo);
             float phase=${glf(1-FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.g/(1+FOG.g))})+${glf(FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.peak)});
-            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*phase+.5*many.x)+.5*sky*many.y);
+            // In deep cold the fog is ice (halo.js): its tumbling crystals
+            // throw the rings, its level plates the sundogs and the pillar.
+            vec3 crystal=vec3(0.);
+            if(uFogIce.x+uFogIce.y>0.) {
+              crystal=uFogIce.x*airHalo(muView);
+              if(uFogIce.y>0.) crystal+=uFogIce.y*airPlates(p/r,rd,sunDir);
+            }
+            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*(phase+crystal)+.5*many.x)+.5*sky*many.y);
             extinction+=dF;
           }
         }

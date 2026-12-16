@@ -73,6 +73,10 @@ export function scannedMaterial(stone,climate,keepTint=false){
   `)
   s.fragmentShader='varying float stoneUp;\nuniform vec3 stoneWeather;\n'+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
+   // the scan's contrast about the placement's colour, softened: a dark scan's gain would blow its pale
+   // lichen and quartz out to white, so its average stays the placement's and its spread is pressed in
+   vec3 stoneMean=max(vColor.rgb,vec3(1.e-3));
+   diffuseColor.rgb=stoneMean*pow(diffuseColor.rgb/stoneMean,vec3(.62));
    float shade=dot(diffuseColor.rgb,vec3(.3,.59,.11));
    float stoneCap=smoothstep(.32,.82,stoneUp+.25*(shade-.15))*stoneWeather.x;
    float stoneDust=stoneWeather.z*smoothstep(.1,.9,stoneUp)*(1.-smoothstep(.05,.3,shade));
