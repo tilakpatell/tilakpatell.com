@@ -1,3 +1,4 @@
+/* global window, document, requestAnimationFrame */
 // The Star Destroyer walked as one ship, driven in a browser: from the bridge's command walk, aft
 // through its door into the passage and back, on foot, by the keys alone.
 //   node scripts/imperial-walk-check.mjs [--quality high] [--out lab/imperial-walk] [--port 5297] [--size 1280x720]
