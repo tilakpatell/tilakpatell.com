@@ -18,3 +18,5 @@ The Astra coordinator's review: the shader read the base slope where the ray fir
 | again every 300 m along the ray (`BASE_FALL_REFRESH`), as now | 11.0° / 43.4° | 1.4° / 4.0° |
 
 So the march now takes it again every 300 m along the ray. Cost: on an ice world at a grazing view, a ray 2 km long takes it up to seven times, four base heights each (28 `trHeight` against the march's own 25 to 150 steps); a steep view down takes it once. Frame time on a graphics chip is owed (the PICTURE REQUEST).
+
+The Astra coordinator's rule on this cost (16 December): before `landforms` is turned on, the frame time of that grazing view (eye 30 m over Kora, 2 km out) is measured on the owner's graphics chip at Low and Ultra, against `relief,landforms` without the glaciers; more than a tenth slower at either, and the march switches to two one-sided taps reusing its own `trHeight` at the point, whose error is then measured here with `grazing.mjs` beside these.
