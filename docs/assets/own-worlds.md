@@ -26,3 +26,34 @@ Theme: a world of ice-cutters. One set of materials through everything: sawn blu
 | `atlas-kelvane-ice-forms` | ice formations, scanned at Ice Castles, New York (335,490 triangles at source) | [Ice Castles NY, Ice Formations](https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be) | Katie Alois (kalois) | CC BY 4.0 |
 
 Looked at and not used: “Svalbard Ausfonna Glacier Wall” by Sircher (CC BY 4.0). It is a thin sheet, the glacier’s top with a strip of its front and nothing under it, and stood on level ice it reads as slabs floating over the ground.
+
+## Thalmere (ocean)
+
+Theme: a tide-harvest people whose town stands in the sea. Verdigris copper scales over pale coral stone, bleached timber, white rotor-sail towers with a faded teal stripe, sea-green glass. Its row is `named/thalmere.js`, off; its harbour is three models so far, not yet a place at Kelvane's density.
+
+| file | what | source | author | licence |
+| --- | --- | --- | --- | --- |
+| `atlas-thalmere-sailhall` | a harbour hall under an upturned hull roofed in copper scales, with two rotor-sail towers, on its quay | Meshy task `01a27d79-6de3-728c-9f64-8f86c6008d74` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-thalmere-beacon` | a tide beacon of stacked coral-stone drums under a copper cap | Meshy task `01a27d79-8251-7263-9dfe-cc84965e78d2` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-thalmere-stacks` | sea stacks, scanned in Altanwinny Bay, Donegal (592,574 triangles at source) | [Sea stacks in Altanwinny Bay](https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650) | Carraig Nua Geoscience (Gweedore) | CC BY 4.0 |
+
+## Tessarim (desert)
+
+Theme: the valley of a vanished people who measured the sky. Iron-red sandstone with desert varnish, pale sand in every joint, old bronze gone brown and green. Its row is `named/tessarim.js`, off; three models so far.
+
+| file | what | source | author | licence |
+| --- | --- | --- | --- | --- |
+| `atlas-tessarim-gnomon` | a colossal stone sundial, its gnomon a leaning blade of sandstone on a carved dial floor | Meshy task `01a27d92-113a-7134-956a-602dc7ae8fe8` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-tessarim-ring` | a ruined stepped observatory with its bronze armillary ring fallen against the steps | Meshy task `01a27d92-2685-70a1-842e-a79320231563` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-tessarim-anvil` | a desert rock formation, scanned in the Judean Desert (359,414 triangles at source) | [Desert Rock Formation, Judean Desert, Israel](https://sketchfab.com/3d-models/desert-rock-formation-judean-desert-israel-faada592a83a4a05825e9140bb295688) | Doron Altaratz (doron_altaratz) | CC BY-NC-SA 4.0: its description's word (its licence field says CC BY); the stricter is kept, so it is non-commercial and this cut carries the same licence |
+
+## Irrowen (jungle) and Brannoch (volcanic): models only, no row yet
+
+Made and cut, waiting for their worlds' rows. Irrowen: a gorge people who catch the rain (mossy stone, woven thatch, green-brown copper). Brannoch: black sand and green slopes, steadings of basalt columns round steam vents (black basalt, turf, patinated copper).
+
+| file | what | source | author | licence |
+| --- | --- | --- | --- | --- |
+| `atlas-irrowen-raincatcher` | a rain-catcher tower: a mossy stone cistern under a great copper funnel, chutes spiralling down to basins | Meshy task `01a27d93-6888-7401-bb2e-63672fa48bae` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-irrowen-market` | a market hall on stilts under steep woven roofs | Meshy task `01a27d93-7ad8-7315-bd6c-372d0a77e1dd` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-brannoch-steading` | a turf-roofed steading of basalt columns with a copper stack on a steam vent, and a drystone fold | Meshy task `01a27d93-8fbe-77db-825e-0e5031555462` | the site owner, with Meshy AI | Meshy paid-plan output |
+| `atlas-brannoch-glasshouse` | three glasshouses piped to a copper heat tower over a fumarole | Meshy task `01a27d93-a317-7451-befa-7b636f89c4f6` | the site owner, with Meshy AI | Meshy paid-plan output |
