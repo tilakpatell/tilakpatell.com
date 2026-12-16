@@ -1132,5 +1132,68 @@
    1440
   ],
   "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only, never shipped in the site"
+ },
+ {
+  "file": "lava-orbit-noon--PIA02308.jpg",
+  "nasa_id": "PIA02308",
+  "kind": "lava",
+  "distance": "orbit",
+  "light": "noon",
+  "title": "Global image of Io true color",
+  "center": "JPL",
+  "date": "1999-08-27",
+  "photographer": "NASA/JPL/University of Arizona",
+  "source": "https://images.nasa.gov/details/PIA02308",
+  "original_px": [
+   1920,
+   1920
+  ],
+  "stored_px": [
+   1920,
+   1920
+  ],
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only, never shipped in the site"
+ },
+ {
+  "file": "airless-orbit-noon--PIA11245.jpg",
+  "nasa_id": "PIA11245",
+  "kind": "airless",
+  "distance": "orbit",
+  "light": "noon",
+  "title": "Mercury as Never Seen Before",
+  "center": "JPL",
+  "date": "2008-10-07",
+  "photographer": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+  "source": "https://images.nasa.gov/details/PIA11245",
+  "original_px": [
+   1024,
+   1024
+  ],
+  "stored_px": [
+   1024,
+   1024
+  ],
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only, never shipped in the site"
+ },
+ {
+  "file": "airless-orbit-low-sun--PIA17280.jpg",
+  "nasa_id": "PIA17280",
+  "kind": "airless",
+  "distance": "orbit",
+  "light": "low-sun",
+  "title": "A View from Afar",
+  "center": "JPL",
+  "date": "2013-06-12",
+  "photographer": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+  "source": "https://images.nasa.gov/details/PIA17280",
+  "original_px": [
+   1020,
+   1024
+  ],
+  "stored_px": [
+   1020,
+   1024
+  ],
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only, never shipped in the site"
  }
 ]

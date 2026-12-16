@@ -21,7 +21,7 @@ import {formsOf,formUniforms,basinsAt} from './landforms.js'
 import {STRATA_BEDS,STRATA_CANYONS} from './strata.js'
 import {curveOf,crestOf,rockShare,groundFieldsGLSL} from './groundfields.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
-import {createStreams} from './streams.js'
+import {createStreams,streamsGLSL,LEVELS as STREAM_LEVELS} from './streams.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -260,7 +260,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     // cut before relief, which fades on their floors by the bank. They need
     // the network: their coarsest rivers end on its floors, where they would
     // otherwise be followed to the sea.
-    const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m)
+    const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m,undefined,footprint)
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
@@ -288,6 +288,44 @@ function streamsOf(seed,radiusKm){
     streamSets.set(key,set)
   }
   return set
+}
+// The streams round the eye as the shader reads them (streams.js's window):
+// one table of W x 2W a level, levels stacked, for the world in view. A level
+// is rebuilt when the eye has drifted an eighth of its window from the
+// window's centre, into a scratch table a few milliseconds a frame, and
+// copied in only when whole, so the shader never reads half a window. Until
+// a level's first window is whole its W is 0 and the shader cuts none of it.
+export const STREAM_W=128
+const STREAM_SLICE=3
+let streamView=null
+export function streamWindow(T,o,eye){
+  if(!elevated('streams')||!elevated('drainage')||!o||o.k!==1||o.map)return null
+  const key=groundKey(o.seed,o.r)+'/drainage',W=STREAM_W,L=STREAM_LEVELS.length
+  if(streamView?.key!==key){
+    streamView?.tex.dispose()
+    const data=new Float32Array(W*2*W*L*4)
+    const tex=new T.DataTexture(data,W,2*W*L,T.RGBAFormat,T.FloatType)
+    tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true
+    streamView={key,data,scratch:new Float32Array(data.length),tex,frames:new Array(L).fill(null),job:null,
+      cell:[...Array(L)].map(()=>new T.Vector4()),c:[...Array(L)].map(()=>new T.Vector3()),e1:[...Array(L)].map(()=>new T.Vector3()),e2:[...Array(L)].map(()=>new T.Vector3())}
+  }
+  const v=streamView,set=streamsOf(o.seed,o.r),l=Math.hypot(eye.x,eye.y,eye.z),dir=[eye.x/l,eye.y/l,eye.z/l]
+  if(!v.job)for(let k=0;k<L;k++){
+    const f=v.frames[k],c=set.cellAt(k,dir)
+    if(f&&f.f===c.f&&Math.abs(c.i-(f.i+W/2))<W/8&&Math.abs(c.j-(f.j+W/2))<W/8)continue
+    v.job={k,gen:set.windowLevel(k,dir,W,v.scratch)};break
+  }
+  const start=performance.now()
+  while(v.job&&performance.now()-start<STREAM_SLICE){
+    const r=v.job.gen.next()
+    if(!r.done)continue
+    const k=v.job.k,rows=W*2*W*4
+    v.data.set(v.scratch.subarray(k*rows,(k+1)*rows),k*rows)
+    v.frames[k]=r.value;v.tex.needsUpdate=true;v.job=null
+    const f=r.value
+    v.cell[k].set(f.f,f.i,f.j,W);v.c[k].set(...f.centre);v.e1[k].set(...f.e1);v.e2[k].set(...f.e2)
+  }
+  return {uStreams:v.tex,uStreamCell:v.cell,uStreamC:v.c,uStreamE1:v.e1,uStreamE2:v.e2}
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
@@ -471,8 +509,23 @@ export function terrainPatch(v) {
   const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100&&!elevated('lavafields'))
   const here=reliefOn?reliefH(up):0
   const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
+  // Elevation 'true-ground': the world's own base ground at an offset, in
+  // metres over the ground under the eye, the same at every eye position and
+  // height, in place of a plane through the eye's foot (which moved hills by
+  // 10 to 21 m as they were passed: docs/superpowers/evidence/terrain-from-the-air/).
+  // A height is asked along the vertical through the offset: read once under
+  // the offset, then again where that height puts the ground (on a steep wall
+  // the second read moves it by up to a quarter of a metre).
+  const trueGround=elevated('true-ground')
+  const rise=(x,y,z)=>{
+    const d2=x*x+y*y+z*z
+    if(d2<1e-12)return 0
+    const foot=up.clone().multiplyScalar(radius*(1+ground)).add({x,y,z})
+    const first=(sample(foot.clone().normalize())-ground)*radius
+    return (sample(foot.addScaledVector(up,first-.5*d2/radius).normalize())-ground)*radius
+  }
   function height(x,y,z) {
-    const d2=x*x+y*y+z*z,h=x*slope.x+y*slope.y+z*slope.z
+    const d2=x*x+y*y+z*z,h=trueGround?rise(x,y,z):x*slope.x+y*slope.y+z*slope.z
     const d=Math.sqrt(d2+(h-radius*v.clearance)**2)*scale
     const weight=fade*(1-smooth(limit*.48,limit,d))
     const du=(i==='x'?x:z)*scale,dv=(j==='y'?y:z)*scale
@@ -674,7 +727,7 @@ vec3 trCamera=vec3(0.);
 vec3 trLocalSlope=vec3(0.);
 vec3 trUp=vec3(0.);
 vec2 trPatchOrigin=vec2(0.);
-float trCell=1., trSea=0., trSand=0., trPeak=0., trBase=0., trActive=0.;
+float trCell=1., trSea=0., trSand=0., trPeak=0., trBase=0., trActive=0.${elevated('true-ground')?`, trGround=0., trH=1.`:``};
 float trLimit=1.,trLocalFade=0.;
 ${waveGLSL}
 
@@ -692,7 +745,11 @@ vec3 trWeights(vec3 n) {
 }
 ${erosionGLSL}
 ${rangeGLSL}
-${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('landforms')&&elevated('relief')?groundFieldsGLSL:``}${elevated('drainage')?drainageGLSL:``}${marshGLSL}
+${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('landforms')&&elevated('relief')?groundFieldsGLSL:``}${elevated('drainage')?drainageGLSL:``}${elevated('streams')&&elevated('drainage')?streamsGLSL+`
+// Metres one height sample stands for, for streams: the march, the shading
+// and each ridge tap set it before they ask trHeight (streams.js's foot).
+float trStreamFoot=0.;
+`:``}${marshGLSL}
 vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y
@@ -832,6 +889,14 @@ ${elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
     // Drainage (drainage.js): the valleys of the world's river network.
     float metres=uRadius*1000.;
     vec4 cut=trDrainage(n,h*H*metres,metres,trTide()*metres,smoothstep(.105,.47,h));
+    h-=cut.x/(H*metres);
+    if(cut.y<trBank){trBank=cut.y;trChannel=cut.zw;}
+  }
+`:``}${elevated('streams')&&elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
+    // Streams (streams.js): the levels of drainage below the network,
+    // each skipped where its spacing is under two of trStreamFoot.
+    float metres=uRadius*1000.;
+    vec4 cut=trStreams(n,h*H*metres,metres,trStreamFoot);
     h-=cut.x/(H*metres);
     if(cut.y<trBank){trBank=cut.y;trChannel=cut.zw;}
   }
@@ -1002,8 +1067,10 @@ float trCloseHit(vec3 rd,float limit,float b) {
   float incline=b-dot(rd,trLocalSlope);
   float altitude=uClearance*trCell;
   float bend=.5*(1.-b*b)/trCell;
-  if(trLocalFade<=0.${elevated('relief')?`&&uReliefCharacter.x<=0.`:``}){
-    float discriminant=incline*incline-4.*bend*altitude;
+  if(trLocalFade<=0.${elevated('true-ground')?`&&trSea>.99`:``}${elevated('relief')?`&&uReliefCharacter.x<=0.`:``}){
+${elevated('true-ground')?`    // At sea the ground is the water's level: a sphere, met in closed form.
+    incline=b;
+`:``}    float discriminant=incline*incline-4.*bend*altitude;
     if(incline>=0.||discriminant<=0.)return limit;
     return min(limit,2.*altitude/(-incline+sqrt(discriminant)));
   }
@@ -1016,7 +1083,12 @@ float trCloseHit(vec3 rd,float limit,float b) {
   for(int i=0;i<budget+6;i++) {
     float field=trPatch(trPatchOrigin+t*stepUV,t).x;
     if(i==0)trBase=field;
-    float d=altitude+t*(incline+t*bend)-(field-trBase)*trPatchWeight(t);
+${elevated('true-ground')?`    // The world's own ground at the ray point, measured from the ground under
+    // the eye (trGround), never a plane through the eye's foot: a hill stays
+    // where it is as the eye passes or climbs (docs/superpowers/evidence/
+    // terrain-from-the-air/). trLocalSlope steers the step alone.
+    float rise=trSea>.99?0.:(trHeight(normalize(trCamera+rd*(t/trCell)),trH)-trGround)*trCell;
+    float d=altitude+t*(b+t*bend)-rise-(field-trBase)*trPatchWeight(t);`:`    float d=altitude+t*(incline+t*bend)-(field-trBase)*trPatchWeight(t);`}
 ${elevated('relief')?`    if(uReliefCharacter.x>0.){
       // World-anchored relief, unfaded: metres from the datum under the eye.
       float unit=uRadius*1000./trCell;
@@ -1033,7 +1105,7 @@ ${elevated('relief')?`    if(uReliefCharacter.x>0.){
     if(d<max(.00012,t*.00017))return t;
     if(t>0. && d/t<error){error=d/t;closest=t;}
     prev=t;clearance=d;
-    float speed=max(${elevated('relief')?`.36`:`.25`},.32-incline+trPeak*.19);
+    float speed=max(${elevated('relief')?`.36`:`.25`},.32-incline+trPeak*.19)${elevated('true-ground')?`+.12`:``};
     float stride=d/speed;
     if(d<.45)stride=min(stride,d*1.09);
     stride=max(stride,.0008+t*.00055);
@@ -1081,8 +1153,15 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
 #ifdef ASTRA_ORBIT
   return tSphere;
 #else
-  if(r>1.48) return tSphere;
-  float reliefScale=1.-smoothstep(1.18,1.48,r);
+${elevated('true-ground')?`  // Elevation 'true-ground': the dive does not grow the world. The relief is
+  // whole wherever its height spans half a pixel at the planet's edge, and
+  // fades only while it is under one (between a quarter and half a pixel),
+  // where nobody can see it go: never scaled with the eye's distance.
+  float limbPixel=max(1.e-9,sqrt(max(0.,r*r-1.))*uPx);
+  float reliefSpan=1.11*H/limbPixel;
+  if(reliefSpan<.25) return tSphere;
+  float reliefScale=smoothstep(.25,.5,reliefSpan);`:`  if(r>1.48) return tSphere;
+  float reliefScale=1.-smoothstep(1.18,1.48,r);`}
   float top=1.11*H*reliefScale;
   float disc=b*b-(r-1.-top)*(r+1.+top);
   if(disc<0. || (r>1.+top && b>=0.)) return 1.e8;
@@ -1090,12 +1169,19 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
   float end=-b+sqrt(disc);
   bool orbit=r>1.15&&tSphere<1.e7&&-dot(normalize(ro+rd*tSphere),rd)>.22;
   if(orbit)t=tSphere;
-  float start=r-1., tangentMix=0.;
+  float start=r-1., tangentMix=0.;${elevated('true-ground')?`
+  bool anchored=false;`:``}
   if(uClearance>=0. && r<1.+2.*H) {
     vec3 pole=normalize(ro);
     float ground=uUnderfoot.x;
     start=ground+max(uClearance,1.e-10);
-    t=0.;
+    t=0.;${elevated('true-ground')?`
+    // The base ground under the eye as the shader computes it: every height
+    // near the eye is measured from it, so the CPU's twin and the GPU's cannot
+    // disagree at the foot.
+    anchored=true;
+    trH=H;
+    trGround=trHeight(pole,H);`:``}
     if(uClearance<H*.065) {
       // Resolve the nearby tangent plane once per ray. At this scale the
       // atlas and any 8-bit filtered elevation samples are too coarse for
@@ -1145,10 +1231,17 @@ ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.${e
     float dh=t*(2.*b+t)/(r+pr);
     float local=tangentMix*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,t));
     float d=uClearance+dh-t*dot(rd,trLocalSlope);
-    if(local<1.){
-      float offset=trHeight(point/pr,H)*reliefScale;
+    if(local<1.${elevated('true-ground')?`||anchored`:``}){
+${elevated('streams')&&elevated('drainage')?`      // Streams only lower the ground (their fill stays under a few metres),
+      // so far above it the plain height bounds it and streams are skipped;
+      // near it they are cut at this step's footprint.
+      trStreamFoot=lastD*uRadius*1000.>60.?1e9:t*uRadius*1000.*uPx;
+`:``}      float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
-      d=mix(start+dh-offset,d,local);
+${elevated('true-ground')?`      // Near the ground: the world's ground measured from the ground under the
+      // eye at every distance, the rule of the close march, never the eye's
+      // tangent plane.
+      d=anchored?uClearance+dh-(offset-trGround*reliefScale):start+dh-offset;`:`      d=mix(start+dh-offset,d,local);`}
 ${elevated('relief')?`      reliefFar=trReliefCharacter(uKind,(offset-(uKind==1.?trTide():0.))/H,uKind==1.?smoothstep(.105,.47,offset/H):smoothstep(.092,.34,offset/H),contour(point/pr*9.+reliefSeed));
       reliefFar.x*=smoothstep(.072,1.68,trBank);
 `:``}    }
@@ -1162,7 +1255,7 @@ ${elevated('relief')?`    if(reliefOn){
       else{
         vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
         float detail=trReliefDetail(rel,point/pr,character,t*metres*uReliefPixel,.25*t*.00024*metres);
-        d-=(detail-local*uReliefGround)*reliefScale/metres;
+        d-=(detail-${elevated('true-ground')?`(anchored?uReliefGround:0.)`:`local*uReliefGround`})*reliefScale/metres;
       }
     }
 `:``}    if(refine>0){
@@ -1174,7 +1267,7 @@ ${elevated('relief')?`    if(reliefOn){
     }
     if(d<0.) {
       float root=mix(lastT,t,lastD/max(lastD-d,1.e-12));
-      if(local==0.&&uQuality>.48&&-d>max(2.e-9,t*.00006)){
+      if(${elevated('true-ground')?`(local==0.||anchored)`:`local==0.`}&&uQuality>.48&&-d>max(2.e-9,t*.00006)){
         highT=t;highD=d;t=inVent?mix(lastT,t,.5):root;refine=inVent?5:2;continue;
       }
       return max(1.e-10,root);
@@ -1681,11 +1774,14 @@ ${elevated('cover')?coverGLSL:''}${elevated('plants')?canopyFarGLSL:''}vec3 trSh
   vec4 reach=vec4(0.);
 ${elevated('drainage')?`  vec2 channel=vec2(0.);
 `:``}#ifdef ASTRA_ORBIT
-  h=trHeight(n,H);bank=trBank;carved=trCarving;reach=trReach;
+${elevated('streams')&&elevated('drainage')?`  trStreamFoot=pixel*uRadius*1000.;
+`:``}  h=trHeight(n,H);bank=trBank;carved=trCarving;reach=trReach;
 #else
   bool shadowTest=dist<.09&&mu>-.055&&mu<.83&&uQuality>.36;
   for(int j=-1;j<uRidgeTaps;j++){
-    float y=trHeight(j<0?n:normalize(n+sunDir*span),H);
+${elevated('streams')&&elevated('drainage')?`    // The pixel's own footprint, then each ridge tap's spacing.
+    trStreamFoot=(j<0?pixel:span)*uRadius*1000.;
+`:``}    float y=trHeight(j<0?n:normalize(n+sunDir*span),H);
     if(j<0){
       h=y;bank=trBank;carved=trCarving;reach=trReach;
 ${elevated('drainage')?`      channel=trChannel;
@@ -1728,8 +1824,20 @@ ${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': where t
   if(uEarth>.5&&water<.999)macro=earthSlope(n,pixel*uRadius)*min(1.,resolved*1.18);
   if(uClearance>=0. && uClearance<H*.065) {
     float local=(1.-smoothstep(H*.025,H*.065,uClearance))*(1.-smoothstep(tangentRadius(H),tangentRadius(H)*4.4,dist));
-    macro=mix(macro,trLocalSlope,local);
-  }
+${elevated('true-ground')?`    if(local>0.){
+      // The world's own slope at the hit, over two pixels and never under
+      // 8 m (the base's finest octave is hundreds of metres): the ground the
+      // march draws, not the slope of a plane through the eye's foot.
+      vec3 e1=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),e2=cross(n,e1);
+      float s=max(2.*pixel,8./(uRadius*1000.));
+      vec3 world=(e1*(trHeight(normalize(n+e1*s),H)-trHeight(normalize(n-e1*s),H))
+                 +e2*(trHeight(normalize(n+e2*s),H)-trHeight(normalize(n-e2*s),H)))/(2.*s);
+      trBank=bank;trCarving=carved;trReach=reach;
+${elevated('drainage')?`      trChannel=channel;
+`:``}      macro=mix(macro,world,local);
+    }
+`:`    macro=mix(macro,trLocalSlope,local);
+`}  }
   vec3 micro=grain.xyz*mix(1.,uEarth>.5?.37:.77,mountain);
   float rough=mix(1.,.6,ice);
   float castLight=1.,contact=1.,rock=0.,drift=0.,finish=.8,scan=0.,puddle=0.;
