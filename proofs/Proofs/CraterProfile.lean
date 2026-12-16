@@ -17,6 +17,9 @@ the last, and a ray's march keeps clear of every rim stacked on the next. Over t
   ejecta at the rim's height, so there is no step at the rim;
 * `bowl_mem`: between the floor's edge and the rim the bowl lies between the floor and the rim;
 * `ejecta_mem`: outside the rim the ejecta lies between the old ground and the rim's height;
+* `crest_at_wall`, `crest_at_ejecta`, `crest_leaves_wall`, `crest_meets_ejecta`: the rounded crest,
+  a cubic between the wall's end and the ejecta's start, meets each in height and, to second
+  order, in slope: no step and no crease where it joins;
 * `worn_lip`: a worn rim keeps between a fifth of its height and all of it, never negative;
 * `stacked_le`: rims of height `c`, `c/2`, `c/4`, … stacked through any number of octaves stand
   no higher than `2c`: the bound the march is given (`formBound`).
@@ -79,6 +82,32 @@ theorem stacked_le {c : ℝ} (hc : 0 ≤ c) (n : ℕ) :
   rw [h]
   have hg : ∑ k ∈ Finset.range n, (1 / 2 : ℝ) ^ k ≤ 2 := sum_geometric_two_le n
   nlinarith
+
+/-- The crest: a cubic over `t` in [0, 1] from the wall's end (height `a`, slope `da`) to the
+ejecta's start (height `b`, slope `db`), `w` the crest's width. -/
+noncomputable def crest (a da b db w t : ℝ) : ℝ :=
+  (2 * t ^ 3 - 3 * t ^ 2 + 1) * a + (t ^ 3 - 2 * t ^ 2 + t) * w * da
+    + (3 * t ^ 2 - 2 * t ^ 3) * b + (t ^ 3 - t ^ 2) * w * db
+
+theorem crest_at_wall (a da b db w : ℝ) : crest a da b db w 0 = a := by
+  unfold crest; ring
+
+theorem crest_at_ejecta (a da b db w : ℝ) : crest a da b db w 1 = b := by
+  unfold crest; ring
+
+/-- Leaving the wall the crest is the wall's own line to second order: it has the wall's slope. -/
+theorem crest_leaves_wall (a da b db w t : ℝ) :
+    crest a da b db w t
+      = a + w * da * t + t ^ 2 * ((2 * t - 3) * a + (t - 2) * w * da + (3 - 2 * t) * b
+          + (t - 1) * w * db) := by
+  unfold crest; ring
+
+/-- Reaching the ejecta the crest is the ejecta's own line to second order: it has its slope. -/
+theorem crest_meets_ejecta (a da b db w t : ℝ) :
+    crest a da b db w t
+      = b + w * db * (t - 1) + (t - 1) ^ 2 * ((2 * t + 1) * (a - b) + t * w * da
+          + (t + 1) * w * db) := by
+  unfold crest; ring
 
 end
 

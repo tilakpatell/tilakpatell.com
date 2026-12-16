@@ -1280,7 +1280,9 @@ vec4 trStone(vec3 n,vec3 weights,vec3 travel,float pixel,float mountain) {
   float color=0.;
   vec3 slope=vec3(0.);
   float lunar=uKind==0.?1.:uKind==6.?.46:.12;
-  // Offset the atlas by a much broader non-periodic 3D field. The same
+${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': the craters are height now (landforms.js); the tiled picture of them is not laid over.
+  if(uLandform.x>0.)lunar=0.;
+`:``}  // Offset the atlas by a much broader non-periodic 3D field. The same
   // phase is used at every height, independent of resolution or quality.
   vec3 arc=n*freq*.84+fract(uSeed*.073);
   vec3 warp=.36*vec3(trN(arc),trN(arc.yzx+3.1),trN(arc.zxy-7.9));
@@ -1840,13 +1842,20 @@ ${elevated('cover')?'    cover=clamp(cover+scan*(.5-cvLift)*1.6*min(cover,1.-cov
   }
 #endif
   glacierMaterial(n,rd,dist,pixel,h/H,water,rock,ice,albedo,macro,micro,rough,puddle);
-${elevated('landforms')&&elevated('relief')?`  if(uKind==6.&&uLandform.y>0.&&uMapped<.5){
-    // Paint follows form: an open crack shows the dark ice under the frost, a ridge's crest keeps the brightest.
-    vec2 marks;
-    trIce(trReliefOffset(rd,dist,H),n,pixel*uRadius*1000.,marks);
-    albedo=mix(albedo,vec3(.06,.19,.27),.85*marks.y);
-    albedo=mix(albedo,vec3(.86,.9,.94),.45*marks.x);
-    rough=mix(rough,.3,.5*marks.y);
+${elevated('landforms')&&elevated('relief')?`  if((uLandform.x>0.||uLandform.y>0.)&&uMapped<.5){
+    // Paint follows form (landforms.js): colour is taken where the forms stand.
+    vec4 marks;
+    trFormsMarked(trReliefOffset(rd,dist,H),n,0.,pixel*uRadius*1000.,0.,marks);
+    // A young crater's walls and ejecta are freshly dug: brighter than the weathered ground round them.
+    albedo*=1.+.38*marks.w*(1.-water);
+    if(uKind==6.){
+      // An open crack shows the dark ice under the frost, a ridge's crest keeps the brightest, and the
+      // matrix between chaos rafts is the darker, salt-stained ice that welled up.
+      albedo=mix(albedo,vec3(.4,.34,.3),.4*marks.z);
+      albedo=mix(albedo,vec3(.06,.19,.27),.85*marks.y);
+      albedo=mix(albedo,vec3(.86,.9,.94),.45*marks.x);
+      rough=mix(rough,.3,.5*marks.y);
+    }
   }
 `:``}  lavaMaterial(n,rd,dist,pixel,albedo,macro,micro,rock,rough);
   // Match the colour of the grass beyond the last clumps to the
