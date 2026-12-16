@@ -8993,5 +8993,15 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "rm-astra/mesa": {
+    "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
+    "id": "4dd149fe9b094675b5b4036df830665e",
+    "name": "Sandstone mesa megascan, from its glTF archive: the 8K colour map at 4K WebP, the lowest 4% of its height (scanned ground) cut, simplified to 200,000 triangles, meshopt-compressed: public/models/rm-astra/mesa.glb",
+    "authors": [
+      "GoochFauxRock"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "two sandstone buttes off Gazorpazorp's plain"
   }
 }
