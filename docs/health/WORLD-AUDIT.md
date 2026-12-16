@@ -6,7 +6,16 @@ Every planet a visitor can land on is audited against this list before it is swi
 
 ## The list
 
-Each line is answered yes, or written down as a fault in the world's own file under `docs/superpowers/left/<area>/` with the lane that owns it.
+Section 0 is for a named world on Astra's ground; the rest is for every world. Each line is answered yes, or written down as a fault in the world's own file under `docs/superpowers/left/<area>/` with the lane that owns it.
+
+### 0. Made on Astra (a named world)
+- [ ] Its row is a file of its own, `src/lib/land/flight/named/<id>.js` (#2948), and the index is made by `node scripts/named-index.mjs`.
+- [ ] Its base is chosen by hand and written with its numbers (star, radius, temperature, pressure), never a seed's luck ([the decision](../decisions/2026-12-15-a-named-world-is-an-authored-astra-world.md)).
+- [ ] Its spot is on gentle dry land, the visitor's old origin (`afloat` only where the world is on water); its places are moved to gentle dry land, never deleted.
+- [ ] What Astra cannot draw yet is in the row's `needs` and in a `left/` file; a world with a need stays off.
+- [ ] The judge has run on it (`node scripts/astra-judge.mjs --only <id>`) with no high fault (`docs/superpowers/evidence/astra-judge/README.md`).
+- [ ] Its tests pass (`namedSpec.test.js`, `worldStyles.test.js`, `named/index.test.js`). Its switch goes on alone, one pull request a world, with this list filled in, item by item, in the pull request's description: passed, or not yet and why.
+- [ ] It has its guide page, its about line and its checklist row (`HANDOFF-universe.md`).
 
 ### 1. Accurate to its source
 - [ ] Its reference is read first: the films' or the show's frames, the atlas entry (`rm-atlas`), the spec. What it is, said in a line.
