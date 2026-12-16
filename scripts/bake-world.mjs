@@ -4,6 +4,7 @@
 // an equirectangular map, tinted by height and lit from the north-west.
 //
 //   node scripts/bake-world.mjs --at u1:mw:0:2 [--n 256] [--steps 300] [--out <dir>]
+//   node scripts/bake-world.mjs --at u1:mw:3360:6 --r 5232 --preset tatooine --n 1024   (a named world: its base, its radius, its preset)
 //
 // Writes <out>/<address>-bake-<n>.png (today's ground above, baked below)
 // and <out>/<address>-bake-<n>.f32 (the baked heights, metres, face by
@@ -23,13 +24,16 @@ import { encodeBake, halve } from '../src/astra/bake/baked.js'
 
 const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback }
 const at = arg('at', 'u1:mw:0:2'), N = +arg('n', 256), steps = +arg('steps', 300), out = arg('out', 'lab/bake')
-const o = worldOf(at)
-if (!o) throw new Error('No world at ' + at)
+const found = worldOf(at)
+if (!found) throw new Error('No world at ' + at)
+const o = arg('r') ? { ...found, r: +arg('r') } : found
+const preset = arg('preset') ? (await import(`../src/astra/presets/${arg('preset')}.js`)).default : null
 const world = { seed: o.seed, radiusKm: o.r, kind: o.k, ocean: o.ocean ?? 0.7 }
+const dryWorld = !!(preset && preset.sea && preset.sea.none)
 console.log(`${o.name} (${o.id}): r ${o.r.toFixed(0)} km, kind ${o.k}, ocean ${(world.ocean * 100).toFixed(0)}%, ${N} a face`)
 
 const t0 = performance.now()
-const B = bakeWorld(world, { N, steps })
+const B = bakeWorld(world, { N, steps, preset })
 console.log(`baked in ${((performance.now() - t0) / 1000).toFixed(1)} s`)
 
 // The bake read at a direction: bilinear inside a face (the picture's own
@@ -42,6 +46,7 @@ function baked(x, y, z) {
   return (h(i, j) * (1 - fu) + h(i + 1, j) * fu) * (1 - fv) + (h(i, j + 1) * (1 - fu) + h(i + 1, j + 1) * fu) * fv
 }
 const today = (x, y, z) => terrainHeight({ x, y, z }, o.k, o.seed, o.r, false) * o.r * 1000
+// A dry world has no sea: its picture's water colour is never used, and its 'land' counts every texel above its lowest basins.
 
 const W = 1600, H = 800
 function draw(heightAt) {
@@ -60,13 +65,15 @@ function draw(heightAt) {
     // Lit from the north-west, 40 degrees up; relief exaggerated 6x.
     const lit = Math.max(0, Math.min(1, 0.55 + 6 * (-0.64 * sx + 0.64 * sy) * 0.45))
     let c
-    if (h <= 0) { const d = Math.min(1, -h / 6000); c = [20 + 40 * (1 - d), 50 + 70 * (1 - d), 95 + 90 * (1 - d)] }
+    // A dry world: its basins sand and salt, its uplands rock, by height alone (the picture's own guess).
+    if (dryWorld) c = h < -600 ? [226, 190, 132] : h < 0 ? [214, 196, 168] : h < 700 ? [196, 152, 104] : h < 1500 ? [170, 124, 86] : [138, 104, 82]
+    else if (h <= 0) { const d = Math.min(1, -h / 6000); c = [20 + 40 * (1 - d), 50 + 70 * (1 - d), 95 + 90 * (1 - d)] }
     else if (h < 300) c = [86, 120, 62]
     else if (h < 1000) c = [120, 130, 74]
     else if (h < 2200) c = [140, 116, 82]
     else if (h < 3800) c = [120, 104, 92]
     else c = [236, 236, 240]
-    const shade = h <= 0 ? 0.85 + 0.15 * lit : 0.35 + 0.9 * lit
+    const shade = h <= 0 && !dryWorld ? 0.85 + 0.15 * lit : 0.35 + 0.9 * lit
     for (let ch = 0; ch < 3; ch++) px[(j * W + i) * 3 + ch] = Math.max(0, Math.min(255, c[ch] * shade))
   }
   return px
@@ -85,7 +92,7 @@ const stats = f => {
 console.log('today:', stats(today))
 console.log('baked:', stats(baked))
 mkdirSync(out, { recursive: true })
-const name = `${o.id.replace(/[^a-z0-9]+/gi, '-')}-bake-${N}`
+const name = `${(preset ? preset.id : o.id).replace(/[^a-z0-9]+/gi, '-')}-bake-${N}`
 const top = draw(today), bottom = draw(baked)
 await sharp(Buffer.concat([top, bottom]), { raw: { width: W, height: 2 * H, channels: 3 } }).png().toFile(join(out, name + '.png'))
 writeFileSync(join(out, name + '.f32'), Buffer.from(new Float32Array(B.h).buffer))

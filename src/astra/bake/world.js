@@ -49,28 +49,41 @@ export const kOf = (k, N) => k * Math.sqrt(Math.sqrt(N / 512))
 export const REFINE = 30
 export const REFINE_K = 0.3
 
-export function bakeWorld(world, { N = 256, steps = STEPS, refine = REFINE, coarse = COARSE, dt = DT, K: k = K, refineK = REFINE_K } = {}) {
+// preset: a world's hand-set preset (src/astra/presets/), or null. A dry
+// world (preset.sea.none) has no sea: its old basins are the base level every
+// wash drains to (held, not worn: they fill rather than cut), and after the
+// run their floors are told apart: a chott (salt flat) where washes come in,
+// sand (a Dune Sea's floor, its depth growing from the basin's edge) where the
+// basin is broad and far from them. Its tablelands are held at their height
+// while their rims wear back. preset.erosion.K replaces K.
+export function bakeWorld(world, { N = 256, steps = STEPS, refine = REFINE, coarse = COARSE, dt = DT, K: kIn = K, refineK = REFINE_K, preset = null } = {}) {
+  const k = preset && preset.erosion && preset.erosion.K != null ? preset.erosion.K : kIn
   let size = N
   while (size > coarse) size >>= 1
-  let grid = createGrid(size), T = tectonicsOf(grid, world)
+  let grid = createGrid(size), T = tectonicsOf(grid, world, preset)
   let L = createLandscape(grid, world.radiusKm * 1000)
   L.h.set(T.h0)
   run(L, T, grid, 0, 1, steps, dt, kOf(k, size))
   while (size < N) {
     const read = sampler(size, Float32Array.from(L.h))
     size <<= 1
-    grid = createGrid(size); T = tectonicsOf(grid, world)
+    grid = createGrid(size); T = tectonicsOf(grid, world, preset)
     L = createLandscape(grid, world.radiusKm * 1000)
     for (let i = 0; i < grid.n; i++) L.h[i] = read(grid.pos[i * 3], grid.pos[i * 3 + 1], grid.pos[i * 3 + 2])
     run(L, T, grid, 1 - refine / steps, 1, refine, dt, kOf(k, size) * refineK)
   }
-  const lake = settle(L, 0)
-  return { world, grid, tectonics: T, h: L.h, A: L.A, rec: L.rec, lake }
+  const sea = T.dry ? -1e9 : 0
+  const lake = settle(L, sea)
+  const out = { world, grid, tectonics: T, h: L.h, A: L.A, rec: L.rec, lake }
+  if (T.dry) Object.assign(out, basinFloors(grid, T, L))
+  return out
 }
 
 // Steps from the share `from` of the run to `to`, each dt years.
 function run(L, T, grid, from, to, steps, dt, k) {
   const { n, nbr, count } = grid
+  const sea = T.dry ? -1e9 : 0
+  if (T.dry) { L.fixed = new Uint8Array(n); for (let i = 0; i < n; i++) if (T.crust[i] === 0) L.fixed[i] = 1 }
   const U = new Float64Array(n), took = new Float64Array(n), spread = new Float64Array(n)
   for (let s = 0; s < steps; s++) {
     const t = from + (to - from) * s / steps
@@ -79,10 +92,13 @@ function run(L, T, grid, from, to, steps, dt, k) {
       const c = (L.h[i] - COLLAPSE[0]) / (COLLAPSE[1] - COLLAPSE[0])
       if (U[i] > 0 && c > 0) U[i] *= c >= 1 ? 0 : 1 - c * c * (3 - 2 * c)
       if (T.crust[i] === 1 && L.h[i] > 0 && L.h[i] < FREEBOARD) U[i] += (FREEBOARD - L.h[i]) / REBOUND
-    }
+      // A tableland is lifted toward its height and no further (no belt and
+      // no rebound raises it past it): its top stays flat while the rivers
+      // cut its rims.
+      if (T.plateau && T.plateau[i]) U[i] = L.h[i] < T.top[i] ? 2 * (T.top[i] - L.h[i]) / REBOUND : 0    }
     for (let i = 0; i < n; i++) took[i] = L.h[i] + U[i] * dt
-    step(L, U, { K: k, dt, sea: 0 })
-    for (let i = 0; i < n; i++) took[i] = T.crust[i] === 1 && L.h[i] > 0 && took[i] > L.h[i] ? took[i] - L.h[i] : 0
+    step(L, U, { K: k, dt, sea })
+    for (let i = 0; i < n; i++) took[i] = T.crust[i] === 1 && L.h[i] > sea && took[i] > L.h[i] ? took[i] - L.h[i] : 0
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < n; i++) {
         let sum = took[i], c = 1
@@ -91,7 +107,7 @@ function run(L, T, grid, from, to, steps, dt, k) {
       }
       took.set(spread)
     }
-    for (let i = 0; i < n; i++) if (T.crust[i] === 1 && L.h[i] < COLLAPSE[1]) L.h[i] += ISOSTASY * took[i]
+    for (let i = 0; i < n; i++) if (T.crust[i] === 1 && L.h[i] < COLLAPSE[1] && !(T.plateau && T.plateau[i])) L.h[i] += ISOSTASY * took[i]
   }
 }
 
@@ -102,4 +118,40 @@ export function bakeHash(h) {
   let x = 2166136261
   for (let i = 0; i < u.length; i++) x = Math.imul(x ^ u[i], 16777619)
   return (x >>> 0).toString(16).padStart(8, '0')
+}
+
+// A dry world's basin floors, told apart after the run: how far each floor
+// texel lies from the basin's edge, which take washes in (inlets), a chott
+// next to an inlet that drains more than CHOTT_CELLS texels, and sand
+// elsewhere, its depth (0..1 of SAND_M) growing over SAND_KM from the edge.
+export const CHOTT_CELLS = 8
+export const SAND_M = 200
+export const SAND_KM = 300
+function basinFloors(grid, T, L) {
+  const { n, nbr, count } = grid
+  const floor = T.crust, inflow = new Float64Array(n)
+  for (let i = 0; i < n; i++) if (floor[i] === 1 && L.rec[i] !== i && floor[L.rec[i]] === 0) inflow[L.rec[i]] += L.A[i]
+  const walk = (seed) => {
+    const hops = new Int32Array(n).fill(-1), queue = new Int32Array(n)
+    let head = 0, tail = 0
+    for (let i = 0; i < n; i++) if (floor[i] === 0 && seed(i)) { hops[i] = 0; queue[tail++] = i }
+    while (head < tail) {
+      const c = queue[head++]
+      for (let t = 0; t < count[c]; t++) { const q = nbr[c * 8 + t]; if (floor[q] === 0 && hops[q] < 0) { hops[q] = hops[c] + 1; queue[tail++] = q } }
+    }
+    return hops
+  }
+  const edge = walk(i => { for (let t = 0; t < count[i]; t++) if (floor[nbr[i * 8 + t]] === 1) return true; return false })
+  let cell = 0
+  for (let i = 0; i < n; i++) cell += L.cell[i]
+  cell /= n
+  const inlet = walk(i => inflow[i] > CHOTT_CELLS * cell)
+  const texelKm = L.radiusM * 1.5707963267948966 / grid.N / 1000
+  const chott = new Float32Array(n), sand = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    if (floor[i] !== 0) continue
+    if (inlet[i] >= 0 && inlet[i] <= 1) chott[i] = 1
+    else sand[i] = Math.min(1, (edge[i] < 0 ? SAND_KM : edge[i] * texelKm) / SAND_KM)
+  }
+  return { chott, sand, inflow }
 }

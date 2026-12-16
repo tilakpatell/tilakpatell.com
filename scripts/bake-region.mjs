@@ -20,16 +20,21 @@ import { refineRegion, regionReader } from '../src/astra/bake/region.js'
 const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback }
 const o = worldOf(arg('at', 'u1:mw:0:2'))
 const N = +arg('n', 1024), out = arg('out', 'lab/bake/region')
-const R = o.r * 1000
+// --dry: a world with no sea (Tatooine): its tiles drain across their rims,
+// and its ranges and escarpments are sought lower.
+const dry = process.argv.includes('--dry'), sea = dry ? -1e9 : 0
+const band = dry ? [300, 4000] : [1500, 6000], valleyBand = dry ? [-400, 2500] : [800, 3500]
+const R = (arg('r') ? +arg('r') : o.r) * 1000
 const heights = new Float32Array(readFileSync(arg('bake')).buffer.slice(0))
 const read = sampler(N, heights)
 const g = createGrid(N)
 // The centre: the land texel with the most relief round it (highest minus
-// lowest within two rings of neighbours) among those 1.5 to 6 km up: a range
+// lowest within two rings of neighbours) among those in the height band (1.5 to
+// 6 km up; 0.3 to 4 km on a dry world): a range
 // cut by its valleys, not a plateau's flat top.
 let top = -1, most = 0
 for (let k = 0; k < g.n; k++) {
-  if (heights[k] < 1500 || heights[k] > 6000) continue
+  if (heights[k] < band[0] || heights[k] > band[1]) continue
   let lo = heights[k], hi = heights[k]
   for (let t = 0; t < g.count[k]; t++) {
     const q = g.nbr[k * 8 + t]
@@ -42,7 +47,7 @@ const centre = [g.pos[top * 3], g.pos[top * 3 + 1], g.pos[top * 3 + 2]]
 
 const wideKm = +arg('wide-km', 160), wideM = +arg('wide-m', 200)
 let t0 = performance.now()
-const W = refineRegion(read, { centre, sizeM: wideKm * 1000, M: Math.round(wideKm * 1000 / wideM), radiusM: R })
+const W = refineRegion(read, { centre, sizeM: wideKm * 1000, M: Math.round(wideKm * 1000 / wideM), radiusM: R, sea })
 console.log(`wide: ${W.M}² at ${W.cell} m in ${((performance.now() - t0) / 1000).toFixed(0)} s`)
 
 // The valley: among cells 0.8 to 3.5 km up, away from the rim, the river
@@ -50,7 +55,7 @@ console.log(`wide: ${W.M}² at ${W.cell} m in ${((performance.now() - t0) / 1000
 let best = -1, score = 0
 for (let j = W.M / 4; j < (3 * W.M) / 4; j += 2) for (let i = W.M / 4; i < (3 * W.M) / 4; i += 2) {
   const k = j * W.M + i
-  if (W.h[k] < 800 || W.h[k] > 3500 || W.A[k] < 2e7 || W.A[k] > 3e8) continue
+  if (W.h[k] < valleyBand[0] || W.h[k] > valleyBand[1] || W.A[k] < 2e7 || W.A[k] > 3e8) continue
   let hi = 0
   for (let dj = -15; dj <= 15; dj += 3) for (let di = -15; di <= 15; di += 3) hi = Math.max(hi, W.h[(j + dj) * W.M + i + di])
   if (hi - W.h[k] > score) { score = hi - W.h[k]; best = k }
@@ -61,7 +66,7 @@ const a = ((bi + 0.5) / W.M - 0.5) * W.sizeM / R, b = ((bj + 0.5) / W.M - 0.5) *
 const vc = [c[0] + a * e1[0] + b * e2[0], c[1] + a * e1[1] + b * e2[1], c[2] + a * e1[2] + b * e2[2]]
 const nearKm = +arg('near-km', 16), nearM = +arg('near-m', 25)
 t0 = performance.now()
-const V = refineRegion(regionReader(W), { centre: vc, sizeM: nearKm * 1000, M: Math.round(nearKm * 1000 / nearM), radiusM: R, steps: 200, reach: 16, seed: 2 })
+const V = refineRegion(regionReader(W), { centre: vc, sizeM: nearKm * 1000, M: Math.round(nearKm * 1000 / nearM), radiusM: R, steps: 200, reach: 16, seed: 2, sea })
 console.log(`near: ${V.M}² at ${V.cell} m in ${((performance.now() - t0) / 1000).toFixed(0)} s, round a valley ${W.h[best].toFixed(0)} m up draining ${(W.A[best] / 1e6).toFixed(0)} km², ridges ${score.toFixed(0)} m over it`)
 
 mkdirSync(out, { recursive: true })
@@ -70,5 +75,5 @@ writeFileSync(join(out, 'wide.f32'), Buffer.from(Float32Array.from(W.h).buffer))
 writeFileSync(join(out, 'wide-area.f32'), Buffer.from(Float32Array.from(W.A).buffer))
 writeFileSync(join(out, 'near.f32'), Buffer.from(Float32Array.from(V.h).buffer))
 writeFileSync(join(out, 'near-area.f32'), Buffer.from(Float32Array.from(V.A).buffer))
-writeFileSync(join(out, 'regions.json'), JSON.stringify({ world: o.id, wide: meta(W), near: meta(V) }))
+writeFileSync(join(out, 'regions.json'), JSON.stringify({ world: o.id, dry, wide: meta(W), near: meta(V) }))
 console.log('wrote', out)

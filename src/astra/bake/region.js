@@ -8,7 +8,8 @@
 // The same tile refined again inside itself gives the next finer level.
 //
 // read(x, y, z) gives the coarser ground's height in metres at a unit
-// direction (baked.js's sampler, or another region's reader).
+// direction (baked.js's sampler, or another region's reader). sea: the sea's
+// level (-1e9 on a dry world, whose tile drains across its held rim alone).
 import { createLandscape, step } from './erode.js'
 
 function hash(i, j, s) {
@@ -29,7 +30,7 @@ export function frameAt(c) {
   return { n, e1, e2 }
 }
 
-export function refineRegion(read, { centre, sizeM, M, radiusM, steps = 250, dt = 1e4, K = 6e-5, hold = 0.1, reach = 12, seed = 1, jitter = 0.45, rough = 0.3 }) {
+export function refineRegion(read, { centre, sizeM, M, radiusM, steps = 250, dt = 1e4, K = 6e-5, hold = 0.1, reach = 12, seed = 1, jitter = 0.45, rough = 0.3, sea = 0 }) {
   const { n: c, e1, e2 } = frameAt(centre)
   const cell = sizeM / M, n = M * M
   const pos = new Float64Array(n * 3), area = new Float64Array(n).fill((cell / radiusM) * (cell / radiusM))
@@ -66,7 +67,7 @@ export function refineRegion(read, { centre, sizeM, M, radiusM, steps = 250, dt 
   }
   const U = new Float64Array(n), want = blur(coarse, M, reach), got = new Float64Array(n)
   for (let s = 0; s < steps; s++) {
-    step(L, U, { K, dt, sea: 0 })
+    step(L, U, { K, dt, sea })
     // Lift back toward the coarser ground at long wavelengths only.
     got.set(L.h)
     const low = blur(got, M, reach)

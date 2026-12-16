@@ -50,7 +50,15 @@ function tile(m, h, A, river, drop = 0, hole = null) {
     const slope = Math.hypot(hx, hz) / (2 * m.cell)
     const v = 0.88 + 0.24 * hash(i * 7 + (m.cell | 0), j * 13)
     let colr
-    if (hh <= 0) colr = [0.03, 0.08, 0.11]
+    if (meta.dry) {
+      // Tatooine's ground by its shape (a stand-in for the ground lanes'
+      // classes): sand on the low flats, caprock on the high flats, banded
+      // sandstone on the cliffs, pale gravel in the washes.
+      const band = 0.5 + 0.5 * Math.sin(hh / 38 + 0.6 * Math.sin(hh / 170))
+      colr = hh < 150 ? [0.80, 0.64, 0.43] : [0.66, 0.52, 0.37]
+      colr = mix(colr, mix([0.60, 0.38, 0.23], [0.74, 0.55, 0.37], band), smooth(0.35, 0.7, slope))
+      if (A && A[k] > river) colr = mix(colr, [0.78, 0.71, 0.60], smooth(river, river * 3, A[k]) * (1 - smooth(0.15, 0.35, slope)))
+    } else if (hh <= 0) colr = [0.03, 0.08, 0.11]
     else {
       const snowLine = 4300
       colr = hh < 1600 ? [0.07, 0.12, 0.05] : [0.24, 0.26, 0.14]
@@ -111,14 +119,14 @@ async function mesh(name) {
   m.castShadow = m.receiveShadow = true
   return m
 }
-window.shoot = async ({ eye, at, sunEl, sunAz, fogKm, shadowKm, useNear }) => {
+window.shoot = async ({ eye, at, sunEl, sunAz, fogKm, shadowKm, useNear, dusty }) => {
   const scene = new THREE.Scene()
   const sky = new Sky(); sky.scale.setScalar(4e6); scene.add(sky)
   const u = sky.material.uniforms
-  u.turbidity.value = 3; u.rayleigh.value = 1.4; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8
+  u.turbidity.value = dusty ? 7 : 3; u.rayleigh.value = dusty ? 0.9 : 1.4; u.mieCoefficient.value = dusty ? 0.008 : 0.004; u.mieDirectionalG.value = 0.8
   const sun = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - sunEl), THREE.MathUtils.degToRad(sunAz))
   u.sunPosition.value.copy(sun)
-  scene.fog = new THREE.FogExp2(0xa9bfd6, 1 / (fogKm * 1000))
+  scene.fog = new THREE.FogExp2(dusty ? 0xd9c4a3 : 0xa9bfd6, 1 / (fogKm * 1000))
   scene.add(await mesh(useNear ? 'wideB' : 'wide'))
   if (useNear) scene.add(await mesh('near'))
   scene.add(new THREE.HemisphereLight(0xbcd3ef, 0x4a4434, 0.9))
@@ -162,7 +170,7 @@ const shots = {
 }
 for (const [name, s] of Object.entries(shots)) {
   const t0 = performance.now()
-  await page.evaluate(s => globalThis.shoot(s), s)
+  await page.evaluate(s => globalThis.shoot(s), { ...s, dusty: !!meta.dry })
   await page.locator('canvas').screenshot({ path: join(out, `${name}.png`) })
   console.log(name, 'drawn in', ((performance.now() - t0) / 1000).toFixed(0), 's')
 }

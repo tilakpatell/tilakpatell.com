@@ -70,8 +70,16 @@ function warp(x, y, z, s, out) {
   return out
 }
 
-export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
+// preset: a world's hand-set preset (src/astra/presets/), or null for the
+// plates' own world. Read here: sea.none (dry: the ocean crust is old sea
+// basins at sea.floor's depths, its share sea.basins), plates.young (the
+// share of boundaries lifted the whole run), plateaus (tablelands: their
+// share of the sphere and their height).
+export function tectonicsOf(grid, { seed, radiusKm, kind, ocean: worldOcean = 0.7 }, preset = null) {
   const { n, pos, area } = grid
+  const dry = !!(preset && preset.sea && preset.sea.none)
+  const ocean = dry ? preset.sea.basins : worldOcean
+  const youngShare = preset && preset.plates && preset.plates.young != null ? preset.plates.young : 0.55
   const set = plateSet(seed, radiusKm, kind)
   const { count, site, spin } = set
   const key = (Math.imul(Math.floor(seed * 1000) | 0, 2654435761) ^ Math.floor(radiusKm)) | 0
@@ -172,7 +180,7 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
     // its mirror's across the boundary.
     const own = crust[k] === CRUST.continent, far = mirror[k] > level
     const age = hash(a < b ? a : b, a < b ? b : a, 3, key)
-    const young = age < 0.55
+    const young = age < youngShare
     until[k] = 0.3 + 0.35 * hash(a, b, 5, key)
     const grain = fbm(x, y, z, key + 77, 4, 8)
     let belt = 0, h
@@ -200,9 +208,34 @@ export function tectonicsOf(grid, { seed, radiusKm, kind, ocean = 0.7 }) {
       }
     }
     if (young) U[k] += LIFT * belt; else Uold[k] += LIFT * belt
+    // A dry world's old sea basins: the same floor, shallower, and dry.
+    if (dry && crust[k] === CRUST.ocean) {
+      const [lo, hi] = preset.sea.floor, f = clamp((-h - 150) / 5000, 0, 1.6)
+      h = hi + (lo - hi) * f
+    }
     h0[k] = h
   }
-  return { plates: count, plate, crust, across, closing, along, coast, U, Uold, until, h0 }
+  // Tablelands: raised blocks of layered rock on the continents, flat-topped
+  // (held at their height while the run wears their rims back into
+  // escarpments and canyons). Where a smooth field passes the level that
+  // gives them their share of the sphere.
+  const plateau = new Uint8Array(n), top = new Float32Array(n)
+  const P = preset && preset.plateaus
+  if (P && P.share > 0) {
+    const field = new Float64Array(n)
+    for (let k = 0; k < n; k++) field[k] = crust[k] === CRUST.continent ? fbm(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], key + 911, 5, 1.8) : -9
+    const by = Array.from({ length: n }, (_, k) => k).sort((p, q) => field[q] - field[p] || p - q)
+    let got = 0, cut = Infinity
+    for (const k of by) { if (field[k] === -9) break; got += area[k]; cut = field[k]; if (got >= P.share * total) break }
+    const [lo, hi] = P.height
+    for (let k = 0; k < n; k++) {
+      if (field[k] < cut || field[k] === -9) continue
+      plateau[k] = 1
+      top[k] = lo + (hi - lo) * (0.5 + 0.5 * fbm(pos[k * 3 + 2], pos[k * 3], pos[k * 3 + 1], key + 912, 2, 1.2))
+      h0[k] = top[k]
+    }
+  }
+  return { plates: count, plate, crust, across, closing, along, coast, U, Uold, until, h0, dry, plateau, top }
 }
 
 // Kilometres to the nearest continental texel across the grid, by a
