@@ -199,6 +199,7 @@
 .universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }
 .universe-hud[data-pip-layered] > .universe-lead > i { display: none; }
 .universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }
+.universe-hud[data-arc-layered] > .universe-hitarc { visibility: hidden; }
 @keyframes sight-settle {
   from { scale: 1.25; }
 }

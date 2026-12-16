@@ -24,11 +24,14 @@
 //     the record's `hot`) the ring whole and drawn in to 9 units, four ticks pointing in and no dot. Pure, tested.
 //   tickQuads(kind, u, out) → the number written: a hit's four diagonal ticks outside the ring, a weak spot's the same
 //     doubled, a kill's eight (kind 'hit' | 'crit' | 'kill'), as the svg's paths. Pure, tested.
+//   arcQuads(angle, line, out, alpha) → the hit arc as ARC_STROKES strokes round the reticle at the layout's radius
+//     (HIT_R px, the sheet's 66), seventy degrees centred on `angle` (0 ahead at the top, clockwise), twice the line;
+//     `alpha` (one a vertex) full over its middle and fading to nothing at both ends, as the sheet's gradient. Pure, tested.
 //   SIDE_INK  the colour of each side's mark, as the sheet has it (--sight-ink's white, --hud-friend, --hud-neutral)
 //   markSize(r, u, out) → out { side, arm, line }: the mark's size in px as the sheet has it (flight.css's --side,
 //     --arm and --sight-line) for a hull `r` px across at the sight's unit `u`. Pure, tested against the sheet.
 //   createSightLayer({ parent, camera, coarse?, zoom? }) → { place(frame), hide(), dispose(), mesh, pip, ring, track,
-//     reticle, ticks }
+//     reticle, ticks, arc }
 //     ring and track: the missile lock's ring round the pick's mark, its arc in the ink (in the map's accent, brighter
 //     than the film's white so its own bloom is the sight's one glow, once locked: frame.accent) and its faint whole
 //     coarse: a coarse pointer (the page's, unless said); zoom(): the HUD's scale now (the window's, by frame.js's hudZoom)
@@ -105,6 +108,30 @@ export function tickQuads(kind, u, out = new Float32Array(8 * 12)) {
   const t = TICKS[kind] ?? [];
   for (let i = 0; i < t.length; i++) svgStroke(out, i, t[i][0], t[i][1], t[i][2], t[i][3], u);
   return t.length;
+}
+
+export const HIT_R = 66; // (the hit arc's radius in px, the layout's, as the sheet's 132 px box: not the sight's unit)
+export const ARC_STROKES = 14; // (seventy degrees in this many strokes, five degrees each)
+export const WARN = 0xff4632; // (what is on you: the sheet's --sight-warn)
+
+// how much of the arc shows at a point `deg` degrees from its start (of 70): the sheet's gradient, nothing at either
+// end, whole from 14 to 56
+const arcShare = (deg) => (deg <= 0 || deg >= 70 ? 0 : deg < 14 ? deg / 14 : deg > 56 ? (70 - deg) / 14 : 1);
+
+export function arcQuads(angle, line, out = new Float32Array(ARC_STROKES * 12), alpha = new Float32Array(ARC_STROKES * 4)) {
+  const w = 2 * line;
+  const r = HIT_R - w / 2;
+  for (let k = 0; k < ARC_STROKES; k++) {
+    const d0 = (k / ARC_STROKES) * 70;
+    const d1 = ((k + 1) / ARC_STROKES) * 70;
+    const a0 = angle + ((d0 - 35) * Math.PI) / 180;
+    const a1 = angle + ((d1 - 35) * Math.PI) / 180;
+    stroke(out, k, r * Math.sin(a0), r * Math.cos(a0), r * Math.sin(a1), r * Math.cos(a1), w);
+    // (a stroke's four corners: the first two at its start, the last two at its end)
+    alpha[k * 4] = alpha[k * 4 + 1] = arcShare(d0);
+    alpha[k * 4 + 2] = alpha[k * 4 + 3] = arcShare(d1);
+  }
+  return out;
 }
 
 export const SIDE_INK = Object.freeze({ foe: 0xffffff, friend: 0x6dff9a, neutral: 0xc9d2dc });
@@ -274,6 +301,22 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   const reticle = flat('sight-reticle', RETICLE_QUADS);
   const ticks = flat('sight-ticks', 8);
   let reticleDrawn = -1;
+  // the hit arc: its own strokes, each corner its own alpha (the fade to both ends), in the red of what is on you
+  const arcGeometry = new THREE.BufferGeometry();
+  arcGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(ARC_STROKES * 12), 3));
+  // (a BufferAttribute over the array itself: a Float32BufferAttribute would copy it, and writes here would reach nothing)
+  const arcColour = new Float32Array(ARC_STROKES * 4 * 4);
+  arcGeometry.setAttribute('color', new THREE.BufferAttribute(arcColour, 4));
+  arcGeometry.setIndex(quadIndex(ARC_STROKES));
+  const arc = new THREE.Mesh(arcGeometry, new THREE.MeshBasicMaterial({ color: WARN, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  arc.name = 'sight-arc';
+  arc.frustumCulled = false;
+  arc.matrixAutoUpdate = false;
+  arc.visible = false;
+  arc.renderOrder = 10;
+  parent.add(arc);
+  const arcAlpha = new Float32Array(ARC_STROKES * 4);
+  let arcDrawn = NaN;
   let ticksDrawn = -1;
   let accent = '';
   const size = { side: 0, arm: 0, line: 0 };
@@ -287,6 +330,7 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     placePip(frame);
     placeRing(frame);
     placeReticle(frame);
+    placeArc(frame);
   }
   function placeMark(frame) {
     const lock = frame.lock;
@@ -404,7 +448,32 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     ticks.matrix.copy(reticle.matrix);
     ticks.matrixWorldNeedsUpdate = true;
   }
+  // the hit arc round the reticle, turned to where the last hit came from, while the record has it: in the reticle's own
+  // place, a pixel there a pixel on the screen, so its radius is the layout's 66 px
+  function placeArc(frame) {
+    const on = Boolean(frame.reticleLayered && frame.arc.on);
+    frame.arcLayered = on;
+    arc.visible = on;
+    if (!on) return;
+    const u = zoom() * (coarse ? 1.25 : 1);
+    // (the angle in thousandths of a radian and the unit: one number)
+    const key = Math.round(frame.arc.angle * 1000) * 64 + Math.round(u * 4);
+    if (key !== arcDrawn) {
+      arcDrawn = key;
+      arcQuads(frame.arc.angle, 1.5 * u, arcGeometry.attributes.position.array, arcAlpha);
+      // (white times the material's red, its alpha the fade)
+      for (let i = 0; i < arcAlpha.length; i++) {
+        arcColour[i * 4] = arcColour[i * 4 + 1] = arcColour[i * 4 + 2] = 1;
+        arcColour[i * 4 + 3] = arcAlpha[i];
+      }
+      arcGeometry.attributes.position.needsUpdate = true;
+      arcGeometry.attributes.color.needsUpdate = true;
+    }
+    arc.matrix.copy(reticle.matrix);
+    arc.matrixWorldNeedsUpdate = true;
+  }
   function hide() {
+    arc.visible = false;
     reticle.visible = false;
     ticks.visible = false;
     mesh.visible = false;
@@ -415,7 +484,7 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
   function dispose() {
     parent.remove(mesh);
     parent.remove(pip);
-    for (const m of [ring, track, reticle, ticks]) {
+    for (const m of [ring, track, reticle, ticks, arc]) {
       parent.remove(m);
       m.geometry.dispose();
       m.material.dispose();
@@ -425,5 +494,5 @@ export function createSightLayer({ parent, camera, coarse = pageCoarse(), zoom =
     material.dispose();
     pip.material.dispose();
   }
-  return { place, hide, dispose, mesh, pip, ring, track, reticle, ticks };
+  return { place, hide, dispose, mesh, pip, ring, track, reticle, ticks, arc };
 }
