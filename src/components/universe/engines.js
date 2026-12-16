@@ -99,6 +99,7 @@ export const enginePeak = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b + 
 // across its mouths and no flame unless its kind of engine has a plume (lib/flight/engineKinds.js); a banked kind
 // whose colour is its gas's (the RV's rocket) burns at its gas's temperature, a blackbody's, as long as its kind's
 // plume in the air round it.
+const FLAME_PEAK = 0.9; // (a gas flame's body at its brightest, before it is summed down its length)
 const SEEK = 0.5; // (seconds between looks for a bank not yet found)
 function bind(h, bank) {
   if (!bank) return;
@@ -842,7 +843,10 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
             if (h.gas) {
               // its gas's colour at this thrust, as bright as the nozzle burns (the glow's peak, kept under the cap)
               const [br, bg, bb] = blackbody(temperatureAt(h.gas, level));
-              fcol.setRGB(br, bg, bb).multiplyScalar(enginePeak([col.r, col.g, col.b]) * pl.visible);
+              // (never over the film's white however hard it burns: summed down its length, a brighter body clipped to a
+              // round white ball over the nozzle at boost, the owner's RTX 5090; a light that clips to a blob larger
+              // than its source is a fault, the owner’s graphics standard)
+              fcol.setRGB(br, bg, bb).multiplyScalar(Math.min(FLAME_PEAK, enginePeak([col.r, col.g, col.b])) * pl.visible);
               flames.setColorAt(nf, fcol);
             } else flames.setColorAt(nf, fcol.copy(col).multiplyScalar(pl.visible));
             const [ragged, tight, diamonds, twist] = style.shape;

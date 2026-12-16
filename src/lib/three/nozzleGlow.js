@@ -43,7 +43,7 @@
 // BANK_TIME: the one clock every bank's flicker reads
 
 export const MOST = 32;
-export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.8, heat: 0.05 });
+export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.15, heat: 0.05 }); // (white: only a hint of white at the throat's very middle: a hot light keeps its hue, the owner’s graphics standard)
 export const BANK_TIME = { value: 0 };
 
 const sat = (v) => Math.max(0, Math.min(1, v));
