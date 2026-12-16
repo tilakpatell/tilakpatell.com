@@ -198,7 +198,7 @@ export function duneAt(phase,lattice,up,share,footprint=0){
  }
  return h*share*polar
 }
-export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
+export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0,marks=null){
  const {amp,crease,fine}=character
  const flat=1-abs(crease),vmin=-1+max(crease,0),span=2-abs(crease),wear=.12+.34*min(1,max(0,-crease))
  let h=0,weight=1,a=amp,wave=RELIEF_TOP,dx=0,dy=0,dz=0,ux=up[0],uy=up[1],uz=up[2],coarse=null
@@ -243,7 +243,8 @@ export function reliefAt(phase,lattice,character,up,footprint=0,tolerance=0){
  // Elevation 'dunes': sand lies over the relief of a dry world's flat provinces.
  if(character.sand>0)h+=duneAt(phase,lattice,up,duneShare(character.sand,amp),footprint)
  // Elevation 'landforms': craters and ice tectonics (landforms.js) stand on the relief.
- if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance)
+ if(character.forms)h+=formsAt(phase,up,character.forms,amp,footprint,tolerance,marks)
+ else if(marks)formsAt(phase,up,null,0,0,0,marks)
  return h
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
