@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_SHIPS, ALL_THINGS, HOME_SHIPS, HOME_THINGS, NEAR, REACH, SHIPS, SPILL, THINGS, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
+import { ALL_SHIPS, ALL_THINGS, HOME_SHIPS, HOME_THINGS, NEAR, REACH, RIFT_THINGS, SHIPS, SPILL, THINGS, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
 import { WONDERS, reachOf } from './deep';
 import { POSITIONS } from './layout';
 import { portalById } from './portals';
@@ -31,7 +31,7 @@ describe('what comes out of the Curve Rift’s portal', () => {
         expect(pool).toHaveLength(most);
         pool.forEach((x, j) => {
           if (!x) return;
-          expect(THINGS).toContain(x.kind);
+          expect(RIFT_THINGS).toContain(x.kind); // (the rift's things and the nine models)
           const was = seen.get(x.slot);
           if (was) {
             expect(was[0]).toBe(j); // (it keeps its place in the pool)

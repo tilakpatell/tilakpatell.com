@@ -20,6 +20,11 @@
 // nose along +z). throwOut(kind): that thing or ship, now, whatever the
 // trickle was about to send (the map's oddities ask: oddityScene.js); true
 // if it is a kind there is (any portal's).
+//
+// The rift's nine models (portalSpillModels.js) are thrown the same way, from
+// the same places in the pool, but drawn as themselves: loaded the first time
+// one is thrown (portalSpillModelLoad.js; till then that one is not seen), lit
+// by the map's own light, and at their real size as the built things are (METRE).
 
 import * as THREE from 'three';
 import { ALL_SHIPS, ALL_THINGS, SPILL, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
@@ -28,6 +33,8 @@ import { wearMaps } from './portalSpillWear';
 import { STUFF, dressed, glowOf, stuffMaps } from './portalSpillMaterials';
 import { loadTexture } from '../../lib/three/textures';
 import { METRE } from './foot';
+import { loadModelThing } from './portalSpillModelLoad';
+import { MODEL_KINDS, isModelThing, modelScale } from './portalSpillModels';
 
 const GOO = new THREE.Color(0.5, 1.9, 0.62); // a thing fresh out of the portal: its own colours under this
 // The portal's own light on a thing it threw out: the side of it that faces the portal takes the gas's green
@@ -81,7 +88,8 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const geos = {}; // a thing's geometry, built the first time one is thrown
   const geoOf = (kind) => (geos[kind] ??= own(dressed(PROPS[kind](), METRES[kind])));
   const glows = {}; // a thing's lit parts, as a light
-  const glowOfKind = (kind) => (kind in glows ? glows[kind] : (glows[kind] = glowOf(geoOf(kind))));
+  // (a finished model's lit parts are its own, portalSpillModelLoad.js's: no lamp of a built thing's for it)
+  const glowOfKind = (kind) => (kind in glows ? glows[kind] : (glows[kind] = isModelThing(kind) ? null : glowOf(geoOf(kind))));
   // the stuff's maps, asked for the first time a thing is thrown, laid on every thing's materials as they come
   const kinds = STUFF.map(() => []); // each kind's materials, across the pool
   let asked4maps = false;
@@ -129,6 +137,50 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const berth = new THREE.Group(); // where the one ship is
   berth.visible = false;
   group.add(berth);
+  // a place in the pool holding one of the nine models: drawn where its mesh would be, the mesh hidden
+  const held = new THREE.Group();
+  held.name = 'portal-spill-models';
+  group.add(held);
+  const holders = things.map(() => {
+    const g = new THREE.Group();
+    g.visible = false;
+    g.userData = { kind: null, copies: {} };
+    held.add(g);
+    return g;
+  });
+  const loaded = {}; // kind → { root } once loaded, null while on its way
+  let gone = false;
+  const modelOf = (kind) => {
+    if (!(kind in loaded)) {
+      loaded[kind] = null;
+      loadModelThing(kind).then((x) => {
+        if (gone) return;
+        if (x) loaded[kind] = x;
+        else delete loaded[kind];
+      });
+    }
+    return loaded[kind];
+  };
+  const dress = (j) => {
+    const mesh = things[j];
+    const holder = holders[j];
+    const kind = mesh.userData.model;
+    if (!kind || !mesh.userData.out) return (holder.visible = false);
+    const got = modelOf(kind);
+    if (holder.userData.kind !== kind) {
+      holder.clear();
+      holder.userData.kind = null;
+      if (got) {
+        holder.add((holder.userData.copies[kind] ??= got.root.clone(true)));
+        holder.userData.kind = kind;
+      }
+    }
+    holder.position.copy(mesh.position);
+    holder.quaternion.copy(mesh.quaternion);
+    holder.scale.setScalar(Math.max(1e-4, modelScale(kind, METRE) * mesh.userData.grown));
+    holder.visible = holder.userData.kind === kind;
+    mesh.visible = false;
+  };
   const models = new Map(); // kind → the fleet's model, kept once made
   let shown = null; // the kind in the berth
   const asked = { things: new Array(ASKED).fill(null), ship: null }; // each: { kind, from, seed }
@@ -168,8 +220,15 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const putThing = (j, mesh, kind, seed, age, slot) => {
     if (slot !== last[j]) eyeAt[j] = eye.distanceTo(group.position) / r;
     const p = thingPath(seed, age, eyeAt[j], r);
-    mapsIn();
-    mesh.geometry = geoOf(kind);
+    const model = isModelThing(kind);
+    mesh.userData.model = model ? kind : null;
+    mesh.userData.grown = p.grown;
+    mesh.userData.out = p.grown > 0;
+    if (model) modelOf(kind); // (asked for as it sets out, so it is there by the time it has grown)
+    else {
+      mapsIn();
+      mesh.geometry = geoOf(kind);
+    }
     mesh.position.set(p.at[0] * r, p.at[1] * r, p.at[2] * r);
     mesh.rotation.set(...p.turn);
     // (at its true size, the map's metre: a couch beside the ship is a couch, not a building)
@@ -222,8 +281,9 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
 
       thingsAt(t, most, trickle).forEach((x, j) => {
         if (x) putThing(j, things[j], x.kind, x.slot, x.age, x.slot);
-        else things[j].visible = false;
+        else (things[j].visible = false), (things[j].userData.out = false);
         out += place(j, x ? x.slot : null, things[j]);
+        dress(j);
         glow(things[j]);
       });
       asked.things.forEach((a, i) => {
@@ -232,9 +292,11 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
         if (age >= 0 && age < 1) putThing(most + i, mesh, a.kind, a.seed, age, a);
         else {
           mesh.visible = false;
+          mesh.userData.out = false;
           asked.things[i] = null;
         }
         out += place(most + i, asked.things[i], mesh);
+        dress(most + i);
         glow(mesh);
       });
 
@@ -258,7 +320,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     },
     throwOut(kind) {
       const seed = 1000 + Math.floor(seedOf(asks++, 31) * 9000);
-      if (ALL_THINGS.includes(kind)) {
+      if (ALL_THINGS.includes(kind) || MODEL_KINDS.includes(kind)) {
         // (a free place, or the one that has been out longest)
         let i = asked.things.indexOf(null);
         if (i < 0) i = asked.things.reduce((oldest, a, j) => (a.from < asked.things[oldest].from ? j : oldest), 0);
@@ -271,6 +333,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       return true;
     },
     dispose() {
+      gone = true;
       parent.remove(group);
       for (const x of owned) x.dispose();
       for (const model of models.values()) model.dispose?.();

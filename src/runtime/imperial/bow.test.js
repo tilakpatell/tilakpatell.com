@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hullOf } from '../../data/hulls';
 import { HARDPOINTS, HEAVY_BATTERIES } from '../../lib/three/destroyerTurrets';
-import { BRIDGE_AT, CLEAR, GUNNERY_AT, GUNNERY_TURRET, offsetOf } from './bow';
+import { BRIDGE_AT, CLEAR, GUNNERY_AT, GUNNERY_TURRET, offsetOf, spaceOf } from './bow';
 
 describe('the hull outside the bridge', () => {
   it('stands the bridge in the tower’s head, aft of midships, at the hull’s true size', () => {
@@ -37,5 +37,14 @@ describe('the gunnery room on the hull', () => {
     const glass = GUNNERY_AT[2] - 4.6;
     expect(HARDPOINTS[GUNNERY_TURRET][2] - glass).toBeGreaterThan(15);
     expect(HARDPOINTS[GUNNERY_TURRET][2] - glass).toBeLessThan(16);
+  });
+});
+
+describe('the space outside, for the fight', () => {
+  it('hands a lane the room’s group in the hull’s frame, and nothing for a room with no hull round it', () => {
+    const space = { name: 'outside-space' };
+    expect(spaceOf({ bow: { space } })).toBe(space);
+    expect(spaceOf({})).toBe(null);
+    expect(spaceOf(null)).toBe(null);
   });
 });
