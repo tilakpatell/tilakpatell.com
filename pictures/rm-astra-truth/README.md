@@ -11,3 +11,8 @@ Each world drawn with its named row and the Rick and Morty style OFF (the hand-m
 | The resort | The arrival spot is murky sea under a beige sky. Worse than OFF. |
 | Nuptia 4 | A photoreal mountain world, blue sky, cloud. No known style, so the base's look stands. Better than OFF. |
 | The Purge Planet | An orange dune desert, like Gazorpazorp. The show's grey-brown farmland and black rock fins are lost. |
+| Pluto | A real nitrogen-ice plain with frost channels under a dark sky. Better than OFF; third candidate. |
+| Gear World | An orange desert with no gear, plate or city: it reads as Gazorpazorp. Needs its gear ground and the monument (Meshy ask on #2900). |
+| Snake Planet | Olive savanna with acacias under a grey sky. The show's light-green lawn and cyan sky are lost. |
+
+`2026-12-16-cronenberg-street-on-astra.png`: Earth C-137's street on Astra with #2958's light (branch `claude/rm-earth-c137-on`). The owner's Smith house and car, the suburb's houses, lamps and the site's trees, seated and lit. No road yet, and the frozen hour's sky is a rain deck.
