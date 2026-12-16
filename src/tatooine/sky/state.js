@@ -1,0 +1,81 @@
+// The whole sky at an instant: one call gives every player the same suns,
+// their colours and strength at the ground, the air's dust, the weather and
+// the camera's exposure. The three.js side (light.js) only draws this. Pure.
+import { skyTime, TATOOINE_DAY_S } from './clock.js'
+import { sunPositions } from './suns.js'
+import { weatherAt } from './weather.js'
+import { airParams, opticalDepths, skyRadiance, transmittanceAt } from './air.js'
+import { blackbodyColor, filteredSun, luminance } from './spectrum.js'
+import { ev100FromIlluminance } from './exposure.js'
+
+/** Each sun's colour above the air, unit luminance (cached: it never changes). */
+const TOA = new Map()
+const toaColor = (k) => TOA.get(k) ?? TOA.set(k, blackbodyColor(k)).get(k)
+
+/** The sky's illuminance on level ground, from a few samples of its radiance. */
+function skyIlluminance(suns, air) {
+  let sum = 0
+  let n = 0
+  for (const elev of [12, 40, 70]) {
+    for (let a = 0; a < 360; a += 90) {
+      const e = (elev * Math.PI) / 180
+      const z = (a * Math.PI) / 180
+      const v = [Math.cos(e) * Math.sin(z), Math.sin(e), -Math.cos(e) * Math.cos(z)]
+      // weight by cos for the irradiance, sin(e) here, over a band of the hemisphere
+      sum += luminance(skyRadiance(v, suns, air, { steps: 12, lightSteps: 6 })) * Math.sin(e) * Math.cos(e)
+      n++
+    }
+  }
+  // the mean of L·sinE·cosE over the hemisphere's elevations, times 2π·(π/2), integrates L·cos over it
+  return (sum / n) * Math.PI * Math.PI
+}
+
+/**
+ * The sky at an instant.
+ * @param {number} tSeconds the shared instant (seconds since the Unix epoch)
+ * @param {number|string} seed the world's seed
+ * @param {{ hour?: number, storm?: number }} [pin] pinned time of day and storm, for proofs
+ */
+export function tatooineSky(tSeconds, seed, pin = {}) {
+  const time = skyTime(tSeconds, seed, pin)
+  const weather = weatherAt(tSeconds, seed, pin)
+  const air = airParams({ aod: weather.aod, absorption: weather.absorption })
+  const suns = sunPositions(time).map((s) => {
+    const top = toaColor(s.temperatureK)
+    const depths = opticalDepths(0, s.direction[1], 24)
+    const f = filteredSun(s.temperatureK, (nm) => transmittanceAt(nm, depths, air))
+    return {
+      ...s,
+      // above the air, for the sky's scattering
+      rgb: top.map((c) => c * s.illuminanceLux),
+      // at the ground, for the light and its shadow
+      color: f.color,
+      illuminance: s.illuminanceLux * f.fraction,
+    }
+  })
+  const direct = suns.reduce((e, s) => e + s.illuminance * Math.max(0, s.direction[1]), 0)
+  const sky = skyIlluminance(suns, air)
+  return {
+    time,
+    weather,
+    air,
+    suns,
+    illuminance: { direct, sky, total: direct + sky },
+    ev100: ev100FromIlluminance(direct + sky),
+  }
+}
+
+/** Local hours worth shooting on a day: noon, a low sun, and the binary sunset. */
+export function keyHours(day = 0, yearFraction = 0) {
+  const at = (f) => sunPositions({ dayFraction: f, day, yearFraction })
+  let setTwo = null
+  for (let f = 0.55; f < 0.95 && setTwo === null; f += 1 / (23 * 120)) if (at(f)[1].elevationDeg < 0) setTwo = f
+  let low = null
+  for (let f = 0.55; f < 0.95 && low === null; f += 1 / (23 * 120)) if (at(f)[0].elevationDeg < 12) low = f
+  return {
+    noon: 11.5,
+    lowSun: low * 23,
+    // Tatoo II touching the horizon, Tatoo I a disc or two above it: the films' shot
+    binarySunset: (setTwo - 60 / TATOOINE_DAY_S) * 23,
+  }
+}

@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { adaptEV, ev100FromIlluminance, NIGHT_EV100, preExposure } from './exposure.js'
+
+describe('exposure', () => {
+  it('meters desert noon (about 130,000 lux) near sunny-16, EV 15 to 16', () => {
+    const ev = ev100FromIlluminance(130000)
+    expect(ev).toBeGreaterThan(15)
+    expect(ev).toBeLessThan(16)
+  })
+
+  it('brings lit sand (albedo 0.4) to a mid-to-light tone, not white', () => {
+    const lux = 130000
+    const sand = (0.4 * lux) / Math.PI
+    const v = sand * preExposure(ev100FromIlluminance(lux))
+    expect(v).toBeGreaterThan(0.15)
+    expect(v).toBeLessThan(0.5)
+  })
+
+  it('never exposes past a starlit night', () => {
+    expect(preExposure(-20)).toBe(preExposure(NIGHT_EV100))
+  })
+
+  it('adapts smoothly toward the target', () => {
+    const a = adaptEV(10, 15, 0.5)
+    expect(a).toBeGreaterThan(10)
+    expect(a).toBeLessThan(15)
+    expect(adaptEV(10, 15, 100)).toBeCloseTo(15, 6)
+    expect(adaptEV(NaN, 12, 0.1)).toBe(12)
+  })
+})
