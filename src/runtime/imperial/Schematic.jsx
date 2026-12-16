@@ -37,18 +37,18 @@ export function Schematic({ here, other, otherName, car, onClose }) {
           const lift = row.plates.find((p) => p.id === row.lift);
           return (
             <g key={row.deck}>
+              {/* (a lobby: the room's door to the shaft, under the plates it passes) */}
+              <line className="imperial-schematic-lobby" x1={lift.x + lift.w} x2={shaft} y1={row.y + PLATE / 2 + 6} y2={row.y + PLATE / 2 + 6} />
               <text className="imperial-schematic-deck" x={0} y={row.y + PLATE / 2}>{row.name}</text>
               {row.plates.map((p, i) => (
                 <g key={p.id}>
                   {p.door && <line className="imperial-schematic-door" x1={row.plates[i - 1].x + row.plates[i - 1].w} x2={p.x} y1={row.y + PLATE / 2} y2={row.y + PLATE / 2} />}
                   <rect className={`imperial-schematic-room${p.here ? ' is-here' : ''}${p.other ? ' is-other' : ''}`} x={p.x} y={row.y} width={p.w} height={PLATE} rx={3} />
                   <text className="imperial-schematic-name" x={p.x + p.w / 2} y={row.y + PLATE / 2}>{p.name}</text>
-                  {p.here && <text className="imperial-schematic-mark" x={p.x + p.w / 2} y={row.y + PLATE + 10}>You</text>}
+                  {p.here && <text className="imperial-schematic-mark" x={p.x + p.w / 2} y={row.y + PLATE + 10}>{p.other ? `You · ${otherName}` : 'You'}</text>}
                   {p.other && !p.here && <text className="imperial-schematic-mark is-other" x={p.x + p.w / 2} y={row.y + PLATE + 10}>{otherName}</text>}
                 </g>
               ))}
-              {/* (a lobby: the room's door to the shaft) */}
-              <line className="imperial-schematic-lobby" x1={lift.x + lift.w} x2={shaft} y1={row.y + PLATE / 2 + 6} y2={row.y + PLATE / 2 + 6} />
               {row.car && <rect className={`imperial-schematic-car${plan.riding ? ' is-here' : ''}`} x={shaft - 7} y={row.y + PLATE / 2 - 1} width={14} height={14} rx={2} />}
             </g>
           );

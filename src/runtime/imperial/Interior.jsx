@@ -129,7 +129,6 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           )}
           {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
           {ui.door && !ui.busy && <Prompt touch={touch} verb={verbOf(ui.door)} onClick={() => view.current?.enter()} />}
-          {ui.schematic && !ui.busy && <Schematic {...ui.schematic} otherName={other} onClose={() => view.current?.openPlan(false)} />}
         </>}
       >
         {ui.room === 'deck' && !ui.busy && (
@@ -143,6 +142,8 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
             </select>
           </MiniMap>
         )}
+        {/* the ship's plan (M): hung under the top row, as the kit hangs what goes there */}
+        {ui.schematic && !ui.busy && <Schematic {...ui.schematic} otherName={other} onClose={() => view.current?.openPlan(false)} />}
         {failed || ui.error ? (
           <div className="imperial-status hud-chip" role="alert">
             {failed ? 'The 3D view is unavailable.' : 'The view couldn’t load.'}
