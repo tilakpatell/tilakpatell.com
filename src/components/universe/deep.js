@@ -21,6 +21,21 @@ import { SOLAR_SOLIDS } from './solarGoals';
 import { byId } from './universes';
 import { memberAt } from './neighbourhoods';
 import { HOLE_SCALE, SPREAD, STAR_SCALE } from './scale';
+import { nebulaRadius } from './nebula/size';
+
+// The nebulae at their true sizes, on the systems' law (nebula/size.js): the Veil a supernova remnant 50 ly in radius
+// (the Cygnus Loop's is about 65), Auryn and Vesper inside its broken shell; the Cradle a star-birth cloud 25 ly in
+// radius (Orion's is 12 to 15, the Lagoon's 25 to 50), Chorus at its heart. They were 5,500 and 6,000 units, 57 AU
+// on the galaxy's scale, things you flew past (the owner: "they are massive"); now each is a place you are inside
+// for a long flight, a patch of sky from far, and the sky of the systems in it.
+export const VEIL_LY = 50;
+export const CRADLE_LY = 25;
+// An open nebula (`open: true`, a nebula's alone): at its true size it belongs to no neighbourhood, as the Maw does
+// not. It lies in open space, where the real-galaxy lane's search put it (2026-12-16, on main: the nearest point to
+// its old place on a 5,000 grid whose clear ball, the Veil 120,000 and the Cradle 65,000, misses every laid place by
+// three times its reach, every other wonder by six times its radius, the Sun by ten radii, home's 160,000 and the
+// other cloud), its `at` taken as it is. Generated systems lie inside it and have its gas for their sky; every
+// keep-clear rule still holds it (no hand-made place inside, its edge clear of every other place).
 
 export const DEEP = {
   system: HOME_RADIUS + 40, // inside this is the home system: the ceiling is SHIP.ceiling (and the drive opens only between its stations: ship.js driveAt)
@@ -74,7 +89,8 @@ function besideRickAndMorty() {
 // A wonder that's a neighbourhood's landmark (neighbourhoods.js) sits there
 // instead, by its fandoms, out in the Expanse; its `at` below is where it
 // was in the Core.
-const spread = (w) => (memberAt(w.id) ? { ...w, at: memberAt(w.id) } : w.sector || w.kind === 'portal' ? w : { ...w, at: [w.at[0] * SPREAD, w.at[1], w.at[2] * SPREAD] });
+const spread = (w) => (memberAt(w.id) ? { ...w, at: memberAt(w.id) } : w.sector || w.kind === 'portal' || w.open ? w : { ...w, at: [w.at[0] * SPREAD, w.at[1], w.at[2] * SPREAD] });
+
 
 export const WONDERS = [
   { id: 'aurelia', kind: 'gas-giant', name: 'Aurelia', at: [-2230, 135, -2835], r: 140, ring: true, colors: ['#e9c592', '#b9814d', '#f5e6c8', '#8f5a35'] },
@@ -120,8 +136,8 @@ export const WONDERS = [
   // and the generator's keep-out are reckoned from; `cloud` is how far its gas
   // spreads, a place to fly through for a while, the owner's "vast and big":
   // nebula/ draws it, and its edge stays clear of every other place's reach)
-  { id: 'veil', kind: 'nebula', name: 'The Veil', at: [-2230, 505, 4725], r: 700, cloud: 5500, colors: ['#5b3fd1', '#d14f9a', '#3fb7d1'], solid: false },
-  { id: 'cradle', kind: 'nebula', name: 'The Cradle', at: [4995, -505, 2230], r: 600, cloud: 6000, colors: ['#2f9e6b', '#c9d14f', '#2f6e9e'], solid: false },
+  { id: 'veil', kind: 'nebula', name: 'The Veil', open: true, at: [-390000, -250, 75000], r: 700, cloud: nebulaRadius(VEIL_LY), colors: ['#5b3fd1', '#d14f9a', '#3fb7d1'], solid: false },
+  { id: 'cradle', kind: 'nebula', name: 'The Cradle', open: true, at: [-115000, 175, 290000], r: 600, cloud: nebulaRadius(CRADLE_LY), colors: ['#2f9e6b', '#c9d14f', '#2f6e9e'], solid: false },
   // the Rick and Morty sector (layout.js's SECTORS): the Citadel at its middle, and its own sun over it, so the show's
   // worlds, on their spiral round the Citadel, each go round the sun on a ring of their own (2026-12-06: it stood
   // 2,973 off to one side, where their rings would have left the pocket and one swept the Citadel)

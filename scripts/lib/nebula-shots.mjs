@@ -8,7 +8,7 @@
 //    the cloud), then again with the eye moved three tenths of that distance to its right. The cloud's largest part
 //    must move as its middle's projection says (at least 100 px predicted, measured within max(8 px, 10 %)): from
 //    ten radii every sheet of a remnant is within a tenth of its middle's distance.
-// 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own axis. The picture's turn is read from
+// 2. Roll: the Veil 5.45 of its radii off, centred, the view turned 30° about its own axis. The picture's turn is read from
 //    two of the map's points projected before and after; the cloud must turn within 3° of it.
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
 // 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
@@ -126,8 +126,9 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
         const { state, scene, THREE } = window.__universeDebug;
         const g = scene.getObjectByName(`deep-${nid}`);
         if (!g) throw new Error(`no deep-${nid} in the scene`);
-        const { WONDERS } = await import('/src/components/universe/deep.js');
-        const cloud = WONDERS.find((w) => w.id === nid).cloud;
+        // (its gas's radius from the renderer's own list, nebula/index.js's list(), as the page draws it; the size each
+        // had before its true size, nebula/size.js, where a page has no list)
+        const cloud = scene.getObjectByName('nebulae')?.userData.list?.().find((c) => c.id === nid)?.r ?? { veil: 5500, cradle: 6000 }[nid];
         const middle = g.position.clone();
         const v = state.held.view;
         window.__nebulaFrom ??= {};
@@ -172,7 +173,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const measured = Math.hypot(cb.x - ca.x, cb.y - ca.y);
   said('parallax', ca.n > 50 && cb.n > 50 && predicted >= 100 && Math.abs(measured - predicted) <= Math.max(8, 0.1 * predicted), { predicted: +predicted.toFixed(1), measured: +measured.toFixed(1), pixels: [ca.n, cb.n] });
 
-  // 2. roll: the Veil brought to 30,000 off and centred, its whole outline in the
+  // 2. roll: the Veil brought to 5.45 radii off and centred, its whole outline in the
   // frame's middle; the view turned 30° about its own axis. What the turn
   // should do to the picture is read from two of the map's points (the
   // Veil's middle and a point above it) projected before and after; the
@@ -181,10 +182,15 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   await page.evaluate(() => {
     const { state, scene, THREE } = window.__universeDebug;
     const veil = scene.getObjectByName('deep-veil').position.clone();
+    // (its gas's radius from the renderer's own list, nebula/index.js's list(); 5,500, the Veil's before its true
+    // size, where a page has none)
+    const cloud = scene.getObjectByName('nebulae')?.userData.list?.().find((c) => c.id === 'veil')?.r ?? 5500;
     const v = state.held.view;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat);
     const eye = v.target.clone().addScaledVector(fwd, -v.dist);
-    const at = veil.clone().add(eye.sub(veil).setLength(30000)); // (well outside its gas, deep.js's cloud: its whole outline in the frame, something to turn)
+    // (5.45 of its gas's radii, well outside it: its whole outline in the frame, something to turn; 30,000 when the Veil
+    // was 5,500, before its true size, nebula/size.js)
+    const at = veil.clone().add(eye.sub(veil).setLength(cloud * 5.45));
     v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(at, veil, new THREE.Vector3(0, 1, 0)));
     const dir = veil.clone().sub(at).normalize();
     v.target.copy(at).addScaledVector(dir, v.dist);
