@@ -19,6 +19,7 @@ import { STAR_CLASSES } from '../expanse/gen/tables';
 import { orbitOf } from '../../lib/space/milkyway';
 import { KEY, STARS, lightAt } from './lighting';
 import { SHADE_FLOOR } from './skyLevel';
+import { airless } from '../../lib/three/airless';
 import { HULL_FILL } from './liveryCore';
 
 const TARGET = Object.freeze({ duv: 0.006, stops: 1 / 3 });
@@ -124,11 +125,24 @@ function glints() {
   return out;
 }
 
-export const CASES = () => [...colours(), ...distances(), ...shade(), ...penumbra(), ...glints()];
+// an airless rock lit from behind the eye: every photograph of a full Moon shows its disc as bright at the edge as
+// in the middle (regolith, not Lambert: realStar.js's lommelSeeliger); a Lambert ball's edge is dark. The map's
+// rocks take lib/three/airless.js's Lunar-Lambert law; a face near the limb (μ0 = μ = 0.2) against the middle
+function rocks() {
+  const limb = 0.2;
+  const site = (limb * airless(limb, limb, 0)) / (1 * airless(1, 1, 0));
+  const lambertBall = limb;
+  return [
+    row({ id: 'airless-full-limb', group: 'rock', what: "a full Moon's edge against its middle (airless.js)", site, real: 1, off: abs2(site), unit: 'stops', target: TARGET.stops, owner: 'lib/three/airless.js' }),
+    row({ id: 'lambert-full-limb', group: 'rock', what: 'the same edge if a rock were Lambert (for scale)', site: lambertBall, real: 1, off: NaN, unit: 'stops', target: TARGET.stops, owner: '–', why: 'what airless.js avoids' }),
+  ];
+}
+
+export const CASES = () => [...colours(), ...distances(), ...shade(), ...penumbra(), ...glints(), ...rocks()];
 
 const fmt = (v) => (v == null ? '–' : Array.isArray(v) ? v.map((x) => x.toFixed(2)).join(' ') : Math.abs(v) < 0.01 || Math.abs(v) >= 1000 ? v.toExponential(1) : v.toFixed(3));
 export function table(rows = CASES()) {
   const lines = ['| case | what | site | real | off | target | |', '| --- | --- | --- | --- | --- | --- | --- |'];
-  for (const r of rows) lines.push(`| \`${r.id}\` | ${r.what} | ${fmt(r.site)} | ${fmt(r.real)} | ${Number.isNaN(r.off) ? '–' : `${r.off.toFixed(3)} ${r.unit}`} | ${r.target} | ${Number.isNaN(r.off) ? 'not a number' : r.pass ? 'pass' : r.target > 0 ? `FAIL ×${(r.off / r.target).toFixed(1)}` : `FAIL, ${r.off.toFixed(1)} over`} |`);
+  for (const r of rows) lines.push(`| \`${r.id}\` | ${r.what} | ${fmt(r.site)} | ${fmt(r.real)} | ${Number.isNaN(r.off) ? '–' : `${r.off.toFixed(3)} ${r.unit}`} | ${Number(r.target.toFixed(3))} | ${Number.isNaN(r.off) ? 'not a number' : r.pass ? 'pass' : r.target > 0 ? `FAIL ×${(r.off / r.target).toFixed(1)}` : `FAIL, ${r.off.toFixed(1)} over`} |`);
   return lines.join('\n');
 }
