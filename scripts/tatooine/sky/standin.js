@@ -78,7 +78,19 @@ shimmer.uniforms.cameraFar.value = camera.far
 shimmer.uniforms.uResolution.value = [target.width, target.height]
 composer.addPass(shimmer)
 composer.addPass(new OutputPass())
-const hook = (window.__tatooineSky__ = { ready: false, state: null, ev100: NaN, frames: 0 })
+const hook = (window.__tatooineSky__ = {
+  ready: false,
+  state: null,
+  ev100: NaN,
+  frames: 0,
+  // stop drawing after the next frame, so a screenshot of a 4K page does not wait on frames being drawn
+  hold() {
+    holding = true
+    return new Promise((resolve) => (held = resolve))
+  },
+})
+let holding = false
+let held = null
 
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight)
@@ -125,5 +137,10 @@ renderer.setAnimationLoop((now) => {
   hook.life = life.count
   composer.render()
   // ready once the frame has settled, and for the life view once its animals stand
+  if (holding) {
+    renderer.setAnimationLoop(null)
+    held?.()
+    return
+  }
   if (++hook.frames > 3 && hook.props !== undefined && (q.get('view') !== 'life' || life.count > 0)) hook.ready = true
 })

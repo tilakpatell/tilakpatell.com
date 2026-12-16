@@ -50,7 +50,8 @@ if (BORROWED.some((p) => !existsSync(p))) {
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium',
+  // the desktop's browser from CHROME; elsewhere the browser this machine has
+  executablePath: process.env.CHROME ?? process.env.CHROMIUM ?? join('/opt', 'pw-browsers', 'chromium'),
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
@@ -59,15 +60,18 @@ for (const shot of SHOTS) {
   for (const level of LEVELS) {
     const storm = (shot.q.includes('storm=') ? '' : '&storm=0') + (shot.q.includes('kind=') ? '' : '&kind=clear');
     const url = `${base}/scripts/tatooine/sky/standin.html?${shot.q}&quality=${level}${storm}&t=${shot.t ?? T}`;
-    await page.goto(url);
-    await page.waitForFunction(() => window.__tatooineSky__?.ready, null, { timeout: 300000 });
+    // a 4K first load (shaders, 4K maps, 120k-triangle models) can take minutes: wait for the page's own signal
+    await page.goto(url, { timeout: 300000 });
+    await page.waitForFunction(() => window.__tatooineSky__?.ready, null, { timeout: 600000, polling: 1000 });
     await page.waitForTimeout(2000);
+    // hold the last frame, so the screenshot does not wait on more frames being drawn
+    await page.evaluate(() => window.__tatooineSky__.hold());
     const info = await page.evaluate(() => {
       const s = window.__tatooineSky__;
       return { ev100: s.ev100, suns: s.state.suns.map((x) => ({ name: x.name, elevationDeg: x.elevationDeg, lux: x.illuminance })) };
     });
     const file = `${shot.name}-${level}.png`;
-    await page.screenshot({ path: join(out, file) });
+    await page.screenshot({ path: join(out, file), timeout: 180000 });
     report.push({ shot: shot.name, level, file, ...info });
     console.log(file, info.ev100.toFixed(2));
   }
