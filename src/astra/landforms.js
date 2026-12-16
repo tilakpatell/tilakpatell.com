@@ -25,6 +25,7 @@
 // Nothing here reads a texture: corners are hashed with 32-bit integer
 // arithmetic, exact in JavaScript and in GLSL ES 3.
 import {elevated} from './elevate.js'
+import {drylandsOf,drylandUniform,drylandGLSL,drylandBound} from './drylands.js'
 const {floor,abs,min,max,sqrt,PI,cos,sin,atan2,hypot}=Math
 const TAU=2*PI
 // The forms ride the relief's lattices: without 'relief' there is nothing to lay them on.
@@ -200,6 +201,7 @@ const hash01=seed=>{const x=sin(seed*12.9898+78.233)*43758.5453;return x-floor(x
 //  ice      the strength of its ice tectonics, 0..1
 //  seed     the integer the corners are hashed with
 //  rills    1 where running water cuts the relief's gullies (relief.js), 0 on ground no water ran on
+//  strata, bed, canyon, playa  a dry world's bedded rock, canyons and dry lakes (drylands.js), zeros elsewhere
 // null where there is nothing to lay (a world with a water cycle, a molten one, or the switch off).
 export function formsOf(kind,seed,radiusKm,climate){
  if(!landformsOn())return null
@@ -209,7 +211,7 @@ export function formsOf(kind,seed,radiusKm,climate){
  // Ice shells run from young and all but unmarked (Europa) to ancient and cratered (Callisto).
  if(kind===6)return {craters:.03+.22*r*r,ice:.55+.45*hash01(seed+9.1),seed:s,rills:0}
  // A dry world: thick air and wind leave few small craters; a small one keeps more. Lava worlds none.
- if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1}
+ if(kind===2&&!(climate>1100))return {craters:radiusKm<2000?.2+.25*r:.08,ice:0,seed:s,rills:radiusKm<2000?0:1,...drylandsOf(kind,seed,radiusKm,climate)}
  return null
 }
 // The two stress poles of a world's ice trains, unit vectors, from its seed.
@@ -223,7 +225,7 @@ export function formBound(forms){
  // rims stacked at every octave, and both ridge trains
  let rims=0
  for(let k=CRATER_FIRST;k<=CRATER_LAST;k++)rims+=CRATER_RIM*2*(CRATER_SMALL+CRATER_SPAN)*TOP/2**k
- return (forms.craters>0?rims:0)+forms.ice*(ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)+chaosBound())
+ return (forms.craters>0?rims:0)+drylandBound(forms)+forms.ice*(ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)+chaosBound())
 }
 const corner={h:0}
 // The forms' height in metres at a point given as the relief's per-octave lattice positions
@@ -327,9 +329,9 @@ export function formsAt(phase,up,forms,amp=0,footprint=0,tolerance=0,marks=null)
 }
 // The shader's uniforms for a world's forms (null: nothing to lay).
 export function formUniforms(forms){
- if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0]}
+ if(!forms)return {uLandform:[0,0,0,1],uIcePoles:[0,1,0,0,1,0],uDryland:drylandUniform(null)}
  const [a,b]=icePoles(forms.seed)
- return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b]}
+ return {uLandform:[forms.craters,forms.ice,forms.seed,forms.rills],uIcePoles:[...a,...b],uDryland:drylandUniform(forms)}
 }
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 // The shader twin. It reads uReliefPhase and trReliefTurn from relief.js's text, which it is placed in.
@@ -541,8 +543,8 @@ float trBasins(vec3 n,float radiusKm){
   }
   return h;
 }
-// The most the forms add to the relief's bound, metres.
+${drylandGLSL}// The most the forms add to the relief's bound, metres.
 float trFormBound(){
-  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))};
+  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+trDrylandBound();
 }
 `
