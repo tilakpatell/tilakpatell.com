@@ -98,17 +98,21 @@ export function create(canvas, ctx) {
   const car = createCar();
   // the two people the ship is walked as (./people.js): the one walked now, and where the other was left
   const people = createPeople();
-  // the one not walked, stood where he was left (./deckPerson.js): one figure, in whatever room's scene that is
-  let figure = null, figureJob = null;
+  // the one not walked, stood where he was left (./deckPerson.js): a figure each, made the first
+  // time he is met, in whatever room's scene that is; the one walked is never drawn
+  const figures = new Map(), figureJobs = new Map();
   function staff() {
     const at = current && stoodAt(people, current.id);
-    if (!at) return figure?.away();
-    if (figure) return figure.put({ ...at, floor: current.floor ?? 0 }, current.scene);
-    figureJob ??= createPerson(at.who).then((made) => {
-      if (!active) return made?.dispose();
-      figure = made;
-      if (figure) staff();
-    }, () => {});
+    for (const [who, made] of figures) if (made && who !== at?.who) made.away();
+    if (!at) return;
+    const made = figures.get(at.who);
+    if (made) return made.put({ ...at, floor: current.floor ?? 0 }, current.scene);
+    if (figureJobs.has(at.who)) return;
+    figureJobs.set(at.who, createPerson(at.who, { level }).then((person) => {
+      if (!active) return person?.dispose();
+      figures.set(at.who, person);
+      if (person) staff();
+    }, () => {}));
   }
   // a room walked on a person's own feet (not a view from outside, a seat, or a deck with a walker of its own)
   const onFoot = (room) => Boolean(room?.bounds) && !room.draw && !room.advance && room.id !== 'cockpit' && room.id !== 'exterior';
@@ -286,7 +290,7 @@ export function create(canvas, ctx) {
     for (const [id, room] of [...built]) {
       if (id === here || !(want.free.has(id) || !ship.rooms.has(here))) continue;
       // (whoever stands in it is not the room's to free)
-      if (figure?.root.parent === room.scene) figure.away();
+      for (const made of figures.values()) if (made?.root.parent === room.scene) made.away();
       built.delete(id);
       release(room);
     }
@@ -554,7 +558,7 @@ export function create(canvas, ctx) {
       car,
       people,
       swap,
-      figure: () => figure,
+      figure: (who = people.other) => figures.get(who) ?? null,
       // (a room's own views, for scripts/imperial-tour-check.mjs: no button reaches them)
       spots: () => current?.spots.map((s) => s.name) ?? [],
       place,
@@ -646,7 +650,7 @@ export function create(canvas, ctx) {
       // the car runs while it is ridden; its door opens once the deck it comes to stands built
       if (id === 'lift' && car.step(dt, built.has(roomOf(car.deck))) === 'arrived') stream();
       current.update?.(dt);
-      figure?.update(dt);
+      for (const made of figures.values()) made?.update(dt);
       if (force) {
         // (the Force's one clock, the same its casts are timed by)
         const t = performance.now() / 1000;
@@ -666,7 +670,7 @@ export function create(canvas, ctx) {
       active = false;
       signal.abort();
       clearTimeout(streaming);
-      figure?.dispose();
+      for (const made of figures.values()) made?.dispose();
       force?.dispose();
       built.forEach(release);
       built.clear();

@@ -12,6 +12,9 @@
 //     with a beat walks it end to end and back, waiting WAIT seconds at each end
 //   beatAt(post, seconds) → { x, z, yaw, speed }   where a post's figure is (pure)
 //   lengthOf(beat) → metres (pure)
+//   loadFigure(post, { level, packs, seed }) → Promise<{ post, holder, anim } | null>   one post's
+//     figure at ease on the game's stand (null: its body would not load); ./deckPerson.js stands
+//     Piett with it
 //   createCrew(scene, posts, { level, camera }) → Promise<{ figures, update(dt), dispose() }>
 //     every figure loaded before it resolves (the loader waits for the room);
 //     a body that will not load leaves its post empty and is named in `missing`
@@ -88,32 +91,37 @@ function uniform(model) {
   return own.size;
 }
 
+// One post's figure, standing at ease on the game's own clip: its body at the level's cut (the low
+// one if that will not load), turned to face +z, in a holder the post's height scales.
+export async function loadFigure(post, { level = 'high', packs = packUrls(null), seed = 17 } = {}) {
+  const body = await loadWalrusBody(bodyFile(post.kind, level), { packs })
+    .catch(() => loadWalrusBody(bodyFile(post.kind, 'low'), { packs }))
+    .catch(() => null);
+  if (!body) return null;
+  faceAlongZ(body.model);
+  if (post.known === 'piett' && post.kind === 'officer') uniform(body.model);
+  const holder = new T.Group();
+  holder.add(body.model);
+  holder.userData.crew = post.id;
+  holder.scale.setScalar(scaleFor(post.height));
+  body.model.traverse((o) => {
+    if (o.isMesh) o.castShadow = o.receiveShadow = true;
+  });
+  const anim = createAnimator(body.model, { clips: body.clips, library: false, seed });
+  if (anim.has(STAND)) anim.base(STAND, { fade: 0 });
+  return { post, holder, anim, walking: false };
+}
+
 export async function createCrew(scene, posts, { level = 'high', camera = null } = {}) {
   const packs = packUrls(null);
   const root = new T.Group();
   root.name = 'deck-crew';
   const missing = [];
   const figures = (await Promise.all(posts.map(async (post, n) => {
-    const body = await loadWalrusBody(bodyFile(post.kind, level), { packs })
-      .catch(() => loadWalrusBody(bodyFile(post.kind, 'low'), { packs }))
-      .catch(() => null);
-    if (!body) {
-      missing.push(post.id);
-      return null;
-    }
-    faceAlongZ(body.model);
-    if (post.known === 'piett' && post.kind === 'officer') uniform(body.model);
-    const holder = new T.Group();
-    holder.add(body.model);
-    holder.userData.crew = post.id;
-    holder.scale.setScalar(scaleFor(post.height));
-    body.model.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = true;
-    });
-    root.add(holder);
-    const anim = createAnimator(body.model, { clips: body.clips, library: false, seed: 17 + n * 31 });
-    if (anim.has(STAND)) anim.base(STAND, { fade: 0 });
-    return { post, holder, anim, walking: false };
+    const figure = await loadFigure(post, { level, packs, seed: 17 + n * 31 });
+    if (!figure) missing.push(post.id);
+    else root.add(figure.holder);
+    return figure;
   }))).filter(Boolean);
   scene.add(root);
   const budget = createAnimBudget({ near: 14, far: 40, max: 12 });

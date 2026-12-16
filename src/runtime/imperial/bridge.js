@@ -206,13 +206,12 @@ export const BRIDGE_AIR = Object.freeze({
   haze: [0.0105, 0.011, 0.012], sigma: 0.03, reach: 24, exposure: DECK_EXPOSURE,
 })
 
-// The bridge's watch (./deckCrew.js), an addition beside the room: an officer
-// at ease at the glass, one walking the command walk, one in each pit behind
-// its consoles (the seats wait for a seated clip), a trooper each side of the door.
+// The bridge's watch (./deckCrew.js), an addition beside the room: one
+// walking the command walk, one in each pit behind its consoles (the seats
+// wait for a seated clip), a trooper each side of the door. Admiral Piett at
+// the glass is not of the watch: he is one of the two people the ship is
+// walked as (./people.js's START, stood by ./deckPerson.js wherever he was left).
 export const BRIDGE_CREW = Object.freeze([
-  // Admiral Piett at the glass: the game's own officer in a fleet officer's olive-grey, at his own height
-  // (the generated admiral, made at his 1.73 m: the orchestrator's choice of the two bodies, 2026-12-16, the owner's to overturn)
-  { id: 'piett', kind: 'admiral', known: 'piett', at: [-0.62, -7.1], yaw: 0.12 },
   { id: 'watch-walk', kind: 'officer', at: [0.52, 5.6], beat: [[0.52, 5.6], [0.52, -2.6]] },
   { id: 'pit-port', kind: 'officer', at: [-4.7, 2.4], y: -1.7, yaw: -Math.PI / 2 },
   { id: 'pit-starboard', kind: 'officer', at: [4.7, -0.4], y: -1.7, yaw: Math.PI / 2 },
