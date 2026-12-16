@@ -20,6 +20,8 @@
 //     lane's scar (lib/three/hullSurface.js)
 //     a foe whose model has its own turrets (loadFoe's userData.turrets) has each turned toward the ship
 //     at FOE_SLEW, and darkened once that gun is knocked out (battle.js's gunHealth)
+//     `frame`: the group the fight is hung in where its space is not the scene's own (the bridge's:
+//     ./bridgeGlass.js), for what is worked out in the world
 //   FIRE_EVERY: seconds between a burning system's bursts
 
 import * as T from 'three';
@@ -85,7 +87,7 @@ const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNo
     gl_FragColor = vec4(vec3(0.5, 0.85, 1.6) * light * (0.55 + rim), 1.0);
   }`;
 
-export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null }) {
+export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null, frame = null }) {
   const { battle } = fight;
   const meshes = {};
   const counts = {};
@@ -108,7 +110,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
   const shellGeo = new T.SphereGeometry(1, 48, 32);
   const drawn = new Map(); // foe id → { root, shell, hits, at }
-  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28 }) : null;
+  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28, scorch: true }) : null;
   const at = new T.Vector3(), out = new T.Vector3(), aimAt = new T.Vector3(), local = new T.Vector3();
   let burn = 0;
   // the hull's own turrets worked, and its standing damage burnt into its plating (the hull lane's scar)
@@ -169,7 +171,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
       }
       // a foe's own turrets, where its model has them: each turned toward the ship it fires on, and gone dark once knocked out
       if (watch) {
+        // (the ship's place in the world: through the group the fight hangs in, where it hangs in one)
         aimAt.fromArray(watch.pose.at);
+        if (frame) frame.localToWorld(aimAt);
         for (const row of drawn.values()) {
           if (!row.turrets?.length) continue;
           for (const t of row.turrets) {
