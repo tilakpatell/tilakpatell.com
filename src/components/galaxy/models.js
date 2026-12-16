@@ -41,6 +41,7 @@ import { imperialHull } from '../../lib/three/imperial';
 import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 import { dressShip } from '../../lib/three/shipLook';
+import { dressDeathStar } from './deathStarTrench';
 import { paintCapital } from '../../lib/three/capitalPaint';
 import { plateShip } from './hullPlates';
 
@@ -434,7 +435,8 @@ const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 // `asMade` keeps its surfaces as they were made, its glow alone turned up:
 // a map is the truth, and the clamp would scale every texel of it; the
 // X-wing's glass, rough 0.04, and its steel are what its cut gave them)
-export async function finishShip(kind, root, { asMade = false, ownMaps = false } = MODELS[kind] ?? {}) {
+export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
+  const { asMade = false, ownMaps = false } = def;
   paintCapital(root, kind);
   await plateShip(root, kind, { ownMaps });
   root.traverse((o) => {
@@ -454,6 +456,8 @@ export async function finishShip(kind, root, { asMade = false, ownMaps = false }
   });
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
+  // (the first Death Star's trench deepened on its Ultra cut, the file HD_MAPS names: deathStarTrench.js)
+  if (kind === 'deathstar' && def.url === HD_MAPS.deathstar) dressDeathStar(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
