@@ -6,6 +6,7 @@
 //   node scripts/desktop/proof.mjs script --ref <branch> --script astra-surface-slab --serve none
 // and anywhere (software GL draws it slowly):
 //   node scripts/astra-surface-slab.mjs [SIZE=3840x2160] [ONLY=cliff-from-20m] [WHEN=dry,wet,snow] [LEVELS=ultra,low]
+//     [SUN=-0.742,0.423,-0.520] (the sun at 25° over the cliff's faces, so its ledges throw their shadows)
 // Writes OUT/<shot>.<when>.<level>.png (OUT defaults to lab/astra-surface-slab) and result.json.
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -62,7 +63,7 @@ async function main() {
     if (!up) { result.errors.push(`${level}: the page never came up`); await page.context().close(); continue; }
     for (const r of rows.filter((x) => x.level === level)) {
       const t0 = Date.now();
-      await page.evaluate((a) => window.slab.shoot(a), { ...SHOTS[r.shot], clock: WEATHER(r.when), quality: LEVELS[level] });
+      await page.evaluate((a) => window.slab.shoot(a), { ...SHOTS[r.shot], clock: WEATHER(r.when), quality: LEVELS[level], ...sunOf(process.env) });
       const png = await page.screenshot({ type: 'png' });
       writeFileSync(join(OUT, r.file), png);
       result.pictures.push({ ...r, ms: Date.now() - t0 });
@@ -76,5 +77,7 @@ async function main() {
   if (result.errors.length) { console.error(result.errors.slice(0, 3).join('\n')); process.exit(1); }
 }
 const WEATHER = (w) => WHEN[w];
+/** SUN=x,y,z: the direction to the sun, for a low sun that throws the ledges' shadows (default: the host's own). */
+export const sunOf = (env = {}) => (env.SUN ? { sun: env.SUN.split(',').map(Number) } : {});
 
 if (!process.env.VITEST) await main();
