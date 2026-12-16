@@ -6,8 +6,10 @@
 //
 //   CAR: { half, height, reach, door, panel }   the car's own metres: half its 2.4 m floor, its roof,
 //     how far from its middle a body's middle walks, its door's clear half width, and its wall
-//     panel (proud of the port wall: its face's x, its middle's z, and the rows' heights, one a deck)
-//   DECKS: [{ deck, room, name }]   the car's stops, in the panel's order, top row first
+//     panel (proud of the port wall: its face's x, its middle's z and height, how tall it is, and the
+//     rows' heights, one a deck)
+//   DECKS: [{ deck, room, name }]   the car's stops, in the panel's order, top row first (command, battery,
+//     flight control, flight: as they stand in the ship, the highest first)
 //   DOORS: the car's door at each stop as a walked join (./shipWalk.js's shape, with `deck`):
 //     the room's threshold (its aft door) and the car's own (its forward door)
 //   placeAt(deck) → [x, y, z]   the car's floor middle in the hull's frame, docked at a deck
@@ -28,11 +30,12 @@ import { LIFTS, rideSeconds } from './shipPlan';
 
 export const CAR = Object.freeze({
   half: 1.2, height: 3.1, reach: 0.85, door: 0.9,
-  panel: Object.freeze({ x: -1.06, z: 0.25, rows: Object.freeze([1.62, 1.44, 1.26]), w: 0.36, h: 0.14, arm: 1.9 }),
+  panel: Object.freeze({ x: -1.06, z: 0.25, mid: 1.44, tall: 0.78, rows: Object.freeze([1.71, 1.53, 1.35, 1.17]), w: 0.36, h: 0.14, arm: 1.9 }),
 });
 export const DECKS = Object.freeze([
   Object.freeze({ deck: 'command', room: 'corridor', name: 'Command deck' }),
   Object.freeze({ deck: 'battery', room: 'gunnery', name: 'Battery deck' }),
+  Object.freeze({ deck: 'control', room: 'control', name: 'Flight control' }),
   Object.freeze({ deck: 'flight', room: 'hangar', name: 'Flight deck' }),
 ]);
 const LIFT = LIFTS.tower;
@@ -41,19 +44,21 @@ const stopAt = (deck) => LIFT.stops.find((s) => s.deck === deck)?.at ?? null;
 // (the car stands aft of its lobby: its forward door at the lobby's edge)
 export const placeAt = (deck) => (stopAt(deck) ? [stopAt(deck)[0], stopAt(deck)[1], stopAt(deck)[2] + CAR.half] : null);
 
-const side = (room, x, z, out) => Object.freeze({ room, x, z, out });
+const side = (room, x, z, out, y = 0) => Object.freeze({ room, x, z, out, y });
 // each room's own aft door (the edge of its walked floor), and the car's forward door
-const THRESHOLD = Object.freeze({ corridor: [17.3, 1.2], gunnery: [6.05, 1.0], hangar: [30.8, 1.2] });
+// (flight control's hatch is in the hangar's frame, on its deck 9.4 m up)
+const THRESHOLD = Object.freeze({ corridor: [17.3, 1.2], gunnery: [6.05, 1.0], control: [36.9, 1.0, 9.4], hangar: [30.8, 1.2] });
 export const DOORS = Object.freeze(DECKS.map(({ deck, room }) => Object.freeze({
   id: 'lift-' + deck, kind: 'lift', deck, half: Math.min(CAR.door, THRESHOLD[room][1]),
-  a: side(room, 0, THRESHOLD[room][0], 1), b: side('lift', 0, -CAR.reach, -1),
+  a: side(room, 0, THRESHOLD[room][0], 1, THRESHOLD[room][2] ?? 0), b: side('lift', 0, -CAR.reach, -1),
 })));
 
 // how far along a run of `length` metres the car is `t` seconds into it
 function along(length, t) {
   const v = LIFT.speed;
   const total = length / v + RAMP;
-  if (length < v * RAMP) return length * smooth(Math.min(1, t / (2 * RAMP)));
+  // (a run too short to reach its speed eases over the same seconds, and is at rest when the door opens)
+  if (length < v * RAMP) return length * smooth(Math.max(0, Math.min(1, t / total)));
   if (t <= 0) return 0;
   if (t >= total) return length;
   if (t < RAMP) return (v * t * t) / (2 * RAMP);
