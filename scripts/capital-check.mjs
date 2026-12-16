@@ -10,7 +10,7 @@
 // Shots are <step>-<what>-<quality>-<tag>.jpg; the rows (the ship's numbers at each) go to report-<quality>-<tag>.json.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 
@@ -20,14 +20,15 @@ const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
 const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,angles,touch').split(',');
-const out = resolve(HERE, String(args.out ?? 'lab/capital'));
+// (on the owner's desktop the proof runner says where pictures go, OUT: what is written anywhere else is not collected)
+const out = resolve(HERE, String(process.env.OUT ?? args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
 const tag = String(args.tag ?? 'new');
 const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
 const screen = { width: sw || 1280, height: sh || 720 };
 await mkdir(out, { recursive: true });
 
-const { createServer } = await import(join(HERE, 'node_modules/vite/dist/node/index.js'));
+const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href); // (a file URL: a bare path is no import on Windows, where the desktop's proofs run)
 process.chdir(HERE);
 const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
@@ -87,7 +88,8 @@ const hold = (ok, what) => { if (!ok) { fails.push(what); console.error(`FAIL ${
 
 try {
   if (steps.includes('stations')) {
-    const want = { command: ['bridge', 0, -6.3], gunnery: ['bridge', -0.8, 1.2], hangar: ['hangar', 0, -24] };
+    // (where the deck's table stands each: src/runtime/imperial/deckStations.js, and the gunnery's place for now)
+    const want = { command: ['bridge', 0, -4.4], gunnery: ['bridge', -0.8, 1.2], hangar: ['hangar', 0, 24] };
     for (const [id, [where, x, z]] of Object.entries(want)) {
       await open(`station=${id}`);
       hold(await ready(), `station ${id} loads`);
@@ -110,7 +112,7 @@ try {
     await run(26);
     const s = await state();
     await keys(['KeyD', 'KeyW'], false);
-    hold(Math.abs(s.eye[0]) < 0.02 && Math.abs(s.eye[1] + 6.3) < 0.02, `the keys steer the ship and do not walk the player: ${JSON.stringify(s.eye)}`);
+    hold(Math.abs(s.eye[0]) < 0.02 && Math.abs(s.eye[1] + 4.4) < 0.02, `the keys steer the ship and do not walk the player: ${JSON.stringify(s.eye)}`);
     hold(early.motion.yawRate > 0 && early.motion.yawRate < s.turnMax, `the turn builds: ${early.motion.yawRate} after 4 s`);
     hold(s.motion.yawRate <= s.turnMax + 1e-9 && s.motion.yawRate > 0.9 * s.turnMax, `the turn holds at its limit: ${s.motion.yawRate} of ${s.turnMax}`);
     hold(s.motion.speed > 0 && s.motion.speed < 0.4 * s.speedMax, `half a minute is nowhere near full speed: ${s.motion.speed} of ${s.speedMax}`);
@@ -185,7 +187,7 @@ try {
     hold(await room('battery'), 'the battery’s view loads');
     await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
     const g0 = await guns();
-    hold(g0.manned === 'heavy-s1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
+    hold(g0.manned === 'starboard-1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
     await page.waitForTimeout(4000);
     await shot('battery', 'sight', { manned: g0.manned, line: g0.ships, foes: g0.foes });
     await keys(['Space'], true);
