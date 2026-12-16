@@ -242,9 +242,11 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     const m=radiusKm*1000,cut=drainageCut(drainageTable(seed,radiusKm),x,y,z,h*H*m,m,tide,smooth(.105,.47,h))
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
-  if(kind===1&&!mapped&&!regional&&!building&&!streaming&&h>0&&elevated('streams')){
+  if(kind===1&&!mapped&&!regional&&!building&&!streaming&&h>0&&elevated('streams')&&elevated('drainage')){
     // Streams (streams.js): the valleys of the levels below the network,
-    // cut before relief, which fades on their floors by the bank.
+    // cut before relief, which fades on their floors by the bank. They need
+    // the network: their coarsest rivers end on its floors, where they would
+    // otherwise be followed to the sea.
     const m=radiusKm*1000,cut=streamsOf(seed,radiusKm).cut(x,y,z,h*H*m)
     h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
   }
