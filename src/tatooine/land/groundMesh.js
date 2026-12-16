@@ -114,11 +114,25 @@ scan *= 1.0 + 0.09 * tnFbm(vGroundXZ, ${seed + 507}, 9.0, 1.0, 2, 0.5, foot).x;
 float sandShare = cw[3] / max(1e-3, dot(ca, vec4(1.0)) + dot(cb, vec4(1.0)));
 vec2 wind = normalize(vec2(1.0, 0.25));
 float lambda = 0.11;
-float rs = dot(vGroundXZ, wind) / lambda + 6.0 * tnFbm(vGroundXZ, ${seed + 404}, 1.7, 1.0, 3, 0.5, foot).x;
+// near parallel crests, bending gently over metres, never closing on themselves
+float rs = dot(vGroundXZ, wind) / lambda + 1.2 * tnFbm(vGroundXZ, ${seed + 404}, 7.0, 1.0, 2, 0.5, foot).x;
 float rf = fract(rs);
-float rise = rf < 0.72 ? 1.0 / 0.72 : -1.0 / 0.28;
+// the profile's slope: a long gentle stoss, a short lee, its corners eased
+float rise = mix(4.0 / 3.0, -4.0, smoothstep(0.7, 0.8, rf));
+rise = mix(rise, 4.0 / 3.0, smoothstep(0.95, 1.0, rf));
 float rippleSee = sandShare * (1.0 - smoothstep(0.25 * lambda, 0.5 * lambda, foot)) * (1.0 - smoothstep(0.25, 0.5, 1.0 - groundN.y));
-vec2 rg = wind * rise * (0.012 / lambda) * rippleSee;
+rippleSee *= 0.55 + 0.45 * tnFbm(vGroundXZ, ${seed + 405}, 5.0, 1.0, 2, 0.5, foot).x;
+vec2 rg = wind * rise * (0.006 / lambda) * rippleSee;
+// grainflow on a slip face: avalanche tongues streaked down the slope, a
+// few centimetres proud, where sand stands near its angle of repose
+float faceSee = sandShare * smoothstep(0.42, 0.55, length(gg.yz));
+if (faceSee > 0.0) {
+  vec2 down = -normalize(gg.yz);
+  vec2 across = vec2(-down.y, down.x);
+  vec3 tongue = tnNoised(vec2(dot(vGroundXZ, down) / 3.0, dot(vGroundXZ, across) / 0.45), ${seed + 406});
+  float fade = 1.0 - smoothstep(0.1, 0.25, foot);
+  rg += faceSee * fade * 0.03 * (down * tongue.y / 3.0 + across * tongue.z / 0.45);
+}
 groundN = normalize(vec3(-(gg.y + rg.x), 1.0, -(gg.z + rg.y)));
 // the scan's normal about the ground's (its u along +x, its v along +z)
 vec3 gT = normalize(vec3(1.0, 0.0, 0.0) - groundN * groundN.x);

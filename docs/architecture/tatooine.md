@@ -50,7 +50,7 @@ Tatooine, the example custom world: a standalone, photoreal world built from scr
     - The normal comes from the true surface at each pixel, never from the triangles. Albedo comes from the baked classes, read from two RGBA8 textures and given colours by `albedo.js`'s `CLASS_ALBEDO`.
     - Once `setSurfaces` is given the scans, each pixel wears its two strongest classes' scans, blended by height. Each scan is also read turned 37.5° at 0.83 of its scale and mixed in by a slow noise, so no repeat lines up.
     - The scan's normal and ARM (occlusion, roughness) shade the ground.
-    - Wind ripples on the sand run 11 cm apart and 12 mm high, steep side to the lee. They fade where a pixel is coarser than a ripple, or where the sand stands at its angle of repose.
+    - Wind ripples on the sand run 11 cm apart and 6 mm high, steep side to the lee, near parallel and bending gently over metres. On a slip face, avalanche tongues streak the sand down the slope. They fade where a pixel is coarser than a ripple, or where the sand stands at its angle of repose.
   - `albedo.js` (tested): the ground's linear albedos (pan and hardpan, sand, old sand, soft rock), pale and low in saturation after the owner's reference pictures. Also `GROUND_MEAN_ALBEDO`, about 0.49, which the light lane meters for.
   - `props.js` (tested) places the assets lane's models from the seed and the baked classes, the same for every player:
     - the homestead and its courtyard on the pan, with six vaporators round them;
