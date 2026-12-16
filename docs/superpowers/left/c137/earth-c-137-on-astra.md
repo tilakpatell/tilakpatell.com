@@ -1,6 +1,6 @@
 # Earth C-137 on Astra: what is left
 
-Earth C-137 (`cronenberg`) is drawn by Astra since 2026-12-16 ([the record](../../landed/c137/2026-12-16-earth-c-137-is-drawn-by-astra.md)). Measured against [the world audit](../../../health/WORLD-AUDIT.md) and the walkable site (`rickmorty/planets/sites/cronenberg.js`), in order:
+Earth C-137 (`cronenberg`) is drawn by Astra since 2026-12-16 ([the record](../../landed/c137/2026-12-16-earth-c-137-is-drawn-by-astra.md)). Measured against the world audit (#2964) and the walkable site (`rickmorty/planets/sites/cronenberg.js`), in order:
 
 - **The road.** The walkable site paves its street, the cross road and every drive (`paving`); Astra's ground has no paving, so the houses stand on open grass. A paved strip on Astra's ground is the ground and cover lane's (a world's `materials` with a road rule, or a decal pass).
 - **The sky.** The show's Earth is a clear blue with white cumulus (the style's `zenith #94d5ee`, cloud 0.4); at the shots' frozen hour the forecast draws a grey rain deck over it. The weather lane's: a style's cloud colour and cover reaching the deck.
