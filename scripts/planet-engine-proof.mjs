@@ -7,7 +7,7 @@
 // the owner's desktop:
 //
 //   node scripts/desktop/proof.mjs script --ref <branch> --script planet-engine-proof --serve none --args "temperate"
-//   node scripts/planet-engine-proof.mjs <temperate|ice> [SIZE=3840x2160] [ONLY=from-2km,standing] [LEVELS=ultra,low] [SIDES=old,new] [FRAMES=40]
+//   node scripts/planet-engine-proof.mjs <temperate|ice> [SIZE=3840x2160] [ONLY=from-2km,standing] [LEVELS=ultra,low] [SIDES=old,new] [FRAMES=40] [CLOUDS=1]
 //
 // Writes to OUT (the proof job's folder; lab/planet-engine-proof/<world> by
 // hand): <world>.<angle>.<level>.<old|new>.png, and result.json: for every
@@ -99,7 +99,9 @@ async function main() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
     page.on('console', (m) => { if (m.type() === 'error' && /Shader Error|not compiled/.test(m.text())) result.broken.push(`${side}: ${m.text().slice(0, 600)}`); });
-    await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(W0.at)}&side=${side}&tier=${level}&elevate=${ELEVATE.join(',')}`);
+    // clouds off on both sides unless CLOUDS=1: the engine's ground is drawn after Astra's frame (slice 2), so
+    // it would cover Astra's clouds; the pair compares the ground (slice 4 draws the ground first, the air over it)
+    await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(W0.at)}&side=${side}&tier=${level}&elevate=${ELEVATE.join(',')}&clouds=${process.env.CLOUDS === '1' ? 1 : 0}`);
     const up = await page.waitForFunction(() => window.proof?.ready || window.proof?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);
     const failed = await page.evaluate(() => window.proof?.errors ?? ['the page never made window.proof']).catch((e) => [String(e)]);
     if (!up || failed.length) { result.pictures.push({ side, level, error: failed.join('; ') || 'not up', pageErrors: errors.slice(0, 6) }); await page.context().close(); continue; }
