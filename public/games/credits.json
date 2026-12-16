@@ -8844,5 +8844,15 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's spiky rosettes (atlas entry 20), round its gate and its pit"
+  },
+  "gen3d/crew-admiral-piett": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
+    "name": "Admiral Piett, an Imperial fleet admiral in an olive-grey uniform, generated for this site with Meshy AI (text to 3D, then remeshed to 300k triangles and rigged by Meshy, rigging task 01a27cbf-863e-7178-a2ca-815acc89cbf3); seated on the 2017 game's skeleton by scripts/guest-rig.mjs and cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Seated on Star Wars Battlefront II (2017)’s skeleton by scripts/guest-rig.mjs; cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
