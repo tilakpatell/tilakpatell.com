@@ -14,7 +14,7 @@
 //
 // Each frame is <out>/<name>.jpg at its real size (a frame under --size ends the run, as nebula-look's does), and
 // <out>/sheet.jpg puts them side by side with their labels; <out>/sheet.json lists each with its method, distance
-// and sizes. On the desktop (scripts/desktop/proof.mjs script --script nebula-sheet) OUT names the folder.
+// and sizes (a name is its id with anything but letters, digits, _ and - made _, for Windows). On the desktop (scripts/desktop/proof.mjs script --script nebula-sheet) OUT names the folder.
 // Headless Chromium draws in software here: an Ultra frame at 4K takes minutes. Exit 1 on a page error.
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
@@ -145,7 +145,7 @@ await step('the universe', async () => {
       await step(`${c.id} ${band}`, async () => {
         // (map coordinates: the nebulae group and the held view share the deep-space parent's frame)
         await page.evaluate(
-          ([at, dist]) => {
+          ([at, dist, flat]) => {
             const { state, THREE } = window.__universeDebug;
             const v = state.held.view;
             const centre = new THREE.Vector3(...at);
@@ -153,18 +153,20 @@ await step('the universe', async () => {
             const eye = v.target.clone().addScaledVector(fwd, -v.dist);
             const side = eye.sub(centre).setY(0);
             if (side.lengthSq() < 1) side.set(1, 0, 0);
-            const from = centre.clone().add(side.setLength(dist));
+            // (a spiral is a flat disc of gas, face on to the gate in its eye: seen from 55° above its plane, never edge on)
+            const lift = flat ? (55 * Math.PI) / 180 : 0;
+            const from = centre.clone().add(side.setLength(dist * Math.cos(lift))).add(new THREE.Vector3(0, dist * Math.sin(lift), 0));
             v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, centre, new THREE.Vector3(0, 1, 0)));
             v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
           },
-          [c.at, c.r * k],
+          [c.at, c.r * k, c.form === 'vortex' || c.form === 'rift'],
         );
         if (!warm) {
           warm = true;
           await page.waitForFunction(() => window.__universe().frames(2).then(() => window.__universeDebug.scene.getObjectByName('nebula-clouds')?.material.uniforms.uNurseryReady?.value !== 0), null, { timeout: 600000, polling: 1000 });
         }
         await frames(6);
-        await take(`${c.id}-${band}`, `${c.id}, ${band} (${k} radii): ${methodOf(c)}`, { id: c.id, form: c.form, radii: k, method: methodOf(c) });
+        await take(`${c.id.replace(/[^\w-]+/g, '_')}-${band}`, `${c.id}, ${band} (${k} radii): ${methodOf(c)}`, { id: c.id, form: c.form, radii: k, method: methodOf(c) });
       });
     }
   }
@@ -196,9 +198,10 @@ await step('the universe', async () => {
 if (args.curve !== 'no') {
   await step('the Curve', async () => {
     await page.goto(`${base}/?quality=${tier}#/curve`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-    await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some((c) => c.width >= 2), null, { timeout: 900000, polling: 1000 });
-    // (its band is baked once, a few frames in; there is no hook to wait on here, so the page is given time)
-    await page.waitForTimeout(gpu ? 15000 : 90000);
+    // (the Curve's own hook and its loading veil lifted, as scripts/curve-check.mjs waits; its band is baked once, a
+    // few frames in, with no hook of its own, so the page is then given time)
+    await page.waitForFunction(() => window.__CURVE__?.state && document.querySelector('.loading-veil.is-done'), null, { timeout: 900000, polling: 1000 });
+    await page.waitForTimeout(gpu ? 15000 : 60000);
     await page.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
     const png = await page.screenshot({ type: 'png', timeout: 2400000 });
     const meta = await sharp(png).metadata();
