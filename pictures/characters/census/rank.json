@@ -1,0 +1,6701 @@
+[
+ {
+  "name": "albuquerque-jesse",
+  "file": "/models/albuquerque/jesse.glb",
+  "play": "Jesse",
+  "tris": 41548,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.5
+ },
+ {
+  "name": "albuquerque-walt",
+  "file": "/models/albuquerque/walt.glb",
+  "play": "Walt",
+  "tris": 41350,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.79,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.5
+ },
+ {
+  "name": "meshy-morty",
+  "file": "/games/meshy/morty.glb",
+  "play": "Morty",
+  "tris": 39888,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.44,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-rick",
+  "file": "/games/meshy/rick.glb",
+  "play": "Rick",
+  "tris": 42817,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.72,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "deathstar-c3po",
+  "file": "/models/deathstar/c3po.glb",
+  "play": null,
+  "tris": 6998,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "6998 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.2
+ },
+ {
+  "name": "crew-bokatan",
+  "file": "/models/galaxy/crew/bokatan.glb",
+  "play": null,
+  "tris": 7935,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "7935 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-caradune",
+  "file": "/models/galaxy/crew/caradune.glb",
+  "play": null,
+  "tris": 6242,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "6242 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "crew-fennec",
+  "file": "/models/galaxy/crew/fennec.glb",
+  "play": null,
+  "tris": 5619,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5619 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.2
+ },
+ {
+  "name": "crew-greef",
+  "file": "/models/galaxy/crew/greef.glb",
+  "play": null,
+  "tris": 7429,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "7429 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.3
+ },
+ {
+  "name": "crew-inquisitor",
+  "file": "/models/galaxy/crew/inquisitor.glb",
+  "play": null,
+  "tris": 4905,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "4905 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "crew-tiepilot",
+  "file": "/models/galaxy/crew/tiepilot.glb",
+  "play": null,
+  "tris": 6008,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "6008 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.3
+ },
+ {
+  "name": "folk-brakklo",
+  "file": "/models/universe/home/folk/brakklo.glb",
+  "play": null,
+  "tris": 6118,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.55,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "6118 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "folk-lumenlo",
+  "file": "/models/universe/home/folk/lumenlo.glb",
+  "play": null,
+  "tris": 5600,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 2.05,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5600 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "folk-orrinlo",
+  "file": "/models/universe/home/folk/orrinlo.glb",
+  "play": null,
+  "tris": 7073,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.9,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "7073 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.2
+ },
+ {
+  "name": "folk-quilllo",
+  "file": "/models/universe/home/folk/quilllo.glb",
+  "play": null,
+  "tris": 5600,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5600 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "folk-sablelo",
+  "file": "/models/universe/home/folk/sablelo.glb",
+  "play": null,
+  "tris": 5600,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5600 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "folk-tikklo",
+  "file": "/models/universe/home/folk/tikklo.glb",
+  "play": null,
+  "tris": 5600,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.15,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5600 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "folk-vexlo",
+  "file": "/models/universe/home/folk/vexlo.glb",
+  "play": null,
+  "tris": 5600,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.62,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5600 triangles (thin)"
+  ],
+  "score": 12,
+  "mb": 0.1
+ },
+ {
+  "name": "space-astronaut_fernandotheflamingo",
+  "file": "/kit/space/astronaut_fernandotheflamingo.glb",
+  "play": null,
+  "tris": 7938,
+  "layers": "color 512",
+  "joints": 43,
+  "fingers": true,
+  "clips": "Death, Duck, HitReact, Idle, Idle_Gun, Jump, Jump_Idle, Jump_Land …(18)",
+  "height": 2.67,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "7938 triangles (thin)"
+  ],
+  "score": 10,
+  "mb": 0.4
+ },
+ {
+  "name": "surface-c3po",
+  "file": "/models/galaxy/surface/c3po.glb",
+  "play": null,
+  "tris": 6998,
+  "layers": "color 512",
+  "joints": 66,
+  "fingers": true,
+  "clips": "mixamo.com",
+  "height": 1.66,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "6998 triangles (thin)"
+  ],
+  "score": 10,
+  "mb": 0.3
+ },
+ {
+  "name": "surface-ig11",
+  "file": "/models/galaxy/surface/ig11.glb",
+  "play": null,
+  "tris": 2990,
+  "layers": "color 512",
+  "joints": 23,
+  "fingers": false,
+  "clips": "Take 001",
+  "height": 2.07,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "2990 triangles (thin)"
+  ],
+  "score": 10,
+  "mb": 0.1
+ },
+ {
+  "name": "troops-battledroid",
+  "file": "/models/galaxy/troops/battledroid.glb",
+  "play": null,
+  "tris": 2592,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.91,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "2592 triangles (thin)"
+  ],
+  "score": 10,
+  "mb": 0.2
+ },
+ {
+  "name": "troops-stormtrooper",
+  "file": "/models/galaxy/troops/stormtrooper.glb",
+  "play": null,
+  "tris": 6895,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "6895 triangles (thin)"
+  ],
+  "score": 10,
+  "mb": 0.3
+ },
+ {
+  "name": "invincible-allen",
+  "file": "/models/invincible/allen.glb",
+  "play": null,
+  "tris": 30971,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, talk, wave, phone, run, cheer, look …(9)",
+  "height": 2.22,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (17° at LeftLeg)",
+   "run does not loop (15.1° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.8
+ },
+ {
+  "name": "invincible-cecil",
+  "file": "/models/invincible/cecil.glb",
+  "play": null,
+  "tris": 30862,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, talk, wave, phone, run, cheer, look",
+  "height": 1.71,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (15.1° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.8
+ },
+ {
+  "name": "invincible-civ-a",
+  "file": "/models/invincible/civ-a.glb",
+  "play": null,
+  "tris": 11998,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, talk, wave, phone, run, cheer, look",
+  "height": 1.66,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (15.1° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.7
+ },
+ {
+  "name": "invincible-civ-b",
+  "file": "/models/invincible/civ-b.glb",
+  "play": null,
+  "tris": 11999,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, talk, wave, phone, run, cheer, look",
+  "height": 1.6,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (15.1° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.6
+ },
+ {
+  "name": "invincible-civ-c",
+  "file": "/models/invincible/civ-c.glb",
+  "play": null,
+  "tris": 11997,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, talk, wave, phone, run, cheer, look",
+  "height": 1.63,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (15.1° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.7
+ },
+ {
+  "name": "invincible-debbie",
+  "file": "/models/invincible/debbie.glb",
+  "play": null,
+  "tris": 30945,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, talk, wave, phone, run, cheer, look",
+  "height": 1.6,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (17° at LeftLeg)",
+   "run does not loop (15.1° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.7
+ },
+ {
+  "name": "invincible-eve",
+  "file": "/models/invincible/eve.glb",
+  "play": null,
+  "tris": 30594,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, punch, hit, land, wave, cheer …(10)",
+  "height": 1.62,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (12.2° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.7
+ },
+ {
+  "name": "invincible-mark",
+  "file": "/models/invincible/mark.glb",
+  "play": null,
+  "tris": 31115,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, punch, hit, land, wave, cheer …(10)",
+  "height": 1.72,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (17° at LeftLeg)",
+   "run does not loop (12.2° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.8
+ },
+ {
+  "name": "invincible-omni-man",
+  "file": "/models/invincible/omni-man.glb",
+  "play": null,
+  "tris": 31016,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, punch, hit, land, wave, cheer …(10)",
+  "height": 1.85,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (12.2° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.8
+ },
+ {
+  "name": "invincible-thragg",
+  "file": "/models/invincible/thragg.glb",
+  "play": null,
+  "tris": 30400,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, punch, hit, land, wave, cheer …(10)",
+  "height": 1.98,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)",
+   "run does not loop (12.2° at RightLeg)"
+  ],
+  "score": 10,
+  "mb": 0.7
+ },
+ {
+  "name": "folk-mossalo",
+  "file": "/models/universe/home/folk/mossalo.glb",
+  "play": null,
+  "tris": 9920,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 10,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-cop",
+  "file": "/games/meshy/cop.glb",
+  "play": null,
+  "tris": 12690,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.7,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 9,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-gazorpian",
+  "file": "/games/meshy/gazorpian.glb",
+  "play": null,
+  "tris": 9380,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.15,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 9,
+  "mb": 0.2
+ },
+ {
+  "name": "meshy-gromflomite",
+  "file": "/games/meshy/gromflomite.glb",
+  "play": null,
+  "tris": 8356,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.79,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 9,
+  "mb": 0.2
+ },
+ {
+  "name": "meshy-meeseeks",
+  "file": "/games/meshy/meeseeks.glb",
+  "play": null,
+  "tris": 12691,
+  "layers": "color 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.82,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 9,
+  "mb": 0.2
+ },
+ {
+  "name": "cybertron-jetfire-jet",
+  "file": "/models/cybertron/jetfire-jet.glb",
+  "play": null,
+  "tris": 7258,
+  "layers": "color 1024, emissive 1024",
+  "joints": 209,
+  "fingers": true,
+  "clips": "",
+  "height": 8.66,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "7258 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.8
+ },
+ {
+  "name": "cybertron-skywarp-jet",
+  "file": "/models/cybertron/skywarp-jet.glb",
+  "play": null,
+  "tris": 7513,
+  "layers": "color 1024, emissive 1024",
+  "joints": 239,
+  "fingers": true,
+  "clips": "",
+  "height": 4.6,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "7513 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.5
+ },
+ {
+  "name": "cybertron-thundercracker-jet",
+  "file": "/models/cybertron/thundercracker-jet.glb",
+  "play": null,
+  "tris": 7513,
+  "layers": "color 1024, emissive 1024",
+  "joints": 239,
+  "fingers": true,
+  "clips": "",
+  "height": 4.6,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "7513 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.5
+ },
+ {
+  "name": "deathstar-obiwan",
+  "file": "/models/deathstar/obiwan.glb",
+  "play": null,
+  "tris": 20625,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "T-pose at rest"
+  ],
+  "score": 9,
+  "mb": 0.8
+ },
+ {
+  "name": "cast-filch",
+  "file": "/models/hogwarts/cast/filch.glb",
+  "play": null,
+  "tris": 7996,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.7,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "7996 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-harry",
+  "file": "/models/hogwarts/cast/harry.glb",
+  "play": null,
+  "tris": 7980,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.44,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "7980 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-hermione",
+  "file": "/models/hogwarts/cast/hermione.glb",
+  "play": null,
+  "tris": 7995,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.44,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "7995 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-ron",
+  "file": "/models/hogwarts/cast/ron.glb",
+  "play": null,
+  "tris": 7997,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.53,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "7997 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-rosmerta",
+  "file": "/models/hogwarts/cast/rosmerta.glb",
+  "play": null,
+  "tris": 7999,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.67,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "7999 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-sprout",
+  "file": "/models/hogwarts/cast/sprout.glb",
+  "play": null,
+  "tris": 7999,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.61,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "7999 triangles (thin)"
+  ],
+  "score": 9,
+  "mb": 0.4
+ },
+ {
+  "name": "space-astronaut_barbarathebee",
+  "file": "/kit/space/astronaut_barbarathebee.glb",
+  "play": null,
+  "tris": 8562,
+  "layers": "color 512",
+  "joints": 43,
+  "fingers": true,
+  "clips": "Death, Duck, HitReact, Idle, Idle_Gun, Jump, Jump_Idle, Jump_Land …(18)",
+  "height": 2.63,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "space-astronaut_finnthefrog",
+  "file": "/kit/space/astronaut_finnthefrog.glb",
+  "play": null,
+  "tris": 8606,
+  "layers": "color 512",
+  "joints": 43,
+  "fingers": true,
+  "clips": "Death, Duck, HitReact, Idle, Idle_Gun, Jump, Jump_Idle, Jump_Land …(18)",
+  "height": 2.55,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "space-astronaut_raetheredpanda",
+  "file": "/kit/space/astronaut_raetheredpanda.glb",
+  "play": null,
+  "tris": 8032,
+  "layers": "color 512",
+  "joints": 43,
+  "fingers": true,
+  "clips": "Death, Duck, HitReact, Idle, Idle_Gun, Jump, Jump_Idle, Jump_Land …(18)",
+  "height": 2.78,
+  "faults": [
+   "colour map 512px (soft)",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "albuquerque-badger",
+  "file": "/models/albuquerque/badger.glb",
+  "play": null,
+  "tris": 12432,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-declan",
+  "file": "/models/albuquerque/declan.glb",
+  "play": null,
+  "tris": 12413,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-gus",
+  "file": "/models/albuquerque/gus.glb",
+  "play": null,
+  "tris": 12319,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-hank",
+  "file": "/models/albuquerque/hank.glb",
+  "play": null,
+  "tris": 12445,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-hector",
+  "file": "/models/albuquerque/hector.glb",
+  "play": null,
+  "tris": 12440,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-lydia",
+  "file": "/models/albuquerque/lydia.glb",
+  "play": null,
+  "tris": 12373,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-mike",
+  "file": "/models/albuquerque/mike.glb",
+  "play": null,
+  "tris": 12430,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-nurse",
+  "file": "/models/albuquerque/nurse.glb",
+  "play": null,
+  "tris": 12476,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.65,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-pete",
+  "file": "/models/albuquerque/pete.glb",
+  "play": null,
+  "tris": 12485,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.88,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-saul",
+  "file": "/models/albuquerque/saul.glb",
+  "play": null,
+  "tris": 12364,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "albuquerque-tuco",
+  "file": "/models/albuquerque/tuco.glb",
+  "play": null,
+  "tris": 12486,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cybertron-leaper",
+  "file": "/models/cybertron/leaper.glb",
+  "play": null,
+  "tris": 5652,
+  "layers": "color 512, emissive 512, normal 256",
+  "joints": 50,
+  "fingers": false,
+  "clips": "",
+  "height": 6.4,
+  "faults": [
+   "colour map 512px (soft)",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5652 triangles (thin)"
+  ],
+  "score": 8,
+  "mb": 0.3
+ },
+ {
+  "name": "cybertron-sniper",
+  "file": "/models/cybertron/sniper.glb",
+  "play": null,
+  "tris": 5716,
+  "layers": "color 512, normal 256, emissive 512",
+  "joints": 50,
+  "fingers": false,
+  "clips": "",
+  "height": 7.4,
+  "faults": [
+   "colour map 512px (soft)",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "5716 triangles (thin)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-ackbar",
+  "file": "/models/galaxy/crew/ackbar.glb",
+  "play": null,
+  "tris": 16518,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-ahsoka",
+  "file": "/models/galaxy/crew/ahsoka.glb",
+  "play": null,
+  "tris": 16268,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-aqualish",
+  "file": "/models/galaxy/crew/aqualish.glb",
+  "play": null,
+  "tris": 16105,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.6
+ },
+ {
+  "name": "crew-bibfortuna",
+  "file": "/models/galaxy/crew/bibfortuna.glb",
+  "play": null,
+  "tris": 16205,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-bith",
+  "file": "/models/galaxy/crew/bith.glb",
+  "play": null,
+  "tris": 16698,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.3
+ },
+ {
+  "name": "crew-gamorrean",
+  "file": "/models/galaxy/crew/gamorrean.glb",
+  "play": null,
+  "tris": 16611,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-greedo",
+  "file": "/models/galaxy/crew/greedo.glb",
+  "play": null,
+  "tris": 16581,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-han",
+  "file": "/models/galaxy/crew/han.glb",
+  "play": null,
+  "tris": 16387,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-hondo",
+  "file": "/models/galaxy/crew/hondo.glb",
+  "play": null,
+  "tris": 16485,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-jango",
+  "file": "/models/galaxy/crew/jango.glb",
+  "play": null,
+  "tris": 14759,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-jedi",
+  "file": "/models/galaxy/crew/jedi.glb",
+  "play": null,
+  "tris": 16454,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-jedi2",
+  "file": "/models/galaxy/crew/jedi2.glb",
+  "play": null,
+  "tris": 16566,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-jedi3",
+  "file": "/models/galaxy/crew/jedi3.glb",
+  "play": null,
+  "tris": 16298,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-lobot",
+  "file": "/models/galaxy/crew/lobot.glb",
+  "play": null,
+  "tris": 16567,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-mustafarian",
+  "file": "/models/galaxy/crew/mustafarian.glb",
+  "play": null,
+  "tris": 16674,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 2,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-neimoidian",
+  "file": "/models/galaxy/crew/neimoidian.glb",
+  "play": null,
+  "tris": 16225,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.9,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-officer",
+  "file": "/models/galaxy/crew/officer.glb",
+  "play": null,
+  "tris": 16499,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-quigon",
+  "file": "/models/galaxy/crew/quigon.glb",
+  "play": null,
+  "tris": 16326,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.93,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.5
+ },
+ {
+  "name": "crew-rex",
+  "file": "/models/galaxy/crew/rex.glb",
+  "play": null,
+  "tris": 30961,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 1
+ },
+ {
+  "name": "crew-senateguard",
+  "file": "/models/galaxy/crew/senateguard.glb",
+  "play": null,
+  "tris": 15976,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-shaakti",
+  "file": "/models/galaxy/crew/shaakti.glb",
+  "play": null,
+  "tris": 31795,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.88,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-tusken",
+  "file": "/models/galaxy/crew/tusken.glb",
+  "play": null,
+  "tris": 16546,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.9,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.6
+ },
+ {
+  "name": "crew-twilek",
+  "file": "/models/galaxy/crew/twilek.glb",
+  "play": null,
+  "tris": 16568,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-ugnaught",
+  "file": "/models/galaxy/crew/ugnaught.glb",
+  "play": null,
+  "tris": 16592,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.05,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.6
+ },
+ {
+  "name": "crew-wingguard",
+  "file": "/models/galaxy/crew/wingguard.glb",
+  "play": null,
+  "tris": 9007,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-wuher",
+  "file": "/models/galaxy/crew/wuher.glb",
+  "play": null,
+  "tris": 16606,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.4
+ },
+ {
+  "name": "invincible-mauler",
+  "file": "/models/invincible/mauler.glb",
+  "play": null,
+  "tris": 31153,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, charge, swing, throw, hit, down, stomp",
+  "height": 2.51,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "walk does not loop (16.9° at LeftLeg)"
+  ],
+  "score": 8,
+  "mb": 0.6
+ },
+ {
+  "name": "cast-andy",
+  "file": "/models/office/cast/andy.glb",
+  "play": null,
+  "tris": 10323,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-angela",
+  "file": "/models/office/cast/angela.glb",
+  "play": null,
+  "tris": 10386,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.55,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-creed",
+  "file": "/models/office/cast/creed.glb",
+  "play": null,
+  "tris": 10345,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-darryl",
+  "file": "/models/office/cast/darryl.glb",
+  "play": null,
+  "tris": 10406,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-dwight",
+  "file": "/models/office/cast/dwight.glb",
+  "play": null,
+  "tris": 10388,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.88,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-erin",
+  "file": "/models/office/cast/erin.glb",
+  "play": null,
+  "tris": 10324,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.65,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-jim",
+  "file": "/models/office/cast/jim.glb",
+  "play": null,
+  "tris": 10349,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.91,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-kelly",
+  "file": "/models/office/cast/kelly.glb",
+  "play": null,
+  "tris": 10243,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.6,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-kevin",
+  "file": "/models/office/cast/kevin.glb",
+  "play": null,
+  "tris": 10332,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-meredith",
+  "file": "/models/office/cast/meredith.glb",
+  "play": null,
+  "tris": 10358,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.65,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-michael",
+  "file": "/models/office/cast/michael.glb",
+  "play": null,
+  "tris": 10328,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-oscar",
+  "file": "/models/office/cast/oscar.glb",
+  "play": null,
+  "tris": 10432,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-pam",
+  "file": "/models/office/cast/pam.glb",
+  "play": null,
+  "tris": 10348,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.63,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-phyllis",
+  "file": "/models/office/cast/phyllis.glb",
+  "play": null,
+  "tris": 10366,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.6,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-ryan",
+  "file": "/models/office/cast/ryan.glb",
+  "play": null,
+  "tris": 10361,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.76,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-stanley",
+  "file": "/models/office/cast/stanley.glb",
+  "play": null,
+  "tris": 10242,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "cast-toby",
+  "file": "/models/office/cast/toby.glb",
+  "play": null,
+  "tris": 10347,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "people-aunty",
+  "file": "/models/people/aunty.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.6,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "people-dancer",
+  "file": "/models/people/dancer.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.62,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "people-drummer",
+  "file": "/models/people/drummer.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.72,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "people-groomsman",
+  "file": "/models/people/groomsman.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.76,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "people-man",
+  "file": "/models/people/man.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.1
+ },
+ {
+  "name": "people-showman",
+  "file": "/models/people/showman.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "people-woman",
+  "file": "/models/people/woman.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.64,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 8,
+  "mb": 0.2
+ },
+ {
+  "name": "meshy-beth",
+  "file": "/games/meshy/beth.glb",
+  "play": null,
+  "tris": 16796,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.6,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-brad",
+  "file": "/games/meshy/brad.glb",
+  "play": null,
+  "tris": 12448,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.76,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-constructionrick",
+  "file": "/games/meshy/constructionrick.glb",
+  "play": null,
+  "tris": 18819,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-copmorty",
+  "file": "/games/meshy/copmorty.glb",
+  "play": null,
+  "tris": 18874,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.41,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-councilrick-a",
+  "file": "/games/meshy/councilrick-a.glb",
+  "play": null,
+  "tris": 18717,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.72,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-councilrick-b",
+  "file": "/games/meshy/councilrick-b.glb",
+  "play": null,
+  "tris": 18616,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.77,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.5
+ },
+ {
+  "name": "meshy-councilrick-c",
+  "file": "/games/meshy/councilrick-c.glb",
+  "play": null,
+  "tris": 18629,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.71,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-courier-moth",
+  "file": "/games/meshy/courier-moth.glb",
+  "play": null,
+  "tris": 30000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, Armature|clip0|baselayer",
+  "height": 1.81,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "meshy-cowboyrick",
+  "file": "/games/meshy/cowboyrick.glb",
+  "play": null,
+  "tris": 18805,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-detectiverick",
+  "file": "/games/meshy/detectiverick.glb",
+  "play": null,
+  "tris": 18768,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-ethan",
+  "file": "/games/meshy/ethan.glb",
+  "play": null,
+  "tris": 12440,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.65,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-evilmorty",
+  "file": "/games/meshy/evilmorty.glb",
+  "play": null,
+  "tris": 27890,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.43,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.5
+ },
+ {
+  "name": "meshy-factoryrick",
+  "file": "/games/meshy/factoryrick.glb",
+  "play": null,
+  "tris": 18901,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-fedagent",
+  "file": "/games/meshy/fedagent.glb",
+  "play": null,
+  "tris": 10390,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-general",
+  "file": "/games/meshy/general.glb",
+  "play": null,
+  "tris": 10307,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-goldenfold",
+  "file": "/games/meshy/goldenfold.glb",
+  "play": null,
+  "tris": 12416,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.72,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-jerry",
+  "file": "/games/meshy/jerry.glb",
+  "play": null,
+  "tris": 16815,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.68,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-jessica",
+  "file": "/games/meshy/jessica.glb",
+  "play": null,
+  "tris": 12330,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.55,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-krombopulos",
+  "file": "/games/meshy/krombopulos.glb",
+  "play": null,
+  "tris": 34095,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.88,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-president",
+  "file": "/games/meshy/president.glb",
+  "play": null,
+  "tris": 12403,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-principal",
+  "file": "/games/meshy/principal.glb",
+  "play": null,
+  "tris": 12412,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.63,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-secretservice",
+  "file": "/games/meshy/secretservice.glb",
+  "play": null,
+  "tris": 10350,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-suitrick",
+  "file": "/games/meshy/suitrick.glb",
+  "play": null,
+  "tris": 18599,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-summer",
+  "file": "/games/meshy/summer.glb",
+  "play": null,
+  "tris": 16733,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.58,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-sweaterrick",
+  "file": "/games/meshy/sweaterrick.glb",
+  "play": null,
+  "tris": 18829,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.74,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-tammy",
+  "file": "/games/meshy/tammy.glb",
+  "play": null,
+  "tris": 12411,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.54,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "meshy-tinyrick",
+  "file": "/games/meshy/tinyrick.glb",
+  "play": null,
+  "tris": 16637,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.53,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "albuquerque-jesse-lab",
+  "file": "/models/albuquerque/jesse-lab.glb",
+  "play": null,
+  "tris": 41489,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.5
+ },
+ {
+  "name": "cockpit-chewie",
+  "file": "/models/cockpit/chewie.glb",
+  "play": null,
+  "tris": 16583,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Armature|clip0|baselayer",
+  "height": 2.28,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.7
+ },
+ {
+  "name": "cybertron-grimlock",
+  "file": "/models/cybertron/grimlock.glb",
+  "play": null,
+  "tris": 12444,
+  "layers": "color 1024, emissive 1024",
+  "joints": 232,
+  "fingers": true,
+  "clips": "",
+  "height": 12,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 1
+ },
+ {
+  "name": "cybertron-ironhide-foc",
+  "file": "/models/cybertron/ironhide-foc.glb",
+  "play": null,
+  "tris": 11435,
+  "layers": "color 1024, emissive 1024",
+  "joints": 144,
+  "fingers": false,
+  "clips": "",
+  "height": 8.5,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.9
+ },
+ {
+  "name": "cybertron-jetfire",
+  "file": "/models/cybertron/jetfire.glb",
+  "play": null,
+  "tris": 12199,
+  "layers": "color 1024, emissive 1024",
+  "joints": 82,
+  "fingers": false,
+  "clips": "",
+  "height": 9.27,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 1.5
+ },
+ {
+  "name": "cybertron-ratchet-foc",
+  "file": "/models/cybertron/ratchet-foc.glb",
+  "play": null,
+  "tris": 11833,
+  "layers": "color 1024, emissive 1024",
+  "joints": 144,
+  "fingers": false,
+  "clips": "",
+  "height": 8.5,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 1.4
+ },
+ {
+  "name": "cybertron-shockwave-foc",
+  "file": "/models/cybertron/shockwave-foc.glb",
+  "play": null,
+  "tris": 11517,
+  "layers": "color 1024",
+  "joints": 50,
+  "fingers": true,
+  "clips": "",
+  "height": 11,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cybertron-starscream-foc",
+  "file": "/models/cybertron/starscream-foc.glb",
+  "play": null,
+  "tris": 12025,
+  "layers": "color 1024, emissive 1024",
+  "joints": 153,
+  "fingers": false,
+  "clips": "",
+  "height": 9.5,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.8
+ },
+ {
+  "name": "cybertron-warpath-foc",
+  "file": "/models/cybertron/warpath-foc.glb",
+  "play": null,
+  "tris": 10105,
+  "layers": "color 1024, emissive 1024",
+  "joints": 150,
+  "fingers": false,
+  "clips": "",
+  "height": 8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.8
+ },
+ {
+  "name": "dickansh-hero",
+  "file": "/models/dickansh/hero.glb",
+  "play": null,
+  "tris": 30000,
+  "layers": "color 2048",
+  "joints": 30,
+  "fingers": false,
+  "clips": "",
+  "height": 1.75,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "surface-ithorian",
+  "file": "/models/galaxy/surface/ithorian.glb",
+  "play": null,
+  "tris": 8054,
+  "layers": "color 512, mr 256, normal 256",
+  "joints": 47,
+  "fingers": true,
+  "clips": "walk-ip, idle, walk, run, talk, hit.chest, die, sit.idle",
+  "height": 2.19,
+  "faults": [
+   "colour map 512px (soft)",
+   "walk-ip does not loop (7.5° at mixamorigLeftLeg_41)",
+   "run does not loop (3.1° at mixamorigRightLeg_46)"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "surface-rebelpilot",
+  "file": "/models/galaxy/surface/rebelpilot.glb",
+  "play": null,
+  "tris": 7988,
+  "layers": "color 512, mr 256, normal 256",
+  "joints": 53,
+  "fingers": true,
+  "clips": "idle, walk, run, talk, hit.chest, die, sit.idle",
+  "height": 1.77,
+  "faults": [
+   "colour map 512px (soft)",
+   "run does not loop (3.1° at mixamorigRightLeg_50)",
+   "7988 triangles (thin)"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "surface-rebeltech",
+  "file": "/models/galaxy/surface/rebeltech.glb",
+  "play": null,
+  "tris": 7971,
+  "layers": "color 512, mr 256, normal 256",
+  "joints": 53,
+  "fingers": true,
+  "clips": "idle, walk, run, talk, hit.chest, die, sit.idle",
+  "height": 1.76,
+  "faults": [
+   "colour map 512px (soft)",
+   "run does not loop (3.1° at mixamorigRightLeg_49)",
+   "7971 triangles (thin)"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-babbling",
+  "file": "/models/hogwarts/cast/babbling.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.53,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-binns",
+  "file": "/models/hogwarts/cast/binns.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.58,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-burbage",
+  "file": "/models/hogwarts/cast/burbage.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.69,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-dumbledore",
+  "file": "/models/hogwarts/cast/dumbledore.glb",
+  "play": null,
+  "tris": 8859,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.5
+ },
+ {
+  "name": "cast-flitwick",
+  "file": "/models/hogwarts/cast/flitwick.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 0.87,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-hagrid",
+  "file": "/models/hogwarts/cast/hagrid.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 2.59,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-hooch",
+  "file": "/models/hogwarts/cast/hooch.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.61,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-lupin",
+  "file": "/models/hogwarts/cast/lupin.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.81,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-mcgonagall",
+  "file": "/models/hogwarts/cast/mcgonagall.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.68,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-pince",
+  "file": "/models/hogwarts/cast/pince.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.94,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-pomfrey",
+  "file": "/models/hogwarts/cast/pomfrey.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.56,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-sinistra",
+  "file": "/models/hogwarts/cast/sinistra.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.81,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-snape",
+  "file": "/models/hogwarts/cast/snape.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.86,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-student-a",
+  "file": "/models/hogwarts/cast/student-a.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.43,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-student-b",
+  "file": "/models/hogwarts/cast/student-b.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.59,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-student-c",
+  "file": "/models/hogwarts/cast/student-c.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.5,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-student-d",
+  "file": "/models/hogwarts/cast/student-d.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.36,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-student-e",
+  "file": "/models/hogwarts/cast/student-e.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.45,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-student-f",
+  "file": "/models/hogwarts/cast/student-f.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.5,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "cast-trelawney",
+  "file": "/models/hogwarts/cast/trelawney.glb",
+  "play": null,
+  "tris": 14524,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.67,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "cast-vector",
+  "file": "/models/hogwarts/cast/vector.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.84,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "mario64-mario",
+  "file": "/models/mario64/mario.glb",
+  "play": null,
+  "tris": 39990,
+  "layers": "color 1024",
+  "joints": 63,
+  "fingers": true,
+  "clips": "",
+  "height": 1.65,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-aragorn",
+  "file": "/models/middleearth/cast/aragorn.glb",
+  "play": null,
+  "tris": 12481,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-arwen",
+  "file": "/models/middleearth/cast/arwen.glb",
+  "play": null,
+  "tris": 12462,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.82,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-bilbo",
+  "file": "/models/middleearth/cast/bilbo.glb",
+  "play": null,
+  "tris": 12532,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.13,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-boromir",
+  "file": "/models/middleearth/cast/boromir.glb",
+  "play": null,
+  "tris": 12446,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.87,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-breeman",
+  "file": "/models/middleearth/cast/breeman.glb",
+  "play": null,
+  "tris": 12508,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.74,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-butterbur",
+  "file": "/models/middleearth/cast/butterbur.glb",
+  "play": null,
+  "tris": 12466,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-easterling",
+  "file": "/models/middleearth/cast/easterling.glb",
+  "play": null,
+  "tris": 12482,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.86,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "cast-elf",
+  "file": "/models/middleearth/cast/elf.glb",
+  "play": null,
+  "tris": 12427,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-elrond",
+  "file": "/models/middleearth/cast/elrond.glb",
+  "play": null,
+  "tris": 12321,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.92,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-eowyn",
+  "file": "/models/middleearth/cast/eowyn.glb",
+  "play": null,
+  "tris": 12502,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.79,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-faramir",
+  "file": "/models/middleearth/cast/faramir.glb",
+  "play": null,
+  "tris": 12460,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.81,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-frodo",
+  "file": "/models/middleearth/cast/frodo.glb",
+  "play": null,
+  "tris": 12519,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.13,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-galadriel",
+  "file": "/models/middleearth/cast/galadriel.glb",
+  "play": null,
+  "tris": 12454,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 2.04,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-gandalf",
+  "file": "/models/middleearth/cast/gandalf.glb",
+  "play": null,
+  "tris": 12488,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.9,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-gandalfwhite",
+  "file": "/models/middleearth/cast/gandalfwhite.glb",
+  "play": null,
+  "tris": 12427,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-gimli",
+  "file": "/models/middleearth/cast/gimli.glb",
+  "play": null,
+  "tris": 12513,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.33,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "cast-goblin",
+  "file": "/models/middleearth/cast/goblin.glb",
+  "play": null,
+  "tris": 12491,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.31,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-gondorguard",
+  "file": "/models/middleearth/cast/gondorguard.glb",
+  "play": null,
+  "tris": 12446,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.92,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-hobbit",
+  "file": "/models/middleearth/cast/hobbit.glb",
+  "play": null,
+  "tris": 12459,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.11,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-legolas",
+  "file": "/models/middleearth/cast/legolas.glb",
+  "play": null,
+  "tris": 12499,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.86,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-merry",
+  "file": "/models/middleearth/cast/merry.glb",
+  "play": null,
+  "tris": 12449,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.13,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-orc",
+  "file": "/models/middleearth/cast/orc.glb",
+  "play": null,
+  "tris": 12430,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.67,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-pippin",
+  "file": "/models/middleearth/cast/pippin.glb",
+  "play": null,
+  "tris": 12500,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.09,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-rohirrim",
+  "file": "/models/middleearth/cast/rohirrim.glb",
+  "play": null,
+  "tris": 11695,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "cast-rosie",
+  "file": "/models/middleearth/cast/rosie.glb",
+  "play": null,
+  "tris": 12536,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.08,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-sam",
+  "file": "/models/middleearth/cast/sam.glb",
+  "play": null,
+  "tris": 12512,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.09,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-saruman",
+  "file": "/models/middleearth/cast/saruman.glb",
+  "play": null,
+  "tris": 12287,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.91,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "cast-theoden",
+  "file": "/models/middleearth/cast/theoden.glb",
+  "play": null,
+  "tris": 12492,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.82,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "cast-uruk",
+  "file": "/models/middleearth/cast/uruk.glb",
+  "play": null,
+  "tris": 12441,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.97,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "folk-brakk",
+  "file": "/models/universe/home/folk/brakk.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.52,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "folk-brakkhq",
+  "file": "/models/universe/home/folk/brakkhq.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.55,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.7
+ },
+ {
+  "name": "folk-lumen",
+  "file": "/models/universe/home/folk/lumen.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 2.01,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "folk-lumenhq",
+  "file": "/models/universe/home/folk/lumenhq.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 2.05,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "folk-mossa",
+  "file": "/models/universe/home/folk/mossa.glb",
+  "play": null,
+  "tris": 14483,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.64,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "folk-mossahq",
+  "file": "/models/universe/home/folk/mossahq.glb",
+  "play": null,
+  "tris": 14483,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.9
+ },
+ {
+  "name": "folk-orrin",
+  "file": "/models/universe/home/folk/orrin.glb",
+  "play": null,
+  "tris": 14312,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.83,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "folk-orrinhq",
+  "file": "/models/universe/home/folk/orrinhq.glb",
+  "play": null,
+  "tris": 14312,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.9,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.6
+ },
+ {
+  "name": "folk-quill",
+  "file": "/models/universe/home/folk/quill.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.75,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "folk-quillhq",
+  "file": "/models/universe/home/folk/quillhq.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.78,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.7
+ },
+ {
+  "name": "folk-sable",
+  "file": "/models/universe/home/folk/sable.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.78,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "folk-sablehq",
+  "file": "/models/universe/home/folk/sablehq.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "folk-tikk",
+  "file": "/models/universe/home/folk/tikk.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.14,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.3
+ },
+ {
+  "name": "folk-tikkhq",
+  "file": "/models/universe/home/folk/tikkhq.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.15,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.8
+ },
+ {
+  "name": "folk-vex",
+  "file": "/models/universe/home/folk/vex.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk",
+  "height": 1.56,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 7,
+  "mb": 0.2
+ },
+ {
+  "name": "folk-vexhq",
+  "file": "/models/universe/home/folk/vexhq.glb",
+  "play": null,
+  "tris": 14000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.62,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 7,
+  "mb": 0.4
+ },
+ {
+  "name": "meshy-alanrails",
+  "file": "/games/meshy/alanrails.glb",
+  "play": null,
+  "tris": 30895,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.88,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-amishcyborg",
+  "file": "/games/meshy/amishcyborg.glb",
+  "play": null,
+  "tris": 30557,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.69,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-annie",
+  "file": "/games/meshy/annie.glb",
+  "play": null,
+  "tris": 30920,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.57,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-arthricia",
+  "file": "/games/meshy/arthricia.glb",
+  "play": null,
+  "tris": 31006,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.52,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-atlantean",
+  "file": "/games/meshy/atlantean.glb",
+  "play": null,
+  "tris": 30542,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.74,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-bigmorty",
+  "file": "/games/meshy/bigmorty.glb",
+  "play": null,
+  "tris": 33394,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.48,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-birdperson",
+  "file": "/games/meshy/birdperson.glb",
+  "play": null,
+  "tris": 43694,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.88,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-campaignmorty",
+  "file": "/games/meshy/campaignmorty.glb",
+  "play": null,
+  "tris": 33648,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.43,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-cornvelious",
+  "file": "/games/meshy/cornvelious.glb",
+  "play": null,
+  "tris": 31069,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.08,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-cousinnicky",
+  "file": "/games/meshy/cousinnicky.glb",
+  "play": null,
+  "tris": 30939,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.74,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-crocubot",
+  "file": "/games/meshy/crocubot.glb",
+  "play": null,
+  "tris": 29974,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.83,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-diane",
+  "file": "/games/meshy/diane.glb",
+  "play": null,
+  "tris": 31003,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.61,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-drwong",
+  "file": "/games/meshy/drwong.glb",
+  "play": null,
+  "tris": 30787,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.62,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-evilrick",
+  "file": "/games/meshy/evilrick.glb",
+  "play": null,
+  "tris": 33655,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.76,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-flippynips",
+  "file": "/games/meshy/flippynips.glb",
+  "play": null,
+  "tris": 30868,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.58,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-frankenstein",
+  "file": "/games/meshy/frankenstein.glb",
+  "play": null,
+  "tris": 30578,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.03,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-frundlesman",
+  "file": "/games/meshy/frundlesman.glb",
+  "play": null,
+  "tris": 41586,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.76,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-gearhead",
+  "file": "/games/meshy/gearhead.glb",
+  "play": null,
+  "tris": 30795,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.69,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-glexo",
+  "file": "/games/meshy/glexo.glb",
+  "play": null,
+  "tris": 30854,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.78,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-glipglop",
+  "file": "/games/meshy/glipglop.glb",
+  "play": null,
+  "tris": 30591,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.72,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-hamurai",
+  "file": "/games/meshy/hamurai.glb",
+  "play": null,
+  "tris": 30953,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.71,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1.2
+ },
+ {
+  "name": "meshy-hemorrhage",
+  "file": "/games/meshy/hemorrhage.glb",
+  "play": null,
+  "tris": 41166,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.01,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1.4
+ },
+ {
+  "name": "meshy-jaguar",
+  "file": "/games/meshy/jaguar.glb",
+  "play": null,
+  "tris": 41362,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.85,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-kingjellybean",
+  "file": "/games/meshy/kingjellybean.glb",
+  "play": null,
+  "tris": 30623,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.1,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-kyle",
+  "file": "/games/meshy/kyle.glb",
+  "play": null,
+  "tris": 30965,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.6,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-loco-a",
+  "file": "/games/meshy/loco-a.glb",
+  "play": null,
+  "tris": 30839,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.44,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-loco-b",
+  "file": "/games/meshy/loco-b.glb",
+  "play": null,
+  "tris": 30953,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.47,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-loco-c",
+  "file": "/games/meshy/loco-c.glb",
+  "play": null,
+  "tris": 30901,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.44,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-marsha",
+  "file": "/games/meshy/marsha.glb",
+  "play": null,
+  "tris": 30632,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.19,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-miles",
+  "file": "/games/meshy/miles.glb",
+  "play": null,
+  "tris": 30695,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.74,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-millionants",
+  "file": "/games/meshy/millionants.glb",
+  "play": null,
+  "tris": 31263,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.83,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-mortyjr",
+  "file": "/games/meshy/mortyjr.glb",
+  "play": null,
+  "tris": 33620,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.94,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.7
+ },
+ {
+  "name": "meshy-mrbeauregard",
+  "file": "/games/meshy/mrbeauregard.glb",
+  "play": null,
+  "tris": 30630,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.77,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-nancy",
+  "file": "/games/meshy/nancy.glb",
+  "play": null,
+  "tris": 30563,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.53,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-nebulon",
+  "file": "/games/meshy/nebulon.glb",
+  "play": null,
+  "tris": 31064,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.87,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-needful",
+  "file": "/games/meshy/needful.glb",
+  "play": null,
+  "tris": 30733,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.76,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-nimbus",
+  "file": "/games/meshy/nimbus.glb",
+  "play": null,
+  "tris": 41248,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.86,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-noobnoob",
+  "file": "/games/meshy/noobnoob.glb",
+  "play": null,
+  "tris": 30896,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.04,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-pencilvester",
+  "file": "/games/meshy/pencilvester.glb",
+  "play": null,
+  "tris": 30454,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.56,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-phoenixperson",
+  "file": "/games/meshy/phoenixperson.glb",
+  "play": null,
+  "tris": 29924,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.97,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1.1
+ },
+ {
+  "name": "meshy-poncho",
+  "file": "/games/meshy/poncho.glb",
+  "play": null,
+  "tris": 30677,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.67,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-poopybutthole",
+  "file": "/games/meshy/poopybutthole.glb",
+  "play": null,
+  "tris": 44103,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.25,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-rickd3",
+  "file": "/games/meshy/rickd3.glb",
+  "play": null,
+  "tris": 33463,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.76,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-rickprime",
+  "file": "/games/meshy/rickprime.glb",
+  "play": null,
+  "tris": 43762,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.78,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-risotto",
+  "file": "/games/meshy/risotto.glb",
+  "play": null,
+  "tris": 30808,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.81,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-scaryterry",
+  "file": "/games/meshy/scaryterry.glb",
+  "play": null,
+  "tris": 41240,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.87,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1.1
+ },
+ {
+  "name": "meshy-scroopy",
+  "file": "/games/meshy/scroopy.glb",
+  "play": null,
+  "tris": 30797,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.37,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-simplerick",
+  "file": "/games/meshy/simplerick.glb",
+  "play": null,
+  "tris": 33887,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.76,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-sleepygary",
+  "file": "/games/meshy/sleepygary.glb",
+  "play": null,
+  "tris": 30807,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.71,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-slickmorty",
+  "file": "/games/meshy/slickmorty.glb",
+  "play": null,
+  "tris": 33689,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.45,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-spacebeth",
+  "file": "/games/meshy/spacebeth.glb",
+  "play": null,
+  "tris": 44024,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.6,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-squanchy",
+  "file": "/games/meshy/squanchy.glb",
+  "play": null,
+  "tris": 44388,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.11,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-storylord",
+  "file": "/games/meshy/storylord.glb",
+  "play": null,
+  "tris": 40969,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.81,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-supernova",
+  "file": "/games/meshy/supernova.glb",
+  "play": null,
+  "tris": 41160,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.74,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-ticketsguy",
+  "file": "/games/meshy/ticketsguy.glb",
+  "play": null,
+  "tris": 30930,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.65,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-tommy",
+  "file": "/games/meshy/tommy.glb",
+  "play": null,
+  "tris": 31216,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.74,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-tricia",
+  "file": "/games/meshy/tricia.glb",
+  "play": null,
+  "tris": 30833,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.54,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "meshy-unity",
+  "file": "/games/meshy/unity.glb",
+  "play": null,
+  "tris": 31042,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.67,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-vance",
+  "file": "/games/meshy/vance.glb",
+  "play": null,
+  "tris": 41112,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.77,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1.3
+ },
+ {
+  "name": "meshy-watert",
+  "file": "/games/meshy/watert.glb",
+  "play": null,
+  "tris": 41466,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.83,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "meshy-xenonbloom",
+  "file": "/games/meshy/xenonbloom.glb",
+  "play": null,
+  "tris": 31009,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.82,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "meshy-zeep",
+  "file": "/games/meshy/zeep.glb",
+  "play": null,
+  "tris": 41082,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 1.72,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "farm-cow",
+  "file": "/kit/farm/cow.glb",
+  "play": null,
+  "tris": 796,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 28,
+  "fingers": false,
+  "clips": "WalkSlow, Death, Jump, Idle, Walk, Run",
+  "height": 5.15,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 5.15 m: scale suspect",
+   "796 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.7
+ },
+ {
+  "name": "farm-horse",
+  "file": "/kit/farm/horse.glb",
+  "play": null,
+  "tris": 690,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 28,
+  "fingers": false,
+  "clips": "WalkSlow, Death, Jump, Idle, Walk, Run",
+  "height": 6.91,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 6.91 m: scale suspect",
+   "690 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.7
+ },
+ {
+  "name": "farm-llama",
+  "file": "/kit/farm/llama.glb",
+  "play": null,
+  "tris": 662,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Jump, Idle",
+  "height": 5.86,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 5.86 m: scale suspect",
+   "662 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.4
+ },
+ {
+  "name": "farm-pig",
+  "file": "/kit/farm/pig.glb",
+  "play": null,
+  "tris": 562,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Jump, Idle",
+  "height": 4.59,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 4.59 m: scale suspect",
+   "562 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.4
+ },
+ {
+  "name": "farm-sheep",
+  "file": "/kit/farm/sheep.glb",
+  "play": null,
+  "tris": 612,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Jump, Idle",
+  "height": 4.36,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 4.36 m: scale suspect",
+   "612 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.5
+ },
+ {
+  "name": "farm-zebra",
+  "file": "/kit/farm/zebra.glb",
+  "play": null,
+  "tris": 1354,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 28,
+  "fingers": false,
+  "clips": "WalkSlow, Death, Jump, Idle, Walk, Run",
+  "height": 7.07,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 7.07 m: scale suspect",
+   "1354 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.7
+ },
+ {
+  "name": "cockpit-jesse",
+  "file": "/models/cockpit/jesse.glb",
+  "play": null,
+  "tris": 41548,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Armature|clip0|baselayer",
+  "height": 1.73,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "cockpit-walt",
+  "file": "/models/cockpit/walt.glb",
+  "play": null,
+  "tris": 41350,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, Armature|clip0|baselayer",
+  "height": 1.71,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "cybertron-trooper",
+  "file": "/models/cybertron/trooper.glb",
+  "play": null,
+  "tris": 10027,
+  "layers": "color 512, normal 256, emissive 512",
+  "joints": 108,
+  "fingers": false,
+  "clips": "",
+  "height": 7,
+  "faults": [
+   "colour map 512px (soft)",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 6,
+  "mb": 0.7
+ },
+ {
+  "name": "crew-battledroid",
+  "file": "/models/galaxy/bf2017/crew/battledroid.glb",
+  "play": null,
+  "tris": 4284,
+  "layers": "color 1024, mr 512, normal 512, ao 512",
+  "joints": 107,
+  "fingers": true,
+  "clips": "",
+  "height": 1.82,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "T-pose at rest",
+   "4284 triangles (thin)"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "crew-dex",
+  "file": "/models/galaxy/crew/dex.glb",
+  "play": null,
+  "tris": 17518,
+  "layers": "color 1024",
+  "joints": 8,
+  "fingers": false,
+  "clips": "idle, move",
+  "height": 1.9,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 6,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-jabba",
+  "file": "/models/galaxy/crew/jabba.glb",
+  "play": null,
+  "tris": 33356,
+  "layers": "color 1024",
+  "joints": 9,
+  "fingers": false,
+  "clips": "idle, move",
+  "height": 1.8,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 6,
+  "mb": 0.4
+ },
+ {
+  "name": "guests-jesse",
+  "file": "/models/guests/jesse.glb",
+  "play": null,
+  "tris": 41548,
+  "layers": "color 2048",
+  "joints": 256,
+  "fingers": true,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "guests-morty",
+  "file": "/models/guests/morty.glb",
+  "play": null,
+  "tris": 39888,
+  "layers": "color 2048",
+  "joints": 256,
+  "fingers": true,
+  "clips": "",
+  "height": 1.5,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "guests-rick",
+  "file": "/models/guests/rick.glb",
+  "play": null,
+  "tris": 42817,
+  "layers": "color 2048",
+  "joints": 256,
+  "fingers": true,
+  "clips": "",
+  "height": 1.8,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 6,
+  "mb": 1
+ },
+ {
+  "name": "guests-walt",
+  "file": "/models/guests/walt.glb",
+  "play": null,
+  "tris": 41350,
+  "layers": "color 2048",
+  "joints": 256,
+  "fingers": true,
+  "clips": "",
+  "height": 1.79,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 6,
+  "mb": 0.9
+ },
+ {
+  "name": "creatures-dementor",
+  "file": "/models/hogwarts/creatures/dementor.glb",
+  "play": null,
+  "tris": 37494,
+  "layers": "color 1024",
+  "joints": 10,
+  "fingers": false,
+  "clips": "idle, move",
+  "height": 2.89,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "creatures-norris",
+  "file": "/models/hogwarts/creatures/norris.glb",
+  "play": null,
+  "tris": 18000,
+  "layers": "color 1024",
+  "joints": 9,
+  "fingers": false,
+  "clips": "idle, move",
+  "height": 0.32,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 6,
+  "mb": 0.3
+ },
+ {
+  "name": "invincible-flaxan",
+  "file": "/models/invincible/flaxan.glb",
+  "play": null,
+  "tris": 10000,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, hit, down",
+  "height": 1.63,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.3
+ },
+ {
+  "name": "invincible-seismic",
+  "file": "/models/invincible/seismic.glb",
+  "play": null,
+  "tris": 31017,
+  "layers": "color 2048",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, quake, blast, hit, down, talk, hover",
+  "height": 1.72,
+  "faults": [
+   "no normal map",
+   "no roughness/metal map",
+   "no finger bones"
+  ],
+  "score": 6,
+  "mb": 0.8
+ },
+ {
+  "name": "avengers-thor",
+  "file": "/models/sketchfab/avengers/thor.glb",
+  "play": null,
+  "tris": 19580,
+  "layers": "color 1024",
+  "joints": 34,
+  "fingers": true,
+  "clips": "idle, walk, run",
+  "height": 2,
+  "faults": [
+   "colour map 1024px",
+   "no normal map",
+   "no roughness/metal map"
+  ],
+  "score": 6,
+  "mb": 0.6
+ },
+ {
+  "name": "rollout-megatron",
+  "file": "/games/meshy/rollout/megatron.glb",
+  "play": null,
+  "tris": 16404,
+  "layers": "color 512, mr 512, normal 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 7.95,
+  "faults": [
+   "colour map 512px (soft)",
+   "no finger bones",
+   "height 7.95 m: scale suspect"
+  ],
+  "score": 5,
+  "mb": 0.6
+ },
+ {
+  "name": "rollout-shockwave",
+  "file": "/games/meshy/rollout/shockwave.glb",
+  "play": null,
+  "tris": 16103,
+  "layers": "color 512, mr 512, normal 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 7.8,
+  "faults": [
+   "colour map 512px (soft)",
+   "no finger bones",
+   "height 7.8 m: scale suspect"
+  ],
+  "score": 5,
+  "mb": 0.7
+ },
+ {
+  "name": "farm-pug",
+  "file": "/kit/farm/pug.glb",
+  "play": null,
+  "tris": 644,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Jump, Idle",
+  "height": 2.66,
+  "faults": [
+   "colour map 512px (soft)",
+   "644 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.5
+ },
+ {
+  "name": "space-mech_barbarathebee",
+  "file": "/kit/space/mech_barbarathebee.glb",
+  "play": null,
+  "tris": 6756,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 13,
+  "fingers": false,
+  "clips": "Dance, Death, Hello, HitRecieve_1, HitRecieve_2, Idle, Jump, Jump_Landing …(17)",
+  "height": 2.94,
+  "faults": [
+   "colour map 512px (soft)",
+   "6756 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.5
+ },
+ {
+  "name": "space-mech_fernandotheflamingo",
+  "file": "/kit/space/mech_fernandotheflamingo.glb",
+  "play": null,
+  "tris": 4086,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 13,
+  "fingers": false,
+  "clips": "Dance, Death, Hello, HitRecieve_1, HitRecieve_2, Idle, Jump, Jump_Landing …(17)",
+  "height": 3.51,
+  "faults": [
+   "colour map 512px (soft)",
+   "4086 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.7
+ },
+ {
+  "name": "space-mech_finnthefrog",
+  "file": "/kit/space/mech_finnthefrog.glb",
+  "play": null,
+  "tris": 5846,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 13,
+  "fingers": false,
+  "clips": "Dance, Death, Hello, HitRecieve_1, HitRecieve_2, Idle, Jump, Jump_Landing …(17)",
+  "height": 3.03,
+  "faults": [
+   "colour map 512px (soft)",
+   "5846 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.8
+ },
+ {
+  "name": "space-mech_raetheredpanda",
+  "file": "/kit/space/mech_raetheredpanda.glb",
+  "play": null,
+  "tris": 4008,
+  "layers": "color 512, mr 512, normal 512, ao 512",
+  "joints": 13,
+  "fingers": false,
+  "clips": "Dance, Death, Hello, HitRecieve_1, HitRecieve_2, Idle, Jump, Jump_Landing …(17)",
+  "height": 3.05,
+  "faults": [
+   "colour map 512px (soft)",
+   "4008 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.8
+ },
+ {
+  "name": "cybertron-bulkhead",
+  "file": "/models/cybertron/bulkhead.glb",
+  "play": null,
+  "tris": 6868,
+  "layers": "color 1024, normal 512, emissive 1024",
+  "joints": 57,
+  "fingers": true,
+  "clips": "Animation",
+  "height": 8,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "6868 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.2
+ },
+ {
+  "name": "crew-jawa",
+  "file": "/models/galaxy/bf2017/crew/jawa.glb",
+  "play": null,
+  "tris": 4532,
+  "layers": "color 1024, mr 512, normal 512, ao 512",
+  "joints": 45,
+  "fingers": false,
+  "clips": "",
+  "height": 1,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "4532 triangles (thin)"
+  ],
+  "score": 5,
+  "mb": 0.2
+ },
+ {
+  "name": "crew-leia",
+  "file": "/models/galaxy/crew/leia.glb",
+  "play": null,
+  "tris": 32672,
+  "layers": "color 1024, normal 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.5,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 5,
+  "mb": 0.7
+ },
+ {
+  "name": "crew-luke",
+  "file": "/models/galaxy/crew/luke.glb",
+  "play": null,
+  "tris": 29950,
+  "layers": "color 1024, normal 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.72,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 5,
+  "mb": 0.7
+ },
+ {
+  "name": "crew-rodian",
+  "file": "/models/galaxy/crew/rodian.glb",
+  "play": null,
+  "tris": 12082,
+  "layers": "color 1024, mr 1024, normal 1024, ao 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.7,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "T-pose at rest"
+  ],
+  "score": 5,
+  "mb": 1
+ },
+ {
+  "name": "crew-vader",
+  "file": "/models/galaxy/crew/vader.glb",
+  "play": null,
+  "tris": 29996,
+  "layers": "color 1024, normal 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 2.02,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 5,
+  "mb": 0.9
+ },
+ {
+  "name": "surface-bantha",
+  "file": "/models/galaxy/surface/bantha.glb",
+  "play": null,
+  "tris": 10174,
+  "layers": "color 512, mr 256, normal 256, ao 256",
+  "joints": 50,
+  "fingers": false,
+  "clips": "Bantha_Walk",
+  "height": 3.13,
+  "faults": [
+   "colour map 512px (soft)",
+   "Bantha_Walk does not loop (20.6° at PROC_Bone0_023)"
+  ],
+  "score": 5,
+  "mb": 0.4
+ },
+ {
+  "name": "avengers-hulk",
+  "file": "/models/sketchfab/avengers/hulk.glb",
+  "play": null,
+  "tris": 32527,
+  "layers": "color 512, mr 512, normal 512, ao 512, emissive 512",
+  "joints": 279,
+  "fingers": true,
+  "clips": "idle, walk, run",
+  "height": 2.58,
+  "faults": [
+   "colour map 512px (soft)",
+   "run does not loop (12.5° at ik_hand_l)"
+  ],
+  "score": 5,
+  "mb": 2.1
+ },
+ {
+  "name": "rollout-bumblebee",
+  "file": "/games/meshy/rollout/bumblebee.glb",
+  "play": null,
+  "tris": 13823,
+  "layers": "color 768, mr 768, normal 768",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.62,
+  "faults": [
+   "colour map 768px (soft)",
+   "no finger bones"
+  ],
+  "score": 4,
+  "mb": 1
+ },
+ {
+  "name": "rollout-optimus",
+  "file": "/games/meshy/rollout/optimus.glb",
+  "play": null,
+  "tris": 15229,
+  "layers": "color 768, mr 768, normal 768",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.58,
+  "faults": [
+   "colour map 768px (soft)",
+   "no finger bones"
+  ],
+  "score": 4,
+  "mb": 1
+ },
+ {
+  "name": "rollout-vehicon",
+  "file": "/games/meshy/rollout/vehicon.glb",
+  "play": null,
+  "tris": 9279,
+  "layers": "color 512, mr 512, normal 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "idle, walk, run, Armature|clip0|baselayer",
+  "height": 2.54,
+  "faults": [
+   "colour map 512px (soft)",
+   "no finger bones"
+  ],
+  "score": 4,
+  "mb": 0.4
+ },
+ {
+  "name": "cybertron-bulkhead-car",
+  "file": "/models/cybertron/bulkhead-car.glb",
+  "play": null,
+  "tris": 4875,
+  "layers": "color 1024, normal 512, emissive 1024, mr 512",
+  "joints": 57,
+  "fingers": true,
+  "clips": "",
+  "height": 2.62,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "4875 triangles (thin)"
+  ],
+  "score": 4,
+  "mb": 0.2
+ },
+ {
+  "name": "cybertron-jazz",
+  "file": "/models/cybertron/jazz.glb",
+  "play": null,
+  "tris": 9847,
+  "layers": "color 1024, normal 512, emissive 1024",
+  "joints": 89,
+  "fingers": true,
+  "clips": "",
+  "height": 6.6,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 0.5
+ },
+ {
+  "name": "cybertron-predaking",
+  "file": "/models/cybertron/predaking.glb",
+  "play": null,
+  "tris": 26125,
+  "layers": "color 256, mr 256, normal 256, ao 256",
+  "joints": 61,
+  "fingers": false,
+  "clips": "",
+  "height": 14.01,
+  "faults": [
+   "colour map 256px (soft)",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 0.4
+ },
+ {
+  "name": "cybertron-soundwave-tfp",
+  "file": "/models/cybertron/soundwave-tfp.glb",
+  "play": null,
+  "tris": 27559,
+  "layers": "color 512, mr 512, normal 512, ao 512, emissive 512",
+  "joints": 130,
+  "fingers": false,
+  "clips": "",
+  "height": 10.5,
+  "faults": [
+   "colour map 512px (soft)",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 1
+ },
+ {
+  "name": "cybertron-ultra-magnus-foc",
+  "file": "/models/cybertron/ultra-magnus-foc.glb",
+  "play": null,
+  "tris": 20772,
+  "layers": "color 1024, normal 512, emissive 1024",
+  "joints": 149,
+  "fingers": false,
+  "clips": "",
+  "height": 11,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 1.1
+ },
+ {
+  "name": "cybertron-vehicon",
+  "file": "/models/cybertron/vehicon.glb",
+  "play": null,
+  "tris": 11991,
+  "layers": "color 512, mr 512, normal 512, ao 512, emissive 512",
+  "joints": 32,
+  "fingers": true,
+  "clips": "",
+  "height": 7,
+  "faults": [
+   "colour map 512px (soft)",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 0.6
+ },
+ {
+  "name": "cybertron-zeta-prime",
+  "file": "/models/cybertron/zeta-prime.glb",
+  "play": null,
+  "tris": 14094,
+  "layers": "color 1024, normal 512, emissive 1024",
+  "joints": 141,
+  "fingers": true,
+  "clips": "",
+  "height": 10,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 0.7
+ },
+ {
+  "name": "surface-atap",
+  "file": "/models/galaxy/surface/atap.glb",
+  "play": null,
+  "tris": 25454,
+  "layers": "color 512, mr 256, normal 256, emissive 512",
+  "joints": 29,
+  "fingers": false,
+  "clips": "Armature|Foot Raise, Armature|Walker Walk, Armature|Idle",
+  "height": 10,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 10 m: scale suspect"
+  ],
+  "score": 4,
+  "mb": 0.9
+ },
+ {
+  "name": "surface-rancor",
+  "file": "/models/galaxy/surface/rancor.glb",
+  "play": null,
+  "tris": 19996,
+  "layers": "color 1024, normal 512",
+  "joints": 693,
+  "fingers": true,
+  "clips": "Unreal Take",
+  "height": 5.27,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "height 5.27 m: scale suspect"
+  ],
+  "score": 4,
+  "mb": 1.7
+ },
+ {
+  "name": "seven-forms-vader",
+  "file": "/models/seven-forms/vader.glb",
+  "play": null,
+  "tris": 29996,
+  "layers": "color 1024, normal 1024, emissive 1024",
+  "joints": 66,
+  "fingers": true,
+  "clips": "",
+  "height": 2.02,
+  "faults": [
+   "colour map 1024px",
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 4,
+  "mb": 1.9
+ },
+ {
+  "name": "sketchfab-optimus-transform",
+  "file": "/models/sketchfab/optimus-transform.glb",
+  "play": null,
+  "tris": 64548,
+  "layers": "color 512, mr 512, normal 512, ao 512, specular.specularTexture 512",
+  "joints": 83,
+  "fingers": false,
+  "clips": "Change form",
+  "height": 53.15,
+  "faults": [
+   "colour map 512px (soft)",
+   "height 53.15 m: scale suspect"
+  ],
+  "score": 4,
+  "mb": 4.3
+ },
+ {
+  "name": "crew-bantha",
+  "file": "/models/galaxy/bf2017/crew/bantha.glb",
+  "play": null,
+  "tris": 10523,
+  "layers": "color 1024, normal 512, mr 512, ao 512",
+  "joints": 41,
+  "fingers": false,
+  "clips": "",
+  "height": 3.2,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 3,
+  "mb": 0.8
+ },
+ {
+  "name": "crew-dindjarin",
+  "file": "/models/galaxy/crew/dindjarin.glb",
+  "play": null,
+  "tris": 29992,
+  "layers": "color 1024, mr 1024, normal 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.85,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 3,
+  "mb": 2.7
+ },
+ {
+  "name": "crew-palpatine",
+  "file": "/models/galaxy/crew/palpatine.glb",
+  "play": null,
+  "tris": 48889,
+  "layers": "color 1024, mr 1024, normal 1024, emissive 1024",
+  "joints": 24,
+  "fingers": false,
+  "clips": "",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 3,
+  "mb": 1.9
+ },
+ {
+  "name": "marvel-spiderman",
+  "file": "/models/marvel/spiderman.glb",
+  "play": null,
+  "tris": 26294,
+  "layers": "color 2048, normal 1024",
+  "joints": 176,
+  "fingers": true,
+  "clips": "",
+  "height": 1.67,
+  "faults": [
+   "no roughness/metal map",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 3,
+  "mb": 1.5
+ },
+ {
+  "name": "avengers-widow",
+  "file": "/models/sketchfab/avengers/widow.glb",
+  "play": null,
+  "tris": 28072,
+  "layers": "color 512, mr 512, normal 512, specular.specularTexture 512",
+  "joints": 119,
+  "fingers": true,
+  "clips": "idle, walk, run",
+  "height": 1.69,
+  "faults": [
+   "colour map 512px (soft)"
+  ],
+  "score": 3,
+  "mb": 0.9
+ },
+ {
+  "name": "terminal-kitlo",
+  "file": "/models/universe/home/terminal/kitlo.glb",
+  "play": null,
+  "tris": 35647,
+  "layers": "emissive 512, color 512, mr 256, normal 512",
+  "joints": 2,
+  "fingers": false,
+  "clips": "Fan_Idle",
+  "height": 0.44,
+  "faults": [
+   "colour map 512px (soft)"
+  ],
+  "score": 3,
+  "mb": 1.3
+ },
+ {
+  "name": "peoples-biped",
+  "file": "/models/universe/peoples/biped.glb",
+  "play": null,
+  "tris": 26264,
+  "layers": "color 1024, mr 512, normal 512",
+  "joints": 28,
+  "fingers": false,
+  "clips": "walk, run",
+  "height": 1.95,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones",
+   "no idle clip"
+  ],
+  "score": 3,
+  "mb": 1
+ },
+ {
+  "name": "peoples-serpent",
+  "file": "/models/universe/peoples/serpent.glb",
+  "play": null,
+  "tris": 8000,
+  "layers": "color 1024, mr 512, normal 512",
+  "joints": 14,
+  "fingers": false,
+  "clips": "",
+  "height": 0.12,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)",
+   "height 0.12 m: scale suspect"
+  ],
+  "score": 3,
+  "mb": 0.3
+ },
+ {
+  "name": "caribbean-jack",
+  "file": "/games/caribbean/jack.glb",
+  "play": null,
+  "tris": 22669,
+  "layers": "color 1024, mr 512, normal 512",
+  "joints": 24,
+  "fingers": false,
+  "clips": "Armature|Idle|baselayer",
+  "height": 1.73,
+  "faults": [
+   "colour map 1024px",
+   "no finger bones"
+  ],
+  "score": 2,
+  "mb": 1.1
+ },
+ {
+  "name": "crew-dewback",
+  "file": "/models/galaxy/bf2017/crew/dewback.glb",
+  "play": null,
+  "tris": 8672,
+  "layers": "color 1024, normal 512, mr 512, ao 512",
+  "joints": 59,
+  "fingers": true,
+  "clips": "",
+  "height": 2.11,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 2,
+  "mb": 0.4
+ },
+ {
+  "name": "crew-grievous",
+  "file": "/models/galaxy/bf2017/crew/grievous.glb",
+  "play": null,
+  "tris": 17881,
+  "layers": "color 1024, mr 512, normal 512",
+  "joints": 308,
+  "fingers": true,
+  "clips": "",
+  "height": 2.4,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 2,
+  "mb": 0.9
+ },
+ {
+  "name": "crew-iden",
+  "file": "/models/galaxy/bf2017/crew/iden.glb",
+  "play": null,
+  "tris": 27915,
+  "layers": "color 1024, mr 512, normal 512, ao 512",
+  "joints": 258,
+  "fingers": true,
+  "clips": "",
+  "height": 1.6,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 2,
+  "mb": 0.7
+ },
+ {
+  "name": "crew-yoda",
+  "file": "/models/galaxy/bf2017/crew/yoda.glb",
+  "play": null,
+  "tris": 18828,
+  "layers": "color 1024, mr 512, normal 512, ao 512",
+  "joints": 217,
+  "fingers": true,
+  "clips": "",
+  "height": 0.87,
+  "faults": [
+   "colour map 1024px",
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 2,
+  "mb": 0.7
+ },
+ {
+  "name": "cybertron-arcee",
+  "file": "/models/cybertron/arcee.glb",
+  "play": null,
+  "tris": 29992,
+  "layers": "color 1024, mr 512, normal 512, emissive 1024",
+  "joints": 72,
+  "fingers": true,
+  "clips": "Action",
+  "height": 5.6,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 0.6
+ },
+ {
+  "name": "cybertron-barricade",
+  "file": "/models/cybertron/barricade.glb",
+  "play": null,
+  "tris": 16602,
+  "layers": "color 1024, mr 512, normal 512, ao 512, emissive 1024",
+  "joints": 99,
+  "fingers": true,
+  "clips": "Scene",
+  "height": 7.17,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 1.2
+ },
+ {
+  "name": "cybertron-bumblebee-wfc",
+  "file": "/models/cybertron/bumblebee-wfc.glb",
+  "play": null,
+  "tris": 15276,
+  "layers": "color 1024, mr 512, normal 512, emissive 1024",
+  "joints": 99,
+  "fingers": true,
+  "clips": "Scene",
+  "height": 6.2,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 1
+ },
+ {
+  "name": "cybertron-megatron-foc",
+  "file": "/models/cybertron/megatron-foc.glb",
+  "play": null,
+  "tris": 22693,
+  "layers": "color 1024, mr 256, normal 256, emissive 1024",
+  "joints": 107,
+  "fingers": false,
+  "clips": "Scene",
+  "height": 11.24,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 3.8
+ },
+ {
+  "name": "cybertron-optimus-wfc",
+  "file": "/models/cybertron/optimus-wfc.glb",
+  "play": null,
+  "tris": 14415,
+  "layers": "color 1024, mr 1024, normal 1024, emissive 1024",
+  "joints": 22,
+  "fingers": false,
+  "clips": "Scene",
+  "height": 9.34,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 1.5
+ },
+ {
+  "name": "cybertron-soundwave-foc",
+  "file": "/models/cybertron/soundwave-foc.glb",
+  "play": null,
+  "tris": 9639,
+  "layers": "color 1024, mr 512, normal 512, ao 512, emissive 1024",
+  "joints": 228,
+  "fingers": true,
+  "clips": "Scene",
+  "height": 10,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 0.9
+ },
+ {
+  "name": "seven-forms-duelist",
+  "file": "/models/seven-forms/duelist.glb",
+  "play": null,
+  "tris": 90000,
+  "layers": "color 2048, mr 2048, normal 2048",
+  "joints": 70,
+  "fingers": true,
+  "clips": "",
+  "height": 1.84,
+  "faults": [
+   "no clips in the file (moved by a shared library, or stands still)"
+  ],
+  "score": 1,
+  "mb": 4.6
+ },
+ {
+  "name": "terminal-kit",
+  "file": "/models/universe/home/terminal/kit.glb",
+  "play": null,
+  "tris": 35647,
+  "layers": "emissive 1024, color 1024, mr 512, normal 1024",
+  "joints": 2,
+  "fingers": false,
+  "clips": "Fan_Idle",
+  "height": 0.44,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 3
+ },
+ {
+  "name": "peoples-quadruped",
+  "file": "/models/universe/peoples/quadruped.glb",
+  "play": null,
+  "tris": 12000,
+  "layers": "color 1024, mr 512, normal 512",
+  "joints": 50,
+  "fingers": false,
+  "clips": "idle, walk, run",
+  "height": 1.09,
+  "faults": [
+   "colour map 1024px"
+  ],
+  "score": 1,
+  "mb": 0.6
+ }
+]
