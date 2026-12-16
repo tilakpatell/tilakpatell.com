@@ -298,6 +298,17 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
+// The cloud's optical depth along the sun over a point under it: two coarse
+// taps, on the deck and above it (one on Low), 60 with the sun down. What it
+// takes from the sun is what the air and the fog under the cloud lose: the
+// gaps between clouds are shafts, an overcast deck shades the haze under it.
+float airCloudOver(vec3 p,float h,float mu,float footprint,vec3 sunDir,float H){
+  if(mu<=.02) return 60.;
+  float slant=1./max(mu,.08),wide=max(4.*footprint,.00008);
+  if(uQuality<.6) return slant*.62*cloudBody(airDensity(p+sunDir*(H*max(0.,.35-h)*slant),max(h,.35),2.*wide,false));
+  return slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
+    +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
+}
 `+cloudLightGLSL+precipGLSL+fogGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
@@ -417,8 +428,14 @@ bool airClear=false;
     // Light scattered once from the sun and, from the planet's table, light
     // scattered more than once. The grade keeps Astra's noon blue.
     vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
-    vec3 dS=dM*dustTint;
-    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));
+    vec3 dS=dM*dustTint;${elevated('clouds')?`
+    // Under the cloud the sun reaches the air through it (airCloudOver):
+    // crepuscular rays where it has gaps, a shaded haze under a deck.
+    float cloudOver=-1.;
+    if(uCloud>0.&&!airClear&&h<.5&&i>=nFront&&i<nFront+nBody) cloudOver=airCloudOver(p,h,mu,(t+center)*max(uPx,.0004),sunDir,H);
+    vec3 shafted=cloudOver<0.?direct:direct*exp(-cloudOver);
+    vec3 source=spectral*(shafted*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));`:`
+    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));`}
 `:`vec3 extinction=dR+dM;
     vec3 source=direct*(phaseR*dR*spectral+phaseM*dM)+daylight*(dR*.10*spectral+dM*.13);`}
     // Fine suspended dust can forward scatter a blue aureole close to
@@ -503,12 +520,7 @@ bool airClear=false;
             float column=uFog.x*bank/uFog.z,over=column*(z<0.?1.-z:exp(-z)),total=column*max(1.,1.-z);
             // The sun at the fog's top: through whatever cloud stands that
             // way, so the gaps between clouds are shafts in it.
-            float cloud=60.;
-            if(mu>.02) {
-              float wide=max(4.*footprint,.00008);
-              cloud=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
-                +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
-            }
+            float cloud=${elevated('air')?`cloudOver>=0.?cloudOver:`:``}airCloudOver(p,h,mu,footprint,sunDir,H);
             vec3 sun=direct*exp(-cloud)*step(0.,mu);
             vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
             // Once: the droplets' phase, its forward peak (g squared of it)
