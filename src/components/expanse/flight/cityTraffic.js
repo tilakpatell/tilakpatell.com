@@ -1,17 +1,19 @@
 // A city's air traffic: lanes of lights streaming between the towers, as far as the eye goes. Each lane runs
 // along a street of the city's lot grid at its own height, one way; a vehicle is a point of light, warm white
 // coming and red going, spaced unevenly and moving at the lane's speed. Nothing is simulated: a vehicle's place
-// is its phase along the lane and the clock, worked out in the vertex shader and wrapped round the ship, so the
-// lanes never end and cost one draw. The lights are true HDR (the film chain's bloom takes them) and fade into
+// is its phase along the lane and the clock, wrapped round the ship, so the lanes never end; a few thousand
+// points are placed a frame, in one draw, with three's own points material (nothing here is a shader, so it
+// draws the same on either renderer). The lights are true HDR (the film chain's bloom takes them) and fade into
 // the city's haze with distance.
 //
-//   LANE → the numbers (the reach each way, the spacing, speeds)
-//   lanesOf({ grid, heights, seed }) → [{ axis (0 along x, 1 along z), sign, k (streets from the ship's), y, speed }]
-//   createCityTraffic(root, { grid, heights, seed, tier }) → { mesh, update(ship, t), dispose() }
+//   LANE → the numbers (the reach each way, the spacing, speeds, a light's size in pixels: a far vehicle is a dot)
+//   lanesOf({ heights, seed, each }) → [{ axis (0 along x, 1 along z), sign, k (streets from the ship's), y, speed }]
+//   placeTraffic(out, lanes, rides, { ship, eye, t, grid, gain }) → the points' places and colours written
+//   createCityTraffic(root, { grid, heights, seed, tier }) → { mesh, lanes, update(ship, t, eye?), dispose() }
 
 import * as THREE from 'three';
 
-export const LANE = Object.freeze({ reach: 4200, gap: 46, each: { low: 5, mid: 8, high: 12, ultra: 16 }, speed: [70, 150] });
+export const LANE = Object.freeze({ reach: 4200, gap: 46, each: { low: 5, mid: 8, high: 12, ultra: 16 }, speed: [70, 150], size: 2.4, haze: 3600 });
 
 const rnd = (seed) => {
   let s = seed >>> 0 || 1;
@@ -31,82 +33,88 @@ export function lanesOf({ heights, seed = 1, each = 8 }) {
   return out;
 }
 
-const VERT = /* glsl */ `
-  attribute vec4 aLane;   // axis, sign, streets from the ship's, height
-  attribute vec3 aRide;   // phase along the lane 0…1, speed (m/s), the light's own size
-  uniform float uTime;
-  uniform vec3 uShip;     // the ship, in the ground's own metres
-  uniform float uGrid;
-  uniform float uReach;
-  uniform float uPixels;
-  varying vec3 vTone;
-  varying float vFade;
-  void main() {
-    float along0 = aLane.x < 0.5 ? uShip.x : uShip.z;
-    float across0 = aLane.x < 0.5 ? uShip.z : uShip.x;
-    // (the street this lane keeps to: the ship's own, snapped to the grid, and so many over)
-    float across = (floor(across0 / uGrid + 0.5) + aLane.z) * uGrid;
-    float span = uReach * 2.0;
-    float s = mod(aRide.x * span + aLane.y * aRide.y * uTime - along0 + uReach, span) - uReach;
-    vec3 at = aLane.x < 0.5 ? vec3(along0 + s, aLane.w, across) : vec3(across, aLane.w, along0 + s);
-    vec4 mv = modelViewMatrix * vec4(at, 1.0);
-    gl_Position = projectionMatrix * mv;
-    float d = max(1.0, -mv.z);
-    gl_PointSize = clamp(aRide.z * uPixels / d, 1.0, 7.0);
-    // (coming, its lamps; going, its tail: by which way it runs against the eye's own way along the lane)
-    vec3 run = aLane.x < 0.5 ? vec3(aLane.y, 0.0, 0.0) : vec3(0.0, 0.0, aLane.y);
-    float toward = step(0.0, -dot(normalize((modelViewMatrix * vec4(run, 0.0)).xyz), normalize(mv.xyz)));
-    vTone = mix(vec3(1.0, 0.16, 0.07), vec3(1.0, 0.9, 0.72), toward);
-    vFade = exp(-d / 3600.0) * smoothstep(uReach, uReach * 0.82, abs(s));
-  }`;
-const FRAG = /* glsl */ `
-  uniform float uGain;
-  varying vec3 vTone;
-  varying float vFade;
-  void main() {
-    vec2 p = gl_PointCoord - 0.5;
-    float core = smoothstep(0.5, 0.08, length(p));
-    gl_FragColor = vec4(vTone * uGain * core * vFade, 1.0);
-  }`;
+const COMING = [1.0, 0.9, 0.72];
+const GOING = [1.0, 0.16, 0.07];
 
-export function createCityTraffic(root, { grid, heights, seed = 1, tier = 'mid', gain = 9 }) {
+// every vehicle's place and colour at a moment: `rides` holds each one's lane, phase 0…1, its own speed's share
+// and its own height's offset; `eye` is where it is seen from (the ship, when none is given)
+export function placeTraffic({ positions, colours }, lanes, rides, { ship, eye = ship, t, grid, gain }) {
+  const span = LANE.reach * 2;
+  for (let i = 0, n = rides.length / 4; i < n; i++) {
+    const l = lanes[rides[i * 4]];
+    const along0 = l.axis ? ship.z : ship.x;
+    const across0 = l.axis ? ship.x : ship.z;
+    // (the street this lane keeps to: the ship's own, snapped to the grid, and so many over)
+    const across = (Math.floor(across0 / grid + 0.5) + l.k) * grid;
+    const raw = rides[i * 4 + 1] * span + l.sign * l.speed * rides[i * 4 + 2] * t - along0 + LANE.reach;
+    const s = (((raw % span) + span) % span) - LANE.reach;
+    const x = l.axis ? across : along0 + s, z = l.axis ? along0 + s : across, y = l.y + rides[i * 4 + 3];
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    const dx = x - eye.x, dy = y - (eye.y ?? 0), dz = z - eye.z;
+    const d = Math.hypot(dx, dy, dz);
+    // (coming, its lamps; going, its tail: by which way it runs against the way it is looked at)
+    const tone = (l.axis ? dz : dx) * l.sign < 0 ? COMING : GOING;
+    // (into the haze with distance, and out at the lane's ends, so none pops in or out)
+    const edge = Math.min(1, (LANE.reach - Math.abs(s)) / (LANE.reach * 0.18));
+    const k = gain * Math.exp(-d / LANE.haze) * Math.max(0, edge);
+    colours[i * 3] = tone[0] * k;
+    colours[i * 3 + 1] = tone[1] * k;
+    colours[i * 3 + 2] = tone[2] * k;
+  }
+}
+
+// a soft round light for a point (none where there is no canvas: a point is then a square)
+function glowMap() {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const fill = g.createRadialGradient(16, 16, 1, 16, 16, 16);
+  fill.addColorStop(0, 'rgba(255,255,255,1)');
+  fill.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  fill.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = fill;
+  g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+}
+
+export function createCityTraffic(root, { grid, heights, seed = 1, tier = 'mid', gain = 2.6 }) {
   const lanes = lanesOf({ heights, seed, each: LANE.each[tier] ?? LANE.each.mid });
   const per = Math.floor((LANE.reach * 2) / LANE.gap);
   const n = lanes.length * per;
-  const lane = new Float32Array(n * 4);
-  const ride = new Float32Array(n * 3);
+  const rides = new Float32Array(n * 4);
   const r = rnd(seed ^ 0x51ed270b);
   let i = 0;
-  for (const l of lanes)
-    for (let k = 0; k < per; k++, i++) {
-      lane.set([l.axis, l.sign, l.k, l.y + (r() - 0.5) * 6], i * 4);
-      // (uneven: a gap here, a knot there, never a ruled line of dots)
-      ride.set([(k + r() * 0.9) / per, l.speed * (0.92 + r() * 0.16), 70 + r() * 80], i * 3);
-    }
+  // (uneven: a gap here, a knot there, never a ruled line of dots)
+  for (let l = 0; l < lanes.length; l++) for (let k = 0; k < per; k++, i++) rides.set([l, (k + r() * 0.9) / per, 0.92 + r() * 0.16, (r() - 0.5) * 6], i * 4);
+  const positions = new Float32Array(n * 3);
+  const colours = new Float32Array(n * 3);
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  geometry.setAttribute('aLane', new THREE.BufferAttribute(lane, 4));
-  geometry.setAttribute('aRide', new THREE.BufferAttribute(ride, 3));
-  const uniforms = { uTime: { value: 0 }, uShip: { value: new THREE.Vector3() }, uGrid: { value: grid }, uReach: { value: LANE.reach }, uPixels: { value: 1 }, uGain: { value: gain } };
-  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: true });
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3).setUsage(THREE.DynamicDrawUsage));
+  const map = glowMap();
+  const material = new THREE.PointsMaterial({ size: LANE.size, sizeAttenuation: false, vertexColors: true, map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const mesh = new THREE.Points(geometry, material);
   mesh.name = 'flight-city-traffic';
+  // (its points are wherever the ship is: never culled by a box that is not theirs)
   mesh.frustumCulled = false;
-  mesh.onBeforeRender = (renderer) => {
-    uniforms.uPixels.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 540;
-  };
   root.add(mesh);
   return {
     mesh,
     lanes,
-    update(ship, t) {
-      uniforms.uShip.value.set(ship.x, ship.y ?? 0, ship.z);
-      uniforms.uTime.value = t;
+    update(ship, t, eye) {
+      placeTraffic({ positions, colours }, lanes, rides, { ship, eye, t, grid, gain });
+      geometry.attributes.position.needsUpdate = true;
+      geometry.attributes.color.needsUpdate = true;
     },
     dispose() {
       root.remove(mesh);
       geometry.dispose();
       material.dispose();
+      map?.dispose();
     },
   };
 }

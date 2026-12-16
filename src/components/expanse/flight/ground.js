@@ -39,7 +39,7 @@ import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 import { CITY_RINGS, cityLanesOf } from '../../../lib/land/flight/cityModels';
 import { createCityTraffic } from './cityTraffic';
-import { litWindows } from './cityGlow';
+import { litWindows, weatherDown } from './cityGlow';
 import { WORKER, createGroundCore, gridFor } from './groundCore';
 import { createKitClutter } from './kitClutter';
 import { soilPalette } from '../../../lib/land/flight/biomeTint';
@@ -410,7 +410,8 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       const key = `${kind}:${ring}`;
       if (!made || !city || !SOLID[kind] || !CITY_RINGS.includes(ring) || cityPools.has(key)) return null;
       // (its windows lit from inside: ./cityGlow.js)
-      const p = counted(pool(made.geometry, litWindows(made.material), CITY_CAP[ring](cap, kind), `flight-city-${kind}-${ring}`));
+      // (and its levels weathered, clean at the crown, worse by the level down)
+      const p = counted(pool(weatherDown(made.geometry, made.material), litWindows(made.material), CITY_CAP[ring](cap, kind), `flight-city-${kind}-${ring}`));
       p.mesh.castShadow = p.mesh.receiveShadow = false;
       root.add(p.mesh);
       cityPools.set(key, p);

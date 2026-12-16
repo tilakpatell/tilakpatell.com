@@ -40,6 +40,7 @@ import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
+import { createNightSky } from './nightSky';
 import { createSky, shownOf } from './sky';
 import { dayOf, skyLookOf } from './skyLook';
 import { moonsSeen } from './moonsSeen';
@@ -151,6 +152,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period), shown }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null, shown);
   scene.add(sky);
+  // (an authored world met at night: its stars and its other moons on the dome, ./nightSky.js)
+  const nightSky = !own && spec.night ? createNightSky({ radius: SKY_R * 0.96, tier, seed: spec.seed, moons: spec.night.moons ?? [] }) : null;
+  if (nightSky) sky.add(nightSky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
   // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
   // reaches both)

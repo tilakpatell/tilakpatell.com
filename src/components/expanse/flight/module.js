@@ -273,6 +273,14 @@ export default {
             obj.position.set(at.x, field.heightAt(at.x, at.z) + (part.lift ?? 0), at.z);
             ground.root.add(obj);
             house?.adopt(obj);
+            // (met at night, a landmark stands in its own light: two lamps at its foot, either side)
+            if (spec.night?.lamps && !spec.astra)
+              for (const side of [-1, 1]) {
+                const lamp = new THREE.PointLight('#ffd9a8', spec.night.lamps, part.metres * 3, 1);
+                lamp.name = 'flight-lamp';
+                lamp.position.set(obj.position.x + side * part.metres * 0.55, obj.position.y + part.metres * 0.12, obj.position.z + side * part.metres * 0.35);
+                ground.root.add(lamp);
+              }
           }
         });
       }
@@ -455,7 +463,8 @@ export default {
     const capital = walkable ? props.capital : null;
     const flown = createFlownShip(view, { capital, load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
-    const fx = createFlightFx(view.scene, { spec, tier, reduced: props.reduced });
+    // (no streaks at speed over a planet, the owner, 2026-12-16: "Get rid of the acceleration effect on the planet")
+    const fx = createFlightFx(view.scene, { spec, tier, reduced: props.reduced, rush: false });
     let hinted = false;
     // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
     const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;

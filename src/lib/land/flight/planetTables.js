@@ -273,9 +273,10 @@ const GALAXY = [
     // (met at night, the owner, 2026-12-16: "fix the lighting and coruscant at night? It's also a enucompolis": the
     // sky near black over a horizon the city's own glow lifts, a moon for the key, and the city the light)
     palette: { low: '#4a3a3e', high: '#6a5a5e', rock: '#3a2e30', accent: '#ff9a50', skyLow: '#4a3226', skyHigh: '#060912' },
-    // (its sun is where its ground has it, galaxy/shared/suns, and down for the flight: the key is a moon)
+    // (its sun is where its ground has it, galaxy/shared/suns, and down for the flight: the key is a moon, the
+    // other three of its four hang in the sky; `lamps` is the light its landmarks stand in, at their feet)
     suns: [{ az: -1.9, el: 0.07, color: '#ffb072', size: 0.03 }],
-    night: { sky: '#3d4a70', ground: '#4c4038', skyStrength: 0.85, moon: 1.1, key: { az: -1.9, el: 0.55, color: '#c9d6ff', size: 0.011 } },
+    night: { sky: '#3d4a70', ground: '#4c4038', skyStrength: 0.85, moon: 1.1, key: { az: -1.9, el: 0.55, color: '#c9d6ff', size: 0.011 }, moons: [{ az: 0.7, el: 0.32, color: '#d8c8b0', light: 0.9 }, { az: 2.6, el: 0.7, color: '#b8c4e0', light: 0.6 }, { az: -0.6, el: 0.18, color: '#e0b090', light: 0.7 }], lamps: 420 },
     fog: { near: 600, far: 13000 },
     clutter: [{ kinds: ['tower', 'slab', 'needle'], grid: 150, cover: 0.82, scale: [1.6, 6.2], depth: 3 }],
     // the galaxy's film-made models (galaxy/surface/catalog), standing at their places; `hq` is the
