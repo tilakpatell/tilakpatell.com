@@ -33,15 +33,15 @@
 // Every switch (2026-12-16, the owner's "Why are these switched off nothing should be switched off"): the list is
 // Astra's whole ELEVATIONS, written out (this module must not import elevate.js: it is evaluated before Astra reads
 // the list), and ./astraSwitches.test.js holds the two equal, so a switch a lane adds to elevate.js is added here in
-// the same change, on for every visitor. One that breaks something is fixed, never left off. `plates`, `landforms`
-// and `drainage` move the ground: the ground's version (TERRAIN_VERSION) went to 12 with them.
+// the same change, on for every visitor. One that breaks something is fixed, never left off. `plates`, `landforms`,
+// `drainage`, `lavafields` and `dunefields` move the ground: the ground's version (TERRAIN_VERSION) went to 12 with them.
 // `streams` alone follows, in its own change, the day #3157 lands: on main it has no footprint gate (10 ms a CPU
 // sample, so an orbit map never finishes) and no shader twin (the walker would stand in valleys the picture does
 // not draw). It is not kept off: STREAMS_AFTER names it, and the test lets nothing else wait.
 export const STREAMS_AFTER = Object.freeze(['streams']);
 export const ELEVATE = Object.freeze([
   'plates', 'relief', 'drainage', 'cache', 'cover', 'plants', 'air', 'clouds', 'sea-optics', 'sea-spectrum', 'stars', 'lava',
-  'variants', 'dunes', 'weather', 'landforms',
+  'variants', 'dunes', 'weather', 'landforms', 'lavafields', 'dunefields', 'true-ground',
 ]);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)
