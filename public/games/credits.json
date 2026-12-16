@@ -8611,5 +8611,105 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-gantry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-2c5b-74c5-9304-d79e056260ac",
+    "name": "a caged steel gantry ladder with a top platform, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-bench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-03cf-7078-9a51-da36186a42e0",
+    "name": "a low carved hardwood garden bench with a woven seat pad, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-farmcart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-177f-7417-bf80-27370ab85542",
+    "name": "a two-wheeled wooden farm cart, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-lounger": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-3d88-76eb-a7b9-bf82a14ed26b",
+    "name": "a sun lounger with a parasol, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-mailbox": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-50ce-7652-b1a8-bc8f6f46b3e9",
+    "name": "a rusted rural mailbox on a wooden post, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-marblebench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-61d9-75de-8937-fd93541841b6",
+    "name": "a curved white marble bench on brass feet, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-orecart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-74c3-77d5-a901-d9ef269a3547",
+    "name": "a mining ore cart on a length of rail, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-seedbasket": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-8916-7743-89b7-adc66a48cd92",
+    "name": "a woven reed seed basket on an iron stand, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-trough": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-9a6a-7763-94f7-55c1741a74fa",
+    "name": "a sandstone water trough with iron bands, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-workbench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-ab8b-74fc-a505-59572f0ce9d1",
+    "name": "a riveted steel workbench with a vice, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }

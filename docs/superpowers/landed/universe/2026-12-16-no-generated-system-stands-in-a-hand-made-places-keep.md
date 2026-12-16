@@ -1,0 +1,9 @@
+# No generated system stands in what a hand-made place keeps
+
+2026-12-16 on `claude/no-star-in-an-authored-system`, from the ship-lighting lane’s finding: at the `falcon-sun` pose a generated star, `E:-1,0:0`, stood 4,074 from the ship, outweighed the Sun in `lightAt`, and lit a ship beside the Sun from 100° off it.
+
+- **The cause.** The generator’s first layer of systems (`makeSector`, the 8 to 24 a sector that saved links number) is thrown by each star’s centre alone, clear of home and the pocket, and never read `keepOuts.js`’s rows, which are newer: the Sun’s since the home system became the Solar System. `E:-1,0:0` stood 8,304 from the Sun, whose keep is 8,000, and its planets reached 3,836 into it. Every other system was already clear: of 5,133 in the 20 sectors a keep-out reaches, it was the one.
+- **The fix.** `sector.js`’s `clearOfPlaces` stands such a system straight out from what it crowds by its whole claim (its star, planets, moons and rings). Its dart, number and seed are kept, so nothing else in the sector moves and no saved place is renumbered: `E:-1,0:0` now stands 12,141 from the Sun, 7,357 clear of its nearest neighbour by both their claims. A system’s claim is worked out only for a star within 6,500 of a keep-out.
+- **What changed on the chart.** Sector `E:-1,0` alone: the positions of that system and its planets (its two digests retaken, in `fingerprint.json` and `links.test.js`). The counts, the moons, stations, things, extras and wonders are as they were, and so is every other sector.
+- **The test.** `keepOuts.test.js` makes every sector a keep-out reaches and fails on any generated system whose claim enters one; and holds `E:-1,0:0` just clear of the Sun and of its neighbours.
+- Not done here: `lightAt` still weighs a star by its strength over the square of the distance and not by the light that arrives, the note’s second question, which is the map’s light’s. Not seen in a browser.

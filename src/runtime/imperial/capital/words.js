@@ -19,6 +19,7 @@ export const WHY = Object.freeze({
   arc: 'Outside this battery’s arc',
   size: 'Point-defence fires on fighters only',
   target: 'No target',
+  parts: 'No gun of its own left to lay on',
   cooldown: 'Not ready yet',
   bridge: 'Bridge out of action',
   sensors: 'Sensors out of action',
