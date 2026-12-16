@@ -49,7 +49,7 @@
       import { choose, createLightPool } from '/src/lib/three/light/lightPool.js';
       import { imperialEngines } from '/src/lib/three/imperial.js';
       import { bankOf } from '/src/lib/three/engineBank.js';
-      import { createScratchEngines } from '/src/lib/three/engineScratch.js';
+      import { createScratchEngines } from '/scripts/preview/engineScratch.js';
       import { exposureOf } from '/src/lib/three/filmTone.js';
       import { exhaustOf } from '/src/lib/flight/exhaustSpec.js';
       import { hullOf } from '/src/data/hulls.js';
@@ -62,8 +62,10 @@
       const W = Number(q.get('w') ?? 1280);
       const H = Number(q.get('h') ?? 720);
       const air = Number(q.get('air') ?? 0);
-      // (renderer=scratch: the engines drawn from scratch, lib/three/engineScratch.js, in place of the bank's glow and light, to compare)
+      // (renderer=scratch: the engines drawn from scratch, scripts/preview/engineScratch.js, in place of the bank's glow and light, to compare)
       const scratch = q.get('renderer') === 'scratch';
+      // (renderer=hybrid: the bank's glow with its light on the hull `light` times as strong, default 6: the scratch light's reach)
+      const hybrid = q.get('renderer') === 'hybrid' ? Number(q.get('light') ?? 6) : 0;
       const state = { ready: false, error: null };
       const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
@@ -471,10 +473,29 @@
           state.scratch = (state.scratch ?? 0) + drawn.lights.length;
         });
       }
-      state.renderer = scratch ? 'scratch' : 'bank';
+      state.renderer = scratch ? 'scratch' : hybrid ? `hybrid ${hybrid}` : 'bank';
       build().then(
         () => {
           if (scratch) useScratch();
+          if (hybrid) {
+            const seen = new Set();
+            ship?.traverse((o) => {
+              if (o.userData.engineBank !== true) return;
+              const bank = bankOf(o.parent);
+              if (!bank || seen.has(bank)) return;
+              seen.add(bank);
+              let uniforms = null;
+              o.parent.traverse((m) => (uniforms ??= m.material?.userData?.engineBank?.uniforms ?? null));
+              const step = bank.step.bind(bank);
+              let last = null;
+              bank.step = (at = bank.clock()) => {
+                step(at);
+                // (once a step: the bank writes its light afresh only when its clock moves)
+                if (uniforms && at !== last) uniforms.uBankLight.value.x *= hybrid;
+                last = at;
+              };
+            });
+          }
           state.ready = true;
         },
         (err) => {

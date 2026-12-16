@@ -23,7 +23,8 @@
 // stateOf(kind, level, { glow, heat }, dt) → { glow, heat }: the glow and the metal's heat a step on (pure)
 // uniformsOf(kind, state) → { glow: [throat, lip, metal, flicker depth], light: [strength, reach, hz, 0] } (pure)
 // depthsOf(found, nozzles) → each nozzle's depth, from the faces found in it (pure)
-// createEngineBank(root, { kind, nozzles, level, colour }) → the bank, or null with no nozzles:
+// createEngineBank(root, { kind, nozzles, level, colour, gain, light }) → the bank (`light`: its light on the hull's share of
+//   LIGHT_K, for a nozzle flush in the hull whose plating takes it at a graze: the Falcon's grille), or null with no nozzles:
 //   { kind, nozzles, found: { count, unmapped }, lights(), level, set(level), teach() → how many materials
 //     were taught this time (again after a livery copies them), copy(rootCopy) → a bank of its own for a
 //     copy of the model (its materials copied, so each copy has its own thrust), driver (its mark on the model: an
@@ -41,7 +42,10 @@ import { setBanks } from './bankHook';
 import { DEPTH, facesIn, mapped, placeIn } from './nozzleFaces';
 import { BANK_TIME, GLOW, MOST, taughtNozzles, teachNozzles } from './nozzleGlow';
 
-export const LIGHT_K = 14;
+// (a nozzle's light on the hull at full thrust: 84, six times what it was, from the comparison with the engines drawn
+// from scratch, docs/superpowers/left/universe-flight/engines-from-scratch-against-the-bank.md: the bank's glow kept,
+// its light given the reach a real light had; till then the hull beside every engine read all but unlit on the owner's GPU)
+export const LIGHT_K = 84;
 
 const rowOf = (kind) => ENGINE_KINDS[kindOf(kind) ?? 'ion'] ?? ENGINE_KINDS.ion;
 
@@ -77,11 +81,11 @@ export function stateOf(kind, level, last = { glow: 0, heat: 0 }, dt = 0) {
 
 // (`gain`: how much brighter than its kind a ship's own engine burns: the Falcon's grille, a sheet of light where a
 // bell has a throat)
-export function uniformsOf(kind, state, gain = 1) {
+export function uniformsOf(kind, state, gain = 1, light = 1) {
   const row = rowOf(kind);
   return {
     glow: [gain * row.glow.throat * state.glow, row.glow.lip * state.glow, GLOW.heat * Math.sqrt(Math.max(0, state.heat)), row.flicker.depth],
-    light: [gain * LIGHT_K * state.glow, row.light.reach, row.flicker.hz, 0],
+    light: [gain * light * LIGHT_K * state.glow, row.light.reach, row.flicker.hz, 0],
   };
 }
 
@@ -139,12 +143,12 @@ function positionsOf(geometry) {
   return out;
 }
 
-function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 1 }) {
+function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 1, light = 1 }) {
   let state = stateOf(kind, level);
   let last = null;
   const followers = [];
   const write = () => {
-    const u = uniformsOf(kind, state, gain);
+    const u = uniformsOf(kind, state, gain, light);
     uniforms.uBankGlow.value.set(...u.glow);
     uniforms.uBankLight.value.set(...u.light);
     for (const f of followers) f.material.emissiveIntensity = f.idle + (f.full - f.idle) * state.glow;
@@ -260,7 +264,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
       // (its driver where the template's was: in the model's own frame, the nozzles' frame)
       const frame = old?.parent ?? rootCopy;
       old?.removeFromParent();
-      const made = makeBank(frame, { kind, nozzles, level, found, uniforms: own, frames, gain });
+      const made = makeBank(frame, { kind, nozzles, level, found, uniforms: own, frames, gain, light });
       made.copies = [...copies.values()];
       return made;
     },
@@ -275,7 +279,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
   return bank;
 }
 
-export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null, gain = 1 } = {}) {
+export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null, gain = 1, light = 1 } = {}) {
   const list = (table ?? []).slice(0, MOST).map((n) => {
     const l = Math.hypot(...n.aft) || 1;
     const sl = n.side ? Math.hypot(...n.side) || 1 : 1;
@@ -339,7 +343,7 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
     uBankLight: { value: new THREE.Vector4() },
     uBankDim: { value: nozzles.map(() => 1) },
   };
-  const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {}, gain });
+  const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {}, gain, light });
   bank.authored = layer?.colour ?? null;
   bank.teach();
   return bank;

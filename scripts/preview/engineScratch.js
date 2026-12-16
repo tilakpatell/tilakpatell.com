@@ -1,3 +1,4 @@
+// (A tool of the engines stage, scripts/preview/engines.html, not the site's: the site draws its engines with the bank.)
 // The engines drawn from scratch, beside the bank (engineBank.js), to compare the two on the same ships: the owner,
 // 2026-12-16, “rip apart the current stuff and see from scratch vs adding to current and compare to see what's
 // best”. Same nozzle tables, same model files (nothing remodelled); a different way of drawing them:
@@ -18,7 +19,7 @@
 // lightOf(level, r) → a nozzle's light intensity at a thrust for a radius (pure)
 
 import * as THREE from 'three';
-import { ENGINE_KINDS, brightness, kindOf } from '../flight/engineKinds';
+import { ENGINE_KINDS, brightness, kindOf } from '../../src/lib/flight/engineKinds.js';
 
 export const GLOW_CAP = 0.92; // (the throat's middle at full thrust, over the film's white at most this: no clipped blob)
 export const LIGHT_SCALE = 1.5; // (a nozzle's light at full thrust, per its radius squared)

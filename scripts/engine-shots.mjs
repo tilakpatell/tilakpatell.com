@@ -50,7 +50,7 @@ const medium = air > 0 ? 'air' : 'vacuum';
 mkdirSync(`${out}/${label}`, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const stage = (mode, kind, level) => `http://localhost:${PORT}/scripts/preview/engines.html?mode=${mode}&kind=${kind}&quality=${level}&w=${W}&h=${H}&air=${air}${process.env.RENDERER ? `&renderer=${process.env.RENDERER}` : ''}`;
+const stage = (mode, kind, level) => `http://localhost:${PORT}/scripts/preview/engines.html?mode=${mode}&kind=${kind}&quality=${level}&w=${W}&h=${H}&air=${air}${process.env.RENDERER ? `&renderer=${process.env.RENDERER}` : ''}${process.env.LIGHT ? `&light=${process.env.LIGHT}` : ''}`;
 
 async function listed() {
   if (process.env.SHIPS) return process.env.SHIPS.split(',').map((s) => s.split(':'));

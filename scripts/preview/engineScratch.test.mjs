@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GLOW_CAP, LIGHT_SCALE, createScratchEngines, lightOf, scratchPeak } from './engineScratch';
+import { GLOW_CAP, LIGHT_SCALE, createScratchEngines, lightOf, scratchPeak } from './engineScratch.js';
 
 describe('the engines drawn from scratch (to compare with the bank)', () => {
   it('never lets the glow pass its cap, and lights as the thrust', () => {
