@@ -157,7 +157,8 @@ export function create(canvas, ctx) {
   function nearby() {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
-    if (current.nearby) return current.nearby();
+    // (a room's own doors first; a station standing in it is still offered: the gunnery room's)
+    if (current.nearby) return current.nearby() ?? stationNear(id, x, z, camera.rotation.y);
     if (helm) return 'helm-off';
     const next = destination(id, x, z, camera.rotation.y, berths) ?? stationNear(id, x, z, camera.rotation.y);
     return id === 'hangar' && viaDeck && next === 'corridor' ? 'deck' : next;
@@ -316,7 +317,8 @@ export function create(canvas, ctx) {
   const listen = (el, event, fn) => el.addEventListener(event, fn, { signal: signal.signal });
   listen(canvas, 'pointerdown', (e) => {
     if (!current || busy || current.id === 'exterior' || drag || e.button !== 0) return;
-    canvas.setPointerCapture(e.pointerId);
+    // (a pointer already gone, or a synthetic one, has no capture to take: the drag still works without it)
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* no active pointer */ }
     canvas.focus({ preventScroll: true });
     drag = e;
   });

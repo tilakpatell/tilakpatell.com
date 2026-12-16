@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+import { TOUR_DECK } from '../src/runtime/imperial/deckStations.js';
 
 const HERE = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -88,8 +89,8 @@ const hold = (ok, what) => { if (!ok) { fails.push(what); console.error(`FAIL ${
 
 try {
   if (steps.includes('stations')) {
-    // (where the deck's table stands each: src/runtime/imperial/deckStations.js, and the gunnery's place for now)
-    const want = { command: ['bridge', 0, -4.4], gunnery: ['bridge', -0.8, 1.2], hangar: ['hangar', 0, 24] };
+    // (where the deck's table stands each: src/runtime/imperial/deckStations.js)
+    const want = Object.fromEntries(Object.entries(TOUR_DECK.stations).map(([id, s]) => [id, [s.room, s.x, s.z]]));
     for (const [id, [where, x, z]] of Object.entries(want)) {
       await open(`station=${id}`);
       hold(await ready(), `station ${id} loads`);
@@ -181,7 +182,7 @@ try {
         hurt: t.fight.battle.foes.filter((f) => f.shields < f.shieldsMax || f.hull < f.hullMax).length };
     });
     await open('station=gunnery');
-    hold(await ready(), 'the bridge loads at the gunnery station');
+    hold(await ready(), 'the gunnery room loads at the gunnery station');
     hold((await state()).prompt?.includes('Take a battery'), 'the gunnery station offers a battery');
     await page.evaluate(() => window.__imperialTour.enter());
     hold(await room('battery'), 'the battery’s view loads');
