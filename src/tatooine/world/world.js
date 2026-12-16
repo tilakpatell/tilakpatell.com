@@ -31,7 +31,7 @@ export async function createTatooineWorld({ canvas, view }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 60000)
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300000)
   // the baked land; slice 1's test land if it cannot be fetched
   const ground = await loadGround(`${import.meta.env?.BASE_URL ?? '/'}tatooine/land/`).catch((e) => {
     console.warn(e.message)

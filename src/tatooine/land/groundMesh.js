@@ -14,7 +14,7 @@ import { NOISE_GLSL } from './noise.js'
 // grid cells along a patch's side, by quality: Ultra's patch puts its
 // level-0 vertices 0.25 m apart
 export const PATCH_CELLS = Object.freeze({ ultra: 64, high: 64, mid: 48, low: 32 })
-const ROOT = 65536
+const ROOT = 262144 // metres across the quadtree: the ground reaches the horizon at any eye height the views use
 const MAX_PATCHES = 4096
 
 const vec3 = (c) => `vec3(${c.map((v) => v.toFixed(4)).join(', ')})`

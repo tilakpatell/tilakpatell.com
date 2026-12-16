@@ -6,7 +6,8 @@
 // z, out)` → out { x, y (px), z (depth in front) }.
 //
 //   createFrame() → the record, made once and filled in place every frame:
-//     { on, static, rect,
+//     { on, static, rect, h and tanHalf (the view's height in px and the lens's half angle's tangent, for a mark
+//       drawn in the scene: sightLayer.js), layered (the pick's corners are drawn there this frame: the overlay's are put away), foot (on foot: none drawn there),
 //       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
 //       lock:    { on, x, y, z, r (its size on the screen, px), hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
 //       lead:    { on, x, y, hot, q (0–1: how far the rules trust it, sight.quality(); 1 where a map says none),
@@ -46,6 +47,7 @@
 //   LAMPS        the four systems a lamp each, in the row's order, with the word each is said by
 //   LAMP         { amber: 0.6, red: 0.25 }: a lamp is amber under the first, red under the second
 //   lampOf(h)    0 (sound), 1 (amber) or 2 (red) for a system's share
+//   hudZoom(w, h) the HUD's scale for a view (flight.css's --hud-zoom, the same steps: sight.test.js holds the two together)
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
 //   BRACKET      the pick's mark in flight: the target's own size on the screen (×1), up to 0.84 of the view's height
 //                (`share`), so a capital ship's corners stay in the picture; the sheet adds the margin round it and the
@@ -58,6 +60,13 @@ export const BRACKET = { k: 1, min: 0, share: 0.84 };
 export const LAMPS = Object.freeze([['engines', 'Engines'], ['wings', 'Wings'], ['guns', 'Guns'], ['shields', 'Shields']]);
 export const LAMP = Object.freeze({ amber: 0.6, red: 0.25 });
 export const lampOf = (h) => (h < LAMP.red ? 2 : h < LAMP.amber ? 1 : 0);
+// (width, height, scale: the last step a view reaches is its scale)
+export const ZOOM_STEPS = Object.freeze([[2400, 1200, 1.3333], [3000, 1500, 1.6667], [3600, 1800, 2]]);
+export const hudZoom = (w, h) => {
+  let z = 1;
+  for (let i = 0; i < ZOOM_STEPS.length; i++) if (w >= ZOOM_STEPS[i][0] && h >= ZOOM_STEPS[i][1]) z = ZOOM_STEPS[i][2];
+  return z;
+};
 const THREATS = 3;
 const NONE = Object.freeze([]);
 const MATES = 4;
@@ -72,6 +81,10 @@ export function createFrame() {
     on: false,
     static: false,
     rect: null,
+    h: 0,
+    tanHalf: 1,
+    layered: false,
+    foot: false,
     reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
     path: { on: false, x: 0, y: 0, danger: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe', missile: 'none', acq: 0 },
@@ -151,6 +164,10 @@ export function fillFlight(frame, v, project) {
   frame.on = v.on;
   frame.static = v.static;
   frame.rect = v.rect;
+  frame.h = v.h;
+  frame.tanHalf = v.tanHalf;
+  frame.foot = Boolean(v.foot);
+  frame.layered = false; // (a scene with the sight's layer says so after this: sightLayer.js)
   // the gun line: out along the nose, where the guns meet
   const ret = frame.reticle;
   const reach = v.reach ?? 6;
