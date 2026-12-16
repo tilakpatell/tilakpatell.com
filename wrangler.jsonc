@@ -5,7 +5,9 @@
 // site read the files. Code runs for /audio/* (cloudflare/worker.js: the
 // part of a file a Range asks for, which Safari's <audio> needs) and for
 // bf2-web's play site, read from the private bucket through the PLAY binding
-// (cloudflare/play.js: /battlefront/engine/ and the roots its page asks for);
+// (cloudflare/play.js: /battlefront/engine/ and the roots its page asks for),
+// and for /bake/ask (cloudflare/bakeAsk.js: an Astra world asked for, kept in
+// the same private bucket for the desktop to bake in full);
 // every other request is a file, with no code run and nothing counted.
 {
   "name": "tilakpatell-com",
@@ -23,7 +25,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/audio/*", "/battlefront", "/battlefront/", "/battlefront/engine", "/battlefront/engine/*", "/ui/*", "/export/*", "/ui-data/*"]
+    "run_worker_first": ["/audio/*", "/battlefront", "/battlefront/", "/battlefront/engine", "/battlefront/engine/*", "/ui/*", "/export/*", "/ui-data/*", "/bake/ask"]
   },
   // (bf2-web's exported play sites, src/data/bf2web/play.json naming the one served)
   "r2_buckets": [{ "binding": "PLAY", "bucket_name": "bf2017-assets" }]

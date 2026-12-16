@@ -5,13 +5,14 @@
 // sun and sky light the ground so the land can be judged.
 
 import * as THREE from 'three'
-import { groundAllows, groundWorld, tatooineHeight } from '../land/ground.js'
+import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
 import { fly, lookDirection } from './view.js'
 
 // the light lane's module, if it is in this build (an empty map until it lands)
 const SKY = import.meta.glob('../sky/light.js')
 const LIFE = import.meta.glob('../life/draw.js')
+const SKY_STATE = import.meta.glob('../sky/state.js')
 
 function standInLight(scene) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.2)
@@ -32,16 +33,34 @@ export async function createTatooineWorld({ canvas, view }) {
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300000)
-  const ground = groundWorld()
+  // the baked land; slice 1's test land if it cannot be fetched
+  const ground = await loadGround(`${import.meta.env?.BASE_URL ?? '/'}tatooine/land/`).catch((e) => {
+    console.warn(e.message)
+    return groundWorld()
+  })
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
 
   const load = SKY['../sky/light.js']
+  // The sky's instant is the world's, shared by every player: seconds since the
+  // epoch, or a proof's own instant (?t=) running on from when the page opened.
+  const opened = performance.now()
+  const worldTime = () => (view.t ?? null) !== null ? view.t + (performance.now() - opened) / 1000 : Date.now() / 1000
+  // a proof's moment (?pin=noon|low|sunset|night), at the same instant update is given
+  const pinOf = view.pin && SKY_STATE['../sky/state.js'] ? (await SKY_STATE['../sky/state.js']()).proofPin : null
+  const pin = pinOf ? pinOf(view.pin, worldTime(), 'tatooine') : undefined
   const light = load
-    ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine' })
+    ? (await load()).createTatooineLight({ renderer, scene, camera, quality: view.quality, seed: 'tatooine', ...(pin ? { pin } : {}) })
     : standInLight(scene)
   light.applyAir(drawn.material, { ground: true })
   light.setGround?.(tatooineHeight)
+  // the brinks, so the storms stream sand off the crests (uv 0,0 at the region's north-west corner, +x right, +z down)
+  if (ground.crests && light.setCrests) {
+    const c = new THREE.DataTexture(ground.crests.data, ground.crests.n, ground.crests.n, THREE.RGFormat, THREE.UnsignedByteType)
+    c.minFilter = c.magFilter = THREE.LinearFilter
+    c.needsUpdate = true
+    light.setCrests({ texture: c, origin: [-ground.field.size / 2, -ground.field.size / 2], size: ground.field.size })
+  }
   const loadLife = load && LIFE['../life/draw.js']
   const life = loadLife
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
@@ -99,8 +118,9 @@ export async function createTatooineWorld({ canvas, view }) {
     last = now
     if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     place()
-    light.update(now / 1000, dt)
-    life?.update(now / 1000, dt, camera, light.state, light.heat)
+    const t = worldTime()
+    light.update(t, dt)
+    life?.update(t, dt, camera, light.state, light.heat)
     hook.patches = drawn.update(camera)
     renderer.render(scene, camera)
     hook.frames++
