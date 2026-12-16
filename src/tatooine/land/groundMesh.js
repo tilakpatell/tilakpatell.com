@@ -156,13 +156,15 @@ groundN = normalize(vec3(-(gg.y + rg.x), 1.0, -(gg.z + rg.y)));
 vec3 gT = normalize(vec3(1.0, 0.0, 0.0) - groundN * groundN.x);
 vec3 gB = normalize(vec3(0.0, 0.0, 1.0) - groundN * groundN.z);
 groundN = normalize(gT * tn.x + gB * tn.y + groundN * max(tn.z, 0.25));
-albedo = scan * mix(1.0, arm.r, 0.7);
+// occlusion as contrast about the scan's own mean, so the ground's mean stays its measured albedo
+float meanAo = uClassOcclusion[i1] * kA + uClassOcclusion[i2] * kB;
+albedo = scan * mix(1.0, arm.r / max(0.2, meanAo), 0.7);
 surfRough = arm.g;`
 }
 
 const SURFACE_DECLARATIONS = /* glsl */ `
 uniform highp sampler2DArray uSurfColor, uSurfNormal, uSurfArm, uSurfHeight;
-uniform float uClassLayer[8], uClassMetres[8];
+uniform float uClassLayer[8], uClassMetres[8], uClassOcclusion[8];
 uniform vec3 uClassTint[8];
 const mat2 TS_TURN = mat2(0.7934, 0.6088, -0.6088, 0.7934);
 // a scan's normal from its two readings, the turned one turned back
@@ -323,6 +325,7 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     uniforms.uSurfHeight = { value: loaded.textures.height }
     uniforms.uClassLayer = { value: layerOf.map((l) => Math.max(0, l)) }
     uniforms.uClassMetres = { value: layerOf.map((l) => loaded.metres[Math.max(0, l)]) }
+    uniforms.uClassOcclusion = { value: layerOf.map((l) => loaded.occlusion?.[Math.max(0, l)] ?? 1) }
     uniforms.uClassTint = {
       value: per((c, i) => new THREE.Vector3(...calibrate(loaded.mean[Math.max(0, layerOf[i])], CLASS_ALBEDO[c] ?? ALBEDO.hardpan))),
     }

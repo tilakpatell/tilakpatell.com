@@ -24,13 +24,14 @@ async function pixels(url, px) {
 /**
  * Load `layers` (set names) from `base` at the quality's size. Resolves to
  * { textures: { color, normal, arm, height }, metres: [per layer], mean: [per
- * layer, linear rgb] }, or rejects if a file cannot be had.
+ * layer, linear rgb], occlusion: [per layer, mean AO] }, or rejects if a file cannot be had.
  */
 export async function loadSurfaces(base, layers, quality = 'high') {
   const px = SURFACE_PX[quality] ?? 2048
   const index = await (await fetch(`${base}index.json`)).json()
   const textures = {}
   const mean = layers.map(() => [0, 0, 0])
+  const occlusion = layers.map(() => 1) // each scan's mean ambient occlusion (ARM's red)
   for (const map of MAPS) {
     const data = new Uint8Array(px * px * 4 * layers.length)
     await Promise.all(
@@ -42,6 +43,11 @@ export async function loadSurfaces(base, layers, quality = 'high') {
           let r = 0, g = 0, b = 0, n = 0
           for (let k = 0; k < p.length; k += 4 * 64) (r += linear(p[k])), (g += linear(p[k + 1])), (b += linear(p[k + 2])), n++
           mean[i] = [r / n, g / n, b / n]
+        }
+        if (map === 'arm') {
+          let a = 0, n = 0
+          for (let k = 0; k < p.length; k += 4 * 64) (a += p[k] / 255), n++
+          occlusion[i] = a / n
         }
       }),
     )
@@ -59,5 +65,5 @@ export async function loadSurfaces(base, layers, quality = 'high') {
     textures[map] = t
   }
   const metres = layers.map((set) => (index[set]?.metres ?? 2) * (SCALE[set] ?? 1))
-  return { textures, metres, mean, layers }
+  return { textures, metres, mean, occlusion, layers }
 }
