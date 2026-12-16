@@ -1,16 +1,15 @@
 // The walk through a district's lot table, in GLSL: the same steps as walk.js's
 // `castDistrict`, reading the table pack.js wrote. Held to it in a browser by
 // tests/walk-gpu.mjs. WebGL2 (GLSL ES 3.00).
-import { BRIDGE_FILL, BRIDGE_THICK, LANES, LANE_MEAN, SLOT } from './decks.js';
+import { LANES, LANE_MEAN } from './decks.js';
 import { TIERS } from './massing.js';
-import { LOTS_WIDE, LOT_TEXELS } from './pack.js';
+import { BRIDGES, LOTS_WIDE, LOT_TEXELS } from './pack.js';
 
 // The most blocks a ray walks and the most lots it tests in one block.
 export const WALK_BLOCKS = 96;
 export const BLOCK_LOTS = 96;
-// The most bridge slots a cell's side spans and the most levels a stack has.
-export const CELL_SLOTS = 8;
-export const STACK_LEVELS = 5;
+// The most bridges a ray tests in one cell.
+export const CELL_BRIDGES = 64;
 const f = (x) => (Number.isInteger(x) ? `${x}.` : `${x}`);
 
 // `count` is how many districts' tables the program holds at once (the near
@@ -30,14 +29,9 @@ uniform highp uint uCtSeed[${count}]; // the district's id, for what is hashed a
 uniform float uCtLanes;           // 1 when the city's traffic flies in lanes
 uniform float uCtTime;
 
-// hash.js's mix and hash, for the few things hashed a pixel.
+// hash.js's mix and hash, for the one thing hashed a pixel: a lane's phase.
 uint ctMix(uint h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
 uint ctStep(uint h, int n) { return ctMix(h ^ uint(n)) + 0x85ebca6bu; }
-float ctUnit(uint seed, int a, int b, int c, int d, int e) {
-  uint h = ctMix(seed ^ 0x9e3779b9u) + 0x85ebca6bu;
-  h = ctStep(h, a); h = ctStep(h, b); h = ctStep(h, c); h = ctStep(h, d); h = ctStep(h, e);
-  return float(ctMix(h) >> 8) / 16777216.;
-}
 float ctUnit4(uint seed, int a, int b, int c, int d) {
   uint h = ctMix(seed ^ 0x9e3779b9u) + 0x85ebca6bu;
   h = ctStep(h, a); h = ctStep(h, b); h = ctStep(h, c); h = ctStep(h, d);
@@ -113,8 +107,8 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
     vec2 at = cell - range.yz;
     vec4 block = vec4(0.);
     if (at.x >= 0. && at.y >= 0. && at.x < size.x && at.y < size.y) block = texelFetch(uCtDir, ivec2(at) + ivec2(0, int(size.z)), 0);
+    int first = int(block.x), bridges = int(floor(block.y / ${f(BRIDGES)})), count = int(block.y) - bridges * ${BRIDGES};
     if (block.z > 0. && low < block.z) {
-      int first = int(block.x), count = int(block.y);
       for (int m = 0; m < ${BLOCK_LOTS}; m++) {
         if (m >= count) break;
         int texel = (first + m) * ${LOT_TEXELS};
@@ -140,30 +134,16 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
         float hit = ctBox(o, d, vec3(cell.x * pitch.x + wlo * .5, cell.y * pitch.y + vlo * .5, -depth), vec3((cell.x + 1.) * pitch.x - whi * .5, (cell.y + 1.) * pitch.y - vhi * .5, 0.));
         if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 1.; bestLot = vec4(0.); }
       }
-      if (block.w >= 2.) for (int side = 0; side < 2; side++) for (int level = 0; level < ${STACK_LEVELS}; level++) {
-        if (float(level) >= stack.y) break;
-        float top = -float(level) * stack.x;
-        if (low > top) continue;
-        float lp = cell.x + float(side), cp = lp * pitch.x, wp = (side == 0 ? wlo : whi) * .5;
-        float m0 = floor(cell.y * pitch.y / ${f(SLOT)}), m1 = floor((cell.y + 1.) * pitch.y / ${f(SLOT)});
-        for (int i = 0; i < ${CELL_SLOTS}; i++) {
-          float m = m0 + float(i);
-          if (m > m1) break;
-          if (ctUnit(seed, 71, 0, int(lp), int(m), level) >= ${f(BRIDGE_FILL)}) continue;
-          float c = (m + .5 + .4 * (ctUnit(seed, 72, 0, int(lp), int(m), level) - .5)) * ${f(SLOT)}, w = 5. + 7. * ctUnit(seed, 73, 0, int(lp), int(m), level);
-          float hit = ctBox(o, d, vec3(cp - wp, c - w, top - ${f(BRIDGE_THICK)}), vec3(cp + wp, c + w, top));
-          if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 2.; bestLot = vec4(0., 0., 0., top); }
-        }
-        float lq = cell.y + float(side), cq = lq * pitch.y, wq = (side == 0 ? vlo : vhi) * .5;
-        m0 = floor(cell.x * pitch.x / ${f(SLOT)}); m1 = floor((cell.x + 1.) * pitch.x / ${f(SLOT)});
-        for (int i = 0; i < ${CELL_SLOTS}; i++) {
-          float m = m0 + float(i);
-          if (m > m1) break;
-          if (ctUnit(seed, 71, 1, int(lq), int(m), level) >= ${f(BRIDGE_FILL)}) continue;
-          float c = (m + .5 + .4 * (ctUnit(seed, 72, 1, int(lq), int(m), level) - .5)) * ${f(SLOT)}, w = 5. + 7. * ctUnit(seed, 73, 1, int(lq), int(m), level);
-          float hit = ctBox(o, d, vec3(c - w, cq - wq, top - ${f(BRIDGE_THICK)}), vec3(c + w, cq + wq, top));
-          if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 2.; bestLot = vec4(0., 0., 0., top); }
-        }
+      // The bridges the table holds for this cell, after its lots.
+      for (int m = 0; m < ${CELL_BRIDGES}; m++) {
+        if (m >= bridges) break;
+        int texel = (first + count + m) * ${LOT_TEXELS};
+        vec4 rect = texelFetch(uCtLots, ivec2(texel % ${LOTS_WIDE}, texel / ${LOTS_WIDE}), 0);
+        vec4 ta = texelFetch(uCtLots, ivec2((texel + 1) % ${LOTS_WIDE}, (texel + 1) / ${LOTS_WIDE}), 0);
+        float under = texelFetch(uCtLots, ivec2((texel + 2) % ${LOTS_WIDE}, (texel + 2) / ${LOTS_WIDE}), 0).x;
+        if (low > ta.y) continue;
+        float hit = ctBox(o, d, vec3(rect.xy, under), vec3(rect.zw, ta.y));
+        if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 2.; bestLot = vec4(0., 0., 0., ta.y); }
       }
     }
     if (uCtLanes > .5 && grid.w != grid.z && block.w >= 2.) {
