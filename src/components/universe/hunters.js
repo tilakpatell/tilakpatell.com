@@ -23,7 +23,7 @@
 //
 // createHunters(parent, { small, fleet, factions, kinds, solids, engines, wells, detail, camera }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
 //   update(dt, t, ship, draw) → events,
-//   hit(from, to, damage) → hit or null, damage(id, n) → hit or null (a hit
+//   hit(from, to, damage) → hit or null, bolts() → the bolts in flight ({ at, colour }), damage(id, n) → hit or null (a hit
 //   another pilot's shot made, told to you), pull(at, r, speed, secs, daze),
 //   breakOff() and swallow(at, r) (the crews' ship powers: hunterRules.js's,
 //   as they are; a ship handed to update may be a `ghost`, or carry a
@@ -77,6 +77,9 @@ export { FACTIONS, HUNTER_KINDS, NAMES };
 // `cast`: the living cast's (spaceCast.js's createSpaceCast): who each one
 // is; a pack after you brings back whoever of its faction got away from you
 // with cause, its scorch drawn on its model, its name on the lock
+const ION_LIGHT = [1.2, 3.2, 6.5];
+const MISSILE_LIGHT = [6.5, 3.4, 1.2];
+
 export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null, cast = null, detail = 'high', camera = null } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
   const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones, wells });
@@ -105,8 +108,8 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   );
   const firstMat = laserMats.empire ?? Object.values(laserMats)[0];
   // an ion bolt is the ion cannons' pale blue, a missile's a hot white-orange, whoever fired it
-  const ionMat = boltMaterials(new THREE.Color(1.2, 3.2, 6.5));
-  const missileMat = boltMaterials(new THREE.Color(6.5, 3.4, 1.2));
+  const ionMat = boltMaterials(new THREE.Color(...ION_LIGHT));
+  const missileMat = boltMaterials(new THREE.Color(...MISSILE_LIGHT));
   const beams = hunt.lasers.map(() => {
     const m = new THREE.Mesh(laserGeo, firstMat);
     m.visible = false;
@@ -181,7 +184,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     if (r.down) give(r.hunter);
     else hitAt(r.hunter, r.at);
     // (normal: the way the plating it met faces, where the hit was on its hull)
-    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, faction: r.hunter.pack.faction, prey: Boolean(r.hunter.pack.prey && !r.hunter.pack.angry), ...(r.normal ? { normal: new THREE.Vector3(r.normal[0], r.normal[1], r.normal[2]) } : null), ...(r.zone ? { zone: r.zone, crit: r.crit } : null) };
+    return { id: r.id, kind: r.kind, at: new THREE.Vector3(r.at.x, r.at.y, r.at.z), size: r.size, down: r.down, on: r.down ? null : (r.hunter.view?.group ?? null), faction: r.hunter.pack.faction, prey: Boolean(r.hunter.pack.prey && !r.hunter.pack.angry), ...(r.normal ? { normal: new THREE.Vector3(r.normal[0], r.normal[1], r.normal[2]) } : null), ...(r.zone ? { zone: r.zone, crit: r.crit } : null) };
   };
   // something else they're after, as the rules read it: where it is, the
   // way it's pointing, and whether it's still there
@@ -303,8 +306,8 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
 
     // a shot of yours from `from` to `to` this frame, worth `damage` hits
     // (a fusion cannon's is worth more): the hunter it hit, if
-    // any: { id, kind, at, size, down } (down: it's destroyed; otherwise it
-    // took the hit and comes on)
+    // any: { id, kind, at, size, down, on } (down: it's destroyed; otherwise it
+    // took the hit and comes on; on: its drawn model, for a mark on it)
     hit: (from, to, damage = 1) => answer(hunt.hit(from, to, damage)),
     // the same for a hit told to you (another pilot's shot at one of yours)
     damage: (id, n = 1) => answer(hunt.damage(id, n)),
@@ -322,6 +325,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       smoke.clear();
     },
 
+    // the bolts in flight, for the light they throw: { at, colour } (lib/three/fx/hitFx.js)
+    *bolts() {
+      for (const l of hunt.lasers) if (l.on) yield { at: l, colour: l.ion ? ION_LIGHT : l.missile ? MISSILE_LIGHT : factions[l.faction]?.laser ?? null };
+    },
     get count() {
       return hunt.count;
     },

@@ -34,6 +34,11 @@
 //       lib/physics (a cuboid round the part: { shape, at, size }, unit frame, times the metres)
 //   EXPOSED[kind] → [{ part, shape }]: what a break shows that the model has no geometry for (a torn
 //     root, a ruptured bell): the pieces to be made, none yet
+//   CLASS_PARTS[class] → the part kinds every measured ship of that class has (classes.js's ids)
+//   a capital ship's hull is in sections (kind 'section': fore, mid and aft, or a ring's halves and its core), each
+//     breakable at its join; the seven capital kinds beside the Destroyer are lib/combat/shipPartsCapitals.js's rows, the other corvettes
+//     lib/combat/shipPartsCorvettes.js's
+//   the small craft that fight the player, the TIEs, the A-wing and the Y-wing, are lib/combat/shipPartsFighters.js's rows
 //   TRIS: the budget a kind not yet measured is given, by size class: { fighter, corvette, capital }
 //   FIT_FLOOR: the least fit a measured kind may have
 //   partsOf(kind) → the row, or null for a kind not done
@@ -43,19 +48,29 @@
 //   gaps(kinds) → the kinds asked for that have no measured row yet (the sphere still stands in)
 
 import { HEAVY_BATTERIES, TURRET } from '../capital/destroyerHardpoints';
+import { CAPITAL_FIT, CAPITALS, thirds } from './shipPartsCapitals';
+import { CORVETTE_FIT, CORVETTES } from './shipPartsCorvettes';
+import { FIGHTER_FIT, FIGHTERS } from './shipPartsFighters';
+import { AFT, BY_HAND, FWD, box, r3 } from './shipPartsFrame';
 
 export const TRIS = Object.freeze({ fighter: 600, corvette: 4000, capital: 12000 });
 export const FIT_FLOOR = 0.97;
-export const PART_KINDS = Object.freeze(['cockpit', 'engine', 'wing', 'panel', 'foil', 'gun', 'shield', 'turret', 'bridge', 'hangar', 'sensors', 'tractor', 'dock', 'droid', 'body']);
+export const PART_KINDS = Object.freeze(['cockpit', 'engine', 'wing', 'panel', 'foil', 'gun', 'shield', 'turret', 'bridge', 'hangar', 'sensors', 'tractor', 'dock', 'droid', 'ordnance', 'section', 'body']);
+// what every measured ship of a class has (lib/combat/flight/classes.js's ids): its job needs them. A
+// bomber's ordnance is its bay or launcher; a capital's are lib/capital/systems.js's places
+export const CLASS_PARTS = Object.freeze({
+  interceptor: Object.freeze(['cockpit', 'engine', 'gun']),
+  fighter: Object.freeze(['cockpit', 'engine']),
+  bomber: Object.freeze(['cockpit', 'engine', 'gun', 'ordnance']),
+  gunship: Object.freeze(['cockpit', 'engine']),
+  freighter: Object.freeze(['cockpit', 'engine', 'turret']),
+  support: Object.freeze(['cockpit', 'engine']),
+  corvette: Object.freeze(['bridge', 'engine', 'turret']),
+  capital: Object.freeze(['bridge', 'engine', 'turret', 'hangar', 'shield', 'sensors', 'tractor']),
+});
 export const MATERIALS = Object.freeze(['plating', 'glass', 'engine', 'panel', 'shield-emitter']);
 
 const PI = Math.PI;
-const r3 = (v) => Math.round(v * 1e4) / 1e4;
-// a box from its middle and its size
-const box = ([x, y, z], [sx, sy, sz]) => [x - sx / 2, y - sy / 2, z - sz / 2, x + sx / 2, y + sy / 2, z + sz / 2].map(r3);
-const AFT = [0, 0, -1];
-const FWD = [0, 0, 1];
-const BY_HAND = 'placed by hand on the drawn model';
 
 // ── the ships you fly ──
 
@@ -196,6 +211,8 @@ const destroyer = {
     { id: 'hangar', kind: 'hangar', box: box([0, -0.112, 0], [0.04, 0.01, 0.06]), material: 'panel', from: BY_HAND },
     { id: 'tractor', kind: 'tractor', box: box([0, -0.1, 0.2], [0.03, 0.01, 0.03]), material: 'panel', from: BY_HAND },
     { id: 'sensors', kind: 'sensors', box: box([0, 0.105, -0.3], [0.03, 0.012, 0.02]), material: 'panel', from: BY_HAND },
+    // its three sections, as the seven capitals' (lib/combat/shipPartsCapitals.js): the model's vertices in each third
+    ...thirds([-0.303, -0.152, -0.5, 0.303, 0.152, -0.167], [-0.238, -0.152, -0.167, 0.239, 0.061, 0.167], [-0.126, -0.099, 0.167, 0.127, -0.028, 0.5]),
     { id: 'body', kind: 'body', box: [-0.303, -0.14, -0.5, 0.303, 0.153, 0.5], material: 'plating', from: 'node Hull' },
   ],
   // nothing forward at all (§4.6): its guns are its batteries
@@ -223,14 +240,17 @@ const FIT = {
   rv: { tris: 4000, fit: 0.978 },
   cruiser: { tris: 6000, fit: 0.973 },
   destroyer: { tris: 9000, fit: 0.974 },
+  ...FIGHTER_FIT,
+  ...CAPITAL_FIT,
+  ...CORVETTE_FIT,
 };
 
 const inBox = (b, [x, y, z]) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];
 const volume = (b) => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
 
-const DONE = { xwing, falcon, rv, cruiser, destroyer };
+const DONE = { xwing, falcon, rv, cruiser, destroyer, ...FIGHTERS, ...CAPITALS, ...CORVETTES };
 
-export const BREAKS = Object.freeze(['wing', 'panel', 'foil', 'engine', 'turret', 'sensors', 'shield']);
+export const BREAKS = Object.freeze(['wing', 'panel', 'foil', 'engine', 'turret', 'sensors', 'shield', 'section']);
 const mid = (b) => [0, 1, 2].map((k) => (b[k] + b[k + 3]) / 2);
 // the middle of the box's face nearest the ship's middle
 function rootOf(b) {
@@ -252,8 +272,10 @@ function withBreaks(row) {
     const m = mid(p.box);
     const d = m.map((v, k) => v - root[k]);
     const l = Math.hypot(...d);
-    // (a part whose middle is its root, a bell seen end on: it leaves along its own axis, or outward)
-    const seam = l > 1e-6 ? d.map((v) => r3(v / l)) : (p.axis ?? m.map((v) => v / (Math.hypot(...m) || 1))).map(r3);
+    // (a part whose middle is its root, a bell seen end on: it leaves along its own axis, or outward; a
+    // section round the ship's middle, which has no outward, lifts away)
+    const out = Math.hypot(...m);
+    const seam = l > 1e-6 ? d.map((v) => r3(v / l)) : (p.axis ?? (out > 1e-6 ? m.map((v) => v / out) : [0, 1, 0])).map(r3);
     return { ...p, break: { root, seam, mass: Math.max(1e-4, r3(Math.min(0.5, volume(p.box) / whole))), collider: { shape: 'cuboid', at: m.map(r3), size: [0, 1, 2].map((k) => r3(p.box[k + 3] - p.box[k])) } } };
   });
   return { ...row, parts };
@@ -268,6 +290,7 @@ const SHAPE = {
   turret: 'the empty ring: a torn mount with the training gear showing, and the house\'s broken underside',
   sensors: 'the snapped mast: a broken stub on the hull and the dish\'s torn back',
   shield: 'a cracked dome: its shell split open over the emitter, the shards',
+  section: 'the torn join: decks, frames, bulkheads and conduits open to space on both faces, and the debris between them',
 };
 export const EXPOSED = Object.freeze(Object.fromEntries(Object.entries(DONE).map(([k, row]) => [k, Object.freeze(exposes(row, (p) => SHAPE[p.kind]))])));
 
