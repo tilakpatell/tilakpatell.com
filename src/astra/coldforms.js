@@ -196,6 +196,10 @@ export const MORAINE=[6,8,.5]
 // The base ground's slope (terrain.js) is a centred difference over this reach each way along the ground, in
 // metres: past the base's finest lattice (about 244 m on an ice world) a shorter reach reads only its smoothing.
 export const BASE_FALL_REACH=200
+// The march takes it again once it has gone this far along a ray (metres) since it last took it, so a pixel's
+// slope is never read further than this from where its ray lands (from an eye low over the ground a ray is
+// inside the relief's bound from its first step, kilometres from its hit).
+export const BASE_FALL_REFRESH=300
 const still={flow:0,crack:0,fall:0,edge:0,dir:[0,1,0]}
 // What the ice does at a point: flow, crack, fall (icefall) and edge (moraine), each 0..1, and dir, the direction
 // its crevasses' wave runs (the fall line where ice flows, the world's stretch where it is still).

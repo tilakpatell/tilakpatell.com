@@ -16,7 +16,7 @@ import {coverGLSL,coverCall} from './cover.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
-import {BASE_FALL_REACH} from './coldforms.js'
+import {BASE_FALL_REACH,BASE_FALL_REFRESH} from './coldforms.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
@@ -1056,9 +1056,11 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
   float lastT=t, lastD=1., nearest=1.e8, tangentError=.0011;
 ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.);
   vec3 reliefFar=vec3(0.,0.,1.),reliefSeed=fract(uSeed*(35./2048.))*13.*vec3(1.,-1.,2.);
-`:``}${(elevated('landforms')&&elevated('relief'))?`  // Elevation 'landforms' on ice: the base ground's slope for its glaciers, taken once a pixel at its
-  // first step inside the relief's bound (terrainHeight's baseSlope on the CPU, at the point itself).
-  bool baseFallSet=uLandform.y<=0.;
+`:``}${(elevated('landforms')&&elevated('relief'))?`  // Elevation 'landforms' on ice: the base ground's slope for its glaciers, taken at the ray's first step
+  // inside the relief's bound and again every BASE_FALL_REFRESH along it (terrainHeight's baseSlope on the
+  // CPU, at the point itself).
+  bool baseFallOn=uLandform.y>0.;
+  float baseFallT=-1.e9;
   trBaseFall=vec3(0.);
 `:``}  // Close to tangency, a few metres of elevation can hide a distant range.
   // Concentrate extra samples there, leaving the nadir and empty sky cheap.
@@ -1091,8 +1093,8 @@ ${elevated('relief')?`    if(reliefOn){
       if(d*metres>2.*bound)d-=bound/metres;
       else{
         vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));${(elevated('landforms')&&elevated('relief'))?`
-        if(!baseFallSet){
-          baseFallSet=true;
+        if(baseFallOn&&(t-baseFallT)*metres>${BASE_FALL_REFRESH.toFixed(1)}){
+          baseFallT=t;
           vec3 n=point/pr,e=normalize(cross(n,vec3(.31,.82,.48))),q=cross(n,e);
           float k=${BASE_FALL_REACH.toFixed(1)}/metres;
           trBaseFall=(e*(trHeight(normalize(n+e*k),H)-trHeight(normalize(n-e*k),H))+q*(trHeight(normalize(n+q*k),H)-trHeight(normalize(n-q*k),H)))*(metres/${(2*BASE_FALL_REACH).toFixed(1)});

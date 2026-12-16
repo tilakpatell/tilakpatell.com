@@ -7,3 +7,14 @@ Kora (`u1:mw:0:6`, a nitrogen ice world, r 3,377 km), `relief,landforms`, at a p
 - **3 km:** ice flowing off a large crater's wall cracks all round it. The hillshade draws every form at full strength at 6 m a pixel, so the slots alias; the shader fades a form under two pixels.
 - **Cost.** CPU: 26 to 32 µs a height sample on Kora before, 31 to 36 µs after (two runs each, noisy): four base heights an ice sample. Shader: four base heights (`trHeight`) once a pixel, at its first march step inside the relief's bound, on ice worlds only; its frame time on a graphics chip is the picture session's to measure.
 - **The checklist's bars** (second difference, 400 random points) are unchanged at 12.9 cm at 1 m and 86 cm at 8 m: a tenth of Kora's ground falls more than 4 degrees over 400 m, so few random points land on a glacier.
+
+## At a grazing view: where the shader reads the slope
+
+The Astra coordinator's review: the shader read the base slope where the ray first entered the relief's bound, the CPU at the point. From a low eye a ray is inside the bound from its first step, so that slope was the eye's, kilometres from the hit. Measured by `grazing.mjs` here: an eye 30 m over Kora's 12 steepest of 3,000 random points, 16 rays each round the compass, landing 2 km out; the base slope used against the base slope at the hit:
+
+| the shader takes the slope | its direction off, p50 / p90 | its steepness off, p50 / p90 |
+| --- | --- | --- |
+| once a pixel, at the first step in the bound | 46.9° / 137.1° | 8.4° / 13.3° |
+| again every 300 m along the ray (`BASE_FALL_REFRESH`), as now | 11.0° / 43.4° | 1.4° / 4.0° |
+
+So the march now takes it again every 300 m along the ray. Cost: on an ice world at a grazing view, a ray 2 km long takes it up to seven times, four base heights each (28 `trHeight` against the march's own 25 to 150 steps); a steep view down takes it once. Frame time on a graphics chip is owed (the PICTURE REQUEST).
