@@ -43,6 +43,7 @@ import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 import { dressShip } from '../../lib/three/shipLook';
 import { dressDeathStar } from './deathStarTrench';
+import { seatDish } from './deathStarDish';
 import { paintCapital } from '../../lib/three/capitalPaint';
 import { plateShip } from './hullPlates';
 
@@ -327,7 +328,10 @@ export const withHq = (models, detail) =>
 // the plain one on Mid, lo on Low. Their maps are the truth (`asMade`,
 // `ownMaps`). REMADE_ON false puts every old file back.
 export const REMADE_ON = true;
-export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport' };
+export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport', lightcruiser: 'ship-lightcruiser' };
+// (not the Lucrehulk: its 18 turrets are the old file's own `CannonA` parts, split at load by
+// capitalFoes.js and placed by capitalHardpoints.js; its one-mesh remake, gen3d/ship-lucrehulk,
+// waits until it carries those cannon as named parts in the same places)
 const REMADE_CUT = { ultra: '.ultra', high: '.hq', mid: '', low: '.lo' };
 export const remadeUrl = (kind, detail) => `/models/gen3d/${REMADE[kind]}${REMADE_CUT[detail] ?? ''}.glb`;
 const remade = (models, detail) => (REMADE_ON ? { ...models, ...Object.fromEntries(Object.keys(REMADE).filter((k) => models[k]).map((k) => [k, { ...models[k], url: remadeUrl(k, detail), max: undefined, asMade: true, ownMaps: true }])) } : models);
@@ -469,7 +473,11 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
   // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
-  if (kind === 'deathstar') dressDeathStar(root);
+  if (kind === 'deathstar') {
+    dressDeathStar(root);
+    // (the dish made for it, in his dish's socket on Ultra and High: deathStarDish.js)
+    await seatDish(root, device().detail, loadGLTF);
+  }
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
@@ -681,7 +689,8 @@ export function createModels({ prepare = null, plate = null, load: fetchModel = 
         root.traverse((o) => {
           if (!o.isMesh) return;
           if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-          o.material = lodMaterial;
+          // (a far copy with its own maps keeps its material: scripts/galaxy-lod.mjs's TEXTURED)
+          if (!o.material?.map) o.material = lodMaterial;
         });
         lods.set(kind, root);
         return fitLod(kind);

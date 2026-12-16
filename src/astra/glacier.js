@@ -3,6 +3,7 @@
 // https://www.nps.gov/mora/learn/nature/glacier-features.htm
 // https://www.nps.gov/articles/howglaciersmove.htm
 // https://science.nasa.gov/earth/earth-observatory/seeing-blue-during-schirmachers-summer-melt-season/
+import {elevated} from './elevate.js'
 export const glacierGLSL=/*glsl*/`
 uniform float uIceDays;
 uniform vec4 uIceZone; // ice, surface temperature, annual temperature and cold plains
@@ -61,7 +62,9 @@ void glacierMaterial(vec3 n,vec3 rd,float dist,float pixel,float z,float water,f
   float contact=cap*middle;
   float debris=(1.-smoothstep(.014,.079,abs(trough+.26+.15*folds)))*
                (1.-smoothstep(.015,.076,px));
-
+${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': an ice shell has no moraines; its lines are its ridges and cracks (landforms.js).
+  if(uKind==6.)debris=0.;
+`:``}
   // Fast flowing terrestrial ice streams carry debris at several metres
   // per day. Cold ice shells retain their fractures without an Earth-like
   // melt season or rapidly drifting skin. Never derive motion from camera
@@ -110,7 +113,8 @@ void glacierMaterial(vec3 n,vec3 rd,float dist,float pixel,float z,float water,f
     float grain=trN(q*vec3(229.,197.,375.)+.53*shear)*(1.-smoothstep(.0007,.003,px));
     float cut=split+.088*shear+.039*grain;
     float stress=smoothstep(-.37,.63,.34*twist+wall+.32*stripe+.19);
-    // Extension creates transverse fractures roughly perpendicular to
+${elevated('landforms')&&elevated('relief')?`    if(uKind==6.)stress=0.;
+`:``}    // Extension creates transverse fractures roughly perpendicular to
     // flow. Crevasses terminate at snow bridges and widen over steep breaks.
     float broken=0.;
     if(uEarth>.5){

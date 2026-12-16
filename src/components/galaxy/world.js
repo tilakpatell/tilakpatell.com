@@ -132,7 +132,7 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
   const facing = {};
   const stations = {}; // kind → { holder, solids: [{ o, r, reach }] }
   const sunDirs = sys.suns.map((s) => new THREE.Vector3(...s.dir).normalize());
-  const sunLights = sys.suns.map((s, i) => ({ dir: sunDirs[i], color: new THREE.Color(s.color).multiplyScalar(i === 0 ? 1.25 : 0.7) }));
+  const sunLights = sys.suns.map((s, i) => ({ dir: sunDirs[i], color: new THREE.Color(s.color).multiplyScalar(i === 0 ? 1.25 : 0.7), size: s.size ?? 1 }));
   const out = { group, solids, goals: [], body: null, shield: null, tractor: null, events };
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();

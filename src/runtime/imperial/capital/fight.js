@@ -7,6 +7,8 @@
 //     enemy bolt meets the flown fighter (from: where the bolt was fired, metres in space)
 //   fight.battle → ./battle.js's state
 //   fight.arm(side, opts)   the enemy's line laid out, once (./foeLine.js; the fighters circle the ship)
+//   fight.marked: the fighter the player has marked (fight.mark(id), a fighter's id or null): every
+//     point-defence battery takes it first while it lives (./gunnery.js's shipFire)
 //   fight.manned: the battery the gunner has taken (the ship's own fire leaves it alone), or null
 //   fight.mounts: { [battery id]: [x, y, z] } where a view has found the guns on the hull's surface
 //   fight.world, fight.ground: a world the ship stands off ({ dir }: its way in the ship's frame) and a
@@ -37,6 +39,12 @@ export function createFight(watch, { onFighterHit = null } = {}) {
   const fight = {
     battle,
     manned: null,
+    marked: null,
+    mark(id) {
+      const f = id ? fight.battle.foes.find((x) => x.id === id && x.small) : null;
+      fight.marked = f ? f.id : null;
+      return fight.marked;
+    },
     mounts: null,
     // what each battery last reported (./gunnery.js's bearing): read every frame, never remade
     bearing: bearingOf(watch.ship()),
@@ -56,7 +64,7 @@ export function createFight(watch, { onFighterHit = null } = {}) {
       if (fight.standing) fight.world = { dir: turnToShip({ at: [0, 0, 0], yaw: watch.pose.yaw, pitch: watch.pose.pitch }, fight.standing.dir) };
       stepAttacks(watch, fight);
       // (blind, the ship's own batteries have nothing to lay on: only a gun laid by hand still fires)
-      if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing });
+      if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing, marked: fight.marked });
       foeCursor = enemyFire(watch, fight, foeCursor);
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
       for (const e of strikes(watch, fight, Math.min(Math.max(0, dt), 0.1))) {
