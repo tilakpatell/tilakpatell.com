@@ -668,6 +668,20 @@ describe('deep space', () => {
     }
   });
 
+  it('holds a ship down in the trench at its walls, never up through them onto the hull', () => {
+    const place = { id: 'deathstar', at: POSITIONS.starwars, r: byId('starwars').size, trench: { segments: 85 } };
+    const ds = { ...place, band: trenchBand(place) };
+    const a = ds.band.home;
+    // down in the trench, a little past its north edge (it slid there sideways), and past its south one
+    for (const side of [1, -1]) {
+      const d = ds.r - 1.2;
+      const s = { ...spawn(null), x: ds.at[0] + Math.cos(a) * d, y: ds.at[1] + side * (ds.band.half + 0.2), z: ds.at[2] + Math.sin(a) * d, speed: 0 };
+      const held = fly(s, { throttle: 0 }, 0.05, [ds]).ship;
+      expect(Math.abs(held.y - ds.at[1]), `${side}`).toBeLessThan(ds.band.half);
+      expect(Math.hypot(held.x - ds.at[0], held.y - ds.at[1], held.z - ds.at[2]), `${side}`).toBeLessThan(ds.r - 1);
+    }
+  });
+
   it('crashes into a wonder, never through it', () => {
     for (const w of WONDERS.filter((o) => o.solid !== false)) {
       // from 120 out, level with it, flat out at it (slowed by the drive dropping out as it nears)
