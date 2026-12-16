@@ -369,7 +369,7 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seat
 import { createRide } from './ride/ride';
 import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
 import { routeDock } from './aboard/walkRoute';
-import { vPress } from './insideOf';
+import { insideOf, vPress } from './insideOf';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -2498,7 +2498,7 @@ export async function create(canvas, ctx) {
       const { built } = cabin;
       cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
-      if (kind === 'falcon') falconWalk.want(); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js)
+      if (insideOf(kind) === 'walk') falconWalk.want(kind); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js, by its kind: aboard/walks.js)
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       camIn.position.set(...built.eye);
@@ -5199,7 +5199,7 @@ export async function create(canvas, ctx) {
   };
 
   const fly = (dt, t) => {
-    if (walkWanted && falconWalk.ready()) {
+    if (walkWanted && falconWalk.ready(state.kind)) {
       // (V asked to go inside before the inside was built: in now)
       walkWanted = false;
       walkIn();
@@ -5809,7 +5809,7 @@ export async function create(canvas, ctx) {
   // In the Falcon's pilot's seat, settled in and flying free (no jump, no autopilot, no crash, no gunner's seat):
   // E stands you up to walk the ship (aboard/falconWalk.js). Chewie holds her where she is meanwhile: the ship stops.
   // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
-  const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && state.kind === 'falcon' && cab?.kind === 'falcon' && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && insideOf(state.kind) === 'walk' && cab?.kind === state.kind && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   const starAboard = new THREE.Vector3();
   const standUp = () => {
     if (!standable()) return false;
@@ -5817,7 +5817,7 @@ export async function create(canvas, ctx) {
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray() })) {
+    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind })) {
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
     }
@@ -5826,16 +5826,16 @@ export async function create(canvas, ctx) {
   };
   // V, flying the Falcon, behind it or in its seat: straight up on your feet inside her (insideOf.js), the seat
   // taken first, so E at it is back at the controls. An inside still building is waited for (walkWanted, frame).
-  const walkable = () => Boolean(flying() && !onFoot() && state.kind === 'falcon' && state.view !== 'map' && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  const walkable = () => Boolean(flying() && !onFoot() && insideOf(state.kind) === 'walk' && state.view !== 'map' && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   let walkWanted = false;
   const walkIn = () => {
     if (!walkable()) return false;
-    falconWalk.want();
+    falconWalk.want(state.kind);
     if (state.seat !== 'cockpit') setSeat('cockpit');
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray() })) {
+    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind })) {
       walkWanted = true;
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
@@ -6388,11 +6388,11 @@ export async function create(canvas, ctx) {
       shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
     } else if (standable()) {
       // (in the Falcon's pilot's seat: E stands you up to walk the ship, aboard/falconWalk.js)
-      text = falconWalk.ready() ? 'Stand up and walk the ship' : WALK_WORDS.standing;
-      standOffered = falconWalk.ready();
+      text = falconWalk.ready(state.kind) ? 'Stand up and walk the ship' : WALK_WORDS.standing;
+      standOffered = falconWalk.ready(state.kind);
       cap = 'E';
       shown = keyCap() ?? 'E';
-      if (!falconWalk.ready()) plain = true;
+      if (!falconWalk.ready(state.kind)) plain = true;
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
