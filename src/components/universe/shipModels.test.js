@@ -4,8 +4,7 @@ import PUBLISHED from '../../data/galaxyAssets.json';
 import CREDITS from '../../data/modelCredits.json';
 import GAMES from '../../../public/games/credits.json';
 import { imperialHull } from '../../lib/three/imperial';
-import { DESTROYER_READING, PAINTABLE } from './shipModelsCore';
-import { settle } from '../../lib/three/shipClass';
+import { PAINTABLE } from './shipModelsCore';
 import * as THREE from 'three';
 import { BUILT, DESTROYER_ENGINES, DESTROYER_HULL, ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { HERO_ENGINES, MOUNTED_ENGINES } from './engines';
@@ -101,14 +100,3 @@ describe('the ships you fly', () => {
   });
 });
 
-describe('the Star Destroyer’s painted hull, read as paint', () => {
-  it('takes the half metal of its maps away and keeps their roughness, colour and its lamps', () => {
-    const tex = () => new THREE.Texture();
-    const hull = new THREE.MeshStandardMaterial({ name: 'Painted alloy', metalness: 1, roughness: 1, map: tex(), metalnessMap: tex(), roughnessMap: tex() });
-    const core = new THREE.MeshStandardMaterial({ name: 'Engine core', emissive: 0x88aaff, emissiveMap: tex() });
-    for (const m of [hull, core]) if (Object.hasOwn(DESTROYER_READING, m.name)) settle(m, { as: DESTROYER_READING });
-    expect([hull.metalness, hull.roughness, hull.envMapIntensity]).toEqual([0, 1, 1]);
-    expect(Object.keys(DESTROYER_READING)).toEqual(['Painted alloy', 'Service galleries', 'Drive casings']);
-    expect(core.metalness).toBe(0); // (untouched: three's default)
-  });
-});

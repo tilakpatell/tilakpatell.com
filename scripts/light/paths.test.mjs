@@ -11,11 +11,11 @@ const SOURCES = {
     'const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };',
     'const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };',
     "const AS_MADE = new Set(['xwing', 'destroyer']);",
-    'if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE);',
+    "if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });",
     'xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },',
     'falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },',
   ],
-  'src/components/universe/glbFleet.js': ["if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.7);"],
+  'src/components/universe/glbFleet.js': ["if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.7);", "export const TIE_READING = Object.freeze({ solar: 'paint' });"],
   'src/components/universe/spaceEnvironment.js': ['fill.visible = !joined;'],
   'src/components/universe/liveryCore.js': ['export const BACK = 0.55;'],
   'src/components/galaxy/scene.js': [

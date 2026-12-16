@@ -308,12 +308,6 @@ const AS_MADE = new Set(['xwing', 'destroyer']);
 // the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
 // Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
 const ENV = { destroyer: 1 };
-// The Star Destroyer's painted hull read as paint (lib/three/shipClass.js): its three hull materials carry a metal
-// map with every texel between paint and metal (`node scripts/light/audit.mjs`: Service galleries, 54% of the hull,
-// a mean of 0.38; Painted alloy, 44%, 0.18; Drive casings, 0.18), so each plate was a half mirror of near-black
-// space, "grey, no reflections". Their metal factor 0, so the map counts for nothing; the roughness map, the colour
-// and the file as they were.
-export const DESTROYER_READING = Object.freeze({ 'Painted alloy': 'paint', 'Service galleries': 'paint', 'Drive casings': 'paint' });
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/ };
@@ -551,12 +545,8 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
           // Each read as what it is (lib/three/shipClass.js): paint, bare metal, glass or a light, never a half
           // metal, glass never rough, black paint never a hole, the sky in it the scene's own. Not a paint this
-          // file has finished above. Of the Star Destroyer's, whose other materials are its file's (AS_MADE),
-          // only its painted hull (DESTROYER_READING).
-          if (kind === 'destroyer') {
-            if (Object.hasOwn(DESTROYER_READING, m.name)) settle(m, { as: DESTROYER_READING });
-            else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind];
-          } else if (!m.userData.finished) settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
+          // file has finished above, nor the Star Destroyer's, the captain's own file's paint and steel (AS_MADE).
+          if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
           else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
           // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,

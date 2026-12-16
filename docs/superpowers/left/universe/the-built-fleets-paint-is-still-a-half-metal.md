@@ -1,5 +1,0 @@
-# The built fleets’ paint is still a half metal
-
-Left by the ships’ light lead, 2026-12-16, after [a ship’s materials read by class](../../landed/universe/2026-12-16-a-ships-materials-are-read-as-paint-metal-glass-or-a-light.md). That reads the universe map’s flown ships and its fleet’s TIEs; the fleets built in code still paint their hulls as half metals: `src/components/galaxy/fleetRebels.js` (`paint: { metalness: 0.35 }` and `0.15`), `src/components/universe/fleetRickmorty.js` (`metalness: 0.35`). Paint is metal 0 (`src/lib/three/shipClass.js`’s `CLASSES.paint`); a part that is bare metal is a material of its own at 1. Each is a world’s own look and is changed with that world’s lane, measured old against new, and the Rick and Morty fleet keeps its art style with real materials (`docs/health/RULES.md`, “Art style”).
-
-Also left: the Star Destroyer’s reading as paint is not yet seen on any frame. Software GL here loses its context drawing the flown hull, so `node scripts/destroyer-hull-measure.mjs` and the desktop’s picture are its proof.
