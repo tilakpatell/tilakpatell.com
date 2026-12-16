@@ -16,6 +16,10 @@ A species is several grown forms. Each form is three files of geometry alone (me
 
 A crown is thousands of separate sprays and twigs that no edge collapse can thin, so a lower level keeps a share of them whole (`pieces`, `split` and `thin` in the script). Maps are WebP at the source's own size and at 2,048 px where the source is larger, never enlarged: colour (with the cutout in alpha for leaves) and normal. `index.json` beside them lists each form's height, spread and triangles, and each material's sizes.
 
+## How a stand draws one
+
+With the `plants` switch, `src/astra/sourced.js` loads every species `SOURCED` names on the ground's first frame: its index, each living grown form at its three levels and its maps (the largest packed at High and Ultra, 2,048 px below). Until they are in, or if a file fails, the kind keeps Astra's form. Once in, `grove.js` draws a tree of that kind as the grown form nearest its height by ratio (`sourcedForm`: a 9 m tree is the 5.5 m sapling at 1.65 times, the widest gap; in open ground a tall one is the open-grown form), at the level its distance asks (`sourcedLevel`: `near` to 36 m, `mid` to 80 m, `far` beyond, a level lower under Mid), each material a pool of its own (48, 150 and 320 trees a form) and one of Astra's forms when a pool is full. The pieces take the stand's sun shadow, frost, wet and leaf light; the tree sways as one, by each piece's reach from the trunk. Held by `src/astra/tests/sourced.mjs`.
+
 ## Northern red oak
 
 Six living forms from a 5.5 m sapling to a 22.2 m forest tree and a 15.4 m open-grown one 20.7 m across, a 5.7 m snag and a stump; 42 MB in all (maps 8.1 MB, bark 512 x 4,096, leaves 2,048). The true mature range is 20 to 30 m (`src/astra/woodland.js`'s `TRUE_HEIGHT`).
@@ -31,4 +35,4 @@ Six living forms from a 5.5 m sapling to a 22.2 m forest tree and a 15.4 m open-
 | Northern red oak (*Quercus rubra*), standing dead trunk | `public/astra/plants/red-oak/snag.*.glb` | [Realistic HD Northern red oak (133/138)](https://sketchfab.com/3d-models/50e11bc3b82d4662afe550ff7ac5bea8) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Northern red oak (*Quercus rubra*), stump and roots | `public/astra/plants/red-oak/stump.*.glb` | [Realistic HD Northern red oak (137/138)](https://sketchfab.com/3d-models/b71023d11f3844fe8b80bd2776dac052) | [PlantCatalog](https://sketchfab.com/PlantCatalog) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-Each is used under its Creative Commons Attribution licence: the author is named here, and on the site's credits page from the change that first draws one (`node scripts/astra-plants.mjs credits --site`), and the changes made are those above (levels of detail, maps re-encoded, axes turned).
+The red oak is drawn wherever a stand plants Astra's `Red oak` form, since 2026-12-16. Each is used under its Creative Commons Attribution licence: the author is named here, and on the site's credits page from the change that first draws one (`node scripts/astra-plants.mjs credits --site`), and the changes made are those above (levels of detail, maps re-encoded, axes turned).
