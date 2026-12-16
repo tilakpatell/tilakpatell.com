@@ -33,6 +33,7 @@ import { abs, cameraPosition, clamp, cos, dot, float, instancedBufferAttribute, 
 import { createRocks } from './rocks';
 import { createTrench } from '../../universe/trench';
 import { trenchBand } from '../../universe/deep';
+import { DS_SEGMENTS } from '../deathStarLook';
 import { DEATHSTAR_REACH, STATION_NAMES, TRACTOR_REACH } from '../systems';
 import { LASER } from './fx';
 import { buildBeam, dishAt, faceDish } from '../stationFx';
@@ -467,12 +468,12 @@ export function setPieces(k) {
       const slot = models.slot('deathstar', r * 2);
       holder.add(slot.holder);
       disposers.push(() => models.drop(slot));
-      const station = { id: 'deathstar', at: p.at, r, trench: { segments: 34 } };
+      const station = { id: 'deathstar', at: p.at, r, trench: { segments: DS_SEGMENTS } };
       const band = p.trench ? trenchBand(station) : null;
       addSolid({ id: 'deathstar', name: STATION_NAMES.deathstar, at: p.at, r, reach: r * DEATHSTAR_REACH, goal: true, board: p.board, ...(band ? { band } : {}) });
       let trench = null;
       if (p.trench) {
-        trench = createTrench(station);
+        trench = createTrench(station, { small }); // (its sections drawn near the camera, his own trench past them: deathStarTrench.js)
         group.add(trench.group);
         disposers.push(() => trench.dispose());
       }
@@ -481,6 +482,7 @@ export function setPieces(k) {
         stand.visible = !slot.real;
         holder.rotation.y = frac((t * 0.002) / TAU) * TAU;
         if (trench && live.camAt && live.camAt.distanceTo(holder.position) < 700) trench.wake();
+        if (trench && live.camAt) trench.near(live.camAt);
         return false;
       });
     },
