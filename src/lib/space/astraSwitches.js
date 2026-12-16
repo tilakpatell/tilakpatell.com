@@ -1,26 +1,32 @@
-// The switches of Astra's lifted picture that the site asks for, set before
-// any of Astra's modules loads.
+// The switches of Astra's lifted picture the site draws, and their delivery.
 //
-// Astra reads its switches once, as its first module loads (src/astra/
-// elevate.js, from `globalThis.__ASTRA_ELEVATE__`), and builds its shader
-// text and picks its CPU paths from them as each module loads after. The
-// site's own modules load Astra long before a planet is flown (./world.js
-// reads its height and climate for the map), so a list set when the flight
-// begins comes too late: until 2026-12-16 the hosted flight set it there, and
-// every generated planet was drawn as Astra's baseline with no switch on.
+// Astra reads its switches once, when its first module is evaluated
+// (src/astra/elevate.js, from `globalThis.__ASTRA_ELEVATE__`): its shader text
+// and its height function are built from them as its modules load. The flight
+// reaches Astra's modules by static imports long before it makes a renderer
+// (./world.js reads its height, and so do the ground's own files), and so do the
+// workers, so a list set as the renderer is loaded arrives after Astra has
+// already answered "nothing asked". That was the site until 2026-12-16: the
+// levels named four switches and none was on.
 //
-// So the list is set here, as this module loads, and every site file that
-// imports from src/astra imports this one first (astraSwitches.test.js holds
-// each to it; the hosted flight checks what Astra answers before it draws).
-// A page or a test that has already set the list keeps its own.
+// So the list is set here, as this module is evaluated, and every site file
+// that imports one of Astra's modules imports this one first: a module's
+// imports are evaluated in order, so whichever file reaches Astra first, in
+// the page or in a worker, has set the list before Astra reads it.
+// ./astraSwitches.test.js scans src/ and fails for a file that does not.
 //
-// The list is one for every level (the hosted flight's level table says why:
-// a switch is part of the picture, and one that moves the ground must be the
-// same for every visitor) and for the terrain worker, which loads Astra's
-// height in its own global and must stand on the same ground.
+// The list is one for every level (hosted/levels.js says why): a switch is
+// part of the picture, and one that moves the ground must be on for every
+// visitor or none.
 //
-//   ASTRA_SWITCHES → the names, each one of src/astra/elevate.js's ELEVATIONS
+//   ELEVATE → the switches, in Astra's names
+//   `?elevate=` on the address still adds to them (Astra reads both)
 
-export const ASTRA_SWITCHES = Object.freeze(['plants', 'sea-optics', 'air', 'clouds']);
+// `weather` (2026-12-16, the owner's "the weather needs realism and snow and particle effects"): snow
+// lying on the ground drifts and blows in the wind from 5 m/s, falling or not (src/astra/weather.js's
+// saltation, white). No height moves. Cost: the weather pass's own particles, drawn now on a cold
+// windy world too; none where the wind is calm or no snow lies.
+export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'weather']);
 
-globalThis.__ASTRA_ELEVATE__ ??= [...ASTRA_SWITCHES];
+// (a page that set its own list first keeps it: the proof pages and the judge)
+if (globalThis.__ASTRA_ELEVATE__ == null) globalThis.__ASTRA_ELEVATE__ = [...ELEVATE];

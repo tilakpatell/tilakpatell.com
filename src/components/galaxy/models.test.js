@@ -12,7 +12,7 @@ import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -98,8 +98,10 @@ describe('the galaxy’s models', () => {
     const MID = modelsAt('mid');
 
     it('draws the war’s capitals from the space levels’ kits at the fleet’s cut, bow to +z, and the Lucrehulk and the Arquitens as before', () => {
-      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose: 0 });
-      expect(MID.lightcruiser).toEqual({ url: '/models/galaxy/lightcruiser.glb', nose: -Math.PI / 2 });
+      // (a kind made again with Meshy draws its remake's cut while REMADE_ON: the Arquitens)
+      const row = (kind, nose) => (REMADE_ON && REMADE[kind] ? expect(MID[kind], kind).toMatchObject({ url: remadeUrl(kind, 'mid'), nose }) : expect(MID[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose }));
+      for (const kind of ['moncal', 'venator', 'corvette', 'providence', 'lucrehulk']) row(kind, 0);
+      row('lightcruiser', -Math.PI / 2);
       // (the universe map keeps its own Star Destroyer and Venator: the galaxy's rows are the game's)
       for (const detail of ['low', 'mid', 'high', 'ultra']) {
         // (the Star Destroyer is the site’s own on every level, bow to −z as it comes: lib/three/imperial.js)
@@ -230,7 +232,9 @@ describe('the galaxy’s models', () => {
   it('has the seven ships brought in (from Sketchfab; the Munificent since made again with Meshy, the Providence the game’s), each turned to fly nose first, and the Razor Crest that walks the surfaces', () => {
     const noses = { shuttle: 0, lightcruiser: -Math.PI / 2, gozanti: 0, munificent: 0, providence: 0, nubian: 0, ghost: 0 };
     for (const [kind, nose] of Object.entries(noses)) {
-      expect(modelsAt('mid')[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose }); // (a laptop's rows: a desktop's TIEs are the game's plain cuts, its Providence the kit's ultra cut)
+      // (a laptop's rows: a desktop's TIEs are the game's plain cuts, its Providence the kit's ultra cut; a kind made again with Meshy draws its remake's cut while REMADE_ON)
+      if (REMADE_ON && REMADE[kind]) expect(modelsAt('mid')[kind], kind).toMatchObject({ url: remadeUrl(kind, 'mid'), nose });
+      else expect(modelsAt('mid')[kind], kind).toEqual({ url: `/models/galaxy/${kind}.glb`, nose });
       expect(onSite(MODELS[kind].url), kind).toBe(true);
     }
     expect(MODELS.razorcrest).toEqual({ url: '/models/galaxy/surface/razorcrest.glb', nose: 0 });
@@ -902,3 +906,21 @@ describe('the galaxy’s models', () => {
     });
   });
 });
+
+describe('the ships made again with Meshy', () => {
+  const NOSE = { twilight: Math.PI / 2, naboocruiser: Math.PI / 2, shuttle: 0, gozanti: 0, transport: 0, lightcruiser: -Math.PI / 2 };
+  it('leave the Lucrehulk on its own file, whose cannon parts are its turrets', () => expect(REMADE.lucrehulk).toBeUndefined());
+
+  it('stand in their rows on every level, a cut a level, the old nose kept', () => {
+    expect(REMADE_ON).toBe(true);
+    for (const kind of Object.keys(REMADE))
+      for (const detail of ['low', 'mid', 'high', 'ultra']) {
+        const row = modelsAt(detail)[kind];
+        expect(row.url, `${detail} ${kind}`).toBe(remadeUrl(kind, detail));
+        expect(existsSync(`public${row.url}`), row.url).toBe(true);
+        expect(row.nose, `${detail} ${kind}`).toBe(NOSE[kind]); // (the old files' nose, which the new ones were fitted to)
+        expect(row).toMatchObject({ asMade: true, ownMaps: true });
+      }
+  });
+});
+

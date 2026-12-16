@@ -13,7 +13,7 @@ A game body's walk and run are drawn from the humanoid pack and its own; the sit
 | no normal map | 292 |
 | no roughness or metal map | 305 |
 | colour map under 1,024 px | 56 |
-| no finger bones (a hand that cannot close on a grip) | 281 |
+| no finger bones (a Meshy hand closes on a grip by a morph instead: `src/lib/three/grip.js`) | 281 |
 | under 8,000 triangles | 47 |
 | a cycle that does not loop (over 3°) | 16: the Invincible cast's walk 17° and run 12 to 15° at the knee (11 files), the bantha's walk 21°, the Ithorian's walk 7.5°, the Hulk's run 12.5°, two pilots' runs 3.1° |
 | T-pose at rest | 3 (`deathstar/obiwan`, `crew/battledroid`, `crew/rodian`; each is moved by the shared library, so the rest pose is seen only before its first clip) |
@@ -28,10 +28,13 @@ A game body's walk and run are drawn from the humanoid pack and its own; the sit
 | Han | the game's | the same | 248 | the humanoid's and `stance-u-han` (his pistol stance); his own pack holds only `die` | no hero set of his own |
 | Chewie | the game's | the same | 249 | the humanoid's and `stance-u`, his own melee and slam | — |
 | the officer (Piett's deck) | the game's (`officer`, 2,048 maps) | the same | 248 | the humanoid's and `stance-u` | no set of his own |
-| Rick, Morty | Meshy's (`games/meshy/rick`, `morty`) | one 2,048 colour map | Meshy's 24, no fingers | idle, walk, run, sit of their own; the shared library | no normal, roughness or metal map; mitten hands round any gun |
-| Walt, Jesse | Meshy's (`albuquerque/walt`, `jesse`) | one 2,048 colour map | Meshy's 24, no fingers | none in the file: the shared library | the same |
+| Rick, Morty | Meshy's (`games/meshy/rick`, `morty`) | one 2,048 colour map | Meshy's 24, no fingers | idle, walk, run, sit of their own; the shared library | no normal, roughness or metal map (their fingers close round a gun by a morph, `src/lib/three/grip.js`: no bones needed) |
+| Walt, Jesse | Meshy's (`albuquerque/walt`, `jesse`) | one 2,048 colour map | Meshy's 24, no fingers | none in the file: the shared library | no normal, roughness or metal map |
 
 ## Fixes
 
 - **Loops closed at load** (`src/lib/three/loopSeam.js`, in `animator.js` and `ownRig.js`): a looping clip whose last frame is 3° to 90° from its first has its rotations eased onto the first frame over its last fifth (at most 0.25 s). Measured on the real files: the Invincible cast's walk 17° → 0.7 to 1°, run 15° → under 1°; Luke's walk 5.9° → 0.8°. The game's clips, which wrap frame to frame about 1° apart, are left alone. Tested: `loopSeam.test.js`, and `animator.test.js`'s "a looping cycle with a seam".
 - **Rick's materials, tried and not shipped.** A Meshy re-texture on his own UVs (8K, PBR, 15 credits) guided by words lost him (white hair, goggles painted on his eyes, brown drool). His own colour map with the re-texture's normal and roughness under it gave his coat and trousers cloth, but creased his eye-whites even where the normal map was masked flat; MikkTSpace tangents took the speckle off his neck and left faint lines on the eyes. A second re-texture guided by his own picture (15 credits) was worse again: all of him white, his trousers gold metal. Not plainly better, so nothing swapped: the sheets are on the pictures branch. Meshy's re-texture does not hold a cartoon figure's look; a cartoon figure's layers want making from its own colour map's regions instead.
+- **Artoo in the X-wing's socket** (`src/components/cockpit/vehicles/xwingDroid.js`'s `fitGameArtoo`): the site's `surface/r2d2.glb` (3,150 triangles, one 512 colour map, a dark grey dome) gave way to the 2017 game's astromech (12,157 triangles, colour, normal and roughness at 2,048, a silver dome with worn paint), on his own skeleton, his dome turned by his head joint. Drawn from the seat, from his side and from behind with the real `droid()` in software: the game's is plainly better at every camera.
+- **Artoo on foot** (`src/components/universe/footFigures.js`'s `PARTY.xwing`): the droid built from code shapes against the game's astromech, drawn at the same cameras (front, side, back, close, walking): the built one is a white cylinder with three blue boxes and stick legs, the game's the real droid with worn paint and his own walk. The game's is better at every camera and is the one walked now.
+- **Rick from scratch, compared** (the owner's word of the day: build from scratch as well as improving, compare, take the best): Meshy's multi-image to 3D from pictures of his own model (front, side, back, drawn without the pole and floor) with the prompt "rick" (task `01a27dd9-d60e-72a0-ab60-903a667ccb66`). Against his own model at the same cameras it loses: his hair comes out white instead of blue, the drool is gone, the face flatter, the trousers a pale tan. His own model stays; it was not rigged (its remesh was started, no rig). With the two re-textures before it, every route tried on Rick so far keeps his own model ahead.
