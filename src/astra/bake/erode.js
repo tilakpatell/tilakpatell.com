@@ -151,7 +151,9 @@ export function step(L, U, { K, dt, sea = 0 }) {
   order(L)
   for (let i = 0; i < n; i++) {
     const k = stack[i], r = rec[k]
-    if (r === k) continue
+    // The sea floor is lifted but not worn by rivers: an island arc rises
+    // out of it and is worn from the step it stands above the sea.
+    if (r === k) { if (U[k] > 0) h[k] += U[k] * dt; continue }
     const base = h[r] > sea ? h[r] : sea
     const F = K * dt * Math.sqrt(A[k]) / d[k]
     let next = (h[k] + U[k] * dt + F * base) / (1 + F)
@@ -159,4 +161,16 @@ export function step(L, U, { K, dt, sea = 0 }) {
     if (next > top) next = top
     h[k] = next
   }
+}
+
+// After the last step: fill what the crust's rebound left as pits, and say
+// how deep each filled basin's water stands (its lake), metres.
+export function settle(L, sea = 0) {
+  const { grid: { n }, h, fill } = L
+  fillFrom(L, sea)
+  const lake = new Float32Array(n)
+  for (let k = 0; k < n; k++) if (h[k] > sea) { lake[k] = fill[k] - h[k] > 0.5 ? fill[k] - h[k] : 0; h[k] = fill[k] }
+  route(L, sea)
+  order(L)
+  return lake
 }

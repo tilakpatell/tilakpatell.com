@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// Bake one Astra world's geology (src/astra/bake/) and draw it whole, from
+// orbit, beside the ground it has today, as one picture: the whole sphere in
+// an equirectangular map, tinted by height and lit from the north-west.
+//
+//   node scripts/bake-world.mjs --at u1:mw:0:2 [--n 256] [--steps 300] [--out <dir>]
+//
+// Writes <out>/<address>-bake-<n>.png (today's ground above, baked below)
+// and <out>/<address>-bake-<n>.f32 (the baked heights, metres, face by
+// face). The out folder defaults to lab/bake/.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import sharp from 'sharp'
+import { worldOf } from '../src/lib/space/world.js'
+import { terrainHeight } from '../src/astra/terrain.js'
+import { bakeWorld } from '../src/astra/bake/world.js'
+import { locate } from '../src/astra/bake/grid.js'
+
+const arg = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback }
+const at = arg('at', 'u1:mw:0:2'), N = +arg('n', 256), steps = +arg('steps', 300), out = arg('out', 'lab/bake')
+const o = worldOf(at)
+if (!o) throw new Error('No world at ' + at)
+const world = { seed: o.seed, radiusKm: o.r, kind: o.k, ocean: o.ocean ?? 0.7 }
+console.log(`${o.name} (${o.id}): r ${o.r.toFixed(0)} km, kind ${o.k}, ocean ${(world.ocean * 100).toFixed(0)}%, ${N} a face`)
+
+const t0 = performance.now()
+const B = bakeWorld(world, { N, steps })
+console.log(`baked in ${((performance.now() - t0) / 1000).toFixed(1)} s`)
+
+// The bake read at a direction: bilinear inside a face (the picture's own
+// look; the shader's reader is a cubic across the faces' edges).
+function baked(x, y, z) {
+  const a = locate(x, y, z, N), per = N * N
+  const u = Math.min(N - 1.001, Math.max(0, a.u - 0.5)), v = Math.min(N - 1.001, Math.max(0, a.v - 0.5))
+  const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, b = a.face * per
+  const h = (ii, jj) => B.h[b + jj * N + ii]
+  return (h(i, j) * (1 - fu) + h(i + 1, j) * fu) * (1 - fv) + (h(i, j + 1) * (1 - fu) + h(i + 1, j + 1) * fu) * fv
+}
+const today = (x, y, z) => terrainHeight({ x, y, z }, o.k, o.seed, o.r, false) * o.r * 1000
+
+const W = 1600, H = 800
+function draw(heightAt) {
+  const hm = new Float64Array(W * H)
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const lat = Math.PI * (0.5 - (j + 0.5) / H), lon = 2 * Math.PI * ((i + 0.5) / W) - Math.PI
+    hm[j * W + i] = heightAt(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon))
+  }
+  const px = Buffer.alloc(W * H * 3), m = (o.r * 1000 * 2 * Math.PI) / W
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const h = hm[j * W + i]
+    const e = hm[j * W + Math.min(W - 1, i + 1)] - hm[j * W + Math.max(0, i - 1)]
+    const n = hm[Math.max(0, j - 1) * W + i] - hm[Math.min(H - 1, j + 1) * W + i]
+    const scale = Math.cos(Math.PI * (0.5 - (j + 0.5) / H)) || 1e-3
+    const sx = e / (2 * m * scale), sy = n / (2 * m)
+    // Lit from the north-west, 40 degrees up; relief exaggerated 6x.
+    const lit = Math.max(0, Math.min(1, 0.55 + 6 * (-0.64 * sx + 0.64 * sy) * 0.45))
+    let c
+    if (h <= 0) { const d = Math.min(1, -h / 6000); c = [20 + 40 * (1 - d), 50 + 70 * (1 - d), 95 + 90 * (1 - d)] }
+    else if (h < 300) c = [86, 120, 62]
+    else if (h < 1000) c = [120, 130, 74]
+    else if (h < 2200) c = [140, 116, 82]
+    else if (h < 3800) c = [120, 104, 92]
+    else c = [236, 236, 240]
+    const shade = h <= 0 ? 0.85 + 0.15 * lit : 0.35 + 0.9 * lit
+    for (let ch = 0; ch < 3; ch++) px[(j * W + i) * 3 + ch] = Math.max(0, Math.min(255, c[ch] * shade))
+  }
+  return px
+}
+const stats = f => {
+  const land = []
+  for (let k = 0; k < 20000; k++) {
+    const y = 1 - 2 * (k + 0.5) / 20000, r = Math.sqrt(1 - y * y), a = k * 2.399963229728653
+    const h = f(r * Math.cos(a), y, r * Math.sin(a))
+    if (h > 0) land.push(h)
+  }
+  land.sort((a, b) => a - b)
+  const q = p => (land[Math.floor(p * (land.length - 1))] ?? 0).toFixed(0)
+  return `land ${(land.length / 200).toFixed(0)}%, median ${q(0.5)} m, 90% ${q(0.9)} m, 99% ${q(0.99)} m, top ${q(1)} m`
+}
+console.log('today:', stats(today))
+console.log('baked:', stats(baked))
+mkdirSync(out, { recursive: true })
+const name = `${o.id.replace(/[^a-z0-9]+/gi, '-')}-bake-${N}`
+const top = draw(today), bottom = draw(baked)
+await sharp(Buffer.concat([top, bottom]), { raw: { width: W, height: 2 * H, channels: 3 } }).png().toFile(join(out, name + '.png'))
+writeFileSync(join(out, name + '.f32'), Buffer.from(new Float32Array(B.h).buffer))
+console.log('wrote', join(out, name + '.png'))
