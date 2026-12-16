@@ -93,14 +93,14 @@ describe('the sun past the ledges (soft self-shadow)', () => {
 
 describe('the sky under the overhang', () => {
   it('an undercut loses most of its upper half; a ledge’s top and an open face see it all', () => {
-    expect(skyShare(6.45, face, bedOf)).toBeLessThan(0.65);
+    expect(skyShare(6.45, face, bedOf)).toBeLessThan(0.45);
     expect(skyShare(7.9, face, bedOf)).toBeGreaterThan(0.99);
     expect(skyShare(1, frameOf([1, 0, 0], [0, 1, 0]), () => ({ bottom: 0, thickness: 4, hard: 0 }))).toBe(1);
   });
-  it('is never below a half (the lower half is open) or above 1', () => {
+  it('is never below the bounce (the lower half is open) or above 1', () => {
     for (let z = 0; z < 20; z += 0.05) {
       const s = skyShare(z, face, bedOf);
-      expect(s).toBeGreaterThanOrEqual(0.5);
+      expect(s).toBeGreaterThanOrEqual(LEDGE.bounce);
       expect(s).toBeLessThanOrEqual(1);
     }
   });

@@ -14,9 +14,10 @@
 //    gone (the penumbra's cone) is the sun's share. A ledge's shadow on the bed under it is as tall as the
 //    ledge stands out times the sun's rise against the face, so it grows as the sun climbs and is hard at the lip.
 //  - The sky under an overhang: the share of the face's hemisphere a point still sees past the ledges above
-//    it, cosine-weighted with the profile drawn out sideways: the lower half (the ground's bounce) and the
-//    upper half up to the lowest angle to a lip, (1 + sin of that angle) / 2. Deep under a ledge, out of the
-//    sun and with half its light gone, an undercut is near black; a ledge's top sees it all.
+//    it, cosine-weighted with the profile drawn out sideways and weighted by the light each half brings:
+//    the lower half (the ground's bounce, LEDGE.bounce of it) is open, the upper half (the sky) up to the
+//    lowest angle to a lip. Deep under a ledge, out of the sun and with the sky shut out, an undercut keeps
+//    only the bounce and is near black; a ledge's top sees it all.
 // Beyond the march's range the same profile still gives the normal, the shadow and the sky at the pixel
 // itself, so the ledges keep their shade out to 200 m and more; past the beds a pixel can resolve, a bed's
 // relief fades to the face (as cliffbands.js's tone does), so nothing shimmers. The big steps of a cliff
@@ -30,7 +31,7 @@
 //   reliefAt(z, bedOf, foot) → metres out (+) or in (−) of the face
 //   pomHit(view, frame, z0, bedOf, foot, steps) → t along the view ray where it meets the profile
 //   sunShare(z, toSun, frame, bedOf, foot, steps) → 0..1, the sun the point sees past the ledges
-//   skyShare(z, frame, bedOf, foot, steps) → 0.5..1, the share of its hemisphere it sees (an ambient occlusion)
+//   skyShare(z, frame, bedOf, foot, steps) → LEDGE.bounce..1, the share of its ambient light it sees (an occlusion)
 //   ledgesGLSL: lgLedges(...) → LedgeOut, the same rules
 const { min, max, sqrt, hypot } = Math;
 
@@ -47,6 +48,8 @@ export const LEDGE = Object.freeze({
   penumbra: 0.03, //   the sun's penumbra, as clearance over distance (the disc's half-angle, widened to the pixel)
   reach: 6, //         metres up the face the shadow and the sky look for a lip
   near: [15, 25], //   metres from the eye over which the parallax fades out (its cost is only paid near)
+  bounce: 0.25, //     the ground's bounce's share of a face's ambient light under a clear sky (ground of an
+  //                   albedo near 0.25 against the sky's dome): the part an overhang does not shut out
 });
 // the relief's bounds: the face as drawn is the top of the tallest ledge, and the march goes no deeper than the
 // deepest cut
@@ -115,8 +118,8 @@ export function sunShare(z, toSun, frame, bedOf, foot = 0, steps = 16) {
   return share;
 }
 
-// The share of its hemisphere the point sees past the ledges above it: (1 + the sine of the lowest angle to a
-// lip above) / 2.
+// The share of its ambient light the point sees past the ledges above it: the bounce, and the sky's share times
+// the sine of the lowest angle to a lip above.
 export function skyShare(z, frame, bedOf, foot = 0, steps = 12) {
   const x0 = reliefAt(z, bedOf, foot);
   let sky = 1;
@@ -124,7 +127,7 @@ export function skyShare(z, frame, bedOf, foot = 0, steps = 12) {
     const dz = (LEDGE.reach * i * i) / (steps * steps), out = reliefAt(z + dz, bedOf, foot) - x0;
     if (out > 0) sky = min(sky, dz / sqrt(dz * dz + out * out));
   }
-  return 0.5 + 0.5 * sky;
+  return LEDGE.bounce + (1 - LEDGE.bounce) * sky;
 }
 
 // The profile's normal at strata height z, from its slope over a step no finer than the pixel.
@@ -141,7 +144,7 @@ struct LedgeOut{
   vec3 offset;  // m the eye's ray went into the face before it met the relief: read the scans there
   vec3 normal;  // the profile's normal (the face's own, where there is no relief)
   float sun;    // the sun's share past the ledges above, 0..1
-  float sky;    // the share of its hemisphere open past them, 0.5..1 (an ambient occlusion)
+  float sky;    // the share of its ambient light open past them, LEDGE.bounce..1 (an occlusion)
 };
 float lgRelief(float z,float foot){
   vec4 b=lgBed(z);
@@ -204,7 +207,7 @@ LedgeOut lgLedges(vec3 rel,vec3 n,vec3 u,float z,vec3 sun,float foot,float face,
     float d=${f(LEDGE.reach)}*float(i*i)/float(ks*ks),out_=face*lgRelief(zq+d,foot)-x0;
     if(out_>0.)o.sky=min(o.sky,d*inversesqrt(d*d+out_*out_));
   }
-  o.sky=.5+.5*o.sky;
+  o.sky=${f(LEDGE.bounce)}+${f(1 - LEDGE.bounce)}*o.sky;
   return o;
 }
 `;
