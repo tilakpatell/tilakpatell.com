@@ -2859,7 +2859,7 @@ export async function create(canvas, ctx) {
     holeDraw.frame(camera, t, { shown: Boolean(state.world?.group.visible), reduced });
     // Fit after the ships and camera have moved. A hidden ship in the
     // cockpit still sees the shadow on a capital beside it.
-    if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots);
+    if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots, world.sunLights?.[0]?.size);
     else hullShadow.sleep();
     renderer.info.reset();
     // (under a jump or a crossing that hides the page whole, every fourth beat: lib/screenCover.js; its first frame always)
