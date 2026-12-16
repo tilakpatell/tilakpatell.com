@@ -65,7 +65,11 @@ const FIGHTER = 0.36;
 const INERTIA = 20;
 const LONG = 2.5;
 
-export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHIP.radius } = {}) {
+export function createShipHits({ sources = [], cool = CONTACT.cool, radius: radiusOf = SHIP.radius } = {}) {
+  // (your ship's body: a number, or a function read each sweep, for a ship flown bigger than a fighter)
+  const sizeNow = () => (typeof radiusOf === 'function' ? radiusOf() : radiusOf);
+  // (a function is not read until the first sweep: the scene hands one over before what it reads is made)
+  let radius = typeof radiusOf === 'function' ? SHIP.radius : radiusOf;
   const met = new Map(); // key → when it was last met
   const all = [];
   const vYou = [0, 0, 0];
