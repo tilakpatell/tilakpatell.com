@@ -28,13 +28,13 @@ for (let k = 0; k < 200000 && found.length < 4; k++) {
 const page = `<!doctype html><canvas id="c" width="${W}" height="${H}"></canvas>`;
 const frag = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-${cityWalkGLSL}
+${cityWalkGLSL(1)}
 uniform vec3 uEye, uFwd, uRight, uUp; uniform vec2 uTan;
 out vec4 o;
 void main() {
   vec2 uv = (gl_FragCoord.xy / vec2(${W}., ${H}.)) * 2. - 1.;
   vec3 d = normalize(uFwd + uRight * uv.x * uTan.x + uUp * uv.y * uTan.y);
-  float t = ctWalk(uEye, d, ${REACH}.);
+  float t = ctWalk(uEye, d, ${REACH}., 0);
   o = vec4(t, t < 0. ? 0. : ctLot.w, t < 0. ? 0. : ctNormal.z, 1.);
 }`;
 
@@ -63,7 +63,7 @@ for (const district of found) {
     const u = (n) => gl.getUniformLocation(prog, n);
     gl.uniform1i(u('uCtDir'), 0); gl.uniform1i(u('uCtLots'), 1);
     gl.uniform4fv(u('uCtGrid'), packed.uniforms.uCtGrid); gl.uniform4fv(u('uCtRange'), packed.uniforms.uCtRange);
-    gl.uniform2fv(u('uCtCut'), packed.uniforms.uCtCut); gl.uniform2fv(u('uCtDirSize'), packed.uniforms.uCtDirSize);
+    gl.uniform2fv(u('uCtCut'), packed.uniforms.uCtCut); gl.uniform4fv(u('uCtDirSize'), packed.uniforms.uCtDirSize);
     for (const k of ['uEye', 'uFwd', 'uRight', 'uUp']) gl.uniform3fv(u(k), cam[k]);
     gl.uniform2fv(u('uTan'), cam.uTan);
     const target = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, target); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, W, H, 0, gl.RGBA, gl.FLOAT, null);
