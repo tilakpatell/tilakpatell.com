@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_IDS, classOf } from './flight/classes';
+import { CORE } from '../capital/systems';
+import { KINDS } from '../capital/batteries';
 import { CLASS_PARTS, partsOf, SHIP_PARTS } from './shipParts';
 
 // each class's ships, as measured: the parts its job needs, and guns that point the way it fights
@@ -68,7 +70,39 @@ describe('shipParts, class by class', () => {
 
   it('the others measured so far keep their class’s parts: the Falcon its turrets, the Destroyer its systems', () => {
     expect(kindsOf('freighter')).toEqual(['falcon']);
-    expect(kindsOf('capital')).toEqual(['destroyer']);
     expect(kindsOf('gunship')).toEqual(['rv']);
+  });
+
+  it('capitals and corvettes: the seven in sections, every systems.js id placed, a battery a system of its own', () => {
+    const SEVEN = ['venator', 'lucrehulk', 'acclamator', 'munificent', 'providence', 'hammerhead', 'interdictor'];
+    // the Destroyer reads the same way: all eight in sections
+    for (const kind of [...SEVEN, 'destroyer']) {
+      const row = partsOf(kind);
+      expect(row, kind).not.toBe(null);
+      expect(['capital', 'corvette']).toContain(classOf(kind));
+      const sections = row.parts.filter((p) => p.kind === 'section');
+      expect(sections.length, kind).toBeGreaterThanOrEqual(3);
+      // each section breaks away at its join, and together they span the ship's length
+      for (const s of sections) expect(s.break.root, `${kind} ${s.id}`).toEqual(s.root);
+      expect(Math.min(...sections.map((s) => s.box[2])), kind).toBeLessThanOrEqual(-0.49);
+      expect(Math.max(...sections.map((s) => s.box[5])), kind).toBeGreaterThanOrEqual(0.49);
+      for (const id of Object.keys(CORE)) expect(row.systems[id], `${kind} ${id}`).toBeTruthy();
+      for (const t of row.turrets) {
+        expect(Object.keys(KINDS), `${kind} ${t.id}`).toContain(t.kind);
+        expect(row.systems[`battery:${t.id}`], `${kind} ${t.id}`).toBeTruthy();
+      }
+      expect(row.turrets.length, kind).toBeGreaterThanOrEqual(2);
+      expect(row.systems.hangar.axis, kind).toBeTruthy();
+    }
+    // the Venator's eight turrets are its own mesh's, four a side; the Lucrehulk is a ring round a core
+    expect(partsOf('venator').turrets.filter((t) => t.pivot[0] > 0)).toHaveLength(4);
+    expect(partsOf('lucrehulk').parts.filter((p) => p.kind === 'section').map((p) => p.id).sort()).toEqual(['section-core', 'section-ring-port', 'section-ring-starboard']);
+    expect(partsOf('destroyer').parts.filter((p) => p.kind === 'section').map((p) => p.id)).toEqual(['section-aft', 'section-mid', 'section-fore']);
+    // the Interdictor's wells are sensors parts, both inside the sensors system's box
+    const wells = partsOf('interdictor').parts.filter((p) => p.id.startsWith('well-'));
+    expect(wells.map((p) => p.kind)).toEqual(['sensors', 'sensors']);
+    const sb = partsOf('interdictor').systems.sensors.box;
+    for (const w of wells) for (let k = 0; k < 3; k++) expect(w.box[k] >= sb[k] && w.box[k + 3] <= sb[k + 3]).toBe(true);
+    expect(kindsOf('capital').sort()).toEqual(['destroyer', 'interdictor', 'lucrehulk', 'munificent', 'providence', 'venator']);
   });
 });
