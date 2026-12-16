@@ -14,13 +14,14 @@
 //   SENSORS: metres the sensors see at full health; sensorReach(ship) → metres (0: blind)
 //   enemyFire(watch, fight, cursor, slice) → cursor   the enemy's guns, a few foes looked at a frame:
 //     a ship within GUN_RANGE fires a heavy bolt every FOE_RELOAD seconds at one of the ship's
-//     systems, taken in turn down AIMS (the shields first, then what flies and fights her); a
+//     systems, taken in turn down AIMS (the shields first, then what flies and fights her), from
+//     one of its own guns where its model has them (the nearest few to the ship, in turn: nearGun); a
 //     fighter within FIGHTER_RANGE fires its own guns at the nearest battery or the sensors
 //   strikes(watch, fight) → [event]   the enemy's bolts that have reached the system they were laid
 //     on, taken out of flight and their hits taken: { type: 'struck', system, at, kind, shield }
 //   outWords(ship) → what is knocked out, in a line ('' when nothing is)
 
-import { BOLTS } from './battle';
+import { BOLTS, gunAt, gunWorks } from './battle';
 import { effectsOf } from '../../../lib/capital/systems';
 import { fromShip } from './space';
 
@@ -78,6 +79,14 @@ export function takeHit(watch, system, kind) {
 
 export const sensorReach = (ship) => SENSORS * effectsOf(ship.systems).sensors;
 
+// the index of one of the foe's working guns on the side nearest a point: its nearest NEAR taken in turn (−1: none works)
+export const NEAR = 4;
+export function nearGun(foe, to, turn = 0) {
+  const order = foe.guns.map((_, i) => i).filter((i) => gunWorks(foe, i)).sort((a, b) => dist(gunAt(foe, a), to) - dist(gunAt(foe, b), to));
+  return order.length ? order[turn % Math.min(NEAR, order.length)] : -1;
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
 export function enemyFire(watch, fight, cursor, slice = 2) {
   const foes = fight.battle.foes;
   if (!foes.length) return 0;
@@ -101,10 +110,15 @@ export function enemyFire(watch, fight, cursor, slice = 2) {
     }
     const kind = foe.small ? 'fighter' : 'heavy';
     const to = fromShip(watch.pose, mounts[aim].at);
-    const d = [to[0] - foe.at[0], to[1] - foe.at[1], to[2] - foe.at[2]];
+    // from one of its own guns where its model has them: of those on the side that faces the ship, in turn
+    // (a ship with guns of its own and every one knocked out has nothing left to fire)
+    const gun = foe.guns?.length ? nearGun(foe, watch.pose.at, foe.shot++) : null;
+    if (gun === -1) continue;
+    const from = gun == null ? foe.at : gunAt(foe, gun);
+    const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const len = Math.hypot(d[0], d[1], d[2]) || 1;
     foe.next = fight.battle.time + (foe.small ? FIGHTER_RELOAD : FOE_RELOAD);
-    fight.battle.bolts.push({ kind, at: [...foe.at], velocity: d.map((v) => (v / len) * BOLTS[kind].speed), by: foe.id, aim, flown: 0 });
+    fight.battle.bolts.push({ kind, side: foe.fire ?? null, at: [...from], velocity: d.map((v) => (v / len) * BOLTS[kind].speed), by: foe.id, aim, flown: 0 });
   }
   return at;
 }
