@@ -40,6 +40,9 @@ export const VIEWS = Object.freeze([
     ['clear', { perKm: 0 }, 'the same view without fog: the pair\'s other half'],
     ['fog', { perKm: 12, depth: 120, cover: 0.7 }, 'a dense dawn fog in banks, lit through the cloud above in shafts, glowing toward the low sun'],
   ].map(([kind, fog, shows]) => ({ name: `dawn-${Math.round(h * 1000)}m-${kind}`, shows: `${shows}, from ${Math.round(h * 1000)} m over the open tundra`, at: PELARA, site: TUNDRA, h, look: h < 0.05 ? 0.03 : -0.08, sunUp: 3, face: 'toward', fog }))),
+  // the ice halos (src/astra/halo.js): the sun 25 degrees up in the frame's middle, so the 22 degree ring
+  // stands just inside its sides, in whatever cirrus is there
+  { name: 'cirrus-halo-toward', shows: 'the sun 25 degrees up through high thin cirrus over the open tundra: the 22 degree ring, red inside, at the frame\'s sides', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.44, sunUp: 25, face: 'toward' },
   // a storm front (src/astra/squall.js): a squall line a host places, its towers reaching the tropopause and
   // spreading into anvils, raining under them; from over the anvils and from the ground ahead of it
   { name: 'storm-front-from-above', shows: 'a squall line 60 km ahead from 14 km, over its anvils: towers through the tropopause, the anvils\' flat tops spreading, the rain under them in the shade', at: PELARA, site: FOREST, h: 14, look: -0.12, sunUp: 35, face: 0, squall: { along: Math.PI / 2, across: -60, power: 1 }, precip: { rate: 0, snow: 0, far: 30 } },

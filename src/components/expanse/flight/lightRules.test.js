@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND_AO, METER, albedoOf, bounceOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { GROUND_AO, HOSTED_SHADE, hostedShadeOn, METER, albedoOf, bounceOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 import { planetSpecOf } from './planets';
@@ -204,5 +204,15 @@ describe('GROUND_AO: the ground\'s contact shade', () => {
     expect(GROUND_AO.radius).toBeLessThanOrEqual(3);
     expect(GROUND_AO.intensity).toBeGreaterThan(0.5);
     expect(GROUND_AO.intensity).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the sun\'s shadow on a hosted planet\'s ground', () => {
+  it('is off until its pictures are judged, and on by ?hostedShade on the dev server alone', () => {
+    expect(HOSTED_SHADE).toBe(false);
+    expect(hostedShadeOn()).toBe(false);
+    expect(hostedShadeOn({ dev: true, search: '?develop&hostedShade' })).toBe(true);
+    expect(hostedShadeOn({ dev: false, search: '?hostedShade' })).toBe(false);
+    expect(hostedShadeOn({ dev: true, search: '?hostedShadeX' })).toBe(false);
   });
 });
