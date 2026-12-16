@@ -312,6 +312,29 @@ describe('the city function', () => {
     }
     expect(towers).toBeGreaterThan(50);
   });
+  it('lists no building in a hub’s basin or a trench, so the walk and the city function agree there', async () => {
+    const { blockOf } = await import('./tables.js');
+    const { blockRange } = await import('./pack.js');
+    let checked = 0, kept = 0;
+    for (let k = 0; k < 400 && checked < 6; k++) {
+      const h = hubAt(cubePoint(k % 6, 1 + (hash(k, 3) % (g.ns - 1)), 1 + (hash(k, 4) % (g.ns - 1)), g.ns), g);
+      if (!h) continue;
+      // The district just past the basin's rim, which a trench may leave by.
+      const out = h.direction.map((x, n) => x + (n === 0 ? 1 : 0) * (h.basin + 600) / g.radius), l = Math.hypot(...out), d = districtAt(out.map((x) => x / l), g).district;
+      if (!d.pattern) continue;
+      checked++;
+      const range = blockRange(d), c = Math.cos(d.pattern.angle), sn = Math.sin(d.pattern.angle);
+      for (let j = 0; j < range.nj; j += 3) for (let i = 0; i < range.ni; i += 3) for (const lot of blockOf(d, range.bi0 + i, range.bj0 + j, g).lots) {
+        const block = blockOf(d, range.bi0 + i, range.bj0 + j, g), mp = block.p + lot.x0 + lot.width / 2, mq = block.q + lot.y0 + lot.depth / 2;
+        const v = [0, 1, 2].map((n) => d.centre[n] + ((mp * c - mq * sn) * d.e1[n] + (mp * sn + mq * c) * d.e2[n]) / g.radius), lv = Math.hypot(...v), at = v.map((x) => x / lv);
+        expect(basinAt(at, g)).toBeNull();
+        expect(trenchAt(at, g)).toBeNull();
+        kept++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
+    expect(kept).toBeGreaterThan(300);
+  });
   it('leaves a block in twenty-five open and gives one in fourteen to a single building', () => {
     let open = 0, whole = 0, blocks = 0;
     const seen = new Set();

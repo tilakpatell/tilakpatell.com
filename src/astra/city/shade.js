@@ -8,6 +8,7 @@
 // units of the sun: a white wall square to a noon sun is about 1.
 // WebGL2 (GLSL ES 3.00); comes after cityWalkGLSL(count).
 import { KINDS, LAWS } from './districts.js';
+import { HUB_SLOTS, TRENCH_SLOTS } from './hubs.js';
 import { LAMPS } from './lights.js';
 
 const f = (x) => (Number.isInteger(x) ? `${x}.` : `${x}`);
@@ -17,9 +18,9 @@ const v3 = (a) => `vec3(${a.map(f).join(', ')})`;
 const MEDIAN = KINDS.map((k) => (LAWS[k].built ? LAWS[k].median : 0));
 const SHOPS = KINDS.map((k) => (['core', 'high', 'mid'].includes(k) ? 1 : 0));
 
-// The air: an urban haze (visibility about 25 km at the street) thinning with a
+// The air: an urban haze (visibility about 40 km at the street) thinning with a
 // scale height, over the gas's own blue (Rayleigh, per metre at the surface).
-export const AIR = Object.freeze({ haze: 1.6e-4, hazeHeight: 1200, rayleigh: [5.8e-6, 1.35e-5, 3.31e-5], rayleighHeight: 8000 });
+export const AIR = Object.freeze({ haze: 1.0e-4, hazeHeight: 1000, rayleigh: [5.8e-6, 1.35e-5, 3.31e-5], rayleighHeight: 8000 });
 // The sky's vertical optical depth, gas and haze, at the surface.
 export const SKY = Object.freeze({ gas: [0.045, 0.1, 0.24], haze: 0.06, g: 0.76 });
 
@@ -163,14 +164,9 @@ vec3 csRoom(vec3 q, vec3 r, vec4 box, float depth, float id, float lit, vec3 lam
 }
 
 // ---- a building's wall, by its style: 0 a curtain wall, 1 ribbon glass, 2 punched masonry.
-CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
-  vec4 m = uCtTurn[k];
-  vec2 pg = vec2(m.x * p.x + m.y * p.y + uCtAt[k].x, m.z * p.x + m.w * p.y + uCtAt[k].y), ng = vec2(m.x * n.x + m.y * n.y, m.z * n.x + m.w * n.y);
-  bool alongY = abs(ng.x) > abs(ng.y);
-  float u = alongY ? pg.y - rect.y : pg.x - rect.x, width = max(alongY ? rect.w - rect.y : rect.z - rect.x, 1.);
-  // The wall's tangent (u growing) in the visitor's frame, so the ray can be put in the wall's own axes.
-  vec2 tg = alongY ? vec2(0., 1.) : vec2(1., 0.);
-  vec3 T = vec3(m.x * tg.x + m.z * tg.y, m.y * tg.x + m.w * tg.y, 0.);
+// u: metres along the wall from its start, width: the wall's length, T: the way u grows (visitor's
+// frame), face: a number for the wall, style: -1 to choose by the lot's hash, else the style.
+CsMat csFacadeAt(vec3 p, vec3 d, vec3 n, vec3 T, float u, float width, float face, vec4 lot, int k, float t, int force) {
   vec3 rl = vec3(dot(d, T), d.z, -dot(d, n)); // the ray in (u, v, into the wall)
   vec3 sl = vec3(dot(uCsSun, T), uCsSun.z, dot(uCsSun, n)); // the sun, out of the wall
   float id = lot.x, height = max(lot.y, 3.), storeys = max(lot.z, 1.), z = p.z;
@@ -178,7 +174,7 @@ CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
   float px = t * uCsPixel / max(abs(dot(d, n)), .15); // metres a pixel covers on the wall
   float tall = smoothstep(25., 170., height), sty = csHash(id, 11., 0.);
   float pc = mix(.06, .72, tall) * (1. - .7 * age);
-  int style = sty < pc ? 0 : sty < pc + .24 ? 1 : 2;
+  int style = force >= 0 ? force : sty < pc ? 0 : sty < pc + .24 ? 1 : 2;
   bool office = uCtLook[k].y < .5 || style == 0;
   bool shop = CS_SHOPS[int(uCtLook[k].w)] > .5 && z < 5. && storeys > 1.5;
   // The storey: the ground floor is 5 m; above it, floors of storey metres.
@@ -231,9 +227,9 @@ CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
   // A curtain wall's spandrel is glass too, opaque behind: the floor's slab and its insulation.
   float spandrel = style == 0 ? (1. - inY) * step(z, height - .6) : 0.;
   // ---- the window: glass at the back of a recess, traced as a box
-  float lit = step(csHash(id, bi + 4096. * step(.5, abs(ng.x)) + floor(bi / 3.) * 0., fl), csLitShare(k));
+  float lit = step(csHash(id, bi + 4096. * face, fl), csLitShare(k));
   // Offices are lit a floor's zone at a time (about fifteen metres of it), homes a window at a time.
-  if (office && !shop) lit = step(csHash(id, floor(u / 15.) + 4096. * step(.5, abs(ng.x)), fl), csLitShare(k));
+  if (office && !shop) lit = step(csHash(id, floor(u / 15.) + 4096. * face, fl), csLitShare(k));
   if (shop) lit = step(csHash(id, bi, 77.), .8);
   vec3 lamp = office ? mix(vec3(1., .93, .84), vec3(.88, .94, 1.), csHash(id, 19., 0.)) : mix(vec3(1., .74, .46), vec3(1., .84, .64), csHash(id, bi, fl + 9.));
   vec3 glassTint = style == 0 ? (hue < .25 ? vec3(.5, .66, .7) : hue < .5 ? vec3(.46, .5, .52) : hue < .75 ? vec3(.62, .52, .4) : vec3(.72, .78, .78)) : vec3(.86, .9, .89);
@@ -301,6 +297,29 @@ CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
     mt.n = normalize(mix(mt.n, n, wfar)); mt.sun = mix(mt.sun, 1. - .25 * share * float(style != 0), wfar); mt.occl = mix(mt.occl, 1. - .2 * share * float(style != 0), wfar);
   }
   return mt;
+}
+// A box's wall: its place along the wall from the box's rectangle in the district's grid frame.
+CsMat csFacade(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, int k, float t) {
+  vec4 m = uCtTurn[k];
+  vec2 pg = vec2(m.x * p.x + m.y * p.y + uCtAt[k].x, m.z * p.x + m.w * p.y + uCtAt[k].y), ng = vec2(m.x * n.x + m.y * n.y, m.z * n.x + m.w * n.y);
+  bool alongY = abs(ng.x) > abs(ng.y);
+  float u = alongY ? pg.y - rect.y : pg.x - rect.x, width = max(alongY ? rect.w - rect.y : rect.z - rect.x, 1.);
+  vec2 tg = alongY ? vec2(0., 1.) : vec2(1., 0.);
+  return csFacadeAt(p, d, n, vec3(m.x * tg.x + m.z * tg.y, m.y * tg.x + m.w * tg.y, 0.), u, width, step(.5, abs(ng.x)), lot, k, t, -1);
+}
+// A megatower's tier: a curtain wall round its axis; its place along the wall is the arc.
+CsMat csTowerWall(vec3 p, vec3 d, vec3 n, vec4 lot, vec4 rect, float t) {
+  vec2 q = p.xy - rect.xy; float a = atan(q.y, q.x);
+  return csFacadeAt(p, d, n, vec3(-n.y, n.x, 0.), (a + CS_PI) * rect.z, 2. * CS_PI * rect.z, rect.w, lot, 0, t, 0);
+}
+// A tier's top: a deck with its coping ring, plant and stains.
+CsMat csTowerTop(vec3 p, vec3 n, vec4 rect, float t, vec3 d) {
+  float r = length(p.xy - rect.xy), edge = rect.z - r, px = t * uCsPixel / max(abs(d.z), .15);
+  vec3 col = vec3(.3, .3, .29) * (.8 + .4 * csFbm(vec3(p.xy * .05, rect.w), px * .05));
+  col = mix(col, vec3(.4, .39, .37), 1. - smoothstep(1., 1.5 + px, edge));
+  // Plant in rows on the broad decks: louvred housings, darker.
+  vec2 c = fract(p.xy / 24.); col *= 1. - .35 * step(.15, c.x) * step(c.x, .55) * step(.2, c.y) * step(c.y, .7) * step(8., edge) * (1. - csFade(px / 24.));
+  return csMat(col, .85, n);
 }
 
 // ---- a roof and what stands on it (roofs.js), and a block's solid or a bridge
@@ -444,11 +463,32 @@ vec3 csLampsAt(vec3 pf, vec2 gp, int k, vec3 v, float rough, out vec3 specOut) {
 
 // The floor under the ray, where the walk met nothing first: the street, an open block, a canyon's floor, a shaft.
 // Returns t (or -1) and sets the shading inputs.
-float csFloorT; int csFloorK; vec2 csFloorG; float csFloorShaft; vec3 csFloorN;
+// csFloorKind: 0 a district's ground, 1 a hub's basin, 2 a trench's floor, 3 a trench's wall; for the
+// last three csFloorK is the hub's or the trench's slot and csFloorG the point in its own frame.
+float csFloorT; int csFloorK; vec2 csFloorG; float csFloorShaft; vec3 csFloorN; float csFloorKind;
 void csFloor(vec3 eye, vec3 d) {
-  csFloorT = -1.; csFloorK = 0; csFloorG = vec2(0.); csFloorShaft = 0.; csFloorN = vec3(0., 0., 1.);
+  csFloorT = -1.; csFloorK = 0; csFloorG = vec2(0.); csFloorShaft = 0.; csFloorN = vec3(0., 0., 1.); csFloorKind = 0.;
   if (d.z >= 0.) return;
   vec3 p0 = eye + d * (-eye.z / d.z); float nearest = 1.e30; int gk = 0;
+  // A hub's basin: open ground at the surface round its megatower.
+  for (int h = 0; h < ${HUB_SLOTS}; h++) {
+    vec4 hb = uCtHubB[h];
+    if (hb.x > 0. && length(p0.xy - uCtHub[h].xy) < hb.x) { csFloorT = -eye.z / d.z; csFloorK = h; csFloorG = p0.xy - uCtHub[h].xy; csFloorKind = 1.; return; }
+  }
+  // A trench: the ray goes in at the surface and meets a wall or the floor.
+  for (int j = 0; j < ${TRENCH_SLOTS}; j++) {
+    vec4 tw = uCtTrenchW[j];
+    if (tw.x <= 0.) continue;
+    vec4 tr = uCtTrench[j]; vec2 ab = tr.zw - tr.xy; float len = length(ab); vec2 dir = ab / len, nrm = vec2(-dir.y, dir.x);
+    float along = dot(p0.xy - tr.xy, dir), across = dot(p0.xy - tr.xy, nrm);
+    if (along < 0. || along > len || abs(across) >= tw.x) continue;
+    float s0 = dot(eye.xy - tr.xy, nrm), ds = dot(d.xy, nrm), tTop = -eye.z / d.z, tFloor = -(eye.z + tw.y) / d.z;
+    float tWall = abs(ds) > 1.e-9 ? ((ds > 0. ? tw.x : -tw.x) - s0) / ds : 1.e30;
+    if (tWall > tTop && tWall < tFloor) { csFloorT = tWall; csFloorKind = 3.; csFloorN = vec3(-sign(ds) * nrm, 0.); }
+    else { csFloorT = tFloor; csFloorKind = 2.; }
+    vec3 pt = eye + d * csFloorT; csFloorG = vec2(dot(pt.xy - tr.xy, dir), dot(pt.xy - tr.xy, nrm)); csFloorK = j;
+    return;
+  }
   for (int i = 0; i < ${count}; i++) { vec4 m = uCtTurn[i]; vec2 q = vec2(m.x * p0.x + m.y * p0.y + uCtAt[i].x, m.z * p0.x + m.w * p0.y + uCtAt[i].y); float r = dot(q, q); if (r < nearest) { nearest = r; gk = i; } }
   vec4 m = uCtTurn[gk], st = uCtStack[gk];
   float tg = -(eye.z + st.x * st.y) / d.z;
@@ -465,7 +505,58 @@ void csFloor(vec3 eye, vec3 d) {
 
 float csWide(float n, int k) { return mod(n, uCtRange[k].x) == 0. ? uCtGrid[k].w : uCtGrid[k].z; }
 
+// A hub's basin, a trench's floor or its wall.
+vec3 csHubGround(vec3 eye, vec3 d, float t, out float shadowOut) {
+  vec3 p = eye + d * t, v = -d, sun = csSunLight(), skyUp = csSkyUp(), n = vec3(0., 0., 1.);
+  float px = t * uCsPixel / max(abs(d.z), .08), wet = uCsLit.z, lampsOn = 1. - smoothstep(-.05, .12, uCsSun.z);
+  vec2 q = csFloorG;
+  vec3 albedo, emit = vec3(0.); float seen = 1., lampE = 0., rough = .8, rim = 1.;
+  if (csFloorKind < 1.5) {
+    // Paving in rings round the tower, joints radial and round; lamps on rings every 60 m.
+    float r = length(q), a = atan(q.y, q.x) * r;
+    vec2 j = abs(fract(vec2(r / 3., a / 3.)) - .5);
+    albedo = vec3(.36, .35, .33) * (.85 + .3 * csFbm(vec3(q * .3, 3.), px * .3)) * (1. - .25 * mix(smoothstep(.45, .5, max(j.x, j.y)), .08, csFade(px / 3.)));
+    float ring = (fract(r / 60.) - .5) * 60., arc = (fract(a / 30.) - .5) * 30.;
+    lampE = 8. / pow(ring * ring + arc * arc + 64., 1.5); rough = .7;
+  } else {
+    vec4 tw = uCtTrenchW[csFloorK];
+    float half_ = tw.x, depth = tw.y, along = q.x, across = q.y;
+    if (csFloorKind < 2.5) {
+      // A motorway down the trench: lanes of 3.75 m, dashed, lamps down both sides every 40 m.
+      albedo = vec3(.08, .08, .085) * (.78 + .44 * csFbm(vec3(q * .3, 9.), px * .3));
+      float lane = abs(fract(across / 3.75 + .5) - .5) * 3.75, dash = step(lane, .08) * step(fract(along / 12.), .4);
+      albedo = mix(albedo, vec3(.6, .6, .57), mix(dash, .02, csFade(px / 2.)));
+      for (int side = 0; side < 2; side++) { float c = (side == 0 ? -1. : 1.) * (half_ - 6.), dx = across - c, dy = (fract(along / 40.) - .5) * 40.; lampE += 12. / pow(dx * dx + dy * dy + 144., 1.5); }
+      seen = 2. * half_ / length(vec2(2. * half_, 2. * depth));
+      // The sun reaches the floor only past the trench's rim.
+      if (uCsSun.z > 0.) { vec4 tr = uCtTrench[csFloorK]; vec2 ab = normalize(tr.zw - tr.xy), nrm = vec2(-ab.y, ab.x); float off = across + dot(uCsSun.xy, nrm) * depth / uCsSun.z; rim = step(abs(off), half_); }
+      rough = mix(.8, .25, wet);
+    } else {
+      // A trench's wall: concrete, each deck's lit strip every 30 m down it, windows in its face.
+      n = csFloorN;
+      float z = p.z, fy = fract(-z / 30.), win = step(abs(fract(along / 4.) - .5), .3) * step(abs(fract(z / 3.6) - .5), .28) * step(2., -z);
+      albedo = vec3(.3, .29, .28) * (.8 + .4 * csFbm(vec3(along * .1, z * .1, 4.), px * .1));
+      float w = csFade(max(px / 4., px / 3.6)), lit = step(csHash(tw.z, floor(along / 4.), floor(z / 3.6)), .4);
+      emit = vec3(1., .82, .6) * (.003 * smoothstep(.03, 0., abs(fy - .04)) + .0007 * mix(win * lit, .25 * .4, w)) * step(1., -z);
+      albedo *= 1. - .8 * mix(win, .25, w);
+      vec3 wv = csWallView(z + depth, depth, 2. * half_); seen = wv.x;
+      if (uCsSun.z > 0.) { vec4 tr = uCtTrench[csFloorK]; vec2 ab = normalize(tr.zw - tr.xy), nrm = vec2(-ab.y, ab.x); float off = across + dot(uCsSun.xy, nrm) * (-z) / uCsSun.z; rim = step(abs(off), half_ + .01); }
+    }
+  }
+  albedo *= mix(1., .55, wet);
+  float s = 1.;
+  if (uCsSun.z > 0. && rim > 0.) { int keep = ctDistrict; s = ctHit(p + n * .05, uCsSun, 4000.) >= 0. ? 0. : 1.; ctDistrict = keep; }
+  s *= rim; shadowOut = s;
+  vec3 walls = vec3(.3, .29, .28) * (sun * max(uCsSun.z, 0.) * .35 + skyUp * .5);
+  vec3 col = albedo * (sun * s * max(dot(n, uCsSun), 0.) + skyUp * seen + walls * (1. - seen));
+  // The lamps are on at night, and by day where the floor sees little sky; LED, for the hubs are new.
+  float on = max(lampsOn, 1. - smoothstep(.15, .35, seen));
+  col += albedo * lampE * vec3(1., .88, .74) * 6.e-4 * on * 8.;
+  return col + emit;
+}
+
 vec3 csGround(vec3 eye, vec3 d, float t, out float shadowOut) {
+  if (csFloorKind > .5) return csHubGround(eye, d, t, shadowOut);
   int k = csFloorK; vec2 gp = csFloorG; vec3 p = eye + d * t, v = -d;
   float px = t * uCsPixel / max(abs(d.z), .08);
   bool inside = length(gp) < uCtDirSize[k].w * .5;
@@ -521,7 +612,7 @@ vec3 csGround(vec3 eye, vec3 d, float t, out float shadowOut) {
   albedo *= mix(1., .55, wet);
   rough = mix(rough, mix(.3, .04, puddle), wet);
   float s = 1.;
-  if (inside && uCsSun.z > 0. && csFloorShaft < .5) { int keep = ctDistrict; s = ctNear(p + vec3(0., 0., .05), uCsSun, 2500.) >= 0. ? 0. : 1.; ctDistrict = keep; }
+  if (inside && uCsSun.z > 0. && csFloorShaft < .5) { int keep = ctDistrict; s = ctHit(p + vec3(0., 0., .05), uCsSun, 2500.) >= 0. ? 0. : 1.; ctDistrict = keep; }
   shadowOut = s;
   vec3 sun = csSunLight(), skyUp = csSkyUp();
   // A canyon's floor sees a sliver of the sky (lights.js skyShare).
@@ -560,7 +651,7 @@ vec3 csMirror(vec3 p, vec3 r, float reach) {
   if (uCsMirror > .5) {
     int keepK = ctDistrict; vec4 keepLot = ctLot; float keepKind = ctKind; vec3 keepN = ctNormal; vec4 keepRect = ctRect; vec2 keepSpan = ctSpan;
     vec2 keepLanes = ctLanes;
-    float t = ctNear(p, r, reach);
+    float t = ctHit(p, r, reach);
     vec3 col;
     if (t >= 0.) { col = csCheap(p + r * t, ctNormal, ctLot, ctKind, ctDistrict, t, r); col = csAir(col, p, r, t); }
     else if (r.z < 0.) { float tg = -p.z / r.z; col = csAir(vec3(.1) * (csSunLight() * max(uCsSun.z, 0.) * .5 + csSkyUp()), p, r, tg); }
@@ -574,7 +665,7 @@ vec3 csMirror(vec3 p, vec3 r, float reach) {
 // ---- a ray from the eye through the city: what it meets, lit, through the air. dist: how far, or -1 for the sky.
 vec3 csShade(vec3 eye, vec3 d, out float dist) {
   ctLanes = vec2(0.);
-  float t = ctNear(eye, d, 14000.);
+  float t = ctHit(eye, d, 14000.);
   vec3 n = ctNormal; vec4 lot = ctLot, rect = ctRect; vec2 span = ctSpan; float kind = ctKind; int k = ctDistrict; vec2 lanes = ctLanes;
   csFloor(eye, d);
   float tg = csFloorT;
@@ -586,14 +677,18 @@ vec3 csShade(vec3 eye, vec3 d, out float dist) {
     CsMat mt;
     bool wall = abs(n.z) < .5;
     if (kind > .5 && kind < 2.5) mt = csSolid(p, n, kind, k, t, d);
+    else if (kind > 3.5 && wall) mt = csTowerWall(p, d, n, lot, rect, t);
+    else if (kind > 3.5) mt = csTowerTop(p, n, rect, t, d);
     else if (kind > 2.5) mt = csPlant(p, n, lot, rect, span, k, t, d);
     else if (!wall) mt = csRoof(p, n, lot, rect, k, t, d);
     else mt = csFacade(p, d, n, lot, rect, k, t);
     // The sun's shadow: a second walk toward it.
     float nl = dot(mt.n, uCsSun), s = 0.;
-    if (nl > 0. && uCsSun.z > 0. && mt.sun > .001) { vec3 q = p + n * .08; int keepK = ctDistrict; s = ctNear(q, uCsSun, 2500.) >= 0. ? 0. : 1.; ctDistrict = keepK; }
+    if (nl > 0. && uCsSun.z > 0. && mt.sun > .001) { vec3 q = p + n * .08; int keepK = ctDistrict; s = ctHit(q, uCsSun, 2500.) >= 0. ? 0. : 1.; ctDistrict = keepK; }
     // What the point sees round it: sky, street and the facing wall, by the canyon's height.
     float H = CS_MEDIAN[int(uCtLook[k].w)] * uCsRise * 1.15, W = uCtGrid[k].z;
+    // A megatower stands alone in its basin: its walls see the sky over the city's roofs.
+    if (kind > 3.5) { H = CS_MEDIAN[int(uCtLook[k].w)] * uCsRise; W = 1000.; }
     vec3 env = wall ? csWallView(p.z, H, W) : vec3(1., 0., 0.);
     if (kind > .5 && kind < 2.5) { float sky = uCtGrid[k].z / length(vec2(uCtGrid[k].z, 2. * max(-p.z, 0.) + H)); env = vec3(sky, .5 - .5 * sky, .5 - .5 * sky); }
     // The street's light and the facing wall's, as each is lit at this hour.
@@ -615,7 +710,7 @@ vec3 csShade(vec3 eye, vec3 d, out float dist) {
     dist = tg; vec3 p = eye + d * tg;
     float s;
     col = csGround(eye, d, tg, s);
-    if (uCsLit.z > .05 && csFloorShaft < .5 && length(csFloorG) < uCtDirSize[csFloorK].w * .5) {
+    if (uCsLit.z > .05 && csFloorShaft < .5 && csFloorKind < .5 && length(csFloorG) < uCtDirSize[csFloorK].w * .5) {
       // A wet street mirrors what stands over it: sharp in the puddles, smeared where it is only damp.
       float F = csFresnel(max(-d.z, 0.), .02);
       vec3 r = reflect(d, vec3(0., 0., 1.));
