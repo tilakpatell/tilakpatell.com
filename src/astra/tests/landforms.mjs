@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations} from '../elevate.js'
 import {hashCorner,hashWide,craterProfile,craterShape,complexWidth,formsOf,formsAt,formBound,basinsAt,icePoles,iceProfile,formUniforms,
- CRATER_DEPTH,CRATER_RIM,CRATER_EJECTA,CRATER_CREST,CRATER_WOBBLE,craterWobble,CHAOS_RAFTS,CHAOS_SHARE,CHAOS_SUNK,chaosBound,raftAt,craterFresh,CRATER_FIRST,CRATER_LAST,CRATER_SMALL,CRATER_SPAN,CRATER_JITTER,CRATER_REACH,ICE_TRAINS,BASIN_CELL} from '../landforms.js'
+ CRATER_DEPTH,CRATER_RIM,CRATER_EJECTA,CRATER_CREST,CRATER_WANDER,craterOutline,CHAOS_RAFTS,CHAOS_SHARE,CHAOS_SUNK,chaosBound,raftAt,craterFresh,CRATER_FIRST,CRATER_LAST,CRATER_SMALL,CRATER_SPAN,CRATER_JITTER,CRATER_REACH,ICE_TRAINS,BASIN_CELL} from '../landforms.js'
 import {reliefPhase,RELIEF_TOP} from '../relief.js'
 import {terrainHeight} from '../terrain.js'
 
@@ -48,10 +48,18 @@ test('A fresh simple crater has the Moon\'s measured shape (Pike 1977), with a r
  for(const x of [0,.5,1,1.3])assert.ok(Math.abs(craterProfile(x,1))<Math.abs(craterProfile(x,0)))
  assert.ok(craterProfile(0,1)<0&&craterProfile(1,1)>0)
 })
-test('A rim is drawn in by its bearing, never out: no true circles, and none past its neighbours',()=>{
- let low=9,high=0
- for(let a=-1;a<=1;a+=.05)for(let b=-1;b<=1;b+=.05){const w=craterWobble(a,b);low=Math.min(low,w);high=Math.max(high,w)}
- assert.ok(low>=1&&high<=1+CRATER_WOBBLE+1e-12&&high-low>.15,`${low} to ${high}`)
+test('A rim wanders from a circle by its own harmonics, within its bounds, and no crater has a true circle',()=>{
+ // a crater's outline over the bearing round a ground whose normal is up: within 1 ± the wander, and never round
+ const up=[0,0,1]
+ for(const c of [0,0x12345678,0xdeadbeef,0x7fffffff]){
+  let low=9,high=0
+  for(let a=0;a<6.283;a+=.01){const o=craterOutline(Math.cos(a),Math.sin(a),0,...up,c);low=Math.min(low,o);high=Math.max(high,o)}
+  assert.ok(low>=1-CRATER_WANDER[1]-1e-9&&high<=1+CRATER_WANDER[1]+1e-9,`${low} to ${high}`)
+  assert.ok(high-low>CRATER_WANDER[0]*.5,`not round: ${high-low}`)
+ }
+ // a direction and its scaling give the same outline; the centre is a circle's
+ assert.equal(craterOutline(0,0,0,...up,5),1)
+ assert.ok(Math.abs(craterOutline(3,4,0,...up,77)-craterOutline(.3,.4,0,...up,77))<1e-12)
 })
 test('Over a width that falls with gravity a crater is complex: shallower for its width, flat-floored, peaked',()=>{
  assert.equal(complexWidth(1737),16000)

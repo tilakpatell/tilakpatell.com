@@ -25,7 +25,7 @@ describe('the Destroyer’s lift car', () => {
   });
 
   it.each(DOORS)('$id: the car’s door stands at the room’s own door, a lobby’s depth off, on its deck', (door) => {
-    const room = toHull(door.a.room, [door.a.x, 0, door.a.z]);
+    const room = toHull(door.a.room, [door.a.x, door.a.y, door.a.z]);
     const car = placeAt(door.deck).map((v, i) => v + [door.b.x, 0, door.b.z][i]);
     expect(car[1]).toBeCloseTo(room[1], 6);
     expect(car[0]).toBeCloseTo(room[0], 6);
@@ -67,6 +67,23 @@ describe('the Destroyer’s lift car', () => {
     expect(top).toBeGreaterThan(LIFTS.tower.speed * 0.9);
   });
 
+  it('makes its shortest ride, up to flight control, without a jump and at rest when the door opens', () => {
+    const car = createCar('flight');
+    car.ride('control');
+    let last = car.at(), top = 0;
+    while (car.phase !== 'docked') {
+      car.step(0.02);
+      const now = car.at();
+      const step = Math.hypot(...now.map((v, i) => v - last[i]));
+      top = Math.max(top, step / 0.02);
+      if (car.phase === 'opening') expect(step).toBeLessThan(1e-3);
+      last = now;
+    }
+    expect(top).toBeLessThan(LIFTS.tower.speed);
+    expect(top).toBeGreaterThan(3);
+    expect(car.at()[1] - placeAt('flight')[1]).toBeCloseTo(9.4);
+  });
+
   it('keeps its door shut at a deck whose room is not built yet', () => {
     const car = createCar('command');
     car.ride('battery');
@@ -87,6 +104,10 @@ describe('the Destroyer’s lift car', () => {
     const shut = () => false;
     const riding = plan(layoutOf([...JOINS, DOORS.find((d) => d.deck === 'flight')]), 'lift', shut, ['lift', 'corridor', 'bridge']);
     expect([...riding.build].sort()).toEqual(['hangar', 'lift']);
+    // flight control's hatch: on its own deck, 9.4 m up in the hangar's frame
+    const booth = [...JOINS, DOORS.find((d) => d.deck === 'control')];
+    expect(crossing('control', 0, 36.9, 0.03, booth).to.room).toBe('lift');
+    expect(crossing('hangar', 0, 30.8, 0.03, booth)).toBe(null);
     expect([...riding.free].sort()).toEqual(['bridge', 'corridor']);
     const docked = plan(layoutOf(doors), 'bridge', shut, ['bridge']);
     expect([...docked.build].sort()).toEqual(['bridge', 'corridor', 'lift']);
@@ -101,10 +122,14 @@ describe('the Destroyer’s lift car', () => {
 
   it('offers the row of its panel that is looked at, within an arm', () => {
     const eye = [0, 1.62, 0.25];
-    expect(pick(eye, Math.PI / 2, 0)).toBe('command');
     const reach = -CAR.panel.x;
-    expect(pick(eye, Math.PI / 2, Math.atan2(1.26 - 1.62, reach))).toBe('flight');
-    expect(pick(eye, Math.PI / 2, Math.atan2(1.44 - 1.62, reach))).toBe('battery');
+    const row = (i) => Math.atan2(CAR.panel.rows[i] - 1.62, reach);
+    expect(pick(eye, Math.PI / 2, row(0))).toBe('command');
+    expect(pick(eye, Math.PI / 2, row(2))).toBe('control');
+    expect(pick(eye, Math.PI / 2, row(3))).toBe('flight');
+    expect(pick(eye, Math.PI / 2, row(1))).toBe('battery');
+    // every row is on the panel, and a hand's reach from the deck
+    for (const y of CAR.panel.rows) expect(Math.abs(y - CAR.panel.mid)).toBeLessThan(CAR.panel.tall / 2 - CAR.panel.h / 2 + 1e-9);
     expect(pick(eye, -Math.PI / 2, 0)).toBe(null);
     expect(pick(eye, 0, 0)).toBe(null);
     expect(pick([0.9, 1.62, 0.25], Math.PI / 2, 0)).toBe(null);
