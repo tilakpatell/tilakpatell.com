@@ -11,8 +11,10 @@
 //     jump: the map's own hyperspace jump to the Star Wars sector (__universeDebug.travel)
 //     gate: that jump, then flown forward into the gate's crossing to the galaxy
 //   BASE (http://127.0.0.1:5199), CHROME, ANGLE (swiftshader), OUT (a JSON of every frame)
-// Prints, while the overlay is up: frames, the page's frames that drew, the page's draws
-// and the overlay's (each a total and a mean a frame), and the frame time's median and worst.
+// Prints, while the overlay is up (a jump's frames, not its stage parked between jumps): the five
+// worst frames (their index, time, the page's address then, and each canvas's draws), then frames,
+// the page's frames that drew, the page's draws and the overlay's (each a total and a mean a
+// frame), and the frame time's median and worst.
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -53,7 +55,9 @@ try {
       let last = 0;
       const tick = (now) => {
         const up = Boolean(document.querySelector('canvas.hyperspace-canvas'));
-        if (up) frames.push({ ms: last ? now - last : 0, page: count.page, overlay: count.overlay });
+        // (the overlay parked between jumps is a 1 × 1 canvas: not a jump's frame)
+        const c = document.querySelector('canvas.hyperspace-canvas');
+        if (up && c && c.width > 1) frames.push({ ms: last ? now - last : 0, page: count.page, overlay: count.overlay, at: window.location.hash });
         count.page = count.overlay = 0;
         last = now;
         requestAnimationFrame(tick);
@@ -96,6 +100,8 @@ try {
   const sum = (k) => frames.reduce((a, f) => a + f[k], 0);
   const drew = frames.filter((f) => f.page > 0).length;
   const ms = frames.map((f) => f.ms).filter((v) => v > 0).sort((a, b) => a - b);
+  const worst = frames.map((f, i) => ({ i, ms: Math.round(f.ms), at: f.at, page: f.page, overlay: f.overlay })).sort((a, b) => b.ms - a.ms).slice(0, 5);
+  console.log(JSON.stringify({ worst }));
   console.log(JSON.stringify({ mode, quality, ship, frames: n, pageDrew: drew, pageDraws: sum('page'), pagePerFrame: +(sum('page') / Math.max(1, n)).toFixed(1), overlayDraws: sum('overlay'), overlayPerFrame: +(sum('overlay') / Math.max(1, n)).toFixed(1), msMedian: ms[ms.length >> 1] ?? null, msWorst: ms.at(-1) ?? null }));
 } finally {
   await browser.close();
