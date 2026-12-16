@@ -31,6 +31,9 @@ export const VIEWS = Object.freeze([
   { name: 'weather-rain-under-the-deck', shows: 'steady rain under the taiga\'s deck from 250 m: grey curtains, the far ground closing in a few km', at: PELARA, site: TAIGA, h: 0.25, look: 0.02, sun: 0.4, face: 'across', precip: { rate: 8, snow: 0 } },
   { name: 'weather-snow-on-the-tundra', shows: 'heavy snow on the tundra at eye level: the view closed to a few hundred metres', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.02, sun: 0.4, face: 'across', precip: { rate: 2.5, snow: 1 } },
   { name: 'weather-showers-under-cumulus', shows: 'showers under broken cumulus from 500 m, the sun across them: curtains under the clouds, sunlit ground between', at: PELARA, site: FOREST, h: 0.5, look: 0.05, sunUp: 35, face: 'across', precip: { rate: 6, snow: 0, far: 14 } },
+  // the ice halos (src/astra/halo.js): the sun 25 degrees up in the frame's middle, so the 22 degree ring
+  // stands just inside its sides, in whatever cirrus is there
+  { name: 'cirrus-halo-toward', shows: 'the sun 25 degrees up through high thin cirrus: the 22 degree ring, red inside, at the frame\'s sides', at: PELARA, site: FOREST, h: 0.0017, look: 0.44, sunUp: 25, face: 'toward' },
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */
