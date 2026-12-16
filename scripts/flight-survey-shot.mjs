@@ -42,7 +42,8 @@ mkdirSync(out, { recursive: true });
 const SETTLE_MS = 120000;
 
 // each view: the ship's height over the ground (m), its nose from the sun's bearing (radians) and its pitch
-const VIEWS = { high: [2600, 1.05, -0.28], low: [38, 1.05, -0.03], landed: [0, 1.05, 0], sun: [38, 0, 0.02], anti: [38, Math.PI, 0.02] };
+// (close: 5 m over the ground looking down at it, toward the sun's side, where snow glints, and across the light)
+const VIEWS = { high: [2600, 1.05, -0.28], low: [38, 1.05, -0.03], landed: [0, 1.05, 0], sun: [38, 0, 0.02], anti: [38, Math.PI, 0.02], close: [5, 0.45, -0.3], across: [5, 1.5, -0.28] };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = 0;
@@ -129,7 +130,7 @@ for (const arg of asks) {
         // (the sun's bearing as the flight's yaw: forwardOf's nose is −z at yaw 0)
         const d = f.scene.getObjectByName('flight-sky')?.material.uniforms.uSunDir.value.toArray() ?? [0.55, 0.45, -0.7];
         const g = Number.isFinite(f.groundUnder()) ? f.groundUnder() : 0;
-        f.ship = { y: g + Math.max(up, 12), yaw: Math.atan2(-d[0], -d[2]) + turn, pitch, roll: 0, speed: up ? 60 : 0, vy: 0 };
+        f.ship = { y: g + (up || 12), yaw: Math.atan2(-d[0], -d[2]) + turn, pitch, roll: 0, speed: up > 12 ? 60 : 0, vy: 0 };
       }, [up, turn, pitch]);
       await pose();
       await page.waitForTimeout(2500);
