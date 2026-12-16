@@ -1,0 +1,31 @@
+{
+  "id": "vesta",
+  "source": {
+    "file": "Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd.tif",
+    "url": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd.tif",
+    "md5": "8980eeeb3d287644f5089fb7538001aa",
+    "licence": "NASA science data (public domain)",
+    "credit": "Vesta global mosaic, Dawn Framing Camera HAMO: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; mosaic by DLR (December 2013), via USGS Astrogeology"
+  },
+  "projection": {
+    "kind": "equirectangular",
+    "longitude": "east, -180 at the left edge",
+    "latitude": "planetocentric, 90 at the top"
+  },
+  "west": -180,
+  "mean": 0.3205,
+  "levels": [
+    {
+      "file": "vesta-albedo-4096.jpg",
+      "width": 4096,
+      "height": 2048,
+      "bytes": 1115222
+    },
+    {
+      "file": "vesta-albedo-2048.jpg",
+      "width": 2048,
+      "height": 1024,
+      "bytes": 335883
+    }
+  ]
+}

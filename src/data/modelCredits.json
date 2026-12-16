@@ -5202,12 +5202,12 @@
     ]
   },
   "surface-mousedroid": {
-    "title": "Star Wars Mouse Droid",
-    "author": "LarsH.",
-    "authorUrl": "https://sketchfab.com/LarsH.",
+    "title": "Mouse Droid",
+    "author": "Ioana Oprisan",
+    "authorUrl": "https://sketchfab.com/ioanaoprisan",
     "license": "CC-BY-4.0",
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-mouse-droid-bc78bbf16cf74d2580980e3123458348",
+    "source": "https://sketchfab.com/3d-models/mouse-droid-d0dc8e23ce2646218cd7e87b0d7e1b07",
     "where": "galaxy-surface",
     "as": "the mouse droids",
     "file": "/models/galaxy/surface/mousedroid.glb",
@@ -7249,5 +7249,71 @@
     "where": "universe",
     "as": "Black spruce, broken trunk base, on generated planets",
     "file": "/astra/plants/black-spruce/stump.near.glb"
+  },
+  "rv-coach-sofa": {
+    "title": "Vintage Retro Sofa",
+    "author": "Farkas Interactive",
+    "authorUrl": "https://sketchfab.com/farkasinteractive",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/vintage-retro-sofa-eac098ca11cb4d2dba445c89b1e3ede2",
+    "where": "universe",
+    "as": "the sofa in the RV's coach",
+    "file": "/models/universe/aboard/rv-sofa.glb"
+  },
+  "rv-coach-fridge": {
+    "title": "Old Fridge",
+    "author": "dylanheyes",
+    "authorUrl": "https://sketchfab.com/dylanheyes",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/old-fridge-68d173f205344455933f861042b99fe3",
+    "where": "universe",
+    "as": "the refrigerator in the RV's coach",
+    "file": "/models/universe/aboard/rv-fridge.glb"
+  },
+  "rv-coach-bed": {
+    "title": "Bed (Кровать)",
+    "author": "VVMGames",
+    "authorUrl": "https://sketchfab.com/vvmgames",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/bed-f3b896148c7846298bd921c9efa2d8ce",
+    "where": "universe",
+    "as": "the bed in the RV's coach",
+    "file": "/models/universe/aboard/rv-bed.glb"
+  },
+  "rv-coach-galley": {
+    "title": "Small Kitchen with Oven",
+    "author": "AleixoAlonso",
+    "authorUrl": "https://sketchfab.com/AleixoAlonso",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/small-kitchen-with-oven-e783d6d64f8c453ab534bdde715b210d",
+    "where": "universe",
+    "as": "the galley in the RV's coach",
+    "file": "/models/universe/aboard/rv-galley.glb"
+  },
+  "rv-coach-vanity": {
+    "title": "Bathroom Sink Cabinet",
+    "author": "jimbogies",
+    "authorUrl": "https://sketchfab.com/jimbogies",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/bathroom-sink-cabinet-e5cf10304ffb4c11bc7841b584ccd706",
+    "where": "universe",
+    "as": "the vanity in the RV's coach",
+    "file": "/models/universe/aboard/rv-vanity.glb"
+  },
+  "rv-coach-dinette": {
+    "title": "Diner booth final",
+    "author": "Nick (HeadphoneActor)",
+    "authorUrl": "https://sketchfab.com/HeadphoneActor",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/diner-booth-final-c976b6f9406d4fc0af94a4fb60270ed6",
+    "where": "universe",
+    "as": "the dinette in the RV's coach",
+    "file": "/models/universe/aboard/rv-dinette.glb"
   }
 }
