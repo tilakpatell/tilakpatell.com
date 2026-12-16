@@ -89,7 +89,10 @@ async function walkThrough(from, to, at, yaw, deep = 4.5) {
   const after = await state();
   await shot(`${from}-to-${to}-after`);
   const moved = before.at && after.at ? Math.hypot(...after.at.map((v, i) => v - before.at[i])) : null;
-  const row = { from, to, before, after, ...seen, moved: moved === null ? null : Math.round(moved * 100) / 100, turned: Math.round(Math.abs(after.yaw - before.yaw) * 1000) / 1000 };
+  // (the heading in the hull's frame: a room turned against the hull, the training room, turns a room's own yaw with it)
+  const hull = (s) => s.yaw + (s.turn ?? 0);
+  const turned = Math.abs(Math.atan2(Math.sin(hull(after) - hull(before)), Math.cos(hull(after) - hull(before))));
+  const row = { from, to, before, after, ...seen, moved: moved === null ? null : Math.round(moved * 100) / 100, turned: Math.round(turned * 1000) / 1000 };
   report.steps.push(row);
   if (after.room !== to) fails.push(`${from} → ${to}: still in ${after.room} after ${seen.ms} ms of walking at the door`);
   if (seen.loading) fails.push(`${from} → ${to}: a loading notice showed for ${seen.loading} frames`);

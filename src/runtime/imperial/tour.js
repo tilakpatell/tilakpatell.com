@@ -16,7 +16,7 @@ import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
 import { createFight } from './capital/fight';
 import { plan } from '../../lib/rooms/stream';
-import { arrive, crossing, JOINS, layoutOf, toHull, walked } from './shipWalk';
+import { arrive, crossing, JOINS, layoutOf, toHull, turnOf, walked } from './shipWalk';
 import { createCar, DECKS, DOORS } from './liftCar';
 import { createPeople } from './people';
 import { createPerson, stoodAt } from './deckPerson';
@@ -597,7 +597,7 @@ export function create(canvas, ctx) {
   });
   // where the walker stands in the ship: the room, and the point in the hull's own frame (null in a
   // room with no true place yet)
-  const where = () => (current ? { room: current.id, at: current.at ? current.camera.position.toArray().map((v, i) => v + current.at()[i]) : toHull(current.id, current.camera.position.toArray()) } : null);
+  const where = () => (current ? { room: current.id, at: current.at ? current.camera.position.toArray().map((v, i) => v + current.at()[i]) : toHull(current.id, current.camera.position.toArray()), turn: current.at ? 0 : turnOf(current.id) } : null);
   if (ctx.station && watch.spawn(ctx.station)) spawn(ctx.station);
   else change(ctx.entry.room);
   if (import.meta.env.DEV && window.__imperialTour) {

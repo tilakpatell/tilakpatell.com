@@ -7,6 +7,7 @@
 //
 //   toHull(room, [x, y, z]) → [x, y, z] | null   a room's point in the hull's frame (null: a room with no
 //     true place yet), turned by the room's `turn` (./shipPlan.js: the training room's)
+//   turnOf(room) → radians   how far its frame is turned against the hull's
 //   FRAME: a room built in another's frame (flight control, in the hangar's)
 //   toRoom(room, [x, y, z]) → [x, y, z] | null   and back
 //   JOINS: [{ id, kind: 'door', half, a: side, b: side }]
@@ -35,6 +36,8 @@ import { frameOf, through } from './deckDoor';
 export const FRAME = Object.freeze({ control: 'hangar' });
 const ROOMS = PLACED;
 const placed = (room) => ROOMS[FRAME[room] ?? room] ?? null;
+// how far a room's frame is turned against the hull's (0 for a room with no place)
+export const turnOf = (room) => placed(room)?.turn ?? 0;
 export function toHull(room, [x, y, z]) {
   const r = placed(room);
   if (!r) return null;
