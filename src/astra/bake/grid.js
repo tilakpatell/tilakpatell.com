@@ -80,55 +80,49 @@ export function createGrid(N) {
     const cx = d1[1] * d2[2] - d1[2] * d2[1], cy = d1[2] * d2[0] - d1[0] * d2[2], cz = d1[0] * d2[1] - d1[1] * d2[0]
     area[k] = 0.5 * Math.sqrt(cx * cx + cy * cy + cz * cz)
   }
-  // Neighbours by the cube's own lattice, exactly: a texel's centre is an
-  // integer point on the cube [-N, N]^3 (its two face coordinates odd, the
-  // third +-N). A step of 2 along the face that passes the edge folds onto
-  // the next face: that coordinate stops at +-N and the old face's one moves
-  // in by 1. Both passing at once is the cube's corner, where no texel is.
-  const p = [0, 0, 0]
-  const texel = () => {
-    const [x, y, z] = p
-    let face, sI, tI
-    if (x === N || x === -N) { face = x > 0 ? 0 : 1; sI = x > 0 ? -z : z; tI = y }
-    else if (y === N || y === -N) { face = y > 0 ? 2 : 3; sI = x; tI = y > 0 ? -z : z }
-    else { face = z > 0 ? 4 : 5; sI = z > 0 ? x : -x; tI = y }
-    return face * per + ((tI + N - 1) >> 1) * N + ((sI + N - 1) >> 1)
-  }
-  const AXES = [[0, 2, 1], [0, 2, 1], [1, 0, 2], [1, 0, 2], [2, 0, 1], [2, 0, 1]]
-  const SIGN = [1, -1, 1, -1, 1, -1]
   for (let f = 0; f < 6; f++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = f * per + j * N + i
-    // This texel's lattice point: the inverse of texel() above.
-    const sI = 2 * i + 1 - N, tI = 2 * j + 1 - N
-    const [nAxis, sAxis, tAxis] = AXES[f]
-    const base = [0, 0, 0]
-    base[nAxis] = SIGN[f] * N
-    if (f === 0) { base[2] = -sI; base[1] = tI } else if (f === 1) { base[2] = sI; base[1] = tI }
-    else if (f === 2) { base[0] = sI; base[2] = -tI } else if (f === 3) { base[0] = sI; base[2] = tI }
-    else if (f === 4) { base[0] = sI; base[1] = tI } else { base[0] = -sI; base[1] = tI }
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue
       const ii = i + di, jj = j + dj
-      let m
-      if (ii >= 0 && jj >= 0 && ii < N && jj < N) m = f * per + jj * N + ii
-      else {
-        if ((ii < 0 || ii >= N) && (jj < 0 || jj >= N)) continue
-        // The step in the lattice: d(sI) = 2di, d(tI) = 2dj, through the
-        // face's own axes (the same signs as texel() reads them).
-        p[0] = base[0]; p[1] = base[1]; p[2] = base[2]
-        const ds = 2 * di, dt = 2 * dj
-        if (f === 0) { p[2] -= ds; p[1] += dt } else if (f === 1) { p[2] += ds; p[1] += dt }
-        else if (f === 2) { p[0] += ds; p[2] -= dt } else if (f === 3) { p[0] += ds; p[2] += dt }
-        else if (f === 4) { p[0] += ds; p[1] += dt } else { p[0] -= ds; p[1] += dt }
-        for (const ax of [sAxis, tAxis]) if (p[ax] > N || p[ax] < -N) {
-          const sign = p[ax] > 0 ? 1 : -1
-          p[ax] = sign * N
-          p[nAxis] -= SIGN[f]
-        }
-        m = texel()
-      }
-      nbr[k * 8 + count[k]++] = m
+      // Both past the face at once is the cube's corner, where no texel is.
+      if ((ii < 0 || ii >= N) && (jj < 0 || jj >= N)) continue
+      nbr[k * 8 + count[k]++] = texelAt(f, ii, jj, N)
     }
   }
   return { N, n, per, pos, area, nbr, count }
+}
+
+// The texel at (i, j) of face f, i and j allowed a few texels past the face's
+// edges: found on the cube's own lattice, exactly. A texel's centre is an
+// integer point on the cube [-N, N]^3, its two face coordinates odd, the third
+// +-N. A coordinate that passes the edge by e folds onto the next face: it
+// stops at +-N and the old face's own coordinate moves in by e. Past two
+// edges at once (the cube's corner, where no texel is), the nearer is held
+// at its edge first.
+const AXES = [[0, 2, 1], [0, 2, 1], [1, 0, 2], [1, 0, 2], [2, 0, 1], [2, 0, 1]]
+const SIGN = [1, -1, 1, -1, 1, -1]
+export function texelAt(f, i, j, N) {
+  const per = N * N
+  if (i >= 0 && j >= 0 && i < N && j < N) return f * per + j * N + i
+  const over = v => (v < 0 ? -v : v >= N ? v - N + 1 : 0)
+  if (over(i) && over(j)) { if (over(i) <= over(j)) i = i < 0 ? 0 : N - 1; else j = j < 0 ? 0 : N - 1 }
+  const sI = 2 * i + 1 - N, tI = 2 * j + 1 - N
+  const [nAxis, sAxis, tAxis] = AXES[f]
+  const p = [0, 0, 0]
+  p[nAxis] = SIGN[f] * N
+  if (f === 0) { p[2] = -sI; p[1] = tI } else if (f === 1) { p[2] = sI; p[1] = tI }
+  else if (f === 2) { p[0] = sI; p[2] = -tI } else if (f === 3) { p[0] = sI; p[2] = tI }
+  else if (f === 4) { p[0] = sI; p[1] = tI } else { p[0] = -sI; p[1] = tI }
+  for (const ax of [sAxis, tAxis]) if (p[ax] > N || p[ax] < -N) {
+    const sign = p[ax] > 0 ? 1 : -1, e = sign * p[ax] - N
+    p[ax] = sign * N
+    p[nAxis] -= SIGN[f] * e
+  }
+  const [x, y, z] = p
+  let face, s, t
+  if (x === N || x === -N) { face = x > 0 ? 0 : 1; s = x > 0 ? -z : z; t = y }
+  else if (y === N || y === -N) { face = y > 0 ? 2 : 3; s = x; t = y > 0 ? -z : z }
+  else { face = z > 0 ? 4 : 5; s = z > 0 ? x : -x; t = y }
+  return face * per + ((t + N - 1) >> 1) * N + ((s + N - 1) >> 1)
 }
