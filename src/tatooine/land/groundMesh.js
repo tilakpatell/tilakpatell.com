@@ -10,6 +10,7 @@ import { FIELD_GLSL, rimHeight } from './field.js'
 import { DETAIL, DETAIL_FINE } from './ground.js'
 import { MORPH_START, RANGE, selectPatches } from './lod.js'
 import { NOISE_GLSL } from './noise.js'
+import { calibrate, CLASS_SET } from './surfaces.js'
 
 // grid cells along a patch's side, by quality: Ultra's patch puts its
 // level-0 vertices 0.25 m apart
@@ -75,23 +76,91 @@ float sandy = smoothstep(5000.0, 7000.0, far);
 vec3 albedo = mix(${vec3(ALBEDO.hardpan)}, ${vec3(ALBEDO.sand)}, sandy);
 albedo = mix(albedo, ${vec3(ALBEDO.oldSand)}, sandy * smoothstep(9000.0, 12000.0, far) * 0.6);`
 
-function shadeFragment(shader, seed, names) {
+// The scanned surfaces (surfaceTextures.js): the two strongest classes at a
+// pixel, each its scan at its own scale, blended by height so sand settles
+// into the hollows of a crust and between stones; each scan brought to its
+// class's measured albedo; wind ripples on the sand, 11 cm apart, their steep
+// side to the lee, fading where the pixel is coarser than a ripple or the sand
+// lies at its angle of repose.
+function surfaceGLSL(seed) {
+  return /* glsl */ `
+float cw[8] = float[8](ca.r, ca.g, ca.b, ca.a, cb.r, cb.g, cb.b, cb.a);
+int i1 = 0, i2 = 1;
+for (int i = 0; i < 8; i++) if (cw[i] > cw[i1]) i1 = i;
+i2 = i1 == 0 ? 1 : 0;
+for (int i = 0; i < 8; i++) if (i != i1 && cw[i] > cw[i2]) i2 = i;
+float wsum = max(1e-3, cw[i1] + cw[i2]);
+vec2 uvA = vGroundXZ / uClassMetres[i1], uvB = vGroundXZ / uClassMetres[i2];
+float lA = uClassLayer[i1], lB = uClassLayer[i2];
+// No repeat may show: each scan is also read turned 37.5° and at 0.83 of
+// its scale, and the two are mixed by a slow noise, so tiles never line up.
+float mA = smoothstep(-0.3, 0.3, tnFbm(vGroundXZ / uClassMetres[i1], ${seed + 505}, 2.3, 1.0, 2, 0.5, 0.0).x);
+float mB = smoothstep(-0.3, 0.3, tnFbm(vGroundXZ / uClassMetres[i2], ${seed + 506}, 2.3, 1.0, 2, 0.5, 0.0).x);
+vec2 uvA2 = TS_TURN * uvA * 0.83 + vec2(0.37, 0.11), uvB2 = TS_TURN * uvB * 0.83 + vec2(0.61, 0.29);
+float hA = mix(texture(uSurfHeight, vec3(uvA, lA)).r, texture(uSurfHeight, vec3(uvA2, lA)).r, mA) + 1.5 * cw[i1] / wsum;
+float hB = mix(texture(uSurfHeight, vec3(uvB, lB)).r, texture(uSurfHeight, vec3(uvB2, lB)).r, mB) + 1.5 * cw[i2] / wsum;
+float top = max(hA, hB) - 0.2;
+float kA = max(hA - top, 0.0), kB = max(hB - top, 0.0);
+kA /= max(1e-4, kA + kB);
+kB = 1.0 - kA;
+vec3 scan = mix(texture(uSurfColor, vec3(uvA, lA)).rgb, texture(uSurfColor, vec3(uvA2, lA)).rgb, mA) * uClassTint[i1] * kA
+  + mix(texture(uSurfColor, vec3(uvB, lB)).rgb, texture(uSurfColor, vec3(uvB2, lB)).rgb, mB) * uClassTint[i2] * kB;
+vec3 tn = tsNormal(uvA, uvA2, lA, mA) * kA + tsNormal(uvB, uvB2, lB, mB) * kB;
+vec3 arm = mix(texture(uSurfArm, vec3(uvA, lA)).rgb, texture(uSurfArm, vec3(uvA2, lA)).rgb, mA) * kA
+  + mix(texture(uSurfArm, vec3(uvB, lB)).rgb, texture(uSurfArm, vec3(uvB2, lB)).rgb, mB) * kB;
+// a mid-scale wash, a few tiles across, so a field of one scan is not one tone
+scan *= 1.0 + 0.09 * tnFbm(vGroundXZ, ${seed + 507}, 9.0, 1.0, 2, 0.5, foot).x;
+// wind ripples on the sand
+float sandShare = cw[3] / max(1e-3, dot(ca, vec4(1.0)) + dot(cb, vec4(1.0)));
+vec2 wind = normalize(vec2(1.0, 0.25));
+float lambda = 0.11;
+float rs = dot(vGroundXZ, wind) / lambda + 6.0 * tnFbm(vGroundXZ, ${seed + 404}, 1.7, 1.0, 3, 0.5, foot).x;
+float rf = fract(rs);
+float rise = rf < 0.72 ? 1.0 / 0.72 : -1.0 / 0.28;
+float rippleSee = sandShare * (1.0 - smoothstep(0.25 * lambda, 0.5 * lambda, foot)) * (1.0 - smoothstep(0.25, 0.5, 1.0 - groundN.y));
+vec2 rg = wind * rise * (0.012 / lambda) * rippleSee;
+groundN = normalize(vec3(-(gg.y + rg.x), 1.0, -(gg.z + rg.y)));
+// the scan's normal about the ground's (its u along +x, its v along +z)
+vec3 gT = normalize(vec3(1.0, 0.0, 0.0) - groundN * groundN.x);
+vec3 gB = normalize(vec3(0.0, 0.0, 1.0) - groundN * groundN.z);
+groundN = normalize(gT * tn.x + gB * tn.y + groundN * max(tn.z, 0.25));
+albedo = scan * mix(1.0, arm.r, 0.7);
+surfRough = arm.g;`
+}
+
+const SURFACE_DECLARATIONS = /* glsl */ `
+uniform highp sampler2DArray uSurfColor, uSurfNormal, uSurfArm, uSurfHeight;
+uniform float uClassLayer[8], uClassMetres[8];
+uniform vec3 uClassTint[8];
+const mat2 TS_TURN = mat2(0.7934, 0.6088, -0.6088, 0.7934);
+// a scan's normal from its two readings, the turned one turned back
+vec3 tsNormal(vec2 uv, vec2 uv2, float layer, float m) {
+  vec3 a = texture(uSurfNormal, vec3(uv, layer)).xyz * 2.0 - 1.0;
+  vec3 b = texture(uSurfNormal, vec3(uv2, layer)).xyz * 2.0 - 1.0;
+  b.xy = transpose(TS_TURN) * b.xy;
+  return normalize(mix(a, b, m));
+}`
+
+function shadeFragment(shader, seed, names, surfaces) {
   const F = DETAIL_FINE
+  const uniforms = surfaces ? SURFACE_DECLARATIONS : ''
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nin highp vec2 vGroundXZ;\n${names ? 'uniform sampler2D uClassA, uClassB;' : ''}\n${groundGLSL(seed)}`)
+    .replace('#include <common>', `#include <common>\nin highp vec2 vGroundXZ;\n${names ? 'uniform sampler2D uClassA, uClassB;' : ''}\n${uniforms}\n${groundGLSL(seed)}`)
     .replace(
       'vec4 diffuseColor = vec4( diffuse, opacity );',
       /* glsl */ `
 float foot = max(length(fwidth(vGroundXZ)), 1e-4);
 vec3 gg = tgGround(vGroundXZ, foot) + tnFbm(vGroundXZ, ${seed + 101}, ${F.top.toFixed(3)}, ${F.amp.toFixed(4)}, ${F.octaves}, ${F.gain.toFixed(3)}, foot);
 vec3 groundN = normalize(vec3(-gg.y, 1.0, -gg.z));
+float surfRough = 0.93;
 ${names ? classAlbedo(names) : DISTANCE_ALBEDO}
-float rocky = smoothstep(0.35, 0.7, 1.0 - groundN.y);
-albedo = mix(albedo, ${vec3(ALBEDO.softRock)}, rocky);
+${surfaces ? surfaceGLSL(seed) : ''}
+${surfaces ? '' : `float rocky = smoothstep(0.35, 0.7, 1.0 - groundN.y);\nalbedo = mix(albedo, ${vec3(ALBEDO.softRock)}, rocky);`}
 // patchiness: the pan's crust and the sand's lag, a few percent either way
 albedo *= 1.0 + 0.07 * tnFbm(vGroundXZ, ${seed + 202}, 180.0, 1.0, 5, 0.55, foot).x;
 vec4 diffuseColor = vec4(albedo, opacity);`,
     )
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = surfRough;')
     .replace(
       '#include <normal_fragment_begin>',
       /* glsl */ `
@@ -159,12 +228,13 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     uniforms.uClassA = { value: classTextures[0] }
     uniforms.uClassB = { value: classTextures[1] }
   }
+  let surfaces = null // the scanned surfaces, once loaded (setSurfaces)
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 })
   material.onBeforeCompile = (shader) => {
     liftVertex(shader, seed, uniforms)
-    shadeFragment(shader, seed, names)
+    shadeFragment(shader, seed, names, Boolean(surfaces))
   }
-  material.customProgramCacheKey = () => `tatooine-ground-${seed}-${names ? 'baked' : 'test'}`
+  material.customProgramCacheKey = () => `tatooine-ground-${seed}-${names ? 'baked' : 'test'}-${surfaces ? 'scanned' : 'plain'}`
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
   depth.onBeforeCompile = (shader) => liftVertex(shader, seed, uniforms)
   depth.customProgramCacheKey = () => `tatooine-ground-depth-${seed}`
@@ -206,13 +276,36 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     return n
   }
 
+  /**
+   * Wear the scanned surfaces (surfaceTextures.js's loadSurfaces): each baked
+   * class its layer, its scale and the tint that brings its scan to the
+   * class's albedo. The ground draws plain until they come.
+   */
+  function setSurfaces(loaded) {
+    if (!names) return
+    const per = (f) => names.slice(0, 8).map(f)
+    const layerOf = per((c) => loaded.layers.indexOf(CLASS_SET[c] ?? 'hardpan'))
+    uniforms.uSurfColor = { value: loaded.textures.color }
+    uniforms.uSurfNormal = { value: loaded.textures.normal }
+    uniforms.uSurfArm = { value: loaded.textures.arm }
+    uniforms.uSurfHeight = { value: loaded.textures.height }
+    uniforms.uClassLayer = { value: layerOf.map((l) => Math.max(0, l)) }
+    uniforms.uClassMetres = { value: layerOf.map((l) => loaded.metres[Math.max(0, l)]) }
+    uniforms.uClassTint = {
+      value: per((c, i) => new THREE.Vector3(...calibrate(loaded.mean[Math.max(0, layerOf[i])], CLASS_ALBEDO[c] ?? ALBEDO.hardpan))),
+    }
+    surfaces = loaded
+    material.needsUpdate = true
+  }
+
   function dispose() {
     geometry.dispose()
     material.dispose()
     depth.dispose()
     tex.dispose()
     for (const t of classTextures) t.dispose()
+    if (surfaces) for (const t of Object.values(surfaces.textures)) t.dispose()
   }
 
-  return { mesh, material, update, dispose, uniforms }
+  return { mesh, material, update, dispose, uniforms, setSurfaces }
 }

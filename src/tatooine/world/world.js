@@ -7,6 +7,8 @@
 import * as THREE from 'three'
 import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
+import { loadSurfaces } from '../land/surfaceTextures.js'
+import { layersOf } from '../land/surfaces.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
 
 // the light lane's module, if it is in this build (an empty map until it lands)
@@ -40,6 +42,15 @@ export async function createTatooineWorld({ canvas, view }) {
   })
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
+  // the scanned surfaces stream in after the first frames; the ground draws plain till then
+  if (ground.classes) {
+    loadSurfaces(`${import.meta.env?.BASE_URL ?? '/'}textures/tatooine/`, layersOf(ground.classes.names), view.quality)
+      .then((s) => {
+        drawn.setSurfaces(s)
+        state.surfaces = true
+      })
+      .catch((e) => console.warn(e.message))
+  }
 
   const load = SKY['../sky/light.js']
   // The sky's instant is the world's, shared by every player: seconds since the
