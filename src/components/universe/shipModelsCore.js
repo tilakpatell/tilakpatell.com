@@ -276,7 +276,10 @@ const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv, destroyer }
 // the RV's and the cruiser's stand-ins (and the tiers that show: modules.js).
 const FIT = {
   built: { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 },
-  xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
+  // (the X-wing's stripes: on its own colour maps 56% of the fuselage's red texels and 40% of the wings' sit under
+  // 0.62 saturation, so a chosen paint took them for hull; with the band at 0.5 and red's lead, 82% and 97% are
+  // marks and 0.06% and 0.3% of the plain hull's texels)
+  xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 },
   falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },
   rv: { mid: 0.32, marks: [0.58, 0.7], dark: [0.06, 0.1, 0.7], keep: 0.03 },
   cruiser: { mid: 0.28, marks: [0.5, 0.7], keep: 0.05 },
@@ -360,7 +363,9 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // profile (lib/three/gltf: a satin at its roughest, no metal in it; the
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
-const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
+// (a hull that carries its own metal-rough map keeps it: scripts/xwing-maps.mjs reads the X-wing's from its own
+// colour, its clean paint at that same 0.6. Only a hull without one takes the flat paint; none is thrown away.)
+export const FINISH = { xwing: PAINT, falcon: PAINT };
 // The Star Destroyer you fly carries no light of its own on its hull (#2701, the Photoreal rule): no fill, no
 // exhaust from lib/three/imperial.js's lightImperial, which is not called on it. Its paint and steel are the file's
 // (AS_MADE), its sky the scene's (ENV), its bells their authored strength (`bells` below, #2699), and its lamps
@@ -370,7 +375,7 @@ const finish = (kind, model) =>
   FINISH[kind] &&
   model.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !m.roughnessMap && !m.metalnessMap) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
   });
 
 // the models that take over from the built ships, when they load (the
