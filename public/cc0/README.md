@@ -85,6 +85,10 @@ In `../models/sketchfab/`. Each is its author's, used under [CC BY 4.0](https://
 - `../astra/city/kit/glass-tower.glb`: [[FREE] London Skyscraper](https://sketchfab.com/models/52b73f6ea18a440cb42734840d5edc72) by 99.Miles. A glass tower of the core, in Astra's cities.
 - `../astra/city/kit/office-slab.glb`: [[FREE] Atlanta, Corperate Office Building](https://sketchfab.com/models/d96380fb001345cca9a9be121f3e43d5) by 99.Miles. An office slab of the core (its rooftop billboard taken off), in Astra's cities.
 - `../astra/city/kit/old-block.glb`: [Cityblock - tenement in Zamosc old town](https://sketchfab.com/models/ffa8ecd3e3a647ccb00ebd5c965ea5e0) by Hubert Małyszek. A whole old-town block, scanned, in Astra's cities.
+- `../astra/city/kit/brick-mid-rise.glb`: [Downtown Brick Building](https://sketchfab.com/models/809e89fe200f43a3b4f0d8ae07be59e5) by jimbogies. A seven-storey brick building (its strip of road taken off), in Astra's cities.
+- `../astra/city/kit/podium-tower.glb`: [Multi Level Highrise](https://sketchfab.com/models/36d987a552774642a6879bc708be2672) by VertaScan. A glass tower on a podium, in Astra's cities.
+- `../astra/city/kit/white-slab.glb`: [Office building 2](https://sketchfab.com/models/1bed6986113d4a2f86d9ded3a61c78e7) by Nikitos & 3130. A white office slab of the core, in Astra's cities.
+- `../astra/city/kit/twin-high-rise.glb`: [High Rise Office Building](https://sketchfab.com/models/3db1659ca3984bdbb18d9d3838095bea) by Arsen Ismailov. Twin high-rises on a podium, a whole block of the core, in Astra's cities.
 - `rv.glb`: [Fleetwood Bounder - Breaking Bad](https://sketchfab.com/models/85ea7208651a47f6a3b2924dadaeb955) by Zack_Hawley. The RV out past To'hajiilee.
 - `esteem.glb`: [Suzuki Esteem 1998 (Saul Goodman version)](https://sketchfab.com/models/72f36689982a4066b4382a7c2b5ecaa4) by temp0.crazy. Parked beside Saul's office.
 - `tank.glb`: [Railway tank](https://sketchfab.com/models/c87b96181fd249ae8de1ac14575ec475) by dmitriev_nd. The freight train's tank cars.

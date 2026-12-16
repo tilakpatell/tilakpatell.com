@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { gridOf } from './city.js';
 import { districtAt, hubAt } from './districts.js';
 import { unit } from './hash.js';
-import { COVER, KIT, MARGIN, SCALE, fitOn, heroesNear, heroesOn, matrixOf } from './kit.js';
+import { COVER, HEIGHT, KIT, MARGIN, SCALE, fitOn, heroesNear, heroesOn, matrixOf } from './kit.js';
 import { cubePoint } from './lattice.js';
 import { nearDistricts, packNear } from './pack.js';
 
@@ -28,6 +28,19 @@ describe('the street kit', () => {
     expect(fitOn(500, 500, 0, 'park', 0.5)).toBe(null);
     // Nor where it would stand alone in a yard.
     expect(fitOn(400, 400, 0, 'mid', 0.5)).toBe(null);
+  });
+
+  it('keeps the skyline: a model stands only in place of lots near its own height', () => {
+    for (let k = 0; k < 300; k++) {
+      const height = 5 + 300 * unit(k, 4, 3), kind = ['old', 'mid', 'high', 'core'][k % 4];
+      const fit = fitOn(30 + 80 * unit(k, 5, 3), 30 + 80 * unit(k, 6, 3), -Math.PI / 2, kind, unit(k, 7, 3), KIT, false, height);
+      if (!fit) continue;
+      expect(fit.model.h * fit.scale).toBeGreaterThanOrEqual(HEIGHT[0] * height - 1e-9);
+      expect(fit.model.h * fit.scale).toBeLessThanOrEqual(HEIGHT[1] * height + 1e-9);
+    }
+    // A tower turns to fit a lot deeper than it is wide, where facing the street it would not.
+    const tower = KIT.find((m) => m.turns === 4 && m.w < m.d);
+    expect(fitOn(tower.d + 3, tower.w + 2, -Math.PI / 2, tower.kinds[0], 0, [tower])).not.toBe(null);
   });
 
   it('turns a model so its street face looks at the street', () => {

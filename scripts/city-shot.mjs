@@ -74,7 +74,7 @@ if (has('street')) {
   }
 }
 const near = nearDistricts(g, place, K, districtAt);
-const kit = has('kit') ? heroesNear(near, g, { reach: Number(arg('kit-reach', 1200)) }) : { heroes: [], skip: new Map() };
+const kit = has('kit') ? heroesNear(near, g, { reach: Number(arg('kit-reach', 1200)), clear: [0, 0, alt] }) : { heroes: [], skip: new Map() };
 const packed = packNear(near, g, undefined, kit.skip);
 // The visitor's frame is the nearest district's axes; the look direction is given in the asked district's.
 const first = near[0].district, dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
