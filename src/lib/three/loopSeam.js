@@ -7,8 +7,9 @@
 // in that tail (a pose and a key or two: a move, not a cycle) are left as they were.
 //
 //   loopGap(clip) → { degrees, bone }: the worst turn between a clip's first and last frame
-//   closeLoop(clip, { tolerance = 3 }) → whether it changed anything: the
-//     rotations eased in place (idempotent: a clip that loops is left alone)
+//   closeLoop(clip, { tolerance = 3, most = 90 }) → whether it changed anything:
+//     the rotations parted by more than `tolerance` and no more than `most`
+//     degrees eased in place (idempotent: a clip that loops is left alone)
 import * as THREE from 'three';
 
 const a = new THREE.Quaternion();
@@ -31,7 +32,7 @@ export function loopGap(clip) {
   return { degrees, bone };
 }
 
-export function closeLoop(clip, { tolerance = 3 } = {}) {
+export function closeLoop(clip, { tolerance = 3, most = 90 } = {}) {
   if (!clip?.tracks) return false;
   const span = Math.min(0.25, clip.duration * 0.2);
   let changed = false;
@@ -40,7 +41,9 @@ export function closeLoop(clip, { tolerance = 3 } = {}) {
     const n = t.times.length;
     a.fromArray(v, 0);
     b.fromArray(v, (n - 1) * 4);
-    if (a.angleTo(b) * DEG <= tolerance) continue;
+    // (over `most` apart is another pose, not a seam: the B2's menu idle turns its hand 178°, and easing that would spin it)
+    const gap = a.angleTo(b) * DEG;
+    if (gap <= tolerance || gap > most) continue;
     const end = t.times[n - 1];
     // (a sparse track, a pose and a key or two, is a move, not a cycle with a seam: left alone)
     if (t.times.filter((x) => end - x <= span).length < 3) continue;

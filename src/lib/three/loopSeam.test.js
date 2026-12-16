@@ -47,6 +47,10 @@ describe('loopSeam', () => {
     expect(closeLoop(clip)).toBe(false);
   });
 
+  it('leaves a bone that ends half a turn away alone (another pose, not a seam: the B2’s idle hand, 178°)', () => {
+    expect(closeLoop(turn(178))).toBe(false);
+  });
+
   it('closes a shared clip once (a second call finds nothing to do)', () => {
     const clip = turn(9);
     expect(closeLoop(clip)).toBe(true);
