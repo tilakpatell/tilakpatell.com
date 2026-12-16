@@ -9,7 +9,7 @@ import { milky } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
 import { generatedStar, systemSketch } from '../../../astra/generate.js';
 import { addressOf } from '../../../lib/space/oldIds.js';
-import { POWER, bodyRadius, orbitOf, starRadius } from '../../../lib/space/milkyway.js';
+import { POWER, bodyRadius, orbitOf, starRadius, systemPlane } from '../../../lib/space/milkyway.js';
 import { familyOf, profileOf } from '../../../lib/space/worldProfile.js';
 import { inStep } from './moonLanes.js';
 import { revsFor } from './orbits.js';
@@ -106,6 +106,7 @@ function layout(id, seed, ringBandOf, real = REAL_SCALE) {
   // (a sketch: the star, the orbits, the sizes and the classes, and no world made)
   const host = systemSketch(milky, Number(address.split(':')[2]));
   const star = light(host, real);
+  const plane = real ? systemPlane(seed) : null;
   let edge = star.size;
   const planets = host.planets.map((o, j) => {
     const radius = real ? bodyRadius(o.er) : Math.round(clamp(26 * o.er ** POWER, 18, Math.min(54, star.size * 0.6)));
@@ -122,11 +123,14 @@ function layout(id, seed, ringBandOf, real = REAL_SCALE) {
     const a = DEG * o.anomaly;
     p.orbit = orbit;
     const rise = orbit * Math.sin(DEG * o.inclination);
-    const offset = [Math.cos(a) * orbit, real ? rise : Math.min(40, rise), Math.sin(a) * orbit];
+    // (on the law, in the system's own plane, at its own inclination to the galaxy's: milkyway.js's systemPlane)
+    // (on its orbit: the in-plane part shortened by the inclination's cosine, so the planet is its orbit's distance out)
+    const flat = Math.cos(DEG * o.inclination);
+    const offset = real ? plane.toMap([Math.cos(a) * orbit * flat, rise, Math.sin(a) * orbit * flat]) : [Math.cos(a) * orbit, Math.min(40, rise), Math.sin(a) * orbit];
     edge = orbit + extent;
     return { p, offset, moonList, ringBand };
   });
-  return { address, name: host.name, star, planets };
+  return { address, name: host.name, star, planets, ...(plane && { up: plane.up }) };
 }
 
 // A system laid on the home system's law, whatever REAL_SCALE says: for its tests, and for the steps that switch it on.

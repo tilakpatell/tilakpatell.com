@@ -8,7 +8,7 @@ import { UNIVERSE } from './seed.js';
 import { placeIn } from './space.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { REAL_SCALE, islandOf } from './astraSystems.js';
-import { EARTH_R, SUNS, bodyRadius, orbitOf, starRadius } from '../../../lib/space/milkyway.js';
+import { EARTH_R, SUNS, bodyRadius, orbitOf, starRadius, systemPlane } from '../../../lib/space/milkyway.js';
 
 describe('Astra from the sector worker to the orbit and the ground', () => {
   it.each([[1, 0, 0], [-3, 2, 1], [2 ** 32, 23, -6]])('opens the same systems at %i, %i, %i', (sx, sy, sz) => {
@@ -92,7 +92,10 @@ describe('a generated system on the home system’s law (the island law)', () =>
         const o = star.planets[j];
         expect(p.radius, p.id).toBeCloseTo(bodyRadius(o.er), 9);
         expect(p.orbit, p.id).toBeGreaterThanOrEqual(orbitOf(o.axis) - 1e-6);
-        expect(offset[1], p.id).toBeCloseTo(p.orbit * Math.sin((o.inclination * Math.PI) / 180), 6);
+        // (its height over the system's own plane, along that plane's up: milkyway.js's systemPlane)
+        const over = offset[0] * island.up[0] + offset[1] * island.up[1] + offset[2] * island.up[2];
+        expect(over, p.id).toBeCloseTo(p.orbit * Math.sin((o.inclination * Math.PI) / 180), 6);
+        expect(Math.hypot(...offset), p.id).toBeCloseTo(p.orbit, 6);
         planets++;
       });
     }
@@ -103,5 +106,27 @@ describe('a generated system on the home system’s law (the island law)', () =>
     expect(bodyRadius(1)).toBe(EARTH_R);
     // (the Sun's own row on the map, universe/layout.js's SUN.r, is starRadius(1) too)
     expect(starRadius(1)).toBeCloseTo(bodyRadius(SUNS), 9);
+  });
+});
+
+describe('a generated system’s own plane', () => {
+  it('points its north every way, as real systems’ do, and the same way every time', () => {
+    const ups = Array.from({ length: 4000 }, (_, i) => systemPlane(i * 7919 + 13).up);
+    for (const u of ups) expect(Math.hypot(...u)).toBeCloseTo(1, 12);
+    // (uniform on the sphere: the mean of each component near 0, of its square near a third)
+    for (const k of [0, 1, 2]) {
+      expect(Math.abs(ups.reduce((a, u) => a + u[k], 0) / ups.length)).toBeLessThan(0.05);
+      expect(ups.reduce((a, u) => a + u[k] ** 2, 0) / ups.length).toBeCloseTo(1 / 3, 1);
+    }
+    expect(systemPlane(42).up).toEqual(systemPlane(42).up);
+    expect(systemPlane(2n ** 40n + 5n).up).toEqual(systemPlane(2n ** 40n + 5n).up);
+  });
+
+  it('turns a vector laid with the plane’s north up onto the map, keeping its length and its height over the plane', () => {
+    const plane = systemPlane(1234567);
+    const v = [3, 2, -5];
+    const m = plane.toMap(v);
+    expect(Math.hypot(...m)).toBeCloseTo(Math.hypot(...v), 12);
+    expect(m[0] * plane.up[0] + m[1] * plane.up[1] + m[2] * plane.up[2]).toBeCloseTo(2, 12);
   });
 });
