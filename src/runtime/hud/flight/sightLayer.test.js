@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { ZOOM_STEPS, createFrame, hudZoom } from './frame.js';
+import { QUADS, cornerQuads, createSightLayer, markSize } from './sightLayer.js';
+
+const css = readFileSync(new URL('./flight.css', import.meta.url), 'utf8');
+
+describe('the pick’s mark in the scene', () => {
+  it('is the size the sheet draws it: the hull with four units a side, eighteen at least, arms a fifth of it', () => {
+    // (the sheet's own rule, so the two cannot part)
+    expect(css).toContain('--side: max(calc(var(--sight-u) * 18), calc(var(--r) + var(--sight-u) * 8))');
+    expect(css).toContain('--arm: clamp(calc(var(--sight-u) * 5), calc(var(--side) / 5), calc(var(--sight-u) * 14))');
+    expect(css).toContain('--sight-line: calc(var(--sight-u) * 1.5)');
+    expect([[0, 1], [36, 1], [200, 1], [36, 2]].map(([r, u]) => markSize(r, u)).map((m) => [m.side, m.arm, m.line])).toEqual([[18, 5, 1.5], [44, 8.8, 1.5], [208, 14, 1.5], [52, 10.4, 3]]);
+  });
+  it('is eight quads, two arms a corner, inside the mark’s box and a line wide', () => {
+    const q = cornerQuads(44, 8.8, 1.5);
+    expect(q.length).toBe(QUADS * 12);
+    const xs = [...q].filter((_, i) => i % 3 === 0);
+    const ys = [...q].filter((_, i) => i % 3 === 1);
+    expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([-22, 22, -22, 22]);
+    // (each quad: one side an arm long, the other the line's width)
+    for (let i = 0; i < QUADS; i++) {
+      const o = i * 12;
+      const w = Math.abs(q[o + 3] - q[o]);
+      const h = Math.abs(q[o + 10] - q[o + 1]);
+      expect([Math.min(w, h), Math.max(w, h)].map((v) => +v.toFixed(3))).toEqual([1.5, 8.8]);
+    }
+    // (nothing at the middle: the target is seen through it)
+    expect([...xs].every((x) => Math.abs(x) >= 22 - 8.8 - 1e-6) || [...ys].every((y) => Math.abs(y) >= 22 - 8.8 - 1e-6)).toBe(true);
+  });
+  const setUp = (o = {}) => {
+    const parent = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
+    camera.position.set(5, 2, 10);
+    camera.updateMatrixWorld(true);
+    const layer = createSightLayer({ parent, camera, coarse: false, zoom: () => 1, ...o });
+    const frame = Object.assign(createFrame(), { on: true, rect: { x: 0, y: 0, w: 1600, h: 900 }, h: 900, tanHalf: Math.tan(Math.PI / 6) });
+    Object.assign(frame.lock, { on: true, side: 'foe', x: 800, y: 450, z: 40, r: 36 });
+    return { parent, camera, layer, frame };
+  };
+  it('stands just in front of the target, where the record has it on the canvas, a pixel there a pixel on the screen', () => {
+    const { camera, layer, frame } = setUp();
+    layer.place(frame);
+    expect([frame.layered, layer.mesh.visible]).toEqual([true, true]);
+    const at = new THREE.Vector3().setFromMatrixPosition(layer.mesh.matrix);
+    // (the middle of the view, 40 in front less the mark's half size there: 22 px, 1.129 of the world's units)
+    expect(at.toArray().map((v) => +v.toFixed(3))).toEqual([5, 2, +(-30 + 22 * ((2 * 40 * Math.tan(Math.PI / 6)) / 900)).toFixed(3)]);
+    // a point 22 px right of the middle and 22 up, through the camera, is 22 px from the middle on the canvas
+    Object.assign(frame.lock, { x: 1000, y: 300 });
+    layer.place(frame);
+    const p = new THREE.Vector3(22, 22, 0).applyMatrix4(layer.mesh.matrix).project(camera);
+    expect([((p.x + 1) / 2) * 1600, ((1 - p.y) / 2) * 900].map((v) => +v.toFixed(2))).toEqual([1022, 278]);
+  });
+  it('is placed in its parent’s frame, so a turned parent leaves it where the camera sees it', () => {
+    const { camera, frame } = setUp();
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    map.rotation.y = 0.8;
+    map.position.set(3, -1, 7);
+    scene.add(map);
+    const layer = createSightLayer({ parent: map, camera, coarse: false, zoom: () => 1 });
+    Object.assign(frame.lock, { x: 1000, y: 300 });
+    layer.place(frame);
+    scene.updateMatrixWorld(true);
+    const p = new THREE.Vector3(22, 22, 0).applyMatrix4(layer.mesh.matrixWorld).project(camera);
+    expect([((p.x + 1) / 2) * 1600, ((1 - p.y) / 2) * 900].map((v) => +v.toFixed(2))).toEqual([1022, 278]);
+  });
+  it('follows a lens that is off the middle of the view, and stands in front of the target by its half size', () => {
+    const { camera, layer, frame } = setUp();
+    camera.setViewOffset(1600, 900, 0, 120, 1600, 900); // (the view's middle 120 px below the lens's)
+    camera.updateProjectionMatrix();
+    Object.assign(frame.lock, { x: 700, y: 520 });
+    layer.place(frame);
+    const mid = new THREE.Vector3().applyMatrix4(layer.mesh.matrix);
+    const p = mid.clone().project(camera);
+    expect([((p.x + 1) / 2) * 1600, ((1 - p.y) / 2) * 900].map((v) => +v.toFixed(2))).toEqual([700, 520]);
+    // (44 px across at 40 deep, the view 900 tall through 60°: half of it is 22 px, 1.129 of the world's units nearer)
+    const depth = -mid.applyMatrix4(camera.matrixWorldInverse).z;
+    expect(+depth.toFixed(3)).toBe(+(40 - 22 * ((2 * 40 * Math.tan(Math.PI / 6)) / 900)).toFixed(3));
+  });
+  it('draws a foe’s on the screen only: a friend’s, a neutral’s, one off the screen or behind stay the overlay’s', () => {
+    const { layer, frame } = setUp();
+    const at = (o) => (Object.assign(frame.lock, { side: 'foe', x: 800, y: 450, z: 40, on: true }, o), layer.place(frame), [frame.layered, layer.mesh.visible]);
+    expect([at({}), at({ side: 'friend' }), at({ side: 'neutral' }), at({ x: 1700 }), at({ z: -3 }), at({ on: false })]).toEqual([[true, true], [false, false], [false, false], [false, false], [false, false], [false, false]]);
+  });
+  it('rewrites its corners only when the mark’s size changes, and grows with the HUD’s scale', () => {
+    let zoom = 1;
+    const { layer, frame } = setUp({ zoom: () => zoom });
+    const pos = layer.mesh.geometry.attributes.position;
+    layer.place(frame);
+    const v = pos.version;
+    Object.assign(frame.lock, { x: 820 });
+    layer.place(frame);
+    expect(pos.version).toBe(v);
+    zoom = 2;
+    layer.place(frame);
+    expect(pos.version).toBeGreaterThan(v);
+    expect(Math.max(...pos.array)).toBe(26); // (a side of 52 at twice the unit)
+  });
+  it('draws none on foot, and is put away with the overlay', () => {
+    const { layer, frame } = setUp();
+    frame.foot = true;
+    layer.place(frame);
+    expect([frame.layered, layer.mesh.visible]).toEqual([false, false]);
+    frame.foot = false;
+    layer.place(frame);
+    layer.hide();
+    expect(layer.mesh.visible).toBe(false);
+  });
+  it('goes with its scene', () => {
+    const { parent, layer } = setUp();
+    expect(parent.children).toContain(layer.mesh);
+    layer.dispose();
+    expect(parent.children).toEqual([]);
+  });
+});
+
+describe('the HUD’s scale, in the script as on the sheet', () => {
+  it('has the sheet’s own steps', () => {
+    const steps = [...css.matchAll(/@media \(min-width: (\d+)px\) and \(min-height: (\d+)px\) \{ :root \{ --hud-zoom: ([\d.]+); \} \}/g)].map((m) => m.slice(1).map(Number));
+    expect(steps).toEqual(ZOOM_STEPS.map((s) => [...s]));
+    expect([[1280, 720], [1920, 1080], [2560, 1440], [3840, 2160], [1024, 1366]].map(([w, h]) => hudZoom(w, h))).toEqual([1, 1, 1.3333, 2, 1]);
+  });
+});

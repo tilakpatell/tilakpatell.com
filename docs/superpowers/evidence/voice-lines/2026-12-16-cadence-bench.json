@@ -1,0 +1,219 @@
+{
+  "minutes": 10,
+  "seeds": 6,
+  "crews": [
+    "cruiser",
+    "xwing",
+    "falcon",
+    "rv",
+    "destroyer"
+  ],
+  "perMinute": {
+    "before": {
+      "lines": 9.45,
+      "fightLines": 4.02,
+      "repeats": 3.04,
+      "cut": 0.69,
+      "chatterCut": 0,
+      "late": 0,
+      "offContext": 0.11
+    },
+    "after": {
+      "lines": 5.09,
+      "fightLines": 1.99,
+      "repeats": 0,
+      "cut": 0.12,
+      "chatterCut": 0,
+      "late": 0,
+      "offContext": 0
+    }
+  },
+  "perCrewPerMinute": {
+    "cruiser": {
+      "before": {
+        "lines": 8.68,
+        "fightLines": 4.02,
+        "repeats": 2.48,
+        "cut": 0.7,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0.57
+      },
+      "after": {
+        "lines": 4.82,
+        "fightLines": 2.13,
+        "repeats": 0.02,
+        "cut": 0.18,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      }
+    },
+    "xwing": {
+      "before": {
+        "lines": 10.03,
+        "fightLines": 4.27,
+        "repeats": 3.68,
+        "cut": 0.82,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      },
+      "after": {
+        "lines": 5.03,
+        "fightLines": 1.95,
+        "repeats": 0,
+        "cut": 0.08,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      }
+    },
+    "falcon": {
+      "before": {
+        "lines": 10.42,
+        "fightLines": 4.32,
+        "repeats": 3.65,
+        "cut": 0.57,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      },
+      "after": {
+        "lines": 5.33,
+        "fightLines": 2,
+        "repeats": 0,
+        "cut": 0.12,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      }
+    },
+    "rv": {
+      "before": {
+        "lines": 9.82,
+        "fightLines": 4.17,
+        "repeats": 2.88,
+        "cut": 0.87,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      },
+      "after": {
+        "lines": 5.55,
+        "fightLines": 2.2,
+        "repeats": 0,
+        "cut": 0.15,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      }
+    },
+    "destroyer": {
+      "before": {
+        "lines": 8.28,
+        "fightLines": 3.32,
+        "repeats": 2.48,
+        "cut": 0.48,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      },
+      "after": {
+        "lines": 4.73,
+        "fightLines": 1.68,
+        "repeats": 0,
+        "cut": 0.08,
+        "chatterCut": 0,
+        "late": 0,
+        "offContext": 0
+      }
+    }
+  },
+  "samples": {
+    "before": [
+      "   0.5 s  rick: Wubba lubba dub dub!",
+      "   2.6 s  rick: Riggity riggity wrecked, son!",
+      "   5.1 s  morty: Rick, you flew into a planet!",
+      "  30.4 s  meeseeks: I’m Mr. Meeseeks! Look at me!",
+      "  32.8 s  morty: What’s he even doing out here?",
+      "  44.9 s  morty: Rick, it’s the Federation!",
+      "  47.8 s  rick: One page, Morty. A whole career on one page.",
+      "  51.4 s  morty: Mine would just say “went on adventures.”",
+      "  80.8 s  meeseeks: I’m Mr. Meeseeks! Look at me!",
+      "  83.2 s  morty: What’s he even doing out here?",
+      "  94.0 s  morty: Is that Birdperson?",
+      "  96.6 s  rick: My man.",
+      " 103.4 s  morty: Is that Birdperson?",
+      " 106.0 s  rick: My man.",
+      " 108.9 s  rick: Riggity riggity wrecked, son!",
+      " 111.3 s  morty: Rick, you flew into a planet!",
+      " 120.0 s  comms: Rick Sanchez of Earth C-137, by order of the Council of Ricks: surrender your portal gun.",
+      " 125.5 s  rick: The Council. A bunch of Ricks who think they’re better than me. Light ’em up, Morty.",
+      " 131.5 s  rick: Riggity riggity wrecked, son!",
+      " 133.9 s  morty: Oh no, Rick, I shot Mr. Poopybutthole!",
+      " 137.3 s  morty: A big antenna! Can we call home?",
+      " 140.5 s  rick: It’s for messages to Tilak, Morty. Don’t prank call him.",
+      " 146.1 s  morty: Rick! That was a family!",
+      " 148.9 s  rick: They had it coming, Morty. Probably.",
+      " 152.4 s  rick: Wubba lubba dub dub!",
+      " 162.7 s  morty: Rick, we’re hit!",
+      " 165.2 s  morty: I got him, Rick! The assassin guy!",
+      " 168.4 s  rick: Krombopulos Michael. He loved killing, Morty. Didn’t love this.",
+      " 172.9 s  morty: Rick, the shields are almost gone!",
+      " 176.1 s  rick: Then stop getting hit, Morty!",
+      " 180.7 s  morty: Oh no, Rick, I shot Mr. Poopybutthole!",
+      " 184.1 s  rick: Ooh-wee. That’s a long recovery arc, Morty.",
+      " 196.3 s  rick: Sorry, Birdperson. Again. We’ll get you rebuilt. Again.",
+      " 210.0 s  rick: That’s what you get for messing with the smartest man in the universe!",
+      " 214.7 s  morty: I did most of the shooting, Rick.",
+      " 222.8 s  rick: Wubba lubba dub dub!",
+      " 228.6 s  meeseeks: I’m Mr. Meeseeks! Look at me!",
+      " 231.0 s  morty: What’s he even doing out here?",
+      " 249.9 s  morty: Bugs, Rick! Space bugs!",
+      " 252.7 s  rick: Gromflomites, Morty. The Federation’s errand boys."
+    ],
+    "after": [
+      "   0.5 s  rick: Wubba lubba dub dub!",
+      "   2.6 s  rick: Alright Morty, the whole site’s out here. Try not to touch anything.",
+      "   7.3 s  morty: Aw jeez, Rick. Which one first?",
+      "  30.4 s  meeseeks: I’m Mr. Meeseeks! Look at me!",
+      "  32.8 s  morty: What’s he even doing out here?",
+      "  44.9 s  morty: Rick, it’s the Federation!",
+      "  47.8 s  rick: One page, Morty. A whole career on one page.",
+      "  51.4 s  morty: Mine would just say “went on adventures.”",
+      "  82.1 s  morty: Bugs, Rick! Space bugs!",
+      "  84.9 s  rick: Gromflomites, Morty. The Federation’s errand boys.",
+      "  94.0 s  morty: Is that Birdperson?",
+      "  96.6 s  rick: My man.",
+      " 120.0 s  comms: Rick Sanchez of Earth C-137, by order of the Council of Ricks: surrender your portal gun.",
+      " 125.5 s  rick: The Council. A bunch of Ricks who think they’re better than me. Light ’em up, Morty.",
+      " 134.4 s  morty: A big antenna! Can we call home?",
+      " 137.6 s  rick: It’s for messages to Tilak, Morty. Don’t prank call him.",
+      " 155.9 s  morty: Rick, we’re hit!",
+      " 158.3 s  rick: It’s a scratch, Morty.",
+      " 170.0 s  morty: Rick, the shields are almost gone!",
+      " 173.2 s  rick: Then stop getting hit, Morty!",
+      " 196.3 s  rick: Sorry, Birdperson. Again. We’ll get you rebuilt. Again.",
+      " 210.0 s  rick: That’s what you get for messing with the smartest man in the universe!",
+      " 214.7 s  morty: I did most of the shooting, Rick.",
+      " 253.3 s  rick: A terminal. Finally, something for grown-ups.",
+      " 257.0 s  morty: Rick, what’s sudo?",
+      " 259.5 s  rick: You son of a bitch. I’m in.",
+      " 286.6 s  rick: Wubba lubba dub dub!",
+      " 313.2 s  meeseeks: I’m Mr. Meeseeks! Look at me!",
+      " 315.6 s  morty: What’s he even doing out here?",
+      " 335.8 s  rick: Nothing out there but more nothing, Morty. Turning back.",
+      " 360.0 s  comms: Oh boy, here I go killing again!",
+      " 363.1 s  morty: Rick, there’s a whole galaxy in there! Behind a… a stargate?",
+      " 367.5 s  rick: A galaxy far, far away, Morty. Hyperspace gate. Fly in and you’re there. Mind the Empire.",
+      " 386.3 s  morty: I got him, Rick! The assassin guy!",
+      " 389.6 s  rick: Krombopulos Michael. He loved killing, Morty. Didn’t love this.",
+      " 408.7 s  morty: Rick, we’re hit!",
+      " 411.2 s  morty: Rick, the shields are almost gone!",
+      " 414.4 s  rick: Then stop getting hit, Morty!",
+      " 436.5 s  morty: Oh geez, Rick, I hit one!",
+      " 439.3 s  rick: Relax, Morty. It’s the Federation. Nobody’s gonna miss ’em."
+    ]
+  }
+}

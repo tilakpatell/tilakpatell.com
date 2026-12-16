@@ -195,6 +195,8 @@
 :where(.universe-hud) .universe-lock > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock[data-on]:not([data-off]) { animation: sight-settle 180ms ease-out; }
+/* (drawn in the scene itself, at the target's depth: sightLayer.js. The overlay keeps the tag and the ring) */
+.universe-hud[data-layered] > .universe-lock:not([data-off], [data-friend], [data-neutral]) > i { display: none; }
 @keyframes sight-settle {
   from { scale: 1.25; }
 }

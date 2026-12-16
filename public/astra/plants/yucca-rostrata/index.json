@@ -1,0 +1,204 @@
+{
+ "species": "Beaked yucca",
+ "latin": "Yucca rostrata",
+ "author": "PlantCatalog",
+ "licence": "CC BY 4.0",
+ "sizes": [
+  4096,
+  2048
+ ],
+ "materials": {
+  "bark-01": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-01": {
+   "cutout": false,
+   "roughness": 0.859,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "crownshaft-01": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 512,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-02": {
+   "cutout": false,
+   "roughness": 0.859,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-03": {
+   "cutout": false,
+   "roughness": 0.859,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-04": {
+   "cutout": false,
+   "roughness": 0.859,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "yucca-bud": {
+   "cutout": true,
+   "roughness": 0.859,
+   "normal": true,
+   "source": 512,
+   "sizes": [
+    2048
+   ]
+  },
+  "flw-stalk": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": false,
+   "source": 4096,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "yucca-petal": {
+   "cutout": true,
+   "roughness": 0.859,
+   "normal": true,
+   "source": 512,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-01a": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-01b": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-02b": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-01c": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-02c": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-01d": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-02d": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "ldr-02a": {
+   "cutout": false,
+   "roughness": 1,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  }
+ },
+ "forms": {
+  "rosette-flower-1": {
+   "role": "rosette on the ground with its flowering stalk",
+   "source": "4007b8fe229d4cc3aeabbf73e564422d",
+   "triangles": {
+    "near": 84321,
+    "mid": 14934,
+    "far": 2716
+   },
+   "height": 1.22,
+   "spread": 1.1,
+   "foot": -0.01
+  },
+  "rosette-flower-2": {
+   "role": "rosette on the ground with its flowering stalk",
+   "source": "cb44128002a145898036dc48c1feba3a",
+   "triangles": {
+    "near": 111747,
+    "mid": 19764,
+    "far": 3488
+   },
+   "height": 1.75,
+   "spread": 1.26,
+   "foot": -0.02
+  },
+  "rosette": {
+   "role": "young rosette, no flower",
+   "source": "1a0da8faf2c54e65a1d8eb39151b914e",
+   "triangles": {
+    "near": 23116,
+    "mid": 4216,
+    "far": 853
+   },
+   "height": 1.03,
+   "spread": 1.27,
+   "foot": -0.01
+  }
+ }
+}

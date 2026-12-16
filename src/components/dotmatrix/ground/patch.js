@@ -25,8 +25,10 @@
 import { heightOf, worldOf } from '../../../lib/space/world.js';
 
 export const WORLD = 'u1:mw:0:2';
-// (a gentle upland: 132 m of relief across the patch, at about 900 m over the sea)
-export const ANCHOR = Object.freeze(unit([0.199, 0.98, -0.00038]));
+// (a gentle upland: 122 m of relief across the patch, at about 1,070 m over the sea. Chosen again with the ground's
+// version 12, where `plates` made the first anchor, [0.199, 0.98, -0.00038], a 529 m slope: the nearest place of
+// the patch's own bars, 0.7° from it, found by a search round it on the CPU twin, 2026-12-16)
+export const ANCHOR = Object.freeze(unit([0.21057, 0.97757, -0.00377]));
 export const PATCH = 3072;
 export const STEP = 12;
 export const FAR = 12288;

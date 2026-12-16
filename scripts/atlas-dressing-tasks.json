@@ -43,5 +43,15 @@
     "task": "01a27da9-394d-7469-8e20-1fd4ba7b6e0c",
     "asked": "2026-12-16",
     "credits": 35
+  },
+  "thalmere-sailhall": {
+    "task": "01a27d79-6de3-728c-9f64-8f86c6008d74",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "thalmere-beacon": {
+    "task": "01a27d79-8251-7263-9dfe-cc84965e78d2",
+    "asked": "2026-12-16",
+    "credits": 35
   }
 }
