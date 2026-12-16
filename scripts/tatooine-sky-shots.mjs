@@ -26,6 +26,7 @@ const SHOTS = [
   { name: 'sandstorm', q: `moment=noon&view=ground&storm=0.6` },
   { name: 'moonlit-night', q: `hour=0.5&view=sky`, t: 1800248400 },
   { name: 'dust-devil', q: `hour=14&view=devil`, t: 1800007680 },
+  { name: 'banthas', q: `hour=10&view=life&kind_of=bantha` },
 ];
 const LEVELS = ['ultra', 'low'];
 

@@ -9004,5 +9004,41 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "gen3d/tatooine-dewback": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-9dd1-7444-91ed-75a42da60576",
+    "name": "a dewback, a big desert lizard, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-carrion-bird": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-c4f2-7499-b8b4-9f21c1d370bf",
+    "name": "a carrion bird soaring, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-womp-rat": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-b297-7709-9bca-490853798a4c",
+    "name": "a womp rat, a big desert rodent, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-bantha": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-89fc-73b6-a6ce-78220e094c0f",
+    "name": "a bantha, a great shaggy beast of burden, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

@@ -10,8 +10,12 @@ import { lifeNear } from './herds.js'
 /** Each kind's length nose to tail (a bird: wingspan), metres. */
 export const LENGTH = Object.freeze({ bantha: 5.2, dewback: 4.2, 'womp-rat': 2.0, 'carrion-bird': 2.8 })
 
-/** The model file for a kind at a quality level (the cuts scripts/gen3d/web.mjs makes). */
-export const modelUrl = (kind, quality) => `/models/gen3d/tatooine-${kind}${quality === 'ultra' ? '.ultra' : quality === 'low' ? '.lo' : ''}.glb`
+/**
+ * The model file for a kind at a quality level (the cuts scripts/gen3d/web.mjs makes: .ultra 300k
+ * triangles, .hq 120k, the plain file 60k, .lo 20k). Animals stand 90 m off or more, so Ultra takes
+ * the 120k cut and Low the 20k one: the same animal, lighter.
+ */
+export const modelUrl = (kind, quality) => `/models/gen3d/tatooine-${kind}${{ ultra: '.hq', high: '', mid: '.lo', low: '.lo' }[quality] ?? ''}.glb`
 
 /**
  * @param {{ scene: THREE.Scene, light: ReturnType<typeof import('../sky/light.js').createTatooineLight>,

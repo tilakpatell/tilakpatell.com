@@ -3,7 +3,7 @@
 // Dev only (Vite serves it at /scripts/tatooine/sky/standin.html); never built.
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?kind=clear|haze|overcast    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele|sky|devil the camera (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky|devil|life the camera (life: a long lens on the nearest ?kind_of=bantha|dewback|womp-rat|carrion-bird) (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -12,6 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { HeatShimmerShader } from '../../../src/tatooine/air/shimmer.js'
 import { createLife } from '../../../src/tatooine/life/draw.js'
+import { lifeNear } from '../../../src/tatooine/life/herds.js'
 import { createTatooineLight } from '../../../src/tatooine/sky/light.js'
 import { keyHours } from '../../../src/tatooine/sky/state.js'
 import { skyTime } from '../../../src/tatooine/sky/clock.js'
@@ -68,6 +69,7 @@ const views = {
   high: { at: [0, 120, 80], look: [0, 0, -200] },
   sky: { at: [0, 1.7, 0], look: [0, 60, -100] },
   devil: { at: [0, 1.7, 0], look: [180, 60, -523] },
+  life: { at: [0, 30, 0], look: [0, 0, -100] },
 }
 const v = views[q.get('view') ?? 'ground'] ?? views.ground
 camera.position.set(v.at[0], height(v.at[0], v.at[2]) + v.at[1], v.at[2])
@@ -125,6 +127,18 @@ renderer.setAnimationLoop((now) => {
   // a pinned hour holds still; the adaptation settles at once for a shot
   const t = num('t') !== undefined ? t0 : Date.now() / 1000
   hook.state = light.update(t, Number.isFinite(pin.hour) ? 10 : dt)
+  if (q.get('view') === 'life' && hook.frames === 0) {
+    camera.position.y = height(0, 0) + 30
+    // a long lens on the nearest herd
+    const kind = q.get('kind_of') ?? 'bantha'
+    const all = lifeNear(t, seed, [0, 0], { hour: hook.state.time.hour, shimmer: light.heat?.shimmer, storm: hook.state.weather.storm }).filter((a) => a.kind === kind)
+    all.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
+    if (all[0]) {
+      camera.fov = 8
+      camera.updateProjectionMatrix()
+      camera.lookAt(all[0].x, height(all[0].x, all[0].z) + (all[0].y ?? 1.5), all[0].z)
+    }
+  }
   if (q.get('view') === 'tele' && hook.frames === 0) {
     aimAtSuns(hook.state)
     hook.state = light.update(t, 10)
@@ -136,5 +150,6 @@ renderer.setAnimationLoop((now) => {
   life.update(t, Number.isFinite(pin.hour) ? 1 : dt, camera, hook.state, light.heat)
   hook.life = life.count
   composer.render()
-  if (++hook.frames > 3) hook.ready = true
+  // ready once the frame has settled, and for the life view once its animals stand
+  if (++hook.frames > 3 && (q.get('view') !== 'life' || life.count > 0)) hook.ready = true
 })
