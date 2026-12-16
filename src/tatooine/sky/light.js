@@ -17,6 +17,8 @@ import { DOME_FRAGMENT, DOME_VERTEX, LUT_FRAGMENT, LUT_UNIT, LUT_VERTEX, SOURCES
 import { skyRotation, starCatalogue, starLux } from './stars.js'
 import { aerialUniforms, applyAir } from '../air/aerialShader.js'
 import { heatAt } from '../air/heat.js'
+import { dustDevils, saltation } from '../air/dust.js'
+import { createDevils } from '../air/devils.js'
 
 /** The camera's white balance: set for daylight near 5,600 K, as a film camera in the desert. */
 export const DAYLIGHT_WHITE = Object.freeze(blackbodyColor(5600).map((v) => 1 / v))
@@ -159,6 +161,8 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
 
   // the air in the ground's and the props' materials
   const aerial = aerialUniforms(THREE)
+  const devils = createDevils(scene, aerial)
+  let groundHeight = () => 0
 
   function setAir(s, exposure) {
     const k = coefficientsRGB(s.air)
@@ -260,6 +264,15 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
       l.position.copy(l.target.position).addScaledVector(v3(sun.direction), 2 * level.shadowExtent)
       l.target.updateMatrixWorld()
     })
+    // the wind's sand and the devils, from the same clock and weather
+    const heat = heatAt(state)
+    aerial.tSalt.value = saltation(state.weather.windSpeed)
+    aerial.tWind.value.set(state.weather.wind[0], state.weather.wind[2])
+    aerial.tTime.value = tSeconds % 3600
+    const near = dustDevils(tSeconds, seed, heat, state.weather, [camera.position.x, camera.position.z])
+      .sort((a, b) => Math.hypot(a.x - camera.position.x, a.z - camera.position.z) - Math.hypot(b.x - camera.position.x, b.z - camera.position.z))
+    devils.update(near, tSeconds % 3600, groundHeight)
+
     // the brightest moon up
     const up = state.moons.filter((m) => m.direction[1] > 0).sort((a, b) => b.illuminance * b.direction[1] - a.illuminance * a.direction[1])[0]
     const sunsUp = state.suns.some((x) => x.direction[1] > 0)
@@ -276,6 +289,7 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
   }
 
   function dispose() {
+    devils.dispose()
     scene.remove(dome, stars, moonlight, moonlight.target, ...suns, ...suns.map((l) => l.target))
     moonlight.shadow.map?.dispose()
     starGeo.dispose()
@@ -296,8 +310,12 @@ export function createTatooineLight({ renderer, scene, camera, quality = 'high',
     dispose,
     suns,
     dome,
-    /** Aerial perspective for a ground or prop material (keeps its own onBeforeCompile). */
-    applyAir: (material) => applyAir(material, aerial),
+    /** Aerial perspective for a ground or prop material (keeps its own onBeforeCompile); { ground: true } streams sand over it. */
+    applyAir: (material, o) => applyAir(material, aerial, o),
+    /** The ground's height, metres, where the devils and life stand: the land lane's tatooineGround. */
+    setGround: (fn) => {
+      groundHeight = fn
+    },
     aerialUniforms: aerial,
     /** The sand's heat and the shimmer's strength now (air/heat.js). */
     get heat() {

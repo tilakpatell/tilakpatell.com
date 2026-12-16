@@ -23,6 +23,7 @@ const SHOTS = [
   { name: 'binary-sunset-wide', q: `moment=sunset&view=sunset` },
   { name: 'sandstorm', q: `moment=noon&view=ground&storm=0.6` },
   { name: 'moonlit-night', q: `hour=0.5&view=sky`, t: 1800248400 },
+  { name: 'dust-devil', q: `hour=14&view=devil`, t: 1800007680 },
 ];
 const LEVELS = ['ultra', 'low'];
 

@@ -3,7 +3,7 @@
 // Dev only (Vite serves it at /scripts/tatooine/sky/standin.html); never built.
 //   ?hour=11.5  local hour (0..23)    ?moment=noon|low|sunset (the day's own key hours)
 //   ?t=<seconds> the shared instant    ?storm=0..1    ?quality=ultra|high|mid|low
-//   ?view=ground|sunset|high|tele|sky the camera (tele: a long lens on the suns, as the films shoot them)
+//   ?view=ground|sunset|high|tele|sky|devil the camera (tele: a long lens on the suns, as the films shoot them)
 // Hook: window.__tatooineSky__ = { ready, state, ev100 }
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -66,13 +66,16 @@ const views = {
   sunset: { at: [0, 1.7, 0], look: [-40, 4, 4] },
   high: { at: [0, 120, 80], look: [0, 0, -200] },
   sky: { at: [0, 1.7, 0], look: [0, 60, -100] },
+  devil: { at: [0, 1.7, 0], look: [180, 60, -523] },
 }
 const v = views[q.get('view') ?? 'ground'] ?? views.ground
 camera.position.set(v.at[0], height(v.at[0], v.at[2]) + v.at[1], v.at[2])
 camera.lookAt(v.look[0], height(v.look[0], v.look[2]) + v.look[1], v.look[2])
 
 const light = createTatooineLight({ renderer, scene, camera, quality, pin, seed })
-for (const m of [sand, rockMat]) light.applyAir(m)
+light.applyAir(sand, { ground: true })
+light.applyAir(rockMat)
+light.setGround(height)
 
 // far casters, so the air between shows: a ridge of rock knolls a few kilometres off
 for (let i = 0; i < 14; i++) {

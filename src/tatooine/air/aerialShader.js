@@ -48,16 +48,47 @@ export function aerialUniforms(THREE) {
     tAirSunDir: { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 1, 0)) },
     tAirSunLight: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) },
     tAirSecond: { value: new THREE.Vector3() },
+    tSalt: { value: 0 }, // dust.js's saltation, 0..1
+    tWind: { value: new THREE.Vector2(1, 0) }, // the wind's direction over the ground (x, z)
+    tTime: { value: 0 },
   }
 }
+
+/** Sand streaming over the ground: ribbons of moving grains along the wind, in the ground's own colour. */
+export const SALTATION_GLSL = /* glsl */ `
+uniform float tSalt;
+uniform vec2 tWind;
+uniform float tTime;
+float tSaltHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float tSaltNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(tSaltHash(i), tSaltHash(i + vec2(1, 0)), u.x), mix(tSaltHash(i + vec2(0, 1)), tSaltHash(i + vec2(1, 1)), u.x), u.y);
+}
+// brightness of the streaming sand at a ground point: long ribbons across the wind, racing downwind
+float tSaltRibbons(vec3 p) {
+  if (tSalt <= 0.0) return 0.0;
+  vec2 along = tWind;
+  vec2 across = vec2(-tWind.y, tWind.x);
+  float a = dot(p.xz, along);
+  float c = dot(p.xz, across);
+  float speed = 1.5 + 4.0 * tSalt;
+  float ribbons = tSaltNoise(vec2((a - tTime * speed) * 0.35, c * 2.2)) * tSaltNoise(vec2((a - tTime * speed * 1.3) * 0.9, c * 5.0 + 3.1));
+  // fades with distance: grains are not seen past a few tens of metres
+  float fade = 1.0 - smoothstep(15.0, 60.0, distance(p, cameraPosition));
+  return tSalt * smoothstep(0.15, 0.55, ribbons) * fade;
+}
+`
 
 /**
  * Puts the air into a built-in material (MeshStandardMaterial, MeshPhysicalMaterial…),
  * keeping any onBeforeCompile it already has. Call once per material.
  * @param {import('three').Material} material
  * @param {ReturnType<typeof aerialUniforms>} uniforms the shared set from light.js
+ * @param {{ ground?: boolean }} [o] ground: also stream the sand over it when the wind blows
  */
-export function applyAir(material, uniforms) {
+export function applyAir(material, uniforms, { ground = false } = {}) {
   const before = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer)
@@ -73,12 +104,16 @@ export function applyAir(material, uniforms) {
     vTatWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
   #endif`,
       )
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${AERIAL_GLSL}`)
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\n${AERIAL_GLSL}${ground ? SALTATION_GLSL : ''}`)
+    if (ground) {
+      // the moving grains are a little lighter and smoother than the bed they run over
+      fragment = fragment.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 1.0 + 0.35 * tSaltRibbons(vTatWorld);')
+    }
+    shader.fragmentShader = fragment
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = tatooineAir(gl_FragColor.rgb, vTatWorld);')
   }
   const key = material.customProgramCacheKey?.bind(material)
-  material.customProgramCacheKey = () => `${key ? key() : ''}|tatooine-air`
+  material.customProgramCacheKey = () => `${key ? key() : ''}|tatooine-air${ground ? '-ground' : ''}`
   material.needsUpdate = true
   return material
 }
