@@ -1,7 +1,7 @@
 /* global window, document, requestAnimationFrame */
 // The Star Destroyer walked as one ship, driven in a browser: from the bridge's command walk, aft
 // through its door into the passage and back, on foot, by the keys alone.
-//   node scripts/imperial-walk-check.mjs [--quality high] [--out lab/imperial-walk] [--port 5297] [--size 1280x720] [--skip-lift]
+//   node scripts/imperial-walk-check.mjs [--quality high | ultra,low] [--out lab/imperial-walk] [--port 5297] [--size 1280x720] [--skip-lift]
 // It fails when a doorway of the ship's plan (src/runtime/imperial/shipWalk.js's JOINS) is not
 // walked through: the room beyond was not built ahead, a loading notice showed, the walker did not
 // come out at the same place in the hull (within the doorway's depth) on the same heading, or the
@@ -17,7 +17,8 @@ const HERE = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
-const quality = String(args.quality ?? 'high');
+// (one level, or several in turn: --quality ultra,low)
+const qualities = String(args.quality ?? 'high').split(',');
 const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial-walk'));
 const port = Number(args.port ?? 5297);
 const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
@@ -40,6 +41,8 @@ await ctx.addInitScript(() => {
   set('tp-tour', 'skipped');
   window.__tpNoShaderChecks = true;
 });
+const bad = [];
+for (const quality of qualities) {
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -205,13 +208,17 @@ try {
     const from = t.where().at;
     t.enter();
     const t0 = performance.now();
-    let loading = 0, top = 0, rode = 0, last = t.where().at, half = null;
+    let loading = 0, top = 0, rode = 0, last = t.where().at, half = null, lastFrame = t0;
     while (!(t.car.phase === 'docked' && t.car.deck === 'flight') && performance.now() - t0 < limit) {
       await frame();
       if (document.querySelector('.imperial-status')) loading++;
-      // (a software frame is seconds long and the tour caps a frame's step, so the check runs the
-      // car's own clock on between frames, to the last of its run; the tour brings it in)
-      if (t.car.share() < 0.985) t.car.step(0.4, t.built().includes('hangar'));
+      // (a software frame is seconds long and the tour caps a frame's step, so there the check runs
+      // the car's own clock on between frames, to the last of its run, and the tour brings it in;
+      // on a real chip the ride is left to run its own seconds)
+      const stamp = performance.now();
+      const slow = stamp - lastFrame > 200;
+      lastFrame = stamp;
+      if (slow && t.car.share() < 0.985) t.car.step(0.4, t.built().includes('hangar'));
       top = Math.max(top, Math.hypot(...t.car.velocity()));
       rode += Math.hypot(...t.where().at.map((v, i) => v - last[i]));
       last = t.where().at;
@@ -281,12 +288,15 @@ try {
 report.errors = errors;
 report.fails = fails;
 await writeFile(join(out, `walk-${quality}.json`), JSON.stringify(report, null, 2));
-await browser.close();
-await server.close();
 console.log(JSON.stringify(report, null, 2));
 if (errors.length) console.error('page errors:\n  ' + errors.join('\n  '));
-if (fails.length) {
-  console.error('imperial-walk-check: FAILED\n  ' + fails.join('\n  '));
+bad.push(...fails.map((f) => `${quality}: ${f}`));
+await page.close();
+}
+await browser.close();
+await server.close();
+if (bad.length) {
+  console.error('imperial-walk-check: FAILED\n  ' + bad.join('\n  '));
   process.exit(1);
 }
-console.log('imperial-walk-check: the doorway is walked both ways');
+console.log('imperial-walk-check: the ship is walked');
