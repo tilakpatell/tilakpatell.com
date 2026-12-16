@@ -29,7 +29,7 @@
 //   hostedField(spec) → { heightAt(x, z), biomeAt(x, z) → 0 } (cached by planet and spot)
 
 // (first: Astra's switches are set before any of its modules is evaluated)
-import './astraSwitches.js';
+import '../../space/astraSwitches.js';
 import { terrainHeight } from '../../../astra/terrain.js';
 import { chartOf, frameAt, unit } from './sphere.js';
 

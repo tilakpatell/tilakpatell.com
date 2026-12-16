@@ -33,7 +33,7 @@
 //     dispose() }
 
 // (first: Astra's switches are set before any of its modules is evaluated)
-import '../../../../lib/land/flight/astraSwitches.js';
+import '../../../../lib/space/astraSwitches.js';
 import { Vector3 } from 'three';
 import { chartOf } from '../../../../lib/land/flight/sphere';
 import { assetsOf } from './assets';
@@ -63,7 +63,7 @@ async function loadAstra(renderer, tier, stage, kind) {
     import('../../../../astra/tides.js'),
     import('../../../../astra/meteorology.js'),
   ]);
-  // (the level's switches were set before Astra's first module loaded: lib/land/flight/astraSwitches.js. One that
+  // (the level's switches were set before Astra's first module loaded: lib/space/astraSwitches.js. One that
   // did not arrive would draw another picture than the level names, so it stops the load and says so; `clouds`
   // alone may be put down by Astra itself, on a device without half-float targets: src/astra/cloudgate.js)
   const missing = switchesMissing(levelOf(tier).elevate, elevate.elevations());

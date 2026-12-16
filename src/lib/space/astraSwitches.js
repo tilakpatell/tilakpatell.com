@@ -4,7 +4,7 @@
 // (src/astra/elevate.js, from `globalThis.__ASTRA_ELEVATE__`): its shader text
 // and its height function are built from them as its modules load. The flight
 // reaches Astra's modules by static imports long before it makes a renderer
-// (lib/space/world.js and ./hosted.js read its height), and so do the
+// (./world.js reads its height, and so do the ground's own files), and so do the
 // workers, so a list set as the renderer is loaded arrives after Astra has
 // already answered "nothing asked". That was the site until 2026-12-16: the
 // levels named four switches and none was on.

@@ -11,8 +11,8 @@ describe('Astra’s switches reach Astra', () => {
   it('are set before Astra’s first module is evaluated, whichever site file reaches it first', async () => {
     // (the flight's own order: a file that reads Astra's height is imported long before a renderer is made)
     const { ELEVATE } = await import('./astraSwitches.js');
-    await import('./hosted.js');
-    const { elevations } = await import('../../../astra/elevate.js');
+    await import('./world.js');
+    const { elevations } = await import('../../astra/elevate.js');
     expect(elevations().sort()).toEqual([...ELEVATE].sort());
   });
 
@@ -29,7 +29,7 @@ describe('Astra’s switches reach Astra', () => {
 
   it('names only switches Astra has, and none that moves the ground without every level', async () => {
     const { ELEVATE } = await import('./astraSwitches.js');
-    const { ELEVATIONS } = await import('../../../astra/elevate.js');
+    const { ELEVATIONS } = await import('../../astra/elevate.js');
     for (const name of ELEVATE) expect(ELEVATIONS).toContain(name);
     expect(Object.isFrozen(ELEVATE)).toBe(true);
   });

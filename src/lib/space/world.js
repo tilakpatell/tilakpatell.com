@@ -35,7 +35,7 @@
 //     weather reads its wind through at the eye's height)
 
 // (first: Astra's switches are set before any of its modules is evaluated)
-import '../land/flight/astraSwitches.js';
+import './astraSwitches.js';
 import { lookup } from '../../astra/expedition.js';
 import { terrainHeight } from '../../astra/terrain.js';
 import { climateAt } from '../../astra/climate.js';

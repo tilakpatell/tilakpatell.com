@@ -4,7 +4,7 @@
 // references or vectors, nor run an independent climate roll in orbit.
 
 // (first: Astra's switches are set before any of its modules is evaluated)
-import '../../../lib/land/flight/astraSwitches.js';
+import '../../../lib/space/astraSwitches.js';
 import { milky } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
 import { generatedStar, systemSketch } from '../../../astra/generate.js';
