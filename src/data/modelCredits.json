@@ -5202,12 +5202,12 @@
     ]
   },
   "surface-mousedroid": {
-    "title": "Star Wars Mouse Droid",
-    "author": "LarsH.",
-    "authorUrl": "https://sketchfab.com/LarsH.",
+    "title": "Mouse Droid",
+    "author": "Ioana Oprisan",
+    "authorUrl": "https://sketchfab.com/ioanaoprisan",
     "license": "CC-BY-4.0",
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-mouse-droid-bc78bbf16cf74d2580980e3123458348",
+    "source": "https://sketchfab.com/3d-models/mouse-droid-d0dc8e23ce2646218cd7e87b0d7e1b07",
     "where": "galaxy-surface",
     "as": "the mouse droids",
     "file": "/models/galaxy/surface/mousedroid.glb",
