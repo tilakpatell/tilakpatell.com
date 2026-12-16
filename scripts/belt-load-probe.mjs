@@ -1,4 +1,4 @@
-/* global window, performance */
+/* global window */
 // What a visitor sees of the main belt's rocks as they load: when each hero rock file (heroRocks.js) is asked for and
 // arrives, when the belt's rocks first wear them (the stand-in shapes until then), and, put by Ceres, how long until
 // the rocks are on the screen and how long that first frame takes. On a line held to --mbps (20 by default), at each
@@ -66,10 +66,9 @@ for (const q of arg('quality', 'low,ultra').split(',')) {
   const into = await page.evaluate(async () => {
     const d = window.__universeDebug;
     await window.__universe().frames(2);
-    let at = null;
-    d.scene.traverse((o) => {
-      if (o.name === 'minor-ceres') at = o.position.toArray();
-    });
+    // (Ceres where the solar system has it now: the dev server's own module, the page's)
+    const { SOLAR_MINOR } = await import('/src/components/universe/solarSystem.js');
+    const at = SOLAR_MINOR.find((b) => b.id === 'ceres').at;
     const f = d.rockFields.find((x) => x.id === 'main-belt');
     d.teleport(at[0] + 2500, at[1], at[2] + 2500);
     const t = performance.now();
@@ -78,11 +77,8 @@ for (const q of arg('quality', 'low,ultra').split(',')) {
     const t2 = performance.now();
     await window.__universe().frames(3);
     const next = (performance.now() - t2) / 3;
-    let shown = 0;
-    f.field.group.traverse((o) => {
-      if (o.isInstancedMesh && o.visible) shown += o.count;
-    });
-    return { ceres: at.map(Math.round), firstFrameMs: Math.round(first), nextFrameMs: Math.round(next), rocksDrawn: shown };
+    const info = d.renderer.info.render;
+    return { ceres: at.map(Math.round), firstFrameMs: Math.round(first), nextFrameMs: Math.round(next), beltShown: f.field.group.visible, rocksShown: f.field.rocks.filter((_, i) => !f.frame.culled(i)).length, triangles: info.triangles };
   });
   const rocks = [...files].map(([file, f]) => ({ file, askedS: +((f.asked - t0) / 1000).toFixed(1), cameS: f.came ? +((f.came - t0) / 1000).toFixed(1) : null, kb: f.bytes ? Math.round(f.bytes / 1024) : null }));
   console.log(JSON.stringify({ quality: q, level, mbps, readyS: +(ready / 1000).toFixed(1), rocks, worn: log, into }, null, 1));

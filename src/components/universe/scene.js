@@ -504,7 +504,7 @@ export async function create(canvas, ctx) {
   map.add(rim.group);
   // the main belt round the Sun, between Mars and Jupiter, and the Trojans on Jupiter's orbit: a band of bodies from
   // afar, rocks round the ship as sparse as the belt is where it flies, Ceres, Vesta, Pallas and Hygiea (mainBeltDraw.js)
-  const mainBelt = createMainBelt(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
+  const mainBelt = createMainBelt(map, { tier: device().tier, detail: device().detail, prepare: (root) => precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined), small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   // and past Neptune, the Kuiper belt and the scattered disc, a faint thick ring from afar (outerDraw.js)
   const outerSys = createOuterSystem(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   const dust = createDust({ small: Math.min(window.innerWidth, window.innerHeight) < 600 });

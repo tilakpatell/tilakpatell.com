@@ -10,7 +10,9 @@
 // thickness next to none, the Trojans' clouds about L4 and L5). The rocks are belt.js's (its shapes, the hero rocks,
 // their spin and light), the four largest bodies spheres of their measured size, flattening and albedo.
 //
-// createMainBelt(map, { tier, small, jupiterAt, sunAt }) → { group, rocks, field, frame, update(cam, t, viewProjection,
+// createMainBelt(map, { tier, detail, small, jupiterAt, sunAt }) (`detail` the quality level in force, device()'s: the hero
+//   rocks' rung, heroRocks.js;
+//   `prepare(root)`, belt.js's: the scene compiles the hero rocks' shaders as they come) → { group, rocks, field, frame, update(cam, t, viewProjection,
 //   focal), dispose() }: `rocks` and `frame` are the rock field the ship can hit (rockHits.js), `field` the
 //   rocks' draw (hide, show)
 // tileRocks({ size, count, seed }) → the tile's rocks, in the block's 27 copies (pure)
@@ -140,7 +142,7 @@ function minorBodies(tier) {
   });
 }
 
-export function createMainBelt(map, { tier = 'high', small = false, jupiterAt, sunAt, dpr = 1 } = {}) {
+export function createMainBelt(map, { tier = 'high', detail = tier, small = false, jupiterAt, sunAt, dpr = 1, prepare = null } = {}) {
   const group = new THREE.Group();
   group.name = 'main-belt';
   map.add(group);
@@ -151,7 +153,7 @@ export function createMainBelt(map, { tier = 'high', small = false, jupiterAt, s
   for (const { mesh } of bodies) group.add(mesh);
   const density = densityField({ samples: small ? 30000 : 60000, jupiterAt, sunAt });
   const rocks = tileRocks();
-  const field = createBelt({ rocks, spin: 0, tier, detail: tier, small, heroes: true });
+  const field = createBelt({ rocks, spin: 0, tier, detail, small, heroes: true, prepare });
   field.group.name = 'main-belt-rocks';
   group.add(field.group);
   const corner = new THREE.Vector3(Infinity, 0, 0);
