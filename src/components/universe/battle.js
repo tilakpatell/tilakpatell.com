@@ -147,7 +147,7 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
     over: null,
     attacker,
     defender,
-    you: { pos: v3(), prev: v3(), vel: v3(), alive: false, team: null, on: 0 },
+    you: { pos: v3(), prev: v3(), vel: v3(), alive: false, team: null, on: 0, capital: false },
     runners: [],
     stageOpen: true, // (with a director: whether the stage's open yet, and if not, how long till it is)
     opensIn: 0,
@@ -536,6 +536,8 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
       const per = 1 / Math.max(dt, 1e-4);
       set(b.you.vel, (youTo.x - youFrom.x) * per, (youTo.y - youFrom.y) * per, (youTo.z - youFrom.z) * per);
       b.you.alive = you.alive !== false;
+      // (flying a capital ship yourself: the other side's heavy guns count you among their capital ships, battleCapitals.js)
+      b.you.capital = Boolean(you.capital);
     } else b.you.alive = false;
     for (let i = 0; i < steps; i++) {
       if (you) {
