@@ -12,7 +12,7 @@ import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -902,3 +902,18 @@ describe('the galaxy’s models', () => {
     });
   });
 });
+
+describe('the ships made again with Meshy', () => {
+  it('stand in their rows on every level, a cut a level, the old nose kept', () => {
+    expect(REMADE_ON).toBe(true);
+    for (const kind of Object.keys(REMADE))
+      for (const detail of ['low', 'mid', 'high', 'ultra']) {
+        const row = modelsAt(detail)[kind];
+        expect(row.url, `${detail} ${kind}`).toBe(remadeUrl(kind, detail));
+        expect(existsSync(`public${row.url}`), row.url).toBe(true);
+        expect(row.nose, `${detail} ${kind}`).toBe(Math.PI / 2); // (the old files' nose, which the new ones were fitted to)
+        expect(row).toMatchObject({ asMade: true, ownMaps: true });
+      }
+  });
+});
+
