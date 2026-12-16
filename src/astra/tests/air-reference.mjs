@@ -4,8 +4,8 @@ const {sqrt,exp,min,max,abs,PI,cos,sin,acos,random,log}=Math
 export function makeMC(m,seed=1){
   let s=seed>>>0||1
   const rnd=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return (s+.5)/4294967296}
-  const {H,top,ray,mie,absorb,ozone,ozoneAt,ozoneWidth,albedo,sunSize}=m,A=6.25
-  const sc=(h,k)=>(ray[k]*exp(-h)+mie*A*exp(-A*h))/H
+  const {H,top,ray,mie,absorb,ozone,ozoneAt,ozoneWidth,albedo,sunSize}=m,A=6.25,tint=m.mieTint||[1,1,1]
+  const sc=(h,k)=>(ray[k]*exp(-h)+mie*tint[k]*A*exp(-A*h))/H
   const ex=(h,k)=>sc(h,k)+(absorb[k]*exp(-h)+ozone[k]*max(0,1-abs(h-ozoneAt)/ozoneWidth)/ozoneWidth)/H
   const len=p=>sqrt(p[0]*p[0]+p[1]*p[1]+p[2]*p[2])
   function exits(p,d){ // [hits ground, distance]

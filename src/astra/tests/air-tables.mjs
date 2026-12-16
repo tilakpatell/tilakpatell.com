@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import {setElevations,elevated} from '../elevate.js'
 import {airModel,airModelKey,surfaceAlbedo,buildAirTables,packAirTables,toHalf,airTableGLSL,AIR_GRADE,AIR_ROWS,AIR_T_W,AIR_T_H,AIR_PSI_SCALE} from '../airtables.js'
 import {CASES} from './air-reference.mjs'
+import {aerosolGLSL,aerosolColumn,aerosolHere} from '../aerosol.js'
 
 const reference=JSON.parse(fs.readFileSync(new URL('./air-reference.json',import.meta.url),'utf8'))
 const earth={r:6371,air:.015,ray:[.052,.122,.296],albedo:.3}
@@ -20,7 +21,7 @@ const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3
 // Astra's baseline clear-air march (air.js at a9405ee: airLight and
 // applyAir with no cloud), line for line, for the same air.
 function baseline(ro,rd,sun,quality=1){
-  const H=model.H,TOP=model.top,uRay=model.ray,mie=model.mie,A=6.25
+  const H=model.H,TOP=model.top,uRay=model.ray,mie=model.mie,tint=model.mieTint,A=6.25
   const airLight=(h,mu)=>{
     const r=1+H*h,horizon=Math.sqrt(Math.max(0,H*h*(r+1)))/r
     if(mu+horizon<-.006)return [0,0,0]
@@ -31,7 +32,7 @@ function baseline(ro,rd,sun,quality=1){
       tau=q.map((x,i)=>2*Math.exp(-low*x)/Math.sqrt(curv[i])-tau[i])
     }
     const s=smooth(-.006,.006,mu+horizon)
-    return uRay.map(k=>s*Math.exp(-k*tau[0]-mie*tau[1]))
+    return uRay.map((k,c)=>s*Math.exp(-k*tau[0]-mie*tint[c]*tau[1]))
   }
   const hg=(c,g)=>{const d=1+g*g-2*g*c;return .25*(1-g*g)/(d*Math.sqrt(d))}
   const center=-dot(ro,rd),tangent=ro.map((x,i)=>x+rd[i]*center),impact2=dot(tangent,tangent)
@@ -83,12 +84,12 @@ test('The air elevation is off unless asked for, and then swaps the stand-in for
 })
 
 test('The transmittance table agrees with the column integrated directly',()=>{
-  const {H,top,ray,mie,ozone,ozoneAt,ozoneWidth}=model
+  const {H,top,ray,mie,mieTint,ozone,ozoneAt,ozoneWidth}=model
   for(const [km,mu] of [[0,1],[0,.5],[0,.05],[0,0],[3,-.02],[20,.2],[60,-.1]]){
     const r=1+km/6371,d=-r*mu+Math.sqrt(r*r*(mu*mu-1)+top*top),n=4000,od=[0,0,0]
     for(let i=0;i<n;i++){
       const t=d*(i+.5)/n,h=(Math.sqrt(t*t+2*r*mu*t+r*r)-1)/H
-      for(let k=0;k<3;k++)od[k]+=(ray[k]*Math.exp(-h)+mie*6.25*Math.exp(-6.25*h)+ozone[k]*Math.max(0,1-Math.abs(h-ozoneAt)/ozoneWidth)/ozoneWidth)*d/n/H
+      for(let k=0;k<3;k++)od[k]+=(ray[k]*Math.exp(-h)+mie*mieTint[k]*6.25*Math.exp(-6.25*h)+ozone[k]*Math.max(0,1-Math.abs(h-ozoneAt)/ozoneWidth)/ozoneWidth)*d/n/H
     }
     const got=tables.transmittance(r,mu)
     for(let k=0;k<3;k++)assert.ok(Math.abs(got[k]-Math.exp(-od[k]))<.012,`T at ${km} km, mu ${mu}, channel ${k}: ${got[k]} against ${Math.exp(-od[k])}`)
@@ -124,17 +125,24 @@ test('The tables follow the path-traced sky from noon to six degrees below the h
 // The sun at 60 degrees, the study's noon case. Overhead and toward the sun
 // are within 5%; away from the sun the tables are up to 5.7% brighter, where
 // the path-traced reference sits between the two.
-test('Noon stays within 6% of the baseline picture',()=>{
+test('Noon overhead stays within 6% of the baseline picture; toward the horizon the measured haze pales it, and it stays blue',()=>{
+  // The baseline's air held a South Pole's aerosol (0.016) on every world; the
+  // measured column (aerosol.js, 0.12) veils the low sky: the horizon brighter
+  // by a fifth to a quarter, the zenith as it was.
   const eye=[0,1+.002/6371,0],sun=dirOf(60,0)
   for(const [el,az] of [[90,0],[2,0],[10,0],[2,180],[8,180],[20,180],[20,90]]){
-    const rd=dirOf(el,az),now=tables.radiance(eye,rd,sun,{steps:64}).L.map((c,k)=>c*AIR_GRADE[k]),old=baseline(eye,rd,sun)
-    assert.ok(Math.abs(lum(now)/lum(old)-1)<.06,`view ${el} ${az}: ${(lum(now)/lum(old)).toFixed(3)} of the baseline`)
+    const rd=dirOf(el,az),now=tables.radiance(eye,rd,sun,{steps:64}).L.map((c,k)=>c*AIR_GRADE[k]),old=baseline(eye,rd,sun),ratio=lum(now)/lum(old)
+    if(el===90)assert.ok(Math.abs(ratio-1)<.06,`overhead: ${ratio.toFixed(3)} of the baseline`)
+    else assert.ok(ratio>=1&&ratio<1.35,`view ${el} ${az}: ${ratio.toFixed(3)} of the baseline`)
+    assert.ok(now[2]/now[0]>=old[2]/old[0],`view ${el} ${az}: as blue as the baseline or more`)
   }
 })
 
 test('Sky light on the ground warms and dims as the sun goes down',()=>{
   const noon=tables.skyLight(Math.sin(60*Math.PI/180)),low=tables.skyLight(Math.sin(5*Math.PI/180)),set=tables.skyLight(0),dusk=tables.skyLight(Math.sin(-6*Math.PI/180))
-  assert.ok(noon[2]/noon[0]>2.6&&low[2]/low[0]<2.2&&set[2]/set[0]<1.5)
+  // (the noon sky light is more than twice as blue as red: the gas's 3.6 brought down by a haze that
+  // scatters blue too, but less than the gas, aerosol.js's spectrum)
+  assert.ok(noon[2]/noon[0]>2&&low[2]/low[0]<2.2&&set[2]/set[0]<1.5,`blue over red at noon ${(noon[2]/noon[0]).toFixed(2)}, low ${(low[2]/low[0]).toFixed(2)}, set ${(set[2]/set[0]).toFixed(2)}`)
   assert.ok(lum(noon)>lum(low)&&lum(low)>lum(set)&&lum(set)>50*lum(dusk)&&lum(dusk)>0)
 })
 
@@ -184,16 +192,19 @@ test('Under the air elevation the ground is never erased: visibility follows the
     setElevations(['air'])
     const {airGLSL}=await import('../air.js?visibility')
     // The mirror below must stay the shader's.
-    assert.ok(airGLSL.includes('(.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+(.10+.10*uWeather.y)*uDesert+.20*uRegion.z+.03*uRegion.y)'))
+    assert.ok(airGLSL.includes(`(${aerosolGLSL}+.05*uRegion.z+(.10+.10*uWeather.y)*uDesert+.20*uRegion.z+.03*uRegion.y)`))
     assert.ok(airGLSL.includes('if(uRegion.z+.3*uRegion.y>0.&&false)')&&airGLSL.includes('if(uDesert>0.&&false)'))
   }finally{setElevations([])}
-  const mie=({haze=.15,humid=0,rain=0,wind=0,desert=0,jungle=0})=>.010+.04*haze+.023*humid+.05*rain+(.10+.10*wind)*desert+.20*rain+.03*jungle
+  // the measured background (aerosol.js: MACv2's 0.12 on an Earth), then the weather's own
+  const mie=({haze=.15,humid=0,snow=0,rain=0,wind=0,desert=0,jungle=0})=>aerosolHere(aerosolColumn(haze),{snow,humid})+.05*rain+(.10+.10*wind)*desert+.20*rain+.03*jungle
   const km=w=>3.912/((.122+6.25*mie(w))/9.94)
-  assert.ok(km({})>100,'a clear day sees past 100 km: '+km({}))
-  assert.ok(km({humid:1,jungle:1})>50,'humid forest air: '+km({humid:1,jungle:1}))
+  assert.ok(km({})>30&&km({})<60,'a clear day sees 30 to 60 km, as a real one: '+km({}))
+  assert.ok(km({snow:1})>70,'polar air sees further: '+km({snow:1}))
+  assert.ok(km({humid:1,jungle:1})>15&&km({humid:1,jungle:1})<35,'humid forest air: '+km({humid:1,jungle:1}))
   const calm=km({desert:1}),windy=km({desert:1,wind:2}),rain=km({rain:1})
-  assert.ok(calm>35&&calm<70,'calm desert dust: '+calm)
-  assert.ok(windy>12&&windy<30,'blowing dust: '+windy)
+  // a desert's background column is 0.2 to 0.4 (visibility 14 to 28 km); blowing dust closes it further
+  assert.ok(calm>14&&calm<30,'calm desert dust: '+calm)
+  assert.ok(windy>8&&windy<20,'blowing dust: '+windy)
   assert.ok(rain>8&&rain<30,'the heaviest local rain: '+rain)
 })
 

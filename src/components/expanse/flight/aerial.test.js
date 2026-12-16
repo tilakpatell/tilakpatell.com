@@ -10,7 +10,8 @@ describe('the air between the eye and the ground', () => {
     expect(a.rayH).toBe(8000);
     expect(a.mieH).toBe(1280);
     expect(a.ray[2]).toBeCloseTo(0.28 / 8000, 12);
-    expect(a.mie).toBeCloseTo(0.026 / 1280, 12);
+    // (the measured column, src/astra/aerosol.js: 0.03 + 0.6 x the haze)
+    expect(a.mie).toBeCloseTo(0.27 / 1280, 12);
     // (the gas scatters blue first)
     expect(a.ray[2]).toBeGreaterThan(a.ray[1]);
     expect(a.ray[1]).toBeGreaterThan(a.ray[0]);
@@ -48,9 +49,15 @@ describe('the air between the eye and the ground', () => {
       expect(t[1]).toBeLessThan(t[0]);
       last = t;
     }
-    // (a clear day: a hill five kilometres off keeps most of itself, one sixty off is nearly the sky)
-    expect(throughOf(a, 2, 0, 5000)[1]).toBeGreaterThan(0.8);
-    expect(throughOf(a, 2, 0, 60000)[2]).toBeLessThan(0.1);
+    // (a clear Earth-like day, haze 0.15, the measured column 0.12, its visibility 36 km, a real clear
+    // day's 30 to 60: a hill five kilometres off keeps over half of itself, as Koschmieder's
+    // e^(-3.912 x 5 / 36) = 0.58 says, and one sixty off is nearly the sky)
+    const clear = aerialOf({ astra: { ...EARTH.astra, haze: 0.15 } });
+    const visibility = 3.912 / (clear.ray[1] + clear.mie);
+    expect(visibility).toBeGreaterThan(30000);
+    expect(visibility).toBeLessThan(60000);
+    expect(throughOf(clear, 2, 0, 5000)[1]).toBeGreaterThan(0.5);
+    expect(throughOf(clear, 2, 0, 60000)[2]).toBeLessThan(0.1);
   });
 
   it('lays the haze low: a ridge stands out of it, and from high up the air is thin', () => {

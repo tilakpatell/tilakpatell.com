@@ -234,7 +234,8 @@ function daylight(profile, star, mu) {
   const H = Math.max(.00001, profile.air * .1);
   const extra = q => Math.max(0, 1 / (.53 * mu + Math.sqrt(.2209 * mu * mu + .63662 * H / q)) - 1);
   const ray = profile.air ? extra(1) : 0;
-  const dust = profile.air ? extra(6.25) * (.010 + .04 * profile.haze) * Math.sqrt(profile.ray[1] / .122) : 0;
+  // (src/astra/aerosol.js's measured column: 0.12 on an Earth-like world)
+  const dust = profile.air ? extra(6.25) * (.03 + .6 * profile.haze) * Math.sqrt(profile.ray[1] / .122) : 0;
   const rgb = bands.map((b, i) => b * Math.exp(-ray * (profile.ray?.[i] ?? 0) - dust));
   // A three.js directional light separates peak intensity and sRGB tint.
   const peak = Math.max(...rgb, 1e-6);
