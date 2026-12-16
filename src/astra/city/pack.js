@@ -1,0 +1,102 @@
+// A district's lot table: every block's lots as numbers a shader can fetch, so a
+// ray can walk the street grid and meet true boxes with no hashing a pixel.
+// Two float textures: a directory with a texel a block, and the lots, four
+// texels each. Everything is in the district's grid frame: metres from the
+// district's centre, turned by the pattern's angle, z up from its ground.
+import { TIERS } from './massing.js';
+import { AVENUE } from './streets.js';
+import { blockOf } from './tables.js';
+
+// Texels a lot: its rectangle; tiers 0 and 1; tiers 2 and 3; its id and height.
+export const LOT_TEXELS = 4;
+export const LOTS_WIDE = 1024;
+
+// The blocks a district's table must hold: those its square can reach, with
+// room for the wander of its borders (0.3 of a district each way).
+export function blockRange(district) {
+  const reach = 0.5 * Math.hypot(district.width, district.depth) * 1.45, p = district.pattern;
+  const pitchP = p.w + p.local, pitchQ = p.d + p.local;
+  const bi0 = Math.floor(-reach / pitchP), bj0 = Math.floor(-reach / pitchQ);
+  return { bi0, bj0, ni: Math.ceil(reach / pitchP) - bi0, nj: Math.ceil(reach / pitchQ) - bj0, pitchP, pitchQ };
+}
+
+// `{ dir, dirSize, lots, lotsSize, count, uniforms }`: `dir` is RGBA32F, a texel
+// a block (first lot, lot count, tallest roof, open); `lots` is RGBA32F,
+// LOTS_WIDE across, `LOT_TEXELS` a lot in reading order.
+export function packDistrict(district, g, ground) {
+  const range = blockRange(district), { bi0, bj0, ni, nj } = range;
+  const dir = new Float32Array(ni * nj * 4), rows = [];
+  for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
+    const block = blockOf(district, bi0 + i, bj0 + j, g, ground), at = (j * ni + i) * 4;
+    dir[at] = rows.length; dir[at + 1] = block.lots.length; dir[at + 2] = block.top; dir[at + 3] = block.open ? 1 : 0;
+    for (const lot of block.lots) rows.push([block, lot]);
+  }
+  const high = Math.max(1, Math.ceil(rows.length * LOT_TEXELS / LOTS_WIDE));
+  const lots = new Float32Array(LOTS_WIDE * high * 4);
+  rows.forEach(([block, lot], n) => {
+    const at = n * LOT_TEXELS * 4, x0 = block.p + lot.x0, y0 = block.q + lot.y0;
+    lots.set([x0, y0, x0 + lot.width, y0 + lot.depth], at);
+    for (let k = 0; k < TIERS; k++) { const t = lot.tiers[k]; lots[at + 4 + 2 * k] = t ? t.inset : 0; lots[at + 5 + 2 * k] = t ? t.top : 0; }
+    lots.set([(lot.id >>> 8) / 16777216, lot.height, lot.storeys, 0], at + 12);
+  });
+  const p = district.pattern, cut = p.diagonal !== null && p.diagonal !== undefined;
+  // The avenue's normal in the grid frame.
+  const a = cut ? p.diagonal - p.angle : 0;
+  return {
+    dir, dirSize: [ni, nj], lots, lotsSize: [LOTS_WIDE, high], count: rows.length,
+    uniforms: {
+      uCtGrid: [p.w, p.d, p.local, p.collector],
+      uCtRange: [p.every, bi0, bj0, cut ? AVENUE / 2 : 0],
+      uCtCut: [Math.sin(a), -Math.cos(a)],
+      uCtDirSize: [ni, nj, 0, 0.5 * Math.hypot(district.width, district.depth) * 1.45 * Math.SQRT2],
+      uCtTurn: [1, 0, 0, 1],
+      uCtAt: [0, 0],
+    },
+  };
+}
+
+// A point or a direction of the district's flat frame, turned into its grid frame.
+export const toGrid = (district, v) => { const c = Math.cos(district.pattern.angle), s = Math.sin(district.pattern.angle); return [v[0] * c + v[1] * s, -v[0] * s + v[1] * c, v[2]]; };
+
+// The districts round a visitor, nearest first: `count` of them within sight of
+// the direction `eye` (the visitor's place on the planet). Each comes with how
+// the visitor's flat frame (x, y in metres from the ground point under the
+// visitor, along the nearest district's own axes) turns into its grid frame:
+// `turn` (a 2 x 2, row by row) and `at` (the visitor's ground point there).
+export function nearDistricts(g, eye, count, districtAt, ground) {
+  const first = districtAt(eye, g, ground).district, t1 = first.e1, t2 = first.e2, step = 0.5 * Math.min(first.width, first.depth);
+  const rings = Math.ceil(Math.sqrt(count)) + 1, seen = new Map();
+  for (let a = -rings; a <= rings; a++) for (let b = -rings; b <= rings; b++) {
+    const v = [0, 1, 2].map((k) => eye[k] + (a * step * t1[k] + b * step * t2[k]) / g.radius), l = Math.hypot(v[0], v[1], v[2]);
+    const d = districtAt([v[0] / l, v[1] / l, v[2] / l], g, ground).district;
+    if (d.pattern && !seen.has(d.id)) seen.set(d.id, d);
+  }
+  const dot = (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+  return [...seen.values()].map((district) => {
+    const q = dot(eye, district.centre), x = dot(eye, district.e1) / q * g.radius, y = dot(eye, district.e2) / q * g.radius;
+    // The visitor's axes in the district's flat frame, then into its grid frame.
+    const ax = [dot(t1, district.e1), dot(t1, district.e2), 0], ay = [dot(t2, district.e1), dot(t2, district.e2), 0];
+    const gx = toGrid(district, ax), gy = toGrid(district, ay), at = toGrid(district, [x, y, 0]);
+    return { district, far: Math.hypot(x, y), turn: [gx[0], gy[0], gx[1], gy[1]], at: [at[0], at[1]] };
+  }).sort((a, b) => a.far - b.far).slice(0, count);
+}
+
+// Several districts' tables as one pair of textures, with the uniforms as
+// arrays in the same order: `{ dir, dirSize, lots, lotsSize, count, uniforms }`.
+export function packNear(near, g, ground) {
+  const parts = near.map((n) => packDistrict(n.district, g, ground));
+  const wide = Math.max(...parts.map((p) => p.dirSize[0])), high = parts.reduce((s, p) => s + p.dirSize[1], 0);
+  const dir = new Float32Array(wide * high * 4), total = parts.reduce((s, p) => s + p.count, 0);
+  const lotsHigh = Math.max(1, Math.ceil(total * LOT_TEXELS / LOTS_WIDE)), lots = new Float32Array(LOTS_WIDE * lotsHigh * 4);
+  const uniforms = { uCtGrid: [], uCtRange: [], uCtCut: [], uCtDirSize: [], uCtTurn: [], uCtAt: [] };
+  let row = 0, base = 0;
+  parts.forEach((p, k) => {
+    const [ni, nj] = p.dirSize;
+    for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) { const from = (j * ni + i) * 4, to = ((row + j) * wide + i) * 4; dir[to] = p.dir[from] + base; dir[to + 1] = p.dir[from + 1]; dir[to + 2] = p.dir[from + 2]; dir[to + 3] = p.dir[from + 3]; }
+    lots.set(p.lots.subarray(0, p.count * LOT_TEXELS * 4), base * LOT_TEXELS * 4);
+    uniforms.uCtGrid.push(...p.uniforms.uCtGrid); uniforms.uCtRange.push(...p.uniforms.uCtRange); uniforms.uCtCut.push(...p.uniforms.uCtCut);
+    uniforms.uCtDirSize.push(ni, nj, row, p.uniforms.uCtDirSize[3]); uniforms.uCtTurn.push(...near[k].turn); uniforms.uCtAt.push(...near[k].at);
+    row += nj; base += p.count;
+  });
+  return { dir, dirSize: [wide, high], lots, lotsSize: [LOTS_WIDE, lotsHigh], count: total, uniforms };
+}
