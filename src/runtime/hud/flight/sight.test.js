@@ -111,3 +111,22 @@ describe('the lead pip', () => {
     expect(pip.filter((r) => r.sel.includes('[data-hot]'))).toEqual([]);
   });
 });
+
+// the edge (the design's §3.5): one open chevron for what is off the screen, and none for a threat that is not the pick
+describe('the edge', () => {
+  const arrow = rules(flat).find((r) => r.sel === '.universe-hud > span[data-off]::after').decls;
+  it('draws an arrow as an open chevron in the sight’s line, not a filled wedge', () => {
+    expect(arrow).toEqual(expect.arrayContaining(['width: calc(var(--sight-u) * 9)', 'border: var(--sight-line) solid currentColor', 'border-left: 0', 'border-bottom: 0', 'rotate: calc(var(--a, 0rad) + 45deg)']));
+    expect(arrow.filter((d) => /^(background|box-shadow)/.test(d))).toEqual([]);
+  });
+  it('has no arrow of its own for a threat: the pick’s is the one', () => {
+    expect(css).not.toContain('.universe-threat');
+    expect(jsx).not.toContain('universe-threat');
+  });
+  it('keeps the pick’s arrow while a missile is locking: the ring is drawn on the screen only', () => {
+    const ring = rules(flat).filter((r) => r.sel.includes('.universe-lock') && r.sel.endsWith('::after'));
+    expect(ring.length).toBeGreaterThan(0);
+    for (const r of ring) expect(r.sel).toContain(':not([data-off])');
+    expect(rules(css).filter((r) => r.decls.includes('content: none') && /\.universe-lock\[data-off\]::after/.test(r.sel))).toEqual([]);
+  });
+});

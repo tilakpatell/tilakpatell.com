@@ -85,7 +85,6 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       nav: q('.universe-nav'),
       navName: q('.universe-nav-name'),
       navDist: q('.universe-nav-dist'),
-      threats: all('.universe-threat'),
       mates,
       pod: q('.universe-pod'),
       podName: q('.universe-pod-name'),
@@ -224,6 +223,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         // (its tag on the side with room: left of the mark in the right of the view; the mark itself says nothing of a
         // shot that will land: the reticle alone does)
         flag(e.lock, 'data-left', Boolean(f.rect) && lock.x > f.rect.x + f.rect.w * 0.72);
+        // (off the screen, its tag kept on it: set in from a side edge, and over the arrow by the foot)
+        const out = Boolean(f.rect) && !onScreen(lock, f.rect);
+        flag(e.lock, 'data-east', out && edge.x > f.rect.x + f.rect.w * 0.8);
+        flag(e.lock, 'data-west', out && edge.x < f.rect.x + f.rect.w * 0.2);
+        flag(e.lock, 'data-south', out && edge.y > f.rect.y + f.rect.h - LOW);
         // (its side by the bracket's shape as well as its colour: flight.css)
         flag(e.lock, 'data-friend', lock.side === 'friend');
         flag(e.lock, 'data-neutral', lock.side === 'neutral');
@@ -268,13 +272,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       }
       flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
     }
-    if (f.threats) {
-      for (let i = 0; i < e.threats.length; i++) {
-        const on = i < f.threats.n;
-        flag(e.threats[i], 'data-on', on);
-        if (on) mark(e.threats[i], f.threats.at[i], f.rect, false);
-      }
-    }
+    // (what is after you and off the screen has no arrow of its own: the sight takes it when nothing is ahead, so the
+    // pick's one arrow points at it, and a hit's arc and the radar say the rest. The record's count still feeds the
+    // quiet HUD's presence, below)
     if (f.mates) {
       for (let i = 0; i < e.mates.length; i++) {
         const on = i < f.mates.n;

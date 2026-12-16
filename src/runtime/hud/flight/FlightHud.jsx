@@ -137,9 +137,6 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
           <b className="universe-lock-dist" />
         </span>
       </span>
-      <span className="universe-threat" />
-      <span className="universe-threat" />
-      <span className="universe-threat" />
       <span className="universe-mate">
         <b className="universe-mate-name" />
       </span>
