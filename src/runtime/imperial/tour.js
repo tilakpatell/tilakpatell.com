@@ -77,7 +77,8 @@ export function create(canvas, ctx) {
   const watch = ctx.watch ?? createWatch();
   // the fight round it (./capital/fight.js): the enemy's line is one of the galaxy's own battles,
   // lent by the page (ctx.loadFoes: the galaxy's shared face), laid out once it has come
-  const fight = createFight(watch);
+  // (ctx.onFighterHit: the page's, told when an enemy bolt meets the flown fighter)
+  const fight = createFight(watch, { onFighterHit: (hit) => ctx.onFighterHit?.(hit) });
   fight.standing = TOUR_WORLD;
   let loadFoe = null;
   ctx.loadFoes?.().then((galaxy) => {
