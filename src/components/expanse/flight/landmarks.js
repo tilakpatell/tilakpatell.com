@@ -141,7 +141,8 @@ function fromSite({ site, height }, m, poi, heightAt) {
 
 function fromRow(t, poi, heightAt) {
   const at = [poi.at[0] + t.at[0], poi.at[1] + t.at[1]];
-  return spec4(t.kit ? { ...t, kind: 'kit', model: `kit:${t.kit.kit}/${t.kit.name}` } : t, at, seatOf(heightAt, at, t));
+  // (`y`: metres over its seat, for a thing that hangs in the air: Gazorpazorp's floating head)
+  return spec4(t.kit ? { ...t, kind: 'kit', model: `kit:${t.kit.kit}/${t.kit.name}` } : t, at, seatOf(heightAt, at, t) + (t.y ?? 0));
 }
 
 function fromTable(rows, poi, heightAt) {
