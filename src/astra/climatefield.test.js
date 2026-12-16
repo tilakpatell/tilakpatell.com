@@ -61,7 +61,7 @@ describe('climatefield', () => {
     expect(eq.tMean).toBeLessThan(31);
     expect(pole.tMean).toBeLessThan(-12);
     const low = flat.at(...at(45, 20), {}, 0), high = flat.at(...at(45, 20), {}, 2000);
-    expect(low.tMean - high.tMean).toBeCloseTo(13, 1);
+    expect(low.tMean - high.tMean).toBeCloseTo(11, 1);
   });
 
   it('gives the interior a wider year than the coast', () => {

@@ -22,7 +22,7 @@
 //   field.face, field.cells, field.fields
 //
 // Calibrated on the Earth's zonal means: sea level 27 °C at the equator to
-// −20 °C at the poles; 6.5 °C a km; rainforest 2,000 mm and more under the ITCZ,
+// −20 °C at the poles; 5.5 °C a km at the ground; rainforest 2,000 mm and more under the ITCZ,
 // deserts under 250 mm at the subtropical highs and in the lee of ranges.
 // https://www.ncei.noaa.gov/access/monitoring/global-temperature-anomalies/mean
 // https://www.britannica.com/science/Koppen-climate-classification
@@ -116,9 +116,15 @@ export function climateField(world, heightAt, { face = 64 } = {}) {
   const F = face, cells = 6 * F * F, R = world.radiusKm;
   const seed = world.seed | 0;
   const meanC = (world.kelvin ?? 288) - 273.15;
-  // Zonal means take the Earth's equator-to-pole drop, 1/3 being the mean of y² over a sphere.
-  const zonal = (y) => meanC - 0.6 + 46 * (1 / 3 - y * y);
-  const lapse = min(9, max(3.8, 6.5 * (world.gravity ?? 9.81) / 9.81));
+  // Zonal means fitted to the Earth's: 27, 19, 10, 0 and −25 °C at 0, 30, 45, 60 and 90°. Over a
+  // sphere y², y⁴ and y¹² average 1/3, 1/5 and 1/13, so the profile's mean is the world's own.
+  const zonal = (y) => {
+    const y2 = y * y, y4 = y2 * y2, y12 = y4 * y4 * y4;
+    return meanC + 30 / 3 + 8 / 5 + 16 / 13 - 30 * y2 - 8 * y4 - 16 * y12;
+  };
+  // The ground's own lapse rate, 5.5 °C a km (a plateau heats its air: La Paz at 3.6 km
+  // averages 8 °C), not the free air's 6.5; it scales with gravity.
+  const lapse = min(8, max(3.2, 5.5 * (world.gravity ?? 9.81) / 9.81));
   const tilt = min(60, max(0, world.tilt ?? 23.44)) / 57.29577951308232;
   const tiltY = tilt - tilt * tilt * tilt / 6; // sin(tilt), its Taylor terms
   const season = tiltY / 0.3977; // 1 for the Earth's 23.4°
@@ -167,15 +173,10 @@ export function climateField(world, heightAt, { face = 64 } = {}) {
   // plants and soil, so air crossing 1,000 km of wet land keeps some 90 % of it.
   const landLoss = 0.11 * cellKm / 1000;
 
-  for (let c = 0; c < cells; c++) {
-    const x = dir[c * 3], y = dir[c * 3 + 1], z = dir[c * 3 + 2], h = hgt[c];
-    const cont = allLand ? 1 : smooth(0, 1400, reach[c] * cellKm);
-    const noise = 1.6 * valueNoise(x * 3.1, y * 3.1, z * 3.1, seed) + 0.8 * valueNoise(x * 7.3, y * 7.3, z * 7.3, seed + 1);
-    const tSea = zonal(y) + noise, tHere = tSea - lapse * max(0, h) / 1000;
-    // Half the year's swing: tilt and latitude make it, the sea damps it, the interior widens it.
-    const amp = season * abs(y) * (3 + 19 * cont) + season * 1.5 * cont;
-
-    // Back along the wind from here, then forward with a parcel of air.
+  // Back along the wind from a place, then forward with a parcel of air: what reaches it, and
+  // what its own slope wrings out. got = [the water arriving, the water condensed on the last steps].
+  const got = [0, 0];
+  function parcel(x, y, z, h, tSea) {
     let px = x, py = y, pz = z, n = 0;
     path[0] = x; path[1] = y; path[2] = z;
     for (; n < traceSteps; n++) {
@@ -204,6 +205,30 @@ export function climateField(world, heightAt, { face = 64 } = {}) {
       const cap = holds(at);
       if (water > cap) { wrung += water - cap; water = cap; }
       condensed = k <= 1 ? condensed + wrung * (k === 0 ? 1 : 0.5) : 0;
+    }
+    got[0] = arriving; got[1] = condensed;
+  }
+
+  for (let c = 0; c < cells; c++) {
+    const x = dir[c * 3], y = dir[c * 3 + 1], z = dir[c * 3 + 2], h = hgt[c];
+    const cont = allLand ? 1 : smooth(0, 1400, reach[c] * cellKm);
+    const noise = 1.6 * valueNoise(x * 3.1, y * 3.1, z * 3.1, seed) + 0.8 * valueNoise(x * 7.3, y * 7.3, z * 7.3, seed + 1);
+    const tSea = zonal(y) + noise, tHere = tSea - lapse * max(0, h) / 1000;
+    // Half the year's swing: tilt and latitude make it, the sea damps it, the interior widens it.
+    const amp = season * abs(y) * (5 + 17 * cont) + season * 1.5 * cont;
+
+    // Three parcels of air, a cell apart across the wind: the air mixes sideways, so a single
+    // peak casts no shadow one cell wide for 3,000 km downwind, and a range still casts its own.
+    const [we0, wn0] = windAt(y), hx0 = sqrt(x * x + z * z) || 1e-9;
+    const sx = (-z / hx0) * wn0 - (-x * y / hx0) * we0, sy = -hx0 * we0, sz = (x / hx0) * wn0 - (-z * y / hx0) * we0;
+    const sl = sqrt(sx * sx + sy * sy + sz * sz) || 1;
+    let arriving = 0, condensed = 0;
+    for (let side = -1; side <= 1; side++) {
+      const off = side * ds / sl, w = side === 0 ? 0.5 : 0.25;
+      let ox = x + off * sx, oy = y + off * sy, oz = z + off * sz;
+      const ol = sqrt(ox * ox + oy * oy + oz * oz); ox /= ol; oy /= ol; oz /= ol;
+      parcel(ox, oy, oz, side === 0 ? h : sample(hgt, ox, oy, oz), tSea);
+      arriving += w * got[0]; condensed += w * got[1];
     }
     // Rain goes as the square root of the water the air carries (a cold coast still gets its metre),
     // and freezing months make less of it.
