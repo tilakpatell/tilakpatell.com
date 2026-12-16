@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
 import { nebulaBudget } from '../budget';
-import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { FORMS, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, ADAPT, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
 describe('where a nebula is drawn', () => {
@@ -228,17 +228,18 @@ describe('the eye’s adaptation to the glow round it', () => {
     expect(skyShare(900, 900)).toBe(0.5);
     expect(skyShare(0, 900)).toBe(1);
   });
-  it('takes the gas down smoothly as you come in, never up, to a half at the middle', () => {
+  it('takes the gas down smoothly as you come in, never up, to a quarter at the middle', () => {
     let was = adaptGain(skyShare(20 * 900, 900));
     expect(was).toBeGreaterThan(0.99);
     for (let k = 2000; k >= 0; k--) {
       const now = adaptGain(skyShare((900 * k) / 100, 900));
       expect(now).toBeLessThanOrEqual(was + 1e-12);
       // (no jump at the skin: the steepest hundredth of a radius is the one onto it, where the mean column has
-      // a logarithm’s cusp, 0.012; four hundredths off it, under 0.007)
+      // a logarithm’s cusp, 0.013; four hundredths off it, under 0.009)
       expect(was - now).toBeLessThan(0.015);
       was = now;
     }
-    expect(was).toBeCloseTo(0.5, 12);
+    expect(was).toBeCloseTo(1 / (1 + ADAPT), 12);
+    expect(ADAPT).toBe(3); // (a quarter at the middle: rules.js says why)
   });
 });

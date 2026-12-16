@@ -22,7 +22,7 @@
 // takePlain(kind) → Promise<the cruiser ({ group, … }) | a model | null>
 // loadHeroShip({ kind, saves, textures, build, take, ready }) → Promise<{ kind, group (nose along
 //   −z, LENGTH long), length, whole: Promise<boolean> (its own model mounted, or false: the
-//   built one stays), update(t), setThrottle(0…1), park(on), seated(on) (the crew sat aboard
+//   built one stays, hidden for a Destroyer), update(t), setThrottle(0…1), park(on), seated(on) (the crew sat aboard
 //   shown, where the ship has one), dispose() }>
 //   ready(root) → a promise: the model's shaders made before it's shown (the caller's warm-up)
 
@@ -35,6 +35,8 @@ import { loadTextures } from './planetMaps';
 import { CREW_INK, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { HERO_MAPS } from './shipDress';
 import { readSaves } from './shipyard/yardPage';
+import { plateHull } from '../../lib/three/hullSurface';
+import { ASTRA } from '../../lib/three/filmTone';
 
 export { HERO_MAPS };
 
@@ -48,7 +50,7 @@ export function heroFit(kind, saves) {
 export function takePlain(kind) {
   // (the cruiser's code a chunk of its own: only its pilots fetch it)
   if (kind === 'cruiser') return import('../rickmorty/shared/plain').then((m) => m.buildPlainCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK }));
-  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]));
+  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: (hull) => plateHull(hull, { white: ASTRA.exposure }), white: ASTRA.exposure, turrets: true });
   return Promise.resolve(null);
 }
 
@@ -65,10 +67,12 @@ const letGo = (made) => {
 
 export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), textures = () => loadTextures({ only: HERO_MAPS }), build = buildShip, take = takePlain, ready = () => {} } = {}) {
   const fit = heroFit(kind, saves);
-  const T = await Promise.resolve()
-    .then(textures)
-    .catch(() => ({})); // (none: a built hull is plain)
+  // The Destroyer's built frame is only a mount. Its GLB supplies every
+  // texture, so don't queue the stand-in's plate maps ahead of the hull.
+  const capital = kind === 'destroyer';
+  const T = capital ? {} : await Promise.resolve().then(textures).catch(() => ({}));
   const model = build(kind, T ?? {});
+  if (capital) model.group.visible = false;
   model.paint(fit.paint);
   let gone = false;
   let crew = null; // (the cruiser's, who can get out)
@@ -81,20 +85,22 @@ export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), tex
           .then(() => take(kind))
           .then(async (made) => {
             if (!made) return false;
-            if (gone) {
-              letGo(made);
-              return false;
+            let mounted = false;
+            try {
+              if (gone) return false;
+              const root = model.dress(rootOf(kind, made));
+              if (capital) await ready(root);
+              else await Promise.resolve(ready(root)).catch(() => {});
+              const extra = kind === 'cruiser' ? { update: made.update, drive: made.drive, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
+              if (gone || !model.mount(root, extra)) return false;
+              mounted = true;
+              if (capital) model.group.visible = true;
+              crew = made.seated ?? null;
+              if (!made.group) copy = made;
+              return true;
+            } finally {
+              if (!mounted) letGo(made);
             }
-            const root = model.dress(rootOf(kind, made));
-            await Promise.resolve(ready(root)).catch(() => {});
-            const extra = kind === 'cruiser' ? { update: made.update, drive: made.drive, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
-            if (gone || !model.mount(root, extra)) {
-              letGo(made);
-              return false;
-            }
-            crew = made.seated ?? null;
-            if (!made.group) copy = made;
-            return true;
           })
           .catch(() => false);
   return {
@@ -108,6 +114,7 @@ export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), tex
     park: (on) => model.park?.(on),
     seated: (on) => crew?.(on),
     dispose() {
+      if (gone) return;
       gone = true;
       model.dispose();
       if (copy) letGo(copy);

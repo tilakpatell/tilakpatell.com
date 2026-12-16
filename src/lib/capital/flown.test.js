@@ -1,0 +1,47 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { flown, release } from './flown';
+import { createShip } from './orders';
+
+afterEach(() => release('destroyer'));
+
+describe('the one ship of a flown hull', () => {
+  it('is the same holder wherever it is asked for, at the hull’s true length', () => {
+    const a = flown('destroyer');
+    expect(flown('destroyer')).toBe(a);
+    expect(a.ship().helm).toEqual(createShip({ length: 1600 }).helm);
+  });
+
+  it('takes the player’s and the officer’s orders through one function, onto one ship', () => {
+    const h = flown('destroyer');
+    expect(h.give({ type: 'course', by: 'player', station: 'command', yaw: 1, pitch: 0, throttle: 1 }, 0)).toEqual({ ok: true, why: null });
+    expect(flown('destroyer').ship().course.yaw).toBe(1);
+    expect(h.give({ type: 'course', by: 'officer', yaw: -1, pitch: 0, throttle: 0.5 }, 1).ok).toBe(true);
+    expect(h.ship().course).toEqual({ yaw: -1, pitch: 0, throttle: 0.5 });
+    expect(h.ship().last).toEqual({ type: 'course', by: 'officer' });
+  });
+
+  it('leaves the ship as it was on a refusal, and says why', () => {
+    const h = flown('destroyer');
+    const before = h.ship();
+    expect(h.give({ type: 'course', by: 'player', station: 'gunnery', yaw: 1 }, 0)).toEqual({ ok: false, why: 'station' });
+    expect(h.ship()).toBe(before);
+  });
+
+  it('tells its listeners of every order, accepted or not', () => {
+    const h = flown('destroyer');
+    const heard = [];
+    const off = h.subscribe((e) => heard.push([e.order.type, e.ok, e.why]));
+    h.give({ type: 'launch', by: 'player', station: 'command' }, 0);
+    h.give({ type: 'launch', by: 'player', station: 'hangar' }, 0);
+    off();
+    h.give({ type: 'target', by: 'officer', id: 'x' }, 0);
+    expect(heard).toEqual([['launch', false, 'station'], ['launch', true, null]]);
+  });
+
+  it('steps and is hurt as the ship is', () => {
+    const h = flown('destroyer');
+    h.give({ type: 'course', by: 'officer', yaw: 0, pitch: 0, throttle: 1 }, 0);
+    expect(h.step(1, 1).motion.speed).toBeGreaterThan(0);
+    expect(h.hurt('engines', 100).systems.engines.out).toBe(true);
+  });
+});

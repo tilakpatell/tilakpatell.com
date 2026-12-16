@@ -16,7 +16,7 @@
 //   namedAddress(id) → 'n1:<id>'
 //   namedWorldOf(row) → Astra's world for a row, registered once, or null when its base is no world
 //   namedAstraSpecOf(w, { row, force }) → the hosted spec for planetTables' row `w`, or null: no row, its
-//     switch off (unless `force`, for the checks and the shots), or its base missing
+//     switch off (unless `force`, for the checks and the shots), its base missing, or a base with no ground
 
 import { all } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
@@ -24,6 +24,8 @@ import { landsOn } from '../../space/world.js';
 import { coloursOf, familyOf, profileOf } from './astraSpec.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 import { namedRow } from './namedAstra.js';
+import { chartOf } from './sphere.js';
+import { styleOf } from './worldStyles.js';
 
 export const NAMED = 'n1:';
 export const namedAddress = (id) => `${NAMED}${id}`;
@@ -37,8 +39,12 @@ export function namedWorldOf(row) {
   const base = lookup(row.base);
   if (!base || base.k === 7) return null;
   // (the base's own object underneath: what Astra moves on it, its place and its star's, is read through)
-  const world = Object.assign(Object.create(base), row.astra, { id: address, named: row.id, base: row.base });
-  if (row.astra.world) world.world = { ...base.world, ...row.astra.world };
+  // (a world with an art style: the style's colours, air and ground rules first, ./worldStyles.js, then what the row
+  // itself says, which is the last word)
+  const styled = styleOf(row, base);
+  const world = Object.assign(Object.create(base), styled?.astra, row.astra, { id: address, named: row.id, base: row.base });
+  if (styled?.astra.world || row.astra.world) world.world = { ...base.world, ...styled?.astra.world, ...row.astra.world };
+  if (styled?.materials) world.materials = styled.materials;
   all.set(address, world);
   return world;
 }
@@ -47,7 +53,11 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
   if (!row || !(row.on || force)) return null;
   const o = namedWorldOf(row);
   if (!o) return null;
-  const { palette, sky } = coloursOf(o);
+  const colours = coloursOf(o);
+  // (the style's own colours for the site's things on the ground: its rock and the colour of its cloud)
+  const styled = styleOf(row, o)?.site;
+  const palette = styled?.rock ? { ...colours.palette, rock: styled.rock } : colours.palette;
+  const sky = styled?.cloudColour ? { ...colours.sky, cloudColour: styled.cloudColour } : colours.sky;
   const wet = o.k === 1 || (o.ocean ?? 0) > 0;
   const astra = profileOf(o);
   const common = {
@@ -72,8 +82,9 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
     suns: w.suns ?? null,
-    kind: 'planet',
-    parent: null,
+    // (a moon where its base is one, Endor's or Yavin 4's: it goes round its base's giant, which hangs in its sky)
+    kind: o.primary ? 'moon' : 'planet',
+    parent: o.primary?.id ?? null,
     buildable: true,
     character: { kind: 'astra', geology: o.geology ?? null, sea: o.ocean ?? 0 },
     sky,
@@ -84,13 +95,21 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     fog: { near: Math.round(1500 - 900 * sky.haze), far: Math.round(21000 - 9000 * sky.haze) },
     ground: { palette },
   };
-  // (a giant has no ground: its deck stays the site's, Astra's world seen from orbit and in its sky)
-  if (!landsOn(o)) return { ...common, pois: [], soft: true, water: null, round: null };
+  // (a giant has no ground, and its deck with everything that stands on it is the site's: until a deck can wear
+  // Astra's giant round it, a world with no ground keeps its hand-made spec whole)
+  if (!landsOn(o)) return null;
   const hosted = hostedOf(astra);
   const spot = dirOf(row.spot);
-  const at = dryLandNear(hosted, spot, DRY) ?? spot;
   const water = wet ? { kind: 'sea', level: 0, colour: palette.deep } : null;
   // (each place keeps its offset from the world's origin, which stands at the spot now)
   const pois = (w.pois ?? []).map(({ at: off, ...p }) => ({ ...p, off }));
-  return placedRound({ ...common, hosted, water, soft: false, pois, round: { radius: o.r * 1000, at } }, at);
+  const round = { radius: o.r * 1000 };
+  // (a world whose places stand over open water, Kamino's cities on their stilts: its origin is the spot itself
+  // and every place is exactly where it was, none moved to land)
+  if (row.afloat) {
+    const chart = chartOf(spot, round.radius);
+    return { ...common, hosted, water, soft: false, round: { ...round, at: spot }, pois: pois.map((p) => ({ ...p, dir: chart.toDir(p.off[0], p.off[1]), at: [...p.off] })) };
+  }
+  const at = dryLandNear(hosted, spot, DRY) ?? spot;
+  return placedRound({ ...common, hosted, water, soft: false, pois, round: { ...round, at } }, at);
 }

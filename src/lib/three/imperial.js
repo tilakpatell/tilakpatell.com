@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { detailLevel } from '../detail';
 import { prefersReducedMotion } from '../hooks';
 import { exhaustOf, flicker, linearOf } from '../flight/exhaustSpec';
+import { makeBank } from './bankHook';
 
 const models = {
   destroyer: 'star-destroyer', tie: 'tie-fighter', interceptor: 'tie-interceptor',
@@ -180,12 +181,22 @@ function hullFill(root, studio) {
   });
 }
 
+// A capital ship's engines are a bank on its own model (./engineBank.js): the glow on the bells' own inner faces,
+// a light a nozzle, no shell and nothing behind it. What comes back is the bank's driver, the engines' part of the
+// hull as the shells were (`userData.imperialExhaust`), with nothing to draw. The fighters keep their shells until
+// they are moved onto the bank too (docs/superpowers/left/universe-flight/every-engine-onto-one-system.md).
+export const imperialNozzles = (kind) => imperialEngines(kind).map(([x, y, z, r]) => ({ at: [x, y, z], aft: [0, 0, kind === 'destroyer' ? 1 : -1], r }));
+const BANKED = new Set(['destroyer']);
+
 export function lightImperial(kind, root, { studio = false, fill = true } = {}) {
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);
   if (found) return found;
   // (no fill where asked, #2701; never on the close Imperial II, which takes the sky and its own lamps, #2699)
   if (fill && !root.userData.destroyer) hullFill(root, studio);
+  // (where no bank is loaded, a scene on the node renderer, it keeps its shell)
+  const bank = BANKED.has(kind) ? makeBank(root, { kind, nozzles: imperialNozzles(kind) }) : null;
+  if (bank) return bank.driver;
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

@@ -32,41 +32,26 @@
 //     ground: Astra's surface wind at 10 m, the jet at the tropopause, a smooth climb between
 //   profileWorld(profile) → the world Astra's climate reads, made from the site's profile of a planet
 //     (lib/space/astra.js's astraOf: the same planet the map draws), at its real radius: the seam the flight's
-//     weather reads its wind through until generated worlds are Astra's own (a weather of its own replaces it)
+//     weather reads its wind through at the eye's height)
 
 import { lookup } from '../../astra/expedition.js';
 import { terrainHeight } from '../../astra/terrain.js';
 import { climateAt } from '../../astra/climate.js';
 import { Vector3 } from 'three';
-import { astraOfOld } from './oldIds.js';
+import { addressOf, heldBody } from './oldIds.js';
 import { AIR, jetSpeed, windAt } from './jet.js';
 
-const ASTRA = /^u1:mw:\d+(?::\d+(?::\d+)?)?$/;
-
-export function addressOf(id) {
-  if (typeof id !== 'string') return null;
-  if (ASTRA.test(id)) return id;
-  if (!/^e:/i.test(id)) return null;
-  return astraOfOld(`E:${id.slice(2)}`);
-}
-
-// (an old id's indices wrapped onto what Astra's system holds)
-function heldOf(address) {
-  const [, , n, p, m] = address.split(':');
-  const system = lookup(`u1:mw:${n}`);
-  const count = system?.planets?.length ?? 0;
-  if (!count) return null;
-  const planet = system.planets[Number(p) % count];
-  if (m === undefined) return planet.id;
-  const moons = planet.moons?.length ?? 0;
-  return moons ? `${planet.id}:${Number(m) % moons}` : planet.id;
-}
+export { addressOf };
 
 export function worldOf(id) {
-  let address = addressOf(id);
-  if (!address || address.split(':').length < 4) return null;
-  if (address !== id) address = heldOf(address);
+  const address = addressOf(id);
   if (!address) return null;
+  const [, , n, p, m] = address.split(':');
+  if (p === undefined) return null;
+  if (address !== id) {
+    const system = lookup(`u1:mw:${n}`);
+    return heldBody(system?.planets, Number(p), m === undefined ? undefined : Number(m), (o) => o.moons)?.row ?? null;
+  }
   const o = lookup(address);
   // (an index past the system's own resolves to nothing, or to the system: neither is a world)
   if (!o || o.id !== address || o.planets !== undefined || o.star === undefined) return null;

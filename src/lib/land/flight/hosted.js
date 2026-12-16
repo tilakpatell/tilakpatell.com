@@ -98,15 +98,19 @@ export function heightOn({ k, seed, radiusKm, climate }, dir) {
   return terrainHeight({ x: dir[0], y: dir[1], z: dir[2] }, k, seed, radiusKm, false, climate) * radiusKm * 1000;
 }
 
+// A flight can land at arbitrarily many new spots. Keep a few charts
+// warm for repeated queries without holding every previous landing.
 const fields = new Map();
+const MAX_FIELDS = 32;
 export function hostedField(spec) {
-  const key = `${spec.id}@${spec.round.at.join(',')}`;
+  const key = `${spec.address ?? spec.id}@${spec.round.at.join(',')}`;
   let field = fields.get(key);
   if (!field) {
     const chart = chartOf(spec.round.at, spec.round.radius);
     const hosted = spec.hosted;
     field = { heightAt: (x, z) => heightOn(hosted, chart.toDir(x, z)), biomeAt: () => 0 };
     fields.set(key, field);
+    if (fields.size > MAX_FIELDS) fields.delete(fields.keys().next().value);
   }
   return field;
 }

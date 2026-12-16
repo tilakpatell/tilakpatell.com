@@ -1,6 +1,7 @@
 // Astra’s src/galaxy.js aperture. Each instance takes the angular size,
 // disc frame, morphology and population colours of a jumpable map galaxy.
 // The turbulence map is a lossless bake of Astra’s 512² turbulenceMap.
+import { SEEN_GLSL } from './seen';
 import * as THREE from 'three';
 import { DEEP_GLSL } from './deep';
 import { ASTRA_SKY_LIGHT } from './astraLight';
@@ -88,6 +89,7 @@ export const GALAXY_VOLUME_FRAG = /* glsl */ `
   varying vec4 vShape;
   varying float vLight;
   uniform float uGain;
+  ${SEEN_GLSL}
   ${GALAXY_MEDIUM}
   ${ASTRA_SKY_LIGHT}
   // Per-ray jitter suppresses banding in optically thick parts of the disk.
@@ -191,7 +193,7 @@ export const GALAXY_VOLUME_FRAG = /* glsl */ `
     return 1.-exp(-max(vec3(0.),luminance));
   }
   void main(){
-    gl_FragColor=vec4(astraSkyLight(radiance())*vLight*uGain,1.);
+    gl_FragColor=vec4(astraSkyLight(radiance())*vLight*uGain*seenDiffuse(),1.);
     #include <colorspace_fragment>
   }
 `;

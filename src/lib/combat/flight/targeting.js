@@ -10,7 +10,9 @@
 // within the wider AIM.hold (a dogfight swings about), dropping once it's
 // been outside that for AIM.lose seconds (AIM.loseManual for one picked by
 // hand: T, Shift+T or a tap, however far it has gone). When its target goes down the guns move
-// straight on to the next one inside the hold, so a fight flows; and a lock
+// straight on to the next one inside the hold, so a fight flows; with nothing
+// ahead to pick up they take the nearest one after you, wherever it is, and
+// keep it while it stays after you and in range; and a lock
 // the guns picked themselves gives way when its target has sat wide of the
 // nose (outside the pick-up cone) or out of the bolts' reach for AIM.swap
 // seconds while another is squarely ahead: they don't stay on one flying
@@ -79,6 +81,28 @@ export const ASSIST_BY = {
   pad: { assist: 0.052, edge: 0.115, nudge: true },
   touch: { assist: 0.087, edge: 0.175, nudge: true },
 };
+// The same help measured in the target itself (the space combat design, §3.5): a cone that was one width for a
+// fighter filling the sight and for a dot at the bolts' reach gave a mouse 0.7° onto a TIE 2.5° across at the range
+// the fight is flown (a bot's first hit by mouse came at 7.2 s, by touch at 2.1 s). Here the cone is the target's
+// own apparent radius (half its length, at its distance) so many times over, plus the hand's floor: all the bend
+// inside `full` radii and the floor, none past `edge` radii and twice the floor. The floors are set so that at 20
+// units a fighter is hot where ASSIST_BY had it hot and not where it had it not (scripts/fight-aim-check.mjs's
+// angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, a mouse's and a pad's
+// are more.
+export const HELP_BY = {
+  mouse: { floor: 0.007, full: 1, edge: 1.8, nudge: false },
+  pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true },
+  touch: { floor: 0.087, full: 0, edge: 0, nudge: true }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
+};
+// the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge }, as ASSIST_BY's rows (into `out`)
+export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: false }) {
+  const h = Object.hasOwn(HELP_BY, hand) ? HELP_BY[hand] : HELP_BY.mouse;
+  const r = size > 0 && dist > 1e-6 ? Math.atan2(size / 2, dist) : 0;
+  out.assist = h.full * r + h.floor;
+  out.edge = h.edge * r + 2 * h.floor;
+  out.nudge = h.nudge;
+  return out;
+}
 // which of them is aiming: a controller while one flies the ship (lib/padInUse.js), else touch
 // where the screen's main pointer is a finger, else a mouse (a trackpad and the keys fly as one)
 export const aimHand = ({ pad = false, coarse = false } = {}) => (pad ? 'pad' : coarse ? 'touch' : 'mouse');
@@ -150,8 +174,8 @@ export function bearing(s, p) {
 // The lock, one step on: `lock` is { id, out, manual?, wide? } (out: seconds
 // its target has been outside the hold cone; manual: picked by hand; wide:
 // seconds it's been held but outside the pick-up cone or out of reach) or null;
-// `candidates` are { id, at, vel, size, threat?, side? } (hunters.targets; threat
-// 0 to 1, how much it's coming at you; side, sideOf's: a friend is never
+// `candidates` are { id, at, vel, size, threat?, after?, side? } (hunters.targets; threat
+// 0 to 1, how much it's coming at you; after, of a pack that hunts you; side, sideOf's: a friend is never
 // picked up nor cycled to, only kept once a hand has picked it, a tap). Returns the new lock, or null. With
 // `cycle` (true or 1, or −1 the other way), moves on to the next candidate (or
 // 'threat': to what's on you, onYou, locked as by hand; the lock as it was with none)
@@ -195,7 +219,8 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
     }
   }
   if (current) {
-    if (held(current)) {
+    // (one the guns picked that is on you is kept wherever it goes, inside the look's range: it is the fight)
+    if (held(current) || (!lock.manual && pressing(current))) {
       if (lock.manual) return keep(lock, 0);
       // held, but wide of the nose or out of reach: after a moment of that,
       // the guns take one that's squarely ahead, if there is one
@@ -211,8 +236,23 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
   }
   // a fresh one. Its target just gone (shot down), the guns look as wide as
   // the hold for the next, so the fight goes on
-  const best = pick(seen, lock && !current ? AIM.hold : AIM.cone);
+  const best = pick(seen, lock && !current ? AIM.hold : AIM.cone) ?? pressingNearest(seen);
   return best ? { id: best.c.id, out: 0 } : null;
+}
+
+// one after you, a foe, inside the look's range, wherever it is round the ship
+// (`after`: of a pack that hunts you, swinging out to come in again as much as on its run; `threat`, on its run now)
+const pressing = (e) => (e.c.threat > 0 || e.c.after === true) && sideOf(e.c) === 'foe' && e.dist <= AIM.range * 1.3;
+// The sight is never empty while something is on you (the space combat design, §3.2): with nothing to pick up
+// ahead, the guns take the nearest one after you, as their own pick, so the arrow at the edge points at the
+// fight and the nose has somewhere to go. (A bot's fights on main had nothing locked for 15% to 36% of them.)
+function pressingNearest(seen) {
+  let best = null;
+  for (let i = 0; i < seen.length; i++) {
+    const e = seen[i];
+    if (pressing(e) && (!best || e.dist < best.dist)) best = e;
+  }
+  return best;
 }
 
 // What track reads of each candidate, a frame: { c, dist, off }, in order
@@ -275,6 +315,8 @@ export function onYou(s, candidates) {
   return best;
 }
 
+// the angle a candidate's half-length fills at its distance (radians; nought with no size)
+const apparent = (e) => (e.c.size > 0 && e.dist > 1e-6 ? Math.atan2(e.c.size / 2, e.dist) : 0);
 const held = (e) => e.off < AIM.hold && e.dist <= AIM.range * 1.3;
 
 function find(seen, id) {
@@ -292,7 +334,8 @@ function pick(seen, cone, not = null) {
     if (e === not || e.off > cone || e.dist > AIM.range) continue;
     const side = sideOf(e.c);
     if (side === 'friend') continue;
-    const k = e.off / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
+    // (how far off the nose its edge is, not its middle: a near ship filling the sight beats a dot beside it, §3.1)
+    const k = Math.max(0, e.off - apparent(e)) / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
     if (k < score) {
       score = k;
       best = e;
@@ -337,6 +380,87 @@ export function intercept(from, speed, at, vel) {
   }
   if (!(t > 0) || !Number.isFinite(t)) return null;
   return { x: X(at) + vx * t, y: Y(at) + vy * t, z: Z(at) + vz * t, t };
+}
+
+// The same for a target that is turning (the design's §3.4): `acc` is how its velocity is changing ({ x, y, z } a
+// second, the sight's own reading of it). A fighter in a turn keeps its speed and swings its way round, so the part
+// of `acc` across its way is a turn at |acc⊥| / |vel| radians a second, and where it will be is a point on that
+// circle (turnAhead), not on the straight line; a parabola would do for a fifth of a turn and is a ship's length out
+// by a radian, which a fighter turns in under half a second. The time of flight is taken again from each answer,
+// `rounds` times. With no `acc`, or none to speak of, it is intercept's answer to the last bit.
+export function solve(from, speed, at, vel, acc = null, rounds = 3) {
+  const first = intercept(from, speed, at, vel);
+  if (!first || !acc) return first;
+  const vx = X(vel);
+  const vy = Y(vel);
+  const vz = Z(vel);
+  const v2 = vx * vx + vy * vy + vz * vz;
+  if (v2 < 1e-9) return first;
+  // (the part of acc across the way it is going: the turn; the part along it, a change of speed, is left out)
+  const along = (X(acc) * vx + Y(acc) * vy + Z(acc) * vz) / v2;
+  const px = X(acc) - vx * along;
+  const py = Y(acc) - vy * along;
+  const pz = Z(acc) - vz * along;
+  const p2 = px * px + py * py + pz * pz;
+  if (p2 < 1e-9) return first;
+  const v = Math.sqrt(v2);
+  const p = Math.sqrt(p2);
+  const w = p / v; // radians a second
+  const out = { x: first.x, y: first.y, z: first.z, t: first.t };
+  for (let i = 0; i < rounds; i++) {
+    turnAhead(out, at, vx, vy, vz, px / p, py / p, pz / p, v, w, out.t);
+    const dx = out.x - X(from);
+    const dy = out.y - Y(from);
+    const dz = out.z - Z(from);
+    out.t = Math.sqrt(dx * dx + dy * dy + dz * dz) / speed;
+  }
+  if (!(out.t > 0) || !Number.isFinite(out.t)) return first;
+  return turnAhead(out, at, vx, vy, vz, px / p, py / p, pz / p, v, w, out.t);
+}
+// where a ship at `at` going (vx, vy, vz) at speed `v`, turning toward the unit (nx, ny, nz) at `w` radians a
+// second, is `t` on: round its circle of radius v / w (into `out`'s x, y, z)
+function turnAhead(out, at, vx, vy, vz, nx, ny, nz, v, w, t) {
+  const a = w * t;
+  const s = Math.sin(a) / w; // (along its way now)
+  const c = ((1 - Math.cos(a)) * v) / w; // (toward the middle of the turn)
+  out.x = X(at) + vx * s + nx * c;
+  out.y = Y(at) + vy * s + ny * c;
+  out.z = Z(at) + vz * s + nz * c;
+  return out;
+}
+
+// Where a target at `at` going `vel`, its way changing by `acc` across it (a turn), is `t` seconds on, round the
+// circle that turn makes (into `out`'s x, y, z); with no turn to speak of, straight on. What solve leads by, and
+// what the sight holds its own reading of the turn against.
+export function aheadOnTurn(at, vel, acc, t, out = { x: 0, y: 0, z: 0 }) {
+  const vx = X(vel);
+  const vy = Y(vel);
+  const vz = Z(vel);
+  const v2 = vx * vx + vy * vy + vz * vz;
+  if (acc && v2 > 1e-9) {
+    const along = (X(acc) * vx + Y(acc) * vy + Z(acc) * vz) / v2;
+    const px = X(acc) - vx * along;
+    const py = Y(acc) - vy * along;
+    const pz = Z(acc) - vz * along;
+    const p2 = px * px + py * py + pz * pz;
+    if (p2 > 1e-9) {
+      const v = Math.sqrt(v2);
+      const p = Math.sqrt(p2);
+      return turnAhead(out, at, vx, vy, vz, px / p, py / p, pz / p, v, p / v, t);
+    }
+  }
+  out.x = X(at) + vx * t;
+  out.y = Y(at) + vy * t;
+  out.z = Z(at) + vz * t;
+  return out;
+}
+
+// How good a lead is, 0 to 1: `miss` is how far out the sight's own reading of the target's way has lately been
+// over a shot's flight (map units: sight.js says where the target will be and then looks), `size` the target's
+// length. 1 while the miss is nothing, 0 once it is half the ship's length and the bolt's own forgiveness, which is
+// a shot that would have gone by.
+export function leadQuality(miss, size) {
+  return miss > 0 ? clamp(1 - miss / ((size > 0 ? size : 0) / 2 + 0.12), 0, 1) : 1;
 }
 
 // How much of the bend onto `want` (the way to the lead point) a shot along

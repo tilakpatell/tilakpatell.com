@@ -10,6 +10,8 @@ Five fighters are other people’s, each credited in `src/data/modelCredits.json
 
 `interior/` holds the bridge and hangar metal from Rob Tuytel’s [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) and the passage wear from [ambientCG Metal 038](https://ambientcg.com/a/Metal038), both CC0, credited in `public/cc0/README.md`. Full scans use lossless WebP. The `-sm` files serve smaller devices and data saving.
 
+`turrets/` holds one thing that is not the owner’s: a gun house with eight barrels in two rows of four, an Imperial II’s octuple barbette, made with Meshy from the site’s own words on 2026-12-15 at the owner’s word (task `01a27b85-9a68-71f6-845a-6230575d3cab`, 2,014,990 triangles and 8,192 px maps as made; a twin-barrel one was made first, task `01a27b63-65e8-7024-81b7-c59c19e359ae`, and is not served; `scripts/meshy-imperial.mjs turret`, cut by `scripts/imperial-turret.mjs`). His Star Destroyer has its eight heavy turrets as stacks of drums with no gun; the gun house sits on each as an addition (`src/lib/three/destroyerTurrets.js`), and his hull’s file is not changed. Nothing on Sketchfab matched: the turbolaser turrets there are untextured meshes of 2,400 to 7,500 faces. Credited as `imperial/turrets/turbolaser` in `public/games/credits.json`.
+
 ## The files
 
 A cut keeps the site’s suffixes: `<name>.glb` is the master, `<name>.lo.glb` a lighter version with every map at 1,024 px or less (`scripts/lighter-cuts.mjs`, listed in `src/lib/three/lighterCuts.js`), `<name>.far.glb` one vertex-coloured mesh with no maps. All use quantised geometry and Meshopt compression. Sizes are bytes on disk; triangles and map sizes are `inspect`’s in `scripts/ai-e2e/assets/glb.mjs`, which counts an instanced part once.
@@ -19,6 +21,8 @@ A cut keeps the site’s suffixes: `<name>.glb` is the master, `<name>.lo.glb` a
 | `star-destroyer.glb` | 8,464,820 | 57,271 | 8,192 colour, 4,096 normal and packed occlusion, roughness and metalness, three 1,024 machinery maps and two 256 drive lights | close on High and Ultra |
 | `star-destroyer.lo.glb` | 4,423,168 | 57,271 | six 1,024 and two 256 | close on Mid, and for the player on Low |
 | `star-destroyer.far.glb` | 148,676 | 8,742 | none | far off, the Low fleet, and the close fallback |
+| `turrets/turbolaser.glb` | 2,053,080 | 23,992 | 4,096 colour, 2,048 normal and packed roughness and metalness | on each of the Star Destroyer’s eight turret drums, close on High and Ultra |
+| `turrets/turbolaser.lo.glb` | 296,408 | 6,170 | the same maps at 1,024 and 512 | the same on Low and Mid |
 | `tie-fighter.glb` | 7,370,544 | 117,033 | 4,096 colour on wings, pylons and cockpit, 2,048 normal, packed material maps and emission | close on High and Ultra |
 | `tie-fighter.lo.glb` | 2,053,312 | 26,697 | the same maps at 1,024 | close on Low and Mid |
 | `tie-fighter.far.glb` | 246,260 | 13,879 | none | far off |

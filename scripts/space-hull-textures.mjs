@@ -14,6 +14,9 @@
 //   dark     Metal046A       dark pitted steel: trusses, machinery, undersides
 //   rust     MetalPlates013  plates run with rust: the weathered stations, wrecks (ETC1S: grain)
 //   rock     Rock030         craggy stone: the rock a station is built on (its colour and normal alone)
+//   fabric   Fabric061       an upholstery weave (ETC1S)  } the Curve Rift's junk
+//   wood     Wood049         varnished grain (ETC1S)      } (portalSpillMaterials.js),
+//   composite Plastic010     scratched moulded plastic    } beside worn and dark
 //
 // A set is three pictures a size: <set>-color (sRGB; made a detail map, its
 // mean raised to DETAIL_MEAN and its hue mostly taken out, so a part's own
@@ -48,6 +51,10 @@ export const SETS = {
   dark: { id: 'Metal046A', etc1s: true },
   rust: { id: 'MetalPlates013', keep: true, etc1s: true },
   rock: { id: 'Rock030', roles: ['color', 'normal'], etc1s: true }, // (matt and no metal throughout: lib/three/hull/materials.js)
+  // (what the Curve Rift's junk is made of besides metal and glass: src/components/universe/portalSpillMaterials.js)
+  fabric: { id: 'Fabric061', etc1s: true }, // upholstery weave: a couch's cover
+  wood: { id: 'Wood049', etc1s: true }, // varnished grain: feet, a cabinet's case
+  composite: { id: 'Plastic010' }, // scratched moulded plastic: shells, cases, handles (UASTC: its scratches are seen close)
 };
 export const SIZES = { 4096: '4k', 2048: '2k', 1024: '1k' };
 const DETAIL_MEAN = 0.78; // (a detail map's mean, linear-ish in sRGB bytes: a part's paint times this is its colour)

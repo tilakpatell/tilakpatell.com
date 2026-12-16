@@ -1,6 +1,6 @@
 ---
 name: desktop-jobs
-description: Use when a change needs a new 3D model (GLB), voice lines (recorded dialogue) or an animation clip from a text prompt that only the owner's GPU desktop can make, when a small code task (a lint-disable, a boundary break, a test) is to be handed to the desktop's worker (the qwen job) or its draft pull request reviewed, when asked to request, check on or retry a gen3d, voices or motion job, when a bf2017 picture job (HDR panoramas, Enlighten atlases, not-uploaded textures, the UASTC ultra row, the depot probe, the ultra frame gate) is to be run, dry-run or checked, or when a gen3d/voices/motion/qwen/bf2017 issue, workflow run or self-hosted runner is queued, failed or stuck.
+description: Use when a branch needs a real-GPU proof (a 4K route sheet at Ultra and Low, frame times, or a lane's own shot or measure script run on the owner's RTX 5090 instead of software GL), when a change needs a new 3D model (GLB), voice lines (recorded dialogue) or an animation clip from a text prompt that only the owner's GPU desktop can make, when a small code task (a lint-disable, a boundary break, a test) is to be handed to the desktop's worker (the qwen job) or its draft pull request reviewed, when asked to request, check on or retry a gen3d, voices or motion job, when a bf2017 picture job (HDR panoramas, Enlighten atlases, not-uploaded textures, the UASTC ultra row, the depot probe, the ultra frame gate) is to be run, dry-run or checked, or when a gen3d/voices/motion/qwen/bf2017 issue, workflow run or self-hosted runner is queued, failed or stuck.
 ---
 
 # Desktop jobs: 3D models and voice lines
@@ -41,12 +41,37 @@ From a cloud session, prove a job’s plan with
 GitHub’s runner); ask the owner to run the real one. What each makes and
 needs: `scripts/desktop/README.md`, “bf2017 picture jobs”.
 
+## A real-GPU proof of a branch
+
+Software GL in a cloud container proves nothing about Ultra at 4K or a frame
+time. The desktop does it for any branch:
+
+```
+node scripts/desktop/proof.mjs sheet  --ref <branch> --routes /universe,/galaxy/hoth/surface      # Ultra and Low at 3,840 × 2,160
+node scripts/desktop/proof.mjs frames --ref <branch> --routes /universe --levels ultra,high,mid,low --seconds 10
+node scripts/desktop/proof.mjs script --ref <branch> --script reveal-check --args "universe QUALITY=ultra"
+   … --evidence <your lane> --pr      (a pull request to your branch with the pictures and numbers)
+   … --dry-run                        (the plan, nothing started)
+```
+
+The branch must be pushed. `--script` takes any `scripts/<name>.mjs` on
+the branch. The run's summary and its artifact hold the result. A software
+renderer, a lost GL context or a blank picture fails it. While the model
+server holds the card, a frame time is stamped "not a performance
+measurement". On the desktop the worker calls `scripts/desktop/proof-run.mjs --ref …`
+itself. Full guide: `scripts/desktop/README.md`, "Proofs on the desktop's GPU".
+
 ## The desktop's worker (qwen): a code task, answered with a draft
 
 ```
 node scripts/desktop/ask.mjs qwen NAME --task "what to change, where" --files "a.js,a.test.js" \
   --proof "npx vitest run a.test.js" [--proof "npx eslint a.js"] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50] [--dry-run]
 ```
+
+Also `--from FILE` (the task from a file), `--batch tasks.json` (several), `--wait` (print its end),
+`--mode answer --task "a question"` (answered as the issue's comment, no PR) and
+`--mode picture --ref BRANCH --picture "--proof sheet --routes /x" [--pr N]` (the GPU's pictures
+and numbers by `proof-run.mjs`, no model tokens; the lane judges the look).
 
 A model on the desktop's own server does it with a full set of tools; the job
 branches (`qwen/NAME`), runs the proof itself, commits with the `Docs:` line,
