@@ -53,7 +53,8 @@ export default Object.freeze({
       // (each a little into the water: a quay's lowest course is under it)
       Object.freeze({ id: 'sailhalls', at: 'sailhalls', parts: HARBOUR }),
       Object.freeze({ id: 'tide-beacon', at: 'tide-beacon', parts: Object.freeze([model('beacon', 74, { centre: true, along: 'y', lift: -1.5, ultra: `${G}-beacon.ultra.glb` })]) }),
-      Object.freeze({ id: 'the-stacks', at: 'the-stacks', parts: Object.freeze([model('stacks', 150, { centre: true, lift: -4 }), model('stacks', 90, { count: 4, inner: 0.4, outer: 0.95, lift: -2.5 })]) }),
+      // (the stacks' scan carries the sea bed it was scanned on, up to about 7.5 % of its width: sunk below that)
+      Object.freeze({ id: 'the-stacks', at: 'the-stacks', parts: Object.freeze([model('stacks', 150, { centre: true, lift: -12 }), model('stacks', 90, { count: 4, inner: 0.4, outer: 0.95, lift: -7 })]) }),
     ]),
   }),
 });
