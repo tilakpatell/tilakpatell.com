@@ -433,5 +433,25 @@
   "texture": "Weathered warm sandy beige and pale tan organic hull plating with fine panel lines, many small rounded blisters, darker brown grime in the seams, rows of tiny lit windows, blue engine glow. Painted surfaces are non-metallic paint, bare metal only on scuffs, vents and fittings; roughness varies plate to plate; grime and carbon scoring by cause. No lighting or shadow painted into the colour.",
   "status": "SUCCEEDED",
   "credits": 40
+ },
+ "ywing": {
+  "task": "01a27e21-e300-73a0-966c-4f1a03bff780",
+  "kind": "images",
+  "images": [
+   "../guide/ywing-old0.jpg",
+   "../guide/ywing-old1.jpg",
+   "../guide/ywing-old2.jpg",
+   "../guide/ywing-old3.jpg"
+  ],
+  "at": "2026-12-16T09:14:46.459Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The BTL Y-wing starfighter, exactly as these four views of one model: a long narrow cockpit fuselage with a rounded nose and canopy, a flat cross-bar behind it carrying two long engine nacelles with open frame rods and round engine domes at the front, exposed machinery and pipes along the bare centre spine, a small ion turret on top.",
+  "texture": "Worn off-white and pale grey painted hull panels with faded yellow stripes, fine engraved panel lines, exposed dark grey and brass machinery and pipes on the bare spine, scorched engine domes, heavy grime and chipped paint. Painted surfaces are non-metallic paint, bare metal only on the exposed machinery; roughness varies plate to plate. No lighting or shadow painted into the colour."
  }
 }

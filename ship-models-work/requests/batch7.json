@@ -1,0 +1,12 @@
+{
+ "ywing": {
+  "images": [
+   "../guide/ywing-old0.jpg",
+   "../guide/ywing-old1.jpg",
+   "../guide/ywing-old2.jpg",
+   "../guide/ywing-old3.jpg"
+  ],
+  "prompt": "The BTL Y-wing starfighter, exactly as these four views of one model: a long narrow cockpit fuselage with a rounded nose and canopy, a flat cross-bar behind it carrying two long engine nacelles with open frame rods and round engine domes at the front, exposed machinery and pipes along the bare centre spine, a small ion turret on top.",
+  "texture": "Worn off-white and pale grey painted hull panels with faded yellow stripes, fine engraved panel lines, exposed dark grey and brass machinery and pipes on the bare spine, scorched engine domes, heavy grime and chipped paint. Painted surfaces are non-metallic paint, bare metal only on the exposed machinery; roughness varies plate to plate. No lighting or shadow painted into the colour."
+ }
+}
