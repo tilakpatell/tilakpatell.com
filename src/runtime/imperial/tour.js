@@ -19,6 +19,7 @@ import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, walked } from './shipWalk';
 import { createCar, DECKS, DOORS } from './liftCar';
 import { createPeople } from './people';
+import { createPerson, stoodAt } from './deckPerson';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -97,6 +98,18 @@ export function create(canvas, ctx) {
   const car = createCar();
   // the two people the ship is walked as (./people.js): the one walked now, and where the other was left
   const people = createPeople();
+  // the one not walked, stood where he was left (./deckPerson.js): one figure, in whatever room's scene that is
+  let figure = null, figureJob = null;
+  function staff() {
+    const at = current && stoodAt(people, current.id);
+    if (!at) return figure?.away();
+    if (figure) return figure.put({ ...at, floor: current.floor ?? 0 }, current.scene);
+    figureJob ??= createPerson(at.who).then((made) => {
+      if (!active) return made?.dispose();
+      figure = made;
+      if (figure) staff();
+    }, () => {});
+  }
   // a room walked on a person's own feet (not a view from outside, a seat, or a deck with a walker of its own)
   const onFoot = (room) => Boolean(room?.bounds) && !room.draw && !room.advance && room.id !== 'cockpit' && room.id !== 'exterior';
   const doorsNow = () => [...JOINS, DOORS.find((d) => d.deck === car.deck)];
@@ -270,6 +283,8 @@ export function create(canvas, ctx) {
     const want = plan(ship, here, () => false, built.keys());
     for (const [id, room] of [...built]) {
       if (id === here || !(want.free.has(id) || !ship.rooms.has(here))) continue;
+      // (whoever stands in it is not the room's to free)
+      if (figure?.root.parent === room.scene) figure.away();
       built.delete(id);
       release(room);
     }
@@ -333,6 +348,7 @@ export function create(canvas, ctx) {
     // (a walker who came another way finds the car at this deck's door)
     const lobby = DOORS.find((d) => d.a.room === id);
     if (lobby) car.call(lobby.deck);
+    staff();
     stream();
   }
   // A doorway walked through (./shipWalk.js): the same place in the ship on its far side, the
@@ -359,6 +375,7 @@ export function create(canvas, ctx) {
     door = nearby();
     inform();
     invalidate();
+    staff();
     stream();
   }
   // The other of the two is walked from here on: the one left stands where he was, and the eye
@@ -374,6 +391,7 @@ export function create(canvas, ctx) {
     c.rotation.order = 'YXZ';
     c.position.set(to.x, people.eye(current.floor), to.z);
     c.rotation.set(to.pitch, to.yaw, 0);
+    staff();
     door = nearby();
     inform();
     invalidate();
@@ -511,6 +529,7 @@ export function create(canvas, ctx) {
       car,
       people,
       swap,
+      figure: () => figure,
     });
   }
 
@@ -598,6 +617,7 @@ export function create(canvas, ctx) {
       // the car runs while it is ridden; its door opens once the deck it comes to stands built
       if (id === 'lift' && car.step(dt, built.has(roomOf(car.deck))) === 'arrived') stream();
       current.update?.(dt);
+      figure?.update(dt);
       if (force) {
         // (the Force's one clock, the same its casts are timed by)
         const t = performance.now() / 1000;
@@ -617,6 +637,7 @@ export function create(canvas, ctx) {
       active = false;
       signal.abort();
       clearTimeout(streaming);
+      figure?.dispose();
       force?.dispose();
       built.forEach(release);
       built.clear();
