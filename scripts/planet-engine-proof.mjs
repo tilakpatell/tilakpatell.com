@@ -20,7 +20,7 @@
 // ground drawn into it: its extra time over the old side at the same camera
 // is the engine's cost there. In software GL a frame's time says nothing of a
 // real chip.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -93,8 +93,8 @@ async function main() {
   rmSync(HOST, { recursive: true, force: true });
   mkdirSync(HOST, { recursive: true });
   cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes(`${sep}tests`) && !f.endsWith('.test.js') });
-  cpSync(join(ROOT, 'scripts/planet-engine/host.js'), join(HOST, 'host.js'));
-  cpSync(join(ROOT, 'scripts/planet-engine/engine.js'), join(HOST, 'engine.js'));
+  // the page's own modules (host.js, engine.js, surface.js, …)
+  for (const f of readdirSync(join(ROOT, 'scripts/planet-engine'))) if (f.endsWith('.js')) cpSync(join(ROOT, 'scripts/planet-engine', f), join(HOST, f));
   writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/planet-engine/index.html'), 'utf8'));
   const { createServer } = await import('vite');
   const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
