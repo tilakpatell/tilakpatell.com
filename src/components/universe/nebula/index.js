@@ -224,7 +224,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // a near cloud's young stars, made the first time it comes near
   const starsOf = (e) => {
     if (e.stars) return e.stars;
-    const sources = e.form === FORM_INDEX.nursery ? nurserySources(e.seed) : null;
+    // (a nursery's and a diffuse cloud's gas are lit from three stars inside them, nursery.js's sources: they are drawn
+    // where they are, and the young stars round them crowd about them; a cloud lit by stars no one could see was a lamp
+    // with no bulb)
+    const sources = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? nurserySources(e.seed) : null;
     e.stars = youngStars(e.desc, row.stars).map((s, i) => {
       const c = STAR_WHITE.clone().lerp(e.colours[s.pal], 0.2).multiplyScalar(s.bright);
       if (sources) {
@@ -338,7 +341,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       }
       n++;
       if (ionised) nurseryTexture.load();
-      const light = e.form === FORM_INDEX.nursery ? size : 0;
+      const light = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? size : 0;
       if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
         if (!s.core && detail <= 0) break;

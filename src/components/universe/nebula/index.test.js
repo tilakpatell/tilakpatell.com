@@ -439,10 +439,14 @@ it('puts a remnant’s dead star at its middle, a blue-white point, and lets the
   expect(b).toBeGreaterThan(g);
   expect(g).toBeGreaterThan(r);
   expect(Math.min(r, g, b)).toBeGreaterThan(2);
-  // (a cloud and a nursery are not given one: the nursery's three are its own ionising stars)
-  const { n: m } = made('high');
-  m.add({ ...VEIL, form: 'cloud', at: [0, 0, -1500] });
-  m.update(cam([0, 0, 0], [0, 0, -1]));
-  const b2 = clouds(m).geometry.attributes.aKind.array;
-  expect(Array.from(b2.slice(0, clouds(m).geometry.instanceCount)).filter((k) => k === 2)).toHaveLength(0);
+});
+
+it('draws the three stars a diffuse cloud is lit by where they light it, as a nursery’s are', () => {
+  for (const form of ['cloud', 'nursery']) {
+    const { n } = made('high');
+    n.add({ ...VEIL, form, at: [0, 0, -1500] });
+    n.update(cam([0, 0, 0], [0, 0, -1]));
+    const kinds = Array.from(clouds(n).geometry.attributes.aKind.array.slice(0, clouds(n).geometry.instanceCount));
+    expect(kinds.filter((k) => k === 2), form).toHaveLength(3);
+  }
 });
