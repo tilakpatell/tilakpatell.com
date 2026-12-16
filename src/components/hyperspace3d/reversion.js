@@ -19,6 +19,9 @@
 //   the page, `flash` the flash, `lurch` the jolt, `ship` how much of the
 //   ride ship shows
 // REVERSION_END: the overlay done, ms along the jump
+// dropOutAt(t) → reversionAt's numbers from the way out's start on, null before it: the map's own jump
+//   drops out of hyperspace the same way (the owner, 2026-12-16, from his GPU: “a hard cut to the arrival: no
+//   flash out, no settle”), the page's ship snapping to its size as the tunnel lifts (universe/jumpRun.js's dropIn)
 
 import { T, clamp, ease } from './timeline';
 
@@ -50,3 +53,5 @@ export function reversionAt(ms) {
     ship: fall(ms, ...REVERSION.ship),
   };
 }
+
+export const dropOutAt = (t) => (t >= T.tunnel ? reversionAt(t - T.tunnel) : null);
