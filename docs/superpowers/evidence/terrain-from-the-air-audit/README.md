@@ -57,3 +57,12 @@ The terrain lead saw thin crests dotted at a few pixels across before it faded t
 2. each crater faded by its own width, whole at six pixels across and gone at three, from `2 · radius · wave`, in `formsAt` and `trCraters`, and in `basinsAt` / `trBasins` once #3042's footprint argument reaches them; a coarser crater never depends on a finer one; **the fresh-ejecta mark (`marks.fresh`) fades by the same factor**, or bright rings outlive their craters.
 
 This lane writes both, one pull request with a low-sun flown pair, cut after #3088 is on `main` (the crater loop is the ice and rock lane's from #3056, and #3088 lands after it), the ice and rock lane told before it starts and asked to review. Cliff edges: the mesas' cliffs will be `strata.js`'s (the desert lane's), a half-width of 0.17 of a bed's height (19 to 26 m): several pixels wide out to a few kilometres, and in need of the same footprint widening beyond.
+
+**The crater loop as #3056 leaves it** (the ice and rock lane, 16 December; its head `7b36b85be` has #3088 merged in), for whoever writes B's fix:
+
+- **Craters overprint.** Within an octave each crater wipes the sum before it (`hk = hk · (1 − erase) + contribution`); the last octave's sum `hp` is held back one octave and wiped by the next octave's craters by radius ratio (`CRATER_OVER`) and how much it ruled (`wp`, a weight); `rp` is a weighted log-mean radius.
+- **So the per-crater fade multiplies the crater's contribution and its `erase` alike** (`erase · fade`): a crater faded to nothing must not still wipe what is under it, or it leaves a hole of nothing. `rule` / `lk` take the same factor, so `rp` follows only the craters drawn. The octave fade `see` stays where it is. `marks.fresh` takes the factor too.
+- **Rims wander** (`craterOutline` / `trCraterOutline`: the radius times 1 plus 4 to 10% of the second and third harmonics): the pixel width is taken from the mean radius times `1 + CRATER_WANDER[1]`, or from the outline at the point.
+- **The shader's twin:** `trCraters(cell, fr, up, seed, density, scale, see, inout hp, rp, wp, out rk, out wk, inout fresh)`. The shader against the CPU: `node src/astra/tests/landforms-gpu.mjs`, held under 5 cm.
+
+The ice and rock lane reviews the pull request and does not reshape the loop under it.
