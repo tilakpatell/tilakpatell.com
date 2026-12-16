@@ -21,11 +21,15 @@
 // shimmers at any size. How hard it snows is how many flakes show, not how
 // faint they are.
 //
-//   createSnowAir(scene, spec, { tier }) → { update(t, camera, groundAt, viewportH), stats(), dispose() } | null
+// How hard it snows and blows is the forecast's (./snowAirRules.js's weatherNow), asked every 20 s of
+// the wall clock and eased over seconds, so a front comes over and a storm closes in as everyone sees it;
+// update() hands back the forecast's cover and visibility for the sky (./snowSky.js).
+//
+//   createSnowAir(scene, spec, { tier, now }) → { update(t, camera, groundAt, viewportH) → { cover, visibility }, stats(), dispose() } | null
 //     (groundAt(x, z): the ground's height under a point in the camera's frame)
 
 import * as THREE from 'three';
-import { LEVELS, airOf, driftHeight, driftOf, sizeScale, windNow } from './snowAirRules';
+import { LEVELS, airOf, driftHeight, driftOf, sizeScale, weatherNow, windNow } from './snowAirRules';
 
 const VERT = /* glsl */ `
 attribute vec4 aSeed;
@@ -132,7 +136,7 @@ function part(name, level, seed) {
   return { name, points, uniforms, low: Boolean(k.low), n };
 }
 
-export function createSnowAir(scene, spec, { tier = 'high' } = {}) {
+export function createSnowAir(scene, spec, { tier = 'high', now: wall = () => Date.now() } = {}) {
   const air = airOf(spec);
   if (!air) return null;
   const group = new THREE.Group();
@@ -146,6 +150,10 @@ export function createSnowAir(scene, spec, { tier = 'high' } = {}) {
   // the wind's run (m) since the start, for the flakes and the spindrift, and the fall's
   const run = { air: 0, low: 0, down: 0 };
   let now = { wind: air.wind, drift: 0 };
+  // the forecast's, asked now and then, and what is drawn eased toward it
+  let want = weatherNow(spec.id, wall()) ?? { fall: air.fall, wind: air.wind, visibility: Infinity, cover: 0, words: [] };
+  const cur = { fall: want.fall, wind: want.wind };
+  let asked = 0;
   const sunDir = new THREE.Vector3();
   const findSun = () => {
     let best = null;
@@ -159,7 +167,15 @@ export function createSnowAir(scene, spec, { tier = 'high' } = {}) {
     update(t, camera, groundAt, viewportH = 800) {
       const dt = last == null ? 0 : Math.max(0, Math.min(0.25, t - last));
       last = t;
-      const wind = windNow(air, t);
+      asked += dt;
+      if (asked >= 20) {
+        asked = 0;
+        want = weatherNow(spec.id, wall()) ?? want;
+      }
+      const k = -Math.expm1(-dt / 6);
+      cur.fall += (want.fall - cur.fall) * k;
+      cur.wind += (want.wind - cur.wind) * k;
+      const wind = windNow({ wind: cur.wind }, t);
       const drift = driftOf(wind);
       now = { wind, drift };
       // (flakes go with the wind; spindrift at about two thirds of it, the wind a metre up)
@@ -194,13 +210,14 @@ export function createSnowAir(scene, spec, { tier = 'high' } = {}) {
         } else {
           u.uOffset.value.copy(along).multiplyScalar(run.air);
           u.uOffset.value.y = -run.down;
-          u.uShare.value = air.fall;
+          u.uShare.value = cur.fall;
         }
         p.points.visible = u.uShare.value > 0.004;
       }
+      return { cover: want.cover, visibility: want.visibility };
     },
     stats() {
-      return { ...now, fall: air.fall, parts: Object.fromEntries(parts.map((p) => [p.name, p.n])) };
+      return { ...now, fall: cur.fall, cover: want.cover, visibility: want.visibility, words: want.words, parts: Object.fromEntries(parts.map((p) => [p.name, p.n])) };
     },
     dispose() {
       group.removeFromParent();

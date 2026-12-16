@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIR, LEVELS, airOf, driftHeight, driftOf, sizeScale, windNow } from './snowAirRules';
+import { AIR, LEVELS, airOf, driftHeight, driftOf, sizeScale, weatherNow, windNow } from './snowAirRules';
 
 describe('snow in the air, the rules', () => {
   it('draws Hoth, with the ground ripples’ heading, and no other world', () => {
@@ -42,5 +42,23 @@ describe('snow in the air, the rules', () => {
         expect(LEVELS[level][part] * sizeScale(level, part) ** 2).toBeCloseTo(LEVELS.ultra[part], 6);
       }
     }
+  });
+
+  it('reads Hoth’s weather off the forecast: clear most days, overcast some, a blizzard a few', () => {
+    const at = (h) => Date.UTC(2027, 0, 1) + h * 3600e3;
+    const rows = Array.from({ length: 480 }, (_, i) => weatherNow('hoth', at(i * 3)));
+    const share = (f) => rows.filter(f).length / rows.length;
+    expect(share((w) => w.cover < 0.3 && w.fall < 0.05)).toBeGreaterThan(0.5);
+    expect(share((w) => w.cover > 0.5)).toBeGreaterThan(0.05);
+    expect(share((w) => w.visibility < 1000)).toBeGreaterThan(0.05);
+    expect(share((w) => w.visibility < 1000)).toBeLessThan(0.4);
+    for (const w of rows) {
+      expect(w.fall).toBeGreaterThanOrEqual(0);
+      expect(w.fall).toBeLessThanOrEqual(1);
+      expect(w.wind).toBeGreaterThan(0);
+    }
+    // (the same second, the same sky for everyone; no forecast for a world without one)
+    expect(weatherNow('hoth', at(7))).toEqual(weatherNow('hoth', at(7)));
+    expect(weatherNow('tatooine', at(7))).toBeNull();
   });
 });

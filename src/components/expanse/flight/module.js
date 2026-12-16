@@ -71,6 +71,7 @@ import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
 import { createSnowAir } from './snowAir';
+import { createSnowSky } from './snowSky';
 import { createHostedAstra } from './hosted/astra';
 import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
@@ -246,6 +247,8 @@ export default {
     const weather = hosted ? null : createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     // (an authored snow world's falling snow and spindrift, lit: ./snowAir.js)
     const snowAir = hosted ? null : createSnowAir(view.scene, spec, { tier });
+    // (and its sky under the forecast's cloud and storm: ./snowSky.js)
+    const snowSky = snowAir ? createSnowSky(view) : null;
     let clock = 0; // s, the weather's
     let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
@@ -409,7 +412,11 @@ export default {
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
-      snowAir?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+      const snowWeather = snowAir?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+      if (snowWeather && snowSky) {
+        snowSky.set(snowWeather, dt);
+        house.sky(view.air);
+      }
       if (climate && view.climate) {
         view.climate(climate, dt, view.eventLight);
         // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
