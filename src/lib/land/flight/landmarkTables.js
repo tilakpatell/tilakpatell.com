@@ -168,17 +168,19 @@ export const LANDMARKS = {
   // road, dead trunks and brush as the map's landing scatters them, and the family's barricade in the road)
   cronenberg: {
     street: [
-      glb('cronhouse', [0, 34], Math.PI, 18),
-      glb('croncar', [12, 14], 0.6, 4.8),
+      glb('cronhouse', [0, 24], Math.PI, 18),
+      glb('croncar', [9, 9], 0.6, 4.8),
       ...[-1, 1].flatMap((side) => [
-        glb(side < 0 ? 'suburb-colonial' : 'suburb-ranch', [side * 36, 36], Math.PI, 17),
-        glb('suburb-split', [side * 70, 34], Math.PI, 16),
-        glb(side < 0 ? 'suburb-ranch' : 'suburb-colonial', [side * 34, -34], 0, 17),
-        glb('suburb-split', [side * 68, -36], 0, 16),
+        glb(side < 0 ? 'suburb-colonial' : 'suburb-ranch', [side * 26, 25], Math.PI, 17),
+        glb('suburb-split', [side * 52, 24], Math.PI, 16),
+        glb(side < 0 ? 'suburb-ranch' : 'suburb-colonial', [side * 14, -25], 0, 17),
+        glb('suburb-split', [side * 40, -24], 0, 16),
       ]),
-      ...[-60, -20, 20, 60].map((x, i) => glb('street-lamp', [x, i % 2 ? 12 : -12], i % 2 ? Math.PI : 0, 6.5, 'games/models')),
-      one('barricade', [0, 0]),
-      ...ring('rock', 6, 100, 1, 0.3).map((t, i) => glb('dead-trunk', t.at, t.yaw, 5 + (i % 3) * 0.6, 'games/models')),
+      ...[-52, -26, 0, 26, 52].map((x, i) => glb('street-lamp', [x + 13, i % 2 ? 9 : -9], i % 2 ? Math.PI : 0, 6.5, 'games/models')),
+      // (the street's trees, the walkable site's: the kit's three common trees between the lots)
+      ...[-64, -39, -13, 13, 39, 64].flatMap((x, i) => [one(k(`CommonTree_${(i % 3) + 1}`, 'naturemega'), [x, 14], i * 0.7, 1), one(k(`CommonTree_${((i + 1) % 3) + 1}`, 'naturemega'), [x + 6, -14], i * 0.9, 1)]),
+      one('barricade', [-4, 0]),
+      ...ring('rock', 6, 95, 1, 0.3).map((t, i) => glb('dead-trunk', t.at, t.yaw, 5 + (i % 3) * 0.6, 'games/models')),
     ],
   },
   purge: {
