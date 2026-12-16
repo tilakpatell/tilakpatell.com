@@ -289,8 +289,8 @@ export function ceilingAt(x, z) {
 }
 // The band a point flies in: the height of its middle and how far it reaches above and below that. The flyable space
 // is the band's, not a slab's, so a system that is not laid in the map's plane can have one of its own (its plane's
-// tilt; the relayout's three-dimensional ceiling, docs/superpowers/left/real-galaxy/the-ecliptic-waits-on-a-ceiling-in-
-// three-dimensions.md). Today there is one band, the map's own: its middle the map's plane, its reach the ceiling.
+// tilt; the three-dimensional ceiling, docs/superpowers/landed/real-galaxy/2026-12-16-the-solar-system-at-the-
+// ecliptics-real-tilt.md): the map's own band, and the Solar System's along the ecliptic.
 // A band is { mid, half, up }: its middle plane's height straight over (x, z), how far it reaches either side of that
 // plane along its own up (a unit vector), and that up. The map's own band is level: up is the map's.
 //

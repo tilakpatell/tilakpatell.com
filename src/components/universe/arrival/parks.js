@@ -2,8 +2,9 @@
 // what the chase camera sees from there. Pure (no three.js, no React), so
 // the start (arrival/start.js) and its tests run in Node.
 //
-// Earth and the station ring sit left of the ship, the Sun high on the
-// right. We choose the ship's position and heading, leaving the bodies at
+// Earth and the station ring sit left of the ship, the Sun over it, out of
+// shot (at the ecliptic's real tilt to the galactic plane, it lights them from
+// above: the orchestrator's ruling, 16 Dec). We choose the ship's position and heading, leaving the bodies at
 // their real bearings and angular sizes. Tempest remains a charted place,
 // outside this sightline. Each share uses the part of the canvas left
 // open by the HUD, including the controls on a tablet held upright.
