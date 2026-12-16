@@ -9,6 +9,11 @@
 // windward back is left as the sea made it. Pure.
 
 export const REPOSE_DEG = 32
+// The slip face's toe: where it meets the floor it eases out over a few
+// metres, as the grainflow's apron does, not a crease. Metres of rounding.
+export const TOE = 4
+// A smooth maximum of a and b, rounded over k.
+export const smoothMax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2
 
 /** A box blur of `r` cells, periodic, in place on a copy: the sea's slabs smoothed into a surface. */
 export function blur(src, n, r) {
@@ -40,15 +45,19 @@ export function blur(src, n, r) {
  * a diagonal wind is cut along the diagonal, so it stands as one face, not
  * as a stair of rows. Returns a new field.
  */
-export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24) {
-  const slope = Math.tan((deg * Math.PI) / 180)
+export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24, toe = TOE) {
   let out = Float32Array.from(height)
+  // No face is one plane: across the wind the face's angle wanders 3° under
+  // repose (grainflows come and go) and its toe from one to four times its
+  // rounding. Smooth waves of whole turns round the tile, so it stays periodic.
+  const wave = (row, a, b, pa, pb) => 0.5 + 0.25 * Math.sin((2 * Math.PI * a * row) / n + pa) + 0.25 * Math.sin((2 * Math.PI * b * row) / n + pb)
   const line = new Float32Array(n), low = new Float32Array(n)
   for (const [dx, dy] of winds) {
     const src = out
     out = Float32Array.from(src)
-    const drop = slope * cell * Math.hypot(dx, dy)
     for (let row = 0; row < n; row++) {
+      const drop = Math.tan(((deg - 3 * wave(row, 23, 41, 1.3, 4.1)) * Math.PI) / 180) * cell * Math.hypot(dx, dy)
+      const rowToe = toe * (1 + 3 * wave(row, 17, 29, 0.4, 2.7))
       // the line of cells along the wind, in the order the wind crosses them: a
       // row, a column or a diagonal, each n cells round the periodic grid
       const x0 = dx && !dy ? 0 : row, y0 = dx && !dy ? row : 0
@@ -71,7 +80,7 @@ export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24) 
           continue
         }
         d++
-        out[at(k)] = Math.min(line[k], Math.max(low[k], brink - drop * d))
+        out[at(k)] = Math.min(line[k], smoothMax(low[k], brink - drop * d, rowToe))
       }
     }
   }

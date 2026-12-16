@@ -13,14 +13,19 @@ export default function Tatooine() {
   useEffect(() => {
     let world = null;
     let gone = false;
-    import('../tatooine/world/world').then(({ createTatooineWorld }) =>
-      createTatooineWorld({ canvas: canvas.current, view: viewFrom(new URLSearchParams(first.current)) }).then((w) => {
-        if (gone) w.dispose();
-        else world = w;
-      }),
-    );
+    // a tick later, so a mount that is undone at once (React's development
+    // mode mounts twice) never starts a second world on the same canvas
+    const start = setTimeout(() => {
+      import('../tatooine/world/world').then(({ createTatooineWorld }) =>
+        createTatooineWorld({ canvas: canvas.current, view: viewFrom(new URLSearchParams(first.current)) }).then((w) => {
+          if (gone) w.dispose();
+          else world = w;
+        }),
+      );
+    }, 0);
     return () => {
       gone = true;
+      clearTimeout(start);
       world?.dispose();
     };
   }, []);
