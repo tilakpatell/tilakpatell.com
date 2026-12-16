@@ -1358,7 +1358,7 @@ export async function create(canvas, ctx) {
   const scarOn = (h, size = 0.5, life = 4, shield = false) => {
     if (!h.on || !h.normal || reduced) return;
     try {
-      hullScars ??= createHullScars({ texture: scarTexture() });
+      hullScars ??= createHullScars({ texture: scarTexture(), scorch: true });
       hullScars.strike(h.on, h.at, h.normal, { size, life, shield });
     } catch {
       /* (no canvas to draw the mark on: the pop stands alone) */
@@ -3881,7 +3881,7 @@ export async function create(canvas, ctx) {
   // scorch once they're low
   // (and what a hunter's shot does: the bucket, that mark, the shake, the ion hold, who hit you; struck.js, the
   // galaxy's too since lane 2's slice 6)
-  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, light: (o) => hitFx.strike(o), hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
+  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, light: (o) => hitFx.strike(o), hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture(), scorch: true })) });
   const struckOn = struck.mark;
   const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
   // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
