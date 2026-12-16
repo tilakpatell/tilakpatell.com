@@ -287,6 +287,7 @@ import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSo
 import { createRingPasses } from './ringScene';
 import { AIM, aimHand, convergeFrom, nose, sideOf as sideToYou } from './targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
+import { rockCrash, speedAfter } from '../../lib/combat/flight/debris';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
@@ -3963,6 +3964,7 @@ export async function create(canvas, ctx) {
   let rockSaidAt = -1e9;
   const rockMap = new THREE.Vector3();
   const rockShip = new THREE.Vector3();
+  const rockVel = [0, 0, 0];
   const rocksHit = (from, to, t, dt) => {
     for (const f of rockFields) {
       const gone = smashed.get(f.id);
@@ -4031,11 +4033,20 @@ export async function create(canvas, ctx) {
       emit({ type: 'bump', id: 'rock', hard: false, speed, force });
       return;
     }
+    // past the boost, the rock is also met as a body (lib/combat/flight/debris.js through impact.js, the crash
+    // design's §1), as a ram is: the shields pay the rock's law (rockDamage) as before; the system the contact faced
+    // takes the crash's share whatever they hold (its mass by its size, a scrape or a square hit, how fast they
+    // close); your way after it is the crash's, and a blow off your middle turns you (not with motion reduced)
+    flightVelocity(to, rockVel);
+    const crash = rockCrash(to, rockVel, { at: [rockMap.x, rockMap.y, rockMap.z], r: o.r }, [rockShip.x, rockShip.y, rockShip.z], SHIP.radius);
     if (state.clock >= state.safeUntil) hurt(damage);
     if (!state.ship || state.crash) return;
+    if (crash && crash.kind !== 'none' && state.clock >= state.safeUntil) struck.crash(rockShip, crash.damage);
     if (!reduced) state.shake = Math.max(state.shake, 0.9);
     state.flare = Math.max(state.flare, 1.6);
-    state.ship = { ...state.ship, speed: Math.sign(state.ship.speed || 1) * Math.max(SHIP.boost, speed * ROCK_HIT.slow) };
+    const after = crash && crash.kind !== 'none' ? speedAfter(state.ship, state.ship.speed, crash.vel, SHIP.boost) : Math.sign(state.ship.speed || 1) * Math.max(SHIP.boost, speed * ROCK_HIT.slow);
+    state.ship = { ...state.ship, speed: after };
+    if (crash && !reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + crash.yaw, rollRate: (state.ship.rollRate || 0) + crash.roll };
     state.note = { text: `Hit a rock at speed: shields −${Math.round(damage)}`, until: wall() + 2.5 };
     if (state.clock - rockSaidAt > 8) {
       rockSaidAt = state.clock;
