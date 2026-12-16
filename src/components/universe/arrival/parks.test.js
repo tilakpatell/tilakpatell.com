@@ -31,7 +31,9 @@ const BASELINE = ['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'ga
 // overview has no eye, and its shot doesn't show it. A change to the giant's row that moves this list says so)
 // (falcon-sun left the list when the Sun went out to Earth's orbit: that picture is taken an orbit from home now,
 // looking at the Sun, with the giant behind the camera's side of the sky)
-const SEEN = ['belt'];
+// (belt left it on 2026-12-16 when the belt poses moved from the ring round Earth to the main belt round the Sun,
+// 2.4 AU out: the giant is not in that frame)
+const SEEN = [];
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const len = (a) => Math.hypot(...a);
 const unit = (a) => a.map((v) => v / len(a));

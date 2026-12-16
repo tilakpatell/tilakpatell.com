@@ -22,7 +22,11 @@
 //   ELEVATE → the switches, in Astra's names
 //   `?elevate=` on the address still adds to them (Astra reads both)
 
-export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds']);
+// `weather` (2026-12-16, the owner's "the weather needs realism and snow and particle effects"): snow
+// lying on the ground drifts and blows in the wind from 5 m/s, falling or not (src/astra/weather.js's
+// saltation, white). No height moves. Cost: the weather pass's own particles, drawn now on a cold
+// windy world too; none where the wind is calm or no snow lies.
+export const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds', 'weather']);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)
 if (globalThis.__ASTRA_ELEVATE__ == null) globalThis.__ASTRA_ELEVATE__ = [...ELEVATE];

@@ -383,11 +383,30 @@ describe('the light traced against the worlds', () => {
   });
 });
 
+describe('the star’s edge, and three’s PCF in its place for a look before and after', () => {
+  it('draws the map basic for the kernel, PCF with the edge off, and teaches what the house look adopts', () => {
+    const { light, renderer, house } = setUp('ultra');
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.BasicShadowMap);
+    light.parts({ edge: false });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.PCFShadowMap);
+    light.parts({ edge: true });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.BasicShadowMap);
+    const m = new THREE.MeshStandardMaterial();
+    const root = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    house.adopt(root);
+    expect(m.userData.slPcss).toBe('ultra');
+  });
+});
+
 describe('the space light’s parts, for a look with and without each', () => {
   it('turns each off at once, nothing compiled again, and on again', () => {
     const { ambient, key, light, map, cube } = setUp('high');
     light.frame({ yaw: 0 });
-    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false, trace: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false, trace: false });
+    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false, trace: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false, trace: false, edge: true });
     light.frame({ yaw: 0 });
     light.draw(() => null);
     expect(ambient.visible).toBe(true);
