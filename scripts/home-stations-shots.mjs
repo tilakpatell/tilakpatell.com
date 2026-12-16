@@ -14,21 +14,37 @@
 //     [--station home|experience|projects|resume|contact|terminal|all] [--quality high,low]
 //     [--views door,middle,bay] [--out docs/superpowers/evidence/home-stations]
 //     [--ship falcon] [--port 5310] [--size 1600x900] [--at "name:x,z,yaw;…"]
-//     [--third] [--film] [--launch] [--every 6] [--speed 0]   (the landing and the launch filmed: a picture every few frames, the ship pressed at a speed)
+//     [--third] [--film] [--launch] [--fps 30] [--most 450] [--speed 0]   (the landing and the launch filmed in the station’s own
+//       space, from the door’s field in and back out to it, --most frames of each at most; the ship pressed at a speed)
+//     [--small]   (a look of your own at any size: without it a picture or a film under 3840 x 2160 fails)
+//
+// Every picture and film is drawn at the size asked for, 3840 x 2160 unless --size says larger (the owner,
+// 2026-12-15: “ultra-high-res 4K quality shots, videos and films”): before each is taken the canvas’s final
+// buffer and the scene’s own target are read from the page and the run fails if either is smaller
+// (scripts/lib/capture.mjs), so nothing is ever brought up from a smaller frame. A film is not a recording of
+// the screen (this machine draws in software, seconds a frame): the page’s clock is Chrome’s own virtual time
+// (Emulation.setVirtualTimePolicy), held and let on a fixed 1/fps a frame, so every timer and performance.now() in
+// the page step together and a frame that takes seconds to draw is still 1/fps of film (a build that takes seconds of
+// this processor takes none of the film’s time). --film and --launch are each a visit of their own, and the room
+// pictures another run’s. Each frame is saved as a PNG, checked to be the size, encoded H.264 in BT.709
+// by ffmpeg and read back by ffprobe: <station>-landing-<tag>.mp4 and <station>-launch-<tag>.mp4, the frames
+// in a folder beside them (lab/ is where they belong: a film is over 1 MB and goes to the bucket, never to git).
 //
 // A picture is `<station>-<view>-<tag>.jpg` at High and `<station>-<view>-<level>-<tag>.jpg`
 // at any other level, each a JPEG under 1 MB (docs/health/RULES.md, “Evidence is pictures
-// on the bucket”); `shots-<tag>.json` beside them holds a row a picture: the frame’s draw
+// on the bucket”: its quality is stepped down from 92 until it is, its size never); `shots-<tag>.json` beside them holds a row a picture: the frame’s draw
 // calls and triangles (the whole frame, every pass) and the renderer’s textures.
 // Resolution scaling is held Fixed on every level, so a slow machine’s pace never softens
 // a picture and Low is compared with Low at its own sharpness. It starts its own dev server.
 // Headless Chromium draws in software: a station takes minutes, and nothing here says
 // what a real graphics chip would draw or how fast.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import sharp from 'sharp';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+import { FOUR_K, encode, frameFaults, jpegUnder, probe, probeFaults, sizeFaults, sizeOf } from './lib/capture.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const HOMES = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
@@ -54,8 +70,11 @@ for (const v of views) if (!VIEWS[v]) throw new Error(`--views is of ${Object.ke
 const ship = String(args.ship ?? 'falcon');
 const out = resolve(ROOT, String(args.out ?? 'docs/superpowers/evidence/home-stations'));
 const port = Number(args.port ?? 5310);
-const [width, height] = String(args.size ?? '1600x900').split('x').map(Number);
+const [width, height] = sizeOf(args.size ?? FOUR_K.join('x'));
+if (!args.small && (width < FOUR_K[0] || height < FOUR_K[1])) throw new Error(`--size ${width}x${height} is under ${FOUR_K.join('x')}: a picture handed in is 4K (pass --small for a look of your own)`);
+const fps = Number(args.fps ?? 30);
 const SMALL = { width: 480, height: 270 };
+const HIDE = '.universe-map > :not(canvas), .universe-map ~ *, #root > :not(:has(canvas)) { visibility: hidden !important; } canvas { visibility: visible !important; }';
 await mkdir(out, { recursive: true });
 
 const { createServer } = await import('vite');
@@ -64,6 +83,7 @@ const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', por
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
 const rows = [];
+const films = [];
 const errors = [];
 let failed = false;
 const fail = (why) => {
@@ -91,7 +111,86 @@ const frame = (page) =>
     return { calls, triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries };
   });
 
-async function visit(id, quality) {
+// the sizes the page draws at: the canvas’s final buffer and the scene’s own target (the canvas’s CSS size by the
+// renderer’s pixel ratio and the share of it the passes are drawn at, post.js’s sharpness)
+const drawnSizes = (page) =>
+  page.evaluate(() => {
+    const c = document.querySelector('.universe-map canvas');
+    const u = window.__universe();
+    const k = u.ratio * (u.sharpness ?? 1);
+    return { buffer: c ? [c.width, c.height] : null, scene: c ? [c.clientWidth * k, c.clientHeight * k] : null, ratio: u.ratio, sharpness: u.sharpness };
+  });
+// (fails the run, and says so, when the page draws smaller than the picture asked for)
+async function sizedFor(page, what) {
+  const drawn = await drawnSizes(page);
+  const faults = sizeFaults({ want: [width, height], ...drawn });
+  for (const f of faults) fail(`${what}: ${f}`);
+  return { ok: faults.length === 0, drawn };
+}
+// a picture of the page as a JPEG under 1 MB, its quality stepped down and its size never (a PNG first: one encoding)
+async function shoot(page, file) {
+  const png = await page.screenshot({ type: 'png', timeout: 600000 });
+  const meta = await sharp(png).metadata();
+  if (meta.width !== width || meta.height !== height) fail(`${file} is ${meta.width} x ${meta.height}, not ${width} x ${height}`);
+  const { data, quality } = await jpegUnder(sharp, png);
+  await writeFile(join(out, file), data);
+  return { width: meta.width, height: meta.height, jpeg: quality, bytes: data.length };
+}
+// a film: the page’s clock held and stepped 1/fps a frame while `going()` says so, each frame a PNG; then the frames
+// checked, encoded and read back (scripts/lib/capture.mjs). `clock` is stepper(page)’s.
+async function film(page, clock, name, going, most = 1800) {
+  const dir = join(out, `${name}-frames`);
+  await mkdir(dir, { recursive: true });
+  const { ok } = await sizedFor(page, name);
+  if (!ok) return null;
+  const phases = [];
+  let n = 0;
+  for (; n < most; n++) {
+    await clock.step();
+    const now = await going();
+    if (!now) break;
+    phases.push(now);
+    await page.screenshot({ path: join(dir, `${String(n).padStart(4, '0')}.png`), type: 'png', timeout: 600000 });
+    if (n % 10 === 0) console.error(`${name}: frame ${n} (${now})`);
+  }
+  const files = (await readdir(dir)).filter((f) => f.endsWith('.png')).sort().slice(0, n);
+  const frames = [];
+  for (const f of files) {
+    const m = await sharp(join(dir, f)).metadata();
+    frames.push({ file: f, width: m.width, height: m.height });
+  }
+  const faults = frameFaults(frames, [width, height]);
+  for (const f of faults) fail(`${name}: ${f}`);
+  if (faults.length) return null;
+  const file = join(out, `${name}.mp4`);
+  encode({ pattern: join(dir, '%04d.png'), fps, out: file });
+  const probed = probe(file);
+  for (const f of probeFaults(probed, { size: [width, height], fps, frames: frames.length })) fail(`${name}.mp4: ${f}`);
+  const row = { film: `${name}.mp4`, frames: frames.length, fps, seconds: Number((frames.length / fps).toFixed(2)), size: [width, height], phases: [...new Set(phases)], stream: probed.streams[0] };
+  console.log(JSON.stringify(row));
+  return row;
+}
+// the page’s clock, held: step() lets it on 1/fps (every timer and performance.now() with it, waiting on what is
+// being fetched), then has the page draw that moment (the scene’s own loop draws
+// before the wait for the frame is over: lib/three/loop.js’s chain is asked first)
+async function stepper(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pause' });
+  return {
+    async step() {
+      // ('advance', not 'pauseIfNetworkFetchesPending': the page holds fetches open that never end, and the clock
+      // would wait on them for ever; a step that does not come back in five minutes fails the film)
+      await new Promise((done, stuck) => {
+        const late = setTimeout(() => stuck(new Error('the page’s clock did not step')), 300000);
+        cdp.once('Emulation.virtualTimeBudgetExpired', () => (clearTimeout(late), done()));
+        cdp.send('Emulation.setVirtualTimePolicy', { policy: 'advance', budget: 1000 / fps, maxVirtualTimeTaskStarvationCount: 1 });
+      });
+      await page.evaluate(() => window.__universe().frames(1));
+    },
+  };
+}
+
+async function visit(id, quality, filming = null) {
   // (landed at a small size: the run in and the lift are played in the frames’ own time, and in software a
   // frame at the picture’s size is seconds long; the page is brought to the picture’s size once on foot)
   const ctx = await browser.newContext({ viewport: SMALL, screen: { width, height } });
@@ -111,6 +210,13 @@ async function visit(id, quality) {
     set('tp-video', JSON.stringify({ v: 1, universeResolution: 'fixed' }));
     window.__tpNoShaderChecks = true;
   }, ship);
+  // (a film’s frames are stepped on the page’s virtual clock: a frame is told that clock’s time, as it is told the
+  // real one’s on a screen, where the browser would hand it the real time of the beat)
+  if (filming)
+    await ctx.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (f) => raf(() => f(performance.now()));
+    });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${id} ${quality}: ${String(e)}`));
   page.on('console', (m) => m.type() === 'error' && console.error(`[console] ${m.text().slice(0, 300)}`));
@@ -160,28 +266,35 @@ async function visit(id, quality) {
     console.error(`${id} ${quality}: landing`);
     // (--film: the landing itself, a picture every few frames from the press to the walk, each named for the
     // dock’s phase; --speed: how fast the ship is going as it is pressed, for a fast or a crashed landing)
-    if (args.film) {
-      await page.setViewportSize({ width: 800, height: 450 });
-      await page.addStyleTag({ content: '.universe-map > :not(canvas), .universe-map ~ *, #root > :not(:has(canvas)) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
-      for (let i = 0; i < 400; i++) {
-        const now = await page.evaluate(() => ({ phase: window.__universeDebug.dock.now().phase, field: window.__universeDebug.dock.now().info?.field }));
-        if (!now.phase || (now.phase === 'inside' && i > 0)) break;
-        await page.screenshot({ path: join(out, `${id}-film-${tag}-${String(i).padStart(3, '0')}-${now.phase}${now.field ? '-field' : ''}.jpg`), type: 'jpeg', quality: 80, timeout: 120000 });
-        await page.evaluate((n) => window.__universe().frames(n), Number(args.every ?? 6));
+    if (filming) {
+      const named = (what) => `${id}-${what}-${quality === 'high' ? '' : `${quality}-`}${tag}`;
+      const phaseNow = () => page.evaluate(() => ({ phase: window.__universeDebug.dock.now().phase, field: window.__universeDebug.dock.now().info?.field }));
+      // (the run in through the map’s space is played in its own time at the small size, as the room pictures’
+      // visit plays it; the film is what happens in the station’s own space: from the door’s field, over the
+      // deck, onto the pad and out on foot. At this machine’s pace the whole of it is --most frames at most)
+      // (the launch’s visit lands in its own time first, as the room pictures’ does: a visit a film)
+      if (filming === 'launch' ? !(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 1500000)) : !(await until(() => window.__universeDebug.dock.indoors() || window.__universeDebug.dock.now().phase === 'inside', null, 1500000))) throw new Error('never came to the door’s field');
+      await page.setViewportSize({ width, height });
+      await page.addStyleTag({ content: HIDE });
+      const clock = await stepper(page);
+      const most = Number(args.most ?? 450);
+      if (filming === 'landing') {
+        const row = await film(page, clock, named('landing'), async () => {
+          const now = await phaseNow();
+          return !now.phase || now.phase === 'inside' ? null : `${now.phase}${now.field ? '-field' : ''}`;
+        }, most);
+        if (row) films.push({ station: id, quality, ...row });
+      } else {
+        // (out on foot for a few frames, then back aboard, and the way out filmed as the way in was)
+        for (let i = 0; i < 4; i++) await clock.step();
+        if ((await phaseNow()).phase !== 'inside') fail(`${id}: never out on foot before the launch`);
+        else if (!(await page.evaluate(() => window.__universeDebug.dock.board()))) fail(`${id}: could not board`);
+        else {
+          const row = await film(page, clock, named('launch'), () => page.evaluate(() => (window.__universeDebug.dock.indoors() ? window.__universeDebug.dock.now().phase || null : null)), most);
+          if (row) films.push({ station: id, quality, ...row });
+        }
       }
-      await page.setViewportSize(SMALL);
-      // (what the ship is made of, for a ship that reads wrong in the hangar’s light)
-      console.error(
-        `ship: ${JSON.stringify(
-          await page.evaluate(() => {
-            const seen = new Map();
-            window.__universeDebug.state.model.group.traverse((o) => {
-              for (const m of o.isMesh ? [o.material].flat() : []) if (!seen.has(m.uuid)) seen.set(m.uuid, { type: m.type, colour: m.color?.getHexString(), map: Boolean(m.map), metal: m.metalness, rough: m.roughness, env: m.envMapIntensity, glow: m.emissiveIntensity, emissive: m.emissive?.getHexString(), keep: Boolean(m.userData?.keepEnv) });
-            });
-            return { materials: [...seen.values()].slice(0, 8), exposure: window.__universeDebug.renderer.toneMappingExposure };
-          }),
-        )}`,
-      );
+      return;
     }
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 1500000))) throw new Error(`never out on foot (${(await page.evaluate(() => window.__universeDebug.dock.now().phase)) ?? 'no phase'})`);
     await page.setViewportSize({ width, height });
@@ -190,7 +303,10 @@ async function visit(id, quality) {
     // (--third: from behind whoever walks, so they are in the picture for scale; else through your own eyes)
     if (!args.third && !(await page.evaluate(() => window.__universeDebug.dock.first()))) await page.evaluate(() => window.__universeDebug.dock.first());
     // (the HUD out of the picture: the room is what is compared)
-    await page.addStyleTag({ content: '.universe-map > :not(canvas), .universe-map ~ *, #root > :not(:has(canvas)) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+    await page.addStyleTag({ content: HIDE });
+    const sized = await sizedFor(page, `${id} ${quality}`);
+    if (!sized.ok) throw new Error('the page draws smaller than the picture asked for');
+    console.error(`${id} ${quality}: drawn ${JSON.stringify(sized.drawn)}`);
     const rooms = Object.fromEntries((await page.evaluate(() => window.__universeDebug.dock.now().me.layout.rooms)).map((r) => [r.id, r]));
     // (--at "name:x,z,yaw;…": views of your own, the station’s metres)
     for (const spec of args.at ? String(args.at).split(';') : []) {
@@ -203,8 +319,7 @@ async function visit(id, quality) {
       await page.waitForTimeout(2500);
       await page.evaluate(() => window.__universe().frames(12));
       const file = `${id}-${name}-${quality === 'high' ? '' : `${quality}-`}${tag}.jpg`;
-      const row = { station: id, view: name, quality, at: [x, z, yaw], ...(await frame(page)), shot: file };
-      await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 86, timeout: 120000 });
+      const row = { station: id, view: name, quality, at: [x, z, yaw], ...(await frame(page)), shot: file, drawn: sized.drawn, ...(await shoot(page, file)) };
       rows.push(row);
       console.log(JSON.stringify(row));
     }
@@ -222,23 +337,9 @@ async function visit(id, quality) {
       await page.waitForTimeout(2500); // (the room streamed in and its doors’ leaves where they are)
       await page.evaluate(() => window.__universe().frames(12));
       const name = `${id}-${v}-${quality === 'high' ? '' : `${quality}-`}${tag}.jpg`;
-      const row = { station: id, view: v, quality, at: [x, z, Number(yaw.toFixed(4))], ...(await frame(page)), shot: name };
-      await page.screenshot({ path: join(out, name), type: 'jpeg', quality: 86, timeout: 120000 });
+      const row = { station: id, view: v, quality, at: [x, z, Number(yaw.toFixed(4))], ...(await frame(page)), shot: name, drawn: sized.drawn, ...(await shoot(page, name)) };
       rows.push(row);
       console.log(JSON.stringify(row));
-    }
-    // (--launch: back aboard, and the way out filmed as the way in was)
-    if (args.launch) {
-      await page.setViewportSize({ width: 800, height: 450 });
-      await page.evaluate(() => window.__universe().frames(2));
-      const went = await page.evaluate(() => window.__universeDebug.dock.board());
-      if (!went) fail(`${id}: could not board`);
-      for (let i = 0; went && i < 200; i++) {
-        const phase = await page.evaluate(() => window.__universeDebug.dock.now().phase);
-        if (!phase) break;
-        await page.screenshot({ path: join(out, `${id}-out-${tag}-${String(i).padStart(3, '0')}-${phase}.jpg`), type: 'jpeg', quality: 80, timeout: 120000 });
-        await page.evaluate((n) => window.__universe().frames(n), Number(args.every ?? 6));
-      }
     }
   } catch (e) {
     fail(`${id} ${quality}: ${e.message}`);
@@ -248,7 +349,12 @@ async function visit(id, quality) {
 }
 
 try {
-  for (const quality of levels) for (const id of stations) await visit(id, quality);
+  for (const quality of levels)
+    for (const id of stations) {
+      if (args.film) await visit(id, quality, 'landing');
+      if (args.launch) await visit(id, quality, 'launch');
+      if (!args.film && !args.launch) await visit(id, quality);
+    }
 } finally {
   await browser.close();
   await server.close();
@@ -260,6 +366,8 @@ const kept = await readFile(file, 'utf8').then((t) => JSON.parse(t).rows, () => 
 const key = (r) => `${r.station}/${r.view}/${r.quality}`;
 const fresh = new Set(rows.map(key));
 const all = [...kept.filter((r) => !fresh.has(key(r))), ...rows].sort((a, b) => key(a).localeCompare(key(b)));
-await writeFile(file, `${JSON.stringify({ size: [width, height], renderer: 'software (SwiftShader): no real graphics chip', rows: all }, null, 2)}\n`);
+const keptFilms = await readFile(file, 'utf8').then((t) => JSON.parse(t).films ?? [], () => []);
+const named = new Set(films.map((f) => f.film));
+await writeFile(file, `${JSON.stringify({ size: [width, height], renderer: 'software (SwiftShader): no real graphics chip', rows: all, films: [...keptFilms.filter((f) => !named.has(f.film)), ...films] }, null, 2)}\n`);
 console.log(`${rows.length} pictures in ${out}${failed ? ', failed' : ''}`);
 process.exit(failed ? 1 : 0);

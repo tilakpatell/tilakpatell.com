@@ -221,10 +221,19 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
   // ship E is the way back aboard, dockScene.js’s BOARD) ──
   const todo = station.todo?.(tools) ?? [];
   let board = null;
-  if (todo.length && spine) {
-    const [x, z] = onWall(B.lobby, 'e', B.lobby.z0 + BOARD.z, outOf(B.lobby));
-    board = { room: 'lobby', x, y: BOARD.y, z, yaw: YAW.e, w: BOARD.w, h: BOARD.h };
-    usable('board', 'lobby', [x - BOARD.stand, z], [x, z], { verb: 'Read', sign: 'Things to do' });
+  // (a station with a plan of its own says where its board hangs, `board`: { room, x, y, z, yaw, w, h })
+  if (todo.length && (spine || station.board)) {
+    let stand;
+    if (spine) {
+      const [x, z] = onWall(B.lobby, 'e', B.lobby.z0 + BOARD.z, outOf(B.lobby));
+      board = { room: 'lobby', x, y: BOARD.y, z, yaw: YAW.e, w: BOARD.w, h: BOARD.h };
+      stand = [x - BOARD.stand, z];
+    } else {
+      board = { ...station.board };
+      const [fx, fz] = facing(board.yaw);
+      stand = [board.x + fx * BOARD.stand, board.z + fz * BOARD.stand];
+    }
+    usable('board', board.room, stand, [board.x, board.z], { verb: 'Read', sign: 'Things to do' });
   }
 
   if (!spine) {
