@@ -53,11 +53,12 @@ export const airVolumeGLSL=/* glsl */`
 // The aerial-perspective volume (airvolume.js): this texel's screen place and slice.
 const vec4 airGrid=vec4(${f(G.cols)},${f(G.rows)},${f(G.slices)},${f(G.across)});
 const vec2 airRange=vec2(${f(G.near)},${Math.log(G.far/G.near)});
-void airCell(ivec2 px,out vec2 uv,out float metres){
+void airCell(ivec2 px,out vec2 uv,out float metres,out float share){
   ivec2 size=ivec2(airGrid.xy);
   int k=(px.y/size.y)*int(airGrid.w)+px.x/size.x;
   uv=(vec2(px-size*(px/size))+.5)/airGrid.xy;
-  metres=airRange.x*exp(airRange.y*float(k)/(airGrid.z-1.));
+  share=float(k)/(airGrid.z-1.);
+  metres=airRange.x*exp(airRange.y*share);
 }
 `
 // A host's side: the two textures, and what the air between the eye and a

@@ -346,6 +346,9 @@ bool airClear=false;
 // airSteady: no jitter along the step (the aerial-perspective volume, airvolume.js,
 // whose cells are too few for the frames to average it out).
 bool airSteady=false;
+// airSteadyShare: the volume cell's slice, 0 nearest to 1 furthest. A near
+// slice's path is short (8 m at the first), so it takes fewer steps.
+float airSteadyShare=1.;
 `:``}vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
   if(uAir<=0.) return base;
   float H=airH(), center=-dot(ro,rd);
@@ -378,7 +381,8 @@ bool airSteady=false;
   int nFront=enter>start ? nHigh : 0, nBack=end>leave ? nHigh : 0;
   float samples=${elevated('clouds')?`mix(40.+120.*uQuality*uQuality,20.+56.*uQuality*uQuality,orbit)`:`mix(7.+19.*uQuality,3.+8.*uQuality,orbit)`};
   if(uCloud<=0.${elevated('clouds')?`||airClear`:``}) samples=3.+2.*uQuality;
-  samples+=min(9.+10.*uQuality,.46*thickness);
+  samples+=min(9.+10.*uQuality,.46*thickness);${elevated('clouds')?`
+  if(airSteady) samples=mix(12.,samples,airSteadyShare);`:``}
   int nBody=leave>enter ? int(ceil(samples)) : 0;
   vec3 trans=vec3(1.), result=vec3(0.);
   float prev=start;

@@ -134,7 +134,7 @@ void main(){
 const volumeFrag=two+head+airGLSL+shared+airVolumeGLSL+`
 void main(){
  vec2 uv;float metres;
- airCell(ivec2(gl_FragCoord.xy),uv,metres);
+ airCell(ivec2(gl_FragCoord.xy),uv,metres,airSteadyShare);
  vec3 glow,through;
  airSteady=true;
  marchAir(uv,log2(metres/(uRadius*1000.)),glow,through);

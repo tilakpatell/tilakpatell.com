@@ -15,4 +15,11 @@
 - **The materials' side.** `src/lib/three/house.js`'s `look.air` reads a volume when `air({ volume, view })` gives one (`lookAirAt`, on the light after `opaque_fragment` and before three's film, in place of the closed form, which stands while none is given).
   - `src/components/expanse/flight/aerial.js`'s `volumeOf` maps Astra's volume to it. It carries the glow across the two films: three's ACES (Hill's fit, after exposure / 0.6) at `FILM_MATCH` (2.07, fitted in the test) × y is Astra's (Narkowicz's) at y, for a grey, within 4 % from a dark grey to twice white.
   - `src/astra/tests/air-volume.mjs` holds the house look's read to Astra's layout.
-- **Left.** The call site, the coordinator's to agree: the hosted flight asks Astra for the volume (`hosted/astra.js`: `renderer(…, { air: true })`) and gives it to the house look each frame (`house.air({ volume: volumeOf(view.air, exposure), view: [w, h] })`).
+- **The call site,** by the Astra coordinator's ruling R17: `hosted/astra.js` asks for the volume (`air: true`, the hosted object's `air`), and the flight's `module.js` gives it to the house look each frame, beside `house.air({ eye })`.
+- **On the site's own route** (`/#/fly/e:1,0:0:3`, software GL, 960x540, "Load the 3D"):
+  - Stage "Drawn" in 74 s with the console clean.
+  - 23 house materials carry the volume (grid 32 × 32 × 32, glow scale 0.84 at the flight's exposure), and the ship and the site's things draw inside the frame guard.
+- **Cost, in software GL** at the route's 643 × 361 frame:
+  - main draws a frame in 1.73 s; with the volume 2.20 s, and 2.01 s once a cell's steps go with its slice. A near slice's path is metres, and it takes 12 steps where the furthest takes the full count. Accuracy is unchanged to the digits measured.
+  - At this small frame the volume's 32,768 cells are over twice the cloud march's own; at 1080p they are about a quarter of it.
+  - The chip's times, Low and Ultra, are the lane's PICTURE REQUEST.
