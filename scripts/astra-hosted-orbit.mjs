@@ -9,6 +9,8 @@
 //   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
 //   … --ground --lon -101.05 --lat -0.32 --heading 1.2   (over that spot, in degrees, facing `heading` radians; without --ground, the orbit camera over it)
 //   … --elevate lava                                  (Astra's switches by name, on top of the level's)
+//   … --no-clouds                                     (a clear sky: the ground's own picture, for a pair shot of the ground)
+//   … --size 3840x2160                                (the page's size in pixels, 1280x720 unless said: a proof frame is native 4K)
 //   … --ground --flow day --along 0.35 --side 1.5 --turn 0.6 --km 0.0017   (beside a traced lava flow on the star's side, or night)
 //
 // What it does. It copies Astra's renderer, the site's own code (src/astra:
@@ -66,7 +68,9 @@ const base = `http://127.0.0.1:${server.httpServer.address().port}`;
 const exe = findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+// --size WxH: the frame's own pixels (no scale factor: a 4K frame is 3840 x 2160 drawn, never a smaller one enlarged)
+const [width, height] = (/^(\d+)x(\d+)$/.exec(arg('size', '1280x720')) ?? [0, 1280, 720]).slice(1).map(Number);
+const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
 page.on('requestfailed', (r) => errors.push(`failed: ${r.url()}`));
@@ -83,6 +87,7 @@ for (const k of ['lon', 'lat']) if (arg(k) !== undefined) query.set(k, arg(k));
 if (arg('elevate')) query.set('elevate', arg('elevate'));
 // --quality 0.22: Astra's render quality (its Eco; 1, the default, is its Ultra)
 if (arg('quality')) query.set('quality', arg('quality'));
+if (process.argv.includes('--no-clouds')) query.set('clouds', '0');
 const t0 = Date.now();
 await page.goto(`${base}/lab/astra-host/index.html?${query}`);
 const up = await page.waitForFunction(() => window.hosted?.ready || window.hosted?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);
@@ -91,7 +96,7 @@ await page.waitForTimeout(Number(arg('wait', '15000')));
 const row = await page.evaluate(() => ({ errors: window.hosted.errors, frames: window.hosted.frames, hook: window.hosted.hook, after: window.hosted.after, world: window.hosted.world, land: window.hosted.land ?? null }));
 mkdirSync(OUT, { recursive: true });
 const shot = await page.screenshot({ path: join(OUT, `${NAME}.jpg`), type: 'jpeg', quality: 90, timeout: 600000 }).then(() => true).catch(() => false);
-const result = { up, readyS, shot, ...row, pageErrors: [...new Set(errors)].slice(0, 10) };
+const result = { up, readyS, shot, width, height, ...row, pageErrors: [...new Set(errors)].slice(0, 10) };
 writeFileSync(join(OUT, `${NAME}.json`), `${JSON.stringify(result, null, 1)}\n`);
 console.log(JSON.stringify(result));
 await browser.close();

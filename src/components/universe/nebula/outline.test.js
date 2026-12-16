@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REACH_MID, REACH_SPAN, outlineDeviation, reachOf, shellArcs } from './outline';
+import { REACH_MID, REACH_SPAN, SHELL_SET, outlineDeviation, reachMean, reachOf, shellArcs, shellSet } from './outline';
 import { envelope, seedOf } from './rules';
 
 // a mask of where f(x, y) holds, over [-1, 1]² at n pixels each way
@@ -74,7 +74,7 @@ describe('a cloud’s own outline', () => {
     expect(reachOf([0.3, 0.1, -0.5], SEEDS[0])).toBe(reachOf([0.3, 0.1, -0.5], seedOf('cradle')));
     expect(reachOf([0.3, 0.1, -0.5], SEEDS[0])).not.toBeCloseTo(reachOf([0.3, 0.1, -0.5], SEEDS[1]), 3);
   });
-  it('leaves a third or so of a remnant’s shell open', () => {
+  it('leaves two thirds and more of a remnant’s shell open: a few sheets, never a closed loop', () => {
     for (const seed of SEEDS) {
       let open = 0;
       for (let k = 0; k < 2000; k++) {
@@ -82,8 +82,38 @@ describe('a cloud’s own outline', () => {
         const r = Math.sqrt(1 - z * z);
         if (shellArcs([r * Math.cos(k * 2.399963), z, r * Math.sin(k * 2.399963)], seed) < 0.5) open++;
       }
-      expect(open / 2000).toBeGreaterThan(0.12);
-      expect(open / 2000).toBeLessThan(0.6);
+      // (the same share of every remnant: the level is taken from each seed's own mean)
+      expect(open / 2000).toBeGreaterThan(0.6);
+      expect(open / 2000).toBeLessThan(0.8);
+    }
+  });
+  it('knows a seed’s reach averaged over the sky', () => {
+    for (const seed of SEEDS) {
+      let sum = 0;
+      for (let k = 0; k < 20000; k++) {
+        const z = 1 - (2 * (k + 0.5)) / 20000;
+        const r = Math.sqrt(1 - z * z);
+        sum += reachOf([r * Math.cos(k * 2.399963), z, r * Math.sin(k * 2.399963)], seed);
+      }
+      expect(reachMean(seed)).toBeCloseTo(sum / 20000, 3);
+    }
+  });
+});
+
+describe('a remnant’s sheets at their own depths', () => {
+  it('sets each in from the reach by its own share, never out past it', () => {
+    for (const seed of SEEDS) {
+      let lo = Infinity, hi = -Infinity;
+      for (let k = 0; k < 2000; k++) {
+        const z = 1 - (2 * (k + 0.5)) / 2000;
+        const r = Math.sqrt(1 - z * z);
+        const s = shellSet([r * Math.cos(k * 2.399963), z, r * Math.sin(k * 2.399963)], seed);
+        lo = Math.min(lo, s);
+        hi = Math.max(hi, s);
+      }
+      expect(lo).toBeGreaterThanOrEqual(1); // (a radius is only ever taken up: the sheet only ever in, so nothing is cut by the sphere that is marched)
+      expect(hi).toBeLessThanOrEqual(1 + SHELL_SET.depth);
+      expect(hi - lo).toBeGreaterThan(0.3); // (one sheet at seven tenths of another's radius, at least)
     }
   });
 });
