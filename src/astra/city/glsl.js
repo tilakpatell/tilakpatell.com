@@ -26,6 +26,7 @@ uniform vec2 uCtAt[${count}];     // the visitor's ground point in this district
 uniform vec4 uCtStack[${count}];  // a level's pitch, levels down, the shaft's radius (0: none), its depth
 uniform vec2 uCtShaft[${count}];  // the shaft's middle in the grid frame
 uniform highp uint uCtSeed[${count}]; // the district's id, for what is hashed a pixel (bridges, lanes)
+uniform vec4 uCtLook[${count}];   // age, 1 where people live, lamps (0 sodium, 1 mercury, 2 LED), kind (pack.js lookOf)
 uniform float uCtLanes;           // 1 when the city's traffic flies in lanes
 uniform float uCtTime;
 
@@ -72,11 +73,13 @@ float ctBox(vec3 o, vec3 d, vec3 lo, vec3 hi) {
 }
 
 // The ray (o, d) in district k's grid frame. Returns t of the first thing met
-// (a building, a block's solid under the surface, a bridge), or -1; sets
-// ctNormal (grid frame), ctLot (id 0..1, height, storeys, the top met) and
-// ctKind (0 a building, 1 a block's solid, 2 a bridge), and adds to ctLanes
-// (toward, away) the light of the lanes passed on the way.
-vec4 ctLot; float ctKind; vec2 ctLanes;
+// (a building, its roof's plant, a block's solid under the surface, a bridge),
+// or -1; sets ctNormal (grid frame), ctLot (id 0..1, height, storeys, the top
+// met), ctKind (0 a building, 1 a block's solid, 2 a bridge, 3 plant), ctRect
+// and ctSpan (the box met: its corners in the grid frame, its bottom and top),
+// and adds to ctLanes (toward, away) the light of the lanes passed on the way.
+vec4 ctLot; float ctKind; vec2 ctLanes; vec4 ctRect; vec2 ctSpan;
+vec4 ctFetch(int texel) { return texelFetch(uCtLots, ivec2(texel % ${LOTS_WIDE}, texel / ${LOTS_WIDE}), 0); }
 float ctWalk(vec3 o, vec3 d, float reach, int k) {
   vec4 grid = uCtGrid[k], range = uCtRange[k], size = uCtDirSize[k], stack = uCtStack[k];
   uint seed = uCtSeed[k];
@@ -103,50 +106,66 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
     float leave = min(tp, tq), low = min(o.z + d.z * t, o.z + d.z * leave);
     float best = -1., bestKind = 0.;
     vec3 bestN = vec3(0.);
-    vec4 bestLot = vec4(0.);
+    vec4 bestLot = vec4(0.), bestRect = vec4(0.);
+    vec2 bestSpan = vec2(0.);
     vec2 at = cell - range.yz;
     vec4 block = vec4(0.);
     if (at.x >= 0. && at.y >= 0. && at.x < size.x && at.y < size.y) block = texelFetch(uCtDir, ivec2(at) + ivec2(0, int(size.z)), 0);
     int first = int(block.x), bridges = int(floor(block.y / ${f(BRIDGES)})), count = int(block.y) - bridges * ${BRIDGES};
     if (block.z > 0. && low < block.z) {
+      int row = 0;
       for (int m = 0; m < ${BLOCK_LOTS}; m++) {
-        if (m >= count) break;
-        int texel = (first + m) * ${LOT_TEXELS};
-        vec4 rect = texelFetch(uCtLots, ivec2(texel % ${LOTS_WIDE}, texel / ${LOTS_WIDE}), 0);
-        vec4 ta = texelFetch(uCtLots, ivec2((texel + 1) % ${LOTS_WIDE}, (texel + 1) / ${LOTS_WIDE}), 0);
-        vec4 tb = texelFetch(uCtLots, ivec2((texel + 2) % ${LOTS_WIDE}, (texel + 2) / ${LOTS_WIDE}), 0);
+        if (row >= count) break;
+        int texel = (first + row) * ${LOT_TEXELS};
+        vec4 rect = ctFetch(texel), ta = ctFetch(texel + 1), tb = ctFetch(texel + 2), more = ctFetch(texel + 3);
         for (int tier = 0; tier < ${TIERS}; tier++) {
           vec2 it = tier == 0 ? ta.xy : tier == 1 ? ta.zw : tier == 2 ? tb.xy : tb.zw;
           if (it.y <= 0.) break;
           float hit = ctBox(o, d, vec3(rect.xy + it.x, 0.), vec3(rect.zw - it.x, it.y));
           if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) {
-            best = hit; bestN = ctNormal; bestKind = 0.;
-            vec4 more = texelFetch(uCtLots, ivec2((texel + 3) % ${LOTS_WIDE}, (texel + 3) / ${LOTS_WIDE}), 0);
-            bestLot = vec4(more.xyz, it.y);
+            best = hit; bestN = ctNormal; bestKind = 0.; bestLot = vec4(more.xyz, it.y);
+            bestRect = vec4(rect.xy + it.x, rect.zw - it.x); bestSpan = vec2(0., it.y);
           }
         }
+        // The plant on its roof, in the rows after it; looked at only when the
+        // ray passes through the lot's box up to the plant's top.
+        int plantRows = int(mod(more.w, 4.));
+        if (plantRows > 0 && ctBox(o, d, vec3(rect.xy, 0.), vec3(rect.zw, floor(more.w / 4.))) >= 0.) {
+          for (int r = 1; r <= 2; r++) {
+            if (r > plantRows) break;
+            int pt = (first + row + r) * ${LOT_TEXELS};
+            vec4 ra = ctFetch(pt), rb = ctFetch(pt + 1), zz = ctFetch(pt + 2);
+            for (int b = 0; b < 2; b++) {
+              vec4 rr = b == 0 ? ra : rb; vec2 z = b == 0 ? zz.xy : zz.zw;
+              if (z.y <= z.x) continue;
+              float hit = ctBox(o, d, vec3(rr.xy, z.x), vec3(rr.zw, z.y));
+              if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 3.; bestLot = vec4(more.xyz, z.y); bestRect = rr; bestSpan = z; }
+            }
+          }
+        }
+        row += 1 + plantRows;
       }
     }
     float wlo = mod(cell.x, range.x) == 0. ? grid.w : grid.z, whi = mod(cell.x + 1., range.x) == 0. ? grid.w : grid.z;
     float vlo = mod(cell.y, range.x) == 0. ? grid.w : grid.z, vhi = mod(cell.y + 1., range.x) == 0. ? grid.w : grid.z;
     if (stack.y > 0. && low <= 0.) {
-      if (block.w >= 2.) {
-        float hit = ctBox(o, d, vec3(cell.x * pitch.x + wlo * .5, cell.y * pitch.y + vlo * .5, -depth), vec3((cell.x + 1.) * pitch.x - whi * .5, (cell.y + 1.) * pitch.y - vhi * .5, 0.));
-        if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 1.; bestLot = vec4(0.); }
+      if (mod(block.w, 4.) >= 2.) {
+        vec3 lo = vec3(cell.x * pitch.x + wlo * .5, cell.y * pitch.y + vlo * .5, -depth), hi = vec3((cell.x + 1.) * pitch.x - whi * .5, (cell.y + 1.) * pitch.y - vhi * .5, 0.);
+        float hit = ctBox(o, d, lo, hi);
+        if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 1.; bestLot = vec4(0.); bestRect = vec4(lo.xy, hi.xy); bestSpan = vec2(lo.z, 0.); }
       }
       // The bridges the table holds for this cell, after its lots.
       for (int m = 0; m < ${CELL_BRIDGES}; m++) {
         if (m >= bridges) break;
         int texel = (first + count + m) * ${LOT_TEXELS};
-        vec4 rect = texelFetch(uCtLots, ivec2(texel % ${LOTS_WIDE}, texel / ${LOTS_WIDE}), 0);
-        vec4 ta = texelFetch(uCtLots, ivec2((texel + 1) % ${LOTS_WIDE}, (texel + 1) / ${LOTS_WIDE}), 0);
-        float under = texelFetch(uCtLots, ivec2((texel + 2) % ${LOTS_WIDE}, (texel + 2) / ${LOTS_WIDE}), 0).x;
+        vec4 rect = ctFetch(texel), ta = ctFetch(texel + 1);
+        float under = ctFetch(texel + 2).x;
         if (low > ta.y) continue;
         float hit = ctBox(o, d, vec3(rect.xy, under), vec3(rect.zw, ta.y));
-        if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 2.; bestLot = vec4(0., 0., 0., ta.y); }
+        if (hit >= 0. && hit <= leave + 1.e-4 && (best < 0. || hit < best)) { best = hit; bestN = ctNormal; bestKind = 2.; bestLot = vec4(0., 0., 0., ta.y); bestRect = rect; bestSpan = vec2(under, ta.y); }
       }
     }
-    if (uCtLanes > .5 && grid.w != grid.z && block.w >= 2.) {
+    if (uCtLanes > .5 && grid.w != grid.z && mod(block.w, 4.) >= 2.) {
       float until = best >= 0. ? min(leave, best) : leave;
       for (int side = 0; side < 2; side++) for (int band = 0; band < ${LANES.bands}; band++) {
         float h = ${f(LANES.first)} + ${f(LANES.step)} * float(band);
@@ -170,7 +189,7 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
         }
       }
     }
-    if (best >= 0.) { ctNormal = bestN; ctLot = bestLot; ctKind = bestKind; return best; }
+    if (best >= 0.) { ctNormal = bestN; ctLot = bestLot; ctKind = bestKind; ctRect = bestRect; ctSpan = bestSpan; return best; }
     if (o.z + d.z * leave < -depth) return -1.;
     t = leave;
     if (tp < tq) cell.x += stepc.x; else cell.y += stepc.y;
@@ -180,12 +199,12 @@ float ctWalk(vec3 o, vec3 d, float reach, int k) {
 
 // The ray (o, d) in the visitor's flat frame (x, y on the ground in metres from
 // the point under the visitor, z up) against every near district's table: the
-// first building met, or -1. Sets ctNormal (the visitor's frame), ctLot and
-// ctDistrict. A district is walked only where the ray is over its reach.
+// first building met, or -1. Sets ctNormal (the visitor's frame), ctLot,
+// ctKind, ctRect and ctSpan (in that district's grid frame) and ctDistrict. A district is walked only where the ray is over its reach.
 int ctDistrict;
 float ctNear(vec3 o, vec3 d, float reach) {
   float best = -1., bestKind = 0.;
-  vec3 bestN = vec3(0.); vec4 bestLot = vec4(0.);
+  vec3 bestN = vec3(0.); vec4 bestLot = vec4(0.), bestRect = vec4(0.); vec2 bestSpan = vec2(0.);
   for (int k = 0; k < ${count}; k++) {
     vec4 m = uCtTurn[k];
     vec3 og = vec3(m.x * o.x + m.y * o.y + uCtAt[k].x, m.z * o.x + m.w * o.y + uCtAt[k].y, o.z);
@@ -196,11 +215,11 @@ float ctNear(vec3 o, vec3 d, float reach) {
     if (best >= 0. && start > best) continue;
     float t = ctWalk(og + dg * start, dg, reach, k);
     if (t >= 0. && (best < 0. || t + start < best)) {
-      best = t + start; bestLot = ctLot; bestKind = ctKind; ctDistrict = k;
+      best = t + start; bestLot = ctLot; bestKind = ctKind; bestRect = ctRect; bestSpan = ctSpan; ctDistrict = k;
       bestN = vec3(m.x * ctNormal.x + m.z * ctNormal.y, m.y * ctNormal.x + m.w * ctNormal.y, ctNormal.z);
     }
   }
-  ctNormal = bestN; ctLot = bestLot; ctKind = bestKind;
+  ctNormal = bestN; ctLot = bestLot; ctKind = bestKind; ctRect = bestRect; ctSpan = bestSpan;
   return best;
 }
 `;

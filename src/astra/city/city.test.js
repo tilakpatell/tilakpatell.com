@@ -7,6 +7,7 @@ import { JITTER as LOT_JITTER, frontage, lotAt } from './lots.js';
 import { CEILING, buildingOn, heightOf, massOf, meanRoof, roofAt, slenderness } from './massing.js';
 import { LAMP_LIT_SHARE, filterWeight, filtered, lampOf, litShare, skyShare } from './lights.js';
 import { OPEN_BLOCKS, WHOLE_BLOCKS, cityAt } from './city.js';
+import { PLANT_A_ROW, plantTop } from './roofs.js';
 
 // A fixed stream of directions spread over the sphere.
 function directions(count, seed = 1) {
@@ -382,7 +383,9 @@ describe('a block listed whole, and a ray through a district', async () => {
       const c = cityAt(toDirection(district, x, y), g);
       if (c.kind !== district.kind) continue;
       const hit = castDistrict(district, g, [x, y, 3000], [0, 0, -1]);
-      if (c.roof > 0) { expect(hit, 'a roof is met').toBeTruthy(); expect(3000 - hit.t).toBeCloseTo(c.roof, 6); expect(hit.normal[2]).toBe(1); hits++; }
+      // The roof, or what stands on it: the lot's own plant, no higher than its top.
+      if (c.roof > 0 && hit?.kind === 'plant') { expect(3000 - hit.t).toBeGreaterThan(c.roof); expect(3000 - hit.t).toBeLessThanOrEqual(plantTop(hit.lot.plant) + 1e-6); expect(hit.normal[2]).toBe(1); hits++; }
+      else if (c.roof > 0) { expect(hit, 'a roof is met').toBeTruthy(); expect(3000 - hit.t).toBeCloseTo(c.roof, 6); expect(hit.normal[2]).toBe(1); hits++; }
       else { expect(hit).toBeNull(); misses++; }
     }
     expect(hits).toBeGreaterThan(600);
@@ -398,12 +401,12 @@ describe('a block listed whole, and a ray through a district', async () => {
       if (!hit) continue;
       const p = [o[0] + dir[0] * hit.t, o[1] + dir[1] * hit.t, o[2] + dir[2] * hit.t];
       expect(p[2]).toBeGreaterThanOrEqual(-1e-6);
-      expect(p[2]).toBeLessThanOrEqual(hit.lot.height + 1e-6);
+      expect(p[2]).toBeLessThanOrEqual(Math.max(hit.lot.height, plantTop(hit.lot.plant)) + 1e-6);
       // The hit faces the ray.
       expect(hit.normal[0] * dir[0] + hit.normal[1] * dir[1] + hit.normal[2] * dir[2]).toBeLessThan(0);
       // A step back along the ray is in the open air: over a street, an open block or above the roof there.
       const q = [p[0] - dir[0] * 0.5, p[1] - dir[1] * 0.5, p[2] - dir[2] * 0.5];
-      if (districtAt(toDirection(district, q[0], q[1]), g).district === district) { const c = cityAt(toDirection(district, q[0], q[1]), g); if (c.kind === district.kind) expect(c.roof).toBeLessThanOrEqual(q[2] + 1e-6); }
+      if (hit.kind === 'lot' && districtAt(toDirection(district, q[0], q[1]), g).district === district) { const c = cityAt(toDirection(district, q[0], q[1]), g); if (c.kind === district.kind) expect(c.roof).toBeLessThanOrEqual(q[2] + 1e-6); }
       if (hit.normal[2] === 0) walls++;
     }
     expect(walls).toBeGreaterThan(200);
@@ -430,16 +433,29 @@ describe('a district’s lot table', async () => {
     let lots = 0;
     for (let k = 0; k < 400; k++) {
       const i = hash(k, 1) % ni, j = hash(k, 2) % nj, at = (j * ni + i) * 4, block = blockOf(district, range.bi0 + i, range.bj0 + j, g);
-      expect(packed.dir[at + 1]).toBe(block.lots.length);
+      // A row a lot, then a row for every two boxes of its roof's plant.
+      const rowsOf = (lot) => 1 + Math.ceil(lot.plant.length / PLANT_A_ROW);
+      expect(packed.dir[at + 1]).toBe(block.lots.reduce((n, lot) => n + rowsOf(lot), 0));
       expect(packed.dir[at + 2]).toBeCloseTo(block.top, 3);
-      expect(packed.dir[at + 3]).toBe((block.open ? 1 : 0) + (block.base ? 2 : 0));
-      block.lots.forEach((lot, n) => {
-        const o = (packed.dir[at] + n) * LOT_TEXELS * 4;
+      expect(packed.dir[at + 3]).toBe((block.open ? 1 : 0) + (block.base ? 2 : 0) + (block.open === 'park' ? 4 : 0));
+      let row = packed.dir[at];
+      block.lots.forEach((lot) => {
+        const o = row * LOT_TEXELS * 4;
+        row += rowsOf(lot);
         expect(packed.lots[o]).toBeCloseTo(block.p + lot.x0, 2);
         expect(packed.lots[o + 3] - packed.lots[o + 1]).toBeCloseTo(lot.depth, 2);
         expect(lot.tiers.length).toBeLessThanOrEqual(TIERS);
         lot.tiers.forEach((t, m) => { expect(packed.lots[o + 4 + 2 * m]).toBeCloseTo(t.inset, 3); expect(packed.lots[o + 5 + 2 * m]).toBeCloseTo(t.top, 3); });
         expect(packed.lots[o + 13]).toBeCloseTo(lot.height, 3);
+        expect(packed.lots[o + 15] % 4).toBe(rowsOf(lot) - 1);
+        expect(Math.floor(packed.lots[o + 15] / 4)).toBeGreaterThanOrEqual(plantTop(lot.plant));
+        // Each box of the plant, in the grid frame, in its row.
+        lot.plant.forEach((b, k) => {
+          const r = o + (1 + Math.floor(k / PLANT_A_ROW)) * LOT_TEXELS * 4, slot = k % PLANT_A_ROW;
+          expect(packed.lots[r + 4 * slot]).toBeCloseTo(block.p + lot.x0 + b[0], 2);
+          expect(packed.lots[r + 4 * slot + 3]).toBeCloseTo(block.q + lot.y0 + b[4], 2);
+          expect(packed.lots[r + 8 + 2 * slot + 1]).toBeCloseTo(b[5], 3);
+        });
         lots++;
       });
     }
@@ -607,7 +623,8 @@ describe('a vertical city: decks, bridges, shafts and lanes', async () => {
         if (c.street) { expect(c.floor).toBe(-stack.depth); canyons++; }
         // Straight down from the air: a roof, a block's top at the surface, a bridge, or the canyon's floor (no hit).
         const hit = castDistrict(district, g, [x, y, 3000], [0, 0, -1]);
-        if (c.roof > 0) expect(3000 - hit.t).toBeCloseTo(c.roof, 6);
+        if (c.roof > 0 && hit.kind === 'plant') expect(3000 - hit.t).toBeGreaterThan(c.roof);
+        else if (c.roof > 0) expect(3000 - hit.t).toBeCloseTo(c.roof, 6);
         else if (hit) { expect(['base', 'bridge']).toContain(hit.kind); expect(3000 - hit.t).toBeLessThanOrEqual(1e-6); if (hit.kind === 'base') { expect(3000 - hit.t).toBeCloseTo(0, 6); decks++; } }
         // Sideways along a canyon wall's height: something solid is met below the surface.
         const side = castDistrict(district, g, [x, y, -stack.depth / 2], [0.8, 0.6, 0], { reach: 1500 });

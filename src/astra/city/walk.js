@@ -1,8 +1,8 @@
 // A ray through one district, on the CPU: the reference for the shader's walk.
 // The ray steps across the street grid a cell at a time and meets, as boxes,
-// each lot's tiers, each block's solid under the surface and the bridges over
-// the canyons; a diagonal avenue and a round shaft are cut out of what they
-// cross. On the way it gathers the light of the lanes it passes.
+// each lot's tiers and its roof's plant, each block's solid under the surface
+// and the bridges over the canyons; a diagonal avenue and a round shaft are cut
+// out of what they cross. On the way it gathers the light of the lanes it passes.
 import { shaftIn } from './city.js';
 import { BRIDGE_THICK, LANES, cellBridges, laneGlow, laneHeading, laneHeight, stackOf } from './decks.js';
 import { toGrid } from './pack.js';
@@ -12,8 +12,8 @@ import { blockOf } from './tables.js';
 // `o` and `d` are the ray's origin and direction in the district's flat frame
 // (x, y on the surface in metres from its centre, z up from the surface).
 // `reach` is how far along the ground to look; `blocks` how many cells at most.
-// Returns null, or `{ t, normal, kind: 'lot' | 'base' | 'bridge', lot, block,
-// roof }` in the same frame. With `light` (an object) and the profile's
+// Returns null, or `{ t, normal, kind: 'lot' | 'plant' | 'base' | 'bridge',
+// lot, block, roof }` in the same frame. With `light` (an object) and the profile's
 // `skylanes`, adds to `light.toward` and `light.away` what the lanes passed
 // before the hit give at `time` seconds.
 export function castDistrict(district, g, o, d, { reach = 6000, blocks = 96, cache, ground, light, time = 0 } = {}) {
@@ -49,7 +49,11 @@ export function castDistrict(district, g, o, d, { reach = 6000, blocks = 96, cac
       const hit = box(op, oq, oz, dp, dq, dz, x0, y0, z0, x1, y1, z1, cuts);
       if (hit && hit.t >= 0 && hit.t <= leave + 1e-6 && (!best || hit.t < best.t)) best = { ...hit, ...what };
     };
-    if (block.top > 0 && low < block.top) for (const lot of block.lots) for (const tier of lot.tiers) meet(block.p + lot.x0 + tier.inset, block.q + lot.y0 + tier.inset, 0, block.p + lot.x0 + lot.width - tier.inset, block.q + lot.y0 + lot.depth - tier.inset, tier.top, { kind: 'lot', lot, roof: tier.top });
+    if (block.top > 0 && low < block.top) for (const lot of block.lots) {
+      for (const tier of lot.tiers) meet(block.p + lot.x0 + tier.inset, block.q + lot.y0 + tier.inset, 0, block.p + lot.x0 + lot.width - tier.inset, block.q + lot.y0 + lot.depth - tier.inset, tier.top, { kind: 'lot', lot, roof: tier.top });
+      // What stands on its roof (roofs.js).
+      for (const [x0, y0, z0, x1, y1, z1] of lot.plant ?? []) meet(block.p + lot.x0 + x0, block.q + lot.y0 + y0, z0, block.p + lot.x0 + x1, block.q + lot.y0 + y1, z1, { kind: 'plant', lot, roof: z1 });
+    }
     if (stack.levels && low <= 0) {
       if (block.base) meet(block.p, block.q, -stack.depth, block.p + block.w, block.q + block.d, 0, { kind: 'base', lot: null, roof: 0 });
       // The bridges of the four street lines this cell touches: a block that stands carries them, so a

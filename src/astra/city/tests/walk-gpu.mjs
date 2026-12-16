@@ -84,7 +84,7 @@ for (const district of found) {
     return { px: Array.from(px), ms: performance.now() - t0 };
   }, { frag, packed: { ...packed, dir: Array.from(packed.dir), lots: Array.from(packed.lots) }, cam: { uEye: toGrid(district, eye), uFwd: toGrid(district, fwd), uRight: toGrid(district, right), uUp: toGrid(district, up), uTan: tan, time: TIME }, W, H });
   if (out.error) { console.error(out.error); process.exit(2); }
-  let wrong = 0, met = 0, kinds = { lot: 0, base: 0, bridge: 0 }, lit = 0, litOff = 0;
+  let wrong = 0, met = 0, kinds = { lot: 0, base: 0, bridge: 0, plant: 0 }, lit = 0, litOff = 0;
   const cache = new Map();
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const u = (2 * (i + 0.5) / W - 1) * tan[0], v = (2 * (j + 0.5) / H - 1) * tan[1];
@@ -95,12 +95,12 @@ for (const district of found) {
     if (cpu) { met++; kinds[cpu.kind]++; }
     const sum = light.toward + light.away;
     if (sum > 1e-3) lit++;
-    const same = cpu ? t >= 0 && Math.abs(t - cpu.t) <= 0.02 + 1e-4 * cpu.t && Math.abs(roof - cpu.roof) < 0.01 && out.px[at + 3] === ['lot', 'base', 'bridge'].indexOf(cpu.kind) : t < 0;
+    const same = cpu ? t >= 0 && Math.abs(t - cpu.t) <= 0.02 + 1e-4 * cpu.t && Math.abs(roof - cpu.roof) < 0.01 && out.px[at + 3] === ['lot', 'base', 'bridge', 'plant'].indexOf(cpu.kind) : t < 0;
     if (same && Math.abs(glow - sum) > 0.02 + 0.05 * sum) litOff++;
     if (!same) wrong++;
   }
   hits += met; bad += wrong + litOff;
-  console.log(`${district.kind}${district.pattern.diagonal !== null ? ' with an avenue' : ''}: ${packed.count} lots in ${packed.dirSize[0]} x ${packed.dirSize[1]} blocks, ${(packed.lots.byteLength / 1048576).toFixed(1)} MB; ${sh ? ' with a shaft' : ''}; ${met} of ${W * H} rays meet something (${kinds.lot} a building, ${kinds.base} a block's solid, ${kinds.bridge} a bridge); ${lit} pass a lane's light; ${wrong} differ in what they meet, ${litOff} in light; drawn in ${out.ms.toFixed(0)} ms (software GL)`);
+  console.log(`${district.kind}${district.pattern.diagonal !== null ? ' with an avenue' : ''}: ${packed.count} lots in ${packed.dirSize[0]} x ${packed.dirSize[1]} blocks, ${(packed.lots.byteLength / 1048576).toFixed(1)} MB; ${sh ? ' with a shaft' : ''}; ${met} of ${W * H} rays meet something (${kinds.lot} a building, ${kinds.plant} a roof's plant, ${kinds.base} a block's solid, ${kinds.bridge} a bridge); ${lit} pass a lane's light; ${wrong} differ in what they meet, ${litOff} in light; drawn in ${out.ms.toFixed(0)} ms (software GL)`);
 }
 await browser.close();
 console.log(`${rays} rays, ${hits} hits, ${bad} differ (${(100 * bad / rays).toFixed(3)} %)`);

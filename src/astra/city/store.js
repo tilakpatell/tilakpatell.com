@@ -7,7 +7,8 @@
 import { LOTS_WIDE, LOT_TEXELS } from './pack.js';
 
 // Raised when the rules change what a table holds: an older file is not read.
-export const RULES = 1;
+// 2: a lot's roof plant follows it (roofs.js).
+export const RULES = 2;
 const MAGIC = 0x31595443; // 'CTY1'
 
 // The name a district's table is kept under: its world, its address, the rules.
