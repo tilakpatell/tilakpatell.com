@@ -458,6 +458,9 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   // (nursery.js's nebFront: each sample is told the front at the one before)
   nebBefore = 1e9;
   nebThreadWas = 1e9;
+  #ifdef NEB_LIGHT_STEPS
+  nebLitTurn = 0;
+  #endif
   for (int i = 0; i < MAX_STEPS; i++) {
     if (float(i) >= steps || trans < 0.01) break;
     float u = u0 + du * float(i);

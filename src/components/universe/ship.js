@@ -69,6 +69,7 @@ import { byId } from './universes';
 import { ownBall, ownBay } from './places/homeBays';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
+import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
 import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
@@ -290,10 +291,31 @@ export function ceilingAt(x, z) {
 // is the band's, not a slab's, so a system that is not laid in the map's plane can have one of its own (its plane's
 // tilt; the relayout's three-dimensional ceiling, docs/superpowers/left/real-galaxy/the-ecliptic-waits-on-a-ceiling-in-
 // three-dimensions.md). Today there is one band, the map's own: its middle the map's plane, its reach the ceiling.
-export const bandAt = (x, y, z) => ({ mid: 0, half: ceilingAt(x, z) });
-// (how far inside its band a point is, ceiling or floor, whichever is nearer: negative past it; and which way is out)
-export const roomIn = (band, y) => band.half - Math.abs(y - band.mid);
-export const outOf = (band, y) => (y < band.mid ? -1 : 1);
+// A band is { mid, half, up }: its middle plane's height straight over (x, z), how far it reaches either side of that
+// plane along its own up (a unit vector), and that up. The map's own band is level: up is the map's.
+//
+// ECLIPTIC_BAND (off): the Solar System's own band besides, along the ecliptic tilted onto the map (lib/space/
+// milkyway.js's eclipticToMap: its up is the ecliptic's north), through Earth and the Sun, as thick as deep space's
+// and as far out as SOLAR_REACH from the Sun. Where a point is in both, it flies in the one it has more room in; in
+// neither, the nearer one turns it back. It is switched on with the Solar System's tilt (step 3).
+export const ECLIPTIC_BAND = false;
+const LEVEL = Object.freeze([0, 1, 0]);
+const ECLIPTIC_UP = Object.freeze(eclipticToMap([0, 1, 0]));
+export const SOLAR_REACH = orbitOf(31); // (past Neptune's orbit, 30 AU, on the law)
+const levelBand = (x, z) => ({ mid: 0, half: ceilingAt(x, z), up: LEVEL });
+// (the ecliptic's middle plane goes through Earth, the map's origin: its height straight over (x, z), from its up)
+const eclipticBand = (x, z) => ({ mid: -(ECLIPTIC_UP[0] * x + ECLIPTIC_UP[2] * z) / ECLIPTIC_UP[1], half: DEEP.ceiling, up: ECLIPTIC_UP });
+export function bandAt(x, y, z, { ecliptic = ECLIPTIC_BAND, sun = SUN.at } = {}) {
+  const level = levelBand(x, z);
+  if (!ecliptic || Math.hypot(x - sun[0], y - sun[1], z - sun[2]) > SOLAR_REACH) return level;
+  const tilted = eclipticBand(x, z);
+  return roomIn(tilted, y) > roomIn(level, y) ? tilted : level;
+}
+// (how far inside its band a point is, ceiling or floor, whichever is nearer, along the band's up: negative past it;
+// and which way is out)
+const across = (band, y) => (y - band.mid) * (band.up ?? LEVEL)[1];
+export const roomIn = (band, y) => band.half - Math.abs(across(band, y));
+export const outOf = (band, y) => (across(band, y) < 0 ? -1 : 1);
 // (`boost`, a boost of its own: boosters fitted, which push the boost at home
 // harder; the pulse drive out in the open is the same for everyone. `open`,
 // how open the drive is, if it's known: the way the ship's going, say)
@@ -736,21 +758,31 @@ function stepOnce(s, input, dt, solids, space) {
   const here = band ? band(s.x, y0, s.z) : null;
   const side = here ? outOf(here, y0) : y0 < 0 ? -1 : 1;
   const room = here ? roomIn(here, y0) : Infinity;
+  const bandUp = here?.up ?? LEVEL; // (the band's own up: the map's, or a tilted system's)
+  // (a vector with its part along the band's up taken out: level, in the band's own plane)
+  const inPlane = (v) => {
+    const d = v[0] * bandUp[0] + v[1] * bandUp[1] + v[2] * bandUp[2];
+    return [v[0] - bandUp[0] * d, v[1] - bandUp[1] * d, v[2] - bandUp[2] * d];
+  };
   if (here && speed > 0.05) {
     const f = rotate(q, NOSE);
-    const steep = Math.asin(clamp(f[1] * side, -1, 1)); // how steeply it's going out
+    const steep = Math.asin(clamp((f[0] * bandUp[0] + f[1] * bandUp[1] + f[2] * bandUp[2]) * side, -1, 1)); // how steeply it's going out
     const most = room <= 0 ? -0.2 : Math.acos(clamp(1 - (room * SHIP.round) / speed, -1, 1));
     if (steep > most) {
       // round out the way it's already pointing (pointed straight out, the
-      // way its top faces: the way a pull on the stick would take it)
-      let [hx, hz] = [f[0], f[2]];
-      if (Math.hypot(hx, hz) < 0.05) {
-        const u = rotate(q, UP);
-        [hx, hz] = [u[0], u[2]];
-        if (Math.hypot(hx, hz) < 1e-6) [hx, hz] = forward(s.heading);
+      // way its top faces: the way a pull on the stick would take it), level in the band's plane
+      let h = inPlane(f);
+      if (Math.hypot(...h) < 0.05) {
+        h = inPlane(rotate(q, UP));
+        if (Math.hypot(...h) < 1e-6) {
+          const [fx, fz] = forward(s.heading);
+          h = inPlane([fx, 0, fz]);
+        }
       }
-      const hl = Math.hypot(hx, hz);
-      const to = [(hx / hl) * Math.cos(most), Math.sin(most) * side, (hz / hl) * Math.cos(most)];
+      const hl = Math.hypot(...h);
+      const c = Math.cos(most);
+      const sn = Math.sin(most) * side;
+      const to = [(h[0] / hl) * c + bandUp[0] * sn, (h[1] / hl) * c + bandUp[1] * sn, (h[2] / hl) * c + bandUp[2] * sn];
       q = turnToward(q, to, 6 * dt);
     }
   }
@@ -781,9 +813,10 @@ function stepOnce(s, input, dt, solids, space) {
     const right = rotate(q, RIGHT);
     for (let i = 0; i < 3; i++) slip[i] += right[i] * strafeV;
   }
-  let x = s.x + (f[0] * along + slip[0]) * dt;
-  let y = s.y + (f[1] * along + lift + slip[1]) * dt;
-  let z = s.z + (f[2] * along + slip[2]) * dt;
+  // (the lift, a parking nudge or the ease back in, is along the band's up: the map's, or a tilted system's)
+  let x = s.x + (f[0] * along + lift * bandUp[0] + slip[0]) * dt;
+  let y = s.y + (f[1] * along + lift * bandUp[1] + slip[1]) * dt;
+  let z = s.z + (f[2] * along + lift * bandUp[2] + slip[2]) * dt;
   let v = along;
   const r = Math.hypot(x - ox, ball ? y - oy : 0, z - oz);
   const roomAfter = band ? roomIn(band(x, y, z), y) : Infinity; // (how far inside its band this frame lands)
