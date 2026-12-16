@@ -422,11 +422,12 @@ export async function renderer(canvas,host={}){
  else gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
  if(surfaceReady&&o.k===1)drawIcebergs(gl,v)
  if(woods)grove.draw(gl)
- if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
+ let rocksDrawn=false
+ if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v);rocksDrawn=true}
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
- if(snowDrift)v.weatherCover=woods&&surfaceReady?(weatherCover??=createWeatherCover(T)).update(gl,v,grove.scene):null
+ if(snowDrift)v.weatherCover=surfaceReady&&(woods||rocksDrawn)?(weatherCover??=createWeatherCover(T)).update(gl,v,[woods?grove.scene:null,rocksDrawn?rocks.scene:null]):null
  if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
