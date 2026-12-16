@@ -9,7 +9,7 @@ wet (`wetmottle.js`). The critique is on the coordination issue #3001, comment 7
   The rows are: the cliff's foot at 2 m (dry), the cliff at 20 m (dry), the gully at 20 m (snow), the ridge at
   200 m (wet), and the gully on foot (wet).
 
-The bar's numbers on the same frames (`docs` of #3001, 7774508180). Each is luminance with the sky left out:
+The bar’s numbers on the same frames (#3001, 7774508180). Each is luminance with the sky left out:
 darkest 1% / median / brightest 1%, then the spread, then fine detail at 1400 px.
 
 | view | before | after |
