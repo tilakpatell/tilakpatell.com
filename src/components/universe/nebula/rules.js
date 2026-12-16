@@ -135,7 +135,11 @@ export function placement(at, r, cam, limit) {
 export const nearOf = (r) => Math.min(NEAR * r, r + NEAR_UNITS);
 export const detailAt = (dist, r) => 1 - smoothstep(nearOf(r) * (1 - FADE), nearOf(r) * (1 + FADE), dist);
 
-export const stepsAt = (detail, row) => Math.round(row.farSteps + (row.nearSteps - row.farSteps) * detail);
+// (never rounded: the march takes a part of a step, nebMarch's last one shorter, so its samples slide as the count
+// grows and no frame re-slices the gas. A whole count changing by one moved every sample along every ray at once,
+// and the gas's fine grain popped at each: scripts/nebula-approach.mjs measured 3 to 8 times the frame's reversals
+// there, the Veil on Low, docs/superpowers/evidence/deep-space/2026-12-16-the-flicker-on-approach.md)
+export const stepsAt = (detail, row) => row.farSteps + (row.nearSteps - row.farSteps) * detail;
 
 // Where the march's samples fall along a chord through a cloud (Astra's
 // nebula.js, its cubic spacing): u runs −1 … 1 over the chord, from where

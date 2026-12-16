@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { createNebulae } from './index';
+import { EASE, createNebulae } from './index';
 import { SHADE, SHARP } from './nursery';
 import { FORMS, MID_OUT, MID_STEPS, midSteps, slotShare } from './rules';
 
@@ -187,8 +187,35 @@ it('marches fewer steps near at the pace’s softer steps, and breathes on the c
   expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
   expect(clouds(n).material.uniforms.uTime.value).toBe(12.5);
   n.setLevel(4);
-  n.update(cam([0, 0, 0], [0, 0, -1]));
-  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
+  // (eased there, never a jump: EASE steps a frame, each frame's count between the last and the pace's)
+  let was = attr(n, 'aSteps', 0)[0];
+  for (let i = 0; i < 200; i++) {
+    n.update(cam([0, 0, 0], [0, 0, -1]));
+    const now = attr(n, 'aSteps', 0)[0];
+    expect(was - now).toBeGreaterThanOrEqual(0);
+    expect(was - now).toBeLessThanOrEqual(EASE + 1e-6);
+    was = now;
+  }
+  expect(was).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
+  expect(n.group.userData.level()).toBe(4);
+});
+
+it('takes a part of a step as the eye comes in, so no frame re-slices the gas', () => {
+  const { n } = made('low');
+  n.add({ ...VEIL, at: [0, 0, 0] });
+  const counts = [];
+  for (let k = 3; k > 1.5; k *= 0.995) { // (VEIL's near reach, 1,900, less and more its fade, in radii: 1.7 to 2.5)
+    n.update(cam([0, 0, VEIL.r * k], [0, 0, 0]));
+    counts.push(attr(n, 'aSteps', 0)[0]);
+  }
+  // (more than a whole step's change over the band, never more than a share of one between neighbouring frames)
+  expect(counts.at(-1) - counts[0]).toBeGreaterThan(4);
+  expect(counts.some((c) => !Number.isInteger(c))).toBe(true);
+  for (let i = 1; i < counts.length; i++) expect(Math.abs(counts[i] - counts[i - 1])).toBeLessThan(1);
+  // (the march: a part of a step taken, its last step only what is left of the chord)
+  const frag = clouds(n).material.fragmentShader;
+  expect(frag).toContain('float whole = ceil(steps - 1e-4);');
+  expect(frag).not.toContain('floor(vSteps + .5)');
 });
 
 it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the current quality step', form => {
@@ -207,6 +234,7 @@ it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the 
     expect(samples(8)).toBeLessThan(midSteps(row, true));
     expect(samples(15)).toBe(row.farSteps);
     n.setLevel(4);
+    for (let i = 0; i < 300; i++) samples(1); // (eased to the pace's step: EASE a frame)
     const reduced = nebulaAtStep(row, 4);
     expect(samples(1)).toBe(reduced.nearSteps);
     expect(samples(4)).toBe(midSteps(reduced, true));

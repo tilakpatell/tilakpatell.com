@@ -58,6 +58,8 @@ const fullColour = (hex) => {
 };
 
 const STAR_WHITE = new THREE.Color(0.85, 0.92, 1);
+// how many near steps a frame the clouds' march moves toward the pace's (nebulaAtStep): never a jump
+export const EASE = 1;
 
 export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const row = nebulaBudget(tier);
@@ -195,6 +197,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   let disposed = false;
   let paced = row; // (the row at the quality step: its near steps alone)
   let pacedStep = 0;
+  // (the near steps the clouds are drawn at, eased to the pace's: a step of the pace took an eighth of them at once,
+  // and the gas's grain changed in a frame; EASE steps a frame, so High's 146 to 128 goes over a third of a second)
+  let nearNow = row.nearSteps;
 
   function add(desc) {
     const d = checkDesc(desc);
@@ -261,6 +266,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     group.getWorldScale(groupScale);
     const unit = groupScale.x;
 
+    nearNow += Math.max(-EASE, Math.min(EASE, paced.nearSteps - nearNow));
+    const eased = nearNow === paced.nearSteps ? paced : { ...paced, nearSteps: nearNow };
+
     // which are in view, the nearest row.drawn of them
     seen.length = 0;
     for (const e of entries.values()) {
@@ -297,7 +305,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       const size = ionised ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, MID_IN, MID_OUT) : 0;
       // (the clouds nearest have a slot each, while there is more than the far steps to march)
       const slot = k < slots.length && (detail > 0 || size > 0) ? k : -1;
-      const minimum = THREE.MathUtils.lerp(paced.farSteps, midSteps(paced, slot >= 0), size);
+      const minimum = THREE.MathUtils.lerp(eased.farSteps, midSteps(eased, slot >= 0), size);
       put('aCentre', n, ...p.centre);
       put('aRadius', n, p.radius);
       put('aDist', n, p.dist);
@@ -307,14 +315,14 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       put('aC1', n, c1.r, c1.g, c1.b);
       put('aC2', n, c2.r, c2.g, c2.b);
       put('aSeed', n, ...e.seed, e.form);
-      const steps = Math.max(stepsAt(detail, paced), Math.round(minimum));
+      const steps = Math.max(stepsAt(detail, eased), minimum); // (a part of a step too: rules.js's stepsAt)
       put('aSteps', n, steps, p.scale);
       put('aSlot', n, slot);
       if (slot >= 0) {
         // (the same cloud, alone, for its slot's draw; the more steps it takes, the smaller its slot)
         const one = slots[slot];
         one.used = true;
-        one.share = slotShare(paced, steps);
+        one.share = slotShare(eased, steps);
         for (const [name, width] of ATTRIBUTES) {
           one.at[name].array.set(A[name].array.subarray(n * width, (n + 1) * width));
           one.at[name].needsUpdate = true;
