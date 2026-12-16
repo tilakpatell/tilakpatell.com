@@ -13,14 +13,14 @@ const smooth = (x) => x * x * (3 - 2 * x);
 // their ground. Lengths in metres. `tone` is the albedo the district shows from
 // far off, held to what cities measure (0.12 to 0.16 over a whole city).
 export const LAWS = Object.freeze({
-  core: { built: true, homes: false, median: 110, sigma: 0.55, tail: 0.03, tall: 320, storey: 3.9, lot: 45, depth: 30, blocks: [[61, 200], [80, 240], [113, 113]], local: 18, collector: 30, every: 4, wall: 2, setback: 0, tone: 0.13 },
-  high: { built: true, homes: true, median: 75, sigma: 0.4, tail: 0.02, tall: 220, storey: 3.1, lot: 40, depth: 30, blocks: [[80, 160], [113, 113], [120, 200]], local: 16, collector: 26, every: 4, wall: 1, setback: 2, tone: 0.14 },
-  mid: { built: true, homes: true, median: 24, sigma: 0.25, tail: 0.003, tall: 110, storey: 3.1, lot: 18, depth: 22, blocks: [[113, 113], [61, 186], [61, 240]], local: 15, collector: 22, every: 5, wall: 1.5, setback: 0, tone: 0.15 },
-  old: { built: true, homes: true, median: 12, sigma: 0.3, tail: 0, tall: 60, storey: 3.1, lot: 7.6, depth: 15, blocks: [[61, 120], [50, 90], [40, 70]], local: 9, collector: 15, every: 6, wall: 2, setback: 0, tone: 0.16 },
-  low: { built: true, homes: true, median: 7, sigma: 0.2, tail: 0, tall: 30, storey: 3.1, lot: 18, depth: 30, blocks: [[61, 186], [80, 200]], local: 15, collector: 22, every: 6, wall: 1, setback: 5, tone: 0.17 },
-  works: { built: true, homes: false, median: 13, sigma: 0.35, tail: 0.01, tall: 90, storey: 9, lot: 90, depth: 80, blocks: [[240, 320], [200, 400]], local: 22, collector: 30, every: 3, wall: 1, setback: 6, tone: 0.2 },
-  port: { built: true, homes: false, median: 9, sigma: 0.3, tail: 0.02, tall: 140, storey: 9, lot: 150, depth: 120, blocks: [[320, 480]], local: 30, collector: 40, every: 2, wall: 1, setback: 20, tone: 0.18 },
-  heat: { built: true, homes: false, median: 26, sigma: 0.15, tail: 0.03, tall: 180, storey: 13, lot: 60, depth: 110, blocks: [[240, 480]], local: 12, collector: 30, every: 4, wall: 4, setback: 4, tone: 0.24 },
+  core: { built: true, sunk: 4, homes: false, median: 110, sigma: 0.55, tail: 0.03, tall: 320, storey: 3.9, lot: 45, depth: 30, blocks: [[61, 200], [80, 240], [113, 113]], local: 18, collector: 30, every: 4, wall: 2, setback: 0, tone: 0.13 },
+  high: { built: true, sunk: 3, homes: true, median: 75, sigma: 0.4, tail: 0.02, tall: 220, storey: 3.1, lot: 40, depth: 30, blocks: [[80, 160], [113, 113], [120, 200]], local: 16, collector: 26, every: 4, wall: 1, setback: 2, tone: 0.14 },
+  mid: { built: true, sunk: 2, homes: true, median: 24, sigma: 0.25, tail: 0.003, tall: 110, storey: 3.1, lot: 18, depth: 22, blocks: [[113, 113], [61, 186], [61, 240]], local: 15, collector: 22, every: 5, wall: 1.5, setback: 0, tone: 0.15 },
+  old: { built: true, sunk: 2, homes: true, median: 12, sigma: 0.3, tail: 0, tall: 60, storey: 3.1, lot: 7.6, depth: 15, blocks: [[61, 120], [50, 90], [40, 70]], local: 9, collector: 15, every: 6, wall: 2, setback: 0, tone: 0.16 },
+  low: { built: true, sunk: 1, homes: true, median: 7, sigma: 0.2, tail: 0, tall: 30, storey: 3.1, lot: 18, depth: 30, blocks: [[61, 186], [80, 200]], local: 15, collector: 22, every: 6, wall: 1, setback: 5, tone: 0.17 },
+  works: { built: true, sunk: 1, homes: false, median: 13, sigma: 0.35, tail: 0.01, tall: 90, storey: 9, lot: 90, depth: 80, blocks: [[240, 320], [200, 400]], local: 22, collector: 30, every: 3, wall: 1, setback: 6, tone: 0.2 },
+  port: { built: true, sunk: 1, homes: false, median: 9, sigma: 0.3, tail: 0.02, tall: 140, storey: 9, lot: 150, depth: 120, blocks: [[320, 480]], local: 30, collector: 40, every: 2, wall: 1, setback: 20, tone: 0.18 },
+  heat: { built: true, sunk: 2, homes: false, median: 26, sigma: 0.15, tail: 0.03, tall: 180, storey: 13, lot: 60, depth: 110, blocks: [[240, 480]], local: 12, collector: 30, every: 4, wall: 4, setback: 4, tone: 0.24 },
   park: { built: false, tone: 0.11 },
   water: { built: false, tone: 0.06 },
   open: { built: false, tone: 0.16 },
