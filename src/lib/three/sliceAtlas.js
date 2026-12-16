@@ -6,32 +6,7 @@
 // always 255, so a browser's premultiply never changes a channel.
 import * as THREE from 'three';
 
-// Columns a power of two at least sqrt(n): 64 -> 8 x 8, 128 -> 16 x 8,
-// 256 -> 16 x 16 (the Python writer's atlas_grid).
-export function atlasGrid(n) {
-  if (!Number.isInteger(n) || n < 1) throw new Error(`atlasGrid: bad size ${n}`);
-  const cols = 2 ** Math.ceil(Math.log2(Math.sqrt(n)));
-  return { cols, rows: Math.ceil(n / cols) };
-}
-
-// An atlas's RGBA bytes (width = cols * n) -> the n-cube's RGBA bytes,
-// x fastest, then y, then z: the order a Data3DTexture reads.
-export function unpackAtlas(rgba, width, n) {
-  const { cols, rows } = atlasGrid(n);
-  if (width !== cols * n || rgba.length < width * rows * n * 4) {
-    throw new Error(`unpackAtlas: ${width} wide, ${rgba.length} bytes is not a ${n}-cube atlas`);
-  }
-  const out = new Uint8Array(n * n * n * 4);
-  const row = n * 4;
-  for (let z = 0; z < n; z++) {
-    const x0 = (z % cols) * n, y0 = Math.floor(z / cols) * n;
-    for (let y = 0; y < n; y++) {
-      const from = ((y0 + y) * width + x0) * 4;
-      out.set(rgba.subarray(from, from + row), (z * n + y) * row);
-    }
-  }
-  return out;
-}
+export { atlasGrid, unpackAtlas } from './sliceAtlasLayout.js';
 
 // The bake stores gas and dust as sqrt(value / top): a shader undoes it
 // with `v * v * top`.
@@ -48,6 +23,12 @@ export function volumeTexture(data, n) {
   texture.unpackAlignment = 1;
   texture.needsUpdate = true;
   return texture;
+}
+
+// A worker resolves a relative URL against its own script, not the page:
+// make it absolute against the page first.
+export function absoluteUrl(url, base = typeof location !== 'undefined' ? location.href : undefined) {
+  return base ? new URL(url, base).href : url;
 }
 
 // Fetch, decode and unpack in a worker. Resolves to a Data3DTexture the
@@ -69,7 +50,7 @@ export function loadSliceAtlas(url, n, { makeWorker = defaultWorker } = {}) {
       job.terminate();
       fail(new Error(event?.message || 'sliceAtlas: worker failed'));
     };
-    job.postMessage({ url, n });
+    job.postMessage({ url: absoluteUrl(url), n });
   });
   return {
     promise,

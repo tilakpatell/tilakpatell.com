@@ -1,6 +1,6 @@
 // Fetch a slice atlas, decode it exactly (no colour conversion, no
 // premultiply: these are data, not colours) and unpack it into the cube.
-import { atlasGrid, unpackAtlas } from './sliceAtlas.js';
+import { atlasGrid, unpackAtlas } from './sliceAtlasLayout.js';
 
 self.onmessage = async ({ data: { url, n } }) => {
   try {

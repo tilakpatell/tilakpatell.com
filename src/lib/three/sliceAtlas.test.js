@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { atlasGrid, loadSliceAtlas, unpackAtlas, volumeTexture } from './sliceAtlas.js';
+import { absoluteUrl, atlasGrid, loadSliceAtlas, unpackAtlas, volumeTexture } from './sliceAtlas.js';
 
 // An atlas whose every voxel says where it is: r = x, g = y, b = z.
 function atlasOf(n) {
@@ -49,6 +49,15 @@ describe('unpackAtlas', () => {
   });
 });
 
+describe('absoluteUrl', () => {
+  it('resolves a relative URL against the page, not the worker', () => {
+    expect(absoluteUrl('./data/a.webp', 'http://h/viewer/index.html')).toBe('http://h/viewer/data/a.webp');
+    expect(absoluteUrl('/a.webp', 'http://h/viewer/')).toBe('http://h/a.webp');
+    expect(absoluteUrl('https://cdn/a.webp', 'http://h/')).toBe('https://cdn/a.webp');
+    expect(absoluteUrl('a.webp', undefined)).toBe('a.webp');
+  });
+});
+
 describe('volumeTexture', () => {
   it('is an RGBA byte cube, filtered, clamped, needing upload', () => {
     const texture = volumeTexture(new Uint8Array(2 ** 3 * 4), 2);
@@ -70,7 +79,7 @@ describe('loadSliceAtlas', () => {
   it('asks the worker for the url and size, and makes the texture from its answer', async () => {
     const job = fakeWorker();
     const { promise } = loadSliceAtlas('/x/atlas-2.webp', 2, { makeWorker: () => job });
-    expect(job.posted).toEqual({ url: '/x/atlas-2.webp', n: 2 });
+    expect(job.posted).toEqual({ url: absoluteUrl('/x/atlas-2.webp'), n: 2 });
     job.onmessage({ data: { buffer: new Uint8Array(32).buffer } });
     const texture = await promise;
     expect(texture.image.depth).toBe(2);

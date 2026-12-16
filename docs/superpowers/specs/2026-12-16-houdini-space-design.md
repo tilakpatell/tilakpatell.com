@@ -103,12 +103,28 @@ The cloud's seed picks the member's URL, and `nebula/rules.js` already decides w
 
 `docs/superpowers/evidence/houdini-space/`, with its README. Three seeds of the pillar family are shown in natural colour and in Hubble's SHO palette. Each is marched offline with the same emission and absorption the site's march integrates, read back from the 8-bit atlas, so the picture shows what a browser receives. Beside them is today's nursery on Ultra (`deep-space/nebula-cradle-close-ultra.jpg`). The references are Hubble's Pillars of Creation (heic1501a) and Webb's NIRCam view (weic2216a). Still short of the references: Hubble's pillars carry finer detail at the scale of the globules, and their rims are sharper and brighter against darker bodies. Both are the next pass, with a real advection (Volume Advect with a curl velocity field, or a short Pyro solve) in place of the warped lookup.
 
+### Pass 2, and seeing it in 3D
+
+**The bake:**
+- The lookup warp is replaced by real advection: five semi-Lagrangian RK2 steps of the dust and the distance field along a curl-noise flow, as chained Volume Wrangles. Houdini 22 has no density Volume Advect SOP; its VDB advect nodes move level sets and points.
+- The dust scatters the cluster's light, reddened by what it crossed.
+- The second family, `walls` (Carina), is built.
+
+**The viewer.** `scripts/houdini/space/viewer/` (`serve.py --data <bake dir>`) draws any member at Low, High or Ultra:
+- It loads through the site's own loader, and three.js comes from `node_modules`.
+- It works out a light volume on the GPU, a draw per layer into a `WebGL3DRenderTarget`.
+- It marches with per-channel extinction and single scattering, adds an H II glow round the cloud, and erodes the edges with a tiled Worley detail volume.
+
+That last pairing is the in-site plan in small: the brick gives the form, and the site's own tiled noise gives the detail.
+
+**Ultra cost** on the M3 Pro: 245 to 285 ms for a full 2048×1536 frame at 512 steps. So High and Ultra in the site should keep the march's slots (a share of the frame) rather than full-frame steps.
+
 ### Next families
 
 Each family is a new generator in the same bake, with the same atlas:
 
-- **Ionisation walls and bubbles.** Carina's walls, and a blown cavity with a front.
 - **Bok globules.** Dark, round, with a thin rim (Barnard 68).
+- **Carina walls:** built in pass 2 (`walls`).
 - **Remnant shells.** Filaments on a shell made by a shock (the Veil, the Crab): curves resampled onto a sphere, advected and rasterised.
 
 ## Part 2: small bodies (owned by the asteroids lane)
