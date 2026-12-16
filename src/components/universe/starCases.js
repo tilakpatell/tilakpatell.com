@@ -14,7 +14,7 @@
 import { starHex, starSpectrum } from '../../lib/space/starSpectrum';
 import { linearOf } from '../../lib/colour';
 import { CLASS_KELVIN, D65, EARTHSHINE, SHADE, adapt, discRadiusAtEqualLight, duv, irradiance, starColour, xyzOfLinear } from '../../lib/light/realStar';
-import { SPACE as REAL, angularRadius } from '../../lib/light/physics';
+import { MATERIALS, SPACE as REAL, angularRadius, glintPeak } from '../../lib/light/physics';
 import { STAR_CLASSES } from '../expanse/gen/tables';
 import { orbitOf } from '../../lib/space/milkyway';
 import { KEY, STARS, lightAt } from './lighting';
@@ -98,11 +98,37 @@ function penumbra() {
   return out;
 }
 
-export const CASES = () => [...colours(), ...distances(), ...shade(), ...penumbra()];
+
+// a polished glint: the site draws a star as a point light (three's GGX, α = roughness²), so its glint's peak is
+// F0 · E / (4π α²) whatever the star's size; a real star's disc caps it (physics.js's glintPeak). At home the two
+// agree; near the Sun the point's peak is tens of times the disc's, and by the square law it passes what the
+// map's half-float frame holds (65,504): an Inf, and NaN through the lens's blur (claude/sun-square-law's black
+// hull with white speckles at four radii)
+export const HALF_MAX = 65504;
+function glints() {
+  const sun = STARS[0];
+  const home = orbitOf(1);
+  const al = MATERIALS.aluminium;
+  const alpha = al.roughness[0] ** 2;
+  const f0 = al.f0[1];
+  const out = [];
+  for (const [name, d] of [['home', home], ['4 radii', 4 * sun.r]]) {
+    const E = KEY * irradiance(d, home);
+    const radius = angularRadius(sun.r, d);
+    const site = (f0 * E) / (4 * Math.PI * alpha * alpha);
+    const real = glintPeak({ irradiance: E, radius, alpha, f0 });
+    const tag = name.split(' ')[0];
+    out.push(row({ id: `glint-${tag}`, group: 'glint', what: `polished aluminium's glint of the Sun at ${name}, by the square law`, site, real, off: abs2(site / real), unit: 'stops', target: 0.5, owner: 'ship-light lead (the key drawn as a disc: discAlpha)' }));
+    out.push(row({ id: `glint-fits-${tag}`, group: 'glint', what: `that glint, in the map's half-float frame (${HALF_MAX})`, site, real: HALF_MAX, off: Math.max(0, Math.log2(site / HALF_MAX)), unit: 'stops', target: 0, owner: 'ship-light lead (pre-exposure, or the disc)' }));
+  }
+  return out;
+}
+
+export const CASES = () => [...colours(), ...distances(), ...shade(), ...penumbra(), ...glints()];
 
 const fmt = (v) => (v == null ? '–' : Array.isArray(v) ? v.map((x) => x.toFixed(2)).join(' ') : Math.abs(v) < 0.01 || Math.abs(v) >= 1000 ? v.toExponential(1) : v.toFixed(3));
 export function table(rows = CASES()) {
   const lines = ['| case | what | site | real | off | target | |', '| --- | --- | --- | --- | --- | --- | --- |'];
-  for (const r of rows) lines.push(`| \`${r.id}\` | ${r.what} | ${fmt(r.site)} | ${fmt(r.real)} | ${Number.isNaN(r.off) ? '–' : `${r.off.toFixed(3)} ${r.unit}`} | ${r.target} | ${Number.isNaN(r.off) ? 'not a number' : r.pass ? 'pass' : `FAIL ×${(r.off / r.target).toFixed(1)}`} |`);
+  for (const r of rows) lines.push(`| \`${r.id}\` | ${r.what} | ${fmt(r.site)} | ${fmt(r.real)} | ${Number.isNaN(r.off) ? '–' : `${r.off.toFixed(3)} ${r.unit}`} | ${r.target} | ${Number.isNaN(r.off) ? 'not a number' : r.pass ? 'pass' : r.target > 0 ? `FAIL ×${(r.off / r.target).toFixed(1)}` : `FAIL, ${r.off.toFixed(1)} over`} |`);
   return lines.join('\n');
 }
