@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FALL, hostedDepth } from './depth';
+import * as THREE from 'three';
+import { FALL, KEPT, hostedDepth, hostedShade } from './depth';
 import { dropAt } from './frame';
 
 describe('a hosted planet’s leaves in the depth alone', () => {
@@ -16,5 +17,27 @@ describe('a hosted planet’s leaves in the depth alone', () => {
     // (the GLSL's sum, in JS: R (1 − cos(d / R)))
     const fall = (dx, dz, R) => R * (1 - Math.cos(Math.hypot(dx, dz) / R));
     for (const [dx, dz] of [[0, 0], [300, -400], [12000, 9000]]) expect(fall(dx, dz, 3.1e6)).toBeCloseTo(dropAt(dx, dz, 3.1e6), 9);
+  });
+});
+
+describe('a hosted planet’s leaves with the sun’s shadow on Astra’s ground', () => {
+  it('is a lit white face, multiplied into what Astra drew', () => {
+    const m = hostedShade(3.1e6);
+    expect(m.isMeshLambertMaterial).toBe(true);
+    expect(m.color.getHex()).toBe(0xffffff);
+    expect(m.blending).toBe(THREE.CustomBlending);
+    expect(m.blendSrc).toBe(THREE.ZeroFactor);
+    expect(m.blendDst).toBe(THREE.SrcColorFactor);
+    expect(m.name).toBe('flight-ground-hosted');
+  });
+  it('falls with Astra’s sphere and writes the light kept, nothing after it', () => {
+    const m = hostedShade(3.1e6);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+    m.onBeforeCompile(shader);
+    expect(shader.uniforms.uRadius.value).toBe(3.1e6);
+    expect(shader.vertexShader).toContain(FALL);
+    expect(shader.fragmentShader).toContain(KEPT);
+    expect(shader.fragmentShader).not.toContain('#include <opaque_fragment>');
+    expect(KEPT).toContain('return;');
   });
 });
