@@ -44,6 +44,32 @@ theorem planet {sun albedo phase r d : ℝ} (hs : 0 ≤ sun) (ha : 0 ≤ albedo)
         apply mul_le_mul (mul_le_mul_of_nonneg_left hp1 sa) q q0 (by nlinarith)
     _ = sun * albedo := by ring
 
+/-- `physics.js`'s `discAlpha`: the α a point light is drawn with for the disc's glint,
+    `√(α² + t²)` (t half the sine of the disc's radius), is never under the surface's own. -/
+theorem disc_alpha {a t : ℝ} (ha : 0 ≤ a) : a ≤ Real.sqrt (a ^ 2 + t ^ 2) := by
+  calc a = Real.sqrt (a ^ 2) := (Real.sqrt_sq ha).symm
+    _ ≤ Real.sqrt (a ^ 2 + t ^ 2) := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg t])
+
+/-- `physics.js`'s `glintPeak`: `F0 · E / (4π (α² + t²))` never passes F0 times the disc's
+    own radiance, `E / (π (2t)²)` (`discOf` with sin θ = 2t), however polished the face. -/
+theorem glint_cap {f E a t : ℝ} (hf : 0 ≤ f) (hE : 0 ≤ E) (ht : 0 < t) :
+    f * E / (4 * Real.pi * (a ^ 2 + t ^ 2)) ≤ f * (E / (Real.pi * (2 * t) ^ 2)) := by
+  have hpi := Real.pi_pos
+  have h1 : 0 < 4 * Real.pi * t ^ 2 := by positivity
+  have h2 : 4 * Real.pi * t ^ 2 ≤ 4 * Real.pi * (a ^ 2 + t ^ 2) := by nlinarith [sq_nonneg a]
+  have e : f * (E / (Real.pi * (2 * t) ^ 2)) = f * E / (4 * Real.pi * t ^ 2) := by
+    field_simp
+    ring
+  rw [e]
+  exact div_le_div_of_nonneg_left (mul_nonneg hf hE) h1 h2
+
+/-- `physics.js`'s `glintPeak` on a mirror (α = 0): F0 times the disc's own radiance. -/
+theorem glint_mirror {f E t : ℝ} (ht : t ≠ 0) :
+    f * E / (4 * Real.pi * (0 ^ 2 + t ^ 2)) = f * (E / (Real.pi * (2 * t) ^ 2)) := by
+  have hpi := Real.pi_ne_zero
+  field_simp
+  ring
+
 /-- `physics.js`'s `penumbraWidth`: the soft edge grows with the gap, from nothing. -/
 theorem penumbra {g₁ g₂ t : ℝ} (ht : 0 ≤ t) (hg : g₁ ≤ g₂) : 2 * g₁ * t ≤ 2 * g₂ * t := by
   nlinarith
