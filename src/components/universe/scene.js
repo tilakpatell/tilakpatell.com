@@ -240,7 +240,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, SUN_LIGHT, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
 import { readSkyLevel } from './skyLevel';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -694,11 +694,10 @@ export async function create(canvas, ctx) {
   // The Sun lights the stations from one orbit away.
   const sun = buildSun(T);
   map.add(sun.group);
-  // (from the Sun an orbit off, whole through its system, as bright on the
-  // stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
-  const sunLight = new THREE.PointLight('#ffd6a8', SUN_LIGHT.intensity, SUN_LIGHT.range, SUN_LIGHT.decay);
-  map.add(sunLight);
-  sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
+  // (the Sun is in the scene's light once: the key, lights() below, which comes from it, is shadowed, and falls
+  // off with distance as lighting.js says. A second light stood here till 2026-12-16, a point light at the Sun,
+  // orange, unshadowed and whole to the heliopause: 0.75 of the key again on every sunward face, and all of
+  // that in every shadow the key cast. docs/decisions/2026-12-16-the-sun-is-in-the-scene-once.md)
 
   // each planet lit from its own star (lighting.js's sunFor, in the map's
   // axes; turned with the map into the world's each frame: lights())
