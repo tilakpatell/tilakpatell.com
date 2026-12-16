@@ -12,8 +12,13 @@ With the measured aerosol (`src/astra/aerosol.js`, 0.12 on an Earth-like world),
 - the table's quadrature: 24 × 24 directions and 60 steps change the worst from 2.48 to 2.49;
 - delta-scaling the haze's forward peak in the table: the worst goes from 2.42 to 2.33, and some cases get worse.
 
+**Tried, not yet adopted: iterating the orders over the table** (2026-12-16, a scratch build).
+- Orders 3 to 8 came each from the last order's field at its own point, with the ground giving back albedo × that field.
+- The worst ratio went from 2.48 to 2.30, and the horizon away from the sun gained 0.10 to 0.16 (sunset away 2° up: 0.57 to 0.73; noon toward 2° up: 0.82 to 0.93).
+- But noon looking 20° up away from the sun overshot, 1.11 to 1.26 (the ground's light counted again in the higher orders, which Hillaire's f leaves out), and toward the sun nothing changed (0.64 to 0.66). That is the forward lobe's share.
+
 **To try, in order:**
-1. Iterate the orders over the table (Bruneton's scattering orders on the 32 × 32 `Psi` grid, each order from the last one's field at its own point), not Hillaire's "the neighbourhood is lit alike".
+1. Iterate the orders over the table, as tried above, with the ground's light kept to the second order as Hillaire's f keeps it.
 2. Give the second order the haze's forward lobe, the phase between the sun and each direction of the inner integral.
 3. Keep a forward share of `Psi` along the sun for the view's own scattering.
 
