@@ -63,6 +63,7 @@
 // front's points and wins as well: universe/economy.js's EARN keys).
 
 import * as THREE from 'three';
+import { HULLS } from '../../data/hulls';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
@@ -268,6 +269,9 @@ const NAME_CONE = 0.14;
 const NAME_NEAR = 8;
 // how deep the dark between the band's star clouds is (sky.js's setDeep: 0 as baked, 1 the faint glow toward black,
 // 2 the whole dimmed too)
+// a flown ship this long or longer is a capital ship to the battles' heavy guns (the Star Destroyer, 1,600 m)
+const CAPITAL_METRES = 300;
+
 export const GALAXY_DEEP = 1.25;
 
 export async function create(canvas, ctx) {
@@ -2330,7 +2334,8 @@ export async function create(canvas, ctx) {
       // (back from a death and safe: the battle's fire flies through you, as a power's ghost's does)
       const opts = powers.warOpts;
       if (state.clock < state.safeUntil) opts.ghost = true;
-      const w = war.update(dt, t, camera, live, { shield: state.shield, down: Boolean(state.crash), ...opts });
+      // (flying a capital ship, the Destroyer: the other side's capital ships fire their heavy guns at you too)
+      const w = war.update(dt, t, camera, live, { shield: state.shield, down: Boolean(state.crash), capital: (HULLS[state.kind]?.metres ?? 0) >= CAPITAL_METRES, ...opts });
       if (w.hurt && live) hurt(w.hurt, null, false, w.hurtFrom ?? null); // (the war's fire: where its last shot met you, warfront.js)
       powers.hold = Boolean(live && (w.ship || w.speedCap)); // (no portal out of a set piece's hold)
       // (a set piece's hold on the ship: kept inside a tunnel, slowed to fly it, caught in a reactor's blast)
