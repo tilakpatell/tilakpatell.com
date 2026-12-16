@@ -42,9 +42,18 @@ describe('a slip face across a diagonal wind', () => {
     const n = 64, cell = 4, h = new Float32Array(n * n)
     // a ridge across the north-east wind: its crest along x + y = n
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = Math.max(0, 30 - Math.abs(((x + y) % n) - n / 2) * cell * 0.07)
-    const cut = slipFaces(h, n, cell, [[1, 1]])
+    const cut = slipFaces(h, n, cell, [[1, 1]], 32, 24, 0.25)
     const s = slopes(cut, n, cell, [1, 1])
     expect(s.down).toBeGreaterThan(30)
     expect(s.down).toBeLessThanOrEqual(32.01)
+  })
+})
+
+describe('the slip face’s toe', () => {
+  it('eases into the floor, never a crease, and keeps the face at repose above it', async () => {
+    const { smoothMax, TOE } = await import('./sculpt.js')
+    expect(smoothMax(0, 10, TOE)).toBeCloseTo(10, 0)
+    expect(smoothMax(0, 0, TOE)).toBeCloseTo(TOE / 2, 5)
+    expect(smoothMax(5, -20, TOE)).toBeCloseTo(5, 0)
   })
 })

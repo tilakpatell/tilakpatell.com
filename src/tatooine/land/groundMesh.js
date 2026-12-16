@@ -108,6 +108,24 @@ vec3 scan = mix(texture(uSurfColor, vec3(uvA, lA)).rgb, texture(uSurfColor, vec3
 vec3 tn = tsNormal(uvA, uvA2, lA, mA) * kA + tsNormal(uvB, uvB2, lB, mB) * kB;
 vec3 arm = mix(texture(uSurfArm, vec3(uvA, lA)).rgb, texture(uSurfArm, vec3(uvA2, lA)).rgb, mA) * kA
   + mix(texture(uSurfArm, vec3(uvB, lB)).rgb, texture(uSurfArm, vec3(uvB2, lB)).rgb, mB) * kB;
+// On a cliff a scan seen from above stretches into streaks down the wall:
+// there the stronger class's scan is read from the side as well, on the
+// two vertical planes, weighted by how the ground faces (triplanar).
+float steepness = smoothstep(0.25, 0.5, 1.0 - groundN.y);
+if (steepness > 0.0) {
+  bool first = kA >= kB;
+  float sideLayer = first ? lA : lB;
+  float sideMetres = first ? uClassMetres[i1] : uClassMetres[i2];
+  vec3 sideTint = first ? uClassTint[i1] : uClassTint[i2];
+  vec3 bw = pow(abs(groundN), vec3(4.0));
+  float bs = max(1e-3, bw.x + bw.z);
+  vec2 onX = vec2(vGroundXZ.y, gg.x) / sideMetres, onZ = vec2(vGroundXZ.x, gg.x) / sideMetres;
+  vec3 side = (texture(uSurfColor, vec3(onX, sideLayer)).rgb * bw.x + texture(uSurfColor, vec3(onZ, sideLayer)).rgb * bw.z) / bs * sideTint;
+  vec3 sideArm = (texture(uSurfArm, vec3(onX, sideLayer)).rgb * bw.x + texture(uSurfArm, vec3(onZ, sideLayer)).rgb * bw.z) / bs;
+  scan = mix(scan, side, steepness);
+  arm = mix(arm, sideArm, steepness);
+  tn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), steepness));
+}
 // a mid-scale wash, a few tiles across, so a field of one scan is not one tone
 scan *= 1.0 + 0.09 * tnFbm(vGroundXZ, ${seed + 507}, 9.0, 1.0, 2, 0.5, foot).x;
 // wind ripples on the sand

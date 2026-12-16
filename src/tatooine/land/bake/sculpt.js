@@ -9,6 +9,11 @@
 // windward back is left as the sea made it. Pure.
 
 export const REPOSE_DEG = 32
+// The slip face's toe: where it meets the floor it eases out over a few
+// metres, as the grainflow's apron does, not a crease. Metres of rounding.
+export const TOE = 4
+// A smooth maximum of a and b, rounded over k.
+export const smoothMax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2
 
 /** A box blur of `r` cells, periodic, in place on a copy: the sea's slabs smoothed into a surface. */
 export function blur(src, n, r) {
@@ -40,7 +45,7 @@ export function blur(src, n, r) {
  * a diagonal wind is cut along the diagonal, so it stands as one face, not
  * as a stair of rows. Returns a new field.
  */
-export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24) {
+export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24, toe = TOE) {
   const slope = Math.tan((deg * Math.PI) / 180)
   let out = Float32Array.from(height)
   const line = new Float32Array(n), low = new Float32Array(n)
@@ -71,7 +76,7 @@ export function slipFaces(height, n, cell, winds, deg = REPOSE_DEG, floor = 24) 
           continue
         }
         d++
-        out[at(k)] = Math.min(line[k], Math.max(low[k], brink - drop * d))
+        out[at(k)] = Math.min(line[k], smoothMax(low[k], brink - drop * d, toe))
       }
     }
   }
