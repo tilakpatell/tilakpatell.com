@@ -78,7 +78,7 @@ export function uniformsOf(kind, state, gain = 1) {
 
 // (a bell is as deep as the deepest face found in it; a nozzle with none, or only a flat plate at its mouth, keeps a shallow one)
 export function depthsOf(deepest, nozzles) {
-  return nozzles.map((n, i) => n.depth ?? Math.max(0.35, Math.min(3, Number.isFinite(deepest[i]) && deepest[i] > 0.05 ? deepest[i] : DEPTH * 0.25)));
+  return nozzles.map((n, i) => n.depth ?? Math.max(0.35, Math.min(4, Number.isFinite(deepest[i]) && deepest[i] > 0.05 ? deepest[i] : DEPTH * 0.25)));
 }
 
 // A bank adds no mesh to its ship. It is found from the model by the materials it taught (a clone of the model
@@ -130,10 +130,12 @@ function positionsOf(geometry) {
 function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 1 }) {
   let state = stateOf(kind, level);
   let last = null;
+  const followers = [];
   const write = () => {
     const u = uniformsOf(kind, state, gain);
     uniforms.uBankGlow.value.set(...u.glow);
     uniforms.uBankLight.value.set(...u.light);
+    for (const f of followers) f.material.emissiveIntensity = f.idle + (f.full - f.idle) * state.glow;
   };
   const shared = {};
   const driver = new BankMark();
@@ -153,6 +155,13 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
       return state;
     },
     lights: () => lightsOf(nozzles, kind, level),
+    // A part of the model that glows with the engines without being a nozzle's inside (the part the X-wing's file
+    // lays across each mouth): its own emissive, in its own colour, from `idle` with the engines out to `full`
+    // at full thrust, by the bank's glow, so it spools and cools with it.
+    follow(material, idle, full) {
+      followers.push({ material, idle, full });
+      material.emissiveIntensity = idle + (full - idle) * state.glow;
+    },
     set(next) {
       level = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
     },
