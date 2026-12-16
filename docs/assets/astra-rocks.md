@@ -40,6 +40,8 @@ A world's row may name its own set (`cover: { stones, keepTint }` on Astra's wor
 
 **Orange desert boulders** (`gazorp-red`, for Gazorpazorp, asked by the Rick and Morty worlds lane): spogna's Rock Stone 14 RAWscan (0.90 of its half-width high), klessgyzen's Red Rock photo-scan (1.27; 4,000 triangles at every level, as scanned) and 3DHDscan's Red Big Stone (0.83), scanned where it lay, its ground ring cut from its lowest 22%. Ramon Crater's PhotoCatch scan was tried and left out: it has no normal map.
 
+## Credits
+
 | what | files | source | author | licence |
 | --- | --- | --- | --- | --- |
 | Grey granite, granite, weathered boulders and blocks | `public/astra/rocks/granite/big-grey.*.glb` | [Gray Big Rock](https://sketchfab.com/3d-models/70b586d54a1e46ab9398f25369a39df3) | [3DHDscan](https://sketchfab.com/3dhdscan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
