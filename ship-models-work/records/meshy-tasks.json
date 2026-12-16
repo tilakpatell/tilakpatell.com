@@ -348,5 +348,90 @@
   "texture": "Light grey and medium grey Imperial painted armour plating with fine engraved panel lines, darker grey underside and docking clamps, small hatches and vents, light grime and carbon scoring. Physically based materials, no lighting or shadow painted into the colour.",
   "status": "SUCCEEDED",
   "credits": 40
+ },
+ "lucrehulk": {
+  "task": "01a27db1-b4d0-752a-8ce6-bbc16333eac2",
+  "kind": "images",
+  "images": [
+   "../guide/lucrehulk-a.jpg"
+  ],
+  "at": "2026-12-16T07:12:12.321Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Lucrehulk-class Separatist battleship: a huge flat ring shaped like a broken doughnut, open at the front with two curved arms ending in hangar bays, a big central sphere in the middle of the ring joined to it by struts, a cluster of tall thin antenna towers on top of the sphere, rows of turrets along the ring.",
+  "texture": "Weathered grey and slate blue-grey armour plating in fine panels, darker navy blue painted bands around the ring, pale tan accents, rows of small lit windows, Separatist emblem, grime streaks. Painted surfaces are non-metallic paint, bare metal only on scuffs, vents and fittings; roughness varies plate to plate; grime and carbon scoring by cause. No lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "lightcruiser": {
+  "task": "01a27db1-c74d-727f-bfee-4c70550bb1df",
+  "kind": "images",
+  "images": [
+   "../guide/lightcruiser-a.jpg",
+   "../guide/lightcruiser-old0.jpg",
+   "../guide/lightcruiser-old2.jpg",
+   "../guide/lightcruiser-old3.jpg"
+  ],
+  "at": "2026-12-16T07:12:20.177Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Imperial Arquitens-class light cruiser: a long narrow arrowhead hull with a raised stepped command tower amidships, gun turrets along the flanks, a broad stern with four large round engine nozzles in a square block. Shape exactly as the grey renders.",
+  "texture": "Medium grey Imperial painted armour plating in fine panels with engraved panel lines, darker grey recesses and turrets, small red-orange markings, tiny lit windows, sooty engine bells. Painted surfaces are non-metallic paint, bare metal only on scuffs, vents and fittings; roughness varies plate to plate; grime and carbon scoring by cause. No lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "venator": {
+  "task": "01a27db1-e536-7773-8d52-bd11db3071ff",
+  "kind": "images",
+  "images": [
+   "../guide/venator-a.jpg",
+   "../guide/venator-old0.jpg",
+   "../guide/venator-old2.jpg",
+   "../guide/venator-old3.jpg"
+  ],
+  "at": "2026-12-16T07:12:26.260Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "The Venator-class Republic Star Destroyer: a long arrowhead warship with a flat top deck split by a long hangar slot, twin command towers on a raised superstructure at the stern, a stern with three huge round engines and smaller ones. Shape exactly as the grey renders.",
+  "texture": "Light grey and white painted Republic armour plating in fine panels with engraved panel lines, dark red painted stripes along the top deck and the bow edges, darker grey trenches and turrets, tiny lit windows, sooty engine bells. Painted surfaces are non-metallic paint, bare metal only on scuffs, vents and fittings; roughness varies plate to plate; grime and carbon scoring by cause. No lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
+ },
+ "moncal": {
+  "task": "01a27db1-fce8-763c-ae43-e4cb9729b4c6",
+  "kind": "images",
+  "images": [
+   "../guide/moncal-a.jpg",
+   "../guide/moncal-old0.jpg",
+   "../guide/moncal-old2.jpg",
+   "../guide/moncal-old3.jpg"
+  ],
+  "at": "2026-12-16T07:12:32.431Z",
+  "model": "meshy-7.5",
+  "settings": {
+   "geometry_resolution": "4k",
+   "texture_model": "meshy-7",
+   "texture_resolution": "8k",
+   "enable_pbr": true
+  },
+  "prompt": "A Mon Calamari MC80 star cruiser: a long organic tapering hull shaped like a curved seed pod, smooth bulging armour with many rounded blisters and ridges, a pointed bow, a ring of round engines at the broad stern. Shape exactly as the grey renders.",
+  "texture": "Weathered warm sandy beige and pale tan organic hull plating with fine panel lines, many small rounded blisters, darker brown grime in the seams, rows of tiny lit windows, blue engine glow. Painted surfaces are non-metallic paint, bare metal only on scuffs, vents and fittings; roughness varies plate to plate; grime and carbon scoring by cause. No lighting or shadow painted into the colour.",
+  "status": "SUCCEEDED",
+  "credits": 40
  }
 }
