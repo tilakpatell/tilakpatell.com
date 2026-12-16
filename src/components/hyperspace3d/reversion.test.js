@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REVERSION, REVERSION_END, reversionAt } from './reversion';
+import { REVERSION, REVERSION_END, dropOutAt, reversionAt } from './reversion';
 import { T } from './timeline';
 
 const KEYS = ['len', 'points', 'cover', 'flash', 'lurch', 'ship'];
@@ -82,5 +82,18 @@ describe('the gate’s drop out of hyperspace', () => {
     const r = reversionAt(REVERSION.end);
     expect([r.len, r.points, r.cover, r.flash, r.lurch, r.ship]).toEqual([0, 0, 0, 0, 0, 0]);
     expect(REVERSION.flash.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(REVERSION.end);
+  });
+});
+
+describe('the map’s own jump drops out the same way', () => {
+  it('is nothing before the way out, then the films’ drop: the streaks snapped back, a flash, the tunnel gone under it', () => {
+    expect(dropOutAt(T.tunnel - 1)).toBeNull();
+    const at = (ms) => dropOutAt(T.tunnel + ms);
+    expect(at(0).cover).toBe(1);
+    expect(at(REVERSION.snap).len).toBe(0);
+    expect(at(210).flash).toBeGreaterThan(0.9);
+    expect(at(REVERSION.end).cover).toBe(0);
+    expect(at(REVERSION.end).flash).toBe(0);
+    expect(REVERSION_END).toBe(T.tunnel + REVERSION.end);
   });
 });
