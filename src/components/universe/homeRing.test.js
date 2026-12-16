@@ -8,7 +8,7 @@ import { PARK_GAP, SHIP, parkAt } from './ship';
 import { bayAt } from './places/homeBays';
 import { byId } from './universes';
 import { yearAt } from '../../lib/space/year';
-import { SUN_LIGHT } from './lighting';
+import { FULL, KEY, STARS, lightAt, shareOf } from './lighting';
 import { STATION_REAL } from './farStars';
 import { cover, overviewPose } from './flight';
 
@@ -98,20 +98,17 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     expect(((2 * Math.PI * RING) / yearAt(RING)) * Math.sqrt(HOME_OUT)).toBeCloseTo((2 * Math.PI * was) / yearAt(was), 9);
   });
 
-  it('lights the stations as brightly from the Sun an orbit off as the home sun lit its ring (lit_kept: scene.js’s sunLight, lighting.js’s SUN_LIGHT)', () => {
-    // (rewritten 2026-12-15: the light was the home sun's, at the ring's middle, falling off as d^1.4 with its
-    // strength grown with the ring, so the same at any ring; the Sun is an orbit off now and its light is whole
-    // through its system, as its key is, at the strength the ring had)
-    const was = (ring) => (890 * (ring / 85) ** 1.4) / ring ** 1.4;
+  it('lights the stations by the Sun’s key alone, whole at every one of them and out past the belt (lit_kept: lighting.js’s FULL.sun)', () => {
+    // (rewritten 2026-12-16: a point light at the Sun, whole through its system, stood beside the key and lit every
+    // shadow the key cast; the Sun is one light now, the key, and the ring is in all of it)
+    const sun = STARS.find((s) => s.id === 'sun');
     const d = (at) => Math.hypot(at[0] - SUN.at[0], at[1] - SUN.at[1], at[2] - SUN.at[2]);
-    expect(SUN_LIGHT.decay).toBe(0);
-    expect(SUN_LIGHT.intensity).toBeCloseTo(was(RING), 9);
     expect(d(HOME_AT)).toBeCloseTo(orbitOf(1), 6);
-    // three.js's cut-off window, (1 − (d / range)^4)², takes less than a part in ten thousand at any station
-    for (const id of STATIONS) expect(1 - (1 - (d(LAID[id]) / SUN_LIGHT.range) ** 4) ** 2, id).toBeLessThan(1e-4);
-    // and it reaches the whole system, out to the heliopause
-    expect(SUN_LIGHT.range).toBeCloseTo(orbitOf(120), 6);
-    expect(SUN_LIGHT.range).toBeGreaterThan(d(HOME_AT) + BELT.outer);
+    for (const id of STATIONS) expect(shareOf(sun, LAID[id]), id).toBe(1);
+    expect(lightAt(LAID[STATIONS[0]]).key).toMatchObject({ id: 'sun', strength: KEY });
+    // whole to the belt's far edge, and reaching the whole system, out to the heliopause
+    expect(FULL.sun).toBeGreaterThan(d(HOME_AT) + BELT.outer);
+    expect(sun.reach).toBeCloseTo(orbitOf(120), 6);
   });
 
   it('keeps the stations drawn from the overview that frames the wider system (farStars.js’s STATION_REAL)', () => {

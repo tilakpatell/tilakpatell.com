@@ -12,6 +12,7 @@ These steps are not advice. They bind every session in this repository: Claude C
 2. **Read** `docs/README.md`: it maps every folder under `docs/` and says where to look for a question.
 3. **Write it down.** A change to how the site works changes its page in the same commits: `docs/DOCUMENTING.md` says which page, and the shape it keeps. What a change adds (what landed, a decision, a proof, a line of what is left) is a new file of its own, never a line added to a page other pull requests add to (`docs/DOCUMENTING.md`, “An entry is a file”). When no page describes what changed, a commit says `Docs: none, <why>`. Battlefront (`bf2-web`’s engine and the 2017 game’s data) is left out: its changes need no page.
 4. **Check**, then **open a pull request** to `main`, and **merge it** with a merge commit once every check is green: `docs/SESSION.md`, steps 5 to 7. Nothing is pushed to `main`.
+5. **Post** everything to the coordination issue ([#3001](https://github.com/tilakpatell/tilakpatell.com/issues/3001)) and push often: a claim as you start, every pull request, the owner’s words as received, decisions, blockers, one state comment kept current and a hand-over; commit and push at every green step and at least every 30 minutes: `docs/SESSION.md`, steps 2, 3 and 8.
 
 Phones use the Classic site in both orientations. For any Universe change, read the device support rule in `docs/health/RULES.md` before working from older specs or hand-offs. Test touch gameplay on a supported tablet.
 
