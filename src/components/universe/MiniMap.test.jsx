@@ -5,7 +5,7 @@ import MiniMap from './MiniMap';
 import NavChart from './chart/NavChart';
 import { DESTINATIONS } from './nav';
 import { byId } from './universes';
-import { FRAMES } from './chart/projection';
+import { FRAMES, project, toFrame } from './chart/projection';
 import { HAND_MARKS } from './chart/marks';
 import { miniView } from './chart/place';
 import { stageFrame } from './chart/stage';
@@ -67,12 +67,20 @@ describe('the mini-map', () => {
     const nav = renderToStaticMarkup(<NavChart view={miniView(shown)} frame={stage} marks={shown} />);
     const both = ids(mini).filter((id) => ids(nav).includes(id));
     expect(both.length).toBeGreaterThan(10);
+    // (a mark past either frame's edge is pinned to it, chart/projection.js's toFrame, each frame's own way: the Solar
+    // System's outer planets, high on the ecliptic's tilt, are past the nav stage's clear box)
+    let compared = 0;
     for (const id of both) {
+      const mark = shown.find((m) => m.id === id);
+      const p = project(miniView(shown), mark.at);
+      if (toFrame(FRAMES.mini, [p.u, p.v]).edge || toFrame(stage, [p.u, p.v]).edge) continue;
       const a = uv(mini, id, FRAMES.mini);
+      compared++;
       const b = uv(nav, id, stage);
       expect(a[0]).toBeCloseTo(b[0], 9);
-      expect(a[1]).toBeCloseTo(b[1], 9);
+      expect(a[1], id).toBeCloseTo(b[1], 9);
     }
+    expect(compared).toBeGreaterThan(10);
   });
   it('keeps a far ship on the map when it is given one', () => {
     const html = renderToStaticMarkup(<MiniMap onSelect={() => {}} ship={{ x: 5e6, y: 0, z: 0, heading: 0 }} />);
