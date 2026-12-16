@@ -313,17 +313,27 @@ const levelShips = () =>
 // And Earth, the travel world, went home on 2026-12-14, to the middle of the stations' ring (layout.js's EARTH,
 // the real-galaxy lane): the lanes laid about it, the fourth ship's local and departing lanes, and those alone,
 // were taken again that day, stored where they are laid now; every other lane came out as it was.
+// And the Curve's worlds were drawn at their own worlds' sizes on 2026-12-16 (universes.js's MOONS, the size audit),
+// their spiral spread to keep them apart (layout.js's SECTOR_STEP and SECTOR_HEIGHT): the lanes laid about one of
+// them (the fifth and sixth ships' local and departing lanes, the seventh to tenth ships' docking lanes), and those
+// alone, were taken again that day; every other lane came out as it was.
 const ADDED = new Set(['lodestar', 'vault', 'brio', 'volt', 'auryn', 'laurel', 'maris', 'solano']);
-const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218], caribbean: [4156, 0, 5610] };
+// (the Veil and the Cradle, 2026-12-16: at their true sizes they lie alone in open space, open nebulae, deep.js's
+// `open`; each moved from where its neighbourhood held it, the Veil from (-272800, -250, 119200) and the Cradle from
+// (-58000, 175, 295000), to the real-galaxy lane's points)
+const MOVED = { marvel: [2500, 0, 0], glacia: [4530, 0, 1218], caribbean: [4156, 0, 5610], veil: [-117200, 0, -44200], cradle: [-57000, 0, -5000] };
 const THEN = PLACES.filter((p) => !ADDED.has(p.id));
 // the fixture's lanes for ship k, those laid by a place that has moved since moved with it
+// (rows retaken, each because the place that laid it changed more than its place: ship 7's departure from the
+// Cradle, 2026-12-16, which reaches past the cloud's edge, and the cloud grew from 6,000 to 54,500 at its true size)
+const RETAKEN = { 7: { depart: [[-113969.94397253009, 171.0301837336878, 289574.0034184663], [-114234.43116105045, 165.61811505333432, 289618.470654967], [-114498.91834957081, 165.61811505333432, 289662.93789146765]] } };
 const moved = (want) =>
   want.map((lanes, k) => {
     const docks = THEN.filter(dockable);
     const by = { local: THEN[(k * 5) % THEN.length].id, depart: THEN[(k * 5) % THEN.length].id, dockIn: docks[(k * 3) % docks.length].id, dockOut: docks[(k * 3) % docks.length].id };
     const out = { ...lanes };
     for (const [key, id] of Object.entries(by)) if (MOVED[id] && out[key]) out[key] = out[key].map((p) => p.map((v, i) => v + MOVED[id][i]));
-    return out;
+    return { ...out, ...RETAKEN[k] };
   });
 const levelLanes = () => {
   const docks = THEN.filter(dockable);

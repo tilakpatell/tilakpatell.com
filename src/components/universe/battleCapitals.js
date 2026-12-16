@@ -148,6 +148,8 @@ export function placeCapitals(k, layout) {
 }
 
 // ── the batteries ──
+// you, flying a capital ship: how wide the heavy guns' spread on you is (map units, a capital ship's size here)
+export const YOU_CAPITAL = Object.freeze({ size: 6 });
 const aimAt = v3();
 const tmp = v3();
 export function fireBatteries(k, cap, dt) {
@@ -163,7 +165,14 @@ export function fireBatteries(k, cap, dt) {
       // (fought as a fleet, battleFleet.js: the focus, every shot meant, or the nearest; else one at random)
       const aim = k.fleet?.aim(cap, tu);
       const foes = aim ? null : b.capitals.filter((c) => c.team === enemy && c.alive && c.dying <= 0);
-      if (aim || foes.length) {
+      // (you, flying a capital ship of the other side: one more of its capital ships to its heavy guns, as likely
+      // as any other; the near miss as wide as for a ship YOU_CAPITAL.size across)
+      const youCapital = !aim && k.youIn() && b.you.capital && b.you.team !== null && b.you.team !== cap.team;
+      if (youCapital && rand() * (foes.length + 1) < 1) {
+        const r = YOU_CAPITAL.size * (rand() < 0.4 ? 0.5 : 0.2);
+        set(aimAt, b.you.pos.x + (rand() - 0.5) * r, b.you.pos.y + (rand() - 0.5) * r, b.you.pos.z + (rand() - 0.5) * r);
+        b.fire(cap.team, tu.at, set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z), 'turbo');
+      } else if (aim || foes.length) {
         const foe = aim ? aim.foe : foes[Math.floor(rand() * foes.length)];
         const sp = foe.spheres[Math.floor(rand() * foe.spheres.length)];
         // somewhere on it, or a near miss

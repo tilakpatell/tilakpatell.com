@@ -527,7 +527,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
         const cap = l.dead ? lost(l) : null;
         if (cap?.alive && cap.dying <= 0 && !battle.over) battle.wreck(cap.id);
       }
-      const events = stepBattle(battle, dt, live ? { x: live.x, y: live.y, z: live.z, alive: true } : null, you ?? {});
+      const events = stepBattle(battle, dt, live ? { x: live.x, y: live.y, z: live.z, alive: true, capital: Boolean(you?.capital) } : null, you ?? {});
       roster?.name(battle.fighters);
       if (live) {
         const d = Math.hypot(live.x - laid.at[0], live.y - laid.at[1], live.z - laid.at[2]);

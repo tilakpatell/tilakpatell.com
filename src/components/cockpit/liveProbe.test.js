@@ -114,3 +114,51 @@ describe('the cabin’s live probe', () => {
     expect([plain, said, own].map((m) => m.userData.maskSafe === true)).toEqual([true, true, false]);
   });
 });
+
+describe('the canopy’s glass and the star', () => {
+  const glazedPane = (dirt) => {
+    const r = counting();
+    const probe = createLiveProbe({ renderer: r.renderer, pmrem: r.pmrem, size: 16 });
+    const { outside, inside } = scenes();
+    probe.take(outside, inside, new THREE.Vector3());
+    const mat = new THREE.MeshBasicMaterial({ transparent: true });
+    mat.userData.glass = true;
+    if (dirt) mat.userData.glassDirt = true;
+    const cabin = new THREE.Scene();
+    cabin.add(new THREE.Mesh(new THREE.PlaneGeometry(), mat));
+    probe.fit(cabin);
+    return { mat, cabin };
+  };
+  const uniformsOf = (mat) => {
+    const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <project_vertex>\n}', fragmentShader: 'void main() {\n#include <premultiplied_alpha_fragment>\n}' };
+    mat.onBeforeCompile(shader, {});
+    return shader;
+  };
+
+  it('lights its smudges only where the glass has them', () => {
+    expect(glazedPane(true).mat.defines).toHaveProperty('GLASS_DIRT');
+    expect(glazedPane(false).mat.defines?.GLASS_DIRT).toBeUndefined();
+  });
+
+  it('reads the cabin’s casting key, its way and its light, before it is drawn', () => {
+    const { mat, cabin } = glazedPane(true);
+    const fill = new THREE.DirectionalLight(0x0000ff, 9);
+    const key = new THREE.DirectionalLight(0xffffff, 3);
+    key.castShadow = true;
+    key.position.set(0, 10, 0);
+    cabin.add(fill, key, key.target);
+    cabin.updateMatrixWorld(true);
+    const shader = uniformsOf(mat);
+    mat.onBeforeRender({}, cabin);
+    expect(shader.uniforms.glassSun.value.clone().normalize().y).toBeCloseTo(1);
+    expect(shader.uniforms.glassSunColour.value.r).toBeCloseTo(3);
+    expect(shader.fragmentShader).toContain('glassSunColour');
+  });
+
+  it('gives no star where the cabin has no key', () => {
+    const { mat, cabin } = glazedPane(true);
+    const shader = uniformsOf(mat);
+    mat.onBeforeRender({}, cabin);
+    expect(shader.uniforms.glassSunColour.value.getHex()).toBe(0);
+  });
+});

@@ -27,10 +27,13 @@ import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/spa
 import { EARTH_R, bodyRadius, moonOrbitOf, orbitOf, starRadius } from '../../lib/space/milkyway';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
-// the Rick and Morty sector's worlds round its middle, on a golden-angle spiral
+// the Rick and Morty sector's worlds round its middle, on a golden-angle spiral, each the other side of the plane
+// from the one before: drawn at their own worlds' sizes (universes.js's MOONS, 2026-12-16), each keeps three reaches
+// clear (worldRings.test.js), about 970 for two neighbours, which a step of 510 out and 920 up or down holds while the
+// furthest stays inside the sector's edge
 const SECTOR_FIRST = 900;
-const SECTOR_STEP = 450;
-const SECTOR_HEIGHT = 300;
+const SECTOR_STEP = 510;
+const SECTOR_HEIGHT = 460;
 // the home system's sizes grow together by scale.js's HOME_SPREAD (the
 // stations themselves by HOME_SCALE, universes.js); the sun and the ring
 // round it more, all of it grown again about the sun by SUN_SCALE, so the sun
@@ -149,7 +152,7 @@ export const POSITIONS = Object.fromEntries([
   ...MOONS.map((m, i) => {
     const r = SECTOR_FIRST + SECTOR_STEP * i;
     const a = i * GOLDEN + 0.9;
-    return [m.id, inSector(m.sector, [r * Math.cos(a), SECTOR_HEIGHT * Math.sin(i * 2.4 + 1), r * Math.sin(a)])];
+    return [m.id, inSector(m.sector, [r * Math.cos(a), SECTOR_HEIGHT * (i % 2 ? 1 : -1), r * Math.sin(a)])];
   }),
 ]);
 // Where each was laid: POSITIONS as it is written above, kept apart and frozen.

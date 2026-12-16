@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { CHASE, DETAIL, DETAIL_NORMAL, NODE_AT, PYLON, RING, TILE, blinkAt, buildRing, chargeOf, fieldLight, lightsOf, reachOf, sectionsOf } from './gateRing';
 import { MOUTH_EDGE } from './gatewayGlsl';
-import { GRIME } from '../../lib/three/hull/materials';
 
 const find = (root, name) => root.getObjectByName(name);
 
@@ -260,8 +259,8 @@ describe('buildRing', () => {
     expect(shader.fragmentShader).toContain(DETAIL_NORMAL);
     expect(shader.fragmentShader).toContain(`vNormalMapUv * ${DETAIL.toFixed(1)}`);
     expect(DETAIL).toBeGreaterThan(2);
-    // (and it is the kit's own lit material, weathered as the lattice's things are)
-    expect(hull.grime.value).toBe(GRIME.thing);
+    // (and it is the kit's own lit material, unweathered: the owner's grey gate)
+    expect(hull.grime.value).toBe(0);
     ring.dispose();
   });
 
