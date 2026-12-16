@@ -23,3 +23,4 @@
   - `tests/air-tables.mjs` holds the measured worsts, so a loss fails: at noon and on the limb within 1.3 and 1.15, a low sun near the horizon within 1.9, below it 2.6.
   - The fix to try is `docs/superpowers/left/orbit-planets/astra-air-tables-higher-orders-in-measured-haze.md`.
   - The looking-down references were re-traced on the measured air (the test's own tracer, 60,000 paths a channel).
+- **Shown.** The owner's pictures are the GPU's: `scripts/lib/cloud-shots.mjs`'s horizon and low-sun views, and two of desert dust on the dune sea (`desert-dust-ground`, `desert-dust-from-9km`): the dust in the march beside the measured haze, yellow-brown far off under a blue zenith, a layer near 1.6 km deep seen from above.
