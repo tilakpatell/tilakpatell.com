@@ -21,6 +21,7 @@ You have none of those sessions' conversation history. The `Claude-Session:` lin
 - the specs and plans: docs/superpowers/specs/ and plans/
 - the architecture notes: docs/architecture.md, the index of ten parts under docs/architecture/
 - the commit messages, which explain why
+- the coordination issue, #3001 (https://github.com/tilakpatell/tilakpatell.com/issues/3001, the open issue labelled `coordination`): every lane's claims, pull requests, the owner's words, its STATE comment and its hand-over, on every account
 When the docs and the code disagree, trust the code and fix the doc.
 
 ## 1. Set up
@@ -31,6 +32,7 @@ When the docs and the code disagree, trust the code and fix the doc.
 - Run `npm ci`. On Windows, run the scripts from Git Bash.
 
 ## 2. Orient before writing code
+- Read the coordination issue, #3001: its body, the newest INDEX comment, and your lane's STATE comment and newest comments. Then post your CLAIM there before you start. From then on, everything is posted there too, as its body says: each PR, my words as you receive them, decisions, blockers, desktop runs (docs/SESSION.md, steps 2 and 3).
 - Read everything in READ FIRST, plus your area's part of the map (docs/architecture/<part>.md; the index says which).
 - Run `git log --oneline -15 origin/main`.
 - If you started from a branch, also run `git log origin/main..HEAD` and `git diff --stat origin/main...HEAD`. That's the unfinished work you're inheriting. A commit marked WIP lists what was verified and what wasn't, so believe only the verified parts.
@@ -64,6 +66,7 @@ Follow the owner's standing rules: "The owner’s standing rules" in docs/health
 
 ## 5. Ship
 - Commit messages are one plain sentence about what changed. The body says why, with numbers where you measured.
+- Commit and push at every green step and at least every 30 minutes, and open the PR (as a draft if need be) at your first push. Nothing lives only in this container: the session can stop at any moment. Edit your STATE comment on #3001 at every push.
 - Merge origin/main in again just before your last push.
 - Push, then open a PR to main, or push to the PR you started from.
   - The title is plain.
@@ -78,6 +81,7 @@ Follow the owner's standing rules: "The owner’s standing rules" in docs/health
   Write it so a session on either account can pick up with no history.
 - Add what landed to the area’s record as a new file, docs/superpowers/landed/<area>/<date>-<slug>.md (node scripts/docs-entries.mjs new landed <area> "<its name>"): its name, the date, where it is in the code, the PR number, the numbers measured. Never add a line to a page other pull requests add to.
 - If you finished a backlog item, tick it. If you found something outside your lane, add it to the backlog rather than doing it.
+- Bring your STATE comment on #3001 up to date and post a HANDOVER comment that links it (docs/SESSION.md, step 8).
 - End with a short report:
   - what changed
   - the PR link

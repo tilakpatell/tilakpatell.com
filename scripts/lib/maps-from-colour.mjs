@@ -130,7 +130,11 @@ export function metalRoughFromColour(rgba, w, h) {
     const { recess, paint, glass, metal } = classify(rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2]);
     // wear: a texel brighter than its neighbours is polished (smoother), a darker one grimed (rougher)
     const wear = clamp01(0.5 - 4 * (lum[i] - mean[i]));
-    const weights = { metal, paint: (1 - recess) * paint * (1 - glass), recess, glass: (1 - recess) * glass };
+    // A grey texel is grey paint: a plated hull is painted, and its maps read that from its colour alone. Only
+    // where it is clearly brighter than the panel round it (worn through, polished) is it bare metal. Taken as
+    // metal outright, it made every grey hull a mirror (the Death Star's and the Acclamator's: metal 0.85).
+    const bare = smooth(0.15, 0.45, (lum[i] - mean[i]) / Math.max(mean[i], 1e-3));
+    const weights = { metal: metal * bare, paint: (1 - recess) * paint * (1 - glass) + metal * (1 - bare), recess, glass: (1 - recess) * glass };
     let total = 0;
     let rough = 0;
     let metalness = 0;
