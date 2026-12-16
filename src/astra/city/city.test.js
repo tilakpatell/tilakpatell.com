@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { hash, normal, unit } from './hash.js';
 import { DISTRICTS, JITTER, angleBetween, cellOf, cornersOf, cubeDirection, cubePoint, edgeHash, faceOf, jittered, sectorsAcross } from './lattice.js';
-import { HUB_REACH, KINDS, LAWS, arterialAt, districtAt, gridOf, hubAt, trenchAt, valueAt, wander } from './districts.js';
+import { HUB_REACH, KINDS, LAWS, TOWER_TIERS, arterialAt, basinAt, districtAt, gridOf, hubAt, towerRoof, trenchAt, valueAt, wander } from './districts.js';
 import { streetAt, streetShare } from './streets.js';
 import { JITTER as LOT_JITTER, frontage, lotAt } from './lots.js';
 import { CEILING, heightOf, massOf, meanRoof, roofAt } from './massing.js';
 import { LAMP_LIT_SHARE, filterWeight, filtered, lampOf, litShare, skyShare } from './lights.js';
-import { cityAt } from './city.js';
+import { OPEN_BLOCKS, WHOLE_BLOCKS, cityAt } from './city.js';
 
 // A fixed stream of directions spread over the sphere.
 function directions(count, seed = 1) {
@@ -272,7 +272,7 @@ describe('the city function', () => {
     expect(street / ds.length).toBeGreaterThan(0.15);
     expect(street / ds.length).toBeLessThan(0.36);
     expect(built / ds.length).toBeGreaterThan(0.4);
-    for (const k of ['core', 'high', 'mid', 'old', 'works', 'heat', 'park', 'trench']) expect(kinds, k).toContain(k);
+    for (const k of ['core', 'high', 'mid', 'old', 'works', 'heat', 'trench', 'hub']) expect(kinds, k).toContain(k);
   });
   it('raises a roof only on a lot, never over its building, and nothing on a street', () => {
     for (const d of ds.slice(0, 8000)) {
@@ -280,6 +280,42 @@ describe('the city function', () => {
       if (c.street) { expect(c.roof).toBe(0); expect(c.lot).toBeNull(); }
       if (c.lot) { expect(c.roof).toBeLessThanOrEqual(c.lot.height); expect(c.lot.tiers.at(-1).top).toBeCloseTo(c.lot.height, 9); }
     }
+  });
+  it('opens every hub into a basin wider than any trench, a megatower at its middle', () => {
+    let towers = 0;
+    for (let k = 0; k < 400; k++) {
+      const h = hubAt(cubePoint(k % 6, 1 + (hash(k, 3) % (g.ns - 1)), 1 + (hash(k, 4) % (g.ns - 1)), g.ns), g);
+      if (!h) continue;
+      expect(h.basin).toBeGreaterThan(1000);
+      const c = cityAt(h.direction, g);
+      expect(c.kind).toBe('hub');
+      expect(basinAt(h.direction, g).r).toBeLessThan(1);
+      if (!h.megatower) { expect(c.roof).toBe(0); continue; }
+      towers++;
+      expect(c.roof).toBeCloseTo(h.tower, 6);
+      expect(c.roof).toBeGreaterThanOrEqual(1200);
+      // It tapers: each step out is no higher, and it is gone past its foot.
+      let last = Infinity;
+      for (let r = 0; r <= h.foot + 1; r += h.foot / 40) { const roof = towerRoof(h, r); expect(roof).toBeLessThanOrEqual(last); last = roof; }
+      expect(towerRoof(h, h.foot)).toBe(0);
+      expect(TOWER_TIERS).toBe(6);
+    }
+    expect(towers).toBeGreaterThan(50);
+  });
+  it('leaves a block in twenty-five open and gives one in fourteen to a single building', () => {
+    let open = 0, whole = 0, blocks = 0;
+    const seen = new Set();
+    for (const d of ds) {
+      const c = cityAt(d, g);
+      if (!c.district || c.street || (!c.lot && !c.open)) continue;
+      blocks++;
+      if (c.open) { open++; expect(c.roof).toBe(0); expect(['park', 'square']).toContain(c.open); }
+      else if (c.lot.rows === 1 && c.lot.x0 === 0 && c.lot.index === 0 && c.lot.width > 3 * c.district.law.lot) whole++;
+      seen.add(c.kind);
+    }
+    // By area, since points are sampled: near the shares the rule names.
+    expect(open / blocks).toBeGreaterThan(OPEN_BLOCKS * 0.6); expect(open / blocks).toBeLessThan(OPEN_BLOCKS * 1.6);
+    expect(whole / blocks).toBeGreaterThan(WHOLE_BLOCKS * 0.4); expect(whole / blocks).toBeLessThan(WHOLE_BLOCKS * 1.6);
   });
   it('is one building across a lot: neighbours a metre apart share its height', () => {
     let pairs = 0;

@@ -50,6 +50,12 @@ export function hubAt(p, g) {
     reach,
     falloff: reach * (0.2 + 0.12 * unit(p[0], p[1], p[2], g.seed, SALT.hub, 2)),
     megatower: unit(p[0], p[1], p[2], g.seed, SALT.hub, 3) < 0.7,
+    // The hub's own ground: a round basin the trenches open into, wider than
+    // the widest trench, with the megatower at its middle.
+    basin: 1100 + 300 * unit(p[0], p[1], p[2], g.seed, SALT.hub, 4),
+    tower: 1200 + 800 * unit(p[0], p[1], p[2], g.seed, SALT.hub, 5),
+    foot: 180 + 80 * unit(p[0], p[1], p[2], g.seed, SALT.hub, 6),
+    id: hash(p[0], p[1], p[2], g.seed, SALT.hub, 7),
   };
 }
 
@@ -79,6 +85,21 @@ export function valueAt(d, g) {
   return best;
 }
 
+// The hub basin a direction lies in, if any, and how far from its middle (m).
+export function basinAt(d, g) {
+  for (const h of hubsNear(d, g)) { const r = angleBetween(d, h.direction) * g.radius; if (r < h.basin) return { hub: h, r }; }
+  return null;
+}
+
+// A megatower's roof at `r` metres from its axis: six tiers, each narrower and
+// higher, the first a broad buttressed foot. 0 outside its foot.
+export const TOWER_TIERS = 6;
+export function towerRoof(hub, r) {
+  let roof = 0;
+  for (let k = 0; k < TOWER_TIERS; k++) { if (r >= hub.foot * (1 - k / (TOWER_TIERS + 1))) break; roof = hub.tower * ((k + 1) / TOWER_TIERS) ** 0.8; }
+  return roof;
+}
+
 // The trench artery a direction lies in, if any: on a planet-wide city, hubs at
 // neighbouring corners of a sector are joined by a straight cut as deep as the
 // city is tall. Returns its half-width and how far inside it the point is, in
@@ -97,7 +118,7 @@ export function trenchAt(d, g) {
     const l = Math.hypot(n[0], n[1], n[2]);
     const off = Math.abs(Math.asin((d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / l)) * g.radius;
     const span = angleBetween(A, B);
-    if (off < half && angleBetween(d, A) <= span && angleBetween(d, B) <= span && (!found || half - off > found.inside)) found = { half, inside: half - off, id: h };
+    if (off < half && angleBetween(d, A) <= span && angleBetween(d, B) <= span && (!found || half - off > found.inside)) found = { half, inside: half - off, id: h, depth: 150 + 350 * ((h >>> 8) % 1024) / 1024 };
   }
   return found;
 }
@@ -122,15 +143,18 @@ export function wander(d, g) {
 }
 
 const DEG = Math.PI / 180;
+// A whole district left as a park is rare (a Central Park); most green is a
+// block here and there, which `city.js` leaves open.
+const PARK = 0.015;
 function kindOf(value, h, centre, g, ground) {
   const land = ground ? ground(centre) : null, keep = g.profile.keep || {};
   if (land?.sea && keep.water !== false) return 'water';
   if (land && land.slope > (keep.relief ?? 0.15)) return 'open';
   if (value <= 0.02) return 'none';
   if (g.planet && Math.abs(Math.asin(centre[1])) > 62 * DEG && h < 0.5) return 'heat';
-  if (value > 0.72) return h < 0.06 ? 'park' : 'core';
-  if (value > 0.5) return h < 0.07 ? 'park' : h < 0.14 ? 'port' : h < 0.6 ? 'high' : 'mid';
-  if (value > 0.3) return h < 0.08 ? 'park' : h < 0.22 ? 'works' : g.planet && h < 0.3 ? 'heat' : h < 0.64 ? 'mid' : 'old';
+  if (value > 0.72) return h < PARK ? 'park' : 'core';
+  if (value > 0.5) return h < PARK ? 'park' : h < 0.1 ? 'port' : h < 0.6 ? 'high' : 'mid';
+  if (value > 0.3) return h < PARK ? 'park' : h < 0.18 ? 'works' : g.planet && h < 0.3 ? 'heat' : h < 0.64 ? 'mid' : 'old';
   return h < 0.3 ? 'works' : h < 0.55 ? 'old' : 'low';
 }
 
