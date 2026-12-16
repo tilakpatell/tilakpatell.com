@@ -31,6 +31,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ULTRA, cutsFor, triangles } from '../gen3d/budget.mjs';
+import { toneMatrix } from './textures.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const MODELS = join(ROOT, 'public', 'models', 'tatooine');
@@ -90,7 +91,7 @@ async function getIO() {
   return io;
 }
 
-async function cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality, sharp, io }) {
+async function cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality, sharp, io, toward }) {
   const doc = await io.read(raw);
   const root = doc.getRoot();
   const before = triangles(doc);
@@ -113,6 +114,22 @@ async function cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality,
     // the sandcrawler's parts), meshoptimizer's sloppy simplifier, which
     // keeps a subset of the vertices (so their UVs) and ignores the seams
     if (triangles(doc) > cut.faces * 1.04) sloppy(doc, (cut.faces / triangles(doc)) * 0.97);
+  }
+  // (`toward`: the colour maps brought to a scene's rock: desaturated by
+  // `sat`, then each channel scaled so the map's mean lands on `rgb` (sRGB),
+  // its stains and grain kept)
+  if (toward) {
+    const colourMaps = new Set(root.listMaterials().map((m) => m.getBaseColorTexture()).filter(Boolean));
+    for (const t of colourMaps) {
+      const img = sharp(Buffer.from(t.getImage()));
+      const grey = toneMatrix({ sat: toward.sat ?? 0.5 });
+      // (rendered first: sharp's stats read its input, not the pipeline before them)
+      const greyed = await sharp(Buffer.from(t.getImage())).recomb(grey).png().toBuffer();
+      const { channels } = await sharp(greyed).stats();
+      const tint = towardTint(channels.slice(0, 3).map((c) => c.mean), toward.rgb);
+      const png = await img.recomb(toneMatrix({ sat: toward.sat ?? 0.5, tint })).png().toBuffer();
+      t.setImage(new Uint8Array(png)).setMimeType('image/png');
+    }
   }
   const largest = Math.max(...root.listTextures().map((t) => Math.max(...(t.getSize() ?? [0, 0]))), 0);
   const px = Math.min(cut.tex, largest || cut.tex);
@@ -144,7 +161,10 @@ function sloppy(doc, ratio) {
   }
 }
 
-export async function pack(raw, name, { metres, along = 'w', faces = ULTRA.faces, tex = ULTRA.tex, texAt = {}, sink = 0, yaw = 0, upz = false }) {
+// the per-channel scale that takes a map's mean (sRGB, 0..255) to a target (pure: tested)
+export const towardTint = (mean, rgb) => mean.map((m, i) => (m > 1 ? rgb[i] / m : 1));
+
+export async function pack(raw, name, { metres, along = 'w', faces = ULTRA.faces, tex = ULTRA.tex, texAt = {}, sink = 0, yaw = 0, upz = false, toward = null }) {
   const { default: sharp } = await import('sharp');
   const io = await getIO();
   await mkdir(MODELS, { recursive: true });
@@ -155,7 +175,7 @@ export async function pack(raw, name, { metres, along = 'w', faces = ULTRA.faces
     // model of many part maps, the sandcrawler's 42, is mostly maps)
     let made = null;
     for (const quality of cut.tier === 'lo' ? [80, 72, 64, 56] : [86, 78, 70, 62, 55]) {
-      made = await cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality, sharp, io });
+      made = await cutOnce(raw, name, cut, { metres, along, sink, yaw, upz, quality, sharp, io, toward });
       if (made.bytes <= cut.bytes) break;
     }
     const { placed, before, px, bytes, tris } = made;

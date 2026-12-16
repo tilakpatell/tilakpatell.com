@@ -8,25 +8,25 @@
         "file": "boulder1.ultra.glb",
         "tris": 234842,
         "tex": 8192,
-        "bytes": 3856460
+        "bytes": 4492076
       },
       "hq": {
         "file": "boulder1.hq.glb",
         "tris": 119993,
         "tex": 4096,
-        "bytes": 1703300
+        "bytes": 1948892
       },
       "mid": {
         "file": "boulder1.glb",
         "tris": 59993,
         "tex": 2048,
-        "bytes": 809644
+        "bytes": 903636
       },
       "lo": {
         "file": "boulder1.lo.glb",
         "tris": 19345,
         "tex": 1024,
-        "bytes": 263084
+        "bytes": 286068
       }
     },
     "size": [
@@ -49,25 +49,25 @@
         "file": "boulder2.ultra.glb",
         "tris": 60236,
         "tex": 8192,
-        "bytes": 3972736
+        "bytes": 6367912
       },
       "hq": {
         "file": "boulder2.hq.glb",
         "tris": 60236,
         "tex": 4096,
-        "bytes": 1827984
+        "bytes": 2758968
       },
       "mid": {
         "file": "boulder2.glb",
         "tris": 60236,
         "tex": 2048,
-        "bytes": 972796
+        "bytes": 1266284
       },
       "lo": {
         "file": "boulder2.lo.glb",
         "tris": 19600,
         "tex": 1024,
-        "bytes": 287448
+        "bytes": 363320
       }
     },
     "size": [
@@ -404,25 +404,25 @@
         "file": "honeycomb.ultra.glb",
         "tris": 293342,
         "tex": 8192,
-        "bytes": 24688352
+        "bytes": 24983328
       },
       "hq": {
         "file": "honeycomb.hq.glb",
         "tris": 119487,
         "tex": 4096,
-        "bytes": 7609176
+        "bytes": 7710200
       },
       "mid": {
         "file": "honeycomb.glb",
         "tris": 57588,
         "tex": 2048,
-        "bytes": 2024012
+        "bytes": 2042500
       },
       "lo": {
         "file": "honeycomb.lo.glb",
         "tris": 18832,
         "tex": 1024,
-        "bytes": 565752
+        "bytes": 580264
       }
     },
     "size": [
