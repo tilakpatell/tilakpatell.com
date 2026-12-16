@@ -34,7 +34,8 @@ export const MACRO = Object.freeze({
   bareBase: 0.42, // the patch threshold at middling moisture
   bareDry: 0.5, //   how much more bare ground drier ground opens
   bareMacro: 0.3, // and the macro's paler sweeps
-  edge: 0.04, //  half-width of a patch's edge, in the noise
+  edge: 0.1, //   half-width of a patch's edge, in the noise: soil shows through thinning turf, not a cut-out
+  bareMost: 0.75, // a bare patch keeps this little of its cover at most: a few blades and litter stay
 });
 
 const sat = (x) => min(1, max(0, x));
@@ -57,7 +58,7 @@ export function macroAt(tile, scan, moisture, foot = 0) {
   const keepP = keepOf(MACRO.patch, foot), p = unit(gradient(tile, PERIOD / MACRO.patch));
   const b = MACRO.bareBase + MACRO.bareDry * (0.5 - moisture) + MACRO.bareMacro * (0.5 - m);
   const e = MACRO.edge + 0.25 * (1 - keepP);
-  return { macro, dry, cavity: 1 - MACRO.dark * low, ao: 1 - MACRO.sky * low, bare: smooth(p - e, p + e, b) };
+  return { macro, dry, cavity: 1 - MACRO.dark * low, ao: 1 - MACRO.sky * low, bare: MACRO.bareMost * smooth(p - e, p + e, b) };
 }
 
 const f = (x) => { const t = String(x); return /[.e]/.test(t) ? t : `${t}.`; };
@@ -80,7 +81,7 @@ vec4 mcMacro(vec3 tile,float scan,float moisture,float foot,out float bare){
   float p=clamp(.5+.85*gnGradient(tile,${Math.round(PERIOD / MACRO.patch)}),0.,1.);
   float b=${f(MACRO.bareBase)}+${f(MACRO.bareDry)}*(.5-moisture)+${f(MACRO.bareMacro)}*(.5-m);
   float e=${f(MACRO.edge)}+.25*(1.-keepP);
-  bare=smoothstep(p-e,p+e,b);
+  bare=${f(MACRO.bareMost)}*smoothstep(p-e,p+e,b);
   return vec4(tone,dry,1.-${f(MACRO.dark)}*low,1.-${f(MACRO.sky)}*low);
 }
 `;
