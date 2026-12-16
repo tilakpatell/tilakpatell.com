@@ -33,13 +33,14 @@
 // draw it twice; paint (metalness 0) keeps all of it.
 //
 // createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
-//   rim({ colour, dir, key, back }), dispose() }
+//   rim({ colour, dir, key, back, shade, there }), dispose() }
 // light: { key, fill, rim, back }, how the hull takes the light (SHIP_PROFILE.light
 //   when none is given; a capital ship's is capitalLight.js's)
 // rim: colour (a THREE.Color or linear [r, g, b]: the fill's), dir (the way
 //   toward the fill, in the world) and key (the key's colour, optional: the
-//   rim is the fill's colour alone without it), each frame; the paint's
-//   uniforms are untouched
+//   rim is the fill's colour alone without it), each frame; `there` (0 … 1,
+//   how much of a fill there is: the key's complement is scaled by it, so
+//   with no fill no edge is lit); the paint's uniforms are untouched
 // complement(key) → [r, g, b]: 1 − the key, at the key's luminance
 // fit: { mid, marks: [from, to], dark: [from, to, how much], keep } (linear
 //   luminance and saturation): the luminance of a plain panel, where the
@@ -70,7 +71,8 @@ uniform float uRimStrength;
 uniform vec3 uBackColour;
 uniform vec3 uBackDir;
 uniform float uFillScale;
-uniform float uFillGrey;`;
+uniform float uFillGrey;
+uniform float uHullFill;`;
 
 // after the texture's been read into diffuseColor (linear)
 const PAINT = `
@@ -101,6 +103,9 @@ const RIM = `
     backPaint = 1.0 - metalnessFactor;
   #endif
   totalEmissiveRadiance += uBackColour * edge * graze * saturate(-dot(backV, eyeV)) * saturate(dot(normal, backV) + 0.35) * backPaint;
+  // (the hull's own light in its shade, liveryCore.js's HULL_FILL: from the fill's way, wrapped to none on the far
+  // side; on paint and metal alike, as a lit room is in both, so a cannon barrel is not black)
+  totalEmissiveRadiance += diffuseColor.rgb * uHullFill * saturate(0.5 + 0.5 * dot(normal, rimV));
 }`;
 
 // in three's light loop, as each directional light's info is read: the one

@@ -1,0 +1,192 @@
+{
+ "species": "Northern red oak",
+ "latin": "Quercus rubra",
+ "author": "PlantCatalog",
+ "licence": "CC BY 4.0",
+ "sizes": [
+  4096,
+  2048
+ ],
+ "materials": {
+  "bark": {
+   "cutout": false,
+   "roughness": 0.879,
+   "normal": true,
+   "source": 4096,
+   "sizes": [
+    4096,
+    2048
+   ]
+  },
+  "br-cut-02": {
+   "cutout": false,
+   "roughness": 0.893,
+   "normal": true,
+   "source": 1024,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-01b": {
+   "cutout": true,
+   "roughness": 0.861,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-01c": {
+   "cutout": true,
+   "roughness": 0.861,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "leaf-01d": {
+   "cutout": true,
+   "roughness": 0.861,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "twig-02": {
+   "cutout": false,
+   "roughness": 0.879,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "twig-01": {
+   "cutout": false,
+   "roughness": 0.879,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "br-cut-01": {
+   "cutout": false,
+   "roughness": 0.893,
+   "normal": true,
+   "source": 2048,
+   "sizes": [
+    2048
+   ]
+  },
+  "bud": {
+   "cutout": false,
+   "roughness": 0.879,
+   "normal": true,
+   "source": 256,
+   "sizes": [
+    2048
+   ]
+  }
+ },
+ "forms": {
+  "forest-1": {
+   "role": "sapling in a closed stand, summer",
+   "source": "4a22e3c26c0f4834b09683754878b5d9",
+   "triangles": {
+    "near": 78337,
+    "mid": 13732,
+    "far": 2397
+   },
+   "height": 5.45,
+   "spread": 2.91,
+   "foot": -0.38
+  },
+  "forest-2": {
+   "role": "young forest tree, summer",
+   "source": "579079bdb6dc427da80c9454ec431e12",
+   "triangles": {
+    "near": 210155,
+    "mid": 36660,
+    "far": 6285
+   },
+   "height": 14.94,
+   "spread": 5.85,
+   "foot": -0.73
+  },
+  "forest-3": {
+   "role": "forest tree, summer",
+   "source": "d0be1f3497f44a10a34113fadc302a6d",
+   "triangles": {
+    "near": 252114,
+    "mid": 46409,
+    "far": 7813
+   },
+   "height": 19.31,
+   "spread": 8.59,
+   "foot": -1.12
+  },
+  "forest-4": {
+   "role": "tall forest tree, summer",
+   "source": "c3b668cf4b5a40c083ec33501de11a01",
+   "triangles": {
+    "near": 252209,
+    "mid": 46303,
+    "far": 7687
+   },
+   "height": 21.69,
+   "spread": 11.48,
+   "foot": -1.43
+  },
+  "forest-5": {
+   "role": "mature forest tree, summer",
+   "source": "767ca7d88d504ed391f80e5110bd1439",
+   "triangles": {
+    "near": 251691,
+    "mid": 45596,
+    "far": 7835
+   },
+   "height": 22.22,
+   "spread": 15.05,
+   "foot": -1.84
+  },
+  "open-5": {
+   "role": "mature open-grown tree, summer",
+   "source": "28957f61f8cb4a93997fc11e52146d98",
+   "triangles": {
+    "near": 252366,
+    "mid": 46263,
+    "far": 7717
+   },
+   "height": 15.49,
+   "spread": 20.71,
+   "foot": -1.78
+  },
+  "snag": {
+   "role": "standing dead trunk",
+   "source": "50e11bc3b82d4662afe550ff7ac5bea8",
+   "triangles": {
+    "near": 140938,
+    "mid": 25255,
+    "far": 6326
+   },
+   "height": 5.69,
+   "spread": 2.96,
+   "foot": -1.8
+  },
+  "stump": {
+   "role": "stump and roots",
+   "source": "b71023d11f3844fe8b80bd2776dac052",
+   "triangles": {
+    "near": 101407,
+    "mid": 17623,
+    "far": 4254
+   },
+   "height": 0.82,
+   "spread": 2.86,
+   "foot": -1.78
+  }
+ }
+}

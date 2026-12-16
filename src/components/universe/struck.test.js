@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ION } from './hunterRules';
-import { createStruck } from './struck';
+import { HIT_FLASH, createStruck } from './struck';
+import { SHIP } from './ship';
 
 // (motion reduced: no mark, no shake, no static; the rest the same)
 const setUp = (reduced = false) => {
@@ -160,5 +161,31 @@ describe('every hit takes one road (reach, for a scene whose hurt calls it)', ()
     struck.reach({ x: 0, y: 0, z: 9 }, 0);
     struck.reach(null, 20);
     expect(struck.worst()).toBeNull();
+  });
+});
+
+describe('a crash is no respecter of shields (crash)', () => {
+  it('reaches the system the contact faced with the shields whole, and says so', () => {
+    const state = { clock: 0, shield: 100, model: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const notes = [];
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, note: (t) => notes.push(t), reaches: false });
+    expect(struck.crash({ x: 0.2, y: 0, z: 0 }, 30)).toBe('wings');
+    expect(struck.worn().turn).toBeLessThan(1);
+    expect(notes[0]).toMatch(/^Wing hit: \d+%$/);
+  });
+  it('is nothing for a crash that cost nothing, or with nowhere it struck', () => {
+    const state = { clock: 0, shield: 100, model: null, ship: { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 } };
+    const struck = createStruck({ parent: null, flashes: null, reduced: false, state, hurt: () => {}, reaches: false });
+    expect(struck.crash({ x: 1, y: 0, z: 0 }, 0)).toBeNull();
+    expect(struck.crash(null, 30)).toBeNull();
+    expect(struck.worst()).toBeNull();
+  });
+});
+
+describe('the flash where a shot marks the plating', () => {
+  it('is a spark on the hull, well inside the ship, and blooms no wider than it', () => {
+    // (a flash swells to about 1.25 times its size: lib/three/fx flashes' 0.35 + 0.9)
+    expect(HIT_FLASH.size * 1.25).toBeLessThan(SHIP.radius / 2);
+    for (const c of [HIT_FLASH.shield, HIT_FLASH.hull]) expect(Math.max(...c)).toBeLessThanOrEqual(2);
   });
 });

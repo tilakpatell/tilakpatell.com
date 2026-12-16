@@ -10,16 +10,19 @@
 //
 //   STUFF: [kind, …] in the order of a thing's groups (its materials' order)
 //   SETS[kind] → { set, tile } (the hull library's set, null for glass's own; how many metres one repeat covers)
-//   stuffOf(roughness, metalness) → kind
+//   stuffOf(roughness, metalness, glow) → kind ('lit' for a part lit from inside, whatever it is made of;
+//       'glass' is clear glass, drawn transmitting and refracting)
 //   dressed(geo, metres) → the geometry, its triangles sorted into a group a kind (materialIndex: STUFF's
 //       order), each with UVs laid flat on the face's own plane at the thing's true size (`metres` its longest
 //       side), so a weave or a grain is the same size on a couch as on a box
+//   glowOf(geo) → { colour: [r, g, b], at: [x, y, z], power } | null: the light a thing's lit parts give off
+//       (their colours by their glow, the mean; where they are, in the geometry's unit frame; how bright)
 //   stuffMaps(level, load) → { [kind]: Promise<{ map, normalMap, aoMap, roughnessMap, metalnessMap } | null> }
 
 import * as THREE from 'three';
 import { hullMapUrl } from '../../lib/three/hull/materials';
 
-export const STUFF = Object.freeze(['fabric', 'wood', 'paint', 'composite', 'glass', 'metal']);
+export const STUFF = Object.freeze(['fabric', 'wood', 'paint', 'composite', 'glass', 'metal', 'lit']);
 export const SETS = Object.freeze({
   fabric: Object.freeze({ set: 'fabric', tile: 0.45 }), // an upholstery weave
   wood: Object.freeze({ set: 'wood', tile: 0.9 }), // varnished grain
@@ -27,10 +30,12 @@ export const SETS = Object.freeze({
   composite: Object.freeze({ set: 'composite', tile: 0.6 }), // moulded plastic, scuffed; a skin
   glass: Object.freeze({ set: 'worn', tile: 0.8, only: ['arm'] }), // clear: the worn plate's smudges in its roughness alone
   metal: Object.freeze({ set: 'dark', tile: 0.7 }), // bare steel, pitted
+  lit: Object.freeze({ set: 'worn', tile: 0.8, only: ['arm'] }), // lit from inside (a screen, a liquid, a button): its own colour, the plate's smudges on its face
 });
 
 // the surfaces portalSpillProps.js gives its parts, read back to what they are
-export function stuffOf(rough, metal) {
+export function stuffOf(rough, metal, glow = 0) {
+  if (glow > 0.5) return 'lit';
   if (metal >= 0.5) return 'metal';
   if (rough < 0.15) return 'glass';
   if (rough >= 0.8) return 'fabric';
@@ -50,7 +55,7 @@ export function dressed(source, metres = 1) {
   const sur = geo.getAttribute('surface');
   const tris = pos.count / 3;
   const kinds = new Uint8Array(tris);
-  for (let t = 0; t < tris; t++) kinds[t] = STUFF.indexOf(stuffOf(sur.getX(t * 3), sur.getY(t * 3)));
+  for (let t = 0; t < tris; t++) kinds[t] = STUFF.indexOf(stuffOf(sur.getX(t * 3), sur.getY(t * 3), sur.getZ(t * 3)));
   const order = Array.from({ length: tris }, (_, t) => t).sort((x, y) => kinds[x] - kinds[y] || x - y);
   // every attribute in the new order
   const out = new THREE.BufferGeometry();
@@ -96,6 +101,31 @@ export function dressed(source, metres = 1) {
   if (geo !== source) geo.dispose();
   source.dispose();
   return out;
+}
+
+export function glowOf(geo) {
+  const pos = geo.getAttribute('position');
+  const col = geo.getAttribute('color');
+  const sur = geo.getAttribute('surface');
+  const c = [0, 0, 0];
+  const at = [0, 0, 0];
+  let w = 0;
+  let n = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const g = sur.getZ(i);
+    if (g <= 0.5) continue;
+    c[0] += col.getX(i) * g;
+    c[1] += col.getY(i) * g;
+    c[2] += col.getZ(i) * g;
+    at[0] += pos.getX(i);
+    at[1] += pos.getY(i);
+    at[2] += pos.getZ(i);
+    w += g;
+    n++;
+  }
+  if (!n) return null;
+  const most = Math.max(c[0], c[1], c[2]);
+  return { colour: c.map((x) => x / most), at: at.map((x) => x / n), power: w / n };
 }
 
 // the maps of each kind of stuff at the level's size, loaded once (the loader keeps one texture a file)

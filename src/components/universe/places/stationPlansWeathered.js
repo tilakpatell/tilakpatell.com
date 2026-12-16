@@ -7,7 +7,8 @@
 // dome(h, r, { slot, color, ribs, glass, shell, rings })   a dome on y 0: its shell (or none: a lattice), ribs
 //   down it, rings round it, a band of glass
 
-import { LIGHT, PAINT, approach, bayHousing, cargoRack, dish, drum, flood, greenhouse, habBlock, mast, navLight, pipe, radiator, ringHab, spire, tank, truss, turret } from './stationParts';
+import { LIGHT, PAINT, approach, cargoRack, dish, drum, flood, greenhouse, habBlock, mast, navLight, pipe, radiator, ringHab, spire, tank, truss, turret } from './stationParts';
+import { hangarBay } from './stationHangars';
 import { engines, prow, section } from './shipWrecks';
 
 const HALF = Math.PI / 2;
@@ -66,11 +67,11 @@ function rustRing(h, R, w, y, { n = 14, skip = 0.55 } = {}) {
   }
 }
 
-// The hangar every weathered station has: a bay in a rusted shell, amber strips, its approach.
-function hangar(h, at, rot, { paint = GREY } = {}) {
+// The hangar every weathered station has: a bay in a rusted shell fitted out for its `kind` (stationHangars.js), amber strips, its approach.
+function hangar(h, at, rot, { paint = GREY, kind } = {}) {
   let mouth = null;
   h.at(at, rot, (q) => {
-    mouth = bayHousing(q, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.rust, strip: LIGHT.amber });
+    mouth = hangarBay(q, kind, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.rust, strip: LIGHT.amber });
     q.at([0, -5.8, 0.5], null, (m) => approach(m, 17, 9, { light: LIGHT.amber }));
     for (const s of [-1, 1]) q.at([s * 12.6, 7.6, -1], null, (m) => navLight(m, s < 0 ? LIGHT.red : LIGHT.green));
     // (rust round its mouth: the shell's face patched)
@@ -112,7 +113,7 @@ function swMining(h) {
   h.beam('worn', [0, 19, 0], [14, 20, -8], 0.45, { square: true, color: PAINT.amber });
   h.beam('dark', [14, 20, -8], [14, 12, -8], 0.08, { seg: 5, color: PAINT.steel });
   for (const s of [-1, 1]) pipe(h, [[s * 4, -6, 0], [s * 4, -10, s * 8], [s * 20, -6, s * 26]], 0.6, { color: PAINT.rust });
-  const mouth = hangar(h, [0, 0, 47], null);
+  const mouth = hangar(h, [0, 0, 47], null, { kind: 'mining' });
   h.at([-40, 0, -10], [0, 0, HALF], (q) => navLight(q, LIGHT.white));
   return { mouth, rocks };
 }
@@ -165,7 +166,7 @@ function swIndustry(h) {
   // stores along its back, a tank farm under it
   h.at([0, -H / 2 - 5, -W / 2 + 6], null, (q) => cargoRack(q, [4, 1, 1], { colors: [PAINT.rust, PAINT.steel, PAINT.olive] }));
   for (const x of [-30, -22]) h.at([x, -H / 2 - 4, 6], [0, 0, HALF], (q) => tank(q, 2.6, 7, { color: PAINT.bone }));
-  const mouth = hangar(h, [L / 2 + 13, 0, 0], [0, HALF, 0]);
+  const mouth = hangar(h, [L / 2 + 13, 0, 0], [0, HALF, 0], { kind: 'industry' });
   return { mouth };
 }
 
@@ -187,7 +188,7 @@ function swFarming(h) {
   // water tanks slung under it
   for (const x of [-16, 0, 16]) for (const z of [-4.5, 4.5]) h.at([x, -H / 2 - 3.4, z], [0, 0, HALF], (q) => tank(q, 2, 10, { color: PAINT.bone }));
   // the hangar in the bow
-  const mouth = hangar(h, [L / 2 + 13, 0, 0], [0, HALF, 0]);
+  const mouth = hangar(h, [L / 2 + 13, 0, 0], [0, HALF, 0], { kind: 'farming' });
   return { mouth };
 }
 
@@ -213,7 +214,7 @@ function swResearch(h) {
     h.at([x, 4.8, z], null, (q) => mast(q, t, { r: 0.6 }));
   h.at([0, -17, 0], null, (q) => q.cyl('dark', 12, 3, { seg: 28, r2: 16, color: PAINT.graphite }));
   // the hangar low in its side
-  const mouth = hangar(h, [0, -9, 34], null);
+  const mouth = hangar(h, [0, -9, 34], null, { kind: 'research' });
   return { mouth };
 }
 
@@ -240,7 +241,7 @@ function swMilitary(h) {
     [8, 9],
   ])
     h.at([x, 9.4, z], null, (q) => turret(q, 2));
-  const mouth = hangar(h, [0, -6, 26], null);
+  const mouth = hangar(h, [0, -6, 26], null, { kind: 'military' });
   return { mouth };
 }
 
@@ -265,7 +266,7 @@ function swFrontier(h) {
       q.at([0, 0, 2.55], null, (m) => m.box('glow', [w * 0.5, 0.5, 0.08], { bevel: 0, color: times([LIGHT.amber, LIGHT.red, LIGHT.cool][i % 3], 0.4) }));
     });
   }
-  const mouth = hangar(h, [0, 0, 47], null);
+  const mouth = hangar(h, [0, 0, 47], null, { kind: 'frontier' });
   return { mouth };
 }
 

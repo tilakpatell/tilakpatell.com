@@ -152,6 +152,8 @@ const raw = async (png) => {
 // eight more frames (after a camera is placed, when one is given), then the canvas as raw pixels
 async function grab(page, shot, ground) {
   if (shot) await page.evaluate((s) => window.proof.place(s), shot);
+  // a sourced species (src/astra/sourced.js) loads after the first frame: its files in before the count starts
+  await page.waitForFunction(() => !window.__ASTRA_SOURCED__?.pending, null, { timeout: 600000, polling: 500 }).catch(() => {});
   const start = await page.evaluate(() => window.proof.frames);
   const settled = await page.waitForFunction(([from, g]) => window.proof.frames >= from + 8 && (!g || window.proof.terrain !== false), [start, ground], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
   const url = settled ? await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null) : null;
@@ -198,6 +200,8 @@ async function main() {
     for (const shot of rows) {
       const file = `${subject}.${shot.name}.${shot.level}.${side}.png`;
       const spot = await page.evaluate((s) => window.proof.place(s), shot);
+      // a sourced species (src/astra/sourced.js) loads after the first frame: its files in before the count starts
+    await page.waitForFunction(() => !window.__ASTRA_SOURCED__?.pending, null, { timeout: 600000, polling: 500 }).catch(() => {});
       const start = await page.evaluate(() => window.proof.frames);
       // settled: frames drawn since the camera was placed, and over the ground its tiles ready
       const settled = await page.waitForFunction(([from, ground]) => window.proof.frames >= from + 8 && (!ground || window.proof.terrain !== false), [start, !shot.orbit], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
