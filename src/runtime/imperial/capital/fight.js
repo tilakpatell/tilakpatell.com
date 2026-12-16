@@ -18,6 +18,10 @@
 //   fight.drain() → [event]   the events since the last drain (a view that draws takes them; kept to KEEP)
 //   fight.nextPart() → { ok, why, foe, part, of }   the target's own guns taken one after another as the
 //     thing the batteries are laid on ('gun:<n>'), then the whole ship again; 'parts' where it has none left
+//   fight.sections, fight.hull: the Star Destroyer's own sections (lib/capital/sections.js, from its parts row)
+//     and each hull section's health; an enemy hit through the shields takes SECTION_HIT off the section it
+//     lands in, and a section's first time at nothing is { type: 'section-break', id, at: [[x, y, z]] (its
+//     blasts' points, in space), local } on fight.events, for the draw to walk a chain of blasts along it
 //   fight.nextTarget() → { ok, why, foe }   the command station's target moved on to the next ship
 //     of the line (the player's `target` order: refused away from the command station)
 
@@ -26,18 +30,33 @@ import { lineFrom } from './foeLine';
 import { stepAttacks } from './attackRules';
 import { enemyFire, sensorReach, strikes } from './damageRules';
 import { bearingOf, shipFire } from './gunnery';
-import { turnToShip } from './space';
+import { fromShip, turnToShip } from './space';
+import { HULLS } from '../../../data/hulls';
+import { partsOf } from '../../../lib/combat/shipParts';
+import { blastPoints, createSectionHealth, sectionAt, sectionsOf } from '../../../lib/capital/sections';
 
 export const KEEP = 64;
+// what one enemy hit that gets through the shields takes off the hull section it lands in (a section's
+// health is 1; lib/capital/sections.js): 25 such hits break one
+export const SECTION_HIT = 0.04;
+
+// a point of the ship's frame (metres, bow −z) as the parts table has it (lib/combat/shipParts.js: one long, nose +z)
+const toParts = (p, L) => [p[0] / L, p[1] / L, -p[2] / L];
+const fromParts = (u, L) => [u[0] * L, u[1] * L, -u[2] * L];
 
 export function createFight(watch, { onFighterHit = null } = {}) {
   const battle = createBattle();
+  const sections = sectionsOf(partsOf('destroyer'));
+  const hull = createSectionHealth(sections);
+  const L = HULLS.destroyer.metres;
   let cursor = 0;
   let foeCursor = 0;
   let armed = false;
   let events = [];
   const fight = {
     battle,
+    sections,
+    hull,
     manned: null,
     marked: null,
     mark(id) {
@@ -70,6 +89,14 @@ export function createFight(watch, { onFighterHit = null } = {}) {
       for (const e of strikes(watch, fight, Math.min(Math.max(0, dt), 0.1))) {
         events.push(e);
         if (e.type === 'fighter-hit') onFighterHit?.({ damage: e.damage, from: e.from, kind: e.kind, by: e.by });
+        // (through the shields, the hull section it lands in takes its share; the first time one breaks, its blasts)
+        if (e.type === 'struck' && !e.shield && e.local) {
+          const id = sectionAt(sections, toParts(e.local, L));
+          if (id && hull.hurt(id, SECTION_HIT).broke) {
+            const local = blastPoints(sections, id).map((u) => fromParts(u, L));
+            events.push({ type: 'section-break', id, local, at: local.map((p) => fromShip(watch.pose, p)) });
+          }
+        }
       }
       if (events.length > KEEP) events = events.slice(-KEEP);
     },

@@ -130,11 +130,12 @@ export function splitTurrets(model, kind) {
 }
 
 // The site's gun kit (public/models/gen3d/gun-kit-*.glb, its own designs): its gun house's width in its
-// file's units (metres, 10 m wide), where its barrels rest (+z), and where its files are
-export const KIT = Object.freeze({ width: 10, rest: Object.freeze([0, 0, 1]), url: (gun) => `/models/gen3d/gun-kit-${gun}.glb` });
+// file's units (metres, 10 m wide), where its barrels rest (+z), how far they lift (radians, as the
+// Destroyer's own: lib/capital/destroyerHardpoints.js's TURRET.pitch), and where its files are
+export const KIT = Object.freeze({ width: 10, rest: Object.freeze([0, 0, 1]), pitch: Object.freeze([-0.09, 1.05]), url: (gun) => `/models/gen3d/gun-kit-${gun}.glb` });
 
 // each of a kind's kit mounts with its gun stood on it: { mount, pivot (the gun's `Turret`, turned about y),
-// rest (its barrels' way, +z), gun (its index in gunsOf(kind)) }
+// barrels (its `Barrels`, lifted about x), pitch (their limits), rest (its barrels' way, +z), gun (its index in gunsOf(kind)) }
 export async function kitTurrets(fitted, kind, load = loadGLTF) {
   const out = [];
   const files = new Map();
@@ -149,7 +150,7 @@ export async function kitTurrets(fitted, kind, load = loadGLTF) {
     mount.position.fromArray(m.at);
     mount.add(gun);
     fitted.add(mount);
-    out.push({ mount, pivot: gun.getObjectByName('Turret') ?? gun, rest: [...KIT.rest], gun: i });
+    out.push({ mount, pivot: gun.getObjectByName('Turret') ?? gun, barrels: gun.getObjectByName('Barrels'), pitch: [...KIT.pitch], rest: [...KIT.rest], gun: i });
   }
   return out;
 }

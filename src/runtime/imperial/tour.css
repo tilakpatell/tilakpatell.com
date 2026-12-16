@@ -148,3 +148,69 @@
 .imperial-tour[data-hud='thin'] .imperial-rooms,
 .imperial-tour[data-hud='thin'] .imperial-views { gap: 0 0.35rem; }
 .imperial-tour[data-hud='thin'] .imperial-hint { text-transform: none; letter-spacing: 0.02em; opacity: 0.45; }
+
+/* The ship's plan (M, ./Schematic.jsx): a dialog in the room the HUD leaves, on the kit's glass. */
+.imperial-schematic {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hud-under) + 0.5rem);
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--hud-pad));
+  max-height: calc(100% - var(--hud-under) - var(--guide-clear));
+  overflow: auto;
+  padding: 0.75rem 1rem 0.875rem;
+  border: var(--hud-border);
+  border-radius: var(--hud-radius);
+  background: var(--hud-glass);
+  box-shadow: var(--hud-edge-lift);
+  color: var(--hud-ink);
+  pointer-events: auto;
+}
+.imperial-schematic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.imperial-schematic-head h2 { font-size: var(--hud-fs-value); font-weight: 600; }
+.imperial-schematic svg { display: block; max-width: 100%; height: auto; }
+.imperial-schematic text { dominant-baseline: middle; }
+.imperial-schematic-deck { font-size: var(--hud-fs-label); fill: var(--hud-muted); }
+.imperial-schematic-name { font-size: var(--hud-fs-label); text-anchor: middle; fill: currentColor; }
+.imperial-schematic-mark { font-size: var(--hud-fs-label); text-anchor: middle; fill: var(--hud-accent); }
+.imperial-schematic-mark.is-other { fill: currentColor; }
+.imperial-schematic-room { fill: var(--hud-glass); stroke: var(--hud-muted); stroke-width: 1; }
+.imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent) 22%, transparent); stroke: var(--hud-accent); }
+.imperial-schematic-room.is-other { stroke: currentColor; stroke-dasharray: 3 2; }
+.imperial-schematic-door, .imperial-schematic-lobby { stroke: var(--hud-muted); stroke-width: 2; }
+.imperial-schematic-shaft { stroke: var(--hud-muted); stroke-width: 4; }
+.imperial-schematic-car { fill: currentColor; }
+.imperial-schematic-car.is-here { fill: var(--hud-accent); }
+.imperial-schematic-note { margin-top: 0.5rem; font-size: var(--hud-fs-label); }
+/* (the plan in the thin HUD: no glass and no box, its lines and its words alone, a little stronger than
+   the chips since it is opened to be read) */
+.imperial-tour[data-hud='thin'] .imperial-schematic {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.25rem 0.45rem;
+  font: 500 11px/1.3 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+.imperial-tour[data-hud='thin'] .imperial-schematic-head h2 { font: inherit; text-transform: uppercase; }
+.imperial-tour[data-hud='thin'] .imperial-schematic .hud-btn {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0.2rem 0.45rem;
+  font: inherit;
+  text-transform: uppercase;
+}
+.imperial-tour[data-hud='thin'] .imperial-schematic text { font-family: var(--hud-num-face, ui-monospace, monospace); font-size: 11px; }
+.imperial-tour[data-hud='thin'] .imperial-schematic-room { fill: none; }
+.imperial-tour[data-hud='thin'] .imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent) 14%, transparent); }
