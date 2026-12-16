@@ -82,3 +82,13 @@ describe('the proof pins', () => {
     expect(() => proofPin('dawn', T, 'tatooine')).toThrow()
   })
 })
+
+describe('the gale pin', () => {
+  it('blows hard under a clear low sun', async () => {
+    const { proofPin } = await import('./state.js')
+    const s = tatooineSky(T, 'tatooine', proofPin('gale', T, 'tatooine'))
+    expect(s.weather.windSpeed).toBe(15)
+    expect(s.weather.storm).toBe(0)
+    expect(s.suns[0].elevationDeg).toBeLessThan(15)
+  })
+})

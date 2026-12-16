@@ -4,6 +4,7 @@
 import { skyTime } from './clock.js'
 import { sunPositions } from './suns.js'
 import { moonPositions } from './moons.js'
+import { haboobFront, stormHere } from './haboob.js'
 import { weatherAt } from './weather.js'
 import { airParams, diffuseField, opticalDepths, skyRadiance, transmittanceAt } from './air.js'
 import { blackbodyColor, filteredSun, luminance } from './spectrum.js'
@@ -46,11 +47,16 @@ function skyIlluminance(suns, air, second) {
  * The sky at an instant.
  * @param {number} tSeconds the shared instant (seconds since the Unix epoch)
  * @param {number|string} seed the world's seed
- * @param {{ hour?: number, storm?: number }} [pin] pinned time of day and storm, for proofs
+ * @param {{ hour?: number, storm?: number, kind?: string, at?: number[], haboob?: object }} [pin]
+ *   pinned time of day, storm and day kind, for proofs; at: [x, z] where the storm is read
+ *   (the camera), from the haboob's front (haboob.js); haboob: a front to use instead of the seed's
  */
 export function tatooineSky(tSeconds, seed, pin = {}) {
   const time = skyTime(tSeconds, seed, pin)
-  const weather = weatherAt(tSeconds, seed, pin)
+  // a storm comes as a haboob's front: where it has reached (pin.at, the camera), the storm is
+  const haboob = pin.haboob ?? haboobFront(tSeconds, seed)
+  const storm = Number.isFinite(pin.storm) ? pin.storm : pin.at ? stormHere(haboob, pin.at[0], pin.at[1], tSeconds) : undefined
+  const weather = weatherAt(tSeconds, seed, { ...pin, storm })
   const air = airParams({ aod: weather.aod, absorption: weather.absorption })
   const suns = sunPositions(time).map((s) => {
     const top = toaColor(s.temperatureK)
@@ -86,6 +92,7 @@ export function tatooineSky(tSeconds, seed, pin = {}) {
     air,
     suns,
     moons,
+    haboob,
     second,
     illuminance: { direct, sky, total: direct + sky, skyRgb, directRgb },
     ev100: ev100FromIlluminance(direct + sky),
@@ -135,20 +142,26 @@ export function meterView(sky, forward, sand = SAND_ALBEDO) {
 }
 
 /** The moments a proof shoots, by name, each on a clear day with no storm. */
-export const PROOF_PINS = Object.freeze(['noon', 'low', 'sunset', 'night'])
+export const PROOF_PINS = Object.freeze(['noon', 'low', 'sunset', 'night', 'storm', 'gale'])
 
 /**
  * A pin for tatooineSky (and createTatooineLight's `pin`) by name: the day's own noon, low sun
- * or binary sunset (the suns' separation changes by the day), or midnight, always clear.
- * @param {'noon'|'low'|'sunset'|'night'} name
+ * or binary sunset (the suns' separation changes by the day), or midnight, always clear; or a
+ * clear afternoon with a haboob's front 2 km off and coming (`front`, stood by light.js); or a
+ * gale under a low sun (15 m/s), the crests smoking.
+ * @param {'noon'|'low'|'sunset'|'night'|'storm'|'gale'} name
  * @param {number} tSeconds the instant being shot
  * @param {number|string} seed
- * @returns {{ hour: number, storm: number, kind: string }}
+ * @returns {{ hour: number, storm?: number, kind: string, front?: number, windSpeed?: number }}
  */
 export function proofPin(name, tSeconds, seed) {
   const t = skyTime(tSeconds, seed)
   const k = keyHours(t.day, t.yearFraction)
-  const hour = { noon: k.noon, low: k.lowSun, sunset: k.binarySunset, night: 0.5 }[name]
+  const hour = { noon: k.noon, low: k.lowSun, sunset: k.binarySunset, night: 0.5, storm: 15, gale: k.lowSun }[name]
   if (hour === undefined) throw new Error(`proofPin: one of ${PROOF_PINS.join(', ')}, not ${name}`)
+  // a storm arriving: a haboob's front 2 km upwind of the camera, coming at it (light.js stands it)
+  if (name === 'storm') return { hour, kind: 'clear', front: 2000 }
+  // a gale with no storm: the crests smoke, the sand streams, under a low sun
+  if (name === 'gale') return { hour, storm: 0, kind: 'clear', windSpeed: 15 }
   return { hour, storm: 0, kind: 'clear' }
 }
