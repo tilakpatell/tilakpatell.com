@@ -20,8 +20,11 @@
 // angularRadius(r, d) → a disc's angular radius, asin(r / d)
 // penumbraWidth(gap, radius) → the soft edge of a shadow cast `gap` behind its edge by a disc of
 //   angular radius `radius`: 2 · gap · tan θ
-// planetIrradiance({ sun, albedo, r, d, phase }) → the light a lit sphere puts on a face turned to it
-//   (Lambert sphere, its lit share `phase` of 1 when full): sun · albedo · phase · (r / d)²
+// planetIrradiance({ sun, albedo, r, d, phase }) → the most a lit planet puts on a face turned to it: its
+//   disc taken as bright all over as under the star, sun · albedo · phase · (r / d)² (`phase` its lit share,
+//   1 when full). Right for a ship low over the sunlit side; a full Lambert sphere far off gives two thirds
+//   of it (its limb is dimmer: FAR_SPHERE), and the reference draws the sphere itself (benchScene.js's
+//   planetRadiance; scripts/light/trace.test.mjs holds it between the two)
 // ev100OfSite(exposure) → the EV at ISO 100 a camera would be set to for the site's exposure (Lagarde's
 //   saturation-based exposure, 1 / (1.2 · 2^EV))
 // harshness({ key, fill }) → stops between what the key lights and what is left in its shade
@@ -84,6 +87,8 @@ export function discOf({ irradiance, radius }) {
   return s > 0 ? irradiance / (Math.PI * s * s) : Infinity;
 }
 export const penumbraWidth = (gap, radius) => 2 * Math.max(0, gap) * Math.tan(radius);
+// a full Lambert sphere seen from far: its geometric albedo is two thirds of its Bond albedo
+export const FAR_SPHERE = 2 / 3;
 export const planetIrradiance = ({ sun, albedo, r, d, phase = 1 }) => (d > r ? sun * albedo * clamp01(phase) * (r / d) ** 2 : sun * albedo * clamp01(phase));
 
 // The site's exposure as a camera's: the site's unit puts a white face square to the star at SUN / π and holds

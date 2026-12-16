@@ -1,0 +1,3 @@
+# Make the light bench’s shadow case see the shadow’s edge
+
+The bench’s shadow case (`src/lib/light/benchScene.js`’s `partsOf('shadow')`) frames the whole plate, so the star’s true soft edge (0.3 of a pixel at 320 × 180) is under what the picture resolves: the reference’s own “penumbra” there is 2.3 pixels of pixel filter, and a path whose shadow map was cut from 2,048 to 128 texels still passed (1.6 pixels became 2.0). Add a case that looks close at one straight edge of a cast shadow, so the disc’s edge is tens of pixels wide, and measure the edge’s width and where its half-way line falls against the reference’s; and a ship’s shadow cast on a plate behind it, by how much of the reference’s shadow a path draws.

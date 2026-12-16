@@ -6,8 +6,11 @@
 // noise fails, so nothing gets worse while the lighting lanes bring each path
 // to TARGET, and a path's baseline is lowered (never raised) as it improves:
 // `node scripts/light/bench.mjs --ci --rebase` writes the better numbers.
+// The gate also fails what it cannot vouch for: a measure that is not a number, a path or a measure with no
+// baseline (a new case lands with its row: --rebase writes it), and, when the whole set was run (`whole`), a
+// baseline row the run no longer measures (a case or a path dropped is a guard dropped: take its row out by hand).
 //
-// gateOf(report, { baseline }) → { failed: [lines], past: [lines past TARGET], markdown }
+// gateOf(report, { baseline, rebase, whole }) → { failed: [lines], past: [lines past TARGET], markdown }
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -39,11 +42,22 @@ export function distances(r) {
   return out;
 }
 
-export function gateOf(report, { baseline = readBaseline(), rebase = process.argv.includes('--rebase') } = {}) {
+export function gateOf(report, { baseline = readBaseline(), rebase = process.argv.includes('--rebase'), whole = false } = {}) {
   const failed = [];
   const past = [];
   const lines = ['| case | path | energy | lit | shade | error | furnace | highlight | shadow |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'];
   const next = JSON.parse(JSON.stringify(baseline));
+  const seen = new Set();
+  // one measure against its line: a number, with a baseline, no worse than it
+  const hold = (id, k, v, noise, what) => {
+    seen.add(id);
+    const base = baseline[id]?.[k];
+    if (!Number.isFinite(v)) failed.push(`${id} ${k} is not a number (${v}): nothing was measured`);
+    else if (rebase) {
+      if (base == null || v < base) (next[id] ??= {})[k] = +v.toFixed(3);
+    } else if (base == null) failed.push(`${id} ${k} has no baseline: write it with --rebase`);
+    else if (v > base + noise) failed.push(what(base));
+  };
   for (const c of report.cases) {
     for (const [path, r] of Object.entries(c.paths)) {
       const id = `${c.name}/${c.light}/${path}`;
@@ -52,12 +66,10 @@ export function gateOf(report, { baseline = readBaseline(), rebase = process.arg
         continue;
       }
       const d = distances(r);
-      const base = baseline[id] ?? null;
       for (const [k, v] of Object.entries(d)) {
         if (!(k in TARGET)) continue;
         if (v > TARGET[k]) past.push(`${id} ${k} ${v.toFixed(3)} (right is ≤ ${TARGET[k]})`);
-        if (base && base[k] != null && v > base[k] + (NOISE[k] ?? 0)) failed.push(`${id} ${k} ${v.toFixed(3)}, worse than its baseline ${base[k]}`);
-        if (rebase && (!next[id] || next[id][k] == null || v < next[id][k])) (next[id] ??= {})[k] = +v.toFixed(3);
+        hold(id, k, v, NOISE[k] ?? 0, (base) => `${id} ${k} ${v.toFixed(3)}, worse than its baseline ${base}`);
       }
       const f = (x) => (x == null ? '' : x.toFixed(2));
       lines.push(`| ${c.name} ${c.light} | ${path} | ${f(r.energy)} | ${f(r.lit)} | ${f(r.shade)} | ${f(Math.max(...r.channel))} | ${f(d.furnace)} | ${d.highlight == null ? '' : `${f(d.highlight)} / ${f(d.lobe)}`} | ${r.shadow ? `${f(r.shadow.dark)} (${f(r.shadow.refDark)}) / ${f(r.shadow.penumbra)} (${f(r.shadow.refPenumbra)})` : ''} |`);
@@ -66,11 +78,10 @@ export function gateOf(report, { baseline = readBaseline(), rebase = process.arg
       const v = offBy(e.energy);
       if (v > TARGET.agree) past.push(`${c.name}/${c.light} ${pair} paths differ by ${v.toFixed(3)} in light (right is ≤ ${TARGET.agree})`);
       const id = `${c.name}/${c.light}/${pair}`;
-      const base = baseline[id];
-      if (base?.agree != null && v > base.agree + NOISE.agree) failed.push(`${id} the two paths ${v.toFixed(3)} apart, worse than ${base.agree}`);
-      if (rebase && (!next[id] || next[id].agree == null || v < next[id].agree)) (next[id] ??= {}).agree = +v.toFixed(3);
+      hold(id, 'agree', v, NOISE.agree, (base) => `${id} the two paths ${v.toFixed(3)} apart, worse than ${base}`);
     }
   }
+  if (whole && !rebase) for (const id of Object.keys(baseline)) if (!seen.has(id)) failed.push(`${id} has a baseline and was not measured: a guard dropped`);
   if (rebase) writeFileSync(BASELINE, `${JSON.stringify(next, null, 1)}\n`);
   const markdown = [
     `# Light bench (${report.mode}, ${report.size.join(' × ')}, ${report.spp} samples)`,
