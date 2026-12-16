@@ -22,6 +22,9 @@
 // compileSlices(renderer, roots, camera, scene, { sliceMs, batch, onStep, frame, alive, cap, target }) → the materials
 // warmDraw(renderer, render, roots, { frame }) → everything drawn once, out of sight
 // warming() → whether a warm draw is being drawn (the frame guard draws it whole)
+// passes(fn) → what fn draws is a renderer's own full-screen passes, drawn outside the frame guard
+// things(fn) → inside passes: what fn draws is the frame's own things again, guarded as ever
+// passing() → whether passes are being drawn
 // prepareScene({ renderer, roots, scene, camera, render, onProgress, frame, alive, target })
 //
 // `frame` is how to wait for the next frame (requestAnimationFrame by
@@ -368,6 +371,35 @@ export function revealAll(...roots) {
 // would be left out of the first frames seen, which is what it's for)
 let warm = 0;
 export const warming = () => warm > 0;
+
+// Full-screen passes held in Scenes (a planet drawn per pixel by another
+// renderer's code on this one: its sky, ground, air and resolve) are not
+// things streaming into a world. The frame guard readies what it held back
+// only where it stands in the frame's scene, so a pass held back (a table it
+// reads made again after the warm draw) was never readied and never drawn:
+// the whole planet black. What `passes(fn)` draws is left alone by the guard,
+// as a post pass's quad outside a Scene is, and is no frame of its to follow;
+// `things(fn)`, inside it, is the world's own scene drawn into those passes
+// (a hook they call), guarded as ever.
+let pass = 0;
+export const passing = () => pass > 0;
+export function passes(fn) {
+  pass += 1;
+  try {
+    return fn();
+  } finally {
+    pass -= 1;
+  }
+}
+export function things(fn) {
+  const was = pass;
+  pass = 0;
+  try {
+    return fn();
+  } finally {
+    pass = was;
+  }
+}
 
 // Everything under `roots` drawn once by the world's own `render` (passes
 // and all), hidden things too and nothing culled, into one pixel: what's
