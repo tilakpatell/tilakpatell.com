@@ -40,3 +40,13 @@ await sharp(img,{raw:{width:N,height:N,channels:1}}).png().toFile(out)
 ```
 
 For `landforms`, run it in a checkout of #3032's branch (`claude/astra-landforms`) until that lands.
+
+## B. Crater rims a few pixels across are a 50° crease, drawn at full contrast
+
+The terrain lead saw thin crests dotted at a few pixels across before it faded the ice forms at six pixels, and asked for crater rims to be checked. Read from `src/astra/landforms.js` on #3032's branch (`claude/astra-landforms`), the crater's profile and its fade:
+
+- **The rim is a cusp.** `craterProfile` rises inside the bowl as `(floorDepth + lip) · s²` and falls outside as `lip / x³`; they meet at `x = 1` with no rounding. A fresh simple crater (`CRATER_DEPTH` 0.196, `CRATER_RIM` 0.036): the inner wall reaches the crest at a slope of 0.78 (38°) and the outer flank leaves it at −0.22 (12°): **the surface's normal turns about 50° across a line of no width**, at every size.
+- **The fade is by the crater's cell, not by the crater.** `see = 1 − smooth(0.5 · size, 1.1 · size, 2 · footprint)` with `size = 0.5 · wave`: a lattice's craters are whole while the cell spans at least 4.4 footprints. A crater's width is `2 · radius · wave` with `radius` from `CRATER_SMALL` 0.1 to 0.3: **0.2 to 0.6 of its cell, so craters 1.8 to 5.3 pixels across are drawn at full strength**, and the smallest fade only below about one pixel.
+- **The shader takes the ground's slope per 2 × 2 quad** (`trBump`'s `dFdx`, `dFdy` of the height): a 50° crease a few pixels round lands inside some quads and between others, so its light flips quad by quad along the ring, and moves as the camera does. That is the dotted crest, and on a flown pass it crawls.
+
+**Proposed** (the fade is the terrain lead's to allow; the craters' form is the ice and rock lane's): fade each crater by its own width in pixels, whole at six pixels and gone at three, as the ice forms are (`see` per crater from `2 · radius · wave / footprint`, the CPU's `formsAt` and the shader's `trCraters` alike, held by the landforms lane's GPU-against-CPU check); and round the crest over a pixel's footprint where it is drawn (a smooth maximum of the inner and outer curves, its width `max(rounding, footprint)`), so a crater wider than six pixels has a lit crest one pixel soft and not a crease. After #3032 lands, as its own pull request with a flown pair over a cratered world at a low sun (`--round 1.15` to 1.38).
