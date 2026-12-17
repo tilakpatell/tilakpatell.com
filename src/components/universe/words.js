@@ -168,10 +168,13 @@ export const DOCK_WORDS = {
   noJobs: 'Nothing posted this hour. Check back later.',
   noWork: 'Nothing to work on here: no recipes, no wear, nothing to cover.',
 };
+// A home station's two acts, the same words wherever they are offered (the arriving design, J2): going in, and the
+// page itself (dockAct.js)
+export const STATION_ACTS = { dock: 'Dock', page: 'Open the page', fly: (name) => `Fly to ${name}` };
 // Landing at a home station (places/homeBays.js): its bay's line, the two ways as the ship runs in, an
 // exhibit's line and the screen's, walking in; the pill that takes you to the screen from anywhere inside
 export const HOME_WORDS = {
-  land: (station) => `Land · ${station}`,
+  land: () => STATION_ACTS.dock, // (one act, one name, alone at the park: the arrival's line has said where; the card's button is “Dock” too)
   landing: (station) => `Landing · ${station}`,
   ask: 'How do you go in?',
   walk: 'Walk the station',
