@@ -90,8 +90,8 @@ Every opponent’s strike starts with a **tell**: the gap from its start to its 
 
 ## 5. Several at once
 
-- **Turns.** Only an opponent holding a token starts a strike: the living cast’s hit budget (`createPressure`), with a melee share of its tokens, `max(1, ⌊tokens / 2⌋)`: one at easy and normal, two at hard and outlaw. A token is let go when its strike or chain ends, and the next waiting takes it. The gap between two opponents’ strikes is the level’s `base` (1.6, 1.2, 0.9, 0.7 s) times `waitFor`’s factors, so a player who keeps dodging (its `jinking`) is pressed less often, one who stands still more.
-- **Places.** Round the player: those holding a token at the strike range (2.2 m), the rest on a ring at 4.2 m. Places are spread over the player’s front, at least 40° apart in the strike range and 30° on the ring. The back (over 110° from where the player faces) is a flanker’s place alone, and a strike from there carries the longer tell and `from: 'behind'`.
+- **Turns.** Only an opponent holding a token starts a strike: the living cast’s hit budget’s numbers (`pressure.js`’s `LEVELS` and `waitFor`; the squad keeps its own queue so that one who covers can take a turn first), with a melee share of its tokens, `max(1, ⌊tokens / 2⌋)`: one at easy and normal, two at hard and outlaw. A token is let go when its strike or chain ends, and the next waiting takes it. The gap between two opponents’ strikes is the level’s `base` (1.6, 1.2, 0.9, 0.7 s) times `waitFor`’s factors, so a player who keeps dodging (its `jinking`) is pressed less often, one who stands still more.
+- **Places.** Round the player: those holding a token where their own form’s strike can start and step in to the touch, `0.9 × 2.4 m × the form’s reach` (Soresu 1.94 m, Ataru 2.48: the review’s point 7, since Soresu reaches only 2.16), on the player’s front within ±45°, 45° apart; the rest on a ring at 4.2 m within ±100°, 33.3° apart, and past seven a second ring at 5.6 m. Each takes the free place nearest its own bearing, and every place is held inside the room’s walls. The back (over 110° from where the player faces) is a flanker’s place alone, and a strike from there carries the longer tell and `from: 'behind'`.
 - **Cover.** When an opponent is staggered, guard-broken or being finished, the nearest waiting one takes a token at once and goes for the player, so a finisher in a crowd is a risk.
 - **Bolts.** A shooter in the group fires through the cast’s hit budget as it does in space; a raised blade turns a bolt (`deflect`, as now).
 
@@ -102,7 +102,7 @@ Under `proofs/Proofs/`, each with its note in `docs/stack/lean/`:
 - `SaberMeters.lean`: health, stamina, posture and Force stay inside 0 and their greatest under every spend, gain and regeneration step; a broken guard comes back at `breakRefill`.
 - `SaberParry.lean`: the window lies between the floor and the widest form’s, times the difficulty; a guard raised again inside `parryRearm` (more than the widest window) never parries.
 - `SaberTell.lean`: a stretched wind-up is never shorter than the floor, counted from the last live edge in a chain, and a delay only lengthens it.
-- `SaberTurns.lean`: no more opponents strike at once than there are melee tokens, always at least one; two places in the strike range are at least 40° apart.
+- `SaberTurns.lean`: no more opponents strike at once than there are melee tokens, always at least one; two places in the strike range are at least 40° apart, on the ring 30°; a holder’s place is inside its form’s start range and its step reaches the touch.
 
 ## 7. Files
 
