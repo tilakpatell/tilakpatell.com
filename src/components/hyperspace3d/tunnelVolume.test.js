@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAKE, LEVELS, STEPS_MOST, TUNNEL_VOLUME_GLSL, segmentOf, volumeOf, volumeUniforms } from './tunnelVolume';
+import { BAKE, DETAIL, LEVELS, STEPS_MOST, TUNNEL_VOLUME_GLSL, detailRound, loadTunnelVolume, segmentOf, volumeOf, volumeUniforms } from './tunnelVolume';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 
 describe('the tunnel’s walls made ahead', () => {
@@ -55,5 +55,36 @@ describe('the tunnel’s walls made ahead', () => {
     const u = tunnelUniforms(TUNNEL_LOOK, { x: 1, y: 1 });
     for (const name of ['uVol', 'uVolOn', 'uVolSize', 'uVolSteps', 'uVolTop', 'uVolShell']) expect(u[name]).toBeTruthy();
     expect(TUNNEL_VOLUME_GLSL).toContain(`i < ${STEPS_MOST}`);
+  });
+});
+
+describe('the near walls’ detail block', () => {
+  it('lays whole blocks round the wall, so the angle’s wrap meets itself', () => {
+    const k = detailRound();
+    expect(Number.isInteger(k)).toBe(true);
+    expect(Math.abs(k * DETAIL.block - 2 * Math.PI * ((BAKE.rhoIn + BAKE.rhoOut) / 2))).toBeLessThanOrEqual(DETAIL.block / 2 + 1e-9);
+    expect(volumeUniforms().uDetailMap.value.x).toBe(k);
+  });
+  it('is read near the camera only, at two sizes, its mips from the unwrapped angle, and off till it is here', () => {
+    expect(volumeUniforms().uDetailOn.value).toBe(0);
+    expect(TUNNEL_VOLUME_GLSL).toMatch(/smoothstep\(0\.45, 1\.1, rr\)/);
+    expect(TUNNEL_VOLUME_GLSL).toContain('textureGrad(uDetail');
+    expect(TUNNEL_VOLUME_GLSL).toContain('dAng -= TAU * floor(dAng / TAU + 0.5)');
+    expect(DETAIL.wide).toBeGreaterThan(2);
+  });
+  it('fetches nothing for it till the block is made and published, and binds it when it comes', async () => {
+    const asked = [];
+    const load = (href, size) => {
+      asked.push(href);
+      return { promise: Promise.resolve({ dispose() {}, needsUpdate: false, size }), cancel() {} };
+    };
+    const json = async (href) => (href.includes('detail') ? { mean: 0.5 } : { densityMax: 1, lightMax: 1 });
+    const u = volumeUniforms();
+    await loadTunnelVolume(u, { level: 'low', load, json, url: (x) => x }).done;
+    expect(asked.some((h) => h.includes('detail'))).toBe(false);
+    const v = volumeUniforms();
+    await loadTunnelVolume(v, { level: 'low', load, json, url: (x) => x, detail: { ...DETAIL, ready: true } }).done;
+    expect(v.uDetailOn.value).toBe(1);
+    expect(v.uDetailMap.value.z).toBeCloseTo(2, 6);
   });
 });

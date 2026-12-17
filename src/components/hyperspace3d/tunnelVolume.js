@@ -46,6 +46,17 @@ export const LEVELS = Object.freeze({
 });
 export const STEPS_MOST = 24;
 
+// The near walls' detail (scripts/houdini/ships/hyperspace_detail.py): a block of billows and wisps
+// `size` cells a side that tiles every way, read near the camera only (where the cube's cells are
+// hundreds of pixels across at 4K), at two sizes, carried round and down with the walls, eating
+// into the gas's edges. `block` is a block's side in tube radii (about one cell a pixel at the edge
+// of a 4K frame); `wide` how much bigger its second read is, so no repeat shows. Puffs and wisps,
+// never streaks. `ready`: whether the block is made and published (till then nothing is fetched).
+export const DETAIL = Object.freeze({ size: 128, block: 0.06, wide: 4.3, ready: false, url: '/hyperspace/detail-128.webp', meta: '/hyperspace/detail-128.json' });
+
+// whole blocks round the wall at the shell's middle, so the angle's wrap meets itself
+export const detailRound = (rhoMid = (BAKE.rhoIn + BAKE.rhoOut) / 2, block = DETAIL.block) => Math.max(1, Math.round((2 * Math.PI * rhoMid) / block));
+
 export function volumeOf(level) {
   const { size, steps } = LEVELS[level] ?? LEVELS.mid;
   return { size, steps, url: `/hyperspace/tunnel-${size}.webp`, meta: `/hyperspace/tunnel-${size}.json` };
@@ -75,17 +86,36 @@ export function volumeUniforms() {
     uVolSteps: { value: 16 },
     uVolTop: { value: new THREE.Vector2(1, 1) }, // densityMax, lightMax
     uVolShell: { value: new THREE.Vector4(BAKE.rhoIn, BAKE.rhoOut, BAKE.segments, BAKE.period) },
+    uDetail: { value: standIn() },
+    uDetailOn: { value: 0 }, // 0 until the block is here: then the near walls take their fine detail from it
+    uDetailMap: { value: new THREE.Vector4(detailRound(), 1 / DETAIL.block, 1, DETAIL.wide) }, // blocks round, blocks a radius, 1 / mean, how much wider the second read
   };
 }
 
 // Fetch the device's cube and bind it: round the tube it repeats, down and out
 // it is read by hand (volAt). `load` and `json` are the slice atlas's loader and
 // a JSON fetch (tests give their own).
-export function loadTunnelVolume(u, { level = device().detail, load = loadSliceAtlas, json = fetchJson, url = assetUrl } = {}) {
+export function loadTunnelVolume(u, { level = device().detail, load = loadSliceAtlas, json = fetchJson, url = assetUrl, detail = DETAIL } = {}) {
   const v = volumeOf(level);
   const job = load(url(v.url), v.size);
   let texture = null;
+  let fine = null;
   let gone = false;
+  // the near walls' detail: its own fetch, its own failure (the cube's walls draw without it)
+  const fineJob = detail.ready ? load(url(detail.url), detail.size) : null;
+  const fined = fineJob
+    ? Promise.all([fineJob.promise, json(url(detail.meta))])
+        .then(([tex, meta]) => {
+          if (gone) return tex.dispose();
+          fine = tex;
+          tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
+          tex.needsUpdate = true;
+          u.uDetail.value = tex;
+          u.uDetailMap.value.z = meta.mean > 0 ? 1 / meta.mean : 1;
+          u.uDetailOn.value = 1;
+        })
+        .catch(() => {})
+    : Promise.resolve();
   const done = Promise.all([job.promise, json(url(v.meta))])
     .then(([tex, meta]) => {
       if (gone) return tex.dispose();
@@ -101,13 +131,19 @@ export function loadTunnelVolume(u, { level = device().detail, load = loadSliceA
     })
     .catch(() => {}); // (the noise walls stay)
   return {
-    done,
-    cancel: () => job.cancel?.(),
+    done: Promise.all([done, fined]),
+    cancel: () => {
+      job.cancel?.();
+      fineJob?.cancel?.();
+    },
     dispose() {
       gone = true;
       job.cancel?.();
+      fineJob?.cancel?.();
       texture?.dispose();
+      fine?.dispose();
       u.uVolOn.value = 0;
+      u.uDetailOn.value = 0;
     },
   };
 }
@@ -126,6 +162,20 @@ uniform float uVolSize;
 uniform float uVolSteps;
 uniform vec2 uVolTop;
 uniform vec4 uVolShell; // rho in, rho out, segments, period
+uniform sampler3D uDetail;
+uniform float uDetailOn;
+uniform vec4 uDetailMap; // blocks round, blocks a radius, 1 / mean, how much wider the second read
+
+// the near walls' detail where the ray meets the wall at (ang, depth, rho) (mean 1): the block at two
+// sizes, turning and travelling with the walls; gx and gy are its coordinates' slopes across the
+// pixel (the angle's unwrapped across atan's seam), so its mips never draw a line there
+float detailAt(float ang, float depth, float rho, float time, vec3 gx, vec3 gy) {
+  vec3 q = vec3((ang + depth * uWind + time * uTurn) / TAU * uDetailMap.x, (depth * 0.8 + time * uFlow * 0.3) * uDetailMap.y, rho * uDetailMap.y);
+  float a = textureGrad(uDetail, q, gx, gy).r;
+  float w = 1.0 / uDetailMap.w;
+  float b = textureGrad(uDetail, q * w + vec3(0.37, 0.61, 0.13), gx * w, gy * w).r;
+  return a * b * uDetailMap.z * uDetailMap.z;
+}
 
 // one read of the cube: u round (wraps), d down the period (0..1 wraps), rho out
 vec3 volAt(float u, float d, float rho) {
@@ -160,6 +210,11 @@ vec4 tunnelVolume(float ang, float r, float time, vec3 deep, vec3 body, vec3 lit
   // offset from the clock), so it reads as the film's grain and never as a woven cloth held still
   vec2 jp = gl_FragCoord.xy + 5.588238 * floor(time * 60.0);
   float jitter = fract(52.9829189 * fract(dot(jp, vec2(0.06711056, 0.00583715))));
+  // the near walls' detail: only toward the frame's edges, where the walls are nearest
+  float near = uDetailOn * smoothstep(0.45, 1.1, rr);
+  vec2 dAng = vec2(dFdx(ang), dFdy(ang));
+  dAng -= TAU * floor(dAng / TAU + 0.5);
+  vec2 dR = vec2(dFdx(rr), dFdy(rr));
   for (int i = 0; i < ${STEPS_MOST}; i++) {
     if (float(i) >= uVolSteps || T < 0.02) break;
     float rho = rin + (float(i) + jitter) * dr;
@@ -167,8 +222,16 @@ vec4 tunnelVolume(float ang, float r, float time, vec3 deep, vec3 body, vec3 lit
     float around = (ang + depth * uWind + time * uTurn) / TAU;
     float down = (depth * 0.8 + time * uFlow * 0.3) / uVolShell.w; // (drawn out down the tube, as the films' walls stream)
     vec3 s = volAt(around, down, rho);
-    float dens = s.r * s.r * uVolTop.x;
-    float light = s.g * s.g * uVolTop.y;
+    float fine = 1.0;
+    if (near > 0.001) {
+      // (depth = 0.5 rho / r: its slope across the pixel is -0.5 rho / r^2 times r's)
+      vec2 dD = -0.5 * rho / (rr * rr) * dR;
+      vec3 gx = vec3((dAng.x + dD.x * uWind) / TAU * uDetailMap.x, dD.x * 0.8 * uDetailMap.y, 0.0);
+      vec3 gy = vec3((dAng.y + dD.y * uWind) / TAU * uDetailMap.x, dD.y * 0.8 * uDetailMap.y, 0.0);
+      fine = mix(1.0, detailAt(ang, depth, rho, time, gx, gy), near);
+    }
+    float dens = s.r * s.r * uVolTop.x * fine;
+    float light = s.g * s.g * uVolTop.y * fine;
     // its colour: navy where the gas is unlit, ultramarine through azure to a white-blue as it is
     // lit, the hot gas lavender; and its light from near-black in the unlit folds to bright in the
     // lit, as the films' walls run (not one ultramarine all over)
