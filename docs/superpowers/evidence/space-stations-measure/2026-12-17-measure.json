@@ -1222,7 +1222,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 9.912536443148687,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1254,7 +1254,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 9.84081041968162,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1318,7 +1318,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 9.176087260504238,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1414,7 +1414,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 8.70511425462459,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1526,7 +1526,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 8.202653799758744,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1558,7 +1558,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 8.130081300813009,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1590,7 +1590,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.987892930656156,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1606,7 +1606,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.932804479701352,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1638,7 +1638,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.696661007357102,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1686,7 +1686,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.420340462680053,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1718,7 +1718,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.288317256162913,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1750,7 +1750,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.1488645920941964,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1798,7 +1798,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 7.032057911065148,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1830,7 +1830,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 6.938775510204081,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1878,7 +1878,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 6.625897787956866,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1910,7 +1910,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 6.547275178124397,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -1958,7 +1958,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 6.436955698599015,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2027,7 +2027,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 6.14509657440989,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2091,7 +2091,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 5.976183293843924,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2235,7 +2235,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 5.5600981193785755,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2437,7 +2437,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 4.956268221574343,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2469,7 +2469,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 4.92040520984081,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2629,7 +2629,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 4.588043630252119,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2709,7 +2709,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 4.352557127312295,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2821,7 +2821,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 4.101326899879372,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -2869,7 +2869,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 4.065040650406504,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9128,7 +9128,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.7101702313400264,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9202,7 +9202,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 2.7800490596892877,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9302,7 +9302,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.848330503678551,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9360,7 +9360,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.516028955532574,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9418,7 +9418,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.5744322960470982,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9476,7 +9476,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.2736375890621985,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9660,7 +9660,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.993946465328078,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9718,7 +9718,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.6441586280814566,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9776,7 +9776,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.966402239850676,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9876,7 +9876,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.072548287204945,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9934,7 +9934,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.4693877551020407,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -9992,7 +9992,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 2.988091646921962,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -10050,7 +10050,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.2184778492995076,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -10108,7 +10108,7 @@
    "thing": "a lamp on its approach boom (0.3 u)",
    "is": "prop",
    "metres": 3.312948893978433,
-   "where": "src/components/universe/places/stationParts.js:131",
+   "where": "src/components/universe/places/stationParts.js:481",
    "how": "the boom lamp’s box, 0.3 u × metres a unit",
    "cls": "prop",
    "want": [
@@ -14960,7 +14960,7 @@
   "**Contact, outside against inside:** the bay hung under it is 396 m across with a mouth 268 × 167 m (`src/components/universe/places/homeBays.js`); the bay you walk out into is 40 × 28 m under 14 m (`src/components/universe/places/homePlan.js`): 9.9 times narrower than the one flown into. The ship there is lent at its true length (`dockScene.js`, scale 1 ÷ METRE) and set on a lift of radius 9 m.",
   "**Terminal, outside against inside:** the bay hung under it is 368 m across with a mouth 249 × 155 m (`src/components/universe/places/homeBays.js`); the bay you walk out into is 40 × 28 m under 14 m (`src/components/universe/places/homePlan.js`): 9.2 times narrower than the one flown into. The ship there is lent at its true length (`dockScene.js`, scale 1 ÷ METRE) and set on a lift of radius 9 m.",
   "**The lens on foot:** 56° (`src/components/universe/foot.js:333`), the chase camera 3.4 m back and 0.55 m up (`src/components/universe/foot.js:332`). A field of view is not a size: listed, not judged.",
-  "**A generated station's unit:** a plan is built in units of its own, with no metre stated (`src/components/universe/places/stationParts.js`: “a station is about a hundred of them across”), fitted on the map to SPAN × size map units (`src/components/universe/places/stationKit.js:73`, size 18 to 36: `src/components/expanse/gen/stations.js:11`). So a unit is 9 to 33 m, by plan and by size; every part of a plan grows with it, and nothing in a plan is in metres.",
+  "**A generated station's unit:** a plan is built in units of its own, with no metre stated (`src/components/universe/places/stationParts.js`: “a station is about a hundred of them across”), fitted on the map to SPAN × size map units (`src/components/universe/places/stationKit.js:73`, size 18 to 36: `src/components/expanse/gen/stations.js:27`). So a unit is 9 to 33 m, by plan and by size; every part of a plan grows with it, and nothing in a plan is in metres.",
   "**The big skeleton is never built:** `sizeOfStation` gives 'big' above size 36 (`src/components/universe/places/interior.js:74`), and a generated station's size is 18 to 36 (it is drawn below 36); so no generated station has its observation deck."
  ]
 }

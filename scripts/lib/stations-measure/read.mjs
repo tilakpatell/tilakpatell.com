@@ -123,11 +123,11 @@ export async function readStations(root, { branch = 'main' } = {}) {
       openings.push({ station: st, what: 'its hangar’s mouth (bayHousing w × hgt)', width: 2 * mouth.r * perU, height: 2 * mouth.r * (9 / 20) * perU, where: at(`${PL}/stationParts.js`, /export function bayHousing/) });
       things.push({ station: st, thing: 'its hangar’s mouth, high', proposed: 'mouth', metres: 2 * mouth.r * (9 / 20) * perU, where: at(`${PL}/stationParts.js`, /export function bayHousing/), how: 'bayHousing’s hgt (9 u, every plan) × metres a unit' });
       things.push({ station: st, thing: 'the pitch of a hab’s window rows (0.62 u)', proposed: 'window', metres: 0.62 * perU, where: at(`${PL}/stationParts.js`, /\/ 0\.62/), how: 'habBlock: rows = belt × 0.6 ÷ 0.62, one row a 0.62 u pitch' });
-      things.push({ station: st, thing: 'a lamp on its approach boom (0.3 u)', is: 'prop', metres: 0.3 * perU, where: at(`${PL}/stationParts.js`, /0\.3, 0\.3, 0\.3|\[0\.3/), how: 'the boom lamp’s box, 0.3 u × metres a unit' });
+      things.push({ station: st, thing: 'a lamp on its approach boom (0.3 u)', is: 'prop', metres: 0.3 * perU, where: at(`${PL}/stationParts.js`, /'blink', \[0\.3, 0\.2, 0\.3\]/), how: 'the boom lamp’s box, 0.3 u × metres a unit' });
       things.push({ station: st, thing: 'a hull plate (3.2 u)', is: 'furnishing', metres: 3.2 * perU, where: at(`${PL}/stationParts.js`, /plate = 3\.2/), how: 'habBlock’s plate, 3.2 u × metres a unit' });
     }
   }
-  notes.push(`**A generated station's unit:** a plan is built in units of its own, with no metre stated (\`${PL}/stationParts.js\`: “a station is about a hundred of them across”), fitted on the map to SPAN × size map units (\`${at(`${PL}/stationKit.js`, /^export const SPAN/)}\`, size ${S0} to ${S1}: \`${at('src/components/expanse/gen/stations.js', /STATION_SIZE/)}\`). So a unit is 9 to 33 m, by plan and by size; every part of a plan grows with it, and nothing in a plan is in metres.`);
+  notes.push(`**A generated station's unit:** a plan is built in units of its own, with no metre stated (\`${PL}/stationParts.js\`: “a station is about a hundred of them across”), fitted on the map to SPAN × size map units (\`${at(`${PL}/stationKit.js`, /^export const SPAN/)}\`, size ${S0} to ${S1}: \`${at('src/components/expanse/gen/stations.js', /^export const STATION_SIZE/)}\`). So a unit is 9 to 33 m, by plan and by size; every part of a plan grows with it, and nothing in a plan is in metres.`);
 
   // ── the generated stations' walked insides: every family, every skeleton a generated station can have ──
   const fams = ['own', 'rm', 'sw'];
