@@ -19,7 +19,8 @@
   },
   "wind": {
     "file": "C:/Users/tilak/tatooine-master/planet/wind.json",
-    "fallback": {"fromAzimuthDeg": 45, "speedMs": 5, "source": "ours: 5 m/s from the north-east, until planet/wind.json exists"},
+    "fileSource": "tat-planet's planet/wind.json: the region's sand-moving wind from 250 degrees (WSW), 8 m/s, wandering 25 degrees either side; a place's own with --place",
+    "fallback": {"fromAzimuthDeg": 45, "speedMs": 5, "source": "ours: 5 m/s from the north-east, only when planet/wind.json is missing"},
     "azimuthSpreadDeg": 25,
     "tiltsDeg": [3, 8, 15],
     "tiltsSource": "ours: lee eddies reattach about 5 to 10 obstacle heights behind, so the wind comes down at 6 to 11 degrees behind a wall"

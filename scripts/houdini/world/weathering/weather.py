@@ -309,12 +309,24 @@ def sample_surface(path, spacing, centre, radius, origin, seed=7):
     return np.concatenate(out) if out else np.zeros((0, 3))
 
 
-def read_wind(rs, path=None):
+def read_wind(rs, path=None, place=None):
+    """The unit vector the main wind comes FROM (USD frame) and its source.
+    planet/wind.json gives bearings clockwise from true north: the region's
+    'from', or a named place's; its 'varies' sets the spread of directions."""
     W = rs["wind"]
     p = path or W["file"]
     if p and os.path.exists(p):
         with open(p) as f:
             d = json.load(f)
+        if "region" in d:
+            r = d["region"]
+            pl = (d.get("places") or {}).get(place or "", {})
+            az = pl.get("from", r.get("from"))
+            spread = (r.get("varies") or {}).get("directionDeg")
+            if spread:
+                W["azimuthSpreadDeg"] = float(spread)
+            a = math.radians(az)
+            return np.array([math.sin(a), 0.0, -math.cos(a)]), f"{p} ({d.get('by', '')} v{d.get('version', '')}): from {az} deg" + (f" at {place}" if pl else ", the region's")
         az = d.get("fromAzimuthDeg", d.get("fromDeg"))
         if az is None and "from" in d:
             v = np.asarray(d["from"], float)
@@ -361,7 +373,7 @@ def cache_key(meshes, rs, kind_fineness, args, wind_from):
         h.update(str(len(m["P"])).encode())
     keep = {k: rs[k] for k in rs if k not in ("what",)}
     h.update(json.dumps(keep, sort_keys=True).encode())
-    h.update(json.dumps([kind_fineness, args.ground_y, wind_from.tolist(), args.touch, args.max_atlas]).encode())
+    h.update(json.dumps([kind_fineness, args.ground_y, wind_from.tolist(), args.touch, args.max_atlas, rs["wind"]["azimuthSpreadDeg"]]).encode())
     for p in [args.ground] + (args.around or []):
         if p and os.path.exists(p):
             st = os.stat(p)
@@ -834,6 +846,7 @@ def main(argv=None):
     ap.add_argument("--around", action="append", default=[], help="USDs that cast shade and shelter")
     ap.add_argument("--around-radius", type=float, default=60.0)
     ap.add_argument("--wind", default=None, help="wind JSON; default the recipe's (planet/wind.json)")
+    ap.add_argument("--place", default=None, help="a place in the wind file (canyon_mouth, mos_eisley, jabba_palace)")
     ap.add_argument("--touch", action="append", default=[], help="x,y,z world point that hands and feet touch")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--max-atlas", type=int, default=None)
@@ -865,7 +878,7 @@ def main(argv=None):
     origin = np.round((lo + hi) / 2.0, 1)
     nf = sum(len(m["counts"]) for m in meshes)
     log(f"{len(meshes)} meshes, {nf} faces, {len(allP)} points, size {np.round(hi - lo, 2).tolist()} m")
-    wind_from, wind_src = read_wind(rs, a.wind)
+    wind_from, wind_src = read_wind(rs, a.wind, a.place)
     S = build_samples(meshes, origin, fineness, max_atlas)
     log(f"samples: {S['mode']}, {len(S['P'])}, spacing {S['spacing'] * 1000:.1f} mm"
         + (f", atlas {S['size']} at {S['texel'] * 1000:.1f} mm" if S["mode"] == "atlas" else ""))
