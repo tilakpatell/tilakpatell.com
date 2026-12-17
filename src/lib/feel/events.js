@@ -52,20 +52,24 @@ const row = ({ shake = NONE, kick = NONE, at = 'none', pause = NONE, slow = { sc
 export const TABLE = freeze({
   // ship against ship
   shieldsStruck: row({ kick: line(0, 0.15), at: 'hit', rumble: { weak: line(0.2, 0.3), ms: line(40) } }),
-  hullStruck: row({ shake: line(0.2, 0.5), kick: line(0, 0.4), at: 'hit', rumble: { strong: line(0.4, 0.5), weak: line(0.2, 0.3), ms: line(80) }, film: { ev: line(0.15), ms: line(80) } }),
+  hullStruck: row({ shake: line(0, 0.7), kick: line(0, 0.4), at: 'hit', rumble: { strong: line(0.4, 0.5), weak: line(0.2, 0.3), ms: line(80) }, film: { ev: line(0.15), ms: line(80) } }),
   systemOut: row({ rumble: { strong: line(0.35, 0.25), ms: line(1000) } }),
   shieldsGone: row({ rumble: { strong: line(0.5), weak: line(0.5), ms: line(70), pulses: 2, gap: 70 } }),
   critical: row({ film: { vignette: line(0.06) } }),
   missileOn: row({ rumble: { strong: line(0.1), weak: line(0.4), ms: line(50) } }),
-  blastNear: row({ shake: line(0.1, 0.8), rumble: { strong: line(0.1, 0.8), weak: line(0.1, 0.5), ms: line(120, 200) } }),
+  blastNear: row({ shake: line(0.1, 0.9), rumble: { strong: line(0.1, 0.8), weak: line(0.1, 0.5), ms: line(120, 200) } }),
   shotLands: row({ rumble: { weak: line(0.2), ms: line(15) } }),
-  kill: row({ shake: line(0.2), pause: line(40, 60), rumble: { strong: line(0.6), weak: line(0.4), ms: line(60) } }),
+  kill: row({ shake: line(0.2), pause: line(60, 40), rumble: { strong: line(0.6), weak: line(0.4), ms: line(60) } }),
   lost: row({ shake: line(0.9), pause: line(90), slow: { scale: 0.5, ms: line(600) }, rumble: { strong: line(1), weak: line(0.6), ms: line(900) } }),
+  // a crash into a rock, a body or a ram (heavier than a bolt), and a glance off one or a bump (lighter): rows added
+  // so each map's shake keeps its strength (the manager's rule for moving them onto the table)
+  crash: row({ shake: line(0.5, 0.4), rumble: { strong: line(0.6, 0.4), weak: line(0.3), ms: line(120, 180) } }),
+  glance: row({ shake: line(0, 0.6), rumble: { weak: line(0.1, 0.3), ms: line(40) } }),
   // sabers on foot
   parry: row({ kick: line(0.15, 0.2), at: 'clash', pause: line(60, 40), rumble: { strong: line(0.2), weak: line(0.7), ms: line(30) } }),
   perfectParry: row({ kick: line(0.4), at: 'clash', pause: line(100), rumble: { strong: line(0.3), weak: line(1), ms: line(30) } }),
   guardBroken: row({ shake: line(0.1, 0.2), kick: line(0.4), at: 'clash', slow: { scale: 0.6, ms: line(250) }, rumble: { strong: line(0.7), weak: line(0.3), ms: line(150) } }),
-  hitOnYou: row({ shake: line(0.2, 0.3), kick: line(0, 0.5), at: 'hit', rumble: { strong: line(0.2, 0.6), weak: line(0.4), ms: line(90) } }),
+  hitOnYou: row({ shake: line(0, 0.5), kick: line(0, 0.5), at: 'hit', rumble: { strong: line(0.2, 0.6), weak: line(0.4), ms: line(90) } }),
   finisher: row({ shake: line(0.3), pause: line(80), rumble: { strong: line(1), weak: line(0.6), ms: line(200) } }),
   // a capital ship of yours (the capital lane's events): a section of her breaking, a heavy bolt striking her (a hull
   // strike at her scale: a smaller kick, a longer rumble) and a fighter launched from her bay. All this table's own.
