@@ -10,6 +10,7 @@ param(
     [string]$Out = 'C:\Users\tilak\tatooine-master\placement',
     [string]$Protos = 'C:\Users\tilak\tatooine-master\placement\work\protos_tm',
     [string]$Land = '',
+    [string[]]$Lands = @(),
     [string]$Hython = 'C:\Program Files\Side Effects Software\Houdini 22.0.508\bin\hython.exe',
     [string]$Python = 'C:\Users\tilak\houdini-terrain\venv\Scripts\python.exe'
 )
@@ -24,7 +25,7 @@ function Step($exe, [string[]]$a) {
 Step $Python @('-u', "$t\town.py", "$w\town")
 Step $Hython @("$t\town_usd.py", "$w\town", "$Out\mos_eisley.usd")
 Step $Python @('-u', "$t\sites_region.py", "$w\sites")
-$rk = @('-u', "$t\rocks_region.py", $Protos, "$w\rocks"); if ($Land) { $rk += @('--land', $Land) }
+$rk = @('-u', "$t\rocks_region.py", $Protos, "$w\rocks"); if ($Land) { $rk += @('--land', $Land) } elseif ($Lands) { $rk += @('--lands') + $Lands }
 Step $Python $rk
 Step $Hython @("$t\region_usd.py", $Protos, "$w\rocks", "$w\sites", $Out)
 foreach ($f in 'mos_eisley', 'homestead', 'region') { Step $Hython @("$t\check.py", "$Out\$f.usd") }

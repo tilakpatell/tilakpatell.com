@@ -81,6 +81,46 @@ def derived_tile():
     return Tile(H, masks, x0, z0, cell, dict(source=src))
 
 
+def derived_masks(H, cell, z0):
+    gz, gx = np.gradient(H, cell)
+    s = np.degrees(np.arctan(np.hypot(gx, gz))).astype(np.float32)
+    zc = (z0 + np.arange(H.shape[0]) * cell)[:, None].astype(np.float32)
+    rock = smoothstep(s, 30, 42)
+    talus = smoothstep(s, 16, 26) * (1 - rock)
+    salt = ((H < 3.0) & (s < 1.0)).astype(np.float32)
+    sand = (smoothstep(zc, 8000, 11500) * 1.2 * (1 - rock)).astype(np.float32) * np.ones_like(H)
+    gravel = (1 - smoothstep(s, 8, 18)) * (1 - np.clip(sand / 0.5, 0, 1)) * (1 - salt)
+    return dict(rock=rock, talus=talus, salt=salt, sand=sand, gravel=gravel.astype(np.float32),
+                deposit=(0.6 * gravel).astype(np.float32))
+
+
+def windows(G, win_m, cell=4.0, margin=8):
+    """Yield (tile, core box) over every land tile at once, one win_m square at a time, so a region
+    of any size never holds more than one window's grid. The tile carries `margin` cells round its core
+    for the slope and hollow filters; the caller keeps only what falls in the core box."""
+    x_lo = min(t['x0'] for t, a, c in G.tiles)
+    z_lo = min(t['z0'] for t, a, c in G.tiles)
+    x_hi = max(t['x0'] + t['size'] for t, a, c in G.tiles)
+    z_hi = max(t['z0'] + t['size'] for t, a, c in G.tiles)
+    for wz in np.arange(z_lo, z_hi, win_m):
+        for wx in np.arange(x_lo, x_hi, win_m):
+            cx0, cz0, cx1, cz1 = float(wx), float(wz), float(min(wx + win_m, x_hi)), float(min(wz + win_m, z_hi))
+            x0, z0 = cx0 - margin * cell, cz0 - margin * cell
+            nx = int(round((cx1 - cx0) / cell)) + 1 + 2 * margin
+            nz = int(round((cz1 - cz0) / cell)) + 1 + 2 * margin
+            n = max(nx, nz)
+            X = x0 + np.arange(n) * cell
+            H = np.empty((n, n), np.float32)
+            for r0 in range(0, n, 512):
+                Z = z0 + np.arange(r0, min(r0 + 512, n)) * cell
+                XX, ZZ = np.meshgrid(X, Z)
+                H[r0:r0 + len(Z)] = G.h(XX, ZZ)
+            if np.isnan(H).all():
+                continue
+            H = np.nan_to_num(H, nan=float(np.nanmin(H)))
+            yield Tile(H, derived_masks(H, cell, z0), x0, z0, cell, dict(source='windowed')), (cx0, cz0, cx1, cz1)
+
+
 def anchors():
     pl = json.load(open(os.path.join(ROOT, 'planet/places.json')))
     half = pl['region']['sizeM'] / 2
@@ -193,7 +233,7 @@ def build_plants(T, R, rng, A, excl, n_protos=1):
     for ax, az in A:
         c0, c1 = int((ax - PLANT_REACH_M - T.x0) / T.cell), int((ax + PLANT_REACH_M - T.x0) / T.cell) + 1
         r0, r1 = int((az - PLANT_REACH_M - T.z0) / T.cell), int((az + PLANT_REACH_M - T.z0) / T.cell) + 1
-        c0, r0 = max(c0, 0), max(r0, 0)
+        c0, r0, c1, r1 = max(c0, 0), max(r0, 0), max(c1, 0), max(r1, 0)
         keep[r0:r1, c0:c1] = True
     for x0, z0, x1, z1 in excl:
         keep[:, (X >= x0) & (X <= x1)] &= ~((Z >= z0) & (Z <= z1))[:, None]
@@ -232,15 +272,24 @@ def outside(S, excl):
     return {k: v[ok] for k, v in S.items()}
 
 
+def inside(S, box, G):
+    "Keep what lies in the window's core (half-open, so two windows never both take a point) and on land."
+    x0, z0, x1, z1 = box
+    ok = (S['x'] >= x0) & (S['x'] < x1 + 1e-6) & (S['z'] >= z0) & (S['z'] < z1 + 1e-6)
+    ok &= ~np.isnan(G.h(S['x'], S['z']))
+    return {k: v[ok] for k, v in S.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('protos')
     ap.add_argument('out')
     ap.add_argument('--land')
+    ap.add_argument('--lands', nargs='+', help='land folders (land/region land/heartland): windowed run, masks derived')
+    ap.add_argument('--window', type=float, default=8192.0, help='metres per window in a windowed run')
     a = ap.parse_args()
     R = json.load(open(RECIPE))
     protos = json.load(open(os.path.join(a.protos, 'protos.json')))['protos']
-    T = Tile.load(a.land) if a.land else derived_tile()
     A = anchors()
     tb = town_box()
     plan = json.load(open(os.path.join(ROOT, 'planet/places.json')))
@@ -250,16 +299,53 @@ def main():
     rng = np.random.default_rng(R['seed'] + 211)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
-    S = build_rocks(T, protos, R, rng, A, excl)
-    S = outside(S, excl)
-    n_rocks = int(S['x'].size)
-    if n_rocks > 6_000_000:
-        raise SystemExit(f'{n_rocks} stones: too many, raise PX_M')
-    rocks = finish_rocks(T, protos, R, rng, S)
-    np.savez(os.path.join(a.out, 'rocks.npz'), **rocks)
-    t1 = time.time()
-    plants = outside(build_plants(T, R, rng, A, excl), excl)
-    np.savez(os.path.join(a.out, 'plants.npz'), **plants)
+    if a.lands:
+        from ground import Ground
+        G = Ground(a.lands, standin=False)
+        if not G.tiles:
+            raise SystemExit('no land tiles in ' + ' '.join(a.lands))
+        rl, pl = [], []
+        for T, box in windows(G, a.window):
+            S = outside(build_rocks(T, protos, R, rng, A, excl), excl)
+            S = inside(S, box, G)
+            if S['x'].size:
+                rl.append(finish_rocks(T, protos, R, rng, S))
+            P_ = inside(outside(build_plants(T, R, rng, A, excl), excl), box, G)
+            if P_['x'].size:
+                pl.append(P_)
+            print(f'window {box[0]:.0f},{box[1]:.0f}: stones {S["x"].size} plants {P_["x"].size}', flush=True)
+        rocks = {k: np.concatenate([r[k] for r in rl]) for k in rl[0]}
+        n_rocks = int(rocks['x'].size)
+        if n_rocks > 6_000_000:
+            raise SystemExit(f'{n_rocks} stones: too many, raise PX_M')
+        np.savez(os.path.join(a.out, 'rocks.npz'), **rocks)
+        t1 = time.time()
+        plants = {k: np.concatenate([r[k] for r in pl]) for k in pl[0]}
+        order = np.argsort(-plants['D'])
+        tr = cKDTree(np.c_[plants['x'], plants['z']])
+        taken = np.zeros(plants['x'].size, bool)
+        kept = np.zeros(plants['x'].size, bool)
+        for i in order:
+            if taken[i]:
+                continue
+            kept[i] = True
+            for j in tr.query_ball_point((plants['x'][i], plants['z'][i]), R['plants']['spacingCrowns'] * plants['D'][i]):
+                taken[j] = True
+        plants = {k: v[kept] for k, v in plants.items()}
+        np.savez(os.path.join(a.out, 'plants.npz'), **plants)
+        T = Tile(np.zeros((2, 2), np.float32), {}, 0, 0, 4.0, dict(source=' + '.join(a.lands) + ' (windowed, heights only: masks derived)'))
+    else:
+        T = Tile.load(a.land) if a.land else derived_tile()
+        S = build_rocks(T, protos, R, rng, A, excl)
+        S = outside(S, excl)
+        n_rocks = int(S['x'].size)
+        if n_rocks > 6_000_000:
+            raise SystemExit(f'{n_rocks} stones: too many, raise PX_M')
+        rocks = finish_rocks(T, protos, R, rng, S)
+        np.savez(os.path.join(a.out, 'rocks.npz'), **rocks)
+        t1 = time.time()
+        plants = outside(build_plants(T, R, rng, A, excl), excl)
+        np.savez(os.path.join(a.out, 'plants.npz'), **plants)
     D = rocks['D']
     meta = dict(land=T.meta.get('source', a.land), cellM=T.cell, anchors=A.tolist(), exclude=excl,
                 rule=dict(pxM=PX_M, dminM=DMIN_M, dmaxM=DMAX_M, plantReachM=PLANT_REACH_M),
