@@ -6,11 +6,12 @@
 // (lib/space/starlight.js). Houdini's bakes come from the bucket once, shared
 // by every comet; till then each draws its coma alone.
 //
-// COMET_BAKES: { nucleus, tail, meta } (the bakes' paths)
+// COMET_BAKES: { nucleus, tail, meta, ions } (the bakes' paths)
 // parseNucleus(buffer) → THREE.BufferGeometry (comet_nucleus.py's .mesh.bin)
-// parseTail(buffer) → Float32Array (comet_tail.py's .bin: x, y, z, weight, beta, age a grain)
+// parseTail(buffer) → Float32Array (comet_tail.py's .bin: x, y, z, weight, beta, age a grain;
+//   comet_ion.py's: x, y, z, s, weight a point)
 // createCometDrawer(group, { load }) → { update(entries, camera, t), shown(), dispose() }
-//   load: () → Promise<{ grains, reach, nucleus }> (the bucket's, by default)
+//   load: () → Promise<{ grains, reach, ions, nucleus }> (the bucket's, by default)
 
 import * as THREE from 'three';
 import { assetUrl } from '../../../lib/assetBase';
@@ -23,6 +24,7 @@ export const COMET_BAKES = Object.freeze({
   nucleus: '/space/comets/nucleus-1.mesh.bin',
   tail: '/space/comets/tail-1.bin',
   meta: '/space/comets/tail-1.json',
+  ions: '/space/comets/ion-1.bin',
 });
 
 export function parseNucleus(buffer) {
@@ -51,8 +53,8 @@ async function fromBucket() {
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return as === 'json' ? r.json() : r.arrayBuffer();
   };
-  const [mesh, tail, meta] = await Promise.all([get(COMET_BAKES.nucleus), get(COMET_BAKES.tail), get(COMET_BAKES.meta, 'json')]);
-  return { nucleus: parseNucleus(mesh), grains: parseTail(tail), reach: meta.reach95 };
+  const [mesh, tail, meta, ions] = await Promise.all([get(COMET_BAKES.nucleus), get(COMET_BAKES.tail), get(COMET_BAKES.meta, 'json'), get(COMET_BAKES.ions)]);
+  return { nucleus: parseNucleus(mesh), grains: parseTail(tail), reach: meta.reach95, ions: parseTail(ions) };
 }
 
 // (how far out the comet's star lights it at full strength: about its perihelion's 3.5, a sun-like star's 5.5 radii)
@@ -74,7 +76,7 @@ export function createCometDrawer(group, { load = fromBucket } = {}) {
       .catch(() => (bakes = { grains: null, nucleus: null, reach: 1 }));
   };
   const make = (row) => {
-    const photo = createCometPhoto({ size: row.size, tailLength: row.tail * row.size, grains: bakes?.grains, reach: bakes?.reach ?? 1, nucleus: bakes?.nucleus ?? null });
+    const photo = createCometPhoto({ size: row.size, tailLength: row.tail * row.size, grains: bakes?.grains, reach: bakes?.reach ?? 1, ions: bakes?.ions ?? null, nucleus: bakes?.nucleus ?? null });
     group.add(photo.group);
     return { photo, bakes };
   };
@@ -102,7 +104,7 @@ export function createCometDrawer(group, { load = fromBucket } = {}) {
         motion.set(next[0] - at[0], next[1] - at[1], next[2] - at[2]);
         const dist = Math.hypot(at[0] - row.star[0], at[1] - row.star[1], at[2] - row.star[2]);
         colour.setScalar(lightShare(dist, fullOf(row)));
-        c.photo.update({ head, dir, motion, colour, camera });
+        c.photo.update({ head, dir, motion, colour, camera, t });
         shown++;
       }
       for (const [key, c] of comets) {

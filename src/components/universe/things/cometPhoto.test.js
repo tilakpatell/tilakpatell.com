@@ -42,6 +42,20 @@ describe('the photoreal comet', () => {
     c.dispose();
     expect(c.group.parent).toBe(null);
   });
+  it('lays the gas tail from the star, a little behind the motion, longer than the dust’s, its knots running', () => {
+    const ions = new Float32Array([0.1, 0, 0, 0.1, 0.5, 0.6, 0.01, 0, 0.6, 0.5]);
+    const c = createCometPhoto({ size: 10, tailLength: 100, ions });
+    expect(c.ions.geometry.getAttribute('ion').count).toBe(2);
+    expect(c.ions.scale.x).toBeCloseTo(100 * COMET_PHOTO.ionLength, 6);
+    new THREE.Group().add(c.group);
+    c.update({ head: new THREE.Vector3(), dir: new THREE.Vector3(1, 0, 0), motion: new THREE.Vector3(0, 0, 1), t: 42 });
+    // (its axis leans from the star's way toward behind the motion, by the aberration)
+    const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(c.ions.quaternion);
+    expect(axis.x).toBeCloseTo(Math.cos(COMET_PHOTO.aberration), 6);
+    expect(axis.z).toBeCloseTo(-Math.sin(COMET_PHOTO.aberration), 6);
+    expect(c.ions.material.uniforms.uTime.value).toBe(42);
+    c.dispose();
+  });
   it('sums the coma’s light from the shared sums, and reads no model matrix where three gives none', () => {
     expect(COMA_FRAG).toContain('comaColumn(');
     expect(COMA_FRAG).toContain('dustPhase(');

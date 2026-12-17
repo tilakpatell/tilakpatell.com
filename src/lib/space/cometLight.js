@@ -9,8 +9,9 @@
 // you and its star blazes. Pure (no three.js), the same sums in JS and in GLSL.
 //
 // COMET_LIGHT: { core (the coma's softened middle, of its radius), forward and
-//   back (the two lobes' g), backShare, gasHue and dustHue (linear RGB, before
-//   the star's colour: C2's green, the dust's sunlight a little reddened) }
+//   back (the two lobes' g), backShare, gasHue, dustHue and ionHue (linear RGB,
+//   before the star's colour: C2's green, the dust's sunlight a little
+//   reddened, CO+'s blue) }
 // comaColumn(b, t0, t1, core) → ∫ dt / (t² + b² + core²) from t0 to t1: the
 //   column through a 1/r² coma along a ray passing b from its middle, t the
 //   distance along the ray from the point nearest the middle (negative before it)
@@ -26,6 +27,7 @@ export const COMET_LIGHT = Object.freeze({
   backShare: 0.08,
   gasHue: Object.freeze([0.35, 1.0, 0.45]),
   dustHue: Object.freeze([1.0, 0.93, 0.8]),
+  ionHue: Object.freeze([0.22, 0.42, 1.0]),
 });
 
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));

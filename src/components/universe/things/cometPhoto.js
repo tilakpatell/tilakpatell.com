@@ -12,15 +12,20 @@
 // cometMode(search, hash) → 'photo' | 'current' (`?comets=photo`)
 // COMET_PHOTO: { nucleus (its radius, of the comet's size), coma (the coma's
 //   radius, of its size), splat (a grain's spread, of the tail's length, young
-//   and old), dust, gas (the coma's two brightnesses), tail (the tail's) }
+//   and old), dust, gas (the coma's two brightnesses), tail, ions (the dust
+//   tail's and the gas tail's), ionLength (the gas tail's, of the dust's),
+//   aberration (radians the gas tail leans behind the motion), run: [the knots'
+//   speed, the kinks' (tail lengths a second), the kinks' size (of the length),
+//   a disconnection's period (seconds)] }
 // tailFrame(dir, motion) → { x, y, z } (THREE.Vector3 each): the tail bake's
 //   axes in the map: x from the star, y behind the comet's motion, z square
-// createCometPhoto({ size, tailLength, grains, reach, nucleus }) →
-//   { group, update({ head, dir, motion, colour, camera }), dispose() }
-//   grains: the bake's Float32Array (x, y, z, weight, beta, age a grain; AU),
-//   reach: its 95% reach (AU), scaled to tailLength; nucleus: a BufferGeometry or null
+// createCometPhoto({ size, tailLength, grains, reach, ions, nucleus }) →
+//   { group, coma, dust, ions, nucleus, update({ head, dir, motion, colour, camera, t }), dispose() }
+//   grains: the dust bake's Float32Array (x, y, z, weight, beta, age a grain; AU),
+//   reach: its 95% reach (AU), scaled to tailLength; ions: the gas bake's (x, y, z, s,
+//   weight a point; its length 1); nucleus: a BufferGeometry or null
 //   update with the head (the group's parent's frame), the way from the star (unit),
-//   the way the comet moves (unit), the star's light on it (THREE.Color)
+//   the way the comet moves (unit), the star's light on it (THREE.Color), the clock (s)
 
 import * as THREE from 'three';
 import { COMET_LIGHT, COMET_LIGHT_GLSL } from '../../../lib/space/cometLight';
@@ -32,6 +37,10 @@ export const COMET_PHOTO = Object.freeze({
   dust: 0.06,
   gas: 0.025,
   tail: 2.5,
+  ions: 1.5,
+  ionLength: 1.3,
+  aberration: 0.07,
+  run: Object.freeze([0.004, 0.006, 0.02, 240]),
 });
 
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -141,6 +150,55 @@ const DUST_FRAG = /* glsl */ `
   }
 `;
 
+// the gas tail: the baked streamers (x down the tail, its length 1), the CO+ ions' blue glow, the
+// same in every direction (fluorescence, no phase); down them run knots of light and kinks that whip
+// across, growing as they go, and now and then the tail breaks off and drifts away (a disconnection)
+const ION_VERT = /* glsl */ `
+  attribute vec2 ion; // s, weight
+  uniform float uScale;
+  uniform float uTime;
+  uniform float uProj;
+  uniform float uMost;
+  uniform vec4 uRun; // knots' speed (lengths a second), kinks' speed, kinks' size, a disconnection's period (s)
+  varying float vLight;
+  void main() {
+    float s = ion.x;
+    // (kinks: waves running out from the head, two crossing, each growing down the tail)
+    float ph = s * 7.0 - uTime * uRun.y;
+    vec3 p = position;
+    p.y += uRun.z * s * (sin(6.2831853 * ph) + 0.5 * sin(6.2831853 * (ph * 2.3 + 0.37)));
+    p.z += uRun.z * s * 0.7 * sin(6.2831853 * (ph * 1.7 + 0.61));
+    vec4 w = modelMatrix * vec4(p, 1.0);
+    vec4 mv = viewMatrix * w;
+    float d = max(-mv.z, 1e-4);
+    float spread = uScale * mix(0.0015, 0.006, s);
+    float px = spread * uProj / d;
+    float drawn = clamp(px, 1.5, uMost);
+    // (knots: brighter stretches running out from the head, faster further down)
+    float kn = fract(s * 3.0 - uTime * uRun.x);
+    float knot = 1.0 + 1.6 * exp(-pow((kn - 0.5) * 9.0, 2.0)) * smoothstep(0.02, 0.15, s);
+    // (a disconnection: every period the tail beyond a gap runs off, the gap moving out from the head)
+    float cut = fract(uTime / uRun.w) * 1.6 - 0.2;
+    float gone = 1.0 - 0.85 * smoothstep(cut - 0.03, cut, s) * (1.0 - smoothstep(cut, cut + 0.08, s)) * step(0.0, cut);
+    float sp = spread / uScale;
+    vLight = ion.y * knot * gone * (px * px) / (drawn * drawn) / (sp * sp) * smoothstep(0.5, 2.0, d / spread);
+    gl_PointSize = drawn;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const ION_FRAG = /* glsl */ `
+  uniform vec3 uColour;
+  uniform float uGain;
+  varying float vLight;
+  void main() {
+    vec2 c = gl_PointCoord * 2.0 - 1.0;
+    float r2 = dot(c, c);
+    if (r2 > 1.0) discard;
+    gl_FragColor = vec4(uColour * vec3(${COMET_LIGHT.ionHue.map(f).join(', ')}) * (uGain * vLight * exp(-4.0 * r2)), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
 const NUCLEUS_FRAG = /* glsl */ `
   uniform vec3 uSun;
   uniform vec3 uColour;
@@ -162,7 +220,7 @@ const NUCLEUS_VERT = /* glsl */ `
 
 const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 
-export function createCometPhoto({ size, tailLength, grains = null, reach = 1, nucleus = null }) {
+export function createCometPhoto({ size, tailLength, grains = null, reach = 1, ions: ionBake = null, nucleus = null }) {
   const group = new THREE.Group();
   group.name = 'comet-photo';
   const sun = new THREE.Vector3(1, 0, 0);
@@ -233,6 +291,41 @@ export function createCometPhoto({ size, tailLength, grains = null, reach = 1, n
     group.add(dust);
   }
 
+  let ions = null;
+  const ionLength = tailLength * COMET_PHOTO.ionLength;
+  if (ionBake?.length >= 5) {
+    const n = Math.floor(ionBake.length / 5);
+    const pos = new Float32Array(n * 3);
+    const at = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      pos.set(ionBake.subarray(i * 5, i * 5 + 3), i * 3);
+      at[i * 2] = ionBake[i * 5 + 3];
+      at[i * 2 + 1] = ionBake[i * 5 + 4];
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('ion', new THREE.BufferAttribute(at, 2));
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: ION_VERT,
+      fragmentShader: ION_FRAG,
+      uniforms: {
+        uScale: { value: ionLength },
+        uTime: { value: 0 },
+        uProj: { value: 1000 },
+        uMost: { value: 64 },
+        uRun: { value: new THREE.Vector4(...COMET_PHOTO.run) },
+        uColour: { value: colour },
+        uGain: { value: COMET_PHOTO.ions },
+      },
+      ...additive,
+    });
+    ions = new THREE.Points(geo, mat);
+    ions.name = 'comet-ions';
+    ions.frustumCulled = false;
+    ions.scale.setScalar(ionLength);
+    group.add(ions);
+  }
+
   let core = null;
   if (nucleus) {
     core = new THREE.Mesh(nucleus, new THREE.ShaderMaterial({ vertexShader: NUCLEUS_VERT, fragmentShader: NUCLEUS_FRAG, uniforms: { uSun: { value: sun }, uColour: { value: colour } } }));
@@ -243,6 +336,8 @@ export function createCometPhoto({ size, tailLength, grains = null, reach = 1, n
   }
 
   const basis = new THREE.Matrix4();
+  const lean = new THREE.Vector3();
+  const across = new THREE.Vector3();
   const headW = new THREE.Vector3();
   const scaleW = new THREE.Vector3();
   const size2 = new THREE.Vector2();
@@ -250,13 +345,23 @@ export function createCometPhoto({ size, tailLength, grains = null, reach = 1, n
     group,
     coma,
     dust,
+    ions,
     nucleus: core,
-    update({ head, dir, motion, colour: light, camera, renderer = null }) {
+    update({ head, dir, motion, colour: light, camera, renderer = null, t = 0 }) {
       group.position.copy(head);
       const { x, y, z } = tailFrame(dir, motion);
       if (dust) {
         basis.makeBasis(x, y, z);
         dust.quaternion.setFromRotationMatrix(basis);
+      }
+      if (ions) {
+        // (the ions ride the star's wind, a few degrees behind the comet's motion: aberration)
+        const a = COMET_PHOTO.aberration;
+        lean.copy(x).multiplyScalar(Math.cos(a)).addScaledVector(y, Math.sin(a));
+        across.copy(y).multiplyScalar(Math.cos(a)).addScaledVector(x, -Math.sin(a));
+        basis.makeBasis(lean, across, z);
+        ions.quaternion.setFromRotationMatrix(basis);
+        ions.material.uniforms.uTime.value = t % 1e5;
       }
       group.updateMatrixWorld(true);
       // (the way to the star, in the world: the group's parent may be turned)
@@ -266,10 +371,13 @@ export function createCometPhoto({ size, tailLength, grains = null, reach = 1, n
       const k = group.getWorldScale(scaleW).x;
       comaMat.uniforms.uR.value = R * k;
       if (dust) dust.material.uniforms.uScale.value = tailLength * k;
-      if (dust && camera?.projectionMatrix) {
+      if (ions) ions.material.uniforms.uScale.value = ionLength * k;
+      if (camera?.projectionMatrix) {
         // (a world unit at unit distance, in pixels: the drawing buffer's height over the view's)
         const h = renderer?.getDrawingBufferSize?.(size2).y ?? 1080;
-        dust.material.uniforms.uProj.value = (h * camera.projectionMatrix.elements[5]) / 2;
+        const proj = (h * camera.projectionMatrix.elements[5]) / 2;
+        if (dust) dust.material.uniforms.uProj.value = proj;
+        if (ions) ions.material.uniforms.uProj.value = proj;
       }
     },
     dispose() {
@@ -277,6 +385,8 @@ export function createCometPhoto({ size, tailLength, grains = null, reach = 1, n
       comaMat.dispose();
       dust?.geometry.dispose();
       dust?.material.dispose();
+      ions?.geometry.dispose();
+      ions?.material.dispose();
       core?.material.dispose();
       group.removeFromParent();
     },
