@@ -98,7 +98,8 @@ def test_earth():
     check("Earth: sky light blue/red", e[2] / e[0], 1.3, 3.0)
     # the air takes blue out of the beam: at 60 degrees (air mass 1.15) the blue/red of the
     # sun against its blackbody is exp(-1.15 x (tau440 - tau680)), tau the Rayleigh and dust
-    # depths, 0.268 + 0.108 against 0.045 + 0.093: about 0.76 at those two lines, a little\n    # nearer 1 in the broad Rec.709 channels
+    # depths, 0.268 + 0.108 against 0.045 + 0.093: about 0.76 at those two lines, a little
+    # nearer 1 in the broad Rec.709 channels
     bb = A.spectrum_to_rec709(sky.e0[0], sky.nm)
     c = direct["rgb"]
     check("Earth: the sun at 60 deg, blue/red against its blackbody", (c[2] / c[0]) / (bb[2] / bb[0]), 0.74, 0.86)

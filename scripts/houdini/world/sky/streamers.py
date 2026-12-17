@@ -202,6 +202,7 @@ def main():
     ap.add_argument("--tile", default="mouth")
     ap.add_argument("--range", type=float, default=80.0)
     ap.add_argument("--seed", type=int, default=1, help="the moment: which streamers are where")
+    ap.add_argument("--bed-offset", type=float, default=0.0, help="metres from the height raster up to the bed grains bounce off: a pavement's pebble crests, measured from a render's depth")
     ap.add_argument("--merge-from", type=float, default=4.0, help="metres: nearer than this every grain is its own point")
     ap.add_argument("--density", type=float, default=None, help="grains in the air per m2 in a streamer; the recipe's by default")
     ap.add_argument("--out", required=True)
@@ -275,7 +276,9 @@ def main():
                             np.array([tile["x0"], tile["z0"] + tile["size"], step]), wind[0], wind[1], wind_scale, sandy, mask,
                             (origin, da, db, ex, ez), prm)
         parts.append(out[keep])
-    g_out = np.concatenate(parts)    # the grain's colour: the recipe's sand reflectance under daylight, as the ground's
+    g_out = np.concatenate(parts)
+    g_out[:, 1] += a.bed_offset
+    # the grain's colour: the recipe's sand reflectance under daylight, as the ground's
     tab = recipe["air"]["groundAlbedo"]
     nm = np.array(sorted(float(k) for k in tab if not k.startswith("_")))
     refl = np.array([tab[str(int(v))] for v in nm])
@@ -289,7 +292,7 @@ def main():
         "hopHeightM": {p: round(float(np.percentile(g_out[:, 7], p)), 3) for p in (50, 90, 99)} if len(g_out) else None,
         "speedMs": {p: round(float(np.percentile(np.linalg.norm(g_out[:, 3:6], axis=1), p)), 2) for p in (50, 90)} if len(g_out) else None,
         "colourRec709": colour, "seconds": round(time.time() - t0, 1), "seed": a.seed,
-        "merge": f"k = max(1, (r / {r0:g} m)^2) grains per point, width d sqrt(k)", "nearestM": round(r_min, 2),
+        "merge": f"k = max(1, (r / {r0:g} m)^2) grains per point, width d sqrt(k)", "nearestM": round(r_min, 2), "bedOffsetM": a.bed_offset,
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     np.savez_compressed(a.out, positions=g_out[:, 0:3], velocities=g_out[:, 3:6], widths=g_out[:, 6], info=json.dumps(info))
