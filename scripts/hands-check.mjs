@@ -155,6 +155,9 @@ async function gunner() {
   const first = await seat();
   check(first.role === 'gunner' && first.ridden, 'the gunner: the seat is taken');
   const count = async (what) => (await seat()).asked.filter((a) => a === what).length;
+  // (held till the leave comes, up to 8 s: a frame's time is held short under software GL, so a hold of the seat's
+  // LEAVE_HOLD takes longer than that by the wall's clock here)
+  const heldTill = (n) => page.waitForFunction((k) => window.__universeDebug.gunner().asked.filter((a) => a === 'leave').length > k, n, { timeout: 8000, polling: 100 }).then(() => true, () => false);
   const turned = (a, b) => Math.abs(a.y - b.y) + Math.abs(a.p - b.p) > 0.01;
   // by keys
   let was = await seat();
@@ -179,9 +182,10 @@ async function gunner() {
   await frames(page, 200);
   check((await count('leave')) === n, 'the gunner by keys: E tapped does not leave');
   await key(page, 'keydown', 'KeyE', 'e');
-  await frames(page, 1200);
+  let t0 = Date.now();
+  const eLeft = await heldTill(n);
   await key(page, 'keyup', 'KeyE', 'e');
-  check((await count('leave')) > n, 'the gunner by keys: E held leaves');
+  check(eLeft, `the gunner by keys: E held leaves (${((Date.now() - t0) / 1000).toFixed(1)} s by the wall here)`);
   // by a pad
   await page.evaluate(() => (window.__padOn = true));
   was = await seat();
@@ -209,8 +213,12 @@ async function gunner() {
   n = await count('leave');
   await press(2, 150);
   check((await count('leave')) === n, 'the gunner by a pad: X tapped does not leave');
-  await press(2, 1200);
-  check((await count('leave')) > n, 'the gunner by a pad: X held leaves');
+  await page.evaluate(() => Object.assign(window.__pad.buttons[2], { pressed: true, value: 1 }));
+  t0 = Date.now();
+  const xLeft = await heldTill(n);
+  await page.evaluate(() => Object.assign(window.__pad.buttons[2], { pressed: false, value: 0 }));
+  await frames(page, 200);
+  check(xLeft, `the gunner by a pad: X held leaves (${((Date.now() - t0) / 1000).toFixed(1)} s by the wall here)`);
   // (last: Esc also opens the map's pause, which stops the seat's frames)
   n = await count('leave');
   await key(page, 'keydown', 'Escape', 'Escape');
