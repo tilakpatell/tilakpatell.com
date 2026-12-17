@@ -169,6 +169,7 @@ import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, STATION_ACTS, THINGS } from './words';
 import { flyOffer, homeMarks, homePlaces } from './homeMarks';
+import { paintHomeNames } from './homeNames';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
 import { createPressHeld, wantsDockCode } from './places/pressHeld';
@@ -1262,6 +1263,8 @@ export async function create(canvas, ctx) {
   const markV = new THREE.Vector3();
   let homeReach = null;
   let homeTripped = false;
+  let namesEl = null; // (and the page's element for their names, homeNames.js: handle.homeNames)
+  let namesPick = null;
   const homeMarksNow = () => {
     const home = planetOf.home?.group.position;
     if (!home || !state.ship || onFoot()) return [];
@@ -8285,7 +8288,14 @@ export async function create(canvas, ctx) {
         calibrated = null;
       }
       unseen = hidden === true;
-      return borrowed.during(() => render(ms, now));
+      const drawn = borrowed.during(() => render(ms, now));
+      if (namesEl) paintHomeNames(namesEl, hidden || state.at ? [] : homeMarksNow(), { w: size.w, h: size.h, onPick: namesPick }); // (the home stations' names, after the camera has moved: homeNames.js)
+      return drawn;
+    },
+    // the element the home stations' names are written into each frame, and what a press on one does (homeNames.js)
+    homeNames(el, onPick = null) {
+      namesEl = el;
+      namesPick = onPick;
     },
     // sent before it's seen (above); not on a low tier (software WebGL, a
     // budget phone), where the graphics chip's work is the processor's and

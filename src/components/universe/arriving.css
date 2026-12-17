@@ -63,3 +63,50 @@
 @media (prefers-reduced-motion: reduce) {
   .arrive-line { animation: none; }
 }
+
+/* the home stations' names (homeNames.js, J3): written by the scene each frame. In the frame, the name over its
+   station with a short tick under it; out of it, at the edge, the tick turned to its bearing. Aimed at, the accent's
+   colour; picked, the name in the prompt's weight. */
+.home-names {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.home-names[hidden] { display: none; }
+.home-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px; /* (UI rule 2's floor with a mouse; 44 by touch, below) */
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--sight-ink, rgb(255 255 255 / 0.86));
+  text-shadow: 0 1px 0 var(--sight-keel, rgb(3 4 10 / 0.7));
+  font-size: var(--hud-fs-label);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  translate: -50% calc(-100% - 0.75rem); /* (over the station, the tick's foot at it) */
+}
+.home-name[hidden] { display: none; }
+.home-name-tick {
+  width: 2px; /* (the sight's line) */
+  height: 0.75rem;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--sight-keel, rgb(3 4 10 / 0.7));
+}
+.home-name[data-edge] { translate: -50% -50%; flex-direction: column; }
+.home-name[data-edge] .home-name-tick { rotate: var(--bearing, 0deg); }
+.home-name[data-aimed] { color: var(--hot, #ffd27a); }
+.home-name[data-picked] .home-name-word { font-weight: 600; }
+@media (pointer: coarse) {
+  .home-name { min-height: 44px; }
+}

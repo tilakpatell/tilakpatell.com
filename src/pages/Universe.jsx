@@ -1080,6 +1080,16 @@ export default function Universe({ ask = false }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [cardKeyOk]);
+  // the home stations' names (homeNames.js): the scene writes them into this element each frame; a press flies there
+  const namesRef = useRef(null);
+  const flyToNow = useRef(null);
+  flyToNow.current = (id) => travel(id, drive);
+  useEffect(() => {
+    if (mapState !== 'live') return undefined;
+    const scene = map.current;
+    scene.homeNames?.(namesRef.current, (id) => flyToNow.current?.(id));
+    return () => scene.homeNames?.(null);
+  }, [mapState]);
   const coarse = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   const fade = fadeOf(leaving);
 
@@ -1203,6 +1213,7 @@ export default function Universe({ ask = false }) {
       {panelNow && panelOf()}
       {cardMarkShown({ flying: cardKeyOk, ship: Boolean(ship), open: cardOpen, leaving: Boolean(leaving), place: cardName }) && <CardMark name={cardName} cap={coarse ? null : CARD_KEY.toUpperCase()} onOpen={() => openCard('mark')} />}
       {quiet && !leaving && arrival && <ArriveLine key={arrival.n} line={arrival} />}
+      <div ref={namesRef} className="home-names" hidden={!quiet || Boolean(leaving) || menu.open || charting || !ship} aria-label="The home stations" role="group" />
       {quiet && !ship && !panelNow && !leaving && !asking && !touring && !charting && !phone && (
         <LookPrompt where="universe" picked={looking} onAct={(id) => ({ enter, back: () => select(null), map: toMap, ship: () => openShip('overview') })[id]?.()} />
       )}
