@@ -31,7 +31,7 @@
   },
   "rain": {
     "windDrivenShare": 0.3,
-    "flowSaturationM2": 4.0,
+    "flowSaturationM2": 2.0,
     "source": "ours: rain is rare on Tatooine; streaks are the work of centuries of rare storms"
   },
   "settle": {

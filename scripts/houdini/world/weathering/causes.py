@@ -429,16 +429,18 @@ def rain(P, N, area, sky_above, wind_from, cell, rs):
     fnorm = np.clip(np.log1p(flow_s / a0) / math.log1p(sat / a0), 0, 1)
     # a lip: the water leaves a ledge top and goes down a face
     dsafe = np.maximum(down, 0)
-    lip = np.where((down >= 0) & (ny > 0.55) & (vx.N[dsafe, 1] < 0.45), fnorm, 0.0)
+    # 1 where some water (10 x 10 cm of catchment or more) goes over an edge
+    some = np.clip(fnorm / 0.15, 0, 1)
+    lip = np.where((down >= 0) & (ny > 0.55) & (vx.N[dsafe, 1] < 0.45), some, 0.0)
     lipv = np.zeros(V)
     np.maximum.at(lipv, dsafe[down >= 0], lip[down >= 0])
     lipv = np.maximum(lipv, vx.box_mean(lipv, np.ones(V)))
-    drip = np.where(under | ((down < 0) & (ny < 0.3)), fnorm, 0.0)
+    drip = np.where(under | ((down < 0) & (ny < 0.3)), some, 0.0)
     pool = np.where((best < 0) & (ny > 0.5), fnorm, 0.0)
     out = {
         "rain_catch": np.clip(catch, 0, 1),
         "rain_flow": vx.to_samples(fnorm),
-        "rain_lip": np.clip(vx.to_samples(lipv) * 1.5, 0, 1),
+        "rain_lip": np.clip(vx.to_samples(lipv), 0, 1),
         "drip": vx.to_samples(drip),
         "_pool": vx.to_samples(pool),
     }

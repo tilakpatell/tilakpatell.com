@@ -53,7 +53,7 @@ RECIPE = os.path.join(HERE, "..", "recipes", "tatooine", "weathering.json")
 CAUSE_NAMES = ("sun_hours", "sun2_hours", "sun_dose", "wind", "blast", "rain_flow", "rain_catch",
                "rain_lip", "drip", "wet", "settle", "sky", "foot", "touch",
                "edge_1cm", "edge_10cm", "edge_1m", "hollow_1cm", "hollow_10cm", "hollow_1m")
-VERSION = 2  # bump when a cause changes, so old caches are not used
+VERSION = 3  # bump when a cause changes, so old caches are not used
 log = C.log
 
 
@@ -383,6 +383,24 @@ def write_exr(path, img):
     o.close()
 
 
+def gutter_index(flat, size, steps=4):
+    """For every texel of the atlas, the sample it takes its value from:
+    its own inside a chart, the nearest one (up to `steps` texels) in the
+    gutters round it, -1 elsewhere. Worked out once per atlas."""
+    src = np.full(size * size, -1, np.int32)
+    src[flat] = np.arange(len(flat), dtype=np.int32)
+    src = src.reshape(size, size)
+    for _ in range(steps):
+        empty = src < 0
+        if not empty.any():
+            break
+        for ax, sh in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            nb = np.roll(src, sh, ax)
+            take = empty & (nb >= 0) & (src < 0)
+            src[take] = nb[take]
+    return src.ravel()
+
+
 def dilate(img, filled, steps=4):
     """Push values into empty texels (gutters), so filtering does not bleed
     black into the edges of a chart."""
@@ -419,12 +437,13 @@ class Writer:
         arr = np.asarray(arr, np.float32)
         if self.mode == "atlas":
             ch = 1 if arr.ndim == 1 else arr.shape[1]
+            if self.S.get("gutter") is None:
+                self.S["gutter"] = gutter_index(self.S["flat"], self.size)
+            g = self.S["gutter"]
             img = np.zeros((self.size * self.size, ch), np.float32)
-            filled = np.zeros(self.size * self.size, bool)
-            img[self.S["flat"]] = arr.reshape(len(arr), ch)
-            filled[self.S["flat"]] = True
+            ok = g >= 0
+            img[ok] = arr.reshape(len(arr), ch)[g[ok]]
             img = img.reshape(self.size, self.size, ch)
-            img = dilate(img, filled.reshape(self.size, self.size))
             rel = f"{folder}/{name}.exr"
             os.makedirs(os.path.join(self.out, folder), exist_ok=True)
             write_exr(os.path.join(self.out, rel), img[..., 0] if ch == 1 else img)
@@ -719,6 +738,28 @@ def _connect(n, k, T, sh, val, out="out"):
 
 # ================================================================ main
 
+def peak_gb():
+    """This process's peak memory, GB (Windows), for the record."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                        ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+        c = PMC()
+        c.cb = ctypes.sizeof(PMC)
+        k = ctypes.windll.kernel32
+        k.GetCurrentProcess.restype = wintypes.HANDLE
+        ctypes.windll.psapi.GetProcessMemoryInfo(k.GetCurrentProcess(), ctypes.byref(c), c.cb)
+        return round(c.PeakWorkingSetSize / 2 ** 30, 2)
+    except Exception:
+        return None
+
+
 def build_samples(meshes, origin, fineness, max_atlas):
     edges = []
     for m in meshes:
@@ -726,7 +767,11 @@ def build_samples(meshes, origin, fineness, max_atlas):
         t = m["tri"][:: max(1, len(m["tri"]) // 50000)]
         edges.append(np.linalg.norm(P[t[:, 0]] - P[t[:, 1]], axis=1))
     med = float(np.median(np.concatenate(edges)))
-    mode = "points" if med <= 2.0 * fineness else "atlas"
+    # a mesh as fine as about three times the kind's spacing, or any big
+    # scan, is sampled at its own points: an atlas of it would be larger
+    # than the mesh and say nothing more
+    faces = sum(len(m["counts"]) for m in meshes)
+    mode = "points" if (med <= 3.0 * fineness or faces > 300000) else "atlas"
     S = {"origin": origin, "mode": mode, "median_edge": med}
     Ps, Ns, As, Ms, parts, flats, slices = [], [], [], [], [], [], []
     k = 0
@@ -861,7 +906,7 @@ def main(argv=None):
         meta = {"key": key, "version": VERSION, "usd": os.path.abspath(a.usd), "mode": S["mode"],
                 "samples": int(len(S["P"])), "spacingM": S["spacing"], "origin": origin.tolist(),
                 "wind": {"from": wind_from.tolist(), "source": wind_src}, "notes": notes,
-                "faces": nf, "seconds": round(time.time() - t0, 1),
+                "faces": nf, "seconds": round(time.time() - t0, 1), "peakGB": peak_gb(),
                 "threads": os.environ.get("HOUDINI_MAXTHREADS", "?")}
         if S["mode"] == "atlas":
             meta["atlas"] = {"size": S["size"], "texelM": S["texel"], "primvar": "weather_st"}
