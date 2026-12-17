@@ -696,7 +696,7 @@ export function create(canvas, ctx) {
       }
       // the ship lives whatever is drawn: stepped once, here
       watch.step(ms / 1000);
-      fight.step(ms / 1000);
+      fight.tick(now);
       if (current.draw) {
         const note = current.note?.() || null;
         if (current.nearby && (door !== (door = nearby()) || note !== said)) {

@@ -10,7 +10,8 @@
   - `fight.engagement` and its battle;
   - `fight.tick(stamp)`, which steps it once a frame;
   - its events through a reader of its own;
-  - a fight made again is a new engagement of its place.
+  - a fight made again is a new engagement of its place;
+  - the tour’s loop ticks it with the frame’s own timestamp: the one line `fight.step(ms / 1000)` became `fight.tick(now)` in `src/runtime/imperial/tour.js`, on the manager’s ruling and said first on #3001 (7800006802). Nothing else in that file changed.
 - **Carried by a merge:** #3330’s branch, since `events.js` is built on here.
 
 What is left is in `docs/superpowers/left/universe/capital-one-battle-the-rest.md`.
