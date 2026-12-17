@@ -102,6 +102,18 @@ export const SURFACES = [
       st('ground-menu-<tab>', 'Esc on foot, each tab', { each: 'tab' }),
     ],
   },
+  {
+    id: 'kit',
+    sheet: 6,
+    what: 'the sheet’s kit drawn by its own code (src/runtime/hud/menu/, its preview scripts/preview/game-ui-kit/), a skin each, a controller by each family; held to §3.11’s lines for a cover and a sheet at a side',
+    states: [
+      st('parts-<skin>', 'every part alone', { each: 'skin' }),
+      st('sheet-<skin>', 'a sheet at a side: things to do, the first row in focus', { each: 'skin' }),
+      st('dialog-<skin>', 'the dialog, the safe answer in focus', { each: 'skin' }),
+      st('settings-<skin>', 'a cover: Settings, Graphics, a row in focus, the world going on', { each: 'skin' }),
+      st('ship-<skin>', 'a cover: the Ship tab’s rows without her picture', { each: 'skin' }),
+    ],
+  },
 ];
 
 export function parseArgs(argv, env = {}) {

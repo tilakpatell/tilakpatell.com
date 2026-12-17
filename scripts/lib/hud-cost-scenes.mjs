@@ -5,6 +5,7 @@
 // (capital-check.mjs) and the galaxy's forced battle (galaxy-hud-check.mjs). Each opener gives back the page, its
 // context, its errors and where its renderer and scene are (as source, run in the page).
 import { instrument } from './hud-cost-page.mjs';
+import { renderedNames } from './hud-cost.mjs';
 
 export const SCENES = ['rest', 'dogfight-4', 'dogfight-8', 'shields-low', 'missile', 'gunner', 'helm', 'battery', 'galaxy'];
 
@@ -12,7 +13,7 @@ export function scenes({ browser, screen, quality, base }) {
   const context = async (store = {}) => {
     const ctx = await browser.newContext({ viewport: screen, screen });
     ctx.setDefaultTimeout(600000);
-    await ctx.addInitScript(instrument);
+    await ctx.addInitScript({ content: `window.__hudCostNames = ${renderedNames.toString()};\n(${instrument.toString()})();` });
     await ctx.addInitScript(
       ({ q, store }) => {
         const all = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-universe-ship': '"xwing"', 'tp-universe-online': '"off"', 'tp-tour': '"skipped"', 'tp-sound': 'off', 'tp-quality': q, 'tp-software': '"on"', 'tp-worlds': '"load"', 'tp-3d': 'on', ...store };
@@ -94,6 +95,8 @@ export function scenes({ browser, screen, quality, base }) {
   };
 
   return {
+    // (a caller's scenes open their pages with this: the bench's hands in, the site's saves set)
+    context,
     rest: () => universe(),
     'dogfight-4': () => fight(4),
     'dogfight-8': () => fight(8),
@@ -130,7 +133,12 @@ export function scenes({ browser, screen, quality, base }) {
         () => false,
       );
       if (!ok) s.skipped = 'no battle at the helm';
-      await s.page.evaluate(() => window.__imperialTour.target?.());
+      await s.page.evaluate(() => {
+        const t = window.__imperialTour;
+        t.target?.();
+        t.attack?.('broadside'); // (an attack ordered, so its seconds count down at the helm)
+      });
+      await s.page.keyboard.down('KeyW'); // (and the engines up: a ship in a fight is under way)
       await s.page.waitForTimeout(2000);
       return s;
     },
