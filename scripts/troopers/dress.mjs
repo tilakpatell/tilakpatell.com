@@ -9,8 +9,8 @@
 //   png   leave the maps PNG (for a look before the encode)
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import {
@@ -53,7 +53,19 @@ export const CUTS = [
   { name: "lod3", triangles: 5000, maps: 512, error: 0.2 },
   { name: "lod4", triangles: 1200, maps: 256, error: 0.3 },
 ];
-export function cutArgs(plain, out, triangles, cut) {
+// the errors tried for a cut, and the one taken: nearest the mark (within half as much again either way) of
+// those that keep every part, else nearest of all; a fixed error landed the stormtrooper's 5k cut on 8,934
+// triangles and its 1.2k on 246, the seams falling differently on each body
+export const LADDER = [0.02, 0.035, 0.05, 0.08, 0.12, 0.2, 0.3, 0.5, 1];
+export function pickError(trials, target, parts) {
+  const off = (t) => Math.abs(Math.log(t.triangles / target));
+  const near = (list) => list.reduce((a, b) => (off(b) < off(a) ? b : a));
+  const whole = trials.filter(
+    (t) => t.parts === parts && off(t) < Math.log(1.5),
+  );
+  return near(whole.length ? whole : trials).error;
+}
+export function cutArgs(plain, out, triangles, cut, error = cut.error) {
   const args = [
     "-i",
     plain,
@@ -65,7 +77,7 @@ export function cutArgs(plain, out, triangles, cut) {
   // (under 40,000 the simplifier stops at the map's seams short of the mark. The sloppy one (-sa) gets there
   // by ignoring them, and smears the black cloth across the white plates; instead a seam is crossed only
   // where the maps on its two sides agree (-sp), with the error let grow as the cut is seen from further)
-  if (cut.error) args.push("-sp", "-se", String(cut.error));
+  if (cut.error) args.push("-sp", "-se", String(error));
   return [...args, "-tl", String(cut.maps), ...PACK];
 }
 
@@ -154,10 +166,46 @@ export async function dress(
       .listMeshes()
       .flatMap((m) => m.listPrimitives())
       .reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
-    for (const c of cuts) pack(cutArgs(plain, out, triangles, c));
-    said.push(
-      `cuts: ${cuts.map((c) => `${c.name} ${c.triangles}`).join(", ")} (of ${triangles})`,
-    );
+    const trial = join(dirname(out), `.${basename(out, ".glb")}.trial.gltf`);
+    const landed = [];
+    for (const c of cuts) {
+      let error = c.error;
+      if (c.error) {
+        const trials = LADDER.map((e) => {
+          const r = spawnSync(
+            exe,
+            [
+              ...cutArgs(plain, trial, triangles, c, e).slice(0, 6),
+              "-sp",
+              "-se",
+              String(e),
+              "-kn",
+              "-km",
+              "-noq",
+              "-v",
+            ],
+            { encoding: "utf8" },
+          );
+          const m = `${r.stdout}${r.stderr}`.match(
+            /output: (\d+) mesh primitives \((\d+) triangles/,
+          );
+          return {
+            error: e,
+            parts: Number(m?.[1] ?? 0),
+            triangles: Number(m?.[2] ?? 0),
+          };
+        }).filter((t) => t.triangles);
+        const parts = Math.max(...trials.map((t) => t.parts));
+        error = pickError(trials, c.triangles, parts);
+        landed.push(
+          `${c.name} ${c.triangles} → ${trials.find((t) => t.error === error).triangles} (error ${error})`,
+        );
+      } else landed.push(`${c.name} ${c.triangles}`);
+      pack(cutArgs(plain, out, triangles, c, error));
+    }
+    for (const f of [trial, trial.replace(/\.gltf$/, ".bin")])
+      rmSync(f, { force: true });
+    said.push(`cuts: ${landed.join(", ")} (of ${triangles})`);
   }
   return said;
 }

@@ -141,9 +141,14 @@ def in_boxes(u, v, boxes, pad=0.0):
 # ── 1. a feature cut along its painted line ──
 def cut(bm, uv, mi, feat, the_map, glass_mi, recess_mi):
     boxes = feat['boxes']
+    # (the face's features are on its front, -Y here; the back of the helmet shares some of their place in the
+    # map, and was cut with them: two grey windows behind the head)
+    helmet = [v.co.y for f in bm.faces if f.material_index == mi for v in f.verts]
+    middle = sum(helmet) / len(helmet)
 
     def region():
-        return [f for f in bm.faces if f.material_index == mi and in_boxes(*uv_of(f, uv), boxes, 0.01)]
+        return [f for f in bm.faces if f.material_index == mi and f.calc_center_median().y < middle
+                and in_boxes(*uv_of(f, uv), boxes, 0.01)]
 
     def values(faces):
         out = {}

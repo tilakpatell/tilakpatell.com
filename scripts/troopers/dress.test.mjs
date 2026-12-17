@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUTS, cutArgs, FINISH, roleOf } from "./dress.mjs";
+import { CUTS, cutArgs, FINISH, LADDER, pickError, roleOf } from "./dress.mjs";
 
 describe("a soldier’s finishes", () => {
   it("reads what each of build.py’s materials is", () => {
@@ -47,9 +47,22 @@ describe("a soldier’s finishes", () => {
       expect(cutArgs("a", "b.glb", 88501, c)).not.toContain("-sa");
     // (below 40,000: a seam crossed only where the maps on its two sides agree, with a looser error)
     expect(a).toContain("-sp");
-    expect(a[a.indexOf("-se") + 1]).toBe("0.05");
-    expect(CUTS.map((c) => c.error ?? null)).toEqual([null, 0.05, 0.2, 0.3]);
+    expect(a[a.indexOf("-se") + 1]).toBe("0.05"); // (the error found for it, 0.05 when none is given)
+    expect(cutArgs("a", "b.glb", 88501, CUTS[3], 0.3)).toContain("0.3");
     expect(a[a.indexOf("-tl") + 1]).toBe("1024");
     expect(cutArgs("a", "b.glb", 88501, CUTS[0])).not.toContain("-sp");
+  });
+
+  it("finds each cut the error that lands nearest its mark, keeping every part where it can", () => {
+    expect(LADDER[0]).toBeLessThan(LADDER.at(-1));
+    // (a fixed error landed the stormtrooper's 5k cut on 8,934 and its 1.2k on 246)
+    const trials = [
+      { error: 0.05, triangles: 17800, parts: 9 },
+      { error: 0.2, triangles: 5917, parts: 9 },
+      { error: 0.3, triangles: 4700, parts: 7 },
+      { error: 0.5, triangles: 2622, parts: 7 },
+    ];
+    expect(pickError(trials, 5000, 9)).toBe(0.2); // (4,700 is nearer, but loses the lenses)
+    expect(pickError(trials, 2600, 9)).toBe(0.5); // (none with every part within reach: the nearest)
   });
 });
