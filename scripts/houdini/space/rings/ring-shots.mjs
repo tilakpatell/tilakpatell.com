@@ -1,4 +1,4 @@
-/* global window, document, performance */
+/* global window */
 // A generated ringed world shot from fixed cameras set by its ring and its star,
 // each camera twice: today's ring and the photoreal one (`?rings=photo`,
 // src/components/expanse/scene/ringPhoto.js), so the two are judged from the
