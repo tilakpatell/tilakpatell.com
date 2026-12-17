@@ -1,0 +1,26 @@
+{
+  "firstImage": {
+    "id": "01a28331-4e43-7717-bed4-646291252b7a",
+    "why": "the picture showed rust, which vacuum does not make; the words were fixed"
+  },
+  "image": "01a28332-5135-70b6-933a-98ccee72f334",
+  "imageStarted": "2026-12-17T08:50:42.986Z",
+  "imageMinutes": 0.3,
+  "imageUrls": 1,
+  "model": "01a28332-db08-7396-8ac3-a67edc07e543",
+  "modelStarted": "2026-12-17T08:51:19.417Z",
+  "modelBody": {
+    "ai_model": "meshy-7.5",
+    "should_texture": true,
+    "texture_model": "meshy-7",
+    "enable_pbr": true,
+    "texture_resolution": "8k",
+    "should_remesh": false,
+    "geometry_resolution": "4k",
+    "target_formats": [
+      "glb"
+    ],
+    "image_url": "(the reference picture)"
+  },
+  "modelMinutes": 2.7
+}
