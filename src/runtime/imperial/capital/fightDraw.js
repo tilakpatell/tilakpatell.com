@@ -111,8 +111,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
     }
   }
   const pool = createLightPool(scene, POOL[tier] ?? 8);
-  // (its blasts in metres: a fighter's under 25, a freighter's under 120, a hull section's past it)
-  const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10, level: tier, kindOf: (m) => (m < 25 ? 'fighter' : m < 120 ? 'freighter' : 'section') });
+  const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
   // a broken section's blasts still to come, each at its own moment of the draw's clock
   const chained = [];
   const chains = [];
@@ -299,7 +298,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           if (s.kind === 'fire') blasts.burst(way.fromArray(fromShip(watch.pose, s.at)), Math.min(60, s.size * 0.5), [1.6, 0.7, 0.3]);
         }
       }
-      blasts.update(dt, camera, height);
+      blasts.update(dt);
       blasts.glows(glows);
       camera.getWorldPosition(eye);
       const focal = height / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
