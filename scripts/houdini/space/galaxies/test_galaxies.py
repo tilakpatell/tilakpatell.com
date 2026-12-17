@@ -202,5 +202,55 @@ class Family(unittest.TestCase):
         self.assertGreater(l["globulars"], s["globulars"])
 
 
+class Flow(unittest.TestCase):
+    """The stars laid from the gas flow's snapshots (galaxy_flow_stars), on a made-up flow."""
+
+    def flow(self, folder, n=128):
+        import json
+
+        x, y = np.meshgrid((np.arange(n) + 0.5) / n * 2.2 - 1.1, (np.arange(n) + 0.5) / n * 2.2 - 1.1)
+        r = np.hypot(x, y)
+        # a lane along the +x axis at r 0.3 to 0.8, the same in every snapshot
+        ridge = np.where((np.abs(y) < 0.03) & (x > 0.3) & (x < 0.8), 20.0, 0.0)
+        sigma = np.exp(-r / 0.45) * (r < 1.0) + 1e-5 + ridge * np.exp(-r / 0.45)
+        times = np.arange(6.0, 8.01, 0.1)
+        last = np.zeros((n, n, 4), np.float32)
+        last[..., 0] = sigma
+        np.savez(Path(folder) / "flow.npz", sigma=np.stack([sigma] * times.size).astype(np.float16),
+                 velocity=np.zeros((times.size, 2, n, n), np.float16), times=times, last=last)
+        cfg = {"omega": 1.25, "rc": 0.06, "m": 2, "tanp": math.tan(math.radians(20)), "r_scale": 0.15, "r_out": 0.95,
+               "phase": 0.0}
+        (Path(folder) / "flow.json").write_text(json.dumps({"config": cfg}))
+
+    def test_stars_are_born_in_the_lane_and_carried_downstream(self):
+        import tempfile
+
+        from galaxy_flow_stars import layers_from_flow, radius_ly
+
+        with tempfile.TemporaryDirectory() as d:
+            self.flow(d)
+            m = member("spiral", 1)
+            out, stats = layers_from_flow(m, d, 128, radius_ly("spiral"), knot_count=500)
+        n = 128
+        young = out["young"]
+        x, y = np.meshgrid((np.arange(n) + 0.5) / n * 2.2 - 1.1, (np.arange(n) + 0.5) / n * 2.2 - 1.1)
+        ring = (np.hypot(x, y) > 0.4) & (np.hypot(x, y) < 0.7)
+        ahead = ring & (y > 0.05) & (x > 0)  # inside corotation the stars outrun the pattern: counter-clockwise
+        behind = ring & (y < -0.05) & (x > 0)
+        self.assertGreater(young[ahead].sum(), 3 * young[behind].sum())
+        self.assertEqual(stats["knots"], 500)
+        self.assertTrue(25 <= stats["knot_ly"][0] and stats["knot_ly"][1] <= 260)
+        # no rim: the old disc is nothing at the map's edge and falls smoothly to it
+        self.assertLess(out["old"][n // 2, -1], 1e-3 * out["old"].max())
+        for name in ("old", "young", "mid", "hii", "dust", "gas"):
+            self.assertTrue(np.all(np.isfinite(out[name])) and out[name].min() >= -1e-9, name)
+
+    def test_a_reference_radius_is_the_photographs(self):
+        from galaxy_flow_stars import radius_ly
+
+        self.assertAlmostEqual(radius_ly("spiral"), 37466, delta=5)
+        self.assertAlmostEqual(radius_ly("elliptical"), 66395, delta=5)
+
+
 if __name__ == "__main__":
     unittest.main()
