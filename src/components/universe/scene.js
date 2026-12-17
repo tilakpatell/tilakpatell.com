@@ -4672,7 +4672,7 @@ export async function create(canvas, ctx) {
     else (wanted.side(lawHere()?.id ?? null), wanted.sector(placeNow()));
     if (wingmen) for (let i = 0; i < fightStep.n; i++) helpFrom(fightStep.each, t, live, i === fightStep.n - 1);
     farFights.update(dt, state.fights, camera); // (what the far play has burning: events/playFar.js, in events.update)
-    if (npcs) meet(dt, t, live);
+    if (npcs) meet(dt * state.catchUp, t, live); // (the named characters on the ship's clock too: a slow frame's wall clock, so nobody lurches against you, handling.js)
     // (the capital ship that may jump in here, its model and hit shapes made ahead: setpieces.js)
     const capitalKind = sideHere()?.capitalShip ?? null;
     if (capitalKind !== state.capitalWarm) pieces.warm((state.capitalWarm = capitalKind));
@@ -7045,7 +7045,7 @@ export async function create(canvas, ctx) {
     if (GATE_ID) planetOf[GATE_ID]?.flare?.(emergeShot.flash);
     const fxBusy = crashBusy || popBusy || hitBusy || gunBusy || emergeBusy || Boolean(state.crash?.swallow);
     if (traffic) {
-      for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow, camera, px: size.h })) {
+      for (const e of traffic.update(dt * state.catchUp, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow, camera, px: size.h })) {
         if (e.type === 'spotted') {
           law?.spotted(); // (the law's eyes on you: wanted.js)
           // a patrol of the law going past has known a pilot with a bounty
