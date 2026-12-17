@@ -106,12 +106,14 @@ def joint_set(X, Z, bearing, mean, spread, seed):
     v = X * math.sin(t) + Z * math.cos(t)                  # along them
     # joints wander a little and step sideways now and then, as real ones do
     u = u + 0.12 * mean * fbm(u * 0.3, v, max(4 * mean, 20), 2, seed + 1) + 0.05 * mean * fbm(u, v, max(mean, 6), 2, seed + 2)
+    # the joints are laid across the whole region from a fixed start, so every window, and every tile beside another, has the
+    # same ones (laid from the window's own edge, a crop had other joints than the tile it was cut from)
     rng = np.random.default_rng(seed)
-    lo, hi = float(u.min()) - 3 * mean, float(u.max()) + 3 * mean
-    k = int((hi - lo) / (mean * 0.3)) + 8
+    span = 1.5 * L.HALF + 3 * mean
+    k = int(2 * span / (mean * 0.5)) + 8
     gaps = mean * np.exp(spread * rng.standard_normal(k) - spread ** 2 / 2)
-    lines = lo + rng.uniform(0, mean) + np.cumsum(gaps)
-    lines = lines[lines < hi + mean]
+    lines = -span + rng.uniform(0, mean) + np.cumsum(gaps)
+    lines = lines[lines < span]
     i = np.searchsorted(lines, u).clip(1, len(lines) - 1)
     near = np.minimum(np.abs(u - lines[i - 1]), np.abs(lines[i] - u))
     return i, near, np.where(np.abs(u - lines[i - 1]) < np.abs(lines[i] - u), i - 1, i)
@@ -129,19 +131,19 @@ def blocks(X, Z, thick, R, seed, scale=1.0):
             near = np.where(on, near, 1e9)
         lab = lab * 1000003 + i
         sets.append((near, which + 1000 * s))
-    _, inv = np.unique(lab, return_inverse=True)
-    return inv.reshape(X.shape), sets
+    gl, inv = np.unique(lab, return_inverse=True)
+    return inv.reshape(X.shape), sets, gl       # gl: each label's id over the whole region, for anything drawn by chance per block
 
 
-def standing(inside, lab, R, seed, brink_missing):
+def standing(inside, lab, R, seed, brink_missing, gl):
     """Which blocks stand: enough of each behind the smooth line, a few at the brink gone."""
     count = np.bincount(lab.ravel())
     share = np.bincount(lab.ravel(), weights=inside.ravel().astype(np.float64)) / np.maximum(count, 1)
     ids = np.arange(count.size)
     lo, hi = R['standShare']
-    stand = share >= lo + (hi - lo) * hash01(ids, seed)
+    stand = share >= lo + (hi - lo) * hash01(gl[ids], seed)
     brink = stand & (share < 0.999)
-    stand &= ~(brink & (hash01(ids, seed + 1) < brink_missing))
+    stand &= ~(brink & (hash01(gl[ids], seed + 1) < brink_missing))
     return stand[lab], (brink & stand)[lab]
 
 
@@ -289,19 +291,19 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     for j, (b0, b1, sl, k, name) in enumerate(hard):
         T = b1 - b0
         wb = float(np.interp(b0, e, W))
-        lab, sets = blocks(X, Z, T, R, rng_seed + 101 * j)
+        lab, sets, gl = blocks(X, Z, T, R, rng_seed + 101 * j)
         smooth_in = V >= wb
-        stand, brink = standing(smooth_in, lab, R, rng_seed + 101 * j + 5, R['missingAtBrink'])
+        stand, brink = standing(smooth_in, lab, R, rng_seed + 101 * j + 5, R['missingAtBrink'], gl)
         # no block stands out further than half its own size
         reach = R['joints'][0]['spacing'] * T * 0.5
         om = stand & (V >= wb - reach) & below & rock
         # the brink's small blocks: some gone
-        flab, _ = blocks(X, Z, T, R, rng_seed + 101 * j + 50, scale=R['fineJoints'])
+        flab, _, fgl = blocks(X, Z, T, R, rng_seed + 101 * j + 50, scale=R['fineJoints'])
         din = distance_transform_edt(om, sampling=cell).astype(np.float32)
         band = om & (din < 1.3 * R['fineJoints'] * T + cell)
         ids = np.unique(flab[band])
         gone = np.zeros(flab.max() + 1, bool)
-        gone[ids[hash01(ids, rng_seed + 101 * j + 51) < R['fineMissing']]] = True
+        gone[ids[hash01(fgl[ids], rng_seed + 101 * j + 51) < R['fineMissing']]] = True
         om &= ~(band & gone[flab])
         # gullies: some joints meeting the brink are opened into slots a few metres into the rock
         near_all = np.minimum(sets[0][0], sets[1][0])
@@ -322,7 +324,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
             small[0] = False
             om &= ~small[lab_o]
         omega.append(om)
-        bedinfo.append((lab, sets, brink))
+        bedinfo.append((lab, sets, brink, gl))
         joint_d = np.minimum(joint_d, np.where(om & chosen, near_all, 1e9))
         below = om
         fresh += (band & gone[flab]).astype(np.float32)
@@ -340,7 +342,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         T = b1 - b0
         din = distance_transform_edt(om, sampling=cell).astype(np.float32)
         sd = signed(om, cell)
-        lab, sets, brink = bedinfo[j]
+        lab, sets, brink, gl = bedinfo[j]
         # the face: laminae standing out and weathered back, the brink rounded; how strongly varies along the wall
         y, Fs = face_profile(b0, b1, sl, rng_seed + 101 * j + 70, R, AMP)
         a = np.clip(0.9 + 0.9 * fbm(X, Z, 70, 2, seed + 340 + j), 0, AMP[-1])
@@ -354,7 +356,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         # blocks at the brink have settled a little, each its own amount: steps across the top
         ids = np.unique(lab[brink & om]) if (brink & om).any() else np.zeros(0, np.int64)
         drop_of = np.zeros(lab.max() + 1, np.float32)
-        drop_of[ids] = R['blockDrop'] * T * hash01(ids, rng_seed + 101 * j + 80) ** 1.5
+        drop_of[ids] = R['blockDrop'] * T * hash01(gl[ids], rng_seed + 101 * j + 80) ** 1.5
         drop = drop_of[lab]
         # joints open across the top, wider and deeper toward the brink
         gw, gd = R['jointGrooveM']

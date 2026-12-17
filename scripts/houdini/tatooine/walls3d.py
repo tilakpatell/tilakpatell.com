@@ -70,7 +70,7 @@ def ihash(i, j, k, s):
 
 
 @njit(cache=True)
-def chip(px, py, pz, size, seed):
+def chip(px, py, pz, size, seed, share=0.25):
     """How deep the chip a piece of face lost here: jittered points in 3D own each place (Voronoi), and each cell is gone to its own depth or not at all."""
     gx, gy, gz = px / size, py / (0.6 * size), pz / size      # flatter cells: rock comes off along the beds
     ix, iy, iz = math.floor(gx), math.floor(gy), math.floor(gz)
@@ -86,7 +86,8 @@ def chip(px, py, pz, size, seed):
                 if dd < best:
                     best, ox, oy, oz = dd, cx, cy, cz
     u = ihash(ox, oy, oz, seed + 3)
-    return 0.0 if u < 0.75 else ((u - 0.75) / 0.25) ** 2      # a quarter of the face has lost a chip
+    t = 1.0 - share
+    return 0.0 if u < t else ((u - t) / share) ** 2            # that share of the face has lost a chip of this size
 
 
 @njit(cache=True)
@@ -244,7 +245,10 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
                         if slab_deep > 0:
                             rec += slab_deep * slab(east, north, m, slab_size, slab_share, 41)
                     if chip_deep > 0:
-                        rec += chip_deep * chip(east, ybd, north, chip_size, 11)
+                        # three sizes, each rarer and deeper than the last: one size alone reads as a lattice of dimples
+                        rec += chip_deep * (chip(east, ybd, north, chip_size, 11, 0.2)
+                                            + 1.8 * chip(east, ybd, north, chip_size * 2.7, 12, 0.12)
+                                            + 3.2 * chip(east, ybd, north, chip_size * 6.9, 13, 0.07))
                     dh = s - F - rec
                     dh = min(dh, cp_[j] - yb, ybd - b0 + 0.3)
                     d = max(d, dh)
