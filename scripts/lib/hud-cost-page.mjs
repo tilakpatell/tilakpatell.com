@@ -45,6 +45,9 @@ export function instrument() {
     frames: 0,
     radar: { calls: 0, ms: 0 },
     draws: [],
+    sight: [],
+    sightDraws: [],
+    sightTris: [],
     tris: [],
     dt: [],
   });
@@ -185,6 +188,21 @@ export function instrument() {
           C.draws.push({ variant: C.variant, n: info.calls });
           C.tris.push({ variant: C.variant, n: info.triangles });
         }
+        // the sight layer's own share, counted from its meshes (a draw each that is shown, its index's triangles):
+        // the scene's whole count moves with the fight more than the layer weighs
+        if (C.sight.length) {
+          let d = 0;
+          let t = 0;
+          for (const o of C.sight) {
+            if (!o.visible || !o.parent) continue;
+            d++;
+            const g = o.geometry;
+            const count = Math.min(g.index ? g.index.count : (g.attributes.position?.count ?? 0), g.drawRange?.count ?? Infinity);
+            t += Math.floor(count / 3);
+          }
+          C.sightDraws.push({ variant: C.variant, n: d });
+          C.sightTris.push({ variant: C.variant, n: t });
+        }
         if (--left > 0) requestAnimationFrame(tick);
         else done();
       };
@@ -202,8 +220,10 @@ export function instrument() {
     }
     s.textContent = variant === 'none' ? `${all} { display: none !important; }` : variant === 'marks' ? `${marks} { display: none !important; }` : '';
     const off = variant === 'none' || variant === 'sight';
+    const found = [];
     scene?.()?.traverse?.((o) => {
       if (!/^sight-/.test(o.name ?? '')) return;
+      found.push(o);
       if (off && !o.__hudCostOff) {
         o.__hudCostWas = o.visible;
         o.__hudCostOff = true;
@@ -220,5 +240,6 @@ export function instrument() {
         o.__hudCostOff = false;
       }
     });
+    if (found.length) C.sight = found;
   };
 }

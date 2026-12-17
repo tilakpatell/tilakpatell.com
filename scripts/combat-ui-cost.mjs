@@ -170,6 +170,7 @@ const layers = async (cdp, page) => {
   const rows = [];
   for (const l of list) {
     let hud = false;
+    let label = null;
     if (l.backendNodeId) {
       try {
         const { object } = await cdp.send('DOM.resolveNode', {
@@ -177,10 +178,10 @@ const layers = async (cdp, page) => {
         });
         const r = await cdp.send('Runtime.callFunctionOn', {
           objectId: object.objectId,
-          functionDeclaration: `function () { const e = this.nodeType === 1 ? this : this.parentElement; return Boolean(e && e.closest && e.closest(${JSON.stringify(HUD)})); }`,
+          functionDeclaration: `function () { const e = this.nodeType === 1 ? this : this.parentElement; const c = e && typeof e.className === 'string' ? e.className.split(/\\s+/).filter(Boolean)[0] : ''; return { hud: Boolean(e && e.closest && e.closest(${JSON.stringify(HUD)})), label: e ? e.tagName.toLowerCase() + (c ? '.' + c : '') : null }; }`,
           returnByValue: true,
         });
-        hud = r.result.value;
+        ({ hud, label } = r.result.value);
       } catch {
         hud = false;
       }
@@ -193,6 +194,7 @@ const layers = async (cdp, page) => {
       height: l.height,
       drawsContent: l.drawsContent,
       hud,
+      label,
       reasons,
     });
   }
@@ -263,6 +265,8 @@ async function measure(name) {
       dt: c.dt,
       draws: c.draws,
       tris: c.tris,
+      sightDraws: c.sightDraws,
+      sightTris: c.sightTris,
       radar: c.radar,
     };
   });
@@ -321,6 +325,8 @@ async function measure(name) {
       frame: spread(C.dt.filter((x) => x.variant === name).map((x) => x.ms)),
       draws: spread(C.draws.filter((x) => x.variant === name).map((x) => x.n)),
       tris: spread(C.tris.filter((x) => x.variant === name).map((x) => x.n)),
+      sightDraws: spread(C.sightDraws.filter((x) => x.variant === name).map((x) => x.n)),
+      sightTris: spread(C.sightTris.filter((x) => x.variant === name).map((x) => x.n)),
       trace: trace?.[name] ?? null,
     };
   }
@@ -340,8 +346,8 @@ async function measure(name) {
     frameMs: shareOf(v.hud.frame.p50, v.none.frame.p50),
     marksFrameMs: shareOf(v.hud.frame.p50, v.marks.frame.p50),
     sightFrameMs: shareOf(v.hud.frame.p50, v.sight.frame.p50),
-    sightDraws: shareOf(v.hud.draws.p50, v.sight.draws.p50),
-    sightTris: shareOf(v.hud.tris.p50, v.sight.tris.p50),
+    sightDraws: shareOf(v.hud.sightDraws.p95, 0),
+    sightTris: shareOf(v.hud.sightTris.p95, 0),
   };
   row.frameShare = frameShare(row.share.frameMs.delta);
   // what the budget reads

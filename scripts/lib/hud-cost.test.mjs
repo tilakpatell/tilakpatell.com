@@ -163,6 +163,10 @@ describe('React commits', () => {
         ['Vitals', 2],
         ['FlightHud', 1],
       ],
+      roots: [
+        ['FlightHud', 1],
+        ['Vitals', 1],
+      ],
     });
   });
 });
@@ -172,6 +176,7 @@ describe('layers', () => {
     const layers = [
       {
         layerId: '1',
+        label: 'span.a',
         width: 100,
         height: 10,
         drawsContent: true,
@@ -200,6 +205,7 @@ describe('layers', () => {
       hud: 2,
       hudBytes: 100 * 10 * 4,
       reasons: { willChangeTransform: 2, overlap: 1 },
+      top: [{ label: 'span.a', width: 100, height: 10, bytes: 4000, reasons: ['willChangeTransform'] }],
     });
   });
 });
@@ -291,7 +297,7 @@ describe('forced layouts', () => {
     const f = forcedOf(events, { pid: 9, tid: 1 });
     expect(f.count).toBe(2);
     expect(f.ms).toBe(1.5);
-    expect(f.where).toEqual([{ at: 'src/runtime/hud/flight/flightHud.js:212 place', count: 2 }]);
+    expect(f.where).toEqual([{ at: 'src/runtime/hud/flight/flightHud.js:211 place', count: 2 }]);
     expect(recalcElements(events, { pid: 9, tid: 1 })).toBe(150);
   });
 });
@@ -302,6 +308,9 @@ describe('a served line, back to its source', () => {
   it('finds the same words, the nearest of them', () => {
     expect(sourceLine(served, source, 6)).toBe(5);
     expect(sourceLine(served, source, 8)).toBe(7);
+  });
+  it('reads a string’s quotes either way', () => {
+    expect(sourceLine('a;\n\tg.textAlign = "center";\n', "  g.textAlign = 'center';\n", 2)).toBe(1);
   });
   it('keeps the line when the words are nowhere', () => {
     expect(sourceLine(served, source, 2)).toBe(2);

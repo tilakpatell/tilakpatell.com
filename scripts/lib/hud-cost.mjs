@@ -91,16 +91,19 @@ export const writesByTarget = (records, frames) => {
 export const commitsBy = (commits, ms) => {
   const tally = new Map();
   for (const c of commits) for (const n of c.names) tally.set(n, (tally.get(n) ?? 0) + 1);
-  const top = [...tally.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
+  const roots = new Map(); // (the highest component that rendered in a commit: what set it off, or its nearest parent)
+  for (const c of commits) if (c.names.length) roots.set(c.names[0], (roots.get(c.names[0]) ?? 0) + 1);
+  const order = (m) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
   return {
     commits: commits.length,
     perSecond: ms > 0 ? round(commits.length / (ms / 1000)) : 0,
-    top,
+    top: order(tally),
+    roots: order(roots),
   };
 };
 
 // CDP's LayerTree, each layer marked `hud` when its node is in the HUD: how many, the HUD's memory (4 bytes a
-// pixel of a layer that draws), and why they were made
+// pixel of a layer that draws), why they were made, and the largest of them by what they are
 export const layersOf = (layers) => {
   const hud = layers.filter((l) => l.hud);
   const reasons = {};
@@ -110,6 +113,11 @@ export const layersOf = (layers) => {
     hud: hud.length,
     hudBytes: hud.filter((l) => l.drawsContent).reduce((a, l) => a + l.width * l.height * 4, 0),
     reasons,
+    top: hud
+      .filter((l) => l.drawsContent)
+      .map((l) => ({ label: l.label ?? '?', width: l.width, height: l.height, bytes: l.width * l.height * 4, reasons: l.reasons ?? [] }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 12),
   };
 };
 
@@ -149,7 +157,7 @@ const placeOf = (frame) => {
   const path = String(frame.url ?? '')
     .replace(/^[a-z]+:\/\/[^/]+\//, '')
     .replace(/[?#].*$/, '');
-  return `${path}:${(frame.lineNumber ?? 0) + 1} ${frame.functionName || '(anonymous)'}`;
+  return `${path}:${frame.lineNumber ?? 0} ${frame.functionName || '(anonymous)'}`;
 };
 export const forcedOf = (events, { pid, tid }) => {
   const mine = events.filter((e) => e.ph === 'X' && e.pid === pid && e.tid === tid);
@@ -175,7 +183,7 @@ export const recalcElements = (events, { pid, tid }) =>
 // a line of a module as the dev server serves it (its imports rewritten, its indents tabs), back to the same words
 // in the file on disk: the nearest line with the same text, or the line itself when no line has it
 export const sourceLine = (served, source, line) => {
-  const norm = (s) => s.replace(/\s+/g, ' ').trim();
+  const norm = (s) => s.replace(/["'`]/g, "'").replace(/\s+/g, ' ').trim(); // (the dev server writes a string's quotes its own way)
   const want = norm(served.split('\n')[line - 1] ?? '');
   if (!want) return line;
   let best = null;
