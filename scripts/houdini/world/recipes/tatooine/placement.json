@@ -57,6 +57,20 @@
     "edgeShare": 0.0,
     "sleepS": 0.5
   },
+  "pavement": {
+    "about": "Desert pavement (pavement.py): one layer, edge to edge, flat side up. Sizes are b axes (log-normal); cover the share of ground hidden; nest the share of a stone's width that must be free for it to lie (rounded edges pass each other); sink the share of its height in the silt beneath.",
+    "d50": 0.03,
+    "sigma": 0.55,
+    "dmin": 0.008,
+    "dmax": 0.25,
+    "cover": 0.72,
+    "shape": 0.7,
+    "nest": 0.85,
+    "slideTries": 6,
+    "cellM": 0.01,
+    "tiltSdDeg": 5,
+    "sink": 0.35
+  },
   "wash": {
     "about": "A wash's stones (wash.py). Sizes are b axes in metres; cover is the share of the ground the stones hide; dips are the imbrication, the tilt a flood leaves a stone at, its top leaning upstream.",
     "widthM": 9.0,

@@ -43,17 +43,20 @@ def _lay(top, ground, gx, gz, x0, z0, cell, xs, zs, D, flat, perch, tries, out_y
             r1 = min(int(ri + rc) + 1, ny - 1)
             if c1 <= c0 or r1 <= r0:
                 break
-            g = ground[min(max(int(ri), 0), ny - 1), min(max(int(ci), 0), nx - 1)]
-            base = -1e9
+            g = -1e9      # the highest ground under the footprint: on a slope the stone rests on its uphill side
+            base = -1e9   # the highest ground or stone under it
             for rr in range(r0, r1 + 1):
                 for cc in range(c0, c1 + 1):
                     d2 = ((cc - ci) ** 2 + (rr - ri) ** 2) / (rc * rc + 1e-9)
                     if d2 <= 0.64:  # the inner 80% of the footprint carries it
                         if top[rr, cc] > base:
                             base = top[rr, cc]
-            if base < g:
-                base = g
-            if base - g <= perch * t:
+                        if ground[rr, cc] > g:
+                            g = ground[rr, cc]
+            if g < -1e8:
+                g = ground[min(max(int(ri), 0), ny - 1), min(max(int(ci), 0), nx - 1)]
+                base = max(base, g)
+            if base - g <= perch * t + 1e-6:
                 ok = True
                 break
             # perched: it rolls on down the slope by its own radius

@@ -58,7 +58,8 @@ def gather(tile, protos, work, E, rng):
         L = np.load(lo)
         x, z = L['x'], L['z']
         height = pc[L['proto']] * L['scale']
-        sink = embed.sink_loose(tile, x, z, height, E, rng)
+        # a tool that knows its own cause of sinking (pavement on silt) says so; else by what it lies on
+        sink = L['sinkM'] if 'sinkM' in L.files else embed.sink_loose(tile, x, z, height, E, rng)
         P = frames.region_to_houdini(x, L['base'] - sink, z)
         Rm = frames.quat_to_matrix(L['orient'])
         out.append(dict(proto=L['proto'], P=P, R=Rm, scale=L['scale'], D=L['D'], sink=sink,

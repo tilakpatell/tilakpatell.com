@@ -9,8 +9,8 @@ Nothing is placed by noise. Every thing has a cause, and the cause decides where
 | what | the cause | the tool |
 | --- | --- | --- |
 | fallen rock | a block breaks from a face, falls and rolls, and stops where its energy line meets the ground | `rockfall.py`, then `pack.py` and `settle.py` |
-| wash stones | a flood moves them and leaves them in trains, jams and bars | `channel.py`, `wash.py` (in progress) |
-| desert pavement | wind takes the fines; stones settle edge to edge, flat side up | `pavement.py` (to come) |
+| wash stones | a flood moves them and leaves them in trains, jams and bars | `channel.py`, `wash.py` |
+| desert pavement | wind takes the fines; stones settle edge to edge, flat side up | `pavement.py` |
 | set into the ground | a stone sinks into what it lies on; sand gathers at its foot and in its lee | `embed.py` |
 | plants | water lingers in washes, hollows and cracks | to come |
 | built things | the films and the research (`planet/places.json`, `planet/sizes.json`) | to come |
@@ -82,6 +82,16 @@ python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 They are laid by `pack.py` biggest first; those of `simMinM` and over are settled by `settle.py`; the rest keep their imbrication. `marks.npz` keeps each keystone and the flow's direction there (for the scour in front and the tail behind, in the contact map: to come).
 
 **Cost:** 60 m of wash, 93,517 stones (52,402 of 2 to 5 cm), laid in 2 s; 152 settled by Bullet in 3 s.
+
+## Desert pavement
+
+**The cause.** Wind takes the fines from between the stones of an old surface and dust settling under them lifts them, so one layer is left, packed until the stones touch, flattest face up, on silt. Heat and salt break the big ones down, so there are few.
+
+**How** (`pavement.py`, the recipe's `pavement` block): stones are dealt to reach `cover` with log-normal sizes (`d50`, `sigma`), and laid biggest first by `pack.py` with no perching, so a stone that falls on another slides aside to the nearest room (`slideTries`). The room it needs is `nest` of its width: rounded edges pass each other as real ones do. Each lies square to the ground with a small tilt (`tiltSdDeg`) and is sunk by `sink` of its height into the silt. Where: the land's `pavement` mask; on the stand-in, `--mask` takes the reg away from the washes and the rock.
+
+**Cost:** a 6 m square at 1 cm: 19,411 stones, 65% cover, laid in 6 s. A square metre of 3 cm pavement is about 540 stones: pavement is instanced only near the cameras (the ground and walk shots); farther out it is the surfaces lane's texture.
+
+**What failed:** the first patch laid 5.5% cover. `pack.py` judged a stone perched by the ground at its centre, so on any slope the uphill side of its own footprint counted as a stone beneath it. It now compares with the highest ground under the footprint.
 
 ## Set into the ground
 
