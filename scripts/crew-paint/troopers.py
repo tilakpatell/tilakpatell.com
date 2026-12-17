@@ -35,6 +35,9 @@ SPEC = json.load(open(os.path.join(HERE, '..', 'troopers', 'models.json'), encod
 S = int(os.environ.get("TROOPER_SIZE", 4096))   # (a smaller size: a quick try of the bake, never shipped)
 WHITE = np.array([0.895, 0.893, 0.874], np.float32)       # sRGB: moulded off-white ABS, a touch warm
 RUBBER = 0.085                                             # sRGB: black moulded rubber, a shade under the cloth
+# (a kind may give its own: the plates' white as the game paints that kind, its lit plates' median against the
+# stormtrooper's, times WHITE)
+WHITE = np.array(SPEC.get('white', WHITE), np.float32)
 SUIT = 0.11                                                # sRGB: black woven cloth (about 0.012 linear)
 os.makedirs(OUT, exist_ok=True)
 

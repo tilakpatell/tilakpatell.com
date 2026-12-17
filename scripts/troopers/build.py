@@ -39,6 +39,40 @@ said = {'kind': KIND}
 
 
 # ── the sources, one mesh on one armature ──
+def graft(arm, other, tag, meshes):
+    """A part's skeleton is the body's and its own few: the procedural helpers each file numbers from nought
+    (PROC_Bone0 is the helmet's carrier in one file, a shoulder's twist in the next) and any bone the body
+    lacks (a backpack's swing). Those are set into the body's skeleton, as the part stands them and under their
+    own parents, a PROC_ bone renamed for its part, and the part's weights renamed with them. Returns the
+    bones grafted."""
+    have = set(arm.data.bones.keys())
+    need = [b for b in other.data.bones if b.name.startswith('PROC_') or b.name not in have]
+    if not need:
+        return []
+    assert (arm.matrix_world.inverted() @ other.matrix_world).is_identity or \
+        max(abs(x) for r in (arm.matrix_world - other.matrix_world) for x in r) < 1e-6, 'a part on a moved skeleton'
+    ren = {b.name: (f'{b.name}_{tag}' if b.name in have else b.name) for b in need}
+    rest = [(ren[b.name], b.matrix_local.copy(), b.length, b.parent.name if b.parent else None) for b in need]
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm.data.edit_bones
+    for nm, m, length, _ in rest:
+        e = eb.new(nm)
+        e.head = (0, 0, 0)
+        e.tail = (0, length or 0.01, 0)
+        e.matrix = m
+    for nm, _, _, parent in rest:
+        if parent:
+            eb[nm].parent = eb.get(ren.get(parent, parent))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in meshes:
+        for vg in o.vertex_groups:
+            if vg.name in ren:
+                vg.name = ren[vg.name]
+    return [r[0] for r in rest]
+
+
 def load():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     arm = None
@@ -51,6 +85,7 @@ def load():
             if arm is None:
                 arm = o
             else:                                   # (a part's own copy of the skeleton: the first one serves)
+                said.setdefault('grafted', {})[name.rsplit('/', 1)[-1]] = graft(arm, o, len(said.get('grafted', {})) + 1, meshes)
                 bpy.data.objects.remove(o)
         for o in meshes:
             if len(o.data.vertices) < 100 and not o.vertex_groups:       # (a bone's display shape)
@@ -399,7 +434,10 @@ def main():
     said['features'] = {}
     for feat in SPEC['features']:
         mi = mats.index(feat['material'])
-        said['features'][feat['name']] = cut(bm, uv, mi, feat, maps[feat['material']], glass_mi, recess_mi)
+        # (a feature may read its line off another map of the same mesh: the sandtrooper's helmet is the
+        # stormtrooper's, its lenses unpainted in its own map)
+        line = Map(f'{MASTERS}/{feat["mask"]}') if 'mask' in feat else maps[feat['material']]
+        said['features'][feat['name']] = cut(bm, uv, mi, feat, line, glass_mi, recess_mi)
 
     # ── 2. plastic held to one bone ──
     deform = bm.verts.layers.deform.active

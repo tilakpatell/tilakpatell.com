@@ -114,5 +114,86 @@
     },
     "bend": ["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"],
     "budget": 120000
+  },
+  "sandtrooper": {
+    "note": "the census row `sandtrooper`: the Mos Eisley heavy body, the stormtrooper’s helmet (the same mesh as its fullbody one: its lens, frown, chin and mic read off the stormtrooper’s map, the Mos Eisley one leaving the lenses unpainted), the heavy’s backpack and parts in their Mos Eisley maps. The plates’ white is the Mos Eisley maps’ own cream: their lit plates’ median (0.871, 0.855, 0.780) against the stormtrooper’s (0.839, 0.831, 0.804), times WHITE",
+    "sources": [
+      "characters/dark/d_heavy_orig/d_heavy_orig_mos_01/d_heavy_orig_mos_01_mesh",
+      "characters/dark/d_assault_orig/d_assault_orig_01/d_assault_orig_01_helmet_mesh",
+      "characters/dark/d_heavy_orig/d_heavy_orig_01/d_heavy_orig_01_backpack_mesh",
+      "characters/dark/d_heavy_orig/d_heavy_orig_01/d_heavy_orig_01_parts_mesh"
+    ],
+    "white": [0.929, 0.919, 0.848],
+    "maps": {
+      "m_helmet": {
+        "color": "characters/dark/d_assault_orig/d_assault_orig_mos_01/texture/t_d_assault_orig_mos_01_helmet_cs.png",
+        "normal": "characters/dark/d_assault_orig/d_assault_orig_01/texture/t_d_assault_orig_01_helmet_nm__normal.png"
+      },
+      "bodyM": {
+        "color": "characters/dark/d_heavy_orig/d_heavy_orig_mos_01/texture/t_d_heavy_orig_mos_01_cs.png",
+        "normal": "characters/dark/d_heavy_orig/d_heavy_orig_mos_01/texture/t_d_heavy_orig_mos_01_nm__normal.png"
+      },
+      "handsM": {
+        "color": "characters/dark/d_assault_orig/d_assault_orig_01/texture/t_d_assault_orig_01_hands_cs.png",
+        "normal": "characters/dark/d_assault_orig/d_assault_orig_01/texture/t_d_assault_orig_01_hands_nm__normal.png",
+        "rubber": true
+      },
+      "Sandtrooper_backPack_M": {
+        "color": "characters/dark/d_heavy_orig/d_heavy_orig_mos_01/texture/t_d_heavy_orig_mos_01_backpack_cs.png",
+        "normal": "characters/dark/d_heavy_orig/d_heavy_orig_01/texture/t_d_heavy_orig_01_backpack_nm__normal.png"
+      },
+      "Sandtrooper_santrooperParts_M": {
+        "color": "characters/dark/d_heavy_orig/d_heavy_orig_mos_01/texture/t_d_heavy_orig_mos_01_parts_cs.png",
+        "normal": "characters/dark/d_heavy_orig/d_heavy_orig_ho_01/texture/t_d_heavy_orig_ho_01_parts_nm__normal.png"
+      }
+    },
+    "helmet": "m_helmet",
+    "features": [
+      {
+        "name": "lens",
+        "material": "m_helmet",
+        "boxes": [
+          [0.17, 0.31, 0.55, 0.62],
+          [0.37, 0.52, 0.55, 0.62]
+        ],
+        "below": 0.22,
+        "make": "open",
+        "behind": 0.005,
+        "mask": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_helmet_cs.png"
+      },
+      {
+        "name": "frown",
+        "material": "m_helmet",
+        "boxes": [[0.22, 0.48, 0.655, 0.735]],
+        "below": 0.22,
+        "make": "recess",
+        "depth": 0.004,
+        "mask": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_helmet_cs.png"
+      },
+      {
+        "name": "chin",
+        "material": "m_helmet",
+        "boxes": [[0.3, 0.39, 0.76, 0.93]],
+        "below": 0.22,
+        "make": "recess",
+        "depth": 0.003,
+        "mask": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_helmet_cs.png"
+      },
+      {
+        "name": "mic",
+        "material": "m_helmet",
+        "boxes": [[0.29, 0.45, 0.28, 0.44]],
+        "below": 0.35,
+        "make": "recess",
+        "depth": 0.002,
+        "mask": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_helmet_cs.png"
+      }
+    ],
+    "plates": {
+      "thickness": 0.003,
+      "bevel": 0.0007
+    },
+    "bend": ["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"],
+    "budget": 120000
   }
 }
