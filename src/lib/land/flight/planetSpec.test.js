@@ -150,7 +150,8 @@ describe('planetSpecOf', () => {
 // and their places are seated again on it. 11 is held for #2988. No field of the fifty moved.)
 // (13: the evening's switches on too, dunefields, lavafields and true-ground, with the drylands' gullies and yardangs
 // and the ground fields landed with them: the owner's "nothing should be switched off")
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5' };
+// (14: gullies on, the owner's decision of 2026-12-17: the generated worlds' ground cut only where it falls)
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5', 14: 'cd09aabd' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id, { handMade: true })).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));

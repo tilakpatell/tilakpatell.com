@@ -5479,6 +5479,9 @@ export async function create(canvas, ctx) {
       // the nose follows the lock (sight.nudge: a nudge toward the lead,
       // as much as the lock-tracking setting allows, giving way to the
       // stick); not in the whole-map view, where there's no lock to see
+      const f = state.view !== 'map' ? sight.friction(state.ship, undefined, powers.aim(controls()).assist) : 1;
+      input.turn *= f;
+      input.climb *= f;
       const n = state.view !== 'map' ? sight.nudge(state.ship, input, powers.aim(controls()).track) : null;
       if (n) {
         input.turn = clamp(input.turn + n.turn, -1, 1);

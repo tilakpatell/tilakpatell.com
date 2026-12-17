@@ -7,8 +7,8 @@ the lens, and where the suns stand (Tatoo I's sub-solar point; Tatoo II a few de
 pixel: the ray meets the air and the ground; the ground's albedo comes from the map's provinces
 (orbit.albedo, linear), with the sub-sample detail a 2 km map cannot hold; it is lit by both suns through
 the air; the air adds its own light by single scattering, molecules and dust, with the same coefficients
-as the site's sky (src/tatooine/sky/air.js). Tone: exposure for a sunlit desert, a filmic curve, sRGB.
-Writes the PNG and a JSON of its settings beside it.
+as the site's sky (src/tatooine/sky/air.js). Tone: the lane's one camera, scripts/houdini/world/sky/camera.py.
+Writes the PNG, a .jpg copy (quality 92) and a JSON of its settings beside it.
 """
 import argparse
 import json
@@ -289,10 +289,11 @@ def albedo_map(mapdir, recipe):
     f_sand = ss(-0.3, 1.3, (np.log1p(np.maximum(sand, 0)) - np.log1p(3.0)) / (np.log1p(60.0) - np.log1p(3.0)) + 0.7 * rag)
     f_rock = ss(0.25, 0.75, rock + 0.8 * rag) * (1 - 0.7 * f_sand)
     f_mtn = ss(0.2, 0.7, ranges + 0.6 * rag) * (1 - 0.5 * f_sand)
-    f_salt = ss(0.3, 0.7, salt + 0.4 * n2) * (1 - f_sand)
+    # a pan's edge wanders with the basin's floor: ragged at every scale, never a drawn outline
+    f_salt = ss(0.3, 0.7, salt + 0.35 * n2 + 0.45 * rag) * (1 - f_sand)
     f_sea = ss(0.0, 1.0, L("sea_depth") / A["seaFloorFullM"] + 0.8 * rag) * (1 - f_sand) * (1 - f_salt)
     # rock: banded by bed, light and dark sandstone and shale, and darker where it stands as caprock
-    band = (np.sin(bed * 2.399) * 0.5 + 0.5)
+    band = (np.sin(bed * 2.399) * 0.5 + 0.5).astype(np.float32)
     rock_c = c("rock")[None, None, None, :] * (1 - A["bedContrast"] + 2 * A["bedContrast"] * band)[..., None]
     rock_c = rock_c * (1 - 0.25 * ss(1.0, 6.0, slope))[..., None] + c("badlands") * (0.25 * ss(1.0, 6.0, slope))[..., None]
     deep = ss(20.0, 150.0, sand + 60 * n1)[..., None]
@@ -318,7 +319,12 @@ def albedo_map(mapdir, recipe):
     U = A["uplandsShape"]
     bare = sand < U["sandBelowM"]
     lvl = float(np.quantile(h[bare], 1 - U["share"])) if bare.any() else float(h.max())
-    f_up = ss(-1.0, 1.0, (h - lvl) / U["edgeM"] + U["edgeNoise"] * rag) * (1 - f_sand)
+    # the uplands are told by the height of the land round a sample, not the sample's own: a canyon a
+    # sample or two wide cut into a plateau is still the plateau seen from orbit (one-sample pale threads
+    # across the dark uplands, 17 December)
+    from scipy.ndimage import uniform_filter
+    h_up = np.stack([uniform_filter(h[f], U.get("acrossSamples", 5), mode="nearest") for f in range(h.shape[0])])
+    f_up = ss(-1.0, 1.0, (h_up - lvl) / U["edgeM"] + U["edgeNoise"] * rag) * (1 - f_sand)
     up_c = c("uplands")[None, None, None, :] * (1 + U["bandContrast"] * (band - 0.5) + 0.15 * n1)[..., None]
     alb = reg_c
     for f, col in ((f_bas, c("basalt") * (1 + 0.25 * n1)[..., None]), (f_sea, sea_c), (f_rock, rock_c), (f_mtn, c("mountains") * (1 + 0.2 * n1)[..., None]), (f_up, up_c), (f_sand, sand_c), (f_salt, c("salt") * (1 + 0.05 * n1)[..., None])):
@@ -405,26 +411,15 @@ def main():
     img = render(a.w, a.h, cam, fwd, right, up, tanh, tanv, R, Rtop, air["rayleighScaleM"], air["dustScaleM"],
                  beta_r, beta_ds, beta_da, air["g"], suns_dir, rgb, ALB, HGT, N, O["detailAmp"], O["reliefExag"], O["ambient"],
                  WE, WN, THIN, st["amp"], R / (st["sizeKm"] * 1000.0), st["stepKm"] * 1000.0 / R)
-    # exposure: a sunlit desert of albedo 0.4 at the subsolar point lands at the recipe's grey
-    ref = (lux.sum() * 0.4 / math.pi)
-    x = img / ref * O["exposureGrey"]
-    # the camera's white point: a fixed colour temperature (a camera balanced for daylight), not the
-    # suns', so a planet under red suns still looks red
-    wb = planck_rgb(O["whiteBalanceK"])
-    wb = wb / (0.2126 * wb[0] + 0.7152 * wb[1] + 0.0722 * wb[2])
-    x = x / wb  # img is (H, W, 3)
-    # a filmic curve (Hable) and sRGB
-    A_, B_, C_, D_, E_, F_ = 0.22, 0.30, 0.10, 0.20, 0.01, 0.30
-
-    def hable(v):
-        return ((v * (A_ * v + C_ * B_) + D_ * E_) / (v * (A_ * v + B_) + D_ * F_)) - E_ / F_
-    W_ = 11.2
-    y = hable(x * 2.0) / hable(W_)
-    y = np.clip(y, 0, 1)
-    srgb = np.where(y <= 0.0031308, 12.92 * y, 1.055 * np.power(y, 1 / 2.4) - 0.055)
+    # the lane's one camera (sky/camera.py, tat-weather's): Daylight white balance, an incident meter
+    # for a level card in both suns' light above the air, its photographic tone, sRGB. img is cd/m2
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sky"))
+    import camera  # noqa: E402
+    srgb, cam_info = camera.develop(img.astype(np.float32), float(lux.sum()), white_K=O.get("whiteBalanceK", 5500), ev_comp=O.get("evComp", 0.0))
     out = Path(a.out)
     Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).save(out)
-    info = {"shot": a.shot, **shot, "size": [a.w, a.h], "map": str(mapdir.as_posix()), "mapFaceSamples": N,
+    Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).save(out.with_suffix(".jpg"), quality=92)
+    info = {"shot": a.shot, **shot, "size": [a.w, a.h], "map": str(mapdir.as_posix()), "mapFaceSamples": N, "camera": cam_info,
             "air": air, "suns": [{"name": sn["name"], "lux": float(lx), "rgb": [round(float(c), 4) for c in r]} for sn, lx, r in zip(suns, lux, rgb / lux[:, None])],
             "seconds": round(time.time() - t0, 1)}
     out.with_suffix(".json").write_text(json.dumps(info, indent=1), encoding="utf-8")
