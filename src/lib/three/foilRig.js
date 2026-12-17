@@ -5,17 +5,21 @@
 // node back at the file's origin, so a wing's mesh keeps the place its file gave it. Shut, every face is where the
 // file has it. Nothing is copied but the index lists; the models lane's cut (#3001, 7800807672) will make this go.
 //
-// rigFoils(model, { hinge }) → { pivots, meshes, pose(open), nodeAt(at) }
+// rigFoils(model, { hinge, inner }) → { pivots, meshes, pose(open), nodeAt(at) }
+//   inner(material): whether a mesh is in the wings' own material, whose pieces inside the hull are the wings' inner
+//   halves: they turn with their wings where the hinge is inboard of the root (hinge.x under FOIL_INSIDE), and stay
+//   with the hull where it is at the root
 //   pivots: the four, named as shipParts.js's parts (`foil-upper-port` …), in foils.js's FOILS order
 //   meshes: the wings' new meshes (userData.foil: its wing's id; userData.moves: the engine bank gives each its own frame)
 //   pose(open): the wings at open, 0 shut … 1 open
 //   nodeAt(at): the pivot a place in the file's frame rides on (a nozzle's middle), or null for the hull's
 
 import * as THREE from 'three';
-import { FOIL_INSIDE, facesOf, splitByFoil } from '../flight/foilSplit';
+import { FOIL_INSIDE, INNER, facesOf, splitByFoil } from '../flight/foilSplit';
 import { HINGE, foilAngle, foilsFor } from '../flight/foils';
 
-export function rigFoils(model, { hinge = HINGE } = {}) {
+export function rigFoils(model, { hinge = HINGE, inner = () => false } = {}) {
+  const halves = hinge.x < FOIL_INSIDE;
   const foils = foilsFor(hinge);
   model.updateWorldMatrix(true, true);
   const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
@@ -37,9 +41,17 @@ export function rigFoils(model, { hinge = HINGE } = {}) {
   for (const o of found) {
     const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
     const g = o.geometry;
-    const positions = g.attributes.position.array;
+    // (read as numbers in the file's units: a compressed file's positions may be packed, normalized or interleaved)
+    const pa = g.attributes.position;
+    const positions = new Float32Array(pa.count * 3);
+    for (let i = 0; i < pa.count; i++) {
+      positions[i * 3] = pa.getX(i);
+      positions[i * 3 + 1] = pa.getY(i);
+      positions[i * 3 + 2] = pa.getZ(i);
+    }
     const index = g.index?.array ?? null;
-    const owner = splitByFoil(positions, index, { matrix: rel.elements });
+    const owner = splitByFoil(positions, index, { matrix: rel.elements, inner: [o.material].flat().some((m) => inner(m)) });
+    for (let f = 0; f < owner.length; f++) if (owner[f] >= INNER) owner[f] = halves ? owner[f] - INNER : -1;
     if (!owner.some((p) => p >= 0)) continue;
     const big = g.attributes.position.count > 65535;
     const part = (faces) => {

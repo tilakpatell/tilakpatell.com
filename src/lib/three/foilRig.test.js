@@ -65,6 +65,22 @@ describe('the X-wing’s wings put on pivots of their own, from today’s file',
     }
   });
 
+  it('turns the wings’ inner halves with them where the hinge is inboard, and leaves them on the hull at the root', () => {
+    const half = () => {
+      const model = new THREE.Group();
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([...tri([0.5, 0.2, 3]), ...tri([3, 0.2, 3])], 3));
+      g.setIndex([0, 1, 2, 3, 4, 5]);
+      model.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'xwing_wings' })));
+      return model;
+    };
+    const inner = (m) => m.name === 'xwing_wings';
+    const atRoot = rigFoils(half(), { inner });
+    expect(atRoot.meshes[0].geometry.index.count).toBe(3);
+    const middle = rigFoils(half(), { inner, hinge: { x: 0, y: 0, z: 3.465 } });
+    expect(middle.meshes[0].geometry.index.count).toBe(6);
+  });
+
   it('names the pivot each of a ship’s nozzles rides on, by its side and above or below', () => {
     const { model } = ship();
     const rig = rigFoils(model);

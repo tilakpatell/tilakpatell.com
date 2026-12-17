@@ -561,7 +561,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
       if (foils && !rig && !findBank(model)) {
-        rig = rigFoils(model); // (shut, as the file stands, so the bank finds each nozzle's faces where its row says)
+        rig = rigFoils(model, { inner: (m) => m?.name === 'xwing_wings' }); // (shut, as the file stands, so the bank finds each nozzle's faces where its row says)
         model.updateMatrixWorld(true);
       }
       const rows = rig ? HERO_NOZZLES[kind].map((n) => ({ ...n, node: rig.nodeAt(n.at) })) : HERO_NOZZLES[kind];
