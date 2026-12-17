@@ -7,6 +7,7 @@
 // touching along y = 0. Each wing turns about its root's inner bottom edge, along the fuselage (x ±1, y 0), so a
 // side's two roots stay touching as the tips part.
 //
+// HINGE: { x, y, z }: the hinge line, port's (starboard's its mirror), set here alone
 // FOILS: [{ id, part, upper, hinge, axis }]: the four wings, as src/lib/combat/shipParts.js names them, each with a
 //   point on its hinge and the axis a positive angle opens it about (right-handed)
 // FOIL_OPEN_DEG: how far a wing opens, chosen on the ship by eye
@@ -25,14 +26,18 @@ export const FOIL_OPEN_DEG = 16;
 export const FOIL_TIME = 2;
 export const FOIL_QUICK = 0.6;
 
-const HINGE_Z = 3.465; // (the root's middle, z 2.22 … 4.71; any point on the line will do)
+// The hinge line, the one place it is set: port's at (x, y), starboard's its mirror, along the fuselage through z (any
+// point on the line will do: the root's middle, z 2.22 … 4.71). At the root's inner bottom edge, (1, 0), as measured;
+// the ships manager is choosing between it, the middle line (0, 0) and one between, by eye. Everything on a wing (its
+// nozzle, its gun's mouth, its parts' boxes) turns about it.
+export const HINGE = Object.freeze({ x: 1, y: 0, z: 3.465 });
 export const FOILS = Object.freeze(
   [
     ['upper-port', 1, true, 1],
     ['lower-port', 1, false, -1],
     ['upper-starboard', -1, true, -1],
     ['lower-starboard', -1, false, 1],
-  ].map(([id, side, upper, turn]) => Object.freeze({ id, part: `foil-${id}`, upper, hinge: Object.freeze([side, 0, HINGE_Z]), axis: Object.freeze([0, 0, turn]) })),
+  ].map(([id, side, upper, turn]) => Object.freeze({ id, part: `foil-${id}`, upper, hinge: Object.freeze([side * HINGE.x, HINGE.y, HINGE.z]), axis: Object.freeze([0, 0, turn]) })),
 );
 
 // each wing's engine nozzle (the bank's HERO_NOZZLES.xwing, the gas leaving down +z) and gun mouth (the barrel's front,

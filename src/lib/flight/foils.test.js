@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOILS, FOIL_OPEN_DEG, FOIL_TIME, createFoilMotion, foilAngle, mouthAt, nozzleAt, openOf, travel, turnAbout } from './foils';
+import { FOILS, FOIL_OPEN_DEG, HINGE, FOIL_TIME, createFoilMotion, foilAngle, mouthAt, nozzleAt, openOf, travel, turnAbout } from './foils';
 
 const near = (a, b, e = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) <= e);
 
@@ -7,8 +7,9 @@ describe('the X-wing’s wings: their hinges, the angle over time, and what ride
   it('has four wings, each hinged on its root’s inner bottom edge along the fuselage, a mirror of the others', () => {
     expect(FOILS.map((f) => f.id)).toEqual(['upper-port', 'lower-port', 'upper-starboard', 'lower-starboard']);
     for (const f of FOILS) {
-      expect(Math.abs(f.hinge[0])).toBeCloseTo(1, 6);
-      expect(f.hinge[1]).toBe(0);
+      // (the one hinge line, mirrored: every wing's from HINGE)
+      expect(Math.abs(f.hinge[0])).toBe(HINGE.x);
+      expect(f.hinge[1]).toBe(HINGE.y);
       expect(Math.abs(f.axis[2])).toBe(1);
       expect(f.part).toBe(`foil-${f.id}`);
     }
