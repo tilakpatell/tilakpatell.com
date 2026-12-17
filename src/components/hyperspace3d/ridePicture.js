@@ -95,6 +95,34 @@ export const portalDome = (rim = [1, 1, 1]) => domeOf(`portal:${rim.join(',')}`,
 // the heart's flicker (rideShip.js's rim had it), laid on the key after the picture sets its level
 export const heartFlicker = (clock) => 0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1);
 
+// The walls lighting the ship as they pass: two lights that take turns, half a
+// pass apart, each a bright billow going by on its own side of the tube. Its
+// light comes from ahead as it nears, from abeam at its brightest and from
+// behind as it goes, and is nothing at either end, so no pass pops on or off.
+// `share` is of the key's level (rideShip.js lays it on), `period` seconds a
+// pass (the walls' own speed past the ship, by eye), `sweep` radians either
+// side of abeam. (The lights are always there: a light more or less is
+// another shader.)
+export const WALL_PASS = Object.freeze({ period: 0.85, share: 0.55, sweep: 1.2 });
+
+const hash01 = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+// → { dir: [x, y, z], toward the light, a unit long; level: 0 … 1 }; `i` 0 or 1, the light
+export function wallPass(clock, i = 0, pass = WALL_PASS) {
+  const at = clock / pass.period + (i ? 0.5 : 0);
+  const n = Math.floor(at);
+  const u = at - n;
+  const seed = n * 2 + (i ? 1 : 0);
+  const round = hash01(seed) * Math.PI * 2;
+  const theta = pass.sweep * (2 * u - 1);
+  const across = Math.cos(theta);
+  const s = Math.sin(Math.PI * u);
+  return { dir: [Math.cos(round) * across, Math.sin(round) * across, Math.sin(theta)], level: (0.45 + 0.55 * hash01(seed + 0.5)) * s * s };
+}
+
 const TIER = { low: 'low', mid: 'mid', high: 'high', ultra: 'ultra' };
 
 export function ridePicture({ renderer, scene, sun, crossing = null, rim = null, tier = TIER[device().detail] ?? 'high', span = null }) {

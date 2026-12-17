@@ -38,6 +38,7 @@ import { T, clamp, ease } from './timeline';
 import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
+import { WALL_PASS, wallPass } from './ridePicture';
 import { engineFlames } from './rideFlames';
 import { exhaustOf, rgbOf } from '../../lib/flight/exhaustSpec';
 import { ENGINE_KINDS, LEVELS, kindOf } from '../../lib/flight/engineKinds';
@@ -221,7 +222,13 @@ function tunnelShip(ship, look) {
   // switched off (a light more or less is another shader): it fades by its
   // materials instead.
   const key = tunnelKey(look);
-  const lights = [key];
+  // and the walls as they pass (ridePicture.js's wallPass): two lights taking turns
+  const walls = [0, 1].map(() => {
+    const l = new THREE.DirectionalLight(rgb(look.azure ?? look.pale), 0);
+    l.target = holder;
+    return l;
+  });
+  const lights = [key, ...walls];
   const fade = fader([...copy.materials, ...engines.materials], holder);
 
   return {
@@ -229,6 +236,14 @@ function tunnelShip(ship, look) {
     lights,
     key,
     engines,
+    // the walls' light, after the picture has set the key's level (`base`)
+    lightWalls(clock, base) {
+      walls.forEach((l, i) => {
+        const { dir, level } = wallPass(clock, i);
+        l.position.set(holder.position.x + dir[0] * 10, holder.position.y + dir[1] * 10, holder.position.z + dir[2] * 10);
+        l.intensity = base * WALL_PASS.share * level;
+      });
+    },
     // every picture it draws, for the renderer to send ahead of its first frame
     pictures: () => [...copy.pictures, ...engines.pictures()],
     // `t` ms along the jump, `clock` the tunnel’s own seconds, `amount` how

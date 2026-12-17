@@ -4,6 +4,7 @@ import { copyShip, ownMaterial, rideShip } from './rideShip';
 import { GLASS } from './shipCopy';
 import { CROSS_JOIN, LEAVE, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
 import { HOLD_AT, T } from './timeline';
+import { WALL_PASS } from './ridePicture';
 
 // a stand-in for the map’s ship: a pivot (scaled and banked, as the map
 // flies it) round a hull 0.36 long, a part painted as the map paints it (a
@@ -229,9 +230,20 @@ describe('the ship riding the tunnel', () => {
     ride.holder.traverse((o) => o.isMesh && o.name !== 'engine-flame' && box.union(new THREE.Box3().setFromObject(o)));
     const size = box.getSize(new THREE.Vector3());
     expect(size.z).toBeCloseTo(1, 1);
-    // (one key, the tunnel's heart: no sky, no fill; the light round it is the one picture's, ridePicture.js)
-    expect(ride.lights.map((l) => l.type)).toEqual(['DirectionalLight']);
+    // (one key, the tunnel's heart, and the walls' two lights as they pass: no sky, no fill; the light
+    // round it is the one picture's, ridePicture.js)
+    expect(ride.lights.map((l) => l.type)).toEqual(['DirectionalLight', 'DirectionalLight', 'DirectionalLight']);
     expect(ride.key).toBe(ride.lights[0]);
+    const walls = ride.lights.slice(1);
+    for (const l of walls) expect(l.castShadow).toBe(false);
+    ride.lightWalls(3.3, 2);
+    for (const l of walls) {
+      expect(l.target).toBe(ride.holder);
+      expect(l.intensity).toBeGreaterThanOrEqual(0);
+      expect(l.intensity).toBeLessThanOrEqual(2 * WALL_PASS.share);
+      expect(l.position.distanceTo(ride.holder.position)).toBeCloseTo(10, 4);
+    }
+    expect(walls[0].intensity + walls[1].intensity).toBeGreaterThan(0); // (one or the other is always passing)
     // (aimed at a mark of its own: the picture moves its key's target, which must never be the ship)
     expect(ride.key.target).not.toBe(ride.holder);
     expect(ride.key.position.z).toBeLessThan(ride.key.target.position.z); // (from ahead)

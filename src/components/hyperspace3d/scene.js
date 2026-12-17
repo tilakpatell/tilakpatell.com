@@ -681,7 +681,10 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     if (picture) {
       if (ship?.holder && !ship.scene) ship.holder.getWorldPosition(focus);
       picture.follow(focus, { value: 0, now });
-      if (!cross && ship?.key) ship.key.intensity *= heartFlicker(clock);
+      if (!cross && ship?.key) {
+        ship.lightWalls?.(clock, ship.key.intensity);
+        ship.key.intensity *= heartFlicker(clock);
+      }
     }
     // (the ship last, over all)
     renderer.render(scene, camera);
