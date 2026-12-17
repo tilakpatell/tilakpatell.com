@@ -14,6 +14,7 @@ Part of [making a world](README.md). Held by `tat-town`, who writes it as the wo
 | step | command | what it does |
 | --- | --- | --- |
 | game pieces | `python -I game_pieces.py`, then `node game_unpack.cjs M/town/work/game M/town/work/game/plain` | fetch the cantina and tower meshes; decode meshopt, drop the KTX2 maps (Houdini reads neither) |
+| dressing kit | `python -I bf_dress.py fetch`, `... decode`, `... maps [i/n]`, `hython bf_dress.py usd` | the game's own Mos Eisley dressing (151 meshes of `tatooine_01`: stalls, market awnings, goods, wall add-ons, posters, hanging cloth and carpets, chimneys and tanks, crates, junk, the landspeeder, cables) at the game's size, every map rebuilt to 4K by the models lane's bucket tools (`models/_bucket/tools`: the game's map upscaled, a tiled scan of the same surface adding the relief) into one kit with shared textures: `town/dress/vNNN/<piece>.usd`, `meta.json` (each piece's role and size), `current.json` |
 | houses | `hython make_houses.py --district first` (through `take_place.py`, kind `solve`) | every house of the first district and the landmarks, one versioned folder each, then `town/town.usd` |
 | ground masks | `python -I ground_masks.py M/town/ground/street/vNNN` (venv: numpy, scipy, OpenEXR) | where each ground scan lies, from causes |
 | onto the land | `hython town_onto_land.py` | moves a town built on the old stand-in onto `ground.py`'s land without building the houses again (a house is built in its own frame; only its translate changes) |
