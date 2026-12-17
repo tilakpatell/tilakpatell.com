@@ -145,8 +145,10 @@ def subjects(master, gen_dir):
         if isinstance(b, dict) and 'min' in b:
             b = [x - y for x, y in zip(b['max'], b['min'])]
         add(name, name.replace('_', ' '), [(name, f, (0, 0, 0), 0, tuple(b) if b and len(b) == 3 else None)])
-    fig = os.path.join(master, 'life', 'scale', 'figure_neutral.usd')
-    add('person', 'person 1.8 m', [('figure', fig, (0, 0, 0), 0, (0.6, 1.77, 0.35))])
+    fig = os.path.join(master, 'models', 'person_farmer', 'person_farmer.usd')
+    if not os.path.exists(fig):
+        fig = os.path.join(master, 'life', 'scale', 'figure_neutral.usd')
+    add('person', 'person 1.8 m', [('figure', fig, (0, 0, 0), 0, None)])          # measured from its file
     return out
 
 
@@ -225,7 +227,9 @@ def context(master, vdir, recipe, fixed, ground_at, look_at):
              '    def Xform "Context" (', '        doc = "the models in their places (lineup.py)"', '    )', '    {']
     cams = []
     figs = []
-    fig = os.path.join(master, 'life', 'scale', 'figure_neutral.usd')
+    fig = os.path.join(master, 'models', 'person_farmer', 'person_farmer.usd')
+    if not os.path.exists(fig):
+        fig = os.path.join(master, 'life', 'scale', 'figure_neutral.usd')
     for key, spec in ctx.items():
         if not isinstance(spec, dict):
             continue
