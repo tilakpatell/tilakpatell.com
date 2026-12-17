@@ -1,6 +1,6 @@
 # People and creatures
 
-Part of [making a world](README.md). Held by Tatooine's people builder, who writes it as the work is done. The people, aliens, droids and animals that stand and walk on the world's ground: what each is made from, its true size beside a 1.8 m person, the tool that made it, its cuts, and how it is handed on to be rigged and placed.
+Part of [making a world](README.md). Held by Tatooine's people builder (branch `claude/tatooine-people`), who writes it as the work is done. The people, aliens, droids and animals that stand and walk on the world's ground, the crew on foot and the ship on the ground: what each is made from, its true size beside a 1.8 m person, the tool that made it, its cuts, and how it is handed on to be rigged and placed. They are published to `life/<name>/` at `/World/Life/<name>`, with the `people` and `ship` shots; until they are there, the stage stands a 1.8 m person in every shot for scale ([assembly](assembly.md)).
 
 ## What goes in
 

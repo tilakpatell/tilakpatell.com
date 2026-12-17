@@ -46,8 +46,6 @@ export const RETEXTURE = {
 
 // name → its look, from the atlas entry and the walkable site, as a photograph (text to 3D, 4K PBR, 35 credits)
 export const MAKE = {
-  // (atlas entry 20: the floating stone head over the desert, the planet's own landmark)
-  gazorphead: 'A photorealistic colossal carved stone head floating in the air, a monolith sculpture seen from the front: a squat broad face with long wavy hair swept back from a centre parting and falling in thick heavy locks down both sides to the jaw, heavy brow, deep dark eye sockets with pale ringed pupils, a broad nose, an open mouth showing rows of pointed teeth top and bottom, a short chin beard, the underside cut perfectly flat. Weathered grey-tan granite and limestone, chisel and tool marks, spalled edges, orange desert dust in the creases, sparse lichen, a few hairline seams and soot-darkened vent ports hinting at machinery inside. Real scanned stone, no cartoon shading.',
   'gazorpgate-new': 'A photorealistic monumental city gate of an alien desert matriarchy, 16 metres wide and 14 tall: a tall arched doorway of heavy weathered timber bound in dull bronze, set in a thick rounded tower-like frame of carved sandstone and adobe plaster, a round ornamented disc crowning the arch with two short spikes either side, small round windows, buttresses at the foot. Sun-bleached cream and ochre stone with faded terracotta-pink and sage-green paint, chipped and flaking, orange dust packed in every recess, dark water and wind stains, worn edges. Real scanned-looking PBR materials, varied roughness, no cartoon shading.',
 };
 

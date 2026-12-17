@@ -206,3 +206,133 @@ describe('a fight made again for the same ship', () => {
     expect(w.ship().end).toBe(null);
   });
 });
+
+describe('the fight’s events, as the table has them', () => {
+  it('gives every event whole: the common fields and its own, a weight from 0 to 1', async () => {
+    const { missing } = await import('../../../lib/capital/events');
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 3, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    const seen = new Set();
+    for (let t = 0; t < 30; t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+      for (const e of fight.drain()) {
+        seen.add(e.type);
+        expect(missing(e), `${e.type} ${JSON.stringify(Object.keys(e))}`).toEqual([]);
+        expect(e.weight).toBeGreaterThanOrEqual(0);
+        expect(e.weight).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(seen.has('hit') || seen.has('spent')).toBe(true);
+  });
+
+  it('says when a heavy attack begins and ends, which, and on what, and the launch it makes', async () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    const { readyAttack } = await import('./attackRules');
+    expect(readyAttack(w, fight, 'squadrons', 'officer').ok).toBe(true);
+    const events = [];
+    for (let t = 0; t < 40; t += 0.1) {
+      w.step(0.1);
+      fight.step(0.1);
+      events.push(...fight.drain());
+    }
+    const begin = events.find((e) => e.type === 'attack-begin');
+    expect(begin).toMatchObject({ attack: 'squadrons', target: 'moncal-1' });
+    // (a squadrons' launch lasts no time: it ends in the step it began)
+    expect(begin.ends).toBe(begin.t);
+    expect(events.find((e) => e.type === 'attack-end')).toMatchObject({ attack: 'squadrons', t: begin.t });
+    expect(events.filter((e) => e.type === 'attack-begin')).toHaveLength(1);
+    // the launch it made: which bay, how many, at whom
+    const launch = events.find((e) => e.type === 'launch');
+    expect(launch).toMatchObject({ ship: 'flown', side: 'ours', kind: 'tie', count: 6, to: 'moncal-1' });
+    expect(launch.mouth.at).toHaveLength(3);
+    expect(launch.mouth.axis).toHaveLength(3);
+    expect(launch.fighters).toHaveLength(6);
+  });
+
+  it('gives every bolt the time it was fired and the muzzle it left, so a shot needs no event', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    for (let t = 0; t < 6; t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+    }
+    expect(fight.battle.bolts.length).toBeGreaterThan(0);
+    for (const b of fight.battle.bolts) {
+      expect(typeof b.born).toBe('number');
+      expect(b.muzzle).toHaveLength(3);
+    }
+  });
+});
+
+describe('the events’ second step, as the fight gives them', () => {
+  it('gives a hit its normal and part, a kill its way, attitude, spin and where the blow came from, and the rest a seed', () => {
+    const w = createWatch();
+    const fight = createFight(w, { seed: 7 });
+    fight.arm(side, { squadron: 3, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    const seen = {};
+    for (let t = 0; t < 40; t += 0.05) {
+      w.step(0.05);
+      fight.step(0.05);
+      for (const e of fight.drain()) (seen[e.type] ??= []).push(e);
+    }
+    const hit = seen.hit?.[0];
+    expect(hit.normal).toHaveLength(3);
+    expect(Math.hypot(...hit.normal)).toBeCloseTo(1, 6);
+    expect('part' in hit).toBe(true);
+    expect(hit.from).toHaveLength(3);
+    for (const [type, list] of Object.entries(seen)) if (type !== 'hit' && type !== 'struck') for (const e of list) expect(Number.isInteger(e.seed), type).toBe(true);
+  });
+
+  it('gives a section’s break its ship, way, attitude, spin, the blow’s source and the guns that stood in it', async () => {
+    const { MOUNTS } = await import('./damageRules');
+    const { fromShip } = await import('./space');
+    const w = createWatch();
+    const fight = createFight(w, { seed: 7 });
+    w.holder.hurt('shields', 1000);
+    const events = [];
+    for (let i = 0; i < 40; i++) {
+      fight.battle.bolts.push({ kind: 'heavy', at: fromShip(w.pose, MOUNTS.engines.at), velocity: [0, 0, 1], by: 'foe', aim: 'engines', flown: 0, from: [0, 0, 5000] });
+      fight.step(0.01);
+      events.push(...fight.drain());
+    }
+    const brk = events.find((e) => e.type === 'section-break');
+    expect(brk).toMatchObject({ ship: 'flown', id: 'section-aft', from: [0, 0, 5000] });
+    expect(brk.velocity).toHaveLength(3);
+    expect(brk.q).toHaveLength(4);
+    expect(brk.spin).toHaveLength(3);
+    expect(Array.isArray(brk.guns)).toBe(true);
+    expect(Number.isInteger(brk.seed)).toBe(true);
+    const struck = events.find((e) => e.type === 'struck' && !e.shield);
+    expect(struck.part).toBe('engines');
+    expect(Math.hypot(...struck.normal)).toBeCloseTo(1, 6);
+  });
+
+  it('gives the ship’s loss its attitude, spin, what is gone and how she goes', () => {
+    const w = createWatch();
+    const fight = createFight(w, { seed: 7 });
+    fight.arm(side, { squadron: 0, range: 3000 });
+    fight.hull.hurt('section-fore', 1);
+    fight.hull.hurt('section-aft', 1);
+    w.step(0.05);
+    fight.step(0.05);
+    const lost = fight.drain().find((e) => e.type === 'ship-lost');
+    expect(lost.q).toHaveLength(4);
+    expect(lost.spin).toHaveLength(3);
+    expect(lost.gone).toEqual(expect.arrayContaining(['section-fore', 'section-aft']));
+    expect(['split', 'burn']).toContain(lost.how);
+    expect(Number.isInteger(lost.seed)).toBe(true);
+  });
+});

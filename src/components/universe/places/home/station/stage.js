@@ -160,6 +160,8 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   // (a room’s rig, or the one its rigAt(eye) chooses where the eye is: his Zone.rigAt, a room that lights what you
   // stand by; the cubes are taken under the room’s own)
   const at = new THREE.Vector3();
+  // (the eye in the station’s own frame, as frame() last saw it: his ctx.camera, for what a room redraws only near it)
+  ctx.eye = at;
   const rigOf = (z) => (z.rigAt ? z.rigAt(at) : z.rig);
   const applyRig = (z, rig = rigOf(z)) => {
     pool.rig = rig;

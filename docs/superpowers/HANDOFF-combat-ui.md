@@ -5,6 +5,8 @@ Everything a player sees, hears and feels in a fight that is not the world itsel
 ## The designs
 
 - `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md`: the design, one quiet instrument for every fight (the language, presence, the clutter budget, flight, being hit, capital ships, sabers, the camera, input, accessibility, the cost’s budget, the order of work).
+- `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-first-amendment-design.md`: what the design’s frames changed in it (rule 5’s shadow on words, a casing on marks, a skin’s text face, the flanks by the view’s height, a meter’s weight, the way out as a pause mark), with the frames’ rounds of judgement.
+- `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-second-amendment-design.md`: what round three changed (the battery’s ring in ink until it closes, Fire’s glyph a bolt, a place for each verb in every touch layout, the stick in the lower left with the plot above it, a station’s view by touch, the plot’s wings swept no more than 15°, a cap from the hands’ table).
 - `docs/superpowers/specs/2026-12-15-lock-on-and-flight-sight-design.md`: the flight sight, whose language the design makes the whole interface’s; built in `src/runtime/hud/flight/` (`flight.css`, `FlightHud.jsx`).
 - `docs/superpowers/specs/2026-11-18-quiet-hud-design.md`: the quiet HUD, whose coming and going the design finishes.
 - `docs/decisions/2026-12-07-the-universe-wears-a-character.md`: the skins, which keep their accent, their sight’s cut and their radar’s face in a fight (design §3.7).
@@ -18,7 +20,6 @@ What has landed here is recorded in [`landed/combat-ui/`](landed/), a file an en
 
 The design’s order (§13), a pull request a piece, most wanted first:
 
-- **The frames.** Every fight’s screen as the design draws it, laid over a real frame of that fight beside the same frame today, made by a preview page under `scripts/preview/` (its own folder, `combat-ui`) and a script, `combat-ui-frames.mjs`, on the branch `claude/combat-ui-frames`; the owner judges the design from them, and every later piece is built to them.
 - **The language’s tokens and presence.** The fight’s tokens from the sight’s (`--sight-u`, `--sight-line`, `--sight-ink`, `--sight-keel`, `--hot`, `--sight-warn`, `--sight-amber`, `--hud-friend`); `src/runtime/hud/presence.js` as one state from a closed list (`calm`, `alert`, `fight`, `critical`, `down`) with one tested table of what shows in which; the two benches’ budgets (§3.3, §11).
 - **Flight on both maps.** Navigation gives way in a fight; the plot at the left flank, the powers at the right, the caution line and the voice line; what leaves a fight’s screen (§4.10). One sheet for the universe and the galaxy.
 - **What is felt.** One table in a new folder, `feel`, under `src/lib/` (pure and tested, with a proof for its caps) from an event’s kind and weight to the shake, the kick, the pause, the rumble and the film’s answer; the red wash of a hit goes, and both scenes’ hand-set shakes become calls on the table (§5, §8).
@@ -32,6 +33,7 @@ The design’s order (§13), a pull request a piece, most wanted first:
 
 ## Checks
 
+- `node scripts/combat-ui-frames.mjs` (with `npx vite --port 5173`): the design’s frames, every fight’s screen as the design draws it over a plate, through the preview page `scripts/preview/combat-ui/` (`frames.mjs`, tested, is the table of what each frame shows and the clutter count); each fight’s pair beside today’s; fails a frame over the clutter budget. `--plates flight,tour,bright` shoots the plates from the site with the HUD hidden (software GL here; on the owner’s RTX 5090 with `LEVEL=ultra`). The bay’s three rings are owed a plate of a fighter coming home.
 - `node scripts/combat-ui-shots.mjs --check` (owed by #3305): shoots every fight’s screen and counts what is on it, failing a `fight` frame over the clutter budget (design §3.3).
 - `node scripts/combat-ui-cost.mjs --check` (owed by #3306): measures what the HUD costs a frame in a steady fight, failing over the budget (design §11).
 - Every hand: keys, a controller and a supported tablet by touch at 1180 × 820 and 820 × 1180. Phones stay on the Classic site, and nothing in this lane opens a way in.

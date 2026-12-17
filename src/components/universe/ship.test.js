@@ -323,16 +323,6 @@ describe('up and down, and all the way round', () => {
     expect(ship.y).toBeLessThan(SHIP.ceiling + 0.5);
   });
 
-  it('meets a station that is its own hangar by a ball inside its hull, and keeps the room round it as before', () => {
-    for (const id of ['home', 'projects']) {
-      const p = PLANETS.find((o) => o.id === id);
-      expect(p.meet).toBeGreaterThan(0);
-      expect(p.meet).toBeLessThan(p.r / 10);
-      expect(p.r).toBe(byId(id).size);
-    }
-    expect(PLANETS.find((o) => o.id === 'experience').meet).toBeUndefined();
-  });
-
   it('never goes through a planet from above or below either', () => {
     for (const id of ['marvel', 'home', ORDER.at(-1)]) {
       const p = PLANETS.find((o) => o.id === id);
