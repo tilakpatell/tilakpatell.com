@@ -38,10 +38,22 @@ def smooth(a, sigma_cells):
 
 def faces(tile, P):
     """The cells that drop rock: steep, bare, and in the area asked. Returns
-    their x, z, height, and weight (face area times how bare)."""
+    their x, z, height, and weight (face area times how bare).
+
+    A cell is a face when it is steeper than `faceSlopeDeg`, or, when the
+    land lists its beds, steeper by `overStandDeg` than the angle its bed
+    stands at (`standsAtDeg`): a marl that stands at 31 degrees and is cut to
+    45 is shedding its chips."""
     s = tile.grid_slope()
     rock = tile.m['rock']
-    w = np.where((s >= P['faceSlopeDeg']) & (rock >= P['faceRockMin']), rock / np.cos(np.radians(np.minimum(s, 85))), 0.0)
+    limit = np.full(s.shape, float(P['faceSlopeDeg']))
+    beds = tile.meta.get('beds') if isinstance(tile.meta, dict) else None
+    if beds and 'bed' in tile.m and isinstance(beds[0], dict) and 'standsAtDeg' in beds[0]:
+        stands = np.full(int(max(b['index'] for b in beds)) + 1, float(P['faceSlopeDeg']))
+        for b in beds:
+            stands[b['index']] = min(P['faceSlopeDeg'], b['standsAtDeg'] + P.get('overStandDeg', 90.0))
+        limit = stands[np.clip(tile.m['bed'].astype(int), 0, stands.size - 1)]
+    w = np.where((s >= limit) & (rock >= P['faceRockMin']), rock / np.cos(np.radians(np.minimum(s, 85))), 0.0)
     r, c = np.nonzero(w)
     x = tile.x0 + c * tile.cell
     z = tile.z0 + r * tile.cell
@@ -137,6 +149,13 @@ def fall(tile, rng, n, P, near=None):
     top_x = np.zeros(n)
     top_z = np.zeros(n)
     shadow = math.tan(math.radians(P.get('shadowMinDeg', 22.0)))
+    # landing from a fall on ground gentler than a face spends most of the drop: the block keeps
+    # a share of the height it fell (restitution), bigger blocks a little more, so benches catch the small ones
+    keep = P.get('impactKeep', 1.0) * np.exp(rng.normal(0.0, P.get('impactSpread', 0.0), n)) * \
+        (D / P['phiRefM']) ** P.get('impactSizeExp', 0.0)
+    keep = np.clip(keep, 0.0, 1.0)
+    run0 = np.zeros(n)
+    was_steep = np.ones(n, bool)
     for it in range(int(P['maxRunM'] / step)):
         if not alive.any():
             break
@@ -165,11 +184,16 @@ def fall(tile, rng, n, P, near=None):
         z[i] += nz * step
         run[i] += step
         h = tile.height(x[i], z[i])
+        landed = was_steep[i] & (g < face)
+        li = i[landed]
+        h0[li] = h[landed] + keep[li] * (h0[li] - h[landed])
+        run0[li] = run[li]
+        was_steep[i] = g >= face
         first = np.isnan(top_h[i]) & (g < face)
         top_h[i[first]] = h[first]
         top_x[i[first]] = x[i[first]]
         top_z[i[first]] = z[i[first]]
-        above = (h0[i] - h) - tan_phi[i] * run[i]       # height of the energy line over the ground
+        above = (h0[i] - h) - tan_phi[i] * (run[i] - run0[i])       # height of the energy line over the ground
         steep = g > repose
         stop = (above <= 0) & ~steep
         # a block that has climbed (energy line under the ground) on a steep slope rolls back: it stops at the foot
