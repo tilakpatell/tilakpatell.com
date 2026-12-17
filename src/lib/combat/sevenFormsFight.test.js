@@ -292,6 +292,26 @@ describe('nobody is held helpless (review point 6)', () => {
     expect(me.state).toBe('idle');
     expect(me.graceT).toBeGreaterThan(0);
   });
+
+  it('frees a striker parried in its grace: the parry cannot take control, and nothing leaves it reeling for ever', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { who: 'vader', pos: [0, 1.5] } });
+    const [me, foe] = duel.f;
+    let parried = false;
+    run(
+      duel,
+      (t) => {
+        if (foe.state === 'attack') foe.graceT = 0.4;
+        const edge = foe.state === 'attack' && foe.act.wt >= foe.act.windup - 0.1;
+        return both({ ...idle, block: edge || me.state === 'block' }, { ...idle, heavy: t < 0.05 });
+      },
+      2,
+      (_, ev) => {
+        if (ev.some((e) => e.type === 'parry')) parried = true;
+      },
+    );
+    expect(parried).toBe(true);
+    expect(foe.state).not.toBe('stagger');
+  });
 });
 
 describe('one clock (review point 9)', () => {

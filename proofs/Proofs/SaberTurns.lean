@@ -38,9 +38,9 @@ theorem place_reaches {R T k r s : ℝ} (h : (0.9 * R - T * k) * r ≤ s) :
     0.9 * R * r - s ≤ T * k * r := by
   nlinarith
 
-theorem site_reaches {r : ℝ} (hr0 : 0 ≤ r) (hr : r ≤ 1.15) :
+theorem site_reaches {r : ℝ} (hr : r ≤ 1.15) :
     0.9 * 2.4 * r - 1.2 ≤ 1.5 * 0.95 * r := by
-  nlinarith
+  linarith
 
 end
 

@@ -531,6 +531,9 @@ function tick(duel, i, dt, ev) {
       }
     }
   }
+  // sevenForms.js's meet and push set a stagger themselves; where react refused it (a grace, the cap spent), it has no
+  // time to run and ends here, so nobody is left reeling with nothing to count it down
+  if ((f.state === 'stagger' || f.state === 'hit') && f.reactT <= 0) endStrike(f);
   if (f.graceT > 0) f.graceT = Math.max(0, f.graceT - ldt);
   if (f.state === 'stagger' || f.state === 'hit') f.lockT += ldt;
   else if (f.lockT > 0) {

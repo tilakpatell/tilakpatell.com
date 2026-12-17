@@ -72,15 +72,17 @@ A mind (`sevenFormsMind.js`) plays one fighter. It sees, reads, chooses and acts
 | --- | --- | --- |
 | press | its nerve; your guard low; its stamina full | a chain at its level’s length |
 | delay | you parry early, read with trust | the same strike with its wind-up held long enough that your early guard’s window runs out first (your lead + the window, up to 0.45 s more) |
-| feint | you answer at all (normal and up); its patience | a strike started and cancelled before its edge, then a real one |
-| bait | you start strikes often | stands at the edge of your reach, guard ready, to parry and punish |
+| feint | you answer at all (normal and up); its patience | a strike started and left 0.1 s before its edge, once your answer is spent, then the real one at once, on the same turn |
+| bait | you start strikes often | stands at the edge of your reach for 1.2 s, guard down; a strike it baited it expects, and sees in half its reaction |
 | punish | you whiffed, are recovering or staggered | strikes at once; heavy on a stagger |
 | track | you dodge one way, read with trust | steps to that side, and holds its edge past your untouchable time |
 | recover | its stamina under 22 or its guard under 30 | backs off to 3.4 m, guard up, till stamina is back over 58 |
 | switch | a counter-stance fits and 8 s have passed | you lean heavy: Soresu; you hold your guard: Djem So or Niman; you dodge: Makashi; you keep away: Ataru |
 | answer | your strike is coming | parry, block or dodge, chosen by your strike (a heavy is dodged more, since it crushes a guard) and by its level |
 
-**A reader beats a non-reader.** The same mind with `read: false` scores delay, track and switch at nothing and answers by fixed chances; the tests require the reader to win more against every habit bot.
+A plain press is worth less the more surely it is read to be met: its score is cut by up to 0.8 of the share of your answers that meet it, times the trust in them. Between turns it keeps a guard up or not a spell at a time (0.6 to 1.2 s, up with chance 0.6 of its level's block) while you could reach it. What each idea rests on, and the sources, is [the research note](../../research/2026-12-17-melee-opponents-that-take-turns.md).
+
+**A reader beats a non-reader.** The same mind with `read: false` scores delay, track and switch at nothing and answers by fixed chances. Measured (section 9, as built): over the habits a reader can find (the early parrier, the dodger, the heavy hitter) it hurts the player more; the early parrier parries less against it; the dodger loses more often to it. Against the mixed player there is nothing to read and the two are level; against the turtle, whose held guard breaks whatever faces it, both win every fight.
 
 **Who it is comes from the living cast** (`sevenFormsCast.js`, an adapter; no table of names, memories or lines). From `personaOf`’s temper: nerve → press; patience → delay, feint, bait; pride → how late it recovers. Strengths: `blade` a better parry, `shield` a steadier guard, `burst` a longer chain, `strafe` more circling. A weakness is a habit the player can read back: `breaksLeft` and `breaksRight` fix the side it dodges to, `flinches` lowers its parry after a hit, `chasesBait` makes it step into your reach when you back off. Its role: `fodder` dies to any finisher, `heavy` is tough and strikes unblockables, `ace` is a duellist with feints at every level. **How hard it fights** is the cast’s level (`pressure.js`’s `easy`, `normal`, `hard`, `outlaw`), which sets the numbers above, the tells and the turns; the duel game’s three levels map onto it (Initiate easy, Knight normal, Master hard).
 
@@ -106,7 +108,7 @@ Under `proofs/Proofs/`, each with its note in `docs/stack/lean/`:
 
 ## 7. Files
 
-All pure, each with its test beside it, under 800 lines: `sevenForms.js` (reach, the bounds, `breakRefill`, `parryRearm`, the difficulty’s window), `sevenFormsForce.js` (the meter, pull, slow, hold), `sevenFormsTell.js` (tells and their stretch), `sevenFormsMotion.js` (moving, turning, arcs, the step in, the room’s walls), `sevenFormsFinish.js` (when a finisher is earned, its lead-in, its interruption), `sevenFormsRead.js` (the habits), `sevenFormsMind.js` (the agent), `sevenFormsSquad.js` (turns, places, cover), `sevenFormsCast.js` (the cast’s adapter), `sevenFormsBots.js` (the scripted players), `sevenFormsFight.js` (the fight, now for any number). `sevenFormsAi.js`’s `think` stays, the old brain, for whatever reads it.
+All pure, each with its test beside it, under 800 lines: `sevenForms.js` (reach, the bounds, `breakRefill`, `parryRearm`, the difficulty’s window), `sevenFormsForce.js` (the meter, pull, slow, hold), `sevenFormsTell.js` (tells and their stretch), `sevenFormsMotion.js` (moving, turning, arcs, the step in, the room’s walls), `sevenFormsFinish.js` (when a finisher is earned, its lead-in, its interruption), `sevenFormsRead.js` (the habits), `sevenFormsMind.js` (the agent), `sevenFormsSquad.js` (turns, places, cover), `sevenFormsCast.js` (the cast’s adapter), `sevenFormsBots.js` (the scripted players), `sevenFormsBench.js` (fights run and added up; `scripts/saber-bench.mjs` runs it in bulk), `sevenFormsFight.js` (the fight, now for any number). `sevenFormsAi.js`’s `think` stays, the old brain, for whatever reads it.
 
 ## 8. The contract the drawing reads
 
@@ -163,6 +165,6 @@ Bodies move only as section 2 says: no `pos` changes by more than 8.5 m/s × the
 
 ## 9. Tested, and checked
 
-A test before each rule, beside its file. Seeded throughout: the same seed fights the same fight. Scripted fights by the hundred (`sevenFormsBots.js`’s players: one that always parries early, one that always dodges left, one that leans on heavies, one that holds its guard, a mixed one with a person’s reaction) give, in `docs/superpowers/evidence/saber-combat/` with the command that made them: win rates by level, fight length, parries a minute, how often each choice is made. The tests hold: a reader beats a non-reader against each habit bot; a harder level beats an easier one; no opponent strike has a tell under its floor; no more strike at once than the tokens; none from behind without `from: 'behind'`; every meter in its bounds every step. The five checks in `CLAUDE.md`, and `cd proofs && lake build`.
+A test before each rule, beside its file. Seeded throughout: the same seed fights the same fight. The statistical tests run in `npm run test:ai` (`scripts/ai-e2e/saber-bench.test.mjs`, twenty seeds a row), so `npm test` stays fast; `node scripts/saber-bench.mjs` runs a hundred a row at below-normal priority on four threads. Scripted fights by the hundred (`sevenFormsBots.js`’s players: one that always parries early, one that always dodges left, one that leans on heavies, one that holds its guard, a mixed one with a person’s reaction) give, in `docs/superpowers/evidence/saber-combat/` with the command that made them: win rates by level, fight length, parries a minute, how often each choice is made. The tests hold: a reader hurts the habit bots more than a non-reader, pooled, and the parrier parries less against it; a harder level hurts more than an easier one; no opponent strike has a tell under its floor; no more strike at once than the tokens; none from behind without `from: 'behind'`; every meter in its bounds every step. The five checks in `CLAUDE.md`, and `cd proofs && lake build`.
 
 Not in scope: anything drawn, the clips and rigs, sound, the older `duel.js` and `saber2017.js`, Battlefront, and which world first hosts the fight.
