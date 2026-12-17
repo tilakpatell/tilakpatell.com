@@ -41,12 +41,14 @@ const POSES = [
 ];
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// SHIP_SHOT_GPU=1: on the graphics chip (the desktop's proof: scripts/ship-pbr-shots.mjs), not in software
+const gpu = process.env.SHIP_SHOT_GPU === '1';
+const browser = await chromium.launch({ executablePath: chrome, args: gpu ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: w, height: h } });
 // (galaxy-check.mjs's start: past the intro, the worlds' and the Star Wars
 // worlds' GPU gates, an X-wing, no battle menu; and its seeded randomness and
 // held clock, so before and after are the same system)
-await page.addInitScript(() => {
+await page.addInitScript((gpu) => {
   const set = (k, v) => window.localStorage.setItem(k, JSON.stringify(v));
   window.localStorage.setItem('tp-intro', '1');
   set('tp-start', 'universe');
@@ -54,7 +56,7 @@ await page.addInitScript(() => {
   set('tp-galaxy-panel', 'tucked');
   window.sessionStorage.setItem('tp-galaxy-intro', '1');
   set('tp-worlds', 'load');
-  set('tp-software', 'on');
+  if (!gpu) set('tp-software', 'on');
   set('tp-galaxy-mode-ask', 'never');
   let a = 0x2f6b9c1d;
   Math.random = () => {
@@ -65,10 +67,10 @@ await page.addInitScript(() => {
   };
   const held = Date.UTC(2026, 9, 5, 12);
   Date.now = () => held;
-});
+}, gpu);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/endor`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/endor`, { waitUntil: 'domcontentloaded', timeout: gpu ? 300000 : 30000 });
 const t0 = Date.now();
 const stage = (what) => console.log(`(${Math.round((Date.now() - t0) / 1000)} s) ${what}`);
 await page.waitForFunction(() => typeof window.__galaxy === 'function' && Boolean(window.__galaxy().system), null, { timeout: 600000, polling: 1000 });
