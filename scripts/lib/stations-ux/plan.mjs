@@ -15,8 +15,12 @@
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
 
 export const HOMES = Object.freeze(['home', 'experience', 'projects', 'resume', 'contact', 'terminal']);
-// (the universe's own, Rick and Morty's, Star Wars' and the weathered kit's: places/stationKit.js, stationPlansWeathered.js)
-export const FAMILIES = Object.freeze(['own', 'rm', 'sw', 'weathered']);
+// (the universe's own, Rick and Morty's (the Curve's kit) and Star Wars' (the weathered kit): places/stationKit.js's
+// FAMILIES, stationPlansCurve.js, stationPlansWeathered.js), and the sector each is parked in, in sectors
+// (scripts/lib/dock-walk.mjs's SECTOR): dock-check.mjs's own, the Curve Rift's and the Maelstrom's centres
+// (src/components/universe/neighbourhoods.js)
+export const FAMILIES = Object.freeze(['own', 'rm', 'sw']);
+export const FAMILY_SECTOR = Object.freeze({ own: [0, 0, 3], rm: [-392000 / 120000, 0, -55000 / 120000], sw: [401000 / 120000, 0, 54000 / 120000] });
 export const HANDS = Object.freeze(['keys', 'pad', 'touch']);
 
 const st = (id, what, more = {}) => Object.freeze({ id, what, ...more });
@@ -172,7 +176,7 @@ export function parseArgs(argv, env = {}) {
     sizes,
     quality: list(a.quality, 'low'),
     // (on the owner's desktop the proof runner says where pictures go, OUT: what is written anywhere else is not collected)
-    out: String(env.OUT ?? a.out ?? 'lab/stations-ux-shots'),
+    out: String(env.OUT || a.out || 'lab/stations-ux-shots'),
     port: Number(a.port ?? env.PORT ?? 5173),
     tag: a.tag && a.tag !== true ? String(a.tag) : null,
     // (a dev server of its own, hot reload off: one restarted under a run reloads its page)

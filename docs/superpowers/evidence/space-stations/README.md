@@ -12,7 +12,7 @@ The surfaces and their states are `scripts/lib/stations-ux/plan.mjs` (pure, test
 | --- | --- | --- |
 | `home-approach` | the six home stations, parked by the bay to on foot | `<station>-parked`, `-way-asked`, `-seal`, `-lift`, `-arrived` |
 | `home-inside` | the six walked, to the classic page and the launch | `<station>-room-<room>` (each room), `-todo`, `-talk`, `-use-<spot>` (each spot), `-card`, `-screen`, `-page`, `-back`, `-launch` |
-| `dock-approach` | a generated station of each family (`own`, `rm`, `sw`, `weathered`) | `<family>-parked`, `-market-tab`, `-run-in`, `-lift`, `-arrived` |
+| `dock-approach` | a generated station of each family (`own`; `rm`, the Curve's kit, in the Curve Rift; `sw`, the weathered kit, in the Maelstrom) | `<family>-parked`, `-market-tab`, `-run-in`, `-lift`, `-arrived` |
 | `dock-inside` | the universe’s own walked whole; the other families’ counters and bar | `own-lobby-outfitter`, `-shipyard`, `-concourse-job-board`, `-stall`, `-haggle`, `-bought-loader`, `-sold`, `-exchange`, `-bar-bartender`, `-workshop-bench`, `-type-room`, `-leave-menu`, `-launch`; `<family>-stall`, `-haggle`, `-bartender` |
 | `galaxy-port` | the Star Wars galaxy’s ports | `port-panel`, `port-market`, `port-bought`, `port-sold` |
 | `menus` | what reaches a station from elsewhere | `flight-menu-market`, `-away`, `nav-map-stations`, `chart-station`, `chart-route`, `guide-home-station`, `guide-docked`, `saved-visit` |

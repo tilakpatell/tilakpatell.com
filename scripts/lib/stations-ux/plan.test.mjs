@@ -29,7 +29,7 @@ describe('the surfaces and their states', () => {
 
   it('take every generated family and every room with an interface of its own', () => {
     const ids = statesOf('dock-inside').map((t) => t.id);
-    for (const f of ['own', 'rm', 'sw', 'weathered']) expect(ids.some((id) => id.startsWith(`${f}-`)), f).toBe(true);
+    for (const f of ['own', 'rm', 'sw']) expect(ids.some((id) => id.startsWith(`${f}-`)), f).toBe(true);
     for (const room of ['stall', 'haggle', 'exchange', 'bench', 'job-board', 'bartender', 'outfitter', 'shipyard', 'loader']) expect(ids.some((id) => id.includes(room)), room).toBe(true);
   });
 

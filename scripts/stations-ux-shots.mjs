@@ -34,7 +34,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUniverse } from './lib/flight-open.mjs';
 import { PAD_SCRIPT, handsFor } from './lib/dock-walk.mjs';
-import { SURFACES, absentAtStart, parseArgs, shotName, sizeOf } from './lib/stations-ux/plan.mjs';
+import { FAMILIES, SURFACES, absentAtStart, parseArgs, shotName, sizeOf } from './lib/stations-ux/plan.mjs';
 import { journey, namesOf, promptKey, summarise } from './lib/stations-ux/journey.mjs';
 import { install } from './lib/stations-ux/page.mjs';
 
@@ -107,6 +107,18 @@ async function shootSurface(surface, size, quality, input, station = null) {
   const ctx = {
     view,
     quality,
+    url,
+    patience: opts.patience,
+    // a surface that opens its own browser (the phones, the galaxy) hands it here to be shut, and each page it shoots
+    adopt: (b) => browsers.push(b),
+    async use(p, errors = []) {
+      page = p;
+      run.errors.push(...errors);
+      run.opened = true;
+      await page.evaluate(install);
+      hands = handsOf(page, input);
+      return { page, hands };
+    },
     async openUniverse({ store = {} } = {}) {
       const s = { 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-map3d': 'force', ...store };
       const opened = await openUniverse(url, { viewport: { width: view.width, height: view.height }, touch: view.touch, quality, store: s });
@@ -222,14 +234,18 @@ async function shootSurface(surface, size, quality, input, station = null) {
   save();
 }
 
-// the home stations are shot in one visit a station for both their surfaces
-const surfaces = [...new Set(opts.surfaces.map((s) => (s.startsWith('home-') ? 'home' : s)))];
+// the home stations are shot in one visit a station for both their surfaces, and the generated ones in one a family
+const surfaces = [...new Set(opts.surfaces.map((s) => (s.startsWith('home-') ? 'home' : s.startsWith('dock-') ? 'dock' : s)))];
 for (const s of surfaces)
   for (const quality of opts.quality)
     for (const size of opts.sizes)
       for (const input of sizeOf(size).touch ? ['touch'] : opts.hands) {
         if (s === 'home') for (const station of opts.stations) await shootSurface('home-approach', size, quality, input, station);
-        else await shootSurface(s, size, quality, input);
+        else if (s === 'dock') for (const family of FAMILIES) await shootSurface('dock-approach', size, quality, input, family);
+        // (the phones are their own sizes: shot once, at the first size asked)
+        else if (s === 'phones') {
+          if (size === opts.sizes[0] && input === (sizeOf(size).touch ? 'touch' : opts.hands[0])) await shootSurface('phones', size, quality, 'touch');
+        } else await shootSurface(s, size, quality, input);
       }
 
 // the journeys as a table
