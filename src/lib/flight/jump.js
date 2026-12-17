@@ -22,7 +22,7 @@
 //
 // Its length (`lengthOf`). The tunnel holds for how far the jump goes, by
 // the log of the distance (each doubling counts alike): a hop between two
-// worlds of a system is the tunnel's own breath, the far side of the map
+// worlds of a system is the tunnel's own breath and a little more, the far side of the map
 // seconds more. The overlay says where to and how long, a bar running the
 // length of it.
 //
@@ -64,8 +64,13 @@ export const DROP = { time: 0.6, stretch: 6, thin: 0.45, fov: 12 };
 export const GLIDE = { time: 0.9, back: 2.2, fov: 5 };
 // the length: the distances (the universe map's units) a jump is a breath at
 // and longest at, and the seconds past the tunnel's own at each. Measured
-// over the map's 29 places: 140 to 800,000 apart, half of them over 260,000
-export const LENGTH = { near: 1500, far: 800000, least: 0, most: 2.4 };
+// over the map's 29 places: 140 to 800,000 apart, half of them over 260,000.
+// Never a blink: on the owner's GPU (2026-12-16) a jump's tunnel was caught in
+// one frame of a strip drawn every 400 ms, then a hard cut to the arrival; the
+// films' hyperspace lasts seconds. So even a hop holds its tunnel `least`
+// seconds past the tunnel's own 650 ms (2 s in all), the far side of the map
+// 3.4 more, and the place it comes out at has that long to load under it.
+export const LENGTH = { near: 1500, far: 800000, least: 1.4, most: 3.4 };
 // pointing this near the line (the dot of the nose and the way), a fast ship keeps its way coming round
 export const KEEP = 0.9;
 

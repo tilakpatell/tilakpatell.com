@@ -43,7 +43,6 @@ import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 import { dressShip } from '../../lib/three/shipLook';
 import { dressDeathStar } from './deathStarTrench';
-import { seatDish } from './deathStarDish';
 import { paintCapital } from '../../lib/three/capitalPaint';
 import { plateShip } from './hullPlates';
 
@@ -328,7 +327,7 @@ export const withHq = (models, detail) =>
 // the plain one on Mid, lo on Low. Their maps are the truth (`asMade`,
 // `ownMaps`). REMADE_ON false puts every old file back.
 export const REMADE_ON = true;
-export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport', lightcruiser: 'ship-lightcruiser' };
+export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport', lightcruiser: 'ship-lightcruiser', zeta: 'ship-zeta' };
 // (not the Lucrehulk: its 18 turrets are the old file's own `CannonA` parts, split at load by
 // capitalFoes.js and placed by capitalHardpoints.js; its one-mesh remake, gen3d/ship-lucrehulk,
 // waits until it carries those cannon as named parts in the same places)
@@ -473,11 +472,7 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
   // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
-  if (kind === 'deathstar') {
-    dressDeathStar(root);
-    // (the dish made for it, in his dish's socket on Ultra and High: deathStarDish.js)
-    await seatDish(root, device().detail, loadGLTF);
-  }
+  if (kind === 'deathstar') dressDeathStar(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1

@@ -430,3 +430,30 @@ it('colours an emission cloud by its gas’s lines alone, never the place’s pa
   expect(frag).toContain('vec3 hydrogen=vec3(.87,.096,.16);');
   expect(frag).not.toMatch(/vec3 (oxygen|hydrogen|sulfur)=mix\(c[012]/);
 });
+
+it('puts a remnant’s dead star at its middle, a blue-white point, and lets the shock light the shell, not it', () => {
+  const { n } = made('high');
+  n.add({ ...VEIL, at: [0, 0, -1500] });
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  const a = clouds(n).geometry.attributes;
+  const cores = [];
+  for (let i = 0; i < clouds(n).geometry.instanceCount; i++) if (a.aKind.array[i] === 2) cores.push(i);
+  expect(cores).toHaveLength(1);
+  const i = cores[0];
+  // (at the cloud's middle, as the camera sees it: the cloud's own centre)
+  expect(attr(n, 'aCentre', i)).toEqual(attr(n, 'aCentre', 0));
+  const [r, g, b] = attr(n, 'aC0', i);
+  expect(b).toBeGreaterThan(g);
+  expect(g).toBeGreaterThan(r);
+  expect(Math.min(r, g, b)).toBeGreaterThan(2);
+});
+
+it('draws the three stars a diffuse cloud is lit by where they light it, as a nursery’s are', () => {
+  for (const form of ['cloud', 'nursery']) {
+    const { n } = made('high');
+    n.add({ ...VEIL, form, at: [0, 0, -1500] });
+    n.update(cam([0, 0, 0], [0, 0, -1]));
+    const kinds = Array.from(clouds(n).geometry.attributes.aKind.array.slice(0, clouds(n).geometry.instanceCount));
+    expect(kinds.filter((k) => k === 2), form).toHaveLength(3);
+  }
+});

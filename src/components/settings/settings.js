@@ -28,7 +28,7 @@ export const KEY = 'tp-settings';
 const LEVELS = ['low', 'mid', 'high', 'ultra'];
 const MODES = ['auto', ...LEVELS];
 
-export const DEFAULTS = Object.freeze({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', mode: 'system', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
+export const DEFAULTS = Object.freeze({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', mode: 'system', sound: true, volume: 1, music: 1, voices: 1, effects: 1, voicesOn: true, askBigDownload: true, capped: null });
 
 export const renderResolutionLabel = (value) => value === 1 ? 'Preset default' : `${Math.round(value * 100)}%`;
 
@@ -79,6 +79,7 @@ function clean(s) {
     volume: unit(s.volume, DEFAULTS.volume),
     music: unit(s.music, DEFAULTS.music),
     voices: unit(s.voices, DEFAULTS.voices),
+    effects: unit(s.effects, DEFAULTS.effects),
     voicesOn: typeof s.voicesOn === 'boolean' ? s.voicesOn : DEFAULTS.voicesOn,
     askBigDownload: typeof s.askBigDownload === 'boolean' ? s.askBigDownload : DEFAULTS.askBigDownload,
     capped: LEVELS.includes(s.capped) ? s.capped : null,
@@ -106,6 +107,7 @@ function legacy(store) {
     if (vol.master != null) out.volume = vol.master;
     if (vol.music != null) out.music = vol.music;
     if (vol.voices != null) out.voices = vol.voices;
+    if (vol.effects != null) out.effects = vol.effects;
   }
   const cap = json(get(store, 'tp-detail-cap'));
   out.capped = cap?.level ?? null;
@@ -135,7 +137,7 @@ export function write(patch, store = pageStore()) {
   set(store, MODE_KEY, next.mode === 'system' ? null : next.mode);
   set(store, 'tp-ask-download', next.askBigDownload ? null : 'off');
   set(store, 'tp-voices', next.voicesOn ? null : 'off');
-  set(store, 'tp-volume', JSON.stringify({ master: next.volume, music: next.music, voices: next.voices }));
+  set(store, 'tp-volume', JSON.stringify({ master: next.volume, music: next.music, voices: next.voices, effects: next.effects }));
   for (const fn of listeners) fn(next, patch);
   return next;
 }

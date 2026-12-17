@@ -43,7 +43,7 @@
 
 import * as THREE from 'three';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { FORM_INDEX, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { FORM_INDEX, LIGHT_EVERY, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
@@ -58,6 +58,9 @@ const fullColour = (hex) => {
 };
 
 const STAR_WHITE = new THREE.Color(0.85, 0.92, 1);
+// a remnant's dead star: a young neutron star's surface, about a million kelvin, so a point of blue-white light
+// brighter than the young stars round it (the nursery's ionising stars are drawn at [2.2, 2.55, 3.1])
+export const REMNANT_CORE = Object.freeze([2.4, 2.75, 3.4]);
 
 export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const row = nebulaBudget(tier);
@@ -86,7 +89,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     return { geo: g, at };
   };
   const { geo, at: A } = instanced(cap);
-  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1 };
+  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_LIGHT_EVERY: LIGHT_EVERY, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1 };
   // (one set of uniforms, the frame's draw and the slots' both read it; the
   // scene's depth and the slot's size the slots' alone: a frame with no depth
   // of its own reads `farthest`, one texel at the far plane)
@@ -221,7 +224,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // a near cloud's young stars, made the first time it comes near
   const starsOf = (e) => {
     if (e.stars) return e.stars;
-    const sources = e.form === FORM_INDEX.nursery ? nurserySources(e.seed) : null;
+    // (a nursery's and a diffuse cloud's gas are lit from three stars inside them, nursery.js's sources: they are drawn
+    // where they are, and the young stars round them crowd about them; a cloud lit by stars no one could see was a lamp
+    // with no bulb)
+    const sources = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? nurserySources(e.seed) : null;
     e.stars = youngStars(e.desc, row.stars).map((s, i) => {
       const c = STAR_WHITE.clone().lerp(e.colours[s.pal], 0.2).multiplyScalar(s.bright);
       if (sources) {
@@ -231,6 +237,9 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         const size = core ? Math.max(s.size, e.desc.r * 0.017) : s.size;
         return { at, size, core, colour: core ? [2.2, 2.55, 3.1] : [c.r, c.g, c.b] };
       }
+      // (a remnant's first star is what the supernova left at its middle: a neutron star, a point hotter and bluer than
+      // any star round it, the shell's light its own shock's, never this star's; REMNANT_CORE)
+      if (e.form === FORM_INDEX.shell && i === 0) return { at: [0, 0, 0], size: s.size, core: true, colour: [...REMNANT_CORE] };
       return { at: s.at, size: s.size, colour: [c.r, c.g, c.b] };
     });
     return e.stars;
@@ -332,7 +341,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       }
       n++;
       if (ionised) nurseryTexture.load();
-      const light = e.form === FORM_INDEX.nursery ? size : 0;
+      const light = e.form === FORM_INDEX.nursery || e.form === FORM_INDEX.cloud ? size : 0;
       if (detail <= 0 && light <= 0) continue;
       for (const s of starsOf(e)) {
         if (!s.core && detail <= 0) break;

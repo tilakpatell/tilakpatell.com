@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { FALCON_AIR, airOf, plan } from './falcon';
+
+describe('the Falcon’s rooms for the walk', () => {
+  it('gives the walk its plan', () => {
+    expect(plan.rooms.length).toBeGreaterThan(5);
+    expect(plan.spots.seat).toBeTruthy();
+  });
+
+  it('puts a shaft in the air under each ceiling lamp alone', () => {
+    const roof = new THREE.PointLight(0xffd9b0, 2.2, 3.4);
+    roof.position.set(0.7, 1.95, 0.7);
+    const screen = new THREE.PointLight(0xbfd6ff, 1, 2.4);
+    screen.position.set(0.8, 1.2, 0.5);
+    const off = new THREE.PointLight(0xffffff, 0, 3);
+    off.position.set(0, 2, 0);
+    const { beams, haze } = airOf({ lamps: [roof, screen, off] });
+    expect(beams).toHaveLength(1);
+    expect(beams[0].at).toEqual([0.7, 1.95, 0.7]);
+    expect(beams[0].strength).toBeCloseTo(FALCON_AIR.strength, 5);
+    expect(haze).toBe(FALCON_AIR.haze);
+    expect(airOf().beams).toEqual([]);
+  });
+});
+
+describe('the air’s exposure', () => {
+  it('names the exposure a build’s lamps were set for, and none when it is the walk’s own', () => {
+    expect(airOf({ lamps: [] }, { exposure: 1 }).exposure).toBe(1);
+    expect('exposure' in airOf({ lamps: [] })).toBe(false);
+  });
+});

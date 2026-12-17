@@ -27,7 +27,7 @@ import { beltSurfaces } from './beltDetail';
 import { createBeltDust, createFines, farSmaller } from './beltFines';
 import { HERO_DEAL, heroMaterial, heroSteps, loadHero } from './heroRocks';
 import { DUST_BOX, flightDust } from './flightDust';
-import { BELT } from './layout';
+import { HOME_BAND } from './layout';
 import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
 import { smoothRock } from '../../lib/three/stone';
@@ -46,7 +46,7 @@ export const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#7
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
-// ({ inner, outer, height, grow }: the home belt, layout.js's BELT, unless another
+// ({ inner, outer, height, grow }: the home belt, layout.js's HOME_BAND, unless another
 // ring is wanted: the rim at the edge of the map, RIM; `grow` how much bigger its
 // rocks are against the ship, scale.js's ROCK_SCALE, and `count` / grow² of them); `scale`: how many
 // times bigger than the belt's rocks (the rim's are seen from thousands of
@@ -55,7 +55,7 @@ export const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#7
 // → [{ x, y, z, sx, sy, sz, rx, ry, rz, shape, tone, tint, r }]: r, how near
 // the ship's way must come to it (a little inside its biggest side: the
 // rocks are lumpy)
-export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
+export function beltRocks({ small = false, band = HOME_BAND, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
   const rand = rng(seed);
   // (a band whose rocks have grown, the home belt's, sows the square of it
   // fewer: the sky they cover and how often a way across meets one as before)
@@ -115,13 +115,13 @@ const airless = (m) => {
 // their shaders before they are drawn)
 // (`rocks`: a list already sown, in beltRocks's shape, for a field laid elsewhere: mainBeltDraw.js's rocks round the
 // ship in the main belt, which wear the hero rocks as the home belt did (`heroes`) and have no fines of their own)
-export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier, rocks: sown = null, heroes = band === BELT, prepare = null } = {}) {
+export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier, rocks: sown = null, heroes = band === HOME_BAND, prepare = null } = {}) {
   const rocks = sown ?? beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = airless(rockMaterial({ tier }));
   mat.flatShading = false;
   mat.vertexColors = true;
   // (the home belt alone is seen whole from across its system: the rim is met from inside it)
-  const home = band === BELT;
+  const home = band === HOME_BAND;
   if (home) farSmaller(mat, band);
   const { coarse, fine } = beltSurfaces(rock, seed);
   const belt = drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
