@@ -235,6 +235,26 @@ def noise_at(x, y, z):
     return s
 
 
+@njit(cache=True, parallel=True)
+def streak_field(d, w, freq, step, nsteps, seed):
+    """Noise averaged along the wind at each map sample: marks that run with the wind, as the
+    Sahara's streaks behind every rise and its dune corridors do."""
+    n = d.shape[0]
+    out = np.zeros(n, dtype=np.float32)
+    for k in prange(n):
+        wl = math.sqrt(w[k, 0] ** 2 + w[k, 1] ** 2 + w[k, 2] ** 2)
+        if wl < 0.3:
+            out[k] = gnoise(d[k, 0] * freq, d[k, 1] * freq, d[k, 2] * freq, seed)
+            continue
+        acc = 0.0
+        for q in range(nsteps):
+            off = (q - (nsteps - 1) * 0.5) * step
+            acc += gnoise((d[k, 0] + w[k, 0] / wl * off) * freq, (d[k, 1] + w[k, 1] / wl * off) * freq,
+                          (d[k, 2] + w[k, 2] / wl * off) * freq, seed)
+        out[k] = acc / nsteps * 2.2
+    return out
+
+
 def ss(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1)
     return t * t * (3 - 2 * t)
@@ -249,7 +269,7 @@ def albedo_map(mapdir, recipe):
       sand deep cores older and redder, wadis paler, high old surfaces varnished."""
     A = recipe["orbit"]["albedo"]
     L = lambda f: np.load(mapdir / f"{f}.npy")  # noqa: E731
-    sand, salt, rock, ranges, sea = L("sand"), L("salt"), L("rock"), L("ranges"), L("old_sea").astype(np.float32)
+    sand, salt, rock, ranges = L("sand"), L("salt"), L("rock"), L("ranges")
     bed, flow, h, slope = L("bed").astype(np.int32), L("flow"), L("height"), L("slope")
     N = sand.shape[1]
     d = cube.grid_dirs(N, np.float32).reshape(-1, 3)
@@ -258,22 +278,32 @@ def albedo_map(mapdir, recipe):
     n2 = nz.fbm(d, 240.0, 4, 502).reshape(sand.shape)
     n3 = nz.fbm(d, 15.0, 4, 503).reshape(sand.shape)
     rag = 0.55 * n1 + 0.3 * n2 + 0.15 * n3  # about -0.5..0.5
+    east, north = cube.east_north(d.astype(np.float64))
+    w3 = (east * L("wind_east").reshape(-1, 1) + north * L("wind_north").reshape(-1, 1)).astype(np.float32)
+    S = A["streaks"]
+    km = recipe["body"]["radiusKm"]
+    stk = streak_field(d, w3, km / S["sizeKm"], S["stepKm"] / km, 9, 611).reshape(sand.shape)
+    stk2 = streak_field(d, w3, km / (S["sizeKm"] * 0.3), S["stepKm"] * 0.3 / km, 9, 612).reshape(sand.shape)
     c = lambda k: np.array(A[k], np.float32)  # noqa: E731
     # shares, each with a ragged edge
     f_sand = ss(-0.3, 1.3, (np.log1p(np.maximum(sand, 0)) - np.log1p(3.0)) / (np.log1p(60.0) - np.log1p(3.0)) + 0.7 * rag)
     f_rock = ss(0.25, 0.75, rock + 0.8 * rag) * (1 - 0.7 * f_sand)
     f_mtn = ss(0.2, 0.7, ranges + 0.6 * rag) * (1 - 0.5 * f_sand)
     f_salt = ss(0.3, 0.7, salt + 0.4 * n2) * (1 - f_sand)
-    f_sea = ss(0.3, 0.7, sea + 0.5 * rag) * (1 - f_sand) * (1 - f_salt)
+    f_sea = ss(0.0, 1.0, L("sea_depth") / A["seaFloorFullM"] + 0.8 * rag) * (1 - f_sand) * (1 - f_salt)
     # rock: banded by bed, light and dark sandstone and shale, and darker where it stands as caprock
     band = (np.sin(bed * 2.399) * 0.5 + 0.5)
     rock_c = c("rock")[None, None, None, :] * (1 - A["bedContrast"] + 2 * A["bedContrast"] * band)[..., None]
     rock_c = rock_c * (1 - 0.25 * ss(1.0, 6.0, slope))[..., None] + c("badlands") * (0.25 * ss(1.0, 6.0, slope))[..., None]
-    deep = ss(20.0, 150.0, sand)[..., None]
+    deep = ss(20.0, 150.0, sand + 60 * n1)[..., None]
     sand_c = c("sand") * (1 - deep) + c("oldSand") * deep
-    sand_c = sand_c * (1 + 0.08 * n1)[..., None]
+    # inside an erg: dune corridors and their troughs along the wind
+    sand_c = sand_c * (1 + 0.10 * n1 + A["ergStreak"] * stk2)[..., None]
     # reg: varnished hammada darker, gravel serir lighter, in patches at every scale
-    reg_c = c("reg") * (1 + 0.18 * rag + 0.22 * n3)[..., None]
+    # hammada (varnished rock pavement) on the high flats; serir (gravel) and alluvium on the plains below
+    hm = ss(-0.3, 0.5, L("relief") / A["hammadaReliefM"] + 0.35 * n1 + 0.15 * n2)[..., None]
+    reg_c = c("serir") * (1 - hm) + c("hammada") * hm
+    reg_c = reg_c * (1 + 0.15 * rag + A["regStreak"] * stk * (1 - 0.6 * hm[..., 0]))[..., None]
     wadi = ss(A["wadiLog10"], A["wadiLog10"] + 2.5, flow + 0.6 * n2)[..., None] * 0.6
     reg_c = reg_c * (1 - wadi) + c("alluvium") * wadi
     rock_c = rock_c * (1 - wadi) + c("alluvium") * wadi

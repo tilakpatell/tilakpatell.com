@@ -545,31 +545,37 @@
         320
       ],
       "heightM": 500,
-      "coneM": 900
-    }
+      "coneM": 350,
+      "coneWidth": 0.22
+    },
+    "reliefKm": 150
+  },
+  "refine": {
+    "what": "refine.py's numbers: the map brought to its final size, and the land lane's region set in",
+    "detailM": {"1": 6, "2": 3, "3": 30, "4": 60, "5": 0.5, "6": 40, "7": 2},
+    "detailFreq": 900,
+    "ringKm": [4, 20],
+    "blendKm": 30,
+    "regionClassToProvince": {"1": 1, "2": 2, "3": 3, "4": 3, "5": 5, "6": 7, "7": 6, "8": 1, "9": 1, "10": 1},
+    "why": "detailM by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor): ours, so a 2 km sample's relief is about what its coarse neighbour's slope already says. The region's classes go to the nearest province: talus counts as rock, the damp margin as old sea floor, wash, pad and pit as reg"
   },
   "orbit": {
     "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear), the air, the shots",
     "albedo": {
-      "reg": [
-        0.34,
-        0.29,
-        0.23
-      ],
       "sand": [
-        0.55,
-        0.45,
-        0.33
+        0.6,
+        0.5,
+        0.37
       ],
       "oldSand": [
-        0.47,
-        0.35,
-        0.23
+        0.5,
+        0.33,
+        0.19
       ],
       "rock": [
         0.45,
-        0.32,
-        0.22
+        0.3,
+        0.2
       ],
       "mountains": [
         0.18,
@@ -596,15 +602,33 @@
         0.43,
         0.35
       ],
-      "bedContrast": 0.18,
+      "bedContrast": 0.3,
       "wadiLog10": 9.5,
       "varnish": 0.35,
-      "source": "sand, old sand, hardpan and sandstone as src/tatooine/land/albedo.js (the films' deserts); the rest ours, from reflectances of the Sahara's provinces seen from orbit",
+      "source": "sand, hardpan and sandstone after src/tatooine/land/albedo.js (the films' deserts); serir, hammada, old red sand, basalt and salt ours, after the reflectances of the Sahara's provinces seen from orbit",
       "basalt": [
         0.11,
         0.1,
         0.09
-      ]
+      ],
+      "serir": [
+        0.4,
+        0.34,
+        0.27
+      ],
+      "hammada": [
+        0.2,
+        0.16,
+        0.13
+      ],
+      "seaFloorFullM": 250,
+      "regStreak": 0.35,
+      "ergStreak": 0.12,
+      "streaks": {
+        "sizeKm": 40,
+        "stepKm": 12
+      },
+      "hammadaReliefM": 250
     },
     "air": {
       "topM": 100000,

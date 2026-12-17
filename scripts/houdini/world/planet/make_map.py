@@ -162,7 +162,7 @@ def main():
         ang = np.arccos(np.clip(df @ vc.astype(np.float32), -1, 1))
         u = ang / rad * (1 + 0.45 * noise.fbm(wd, 25.0, 4, seed + 67 + _))
         shield = np.clip(1 - u, 0, 1)
-        h += V["heightM"] * shield ** 1.5 + V["coneM"] * np.exp(-(u / 0.08) ** 2)
+        h += V["heightM"] * shield ** 1.5 + V["coneM"] * np.exp(-(u / V["coneWidth"]) ** 2)
         basalt = np.maximum(basalt, ss_np(0.0, 0.25, 1 - u))
     log(f"crust: {h.min():.0f} .. {h.max():.0f} m; basalt {(basalt > 0.5).mean() * 100:.2f}%")
 
@@ -172,6 +172,7 @@ def main():
     L1 = float(np.quantile(h, S["laterShare"]))
     sea = h < L0
     depth = np.where(sea, L0 - h, 0)
+    sea_depth = depth.astype(np.float32)
     floor = L0 - depth * S["floorKeep"]
     floor_s = causes.smooth_km(floor.astype(np.float32), N, cell_km, S["sedimentKm"], nbr)
     h = np.where(sea, floor_s, h)
@@ -285,6 +286,8 @@ def main():
     dune[ds & (ratio <= 0.8) & (ratio > 0.3)] = 3
     dune[ds & (ratio <= 0.3)] = 4
 
+    # relief: how high a sample stands over the land round it (150 km), for what weathers on high flats
+    relief = (h - causes.smooth_km(h, N, cell_km, M["reliefKm"], nbr)).astype(np.float32)
     shape = (6, N, N)
     wind_mean = 0.5 * (seasons[0] + seasons[1])
     fields = {
@@ -293,7 +296,7 @@ def main():
         "wind_east": np.sum(wind_mean * east, axis=1).astype(np.float32),
         "wind_north": np.sum(wind_mean * north, axis=1).astype(np.float32),
         "old_sea": sea.astype(np.uint8),
-        "rock": bedded.astype(np.float32), "ranges": belt_mask.astype(np.float32), "basalt": basalt,
+        "rock": bedded.astype(np.float32), "ranges": belt_mask.astype(np.float32), "basalt": basalt, "sea_depth": sea_depth, "relief": relief,
     }
     for k, v in fields.items():
         np.save(out / f"{k}.npy", v.reshape(shape))
