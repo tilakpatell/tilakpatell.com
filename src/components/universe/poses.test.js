@@ -19,6 +19,8 @@ const len = (a) => Math.hypot(...a);
 const norm = (a) => a.map((v) => v / len(a));
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 
+const add3 = (a, d, k) => a.map((v, i) => v + d[i] * k);
+
 describe('the fixed poses', () => {
   it('knows every pose the spec names', () => {
     // (home-sunward, 2026-12-15: home looking out at the Sun an orbit off, the pose its size from home is checked by)
@@ -104,11 +106,12 @@ describe('the fixed poses', () => {
     expect(mapToEcliptic(sub(p.eye, SUN.at))[1]).toBeGreaterThan(d[1]);
   });
 
-  it('parks at the Home station facing it, the eye behind the ship', () => {
+  it('parks at the Home station facing it, nose on its mouth, the eye behind the ship', () => {
     const p = poseFor('station');
     const c = POSITIONS.home;
-    expect(p.look).toEqual(c);
     const ahead = [-Math.sin(p.heading), 0, -Math.cos(p.heading)];
+    // (looking along the nose, level, at the mouth: at the station's middle till it grew to its true size, 2026-12-17)
+    expect(dot(norm(sub(p.look, p.eye)), norm(sub(add3(p.at, ahead, 40), p.eye)))).toBeGreaterThan(1 - 1e-9);
     expect(dot(ahead, norm([c[0] - p.at[0], 0, c[2] - p.at[2]]))).toBeGreaterThan(0.99);
     expect(len(sub(p.eye, c))).toBeGreaterThan(len(sub(p.at, c)));
   });

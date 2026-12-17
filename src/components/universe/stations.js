@@ -18,6 +18,7 @@ import { sharpen } from '../../lib/three/textures';
 import { tears } from '../../lib/glitch';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { HOME_SCALE, SUN_SCALE } from './scale';
+import { HOME_GROWTH } from './universes';
 import { bakeStationAO, boxUV, withAO } from './stationFinish';
 
 // The stations are drawn HOME_SCALE bigger than their first models, and
@@ -232,9 +233,10 @@ function solarMat(w, h, { cols, rows, split = false }) {
     w,
     h,
   );
-  // (the blanket tiled DETAIL times each way: its cells stay the size they were)
+  // (the blanket tiled DETAIL times each way, and HOME_GROWTH again since the home stations grew to their true size,
+  // 2026-12-17: its cells stay the size they were)
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(DETAIL, DETAIL);
+  map.repeat.set(DETAIL * HOME_GROWTH, DETAIL * HOME_GROWTH);
   return new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.12, metalness: 0.35, roughness: 0.42 });
 }
 

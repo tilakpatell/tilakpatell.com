@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HOME_BAND, CORONA, EARTH, HOME_AT, HOME_OUT, HOME_RADIUS, LAID, MOON, PARK_NEAR, REACH, RING, RING_CLEAR, RING_LEAST, RING_OUT, SKY_MOST, SUN } from './layout';
-import { HOME_GROWTH } from '../../data/stationSizes';
 import { EARTH_R, orbitOf } from '../../lib/space/milkyway';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { hotEdge } from './starHeat';
 import { PARK_GAP, SHIP, parkAt } from './ship';
-import { bayAt } from './places/homeBays';
+import { bayAt, mouthAt, ownBay } from './places/homeBays';
+import { HOME_BODY, HOME_GROWTH, STAND_OFF } from '../../data/stationSizes';
+import { MAP_METRE } from '../../data/hulls';
 import { byId } from './universes';
 import { yearAt } from '../../lib/space/year';
 import { FULL, KEY, STARS, lightAt, shareOf } from './lighting';
@@ -137,6 +138,36 @@ describe('the stations’ ring, laid by the sky’s rule (layout.js’s RING, SK
       const pose = overviewPose({ w, h }, cover({ w, h, top: 76 }));
       // (the camera, `dist` from the sun, and every station within STATION_REAL of it, the far side's too)
       expect(pose.dist + RING + reach, `${w}×${h}`).toBeLessThan(STATION_REAL);
+    }
+  });
+});
+
+describe('a ship parked at a home station (ship.js’s homeParkAt)', () => {
+  it('stands 800 m clear of the body’s ball and the mouth, level with the mouth, nose straight in at it', () => {
+    for (const [id, p] of PARKS) {
+      const u = byId(id);
+      const yaw = Math.atan2(-Math.sin(p.heading), -Math.cos(p.heading)) + Math.PI; // (the mouth faces back along the nose)
+      const mouth = mouthAt(LAID[id], u.size, yaw, ownBay(id));
+      const clear = STAND_OFF.metres * MAP_METRE;
+      const at = [p.x, p.y, p.z];
+      const toMouth = mouth.at.map((v, i) => v - at[i]);
+      const d = Math.hypot(...toMouth);
+      expect(d, id).toBeGreaterThanOrEqual(clear - 1e-9);
+      expect(Math.hypot(...LAID[id].map((v, i) => v - at[i])), id).toBeGreaterThanOrEqual(HOME_BODY[id] * u.size + clear - 1e-9);
+      expect(p.y, id).toBeCloseTo(mouth.at[1], 9);
+      const nose = [-Math.sin(p.heading), 0, -Math.cos(p.heading)];
+      expect((nose[0] * toMouth[0] + nose[2] * toMouth[2]) / d, id).toBeGreaterThan(1 - 1e-9);
+    }
+  });
+  it('is no further off than it must be: 800 m from the mouth, or from the body’s ball where that is further', () => {
+    for (const [id, p] of PARKS) {
+      const u = byId(id);
+      const clear = STAND_OFF.metres * MAP_METRE;
+      const yaw = Math.atan2(-Math.sin(p.heading), -Math.cos(p.heading)) + Math.PI;
+      const mouth = mouthAt(LAID[id], u.size, yaw, ownBay(id));
+      const d = Math.hypot(...mouth.at.map((v, i) => v - [p.x, p.y, p.z][i]));
+      const ball = Math.hypot(...LAID[id].map((v, i) => v - [p.x, p.y, p.z][i])) - HOME_BODY[id] * u.size;
+      expect(Math.min(d, ball) - clear, id).toBeLessThan(1e-6);
     }
   });
 });

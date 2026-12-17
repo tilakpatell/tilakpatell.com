@@ -322,7 +322,9 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (p.station) {
     const k = parkAt(p.station, [0, HOME_RADIUS]);
     const at = [k.x, k.y, k.z];
-    return { name, station: p.station, at, heading: k.heading, ...chase(at, k.heading, { back: p.back, rise: p.rise, look: positions[p.station] }) };
+    // (the chase along the nose, which is on the mouth: parked 800 m off it since the stations grew to their true size,
+    // 2026-12-17, the body over it fills the frame; it looked at the station's middle till then)
+    return { name, station: p.station, at, heading: k.heading, ...chase(at, k.heading, { back: p.back, rise: p.rise }) };
   }
   if (name === 'far-rim') {
     const far = ORDER.filter((id) => byId(id).kind !== 'core').reduce((a, b) => (Math.hypot(positions[a][0], positions[a][2]) > Math.hypot(positions[b][0], positions[b][2]) ? a : b));
