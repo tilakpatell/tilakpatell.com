@@ -70,15 +70,25 @@ d = hou.session.clay
 T, L = d['T'], d['L']
 x0, z0, size = d['box']
 geo = hou.pwd().geometry()
+def hgt(X, Z):
+    H = T.height(X, Z)
+    if L is not None:
+        inside = (X >= L.x0) & (X <= L.x0 + (L.n - 1) * L.cell) & (Z >= L.z0) & (Z <= L.z0 + (L.n - 1) * L.cell)
+        H = np.where(inside, L.height(X, Z), H)
+    return H
 def patch(px0, pz0, psize, step, hole=None):
     n = int(psize / step) + 1
     xs = px0 + np.arange(n) * step
     zs = pz0 + np.arange(n) * step
     X, Z = np.meshgrid(xs, zs)
-    H = T.height(X, Z)
-    if L is not None:
-        inside = (X >= L.x0) & (X <= L.x0 + (L.n - 1) * L.cell) & (Z >= L.z0) & (Z <= L.z0 + (L.n - 1) * L.cell)
-        H = np.where(inside, L.height(X, Z), H)
+    H = hgt(X, Z)
+    if hole is None:
+        # the fine patch's rim lies on the coarse patch's edges: straight between its 2 m points, so no crack
+        knots = np.arange(0, psize + 1e-6, 2.0)
+        for r in (0, n - 1):
+            H[r] = np.interp(X[r] - px0, knots, hgt(px0 + knots, np.full(knots.size, Z[r, 0])))
+        for c in (0, n - 1):
+            H[:, c] = np.interp(Z[:, c] - pz0, knots, hgt(np.full(knots.size, X[0, c]), pz0 + knots))
     base = len(geo.points())
     geo.createPoints(np.stack([X, H, -Z], -1).reshape(-1, 3).tolist())
     idx = np.arange(n * n).reshape(n, n) + base
@@ -88,9 +98,9 @@ def patch(px0, pz0, psize, step, hole=None):
         keep = ~((cx > hole[0]) & (cx < hole[2]) & (cz > hole[1]) & (cz < hole[3]))
         q = q[keep]
     geo.createPolygons([tuple(int(i) for i in t[::-1]) for t in q])
-patch(x0 - 2, z0 - 2, size + 4, d['step'])
+patch(x0 - 2, z0 - 2, size + 4, d['step'])   # 2 m wider than the box: one coarse cell, the hole's rim
 pad = d['pad']
-patch(x0 - pad, z0 - pad, size + 2 * pad, 2.0, hole=(x0, z0, x0 + size, z0 + size))
+patch(x0 - pad, z0 - pad, size + 2 * pad, 2.0, hole=(x0 - 2, z0 - 2, x0 + size + 2, z0 + size + 2))
 ''')
     st = hou.node('/stage')
     imp = st.createNode('sopimport', 'land')

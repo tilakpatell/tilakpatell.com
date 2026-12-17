@@ -55,21 +55,32 @@ BEDS = [dict(index=1, name='lower shale', bottomM=-50, topM=-20, hardness=0.15),
         dict(index=3, name='lower ledge', bottomM=1, topM=8, hardness=0.75),
         dict(index=5, name='thin ledge', bottomM=8, topM=9, hardness=0.6),
         dict(index=11, name='caprock', bottomM=60, topM=75, hardness=0.95)]
-P = dict(dmin=0.05, dmax=4.0, hardMin=0.5, jointPerThickness=0.8, softMaxM=0.3, bedJointM=[0.8, 3.5])
+P = dict(dmin=0.05, dmax=8.0, b=1.8, hardMin=0.5, layerMaxM=2.0, jointA=4.51, jointB=6.76,
+         blockOverSpacing=1.4, weibullShape=1.6, fragmentShare=0.0, softMaxM=0.3, bedJointM=[0.8, 3.5])
 
 
 class Beds(unittest.TestCase):
-    def test_a_bed_drops_blocks_as_big_as_it_is_thick_to_the_largest(self):
-        lim = rockfall.bed_limits(BEDS, P)
-        self.assertEqual(lim[1], 0.3)                    # soft: chips
-        self.assertAlmostEqual(lim[3], 5.6 if P['dmax'] > 5.6 else P['dmax'])
-        self.assertAlmostEqual(lim[5], 0.8)              # 1 m bed, 0.8 of it
-        self.assertEqual(lim[11], 4.0)
+    def test_joint_spacing_matches_the_moenkopi_fit(self):
+        self.assertAlmostEqual(rockfall.joint_spacing(0.5, P), 0.31, delta=0.01)
+        self.assertAlmostEqual(rockfall.joint_spacing(2.0, P), 1.03, delta=0.01)
 
-    def test_block_limit_reads_the_tiles_beds(self):
+    def test_hard_beds_drop_blocks_of_their_layers_and_soft_ones_chips(self):
+        info = rockfall.bed_blocks(BEDS, P)
+        self.assertEqual(info[1], (False, 0.0))
+        self.assertAlmostEqual(info[5][1], 1.4 * rockfall.joint_spacing(1.0, P))   # a 1 m bed
+        self.assertAlmostEqual(info[11][1], 1.4 * rockfall.joint_spacing(2.0, P))  # 15 m unit, 2 m layers
+
+    def test_weibull_has_its_median(self):
+        d = rockfall.weibull(np.random.default_rng(6), 40000, 1.44, 1.6)
+        self.assertAlmostEqual(np.median(d), 1.44, delta=0.03)
+
+    def test_block_sizes_follow_the_bed(self):
         t = Tile(np.zeros((4, 4)), {}, 0, 0, 1.0, dict(beds=BEDS))
-        got = rockfall.block_limit(t, np.array([1, 5, 11, 99]), None, None, P)
-        np.testing.assert_allclose(got, [0.3, 0.8, 4.0, 0.3])
+        rng = np.random.default_rng(7)
+        soft = rockfall.block_sizes(t, np.full(5000, 1), rng, P)
+        cap = rockfall.block_sizes(t, np.full(5000, 11), rng, P)
+        self.assertLessEqual(soft.max(), 0.3)
+        self.assertAlmostEqual(np.median(cap), 1.44, delta=0.08)
 
     def test_families(self):
         self.assertEqual([family_of_bed(b) for b in BEDS], ['shale', 'sandstone', 'sandstone', 'cap'])

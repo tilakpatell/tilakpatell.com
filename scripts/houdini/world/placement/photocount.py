@@ -120,8 +120,8 @@ def main():
     dmin = a.min_px * cm / 100
     d50, sigma = sizes.fit_lognormal(D)
     Am2 = area[ok] * (cm / 100) ** 2
-    cover_by_b = {str(s): round(float(Am2[D >= s].sum() / frame_m2), 3) for s in (0.002, 0.005, 0.008, 0.01, 0.02, 0.04)}
-    per_m2_by_b = {str(s): round(float((D >= s).sum() / frame_m2), 1) for s in (0.002, 0.005, 0.008, 0.01, 0.02, 0.04)}
+    cover_by_b = {str(s): round(float(Am2[D >= s].sum() / frame_m2), 3) for s in (0.002, 0.005, 0.008, 0.01, 0.015, 0.02, 0.04)}
+    per_m2_by_b = {str(s): round(float((D >= s).sum() / frame_m2), 1) for s in (0.002, 0.005, 0.008, 0.01, 0.015, 0.02, 0.04)}
     tail = D[D >= np.quantile(D, 0.8)]
     b_tail, _, _, b_se = sizes.fit_power(tail, float(tail.min()))
     res = dict(photo=os.path.basename(a.photo), cmPerPx=a.cm_per_px, workCmPerPx=round(cm, 4),

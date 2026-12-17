@@ -78,7 +78,19 @@ def build(tile, protos, R, box, n_blocks, seed=None):
     if land.size:
         check.update(landMedianM=round(float(np.median(land)), 2), oursD90MedianM=round(float(np.median(ours)), 2),
                      ratioQuartiles=np.quantile(ours / land, [0.25, 0.5, 0.75]).round(2).tolist())
-    return S, top, dict(fallen=int(n_blocks), inside=int(inside.sum()), laid=int(ok.sum()), againstLandBlock=check)
+    # the shadow angle of each block that stopped in the box: from the top of the apron on its path
+    th = B['top_h'][inside]
+    has = ~np.isnan(th)
+    hs = tile.height(x[has], z[has])
+    dist = np.hypot(x[has] - B['top_x'][inside][has], z[has] - B['top_z'][inside][has])
+    ang = np.degrees(np.arctan2(th[has] - hs, np.maximum(dist, 1e-3)))
+    far = dist > 5
+    shadow = dict(blocks=int(far.sum()), minDeg=round(float(ang[far].min()), 1) if far.any() else None,
+                  p5Deg=round(float(np.percentile(ang[far], 5)), 1) if far.any() else None)
+    return S, top, dict(fallen=int(n_blocks), inside=int(inside.sum()), laid=int(ok.sum()), againstLandBlock=check,
+                        shadowFromApronTop=shadow,
+                        bySize={f'{lo}-{hi} m': int(((S['D'] >= lo) & (S['D'] < hi)).sum())
+                                for lo, hi in ((0.05, 0.1), (0.1, 0.3), (0.3, 1), (1, 2), (2, 4), (4, 8))})
 
 
 def split_for_settle(tile, S, R, protos, rng, origin):
