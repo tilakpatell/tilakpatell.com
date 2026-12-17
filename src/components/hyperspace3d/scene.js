@@ -54,7 +54,7 @@ import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureFilter, exposureGain, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureFilter, exposureGain, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, starOf, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -137,8 +137,14 @@ void main() {
   // a star fades in as it comes out of the far dark, so nothing pops
   float arrive = 1.0 - smoothstep(NEAR + DEPTH * 0.72, NEAR + DEPTH, dHead);
   vGlow = aLook.y * arrive * uFade * (hw / shown) * (0.7 + 0.3 * near);
-  float blue = mix(0.15 + aLook.x * 0.25, 0.55 + aLook.x * 0.45, uTunnel);
-  vColor = mix(vec3(1.0 - 0.43 * blue, 1.0 - 0.2 * blue, 1.0), uTint.rgb, uTint.a * uTunnel);
+  // its own colour, by its temperature (aLook.x): a few orange and yellow, most white, some
+  // blue-white, as the sky's are; bluer as the jump goes into the tunnel, then the look's
+  float k = aLook.x;
+  vec3 own = mix(vec3(1.0, 0.74, 0.5), vec3(1.0, 0.91, 0.8), smoothstep(0.0, 0.14, k));
+  own = mix(own, vec3(1.0, 0.98, 0.96), smoothstep(0.14, 0.32, k));
+  own = mix(own, vec3(0.74, 0.84, 1.0), smoothstep(0.62, 0.92, k));
+  vec3 blued = mix(own, vec3(0.62, 0.8, 1.0), 0.35 + 0.3 * k);
+  vColor = mix(mix(own, blued, uTunnel), uTint.rgb, uTint.a * uTunnel);
   gl_Position = vec4((here + off) / (0.5 * uView) * clip.w, clip.z, clip.w);
 }
 `;
@@ -257,8 +263,9 @@ function scatter(geo, count) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = Math.sqrt(0.0025 + Math.random() * 0.9975);
-    star.array.set([Math.cos(a) * r, Math.sin(a) * r, Math.random(), 0.6 + Math.random() * 0.7], i * 4);
-    look.array.set([Math.random(), 0.35 + Math.pow(Math.random(), 0.6) * 0.65], i * 2);
+    const { glow, size } = starOf(Math.random());
+    star.array.set([Math.cos(a) * r, Math.sin(a) * r, Math.random(), size], i * 4);
+    look.array.set([Math.random(), glow], i * 2);
   }
   star.needsUpdate = true;
   look.needsUpdate = true;

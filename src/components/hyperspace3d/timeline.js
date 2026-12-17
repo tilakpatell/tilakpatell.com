@@ -16,6 +16,15 @@ export function speedAt(t) {
 
 // How long the eye holds a star's light (its streak), in seconds of travel:
 // a dot at first, snapping long at the jump, shrinking back on the exit.
+// A jump star's look from one draw `u` (0 … 1, a Math.random()): its brightness, `glow`, many faint
+// and a bright few (u^1.6, steeper than the sky's own count of three times as many a magnitude
+// fainter, so the few read as bright stars and not a field of even hairlines), and its width,
+// `size`, wider only for the brightest, as a lens spreads a bright star (scene.js's stars).
+export function starOf(u) {
+  const x = clamp(u);
+  return { glow: 0.04 + 1.5 * x ** 1.6, size: 0.55 + 0.9 * x ** 3 };
+}
+
 export function exposureAt(t) {
   let s;
   if (t < T.drift) s = 1;
