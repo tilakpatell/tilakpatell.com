@@ -60,9 +60,9 @@ class Graph:
         self.mat = UsdShade.Material.Define(stage, mat_path)
         self.n = 0
 
-    def node(self, nid, out_type, name=None, **inputs):
+    def node(self, nid, out_type, name=None, exact=False, **inputs):
         self.n += 1
-        sh = UsdShade.Shader.Define(self.stage, f'{self.path}/{name or "n"}{self.n:03d}')
+        sh = UsdShade.Shader.Define(self.stage, f'{self.path}/{name}' if exact else f'{self.path}/{name or "n"}{self.n:03d}')
         sh.CreateIdAttr(nid)
         for k, v in inputs.items():
             if isinstance(v, tuple) and len(v) == 2 and isinstance(v[0], UsdShade.Shader):

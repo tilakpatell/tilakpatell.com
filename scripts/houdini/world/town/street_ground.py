@@ -122,9 +122,9 @@ def material(st, path, rec, box, masks_file, loose_only=False):
             col = tc if col is None else L.add(g, col, tc)
             rough = tr if rough is None else L.add(g, rough, tr)
             disp = td if disp is None else L.add(g, disp, td)
-    albedo = g.node('ND_multiply_color3', C3, name='albedo', in1=col, in2=(C3, Gf.Vec3f(1, 1, 1)))
+    albedo = g.node('ND_multiply_color3', C3, name='albedo', exact=True, in1=col, in2=(C3, Gf.Vec3f(1, 1, 1)))
     packed = g.node('ND_combine3_color3', C3, in1=disp, in2=rough, in3=(F, 0.0))
-    dsep = g.node('ND_separate3_color3', C3, name='dsep', **{'in': packed})
+    dsep = g.node('ND_separate3_color3', C3, name='dsep', exact=True, **{'in': packed})
     for c in 'rgb':
         dsep.sh.CreateOutput('out' + c, F)
     surf = UsdShade.Shader.Define(st, path + '/surface')
