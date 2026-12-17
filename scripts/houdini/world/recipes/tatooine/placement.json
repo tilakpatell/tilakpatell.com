@@ -57,6 +57,24 @@
     "edgeShare": 0.0,
     "sleepS": 0.5
   },
+  "plants": {
+    "about": "Plants where water lingers (plants.py). perM2 is the count on refs/walk/Sidi-Bouhlel-1.jpg (28 shrubs on 135 m2 of gravel fan, 9 to 25 m from the lens; crowns 20 to 40 cm); the rest are assumptions until a second photograph counts the washes.",
+    "perM2": 0.21,
+    "overDraw": 2.5,
+    "wetGain": 2.0,
+    "flowDry": 0.15,
+    "flowWet": 0.45,
+    "hollowM": 6,
+    "hollowDepthM": 0.4,
+    "pavementCut": 0.9,
+    "ledgeShare": 0.15,
+    "sandMoving": 0.6,
+    "maxSlopeDeg": 40,
+    "crownD50": 0.3,
+    "crownSigma": 0.35,
+    "wetCrownGain": 0.8,
+    "spacingCrowns": 2.5
+  },
   "scatter": {
     "about": "Loose stone on open ground (scatter.py): cover of stones D or larger k exp(-(1.79 + 0.152/k) D), k from kFan on fans to kRubble on rubble (the check of the plan; Golombek and others, 2003); instanced from nearDmin within nearM of a camera, farDmin beyond; none where sand is sandBury deep or more.",
     "kFan": 0.05,

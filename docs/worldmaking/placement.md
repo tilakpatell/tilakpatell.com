@@ -13,7 +13,7 @@ Nothing is placed by noise. Every thing has a cause, and the cause decides where
 | desert pavement | wind takes the fines; stones settle edge to edge, flat side up | `pavement.py` |
 | loose stone on open ground | floods left it on fans and terraces; the wind has not buried it | `scatter.py` |
 | set into the ground | a stone sinks into what it lies on; sand gathers at its foot and in its lee | `embed.py` |
-| plants | water lingers in washes, hollows and cracks | to come |
+| plants | water lingers in washes, rills and hollows; roots compete for it | `plants.py` |
 | built things | the films and the research (`planet/places.json`, `planet/sizes.json`) | to come |
 
 ## The tools
@@ -36,6 +36,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `usd.py` | hython | point instancers at `/World/Placed/<tile>/<model>` |
 | `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
 | `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
+| `plants.py` | Python | shrubs where water lingers, counted against a photograph, spaced by competition |
 | `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
@@ -105,6 +106,14 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **How** (`scatter.py`, the recipe's `scatter` block): the share of ground covered by stones of size D or larger is k exp(-(1.79 + 0.152/k) D) (Golombek and others, 2003, from stony deserts and the landing sites of Mars), and a stone of size D covers about pi/4 D squared, which gives how many stones of each size a square metre. The total cover k runs from `kFan` (0.05) on deposits and gravel to `kRubble` (0.40) on talus, and falls to nothing as sand deepens to `sandBury`, on bare rock and on salt and silt. Each cell of the land gets its count by a Poisson draw, the sizes by the curve for its k; each stone lies square to the ground with a small tilt and is sunk by `embed.py` through `finish.py`. Within `nearM` (40 m) of a stage camera it lays stones of `nearDmin` (15 mm) and over, leaving pavement to `pavement.py` and the talus to `apron.py`; beyond, only `farDmin` (20 cm) and over, talus included, where it stands in for aprons not yet run. The cameras are read from `stage/cameras.usda`.
 
 **Cost** (the mouth tile, 4.2 km2): near the cameras 142,175 stones over 2.7 ha in 1 s; far, 885,845 stones of 20 cm and over (4,751 of 1 to 2 m) in 3 s.
+
+## Plants
+
+**The count.** On `refs/walk/Sidi-Bouhlel-1.jpg` (a gravel fan in southern Tunisia), the camera's own record gives 10.8 mm on a 6.17 mm sensor, so 2,800 pixels of focal length; with the lens 1.6 m up and the horizon at row 700, rows 880 to 1200 are the ground 9 to 25 m away, 135 m2 once the road is left out. 28 shrubs stand on it: 0.21 a square metre (a lower bound: the far ones are hard to see), crowns 20 to 40 cm, thicker along the rills. Good to some 25% (the camera's height and the horizon).
+
+**How** (`plants.py`, the recipe's `plants` block): wetness is the land's `flow` between `flowDry` and `flowWet`, or a hollow (`hollowDepthM` under the land blurred over `hollowM`). Density is `perM2` times (1 + `wetGain` x wetness), cut by pavement (`pavementCut`), bare rock (a ledge keeps `ledgeShare`), salt, sand deeper than `sandMoving` and slopes over `maxSlopeDeg`. Candidates are drawn at `overDraw` times that, each with a log-normal crown (`crownD50`, `crownSigma`), larger where wetter (`wetCrownGain`); then thinned biggest first so that no two stand closer than `spacingCrowns` crowns: roots compete for water, so arid shrubs stand more evenly than chance at a few metres and gather by water at tens. Each stands upright, turned at random about up.
+
+**Checked:** on the mouth tile's dry gravel fan near `walk` it gives 0.20 a square metre (the photograph 0.21); along the wettest ground 0.14 a square metre with crowns up to 77 cm, so fewer but larger plants there. Whether wash sides should carry more plants as well as larger ones waits for a count of a wash. `spacingCrowns` 4 gave 0.10, half the photograph's, so it is 2.5. Models: the models lane's brush, scrub and tuft are not made yet; `plants.npz` holds the places, turns and crowns until they are. Each shrub's mound and its sand tail down the land's `wind` go into the contact map: to come.
 
 ## Set into the ground
 
