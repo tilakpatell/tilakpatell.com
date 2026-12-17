@@ -30,7 +30,8 @@ export function withRemote({ manifest, index, published, base }) {
     return `${base.replace(/\/+$/, '')}/${publishedPath(path, e.hash)}`;
   };
   const place = (row, path) => {
-    const { url: _was, ...rest } = row;
+    const rest = { ...row };
+    delete rest.url;
     const url = urlOf(path, row.bytes);
     return url ? { ...rest, url } : rest;
   };
