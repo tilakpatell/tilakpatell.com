@@ -51,17 +51,16 @@
   color: var(--skin-accent, var(--who));
 }
 
-/* the caption a line said in a fight is written into (caption.js, through the comms' ref: no commit), in the same look */
+/* the caption a line said in a fight is written into (caption.js, through the comms' ref: no commit), in the same look
+   (no display of its own: its `hidden` is what puts it away) */
 .universe-caption {
-  display: grid;
-  gap: 0.15rem;
   max-width: min(420px, 100%);
   margin: 0;
   font-family: var(--skin-face, var(--font-sans));
   text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
-.universe-caption-who { color: var(--skin-accent, var(--who)); font-size: var(--hud-fs-label); font-weight: 600; }
-.universe-caption-said { color: rgb(255 255 255 / 0.92); }
+.universe-caption-who { display: block; margin-bottom: 0.15rem; color: var(--skin-accent, var(--who)); font-size: var(--hud-fs-label); font-weight: 600; }
+.universe-caption-said { display: block; color: rgb(255 255 255 / 0.92); }
 
 @media (prefers-reduced-motion: reduce) {
   .universe-map[data-away] :is(.universe-hud > span.universe-nav, .fc-jump, .universe-jump, .universe-cargo, .universe-alt, .universe-wanted-word, .universe-wanted-bounty),
