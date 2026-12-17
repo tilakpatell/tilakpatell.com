@@ -9,6 +9,7 @@
 import Row, { Chev } from './Row.jsx';
 import Cap from './Cap.jsx';
 import Ring from './Ring.jsx';
+import { capWidth } from './cap.js';
 
 export const CHOICE_SIDE = 4;
 
@@ -98,7 +99,13 @@ export function Act({ primary = false, warn = false, hold = null, cap = null, cu
   const c = cap ? <Cap cap={cap} cut={cut} /> : null;
   return (
     <Row {...row} className="hm-act" data-primary={primary || undefined} data-warn={warn || undefined}>
-      {hold != null && c ? <Ring share={hold}>{c}</Ring> : c}
+      {hold != null && c ? (
+        <Ring share={hold} size={capWidth(cap) + 12}>
+          {c}
+        </Ring>
+      ) : (
+        c
+      )}
     </Row>
   );
 }

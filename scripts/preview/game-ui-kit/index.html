@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The sheet's kit</title>
+    <!--
+      The sheet's kit (src/runtime/hud/menu/), every part drawn by its own code, for the runner and never for a visitor.
+      Through the dev server:
+        /scripts/preview/game-ui-kit/index.html?view=parts&skin=xwing&hand=keys&size=1920x1080
+        view: parts (every part alone) | sheet (a sheet at a side) | dialog | settings (a cover, Settings with a row in
+              focus) | ship (a cover, the Ship tab's rows without her picture)
+        skin: xwing | falcon (or none, the house);  hand: keys | letters | shapes | diamond | touch
+      A held picture comes in as window.__heldData. window.__kit says what was drawn, and the count of §3.11 read off
+      the page; body[data-ready] once drawn.
+    -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/index.css" />
+    <style>
+      /* the site's tokens the kit reads, as src/index.css has them */
+      :root {
+        --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+        --hud-glass-ui: color-mix(in srgb, #070b13 84%, transparent);
+      }
+      html, body { margin: 0; background: #000; }
+      #stage { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 60% 55%, #1b2333 0%, #0a0e17 55%, #020308 100%); }
+      #note { position: absolute; left: 12px; bottom: 8px; font: 500 10px/1.2 ui-monospace, monospace; color: rgb(255 255 255 / 0.62); z-index: 10; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><div id="root"></div><span id="note"></span></div>
+    <script type="module" src="./kit.jsx"></script>
+  </body>
+</html>

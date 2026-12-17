@@ -14,10 +14,11 @@ describe('a sheet at a side (§5, A24)', () => {
     expect(sideOf({ about: 0.3 })).toBe('right');
   });
 
-  it('is 420 u to 560 u wide, and never more than a third of the screen', () => {
+  it('is up to 560 u wide, and never more than a third of the screen, which wins over its 420 u', () => {
     expect(SHEET_W).toEqual({ min: 420, max: 560 });
     expect(sheetWidth(1920)).toBe(560);
-    expect(sheetWidth(1180)).toBe(420);
+    expect(sheetWidth(1180)).toBe(393);
+    expect(sheetWidth(1920, 1.25)).toBe(512);
     expect(sheetWidth(1500)).toBe(500);
   });
 });

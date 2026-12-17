@@ -39,6 +39,9 @@
   letter-spacing: normal;
   text-transform: none;
 }
+/* (the page's own margins on a title and a line are not the kit's) */
+.hm-root h2,
+.hm-root p { margin: 0; }
 .hm-root button {
   margin: 0;
   padding: 0;
@@ -153,6 +156,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
+  align-content: center;
   column-gap: calc(var(--hm-u) * 16);
   min-height: var(--hm-row);
   padding: calc(var(--hm-u) * 6) calc(var(--hm-u) * 16);
@@ -163,7 +167,7 @@
 .hm-row + .hm-row::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--hm-u); background: var(--hm-hair); }
 .hm-name { font-size: var(--hm-fs-row); }
 .hm-row .hm-note { grid-column: 1; }
-.hm-end { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: calc(var(--hm-u) * 8); font-size: var(--hm-fs-row); }
+.hm-end { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: calc(var(--hm-u) * 8); margin-block: calc(var(--hm-u) * -6); font-size: var(--hm-fs-row); } /* (a field's hit area is the row's height: it reaches into the row's padding) */
 /* focus is one mark (§3.7, A10): full ink, the bar in the skin's edge at the leading edge, a wash of ink at 0.05 */
 .hm-row[data-focus] { background: var(--hm-wash); }
 .hm-row[data-focus] .hm-name,
@@ -182,10 +186,10 @@
 .hm-switch .hm-s-knob { fill: var(--hm-ink); }
 .hm-switch[data-on] .hm-s-track { stroke: var(--hm-accent); }
 .hm-switch[data-on] .hm-s-knob { fill: var(--hm-accent); }
-.hm-choice { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 20); }
-.hm-choice > button { position: relative; min-height: var(--hm-row); color: var(--hm-quiet); }
+.hm-choice { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 4); }
+.hm-choice > button { position: relative; min-width: var(--hm-row); min-height: var(--hm-row); text-align: center; color: var(--hm-quiet); }
 .hm-choice > button[aria-pressed='true'] { color: var(--hm-full); }
-.hm-choice > button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--hm-u) * 8); height: calc(var(--hm-u) * 2); background: var(--hm-accent); }
+.hm-choice > button[aria-pressed='true']::after { content: ''; position: absolute; left: calc(var(--hm-u) * 8); right: calc(var(--hm-u) * 8); bottom: calc(var(--hm-u) * 8); height: calc(var(--hm-u) * 2); background: var(--hm-accent); }
 .hm-step { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 4); }
 .hm-step > button { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hm-row); min-height: var(--hm-row); color: var(--hm-quiet); }
 .hm-slider { display: inline-flex; align-items: center; gap: calc(var(--hm-u) * 12); min-height: var(--hm-row); touch-action: none; }
@@ -209,7 +213,7 @@
 
 /* ── the hold's ring (§4.7): the accent closing clockwise about the cap ── */
 .hm-ring { position: relative; display: inline-flex; }
-.hm-ring > svg { position: absolute; left: 50%; top: 50%; width: calc(var(--hm-u) * 32); height: calc(var(--hm-u) * 32); translate: -50% -50%; overflow: visible; fill: none; stroke-linecap: round; }
+.hm-ring > svg { position: absolute; left: 50%; top: 50%; translate: -50% -50%; overflow: visible; fill: none; stroke-linecap: round; }
 .hm-ring .hm-r-case { stroke: var(--hm-casing); stroke-width: 4; }
 .hm-ring .hm-r-track { stroke: var(--hm-hair); stroke-width: 2; }
 .hm-ring .hm-r-fill { stroke: var(--hm-accent); stroke-width: 2; }

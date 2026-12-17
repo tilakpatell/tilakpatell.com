@@ -14,7 +14,7 @@ export default function Sheet({ title, side = 'right', width = 440, look, legend
         {touch && <Back onBack={onBack} />}
         <h2 className="hm-title">{title}</h2>
       </div>
-      <Rule edge={look?.edge} width={width} />
+      <Rule edge={look?.edge} width={width - 32} />
       <div className="hm-list">{children}</div>
       {touch ? <div /> : <Legend legend={legend} cut={look?.cut} onAct={onAct} />}
     </section>

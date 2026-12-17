@@ -41,6 +41,7 @@ describe('the hold’s ring', () => {
   it('closes by the share given', () => {
     expect(html(<Ring share={0}>x</Ring>)).toMatch(/stroke-dasharray="0.00 /);
     expect(html(<Ring share={1}>x</Ring>)).toMatch(/stroke-dasharray="87.96 87.96"/);
+    expect(html(<Ring share={0} size={57}>x</Ring>)).toMatch(/viewBox="-28.5 -28.5 57 57"/);
   });
 });
 

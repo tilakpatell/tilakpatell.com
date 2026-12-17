@@ -16,7 +16,7 @@ export default function Dialog({ title, line, answers, focus = 0, held = null, l
       {held && <img className="hm-held" alt="" src={held} />}
       <div className="hm-dialog" role="alertdialog" aria-modal="true" aria-label={title} style={{ '--hm-dialog-w': w }}>
         <h2 className="hm-title">{title}</h2>
-        <Rule edge={look?.edge} width={w} />
+        <Rule edge={look?.edge} width={w - 32} />
         <p className="hm-line">{line}</p>
         <div className="hm-list">
           {answers.map((a, i) => (
