@@ -18,7 +18,8 @@ A place built in code states its sizes in its own modules: plans, constants, bui
 | a body that exists only as geometry | build it headless (below) and take the box of its visible meshes | `scripts/lib/stations-measure/bodies.mjs` |
 | a plan in units of its own | build it dry (`createHull({ dry: true })`) for its bounds, then the map's fit: metres a unit = map size ÷ longest side ÷ `MAP_METRE` | `read.mjs`, `sizeRead.mjs` |
 | pixels a metre | map pixels × √(UV area × repeat² ÷ world area), summed over the mapped meshes | `scripts/lib/stations-measure/texel.mjs` |
-| a model file's size | `node scripts/scale-check.mjs public/<file>` (its bounds × its declared scale) | the scale gate |
+| a model file's size | `node scripts/scale-check.mjs public/<file>` (its bounds × its declared scale); a file its row skips says “not measured”: read it with `scripts/scale/glb.mjs`'s `boundsOf(readGltf(path))` | the scale gate |
+| a model's maps, triangles, channels | `glbStats(readFileSync(path))`: it takes the bytes, not a path | `scripts/lib/stations-measure/glbStats.mjs` |
 | a verdict | the scale gate's own `judge` and classes; a size no class covers gets a proposed range with a real-world source | `scripts/lib/stations-measure/table.mjs` |
 
 ## Building headless
