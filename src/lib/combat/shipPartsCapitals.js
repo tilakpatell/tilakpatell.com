@@ -200,14 +200,14 @@ const MC_KIT = 'the site\'s gun kit as components/galaxy/capitalKitMounts.js sta
 const MC_KIND = { 'heavy-twin': 'heavy', 'point-defence': 'defence', 'ion-cannon': 'ion' };
 // the fight frame's mounts, in gunsOf('moncal')'s order: [x, y, z, gun, size]
 export const MONCAL_GUNS = [
-  [-0.0432, 0.0268, -0.2, 'heavy-twin', 0.0167], [0.0432, 0.0266, -0.2, 'heavy-twin', 0.0167],
-  [-0.0884, 0.0098, 0.025, 'heavy-twin', 0.0167], [0.0884, 0.0094, 0.025, 'heavy-twin', 0.0167],
-  [-0.0959, 0.0032, 0.25, 'heavy-twin', 0.0167], [0.0959, 0.0021, 0.25, 'heavy-twin', 0.0167],
-  [-0.0374, 0.0057, -0.38, 'point-defence', 0.0042], [0.0513, 0.0122, -0.2714, 'point-defence', 0.0042],
-  [-0.0717, 0.0078, -0.1629, 'point-defence', 0.0042], [0.1055, 0.0037, -0.0543, 'point-defence', 0.0042],
+  [-0.0137, 0.0433, -0.1705, 'heavy-twin', 0.0167], [0.012, 0.0445, -0.2118, 'heavy-twin', 0.0167],
+  [-0.092023, 0.008231, 0.017477, 'heavy-twin', 0.0167], [0.094928, 0.008327, 0.030206, 'heavy-twin', 0.0167],
+  [-0.0959, 0.0064, 0.2083, 'heavy-twin', 0.0167], [0.0999, 0.0031, 0.2338, 'heavy-twin', 0.0167],
+  [-0.0207, 0.0125, -0.396, 'point-defence', 0.0042], [0.0115, 0.0392, -0.2735, 'point-defence', 0.0042],
+  [-0.0465, 0.0319, -0.144, 'point-defence', 0.0042], [0.1016, 0.0079, -0.0558, 'point-defence', 0.0042],
   [-0.1371, 0.0026, 0.0543, 'point-defence', 0.0042], [0.1443, 0.0029, 0.1629, 'point-defence', 0.0042],
-  [-0.0413, 0.0336, 0.2714, 'point-defence', 0.0042], [0.0477, 0.0306, 0.38, 'point-defence', 0.0042],
-  [0, 0.0483, 0.15, 'ion-cannon', 0.0117], [0, 0.0593, 0.3, 'ion-cannon', 0.0117],
+  [-0.0035, 0.0599, 0.2704, 'point-defence', 0.0042], [0.0098, 0.056, 0.3677, 'point-defence', 0.0042],
+  [0.007759, 0.048805, 0.141242, 'ion-cannon', 0.0117], [0, 0.0593, 0.3, 'ion-cannon', 0.0117],
 ];
 const moncal = capital({
   file: 'models/galaxy/moncal.glb',
