@@ -1,43 +1,23 @@
-# Runs Blender in the background as C:\houdini-space\QUEUE.md asks of a card job:
-# a free card place taken (gpu.lock, gpu-2.lock or gpu-3.lock) and given back,
-# below-normal priority, four threads, a line in queue.log at the start and end.
+# Runs Blender in the background through the desktop's shared queue tool,
+# C:\houdini-space\tools\take_place.py (QUEUE.md): it waits for room, oldest job
+# first, takes a card place and gives it back, limits threads, priority and
+# memory, and writes queue.log. This script only builds Blender's command line
+# and filters its output.
 #   powershell -File blender.ps1 <script.py> [script args...]
+# Set BLENDER_WHAT and BLENDER_MINUTES to describe the job in the queue.
 param([Parameter(Mandatory = $true)][string]$Script, [Parameter(ValueFromRemainingArguments = $true)]$Rest)
 $blender = $env:BLENDER
 if (-not $blender) { $blender = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' }
-$space = 'C:\houdini-space'
-$lane = 'tat-models'
-$job = "blender $([System.IO.Path]::GetFileNameWithoutExtension($Script))"
-$env:OMP_NUM_THREADS = '4'; $env:OPENBLAS_NUM_THREADS = '4'
-$parts = @('-b', '-t', '4', '--python-exit-code', '1', '--python', $Script, '--') + @($Rest | Where-Object { "$_" -ne '--' } | ForEach-Object { if ($_ -is [array]) { $_ -join ',' } else { "$_" } })
-$argv = ($parts | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
-
-# a card place: wait inside this one program, a minute at a time
-$place = $null
-while (-not $place) {
-  foreach ($name in 'gpu.lock', 'gpu-2.lock', 'gpu-3.lock') {
-    $dir = Join-Path $space $name
-    $holder = Join-Path $dir 'holder.txt'
-    if (Test-Path $dir) {
-      $text = Get-Content $holder -ErrorAction SilentlyContinue | Select-Object -First 1
-      $holderPid = if ($text -match 'pid (\d+)') { [int]$Matches[1] } else { 0 }
-      if ($holderPid -and -not (Get-Process -Id $holderPid -ErrorAction SilentlyContinue)) { Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue } else { continue }
-    }
-    try { New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null; $place = $dir; break } catch { }
-  }
-  if (-not $place) { Start-Sleep -Seconds 60 }
-}
+$python = 'C:\Users\tilak\houdini-terrain\venv\Scripts\python.exe'
+$tool = 'C:\houdini-space\tools\take_place.py'
+$what = $env:BLENDER_WHAT
+if (-not $what) { $what = "blender $([System.IO.Path]::GetFileNameWithoutExtension($Script))" }
+$minutes = $env:BLENDER_MINUTES
+if (-not $minutes) { $minutes = '15' }
+$bargs = @('-b', '-t', '4', '--python-exit-code', '1', '--python', $Script, '--') + @($Rest | Where-Object { "$_" -ne '--' } | ForEach-Object { if ($_ -is [array]) { $_ -join ',' } else { "$_" } })
 $log = [System.IO.Path]::GetTempFileName()
-$started = Get-Date
-$p = Start-Process -FilePath $blender -ArgumentList $argv -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
-try { $p.PriorityClass = 'BelowNormal' } catch {}
-"lane $lane pid $($p.Id) at $($started.ToUniversalTime().ToString('s'))Z: $job, about 15 minutes" | Set-Content (Join-Path $place 'holder.txt')
-Add-Content (Join-Path $space 'queue.log') "$($started.ToUniversalTime().ToString('HH:mm')) | $lane | $job | start | 15"
-try { $p.WaitForExit() } finally {
-  Remove-Item $place -Recurse -Force -ErrorAction SilentlyContinue
-  Add-Content (Join-Path $space 'queue.log') "$((Get-Date).ToUniversalTime().ToString('HH:mm')) | $lane | $job | end | $([int]((Get-Date) - $started).TotalMinutes)"
-}
+& $python -I $tool tat-models $what $minutes solve --log $log -- $blender @bargs
+$code = $LASTEXITCODE
 Get-Content $log | Where-Object { $_ -notmatch '^(Fra:|\s*\| )|Sample \d|Updating|Synchroniz|Loading render kernels' }
-Get-Content "$log.err" -ErrorAction SilentlyContinue
-Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
-exit $p.ExitCode
+Remove-Item $log -ErrorAction SilentlyContinue
+exit $code
