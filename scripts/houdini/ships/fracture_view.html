@@ -1,0 +1,182 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>A ship's break, frame by frame</title>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body>
+<script type="module">
+// The break as the fight would throw it, on a fixed clock: the whole ship
+// before frame 0, then its pieces (public/models/broken/<kind><cut>.glb),
+// each leaving as lib/combat/flight/breakup.js's pieceOf says (the ship's way,
+// a push along its seam, a tumble), stepped at 60 a second with no gravity.
+// Query: kind, cut (ultra | hq | mid | lo), ship (the whole ship's file),
+// energy (the blow, as hunters.js's 900), seed, w, h.
+// Face: window.__frac = { ready, frame(n) → the frame drawn, pieces }.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { pieceOf, recoil } from '/src/lib/combat/flight/breakup.js';
+
+const q = new URLSearchParams(location.search);
+const kind = q.get('kind') ?? 'tie';
+const cut = q.get('cut') ?? 'ultra';
+const suffix = { ultra: '.ultra', hq: '.hq', mid: '', lo: '.lo' }[cut];
+const shipFile = q.get('ship') ?? '/models/imperial/tie-fighter.glb';
+const energy = Number(q.get('energy') ?? 900);
+const W = Number(q.get('w') ?? 1920), H = Number(q.get('h') ?? 1080);
+let seed = Number(q.get('seed') ?? 7);
+const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.12;
+// the sun, hard, from high and to one side; a faint fill as a planet's bounce would give
+const sun = new THREE.DirectionalLight(0xfff4e6, 4.2);
+sun.position.set(14, 18, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 60 });
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x6b86b8, 0.35);
+fill.position.set(-10, -6, -8);
+scene.add(fill);
+// stars
+{
+  const n = 6000, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = rand() * 2 - 1, a = rand() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+    pos.set([r * Math.cos(a) * 400, u * 400, r * Math.sin(a) * 400], i * 3);
+  }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.2, sizeAttenuation: false })));
+}
+
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 2000);
+const view = (q.get('view') ?? '3q').split(',').map(Number);
+camera.position.set(...(view.length === 3 ? view : [11.5, 4.2, 14.5]));
+camera.lookAt(0, 0, 0);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
+const shadows = (o) => o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+
+const state = { pieces: [], whole: null };
+async function setup() {
+  const [whole, broken] = await Promise.all([load(shipFile), load(`/models/broken/${kind}${suffix}.glb`)]);
+  // the node that carries the break (three's loader names the scene `tie_broken` too)
+  let topNode = null;
+  broken.scene.traverse((o) => { if (!topNode && o.userData?.fracture) topNode = o; });
+  const frac = topNode.userData.fracture;
+  const metres = frac.metres / frac.unit.length; // a file unit in metres
+  // the whole ship, in metres
+  whole.scene.scale.setScalar(metres);
+  shadows(whole.scene);
+  scene.add(whole.scene);
+  state.whole = whole.scene;
+  // the physical shapes are never drawn (docs/assets/colliders.md)
+  broken.scene.traverse((o) => { if (/physical/.test(o.name)) o.visible = false; });
+  // the slots filled: the ship's own loaded materials by name, and the shared trim for the inside
+  const own = new Map();
+  whole.scene.traverse((m) => { if (m.isMesh) for (const x of [m.material].flat()) own.set(x.name, x); });
+  const lo = cut === 'lo' ? '.lo' : '';
+  const tex = new THREE.TextureLoader();
+  const map = (name, srgb) => {
+    const t = tex.load(`/models/broken/trim/interior.${name}${lo}.webp`);
+    t.flipY = false;
+    t.wrapS = THREE.RepeatWrapping;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const orm = map('orm', false);
+  const trim = new THREE.MeshStandardMaterial({ map: map('color', true), normalMap: map('normal', false), roughnessMap: orm, metalnessMap: orm, aoMap: orm, vertexColors: true, name: 'interior' });
+  const filled = new Map();
+  broken.scene.traverse((m) => {
+    if (!m.isMesh) return;
+    const name = m.material.userData?.shipMaterial;
+    if (m.material.userData?.trim) { m.material = trim; return; }
+    if (name && own.has(name)) {
+      if (!filled.has(name)) { const x = own.get(name).clone(); x.vertexColors = true; filled.set(name, x); }
+      m.material = filled.get(name);
+    }
+  });
+  await new Promise((ok) => setTimeout(ok, 300));
+  const top = topNode;
+  const ship = {
+    at: (l) => l.map((v, k) => (v * frac.unit.length + frac.unit.mid[k]) * metres),
+    way: (d) => { const l = Math.hypot(...d) || 1; return d.map((v) => v / l); },
+    vel: [0, 0, 0], spin: [0, 0, 0], metres: frac.metres, mass: frac.kg,
+  };
+  const shed = [];
+  for (const node of [...top.children]) {
+    const info = node.userData;
+    if (!info?.part || /^body-(fore|aft)$/.test(info.part)) { node.visible = false; continue; }
+    const group = new THREE.Group();
+    scene.add(group);
+    node.position.multiplyScalar(metres);
+    node.scale.setScalar(metres);
+    shadows(node);
+    group.add(node);
+    const base = node.position.clone();
+    let piece = null;
+    if (info.part !== 'body') {
+      piece = pieceOf({ id: info.part, kind: info.kind, break: { root: info.root, seam: info.seam, mass: info.share, collider: { shape: 'cuboid', at: info.collider.at, size: info.collider.size } } }, ship, { energy, rand });
+      shed.push(piece);
+    }
+    state.pieces.push({ id: info.part, node, base, piece, group });
+  }
+  // the ball takes what the pieces carried away (breakup.js's recoil), and turns slowly as it burns
+  const body = state.pieces.find((p) => p.id === 'body');
+  if (body) {
+    const v = shed.reduce((a, p) => { const r = recoil(p, ship); return [a[0] + r[0], a[1] + r[1], a[2] + r[2]]; }, [0, 0, 0]);
+    body.piece = { vel: v, spin: [0.25 * (rand() - 0.5), 0.4 * (rand() - 0.5), 0.3 * (rand() - 0.5)] };
+  }
+  frame(-1);
+  return { pieces: state.pieces.map((p) => ({ id: p.id, vel: p.piece?.vel ?? null, spin: p.piece?.spin ?? null, mass: p.piece?.mass ?? null })) };
+}
+
+const axis = new THREE.Vector3(), qd = new THREE.Quaternion();
+function frame(n) {
+  const t = n / 60;
+  const broken = n >= 0;
+  state.whole.visible = !broken;
+  for (const p of state.pieces) {
+    p.node.visible = broken;
+    if (!broken) continue;
+    const v = p.piece?.vel ?? [0, 0, 0];
+    const w = p.piece?.spin ?? [0, 0, 0];
+    // a rigid body with nothing on it: it keeps its way and its turn, about its own middle
+    p.group.position.set(v[0] * t, v[1] * t, v[2] * t);
+    const ang = Math.hypot(...w) * t;
+    axis.set(...w).normalize();
+    qd.setFromAxisAngle(ang > 0 ? axis : axis.set(0, 1, 0), ang);
+    p.node.position.copy(p.base);
+    p.group.position.add(p.base).sub(p.base.clone().applyQuaternion(qd));
+    p.group.quaternion.copy(qd);
+  }
+  renderer.render(scene, camera);
+  return n;
+}
+
+window.__frac = { ready: setup(), frame };
+</script>
+</body>
+</html>
