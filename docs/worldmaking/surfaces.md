@@ -1,0 +1,73 @@
+# Surfaces: what the ground and the rock are made of
+
+How a planet’s surfaces are made so they hold up at 3840 x 2160 and 100 % beside a photograph: each surface is grown or built at its true size, with true depth at every scale, then judged on a test rig before it goes on the land. Tatooine is the worked example; another planet copies `scripts/houdini/world/recipes/tatooine/surfaces.json` and changes its numbers, not the code.
+
+## The pieces
+
+| file | does | runs in |
+| --- | --- | --- |
+| `scripts/houdini/world/recipes/<planet>/surfaces.json` | every number a surface needs, each with its source: sizes, spacings, heights, cover, albedo, the scans it uses, how it tiles | — |
+| `scripts/houdini/world/surfaces/fetch_scans.py` | fetches the recipe’s photogrammetry scans from Poly Haven (CC0) at 8K, MD5-checked, with each scan’s true width into `credit.json` | the terrain venv |
+| `scripts/houdini/world/surfaces/lib.py` | periodic fields (spectral noise, FFT blur and upsampling), scans read at a true texel density, the map writers, a quick lit preview with cast shadows | the terrain venv |
+| `scripts/houdini/world/surfaces/ripples.py` | wind-rippled sand from a sand-transport model | the terrain venv (numba) |
+| `scripts/houdini/world/surfaces/pavement.py` | desert pavement: clasts placed and pressed into a silt skin | the terrain venv |
+| `scripts/houdini/world/surfaces/rock_top.py` | the top of a hard bed: joints, slabs, chips, solution pans, sand in the lows | the terrain venv |
+| `scripts/houdini/world/surfaces/library.py` | `surfaces.usda`: a MaterialX material a surface, hex-tiled, truly displaced | hython |
+| `scripts/houdini/world/surfaces/rig.py` | the test rig, rendered with husk (Karma) | hython |
+
+The terrain venv is `C:\Users\tilak\houdini-terrain\venv` (numpy, scipy, PIL, numba). Scans live outside git in `~/houdini-terrain/scans/<asset>/`. What the tools make goes to the shared folder, `~/tatooine-master/surfaces/<surface>/`: `height.png` (16-bit over the range `surface.json` states), `albedo.png` (sRGB), `rough.png`, `data.exr` (height in metres and roughness, for the material), `preview.png`, `surface.json` (true width, texels a metre, what was measured), and `rig/` (the rig’s frames and their settings).
+
+## The rules every surface keeps
+
+1. **True size.** A tile is 4 m at 2,000 texels a metre (half a millimetre a texel). Its width in metres and its height range are written in `surface.json`, measured from what was made.
+2. **Depth at every size, as geometry.** 10-50 cm (a swell, a slab), 1-10 cm (a ripple, a stone, a joint), millimetres (grains, pits, the scans’ own relief), all in one height map displaced by Karma, which dices to about a pixel. No normal map stands in for relief.
+3. **Blend by height.** Sand is where the surface is low: it fills joints and pans to a level, silt lies between stones, fines bank against their feet. Never a cross-fade.
+4. **No light in the colour.** Albedo is set from measured reflectance (linear), and the scans give it only their grain-to-grain variation (a high-pass of their luminance), never their shading.
+5. **No repeat.** Every tile is periodic and is laid by hexagons, each its own offset and turn (`hextiledimage`, scale fixed at 1). The luma weights are zero so colour, height and roughness blend with the same weights. A surface that must keep its direction (ripples follow the wind) turns only a few degrees; one whose lines must stay whole (joints) tiles plainly and takes its pattern from the land.
+6. **Judged on the rig, beside a photograph**, under a 10 degree and a 60 degree sun, before it goes on the land.
+
+## How each surface is made
+
+**Rippled sand** (`ripples.py`). Nishimori and Ouchi’s model (1993) on a 2 mm periodic grid: every step every cell lifts a little sand and drops it a hop downwind, a longer hop from higher ground, then the bed creeps. Ripples grow from noise at a spacing set by the hop (spacing = 3.5 hops, near enough), with a gentle stoss, a steep lee, forks and dead ends. Tuned on a 1 m patch: hop 22 cells gives 7.7 cm, inside the measured 5-15 cm. The height is then set to the measured 5.5 mm (crest to trough, 2nd to 98th percentile). The bed is upsampled band-limited to 0.5 mm, then gets a swell, grains from three sand scans, coarse grains on the crests and granules in the troughs. The model is the slow part (about 8,000 steps on 2,000 x 2,000), so its bed is cached by its numbers.
+
+- What failed: a wind that swings (6 degrees) made zigzag crests, not ripples; 1.5 degrees gives the long, forking crests of a real field. The saltation step first ran on one core (12 minutes a 2 m patch); it now runs in row blocks of 64, even blocks then odd, so no two threads write the same row.
+
+**Desert pavement** (`pavement.py`). A silt skin (a gentle swell and a silt scan’s vesicular relief), then clasts with log-normal sizes placed largest first, each where it fits without touching another, until the measured cover is reached. Each is the convex hull of points on a jittered ellipse (subangular), with rounded edges and a flattish tilted top, sunk so only part of it shows, and its skin is a different window of one of three rock scans. Fines bank against the stones; granules lie between them. Colour by kind: old varnish nearly black, young varnish brown, a few fresh limestone and chert stones, and a paler band at the silt line where the varnish thins.
+
+- What failed: outlines built from vertices sorted by angle were sometimes not convex and filled their whole bounding box (rectangular stones); a true convex hull fixed it. Stones first stood up to 2 cm proud and looked like cobbles; pavement clasts barely show above their silt, so the exposed height is now 10-28 % of the width, 1.5-12 mm.
+
+**The top of a hard bed** (`rock_top.py`). A systematic joint set across the tile, then cross joints that stop against it (T-junctions), each joint with its own width, depth and wander, and a width that varies along it. Slabs between joints sit at their own level and tilt. Edges are rounded by weathering, then broken by angular chips whose faces are fresh and paler. Irregular, flat-floored solution pans, then the relief of three rock scans. Sand fills joints and pan floors to a level.
+
+- What failed: chips from thresholded noise were round droplets, and pits as bowls read as craters with rims. Chips are now convex pieces cut along the edges with a fracture face dipping to the joint, and pans have steep sides and flat floors.
+
+## The material library (`library.py`)
+
+One file, `~/tatooine-master/surfaces/surfaces.usda`, a material a surface at `/World/Looks/<surface>`, written as UsdShade with MaterialX node ids (`ND_hextiledimage_color3`, `ND_standard_surface_surfaceshader`, `ND_displacement_float`), so any stage can sublayer it. The texture coordinate is world position (x, north) in metres: no uvs needed. `hextiledimage` exists for colour only in MaterialX 1.39.5, so height and roughness travel as the red and green of one raw EXR. Each material’s custom data carries `tat:displacementBoundM`, which a mesh using it sets as `primvars:karma:object:displacementbound`. Specular IOR 1.55 (quartz and calcite). Written beside the old file and renamed over it; the last two stay in `surfaces/old/`.
+
+## The rig (`rig.py`)
+
+A 6 m patch (a 2 cm grid Karma dices to about a pixel), a grey ball (18 %) and a chrome ball, a ColorChecker (its 24 published sRGB values, made linear) and a one-metre ruler in 10 cm bands. Cameras on a 36 mm sensor: `03` at 0.3 m (50 mm), `17` at 1.7 m (35 mm), `12` at 12 m (85 mm, the whole patch). The sun comes across the view, with a clear sky dome for its light only. Rendered by `husk` on Karma XPU.
+
+The frame is exposed as a photographer would: scaled so an 18 % card lying flat reads middle grey, white-balanced 85 % of the way to the light on that card, then ACES 2.0 SDR.
+
+- What failed: the first tone map read Karma’s output as ACEScg. Houdini 22’s OCIO `scene_linear` is Linear Rec.709, and Karma renders in it, so every colour came out wider and warm ones redder: the “red like Mars” of the old frames. The source space is now read from the config’s `scene_linear` role.
+
+```
+python fetch_scans.py                                   # once: the recipe's scans, about 270 MB each at 8K
+python ripples.py && python pavement.py && python rock_top.py     # 4 m tiles; --small for a quick patch
+hython library.py                                       # surfaces.usda
+hython rig.py desert_pavement --cam 03,17,12 --sun 10,60 --res 3840x2160 --spp 128 --lock
+```
+
+Timings on the desktop (RTX 5090, 16 cores): ripples about 10 minutes (the model), pavement about 6, the cap about 3, the library under a minute, a 960 x 540 rig frame about 75 s on XPU.
+
+## Sources
+
+Ripples: Bagnold 1941, *The Physics of Blown Sand*; Sharp 1963, *J. Geol.* 71; Nishimori and Ouchi 1993, *Phys. Rev. Lett.* 71. Pavement: McFadden, Wells and Jercinovich 1987, *Geology* 15; Wells et al. 1995, *Geology* 23. Varnish: Potter and Rossman 1977, *Science* 196. Joints: Narr and Suppe 1991, *J. Struct. Geol.* 13. Karst: Ford and Williams 2007. Scans: Poly Haven, CC0 (each scan’s `credit.json` names its page and authors).
+
+## Left
+
+- Albedo from USGS splib07 spectra convolved to linear Rec.709, replacing the first targets in the recipe.
+- The rest of the canyon mouth’s surfaces: wash gravel, cobble bar, silt with curled cracks, fine rubble, weathered shale, sandstone, marl and gypsum beds, dust on ledges, wind-packed sand; then dune sand, salt crust, cracked salt flat, plaster and mud brick.
+- Rock by its bed: a triplanar material per `bed`, laid along the bedding, varnish, fresh breaks, streaks and salt at the foot.
+- The surfaces on `tat-land`’s tile, blended by its masks, with change over tens of metres; the autocorrelation of a 40 m top view to prove no repeat.

@@ -1,0 +1,199 @@
+"""Shared tools for the surface generators: tileable fields, scans read at a
+true size, and the maps written in the library's formats.
+
+Every map a generator writes is a periodic square: the right edge meets the
+left and the top meets the bottom, so the material can tile it (hexagonally,
+with rotation) with no seam. Heights are metres in float32 until they are
+written; a surface's `surface.json` says the range a 16-bit height holds.
+
+Runs in the terrain venv (numpy, scipy, PIL, numba), not in hython.
+"""
+import json
+import math
+import os
+
+import numpy as np
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+
+SCANS = os.environ.get('TAT_SCANS', os.path.expanduser('~/houdini-terrain/scans'))
+SHARED = os.environ.get('TAT_SHARED', os.path.expanduser('~/tatooine-master'))
+HERE = os.path.dirname(os.path.abspath(__file__))
+RECIPES = os.path.join(HERE, '..', 'recipes')
+
+
+def recipe(planet='tatooine'):
+    with open(os.path.join(RECIPES, planet, 'surfaces.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+# ------------------------------------------------------------------ fields
+def freq(n, size):
+    """Wavenumbers (cycles a metre) of an n x n periodic grid size metres wide."""
+    k = np.fft.fftfreq(n, d=size / n).astype(np.float32)
+    return k[None, :], k[:, None]
+
+
+def spectral(n, size, lo, hi, slope, seed, aniso=None):
+    """Periodic noise with a power-law spectrum between wavelengths lo and hi
+    metres (amplitude ~ k^-slope), unit standard deviation. aniso=(angle, ratio)
+    stretches it along an angle (radians from +x)."""
+    rng = np.random.default_rng(seed)
+    kx, ky = freq(n, size)
+    if aniso:
+        a, r = aniso
+        c, s = math.cos(a), math.sin(a)
+        kx, ky = c * kx + s * ky, (-s * kx + c * ky) * r
+    k = np.sqrt(kx * kx + ky * ky)
+    k[0, 0] = 1.0
+    band = np.clip((k - 1 / hi) * hi * 4, 0, 1) * np.clip((1 / lo - k) * lo * 4, 0, 1)
+    amp = band * k ** (-slope)
+    amp[0, 0] = 0
+    ph = rng.standard_normal((n, n)).astype(np.float32) + 1j * rng.standard_normal((n, n)).astype(np.float32)
+    f = np.fft.ifft2(amp * ph).real.astype(np.float32)
+    return f / (f.std() + 1e-12)
+
+
+def blur(a, sigma_px):
+    """Gaussian blur on a periodic grid, by FFT."""
+    if sigma_px <= 0:
+        return a
+    n0, n1 = a.shape
+    kx = np.fft.fftfreq(n1)[None, :]
+    ky = np.fft.fftfreq(n0)[:, None]
+    g = np.exp(-2 * (math.pi * sigma_px) ** 2 * (kx * kx + ky * ky)).astype(np.float32)
+    return np.fft.ifft2(np.fft.fft2(a) * g).real.astype(np.float32)
+
+
+def upsample(a, factor):
+    """Band-limited (FFT) upsampling of a periodic grid: smooth, no seams."""
+    n0, n1 = a.shape
+    m0, m1 = n0 * factor, n1 * factor
+    F = np.fft.fftshift(np.fft.fft2(a))
+    G = np.zeros((m0, m1), np.complex64)
+    G[(m0 - n0) // 2:(m0 - n0) // 2 + n0, (m1 - n1) // 2:(m1 - n1) // 2 + n1] = F
+    return (np.fft.ifft2(np.fft.ifftshift(G)).real * factor * factor).astype(np.float32)
+
+
+def smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def slope_x(h, cell):
+    return (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * cell)
+
+
+def slope_y(h, cell):
+    return (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * cell)
+
+
+# ------------------------------------------------------------------- scans
+def scan_size(asset):
+    """A scan's width in metres, from the credit the fetcher wrote."""
+    with open(os.path.join(SCANS, asset, 'credit.json'), encoding='utf-8') as f:
+        return json.load(f)['widthM']
+
+
+def read_scan(asset, kind, texels_per_m, out_px=None):
+    """A scan's map resampled to texels_per_m, then tiled (scans tile) to
+    out_px square. kind: diff (linear albedo, 0..1), disp (0..1), rough."""
+    fn = {'diff': 'diff.jpg', 'disp': 'disp.png', 'rough': 'rough.jpg'}[kind]
+    im = Image.open(os.path.join(SCANS, asset, fn))
+    w = scan_size(asset)
+    px = int(round(w * texels_per_m))
+    if kind == 'disp' and im.mode in ('I;16', 'I;16B', 'I'):
+        a = np.asarray(im, np.float32) / 65535.0
+        a = np.asarray(Image.fromarray(a, 'F').resize((px, px), Image.LANCZOS), np.float32)
+    else:
+        im = im.convert('RGB' if kind == 'diff' else 'L').resize((px, px), Image.LANCZOS)
+        a = np.asarray(im, np.float32) / 255.0
+        if kind == 'diff':
+            a = srgb_to_linear(a)
+    if out_px:
+        reps = int(math.ceil(out_px / px))
+        a = np.tile(a, (reps, reps) + (1,) * (a.ndim - 2))[:out_px, :out_px]
+    return a
+
+
+def highpass(a, sigma_px):
+    """What a scan holds at sizes under sigma: its texture without its shading."""
+    if a.ndim == 3:
+        return np.stack([a[..., c] - blur(a[..., c], sigma_px) for c in range(a.shape[2])], -1)
+    return a - blur(a, sigma_px)
+
+
+# ------------------------------------------------------------------ colour
+def srgb_to_linear(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
+
+
+def linear_to_srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055).astype(np.float32)
+
+
+def luminance(rgb):
+    return rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+
+# ------------------------------------------------------------------ output
+def out_dir(name):
+    d = os.path.join(SHARED, 'surfaces', name)
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def write_height(d, h, note):
+    """16-bit PNG over [min, max] of h (metres); returns the range in metres."""
+    lo, hi = float(h.min()), float(h.max())
+    q = np.round((h - lo) / max(hi - lo, 1e-9) * 65535).astype(np.uint16)
+    Image.fromarray(q).save(os.path.join(d, 'height.png'))
+    return {'file': 'height.png', 'minM': lo, 'maxM': hi, 'note': note}
+
+
+def write_albedo(d, rgb_linear):
+    Image.fromarray((linear_to_srgb(rgb_linear) * 255 + 0.5).astype(np.uint8)).save(os.path.join(d, 'albedo.png'))
+    return {'file': 'albedo.png', 'colourspace': 'sRGB'}
+
+
+def write_rough(d, r):
+    Image.fromarray((np.clip(r, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(d, 'rough.png'))
+    return {'file': 'rough.png', 'colourspace': 'raw'}
+
+
+def write_preview(d, rgb_linear, h, cell, sun_alt=10.0, sun_az=120.0, px=2048):
+    """A quick look without a renderer: the albedo lit by a low sun with
+    cast shadows over the height, so the depth can be judged at once."""
+    step = max(1, h.shape[0] // px)
+    hh = h[::step, ::step]
+    c = rgb_linear[::step, ::step]
+    cs = cell * step
+    az = math.radians(sun_az)
+    lx, ly, lz = math.cos(math.radians(sun_alt)) * math.sin(az), math.cos(math.radians(sun_alt)) * -math.cos(az), math.sin(math.radians(sun_alt))
+    gx, gy = slope_x(hh, cs), slope_y(hh, cs)
+    nz = 1 / np.sqrt(1 + gx * gx + gy * gy)
+    ndl = np.clip((-gx * lx - gy * ly + lz) * nz, 0, 1)
+    sh = horizon_shadow(hh, cs, lx, ly, lz)
+    lit = c * (ndl * sh * 3.0 + 0.25)[..., None]
+    Image.fromarray((linear_to_srgb(lit / (1 + lit)) * 255 + 0.5).astype(np.uint8)).save(os.path.join(d, 'preview.png'))
+
+
+def horizon_shadow(h, cell, lx, ly, lz, steps=400):
+    """1 where the sun is seen, 0 where the surface's own relief hides it."""
+    lh = math.hypot(lx, ly)
+    dx, dy = lx / lh, ly / lh
+    tan_alt = lz / lh
+    lit = np.ones_like(h)
+    for s in range(1, steps):
+        t = s * 1.5
+        sx, sy = int(round(dx * t)), int(round(dy * t))
+        rise = np.roll(np.roll(h, -sy, 0), -sx, 1) - h
+        lit = np.minimum(lit, np.clip(1 - (rise - t * cell * tan_alt) / (cell * 2), 0, 1))
+    return lit
+
+
+def write_meta(d, meta):
+    with open(os.path.join(d, 'surface.json'), 'w', encoding='utf-8') as f:
+        json.dump(meta, f, indent=1)

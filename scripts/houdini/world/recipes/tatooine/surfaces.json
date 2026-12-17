@@ -1,0 +1,82 @@
+{
+ "about": "Tatooine's surfaces: what the ground and the rock are made of. Every number here is the planet's, not the code's; a second planet copies this file and changes it. Sizes in metres unless a key says otherwise. Albedo is linear sRGB reflectance, no light in it.",
+ "texelsPerM": 2048,
+ "tileM": 4.0,
+ "scanSource": "polyhaven",
+ "surfaces": {
+  "wash_sand_rippled": {
+   "what": "Medium quartz-carbonate sand on a wash floor, wind-rippled, a few granules in the troughs.",
+   "generator": "ripples",
+   "look": {"tiling": "hex", "rotationDeg": [-8, 8], "falloff": 0.2, "why": "ripples keep the wind's direction: a hexagon may turn only a few degrees"},
+   "scans": ["sand_02", "sand_03", "dense_sand"],
+   "ripples": {
+    "cellM": 0.002,
+    "wavelengthM": 0.085,
+    "heightM": 0.0055,
+    "windDeg": 0,
+    "windWanderDeg": 1.5,
+    "steps": 8000,
+    "lift": 0.10,
+    "hopCells": 22,
+    "hopPerHeight": 0.9,
+    "creep": 0.18,
+    "source": "Wind ripples in sand of 0.2-0.3 mm: 5-15 cm apart, ripple index (spacing over height) 15-20, stoss 8-12 degrees, lee 20-30 degrees (Bagnold 1941, The Physics of Blown Sand, ch. 10; Sharp 1963, J. Geol. 71: 617-636). Model: Nishimori and Ouchi 1993, Phys. Rev. Lett. 71: 197."
+   },
+   "swell": {"heightM": 0.06, "wavelengthM": [0.8, 3.5]},
+   "granules": {"perM2": 260, "sizeM": [0.002, 0.012], "inTroughs": 0.8},
+   "albedo": {"sand": [0.42, 0.33, 0.235], "coarse": [0.33, 0.27, 0.205], "granule": [[0.30, 0.25, 0.20], [0.50, 0.46, 0.40], [0.16, 0.12, 0.09]]},
+   "roughness": [0.88, 0.96],
+   "albedoSource": "First targets: Saharan sand broadband albedo 0.35-0.40 (MODIS, Tsvetsinskaya et al. 2002, Geophys. Res. Lett. 29: 1353), hue from photographs at Tozeur and Nefta. To be replaced by USGS splib07 spectra of quartz and calcite sand convolved to linear sRGB."
+  },
+  "desert_pavement": {
+   "what": "A mosaic of varnished clasts set in a silt skin: the old surface of a fan or terrace.",
+   "generator": "pavement",
+   "look": {"tiling": "hex", "rotationDeg": [0, 360], "falloff": 0.15},
+   "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
+   "silt": "sand_01",
+   "pavement": {
+    "cover": 0.66,
+    "sizeM": [0.006, 0.07],
+    "sizeLogMeanM": 0.018,
+    "sizeLogSigma": 0.6,
+    "exposed": [0.1, 0.28],
+    "aboveM": [0.0015, 0.012],
+    "flatTop": [0.15, 0.55],
+    "collarM": 0.002,
+    "fines": {"perM2": 1800, "sizeM": [0.002, 0.008]},
+    "source": "Clasts mostly 1-8 cm, cover 60-90 %, tops 0.5-2 cm above the vesicular silt they sit on (McFadden, Wells and Jercinovich 1987, Geology 15: 504; Wells et al. 1995, Geology 23: 613)."
+   },
+   "albedo": {
+    "varnishOld": [0.062, 0.050, 0.041],
+    "varnishYoung": [0.15, 0.124, 0.10],
+    "freshLimestone": [0.48, 0.44, 0.37],
+    "chert": [0.22, 0.17, 0.12],
+    "silt": [0.40, 0.335, 0.25]
+   },
+   "kinds": {"varnishOld": 0.55, "varnishYoung": 0.25, "freshLimestone": 0.08, "chert": 0.12},
+   "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
+   "albedoSource": "Rock varnish reflectance 0.05-0.12 in the visible (Potter and Rossman 1977, Science 196: 1446); pale limestone of the Tozeur area; silt as the sand, a little greyer."
+  },
+  "limestone_cap": {
+   "what": "The hard limestone bed that caps the canyon walls, its top surface: jointed into slabs, pitted by solution, its old faces greyed, chips broken from the slab edges, sand in the joints.",
+   "generator": "rock_top",
+   "look": {"tiling": "plain", "why": "a joint cut at a hexagon's edge would show; on the land the joints follow tat-land's masks"},
+   "scans": ["rock_boulder_dry", "worn_rock_natural_01", "rock_surface"],
+   "rock": {
+    "jointSpacingM": [0.6, 2.2],
+    "jointSets": [12, 98],
+    "jointWidthM": [0.006, 0.04],
+    "jointDepthM": [0.06, 0.22],
+    "slabStepM": 0.025,
+    "edgeRoundM": 0.03,
+    "chipsPerM": 6,
+    "pits": {"perM2": 30, "radiusM": [0.004, 0.035], "depthM": [0.002, 0.02]},
+    "reliefM": 0.035,
+    "source": "Joint spacing in bedded limestone comparable to bed thickness, 0.5-3 m (Narr and Suppe 1991, J. Struct. Geol. 13: 1037); solution pits and karren of 1-5 cm on bare carbonate in arid lands (Ford and Williams 2007, Karst Hydrogeology and Geomorphology, ch. 9)."
+   },
+   "albedo": {"fresh": [0.52, 0.47, 0.39], "weathered": [0.34, 0.305, 0.26], "sandInJoints": [0.42, 0.33, 0.235]},
+   "roughness": [0.72, 0.9],
+   "albedoSource": "Limestone visible reflectance 0.4-0.6 fresh, 0.25-0.4 weathered (USGS splib07 calcite and limestone records; to be convolved). Cream-grey hue from photographs of the Tamerza and Chebika caps."
+  }
+ }
+}
