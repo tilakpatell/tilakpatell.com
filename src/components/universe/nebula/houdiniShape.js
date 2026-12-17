@@ -14,9 +14,21 @@ import { BRICK_STEPS, BRICK_TUNE } from './brick.js';
 // the size has the largest one it does have under it.
 export const SHAPE_SIZE = Object.freeze({ low: 64, mid: 128, high: 256, ultra: 384 });
 
+// The families a bake can be (scripts/houdini/space/: the pillars' solve, and
+// the walls lane's families/).
+export const SHAPE_FAMILIES = Object.freeze(['pillars', 'walls', 'shells', 'globules']);
+const MEMBER = new RegExp(`^(${SHAPE_FAMILIES.join('|')})-\\d{1,3}$`);
+
 export function houdiniMember(search = typeof location !== 'undefined' ? location.search : '') {
   const member = new URLSearchParams(search).get('houdini');
-  return member && /^(pillars|walls)-\d{1,3}$/.test(member) ? member : null;
+  return member && MEMBER.test(member) ? member : null;
+}
+
+// A bake may carry its own look: meta.json's `tune`, four finite numbers in
+// BRICK_TUNE's order. Anything else, and the bake takes BRICK_TUNE.
+export function shapeTune(meta) {
+  const tune = meta?.tune;
+  return Array.isArray(tune) && tune.length === 4 && tune.every((v) => typeof v === 'number' && Number.isFinite(v)) ? tune : BRICK_TUNE;
 }
 
 export function shapeSize(tier) {
@@ -62,6 +74,7 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
             made.minFilter = THREE.LinearMipmapLinearFilter;
             made.needsUpdate = true;
             uniforms.uShapeStar.value.set(...meta.layout.star).normalize();
+            uniforms.uShapeTune.value.set(...shapeTune(meta));
             uniforms.uShapeReady.value = 1;
           });
         })

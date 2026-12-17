@@ -21,16 +21,16 @@ export function createProps({ scene, light, placements, ground, quality = 'high'
   const byModel = new Map()
   for (const p of placements) (byModel.get(p.model) ?? byModel.set(p.model, []).get(p.model)).push(p)
 
-  // each placement's matrix, its feet on the ground, sunk by the model's sink
+  // each placement's matrix, its feet on the ground, sunk by the model's sink;
+  // Houdini's (instances.js) carry their own lift and axes, tilted to the ground
   const at = [0, 0, 0, 0]
   const matrixOf = (p) => {
     ground.sample(p.x, p.z, at)
-    const sink = (manifest[p.model]?.sink ?? 0) * p.scale
-    return new THREE.Matrix4().compose(
-      new THREE.Vector3(p.x, at[0] - sink, p.z),
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.turn),
-      new THREE.Vector3(p.scale, p.scale, p.scale),
-    )
+    const y = at[0] + (p.lift ?? -(manifest[p.model]?.sink ?? 0) * p.scale)
+    const turn = p.basis
+      ? new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...p.basis.x), new THREE.Vector3(...p.basis.y), new THREE.Vector3(...p.basis.z)))
+      : new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.turn)
+    return new THREE.Matrix4().compose(new THREE.Vector3(p.x, y, p.z), turn, new THREE.Vector3(p.scale, p.scale, p.scale))
   }
 
   const tiers = [] // { list, matrices, meshes, lo, hi }
