@@ -17,6 +17,7 @@ import { markdown, plan, tally } from './lib/game-ui-walk/report.mjs';
 import { wordsTable } from './lib/game-ui-walk/rules.mjs';
 import { keysWalk, padWalk, touchWalk, words } from './lib/game-ui-walk/surfaces/esc-menu.mjs';
 import { sheetWalk } from './lib/game-ui-walk/surfaces/shell.mjs';
+import { escLockWalk, spyEscape } from './lib/game-ui-walk/surfaces/esc-lock.mjs';
 
 // the shell's sheets over a place, each by the hand: rows of every sheet in turn, the page reloaded between none
 const sheets = (names) => async (page, ctx) => {
@@ -57,6 +58,24 @@ const SURFACE = {
     ready: (page) => page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
     walk: { keys: keysWalk, xbox: (p, c) => padWalk(p, c, 'xbox'), dualsense: (p, c) => padWalk(p, c, 'playstation'), touch: touchWalk },
   },
+  'esc-lock-ground': {
+    route: '#/galaxy/tatooine/surface',
+    store: { 'tp-universe-ship': '"xwing"', 'tp-3d': 'on' },
+    session: { 'tp-galaxy-intro': '1' },
+    init: spyEscape,
+    place: 'on foot on a galaxy world (Tatooine, GroundMenu)',
+    ready: (page) => page.waitForFunction(() => document.querySelector('.hud-pause-chip') && document.querySelector('.surface-page canvas'), null, { timeout: 400000, polling: 500 }),
+    walk: { keys: escLockWalk },
+  },
+  'esc-lock-galaxy': {
+    route: '#/galaxy/tatooine',
+    store: { 'tp-universe-ship': '"xwing"', 'tp-3d': 'on' },
+    session: { 'tp-galaxy-intro': '1' },
+    init: spyEscape,
+    place: 'flying in the galaxy (Tatooine)',
+    ready: (page) => page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
+    walk: { keys: escLockWalk },
+  },
   'shell-map': {
     route: '#/universe',
     place: 'the universe map, in quiet flight',
@@ -81,7 +100,7 @@ try {
     const s = SURFACE[job.surface];
     const ctx = { surface: job.surface, place: s.place, hand: job.hand, size: job.size };
     const t0 = Date.now();
-    const { page, ctx: bctx, errors } = await openPage(browser, { hand: job.hand, size: job.size, route: s.route, store: s.store, session: s.session });
+    const { page, ctx: bctx, errors } = await openPage(browser, { hand: job.hand, size: job.size, route: s.route, store: s.store, session: s.session, init: s.init });
     try {
       await s.ready(page);
       await page.waitForTimeout(2500);

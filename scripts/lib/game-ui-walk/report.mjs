@@ -5,7 +5,9 @@
 //   plan({ surfaces, hands }) → the jobs asked for, in order; throws on a name it does not know
 //   tally(rows) → { surface: { hand: { ok, finding, absent } } }
 //   markdown(rows) → a table a surface: the hand and size, the rule, the verdict, what was found, a note
-export const SURFACES = ['esc-map', 'shell-map', 'shell-classic', 'esc-galaxy'];
+export const SURFACES = ['esc-map', 'shell-map', 'shell-classic', 'esc-galaxy', 'esc-lock-ground', 'esc-lock-galaxy'];
+// (Esc where the pointer is held is a key's question: keys alone, at the desk)
+const ONLY = { 'esc-lock-ground': [['keys', 'desk']], 'esc-lock-galaxy': [['keys', 'desk']] };
 const HAND_SIZES = [
   ['keys', 'desk'],
   ['xbox', 'desk'],
@@ -13,7 +15,7 @@ const HAND_SIZES = [
   ['touch', 'tabletWide'],
   ['touch', 'tabletTall'],
 ];
-export const JOBS = SURFACES.flatMap((surface) => HAND_SIZES.map(([hand, size]) => ({ surface, hand, size })));
+export const JOBS = SURFACES.flatMap((surface) => (ONLY[surface] ?? HAND_SIZES).map(([hand, size]) => ({ surface, hand, size })));
 
 export function plan({ surfaces = SURFACES, hands = null } = {}) {
   for (const s of surfaces) if (!SURFACES.includes(s)) throw new Error(`no surface called ${s} (there are: ${SURFACES.join(', ')})`);

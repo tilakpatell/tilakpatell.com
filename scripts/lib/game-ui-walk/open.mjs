@@ -31,7 +31,7 @@ export const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8
 
 export const SAVES = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-universe-ship': '"falcon"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-sound': 'off', 'tp-quality': 'low' };
 
-export async function openPage(browser, { hand, size, route = '#/universe', store = {}, session = {}, port = process.env.PORT ?? '5173' }) {
+export async function openPage(browser, { hand, size, route = '#/universe', store = {}, session = {}, init = null, port = process.env.PORT ?? '5173' }) {
   const h = HANDS[hand];
   const viewport = SIZES[size] ?? size;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, ...(h.touch ? { hasTouch: true, isMobile: true } : {}) });
@@ -46,6 +46,7 @@ export async function openPage(browser, { hand, size, route = '#/universe', stor
       navigator.getGamepads = () => [pad];
     }
   }, { saves: { ...SAVES, ...store }, kept: session, padId: h.pad });
+  if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 200)));
