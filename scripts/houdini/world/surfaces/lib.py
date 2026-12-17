@@ -97,23 +97,34 @@ def scan_size(asset):
 
 
 def read_scan(asset, kind, texels_per_m, out_px=None):
-    """A scan's map resampled to texels_per_m, then tiled (scans tile) to
-    out_px square. kind: diff (linear albedo, 0..1), disp (0..1), rough."""
+    """A scan's map at texels_per_m (Poly Haven scans tile), as an out_px
+    square that is itself periodic: the scan is fitted a whole number of
+    times across the tile, so its true size changes by a few per cent at
+    most and no seam is left. kind: diff (linear albedo), disp (0..1), rough."""
     fn = {'diff': 'diff.jpg', 'disp': 'disp.png', 'rough': 'rough.jpg'}[kind]
     im = Image.open(os.path.join(SCANS, asset, fn))
-    w = scan_size(asset)
-    px = int(round(w * texels_per_m))
-    if kind == 'disp' and im.mode in ('I;16', 'I;16B', 'I'):
-        a = np.asarray(im, np.float32) / 65535.0
-        a = np.asarray(Image.fromarray(a, 'F').resize((px, px), Image.LANCZOS), np.float32)
-    else:
-        im = im.convert('RGB' if kind == 'diff' else 'L').resize((px, px), Image.LANCZOS)
-        a = np.asarray(im, np.float32) / 255.0
-        if kind == 'diff':
-            a = srgb_to_linear(a)
+    px = scan_size(asset) * texels_per_m
+    if out_px:
+        k = max(1, int(round(out_px / px)))
+        px = out_px / k
+    px = int(round(px))
+
+    def load(size):
+        if kind == 'disp' and im.mode in ('I;16', 'I;16B', 'I'):
+            a = np.asarray(im, np.float32) / 65535.0
+            return np.asarray(Image.fromarray(a, 'F').resize((size, size), Image.LANCZOS), np.float32)
+        a = np.asarray(im.convert('RGB' if kind == 'diff' else 'L').resize((size, size), Image.LANCZOS), np.float32) / 255.0
+        return srgb_to_linear(a) if kind == 'diff' else a
+
+    a = load(px)
     if out_px:
         reps = int(math.ceil(out_px / px))
-        a = np.tile(a, (reps, reps) + (1,) * (a.ndim - 2))[:out_px, :out_px]
+        a = np.tile(a, (reps, reps) + (1,) * (a.ndim - 2))
+        if a.shape[0] != out_px:                        # out_px / k not whole: a stretch of under a pixel a copy
+            if a.ndim == 2:
+                a = np.asarray(Image.fromarray(a, 'F').resize((out_px, out_px), Image.BILINEAR), np.float32)
+            else:
+                a = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(a[..., c]), 'F').resize((out_px, out_px), Image.BILINEAR), np.float32) for c in range(a.shape[2])], -1)
     return a
 
 
@@ -150,7 +161,15 @@ def write_height(d, h, note):
     lo, hi = float(h.min()), float(h.max())
     q = np.round((h - lo) / max(hi - lo, 1e-9) * 65535).astype(np.uint16)
     Image.fromarray(q).save(os.path.join(d, 'height.png'))
-    return {'file': 'height.png', 'minM': lo, 'maxM': hi, 'note': note}
+    return {'file': 'height.png', 'minM': lo, 'maxM': hi, 'note': note, **seam(h)}
+
+
+def seam(h):
+    """How periodic a tile is: the mean step across its wrapped edges beside
+    the mean step between neighbours inside it, millimetres. Equal is seamless."""
+    d = lambda a, b: float(np.abs(a - b).mean() * 1000)
+    return {'edgeStepMm': round(max(d(h[0], h[-1]), d(h[:, 0], h[:, -1])), 3),
+            'innerStepMm': round(max(d(h[0], h[1]), d(h[:, 0], h[:, 1])), 3)}
 
 
 def write_albedo(d, rgb_linear):

@@ -11,7 +11,8 @@ fields have. Their height is then scaled to the recipe's measured height.
 
 On top, at the map's full resolution (recipe `texelsPerM`): a low swell
 (10-50 cm band), grains from the scans (millimetres), coarse grains gathered
-on the crests, and granules sitting in the troughs. Writes height, albedo,
+on the crests, dark heavy minerals in a line along each trough, and a few
+granules sitting in the troughs. Writes height, albedo,
 roughness, a lit preview and surface.json to the shared surfaces folder.
 """
 import argparse
@@ -145,7 +146,10 @@ def make(name, s, r, small=False, log=print):
     N = n * up
     px = tile / N
     h = lib.upsample(h, up) if up > 1 else h
-    crest = lib.smoothstep(0.2, 0.9, (h - h.mean()) / (h.std() + 1e-9))     # where coarse grains gather
+    z = (h - h.mean()) / (h.std() + 1e-9)
+    crest = lib.smoothstep(0.2, 0.9, z)                                     # where coarse grains gather
+    # heavy minerals (dark, dense) left in a thin line along each trough, as wind sorts them
+    heavy = lib.smoothstep(-0.9, -1.6, z) * np.clip(1 + 0.6 * lib.spectral(N, tile, 0.05, 1.0, 1.0, seed=23), 0, 2)
 
     # the swell: wash bedforms and old dune scars under the ripples
     sw = s['swell']
@@ -162,16 +166,18 @@ def make(name, s, r, small=False, log=print):
         wk = np.exp(2.5 * w[k]) / wsum
         d = lib.read_scan(asset, 'disp', tpm, N)
         c = lib.read_scan(asset, 'diff', tpm, N)
-        gh += wk * lib.highpass(d, 6)                        # under 3 mm: grains, not the scan's own humps
+        gh += wk * lib.highpass(d, 2)                        # under a millimetre: grains, not the scan's clods and humps
         cl = lib.luminance(c)
         gc += wk[..., None] * (lib.highpass(cl, 6) / (cl.mean() + 1e-6))[..., None]
-    gh = gh / (gh.std() + 1e-9) * 0.0006                      # grain relief: about half a grain, 0.6 mm
+    gh = gh / (gh.std() + 1e-9) * s['grainReliefM']           # grain relief, a fraction of a millimetre
     h = h + gh
 
     A = s['albedo']
     sand = np.array(A['sand'], np.float32)
     coarse = np.array(A['coarse'], np.float32)
     col = sand[None, None] * (1 - crest[..., None]) + coarse[None, None] * crest[..., None]
+    hv = np.clip(heavy * A.get('heavyCover', 0.0), 0, 1)[..., None]
+    col = col * (1 - hv) + np.array(A['heavy'], np.float32)[None, None] * hv
     col = col * (1 + 0.55 * gc)                              # grain to grain, as the scans show it
     hue = lib.spectral(N, tile, 0.3, tile, 1.2, seed=41)
     col = col * (1 + 0.04 * hue[..., None] * np.array([1.0, 0.6, 0.2], np.float32))

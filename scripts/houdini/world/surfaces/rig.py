@@ -56,7 +56,7 @@ def lin(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def build(path, surface, sun_alt, look_usd, bound, res, camname):
+def build(path, surface, sun_alt, look_usd, bound, res, camname, sun_az=45.0, high=None):
     from pxr import Usd, UsdGeom, UsdLux, UsdShade, UsdRender, Sdf, Gf, Vt
     stage = Usd.Stage.CreateNew(path)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
@@ -111,7 +111,7 @@ def build(path, surface, sun_alt, look_usd, bound, res, camname):
         UsdGeom.Xformable(s).AddTranslateOp().Set(Gf.Vec3d(*centre))
         UsdShade.MaterialBindingAPI.Apply(s.GetPrim()).Bind(mat)
 
-    top = bound * 0.6                                   # props rest about on the surface's upper part
+    top = high if high is not None else bound * 0.6     # props rest on the surface's high points
     ball('/World/Rig/grey', (-0.55, top + 0.09, 0.42), 0.09, plain('grey18', (0.18, 0.18, 0.18), 0.45))
     ball('/World/Rig/chrome', (-0.55, top + 0.09, 0.66), 0.09, plain('chrome', (0.92, 0.92, 0.92), 0.02, 1.0))
     # the ruler: 1 m, 10 cm bands
@@ -141,7 +141,7 @@ def build(path, surface, sun_alt, look_usd, bound, res, camname):
     sun_rgb /= sun_rgb @ LUMA
     sun.CreateColorAttr(Gf.Vec3f(*sun_rgb))
     x = UsdGeom.Xformable(sun)
-    x.AddRotateYOp().Set(0.0)                           # a distant light shines along -z: from +z, across the views (they look along +x)
+    x.AddRotateYOp().Set(-sun_az)                       # 0: from +z, straight across the views (they look along +x); 90: from behind the camera
     x.AddRotateXOp().Set(-sun_alt)
     dome = UsdLux.DomeLight.Define(stage, '/World/Lights/sky')
     sky_ratio = 0.13 if sun_alt > 30 else 0.10        # horizontal sky irradiance over the sun's normal irradiance, clear desert air
@@ -214,6 +214,7 @@ def main():
     ap.add_argument('--sun', default='10,60')
     ap.add_argument('--res', default='960x540')
     ap.add_argument('--spp', type=int, default=64)
+    ap.add_argument('--sunaz', type=float, default=45.0, help='degrees from across the view (0) toward behind the camera (90)')
     ap.add_argument('--engine', default='xpu')
     ap.add_argument('--out', default=None)
     ap.add_argument('--lock', action='store_true')
@@ -223,6 +224,7 @@ def main():
     looks = Usd.Stage.Open(look)
     lp = looks.GetPrimAtPath(f'/World/Looks/{a.surface}')
     bound = float(lp.GetCustomDataByKey('tat:displacementBoundM'))
+    high = lp.GetCustomDataByKey('tat:highM')
     res = tuple(int(v) for v in a.res.split('x'))
     out = a.out or os.path.join(SHARED, 'surfaces', a.surface, 'rig')
     os.makedirs(out, exist_ok=True)
@@ -236,7 +238,7 @@ def main():
                 usd = os.path.join(out, tag + '.usda')
                 if os.path.exists(usd):
                     os.remove(usd)
-                e_flat, illum = build(usd, a.surface, sun_alt, look, bound, res, camname)
+                e_flat, illum = build(usd, a.surface, sun_alt, look, bound, res, camname, a.sunaz, high)
                 exr = os.path.join(out, tag + '.exr')
                 t0 = time.time()
                 cmd = [os.path.join(HFS, 'bin', 'husk.exe'), '--engine', a.engine, '-p', str(a.spp), '-c', f'/World/Cameras/rig{camname}',
@@ -248,7 +250,7 @@ def main():
                     raise SystemExit(f'husk failed on {tag}')
                 view = tonemap(exr, exr[:-4] + '.jpg', e_flat, illum)
                 print(f'{tag}: {dt:.0f}s -> {exr[:-4]}.jpg', flush=True)
-                log.append({'frame': tag + '.jpg', 'surface': a.surface, 'camera': CAMS[camname], 'sunAltDeg': sun_alt,
+                log.append({'frame': tag + '.jpg', 'surface': a.surface, 'camera': CAMS[camname], 'sunAltDeg': sun_alt, 'sunAzFromSideDeg': a.sunaz,
                             'res': res, 'spp': a.spp, 'engine': a.engine, 'seconds': round(dt), 'view': view, 'boundM': bound})
     finally:
         if a.lock and os.path.isdir(LOCK):

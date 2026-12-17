@@ -121,10 +121,11 @@ def make(name, s, r, small=False, log=print):
         # the stone: thickness about half its width, a part of it above the silt
         thick = d * rng.uniform(0.35, 0.6)
         above = float(np.clip(d * rng.uniform(*p['exposed']), p['aboveM'][0], p['aboveM'][1]))
-        flat = rng.uniform(*p['flatTop'])
-        round_px = max(2.0, rpx * (1 - flat) * e)
-        t = np.clip(-dist / round_px, 0, 1)
-        prof = np.sin(t * math.pi / 2) ** 0.8          # a rounded shoulder, no wall: the rest of the stone is under the silt
+        # a convex top over the whole stone, flatter or rounder by the stone (the rest of it is under the silt)
+        inr = max(2.0, float(-dist.min()))
+        u = np.clip(-dist / inr, 0, 1)
+        prof = 1 - (1 - u) ** rng.uniform(*p['roundness'])
+        t = np.clip(-dist / max(2.0, inr * 0.35), 0, 1)     # the rim, where varnish thins
         tilt = rng.normal(0, 0.06, 2)
         top = silt[cy, cx] + above + (tilt[0] * jj + tilt[1] * ii) * px
         k = int(rng.integers(0, len(skins)))
@@ -143,7 +144,7 @@ def make(name, s, r, small=False, log=print):
             tone_px = tone[None, None] * v + np.array(A['varnishYoung'], np.float32)[None, None] * 1.25 * (1 - v)
         else:
             tone_px = np.broadcast_to(tone[None, None], inside.shape + (3,))
-        cpx = tone_px * (1 + 0.7 * sk_c[..., None])
+        cpx = tone_px * (1 + p['skinContrast'] * sk_c[..., None])
         cur = col[rows, cols]
         col[rows, cols] = np.where(inside[..., None], cpx, cur)
         if placed % 4000 == 0:

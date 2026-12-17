@@ -3,6 +3,11 @@
  "texelsPerM": 2048,
  "tileM": 4.0,
  "scanSource": "polyhaven",
+ "refs": {
+  "wash_sand_rippled": ["File:Asymmetrically rippled sand (Great Sand Dunes).jpg", "File:Asymmetrically rippled sand between Medano Creek & Great Sand Dunes, southern Colorado, USA 1.jpg", "File:Asymmetrically rippled sand between Medano Creek & Great Sand Dunes, southern Colorado, USA 3.jpg"],
+  "limestone_cap": ["File:Karren Monte Rai.jpg"],
+  "desert_pavement": ["File:Desert pavement with varnish.jpg", "File:Desert Pavement Mojave 2000.jpg", "File:Desert pavement 2.jpg"]
+ },
  "surfaces": {
   "wash_sand_rippled": {
    "what": "Medium quartz-carbonate sand on a wash floor, wind-rippled, a few granules in the troughs.",
@@ -12,7 +17,7 @@
    "ripples": {
     "cellM": 0.002,
     "wavelengthM": 0.085,
-    "heightM": 0.0055,
+    "heightM": 0.005,
     "windDeg": 0,
     "windWanderDeg": 1.5,
     "steps": 8000,
@@ -23,8 +28,9 @@
     "source": "Wind ripples in sand of 0.2-0.3 mm: 5-15 cm apart, ripple index (spacing over height) 15-20, stoss 8-12 degrees, lee 20-30 degrees (Bagnold 1941, The Physics of Blown Sand, ch. 10; Sharp 1963, J. Geol. 71: 617-636). Model: Nishimori and Ouchi 1993, Phys. Rev. Lett. 71: 197."
    },
    "swell": {"heightM": 0.06, "wavelengthM": [0.8, 3.5]},
-   "granules": {"perM2": 260, "sizeM": [0.002, 0.012], "inTroughs": 0.8},
-   "albedo": {"sand": [0.42, 0.33, 0.235], "coarse": [0.33, 0.27, 0.205], "granule": [[0.30, 0.25, 0.20], [0.50, 0.46, 0.40], [0.16, 0.12, 0.09]]},
+   "granules": {"perM2": 110, "sizeM": [0.002, 0.008], "inTroughs": 0.85},
+   "grainReliefM": 0.00015,
+   "albedo": {"sand": [0.42, 0.33, 0.235], "coarse": [0.36, 0.29, 0.215], "heavy": [0.12, 0.10, 0.085], "heavyCover": 0.45, "granule": [[0.30, 0.25, 0.20], [0.50, 0.46, 0.40], [0.16, 0.12, 0.09]]},
    "roughness": [0.88, 0.96],
    "albedoSource": "First targets: Saharan sand broadband albedo 0.35-0.40 (MODIS, Tsvetsinskaya et al. 2002, Geophys. Res. Lett. 29: 1353), hue from photographs at Tozeur and Nefta. To be replaced by USGS splib07 spectra of quartz and calcite sand convolved to linear sRGB."
   },
@@ -35,13 +41,14 @@
    "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
    "silt": "sand_01",
    "pavement": {
-    "cover": 0.66,
+    "cover": 0.56,
     "sizeM": [0.006, 0.07],
     "sizeLogMeanM": 0.018,
     "sizeLogSigma": 0.6,
     "exposed": [0.1, 0.28],
     "aboveM": [0.0015, 0.012],
-    "flatTop": [0.15, 0.55],
+    "roundness": [1.6, 3.2],
+    "skinContrast": 0.4,
     "collarM": 0.002,
     "fines": {"perM2": 1800, "sizeM": [0.002, 0.008]},
     "source": "Clasts mostly 1-8 cm, cover 60-90 %, tops 0.5-2 cm above the vesicular silt they sit on (McFadden, Wells and Jercinovich 1987, Geology 15: 504; Wells et al. 1995, Geology 23: 613)."
@@ -51,9 +58,11 @@
     "varnishYoung": [0.15, 0.124, 0.10],
     "freshLimestone": [0.48, 0.44, 0.37],
     "chert": [0.22, 0.17, 0.12],
+    "greyDolomite": [0.21, 0.205, 0.19],
+    "buffSandstone": [0.34, 0.26, 0.19],
     "silt": [0.40, 0.335, 0.25]
    },
-   "kinds": {"varnishOld": 0.55, "varnishYoung": 0.25, "freshLimestone": 0.08, "chert": 0.12},
+   "kinds": {"varnishOld": 0.32, "varnishYoung": 0.26, "freshLimestone": 0.08, "chert": 0.1, "greyDolomite": 0.14, "buffSandstone": 0.1},
    "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
    "albedoSource": "Rock varnish reflectance 0.05-0.12 in the visible (Potter and Rossman 1977, Science 196: 1446); pale limestone of the Tozeur area; silt as the sand, a little greyer."
   },

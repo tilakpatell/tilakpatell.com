@@ -56,6 +56,8 @@ def data_map(d, meta):
     buf.set_pixels(oiio.ROI(), px)
     buf.write(out + '.tmp.exr')
     os.replace(out + '.tmp.exr', out)
+    with open(out + '.json', 'w') as f:                 # where props rest: the high points, not the mean
+        json.dump({'p99M': float(np.percentile(h[::8, ::8], 99))}, f)
     return out
 
 
@@ -127,6 +129,8 @@ def author(stage, name, d, meta, look):
     prim = mat.GetPrim()
     prim.SetCustomDataByKey('tat:displacementBoundM', round(bound, 4))
     prim.SetCustomDataByKey('tat:tileM', tile)
+    with open(os.path.join(d, 'data.exr.json')) as f:
+        prim.SetCustomDataByKey('tat:highM', round(json.load(f)['p99M'], 4))
     prim.SetCustomDataByKey('tat:texelsPerM', meta['texelsPerM'])
     prim.SetCustomDataByKey('tat:what', meta['what'])
     return bound

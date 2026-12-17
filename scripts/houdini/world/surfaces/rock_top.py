@@ -123,7 +123,15 @@ def make(name, s, r, small=False, log=print):
     lev = rng.normal(0, p['slabStepM'] / 2, len(uniq)).astype(np.float32)
     tx = rng.normal(0, 0.008, len(uniq)).astype(np.float32)
     ty = rng.normal(0, 0.008, len(uniq)).astype(np.float32)
-    h = lev[inv] + tx[inv] * (X - tile / 2) * 0.2 + ty[inv] * (Y - tile / 2) * 0.2
+    # tilt about each slab's own middle, measured round the wrap, so the tile stays periodic
+    ang = 2 * math.pi / tile
+    cnt = np.bincount(inv.ravel()).astype(np.float64)
+    cxs = np.arctan2(np.bincount(inv.ravel(), np.sin(X * ang).ravel()), np.bincount(inv.ravel(), np.cos(X * ang).ravel())) / ang
+    cys = np.arctan2(np.bincount(inv.ravel(), np.sin(Y * ang).ravel()), np.bincount(inv.ravel(), np.cos(Y * ang).ravel())) / ang
+    dx = np.mod(X - cxs[inv] + tile / 2, tile) - tile / 2
+    dy = np.mod(Y - cys[inv] + tile / 2, tile) - tile / 2
+    h = (lev[inv] + tx[inv] * dx + ty[inv] * dy).astype(np.float32)
+    del cnt
     h = h + lib.spectral(N, tile, 0.15, tile, 1.8, seed=8) * p['reliefM'] / 3
 
     # the scans' relief: centimetres to millimetres
