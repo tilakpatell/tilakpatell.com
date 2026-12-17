@@ -67,7 +67,7 @@ import { HULLS } from '../../data/hulls';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { bySize, createFelt, createFilm, createKick, criticalVignette, padsInUse } from '../../lib/feel/felt';
+import { bySize, createFelt, createFilm, createKick, criticalVignette, lossHold, lossView, padsInUse } from '../../lib/feel/felt';
 import { fightState } from '../../runtime/hud/fightState';
 import { THROUGH } from '../../lib/combat/flight/shipDamage';
 import { HITSTOP, MAP_FEEL, knockForce } from './mapFeel';
@@ -943,6 +943,7 @@ export async function create(canvas, ctx) {
   const crashView = () => {
     const c = state.crash;
     if (c.swallow) return fallView(c);
+    if (c.hold) return lossView(c.hold, c.age, c.point); // (shot down: held on the wreck, lib/feel/loss.js)
     camP.copy(c.point).addScaledVector(c.normal, c.radius * 1.4 + 2.6);
     camP.y += 1.2;
     viewTo.quat.setFromRotationMatrix(lookM.lookAt(camP, c.point, UP));
@@ -1441,6 +1442,9 @@ export async function create(canvas, ctx) {
     const s = state.ship;
     const from = new THREE.Vector3(s.x, s.y, s.z);
     state.crash = { age: 0, id: 'shot', shot: true, from, normal: new THREE.Vector3(0, 1, 0), radius: 0.35, point: from.clone(), fwd: forward(s.heading), spin: [6 + Math.random() * 6, 4 + Math.random() * 5], impact: false, back: false };
+    state.crash.hold = lossHold(chaseView(), { reduced }); // (the loss: the camera lets go of the seat for the wreck, the clock at half a moment: lib/feel/loss.js)
+    const slow = felt.lossSlow();
+    feel.slow(slow.scale, slow.ms);
     state.auto = null;
     hunters?.clear();
     engine?.set({ speed: 0, boost: false, on: false });
