@@ -195,23 +195,30 @@ float r = length(o);
 vector dir = o / max(r, 1e-5);
 vector star = dir;
 """ + vex.TURBULENCE + r"""
+// (f, this medium's turbulence, is narrow: over the wall its median is 0.40 and
+// its spread 0.07 (probe_f, 17 Dec), so the gas's contrast is reckoned in
+// spreads, z, or a wall of exp(3 f) is within twice its mean everywhere and no
+// piece stalls more than its neighbour)
+float z = (f - 0.396) / 0.07;
 float bumps = (noise(dir * 1.3 + seed * 1.7) - 0.5) * 2 + 0.5 * (noise(dir * 3.1 + seed * 2.9) - 0.5) * 2;
 float wall_at = %(reach)r * (%(wall)r + %(bumps)r * bumps);
 float into = (r - wall_at) / %(thick)r;
-float in_wall = smooth(-0.6, 0.6, into + 0.6 * f);
-float rho = 1.0 + in_wall * %(dense)r * exp(%(contrast)r * (f - 0.1)) * exp(%(rise)r * dot(dir, %(gradient)s));
+float in_wall = smooth(-0.6, 0.6, into + 0.5 * z);
+// (the wall: thin gas between clumps, lognormal, z spreads of it a factor of e^contrast)
+float rho = 1.0 + in_wall * %(dense)r * exp(%(contrast)r * z - 0.5 * %(contrast)r * %(contrast)r) * exp(%(rise)r * dot(dir, %(gradient)s));
 vector ats[] = %(ats)s;
 float radii[] = %(radii)s;
 float denses[] = %(denses)s;
 for (int i = 0; i < len(ats); i++)
-    rho += %(dense)r * denses[i] * exp(%(contrast)r * 0.5 * (f - 0.1)) * (1 - smooth(-0.4 * radii[i], 0.25 * radii[i], length(q - ats[i]) - radii[i] + radii[i] * 0.8 * (0.12 - f)));
+    rho += %(dense)r * denses[i] * exp(0.5 * %(contrast)r * z) * (1 - smooth(-0.4 * radii[i], 0.25 * radii[i], length(q - ats[i]) - radii[i] - radii[i] * 0.06 * z));
 return rho;
 }
 """
 
-DEFAULTS = {"r0": 0.3, "v0": 1.0, "p0": 1.2, "share": 0.004, "even": 0.35, "damp": 0.04, "share_v": 0.02, "frames": 2000,
-            # the medium: where the wall starts (of the reach), how much that wanders, how thick its face, how dense
-            "wall": 0.8, "bumps": 0.1, "thick": 0.06, "dense": 14.0, "contrast": 3.0,
+DEFAULTS = {"r0": 0.3, "v0": 1.0, "p0": 1.2, "share": 0.004, "even": 0.35, "damp": 0.004, "share_v": 0.0, "frames": 2000,
+            # the medium: where the wall starts (of the reach), how much that wanders, how thick its face, its mean
+            # density, and its clumps' contrast (the log of the density's spread, in the turbulence's own spreads)
+            "wall": 1.0, "bumps": 0.45, "thick": 0.06, "dense": 14.0, "contrast": 1.8,
             # it stops when this percentile of its pieces' distance out reaches the reach
             "outer": 85.0}
 

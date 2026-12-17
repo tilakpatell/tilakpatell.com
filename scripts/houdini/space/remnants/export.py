@@ -43,6 +43,17 @@ def atlas(faces):
     return out
 
 
+def soften(a, passes):
+    """(6, n, n) -> the same, each face box-blurred `passes` times over 3 x 3 (edges held). A shock glows over its
+    cooling region, wider than one of the grid's cells, so a piece's light is its neighbours' too; without this a
+    piece whose shock is just radiative beside one just not draws its triangles in blocks of light and dark. A
+    coarser tier blurs once a step it skips (its light the mean of what its points stand for, not a sample)."""
+    for _ in range(passes):
+        p = np.pad(a, ((0, 0), (1, 1), (1, 1)), mode="edge")
+        a = sum(p[:, 1 + dj:p.shape[1] - 1 + dj, 1 + di:p.shape[2] - 1 + di] for dj in (-1, 0, 1) for di in (-1, 0, 1)) / 9.0
+    return a
+
+
 def save(path, rgb):
     rgba = np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
     png = path[:-5] + ".png"
@@ -74,6 +85,7 @@ def main():
     pad = (hi - lo) * 1e-3
     lo, hi = lo - pad, hi + pad
     flux, fast, lag = light_of(vs, rho, edge=args.edge)
+    flux, fast, lag = (soften(a, 1) for a in (flux, fast, lag))
     os.makedirs(args.member, exist_ok=True)
     tiers = []
     step = 1
@@ -83,7 +95,7 @@ def main():
         q = np.round((P[sl] - lo) / (hi - lo) * 65535).clip(0, 65535).astype(np.uint16)
         save(os.path.join(args.member, "shape-%d-hi.webp" % m), atlas((q >> 8).astype(np.uint8)))
         save(os.path.join(args.member, "shape-%d-lo.webp" % m), atlas((q & 255).astype(np.uint8)))
-        light = np.stack([np.sqrt(flux[sl]), fast[sl], lag[sl]], -1)
+        light = np.stack([np.sqrt(soften(flux, step)[sl]), soften(fast, step)[sl], soften(lag, step)[sl]], -1)
         save(os.path.join(args.member, "light-%d.webp" % m), atlas(np.round(light * 255).astype(np.uint8)))
         tiers.append({"n": m, "bytes": sum(os.path.getsize(os.path.join(args.member, "%s-%d%s.webp" % (k, m, s))) for k, s in (("shape", "-hi"), ("shape", "-lo"), ("light", "")))})
         if (m - 1) // 2 + 1 < args.smallest or (n - 1) % (step * 2):
