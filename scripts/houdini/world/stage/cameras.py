@@ -101,14 +101,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--recipe', default=RECIPE)
+    ap.add_argument('--place', default=None, help="a land version (mouth-v2): its own stage/cameras_<place>.usda")
     a = ap.parse_args()
     recipe = json.load(open(a.recipe))
-    place_name = recipe['place']['name']
+    place_name = a.place or recipe['place']['name']
     heights = Heights.load(os.path.join(a.master, 'land', place_name, 'heights.json'),
                            os.path.join(a.master, 'land', 'region', 'heights.json'),
                            os.path.join(a.master, 'stage', 'standin', 'heights.json'))
     text = cameras_usda(recipe, heights)
-    path = os.path.join(a.master, 'stage', 'cameras.usda')
+    path = os.path.join(a.master, 'stage', 'cameras.usda' if not a.place else f'cameras_{a.place}.usda')
     tmp = path + '.new.usda'
     with open(tmp, 'w', newline='\n') as f:
         f.write(text)
