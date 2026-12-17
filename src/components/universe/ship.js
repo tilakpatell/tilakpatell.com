@@ -143,20 +143,21 @@ export const LEAN = { k: 80, c: 11 };
 export const TUNE = { boost: [1, 1.6], cruise: [0.9, 1.2], accel: [1, 1.8], agility: [0.6, 1.4], level: [1, 1.8] };
 // A hull's own numbers (hullFlight: src/data/hulls.js's row in map units)
 // as shares of the map's SHIP, for the step: { cruise, boost, accel, brake,
-// turn, roll }, all 1 for none
-const SAME = Object.freeze({ cruise: 1, boost: 1, accel: 1, brake: 1, turn: 1, roll: 1 });
-export const hullK = (h) => (!h ? SAME : { cruise: h.cruise / SHIP.cruise, boost: h.boost / SHIP.boost, accel: h.accel / SHIP.accel, brake: h.brake / SHIP.brake, turn: h.turn / SHIP.turn, roll: h.roll / SHIP.roll });
+// turn, roll, drive }, all 1 for none (`drive`: the forward throttle's and brakes' extra share, FLOWN_DRIVE's)
+const SAME = Object.freeze({ cruise: 1, boost: 1, accel: 1, brake: 1, turn: 1, roll: 1, drive: 1 });
+export const hullK = (h) => (!h ? SAME : { cruise: h.cruise / SHIP.cruise, boost: h.boost / SHIP.boost, accel: h.accel / SHIP.accel, brake: h.brake / SHIP.brake, turn: h.turn / SHIP.turn, roll: h.roll / SHIP.roll, drive: h.drive ?? 1 });
 // a crew's hull as the step flies it: its row of the table in map units (null for a kind with none)
 const FLOWN = new Map();
-// The capital the player flies (the Destroyer, the one ship of her hull) gathers way and brakes four
-// times as hard as her table row: the owner's ask on #3001 (comment 7819759367, 2026-12-17),
-// "in Star destroyer you can barely even move". Her cruise and boost stay.
+// The capital the player flies (the Destroyer, the one ship of her hull) gathers way on the throttle and
+// brakes four times as hard as her table row (the profile's `drive`, step's forward throttle and brakes
+// only: her strafe and the pulse drive's build stay): the owner's ask on #3001 (comment 7819759367,
+// 2026-12-17), "in Star destroyer you can barely even move". Her cruise and boost stay.
 export const FLOWN_DRIVE = 4;
 export const hullFlight = (kind) => {
   if (FLOWN.has(kind)) return FLOWN.get(kind);
   const h = hullOf(kind);
   const drive = h && holdsOne(kind) ? FLOWN_DRIVE : 1;
-  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind, { flown: holdsOne(kind) }), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel) * drive, brake: mapSpeed(h.brake) * drive, turn: h.turn, roll: h.roll });
+  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind, { flown: holdsOne(kind) }), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll, drive });
   FLOWN.set(kind, out);
   return out;
 };
@@ -683,7 +684,7 @@ function stepOnce(s, input, dt, solids, space) {
     const home = capital ? 0 : space.homeAt(s.x, s.z, s.y);
     const push = capital ? CAPITAL.push * open : Math.min(1, open * 3);
     const drive = want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * push : 0;
-    accel = input.boost ? (SHIP.accel * 1.8 * (1 + home) * accelK + drive) * odK : SHIP.accel * (1 + near) * accelK;
+    accel = input.boost ? (SHIP.accel * 1.8 * (1 + home) * accelK * hull.drive + drive) * odK : SHIP.accel * (1 + near) * accelK * hull.drive;
   } else {
     // slowing. What the drive takes off, past what it allows the way it's
     // going (coming up on a place at pulse speed, turning toward one, held
@@ -700,7 +701,7 @@ function stepOnce(s, input, dt, solids, space) {
     // Under manual control the capital's retros must beat its coasting,
     // even with the assist all the way up and the pulse drive fully open.
     const stopping = capital && !input.autopilot ? CAPITAL.stop : 1;
-    const brake = capital ? Math.max(hull.brake, stopping) : hull.brake;
+    const brake = capital ? Math.max(hull.brake * hull.drive, stopping) : hull.brake;
     const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
     // A capital at its own speed, flown by hand, uses its own retros and its
     // own coasting wherever it is: out in the open the drive's would stop a
