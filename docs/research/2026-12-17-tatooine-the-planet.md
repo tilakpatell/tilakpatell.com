@@ -75,13 +75,13 @@ Where each stands on the planet is in `planet/places.json`; the table says what 
 | Mos Eisley | in the Great Mesra Plateau, north of Anchorhead, south-east of the Jundland (canon); exteriors in Ajim, Djerba ([list of locations](https://en.wikipedia.org/wiki/List_of_Star_Wars_filming_locations)) | the region's pad, 6.8 km north-west of the homestead |
 | Anchorhead, Tosche Station | a farming town south of Mos Eisley; the station in it (canon, [Databank](https://www.starwars.com/databank/anchorhead), [Databank](https://www.starwars.com/databank/tosche-station)) | 20 km south of the region's centre |
 | Beggar's Canyon | near the homestead ("back home", A New Hope); through Ben's Mesa (legends) | 22 km west-south-west of the homestead |
-| Ben Kenobi's home | a high point in the Jundland with the Western Dune Sea round it (canon); 136 km from the homestead (legends); filmed at Sidi Jemour, Djerba | 136 km, bearing 295° |
+| Ben Kenobi's home | a high point in the Jundland with the Western Dune Sea round it (canon); 136 km from the homestead (legends); filmed at the Amghar mosque near Ajim, Djerba (real; Sidi Jemour was Anchorhead's road, Tosche Station and the edge of Mos Eisley) | 136 km, bearing 295° |
 | The Needles | Tusken camps (canon) | 70 km north-west of Mos Eisley |
 | Mos Espa | near the Dune Sea (canon); its arena where the Northern Dune Sea meets the Xelric Draw (legends); set at Ong Jemel near Tozeur (real) | 260 km east-north-east of Mos Eisley |
 | Jabba's palace | beyond the Dune Sea (canon); near Mos Espa (legends) | on the Dune Sea's far fringe, 440 km |
 | Great Pit of Carkoon | in the Dune Sea, a barge's trip from the palace (film); filmed at Buttercup Valley, Imperial Sand Dunes, California (real) | 40 km south-west of the palace |
 | Freetown (Mos Pelgo) | northern hemisphere, krayt country (canon) | 330 km north of Mos Eisley, in the dune country |
-| the krayt skeleton | in the dunes where the droids part (A New Hope); filmed in Death Valley (real) | 45 km north-west of the homestead |
+| the krayt skeleton | in the dunes where the droids part (A New Hope); filmed at Gour Beni Mzab, west of Nefta, on 24 March 1976 (real) | 45 km north-west of the homestead |
 | Bestine | a town of Star Wars Galaxies (legends) | 160 km south-south-west of Mos Eisley |
 
 The other filming places, which are the best photographs of the same kind of land (real): the Jundland's bluff over Mos Eisley is the Maguer gorge in Jebel Sidi Bouhlel ("Star Wars Canyon") near Tozeur, used again for The Phantom Menace's Tusken snipers; Death Valley gave pickup shots for A New Hope and Return of the Jedi, among them Twenty Mule Team Canyon on the droids' way to Jabba's palace ([list of locations](https://en.wikipedia.org/wiki/List_of_Star_Wars_filming_locations)); Mos Espa's slave quarters are the ksour of Ksar Hadada and Ksar Ouled Soltane, south-east Tunisia.

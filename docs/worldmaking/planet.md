@@ -68,9 +68,11 @@ In `C:\Users\tilak\tatooine-master\planet\`:
 
 - `sizes.json`: every building, machine, creature and prop, in metres, with its source.
 - `places.json`: every named place, with its latitude and longitude.
+- `sizes.json`: made from `scripts/houdini/world/recipes/tatooine/sizes.json`, the table in git. A row with a model on the site has `site`: its file, what it is, its size and axis, and whether its scene draws it as made or fits it, for the scale check (`scripts/scale-check.mjs`). Where sources disagree: the film as seen, then the Databank, then Legends, then our own choice.
+- `wind.json`: the region's prevailing sand-moving wind and the named places' (from `recipes/tatooine/wind.json`). The region's wind is the land lane's as built; the planet's causes disagree with it there, and the file says how and what to do.
 - `map/` (once judged): one `.npy` a field, shape (6, N, N), as `meta.json` says.
   - Faces and (s, t) as `cubeface.js`; cell-centred; row 0 is t = −1.
-  - The fields: `height`, `sand` (m), `salt`, `flow` (log₁₀ m²), `province`, `dune`, `rdp_dp`, `bed`, `slope`, `wind_east`, `wind_north`, `old_sea`, `sea_depth` (m), `rock`, `ranges`, `basalt`, `relief` (m above the 150 km mean).
+  - The fields: `height`, `sand` (m), `salt`, `flow` (log₁₀ m²), `province`, `dune`, `rdp_dp`, `bed`, `slope`, `wind_east`, `wind_north` (the mean of the two seasons), `wind1_*` and `wind2_*` (each season's), `drift_east`, `drift_north` (the resultant drift: the way the sand goes), `old_sea`, `sea_depth` (m), `rock`, `ranges`, `basalt`, `relief` (m above the 150 km mean).
   - `meta.json` adds, for the 4096 map, the region's centre, its datum and the seam's numbers.
 
 ## How it is checked

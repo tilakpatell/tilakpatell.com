@@ -99,10 +99,10 @@
       "id": "canyon_mouth",
       "name": "the canyon mouth (step 1)",
       "at": {
-        "regionX": 3750,
-        "regionZ": 3300
+        "regionX": 5280,
+        "regionZ": 1540
       },
-      "on": "the southern scarp of the Jundland's bedded sandstone",
+      "on": "the southern scarp of the Jundland: pale limestone caps over sandstone ledges (the manager, 17 December 2026)",
       "kind": "ours",
       "sources": [
         "C:/Users/tilak/tatooine-master/PLAN.md"
@@ -221,7 +221,7 @@
         "https://starwars.fandom.com/wiki/Ben_Kenobi%27s_home/Legends",
         "https://www.starwars.com/databank/obi-wan-kenobis-house"
       ],
-      "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at Sidi Jemour, Djerba"
+      "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at the Amghar mosque near Ajim, Djerba (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md)"
     },
     {
       "id": "western_dune_sea",
@@ -355,7 +355,7 @@
       "sources": [
         "https://starwars.fandom.com/wiki/Greater_krayt_dragon"
       ],
-      "note": "where the droids part in A New Hope; filmed in Death Valley's dunes. Place ours"
+      "note": "where the droids part in A New Hope; filmed at Gour Beni Mzab, west of Nefta, on 24 March 1976 (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). Place ours"
     },
     {
       "id": "bestine",

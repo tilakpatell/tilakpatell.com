@@ -310,6 +310,10 @@ def main():
     fields = {
         "height": h, "sand": sand_m, "salt": salt, "flow": np.log10(np.maximum(A, 1)).astype(np.float32),
         "province": prov, "dune": dune, "rdp_dp": ratio, "bed": bed_index, "slope": slope_deg.astype(np.float32),
+        # each season's wind, and the resultant drift (Fryberger's RDP as a vector: which way the sand goes)
+        **{f"wind{k + 1}_{ax}": np.sum(w * v, axis=1).astype(np.float32) for k, w in enumerate(seasons) for ax, v in (("east", east), ("north", north))},
+        "drift_east": np.sum(res * east, axis=1).astype(np.float32),
+        "drift_north": np.sum(res * north, axis=1).astype(np.float32),
         "wind_east": np.sum(wind_mean * east, axis=1).astype(np.float32),
         "wind_north": np.sum(wind_mean * north, axis=1).astype(np.float32),
         "old_sea": sea.astype(np.uint8),
@@ -323,7 +327,7 @@ def main():
         "faceSamples": N, "radiusM": R, "medianCellKm": round(cell_km, 3),
         "layout": "each field (6, N, N): [face, j, i]; faces and (s, t) as src/astra/planet/cubeface.js; cell-centred, s = -1 + (2i + 1)/N, t = -1 + (2j + 1)/N; row 0 is t = -1",
         "latlon": "the site's (src/lib/land/flight/sphere.js): +Y north, longitude 0 at +X, 90 E at -Z",
-        "units": {"height": "metres over the planet's datum", "sand": "metres of sand", "salt": "0..1", "flow": "log10 drained area, m2", "slope": "degrees", "wind_east": "m/s", "wind_north": "m/s", "rdp_dp": "resultant over total drift potential, 0..1", "bed": "rock bed index, mod 64"},
+        "units": {"height": "metres over the planet's datum", "sand": "metres of sand", "salt": "0..1", "flow": "log10 drained area, m2", "slope": "degrees", "wind_east": "m/s", "wind_north": "m/s", "rdp_dp": "resultant over total drift potential, 0..1", "wind1_east, wind1_north, wind2_east, wind2_north": "each season's wind, m/s", "drift_east, drift_north": "the resultant drift, (m/s)^3: the way the sand goes", "bed": "rock bed index, mod 64"},
         "province": names,
         "dune": {0: "none", 1: "barchan", 2: "transverse", 3: "linear", 4: "star"},
         "oldSeaLevelM": L0, "laterSeaLevelM": L1,

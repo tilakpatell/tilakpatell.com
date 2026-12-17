@@ -1,0 +1,543 @@
+{
+ "what": "The true size of every building, machine, creature and prop on Tatooine, in metres, each with its source.",
+ "by": "tat-planet",
+ "version": 2,
+ "written": "2026-12-17",
+ "units": "metres; 'height' is to the top of the thing standing on level ground, 'length' along its long axis",
+ "kinds": {
+  "film": "seen on screen in a film or a live-action series (the strongest evidence of look and proportion)",
+  "canon": "a canon book, the official Databank, or a canon game (Disney era, 2014 on)",
+  "legends": "a Legends book or game (before 2014): used only where canon is silent",
+  "real": "the real place or the real thing it was filmed with",
+  "ours": "our own choice, made to agree with the rest where the sources say nothing"
+ },
+ "checked": "true: the number was read in the source named in this pass. false: from memory of the source or a secondary page, to be checked before it binds a frame.",
+ "scale": {
+  "person": {
+   "height": 1.8,
+   "kind": "ours",
+   "note": "PLAN.md's yardstick: everything is judged beside a 1.8 m person"
+  }
+ },
+ "creatures": {
+  "human": {
+   "height": 1.8,
+   "kind": "ours",
+   "checked": true,
+   "source": "C:/Users/tilak/tatooine-master/PLAN.md"
+  },
+  "jawa": {
+   "height": 1.0,
+   "range": [
+    0.9,
+    1.2
+   ],
+   "kind": "canon",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Jawa",
+   "note": "on screen about chest high to a human; played by children and small adults"
+  },
+  "tusken_raider": {
+   "height": 1.85,
+   "range": [
+    1.8,
+    2.0
+   ],
+   "kind": "film",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Tusken_Raider",
+   "note": "adult actors in robes and headwraps; the headdress adds 0.1 m"
+  },
+  "bantha": {
+   "height": 2.5,
+   "range": [
+    2.4,
+    3.0
+   ],
+   "length": 3.6,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://www.starwars.com/databank/bantha",
+   "also": [
+    "https://en.wikipedia.org/wiki/Bantha",
+    "https://www.theforce.net/swtc/zoology/bantha.html"
+   ],
+   "note": "Databank 2.5 m; Wikipedia 2.4 to 3.0 m; Legends up to 3 to 4 m at the shoulder. In A New Hope it was an Asian elephant in a costume, so the elephant's proportions hold: length about 1.45 x height (ours).",
+   "site": {
+    "file": "models/gen3d/tatooine-bantha.glb",
+    "is": "creature",
+    "metres": 5.2,
+    "axis": "longest",
+    "scaled": "fitted",
+    "by": "src/tatooine/life/draw.js LENGTH"
+   }
+  },
+  "dewback": {
+   "height": 2.0,
+   "length": 5.5,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://www.starwars.com/databank/dewback",
+   "also": [
+    "https://swficreference.fandom.com/wiki/Domesticated_creatures",
+    "https://starwars.archivum.wiki/article/dewback"
+   ],
+   "note": "Databank height 2.0 m (an old book's six feet once converted to nine metres by mistake). Length 5.5 m from a fan reference: low confidence, but it fits a sandtrooper astride on screen.",
+   "site": {
+    "file": "models/gen3d/tatooine-dewback.glb",
+    "is": "creature",
+    "metres": 4.2,
+    "axis": "longest",
+    "scaled": "fitted",
+    "by": "src/tatooine/life/draw.js LENGTH"
+   }
+  },
+  "ronto": {
+   "height": 4.5,
+   "length": 6.5,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://starwars.com/databank/ronto",
+   "note": "length ours, from the proportions in The Phantom Menace's Special Edition and A New Hope's Special Edition"
+  },
+  "eopie": {
+   "height": 2.0,
+   "range": [
+    2.0,
+    3.0
+   ],
+   "kind": "legends",
+   "checked": false,
+   "source": "https://swficreference.fandom.com/wiki/Domesticated_creatures",
+   "note": "a fan reference gives 2 to 3 m; on screen (The Phantom Menace) the back is about a person's head height, so 2.0 m to the top of the head and 1.6 m at the back (ours)"
+  },
+  "womp_rat": {
+   "length": 2.0,
+   "range": [
+    1.0,
+    2.0
+   ],
+   "kind": "film",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Womp_rat",
+   "note": "Luke in A New Hope: they are not much bigger than two metres. Later canon shows ones near 1 m: see disagreements.",
+   "site": {
+    "file": "models/gen3d/tatooine-womp-rat.glb",
+    "is": "creature",
+    "metres": 2.0,
+    "axis": "longest",
+    "scaled": "fitted",
+    "by": "src/tatooine/life/draw.js LENGTH"
+   }
+  },
+  "krayt_dragon_greater": {
+   "length": 100,
+   "range": [
+    100,
+    140
+   ],
+   "kind": "legends",
+   "checked": true,
+   "source": "https://starwars.fandom.com/wiki/Greater_krayt_dragon",
+   "also": [
+    "https://rpggamer.org/page.php?page=6135"
+   ],
+   "note": "Legends at least 100 m; a game book 140 m; the one in The Mandalorian (Chapter 9) is shown far larger than a bantha herd. Its skeleton lies in the Jundland in A New Hope: see the skeleton below."
+  },
+  "krayt_dragon_canyon": {
+   "height": 10,
+   "length": 30,
+   "kind": "legends",
+   "checked": true,
+   "source": "https://starwars.fandom.com/wiki/Canyon_krayt_dragon/Legends"
+  },
+  "krayt_skeleton_jundland": {
+   "length": 30,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Greater_krayt_dragon",
+   "note": "filmed at Gour Beni Mzab, west of Nefta, on 24 March 1976 (real; C:/Users/tilak/tatooine-master/notes/check/tat-planet.md), not in Death Valley. The prop was a large sauropod's bones. 30 m: what the frame shows beside C-3PO (ours)."
+  },
+  "sarlacc": {
+   "mouth_diameter": 3.0,
+   "body_height": 100,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://starwars.com/databank/sarlacc",
+   "also": [
+    "https://en.wikipedia.org/wiki/Sarlacc"
+   ],
+   "note": "body mostly under the sand; the pit round it is ours (see places)"
+  },
+  "sarlacc_pit": {
+   "diameter": 30,
+   "depth": 8,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.archivum.wiki/article/great_pit_of_carkoon",
+   "note": "a sand funnel at repose (about 32 degrees) round a 3 m mouth; filmed at Buttercup Valley, Imperial Sand Dunes, California"
+  },
+  "carrion_bird": {
+   "wingspan": 2.5,
+   "kind": "ours",
+   "checked": false,
+   "note": "the light lane's birds: a lammergeier's span (2.3 to 2.8 m), the largest real desert carrion bird",
+   "site": {
+    "file": "models/gen3d/tatooine-carrion-bird.glb",
+    "is": "creature",
+    "metres": 2.8,
+    "axis": "longest",
+    "scaled": "fitted",
+    "by": "src/tatooine/life/draw.js LENGTH"
+   }
+  }
+ },
+ "machines": {
+  "sandcrawler": {
+   "length": 40,
+   "height": 20,
+   "width": 20,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://www.starwars.com/databank/sandcrawler",
+   "also": [
+    "https://www.archivum.wiki/article/digger_crawler",
+    "https://en.wikipedia.org/wiki/Sandcrawler"
+   ],
+   "note": "the Databank's 40 m stands over Legends' 36.8 m and Wikipedia's 37 m. Height and width ours from the film's views, about half the length.",
+   "site": {
+    "file": "models/tatooine/sandcrawler.glb",
+    "is": "vehicle",
+    "metres": 40,
+    "axis": "longest",
+    "scaled": "as-made"
+   }
+  },
+  "landspeeder_x34": {
+   "length": 3.4,
+   "width": 1.9,
+   "height": 1.0,
+   "hover": 0.5,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://brickset.com/article/113611/minifigure-scale-star-wars-vehicles-%282024-edition%29",
+   "also": [
+    "https://www.starwars.com/databank/x-34-landspeeder"
+   ],
+   "note": "the prop was built on a three-wheeled car: width and height ours from it; hover height ours from the film"
+  },
+  "t16_skyhopper": {
+   "length": 10.4,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://www.starwars.com/databank/t-16-skyhopper",
+   "note": "the Databank gives 10.4 m in a field named Height; we read it as the length (ours), as the craft is long and low"
+  },
+  "sail_barge_khetanna": {
+   "length": 30,
+   "kind": "canon",
+   "checked": true,
+   "source": "https://www.starwars.com/databank/the-khetanna-jabba-s-sail-barge"
+  },
+  "desert_skiff": {
+   "length": 9.5,
+   "range": [
+    9.2,
+    9.5
+   ],
+   "kind": "legends",
+   "checked": true,
+   "source": "https://www.starwars.com/databank/desert-skiff",
+   "also": [
+    "https://rpggamer.org/printpage.php?page=5077"
+   ]
+  },
+  "moisture_vaporator": {
+   "height": 3.5,
+   "range": [
+    3.0,
+    5.0
+   ],
+   "base_diameter": 0.6,
+   "kind": "ours",
+   "checked": true,
+   "source": "https://starwars.fandom.com/wiki/Moisture_vaporator",
+   "also": [
+    "https://starwars.archivum.wiki/article/GX-8_water_vaporator",
+    "https://www.starwars.com/databank/moisture-vaporator"
+   ],
+   "note": "3.5 m comes from a wiki that gives no source, and the Databank gives no size: ours until a source has one. The props in Tunisia stand about one and a half times a person (real). Base diameter ours.",
+   "site": {
+    "file": "models/tatooine/vaporator.glb",
+    "is": "vaporator",
+    "metres": 3.5,
+    "axis": "height",
+    "scaled": "as-made"
+   }
+  },
+  "millennium_falcon": {
+   "length": 34.75,
+   "kind": "canon",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Millennium_Falcon",
+   "note": "Legends gave 26.7 m and 34.37 m at times; 34.75 m is the current canon figure. Docking Bay 94 must hold it."
+  },
+  "sentinel_landing_craft": {
+   "length": 38,
+   "kind": "legends",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Sentinel-class_landing_craft",
+   "note": "the sandtroopers' ship over Mos Eisley in the Special Edition"
+  },
+  "podracer_anakin": {
+   "length": 7,
+   "kind": "canon",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Anakin_Skywalker%27s_podracer",
+   "note": "two engines and the cockpit on cables, nose to tail"
+  }
+ },
+ "buildings": {
+  "lars_homestead_dome": {
+   "diameter": 5.5,
+   "height": 3.6,
+   "kind": "real",
+   "checked": false,
+   "source": "https://www.atlasobscura.com/places/lars-homestead",
+   "also": [
+    "https://locationscout.net/tunisia/24728-lars-homestead"
+   ],
+   "note": "the igloo entrance near Nefta on the Chott el Djerid's north-west tip (33.84 N, 7.78 E); sizes measured by eye from visitors' photographs beside people (ours)",
+   "site": {
+    "file": "models/tatooine/homestead.glb",
+    "is": "building",
+    "metres": 5.5,
+    "axis": "longest",
+    "scaled": "as-made"
+   }
+  },
+  "lars_homestead_pit": {
+   "diameter": 18,
+   "range": [
+    16,
+    20
+   ],
+   "depth": 8.5,
+   "range_depth": [
+    7,
+    10
+   ],
+   "kind": "real",
+   "checked": false,
+   "source": "https://www.wikipedia.com/wiki/Hotel_Sidi_Driss",
+   "also": [
+    "https://assets.atlasobscura.com/places/matmata-underground-houses",
+    "https://naturalhomes.org/berber-caves.htm"
+   ],
+   "note": "the Lars pit as filmed, at the Hotel Sidi Driss in Matmata: 18 m across and 7 to 10 m deep, a fan's measurement (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). The region's pit (land meta: 14 m radius, 7.5 m deep) is about right.",
+   "site": {
+    "file": "models/tatooine/courtyard.glb",
+    "is": "building",
+    "metres": 18,
+    "axis": "longest",
+    "scaled": "as-made",
+    "note": "the pit's opening; the model with its rim may be wider (22 m)"
+   }
+  },
+  "lars_homestead_vaporators": {
+   "count": 12,
+   "kind": "ours",
+   "checked": false,
+   "note": "the films show a handful near the dome; Legends speaks of 63 on the Lars farm. Ours: a working farm of a few dozen spread over a square kilometre, a dozen in sight of the dome"
+  },
+  "ben_kenobi_hut": {
+   "footprint": [
+    6,
+    6
+   ],
+   "height": 3.5,
+   "kind": "real",
+   "checked": false,
+   "source": "https://en.wikipedia.org/wiki/List_of_Star_Wars_filming_locations",
+   "note": "filmed at the Amghar mosque near Ajim, Djerba (not Sidi Jemour, which was Anchorhead's road, Tosche Station and the edge of Mos Eisley: C:/Users/tilak/tatooine-master/notes/check/tat-planet.md); sizes by eye from photographs (ours)"
+  },
+  "mos_eisley_cantina": {
+   "dome_diameter": 8,
+   "footprint": [
+    20,
+    15
+   ],
+   "kind": "real",
+   "checked": false,
+   "source": "https://en.wikipedia.org/wiki/List_of_Star_Wars_filming_locations",
+   "note": "exterior a building in Ajim, Djerba; sizes ours from photographs"
+  },
+  "docking_bay_94": {
+   "diameter": 50,
+   "depth": 6,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Docking_Bay_94",
+   "note": "a round pit open to the sky that must take the 34.75 m Falcon with room round it"
+  },
+  "mos_eisley_town": {
+   "diameter": 1200,
+   "kind": "ours",
+   "checked": true,
+   "source": "the manager, 17 December 2026: the film's view counts before the old maps' 362 bays",
+   "note": "about 1.2 km across with about 24 docking bays: what A New Hope shows from the bluff. Legends' 362 bays on 60 m plots would fill 1.3 km2 and are dropped. Domes 4 to 10 m, walls 3 to 6 m, towers to 15 m.",
+   "dockingBays": 24
+  },
+  "mos_espa_town": {
+   "diameter": 2500,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Mos_Espa",
+   "note": "larger than Mos Eisley in The Phantom Menace and The Book of Boba Fett; set built at Ong Jemel near Tozeur"
+  },
+  "mos_espa_grand_arena": {
+   "length": 400,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Mos_Espa_Grand_Arena"
+  },
+  "slave_quarters_row": {
+   "storey": 3.2,
+   "kind": "real",
+   "checked": false,
+   "source": "https://en.wikipedia.org/wiki/List_of_Star_Wars_filming_locations",
+   "note": "the ksour of Ksar Hadada and Ksar Ouled Soltane: barrel-vaulted grain stores (ghorfas) about 3 m high, stacked three or four high"
+  },
+  "jabba_palace": {
+   "footprint": [
+    250,
+    200
+   ],
+   "tower_height": 40,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://www.starwars.com/databank/jabba-the-hutts-palace",
+   "note": "seen as a matte painting and a model; sizes ours from the gate (a door about 7 m tall beside the droids)"
+  },
+  "anchorhead": {
+   "diameter": 500,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Anchorhead",
+   "note": "a farming town of a few hundred; its scenes were cut from A New Hope. Its road and Tosche Station were filmed at Sidi Jemour, Djerba (real)"
+  },
+  "mos_espa_house": {
+   "footprint": [
+    10,
+    10
+   ],
+   "height": 5,
+   "range": [
+    3,
+    7
+   ],
+   "kind": "ours",
+   "checked": false,
+   "note": "a domed house of Mos Espa's slave quarters, after the ksour filmed in south-east Tunisia (real); awaiting sources/corrections.md",
+   "site": {
+    "file": "models/tatooine/espahouse.glb",
+    "is": "building",
+    "metres": 10,
+    "axis": "longest",
+    "scaled": "as-made"
+   }
+  }
+ },
+ "props": {
+  "boulder_dome": {
+   "kind": "ours",
+   "note": "the models lane's rocks take their sizes from the land's 'block' mask, not from here"
+  },
+  "escape_pod_crashed": {
+   "length": 4,
+   "kind": "ours",
+   "checked": false,
+   "source": "https://starwars.fandom.com/wiki/Class-1_escape_pod"
+  }
+ },
+ "disagreements": [
+  "Sandcrawler: 40 m (Databank) over 36.8 m (Legends) and 37 m (Wikipedia). We use 40.",
+  "Vaporator: no source gives a size; 3.5 m is ours. Legends' GX-8 is 3 to 5 m.",
+  "Bantha: 2.5 m (Databank), 2.4 to 3.0 m (Wikipedia), 3 to 4 m at the shoulder (Legends). We use 2.5 to the top of the back.",
+  "Womp rat: 'not much bigger than two metres' (A New Hope) against about 1 m in later shows. We use 2 m as the large ones of the Jundland.",
+  "Greater krayt dragon: at least 100 m, 140 m in a game book; the skeleton in A New Hope reads shorter, about 30 m (ours).",
+  "Lars homestead pit: 18 m across and 7 to 10 m deep as filmed at the Hotel Sidi Driss (a fan's measurement); Matmata's other pits are 5 to 10 m.",
+  "Mos Eisley: 362 docking bays (Legends) against the town the film shows. We use about 1.2 km and about 24 bays (ours)."
+ ],
+ "order": "where sources disagree: the film as seen, then the Databank, then Legends, then our own choice (the manager, 17 December 2026)",
+ "site": "for the scale check (scripts/scale-check.mjs): a row with a model on the site has `site`: `file` (its path under public/), `is` (person, door, vaporator, dune, rock, building, terrain tile, creature, vehicle, or a ship by its HULLS row), `metres` and `axis` (height, or longest: the longest horizontal side), and `scaled` (as-made: drawn at the file's own size; or fitted: the scene sets it to `metres`)",
+ "parts": {
+  "door": {
+   "height": 2.1,
+   "width": 1.0,
+   "kind": "ours",
+   "checked": false,
+   "note": "a house door, beside the 1.8 m person; the films' round-topped doors run 2 to 2.4 m (awaiting sources/corrections.md)"
+  },
+  "storey": {
+   "height": 3.0,
+   "kind": "ours",
+   "checked": false,
+   "note": "one storey of a mud-brick house, floor to floor"
+  }
+ },
+ "rocks": {
+  "limestone_cap": {
+   "thickness": [
+    2,
+    8
+   ],
+   "kind": "ours",
+   "checked": false,
+   "note": "pale limestone caps over sandstone ledges at the canyon mouth (the manager, 17 December 2026)"
+  },
+  "sandstone_ledge": {
+   "thickness": [
+    0.5,
+    3
+   ],
+   "kind": "ours",
+   "checked": false
+  },
+  "boulder": {
+   "longest": [
+    0.3,
+    3
+   ],
+   "kind": "ours",
+   "checked": false,
+   "site": {
+    "file": "models/tatooine/boulder1.glb",
+    "is": "rock",
+    "metres": 2,
+    "axis": "longest",
+    "scaled": "as-made",
+    "note": "boulder1 and boulder2"
+   }
+  },
+  "talus_block": {
+   "longest": [
+    0.5,
+    4
+   ],
+   "kind": "ours",
+   "checked": false,
+   "site": {
+    "file": "models/tatooine/talus1.glb",
+    "is": "rock",
+    "metres": 2,
+    "axis": "longest",
+    "scaled": "as-made",
+    "note": "talus1 and talus2"
+   }
+  }
+ },
+ "plants": {
+  "_": "awaiting sources/corrections.md: no plant is sized here yet"
+ }
+}
