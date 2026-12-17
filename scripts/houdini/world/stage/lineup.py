@@ -62,7 +62,9 @@ def subjects(master, gen_dir):
     """[(name, label, [(part name, usd, (x, y, z), yaw)], footprint (w, d), height)] for every model."""
     out = []
     parts = json.load(open(os.path.join(gen_dir, 'parts.json'))) if os.path.exists(os.path.join(gen_dir, 'parts.json')) else {}
-    P = lambda s, p: (os.path.join(gen_dir, parts[s][p]['usd']), parts[s][p]['sizeM']) if p in parts.get(s, {}) else (None, None)
+    # a subject the models lane has published comes from its published file; its candidate parts are left out
+    published = {os.path.basename(d) for d in glob.glob(os.path.join(master, 'models', '*')) if os.path.exists(os.path.join(d, os.path.basename(d) + '.usd'))}
+    P = lambda s, p: (os.path.join(gen_dir, parts[s][p]['usd']), parts[s][p]['sizeM']) if p in parts.get(s, {}) and s not in published else (None, None)
 
     def add(name, label, items):
         items = [i for i in items if i[1]]
@@ -159,6 +161,9 @@ def measure(path):
 
 def build(master, vdir, ground, recipe, cameras_mod, look_at):
     gen = os.path.join(vdir, 'gen')
+    if not os.path.exists(os.path.join(gen, 'parts.json')):      # the newest converted candidates of an earlier version
+        found = sorted(glob.glob(os.path.join(os.path.dirname(vdir), 'v[0-9][0-9][0-9]', 'gen', 'parts.json')))
+        gen = os.path.dirname(found[-1]) if found else gen
     subs = subjects(master, gen)
     # sizes for published models that state none
     fixed = [list(s) for s in subs]

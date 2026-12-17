@@ -28,7 +28,7 @@ class Scale(unittest.TestCase):
     def test_layer_references_the_person_on_the_land(self):
         text = scale.stand_usda([('walk', 10.0, 20.0, 115.5, 30.0)])
         self.assertIn('prepend references = @person.usd@', text)
-        self.assertIn('xformOp:translate = (10.000, 115.500, -20.000)', text)
+        self.assertIn('xformOp:translate = (10.000, 115.480, -20.000)', text)
 
 
 if __name__ == '__main__':

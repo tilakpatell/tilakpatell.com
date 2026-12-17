@@ -83,6 +83,33 @@ def check(stage_path, log=print, master=None):
     return sorted(set(faults)), removed
 
 
+def camera_fault(stage_path, cam_path, master, place, flat=True):
+    """A camera under the ground it is meant to stand on, or turned upside down, makes a frame that
+    looks at the land's underside (17 Dec: a walk frame upside down with a flat orange floor, from the
+    land-1 cameras on land 2). None when it stands over the drawn ground and its up points up."""
+    import numpy as np
+    from pxr import Sdf, Usd, UsdGeom
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import assemble
+    import carry
+    st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(cam_path)]))
+    cam = st.GetPrimAtPath(cam_path)
+    if not cam:
+        return f'camera: no {cam_path} in the stage'
+    m = UsdGeom.Xformable(cam).ComputeLocalToWorldTransform(0)
+    eye = m.ExtractTranslation()
+    up = m.GetRow3(1)
+    if up[1] <= 0:
+        return f'camera: {cam_path} is upside down (its up is {tuple(round(v, 2) for v in up)})'
+    if not flat:
+        return None          # bent onto the sphere: the eye's height is checked by the horizon test
+    g = carry.Ground(master, place, assemble.patch_dir(place))
+    h = float(g(np.array([eye[0]]), np.array([-eye[2]]))[0])
+    if h == h and eye[1] < h + 0.05:
+        return f'camera: {cam_path} stands {h - eye[1]:.2f} m under the ground at its place (eye {eye[1]:.2f} m, ground {h:.2f} m)'
+    return None
+
+
 if __name__ == '__main__':
     f, _ = check(sys.argv[1])
     print('\n'.join(f) or 'every visible thing has a real look')
