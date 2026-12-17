@@ -17,7 +17,7 @@ export const SAID = () => {
 const promptIs = (re) => new RegExp(re, 'i').test(document.querySelector('.universe-prompt')?.textContent ?? '');
 
 // the ship put at a planet’s side, as scripts/door-check.mjs puts it (a planet of __universeDebug.planets by id)
-const nearPlanet = (id, k) => {
+const nearPlanet = ([id, k]) => {
   const d = window.__universeDebug;
   const p = d.planets.find((x) => x.id === id);
   if (!p) return false;
@@ -32,22 +32,22 @@ export async function run(ctx) {
   await ctx.shot('rest', SAID);
 
   // a planet near enough to land: the prompt line’s landing
-  if (await page.evaluate(nearPlanet, 'earth', 1.25)) {
+  if (await page.evaluate(nearPlanet, ['earth', 1.25])) {
     if (await ctx.until(promptIs, 'land|go down|set down', 15000)) {
       await ctx.settle(500);
       await ctx.shot('prompt-land', SAID);
     } else ctx.absent('prompt-land', `the ship put by Earth and the prompt line said: ${JSON.stringify((await page.evaluate(SAID)).prompt)}`);
     // the prompt going and coming, as a strip: the ship put out of reach, then back
     if (ctx.want('motion-prompt')) {
-      await page.evaluate(nearPlanet, 'earth', 6);
+      await page.evaluate(nearPlanet, ['earth', 6]);
       await ctx.until(() => !document.querySelector('.universe-prompt')?.textContent.trim(), null, 8000);
       await ctx.settle(500);
-      await ctx.strip('motion-prompt', () => page.evaluate(nearPlanet, 'earth', 1.25), { said: SAID });
+      await ctx.strip('motion-prompt', () => page.evaluate(nearPlanet, ['earth', 1.25]), { said: SAID });
     }
   } else ctx.absent('prompt-land', 'no Earth in __universeDebug.planets');
 
   // the jump: picked through the trips’ travel to a far place by the jump drive, each phase waited for
-  await page.evaluate(nearPlanet, 'earth', 6);
+  await page.evaluate(nearPlanet, ['earth', 6]);
   await ctx.settle(800);
   const went = await page.evaluate(() => {
     const d = window.__universeDebug;

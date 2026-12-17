@@ -35,12 +35,16 @@ export async function run(ctx) {
   await page.keyboard.press('z');
   await ctx.settle(800);
   await ctx.shot('foot-gestures', SAID);
-  await page.keyboard.press('Escape');
-  await ctx.settle(600);
-  // Esc on foot: the menu (GroundMenu where you are on a world’s ground; aboard, the flight menu’s own way)
-  await page.keyboard.press('Escape');
-  if (!(await ctx.until(() => Boolean(document.querySelector('.hud-pause[role="dialog"]')), null, 8000))) {
-    ctx.absent('ground-menu-world', 'Esc on the deck opened no menu within 8 s');
+  // Esc on foot: the gestures put away first if they are up, then the menu (GroundMenu on a world’s ground; aboard,
+  // the flight menu’s own way). Each press waited on: one Esc that opened the menu is not shut by a second
+  const menuUp = () => Boolean(document.querySelector('.hud-pause[role="dialog"]'));
+  let opened = false;
+  for (let i = 0; i < 3 && !opened; i++) {
+    await page.keyboard.press('Escape');
+    opened = await ctx.until(menuUp, null, 6000);
+  }
+  if (!opened) {
+    ctx.absent('ground-menu-world', 'Esc on the deck, pressed three times 6 s apart, opened no menu');
     return ctx.closeAll();
   }
   const tabs = await page.evaluate(() => [...document.querySelectorAll('.hud-pause [role="tab"]')].map((t) => t.getAttribute('aria-label')));
