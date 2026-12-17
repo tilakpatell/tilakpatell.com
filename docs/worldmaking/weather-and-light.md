@@ -176,6 +176,10 @@ Frames (960 x 540, morning, the scene's renders developed again): `renders/2026-
 
 **Changed the same evening.** The research (`sources/light-and-colour.json`) measured the real ground at the filming places as more saturated (0.5 to 0.9) than the films show (0.04 to 0.29): the films' grades take colour out. So the colour belongs in the materials, and the film look's chroma came down to ×1.8; the toe and shoulder stay.
 
+**And again.** The noon frames showed the canyon floor mint-green. The render itself is olive there, linear (1, 0.96, 0.48) under suns of (1, 0.85, 0.68): the material is greener than red, in every light, so it is the surfaces lane's (real Tunisian sand is R > G > B). The colour gain had made it worse, so it now works only on the earth hues, 30 to 90° of Oklab hue (red-brown to ochre), with no gain on greens or on the blue of shade.
+
+**Bounce light** is Karma's own: four diffuse bounces in every render (`karma:global:diffuselimit 4`), off materials with their measured albedo, and the dome holds the light the ground throws back into the air (solved over the measured ground albedo since `v003`). Nothing is added by hand: a fill light would light the shade twice.
+
 ## Sky `v003`: the sourced suns and a sunset that reads as one (17 December)
 
 - The two suns as sourced (see "What goes in"), the measured ground albedo, and AERONET's dust. Solved with `make_sky.py` (2.5 min a setting on four threads), the air tables again (15 tables, 7 min), the sand again (its colour follows the ground's albedo). The shade maps are v002's: Tatoo I's path did not change.
