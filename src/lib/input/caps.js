@@ -14,7 +14,8 @@
 //     and e.key added (a new Map; the same one when nothing is new or the key
 //     types no one character: a dead key, a name like Shift)
 //   BUTTON_CAPS { xbox, playstation, generic }: each family's name for the
-//     standard mapping's buttons and sticks (the reading's names, games/pad.js)
+//     standard mapping's buttons and sticks (the reading's names, games/pad.js):
+//     letters, shapes, or a face button's place on the diamond
 //   capOf(fight, id, { hand, bindings, family, layout, learnt }) → the cap, or null
 //     for touch, for an action the fight has not, for a hand it has no
 //     binding in, or one the code does not read yet (actions.js's `unread`). hand: 'keys', 'pad' or 'touch' (padInUse() picks keys or
@@ -47,16 +48,18 @@ export function keyLegend(code, layout = null, learnt = null) {
   return PUNCT[code] ?? code;
 }
 
-// The standard mapping is laid out as an Xbox pad, and the site has named a
-// standard pad's buttons so (padInUse.js's PAD_CAPS): an unknown pad keeps
-// those names, as it does today.
+// A pad's caps by its family (games/pad.js's padFamily, #3001, 7801163956):
+// an Xbox pad's letters (padInUse.js's PAD_CAPS names them so), a
+// PlayStation pad's shapes, and for a pad the browser cannot name, a place on
+// the diamond: its face buttons by where they sit, since its letters are
+// unknown.
 const STICKS = (l, r) => ({ 'lx-': l, 'lx+': l, 'ly-': l, 'ly+': l, 'rx-': r, 'rx+': r, 'ry-': r, 'ry+': r });
 const CROSS = { up: '↑', down: '↓', left: '←', right: '→' };
 const XBOX = Object.freeze({ a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Start', l3: 'L3', r3: 'R3', ...CROSS, ...STICKS('LS', 'RS') });
 export const BUTTON_CAPS = Object.freeze({
   xbox: XBOX,
   playstation: Object.freeze({ a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options', l3: 'L3', r3: 'R3', ...CROSS, ...STICKS('L', 'R') }),
-  generic: XBOX,
+  generic: Object.freeze({ ...XBOX, a: '◆↓', b: '◆→', x: '◆←', y: '◆↑', back: 'Select', start: 'Start' }),
 });
 
 export function capOf(fight, id, { hand = padInUse() ? 'pad' : 'keys', bindings = null, family = 'generic', layout = null, learnt = null } = {}) {

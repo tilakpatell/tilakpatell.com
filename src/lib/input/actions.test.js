@@ -7,7 +7,7 @@
 // in the evidence (docs/superpowers/evidence/combat-ui/2026-12-17-the-hands.md).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FIGHTS, PLACES, ACTIONS, KINDS, PAD_INPUTS, MOUSE, isKeyCode, actionsOf, actionOf } from './actions';
+import { FIGHTS, PLACES, ACTIONS, KINDS, PAD_INPUTS, MOUSE, WHENS, isKeyCode, actionsOf, actionOf } from './actions';
 import { PAD_CAPS } from '../padInUse';
 import { helmInput } from '../../runtime/imperial/capital/helmRules';
 
@@ -36,6 +36,7 @@ const CODE_OF_KEY = (key) => {
 describe('the table', () => {
   it('has every fight', () => {
     expect(FIGHTS).toEqual(['flight', 'gunner', 'helm', 'battery', 'sortie', 'duel', 'foot']);
+    expect(PLACES).toEqual([...FIGHTS, 'menu', 'map', 'talk']);
     for (const f of FIGHTS) expect(actionsOf(f).length).toBeGreaterThan(0);
   });
 
@@ -49,7 +50,7 @@ describe('the table', () => {
   });
 
   it('gives every action its whole shape', () => {
-    for (const f of FIGHTS) {
+    for (const f of PLACES) {
       const ids = new Set();
       for (const a of actionsOf(f)) {
         expect(ids.has(a.id), `${f}.${a.id} twice`).toBe(false);
@@ -73,6 +74,9 @@ describe('the table', () => {
         expect(typeof a.toggle).toBe('boolean');
         expect(typeof a.change).toBe('boolean');
         if (a.toggle) expect(a.kind, `${f}.${a.id}: only a hold can be a toggle`).toBe('hold');
+        if ('held' in a) for (const [h, t] of Object.entries(a.held)) expect(['keys', 'pad'].includes(h) && t > 0, `${f}.${a.id}: held ${h}`).toBe(true);
+        if ('when' in a) expect(WHENS).toContain(a.when);
+        if ('shift' in a) expect(a.shift).toBe(true);
         if (a.kind === 'axis') {
           expect(typeof a.axis).toBe('string');
           expect([-1, 1]).toContain(a.sign);
@@ -83,8 +87,9 @@ describe('the table', () => {
 
   it('marks a pad unread only where no code reads one: the Destroyer’s stations and the duel', () => {
     const unread = (f) => actionsOf(f).filter((a) => a.unread.includes('pad')).map((a) => a.id);
-    expect(unread('flight')).toEqual([]);
-    expect(unread('foot')).toEqual([]);
+    expect(unread('flight')).toEqual(['todo', 'confirm']);
+    // (the foot's controller is read today for the walk, the look, the burst and the act; the rest is the characters lane's to wire)
+    expect(actionsOf('foot').filter((a) => a.pad.length && !a.unread.includes('pad')).map((a) => a.id)).toEqual(['forward', 'back', 'stepLeft', 'stepRight', 'lookLeft', 'lookRight', 'burst', 'act', 'out']);
     expect(unread('gunner')).toEqual([]);
     for (const f of ['helm', 'battery', 'sortie', 'duel']) for (const a of actionsOf(f)) if (a.pad.length) expect(a.unread, `${f}.${a.id}`).toContain('pad');
   });
@@ -167,14 +172,16 @@ describe('the helm, held to helmRules.js and tour.js', () => {
 describe('on foot, held to the scene’s FOOT_KEYS and footInput.js', () => {
   const KEYS = literalMap('../../components/universe/scene.js', 'KEYS');
   const FOOT_KEYS = { ...KEYS, ...literalMap('../../components/universe/scene.js', 'FOOT_KEYS') };
-  const HELD = { up: 'forward', down: 'back', left: 'turnLeft', right: 'turnRight', strafeL: 'stepLeft', strafeR: 'stepRight', boost: 'run', jump: 'jump' };
+  const HELD = { up: 'forward', down: 'back', left: 'lookLeft', right: 'lookRight', strafeL: 'stepLeft', strafeR: 'stepRight', boost: 'run', jump: 'burst' };
 
-  it('has each held key on the action it holds', () => {
+  it('has each held key on the action it holds today, or on the one the table moved it to, marked unread', () => {
     for (const [key, held] of Object.entries(FOOT_KEYS)) {
       if (held === null) continue; // (F: footKey's own, the trigger)
-      const a = actionOf('foot', HELD[held]);
-      expect(a, `${key} → ${held}`).toBeTruthy();
-      for (const code of CODE_OF_KEY(key)) expect(a.keys, `${key} → ${a.id}`).toContain(code);
+      for (const code of CODE_OF_KEY(key)) {
+        const owner = actionsOf('foot').find((a) => a.keys.includes(code));
+        expect(owner, `${key} → ${held}`).toBeTruthy();
+        if (owner.id !== HELD[held]) expect(owner.unread, `${key}: today ${held}, in the table ${owner.id}`).toContain('keys');
+      }
     }
   });
 

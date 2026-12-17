@@ -12,7 +12,7 @@ import { qwertyKey } from '../src/lib/input/press.js';
 import { actionsOf, actionOf } from '../src/lib/input/actions.js';
 import { PAD_PRESSES, padAxes, DEFAULTS as FLIGHT_DEFAULTS } from '../src/components/universe/controls.js';
 import { AID_KEYS, AID_PAD } from '../src/components/universe/market/aidUse.js';
-import { PAD_ACT, PAD_DUMP } from '../src/components/universe/cargo/padAct.js';
+import { PAD_ACT } from '../src/components/universe/cargo/padAct.js';
 import { GALAXY_PRESSES } from '../src/components/galaxy/pad.js';
 import { PLANET_KEY } from '../src/components/universe/cataclysm/arms.js';
 import { FOOT_PRESSES, footInputOf } from '../src/components/universe/footInput.js';
@@ -51,7 +51,7 @@ describe('flight, held to the scenes’ modules', () => {
     for (const [key, good] of Object.entries(AID_KEYS)) expect(actionOf('flight', good === 'cells' ? 'cell' : 'pack').keys).toContain(`Digit${key}`);
     for (const [button, good] of Object.entries(AID_PAD)) expect(actionOf('flight', good === 'cells' ? 'cell' : 'pack').pad).toContain(button);
     expect(actionOf('flight', 'act').pad).toContain(PAD_ACT.button);
-    expect(actionOf('flight', 'jettison').pad).toContain(PAD_DUMP.button);
+    expect(actionOf('flight', 'jettison').pad).toEqual([]); // (View is the map; the jettison is K held, and a row of the menu)
     expect(actionOf('flight', 'planetPower').keys).toContain(CODE_OF_KEY(PLANET_KEY)[0]);
   });
 
@@ -62,18 +62,21 @@ describe('on foot, held to footInput.js', () => {
     const pad = (over) => ({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, lt: false, ltv: 0, ...over });
     const STICK = { 'lx-': { lx: -1 }, 'lx+': { lx: 1 }, 'ly-': { ly: -1 }, 'ly+': { ly: 1 }, 'rx-': { rx: -1 }, 'rx+': { rx: 1 } };
     const AXIS = { walk: 'move', turn: 'turn', side: 'strafe' };
-    for (const a of actionsOf('foot').filter((x) => x.kind === 'axis')) {
+    for (const a of actionsOf('foot').filter((x) => x.kind === 'axis' && !x.unread.includes('pad'))) {
       for (const p of a.pad) expect(Math.sign(footInputOf({ pad: pad(STICK[p]) })[AXIS[a.axis]]), `${a.id}: ${p}`).toBe(a.sign);
     }
+    // (LT runs today; the table moves the run to L3 and makes LT the aim, both unread until the characters lane wires them)
     expect(footInputOf({ pad: pad({ lt: true, ltv: 1 }) }).run).toBe(true);
-    expect(actionOf('foot', 'run').pad).toEqual(['lt']);
+    expect(actionOf('foot', 'run').unread).toContain('pad');
     expect(footInputOf({ pad: pad({ a: true }) }).jump).toBe(true);
-    expect(actionOf('foot', 'jump').pad).toEqual(['a']);
+    expect(actionOf('foot', 'burst').pad).toEqual(['a']);
   });
 
-  it('names each pad press as FOOT_PRESSES does', () => {
-    const AS = { out: 'board', swap: 'swap', todo: 'todo' };
-    for (const [button, does] of Object.entries(FOOT_PRESSES)) expect(actionOf('foot', AS[does])?.pad, `${button} → ${does}`).toContain(button);
+  it('has each of FOOT_PRESSES’ buttons on an action of the foot’s', () => {
+    // (X is the act, as today; Y and B are the cycle and the power in the table, unread, where today they swap and open the things to do)
+    for (const button of Object.keys(FOOT_PRESSES)) expect(actionsOf('foot').some((a) => a.pad.includes(button)), button).toBe(true);
+    expect(actionOf('foot', 'act').pad).toContain('x');
+    expect(actionOf('foot', 'act').unread).not.toContain('pad');
   });
 });
 
@@ -98,7 +101,7 @@ describe('the wired fights compare what press.js hands them', () => {
     it(`flight on the ${map} map`, () => {
       const text = source(file);
       for (const a of actionsOf('flight')) {
-        if (ELSEWHERE.has(a.id) || (a.maps && !a.maps.includes(map))) continue;
+        if (ELSEWHERE.has(a.id) || (a.maps && !a.maps.includes(map)) || a.unread.includes('keys') || a.when) continue;
         for (const code of a.keys) {
           const name = qwertyKey(code);
           expect(compares(text, name) || inKeyMap(text, name), `${map}: ${a.id} (${code} → '${name}')`).toBe(true);

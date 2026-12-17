@@ -371,7 +371,7 @@ import { startAhead } from './startAhead';
 import { loadGLTF } from '../../lib/three/gltfCache';
 import { preloadDecoders } from '../../lib/three/gltf';
 import { hullMaterials } from '../../lib/three/hull/materials';
-import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
+import { PAD_ACT, createPadAct } from './cargo/padAct';
 import { createOreLabel } from './cargo/oreLabel';
 import { mkOf } from './cargo/work';
 import { planetsAround } from './places/planetsAround';
@@ -1008,7 +1008,6 @@ export async function create(canvas, ctx) {
   const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
   const padChord = createChord(); // (LB held with B or X: lib/input/chord.js)
   const boostHold = createHoldToggle(); // (the boost, held or a toggle as the visitor's bindings say: lib/input/toggle.js)
-  const padDump = createPadAct(PAD_DUMP.button); // (and its View for a jettison)
   const cargo = createCargo({ reduced, spaceT: () => state.spaceT, find: (name) => map.getObjectByName(name), group: map, tier, mk: () => mkOf(state.tiers), shown: () => spaceBudget.thingKinds?.rocks, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
   // (the hold's gauge follows the hold at once, whatever changed it: a sale or a dump at a dock, the works, an aid;
@@ -2959,6 +2958,10 @@ export async function create(canvas, ctx) {
   };
   const targetKey = createTargetButton(targetSays);
   // the way home out of a pocket of space, held GATE_HOLD seconds as the galaxy's gate home is (the hands' design); a tap says to hold it
+  const jettisonKey = createHoldButton(GATE_HOLD, (says) => {
+    if (says === 'hold') handle.jettison();
+    else if (says === 'tap') state.note = { text: `Hold ${legends.keyCap('flight', 'jettison')} to jettison`, until: wall() + 3 };
+  });
   const homeKey = createHoldButton(GATE_HOLD, (says) => {
     const way = wayHome();
     if (says === 'hold' && way) travel(way);
@@ -3047,7 +3050,7 @@ export async function create(canvas, ctx) {
       if (dock.owns()) homeSwitch(); // (landing at a home station: the way switched)
       else if (capitalOffer) landCapital(capitalOffer.id, raw.lt || raw.ltv > 0.15 ? 'setdown' : 'hover');
       else if (state.at) homePress(); // (a home station's bay)
-      else if (!dockPress()) thingPlay.press(state); // (E's order: a station's bay first)
+      else if (!dockPress() && !belowPress()) thingPlay.press(state); // (E's order: a station's bay first, then below at its hatch)
     }
     const boost = (state.boostOn = boostHold.step(state.keys.boost || state.boostBtn || pad?.boost, hands.boost.toggle));
     // (the hands on the stick, as every map has them: controls.js's steerInput; a power's hand on it, the death ray's heavy, the corkscrew's quick)
@@ -5361,7 +5364,6 @@ export async function create(canvas, ctx) {
     const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
     if (rbSays) targetSays(rbSays);
     aidPlay.pads(padRead, padBefore); // (L3 a shield cell, R3 an ammo pack: aidPlay.js)
-    if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align' || approach || docking) && padSticks(padRead)) takeover();
     if (state.jump || state.auto || gunTake || approach || docking) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
@@ -7435,15 +7437,15 @@ export async function create(canvas, ctx) {
       emit({ type: 'siege', what: 'closed' });
       return;
     }
-    // K: jettison the cheapest lot no contract wants (cargo/jettison.js; the hold gauge's chip, a pad's View)
-    if (key === 'k' && !e.repeat && !state.jump && flying()) {
-      handle.jettison();
+    // K held: jettison the cheapest lot no contract wants (cargo/jettison.js; the hold gauge's chip, a row of the menu); a tap says to hold it
+    if (key === 'k' && !state.jump && flying()) {
+      jettisonKey.down(e.timeStamp);
       return e.preventDefault();
     }
     // (the prompt offering to stand up in the Falcon's seat: E does what it says, before a place's own E)
     if ((key === 'e' || (key === 'enter' && !onControl)) && standOffered && standUp()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && dockPress()) return e.preventDefault();
-    if (key === 'l' && !e.repeat && belowPress()) return e.preventDefault();
+    if ((key === 'e' || (key === 'enter' && !onControl)) && !e.repeat && belowPress()) return e.preventDefault(); // (below, offered at its hatch: the act there, as E's order has it; L is the things to do)
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && thingPlay.press(state)) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at && homePress()) return e.preventDefault();
@@ -7554,6 +7556,7 @@ export async function create(canvas, ctx) {
     const key = keyOf(e);
     if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     if (key === 'u') homeKey.up(e.timeStamp); // (U let go: a tap says to hold it)
+    if (key === 'k') jettisonKey.up(e.timeStamp); // (K let go: a tap says to hold it)
     held.delete(key);
     if (ride.key(e, false)) return;
     // (Z let go on foot: the emote pointed at, or a tap's last)
