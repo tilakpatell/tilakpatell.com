@@ -132,7 +132,9 @@ A stone on the ground (its lowest point within `touchM` of the land) sinks by a 
 **The contact map** is for the surfaces lane: two rasters over the placement's box at `contactCellM`, rows south first, 0 to 1. `collar` is the fine sand and dust at the foot of each stone on the ground, out to `collar` of its radius past its edge. `lee` is the sand tail on the side away from the wind, `tail` stone heights long, narrowing downwind; the wind is the land's `wind` map. Files: `contact.npy` (two channels) and `contact.json`.
 
 ### The tile's placement
- part is laid and finished in its own work folder (the apron under `wall`, the wash before `walk`, the pavement before `ground`, the scatter near and far, the scatter told by `--exclude` to leave the others' boxes); `finish.py --no-contact` finishes the tile-wide scatter without a contact map 40,000 samples wide; `merge.py` joins the parts; `usd.py` writes `placement/mouth.usd` beside itself under a new name and renames it over, keeping the last two in `old/`.
+ part is laid and finished in its own work folder (the apron under `wall`, the wash before `walk`, the pavement before `ground`, the scatter near and far, the scatter told by `--exclude` to leave the others' boxes); `finish.py --no-contact` finishes the tile-wide scatter without a contact map 40,000 samples wide; `merge.py` joins the parts and holds every part to the distance rule (within `scatter.nearM` of a stage camera stones of `nearDmin` and over, beyond it `farDmin` and over); `usd.py` writes `placement/mouth.usd` beside itself under a new name and renames it over, keeping the last two in `old/`.
+
+**The first `mouth.usd`** (17 December 2026, land v0, two models): 1,212,306 stones. The apron below `wall` 7,812, the wash before `walk` 886 (its gravel lies 40 to 140 m from the lens, so only its stones of 20 cm and over stay), the pavement before `ground` 224,195, the scatter near the cameras 94,877 and far 884,536. By size: 303,148 of 1.5 to 5 cm, 22,594 of 5 to 20 cm, 814,900 of 20 to 50 cm, 66,667 of 0.5 to 1 m, 4,873 of 1 to 2 m, 124 over 2 m. 48 MB; laying, finishing, joining and writing take under 5 minutes on the shared desktop.
 
 ## What is written
 
@@ -140,7 +142,8 @@ A stone on the ground (its lowest point within `touchM` of the land) sinks by a 
 | --- | --- | --- |
 | `placement/<tile>.usd` | the stage | one PointInstancer a model at `/World/Placed/<tile>/<model>`, its prototype a reference to the model turned Y-up and set on the bottom centre of its box; region coordinates, Y up, metres; `primvars:size` (b axis) and `primvars:sink` |
 | `instances.bin`, `instances.json` | the site (step 4) | eleven little-endian float32 a stone, as `src/tatooine/land/instances.js` reads them: model, x, y, lift, front xyz, up xyz, scale; x east, y north, z up; `instances.json` names the models and counts them by size |
-| `contact.npy`, `contact.json` | the surfaces lane | the contact map |
+| `contact.npy`, `contact.json` | the surfaces lane | the contact map; published as `placement/contact/<shot>.npy` and `.json` |
+| `placement/sites/<thing>.json` | the models, built and surfaces lanes | a built thing's site and why, its footing, drift and track |
 
 ## Checked how
 
