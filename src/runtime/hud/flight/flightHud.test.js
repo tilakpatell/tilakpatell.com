@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFrame, distText } from './frame.js';
 import { PIP_RATE, createFlightHud } from './flightHud.js';
+import { fightState } from '../fightState.js';
 
 // (a stand-in element: its last writes in `at`, their count in `n`; all writes in `total`)
 let total = 0;
@@ -287,6 +288,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     now = 48;
     place();
     expect(root.getAttribute('data-state')).toBe('critical');
+    expect(fightState()).toBe('critical'); // (and the scenes read it: ../fightState.js)
     frame.incoming.on = false;
     frame.damage = { engines: 1, wings: 0.2, guns: 1, shields: 1 }; // (a system out: under the lamps' red line)
     now = 64;
@@ -299,6 +301,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     now = 80 + 6000 + 2000 + 1;
     place();
     expect(root.getAttribute('data-state')).toBe('calm');
+    expect(fightState()).toBe('calm');
   });
 
   it('flags low shields and the boost', () => {

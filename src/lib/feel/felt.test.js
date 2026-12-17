@@ -63,8 +63,13 @@ describe('the maps’ shakes on the table', () => {
 
   it('calls the table at every site with a kind it has and a weight in nought to one', () => {
     for (const [file, n] of [['src/components/universe/scene.js', 25], ['src/components/galaxy/scene.js', 10]]) {
-      const calls = [...readFileSync(file, 'utf8').matchAll(/felt\('(\w+)', ([^)]+?)(?:, [^)]+)?\)\)/g)];
-      expect(calls.length, file).toBe(n);
+      const src = readFileSync(file, 'utf8');
+      const calls = [...src.matchAll(/felt\('(\w+)', ([^)]+?)(?:, [^)]+)?\)\)/g)];
+      // (and the hit in `hurt`, its kind by whether the shields held it: a kind each side)
+      const chosen = [...src.matchAll(/felt\(state\.shield < THROUGH \? '(\w+)' : '(\w+)', ([\d.]+)\)\)/g)];
+      expect(chosen.length, file).toBe(1);
+      for (const [, a, b] of chosen) for (const k of [a, b]) expect(KINDS).toContain(k);
+      expect(calls.length + chosen.length, file).toBe(n);
       for (const [, kind, w] of calls) {
         expect(KINDS, `${file}: ${kind}`).toContain(kind);
         const literal = Number(w.split(' ? ')[0]);
@@ -107,5 +112,51 @@ describe('felt: a scene’s one call', () => {
     expect(createFelt()('blastNear', 1)).toBeCloseTo(1);
     expect(feelSettings()).toEqual({ shake: 1, flash: 1, pause: 1, rumble: 1 });
     expect(createFelt({ settings: () => ({ shake: 0.5 }) })('blastNear', 1)).toBeCloseTo(0.5);
+  });
+});
+
+describe('felt: the kick and the film', () => {
+  it('hands the kick its degrees and what it points at, and the film its answer', () => {
+    const kicks = [];
+    const films = [];
+    const felt = createFelt({ kick: (deg, at) => kicks.push([deg, at]), film: { hit: (f) => films.push(f) } });
+    felt('hullStruck', 1);
+    expect(kicks).toEqual([[feelOf('hullStruck', 1).kick.deg, 'hit']]);
+    expect(films).toEqual([feelOf('hullStruck', 1).film]);
+    felt('shieldsStruck', 1);
+    expect(kicks[1]).toEqual([feelOf('shieldsStruck', 1).kick.deg, 'hit']);
+    expect(films[1]).toBe(null); // (a hit the shields take moves the film not at all)
+  });
+
+  it('gives no kick with motion reduced, nor for a kind with none', () => {
+    const kicks = [];
+    createFelt({ reduced: true, kick: (deg) => kicks.push(deg) })('hullStruck', 1);
+    createFelt({ kick: (deg) => kicks.push(deg) })('blastNear', 1);
+    expect(kicks).toEqual([]);
+  });
+
+  it('kicks and films nothing for what was not yours', () => {
+    const kicks = [];
+    const films = [];
+    createFelt({ kick: (d) => kicks.push(d), film: { hit: (f) => films.push(f) } })('hullStruck', 1, false);
+    expect([kicks, films]).toEqual([[], []]);
+  });
+});
+
+describe('felt: the pause and what a scene imports', () => {
+  it('gives a kind’s pause with the visitor’s settings, kept with motion reduced', async () => {
+    const felt = createFelt({ reduced: true });
+    expect(felt.pause('kill', 0)).toBe(60);
+    expect(felt.pause('kill', 1)).toBe(100);
+    expect(createFelt({ settings: () => ({ pause: 0 }) }).pause('kill', 1)).toBe(0);
+  });
+
+  it('hands a scene the kick, the film and the critical vignette from one file', async () => {
+    const m = await import('./felt.js');
+    expect(typeof m.createKick).toBe('function');
+    expect(typeof m.createFilm).toBe('function');
+    expect(typeof m.bySize).toBe('function');
+    expect(m.criticalVignette()).toBeCloseTo(feelOf('critical', 1).film.vignette);
+    expect(m.criticalVignette({ flash: 0 })).toBe(0);
   });
 });

@@ -67,7 +67,9 @@ import { HULLS } from '../../data/hulls';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { createFelt, padsInUse } from '../../lib/feel/felt';
+import { bySize, createFelt, createFilm, createKick, criticalVignette, padsInUse } from '../../lib/feel/felt';
+import { fightState } from '../../runtime/hud/fightState';
+import { THROUGH } from '../../lib/combat/flight/shipDamage';
 import { HITSTOP, MAP_FEEL, knockForce } from './mapFeel';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
@@ -284,7 +286,8 @@ export async function create(canvas, ctx) {
   // hitstop on a kill and a crash (mapFeel.js)
   const feel = createFeel({ calm: reduced, offset: MAP_FEEL.offset });
   feel.set({ decay: MAP_FEEL.decay, roll: MAP_FEEL.roll });
-  const felt = createFelt({ reduced, pads: padsInUse }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
+  const kick = createKick({ calm: reduced }), film = createFilm(), kickWay = new THREE.Vector3(); // (a hit's push of the camera toward it, and the lens's answer: lib/feel)
+  const felt = createFelt({ reduced, pads: padsInUse, film, kick: (deg, at) => at === 'hit' && state.hitFromAt === state.clock && (kickWay.set(hitFrom.x, hitFrom.y, hitFrom.z).applyMatrix4(camera.matrixWorldInverse), kick.add(kickWay.x, kickWay.y, deg)) }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
   let disposed = false;
   // the runtime's renderer: shared with whatever world comes next, so what's
   // changed on it here goes back as it was at dispose
@@ -1312,7 +1315,7 @@ export async function create(canvas, ctx) {
       state.kills += 1;
       state.killMark = 1;
       state.shake = Math.max(state.shake, felt('kill', 0, !by));
-      if (!by) feel.hitstop(HITSTOP.kill);
+      if (!by) feel.hitstop(felt.pause('kill', bySize(hit.size))); // (longer by its size: lib/feel)
       dropFor(hit);
     } else if (src === 'war' && hit.capital && hit.down) dropFor(hit); // (a capital ship's hull never goes down to the guns as it is: if it ever does, it always drops one)
     return hit;
@@ -1359,7 +1362,7 @@ export async function create(canvas, ctx) {
         emit({ type: 'kill', kind: ph.kind, ...(ram ? { ram } : null) });
         if (state.helped.once(`${ph.id}:${ph.hunter}`)) pay('hunterHelped'); // (one shot off someone else's tail)
         state.shake = Math.max(state.shake, felt('kill', 0));
-        feel.hitstop(HITSTOP.kill); // (never a power's: those don't reach the pilots)
+        feel.hitstop(felt.pause('kill', bySize(ph.size))); // (never a power's: those don't reach the pilots; longer by its size: lib/feel)
       }
     } else net?.hit(ph.id, damage);
     return ph;
@@ -1477,7 +1480,7 @@ export async function create(canvas, ctx) {
     struck.reach(from ?? (by ? pilots.at(by) : null), shieldWas - state.shield);
     state.hitAt = state.clock;
     state.hurt = 1;
-    state.shake = Math.max(state.shake, felt('hullStruck', 0.43));
+    state.shake = Math.max(state.shake, felt(state.shield < THROUGH ? 'hullStruck' : 'shieldsStruck', 0.43)); // (the shields hold it till THROUGH, the rules' line)
     emit({ type: 'laser' });
     if (state.shield < 35 && !state.lowSaid) {
       state.lowSaid = true;
@@ -2422,7 +2425,7 @@ export async function create(canvas, ctx) {
       state.hurt = Math.max(0, state.hurt - dt * 2.2);
       busy = true;
     }
-    post.hit(state.hurt);
+    film.hold(fightState() === 'critical' ? criticalVignette() : 0), post.vignette(film.step(dt).vignette); // (a hit's answer is the lens's, no red: lib/feel/film.js)
     fillShield();
     fillRadar();
     powers.place(props.powers?.current ?? null, flying() && !state.crash && !state.dive && !props.frozen && !state.jump);
@@ -2790,6 +2793,8 @@ export async function create(canvas, ctx) {
     feel.setBaseFov(fov);
     feel.update(dt, camera);
     camera.updateMatrixWorld();
+    const kicked = kick.step(dt); // (a hit's kick, after the shake, in degrees: lib/feel/kick.js)
+    if (kicked.yaw || kicked.pitch) camera.rotateY(-kicked.yaw * THREE.MathUtils.DEG2RAD).rotateX(kicked.pitch * THREE.MathUtils.DEG2RAD).updateMatrixWorld();
     if (!flying() || state.crash || state.dive?.done) exhaust.set(0, 0, 0);
     exhaust.update(dt, t, camera);
     engines.update(t, camera, size.h * post.ratio);
@@ -2871,7 +2876,8 @@ export async function create(canvas, ctx) {
     rushFrom(post, rush, { seat: seat.inside, ship: state.model?.group, camera, heading: speedFx.heading, least: seat.rush * flightBlur });
     hazeFrom(post, exhaust.plume, { camera, space: scene, t, shown: !reduced && flying() && !seat.inside }); // (the Engine burn's heat behind it)
     // (dimmed between the seats: the galaxy sets no exposure of its own)
-    if (seatLight !== seatLit) post.exposure((seatLit = seatLight));
+    const lit = seatLight * film.now().exposure; // (dimmed between the seats, and a hull hit's dip: lib/feel/film.js)
+    if (lit !== seatLit) post.exposure((seatLit = lit));
     // the edges' red and blue apart with the rush and a hit, as the universe map's (none at rest)
     post.aberration(flying() ? aberrationFor({ rush, hit: reduced ? 0 : state.hurt, tier, base: 0 }) * video.aberration : 0);
     if (state.hitMark > 0) state.hitMark = Math.max(0, state.hitMark - dt * 4);
