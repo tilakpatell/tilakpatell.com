@@ -4,7 +4,7 @@ import { shIrradiance, shMean } from '../../lib/three/light/spaceSH';
 import { FINISH } from '../../lib/three/light/finish';
 import { TRACE, TRACED, cover as tracedCover } from '../../lib/three/light/traced';
 import { cover } from './eclipse';
-import { PLAN, aoOf, createSpaceLight, shed, tracePlan, worldLight } from './spaceLight';
+import { BLAST, PLAN, aoOf, blastLight, createSpaceLight, shed, tracePlan, worldLight } from './spaceLight';
 
 const close = (a, b, eps = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < eps);
 
@@ -573,5 +573,45 @@ describe('the destroyer on the space light', () => {
     other.light.draw(() => {});
     expect(other.renderer.renders).toBe(0);
     other.light.dispose();
+  });
+});
+
+// three.js's falloff for a point light of decay 2 (lights_pars_begin's getDistanceAttenuation): what arrives `d` off
+const arriving = (c, d) => (c.strength / Math.max(d * d, 0.01)) * Math.max(0, 1 - (d / c.reach) ** 4) ** 2;
+
+describe('a blast by the ship', () => {
+  const M = 0.027; // (map units a metre, data/hulls.js)
+  const hull = { at: { x: 0, y: 0, z: 0 }, r: 0.08 }; // (the cruiser, 6 m)
+  const glow = 4; // (a blast at its hottest, explosions.js)
+
+  for (const size of [0.2, 0.5]) {
+    it(`lights the hull no more than at its own edge, however close a ${Math.round(size / M)} m blast goes off`, () => {
+      const most = BLAST.k * glow; // (its light at its own size off: strength / size²)
+      let far = 0;
+      for (const m of [20, 5, 1, 0]) {
+        const at = { x: hull.r + m * M, y: 0, z: 0 }; // (m metres off the plating)
+        const c = blastLight({ at, size, colour: [1, 0.6, 0.3], strength: glow }, hull);
+        const d = Math.hypot(c.at.x - hull.at.x, c.at.y - hull.at.y, c.at.z - hull.at.z) - hull.r; // (to the plating)
+        const got = arriving(c, d);
+        expect(got).toBeLessThanOrEqual(most * 1.0001);
+        expect(got).toBeGreaterThanOrEqual(far - 1e-9); // (still never less, closer)
+        far = got;
+      }
+    });
+  }
+
+  it('is where it is, as strong, once it is further off than its size', () => {
+    const at = { x: 1.2, y: 0.3, z: -0.4 };
+    const c = blastLight({ at, size: 0.2, colour: [1, 1, 1], strength: 2 }, hull);
+    expect([c.at.x, c.at.y, c.at.z]).toEqual([1.2, 0.3, -0.4]);
+    expect(c.strength).toBeCloseTo(BLAST.k * 2 * 0.04, 12);
+    expect(c.reach).toBeCloseTo(BLAST.reach * 0.2, 12);
+    expect(blastLight({ at, size: 0.2, colour: [1, 1, 1], strength: 2 }, null).at).toBe(at); // (no ship: as it was)
+  });
+
+  it('moves out from a blast in the ship’s very middle without a NaN', () => {
+    const c = blastLight({ at: { x: 0, y: 0, z: 0 }, size: 0.2, colour: [1, 1, 1], strength: 4 }, hull);
+    expect([c.at.x, c.at.y, c.at.z].every(Number.isFinite)).toBe(true);
+    expect(Math.hypot(c.at.x, c.at.y, c.at.z)).toBeCloseTo(0.28, 9);
   });
 });
