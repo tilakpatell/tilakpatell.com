@@ -100,10 +100,10 @@ def say(*a):
 
 # what tells the sizes and the families apart (the shape and the source in units of R_UNIT / 1.25; the solver in metres)
 SIZES = {
-    # lobes: fuel and bays that let go first; burn: how long the fire lasts, in seconds; swell: how fast it grows
-    "fighter": dict(lobes=5, burn=0.55, swell=1.0, grain=1.0),
-    "freighter": dict(lobes=8, burn=0.9, swell=0.8, grain=1.3),
-    "section": dict(lobes=12, burn=1.3, swell=0.65, grain=1.7),
+    # lobes: fuel and bays that let go first; pops: small bursts round the core, each lit at its own moment; burn: how long the fire lasts, in seconds; swell: how fast it grows
+    "fighter": dict(lobes=9, pops=6, burn=0.55, swell=1.0, grain=1.0),
+    "freighter": dict(lobes=12, pops=10, burn=0.9, swell=0.8, grain=1.3),
+    "section": dict(lobes=16, pops=14, burn=1.3, swell=0.65, grain=1.7),
 }
 FAMILY = {
     # dissipation and cooling: 1 or more empties the field at once; dissipation 0.35 takes about 30% a frame at 30 fps
@@ -123,6 +123,7 @@ FAMILY = {
                 hot=0.5, soot=0.9, tear=0.15, delay=0.08),
 }
 S = dict(SIZES[args.size])
+S["lobes"], S["pops"] = int(S["lobes"]), int(S["pops"])
 F = dict(FAMILY[args.family])
 for kv in args.set:
     k, v = kv.split("=")
@@ -167,13 +168,22 @@ for _ in range(40):
     net = (gains[:, None] * dirs).sum(0) / gains.sum()
     dirs = dirs - 0.5 * net
     dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
-widths = 0.18 + 0.3 * rng.random(S["lobes"])
+widths = 0.12 + 0.33 * rng.random(S["lobes"]) ** 1.3
 delays = F["delay"] * rng.random(S["lobes"])
 delays[int(np.argmax(gains))] = 0.0  # (the strongest goes first)
 lobe_code = "\n".join(
     f"    {{ vector d = set({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}); float c = dot(normalize(P + 1e-6), d) + {F['tear']:.3f} * cn;"
     f" float w = smooth({math.cos(w):.4f}, 1.0, c) * smooth({dl:.3f}, {dl + 0.03:.3f}, t); lobe = max(lobe, w * {g:.3f}); push += d * w * {g:.3f}; }}"
     for d, g, w, dl in zip(dirs, gains, widths, delays)
+)
+# the pops: small bursts round the core (a tank, a cell, a magazine going on its own), each of its own size, lit at
+# its own moment in the first fifth of a second, laying down hot gas and swelling it where it is
+pop_code = "\n".join(
+    f"    {{ float dd = length(P - set({d[0] * rp:.4f}, {d[1] * rp:.4f}, {d[2] * rp:.4f})); float b = 1.0 - smooth({0.55 * sz:.4f}, {sz:.4f}, dd + 0.015 * n);"
+    f" popb = max(popb, b * (t >= {tp:.3f} && t < {tp + 0.067:.3f} ? 1.0 : 0.0)); popd += b * smooth({tp:.3f}, {tp + 0.02:.3f}, t) * exp(-max(t - {tp:.3f}, 0.0) / 0.12) * {g:.2f}; }}"
+    for d, rp, sz, tp, g in zip(
+        (lambda v: v / np.linalg.norm(v, axis=1, keepdims=True))(rng.normal(size=(S["pops"], 3))),
+        0.06 + 0.11 * rng.random(S["pops"]), 0.025 + 0.04 * rng.random(S["pops"]), 0.02 + 0.2 * rng.random(S["pops"]), 0.6 + 0.8 * rng.random(S["pops"]))
 )
 seed = 17.0 * args.take + 3.0 * list(SIZES).index(args.size)
 # (the solver swells a sourced divergence about three times harder than 3 R'/R gives: measured by --probe)
@@ -218,20 +228,23 @@ float cn = onoise(normalize(P + 1e-6) * 5.0 + seed * 1.7, 3, 0.55, 1.0);
 // a lumpy core: three octaves of noise on its radius, finer for the bigger blasts
 float n = onoise(P * 6.0 * {S['grain']:.2f} + seed, 3, 0.6, 1.0) * 0.5;
 // (VEX smooth() wants its edges in order: 1 - smooth(inner, outer, r) is 1 inside, 0 outside)
+float popb = 0; float popd = 0;
+{pop_code}
 float core = 1.0 - smooth(0.07, 0.13 + 0.05 * lobe, r + 0.04 * n);
 float lobed = (1.0 - smooth(0.1, 0.24, r - 0.08 * lobe + 0.05 * n)) * min(lobe, 1.0);
 float body = max(core, lobed);
-float on = @Frame <= {src_frames} ? 1.0 : 0.0;
+// (each pop sourced for its own two frames)
+float fed = max(body * (@Frame <= {src_frames} ? 1.0 : 0.0), popb);
 float sn = onoise(P * 11.0 * {S['grain']:.2f} + seed * 2.3, 3, 0.6, 1.0);
-f@density = body * on * {CORE_DENSITY:.2f} * max(0.15, 1.0 + {F['soot']:.2f} * sn);
+f@density = fed * {CORE_DENSITY:.2f} * max(0.15, 1.0 + {F['soot']:.2f} * sn);
 // (the heart: a small hot core that goes on burning after the flash, fading over `hot` seconds)
 float heart = (1.0 - smooth(0.03, 0.08, r + 0.03 * n)) * clamp(1.0 - t / {F['hot']:.3f}, 0.0, 1.0);
-f@temperature = max(body * on, heart) * 1.6;
-f@flame = body * on;
+f@temperature = max(fed, heart) * 1.6;
+f@flame = fed;
 // the swell: over the gas and a little beyond it, none far out
 float Rt = R(t);
 float reach = 1.0 - smooth(Rt * 1.15, Rt * 1.7, r);
-f@divergence = {DIV_GAIN:.3f} * 3.0 * dR(t) / Rt * (1.0 + {F['lobing']:.2f} * lobe) * (1.0 + 0.5 * n) * reach;
+f@divergence = {DIV_GAIN:.3f} * (3.0 * dR(t) / Rt * (1.0 + {F['lobing']:.2f} * lobe) * (1.0 + 0.5 * n) * reach + 8.0 * popd);
 // (no kick of its own: whatever the lobes threw one way would carry the whole ball the other, and in vacuum the
 // blast's middle stays where the ship was; the lobes are all in the swell)
 v@v = 0;
@@ -245,6 +258,7 @@ solve = geo.createNode("pyrosolver", "solve")
 solve.setInput(0, wr)
 solve.parm("divsize").set(args.voxel * L)
 solve.parm("startframe").set(1)
+solve.parm("resize_padding").set(0.3 * L)  # (in metres: the default is a third of a unit)
 solve.parm("srclimitframerange").set(0)
 solve.parm("enable_buoyancy").set(1 if F["buoyancy"] > 0 else 0)
 if F["buoyancy"] > 0:
@@ -258,7 +272,11 @@ solve.parm("flames_lifespan").set(S["burn"])
 solve.parm("enable_disturbance").set(1)
 solve.parm("disturbance").set(F["disturbance"] * L)
 solve.parm("disturbance_refscale").set(0.4 * L)
-solve.parm("disturbance_blocksize").set(0.02 * S["grain"] * L)
+solve.parm("disturbance_blocksize").set(max(0.02 * S["grain"], 2 * args.voxel) * L)  # (never under two voxels: finer is speckle)
+# (the default range, 0.05 to 0, puts the most disturbance in the thinnest gas, which breaks a thinning rim into dots:
+# here it grows with the gas instead, and the thin rim fades smoothly)
+solve.parm("disturbance_threshold1").set(0.01)
+solve.parm("disturbance_threshold2").set(0.3)
 solve.parm("disturbance_thresholdfield").set("density")
 solve.parm("enable_turbulence").set(1)
 solve.parm("turbulence").set(F["turbulence"] * L)
@@ -321,23 +339,26 @@ def dense(frame):
     return out, (out["density"][1] if "density" in out else None)
 
 
-def field(fld, name, n):
-    """One field of a frame resampled onto the n-cube over the domain (zero when the frame has none of it)."""
+def field(fld, name, n, hw=None):
+    """One field of a frame resampled onto an n-cube (zero when the frame has none of it): over the domain, or, given
+    hw, over hw either side of the middle in x and y (a frame's own extent) and the whole domain in z."""
     if name not in fld:
         return np.zeros((n, n, n), np.float32)
     a, box = fld[name]
-    return to_grid(a, box, n)
+    return to_grid(a, box, n, hw)
 
 
-def to_grid(a, box, n):
-    """A (z, y, x) field resampled onto an n x n x n grid over the full domain (nearest in z, linear in x and y)."""
+def to_grid(a, box, n, hw=None):
+    """A (z, y, x) field resampled onto an n x n x n grid, x and y over hw either side of the middle (the domain's
+    half width if None), z over the whole domain (nearest in z, linear in x and y)."""
     mn, mx = np.array(box.minvec()), np.array(box.maxvec())
     res = np.array(a.shape[::-1])
     size = (mx - mn) / res
-    xs = (np.arange(n) + 0.5) / n * 2 * HALF - HALF
-    fx = np.clip((xs - mn[0]) / size[0] - 0.5, -1, res[0])
-    fy = np.clip((xs - mn[1]) / size[1] - 0.5, -1, res[1])
-    fz = np.clip((xs - mn[2]) / size[2] - 0.5, -1, res[2])
+    xy = (np.arange(n) + 0.5) / n * 2 * (hw or HALF) - (hw or HALF)
+    zs = (np.arange(n) + 0.5) / n * 2 * HALF - HALF
+    fx = np.clip((xy - mn[0]) / size[0] - 0.5, -1, res[0])
+    fy = np.clip((xy - mn[1]) / size[1] - 0.5, -1, res[1])
+    fz = np.clip((zs - mn[2]) / size[2] - 0.5, -1, res[2])
     pad = np.pad(a, 1)  # (zero outside the solve's box)
     iz = np.clip(np.rint(fz).astype(int) + 1, 0, res[2] + 1)
     x0 = np.floor(fx).astype(int)
@@ -350,6 +371,37 @@ def to_grid(a, box, n):
     y1 = np.clip(y0 + 1, 0, res[1] + 1)
     s = pad[iz]
     return ((s[:, y0][:, :, x0] * (1 - wx) + s[:, y0][:, :, x1] * wx) * (1 - wy) + (s[:, y1][:, :, x0] * (1 - wx) + s[:, y1][:, :, x1] * wx) * wy).astype(np.float32)
+
+
+# ---------------------------------------------------------------- each frame's own extent
+# Each frame's tile frames only its gas, so a small early frame is drawn as sharp as a big late one: its half width,
+# in metres, out to where the gas shows at all (a column's optical depth over 0.003), with a margin, never shrinking
+# (the gas in vacuum only grows while it thins), at least an eighth of the box. The player sizes the card by it.
+def frame_extents(n=96):
+    cz = 2 * HALF / n
+    xs = (np.arange(n) + 0.5) / n * 2 * HALF - HALF
+    rxy = np.sqrt(xs[None, :] ** 2 + xs[:, None] ** 2)
+    out, run = [], 0.125 * HALF
+    for f in range(1, args.frames + 1):
+        fld, box = dense(f)
+        if box is not None:
+            od = (field(fld, "density", n) * SIGMA * cz).sum(0)
+            m = od > 0.003
+            if m.any():
+                run = max(run, min(HALF, float(rxy[m].max()) * 1.06 + 2 * cz))
+        out.append(run)
+    return out
+
+
+EXT = frame_extents()
+say("extents (units)", " ".join(f"{e / L:.2f}" for e in EXT))
+
+
+def dotted(alpha):
+    """The share of the lit pixels with black on two sides or more (a rim broken into dots: it should stay low)."""
+    lit, black = alpha > 0.05, alpha < 0.01
+    nb = sum(np.roll(black, s, a).astype(int) for a in (0, 1) for s in (-1, 1))
+    return float((lit & (nb >= 2)).sum() / max(1, lit.sum()))
 
 
 # ---------------------------------------------------------------- the probe
@@ -403,7 +455,7 @@ if args.probe:
         fcum = np.cumsum(fl.ravel()[order]) / (fl.sum() + 1e-9)
         fr90 = float(rr.ravel()[order][min(np.searchsorted(fcum, 0.9), fcum.size - 1)]) / L
         say(f"   flame r90 {fr90:.2f} at {np.round(centroid(fl), 2)}; density at {np.round(centroid(dn), 2)}; temp r90-ish max where {np.unravel_index(tp.argmax(), tp.shape)}")
-        say(f"frame {f:2d}: R {plan:.2f} r90 {r90 / L:.2f} ({r90:.1f} m)  mass {tot * (pc / L) ** 3:.4f}  dens max {dn.max():.2f}  temp max {tp.max():.2f}  flame max {fl.max():.2f}  heat max {heat.max():.3f}  cover {(alpha > 0.05).mean():.3f}  speed {speed / L:.2f}  box {box.sizevec()[0] / L:.2f}")
+        say(f"frame {f:2d}: R {plan:.2f} r90 {r90 / L:.2f} ({r90:.1f} m)  mass {tot * (pc / L) ** 3:.4f}  dens max {dn.max():.2f}  temp max {tp.max():.2f}  flame max {fl.max():.2f}  heat max {heat.max():.3f}  cover {(alpha > 0.05).mean():.3f}  dots {dotted(alpha):.3f}  extent {EXT[f - 1] / L:.2f}  speed {speed / L:.2f}  box {box.sizevec()[0] / L:.2f}")
     cols = int(math.ceil(math.sqrt(args.frames)))
     rows = int(math.ceil(args.frames / cols))
     sheet = np.zeros((rows * P, cols * P, 3))
@@ -450,8 +502,14 @@ def lit_render(tag, lights):
     cam.parm("tz").set(HALF * 4)
     cam.parm("projection").set("orthographic")
     # (an orthographic aperture is in tenths of a unit; the LOP's own parm in hundredths of that)
-    cam.parm("horizontalAperture").set(2 * HALF * 1000)
-    cam.parm("verticalAperture").set(2 * HALF * 1000)
+    # (framed frame by frame to the gas's own extent)
+    for parm in ("horizontalAperture", "verticalAperture"):
+        for f, e in enumerate(EXT, 1):
+            k = hou.Keyframe()
+            k.setFrame(f)
+            k.setValue(2 * e * 1000)
+            k.setExpression("constant()")
+            cam.parm(parm).setKeyframe(k)
     last = cam
     for i, (rx, ry, col) in enumerate(lights):
         lt = stage.createNode("distantlight::2.0", f"{tag}_l{i}")
@@ -507,19 +565,19 @@ def read_exr(path):
 
 # ---------------------------------------------------------------- heat, motion, thickness
 T = args.tile
-cell = 2 * HALF / T  # (world units a pixel)
+cz = 2 * HALF / T  # (metres a voxel along the view: the whole box; across, each frame's own extent)
 heat_all, mv_all, thick_all, pos_all, neg_all, tseen_all = [], [], [], [], [], []
 for f in range(1, args.frames + 1):
     fld, box = dense(f)
     if box is None:
         raise SystemExit(f"frame {f}: no volumes in the cache")
-    dens = field(fld, "density", T) * SIGMA
-    temp = field(fld, "temperature", T)
-    flame = field(fld, "flame", T)
-    vx = field(fld, "vel.x", T)
-    vy = field(fld, "vel.y", T)
+    hw = EXT[f - 1]
+    dens = field(fld, "density", T, hw) * SIGMA
+    temp = field(fld, "temperature", T, hw)
+    vx = field(fld, "vel.x", T, hw)
+    vy = field(fld, "vel.y", T, hw)
     # down the view (-Z from +Z: the grid's last z first): transmittance to the eye
-    d = dens[::-1] * cell
+    d = dens[::-1] * cz
     tau = np.cumsum(d, axis=0) - 0.5 * d
     vis = np.exp(-tau)  # (how much of each voxel the eye sees)
     seen = (1 - np.exp(-d)) * vis  # (how much light each voxel gives the eye, per unit emission)
@@ -527,13 +585,13 @@ for f in range(1, args.frames + 1):
     emit = glow(temp[::-1])
     # (hot soot glows as much as it absorbs, Kirchhoff's law: its light is weighted like the light it stops; thin
     # burning gas with little soot in it glows a little on its own)
-    h, wl = fire_light(emit, d, cell)
+    h, wl = fire_light(emit, d, cz)
     heat_all.append(h)
     # (the temperature the eye sees, weighted by the light each voxel gives it: what colours the fire)
     tseen_all.append((wl * temp[::-1]).sum(0) / (wl.sum(0) + 1e-9))
     w = seen.sum(0) + 1e-6
     # (screen-space motion: tiles' widths a frame, so the player can slide a tile by it)
-    mv_all.append(np.stack([(vx[::-1] * seen).sum(0) / w, (vy[::-1] * seen).sum(0) / w], -1) / args.fps / (2 * HALF))
+    mv_all.append(np.stack([(vx[::-1] * seen).sum(0) / w, (vy[::-1] * seen).sum(0) / w], -1) / args.fps / (2 * hw))
     thick_all.append(d.sum(0))
     pos_all.append(read_exr(pos.format(f)))
     neg_all.append(read_exr(neg.format(f)))
@@ -613,7 +671,7 @@ meta = {
     "name": NAME, "family": args.family, "size": args.size, "take": args.take,
     "frames": n, "fps": args.fps, "cols": cols, "rows": rows, "tile": T,
     "light": light_top, "heat": heat_top, "motion": mv_top, "thickness": thick_top,
-    "halfWidth": HALF_U, "unitMetres": L, "radiusMetres": R_UNIT * L, "extentMetres": [2 * HALF] * 3, "voxelMetres": args.voxel * L, "top": TOP, "glowFrom": GLOW_FROM, "sigma": SIGMA, "voxel": args.voxel, "spp": args.spp,
+    "halfWidth": HALF_U, "unitMetres": L, "radiusMetres": R_UNIT * L, "extentMetres": [2 * max(EXT)] * 2 + [2 * HALF], "frameMetres": [round(2 * e, 4) for e in EXT], "voxelMetres": args.voxel * L, "top": TOP, "glowFrom": GLOW_FROM, "sigma": SIGMA, "voxel": args.voxel, "spp": args.spp,
     "encoding": {"pos": "R +X, G +Y, B +Z (sqrt of light/light), A opacity", "neg": "R -X, G -Y, B -Z (sqrt of light/light), A sqrt(heat/heat)", "mv": "RG 0.5 + 0.5 * motion/motion (tiles a frame, +x right, +y up), B sqrt(thickness/thickness), A the temperature the eye sees, / top"},
     "houdini": hou.applicationVersionString(), "renderer": "Karma XPU", "solver": "Pyro Solver SOP (" + solve.parm("solver").evalAsString() + ")",
     "licence": "Houdini Education: non-commercial",
