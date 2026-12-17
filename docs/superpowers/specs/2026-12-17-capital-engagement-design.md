@@ -122,7 +122,7 @@ The player’s own ship has no captain while the player commands it. At any stat
 
 The change in the rules is this lane’s, in piece 5 (the line and its captains). Its pieces read the guns’ mounts and arcs from those files, and ask on #3001 before a line in them changes.
 
-**Struck by parts, not spheres.** A bolt meets a capital’s hull where it meets the hull’s boxes: its body box, then the sections and system boxes of its parts row, in the ship’s frame. That point says which section and which face it lands on (§4). The sphere stays only as the cheap first test, before the boxes are tried.
+**Struck by parts, not spheres.** Where a bolt lands is the destruction lane’s: its hit shape gives the point (`lib/combat/hulls.js`, `drawnHull.js`), and this lane writes no second hull shape. What stood there is this lane’s: the ship’s parts row names the section, the system or the gun at that point. A gun stands above the plating, so a bolt is tested against two things: the hull’s shape, and each gun’s own box at its mount, turned by the gun’s train at that moment. The nearer wins (#3001, 7800149028). A bolt that misses the drawn hull and every drawn gun strikes nothing. A broken section stays on the ship as a ruin. Its collider does not change and it still stops a bolt; only `breaks-up` and `ship-lost` take the hull apart. The sphere stays only as the cheap first test, before the shape is tried.
 
 ## 3. Phases, and how a ship decides
 
@@ -372,6 +372,7 @@ Its test holds each part against a made battle, and holds that reading twice cha
 | file | what its test holds |
 | --- | --- |
 | `engagement.test.js` | one engagement a hull; two callers on different clocks step it once a frame; a stale stamp does nothing; `dt` clamped; two readers each drain every event once |
+| `strikes.test.js` | a bolt laid on each gun’s box knocks out that gun and no other; a bolt that misses the drawn hull and every drawn gun strikes nothing; a broken section still stops a bolt |
 | `line.test.js` | every kind `foeSide` hands in has a length and a beam; no two laid hulls meet at any heading; the guide is the largest; screens stand forward of the line; the same seed lays the same line |
 | `captain.test.js` | a ship off station steers for it; a beam-bearing ship holds its target on its beam, a bow-bearing one on its bow; a worn beam is turned away; no course asks more than its helm gives |
 | `outcome.test.js` | each end’s condition and its fields; it ends once; a struck ship is not fired on; won waits for no fleeing fighter |
