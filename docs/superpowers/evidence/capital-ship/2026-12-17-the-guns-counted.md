@@ -22,7 +22,9 @@ The owner, 17 December (#3001, 7798238728): “make sure that the turrents on de
 8. **Nothing here has been seen on a graphics card.** Every drawn gun’s “seen on a card” is no.
 9. **Seven ships no capital fight arms as a foe** (the Rick and Morty and Breaking Bad hulls, built in code): they fight only in the map’s battles. `fedcruiser` is armed by no fight.
 
-What draws today, in software GL, is the next file beside this one when it is shot; the table below is what the code says.
+What draws today, in software GL at Low (`node scripts/capital-refs.mjs --quality low --size 1024x1024`, the close pass down each port flank, 1,024 px a kind): [the contact sheet](2026-12-17-the-guns-counted-software-gl.jpg). The kit stands on the plating of each of its ten ships; the Venator’s and Lucrehulk’s own turrets are their models’. Software GL shows what draws, not how it looks: nothing here is judged as a picture.
+
+To check in piece 2: every kit file’s barrels and `Muzzle_n` lie along −z, while `capitalFoes.js`’s `KIT.rest` says +z, so a kit gun may lay itself half a turn from its target; and the heavy twin’s two muzzles stand 0.66 and 0.85 of the file’s units forward, the shorter left barrel the record names.
 
 <!-- table -->
 ## The count, ship by ship
