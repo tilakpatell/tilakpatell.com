@@ -36,6 +36,9 @@
 
 import * as THREE from 'three';
 
+// cells of the taps' turning noise a map texel (the kernel's slIgn): fine enough that a magnified texel's band shows no
+// blocks, held to the map so it never swims
+export const NOISE_SUB = 4;
 export const LEAST = 1.5; // texels: the narrowest band, under which a coarse map's edge shows its steps
 export const SEARCH_MOST = 0.25; // of the map: the widest search (a star some 28° across, near the home stations)
 export const SLOPE_MOST = 4; // the receiver plane's depth a UV at most (a face 76° to the light, in the cube box)
@@ -97,6 +100,10 @@ export function setStar(theta, { depth = 1, width = 1 } = {}) {
 const KERNEL = /* glsl */ `
 #elif defined( SL_PCSS )
 	uniform float uSlPenumbra;
+	// the taps' turn, interleaved gradient noise read off the shadow map's own grid (SL_NOISE_SUB cells a texel),
+	// not the screen's: the pattern rides with the surface and the box, so a moving camera or ship moves it and
+	// never redraws it in place (swim, the shimmer a screen-held pattern makes in motion: star-shadow-bench.mjs)
+	#define SL_NOISE_SUB ${NOISE_SUB.toFixed(1)}
 	float slIgn( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 	vec2 slVogel( int i, int n, float phi ) {
 		float r = sqrt( ( float( i ) + 0.5 ) / float( n ) );
@@ -132,7 +139,7 @@ const KERNEL = /* glsl */ `
 		shadowCoord.z += shadowBias;
 		if ( shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0 && shadowCoord.z <= 1.0 ) {
 			float radius = shadowRadius / shadowMapSize.x;
-			float phi = slIgn( gl_FragCoord.xy ) * PI2;
+			float phi = slIgn( floor( shadowCoord.xy * shadowMapSize * SL_NOISE_SUB ) ) * PI2; // (held to the map, not the screen: see slIgn)
 			shadow = 0.0;
 			for ( int i = 0; i < 5; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + slVogel( i, 5, phi ) * radius, shadowCoord.z ) );
 			shadow *= 0.2;
@@ -159,7 +166,7 @@ const KERNEL = /* glsl */ `
 		bool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
 		if ( inFrustum && shadowCoord.z <= 1.0 ) {
 			float least = ${LEAST.toFixed(2)} / shadowMapSize.x;
-			float phi = slIgn( gl_FragCoord.xy ) * PI2;
+			float phi = slIgn( floor( shadowCoord.xy * shadowMapSize * SL_NOISE_SUB ) ) * PI2; // (held to the map, not the screen: see slIgn)
 			// 1. the search, over the widest band a blocker between the box's near face and here could cast
 			float search = min( ${SEARCH_MOST.toFixed(3)}, max( least, fromNear * uSlPenumbra ) );
 			float gaps = 0.0;
