@@ -8,4 +8,4 @@ Then the other fifteen, the same way, 75 credits (5,201 before, 5,126 after): `h
 
 For the PC's own rigger: `froopy-a`, a legless body lying on its side (not sent; `refused` in the tasks file), and `froopy-b`'s walk.
 
-Left: the far cuts for the five rigged kinds of about 30,000 triangles.
+Far cuts for the rigged kinds of about 30,000 triangles: `public/games/meshy/<name>.far.glb` for crocubot (8,300 of 29,974 triangles), atlantean (8,054 of 30,542), amishcyborg (9,998 of 30,557) and glipglop (9,483 of 30,591), each on its one 24-joint skin with a 512 map, 250 to 296 KB, by `scripts/meshy-people.mjs lo --dir public/games/meshy --as far` (`--as` is new). Their `.lo.glb` is another cut, the same mesh on lighter maps that `lighterCuts.js` draws close up on Mid and Low in the Rick and Morty world, so the far cut takes the fleet's name for one (`.far.glb`) and the crowd names it as its `lo`. The order counted five; Meeseeks, the fifth it may have meant, is 12,691 triangles and needs none.

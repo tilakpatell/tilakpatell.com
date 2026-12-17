@@ -22,7 +22,7 @@
 // fetch (free), then lo (free, no key: each one's far copy, <name>.lo.glb, a
 // quarter of its triangles on a 512 texture, for a crowd's people far off:
 // src/lib/three/crowd.js; `lo --dir <folder> <name …>` for bodies kept in another folder, such as
-// public/models/galaxy/crew). Each task's id is kept in scripts/meshy-people-tasks.json,
+// public/models/galaxy/crew, with `--as far` to write <name>.far.glb where .lo.glb is another cut). Each task's id is kept in scripts/meshy-people-tasks.json,
 // so running a step again never pays twice; delete an entry there to make it
 // again. MESHY_API_KEY comes from the environment; it is never printed.
 
@@ -254,11 +254,13 @@ async function main() {
   };
   const folder = flag('--dir');
   const error = Number(flag('--error') ?? LO.error);
+  // (--as <cut>: the file's cut name, <name>.<cut>.glb, for a folder whose .lo.glb is already another cut)
+  const as = flag('--as') ?? 'lo';
   if (folder) {
     const dir = join(ROOT, folder);
     const [step, ...names] = args;
     if (step !== 'lo' || !names.length) throw new Error('--dir is for the lo step, with the bodies by name');
-    for (const n of names) console.log(`lo       ${n.padEnd(12)} ${folder}/${n}.lo.glb, ${await lo(join(dir, `${n}.glb`), join(dir, `${n}.lo.glb`), error)} triangles`);
+    for (const n of names) console.log(`lo       ${n.padEnd(12)} ${folder}/${n}.${as}.glb, ${await lo(join(dir, `${n}.glb`), join(dir, `${n}.${as}.glb`), error)} triangles`);
     return;
   }
   const [step, ...only] = args;
