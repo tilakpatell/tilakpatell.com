@@ -55,7 +55,10 @@ const HEAVY = [
   { glyph: 'p-ground', state: 'ready', charge: 1 },
 ];
 
-const flight = (id, state, parts, more = {}) => ({ id, fight: 'flight', state, view: 'chase', plate: `${id}`, touch: FLIGHT_TOUCH, parts, ...more });
+// (each flight frame from behind is the same fight in another state, so it takes the fight's plate; calm and the seat
+// have their own)
+const OWN_PLATE = new Set(['flight-calm', 'flight-seat', 'galaxy-battle']);
+const flight = (id, state, parts, more = {}) => ({ id, fight: 'flight', state, view: 'chase', plate: OWN_PLATE.has(id) ? id : 'flight-fight', touch: FLIGHT_TOUCH, parts, ...more });
 // The way out, at rest: in a fight a pause mark of two strokes, not a key cap, so the budget's one cap is left for a
 // control being taught (the helm's, a power's first uses). This page's choice, for the manager to rule on.
 const ESC = { kind: 'esc', at: [0.975, 0.04] };
@@ -67,13 +70,13 @@ const POWERS = (items = POWERS_READY) => ({ kind: 'powers', flank: 'right', at: 
 export const FRAMES = [
   flight('flight-calm', 'calm', [
     { kind: 'reticle', at: [0.5, 0.5] },
-    { kind: 'nav', at: [0.56, 0.44], words: 'Relay station', figure: '2.1 Mm' },
+    { kind: 'nav', at: [0.56, 0.44], words: 'Relay station', figure: '5.6k' },
     PLOT({ ghost: true, contacts: [] }),
     ESC,
   ]),
   flight('flight-alert', 'alert', [
     { kind: 'reticle', at: [0.5, 0.5] },
-    { kind: 'lock', at: [0.71, 0.3], size: 14, side: 'foe', tag: { name: 'Interceptor', figure: '3.4 km' } },
+    { kind: 'lock', at: [0.71, 0.3], size: 14, side: 'foe', tag: { name: 'Interceptor', figure: '92' } },
     PLOT(),
     POWERS(POWERS_READY.map((p, i) => (i === 0 ? { ...p, cap: 'Q' } : p))),
     ESC,
@@ -95,7 +98,7 @@ export const FRAMES = [
   flight('flight-shields', 'fight', [
     { kind: 'reticle', at: [0.5, 0.5] },
     { kind: 'hitring', at: [0.5, 0.5], bearing: -130, share: 0.62, hull: false },
-    { kind: 'lock', at: [0.62, 0.38], size: 30, side: 'foe', tag: { name: 'Interceptor', figure: '610 m' } },
+    { kind: 'lock', at: [0.62, 0.38], size: 30, side: 'foe', tag: { name: 'Interceptor', figure: '22' } },
     PLOT({ share: 0.62 }),
     POWERS(),
     ESC,
@@ -106,7 +109,7 @@ export const FRAMES = [
     { kind: 'caution', at: [0.5, 0.5], shape: 'diamond', words: 'Missile · boost away', colour: 'warn', size: 'prompt' },
     { kind: 'tail', at: [0.5, 0.78], amber: true },
     { kind: 'edge', bearing: 200, what: 'missile' },
-    PLOT({ share: 0.2, warn: true, hull: { ...WHOLE, engines: 'lost', wingL: 'worn' } }),
+    PLOT({ share: 0.2, warn: true, hull: { ...WHOLE, engines: 'hurt', wingL: 'worn' } }),
     POWERS([
       { glyph: 'p-salvo', state: 'cool', charge: 0.2 },
       { glyph: 'p-focus', state: 'cool', charge: 0.6 },
@@ -126,7 +129,7 @@ export const FRAMES = [
   ]),
   flight('flight-seat', 'fight', [
     { kind: 'reticle', at: [0.5, 0.5] },
-    { kind: 'lock', at: [0.57, 0.42], size: 34, side: 'foe', tag: { name: 'Interceptor', figure: '380 m' } },
+    { kind: 'lock', at: [0.57, 0.42], size: 34, side: 'foe', tag: { name: 'Interceptor', figure: '14' } },
     { kind: 'lead', at: [0.545, 0.445], from: [0.57, 0.42], q: 0.85 },
     // (the interim, §4.9, as ruled: the flanks at 66% down on the side glass, clear of the dash; the hull and its
     // shields only, no radar ring, since the cockpit's own scope is beside it)
@@ -137,7 +140,7 @@ export const FRAMES = [
   flight('galaxy-battle', 'fight', [
     { kind: 'caption', at: [0.5, 0.05], words: 'Hold the relay', progress: 0.58, clock: '0:42' },
     { kind: 'reticle', at: [0.5, 0.5] },
-    { kind: 'lock', at: [0.42, 0.4], size: 26, side: 'foe', tag: { name: 'Bomber', figure: '900 m' } },
+    { kind: 'lock', at: [0.42, 0.4], size: 26, side: 'foe', tag: { name: 'Bomber', figure: '24' } },
     { kind: 'objective', at: [0.66, 0.34], size: 60 },
     PLOT(),
     POWERS(),
@@ -157,7 +160,7 @@ export const FRAMES = [
     id: 'capital-map', fight: 'capital', state: 'fight', view: 'chase', plate: 'capital-map', touch: HELM_TOUCH,
     parts: [
       { kind: 'reticle', at: [0.5, 0.5], cut: 'wedge' },
-      { kind: 'lock', at: [0.63, 0.36], size: 90, side: 'foe', tag: { name: 'Cruiser', figure: '6.2 km' }, bear: 4 },
+      { kind: 'lock', at: [0.63, 0.36], size: 90, side: 'foe', tag: { name: 'Cruiser', figure: '168' }, bear: 4 },
       { kind: 'part', at: [0.655, 0.35], size: 18 },
       PLOT({ at: [0.27, 0.86], hull: WHOLE, plan: true }),
       POWERS(HEAVY),
@@ -180,7 +183,7 @@ export const FRAMES = [
     id: 'capital-battery', fight: 'capital', state: 'fight', view: 'battery', plate: 'capital-battery', touch: HELM_TOUCH,
     parts: [
       { kind: 'battery', at: [0.5, 0.5], lead: 0.55, heat: 0.4, bracket: 'right', blocked: false },
-      { kind: 'lock', at: [0.61, 0.43], size: 48, side: 'foe', tag: { name: 'Frigate', figure: '3.1 km' } },
+      { kind: 'lock', at: [0.61, 0.43], size: 48, side: 'foe', tag: { name: 'Frigate', figure: '84' } },
       ESC,
     ],
     skin: 'destroyer',

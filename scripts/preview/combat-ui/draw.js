@@ -146,7 +146,13 @@ const plot = (p) => {
     if (c.side === 'friend') return `<path class="friend" d="M${x - 2.5} ${y + 1}A2.5 2.5 0 0 1 ${x + 2.5} ${y + 1}" />`;
     return `<path d="M${x - 2.5} ${y}V${y - 2.5}H${x}M${x + 2.5} ${y}V${y + 2.5}H${x}" />`;
   });
-  el(`plot${p.ghost ? ' ghost' : ''}`, flankAt(p), mark(48, radar + (p.ghost ? '' : body + shields) + dots.join('')));
+  const d = el(`plot${p.ghost ? ' ghost' : ''}`, flankAt(p), mark(48, radar + (p.ghost ? '' : body + shields) + dots.join('')));
+  // a stroke under 0.25 is crossed in red (the lamps' rule): a cross of 3 units over its middle, in each of its layers
+  for (const s of d.querySelectorAll('g > g .warn[class^="s-"]')) {
+    const b = s.getBBox();
+    const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
+    s.insertAdjacentHTML('afterend', `<path class="warn" d="M${cx - 3} ${cy - 3}L${cx + 3} ${cy + 3}M${cx + 3} ${cy - 3}L${cx - 3} ${cy + 3}" />`);
+  }
 };
 
 // the powers: a glyph each, a ring round it grown as it charges; ink when ready, the accent while on, dim cooling (§4.4)

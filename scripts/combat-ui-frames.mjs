@@ -109,7 +109,15 @@ const brightPlates = async () => {
     {
       const { browser, page } = await openGalaxy(BASE, { viewport: { width: W, height: H }, touch });
       try {
-        await page.evaluate(() => (document.querySelector('canvas').dataset.plate = ''));
+        await page.evaluate(async () => {
+          // (the galaxy draws the sight's marks in its scene as the map does: out of it, so the plate holds no HUD)
+          const d = window.__galaxyDebug;
+          const out = [];
+          d.scene.traverse((o) => o.name?.startsWith('sight') && out.push(o));
+          for (const o of out) o.removeFromParent();
+          d.renderer.domElement.dataset.plate = '';
+          for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(() => r()));
+        });
         await page.addStyleTag({ content: HIDE });
         await page.waitForTimeout(2000);
         await page.screenshot({ path: join(PLATES, `galaxy-battle-${size}.png`), timeout: 180000 });
@@ -203,7 +211,7 @@ const tourPlates = async () => {
 };
 
 // ── the frames, through the preview page ──
-const plateFor = (f, size) => [`${f.plate}-${size}.png`, `${f.plate}-${size.replace('t', '')}.png`, `${f.plate}-${size}.jpg`, `${f.plate}.png`, `${f.plate}.webp`, `${f.plate}.jpg`].map((n) => join(PLATES, n)).find(existsSync) ?? null;
+const plateFor = (f, size) => [`${f.plate}-${size}.png`, `${f.plate}-${size.replace('t', '')}.png`, `${f.plate}-${size}.jpg`, `${f.plate}-1920x1080.png`, `${f.plate}.png`, `${f.plate}.webp`, `${f.plate}.jpg`].map((n) => join(PLATES, n)).find(existsSync) ?? null;
 const asData = (file) => `data:image/${file.endsWith('.webp') ? 'webp' : file.endsWith('.jpg') ? 'jpeg' : 'png'};base64,${readFileSync(file).toString('base64')}`;
 
 // a PNG made WebP by the browser's own encoder, at the quality that keeps it under 1 MB
@@ -263,7 +271,7 @@ const render = async () => {
     const plate = plateFor(f, size);
     // (a plate goes in as a data address, so the page needs nothing but the dev server)
     await page.addInitScript((p) => (window.__plateData = p), plate ? asData(plate) : null);
-    const q = new URLSearchParams({ frame: f.id, size: `${W}x${H}`, hand: touch ? 'touch' : 'keys', note: plate ? NOTE : 'no plate yet' });
+    const q = new URLSearchParams({ frame: f.id, size: `${W}x${H}`, hand: touch ? 'touch' : 'keys', note: plate ? `${NOTE}${plate.includes('1920x1080') && size !== '1920x1080' ? ' · the 1920 × 1080 plate, scaled' : ''}${f.fight === 'saber' ? ' · the training room on main: the fighters are the saber lane’s and are not in this plate' : ''}` : 'no plate yet' });
     if (skin) q.set('skin', skin);
     // (where the plate's own pick stands, written beside it by --plates: the frame's marks follow it)
     const side = plate && plate.replace(/\.(png|webp|jpg)$/, '.json');
