@@ -7,7 +7,7 @@
 // in the evidence (docs/superpowers/evidence/combat-ui/2026-12-17-the-hands.md).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FIGHTS, ACTIONS, KINDS, PAD_INPUTS, MOUSE, isKeyCode, actionsOf, actionOf } from './actions';
+import { FIGHTS, PLACES, ACTIONS, KINDS, PAD_INPUTS, MOUSE, isKeyCode, actionsOf, actionOf } from './actions';
 import { PAD_CAPS } from '../padInUse';
 import { helmInput } from '../../runtime/imperial/capital/helmRules';
 
@@ -37,6 +37,11 @@ describe('the table', () => {
   it('has every fight', () => {
     expect(FIGHTS).toEqual(['flight', 'gunner', 'helm', 'battery', 'sortie', 'duel', 'foot']);
     for (const f of FIGHTS) expect(actionsOf(f).length).toBeGreaterThan(0);
+  });
+
+  it('holds every fight among its places, and every place in its actions', () => {
+    for (const f of FIGHTS) expect(PLACES).toContain(f);
+    expect(Object.keys(ACTIONS).sort()).toEqual([...PLACES].sort());
   });
 
   it('has every fight read in, beyond its way out', () => {

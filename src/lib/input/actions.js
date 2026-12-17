@@ -27,10 +27,15 @@
 //           fight's controller is the grammar's default (the manager's ruling on #3001,
 //           7800038382) and no code reads a pad there
 //
-// FIGHTS, KINDS, PAD_INPUTS, MOUSE; isKeyCode(code) → whether a fight may be bound to it; ACTIONS { fight: [action] }; actionsOf(fight);
+// FIGHTS, PLACES (the fights and the places that are not), KINDS, PAD_INPUTS, MOUSE; isKeyCode(code) → whether a fight may be bound to it; ACTIONS { fight: [action] }; actionsOf(fight);
 // actionOf(fight, id) → the action or null
 
 export const FIGHTS = Object.freeze(['flight', 'gunner', 'helm', 'battery', 'sortie', 'duel', 'foot']);
+// Every place the hands are read in: the fights, and places that are not
+// (a menu, the map, a talk, a dock), whose rows the game UX and UI and the
+// space stations lanes give (#3001, 7800624613). A test of the fight's
+// grammar runs on FIGHTS alone, never on a menu.
+export const PLACES = Object.freeze([...FIGHTS]);
 export const KINDS = Object.freeze(['press', 'hold', 'axis']);
 const BUTTONS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
 const HALVES = ['lx-', 'lx+', 'ly-', 'ly+', 'rx-', 'rx+', 'ry-', 'ry+'];
