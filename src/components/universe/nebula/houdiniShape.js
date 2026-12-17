@@ -87,6 +87,17 @@ export function shapeSize(tier) {
   return SHAPE_SIZE[tier] ?? SHAPE_SIZE.mid;
 }
 
+// A bake's sparse fine tier (scripts/houdini/space/nebula_sparse.py: the
+// tiles that hold dust or a front, at a few voxels a column's edge finer
+// than any dense tier), taken on Ultra alone; null where there is none.
+export function sparseOf(meta, tier) {
+  const s = meta?.sparse;
+  if (tier !== 'ultra' || !s) return null;
+  const whole = ['size', 'tile', 'index', 'store'].every((k) => Number.isInteger(s[k]) && s[k] > 0);
+  const named = [s.tiles, s.indexFile].every((f) => typeof f === 'string' && /^[\w.-]+\.webp$/.test(f));
+  return whole && named && s.size === s.tile * s.index ? s : null;
+}
+
 // What the clouds' shaders are compiled with: the pieces a step is cut into
 // inside a brick (the most any brick's march asks), and each brick's march
 // (houdiniShapeMarch.js's shapeGlsl); nothing at all without one.
@@ -110,9 +121,41 @@ export const shapeShare = (ready, tier, share) => (ready && tier === 'ultra' ? 1
 export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJson = (url) => fetch(url).then((r) => r.json()) } = {}) {
   const empty = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
   empty.needsUpdate = true;
-  const uniforms = { uShape: { value: empty }, uShapeReady: { value: 0 }, uShapeStar: { value: new THREE.Vector3(0, 1, 0) }, uShapeTune: { value: new THREE.Vector4(...BRICK_TUNE) } };
+  // (a sparse fine tier, where the bake has one and the level is Ultra:
+  // uShapeSparse is its size, its tile, its store's size and whether it is there)
+  const uniforms = {
+    uShape: { value: empty },
+    uShapeTiles: { value: empty },
+    uShapeIndex: { value: empty },
+    uShapeSparse: { value: new THREE.Vector4(0, 8, 1, 0) },
+    uShapeReady: { value: 0 },
+    uShapeStar: { value: new THREE.Vector3(0, 1, 0) },
+    uShapeTune: { value: new THREE.Vector4(...BRICK_TUNE) },
+  };
   let job = null;
   let texture = null;
+  const fine = [];
+  // The fine tier, after the dense one is drawn: the picture sharpens when it comes.
+  function loadSparse(sparse) {
+    const at = `/houdini-space/${member}`;
+    const one = (file, n) => {
+      const f = { job: load(`${at}/${file}`, n), texture: null };
+      fine.push(f);
+      return f.job.promise.then((made) => {
+        f.texture = made;
+        return made;
+      });
+    };
+    return Promise.all([one(sparse.tiles, sparse.store), one(sparse.indexFile, sparse.index)]).then(([tiles, index]) => {
+      if (disposed) return;
+      // (the index is read texel by texel: a slot, never a blend of two)
+      index.minFilter = index.magFilter = THREE.NearestFilter;
+      index.needsUpdate = true;
+      uniforms.uShapeTiles.value = tiles;
+      uniforms.uShapeIndex.value = index;
+      uniforms.uShapeSparse.value.set(sparse.size, sparse.tile, sparse.store, 1);
+    });
+  }
   let asked = false;
   let disposed = false;
   return {
@@ -125,7 +168,9 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
       const at = `/houdini-space/${member}`;
       return fetchJson(`${at}/meta.json`)
         .then((meta) => {
-          const size = Math.max(...meta.tiers.map((t) => t.size).filter((t) => t <= n));
+          const sparse = sparseOf(meta, tier);
+          // (with a sparse fine tier the dense one is the coarse levels' alone: High's size is enough)
+          const size = Math.max(...meta.tiers.map((t) => t.size).filter((t) => t <= (sparse ? SHAPE_SIZE.high : n)));
           if (!(size > 0)) throw new Error(`houdini: ${member} has no ${n}-cube`);
           job = load(`${at}/atlas-${size}.webp`, size);
           return job.promise.then((made) => {
@@ -139,6 +184,7 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
             uniforms.uShapeStar.value.set(...meta.layout.star).normalize();
             uniforms.uShapeTune.value.set(...shapeTune(meta));
             uniforms.uShapeReady.value = 1;
+            if (sparse) return loadSparse(sparse);
           });
         })
         .catch(() => {});
@@ -147,6 +193,7 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
       disposed = true;
       job?.cancel();
       texture?.dispose();
+      fine.forEach((f) => (f.texture ? f.texture.dispose() : f.job.cancel()));
       empty.dispose();
       uniforms.uShapeReady.value = 0;
     },
@@ -161,6 +208,9 @@ export function createHoudiniShapes(bricks, tier, options) {
   const uniforms = {};
   shapes.forEach((shape, k) => {
     uniforms[`uShape${k}`] = shape.uniforms.uShape;
+    uniforms[`uShapeTiles${k}`] = shape.uniforms.uShapeTiles;
+    uniforms[`uShapeIndex${k}`] = shape.uniforms.uShapeIndex;
+    uniforms[`uShapeSparse${k}`] = shape.uniforms.uShapeSparse;
     uniforms[`uShapeReady${k}`] = shape.uniforms.uShapeReady;
     uniforms[`uShapeStar${k}`] = shape.uniforms.uShapeStar;
     uniforms[`uShapeTune${k}`] = shape.uniforms.uShapeTune;

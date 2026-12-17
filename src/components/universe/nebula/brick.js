@@ -12,7 +12,7 @@
 // distance, as in Hubble's plate, never a blur, and never a shape the noise
 // drew. Round the edge the thin dust the solve left lets the glow through.
 //
-// nebBrickAt(shape, star, tune, q, seed, c0, c1, c2, dust, glow): at q (the brick's box, -1 to 1), how thick
+// nebBrickAt(shape, tiles, index, sparse, star, tune, q, seed, c0, c1, c2, dust, glow): at q (the brick's box, -1 to 1), how thick
 //   the dust is and the light given off there: the ionised skin on the faces
 //   the cluster still reaches, a thin warm rim in hydrogen's and sulphur's
 //   lines, fainter oxygen where it has thinned, and none on a shadowed side;
@@ -55,18 +55,33 @@ bool nebBrickNear(highp sampler3D uShape, vec3 q) {
   vec4 s = textureLod(uShape, q * .5 + .5, 4.);
   return s.r + s.g > .004;
 }
-void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
+// The brick at u (0 to 1), from its sparse fine tier where it has one
+// (nebula_sparse.py): the index says which slot of the store holds the tile u
+// is in; each tile carries its neighbour's first voxel, so a sample between
+// two tiles is filtered as the dense volume's would be. A tile nothing was
+// kept for is read from the dense tier, whose faint gas is all there is there.
+vec4 nebBrickFine(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D index, vec4 sparse, vec3 u) {
+  if (sparse.w < .5) return textureLod(uShape, u, 0.);
+  // (voxel centres at whole numbers, as a texture filters them)
+  vec3 g = clamp(u * sparse.x - .5, 0., sparse.x - 1.);
+  vec3 tile = min(floor(g / sparse.y), vec3(sparse.x / sparse.y - 1.));
+  vec3 slot = texelFetch(index, ivec3(tile), 0).rgb * 255.;
+  if (slot.r > 254.5) return textureLod(uShape, u, 0.);
+  vec3 at = (floor(slot + .5) * (sparse.y + 1.) + (g - tile * sparse.y) + .5) / sparse.z;
+  return textureLod(tiles, at, 0.);
+}
+void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D index, vec4 sparse, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
   dust = 0.;
   glow = vec3(0.);
   if (any(greaterThan(abs(q), vec3(1.)))) return;
   vec3 u = q * .5 + .5;
-  vec4 s = textureLod(uShape, u, 0.);
+  vec4 s = nebBrickFine(uShape, tiles, index, sparse, u);
   if (s.r + s.g < .012) {
     glow = nebBrickHaze(uShape, uShapeStar, uShapeTune, q, c0, c1, c2);
     return;
   }
   // (below a voxel only: the noise's broadest lump is one of the brick's voxels, its finest a sixteenth)
-  float vox = float(textureSize(uShape, 0).x);
+  float vox = sparse.w > .5 ? sparse.x : float(textureSize(uShape, 0).x);
   vec4 grain = nurseryNoise(q * vox * .125 + seed);
   vec4 grit = nurseryNoise(q.zxy * vox * .31 + seed.yzx + .2 * grain.xyz);
   float rough = .7 * grain.x + .45 * grit.y;

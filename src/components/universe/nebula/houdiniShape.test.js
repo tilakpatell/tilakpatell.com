@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BRICK_TUNE } from './brick.js';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders.js';
 import { BRICK_MARCH, SHAPE_MARCHES, shapeGlsl } from './houdiniShapeMarch.js';
-import { NO_BRICKS, SHAPE_MOST, brickOf, createHoudiniShape, createHoudiniShapes, houdiniBricks, marchOf, shapeDefines, shapeShare, shapeSize, shapeTier, shapeTune } from './houdiniShape.js';
+import { NO_BRICKS, SHAPE_MOST, brickOf, createHoudiniShape, createHoudiniShapes, houdiniBricks, marchOf, shapeDefines, shapeShare, shapeSize, shapeTier, shapeTune, sparseOf } from './houdiniShape.js';
 
 describe('houdiniBricks', () => {
   it('reads a bare member as every nursery’s, and nothing else', () => {
@@ -76,7 +76,7 @@ describe('the marches', () => {
     expect(glsl).toContain('bool nebBrickNear(');
     expect(glsl).toContain('bool nebShellNear(');
     expect(glsl.match(/bool nebBrickNear\(/g)).toHaveLength(1);
-    expect(glsl).toContain('NEB_SHAPE_AT1(uShape1, uShapeStar1, uShapeTune1, q,');
+    expect(glsl).toContain('NEB_SHAPE_AT1(uShape1, uShapeTiles1, uShapeIndex1, uShapeSparse1, uShapeStar1, uShapeTune1, q,');
     expect(glsl).toContain('NEB_SHAPE_HAZE1(uShape1, uShapeStar1, uShapeTune1, q,');
     expect(glsl).not.toContain('uShape2');
   });
@@ -95,7 +95,7 @@ describe('createHoudiniShapes', () => {
     const load = vi.fn(() => ({ promise: Promise.resolve(made), cancel: vi.fn() }));
     const meta = { layout: { star: [1, 0, 0] }, tiers: [{ size: 128 }] };
     const shapes = createHoudiniShapes(houdiniBricks('?houdini=pillars-1,walls-2@cradle'), 'mid', { load, fetchJson: async () => meta });
-    expect(Object.keys(shapes.uniforms).sort()).toEqual(['uShape0', 'uShape1', 'uShapeReady0', 'uShapeReady1', 'uShapeStar0', 'uShapeStar1', 'uShapeTune0', 'uShapeTune1']);
+    expect(Object.keys(shapes.uniforms).sort()).toEqual(['uShape0', 'uShape1', 'uShapeIndex0', 'uShapeIndex1', 'uShapeReady0', 'uShapeReady1', 'uShapeSparse0', 'uShapeSparse1', 'uShapeStar0', 'uShapeStar1', 'uShapeTiles0', 'uShapeTiles1', 'uShapeTune0', 'uShapeTune1']);
     expect(shapes.ready(1)).toBe(false);
     await shapes.load(1);
     expect(shapes.load(1)).toBeNull();
@@ -181,6 +181,43 @@ describe('createHoudiniShape', () => {
     await shape.load();
     expect(load).toHaveBeenCalledWith('/houdini-space/walls-2/atlas-128.webp', 128);
     expect(shape.uniforms.uShapeTune.value.toArray()).toEqual([300, 150, 2, 1.6]);
+  });
+
+  const sparse = { size: 768, tile: 8, index: 96, store: 441, tiles: 'sparse-768-tiles.webp', indexFile: 'sparse-768-index.webp' };
+
+  it('reads a sparse fine tier on Ultra alone, and only a whole one', () => {
+    expect(sparseOf({ sparse }, 'ultra')).toBe(sparse);
+    expect(sparseOf({ sparse }, 'high')).toBeNull();
+    expect(sparseOf({}, 'ultra')).toBeNull();
+    expect(sparseOf({ sparse: { ...sparse, index: 95 } }, 'ultra')).toBeNull();
+    expect(sparseOf({ sparse: { ...sparse, tiles: '../x.webp' } }, 'ultra')).toBeNull();
+  });
+
+  it('draws the dense tier first, then sharpens with the sparse one', async () => {
+    const made = () => new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+    const load = vi.fn(() => ({ promise: Promise.resolve(made()), cancel: vi.fn() }));
+    const shape = createHoudiniShape('pillars-4', 'ultra', { load, fetchJson: async () => ({ ...meta, tiers: [{ size: 384 }, ...meta.tiers], sparse }) });
+    await shape.load();
+    // (the dense tier is the coarse levels' alone: High's size, not Ultra's)
+    expect(load.mock.calls.map((c) => c.join(' '))).toEqual([
+      '/houdini-space/pillars-4/atlas-256.webp 256',
+      '/houdini-space/pillars-4/sparse-768-tiles.webp 441',
+      '/houdini-space/pillars-4/sparse-768-index.webp 96',
+    ]);
+    expect(shape.uniforms.uShapeSparse.value.toArray()).toEqual([768, 8, 441, 1]);
+    expect(shape.uniforms.uShapeIndex.value.magFilter).toBe(THREE.NearestFilter);
+    expect(shape.uniforms.uShapeReady.value).toBe(1);
+    shape.dispose();
+  });
+
+  it('keeps the dense tier where the sparse one fails', async () => {
+    const dense = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+    const load = vi.fn((url) => ({ promise: url.includes('sparse') ? Promise.reject(new Error('x')) : Promise.resolve(dense), cancel: vi.fn() }));
+    const shape = createHoudiniShape('pillars-4', 'ultra', { load, fetchJson: async () => ({ ...meta, sparse }) });
+    await shape.load();
+    expect(shape.uniforms.uShape.value).toBe(dense);
+    expect(shape.uniforms.uShapeSparse.value.w).toBe(0);
+    expect(shape.uniforms.uShapeReady.value).toBe(1);
   });
 
   it('stays off with no member, and when the bake is missing', async () => {
