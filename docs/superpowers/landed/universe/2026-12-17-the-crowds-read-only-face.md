@@ -1,0 +1,3 @@
+# The crowd's read-only face
+
+**The crowd's read-only face** (2026-12-17, `claude/stations-crowd-face`, cut from #3342). What the characters in the open world lane reads and takes of a station's crowd, in the shape its manager tabled (7801089684 on #3001): `places/crowdFace.js` (pure, tested: `near`, `take`, `giveBack`, `ways`, `version`, `on('aside'|'bumped')`, `scatter`), `stationCrowd.js`'s `entries()` and `contact`, `crowdPlace.js`'s `ways`, `legal` and `seat`, and `homeFolk.js`'s `face()`. Nothing is made a frame: `near` writes into rows it is handed. A home station never scatters, and draws no weapon. `notice` (a head turned to a point) answers 0 until the nearest copies can be made live figures.

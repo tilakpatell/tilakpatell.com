@@ -24,7 +24,8 @@
 //     there: no cast, and a station that says `crowd: false`)
 //     fill() → Promise: the station's crowd placed (crowdShare.js how many, crowdPlace.js where, by the seed) and
 //       drawn (stationCrowd.js: lib/three/crowd.js, one draw a body a room), once the station's own scene has
-//       said its solids; its walkers and standers join bodies() and solids(). crowd() → it, or null
+//       said its solids; its walkers and standers join bodies() and solids(). crowd() → it, or null; face() → its
+//       read-only face for the characters in the open world lane (crowdFace.js), or null
 //     me: who walks, { x, y, z, yaw, room } (dockScene.js’s), or null
 //     near(me) → who you are at and facing, as a spot for E (homePlan.js’s shape, kind 'talk'):
 //       { kind: 'talk', id, name, room, x, z, px, pz, say() → { name, line } } or null; say() gives their
@@ -46,6 +47,8 @@ import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk,
 import { crowdOf } from './crowdShare';
 import { placeCrowd } from './crowdPlace';
 import { blobTexture, createStationCrowd } from './stationCrowd';
+import { createCrowdFace } from './crowdFace';
+import { BODIES as CROWD_BODIES } from './crowdFolk';
 import { homeDo } from './homeDo';
 import { partsOf } from './insideDress';
 
@@ -72,6 +75,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
   // ── the crowd (crowdShare.js how many, crowdPlace.js where, stationCrowd.js drawn): placed by fill(), once the
   // station's own scene has said its furniture's solids ──
   let crowd = null;
+  let face = null; // (its read-only face: crowdFace.js)
   let crowdReady = false;
   const budget = createAnimBudget({ near: 10, far: 28, max: LIVE[tier] ?? LIVE.high });
   const state = new Map(); // person.id → { p, t (template), yaw, greet, rig, slot, blob, walk, said, next }
@@ -320,12 +324,39 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       });
       if (!placed.length) return Promise.resolve(false);
       if (placed.some((p) => p.does === 'walk')) navOf();
-      crowd = createStationCrowd({ people: placed, tier, shows, way });
+      crowd = createStationCrowd({ people: placed, tier, shows, way, contact: (type, ev) => face?.emit(type, ev) });
+      // (its face, for the characters in the open world lane: crowdFace.js. A figure is a body's template, loaded
+      // the first time one of it is asked for (till then the ask is refused as 'far': ask again), as a live cast
+      // row's is; no weapon in a home station, and never scattered)
+      const made = new Map();
+      const figureOf = (row) => {
+        const t = made.get(row.body);
+        if (t === undefined) {
+          const b = CROWD_BODIES[row.body];
+          made.set(row.body, null);
+          if (b) templateOf({ url: b.url, lo: b.lo, tall: b.tall, rig: 'meshy' }, tier, load).then((x) => made.set(row.body, x ?? false), () => made.set(row.body, false));
+          return null;
+        }
+        if (!t || t.rig === 'still') return null;
+        const model = cloneSkinned(t.scene);
+        model.scale.setScalar(t.k * (row.height / t.spec.tall));
+        model.position.y = -t.ground * t.k * (row.height / t.spec.tall);
+        model.traverse((o) => o.isSkinnedMesh && (o.frustumCulled = false));
+        const figure = new THREE.Group();
+        figure.name = `crowd-taken-${row.id}`;
+        figure.add(model);
+        figure.position.set(row.at[0], row.at[1], row.at[2]);
+        figure.rotation.y = row.facing;
+        figure.userData.clips = t.clips;
+        return figure;
+      };
+      face = createCrowdFace({ crowd, figureOf, legal: placed.legal, ways: placed.ways, doors: plan.doors ?? [], scatterOk: false });
       root.add(crowd.root);
       crowd.ready.then((ok) => (crowdReady = ok));
       return crowd.ready;
     },
     crowd: () => crowd,
+    face: () => face,
     update(dt, me = null) {
       if (gone) return;
       crowd?.update(dt, me);

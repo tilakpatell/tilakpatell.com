@@ -92,6 +92,21 @@ const genCtx = (family, size, type, seed = 7) => {
 };
 
 describe('where a crowd stands', () => {
+  it('says, for the crowd’s face, each room’s clear ways, who sits on which seat, and where a body may stand', () => {
+    const { plan, ctx } = homeCtx('home');
+    const seats = [{ room: 'cantina', x: plan.rooms.find((r) => r.id === 'cantina').x, z: plan.rooms.find((r) => r.id === 'cantina').z, yaw: 0, id: 'stool-1' }];
+    const people = placeCrowd(plan, { ...ctx, seats, counts: crowdOf(plan, {}) });
+    expect(Object.keys(people.ways)).toContain('hall');
+    expect(people.ways.hall.length).toBeGreaterThan(0);
+    const sat = people.find((p) => p.does === 'sit');
+    if (sat) expect(sat.seat).toBe('stool-1');
+    // (on a way, or on someone, never; a stand-in's own place, by the rules it was placed by)
+    const [a, b] = people.ways.hall[0];
+    expect(people.legal('hall', (a.x + b.x) / 2, (a.z + b.z) / 2, 0.38)).toBe(false);
+    const p = people.find((q) => q.room === 'hall' && q.does !== 'sit');
+    expect(people.legal('hall', p.x, p.z, 0.38)).toBe(false);
+    expect(people.legal('nowhere', 0, 0, 0.38)).toBe(false);
+  });
   const cases = [...['home', 'experience', 'resume', 'contact', 'terminal'].map((id) => [id, () => homeCtx(id)]), ...['own', 'rm', 'sw'].flatMap((f) => SIZES.map((s) => [`${f} ${s}`, () => genCtx(f, s, 'frontier')]))];
 
   it.each(cases)('%s: stands everyone the share says, every one of them somewhere legal', (_, make) => {

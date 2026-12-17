@@ -14,13 +14,16 @@
 //   CLIPS: the clips a station's crowd may play (homeMoves.js's MOVES, the clip library's)
 //   clipOf(person, i) → the clip a person plays for what it does (i: its place in its group: one talks,
 //     the rest listen); phaseOf(person) → where in it, by its id, so a room is never in step
-//   createStationCrowd({ people, tier, shows, way }) → { root, ready, count, update(dt, me), bodies(),
+//   createStationCrowd({ people, tier, shows, way, contact }) → { root, ready, count, update(dt, me), bodies(),
 //     solids(), dispose() }
 //     way(from, to) → [{ x, z, room }] | null (homeFolk.js's route); me: who walks ({ x, z }) or null
 //     bodies(): the walkers, as the visitor's walker steps round them; solids(): everyone who stays put,
 //     as homeFolk.js's solids(), so the visitor walks round them
 //   An extra does nothing because of the visitor but step aside: whatever a person does because of you is the
 //   characters in the open world lane's (7800712672 on #3001), which takes a body from the crowd and gives it back:
+//     entries() → [{ id, body, room, x, y, z, yaw, tall, r, does, group, seat, live, held }]: everyone, rows kept and
+//       written in place (crowdFace.js reads them); contact(type, { id, by, speed }): 'aside' or 'bumped' as the
+//       visitor passes (crowdFace.js's contactOf), a person at most once in 1.5 s
 //     people() → [{ id, body, room, x, y, z, yaw, tall, r, does, held }]: where everyone is now, copies
 //     release(id) → { id, body, room, x, y, z, yaw, tall, r, does, scale, tone } | null: the crowd stops drawing that
 //       copy, stepping it and counting it among bodies() and solids(), and hands over its body, place and pose
@@ -38,6 +41,7 @@ import { createWalk, stepWalk } from './homeCast';
 import { MOVES } from './homeMoves';
 import { placeCrowd, radiusOf } from './crowdPlace';
 import { crowdOf } from './crowdShare';
+import { contactOf } from './crowdFace';
 
 export const PAD_R = 9; // metres: a generated bay's pad, insideKit.js's PAD (18 m a side) over two
 export const NEAR = Object.freeze({ low: 6, mid: 9, high: 12, ultra: 16 });
@@ -79,7 +83,7 @@ export function clipOf(p, i = 0) {
 // the crowd.js rows for the bodies a crowd has: their files and heights, never resized
 const rowsOf = (ids) => Object.fromEntries(ids.map((id) => [id, { url: BODIES[id].url, lo: BODIES[id].lo, h: BODIES[id].tall }]));
 
-export function createStationCrowd({ people = [], tier = 'high', shows = () => true, way = null } = {}) {
+export function createStationCrowd({ people = [], tier = 'high', shows = () => true, way = null, contact = null } = {}) {
   const root = new THREE.Group();
   root.name = 'station-crowd';
   const near = NEAR[tier] ?? NEAR.high;
@@ -133,6 +137,22 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
     e.spot(x, z, e.shown);
   };
   let t = 0;
+  // (crowdFace.js's entries: one row a person, kept and written in place, so reading them makes nothing)
+  const view = all.map((e) => ({ id: e.p.id, body: e.p.body, room: e.room, x: 0, y: e.p.y ?? 0, z: 0, yaw: 0, tall: e.p.tall, r: radiusOf(e.p.tall), does: e.does, group: e.p.group ?? null, seat: e.p.seat ?? null, live: false, held: false }));
+  const sync = () => {
+    for (let i = 0; i < all.length; i++) {
+      const e = all[i];
+      const v = view[i];
+      v.room = roomOf(e);
+      v.x = e.copy.x;
+      v.z = e.copy.z;
+      v.yaw = e.copy.face;
+      v.does = e.walk ? 'walk' : e.does;
+      v.held = e.held;
+    }
+    return view;
+  };
+  let was = null; // (the visitor's last place, for its speed)
 
   return {
     root,
@@ -167,10 +187,23 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
         if (e.until && e.walk.i === e.walk.stops.length - 1 && !e.walk.path && e.walk.wait > 0) stand(e, e.walk.x, e.walk.z, e.walk.yaw, e.walk.room);
       }
       if (all.some((e) => e.shown)) crowd.update(t);
+      // (the visitor stepped round, or into: told to whoever listens, once a person in a while)
+      if (me && contact && dt > 0) {
+        const speed = was ? Math.hypot(me.x - was.x, me.z - was.z) / dt : 0;
+        for (const e of all) {
+          if (!e.shown) continue;
+          const c = contactOf(Math.hypot(e.copy.x - me.x, e.copy.z - me.z), radiusOf(e.p.tall) + (me.r ?? 0.35));
+          if (!c || t - (e.told ?? -Infinity) < 1.5) continue;
+          e.told = t;
+          contact(c, { id: e.p.id, by: 'visitor', speed });
+        }
+      }
+      was = me ? { x: me.x, z: me.z } : null;
     },
     bodies: () => all.filter((e) => e.walk && !e.held).map((e) => ({ x: e.walk.x, z: e.walk.z, r: radiusOf(e.p.tall) })),
     solids: () => all.filter((e) => !e.walk && !e.held).map((e) => ({ room: roomOf(e), circle: { x: e.copy.x, z: e.copy.z, r: radiusOf(e.p.tall), y0: e.p.y ?? 0, y1: (e.p.y ?? 0) + e.p.tall } })),
     people: () => all.map(snap),
+    entries: sync,
     release(id) {
       const e = byId.get(id);
       if (!e || e.held) return null;
@@ -187,6 +220,7 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
       e.held = false;
       e.shown = false; // (drawn again at the next update, if its room shows)
       if (at) stand(e, at.x, at.z, at.yaw ?? e.copy.face, at.room ?? roomOf(e));
+      if (at?.does && at.does !== 'walk') e.does = at.does;
       return true;
     },
     scatter(from, to = [], { r = 8 } = {}) {

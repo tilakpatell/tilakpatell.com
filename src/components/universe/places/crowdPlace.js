@@ -29,7 +29,9 @@
 //     pads: [{ room, x, r }]: a pad's line, every z of its room within r of x, kept clear (its bay's mouth
 //     at +z and its back wall at −z: a ship comes in and goes out along it)
 //     taken: [{ room, x, z, tall }] the cast already placed; aisle: { [room id]: half-width } kept clear about x = 0
-//   person: { id, body, tall, scale, tone, room, x, y, z, yaw, does, group?, stops? }   tall: its height, its
+//     the array also has `ways` ({ [room id]: [[{ x, z }, { x, z }] …] }, the clear ways) and `legal(room, x, z, r)`
+//     (whether a body may stand there among everyone placed), for crowdFace.js
+//   person: { id, body, tall, scale, tone, room, x, y, z, yaw, does, group?, seat?, stops? }   tall: its height, its
 //     body's times scale; tone: [r, g, b] near 1; y: the floor under it (a room's decks); group: those talking
 //     or queueing together; stops: a walker's round, [{ room, x, z }]
 
@@ -222,6 +224,8 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
       undo(people.length - start);
     }
   }
+  // (and, for the crowd's face, crowdFace.js: each room's clear ways and whether a body may stand somewhere)
+  Object.defineProperties(people, { ways: { value: ways }, legal: { value: (room, x, z, r) => clear(room, x, z, r) } });
   return people;
 
   function fill(r, want0) {
@@ -238,11 +242,11 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
     if (crew) plan0.work = left - plan0.walk;
 
     // ── seats first, then whoever works where there is a bench or a console ──
-    for (const s of seats) {
+    for (const [si, s] of seats.entries()) {
       if (!left || s.room !== r.id) continue;
       const got = onto(r.id, s.x, s.z, { seat: true });
       if (got) {
-        put(r.id, got.body, got.v, s.x, s.z, s.yaw ?? 0, 'sit');
+        put(r.id, got.body, got.v, s.x, s.z, s.yaw ?? 0, 'sit', { seat: s.id ?? `seat:${si}` });
         left--;
       }
     }
