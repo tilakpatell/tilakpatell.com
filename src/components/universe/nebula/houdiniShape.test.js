@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { BRICK_TUNE } from './brick.js';
 import { createHoudiniShape, houdiniMember, shapeSize } from './houdiniShape.js';
 
 describe('houdiniMember', () => {
@@ -14,13 +15,13 @@ describe('houdiniMember', () => {
 
 describe('shapeSize', () => {
   it('is the same form on every level, smaller on the lighter ones', () => {
-    expect([shapeSize('low'), shapeSize('mid'), shapeSize('high'), shapeSize('ultra')]).toEqual([64, 128, 128, 256]);
+    expect([shapeSize('low'), shapeSize('mid'), shapeSize('high'), shapeSize('ultra')]).toEqual([64, 128, 256, 384]);
     expect(shapeSize('unknown')).toBe(128);
   });
 });
 
 describe('createHoudiniShape', () => {
-  const meta = { tiers: [{ size: 256, gasMax: 0.9, dustMax: 1.2 }, { size: 128, gasMax: 0.8, dustMax: 1.1 }] };
+  const meta = { layout: { star: [0, 2, 0] }, tiers: [{ size: 256, gasMax: 0.9, dustMax: 1.2 }, { size: 128, gasMax: 0.8, dustMax: 1.1 }] };
 
   it('loads the level’s cube once, then binds it with its scales', async () => {
     const made = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
@@ -32,7 +33,8 @@ describe('createHoudiniShape', () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect(load).toHaveBeenCalledWith('/houdini-space/pillars-1/atlas-256.webp', 256);
     expect(shape.uniforms.uShape.value).toBe(made);
-    expect(shape.uniforms.uShapeTop.value.toArray()).toEqual([0.9, 1.2]);
+    expect(shape.uniforms.uShapeStar.value.toArray()).toEqual([0, 1, 0]);
+    expect(shape.uniforms.uShapeTune.value.toArray()).toEqual([...BRICK_TUNE]);
     expect(shape.uniforms.uShapeReady.value).toBe(1);
     shape.dispose();
     expect(shape.uniforms.uShapeReady.value).toBe(0);
