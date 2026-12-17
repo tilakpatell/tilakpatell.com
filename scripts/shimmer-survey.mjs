@@ -32,6 +32,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { parseArgs } from './lib/args.mjs';
+import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { shimmer, shimmerExcess } from './lib/photoreal.mjs';
 import { VIEWS } from './lib/destroyer-views.mjs';
 
@@ -95,7 +96,8 @@ async function main() {
   const variants = (args.variants ? String(args.variants).split(',') : VARIANTS).filter((v) => VARIANTS.includes(v));
   mkdirSync(out, { recursive: true });
 
-  const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
+  // (the machine's own chip where it has one: the desktop's Edge on Direct3D 11 in a proof, SwiftShader in the cloud; lib/chromium.mjs)
+  const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...launchArgs({ angle: angleFor() }), '--js-flags=--max-old-space-size=4096'] });
   const errors = [];
   const survey = async (quality) => {
     const report = { quality, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
@@ -116,7 +118,7 @@ async function main() {
       const page = await ctx.newPage();
       page.setDefaultTimeout(600000);
       page.on('pageerror', (e) => errors.push(String(e)));
-      await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${(process.env.BASE ?? `http://localhost:${process.env.PORT ?? 5173}`).replace(/\/$/, '')}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
       await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
       await page.waitForTimeout(4000);
