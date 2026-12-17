@@ -242,12 +242,16 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
                     for qq in range(nbk0, nbk1):
                         q = bin_idx[qq]
                         top = max(top, blk[q, 1] + math.sqrt(blk[q, 3] ** 2 + blk[q, 4] ** 2 + blk[q, 5] ** 2))
+            # within a metre of the box's side the ground sinks 0.3 m under the land's own mesh, which overlaps it there: where the
+            # volume's ground stood a few centimetres over the land, its cut side showed as a black ribbon along the box's edge
+            de = min(min(i, nx - 1 - i), min(k, nz - 1 - k)) * v
+            sink = 0.3 * max(0.0, 1.0 - de / 1.0)
             for jy in range(ny):
                 y = vy0 + jy * v
                 if y > top + 2 * v:
                     break
                 yb = y + tl
-                d = gg - y                         # the ground: vertical metres
+                d = gg - sink - y                  # the ground: vertical metres
                 # the soft bed under each hard one, cut back from its face
                 for j in range(nb):
                     b0 = beds[j, 0]

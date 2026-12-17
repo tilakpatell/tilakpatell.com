@@ -48,8 +48,17 @@ def main():
     ap.add_argument('--mouth')
     ap.add_argument('--ring', type=float, default=300.0)
     ap.add_argument('--only', help='i,k: one tile (a test)')
+    ap.add_argument('--grid', help="x0,z0,core,nx,nz of the tiles (default the heartland's); the 24 km region: -12288,-12288,8192,3,3")
+    ap.add_argument('--prefix', default='h4', help="the work tiles' folder names: <prefix>_<i>_<k>")
+    ap.add_argument('--id', default='tatooine-heartland')
     a = ap.parse_args()
-    wk = lambda i, k: os.path.join(a.work, f'h4_{i}_{k}', 'share')
+    global X0, Z0, CORE, NX, NZ, NT, NW
+    if a.grid:
+        x0_, z0_, core_, nx_, nz_ = (float(v) for v in a.grid.split(','))
+        X0, Z0, CORE, NX, NZ = x0_, z0_, core_, int(nx_), int(nz_)
+        NT = int(CORE / CELL) + 1
+        NW = int((CORE + 2 * MARGIN) / CELL) + 1
+    wk = lambda i, k: os.path.join(a.work, f'{a.prefix}_{i}_{k}', 'share')
     names = ('height',) + S.NAMES
     mouth = None
     if a.mouth:
@@ -193,14 +202,14 @@ def places(a, blend_m=64.0):
     json.dump({'note': 'fine tiles first: the first tile that holds a point wins. The canyon mouth is land/mouth-v<N>\'s own heights.json',
                'anchor': {'latDeg': sphere.ANCHOR[0], 'lonDeg': sphere.ANCHOR[1]}, 'radiusM': sphere.RADIUS_M, 'chart': chart,
                'tiles': tiles}, open(os.path.join(a.out, 'heights.json'), 'w'), indent=1)
-    json.dump({'id': 'tatooine-heartland', 'tile': 'region', 'cell': CELL,
+    json.dump({'id': a.id, 'tile': 'region', 'cell': CELL,
                'window': {'x0': X0, 'z0': Z0, 'sizeX': NX * CORE, 'sizeZ': NZ * CORE},
                'tiles': {'core': CORE, 'nx': NX, 'nz': NZ, 'samples': NT, 'folder': 'tiles/t_<i>_<k>', 'i': 'west to east', 'k': 'south to north'},
                'places': meta_places, 'mouth': {q: mouth_meta(a)[q] for q in ('x0', 'z0', 'size')} if a.mouth else None,
                'chart': chart, 'masks': list(S.NAMES), 'notes': S.NOTES, 'frame': 'x east, z north, metres from the region centre; USD (x, y, z) = (east, up, -north)',
-               'made': ('the heartland (FINISH.md, 18:40 UTC) as 70 tiles of 8 km at 4 m, each made apart by walls.py with one drainage lift '
-                        'from the 32 m heartland (basins over 0.5 km2 off the canyon floors kept as playas) and blended over 1,024 m overlaps; '
-                        'the film places at 1 m; the canyon mouth met over its ring')},
+               'made': (f'{NX * NZ} tiles of {CORE / 1000:g} km at 4 m, each made apart by walls.py with one drainage lift from a coarser '
+                        'land over the whole (its fill taken as a level; basins over 0.5 km2 off the canyon floors kept as playas) and blended '
+                        'over 1,024 m overlaps; the places at 1 m where made; the canyon mouth met over its ring')},
               open(os.path.join(a.out, 'meta.json'), 'w'), indent=1)
 
 
