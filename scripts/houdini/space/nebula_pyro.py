@@ -61,7 +61,7 @@ for (int o = 0; o < 3; o++) {
     int id; float n1, n2;
     wnoise(p * fr + seed * 5.3 + o * 11, id, n1, n2);
     float big = rand(id + o * 101);
-    if (big > 0.975) knot = max(knot, (big - 0.9) * 10 * exp(-n1 * 18));
+    if (big > 0.985) knot = max(knot, (big - 0.9) * 10 * exp(-n1 * 18 - 2.2 * max(0, 0.25 - f)));
 }
 float edge = pow(pow(abs(q.x), 4) + pow(abs(q.y), 4) + pow(abs(q.z), 4), 0.25);
 float env = 1 - smooth(0.6, 0.97, edge + 0.2 * (noise(q * 1.7 + seed * 2.3) - 0.5) * 2 + 0.05 * f);
@@ -103,9 +103,9 @@ v@vel *= exp(-@TimeInc * %(drag)r * f@density);
 """
 
 DEFAULTS = {
-    "ragged": 0.13, "knots": 6.0, "knot": 8.0, "sigma": 60.0, "rate": 0.055, "yield": 1.0, "blow": 6.0, "wind": 0.5, "drag": 120.0,
+    "ragged": 0.24, "knots": 6.0, "knot": 8.0, "sigma": 60.0, "rate": 0.055, "yield": 1.0, "blow": 6.0, "wind": 0.5, "drag": 120.0,
     "contrast": 3.4, "body": 1.5, "core": 2.6, "halo": 0.12, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
-    "turbulence": 0.15, "frames": 72,
+    "turbulence": 0.15, "frames": 60,
 }
 
 
