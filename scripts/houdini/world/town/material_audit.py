@@ -44,6 +44,10 @@ def main():
         mat, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()
         if not mat:
             rows['no material'].append(str(prim.GetPath()))
+        elif 'glass' in mat.GetPrim().GetName().lower():
+            rows['glass (clear, needs no map)'].append(f'{prim.GetPath()} -> {mat.GetPath()}')
+        elif prim.GetPath().pathString.startswith('/World/Scale/'):
+            rows['the 1.8 m scale figure (grey on purpose, FINISH.md: every shot has one)'].append(str(prim.GetPath()))
         elif not textured(mat, cache):
             rows['flat colour (no image)'].append(f'{prim.GetPath()} -> {mat.GetPath()}')
         else:
