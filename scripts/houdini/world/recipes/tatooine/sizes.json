@@ -255,24 +255,24 @@
       "note": "Databank"
     },
     "moisture_vaporator": {
-      "height": 3.5,
+      "height": 2.7,
       "range": [
-        3.0,
-        5.0
+        2.7,
+        3.5
       ],
       "base_diameter": 0.6,
-      "kind": "ours",
+      "kind": "film",
       "checked": true,
-      "source": "https://starwars.fandom.com/wiki/Moisture_vaporator",
+      "source": "C:/Users/tilak/tatooine-master/sources/moisture_vaporator.json",
       "also": [
         "https://starwars.archivum.wiki/article/GX-8_water_vaporator",
         "https://www.starwars.com/databank/moisture-vaporator"
       ],
-      "note": "3.5 m comes from a wiki that gives no source, and the Databank gives no size: ours until a source has one. The props in Tunisia stand about one and a half times a person (real). Base diameter ours.",
+      "note": "2.7 m as filmed at the Lars farm; 3.5 m is the Databank's upper limit (C:/Users/tilak/tatooine-master/sources/corrections.md). Base diameter ours.",
       "site": {
         "file": "models/tatooine/vaporator.glb",
         "is": "vaporator",
-        "metres": 3.5,
+        "metres": 2.7,
         "axis": "height",
         "scaled": "as-made"
       }

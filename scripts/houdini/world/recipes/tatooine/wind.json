@@ -2,25 +2,43 @@
  "what": "Tatooine's prevailing sand-moving wind: one for the region, and at the named places. Bearings in degrees clockwise from true north; 'from' is where the wind comes from, 'toward' where it and the sand go. Speeds in m/s at 10 m above the ground.",
  "by": "tat-planet",
  "written": "2026-12-17",
- "version": 1,
+ "version": 2,
  "region": {
   "from": 250,
   "toward": 70,
-  "speed": {"typical": 8, "gusts": 14, "sandMovesAbove": 5},
-  "varies": {"directionDeg": 25, "note": "the direction wanders about 25 degrees either side through a day; the land steers it along the canyons (the region's wind.png)"},
+  "speed": {
+   "typical": 8,
+   "gusts": 14,
+   "sandMovesAbove": 5
+  },
+  "varies": {
+   "directionDeg": 25,
+   "note": "the direction wanders about 25 degrees either side through a day; the land steers it along the canyons (the region's wind.png)"
+  },
   "kind": "ours",
   "source": "the land lane's region as built: scripts/houdini/tatooine/tatooine_region.py, WIND_TO = 20 degrees from east (a WSW wind, toward ENE), and its wind.png",
   "use": "ripples run across it, crests face downwind (toward 70), sand tails lie on a stone's downwind side (its east-north-east), the worn face of a wall or rock is its upwind side (west-south-west)"
  },
  "places": {
-  "canyon_mouth": {"from": 250, "speed": 8, "note": "5.5 km from the region's centre: the region's wind, turned along the scarp by the land"},
-  "mos_eisley": {"from": 250, "speed": 8, "note": "inside the region: the region's wind"},
-  "jabba_palace": {"from": 290, "toward": 110, "speed": 7, "kind": "ours", "note": "440 km north-east, in the westerlies: the planet's map gives the sand's drift toward 108 degrees, from a westerly of 6.8 m/s and an easterly of 6.0 m/s by season"}
+  "canyon_mouth": {
+   "from": 250,
+   "speed": 8,
+   "note": "5.5 km from the region's centre: the region's wind, turned along the scarp by the land"
+  },
+  "mos_eisley": {
+   "from": 250,
+   "speed": 8,
+   "note": "inside the region: the region's wind"
+  },
+  "jabba_palace": {
+   "from": 290,
+   "toward": 110,
+   "speed": 7,
+   "kind": "ours",
+   "note": "440 km north-east, in the westerlies: the planet's map gives the sand's drift toward 108 degrees, from a westerly of 6.8 m/s and an easterly of 6.0 m/s by season"
+  }
  },
  "conflict": {
-  "what": "the planet's own causes (scripts/houdini/world/planet/make_map.py) put the region at 33.6 N just inside the trade winds: its strong season blows from 73 degrees at 7.6 m/s and the sand drifts toward 253, the opposite of the region's wind. Jabba's palace, further north, is in the westerlies in both.",
-  "real": "the northern Sahara's ergs are driven by north-easterly trades (drift to the south-west), which is what the planet's causes give",
-  "options": ["the planet's dry belt ends further south (map.wind.belts.edge 36 -> about 32 degrees), so the region and the palace are both in the westerlies; the region and its dunes stay as built", "the region turns its wind round to the trades and is baked again"],
-  "recommended": "the first: one number in the planet's recipe, nothing rebuilt. To be settled by the manager."
+  "settled": "the planet's dry belt now ends at 32 degrees (map.wind.belts.edge), so the region and the palace both lie in the westerlies and the planet's map agrees with the region's wind. Decided by the manager, 17 December 2026. The planet's map is not yet run again with it."
  }
 }

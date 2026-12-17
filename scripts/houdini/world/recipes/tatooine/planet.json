@@ -605,11 +605,12 @@
     "wind": {
       "seasonShiftDeg": 5,
       "belts": {
-        "edge": 36,
+        "edge": 32,
         "polar": 62,
         "trade": 9,
         "wester": 11,
-        "merid": 3
+        "merid": 3,
+        "edgeWhy": "32 degrees, not 36: the region at 33.6 N stands just beyond the dry belt, in the westerlies, so the planet's wind agrees with the region as built (from 250 degrees, scripts/houdini/tatooine/tatooine_region.py WIND_TO) and with Jabba's palace. At 36 the trades put the region's sand drifting to 253 degrees, the opposite way. Earth's Hadley cell ends near 30 degrees. The manager's decision, 17 December 2026"
       },
       "steer": {
         "slope": 0.02,
