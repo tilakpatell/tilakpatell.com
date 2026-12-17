@@ -86,6 +86,8 @@ ap.add_argument("--settle", type=float, default=0.5, help="the share of the fram
 ap.add_argument("--opencl", action="store_true")
 ap.add_argument("--seed", type=int, default=3)
 ap.add_argument("--hip", action="store_true")
+ap.add_argument("--radius", type=float, default=None, help="the nozzle's exit radius in metres, measured on its own model: the bake is solved in nozzle radii and carries its size in metres for that nozzle")
+ap.add_argument("--ship", default=None, help="whose nozzle the metres are (written to the notes)")
 args = ap.parse_args()
 os.makedirs(args.out, exist_ok=True)
 K = KINDS[args.kind]
@@ -425,6 +427,8 @@ meta = {
     "halfWidth": {lv: [round(float(x), 4) for x in widths[lv][:: S_N // 32]] for lv in LEVELS},
     "diamonds": shocks.get("boost"),
     "solve": {"voxel": args.voxel, "frames": args.frames, "settle": args.settle, "seed": args.seed, "speeds": {lv: round(solves[lv]["speed"], 3) for lv in LEVELS}, "expand": K["expand"][M], "cool": K["cool"][M]},
+    # (its size in metres, for the nozzle it was solved for: the solve itself is in that nozzle's radii)
+    "metres": None if args.radius is None else {"ship": args.ship, "exitRadius": args.radius, "exitDiameter": round(2 * args.radius, 4), "length": round(L * args.radius, 3), "width": round(W * args.radius, 3)},
     "houdini": hou.applicationVersionString(), "solver": "Pyro Solver SOP (" + ("gpu" if args.opencl else "sparse") + "), Houdini Education: non-commercial",
 }
 with open(os.path.join(args.out, f"{base}.json"), "w") as f:

@@ -18,8 +18,10 @@ import { ENGINE_KINDS, kindOf } from '../../lib/flight/engineKinds';
 import { PLUME_STEPS, createPlumeMaterial, loadPlumeBake, plumeBox } from '../../lib/three/plumeVolume';
 import { withFallback } from '../../lib/assetBase';
 
-// the ships that take the baked plume so far (the rest keep engines.js's flame till theirs is judged)
-export const PLUMED = new Set(['xwing']);
+// the ships that take the baked plume so far (the rest keep engines.js's flame till theirs is judged). Only a
+// rocket's or a plasma drive's: an ion drive has no plume (engineKinds.js; the owner: "a star destroyer does
+// not have a tail"), so its work is the throat (nozzleGlow.js)
+export const PLUMED = new Set([]);
 
 // the plumes' brightness over the bake's: its hottest gas at the lip well past the film's white, so it alone
 // blooms, and the cooled gas a few bell widths down at a few per cent of it
