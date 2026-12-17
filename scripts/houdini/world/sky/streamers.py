@@ -199,11 +199,65 @@ def streamer_mask(extent_a, extent_b, spec, seed):
     patches = _keep_top(_field(rng, (nb, na), (fam["acrossM"] / 2.0 / db, fam["alongM"] / 2.0 / da)), fam["cover"], 0.6)
     return (ribbons * patches).astype(np.float32), da, db
 
+def shot_camera(stage_recipe, shot, master, tile):
+    """A shot's camera from the scene's recipe (eye and look over the land, focal length), stood on a land
+    version's heights, in the form render.camera_info gives (USD's frame, Y up, z = -north)."""
+    with open(stage_recipe, encoding="utf-8") as f:
+        s = json.load(f)["shots"][shot]
+    land_dir = os.path.join(master, "land", tile)
+    with open(os.path.join(land_dir, "heights.json"), encoding="utf-8") as f:
+        t = json.load(f)["tiles"][0]
+    h = np.load(os.path.join(land_dir, t["file"]), mmap_mode="r")
+    step = t["size"] / (t["samples"] - 1)
+
+    def ground(e, n):
+        c, r = (e - t["x0"]) / step, (t["z0"] + t["size"] - n) / step
+        r0, c0 = int(r), int(c)
+        fr, fc = r - r0, c - c0
+        return float((1 - fr) * ((1 - fc) * h[r0, c0] + fc * h[r0, c0 + 1]) + fr * ((1 - fc) * h[r0 + 1, c0] + fc * h[r0 + 1, c0 + 1]))
+
+    (ex, en, eu), (lx, ln, lu) = s["eye"], s["look"]
+    eye = np.array([ex, ground(ex, en) + eu, -en])
+    fwd = np.array([lx, ground(lx, ln) + lu, -ln]) - eye
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, [0.0, 1.0, 0.0])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, fwd)
+    return {"position": eye.tolist(), "right": right.tolist(), "up": up.tolist(), "back": (-fwd).tolist(),
+            "focalMm": float(s["focal"]), "apertureMm": [36.0, 20.25], "res": [960, 540], "shot": shot, "tile": tile}
+
+
+def gust_at_1m(wind_json, place, z0):
+    """The gust at 1 m from the planet lane's wind (speeds at 10 m), down the log profile over the bed."""
+    with open(wind_json, encoding="utf-8") as f:
+        w = json.load(f)
+    p = w.get("places", {}).get(place, {})
+    gust10 = w["region"]["speed"]["gusts"]
+    return gust10 * math.log(1.0 / z0) / math.log(10.0 / z0), float(p.get("from", w["region"]["from"])), gust10
+
+
+def thin(g_out, max_points, seed):
+    """Keep at most max_points, each kept one standing for the dropped ones beside it: widths grow by
+    1/sqrt(share kept), so the area the grains cover, and so what the camera sees, holds."""
+    if max_points <= 0 or len(g_out) <= max_points:
+        return g_out, 1.0
+    share = max_points / len(g_out)
+    keep = np.random.default_rng(seed + 11).random(len(g_out)) < share
+    g = g_out[keep].copy()
+    g[:, 6] /= math.sqrt(share)
+    return g, share
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--recipe", required=True)
     ap.add_argument("--master", required=True)
-    ap.add_argument("--camera", required=True, help="a shot's settings.json (its camera) or a camera JSON")
+    ap.add_argument("--camera", default=None, help="a shot's settings.json (its camera) or a camera JSON")
+    ap.add_argument("--shot", default=None, help="instead of --camera: a shot of the scene's recipe, stood on --tile")
+    ap.add_argument("--stage-recipe", default=os.path.join(HERE, "..", "recipes", "tatooine", "stage.json"))
+    ap.add_argument("--wind", default=None, help="planet/wind.json: the gust at 1 m comes from its gusts at 10 m, not the recipe")
+    ap.add_argument("--place", default="canyon_mouth", help="the place in wind.json")
+    ap.add_argument("--max-points", type=int, default=600_000, help="the most points written (the card: 575k under a 1/250 s shutter is proven)")
     ap.add_argument("--tile", default="mouth")
     ap.add_argument("--range", type=float, default=80.0)
     ap.add_argument("--seed", type=int, default=1, help="the moment: which streamers are where")
@@ -216,10 +270,16 @@ def main():
     t0 = time.time()
     with open(a.recipe, encoding="utf-8") as f:
         recipe = json.load(f)
-    bs = recipe["blownSand"]
-    with open(a.camera, encoding="utf-8") as f:
-        cam = json.load(f)
-    cam = cam.get("camera", cam)
+    bs = dict(recipe["blownSand"])
+    wind_from = None
+    if a.wind:
+        bs["gustAt1mMs"], wind_from, gust10 = gust_at_1m(a.wind, a.place, bs["roughnessM"]["gravel"])
+    if a.shot:
+        cam = shot_camera(a.stage_recipe, a.shot, a.master, a.tile)
+    else:
+        with open(a.camera, encoding="utf-8") as f:
+            cam = json.load(f)
+        cam = cam.get("camera", cam)
     land_dir = os.path.join(a.master, "land", a.tile)
     with open(os.path.join(land_dir, "heights.json"), encoding="utf-8") as f:
         tile = json.load(f)["tiles"][0]
@@ -293,6 +353,8 @@ def main():
         parts.append(out[keep])
     g_out = np.concatenate(parts)
     g_out[:, 1] += a.bed_offset
+    drawn = len(g_out)
+    g_out, share = thin(g_out, a.max_points, a.seed)
     # the grain's colour: the recipe's sand reflectance under daylight, as the ground's
     tab = recipe["air"]["groundAlbedo"]
     nm = np.array(sorted(float(k) for k in tab if not k.startswith("_")))
@@ -308,6 +370,10 @@ def main():
         "speedMs": {p: round(float(np.percentile(np.linalg.norm(g_out[:, 3:6], axis=1), p)), 2) for p in (50, 90)} if len(g_out) else None,
         "colourRec709": colour, "seconds": round(time.time() - t0, 1), "seed": a.seed,
         "merge": f"k = max(1, (r / {r0:g} m)^2) grains per point, width d sqrt(k)", "nearestM": round(r_min, 2), "bedOffsetM": a.bed_offset, "groundPatch": a.ground_patch,
+        "tile": a.tile, "shot": a.shot, "pointsBeforeThinning": drawn, "thinnedTo": round(share, 4),
+        "wind": None if not a.wind else {"file": a.wind, "place": a.place, "fromDeg": wind_from, "gust10mMs": gust10,
+                                         "landMapTowardDeg": round(math.degrees(math.atan2(ex[0], ex[1])) % 360, 1),
+                                         "fromVsMapDeg": round(((math.degrees(math.atan2(ex[0], ex[1])) + 180 - wind_from + 180) % 360) - 180, 1)},
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     np.savez_compressed(a.out, positions=g_out[:, 0:3], velocities=g_out[:, 3:6], widths=g_out[:, 6], info=json.dumps(info))

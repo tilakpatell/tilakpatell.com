@@ -7,8 +7,11 @@ drew it); cam: render.camera_info; table: aerial.py's npz for the setting and th
 Each pixel's direction picks the table's lat-long cell (bilinear) and its distance the step along
 it (linear between log-spaced distances). Pure numpy.
 """
+import glob
 import json
 import math
+import os
+import sys
 
 import numpy as np
 
@@ -19,6 +22,44 @@ def load(path):
     if "single" in z.files:
         out["single"] = z["single"]
     return out
+
+
+def sky_dir(master, setting):
+    """The setting's folder in the published sky: sky/<version>/<setting> as sky/current.json names it, or
+    the unversioned sky/<setting> of 17 December."""
+    sky = os.path.join(master, "sky")
+    cur = os.path.join(sky, "current.json")
+    if os.path.exists(cur):
+        with open(cur, encoding="utf-8") as f:
+            d = os.path.join(sky, json.load(f)["version"], setting)
+        if os.path.isdir(d):
+            return d
+    return os.path.join(sky, setting)
+
+
+def for_frame(master, setting, height):
+    """What a frame needs from the sky: (table, shade, where). The table is the setting's at the camera height
+    nearest this one (in log); shade is the land's shade in the air over the land version the sky was published
+    for (None in the unversioned layout without one). Then: apply(rgb, depth, dirs, cos, table, cam_pos=eye, shade=shade)."""
+    d = sky_dir(master, setting)
+    best = None
+    for p in glob.glob(os.path.join(d, f"aerial-{setting}-*m.npz")):
+        try:
+            hm = float(os.path.basename(p)[len(f"aerial-{setting}-"):-len("m.npz")])
+        except ValueError:
+            continue
+        k = abs(math.log(max(hm, 0.01)) - math.log(max(height, 0.01)))
+        if best is None or k < best[0]:
+            best = (k, p)
+    if best is None:
+        return None, None, {"dir": d}
+    shades = sorted(glob.glob(os.path.join(d, "shade-*.npz"))) or [p for p in [os.path.join(d, "shade.npz")] if os.path.exists(p)]
+    shade = None
+    if shades:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import shade as SH
+        shade = SH.Shade(shades[0])
+    return load(best[1]), shade, {"dir": d, "table": best[1], "shade": shades[0] if shades else None}
 
 
 def _bilinear(table, u, v):
