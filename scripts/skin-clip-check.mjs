@@ -37,6 +37,7 @@
 //   segmentDistance(p, a, b) → distance from p to the segment a–b       (pure)
 //   regionOf(bone) → the joint a Meshy bone's skin bends at             (pure)
 //   segmentsOf(bones), nearestSegment(p, segs), isHelper(name, hasChild): the regions (pure)
+//   parse(file) → a glTF as three reads it, its maps left out; srcImport(rel) → a module of src/, read as Vite reads it
 //   worse(kind, a, b) → whether a is worse than b for that measure      (pure)
 
 import { writeFileSync } from 'node:fs';
@@ -130,7 +131,7 @@ async function ioOf() {
   return io;
 }
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-async function parse(file) {
+export async function parse(file) {
   const doc = await (await ioOf()).read(file);
   for (const t of doc.getRoot().listTextures()) t.dispose(); // (three in Node has no image decoder; a skin needs none)
   const glb = await io.writeBinary(doc);
@@ -139,12 +140,17 @@ async function parse(file) {
 
 // The library, read through Node: its modules import one another without
 // extensions and read JSON as Vite does, so both are allowed for this run.
-async function library() {
-  const hook = `export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.[a-z]+$/.test(s)) return next(s + '.js', c); throw e; } }
+export function srcImport(rel) {
+  if (!hooked) {
+    const hook = `export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (/^\\.\\.?\\//.test(s) && !/\\.[a-z]+$/.test(s)) return next(s + '.js', c); throw e; } }
 export async function load(u, c, next) { if (/\\.json$/.test(u)) return next(u, { ...c, importAttributes: { type: 'json' } }); return next(u, c); }`;
-  register('data:text/javascript,' + encodeURIComponent(hook));
-  return import(pathToFileURL(join(ROOT, 'src/lib/three/clipLibrary.js')).href);
+    register('data:text/javascript,' + encodeURIComponent(hook));
+    hooked = true;
+  }
+  return import(pathToFileURL(join(ROOT, rel)).href);
 }
+let hooked = false;
+const library = () => srcImport('src/lib/three/clipLibrary.js');
 
 // ── one figure ──
 
