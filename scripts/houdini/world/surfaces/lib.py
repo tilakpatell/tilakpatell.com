@@ -263,6 +263,12 @@ def commit(keep=2, wait_min=None, log=print):
             shutil.copy2(path, os.path.join(od, f'{base}.1{ext}'))
     for tmp, path in _PENDING:
         os.replace(tmp, path)
+        rat = path + '.rat'                                     # Karma's cache of the old file: it would go on using it
+        if os.path.exists(rat):
+            try:
+                os.replace(rat, os.path.join(os.path.dirname(path), 'old', os.path.basename(rat) + f'.{int(time.time())}'))
+            except OSError:
+                pass
     _PENDING.clear()
 
 

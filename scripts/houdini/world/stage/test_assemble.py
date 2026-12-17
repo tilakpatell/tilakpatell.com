@@ -1,6 +1,6 @@
 import unittest
 
-from assemble import choose, stage_usda
+from assemble import choose, stage_dir, stage_usda
 
 
 class Assemble(unittest.TestCase):
@@ -34,6 +34,25 @@ class Assemble(unittest.TestCase):
         none = []
         choose('m', 'mouth', exists=lambda p: False, find=lambda pat: [], log=none.append)
         self.assertTrue(any(line.startswith('weathering:') for line in none))
+
+    def test_a_land_version_has_its_own_stage_folder_and_carried_stones(self):
+        self.assertEqual(stage_dir('mouth'), 'stage')
+        self.assertEqual(stage_dir('mouth-v2'), 'stage/v2')
+        self.assertEqual(stage_dir('mouth-v2', 3), 'stage/v3')
+        have = {'m/land/mouth-v2/land.usd', 'm/stage/v2/cameras.usda', 'm/stage/v2/placed_carried.usdc',
+                'm/stage/v2/ground.usda', 'm/stage/cameras.usda', 'm/stage/standin/placed_mouth-v2.usdc'}
+        layers = choose('m', 'mouth-v2', exists=lambda p: p.replace('\\', '/') in have,
+                        find=lambda pat: ['surfaces/ground-v2/walk/ground_walk.usdc'] if pat.startswith('surfaces/ground-v2') else [])
+        self.assertEqual(layers, [
+            ('cameras', 'stage/v2/cameras.usda', 'own'),
+            ('placement', 'stage/v2/placed_carried.usdc', 'stand-in'),
+            ('surfaces-binding', 'stage/v2/ground.usda', 'stand-in'),
+            ('ground-patches', 'surfaces/ground-v2/walk/ground_walk.usdc', 'own'),
+            ('land', 'land/mouth-v2/land.usd', 'own'),
+        ])
+        text = stage_usda(layers, 'stage/v2')
+        self.assertIn('@./cameras.usda@', text)
+        self.assertIn('@../../land/mouth-v2/land.usd@', text)
 
     def test_paths_are_relative_to_the_stage_folder(self):
         text = stage_usda([('cameras', 'stage/cameras.usda', 'own'), ('land', 'land/mouth/land.usd', 'own')])

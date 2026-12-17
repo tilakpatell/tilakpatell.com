@@ -15,7 +15,9 @@ How a planet’s surfaces are made so they hold up at 3840 x 2160 and 100 % besi
 | `scripts/houdini/world/surfaces/pavement.py` | desert pavement: clasts placed and pressed into a silt skin | the terrain venv |
 | `scripts/houdini/world/surfaces/pavement_dense.py` | close-packed pavement of stones under 15 mm, in patches of cover, under the placement lane’s larger stones near the cameras | the terrain venv |
 | `scripts/houdini/world/surfaces/ground.py` | a shot’s ground patch: 40 m of the land’s final height at 5 mm, the surfaces laid and blended by height, with the placement lane’s contact maps | the terrain venv (numba) |
-| `scripts/houdini/world/surfaces/ground_usd.py` | a ground patch as a 2 cm mesh and a material that displaces the rest of its height from a 5 mm map | hython |
+| `scripts/houdini/world/surfaces/ground_usd.py` | a ground patch as a 0.25 m mesh (the land's grid) and a material that truly displaces everything finer from a 5 mm map | hython |
+| `scripts/houdini/world/surfaces/publish_ground.py`, `run_ground_v2.sh` | ground patches made into a version folder, then the pointers swapped; the whole chain on a land version in one job | hython, Git Bash |
+| `scripts/houdini/world/surfaces/binding.py` | `surfaces/binding_<place>.usd`: what the land and its cliffs are made of (the rock column by bed, scans on the faces, the library's tiles on the ground beyond the patches, the patches' windows cut out) | hython |
 | `scripts/houdini/world/surfaces/rock_top.py` | the top of a hard bed: joints, slabs, chips, solution pans, sand in the lows | the terrain venv |
 | `scripts/houdini/world/surfaces/library.py` | `surfaces.usda`: a MaterialX material a surface, hex-tiled, truly displaced | hython |
 | `scripts/houdini/world/surfaces/rig.py` | the test rig, rendered with husk (Karma) | hython |
