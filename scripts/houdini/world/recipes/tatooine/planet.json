@@ -9,7 +9,7 @@
     "dayHours": 23,
     "yearLocalDays": 304,
     "axialTiltDeg": 12,
-    "axialTiltSource": "ours, from src/lib/land/flight/named/tatooine.js; no source gives one. Low tilt: weak seasons, as the films' one hot season",
+    "axialTiltSource": "ours, the planet flight's own Tatooine row; no source gives one. Low tilt: weak seasons, as the films' one hot season",
     "surfaceWaterShare": 0.01,
     "pressureBar": 0.97
   },
