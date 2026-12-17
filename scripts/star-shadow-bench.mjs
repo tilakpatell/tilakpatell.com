@@ -33,6 +33,7 @@ export const SUNS = [60, 25, 8]; // degrees over the capsule's long side
 export const TOLERANCE = 0.2; // the band within a fifth of physics
 export const ACNE_MOST = 0.002; // of the capsule's lit pixels
 export const LIFT_MOST = 2.5; // map texels: how far out from the foot the shadow may come into its own (heroShadow's offset of a texel along the normal, and the kernel's least radius, LEAST)
+export const SWIM_MOST = 0.02; // of the lit level: what the band may change in place when the camera moves a pixel
 export const FOOT_R = Math.hypot(4, 4, 1.2); // the sphere round the slab and the block
 
 // a disc's share left of x (x in radii): the 10 % to 90 % width of the edge it draws, in diameters
@@ -101,7 +102,7 @@ function keyOf(scene, dir, size, theta, centre, r) {
   return light;
 }
 // 1: the floor's light across the plate's edge (x = 0), averaged down the edge, x in metres from it
-window.band = (gap, theta, size, tiltDeg) => {
+window.band = (gap, theta, size, tiltDeg, shift = 0) => {
   const scene = new THREE.Scene();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 10).rotateX(-Math.PI / 2), lit());
   // (the plate draws nothing in the camera's pass, colour or depth, and its own depth in the shadow's)
@@ -114,12 +115,15 @@ window.band = (gap, theta, size, tiltDeg) => {
   const light = keyOf(scene, new THREE.Vector3(0, Math.cos(tilt), Math.sin(tilt)), size, theta, new THREE.Vector3(0, gap / 2, 0), BOX_R(gap));
   const half = Math.max(0.05, 2.5 * gap * Math.tan(theta) / Math.cos(tilt) + 0.02);
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 20);
-  cam.position.set(0, 5, 0);
+  // (shift: the camera moved along x by that many of its own pixels, the floor and the light where they were)
+  const dx = (shift * 2 * half) / ${N};
+  cam.position.set(dx, 5, 0);
   cam.up.set(0, 0, -1);
-  cam.lookAt(0, 0, 0);
+  cam.lookAt(dx, 0, 0);
   renderer.render(scene, cam);
   const px = read();
   light.shadow.map?.dispose();
+  if (shift !== null && window.__raw) return { px: Array.from(px), half };
   // (the column's mean luminance; x across the frame from −half to half)
   const prof = [];
   for (let c = 0; c < ${N}; c++) {
@@ -128,6 +132,31 @@ window.band = (gap, theta, size, tiltDeg) => {
     prof.push(s / (${N} / 2));
   }
   return { prof, half };
+};
+// 4: the same edge with the camera a pixel along: the floor's pixels should only move a pixel. What changes in
+// place (the kernel's noise held to the screen while the floor moves under it) is swim: shimmer in motion. The
+// mean of |A(x + 1) − B(x)| over the band's pixels, of the lit level
+window.swim = (gap, theta, size) => {
+  window.__raw = true;
+  const a = window.band(gap, theta, size, 5, 0);
+  const b = window.band(gap, theta, size, 5, 1);
+  window.__raw = false;
+  let sum = 0;
+  let n = 0;
+  let lit = 0;
+  for (let row = ${N} / 4; row < (3 * ${N}) / 4; row++) {
+    for (let c = 0; c < ${N} - 1; c++) {
+      const va = a.px[(row * ${N} + c + 1) * 4 + 1];
+      const vb = b.px[(row * ${N} + c) * 4 + 1];
+      lit = Math.max(lit, va);
+      // (only the band: a pixel neither wholly lit nor wholly dark in either)
+      if ((va > 8 && va < 70) || (vb > 8 && vb < 70)) {
+        sum += Math.abs(va - vb);
+        n++;
+      }
+    }
+  }
+  return { swim: sum / Math.max(1, n) / Math.max(1, lit), pixels: n };
 };
 // 2 and 3: a capsule or a block on a slab, lit from the side at elevation sun, with the shadow and without
 function shapes(kind) {
@@ -293,6 +322,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
       const share = dark / Math.max(1, lit);
       row(['acne', sun, 0.0096, size, 0, share.toFixed(5), 0, '', '', share <= ACNE_MOST ? 'yes' : 'no']);
+    }
+  }
+  for (const size of SIZES) {
+    for (const theta of THETAS) {
+      const { swim, pixels } = await page.evaluate(([t, z]) => globalThis.swim(1, t, z), [theta, size]);
+      row(['swim', 1, theta, size, 5, swim.toFixed(4), 0, '', pixels, swim <= SWIM_MOST ? 'yes' : 'no']);
     }
   }
   for (const sun of SUNS) {
