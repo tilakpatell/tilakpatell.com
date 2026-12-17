@@ -11,9 +11,14 @@ with Karma XPU through husk, and lets the lock go also when it fails. Into
 `renders/<date>-<shot>-<light>[-<label>]/` it saves:
 
   frame.exr          linear Rec.709, as Karma wrote it, never denoised
-  frame.png          the same, auto-exposed to middle grey and through the ACES 2.0 SDR view
+  frame.png          the same with tat-weather's air added by depth (apply_aerial.py, the
+                     table for the camera's height), through tat-weather's camera (camera.py:
+                     the setting's levelLux on an incident meter, Daylight white, its tone)
+  depth.npy          Karma's camera depth (inf where the sky shows)
+  stage.usda         this frame's own stage: each part's file (its version, when it has one)
   frame-denoised.png only with --denoise: Houdini's idenoise (OIDN) on the EXR, to see what it smooths
-  settings.json      the command, the git commit, what each part was (own or stand-in), the times
+  settings.json      the command, the git commit, each part's file, size and time, the husk
+                     line and its environment, the development
 
 Frames to be judged are the raw ones: the denoiser smooths exactly what the
 judge looks for (sand grain, crack edges), so it is a comparison, never the frame.
@@ -123,62 +128,165 @@ def git_commit():
 
 THREADS = 4
 WEATHER_BRANCH = 'origin/claude/tatooine-weather-75edea'
-CAMERA_PY = 'scripts/houdini/world/sky/camera.py'
 RENDER_SCALE = 2.0 ** -13      # the sky's lights carry an exposure of -13 (tat-weather's sky_usd.py)
 
 
-def weather_camera(master):
-    """tat-weather's camera.py, the lane's one camera response: from this tree
-    when it has it, else from weather's branch (copied into stage/.camera/),
+def weather_module(master, name):
+    """One of tat-weather's files (camera.py, apply_aerial.py): from this tree
+    when it has it, else from weather's branch (copied into stage/.weather/),
     with where it came from."""
     import importlib.util
+    rel = f'scripts/houdini/world/sky/{name}.py'
     repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
-    path = os.path.join(repo, *CAMERA_PY.split('/'))
+    path = os.path.join(repo, *rel.split('/'))
     source = 'tree'
     if not os.path.exists(path):
-        d = os.path.join(master, 'stage', '.camera')
+        d = os.path.join(master, 'stage', '.weather')
         os.makedirs(d, exist_ok=True)
         try:
             commit = subprocess.check_output(['git', '-C', repo, 'rev-parse', WEATHER_BRANCH], text=True).strip()
-            text = subprocess.check_output(['git', '-C', repo, 'show', f'{WEATHER_BRANCH}:{CAMERA_PY}'], text=True, encoding='utf-8')
+            text = subprocess.check_output(['git', '-C', repo, 'show', f'{WEATHER_BRANCH}:{rel}'], text=True, encoding='utf-8')
         except Exception:
             return None, None
-        path = os.path.join(d, 'camera.py')
+        path = os.path.join(d, f'{name}.py')
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
         source = f'{WEATHER_BRANCH} {commit[:10]}'
-    spec = importlib.util.spec_from_file_location('weather_camera', path)
+    spec = importlib.util.spec_from_file_location(f'weather_{name}', path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod, source
 
 
-def develop(exr, png, master, setting, depth_npy=None):
-    """The frame through the lane's one camera response (tat-weather's): Daylight
+def frame_stage(master, layers, out):
+    """The frame's own stage.usda, beside it, with each part's path written out
+    (a part's current.json, when it has one, names the version folder), and the
+    list of what was used, with each file's size and time."""
+    subs, used = [], []
+    for part, rel, kind in layers:
+        path = os.path.join(master, *rel.split('/'))
+        cur = os.path.join(os.path.dirname(path), 'current.json')
+        version = None
+        if os.path.exists(cur):
+            try:
+                c = json.load(open(cur))
+                version = c.get('version') or c.get('current')
+                vpath = c.get('path') or (os.path.join(os.path.dirname(path), version, os.path.basename(path)) if version else None)
+                if vpath:
+                    vpath = vpath if os.path.isabs(vpath) else os.path.join(os.path.dirname(path), vpath)
+                    if os.path.exists(vpath):
+                        path = vpath
+            except (OSError, ValueError):
+                pass
+        st = os.stat(path)
+        used.append(dict(part=part, path=os.path.relpath(path, master).replace('\\', '/'), kind=kind, version=version,
+                         bytes=st.st_size, modified=datetime.datetime.fromtimestamp(st.st_mtime).isoformat(timespec='seconds')))
+        subs.append('@' + os.path.relpath(path, out).replace('\\', '/') + '@')
+    text = '#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        ' + ',\n        '.join(subs) + '\n    ]\n)\n'
+    with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
+        f.write(text)
+    return 'stage.usda', used
+
+
+def camera_view(master, place, shot, width, height, crop=None):
+    """Each pixel's ray (USD world, unit) and its cosine to the camera's axis, for
+    the air: the same eye and target cameras.py writes, the same lens."""
+    import numpy as np
+    import cameras
+    hs = cameras.Heights.load(os.path.join(master, 'land', place, 'heights.json'),
+                              os.path.join(master, 'land', 'region', 'heights.json'),
+                              os.path.join(master, 'stage', 'standin', 'heights.json'))
+    eye, target = cameras.place(shot, hs)
+    eye, target = np.asarray(eye, float), np.asarray(target, float)
+    f = target - eye
+    f /= np.linalg.norm(f)
+    r = np.cross(f, [0.0, 1.0, 0.0])
+    r /= np.linalg.norm(r)
+    u = np.cross(r, f)
+    tx = 18.0 / shot['focal']
+    ty = tx * height / width
+    x0, y0, x1, y1 = 0.0, 0.0, 1.0, 1.0                 # NDC window, y up
+    if crop:
+        cx, cy, s = crop
+        sy = s * width / height
+        x0, x1, y0, y1 = cx, cx + s, 1 - cy - sy, 1 - cy
+    w = round(width * (x1 - x0))
+    h = round(height * (y1 - y0))
+    xs = (x0 + (np.arange(w) + 0.5) / width) * 2 - 1
+    ys = (y1 - (np.arange(h) + 0.5) / height) * 2 - 1
+    X, Y = np.meshgrid(xs * tx, ys * ty)
+    d = f[None, None] + X[..., None] * r + Y[..., None] * u
+    d /= np.linalg.norm(d, axis=-1, keepdims=True)
+    return dict(dirs=d, cos=d @ f, height=float(shot['eye'][2]), eye=eye)
+
+
+def inside_place(view, depth, centre, size):
+    """True where the pixel's land lies inside the place's square (east, north)."""
+    import numpy as np
+    dist = np.where(np.isfinite(depth), depth, 0) / np.maximum(view['cos'], 1e-6)
+    p = view['eye'][None, None] + view['dirs'] * dist[..., None]
+    east, north = p[..., 0], -p[..., 2]
+    half = size / 2
+    return np.isfinite(depth) & (np.abs(east - centre[0]) <= half) & (np.abs(north - centre[1]) <= half)
+
+
+def air_table(master, setting, height):
+    """tat-weather's air table for the setting at the height nearest the camera's (in log)."""
+    import glob
+    import math
+    best = None
+    for p in glob.glob(os.path.join(master, 'sky', setting, f'aerial-{setting}-*m.npz')):
+        try:
+            hm = float(os.path.basename(p)[len(f'aerial-{setting}-'):-len('m.npz')])
+        except ValueError:
+            continue
+        k = abs(math.log(max(hm, 0.01)) - math.log(max(height, 0.01)))
+        if best is None or k < best[0]:
+            best = (k, p, hm)
+    return (best[1], best[2]) if best else (None, None)
+
+
+def develop(exr, png, master, setting, depth_npy=None, view=None):
+    """The frame with the air added (tat-weather's apply_aerial, by depth), then
+    through the lane's one camera response (tat-weather's camera.py): Daylight
     white balance, an incident meter on the setting's level illuminance, a
-    photographic tone. Falls back to tonemap() when weather's file cannot be had."""
+    photographic tone. No automatic exposure and no other view: without weather's
+    camera or the setting's suns.json it stops."""
     import numpy as np
     import OpenImageIO as oiio
     from PIL import Image
     buf = oiio.ImageBuf(exr)
     px = buf.get_pixels(oiio.FLOAT)[..., :3].copy()
-    if depth_npy:
-        for k in range(1, 4):
-            b = oiio.ImageBuf(exr, k, 0)
-            if b.has_error or not b.spec().channelnames:
-                break
-            if any(c.startswith('depth') for c in b.spec().channelnames):
-                np.save(depth_npy, b.get_pixels(oiio.FLOAT)[..., 0].astype(np.float32))
-                break
-    cam, source = weather_camera(master)
+    depth = None
+    for k in range(1, 4):
+        b = oiio.ImageBuf(exr, k, 0)
+        if b.has_error or not b.spec().channelnames:
+            break
+        if any(c.startswith('depth') for c in b.spec().channelnames):
+            depth = b.get_pixels(oiio.FLOAT)[..., 0].astype(np.float32)
+            break
+    if depth is not None and depth_npy:
+        np.save(depth_npy, depth)
+    cam, source = weather_module(master, 'camera')
     suns = os.path.join(master, 'sky', setting, 'suns.json')
     if cam is None or not os.path.exists(suns):
-        tm = tonemap(exr, png)
-        return dict(tm, response='fallback: log-average and ACES 2.0 (weather camera not found)')
+        # never another tone: a frame developed differently cannot be set beside the others
+        raise SystemExit(f'no camera response: camera.py {"found" if cam else "missing"}, {suns} {"found" if os.path.exists(suns) else "missing"}')
+    rgb = px / RENDER_SCALE
+    air = 'none: no depth'
+    if depth is not None and view is not None and view['dirs'].shape[:2] == depth.shape:
+        aer, asrc = weather_module(master, 'apply_aerial')
+        tpath, theight = air_table(master, setting, view['height'])
+        if aer is not None and tpath:
+            d = np.where(np.isfinite(depth) & (depth < 1e9), depth, np.inf)
+            rgb = aer.apply(rgb, d, view['dirs'], view['cos'], aer.load(tpath))
+            air = f'{os.path.basename(tpath)} (camera {view["height"]} m, table {theight} m), {asrc}'
+        else:
+            air = 'none: no table for this setting'
     level = json.load(open(suns))['levelLux']
-    pic, dev = cam.develop(px / RENDER_SCALE, level)
+    pic, dev = cam.develop(rgb, level)
     Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8)).save(png)
-    return dict(response='tat-weather camera.develop', source=source, levelLux=level,
+    return dict(response='tat-weather camera.develop', source=source, levelLux=level, air=air,
                 **{k: (float(v) if isinstance(v, (int, float, np.floating)) else str(v)) for k, v in dev.items()})
 
 
@@ -263,32 +371,6 @@ def free_card_mb():
         return None
 
 
-def tonemap(exr, png, key_grey=0.18, scale=None):
-    """Auto-exposure on the log-average (as an eye adapts), then the ACES 2.0
-    SDR view of Houdini's OCIO config. No grade: the frame as lit. `scale`
-    fixes the exposure instead (a pair's second frame takes the first's)."""
-    import numpy as np
-    import OpenImageIO as oiio
-    import PyOpenColorIO as ocio
-    from PIL import Image
-    px = oiio.ImageBuf(exr).get_pixels(oiio.FLOAT)[..., :3].copy()
-    lum = px @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    key = float(np.exp(np.mean(np.log(np.maximum(lum, 0) + 1e-6))))
-    if scale is None:
-        scale = key_grey / max(key, 1e-9)
-    px *= scale
-    cfg = ocio.GetCurrentConfig()
-    display = 'sRGB - Display'
-    views = list(cfg.getViews(display))
-    view = next((v for v in views if 'ACES 2.0' in v and 'SDR' in v), views[0])
-    proc = cfg.getProcessor(ocio.DisplayViewTransform(src='scene_linear', display=display, view=view)).getDefaultCPUProcessor()
-    flat = np.ascontiguousarray(px.reshape(-1, 3), np.float32)
-    proc.applyRGB(flat)
-    out = np.clip(flat.reshape(px.shape), 0, 1)
-    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(png)
-    return dict(view=view, logAverage=key, exposureScale=scale)
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('shot')
@@ -317,20 +399,15 @@ def main(argv=None):
     crop = tuple(float(v) for v in a.crop.split(',')) if a.crop else None
 
     layers = assemble.publish(a.master, a.place)       # the shared stage, always whole
-    stage_rel = '../../stage/tatooine.usda'
     if a.no_person:
-        # this render only: a copy of the stage without the people, beside the shared one
         layers = [l for l in layers if l[0] != 'scale']
-        p = os.path.join(a.master, 'stage', 'tatooine-noperson.usda')
-        with open(p + '.new.usda', 'w', newline='\n') as f:
-            f.write(assemble.stage_usda(layers))
-        os.replace(p + '.new.usda', p)
-        stage_rel = '../../stage/tatooine-noperson.usda'
 
     day = datetime.date.today().isoformat()
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
     out = os.path.join(a.master, 'renders', name)
     os.makedirs(out, exist_ok=True)
+    # PLAN.md: the render keeps its own copy of the stage, with each part's version written out
+    stage_rel, versions = frame_stage(a.master, layers, out)
     runs = [('frame', 1)] + ([('frame-b', 2)] if a.pair else [])
     if not a.pair:
         for stale in ('frame-b.exr', 'frame-b.png', 'render-b.usda'):
@@ -343,7 +420,8 @@ def main(argv=None):
         with open(os.path.join(out, layer), 'w', newline='\n') as f:
             f.write(top_layer(stage_rel, a.shot, a.light, w, h, crop, seed=seed))
         cmds.append((stem, [os.path.join(HOUDINI_BIN, 'husk.exe'), '--renderer', renderer, '--settings', '/Render/frame',
-                            '--pixel-samples', str(spp), '--output', os.path.join(out, stem + '.exr'), '--verbose', '2',
+                            '--pixel-samples', str(spp), '--frame', '1', '--frame-count', '1',
+                            '--output', os.path.join(out, stem + '.exr'), '--verbose', '2',
                             '--make-output-path', layer]))
     exr = os.path.join(out, 'frame.exr')
     cmd = cmds[0][1]
@@ -356,7 +434,8 @@ def main(argv=None):
     t0 = time.time()
     log_path = os.path.join(out, 'husk.log')
 
-    env = dict(os.environ, HOUDINI_MAXTHREADS=str(THREADS), OMP_NUM_THREADS=str(THREADS), OPENBLAS_NUM_THREADS=str(THREADS))
+    env = dict(os.environ, HOUDINI_MAXTHREADS=str(THREADS), OMP_NUM_THREADS=str(THREADS), OPENBLAS_NUM_THREADS=str(THREADS),
+               KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
     below_normal = 0x00004000 if os.name == 'nt' else 0
 
     def run():
@@ -378,26 +457,29 @@ def main(argv=None):
         raise SystemExit(f'husk failed ({code}) after {seconds:.0f}s:\n{tail}')
     LOG(f'rendered in {seconds:.0f}s -> {exr}')
 
-    # one camera response for every frame of the lane: an incident meter, so both seeds get the same exposure
-    tm = develop(exr, os.path.join(out, 'frame.png'), a.master, a.light, depth_npy=os.path.join(out, 'depth.npy'))
+    # the air (tat-weather's tables, by the camera's height), then one camera response for the
+    # whole lane: an incident meter, so both seeds get the same exposure
+    view = camera_view(a.master, a.place, recipe['shots'][a.shot], w, h, crop)
+    tm = develop(exr, os.path.join(out, 'frame.png'), a.master, a.light, depth_npy=os.path.join(out, 'depth.npy'), view=view)
     if a.pair:
-        develop(os.path.join(out, 'frame-b.exr'), os.path.join(out, 'frame-b.png'), a.master, a.light)
+        develop(os.path.join(out, 'frame-b.exr'), os.path.join(out, 'frame-b.png'), a.master, a.light, view=view)
     den = None
     if a.denoise:
         dexr = os.path.join(out, 'frame-denoised.exr')
         subprocess.call([os.path.join(HOUDINI_BIN, 'idenoise.exe'), exr, dexr], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if os.path.exists(dexr):
-            develop(dexr, os.path.join(out, 'frame-denoised.png'), a.master, a.light)
+            develop(dexr, os.path.join(out, 'frame-denoised.png'), a.master, a.light, view=view)
             den = 'frame-denoised.png'
 
     settings = dict(
         shot=a.shot, light=a.light, shotSpec=recipe['shots'][a.shot], width=w, height=h, crop=crop, spp=spp,
-        renderer=renderer, seconds=round(seconds, 1), commit=git_commit(), parts=[dict(part=p, path=q, kind=k) for p, q, k in layers],
-        command=' '.join(sys.argv), husk=cmd, tonemap=tm, denoised=den, raw='frame.png', made=datetime.datetime.now().isoformat(timespec='seconds'),
+        renderer=renderer, seconds=round(seconds, 1), commit=git_commit(), parts=versions, stage='stage.usda',
+        command=' '.join(sys.argv), husk=cmd, env={'KARMA_XPU_DISABLE_EMBREE_DEVICE': '1', 'HOUDINI_MAXTHREADS': str(THREADS)},
+        develop=tm, denoised=den, raw='frame.png', made=datetime.datetime.now().isoformat(timespec='seconds'),
     )
     with open(os.path.join(out, 'settings.json'), 'w') as f:
         json.dump(settings, f, indent=1)
-    LOG(f'{out}\\frame.png ({tm["view"]})')
+    LOG(f'{out}\\frame.png ({tm.get("response")}, air: {tm.get("air")})')
     return out
 
 

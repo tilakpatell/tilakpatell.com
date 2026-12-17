@@ -4,9 +4,11 @@ kind, four crops of the frame at 100%, and the numbers that help the eye.
     python judge.py RENDER_DIR [--refs C:/Users/tilak/tatooine-master/refs] [--out SHEET.png]
 
 RENDER_DIR is a folder `render.py` wrote (frame.png, settings.json); the
-photographs are `refs/<shot>/`, credited in `refs/credits.json`. Each
-photograph is measured at the frame's width, so detail by size compares
-like with like. The sheet goes beside the frame as `judge.png`, the numbers
+photographs are `refs/<shot>/`, credited in `refs/credits.json`. A
+photograph wider than the frame is brought down to the frame's width; a
+narrower one is never enlarged (that would soften it and let a soft frame
+pass): it is measured at its own pixels, against our frame brought down to
+the same width. The sheet goes beside the frame as `judge.png`, the numbers
 as `judge.json`. The numbers help; the eye decides.
 """
 import argparse
@@ -27,10 +29,16 @@ CROPS = [(0.5, 0.82), (0.2, 0.6), (0.8, 0.6), (0.5, 0.45)]   # centres, as fract
 
 
 def load(path, width=None):
+    """The picture, brought down to `width` when it is wider; never enlarged,
+    since an enlarged photograph is soft and would let a soft frame pass."""
     im = Image.open(path).convert('RGB')
-    if width and im.width != width:
-        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    if width and im.width > width:
+        im = down(im, width)
     return im
+
+
+def down(im, width):
+    return im if im.width <= width else im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
 
 
 def arr(im):
@@ -94,17 +102,45 @@ def judge(render_dir, refs_root, out=None, site=None):
     numbers = {'frame': metrics.all_numbers(arr(frame))}
     for f, im in refs:
         numbers[f] = metrics.all_numbers(arr(im))
-    ref_shares = [numbers[f]['spectrum']['fineShare'] for f, _ in refs]
     pair = os.path.join(render_dir, 'frame-b.png')
     if os.path.exists(pair):
-        fb = arr(load(pair))
-        share = metrics.cross_fine_share(arr(frame), fb)
-        gate = metrics.smooth_gate(share, ref_shares)
+        fb_im = load(pair)
+        fb = arr(fb_im)
+        # each photograph at its own pixels (or ours, if it is wider), against our
+        # frame brought down to the same width: like with like, nothing enlarged
+        ratios, per = [], {}
+        for f, im in refs:
+            ours = metrics.cross_fine_share(arr(down(frame, im.width)), arr(down(fb_im, im.width)))
+            theirs = numbers[f]['spectrum']['fineShare']
+            per[f] = dict(width=im.width, ours=ours, photograph=theirs)
+            if theirs == theirs and theirs > 0:
+                ratios.append(ours / theirs)
+        if ratios:
+            ratio = float(np.median(ratios))
+            gate = dict(verdict='pass' if ratio >= metrics.SMOOTH_FLOOR else 'FAIL: SMOOTH', ratio=ratio,
+                        floor=metrics.SMOOTH_FLOOR, byPhotograph=per)
+        else:
+            gate = dict(verdict='no photographs', ratio=float('nan'))
         dp = os.path.join(render_dir, 'depth.npy')
         depth = np.load(dp) if os.path.exists(dp) else None
         if depth is not None and depth.shape != (frame.height, frame.width):
             depth = None
+        outside = None
+        if depth is not None and not st.get('crop'):
+            # PLAN.md: step 1 is judged inside the place's square only (far sees beyond it)
+            try:
+                import render
+                master = os.path.dirname(os.path.dirname(os.path.abspath(render_dir)))   # <master>/renders/<frame>
+                recipe = json.load(open(render.RECIPE))
+                pl = recipe['place']
+                view = render.camera_view(master, pl['name'], st['shotSpec'], frame.width, frame.height)
+                inside = render.inside_place(view, depth, pl['centre'], pl['size'])
+                outside = float(1 - inside[np.isfinite(depth)].mean())
+                depth = np.where(inside, depth, np.inf)       # counted as not land
+            except Exception as e:  # noqa: BLE001
+                outside = f'not measured: {e}'
         flat = metrics.flat_share(arr(frame), fb, depth=depth)
+        flat['landOutsideSquare'] = outside
     else:
         gate = dict(verdict='no pair: render with --pair', ratio=float('nan'))
         flat = dict(verdict='no pair: render with --pair', share=float('nan'))

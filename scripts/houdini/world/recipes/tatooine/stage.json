@@ -49,8 +49,15 @@
       "eye": [5130, 1380, 1.7],
       "look": [5220, 1480, 6.0],
       "focal": 28
+    },
+    "horizon": {
+      "what": "step 2: 2,000 m up, 4.3 km south-west of the mouth, looking at it with the region and the horizon beyond (145 km away from this height); pitch -13 degrees",
+      "eye": [2490, -1720, 2000.0],
+      "look": [5280, 1540, 943.6],
+      "focal": 35
     }
   },
+  "farJudgedInside": "far is judged only inside the 2,048 m square (PLAN.md, 17 December); the rest of its frame is the region's, judged at step 2",
   "lights": {
     "morning": {"suns": [{"azimuth": 105.4, "elevation": 18.0}, {"azimuth": 105.4, "elevation": 20.6}]},
     "noon": {"suns": [{"azimuth": 180.0, "elevation": 60.0}, {"azimuth": 184.8, "elevation": 61.1}]},
