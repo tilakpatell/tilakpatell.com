@@ -74,7 +74,10 @@ void main() {
   // there is (the portal's face as light: lib/three/rickPortal.js), hotter the deeper, to the light at its end
   float wob = rf_fbm(ring * 1.4 + vec2(z * 2.6 - uTime * 0.35, uTime * 0.1)) - 0.5;
   float b = 0.5 + 0.5 * sin(6.2831853 * (z * 6.5 + vUv.x - uTime * 0.9 + wob * 0.7));
-  float grain = rf_fbm(vec2(vUv.x * 9.0 + wob, z * 14.0 - uTime * 1.6));
+  // (the grain round the wall, closed where the lathe's first side meets its last: the same noise a turn on,
+  // blended across the turn, so no seam runs down the throat below its middle)
+  vec2 gq = vec2(vUv.x * 9.0 + wob, z * 14.0 - uTime * 1.6);
+  float grain = mix(rf_fbm(gq), rf_fbm(gq - vec2(9.0, 0.0)), vUv.x);
   float dens = smoothstep(0.25, 0.85, b * 0.6 + grain * 0.4);
   float heat = dens * dens * (0.35 + 1.6 * z);
   vec3 c = mix(mix(vec3(0.012, 0.16, 0.02), vec3(0.13, 1.0, 0.09), smoothstep(0.0, 0.45, heat)), vec3(0.72, 1.0, 0.42), smoothstep(0.45, 1.5, heat));
