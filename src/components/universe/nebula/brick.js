@@ -53,6 +53,9 @@ vec3 nebBrickHaze(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3
 }
 // the oxygen halo off a lit face against the skin's
 const float BRICK_HALO = .004;
+// the rim's thin line against the skin's, and the cluster's light scattered into a body against what it is given
+const float BRICK_LINE = 8.;
+const float BRICK_SCATTER = .9;
 bool nebBrickNear(highp sampler3D uShape, vec3 q) {
   if (any(greaterThan(abs(q), vec3(1.06)))) return false;
   vec4 s = textureLod(uShape, q * .5 + .5, 4.);
@@ -89,8 +92,15 @@ void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D i
   // the flow off a face and the wind, as the solve moved it; q where there is no rest)
   vec3 from = textureSize(rest, 0).x > 1 ? q + (textureLod(rest, u, 0.).rgb * 2. - 1.) * ${BRICK_REST.toFixed(2)} : q;
   vec4 grain = nurseryNoise(from * vox * .125 + seed);
-  vec4 grit = nurseryNoise(from.zxy * vox * .31 + seed.yzx + .2 * grain.xyz);
-  float rough = .7 * grain.x + .45 * grit.y;
+  // The edge as Hubble's plate has it: cut clean where the cluster looks at it, torn
+  // into sheets and shreds on the shadowed side that hang away from the light (the
+  // shreds' noise drawn out four times along it). No grain finer than this: the
+  // finer grit drew short hairs all down a column at a voxel's size.
+  float nearLit = textureLod(uShape, u, 1.).b;
+  float facing = smoothstep(.04, .4, nearLit);
+  vec3 across = from - uShapeStar * dot(from, uShapeStar);
+  vec4 grit = nurseryNoise((across + uShapeStar * dot(from, uShapeStar) * .25) * vox * .2 + seed.yzx);
+  float rough = mix(.7 * grain.x + .5 * grit.y, .2 * grain.x, facing);
   // (only where the brick has an edge: no dust is made in the open, none lost deep inside)
   float edge = smoothstep(.03, .2, s.g) * (1. - smoothstep(.62, .9, s.g));
   float solid = smoothstep(.29, .35, s.g + .3 * rough * edge);
@@ -104,13 +114,15 @@ void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D i
   // face over many times the rim's width (s.r, the thin gas the solve blew off
   // it). Both only where the cluster's light still reaches: no halo on a shadowed side.
   float sunlit = smoothstep(.06, .5, s.b);
-  float skin = 4. * s.r * s.r * s.r * sunlit * (1. - solid) * (.8 + .5 * grain.w);
+  // (the rim: the thin band just outside the cut, a pixel or less at the cameras,
+  // yellow-white where it faces the cluster; and the dense hot gas over it, fainter)
+  float line = smoothstep(.2, .29, s.g + .3 * rough * edge) * (1. - solid);
+  float skin = sunlit * (1. - solid) * (BRICK_LINE * line + 1.5 * s.r * s.r * s.r) * (.8 + .5 * grain.w);
   // (the gas leaves a lit face along the light, at right angles to it: rays, the
   // grain drawn out along the cluster's axis and only below a voxel across it)
-  vec3 across = from - uShapeStar * dot(from, uShapeStar);
   float ray = nurseryNoise(across * vox * .06 + seed.zxy).x;
   float halo = s.r * sunlit * (1. - solid) * (.45 + 1.1 * ray * ray);
-  vec3 rim = mix(mix(c1, vec3(.80, .92, .38), .6), sulphur, .3);
+  vec3 rim = mix(vec3(1., .95, .78), mix(mix(c1, vec3(.80, .92, .38), .6), sulphur, .3), .4);
   glow = rim * skin * uShapeTune.x + mix(oxygen, vec3(.25, .80, .78), .35) * halo * BRICK_HALO * uShapeTune.x;
   vec3 cavity = nebBrickHaze(uShape, uShapeStar, uShapeTune, q, c0, c1, c2);
   glow += cavity * (1. - solid);
@@ -128,7 +140,11 @@ void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D i
   float given = s.b * (.6 + .55 * toward);
   // (and the glow all round, scattered in: most at the thin edges, least in a thick core)
   float round = .22 * (.2 + .8 * (1. - smoothstep(.35, .85, s.g)));
-  vec3 lamp = vec3(1., .80, .62) * (given + round) + cavity * 2.;
+  // (and the cluster's light scattered in from its side: what a few voxels round
+  // were given, brighter on the folds turned to it and where the dust is thin, so a
+  // body shows its ridges and hollows all the way down, not one black)
+  float scatter = textureLod(uShape, u, 2.).b * ((.3 + .7 * toward) + .5 * (1. - smoothstep(.3, .8, s.g)));
+  vec3 lamp = vec3(1., .80, .62) * (given + round + BRICK_SCATTER * scatter) + cavity * 2.;
   // the dust's own colour by the light it is given: deep red-brown where little is
   // left, pale tan where the cluster still reaches (no one even mid-brown)
   vec3 albedo = mix(vec3(.34, .13, .07), vec3(.72, .52, .36), smoothstep(.04, .55, given));
