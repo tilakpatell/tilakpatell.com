@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import apply_aerial as AA  # noqa: E402
 import camera as C  # noqa: E402
+import cirrus as CI  # noqa: E402
 import render as R  # noqa: E402
 import shade as SH  # noqa: E402
 
@@ -101,6 +102,13 @@ def set_shutter(stage, cam_path, seconds):
     cam.GetShutterCloseAttr().Set(0.5 * seconds * fps)
 
 
+def add_cirrus(rgb, depth, dirs, cam, path, recipe):
+    """The high thin cloud in the sky's pixels, as sharp as the frame (cirrus.py)."""
+    h, w = dirs.shape[:2]
+    pixel_rad = float(np.arccos(np.clip(np.dot(dirs[h // 2, w // 2], dirs[h // 2, w // 2 + 1]), -1, 1)))
+    return CI.Cirrus(path, recipe).apply(rgb, depth, dirs, cam["position"], pixel_rad)
+
+
 def nearest_table(sky_dir, setting, height):
     tables = glob.glob(os.path.join(sky_dir, setting, "aerial-*.npz"))
     if not tables:
@@ -124,6 +132,10 @@ def main():
     ap.add_argument("--no-shade", action="store_true", help="light all the air, as if the land cast no shadow into it")
     ap.add_argument("--ev", type=float, default=0.0, help="exposure compensation in stops against the incident meter")
     ap.add_argument("--hide", nargs="*", default=[], help="prims to switch off in this render only, e.g. a stand-in over the cameras")
+    ap.add_argument("--set", nargs=3, action="append", default=[], metavar=("PRIM", "ATTR", "VALUE"),
+                    help="override one attribute in this render only (a float, or 'none' to cut a connection), e.g. to test what stalls a render")
+    ap.add_argument("--cirrus", action="store_true", help="draw the high thin cloud into the sky (sky/<setting>/cirrus.npz, from cirrus.py)")
+    ap.add_argument("--recipe", default=os.path.join(HERE, "..", "recipes", "tatooine", "sky.json"))
     ap.add_argument("--develop-only", action="store_true", help="keep each frame.exr; add the air and develop again")
     a = ap.parse_args()
     stage_file = os.path.join(a.master, "stage", "tatooine.usda").replace("\\", "/")
@@ -153,6 +165,12 @@ def main():
                 stage.GetPrimAtPath("/World/Sky").GetVariantSets().GetVariantSet("setting").SetVariantSelection(setting)
                 for p in a.hide:
                     stage.GetPrimAtPath(p).SetActive(False)
+                for p, attr, value in a.set:
+                    at = stage.GetPrimAtPath(p).GetAttribute(attr)
+                    if value == "none":
+                        at.SetConnections([])
+                    else:
+                        at.Set(float(value))
                 if a.grains:
                     add_grains(layer, a.grains, out)
                 if a.shutter:
@@ -165,7 +183,7 @@ def main():
                 if not os.path.exists(exr):
                     print(shot, setting, "render failed", r.stderr[-1500:])
                     continue
-            sfx = f"-ev{a.ev:+g}" if a.ev else ""
+            sfx = (f"-ev{a.ev:+g}" if a.ev else "") + ("-noshade" if a.no_shade else "") + ("-cirrus" if a.cirrus else "")
             cam = R.camera_info(stage, cam_path, a.res)
             rgb, depth = R.read_frame(exr)
             px, py, pz = cam["position"]
@@ -178,6 +196,11 @@ def main():
                 shade_path = os.path.join(sky_dir, setting, "shade.npz")
                 shade = SH.Shade(shade_path) if (os.path.exists(shade_path) and not a.no_shade) else None
                 aired = AA.apply(rgb, depth, dirs, cos_axis, AA.load(table_path), cam_pos=cam["position"], shade=shade)
+                cloud = None
+                if a.cirrus:
+                    with open(a.recipe, encoding="utf-8") as f:
+                        recipe = json.load(f)
+                    aired, cloud = add_cirrus(aired, depth, dirs, cam, os.path.join(sky_dir, setting, "cirrus.npz"), recipe)
                 pic, _ = C.develop(aired, info["levelLux"], white_K=a.white, ev_comp=a.ev)
                 R.write_png(os.path.join(out, f"frame{sfx}.png"), pic)
             settings = {
@@ -186,7 +209,7 @@ def main():
                 "suns": [{k: s[k] for k in ("name", "elevationDeg", "azimuthDeg", "normalLux")} for s in info["suns"]],
                 "levelLux": info["levelLux"], "develop": dev, "airTable": table_path,
                 "airShade": None if (a.no_shade or not table_path) else os.path.join(sky_dir, setting, "shade.npz"),
-                "grains": a.grains, "shutterS": a.shutter,
+                "grains": a.grains, "shutterS": a.shutter, "cirrus": cloud if (table_path and a.cirrus) else None,
                 "renderer": "Karma XPU", "samples": a.samples, "res": a.res, "renderSeconds": round(secs, 1),
                 "depthHits": float(np.isfinite(depth).mean()) if depth is not None else None,
             }

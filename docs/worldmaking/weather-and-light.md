@@ -132,11 +132,16 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **A 560 MB render file.** Millions of points written as text into `render.usda`. They now go in a binary `grains.usdc`, sublayered.
 - **A render that took 22 GB.** Velocity blur over 575k points at a 1/30 s shutter swelled Karma's acceleration structure to 22 GB of the card. The stills shutter, 1/250 s, is the one to use; a long shutter needs the lock.
 - **Three of the five shots black.** In the assembled stage the coarse land stand-in, `/World/Land/region`, still covers the mouth tile, 35 to 90 m above the walk, ground and wall cameras, so no light reached them. That is for the stage to fix; until then `shots.py --hide /World/Land/region` renders without it.
+- **A walk render that never finished.** husk sat 25 minutes on one thread at 27 GB with the card idle, and tat-scene's render did the same. The cause was the walk ground patch: 4M quads at 2 cm, displaced from a 224 MB EXR at dicing quality 1. With its two displacement outputs cut in the render layer only (`shots.py --set /World/Looks/ground_walk outputs:displacement none`), the frame took 127 s, though still 36.6 GB. `render.py` now stops a stalled husk after `HUSK_TIMEOUT_S` seconds, so a stall gives its place in the queue back.
+- **Grains under the drawn ground.** The ground as it renders stands 6 to 37 cm above the land's raster (`height.npy`). Grains now bounce off the surfaces lane's patch where it reaches (`streamers.py --ground-patch surfaces/ground/<shot>`) and off the raster beyond it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
 
 ## Left
 
 - The noon sky leans lavender where cameras render it cyan-blue; the sunset sky is pale. Both may be the camera's hue (camera profiles turn blue toward cyan), or the physics (dust absorbing blue, the red ground). This is to measure against a sky photographed with a chart.
 - Whether sunset frames take −1.5 stops as part of the one camera response. That needs a desert sunset photographed with a meter reading.
-- The land's shade on the air (a canyon's shadowed air is lit as open air), and thin cloud.
+- The land's shade on the air is built for Tatoo I only. Tatoo II, about a quarter of the direct light in the morning, needs its own map and its own share of the air's single scattering.
+- Tatoo II's sunset colour has a negative blue (−6 lux): a red so deep it is outside Rec.709. Clip it in `sky_usd.py` before the lights are made.
+- Thin cloud: `cirrus.py` and the recipe's `cirrus` section draw a layer of ice at 9.5 km into each frame's sky, pixel by pixel. It is written but not yet judged: its first sky views developed black (wrong units, since mended), and none has been looked at since.
+- A test card for two suns: a pole, the grey and chrome balls and a wall, rendered with each sun alone and both, to measure the two shadows, their softness and the bands lit by one sun.
 - Blown sand, the dust devil and the wall of dust (a Pyro solve), heat shimmer and the mirage, night, and weather as a system.

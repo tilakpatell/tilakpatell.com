@@ -46,7 +46,12 @@ def add_settings(stage, name, camera_path, res, samples, out_exr):
 
 def run(stage_path, name, renderer="BRAY_HdKarmaXPU"):
     t0 = time.time()
-    r = subprocess.run([HUSK, "-R", renderer, "-s", f"/Render/{name}", stage_path], capture_output=True, text=True)
+    # a render that stalls gives its place back: HUSK_TIMEOUT_S seconds at most, when set
+    limit = float(os.environ.get("HUSK_TIMEOUT_S", "0")) or None
+    try:
+        r = subprocess.run([HUSK, "-R", renderer, "-s", f"/Render/{name}", stage_path], capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired as e:
+        r = subprocess.CompletedProcess(e.cmd, -1, e.stdout or "", f"husk stopped after {limit:.0f} s: stalled")
     return time.time() - t0, r
 
 
