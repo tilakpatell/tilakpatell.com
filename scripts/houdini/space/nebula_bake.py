@@ -40,6 +40,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nebula_lib as lib  # noqa: E402
+import nebula_extent as extent  # noqa: E402
 import nebula_pyro as pyro  # noqa: E402
 
 import hou  # noqa: E402
@@ -442,6 +443,9 @@ def main():
         "box": [-1, 1], "solve": dict(opts, scheme="photoevaporation in Houdini Pyro (OpenCL)") if solved else {"steps": args.steps, "scheme": "semi-Lagrangian RK2"}, "tiers": tiers,
         "houdini": hou.applicationVersionString(), "cookSeconds": round(cooked, 1),
     }
+    if args.family in extent.TALLEST:
+        # (its true size: the dust's height set to the real column's, nebula_extent.py)
+        meta["extent"] = extent.measure(dust, *extent.TALLEST[args.family])
     if moved is not None:
         # (only where there is gas or dust: the open box's rest means nothing, and
         # filtered across a column's edge it would bend the grain there)

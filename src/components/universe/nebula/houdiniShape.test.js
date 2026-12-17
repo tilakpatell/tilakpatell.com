@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BRICK_REST, BRICK_TUNE } from './brick.js';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders.js';
 import { BRICK_MARCH, SHAPE_MARCHES, shapeGlsl } from './houdiniShapeMarch.js';
-import { NO_BRICKS, SHAPE_MOST, brickOf, createHoudiniShape, createHoudiniShapes, houdiniBricks, marchOf, shapeDefines, shapeShare, shapeSize, shapeTier, shapeTune, sparseOf, restOf } from './houdiniShape.js';
+import { NO_BRICKS, SHAPE_MOST, brickOf, createHoudiniShape, createHoudiniShapes, houdiniBricks, marchOf, shapeDefines, shapeShare, shapeSize, shapeTier, shapeTune, sparseOf, restOf, extentOf, fillOf } from './houdiniShape.js';
 
 describe('houdiniBricks', () => {
   it('reads a bare member as every nursery’s, and nothing else', () => {
@@ -232,6 +232,27 @@ describe('createHoudiniShape', () => {
     expect(shape.uniforms.uShape.value).toBe(made[0]);
     expect(shape.uniforms.uShapeRest.value).toBe(made[1]);
     expect(shape.uniforms.uShapeSparse.value.w).toBe(0);
+  });
+
+  it('reads a bake’s true size in light-years, and only that', () => {
+    const extent = { box: 6, unit: 'ly', tallest: 4, source: 'NASA/ESA Hubble, 2015' };
+    expect(extentOf({ extent })).toBe(extent);
+    expect(extentOf({ extent: { ...extent, unit: 'pc' } })).toBeNull();
+    expect(extentOf({ extent: { ...extent, box: -1 } })).toBeNull();
+    expect(extentOf({})).toBeNull();
+  });
+
+  it('stands the brick at its true size in each cloud, on the map’s ruler', async () => {
+    const made = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+    const load = vi.fn(() => ({ promise: Promise.resolve(made), cancel: vi.fn() }));
+    const lightYears = vi.fn((ly) => ly * 2000);
+    const shape = createHoudiniShape('pillars-4', 'high', { load, lightYears, fetchJson: async () => ({ ...meta, extent: { box: 6, unit: 'ly' } }) });
+    expect(shape.fill(54500)).toBe(0); // (not known yet: the tune's fill)
+    await shape.load();
+    expect(lightYears).toHaveBeenCalledWith(3);
+    expect(shape.fill(54500)).toBeCloseTo(54500 / 6000, 9);
+    expect(fillOf(0, 100)).toBe(0);
+    expect(fillOf(6000, 0)).toBe(0);
   });
 
   it('keeps the dense tier where the sparse one fails', async () => {

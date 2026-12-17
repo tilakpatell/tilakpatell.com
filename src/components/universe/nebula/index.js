@@ -80,7 +80,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
   const cap = row.drawn * (1 + row.stars);
   const quad = new THREE.PlaneGeometry(2, 2);
-  const ATTRIBUTES = [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2], ['aSlot', 1], ...(brickOn ? [['aBrick', 1]] : [])];
+  const ATTRIBUTES = [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2], ['aSlot', 1], ...(brickOn ? [['aBrick', 2]] : [])];
   const instanced = (count) => {
     const g = new THREE.InstancedBufferGeometry();
     g.index = quad.index;
@@ -335,7 +335,8 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       put('aSlot', n, slot);
       // (the Houdini brick this cloud takes, houdiniShape.js's brickOf: -1 for none)
       const brick = brickOn ? brickOf(bricks, e.desc.id, e.form === FORM_INDEX.nursery) : -1;
-      if (brickOn) put('aBrick', n, brick);
+      // (and its fill in this cloud: its true size against the cloud's, houdiniShape.js's fillOf)
+      if (brickOn) put('aBrick', n, brick, brick >= 0 ? houdini.fill(brick, e.desc.r) : 0);
       if (slot >= 0) {
         // (the same cloud, alone, for its slot's draw; the more steps it takes, the smaller its slot)
         const one = slots[slot];
@@ -369,7 +370,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
         }
         put('aSteps', n, 0, s.size);
         put('aSlot', n, -1);
-        if (brickOn) put('aBrick', n, -1);
+        if (brickOn) put('aBrick', n, -1, 0);
         n++;
       }
     }

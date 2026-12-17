@@ -17,7 +17,7 @@
 // flags); elsewhere pass --chromium, and the frames are software's.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { homedir } from "node:os";
@@ -41,14 +41,19 @@ const out = resolve(ROOT, text("out", process.env.OUT || "lab/houdini-space"));
 const from = text("from", "https://assets.tilakpatell.com/astra/houdini/space");
 const tune = text("tune", "").split(",").filter(Boolean).map(Number);
 const sides = args.only === "on" ? [1] : args.only === "off" ? [0] : [0, 1];
-// how far off the Cradle's middle (its gas's radii), and how far round it (degrees)
+// how far off the Cradle's middle (its gas's radii), and how far round it
+// (degrees); and two at the columns' true size (the bake's extent, in map
+// units from what they look at): Hubble's framing, the tallest column 80% of
+// the frame's height (4 ly / .8 / 2 tan 17°), and a close pass at its tip, one
+// light-year the frame's height
 const POSES = {
   front: [1.6, 0],
   near: [1.15, 0],
-  close: [0.7, 0],
   side: [1.6, 55],
+  hubble: [17850, 0, "middle"],
+  close: [3569, 0, "tip"],
 };
-const shots = text("shots", "front,near,side")
+const shots = text("shots", "front,near,side,hubble,close")
   .split(",")
   .filter((s) => POSES[s]);
 
@@ -147,6 +152,9 @@ async function detail(png) {
 }
 
 await fetchMember();
+// (the bake's true size: the two poses at the columns' size need it)
+const { extent } = JSON.parse(await readFile(join(ROOT, "public/houdini-space", member, "meta.json"), "utf8"));
+if (!extent) for (const s of ["hubble", "close"]) if (shots.includes(s)) shots.splice(shots.indexOf(s), 1);
 const { base, stop } = await serve();
 const browser = await chromium.launch({
   executablePath: await browserPath(),
@@ -215,13 +223,21 @@ try {
     await page.evaluate(`window.__shapeUniforms = ${uniforms}`);
     let warm = false;
     for (const name of shots) {
-      const [k, turn] = POSES[name];
+      const [k, turn, aim] = POSES[name];
       await page.evaluate(
-        async ([r, deg]) => {
+        async ([r, deg, aim, extent]) => {
           const { state, scene, THREE } = window.__universeDebug;
           const { WONDERS } = await import("/src/components/universe/deep.js");
           const cloud = WONDERS.find((w) => w.id === "cradle").cloud;
           const at = scene.getObjectByName("deep-cradle").position.clone();
+          if (aim) {
+            // (the brick's box is the world's axes, centred on the cloud, a
+            // half width of half its extent on the map's ruler)
+            const { betweenSystems } = await import("/src/components/universe/sizes.js");
+            const half = betweenSystems(extent.box / 2);
+            const p = aim === "tip" ? extent.tip : [0, extent.middle, 0];
+            at.add(new THREE.Vector3(...p).multiplyScalar(half));
+          }
           const v = state.held.view;
           const up = new THREE.Vector3(0, 1, 0);
           const eye = v.target
@@ -237,7 +253,7 @@ try {
               window.__shotFrom
                 .clone()
                 .applyAxisAngle(up, (deg * Math.PI) / 180),
-              cloud * r,
+              aim ? r : cloud * r,
             );
           v.quat.setFromRotationMatrix(
             new THREE.Matrix4().lookAt(from, at, up),
@@ -249,7 +265,7 @@ try {
               v.dist,
             );
         },
-        [k, turn],
+        [k, turn, aim, extent],
       );
       if (!warm) {
         warm = true;

@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { device } from '../../../lib/device.js';
 import { loadSliceAtlas } from '../../../lib/three/sliceAtlas.js';
+import { betweenSystems } from '../sizes.js';
 import { BRICK_REST, BRICK_TUNE } from './brick.js';
 import { SHAPE_MARCHES, SHAPE_MOST } from './houdiniShapeMarch.js';
 
@@ -98,6 +99,20 @@ export function sparseOf(meta, tier) {
   return whole && named && s.size === s.tile * s.index ? s : null;
 }
 
+// A bake's true size (nebula_bake.py's `extent`: its box across, in
+// light-years, from the real size of what it holds and that size's source),
+// or null where a bake states none and keeps its tune's fill.
+export function extentOf(meta) {
+  const e = meta?.extent;
+  return e && e.unit === 'ly' && typeof e.box === 'number' && e.box > 0 && Number.isFinite(e.box) ? e : null;
+}
+
+// The brick's fill in a cloud of radius r (map units): the cloud's radius
+// against the brick's half width at its true size, on the map's own ruler
+// (sizes.js's betweenSystems, which a nebula's extent is). 0 where its size is
+// not known yet: the shader then takes the tune's fill.
+export const fillOf = (half, r) => (half > 0 && r > 0 ? r / half : 0);
+
 // Where the solve carried the gas (nebula_bake.py's rest-<n>: how far each
 // voxel's gas moved, at most BRICK_REST of the box), so the grain finer than
 // a voxel runs along the flow; on every level, for it is small. Null where a
@@ -128,7 +143,7 @@ export function shapeDefines(bricks, tier) {
 // frame (budget.js's `scale`), read back larger.
 export const shapeShare = (ready, tier, share) => (ready && tier === 'ultra' ? 1 : share);
 
-export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJson = (url) => fetch(url).then((r) => r.json()) } = {}) {
+export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJson = (url) => fetch(url).then((r) => r.json()), lightYears = betweenSystems } = {}) {
   const empty = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
   empty.needsUpdate = true;
   // (a sparse fine tier, where the bake has one and the level is Ultra:
@@ -146,6 +161,8 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
   };
   let job = null;
   let texture = null;
+  // (the brick's half width in map units, from its extent; 0 till it is known)
+  let half = 0;
   const fine = [];
   // The fine pieces, after the dense tier is drawn: the picture sharpens as
   // each comes, and one that fails leaves the rest as they were.
@@ -186,6 +203,7 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
   return {
     member,
     uniforms,
+    fill: (r) => fillOf(half, r),
     load() {
       if (asked || !member) return null;
       asked = true;
@@ -208,6 +226,8 @@ export function createHoudiniShape(member, tier, { load = loadSliceAtlas, fetchJ
             made.needsUpdate = true;
             uniforms.uShapeStar.value.set(...meta.layout.star).normalize();
             uniforms.uShapeTune.value.set(...shapeTune(meta));
+            const extent = extentOf(meta);
+            half = extent ? lightYears(extent.box / 2) : 0;
             uniforms.uShapeReady.value = 1;
             return loadFine(sparse, restOf(meta));
           });
@@ -245,6 +265,8 @@ export function createHoudiniShapes(bricks, tier, options) {
     uniforms,
     load: (k) => shapes[k]?.load() ?? null,
     ready: (k) => (shapes[k]?.uniforms.uShapeReady.value ?? 0) > 0.5,
+    // (brick k's fill in a cloud of radius r: 0 where its size is not known)
+    fill: (k, r) => shapes[k]?.fill(r) ?? 0,
     dispose: () => shapes.forEach((shape) => shape.dispose()),
   };
 }

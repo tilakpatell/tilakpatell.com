@@ -139,4 +139,5 @@ def main():
                       "store": store.shape[0], "denseMB": round(dense / 2 ** 20), "sparseMB": round(held / 2 ** 20)}))
 
 
-main()
+if __name__ == "__main__":
+    main()

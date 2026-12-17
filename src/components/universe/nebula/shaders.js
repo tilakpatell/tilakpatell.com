@@ -211,8 +211,8 @@ attribute vec4 aSeed;    // xyz the seed, w the form
 attribute vec2 aSteps;   // x the steps; y a cloud's scale (under 1: pulled in), a star's size
 attribute float aSlot;   // the target a near cloud is marched in (0, 1), or -1: marched in the frame
 #ifdef NEB_SHAPE
-attribute float aBrick;  // the Houdini brick this cloud takes (houdiniShape.js), or -1
-varying float vBrick;
+attribute vec2 aBrick;  // the Houdini brick this cloud takes (houdiniShape.js), or -1, and its fill in this cloud (0: the bake's own)
+varying vec2 vBrick;
 #endif
 
 uniform vec2 uViewport;
@@ -407,7 +407,7 @@ varying float vKind;
 varying float vSlot;
 varying vec2 vCorner;
 #ifdef NEB_SHAPE
-varying float vBrick;
+varying vec2 vBrick;
 #endif
 uniform float uStepCap; // the most steps this pass may take (a probe's capture takes fewer)
 uniform float uGain;    // the eye's adaptation to the glow round it (1 far off, a half at a cloud's heart)
@@ -505,14 +505,15 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
       #ifdef NEB_SHAPE
       // (a Houdini brick in this cloud: the step cut finer where its columns are, the gas here spread evenly over the pieces)
       // (which brick, if any, is index.js's to say: houdiniShape.js's brickOf)
-      int brick = int(floor(vBrick + .5));
+      int brick = int(floor(vBrick.x + .5));
       if (brick >= 0 && nebShapeReady(brick)) {
-        float fill = nebShapeFill(brick);
+        // (the brick's true size in this cloud, from its extent in light-years: houdiniShape.js's fillOf)
+        float fill = vBrick.y > 0. ? vBrick.y : nebShapeFill(brick);
         vec3 mid = (o + dirMap * (middle + reach * .5 * (nebAt(u) + next))) * fill;
         // (the cloud's own gas thinned inside the brick's box, where the columns
-        // and the cavity's glow are, so its wisps don't lie over the dust; it is
-        // whole outside it)
-        float own = mix(NEB_SHAPE_OWN, 1., smoothstep(.7, 1.1, max(abs(mid.x), max(abs(mid.y), abs(mid.z)))));
+        // and the cavity's glow are, so its wisps don't lie over the dust; it comes
+        // back over the box's outer fifth, so the box never shows)
+        float own = mix(NEB_SHAPE_OWN, 1., smoothstep(.8, 1., max(abs(mid.x), max(abs(mid.y), abs(mid.z)))));
         c *= own;
         if (nebShapeNear(brick, mid)) {
           float from = middle + reach * nebAt(u);
