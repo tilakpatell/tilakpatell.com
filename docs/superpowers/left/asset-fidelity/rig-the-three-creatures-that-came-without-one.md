@@ -1,0 +1,3 @@
+# Rig the three creatures that came without a skeleton
+
+`games/meshy/cronenberg.glb` (the Rick and Morty planets' catalog) and the living cast's `models/universe/peoples/floater.glb` and `swarm.glb` have no skin. The Cronenberg is proved: SkinTokens' 35 bones and `scripts/rig-weights.mjs put --idle` give it a breathing idle, with its look, maps and place unchanged. Ship it with the code that plays its idle in place of the catalog's sway. Then do the floater and the swarm with the living cast's lane (`docs/superpowers/HANDOFF-living-cast.md`), and take their rows out of `scripts/skin-audit.known.json`.

@@ -15,7 +15,9 @@ describe('the Seven Forms clips', () => {
     it(`gives ${who} every clip the rules' moves name, as three clips that play`, () => {
       const anim = load(`${who}.anim`);
       expect(anim.fps).toBe(30);
-      expect(anim.bones).toHaveLength(22);
+      expect(anim.bones).toHaveLength(41);
+      expect(anim.bones.slice(22, 37).every((b) => /^LeftHand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b))).toBe(true);
+      expect(anim.bones.slice(37)).toEqual(['LeftForeArmRoll1', 'LeftForeArmRoll2', 'RightForeArmRoll1', 'RightForeArmRoll2']);
       const names = [...new Set(Object.values(MOVES).map((m) => m.clip))];
       expect(names.length).toBeGreaterThan(10);
       for (const name of names) {
@@ -24,7 +26,7 @@ describe('the Seven Forms clips', () => {
         const move = Object.values(MOVES).find((m) => m.clip === name);
         expect(move.t1).toBeLessThanOrEqual(clip.dur + 1e-3);
         const three = toClip(anim, name);
-        expect(three.tracks).toHaveLength(23);
+        expect(three.tracks).toHaveLength(42);
         expect(three.validate()).toBe(true);
         // the mixer plays it: a bone moves between the clip's start and its live edge
         const root = new THREE.Object3D();
@@ -80,6 +82,27 @@ describe('the Seven Forms duelist model', () => {
   });
 });
 
+describe('the fighters’ hands on the hilt', () => {
+  const head = (name) => {
+    const b = readFileSync(new URL(`../../../public/models/seven-forms/${name}.anim`, import.meta.url));
+    return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString());
+  };
+  for (const who of ['vader', 'duelist']) {
+    it(`${who}: a grip node on the right hand at a 0.29 m hilt's middle, and both hands on it on guard`, () => {
+      const json = glbJson(who);
+      const grip = json.nodes.findIndex((n) => n.name === 'grip');
+      expect(grip).toBeGreaterThan(-1);
+      expect(json.nodes[grip].extras.hilt).toMatchObject({ across: 0.04, length: 0.29 });
+      const parent = json.nodes.find((n) => n.children?.includes(grip));
+      expect(parent.name).toBe('mixamorig:RightHand');
+      const clips = Object.fromEntries(head(who).clips.map((c) => [c.name, c]));
+      // the fighting walk is the guard: the left hand holds through all of it
+      for (const name of ['Walk_Fight_Forward', 'Walk_Fight_Back']) expect(clips[name].left, name).toEqual([[0, clips[name].n - 1]]);
+      for (const c of Object.values(clips)) for (const [a, b] of c.left ?? []) expect(0 <= a && a <= b && b < c.n, c.name).toBe(true);
+    });
+  }
+});
+
 describe('a figure’s stand at ease', () => {
   const angle = (q, a, b) => {
     const dot = Math.abs(q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3]) / (Math.hypot(q[a], q[a + 1], q[a + 2], q[a + 3]) * Math.hypot(q[b], q[b + 1], q[b + 2], q[b + 3]));
@@ -105,7 +128,7 @@ describe('a figure’s stand at ease', () => {
       expect(Math.min(...heights)).toBeGreaterThan(0.9);
       const three = standClip(anim);
       expect(three.validate()).toBe(true);
-      expect(three.tracks).toHaveLength(23);
+      expect(three.tracks).toHaveLength(42);
       expect(three.duration).toBeCloseTo((frames.length - 1) / 30, 5);
       expect(three.duration).toBeGreaterThan(3.5);
       // the first and the last key are one: it loops with no seam

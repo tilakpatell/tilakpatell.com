@@ -8,10 +8,15 @@ import * as THREE from 'three';
 // the same name, and the hips' height, as the game's applyPose does.
 //
 // The file (`.anim`): "ANIM", a u32 header length, a JSON header
-// { fps, bones: [22 names, no "mixamorig:"], clips: [{ name, dur, n, hp, root, q, end }] },
+// { fps, bones: [names, no "mixamorig:"], clips: [{ name, dur, n, hp, root, q, end, left? }] },
 // then for each clip at its byte offsets (after the header): `hp` the hips'
 // position (n × 3 float32), `root` the ground travel (n × 2 float32, x and z)
 // and `q` each bone's local rotation (n × bones × 4 int16, over 32767).
+// The bones: the game's recorded 22, then the left hand's 15 finger joints and the
+// four forearm roll bones (scripts/saber-hands.mjs): the left hand goes onto the
+// hilt below the right in the clips that bring the two hands together, and a
+// clip's `left` is the keys [first, last] over which it holds. The right hand's
+// fingers are closed in the figure's own file, round its `grip` node.
 //
 //   readAnim(buffer) → { fps, bones, clips: { name → { name, dur, n, end, hp, root, q } } }
 //   sampleAnim(anim, clip, t, out?) → { q: Float32Array(bones×4), hip: [x, y, z] }   the game's sample
