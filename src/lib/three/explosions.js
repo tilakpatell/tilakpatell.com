@@ -44,6 +44,8 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`;
 const BLAST_FRAG = /* glsl */ `
+// (three declares the projection for the vertex shader only; the depth of the ball's near side needs it here)
+uniform mat4 projectionMatrix;
 uniform sampler2D uPos;
 uniform sampler2D uNeg;
 uniform sampler2D uMv;

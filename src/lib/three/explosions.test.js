@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createExplosions } from './explosions';
+import { blastMaterial, createExplosions, sparkMaterial } from './explosions';
+import { bbTable } from './fx/blastCore';
 
 const META = { name: 'vacuum-fighter-1', frames: 48, fps: 30, cols: 7, rows: 7, halfWidth: 1.6, light: 1, motion: 0.01, top: 1.6, curve: { heat: Array.from({ length: 48 }, (_, i) => Math.max(0, 1 - i / 20)), temp: Array.from({ length: 48 }, (_, i) => Math.max(0, 1 - i / 30)) } };
 const LIBRARY = { vacuum: { fighter: [1], freighter: [], section: [] } };
@@ -117,5 +118,14 @@ describe('explosions', () => {
     expect(fx.meshes.find((m) => m.name === 'blast').visible).toBe(false);
     fx.update(2.5);
     expect(fx.active).toBe(0);
+  });
+
+  it('declares in each fragment shader the matrices three gives only the vertex shader', () => {
+    // (three's fragment prefix has viewMatrix and cameraPosition, not these: an undeclared one fails to compile)
+    for (const m of [blastMaterial(bbTable()), sparkMaterial(bbTable())]) {
+      for (const name of ['projectionMatrix', 'modelViewMatrix', 'modelMatrix', 'normalMatrix']) {
+        if (new RegExp(`\\b${name}\\b`).test(m.fragmentShader)) expect(m.fragmentShader).toMatch(new RegExp(`uniform\\s+(highp\\s+)?mat[34]\\s+${name}\\b`));
+      }
+    }
   });
 });
