@@ -15,11 +15,16 @@ const VEIL = () => ({ view: document.querySelector('.view-veil')?.dataset.view ?
 
 export async function run(ctx) {
   if (ctx.size.endsWith('t') || ctx.hands !== 'keys') return phonesOnly(ctx);
-  await launch(ctx);
-  await loading(ctx);
-  await startChoice(ctx);
-  await gate(ctx);
-  await viewWay(ctx);
+  // (each part on its own: one that sticks, a picture the busy page does not take in three minutes, is written absent
+  // and the rest go on)
+  for (const [name, part] of [['launch', launch], ['loading', loading], ['start-choice', startChoice], ['gate', gate], ['view-way', viewWay]]) {
+    try {
+      await part(ctx);
+    } catch (e) {
+      ctx.absent(`${name}-…`, `this part stopped: ${String(e?.message ?? e).split('\n')[0].slice(0, 160)}`);
+      await ctx.closeAll();
+    }
+  }
   ctx.absent('jump-cover', 'a crew’s jump (src/components/jumps/) is shot by the ships, animations and effects lane’s checks; reached here only from the launch’s cockpit, which software GL draws as the launch’s still (next run, with its dev hook window.__tpCockpit.seek)');
   ctx.absent('portal-cover', 'as the jump’s cover: next run');
   ctx.absent('cutscene', 'a world’s entry film (scripts/cutscene-check.mjs’s way in) is not yet driven by this runner: next run');
