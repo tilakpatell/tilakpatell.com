@@ -13,7 +13,8 @@
 //     (./hangar.js's shape), both in the ship's frame, for the landing's tests; facts: the scene's facts for
 //     the heavy attacks (./attacks.js's); radius: how near a bolt must pass to be coming at her (metres)
 //   reading: {
-//     ship: { heading, pitch, speed (meter), turn: { ordered, making, max }, engines (0 … 1), shields (meter),
+//     ship: { heading, pitch, speed (meter), turn: { ordered, making, max }, ordered: { turn, pitch, throttle },
+//       hull (meter: the sections together), last: { type, by, at } | null, engines (0 … 1), shields (meter),
 //       systems: [{ id, value, max, state }], sections: [{ id, value, max, state }], alarm },
 //     incoming: { foes: [{ id, kind, bearing, range }], bolts: [{ kind, by, bearing, range, seconds }] }
 //       (bearing: radians off her bow, + to starboard; seconds: to the bolt's nearest pass),
@@ -89,6 +90,11 @@ function readShip(ship, { pose, now, hull, sections }) {
     pitch: pose.pitch ?? 0,
     speed: { value: ship.motion?.speed ?? 0, max: ship.helm.speedMax },
     turn: { ordered: (ship.course?.yaw ?? 0) * ship.helm.turnMax, making: ship.motion?.yawRate ?? 0, max: ship.helm.turnMax },
+    // what the helm was told, beside what she is doing: the turn and pitch in radians a second, the throttle 0 … 1
+    ordered: { turn: (ship.course?.yaw ?? 0) * ship.helm.turnMax, pitch: (ship.course?.pitch ?? 0) * ship.helm.turnMax, throttle: ship.course?.throttle ?? 0 },
+    // the hull is her sections together (the systems are not the hull)
+    hull: { value: (sections ?? []).reduce((n, id) => n + (hull?.health(id) ?? 1), 0), max: (sections ?? []).length },
+    last: ship.last ? { type: ship.last.type, by: ship.last.by, at: ship.lastAt ?? null } : null,
     engines: effects.turn,
     shields: { value: sys.shields?.health ?? 0, max: sys.shields?.max ?? 0 },
     systems: Object.entries(sys).map(([id, s]) => ({ id, value: s.health, max: s.max, state: systemState(s) })),
