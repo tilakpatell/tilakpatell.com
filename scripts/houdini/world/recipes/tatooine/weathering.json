@@ -1,0 +1,52 @@
+{
+  "what": "Settings for weathering/weather.py: the causes of wear on Tatooine. Every number says where it comes from; 'ours' means our own choice.",
+  "seed": 1977,
+  "place": {
+    "latDeg": 33.6,
+    "source": "planet/places.json region.centreLatDeg (the canyon mouth and Mos Eisley)"
+  },
+  "suns": {
+    "dayHours": 23,
+    "dayHoursSource": "Databank: Tatooine rotation period 23 standard hours",
+    "declinationsDeg": [-15, 0, 15],
+    "declinationsSource": "ours: a year average over three days; Tatooine's axial tilt is not given in any source",
+    "stepsPerDay": 12,
+    "tatoo2LeadDeg": 2.5,
+    "tatoo2LeadSource": "fitted to sky/*/suns.json: Tatoo II stands about 2.5 degrees of hour angle ahead of Tatoo I",
+    "tatoo2Weight": 0.31,
+    "tatoo2WeightSource": "sky/noon/suns.json normalLux: 27032 / 88087",
+    "minElevationDeg": 2
+  },
+  "wind": {
+    "file": "C:/Users/tilak/tatooine-master/planet/wind.json",
+    "fallback": {"fromAzimuthDeg": 45, "speedMs": 5, "source": "ours: 5 m/s from the north-east, until planet/wind.json exists"},
+    "azimuthSpreadDeg": 25,
+    "tiltsDeg": [3, 8, 15],
+    "tiltsSource": "ours: lee eddies reattach about 5 to 10 obstacle heights behind, so the wind comes down at 6 to 11 degrees behind a wall"
+  },
+  "blast": {
+    "fullBelowM": 0.5,
+    "goneAboveM": 2.0,
+    "source": "saltation: most blown sand travels below 0.5 m and abrasion peaks 0.1 to 0.3 m up (Bagnold 1941; Sharp 1964 on ventifacts). The owner's brief: gone above 2 m"
+  },
+  "rain": {
+    "windDrivenShare": 0.3,
+    "flowSaturationM2": 4.0,
+    "source": "ours: rain is rare on Tatooine; streaks are the work of centuries of rare storms"
+  },
+  "settle": {
+    "fullAboveNy": 0.85,
+    "noneBelowNy": 0.35,
+    "source": "ours: fine dust stays on faces up to about 30 to 40 degrees and on ledges of any steeper face"
+  },
+  "touch": {
+    "names": ["door", "step", "stair", "handle", "latch", "rail", "ladder", "button", "lever", "hatch", "seat", "panel", "grip", "knob", "valve"],
+    "radiusM": 0.35,
+    "source": "ours: hands, feet and the hems of robes reach about a third of a metre round a thing that is used"
+  },
+  "cells": {
+    "maxMapCells": 4096,
+    "maxAtlas": 8192,
+    "source": "ours: memory on the shared PC"
+  }
+}
