@@ -69,7 +69,8 @@ export const upscaling = (drawn, canvas) => drawn < canvas - 1e-3;
 // cheaper (temporalCheap: the history in one bilinear read, not a
 // Catmull-Rom's five). `phases`: the jitter's cycle (Halton 2, 3);
 // `blend`: the share of this frame in the picture once the history holds.
-export const TEMPORAL = Object.freeze({ phases: 8, blend: 0.1 });
+// `sharpen`: RCAS's strength in stops on the resolved picture (0 the most, 2 none), giving back the averaging's softness
+export const TEMPORAL = Object.freeze({ phases: 8, blend: 0.1, sharpen: 0.5 });
 export const temporalOn = ({ cap = Infinity } = {}) => cap > 0;
 export const temporalCheap = ({ tier = 'high', small = false } = {}) => tier !== 'high' || small;
 // this frame's offset, in the scene's own pixels, within ±½ (lib/three/jitter's sequence)

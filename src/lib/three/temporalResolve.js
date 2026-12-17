@@ -28,7 +28,8 @@
 // a jump's arrival, a new view) drops the history, as a resize does.
 //
 // The picture is written to a history of its own (two targets, turn about)
-// and copied on to the chain, since the passes after it draw over their
+// and copied on to the chain, sharpened (RCAS, TEMPORAL.sharpen stops: the
+// history itself is kept unsharpened, so it never compounds), since the passes after it draw over their
 // buffer (the cockpit, the bloom).
 //
 //   createTemporalResolve({ cheap }) → the pass (cheap: the history in one bilinear read): follow(object | null), reset(),
@@ -146,10 +147,34 @@ void main() {
   gl_FragColor = vec4(unsquash(fromYCoCg(outC)), 1.0);
 }`;
 
+// The copy on to the chain, sharpened as FSR 1's RCAS sharpens (universe/post.js's own): the four round a pixel
+// weighed against it by as much as its own contrast allows without clipping, on the light compressed as above (so
+// it holds in 0…1 as RCAS wants), so the averaging's softness is given back without a halo or the crawl
 const COPY = `
 uniform sampler2D tDiffuse;
+uniform vec2 uIn;
+uniform float uSharp;
 varying vec2 vUv;
-void main() { gl_FragColor = vec4(texelFetch(tDiffuse, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }`;
+vec3 squash(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 unsquash(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 1.0 / 65.0); }
+vec3 at(ivec2 p) { return squash(texelFetch(tDiffuse, clamp(p, ivec2(0), ivec2(uIn) - 1), 0).rgb); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 e = at(p);
+  if (uSharp <= 0.0) {
+    gl_FragColor = vec4(unsquash(e), 1.0);
+    return;
+  }
+  vec3 b = at(p + ivec2(0, -1)), d = at(p + ivec2(-1, 0)), f = at(p + ivec2(1, 0)), h = at(p + ivec2(0, 1));
+  vec3 mn4 = min(min(b, d), min(f, h));
+  vec3 mx4 = max(max(b, d), max(f, h));
+  vec3 hitMin = min(mn4, e) / max(4.0 * mx4, vec3(1e-5));
+  vec3 hitMax = (1.0 - max(mx4, e)) / min(4.0 * mn4 - 4.0, vec3(-1e-5));
+  vec3 lobeRGB = max(-hitMin, hitMax);
+  float lobe = max(-(0.25 - 1.0 / 16.0), min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * uSharp;
+  vec3 c = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
+  gl_FragColor = vec4(unsquash(clamp(c, 0.0, 0.999)), 1.0);
+}`;
 
 // A cut, by the camera's turn in one frame: more than CUT_TURN radians (20°; a quick flight turn at 30 fps is a few)
 export const CUT_TURN = (20 * Math.PI) / 180;
@@ -196,7 +221,7 @@ export function createTemporalResolve({ cheap = false } = {}) {
   };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false });
   if (cheap) material.defines.CHEAP = 1;
-  const copy = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: VERT, fragmentShader: COPY, depthTest: false, depthWrite: false });
+  const copy = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uIn: { value: new THREE.Vector2(1, 1) }, uSharp: { value: 2 ** -TEMPORAL.sharpen } }, vertexShader: VERT, fragmentShader: COPY, depthTest: false, depthWrite: false });
   const quad = new FullScreenQuad(material);
   let read = historyTarget();
   let write = historyTarget();
@@ -294,6 +319,7 @@ export function createTemporalResolve({ cheap = false } = {}) {
       renderer.setRenderTarget(write);
       quad.render(renderer);
       copy.uniforms.tDiffuse.value = write.texture;
+      copy.uniforms.uIn.value.set(write.width, write.height);
       quad.material = copy;
       renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
       quad.render(renderer);
