@@ -47,7 +47,7 @@ import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk,
 import { crowdOf } from './crowdShare';
 import { placeCrowd } from './crowdPlace';
 import { blobTexture, createStationCrowd } from './stationCrowd';
-import { createCrowdFace } from './crowdFace';
+import { LIVE_MOST, createCrowdFace, glanceAt, headTurn } from './crowdFace';
 import { BODIES as CROWD_BODIES } from './crowdFolk';
 import { homeDo } from './homeDo';
 import { partsOf } from './insideDress';
@@ -76,6 +76,50 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
   // station's own scene has said its furniture's solids ──
   let crowd = null;
   let face = null; // (its read-only face: crowdFace.js)
+  // (the crowd's copies made live to glance at a point: notice's, each a figure on its own mixer, its idle playing,
+  // head and neck turned after the mixer, then given back to the crowd)
+  const glances = [];
+  const gq = new THREE.Quaternion();
+  const gr = new THREE.Quaternion();
+  const ga = new THREE.Vector3();
+  const glancer = {
+    most: LIVE_MOST,
+    count: () => glances.length,
+    add(row, figure, o) {
+      if (!crowd?.release(row.id)) return false;
+      const model = figure.children[0];
+      const mixer = new THREE.AnimationMixer(model);
+      const idle = figure.userData.clips?.idle;
+      if (idle) mixer.clipAction(idle).play();
+      root.add(figure);
+      glances.push({ row, figure, mixer, head: model.getObjectByName('Head'), neck: model.getObjectByName('neck') ?? model.getObjectByName('Neck'), t: 0, ...o });
+      return true;
+    },
+  };
+  // (a bone turned about the world's up by `a` radians, after the mixer has posed it)
+  const turnBone = (bone, a) => {
+    if (!bone?.parent || !a) return;
+    bone.parent.getWorldQuaternion(gq).invert();
+    bone.quaternion.premultiply(gr.setFromAxisAngle(ga.copy(UP).applyQuaternion(gq), a));
+  };
+  const glance = (dt) => {
+    for (let i = glances.length - 1; i >= 0; i--) {
+      const g = glances[i];
+      g.t += dt;
+      if (g.t >= g.seconds) {
+        g.mixer.stopAllAction();
+        g.figure.removeFromParent();
+        crowd?.restore(g.row.id);
+        glances.splice(i, 1);
+        continue;
+      }
+      g.mixer.update(dt);
+      const a = headTurn(g.row.facing, g.point[0] - g.row.at[0], g.point[2] - g.row.at[2], g.weight, glanceAt(g.t, g.seconds));
+      g.figure.updateMatrixWorld(true);
+      turnBone(g.neck, a * 0.4);
+      turnBone(g.head, a * 0.6);
+    }
+  };
   let crowdReady = false;
   const budget = createAnimBudget({ near: 10, far: 28, max: LIVE[tier] ?? LIVE.high });
   const state = new Map(); // person.id → { p, t (template), yaw, greet, rig, slot, blob, walk, said, next }
@@ -350,7 +394,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
         figure.userData.clips = t.clips;
         return figure;
       };
-      face = createCrowdFace({ crowd, figureOf, legal: placed.legal, ways: placed.ways, doors: plan.doors ?? [], scatterOk: false });
+      face = createCrowdFace({ crowd, figureOf, legal: placed.legal, ways: placed.ways, doors: plan.doors ?? [], scatterOk: false, live: glancer });
       root.add(crowd.root);
       crowd.ready.then((ok) => (crowdReady = ok));
       return crowd.ready;
@@ -360,6 +404,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     update(dt, me = null) {
       if (gone) return;
       crowd?.update(dt, me);
+      if (glances.length) glance(dt);
       if (!state.size) return;
       clock += dt;
       for (const [room, list] of rooms) {
@@ -475,6 +520,8 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     debug: () => ({ crowd: crowd ? { count: crowd.count, ready: crowdReady } : null, live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive, mate: st.p.mate ?? null, upper: st.rig?.anim?.playing('upper') ?? null })) }),
     dispose() {
       gone = true;
+      for (const g of glances) g.mixer.stopAllAction(), g.figure.removeFromParent();
+      glances.length = 0;
       crowd?.dispose();
       for (const st of state.values()) {
         st.rig?.anim?.dispose();

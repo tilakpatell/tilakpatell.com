@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASIDE, TAKE_MOST, contactOf, createCrowdFace, nearInto, waysOf } from './crowdFace';
+import { ASIDE, EASE, HEAD_MOST, LIVE_MOST, TAKE_MOST, contactOf, createCrowdFace, glanceAt, headTurn, nearInto, waysOf } from './crowdFace';
 
 const entry = (id, x, z, more = {}) => ({ id, body: 'bith', room: 'hall', x, y: 0, z, yaw: 0.5, tall: 1.8, r: 0.38, does: 'stand', group: null, seat: null, held: false, ...more });
 function fakeCrowd(list) {
@@ -108,5 +108,30 @@ describe('the crowd’s read-only face', () => {
 
   it('turns nobody where the crowd has no live ones', () => {
     expect(createCrowdFace({ crowd: fakeCrowd([]) }).notice([0, 0, 0], { radius: 5 })).toBe(0);
+  });
+
+  it('turns a head the short way to a point, no further than a stare allows, and eases in and out', () => {
+    expect(headTurn(0, 1, 1)).toBeCloseTo(Math.PI / 4);
+    expect(headTurn(0, -1, 1)).toBeCloseTo(-Math.PI / 4);
+    expect(headTurn(0, 0, -1, 1)).toBeCloseTo(HEAD_MOST); // (behind: as far as it goes)
+    expect(Math.abs(headTurn(0, 1, 0, 0.5))).toBeCloseTo(HEAD_MOST * 0.5);
+    expect(headTurn(3, Math.sin(3), Math.cos(3))).toBeCloseTo(0);
+    expect(headTurn(0, 1, 1, 1, 0.5)).toBeCloseTo(Math.PI / 8);
+    expect(glanceAt(0, 2)).toBe(0);
+    expect(glanceAt(EASE, 2)).toBe(1);
+    expect(glanceAt(1, 2)).toBe(1);
+    expect(glanceAt(2, 2)).toBe(0);
+    expect(glanceAt(EASE / 2, 2)).toBeCloseTo(0.5);
+  });
+
+  it('makes the nearest still ones live to glance, never a walker, never more than LIVE_MOST', () => {
+    const es = [entry('w', 0.5, 0, { does: 'walk' }), ...Array.from({ length: LIVE_MOST + 3 }, (_, i) => entry(`p${i}`, 1 + i * 0.3, 0))];
+    const added = [];
+    const live = { most: LIVE_MOST, count: () => added.length, add: (row, figure, o) => (added.push([row.id, o.seconds]), true) };
+    const face = createCrowdFace({ crowd: fakeCrowd(es), figureOf: () => ({}), live });
+    expect(face.notice([0, 0, 0], { radius: 10, seconds: 3, weight: 1 })).toBe(LIVE_MOST);
+    expect(added.map((a) => a[0])).toEqual(Array.from({ length: LIVE_MOST }, (_, i) => `p${i}`));
+    expect(added[0][1]).toBe(3);
+    expect(face.notice([0, 0, 0], { radius: 10 })).toBe(0);
   });
 });

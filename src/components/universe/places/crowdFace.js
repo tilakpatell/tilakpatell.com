@@ -24,12 +24,33 @@
 //     take(id) → { figure, at, facing, doing, seat } | { figure: null, reason: 'gone' | 'taken' | 'far' }
 //     giveBack(id, { at, facing, doing }?) → { ok: true } | { ok: false, reason: 'not taken' | 'not legal' }
 //     scatter(from, { radius, to }) → how many went (0, and never called, where scatterOk is false)
-//     notice(point, { radius, seconds, weight }) → how many turned (the crowd's live ones; 0 where it has none)
+//     notice(point, { radius, seconds, weight }) → how many turned: the nearest standing still (not walking, not
+//       taken) made live by `live` ({ add(row, figure, { point, seconds, weight }) → whether, count(), most }), LIVE_MOST
+//       at once, each turning head and neck to `point` (headTurn, glanceAt) and given back after `seconds`
+//   headTurn(facing, dx, dz, weight, k) → radians; glanceAt(t, seconds) → 0 … 1
 //     on('aside' | 'bumped', fn) → fn({ id, by, speed }); version: grows when anyone comes, goes or is taken
 
 export const TAKE_MOST = 6;
+export const LIVE_MOST = 6; // live at once for a glance
+export const HEAD_MOST = 1.2; // radians a head and neck turn from the shoulders at a stare (weight 1)
+export const EASE = 0.35; // seconds a turn takes to come and to go
 export const ASIDE = 0.6;
 const WAY_WIDE = 1.4; // crowdPlace.js's WAY either side
+
+// how far a head turns, radians from its facing, to look at a point (dx, dz from it), at `weight`, `k` of the way
+// into its turn (0 … 1): the shortest way round, no further than HEAD_MOST × weight
+export function headTurn(facing, dx, dz, weight = 1, k = 1) {
+  const want = Math.atan2(dx, dz) - facing;
+  const d = Math.atan2(Math.sin(want), Math.cos(want));
+  const most = HEAD_MOST * Math.max(0, Math.min(1, weight));
+  return Math.max(-most, Math.min(most, d)) * Math.max(0, Math.min(1, k));
+}
+// how far into its turn a glance is, `t` seconds into `seconds`: eased up over EASE, held, eased back over EASE
+export function glanceAt(t, seconds) {
+  if (t <= 0 || t >= seconds) return 0;
+  const k = Math.min(1, t / EASE, (seconds - t) / EASE);
+  return k * k * (3 - 2 * k);
+}
 
 export const contactOf = (d, rSum) => (d < rSum ? 'bumped' : d < rSum + ASIDE ? 'aside' : null);
 
@@ -94,7 +115,7 @@ export function nearInto(entries, point, radius, out) {
   return n;
 }
 
-export function createCrowdFace({ crowd, figureOf = () => null, legal = () => true, ways = {}, doors = [], scatterOk = false } = {}) {
+export function createCrowdFace({ crowd, figureOf = () => null, legal = () => true, ways = {}, doors = [], scatterOk = false, live = null } = {}) {
   const taken = new Map();
   const fns = { aside: new Set(), bumped: new Set() };
   let version = 0;
@@ -133,7 +154,21 @@ export function createCrowdFace({ crowd, figureOf = () => null, legal = () => tr
       if (n) version++;
       return n;
     },
-    notice: (point, o = {}) => crowd.notice?.(point, o) ?? 0,
+    // (a glance: the nearest who are not taken, made live (`live`: { add(row, figure) → whether, count, most }), turn)
+    notice(point, { radius = 6, seconds = 2, weight = 0.5 } = {}) {
+      if (!live) return 0;
+      const rows = [];
+      const n = nearInto(crowd.entries(), point, radius, rows);
+      let turned = 0;
+      for (let i = 0; i < n && live.count() < live.most; i++) {
+        const row = rows[i];
+        if (row.doing === 'walk' || taken.has(row.id)) continue;
+        const figure = figureOf(row);
+        if (!figure) continue;
+        if (live.add(row, figure, { point, seconds, weight })) turned++;
+      }
+      return turned;
+    },
     on(type, fn) {
       fns[type]?.add(fn);
       return () => fns[type]?.delete(fn);
