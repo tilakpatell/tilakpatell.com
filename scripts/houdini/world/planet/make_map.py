@@ -139,7 +139,7 @@ def main():
         h += core * (b["heightM"] * (0.35 + 0.65 * crest))
     shapes = M["shapes"]
     up_mask = np.zeros(len(d), dtype=np.float32)
-    ergs = []
+    ergs, caps, pans_at = [], [], []
     for s in shapes:
         p = places[s["place"]]
         radii = s.get("radiiKm", p["area"]["radiiKm"])
@@ -153,6 +153,12 @@ def main():
             # an erg the sources put here: its floor of sand is held to at least sandM inside the stated
             # edge, and the winds add the rest and shape it
             ergs.append((s["sandM"], (1 - smoothstep(s.get("sandInner", 0.9), 1.0, u)).astype(np.float32)))
+        if "sandMaxM" in s:
+            # ground the sources say is not a sand sea (a plateau, a salt flat): sand no deeper than
+            # sandMaxM inside the stated edge, the wind's sand fading back in over the margin
+            caps.append((s["sandMaxM"], (1 - smoothstep(s.get("capInner", 0.8), 1.1, u)).astype(np.float32)))
+        if s.get("salt"):
+            pans_at.append((1 - smoothstep(s.get("saltInner", 0.6), 0.85, u)).astype(np.float32))
         if s["deltaM"] > 0:
             up_mask = np.maximum(up_mask, prof)
     # volcanic fields: hot spots that broke through the old crust, low shields of dark basalt
@@ -291,6 +297,12 @@ def main():
     # an erg's edge: sand sheets and streaks thin out over tens of kilometres beyond it
     sheet = causes.smooth_km(sand_m, N, cell_km, Sd["sheetKm"], nbr)
     sand_m = np.maximum(sand_m, Sd["sheetShare"] * sheet).astype(np.float32)
+    for cap_m, prof in caps:
+        sand_m = (sand_m * (1 - prof) + np.minimum(sand_m, cap_m) * prof).astype(np.float32)
+    for prof in pans_at:
+        # a salt flat the sources name: its floor is the pan, whatever depth the causes gave its basin
+        salt = np.maximum(salt, prof).astype(np.float32)
+        sand_m = (sand_m * (1 - prof)).astype(np.float32)
     for sm, prof in ergs:
         sand_m = np.maximum(sand_m, sm * prof * (1 - salt)).astype(np.float32)
     # dune kind from the sand-moving winds' directional variability (Fryberger's RDP/DP)

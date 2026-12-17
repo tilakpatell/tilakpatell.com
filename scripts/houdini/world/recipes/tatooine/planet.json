@@ -178,6 +178,25 @@
       "note": "on the 40 km lap from the Grand Arena (Complete Locations, 2016), 'back home' (A New Hope), 16.7 km from the farm. Between the Desert Plain and Ebe Crater Valley, joined at the Notch. What it is canon; its place ours"
     },
     {
+      "id": "great_mesra_plateau",
+      "name": "Great Mesra Plateau",
+      "area": {
+        "regionX": -20000,
+        "regionZ": -80000,
+        "radiiKm": [
+          170,
+          85
+        ],
+        "rotDeg": 100
+      },
+      "on": "a rock plateau with gravel plains and wide valleys, south of the Dune Sea",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Mos_Eisley/Legends"
+      ],
+      "note": "Mos Eisley lies in a wide valley of the Great Mesra Plateau (Legends); Anchorhead's gravel plain and Bestine's plain on it. Extent ours (tat-planet, 17 December 2026): from the Dune Sea's south edge some 160 km south, so the heartland stands on rock and gravel and not in an erg"
+    },
+    {
       "id": "jundland_wastes",
       "name": "Jundland Wastes",
       "area": {
@@ -566,14 +585,29 @@
         "place": "great_chott",
         "deltaM": -450,
         "inner": 0.45,
-        "outer": 1.2
+        "outer": 1.2,
+        "salt": true,
+        "saltInner": 0.55,
+        "sandMaxM": 0,
+        "capInner": 0.8
       },
       {
         "place": "jundland_wastes",
         "deltaM": 800,
         "inner": 0.6,
         "outer": 1.3,
-        "ragged": 0.12
+        "ragged": 0.12,
+        "sandMaxM": 10,
+        "capInner": 0.8
+      },
+      {
+        "place": "great_mesra_plateau",
+        "deltaM": 150,
+        "inner": 0.6,
+        "outer": 1.3,
+        "ragged": 0.15,
+        "sandMaxM": 6,
+        "capInner": 0.85
       }
     ],
     "sea": {
@@ -670,7 +704,7 @@
       "highTo": 0.95,
       "why": "ours: a 100 km to 4 km relief that falls by 0.62 an octave (a Hurst exponent of about 0.7), as measured landscapes do; uplands like the Tassili and the Hoggar's flanks stand a few hundred metres over their valleys, plains tens"
     },
-    "shapesWhy": "sandM: the erg the sources put there, held to at least that many metres of sand inside the stated edge (sandInner to 1 of the ellipse); ragged: how far the edge wanders, as a share of the radius. The Dune Sea keeps 0.06 so its south edge stays where the corrections put it (10.6 km north of the region centre). Ours, 17 December 2026"
+    "shapesWhy": "sandM: the erg the sources put there, held to at least that many metres of sand inside the stated edge (sandInner to 1 of the ellipse); ragged: how far the edge wanders, as a share of the radius. The Dune Sea keeps 0.06 so its south edge stays where the corrections put it (10.6 km north of the region centre). Ours, 17 December 2026. sandMaxM: ground the sources say is rock or flat, where the wind's sand is held to that depth inside capInner of the edge; salt: a salt flat the sources name (the Great Chott), its floor salt inside saltInner"
   },
   "refine": {
     "what": "refine.py's numbers: the map brought to its final size, and the land lane's region set in",
@@ -1000,7 +1034,7 @@
       "reposeDeg": 33,
       "shadowReachCells": 12,
       "eventsPerCell": 600,
-      "hopCells": 3,
+      "hopCells": 6,
       "ps": 0.6,
       "pns": 0.4,
       "meanCells": 200,

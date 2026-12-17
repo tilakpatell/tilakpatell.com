@@ -292,7 +292,7 @@ def albedo_map(mapdir, recipe):
     f_salt = ss(0.3, 0.7, salt + 0.4 * n2) * (1 - f_sand)
     f_sea = ss(0.0, 1.0, L("sea_depth") / A["seaFloorFullM"] + 0.8 * rag) * (1 - f_sand) * (1 - f_salt)
     # rock: banded by bed, light and dark sandstone and shale, and darker where it stands as caprock
-    band = (np.sin(bed * 2.399) * 0.5 + 0.5)
+    band = (np.sin(bed * 2.399) * 0.5 + 0.5).astype(np.float32)
     rock_c = c("rock")[None, None, None, :] * (1 - A["bedContrast"] + 2 * A["bedContrast"] * band)[..., None]
     rock_c = rock_c * (1 - 0.25 * ss(1.0, 6.0, slope))[..., None] + c("badlands") * (0.25 * ss(1.0, 6.0, slope))[..., None]
     deep = ss(20.0, 150.0, sand + 60 * n1)[..., None]

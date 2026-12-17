@@ -175,7 +175,17 @@ def main():
         "sources": {"map": str(src.as_posix()), "near": str(nsrc.as_posix()), "places": "planet/places.json", "wind": "planet/wind.json", "sizes": "planet/sizes.json"},
         "manifest": {"planet": pmeta.get("manifest"), "near": nmeta.get("manifest")},
     }
+    meta["sphere"] = pmeta.get("sphere")
     (tmp / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    sph = pmeta.get("sphere") or {}
+    (tmp / "heights.json").write_text(json.dumps({
+        "anchor": {"latDeg": sph.get("anchorLatDeg"), "lonDeg": sph.get("anchorLonDeg")},
+        "radiusM": pmeta["radiusM"],
+        "chart": "planet and near: cube-sphere faces (cube.py, src/astra/planet/cubeface.js), not a flat chart; the land lane's region and tiles: azimuthal equidistant about the anchor, x east, z true north, metres of arc. Both give radial heights over the same datum",
+        "heights": "radial metres over the sphere of radiusM; the land lane's region datum",
+        "tiles": [{"name": "planet", "file": "planet/height.npy", "faceSamples": N},
+                  {"name": "near", "file": "near/height.npy", "face": face, "faceSamples": NF, "i0": i0, "j0": j0, "size": nn}],
+    }, indent=1), encoding="utf-8")
     final = dest / ver
     os.replace(tmp, final)
     cur = dest / "current.new.json"
