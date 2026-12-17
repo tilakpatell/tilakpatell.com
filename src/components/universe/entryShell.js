@@ -23,7 +23,9 @@
 //   SHELL → { stand: [layer's stand-off, ship lengths], sweep: ship lengths, most: parts, layers }
 //   hullParts(root, most) → the meshes of a model the shell wraps, largest first
 //   createEntryShell({ small, grain }) → { group, warm, wear(model), update({ ship, dir, size, burn, glow, t, to }), hide(), dispose() }
-//     ship, dir: the ship's middle and its way, in the group's frame (dir unit); size: its length;
+//   spanAlong(boxes, flow) → { size, mid } | null: the hull's reach down the flow and its middle (world space)
+//     ship, dir: the ship's middle and its way, in the group's frame (dir unit); size: its length, used only
+//     when no hull is worn (the shell is laid out on the worn hull's own reach and middle: spanAlong);
 //     burn: 0 … 1; glow: the air's glow colour; to: the group's world matrix (the draw is in world space)
 
 import * as THREE from 'three';
@@ -55,6 +57,32 @@ vec3 planckRGB(float T) {
 // how a heat's brightness is shown: Planck's ratio to the sun's, to this power (its range is six orders
 // from a dull red to white; a glow shown at it whole would be a dot at the nose and black elsewhere)
 export const GLOW_POWER = 0.24;
+
+// The hull as the flow sees it: how far its parts reach down the flow, nose to tail, and its middle (half
+// way down the flow, and the middle of the parts across it). The shell is laid out in this length and
+// about this point: a ship told one length but mounted bigger, or moved by a point off its middle, had
+// its wake end inside its own hull (the Falcon's streaks came out through its saucer: the left-note
+// docs/superpowers/left/universe-flight/falcon-reentry-scale.md). boxes: world-space Box3s; flow: unit.
+// Null for none.
+const corner = new THREE.Vector3();
+export function spanAlong(boxes, flow) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  const whole = new THREE.Box3();
+  for (const b of boxes) {
+    if (b.isEmpty()) continue;
+    whole.union(b);
+    for (let i = 0; i < 8; i++) {
+      const d = corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).dot(flow);
+      lo = Math.min(lo, d);
+      hi = Math.max(hi, d);
+    }
+  }
+  if (!(hi > lo)) return null;
+  const mid = whole.getCenter(new THREE.Vector3());
+  mid.addScaledVector(flow, (lo + hi) / 2 - mid.dot(flow));
+  return { size: hi - lo, mid };
+}
 
 // the hull's meshes, largest first, as many as `most`, none much smaller than the largest
 export function hullParts(root, most = SHELL.most.full) {
@@ -283,7 +311,7 @@ export function createEntryShell({ small = false, grain = null } = {}) {
         shell.renderOrder = 6;
         skin.renderOrder = 6;
         group.add(shell, skin);
-        parts.push({ source, shell, skin });
+        parts.push({ source, shell, skin, box: new THREE.Box3() });
       }
       return parts.length;
     },
@@ -299,9 +327,21 @@ export function createEntryShell({ small = false, grain = null } = {}) {
         mid.applyMatrix4(to);
       }
       const scale = to ? Math.cbrt(Math.abs(to.determinant())) : 1;
+      // (the hull's own reach down the flow and its middle, as the scene has posed it this frame: the
+      // length the ship is told is only for a hull with nothing to measure)
+      worn.updateWorldMatrix?.(true, true);
+      for (const p of parts) {
+        if (!p.source.geometry.boundingBox) p.source.geometry.computeBoundingBox();
+        p.box.copy(p.source.geometry.boundingBox).applyMatrix4(p.source.matrixWorld);
+      }
+      const span = spanAlong(
+        parts.map((p) => p.box),
+        flow,
+      );
+      if (span) mid.copy(span.mid);
       uniforms.uFlow.value.copy(flow);
       uniforms.uMid.value.copy(mid);
-      uniforms.uSize.value = size * scale;
+      uniforms.uSize.value = span ? span.size : size * scale;
       uniforms.uBurn.value = burn;
       uniforms.uTime.value = t;
       uniforms.uHot.value = SHELL.cool + (SHELL.hot - SHELL.cool) * (0.55 + 0.45 * burn);
