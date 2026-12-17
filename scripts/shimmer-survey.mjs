@@ -176,7 +176,8 @@ async function main() {
           const d = window.__universeDebug;
           d.state.model.group.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => (m.needsUpdate = true)));
           await d.renderer.compileAsync(d.scene, d.camera);
-          await window.__universe().frames(3);
+          d.post?.resetHistory?.(); // (the temporal resolve's history is the last variant's: dropped, and built again over three of its cycles)
+          await window.__universe().frames(24);
         });
       };
       const change = (name) =>

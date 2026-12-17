@@ -224,6 +224,46 @@ describe('the finished render', () => {
   });
 });
 
+describe('the temporal resolve (the map’s: lib/three/temporalResolve.js)', () => {
+  const names = (post) => post.composer.passes.map((p) => p.constructor.name);
+
+  it('is off by default: the galaxy’s chain has no resolve, and its scene’s pass is not jittered', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 1.5, top: () => 1.5 });
+    expect(names(post)).not.toContain('TemporalResolvePass');
+    expect(post.finish.temporal).toBeUndefined();
+  });
+
+  it('sits after the scene and the black hole’s trace and before the cockpit, the bloom and the grade, on the high tier', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 1.5, top: () => 1.5, chain: true, temporal: true });
+    const n = names(post);
+    expect(n.indexOf('TemporalResolvePass')).toBe(n.indexOf('HoleTracePass') + 1);
+    expect(n.indexOf('OverPass')).toBe(n.indexOf('TemporalResolvePass') + 1);
+    expect(post.finish.temporal).toBe(true);
+  });
+
+  it('goes with the visitor’s anti-aliasing off (or the map at its floor), and while another scene is drawn in the first’s place', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 1.5, top: () => 1.5, chain: true, temporal: true });
+    post.maxSamples(0);
+    expect(post.finish.temporal).toBe(false);
+    post.maxSamples(Infinity);
+    expect(post.finish.temporal).toBe(true);
+    post.view(new THREE.Scene(), new THREE.PerspectiveCamera());
+    expect(post.finish.temporal).toBe(false);
+    post.view(null);
+    expect(post.finish.temporal).toBe(true);
+  });
+
+  it('is never on below the high tier', () => {
+    row.tier = 'mid';
+    try {
+      const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 1.5, top: () => 1.5, chain: true, temporal: true });
+      expect(post.finish.temporal).toBe(false);
+    } finally {
+      row.tier = 'high';
+    }
+  });
+});
+
 describe('the finish (the map’s: FSR 1 up to a canvas of the screen’s pixels; its numbers are lib/three/finish’s)', () => {
   it('is off by default: the galaxy’s last pass is the plain grade, as it was', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
