@@ -111,7 +111,9 @@ def massif_layout(seed):
     light. The light cuts the rest."""
     r = rng(seed + 104729)
     count = int(r.integers(3, 5))
-    star = np.array([r.uniform(-0.3, 0.3), 1.0, r.uniform(-0.55, -0.3)])
+    # (the cluster above and behind the columns, as NGC 6611 is behind M16's: the site's
+    # cameras look in from -z, so the faces they see are the shaded ones, rimmed with light)
+    star = np.array([r.uniform(-0.3, 0.3), 1.0, r.uniform(0.3, 0.55)])
     star = star / np.linalg.norm(star)
     order = list(np.sort(r.uniform(0.8, 1.45, count))[::-1])
     if r.random() < 0.5:

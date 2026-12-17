@@ -117,15 +117,20 @@ for (int e = 0; e < len(eggs); e++) {
     d = lerp(de, d, he) - 0.02 * he * (1 - he);
 }
 
-// The surface: fBm and Worley F1 billows (the cauliflower edge), finer at the heads.
+// The surface: fBm and Worley F1 billows, finer at the heads. For a solve they
+// are drawn out along the light (`along`, the share of the star's axis taken
+// out): what the light carves hangs in folds and ridges down a column, never
+// cauliflower lumps; the drawn families keep them round (along 0).
+vector sa = normalize(set(%(sx)r, %(sy)r, %(sz)r));
+vector qa = q - sa * dot(q, sa) * %(along)r;
 float f = 0, amp = 1, norm = 0;
-vector p = q * 3.2 + seed;
+vector p = qa * 3.2 + seed;
 for (int o = 0; o < 5; o++) { f += amp * (noise(p) - 0.5) * 2; norm += amp; amp *= 0.52; p *= 2.03; }
 f /= norm;
 int cell; float f1, f2;
-wnoise(q * 5.0 + seed, cell, f1, f2);
+wnoise(qa * 5.0 + seed, cell, f1, f2);
 float fine1, fine2;
-wnoise(q * 17.0 - seed, cell, fine1, fine2);
+wnoise(qa * 17.0 - seed, cell, fine1, fine2);
 d += 0.05 * f + 0.045 * (sqrt(f1) - 0.55) + head * 0.022 * (sqrt(fine1) - 0.55);
 
 // The cloud ends inside its box: a rounded box (power-4 norm) the form never
@@ -278,6 +283,8 @@ def build(layout, res, steps, solve="advect", opts=None):
         "bends": vex_vectors([p["bend"] for p in towers]), "radii": vex_floats([p["radius"] for p in towers]),
         "eggs": vex_vectors([e[:3] for e in eggs]), "eggr": vex_floats([e[3] for e in eggs]),
         "seed": float(layout["seed"]), "base": base, "head": float(layout.get("head", 0.55)),
+        "sx": layout["star"][0], "sy": layout["star"][1], "sz": layout["star"][2],
+        "along": float(opts["along"]) if solve == "pyro" else 0.0,
     })
     if solve == "pyro":
         rho = volume(geo, "density", res)

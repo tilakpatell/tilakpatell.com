@@ -31,6 +31,8 @@ export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
 
 // (houdiniShapeMarch.js's contract: the brick's texture, toward its light and its tune are handed in)
 export const BRICK = /* glsl */ `
+// the cavity's glow against the skin's (a share of BRICK_TUNE's gas)
+const float BRICK_CAVITY = .03;
 bool nebBrickNear(highp sampler3D uShape, vec3 q) {
   if (any(greaterThan(abs(q), vec3(1.06)))) return false;
   vec4 s = textureLod(uShape, q * .5 + .5, 4.);
@@ -56,10 +58,17 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   vec3 oxygen = mix(c0, vec3(.037, .60, .88), .72);
   vec3 hydrogen = mix(c1, vec3(.87, .096, .16), .5);
   vec3 sulphur = mix(c2, vec3(1., .57, .25), .72);
-  // the skin: dense hot gas (s.r cubed keeps the thin, bright front and drops the broad haze) where light still reaches
+  // the skin: dense hot gas (s.r cubed keeps the thin, bright front) where light still reaches
   float sunlit = smoothstep(.06, .5, s.b);
   float skin = 2. * s.r * s.r * s.r * sunlit * (1. - solid) * (.8 + .5 * grain.w);
-  glow = mix(oxygen * .45, mix(sulphur * 1.25, hydrogen, .3), smoothstep(.04, .3, s.r)) * skin * uShapeTune.x;
+  glow = mix(sulphur * 1.25, hydrogen, .3) * skin * uShapeTune.x;
+  // the cavity: the thin hot gas the solve left in the open, taken smooth (a coarse
+  // mip, so no voxel or lump of it shows), glowing in oxygen's teal-green where the
+  // cluster's light reaches it. It fills the space behind and between the columns,
+  // and the dust stands dark against it (Hubble's plate: the columns read by it).
+  vec4 wide = textureLod(uShape, u, 2.5);
+  float cavity = wide.r * wide.r * smoothstep(.02, .35, wide.b) * (1. - solid);
+  glow += mix(oxygen, vec3(.22, .78, .62), .4) * cavity * BRICK_CAVITY * uShapeTune.x;
   if (solid < .01 && s.g < .05) return;
   // the dust's slope, from a mip a little coarser than the voxels, roughened below a voxel
   const float E = .012;
@@ -69,9 +78,13 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
     textureLod(uShape, u + vec3(0., 0., E), 1.).g - textureLod(uShape, u - vec3(0., 0., E), 1.).g);
   vec3 face = normalize(-slope + .08 * grit.xyz + 1e-5);
   float toward = max(dot(face, uShapeStar), 0.);
-  float ajar = .5 + .5 * dot(face, uShapeStar);
-  // (gas scatters the light it is given: how much is left there is most of it, the slope a little)
-  vec3 lamp = vec3(1., .80, .62) * (s.b * (.6 + .55 * toward)) + (oxygen * .08 + sulphur * .06) * ajar + vec3(.010, .008, .009);
-  glow += dust * vec3(.62, .40, .27) * (.85 + .3 * grain.z) * lamp * uShapeTune.z * .5;
+  // (gas scatters the light it is given: how much is left there is most of it, the slope a little;
+  // the shade has only the cavity's faint fill, so it is near black)
+  float given = s.b * (.6 + .55 * toward);
+  vec3 lamp = vec3(1., .80, .62) * given + oxygen * (.025 * cavity * uShapeTune.x * BRICK_CAVITY) + vec3(.0025, .002, .002);
+  // the dust's own colour by the light it is given: deep red-brown where little is
+  // left, pale tan where the cluster still reaches (no one even mid-brown)
+  vec3 albedo = mix(vec3(.34, .13, .07), vec3(.72, .52, .36), smoothstep(.04, .55, given));
+  glow += dust * albedo * (.85 + .3 * grain.z) * lamp * uShapeTune.z * .5;
 }
 `;

@@ -23,6 +23,7 @@ behind them. So the form is not drawn here, it is solved:
 
 build(geo, cloud, ...) -> the SOP that imports the last frame's fields.
 """
+import os
 
 CLOUD = r"""
 // The molecular cloud before the light arrives. `d` is the seed's drawn form
@@ -91,13 +92,21 @@ f@tau += volumesample(0, "tau", to);
 """
 
 EVAPORATE = r"""
-// Every photon absorbed takes its share of dust with it.
+// Every photon absorbed takes its share of dust with it. With `photon` on, by
+// count: a voxel loses what the light it absorbs can lift (the light reaching
+// it, less what it lets through), so a front eats in at flux / density, thin gas
+// goes fast and a dense core all but stands, and what stands shades a column
+// behind it. Off, the old way: a share of each voxel by the light left there.
+float own = f@density * %(sigma)r * %(h)r;
 float flux = exp(-f@tau);
-float gone = f@density * (1 - exp(-%(sigma)r * flux * %(rate)r * @TimeInc));
+float inflow = exp(-max(f@tau - own, 0));
+float gone = %(photon)r > 0.5
+    ? min(f@density, %(eat)r * inflow * (1 - exp(-own)) * @TimeInc / %(h)r)
+    : f@density * (1 - exp(-%(sigma)r * flux * %(rate)r * @TimeInc));
 // the thinnest dust in the open is cleared outright (no speckle left floating)
 f@density = max(f@density - gone, 0);
 f@temperature += gone * %(yield)r;
-f@lit = flux;
+f@lit = %(photon)r > 0.5 ? inflow : flux;
 """
 
 FLOW = r"""
@@ -119,6 +128,9 @@ DEFAULTS = {
     "ragged": 0.24, "knots": 6.0, "knot": 8.0, "sigma": 60.0, "rate": 0.055, "yield": 1.0, "blow": 6.0, "wind": 0.5, "drag": 120.0,
     "contrast": 3.4, "stretch": 0.7, "knotfall": 30.0, "sheath": 0.5, "body": 1.5, "core": 2.6, "halo": 0.22, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
     "turbulence": 0.15, "frames": 60,
+    # photon-limited evaporation (EVAPORATE) and how fast a front eats in (units a
+    # second at unit density); `along`: the drawn billows' share of the light's axis taken out
+    "photon": 1.0, "eat": 0.04, "along": 0.75,
 }
 
 
@@ -138,6 +150,8 @@ def field_wrangle(net, name, code):
 
 
 def build(geo, cloud, star, res, opts, opencl=True):
+    # (HOUDINI_SPACE_CPU=1 solves on the processor, sparse: a small solve while the card is someone else's, LANES.md)
+    opencl = opencl and os.environ.get("HOUDINI_SPACE_CPU") != "1"
     """geo: the geo node; cloud: the SOP whose `density` starts the solve."""
     sx, sy, sz = star
     net = geo.createNode("dopnet", "photoevaporation")
@@ -163,14 +177,14 @@ def build(geo, cloud, star, res, opts, opencl=True):
         k += 1
         steps.append(field_wrangle(net, "tau_%d" % k, TAU_PASS % {"x": sx * reach, "y": sy * reach, "z": sz * reach}))
         reach *= 2
-    steps.append(field_wrangle(net, "evaporate", EVAPORATE % opts))
+    steps.append(field_wrangle(net, "evaporate", EVAPORATE % dict(opts, h=h)))
     chain = net.createNode("merge", "light_and_front")  # solved left to right
     for node in steps:
         chain.setNextInput(node)
     flow = field_wrangle(net, "flow", FLOW % dict(opts, x=sx, y=sy, z=sz, e=h * 2))
 
     solver = net.createNode("pyrosolver_sparse", "pyro")
-    set_parms(solver, opencl=1 if opencl else 0, sparse_dosolve=0 if opencl else 1, buoyancylift=0, gravaccel=0, tempcooling=opts["cooling"], enable_dissipation=0,
+    set_parms(solver, opencl=1 if opencl else 0, sparse_dosolve=0, buoyancylift=0, gravaccel=0, tempcooling=opts["cooling"], enable_dissipation=0,
               enable_disturbance=1, disturbance=opts["disturbance"], disturbance_thresholdfield="temperature",
               enable_turbulence=1, turbulence=opts["turbulence"], turbulence_swirlsize=0.22, turbulence_usecontrol=0,
               resize_field="density temperature", resize_padding=0.1)
