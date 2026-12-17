@@ -210,7 +210,8 @@ void main() {
   // a veil of pale vapour on a thinner tube inside it, coming on faster: the walls seen through it
   float d2 = 0.28 / max(r, 0.012);
   float v = cloud3(vec3(ring * 3.2 + 7.0, d2 * 2.4 + flow * 0.9));
-  c += mix(uAzure, uPale, 0.6) * smoothstep(0.58, 0.9, v) * (1.0 - far) * 0.3;
+  // (blue, not white: no white streaks in the tunnel, the owner, 2026-12-17)
+  c += mix(uMid, uAzure, 0.7) * smoothstep(0.58, 0.9, v) * (1.0 - far) * 0.3;
   // now and then a burst of light flashes down one side of it and is gone (Rogue One's, the shows')
   float slot = floor(uTime / 1.7);
   float since = uTime - slot * 1.7;
@@ -218,7 +219,7 @@ void main() {
   float side = abs(mod(atan(p.y, p.x) - hash2(vec2(slot, 7.7)) * TAU + PI, TAU) - PI);
   float at = 8.0 - since * 18.0; // (it comes on down the tunnel toward the eye)
   float stretch = exp(-side * side / 0.3) * exp(-pow((depth - at) / (1.5 + 0.4 * depth), 2.0));
-  c += mix(uPale, uCore, 0.5) * burst * (stretch * (0.5 + 1.5 * lit) + 0.12);
+  c += uAzure * burst * (stretch * (0.5 + 1.5 * lit) + 0.12); // (the walls' own blue, never a white streak)
   // bands of light coming on down it, as if past rings of it
   float band = pow(0.5 + 0.5 * sin((depth * 0.32 + flow * 0.45) * TAU + n * 2.5), 6.0);
   c *= 0.86 + 0.3 * band;
