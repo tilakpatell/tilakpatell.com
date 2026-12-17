@@ -24,6 +24,9 @@
 //   POCKETS: the walls’ own thickness inside the rooms’ boxes, as solids to the walker
 //   solidsOf(blocks) → [{ room, circle }]: his blocks ([x, y, z, r], his frame) as the walker’s
 //   walkMask(x, z) → false inside the rotunda’s plinth (his frame): the column of light stands on it
+//   RING, SCREEN, BOARD, LECTERN: his ring colours, his screen, the lobby’s board, the crossing’s lectern
+//   READS: { [key]: { zone, at: [x, z], stand: [x, z], slot } } what is read with E (a case, a plaque, a mark, a
+//     panel of tools), his frame;  readSpots() → [spot]: where you stand to read each, the dock’s (kind 'read')
 
 export const ACC = 0xffa94d,
   ACCH = '#ffa94d',
@@ -73,6 +76,13 @@ export const MU = Object.freeze({ col: 6, colR: 0.55, len: 8, part: 0.5, partH: 
 export const VAULT = Object.freeze({ half: 6, rise: 3, R: 7.5, cy: 5.5, th: Math.asin(6 / 7.5) }); // the barrel over the nave’s middle
 export const RDOME = Object.freeze({ x: 27.2, z: 38.4, a: 8, rise: 5, ring: 8.4, plinth: 1.5 });
 export const ICEN = Object.freeze([-24.2, 38.4]);
+// the instrument room’s ring colours, a role each (his RING); his screen in the screen room, on its far wall facing
+// the way in (Home’s size: its middle’s height and its plane); the board of things to do on the lobby’s east wall
+export const RING = Object.freeze(['#58f29a', '#ffd9a0', '#ff5a4f', '#ffb347', '#6fe3ff', '#b79cff']);
+export const SCREEN = Object.freeze({ w: 10, h: 6.25, y: 4.45, z: 55.6 - 0.13 });
+export const BOARD = Object.freeze({ x: 6, y: 2.55, z: 5.2, w: 3.1, h: 3.33 });
+// the lectern of three questions in the crossing (his, turned to the way), and where you stand at it
+export const LECTERN = Object.freeze({ at: Object.freeze([4.9, 41]), stand: Object.freeze([4.9, 39.6]) });
 export const CROSS = Object.freeze([0, 38.4]);
 
 /** Alcove i: west (−x) if i is even; its row from the lobby end. */
@@ -213,3 +223,38 @@ export const HULL = Object.freeze({
     Object.freeze({ x0: BERTH.door.x - HANGAR.door.half, x1: BERTH.door.x + HANGAR.door.half, y0: 0, y1: HANGAR.door.h, z0: bayRoom.z0 + bayRoom.d - 0.1, z1: bayRoom.z0 + bayRoom.d + O + 0.1 }),
   ]),
 });
+
+// What is read with E, his frame: where it is and where you stand to read it, and the site’s words it opens
+// (places/homeWords.js’s slots). An alcove’s case (its role’s card, which stamps the passport) is read from the
+// nave’s side, its plaque from inside the alcove between the dais and the partition; the rotunda’s marks are their
+// role’s card (his roleCard), the instrument room’s panels each role’s tools.
+const MARKS = [
+  ['n', 22.7],
+  ['n', 31.7],
+  ['e', 33.9],
+  ['e', 42.9],
+  ['s', 31.7],
+  ['s', 22.7],
+];
+const onWall = (B, side, a, d) => (side === 'n' ? [a, B.z0 + d] : side === 's' ? [a, B.z1 - d] : side === 'w' ? [B.x0 + d, a] : [B.x1 - d, a]);
+const READS_ = {};
+for (let i = 0; i < 6; i++) {
+  const a = alcove(i);
+  READS_[`case${i}`] = { zone: 'nave', at: [a.s * 7.5, a.z0 + 1.9], stand: [a.s * 5.2, a.z0 + 1.9], slot: `role${i}` };
+  const pz = a.z1 - MU.part / 2 - 0.05;
+  READS_[`plaque${i}`] = { zone: 'nave', at: [a.cx + a.s * 0.4, pz], stand: [a.cx + a.s * 0.4, pz - 0.7], slot: `role${i}` };
+  const [side, along] = MARKS[i];
+  READS_[`mark${i}`] = { zone: 'rotunda', at: onWall(RB, side, along, 0.05), stand: onWall(RB, side, along, 2.3), slot: `role${i}` };
+  const tside = i < 3 ? 'n' : 's';
+  const ta = [-28.5, -24.2, -19.9][i % 3];
+  READS_[`tools${i}`] = { zone: 'instr', at: onWall(IB, tside, ta, 0.05), stand: onWall(IB, tside, ta, 2.3), slot: `tools${i}` };
+}
+export const READS = Object.freeze(READS_);
+const READ = 1.9; // how far from where you stand it opens (homePlan.js’s)
+export function readSpots() {
+  return Object.entries(READS).map(([key, r]) => {
+    const [px, , pz] = toDock([r.at[0], 0, r.at[1]]);
+    const [x, , z] = toDock([r.stand[0], 0, r.stand[1]]);
+    return { id: `${roomOf(r.zone)}-${key}`, kind: 'read', room: roomOf(r.zone), x, z, px, pz, reach: READ, slot: r.slot };
+  });
+}
