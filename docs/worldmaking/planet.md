@@ -2,15 +2,86 @@
 
 Part of [making a world](README.md). Held by `tat-planet`, who writes it as the work is done.
 
-What this page will hold: the research into the planet, its real size, the global map with its causes (dried seas, dune belts, plateaus, old rivers, winds), the named places, and how the region sits in it.
+How a whole planet is made at its real size, true to its research, by causes and not painted. Tatooine is the first; the second planet is made from a recipe of its own and these steps alone. Written as the work is done by the planet lane (`tat-planet`); what changed and why is dated in the log at the foot.
 
-Its sections, as each is learnt:
+## What goes in
 
-- **What goes in**, and where it comes from.
-- **The tool**: the command, and the settings that matter.
-- **What comes out**, where it is published and in what format.
-- **How it is checked**, against what.
-- **How long it took**, on which machine.
-- **What failed, and why**, with a before and after.
+- **The research**: a dated note, `docs/research/<date>-<planet>-the-planet.md`. Every fact has a link and is marked film, canon, legends, real place or our own choice. For Tatooine: `docs/research/2026-12-17-tatooine-the-planet.md`.
+- **The recipe**: `scripts/houdini/world/recipes/<planet>/planet.json`. It holds every number. The tools hold none, so a second planet is a second recipe. Its parts:
+  - `body`: radius, gravity, day, year, tilt, water;
+  - `suns` and `moons`;
+  - `region`: where the land lane's region (24,576 m a side) sits, its centre's latitude and longitude;
+  - `anchors` and `places`: every named place, given by region metres, or by a bearing and distance from an anchor, or as an area (two radii and a bearing);
+  - `map`: the size of each cause (below);
+  - `orbit`: the albedo from orbit, the air, and the shots.
 
-Nothing here yet: the work started on 17 December 2026.
+## The tool
+
+All are in `scripts/houdini/world/planet/`. They are plain Python with numpy and numba, so the same files run in Houdini's `hython` or in the lane's own Python (`C:\Users\tilak\houdini-terrain\venv\Scripts\python.exe`).
+
+| file | what it does |
+| --- | --- |
+| `geo.py` | Sphere geometry: great-circle walks, the region's map (azimuthal equidistant about its centre, x east, z true north), ellipses on the ground. Tested by `test_geo.py`. |
+| `places.py` | Recipe → `planet/places.json` in the shared folder: each place's latitude, longitude, region metres, and which areas it falls inside (the check against the sources). |
+| `cube.py` | The six faces: the same faces, orientation and equi-angular map as Astra's engine (`src/astra/planet/cubeface.js`). Each sample's eight neighbours, across face edges too. The site's latitude and longitude (`src/lib/land/flight/sphere.js`). |
+| `noise.py` | Gradient noise read at unit directions, so it has no seam where faces meet. |
+| `causes.py` | The causes, on the whole planet at once (below). |
+| `make_map.py` | The causes in order: recipe → one `.npy` a field and `meta.json`. |
+| `preview.py` | A flat look at the map: provinces, hillshade, the places. For the form only. |
+| `render_orbit.py` | The planet from orbit at 3840 x 2160, for judging beside a photograph. |
+
+```
+python scripts/houdini/world/planet/places.py   scripts/houdini/world/recipes/tatooine/planet.json C:/Users/tilak/tatooine-master/planet/places.json
+python scripts/houdini/world/planet/make_map.py scripts/houdini/world/recipes/tatooine/planet.json <out dir> --n 2048
+python scripts/houdini/world/planet/render_orbit.py scripts/houdini/world/recipes/tatooine/planet.json <map dir> <out.png> --shot disc
+```
+
+## The causes, in order
+
+Each step is something that happened to the planet. Its size is a number in `map`.
+
+1. **The old crust.** Broad swells and basins (warped noise, about 4,000 km across, `crust`). Then the recipe's `shapes`: a basin or an upland where the research puts a region (the Dune Sea, the Western Dune Sea and the Great Chott are basins; the Jundland is an upland). Then old mountain belts along great circles (`belts`), and volcanic fields (`volcanic`): hot spots that left low shields of dark basalt, as Tibesti and Haruj in the Sahara.
+2. **The old sea.** Water filled the lowest `sea.pastShare` of the planet (38% for Tatooine: canon says it had oceans). Its floor took sediment and flattened (`floorKeep`, `sedimentKm`). Its shores cut benches at the high stand and at a later, lower one (`laterShare`).
+3. **The wet past.** Rivers drained the land above the sea into it. They cut by stream power, dh = −K·A^m·S^n, for a few passes (`rivers`). Each pass fills the depressions first (a priority flood, with the old sea as the outlet), then routes water by steepest descent over the eight neighbours.
+4. **The rock beds.** Where the crust is bedded rock (the uplands, and high ground away from the belts), it weathered into steps of `beds.thicknessM`, each with a cliff for `cliffShare` of its height, the beds tilted gently. These are the cuestas, mesas and escarpments of a plateau.
+5. **The drying.** The seas went. What water was left gathered in the lowest closed basins: every depression is filled again (no sea now), and a basin deeper than `pans.basinDepthM` holds a flat salt pan in its lowest `panDepthM`.
+6. **The winds.** A dry world's three cells by latitude. The Hadley cell reaches `wind.belts.edge`: 36° for Tatooine, wider than Earth's 30°, since dry air sheds heat fast. Easterlies run inside it and westerlies beyond. There are two seasons, the belts shifted by `seasonShiftDeg` with the tilt, and stationary waves (`waveMS`) for the highs and lows that land holds in place. The land steers the wind: it turns along a rising slope rather than climbing it.
+7. **The sand.** The old sea floors and the big river beds feed it (`sand.fromSeaFloor`, `fromRivers`). The wind carries it hop by hop to the downwind neighbours. Where it carries more than its capacity (speed³ over a threshold, less in basins: `trap`), the sand settles. Where it carries less, it lifts more. An erg forms where the capacity falls, as in Wilson's account of the Sahara's ergs. Its edge thins out as sand sheets over `sheetKm`. The dune kind comes from the two seasons' winds (Fryberger's RDP/DP): above 0.8 one wind, so barchans where sand is thin and transverse dunes where it is deep; from 0.3 to 0.8 linear dunes; under 0.3 star dunes.
+8. **The provinces.** What the ground is, for every lane: reg, sand sea, bedded rock, mountains, salt pan, escarpment and badlands, old sea floor.
+
+## What comes out
+
+In `C:\Users\tilak\tatooine-master\planet\`:
+
+- `sizes.json`: every building, machine, creature and prop, in metres, with its source.
+- `places.json`: every named place, with its latitude and longitude.
+- `map/` (once judged): one `.npy` a field, shape (6, N, N), as `meta.json` says.
+  - Faces and (s, t) as `cubeface.js`; cell-centred; row 0 is t = −1.
+  - The fields: `height`, `sand` (m), `salt`, `flow` (log₁₀ m²), `province`, `dune`, `rdp_dp`, `bed`, `slope`, `wind_east`, `wind_north`, `old_sea`, `rock`, `ranges`, `basalt`.
+
+## How it is checked
+
+- `test_geo.py`: walks out and back, the region's map both ways, north being north.
+- `places.py` prints which areas each place falls inside, against what the sources say (Mos Eisley south-east of the Jundland, the homestead on the chott, Ben's hut in the Jundland with the Western Dune Sea round it).
+- `render_orbit.py` frames beside a photograph of a real desert from the same height. The bar is PLAN.md's: at 100% and 3840 x 2160, it holds up beside the photograph.
+
+## How long it took
+
+On the desktop (16 cores, numba; no graphics card), 17 December 2026:
+- the map at 512 samples a face: 20 s;
+- at 1024: 11 minutes at first, then 2 minutes once the wide smoothing ran on a coarser copy of the grid and was brought back up (`causes.smooth_km`);
+- a frame from orbit at 960 x 540: 5 to 15 s.
+
+## What failed, and why
+
+17 December 2026:
+  - **Every river drained to one point.** On a closed planet the fill has one outlet; the old sea had to be the outlet in the wet past.
+  - **Salt pans covered a quarter of the planet.** Every closed basin's whole floor became a pan. A pan is now the lowest few metres of a basin over 60 m deep.
+  - **The sand lay in latitude stripes.** Zonal winds alone converge in bands. Stationary waves, and capacity falling in basins, gather it into ergs.
+  - **The first frames from orbit were flat patches with drawn lines.** Each province had one colour and a hard edge, and wadis were bright threads. Now each surface has a share from its cause, with a ragged edge at several scales.
+  - **Too dark and too saturated beside the Apollo 17 photograph of the Sahara.** The photograph's desert: red about 210 of 255, saturation 0.1 to 0.2. Ours: 131 and 0.32. The exposure was raised.
+- **The first 3840 x 2160 frame of the whole disc fails beside the Blue Marble** (`renders/2026-12-17-planet-disc-noon/` in the shared folder).
+  - A milky, even look. It is not the air: with the air off, the disc is brighter and less saturated (red 184 against 175, saturation 0.21 against 0.27). It is the ground's albedo. Its contrast is too low (the standard deviation of red over a 140-pixel patch is 6.6, about 12 in the photograph) and its palette too beige.
+  - Cut-out edges round the old sea floor and the great erg.
+  - Too little between 20 and 300 km.
+  - Volcanic cones drawn as rings, too steep for 4 km samples.
