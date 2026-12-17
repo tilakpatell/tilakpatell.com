@@ -77,7 +77,7 @@
   "lineup": {"note": "every model in a row on the fan before the mouth (lineup.py), ours", "centreEast": 5120, "northFront": 1330, "northBack": 1385, "gapM": 4, "focal": 28},
   "tourPlaces": {
     "note": "the tour's places (planet/places.json, sizes.json, the briefs' placed_at): 'at' is region east, north; offsets east, north metres; a camera's eye and look are (east, up over the ground at 'at', north) offsets; yawDeg is USD rotateY (180 - compass facing)",
-    "canyon_walk": {"at": [5392, 1580], "models": [{"model": "tusken_tripo", "yawDeg": 200}]},
+    "canyon_walk": {"at": [5392, 1580], "models": [{"model": "tusken_raider", "yawDeg": 200}]},
     "pit": {"at": [10090, 28682], "models": [{"model": "sarlacc", "sinkM": -2.0}, {"model": "bantha_ii_skiff", "offset": [4, 2], "floatM": 1.2, "yawDeg": 65}, {"model": "khetanna", "offset": [-22, 10], "floatM": 2.0, "yawDeg": 65}], "camera": {"eye": [-70, 30, -60], "look": [-8, 2, 4], "focal": 28}},
     "mos_espa": {"at": [3090, 8590], "models": [{"model": "anakin_home", "yawDeg": 90}], "camera": {"eye": [26, 1.7, 9], "look": [3, 3, -2], "focal": 28}},
     "palace": {"at": [4090, 18290], "models": [{"model": "bf_jabba_palace"}], "camera": {"eye": [-130, 15, -160], "look": [0, 15, 0], "focal": 35}},

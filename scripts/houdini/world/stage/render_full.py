@@ -173,6 +173,9 @@ def main(argv=None):
         faults, removed = checked
         faults = list(faults)
         pf = person_fault(os.path.join(out, 'render.usda'), name, cam)
+        cf = None if cam.startswith('/World/MosEisley') else looks.camera_fault(os.path.join(out, 'render.usda'), cam, m, man['land'], flat=not wide)
+        if cf:
+            faults.append(cf)
         if pf:
             faults.append(pf)
         json.dump(dict(faults=faults, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)

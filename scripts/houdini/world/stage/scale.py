@@ -28,6 +28,7 @@ WHERE = {
     'people': (12.0, -1.5),
     'ship': (30.0, 4.0),
 }
+SINK = 0.02     # m the soles go into the drawn ground, so they touch it and never hover
 TURN = 35.0     # degrees off facing the camera straight, so the form reads
 
 
@@ -57,7 +58,7 @@ def stand_usda(rows, person_rel='person.usd'):
     for shot, e, n, h, yaw in rows:
         # the figure is a child, so its own root transform (a file's up-axis turn) is kept, not replaced by ours
         out += [f'        def Xform "{shot}"', '        {',
-                f'            double3 xformOp:translate = ({e:.3f}, {h:.3f}, {-n:.3f})',
+                f'            double3 xformOp:translate = ({e:.3f}, {h - SINK:.3f}, {-n:.3f})',
                 f'            float xformOp:rotateY = {yaw:.2f}',
                 '            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]',
                 '            def Xform "figure" (', f'                prepend references = @{person_rel}@', '            )', '            {', '            }',

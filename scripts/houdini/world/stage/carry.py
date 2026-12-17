@@ -42,8 +42,18 @@ class Ground:
         self.patches = []
         root = os.path.join(master, *patch_dir.split('/'))
         for shot in sorted(os.listdir(root)) if os.path.isdir(root) else []:
-            gj = os.path.join(root, shot, 'ground.json')
-            hp = os.path.join(root, shot, 'height.npy')
+            d = os.path.join(root, shot)
+            cur = os.path.join(d, 'current.json')
+            if os.path.exists(cur):          # the published version, never a stale copy beside the pointer
+                try:
+                    c = json.load(open(cur))
+                    v = c.get('version') or c.get('current')
+                    if v and os.path.isdir(os.path.join(d, v)):
+                        d = os.path.join(d, v)
+                except (OSError, ValueError):
+                    pass
+            gj = os.path.join(d, 'ground.json')
+            hp = os.path.join(d, 'height.npy')
             if not (os.path.exists(gj) and os.path.exists(hp)):
                 continue
             g = json.load(open(gj))

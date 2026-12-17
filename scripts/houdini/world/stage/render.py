@@ -474,6 +474,9 @@ def main(argv=None):
     # every visible thing has a real look, every texture resolves, no stale .rat: else no frame
     import looks
     faults, removed = looks.check(os.path.join(out, 'render.usda'), log=LOG, master=a.master)
+    cf = looks.camera_fault(os.path.join(out, 'render.usda'), f'/World/Cameras/{a.shot}', a.master, a.place, flat=a.shot not in ('far', 'horizon'))
+    if cf:
+        faults = list(faults) + [cf]
     with open(os.path.join(out, 'looks.json'), 'w') as f:
         json.dump(dict(faults=faults, staleRatRemoved=removed), f, indent=1)
     if faults:
