@@ -274,3 +274,25 @@ describe('the fight’s events, as the table has them', () => {
     }
   });
 });
+
+describe('the fight as a view of the place’s engagement', () => {
+  it('steps the battle once a frame however many views tick it, on the frame’s own stamp', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    fight.tick(1000);
+    const t0 = fight.battle.time;
+    // (the bridge's glass and a battery's seat both open: two views, one frame)
+    fight.tick(1050);
+    fight.tick(1050);
+    expect(fight.battle.time - t0).toBeCloseTo(0.05, 6);
+    expect(fight.engagement.battle).toBe(fight.battle);
+  });
+
+  it('is a new engagement of its place when made again', () => {
+    const w = createWatch();
+    const a = createFight(w);
+    const b = createFight(w);
+    expect(b.engagement).not.toBe(a.engagement);
+  });
+});

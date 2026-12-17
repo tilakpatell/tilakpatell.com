@@ -16,6 +16,9 @@
 //   fight.step(dt)   the heavy attacks' work, the ship's fire (none while its sensors are out), the
 //     enemy's (./damageRules.js), the battle's step, then the enemy's hits on the ship's systems; its events onto fight.events
 //   fight.drain() → [event]   the events since the last drain (a view that draws takes them; kept to KEEP)
+//   fight.engagement: the place's engagement (lib/capital/engagement.js) whose battle this is; a fight made is a
+//     new engagement of the place (`place`, 'tour' by default). fight.tick(stamp): the engagement stepped on the
+//     frame's own timestamp, once a frame whoever calls it (fight.step(dt) is what it runs, and a test's own step)
 //   fight.nextPart() → { ok, why, foe, part, of }   the target's own guns taken one after another as the
 //     thing the batteries are laid on ('gun:<n>'), then the whole ship again; 'parts' where it has none left
 //   fight.sections, fight.hull: the Star Destroyer's own sections (lib/capital/sections.js, from its parts row)
@@ -41,7 +44,8 @@
 //     (in space), to } (how many, from which mouth, at whom); every bolt carries `born` and `muzzle`, read for its
 //     flash and sound
 
-import { addFoe, createBattle, gunWorks, stepBattle } from './battle';
+import { addFoe, gunWorks, stepBattle } from './battle';
+import { disengage, engagementAt } from '../../../lib/capital/engagement';
 import { lineFrom } from './foeLine';
 import { stepAttacks } from './attackRules';
 import { enemyFire, sensorReach, strikes } from './damageRules';
@@ -51,12 +55,12 @@ import { MOUTH } from './sortieRules';
 import { HULLS } from '../../../data/hulls';
 import { MASS_PER_M3 } from '../../../lib/capital/helm';
 import { createOutcome, shipLost, stepOutcome, systemChanges } from '../../../lib/capital/outcome';
-import { shape } from '../../../lib/capital/events';
 import { ATTACKS } from '../../../lib/capital/attacks';
 import { partsOf } from '../../../lib/combat/shipParts';
 import { blastPoints, createSectionHealth, sectionAt, sectionsOf } from '../../../lib/capital/sections';
 
-export const KEEP = 64;
+// (the engagement's own: lib/capital/engagement.js)
+export { KEEP } from '../../../lib/capital/engagement';
 // what one enemy hit that gets through the shields takes off the hull section it lands in (a section's
 // health is 1; lib/capital/sections.js): 25 such hits break one
 export const SECTION_HIT = 0.04;
@@ -65,15 +69,20 @@ export const SECTION_HIT = 0.04;
 const toParts = (p, L) => [p[0] / L, p[1] / L, -p[2] / L];
 const fromParts = (u, L) => [u[0] * L, u[1] * L, -u[2] * L];
 
-export function createFight(watch, { onFighterHit = null } = {}) {
-  const battle = createBattle();
+export function createFight(watch, { onFighterHit = null, place = 'tour' } = {}) {
+  // the engagement of the place (lib/capital/engagement.js): a fight made is a new one, its battle and its events
+  disengage(place);
+  const engagement = engagementAt(place);
+  const battle = engagement.battle;
+  const reader = engagement.reader();
   const sections = sectionsOf(partsOf('destroyer'));
   const hull = createSectionHealth(sections);
   const L = HULLS.destroyer.metres;
   let cursor = 0;
   let foeCursor = 0;
   let armed = false;
-  let events = [];
+  // (every event given goes to the engagement, shaped to lib/capital/events.js's table, for each of its readers)
+  const events = { push: (e) => engagement.emit(e) };
   // (a fight is a new engagement for the one ship, which outlives it: the last one's end is taken off)
   watch.holder.begin?.();
   let outcome = createOutcome();
@@ -92,7 +101,12 @@ export function createFight(watch, { onFighterHit = null } = {}) {
     return { type: 'ship-lost', t, ship: 'flown', side: 'ours', kind: 'destroyer', at: [...watch.pose.at], metres: L, mass: MASS_PER_M3 * L ** 3, sections: hull.broken(), velocity: ahead };
   };
   const fight = {
+    engagement,
     battle,
+    // the frame's own timestamp (milliseconds): the engagement steps once a frame however many views call it
+    tick(stamp) {
+      engagement.step(stamp);
+    },
     sections,
     hull,
     manned: null,
@@ -181,13 +195,9 @@ export function createFight(watch, { onFighterHit = null } = {}) {
         }
         if (outcome.end) watch.holder.end(outcome.end);
       }
-      if (events.length > KEEP) events = events.slice(-KEEP);
     },
     drain() {
-      // (each in the table's shape, its common fields filled: lib/capital/events.js)
-      const out = events.map((e) => shape(e, battle.time));
-      events = [];
-      return out;
+      return reader.drain();
     },
     // the target's own guns, one after another, then the whole ship again: the player's `target` order with a part
     nextPart() {
@@ -209,5 +219,6 @@ export function createFight(watch, { onFighterHit = null } = {}) {
       return { ...watch.give({ type: 'target', id: foe.id }), foe };
     },
   };
+  engagement.onStep((dt) => fight.step(dt));
   return fight;
 }
