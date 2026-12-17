@@ -22,7 +22,8 @@ public section
 /-- `parryWindow(form, k)`. -/
 def window (floor base parry k : ℝ) : ℝ := max floor (base * parry) * k
 
-theorem window_ge {floor base parry k : ℝ} (hk : 0 ≤ k) : floor * k ≤ window floor base parry k := by
+theorem window_ge {floor base parry k : ℝ} (hk : 0 ≤ k) :
+    floor * k ≤ window floor base parry k := by
   unfold window
   exact mul_le_mul_of_nonneg_right (le_max_left _ _) hk
 
