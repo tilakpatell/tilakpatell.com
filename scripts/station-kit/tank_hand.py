@@ -7,7 +7,7 @@
 # metalness from a material whose wear follows cause (grime in the occlusion,
 # chips on the paint, streaks down from the valves). Then the cuts.
 #
-#   blender -b -t 4 --factory-startup -P scripts/station-kit/tank_hand.py -- <out dir> [map size] [samples]
+#   blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/station-kit/tank_hand.py -- <out dir> [map size] [samples]
 #
 # Writes <out>/tank-hand.blend, <out>/tank-hand{.hq,,.lo}.glb and the maps
 # (PNG masters, which scripts/station-kit/webp.mjs cuts to WebP). Blender is

@@ -7,7 +7,7 @@
 # reference picture's three-quarter view, and two crops at 100% (the
 # manway, the valves).
 #
-#   blender -b -t 4 --factory-startup -P scripts/station-kit/tank_compare.py -- <model.glb> <label> <out dir> [px] [samples]
+#   blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/station-kit/tank_compare.py -- <model.glb> <label> <out dir> [px] [samples]
 #
 # Writes <out>/<label>.json, <out>/<label>-{whole,manway,valves}.png and
 # <out>/<label>-metres.glb (the model in metres, for scripts/scale-check.mjs).

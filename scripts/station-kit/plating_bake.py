@@ -8,7 +8,7 @@
 # too, so the bakes tile with no seam. scripts/station-kit/plating_compose.py
 # then makes colour, roughness and metalness from these and a CC0 scan.
 #
-#   blender -b -t 4 --factory-startup -P scripts/station-kit/plating_bake.py -- <skin|alloy|steel> <out dir> [size] [samples]
+#   blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/station-kit/plating_bake.py -- <skin|alloy|steel> <out dir> [size] [samples]
 #
 # Three styles, each its own layout from its own seed:
 #   skin   painted composite skin: plates in staggered columns, rounded corners,
@@ -98,7 +98,7 @@ def slab(outline, z0, z1, chamfer, pid, kind):
 def disc(x, y, z, r, h, segs, pid, kind, dome=False):
     m = Matrix.Translation((x, y, z + h / 2))
     if dome:
-        g = bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=max(4, segs // 2), radius=r, matrix=Matrix.Translation((x, y, z)) @ Matrix.Diag((1, 1, h / r, 1)))
+        g = bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=max(4, segs // 2), radius=r, matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((1, 1, h / r, 1)))
     else:
         g = bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r * 0.92, depth=h, matrix=m)
     tag(list({f for v in g['verts'] for f in v.link_faces}), pid, kind)
@@ -108,7 +108,7 @@ def bar(x0, y0, x1, y1, z0, h, w, pid, kind, segs=6):
     d = Vector((x1 - x0, y1 - y0, 0)); L = d.length; d.normalize()
     rot = Matrix(((d.x, -d.y, 0, 0), (d.y, d.x, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
     g = bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=w / 2, radius2=w / 2, depth=L,
-                              matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, z0)) @ rot @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Diag((h / (w / 2), 1, 1, 1)))
+                              matrix=Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, z0)) @ rot @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Diagonal((h / (w / 2), 1, 1, 1)))
     tag(list({f for v in g['verts'] for f in v.link_faces}), pid, kind)
 
 def along(x0, y0, x1, y1, step, inset):
