@@ -1,0 +1,148 @@
+"""One sheet a shot: our frame beside photographs of a real place of that
+kind, four crops of the frame at 100%, and the numbers that help the eye.
+
+    python judge.py RENDER_DIR [--refs C:/Users/tilak/tatooine-master/refs] [--out SHEET.png]
+
+RENDER_DIR is a folder `render.py` wrote (frame.png, settings.json); the
+photographs are `refs/<shot>/`, credited in `refs/credits.json`. Each
+photograph is measured at the frame's width, so detail by size compares
+like with like. The sheet goes beside the frame as `judge.png`, the numbers
+as `judge.json`. The numbers help; the eye decides.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import metrics  # noqa: E402
+
+COLOURS = [(255, 210, 60), (90, 200, 255), (140, 255, 140), (255, 120, 200), (200, 160, 255), (255, 150, 90)]
+CROPS = [(0.5, 0.82), (0.2, 0.6), (0.8, 0.6), (0.5, 0.45)]   # centres, as fractions: near ground, sides, middle distance
+
+
+def load(path, width=None):
+    im = Image.open(path).convert('RGB')
+    if width and im.width != width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    return im
+
+
+def arr(im):
+    return np.asarray(im, np.float64) / 255.0
+
+
+def crops(im, size):
+    out = []
+    for fx, fy in CROPS:
+        x = int(np.clip(fx * im.width - size / 2, 0, im.width - size))
+        y = int(np.clip(fy * im.height - size / 2, 0, im.height - size))
+        out.append((im.crop((x, y, x + size, y + size)), (x, y)))
+    return out
+
+
+def chart(w, h, series, title, logx=False, logy=False):
+    img = Image.new('RGB', (w, h), (18, 18, 18))
+    d = ImageDraw.Draw(img)
+    d.text((8, 4), title, fill=(220, 220, 220))
+    pad = 24
+    for (name, ys), col in zip(series, COLOURS):
+        ys = np.asarray(ys, np.float64)
+        xs = np.arange(1, len(ys) + 1, dtype=np.float64)
+        if logy:
+            ys = np.log10(np.maximum(ys, 1e-12))
+        if logx:
+            xs = np.log10(xs)
+        series_pts = list(zip(xs, ys))
+        if not series_pts:
+            continue
+        x0, x1 = xs.min(), xs.max()
+        lo = min(np.min(np.asarray(s, np.float64) if not logy else np.log10(np.maximum(np.asarray(s, np.float64), 1e-12))) for _, s in series)
+        hi = max(np.max(np.asarray(s, np.float64) if not logy else np.log10(np.maximum(np.asarray(s, np.float64), 1e-12))) for _, s in series)
+        pts = [(pad + (x - x0) / max(x1 - x0, 1e-9) * (w - 2 * pad), h - pad - (y - lo) / max(hi - lo, 1e-9) * (h - 2 * pad)) for x, y in series_pts]
+        d.line(pts, fill=col, width=2)
+    for i, ((name, _), col) in enumerate(zip(series, COLOURS)):
+        d.text((w - 260, 6 + 14 * i), name[:40], fill=col)
+    return img
+
+
+def summary(n):
+    return (f"luma p1/p50/p99 {n['luma']['p1']:.2f}/{n['luma']['p50']:.2f}/{n['luma']['p99']:.2f}   "
+            f"sat med/p95 {n['saturation']['median']:.2f}/{n['saturation']['p95']:.2f}   "
+            f"spectrum slope {n['spectrum']['slope']:.2f}   repeat peak {n['repeats']['peak']:.2f}   "
+            f"spacing (Clark-Evans) {n['spacing']['clarkEvans']:.2f} of {n['spacing']['count']}")
+
+
+def judge(render_dir, refs_root, out=None):
+    st = json.load(open(os.path.join(render_dir, 'settings.json')))
+    shot = st['shot']
+    frame = load(os.path.join(render_dir, 'frame.png'))
+    W = frame.width
+    ref_dir = os.path.join(refs_root, shot)
+    ref_files = sorted(f for f in os.listdir(ref_dir) if f.lower().endswith(('.jpg', '.jpeg', '.png'))) if os.path.isdir(ref_dir) else []
+    credits = json.load(open(os.path.join(refs_root, 'credits.json'), encoding='utf-8')) if os.path.exists(os.path.join(refs_root, 'credits.json')) else {}
+    refs = [(f, load(os.path.join(ref_dir, f), W)) for f in ref_files]
+
+    numbers = {'frame': metrics.all_numbers(arr(frame))}
+    for f, im in refs:
+        numbers[f] = metrics.all_numbers(arr(im))
+
+    # layout: the frame and the photographs on top, crops, charts, the numbers
+    top_h = 540
+    fr = frame.resize((round(frame.width * top_h / frame.height), top_h), Image.LANCZOS)
+    thumbs = [(f, im.resize((round(im.width * top_h / im.height), top_h), Image.LANCZOS)) for f, im in refs]
+    crop_size = min(480, frame.height // 2)
+    cs = crops(frame, crop_size)
+    sheet_w = max(fr.width + sum(t.width for _, t in thumbs[:3]) + 10 * len(thumbs[:3]), 4 * (crop_size + 10), 1920)
+    rows_h = top_h + 30 + crop_size + 30 + 300 + 30 + 18 * (len(numbers) + 2) + 20 + 14 * (len(refs) + 1)
+    sheet = Image.new('RGB', (sheet_w, rows_h), (10, 10, 10))
+    d = ImageDraw.Draw(sheet)
+    x = 0
+    sheet.paste(fr, (0, 0))
+    d.text((6, 4), f"ours: {shot} / {st['light']}  {st['width']}x{st['height']} {st['spp']}spp  commit {str(st.get('commit'))[:10]}", fill=COLOURS[0])
+    x = fr.width + 10
+    for i, (f, t) in enumerate(thumbs[:3]):
+        sheet.paste(t, (x, 0))
+        d.text((x + 6, 4), f, fill=COLOURS[(i + 1) % len(COLOURS)])
+        x += t.width + 10
+    y = top_h + 30
+    d.text((6, y - 20), f'four crops of our frame at 100% ({crop_size} px)', fill=(220, 220, 220))
+    for i, (c, (cx, cy)) in enumerate(cs):
+        sheet.paste(c, (i * (crop_size + 10), y))
+        d.text((i * (crop_size + 10) + 6, y + 4), f'({cx}, {cy})', fill=(255, 255, 0))
+    y += crop_size + 30
+    names = list(numbers)
+    cw = sheet_w // 2 - 10
+    sheet.paste(chart(cw, 300, [(n, numbers[n]['luma']['hist']) for n in names], 'brightness histogram'), (0, y))
+    sheet.paste(chart(cw, 300, [(n, numbers[n]['spectrum']['radial'][1:]) for n in names], 'detail by size: power against frequency (log-log)', logx=True, logy=True), (cw + 20, y))
+    y += 330
+    for i, n in enumerate(names):
+        d.text((6, y + 18 * i), f'{n[:44]:44s} {summary(numbers[n])}', fill=COLOURS[i % len(COLOURS)])
+    y += 18 * len(names) + 10
+    d.text((6, y), 'photographs: ' + '; '.join(f"{f}: {credits.get(f'{shot}/{f}', {}).get('author', '?')}, {credits.get(f'{shot}/{f}', {}).get('licence', '?')}, Wikimedia Commons" for f, _ in refs), fill=(160, 160, 160))
+    out = out or os.path.join(render_dir, 'judge.png')
+    sheet.save(out)
+    with open(os.path.join(render_dir, 'judge.json'), 'w') as f:
+        json.dump({k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope']} for k, v in numbers.items()}, f, indent=1)
+    return out, numbers
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('render_dir')
+    ap.add_argument('--refs', default=r'C:\Users\tilak\tatooine-master\refs')
+    ap.add_argument('--out', default=None)
+    a = ap.parse_args()
+    out, numbers = judge(a.render_dir, a.refs, a.out)
+    for k, v in numbers.items():
+        print(f'{k[:44]:44s} {summary(v)}')
+    print(out)
+
+
+if __name__ == '__main__':
+    main()

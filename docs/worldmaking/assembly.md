@@ -26,6 +26,13 @@ Every part publishes one USD file into the shared working folder on the desktop 
 | `render.py` | one shot in one light: a top layer (stage, sky setting, camera, size), the lock, Karma XPU through `husk`, EXR and PNG, `settings.json` with the commit | — |
 | `five.py` | the five shots in one light, and a sheet of them | — |
 | `standin.py` | the stand-ins | — |
+| `metrics.py` | the judge’s numbers: brightness histogram, saturation, detail by size (radial power spectrum and its slope), repeats (autocorrelation of the detail), evenness of spacing (Clark-Evans ratio of the detail’s peaks) | `test_metrics.py` |
+| `judge.py` | one sheet a shot: the frame beside its photographs, four crops at 100%, the two charts and the numbers, each photograph measured at the frame’s width; `judge.png` and `judge.json` beside the frame | — |
+| `commons.py` | finds and fetches reference photographs from Wikimedia Commons, free licences only, with their credits | — |
+
+## The reference photographs
+
+`refs/<shot>/` in the working folder, credited in `refs/credits.json` (title, author, licence, page): three to six a shot, Tunisia first (Tamerza, Tamaghza, Mides, Sidi Bouhlel, Chott el Djerid), and for the ground, sand ripples in the Negev, the reg of Adrar and two desert pavements. Not in git and not on the bucket: they are other people’s photographs, kept only to judge beside.
 
 The tests are plain `unittest`: `python -m unittest` in the folder, with numpy.
 
@@ -60,4 +67,4 @@ On the desktop (RTX 5090, Houdini 22.0.508 Education): Karma XPU renders 3840 x 
 
 - **The first `ground` camera stood in the east wall’s morning shadow**, so the low sun never reached its sand: moved onto the fan in front of the mouth, open to the morning and the evening sun.
 - **The first `wall` camera looked straight into the talus at the wall’s foot**: stepped back to 60 m from the face, where the beds above the talus show.
-- **Sand with no depth** (the owner, 17 December: “the sand texture is really bad … so smooth”). The 16 December frames’ sand had nothing below a metre: the land was a 1 m mesh, the sand a 4 m tiled photograph with its colour pulled to grey, its only relief a 6 cm gravel displacement, and the denoiser smoothed what was left. Lighting is the smaller part: in shade or under a high sun even real ripples go flat, but there were no ripples to light. Sand needs geometry at its own sizes (ripples 5 to 15 cm apart and about a centimetre high, drifts in the lee of stones, grains and granules), a grazing light to show it, and no denoiser. That is the surfaces’ and the land’s; the `ground` shot is where it is judged.
+- **Sand with no depth** (the owner, 17 December: “the sand texture is really bad … so smooth”). The 16 December frames’ sand had nothing below a metre: the land was a 1 m mesh, the sand a 4 m tiled photograph with its colour pulled to grey, its only relief a 6 cm gravel displacement, and the denoiser smoothed what was left. Lighting is the smaller part: in shade or under a high sun even real ripples go flat, but there were no ripples to light. Sand needs geometry at its own sizes (ripples 5 to 15 cm apart and about a centimetre high, drifts in the lee of stones, grains and granules), a grazing light to show it, and no denoiser. That is the surfaces’ and the land’s; the `ground` shot is where it is judged. The first judge’s sheet (`ground`, morning, stand-ins, 17 December) measures it: the frame’s power at the finest sizes is one to two orders of magnitude under all five photographs’, and its brightness is one narrow peak (1st to 99th percentile 0.15 to 0.55) where theirs spread over 0.05 to 0.93.
