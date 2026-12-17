@@ -195,7 +195,10 @@ const countOf = () => {
   };
   const words = [...document.querySelectorAll('#root *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && seen(el));
   const sizes = new Set(words.filter((el) => !el.closest('.hm-cap')).map((el) => getComputedStyle(el).fontSize));
-  const colours = new Set(words.map((el) => getComputedStyle(el).color));
+  // (a colour's role: white at any ink is the ink; the warning's lesser is the warning's; the rest are the accent or the friend)
+  const ROLE = { 'rgb(255, 70, 50)': 'warn', 'rgb(255, 179, 71)': 'warn', 'rgb(109, 255, 154)': 'friend' };
+  const roleOf = (c) => (/^rgba?\(255, 255, 255/.test(c) ? 'ink' : (ROLE[c] ?? 'accent'));
+  const colours = new Set(words.map((el) => roleOf(getComputedStyle(el).color)));
   const controls = [...document.querySelectorAll('#root button, #root [role="button"], #root [role="slider"], #root [role="tab"]')].filter(seen);
   const sheet = document.querySelector('.hm-sheet');
   // (a control on the picture: neither in a sheet, a dialog nor a cover)

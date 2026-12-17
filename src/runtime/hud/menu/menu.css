@@ -204,7 +204,7 @@
 .hm-act[data-warn] .hm-name { color: var(--hm-warn); }
 
 /* ── the cap (§4.4): one SVG of the skin's cut under its legend (A14: no clip-path); an outline cap is a refused act's ── */
-.hm-cap { display: inline-block; flex: none; height: calc(var(--hm-u) * 20); overflow: visible; vertical-align: middle; }
+.hm-cap { display: inline-block; flex: none; height: calc(var(--hm-u) * 20); overflow: visible; vertical-align: middle; fill: var(--hm-full); } /* (the legend's ink, as the count reads a cap) */
 .hm-cap .hm-c-body { fill: var(--hm-glass); stroke: var(--hm-hair); stroke-width: 1; }
 .hm-cap .hm-c-text { fill: var(--hm-full); font-family: var(--hm-face); font-weight: 600; } /* (its size is the cap's 12, in the cap's own viewBox: Cap.jsx) */
 .hm-cap .hm-c-mark { fill: none; stroke: var(--hm-full); stroke-width: 1.5; }
