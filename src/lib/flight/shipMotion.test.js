@@ -10,7 +10,14 @@ function track(p, { hz = 60, secs = 4, nose, top, on = () => true, scale = () =>
     const d = 1e-4;
     const b = p(t + d);
     const v = [(b[0] - at[0]) / d, (b[1] - at[1]) / d, (b[2] - at[2]) / d];
-    out.push({ t, p: at, nose: nose ? nose(t) : v, top: top ? top(t) : [0, 1, 0], s: scale(t), on: on(t) });
+    out.push({
+      t,
+      p: at,
+      nose: nose ? nose(t) : v,
+      top: top ? top(t) : [0, 1, 0],
+      s: scale(t),
+      on: on(t),
+    });
   }
   return out;
 }
@@ -31,7 +38,10 @@ describe('limitsFor: what a ship of its size can do', () => {
 describe('auditTrack: the steps a ship could not make', () => {
   const M = 0.027; // a metre in map units
   it('passes a fighter flying straight at a steady pace', () => {
-    const r = auditTrack(track((t) => [t * 8, 0, 0]), { metres: 12, metre: M });
+    const r = auditTrack(
+      track((t) => [t * 8, 0, 0]),
+      { metres: 12, metre: M },
+    );
     expect(r.faults).toEqual([]);
   });
 
@@ -53,24 +63,39 @@ describe('auditTrack: the steps a ship could not make', () => {
   it('finds a big ship bobbing up and down with its nose held level', () => {
     const L = 150 * M;
     const bob = (t) => [t * 5, Math.sin(1.3 * t) * L * 0.15, 0];
-    const r = auditTrack(track(bob, { secs: 8, nose: () => [1, 0, 0] }), { metres: 150, metre: M });
+    const r = auditTrack(track(bob, { secs: 8, nose: () => [1, 0, 0] }), {
+      metres: 150,
+      metre: M,
+    });
     expect(r.faults.some((f) => f.why === 'slip')).toBe(true);
   });
 
   it('finds a jump in place', () => {
-    const r = auditTrack(track((t) => [t * 8 + (t > 2 ? 3 : 0), 0, 0]), { metres: 12, metre: M });
+    const r = auditTrack(
+      track((t) => [t * 8 + (t > 2 ? 3 : 0), 0, 0]),
+      { metres: 12, metre: M },
+    );
     expect(r.faults.some((f) => f.why === 'jump')).toBe(true);
   });
 
   it('finds a blink: hidden a moment, then back', () => {
-    const r = auditTrack(track((t) => [t * 8, 0, 0], { on: (t) => !(t > 1 && t < 1.3) }), { metres: 12, metre: M });
+    const r = auditTrack(
+      track((t) => [t * 8, 0, 0], { on: (t) => !(t > 1 && t < 1.3) }),
+      { metres: 12, metre: M },
+    );
     expect(r.faults.some((f) => f.why === 'blink')).toBe(true);
   });
 
   it('finds a pop in size, but not a steady fade', () => {
-    const pop = auditTrack(track((t) => [t * 8, 0, 0], { scale: (t) => (t > 2 ? 1.4 : 1) }), { metres: 12, metre: M });
+    const pop = auditTrack(
+      track((t) => [t * 8, 0, 0], { scale: (t) => (t > 2 ? 1.4 : 1) }),
+      { metres: 12, metre: M },
+    );
     expect(pop.faults.some((f) => f.why === 'pop')).toBe(true);
-    const fade = auditTrack(track((t) => [t * 8, 0, 0], { scale: (t) => Math.min(1, t / 2) }), { metres: 12, metre: M });
+    const fade = auditTrack(
+      track((t) => [t * 8, 0, 0], { scale: (t) => Math.min(1, t / 2) }),
+      { metres: 12, metre: M },
+    );
     expect(fade.faults.some((f) => f.why === 'pop')).toBe(false);
   });
 

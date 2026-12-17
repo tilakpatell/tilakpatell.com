@@ -9,16 +9,32 @@ function chase(metres, path, { hz = 60, secs = 10, seatAt = 0 } = {}) {
   const f = createFlier({ metres, metre: M });
   const p0 = path(seatAt);
   const p1 = path(seatAt + 1e-3);
-  seat(f, p0, p1.map((x, i) => (x - p0[i]) / 1e-3));
+  seat(
+    f,
+    p0,
+    p1.map((x, i) => (x - p0[i]) / 1e-3),
+  );
   const samples = [];
   let err = 0;
   for (let i = 1; i <= secs * hz; i++) {
     const t = seatAt + i / hz;
     const p = path(t);
     const q = path(t + 1e-3);
-    steer(f, p, q.map((x, j) => (x - p[j]) / 1e-3), 1 / hz);
+    steer(
+      f,
+      p,
+      q.map((x, j) => (x - p[j]) / 1e-3),
+      1 / hz,
+    );
     err = Math.max(err, Math.hypot(f.p[0] - p[0], f.p[1] - p[1], f.p[2] - p[2]));
-    samples.push({ t, p: [...f.p], nose: [...f.nose], top: [...f.top], s: 1, on: true });
+    samples.push({
+      t,
+      p: [...f.p],
+      nose: [...f.nose],
+      top: [...f.top],
+      s: 1,
+      on: true,
+    });
   }
   return { f, samples, err, audit: auditTrack(samples, { metres, metre: M }) };
 }
@@ -31,7 +47,7 @@ describe('npcFlight: a ship flown after its place', () => {
     expect(r.f.top[1]).toBeCloseTo(1, 6);
   });
 
-  it("follows a curve it can make, close, and banks into it", () => {
+  it('follows a curve it can make, close, and banks into it', () => {
     const R = 20;
     const w = 0.4;
     const r = chase(12, (t) => [R * Math.sin(w * t), 0, R - R * Math.cos(w * t)]);

@@ -52,6 +52,7 @@ export function auditTrack(samples, { metres, metre }) {
   const worst = { speed: 0, accel: 0, turn: 0, roll: 0, slip: 0, flat: 0 };
   const fault = (i, t, why, value, limit) => faults.push({ i, t, why, value, limit });
   let vPrev = null;
+  let dtPrev = 0;
   let hiddenAt = null;
   let sMax = 0;
   for (const f of samples) if (f.on) sMax = Math.max(sMax, f.s ?? 1);
@@ -84,7 +85,12 @@ export function auditTrack(samples, { metres, metre }) {
     worst.turn = Math.max(worst.turn, turn);
     if (turn > lim.turn * MARGIN) fault(i, b.t, 'turn', turn, lim.turn);
     // roll: the top's swing about the nose, less what the nose's own swing carried
-    const topSeen = unit(sub(a.top, nose.map((x) => x * dot(a.top, nose))));
+    const topSeen = unit(
+      sub(
+        a.top,
+        nose.map((x) => x * dot(a.top, nose)),
+      ),
+    );
     const roll = Math.abs(Math.atan2(dot(cross(topSeen, top), nose), dot(topSeen, top))) / dt;
     worst.roll = Math.max(worst.roll, roll);
     if (roll > lim.roll * MARGIN) fault(i, b.t, 'roll', roll, lim.roll);
@@ -95,7 +101,7 @@ export function auditTrack(samples, { metres, metre }) {
       if (slip > lim.slip) fault(i, b.t, 'slip', slip, lim.slip);
     }
     if (vPrev) {
-      const acc = sub(v, vPrev).map((x) => x / dt);
+      const acc = sub(v, vPrev).map((x) => x / ((dt + dtPrev) / 2)); // (each velocity is its frame's middle's: a long frame beside a short one is no jolt)
       const along = dot(acc, nose);
       const up = dot(acc, top);
       const side = dot(acc, right);
@@ -115,6 +121,7 @@ export function auditTrack(samples, { metres, metre }) {
       }
     }
     vPrev = v;
+    dtPrev = dt;
   }
   return { frames: samples.length, worst, faults };
 }

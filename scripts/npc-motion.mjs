@@ -29,6 +29,10 @@ for (const [name, r] of Object.entries(found)) {
   console.log('| ship | m | step | frames | flights | worst | its limit | doing |');
   console.log('| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |');
   for (const f of r.faults.sort((a, b) => b.frames * b.metres - a.frames * a.metres)) {
-    console.log(`| ${f.kind} | ${f.metres} | ${f.why} | ${f.frames} | ${f.flights} | ${f.worst.toFixed(2)} | ${f.limit.toFixed(2)} | ${Object.entries(f.doing ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')} |`);
+    console.log(
+      `| ${f.kind} | ${f.metres} | ${f.why} | ${f.frames} | ${f.flights} | ${f.worst.toFixed(2)} | ${f.limit.toFixed(2)} | ${Object.entries(f.doing ?? {})
+        .map(([k, v]) => `${k} ${v}`)
+        .join(', ')} |`,
+    );
   }
 }
