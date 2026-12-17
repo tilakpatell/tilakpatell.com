@@ -73,10 +73,10 @@ describe('shipParts, class by class', () => {
     expect(kindsOf('gunship')).toEqual(['rv']);
   });
 
-  it('capitals and corvettes: the seven in sections, every systems.js id placed, a battery a system of its own', () => {
-    const SEVEN = ['venator', 'lucrehulk', 'acclamator', 'munificent', 'providence', 'hammerhead', 'interdictor'];
-    // the Destroyer reads the same way: all eight in sections
-    for (const kind of [...SEVEN, 'destroyer']) {
+  it('capitals and corvettes: the eight in sections, every systems.js id placed, a battery a system of its own', () => {
+    const EIGHT = ['venator', 'lucrehulk', 'acclamator', 'munificent', 'providence', 'hammerhead', 'interdictor', 'moncal'];
+    // the Destroyer reads the same way: all nine in sections
+    for (const kind of [...EIGHT, 'destroyer']) {
       const row = partsOf(kind);
       expect(row, kind).not.toBe(null);
       expect(['capital', 'corvette']).toContain(classOf(kind));
@@ -114,6 +114,6 @@ describe('shipParts, class by class', () => {
     }
     expect(partsOf('corvette').parts.filter((p) => p.kind === 'engine')).toHaveLength(11);
     expect(partsOf('gozanti').systems.hangar.axis).toEqual([0, -1, 0]);
-    expect(kindsOf('capital').sort()).toEqual(['destroyer', 'interdictor', 'lucrehulk', 'munificent', 'providence', 'venator']);
+    expect(kindsOf('capital').sort()).toEqual(['destroyer', 'interdictor', 'lucrehulk', 'moncal', 'munificent', 'providence', 'venator']);
   });
 });

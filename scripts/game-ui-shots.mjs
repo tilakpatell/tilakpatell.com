@@ -18,7 +18,7 @@
 // once more with motion reduced, where each must be a cut.
 //
 // Here (software GL: layout and behaviour, never looks or a frame’s time):
-//   node scripts/game-ui-shots.mjs --serve [--surfaces esc-menu,notices,ways-in,flying,on-foot,kit]
+//   node scripts/game-ui-shots.mjs --serve [--surfaces esc-menu,notices,ways-in,flying,on-foot,kit,calm]
 //     [--sizes 1920x1080,1180x820t,820x1180t,3840x2160] [--hands keys,pad] [--quality low] [--motion off]
 //     [--only tab-,open] [--out lab/game-ui-shots] [--tag before] [--port 5173] [--patience 1]
 //   (--serve starts a dev server of its own, hot reload off; else one is expected up on --port. A size ending in t is a

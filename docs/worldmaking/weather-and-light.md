@@ -1,16 +1,147 @@
 # Weather and light
 
-Part of [making a world](README.md). Held by `tat-weather`, who writes it as the work is done.
+Part of [making a world](README.md). Held by `tat-weather`, who writes it as the work is done. Its tools are `scripts/houdini/world/sky/`, and the world's numbers are `scripts/houdini/world/recipes/<world>/sky.json`. It covers the suns, the sky, the air between the camera and the land, and later blown sand, storms, heat and night.
 
-What this page will hold: the two suns, the sky, dust and sand in the air, storms and night: the light rigs for `morning`, `noon` and `sunset`, and the haze the `far` shot is judged by.
+## What goes in
 
-Its sections, as each is learnt:
+- **The suns.** For each sun: its temperature, its angular radius, and its illuminance above the air. For a binary, how far apart the two stand and at what position angle. Tatooine's come from the site (`src/tatooine/sky/suns.js`): Tatoo I is 5,900 K, 0.33° in radius and 118 klux; Tatoo II is 4,600 K, 0.24° and 36 klux, 2.6° from Tatoo I and setting first.
+- **The planet.** Its radius (5,232 km), the latitude, the axial tilt, and the declination of the day the frames are taken.
+- **The air**, each number with its source in the recipe:
+  - molecules: Rayleigh scattering of a 1-bar dry air (Bucholtz 1995), with a scale height of 8 km;
+  - mineral dust: its optical depth at 550 nm, an Ångström exponent of 0.35, a single scattering albedo of 0.92 at 440 nm rising to 0.98 at 870 nm, and an asymmetry of 0.71 to 0.75 (AERONET's desert dust, Dubovik et al. 2002), with a scale height of 2 km (CALIPSO over the Sahara);
+  - ozone: a 300 DU column with its Chappuis band;
+  - the ground's albedo spectrum: iron-stained sand, low in the blue and about 0.5 in the red.
+- **The weather states.** Each is a dust load: `clear` 0.12, `typical` 0.25, `hazy` 0.45. Each setting names one.
+- **The settings.** `morning` (Tatoo I 18° up, in the east), `noon` (60°, south) and `sunset` (4°, west).
+- **The camera.** One response for every frame: a white balance, an incident meter, and a tone.
 
-- **What goes in**, and where it comes from.
-- **The tool**: the command, and the settings that matter.
-- **What comes out**, where it is published and in what format.
-- **How it is checked**, against what.
-- **How long it took**, on which machine.
-- **What failed, and why**, with a before and after.
+## The tools, in order
 
-Nothing here yet: the work started on 17 December 2026.
+Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's. On the shared desktop, every heavy step (a solve, the air tables, the grains, a render) runs through the queue's own tool, `C:\houdini-space\tools\take_place.py`, which waits for a place and holds it to four threads (`C:\houdini-space\QUEUE.md`). The times below are with the whole machine.
+
+| step | command | what it does | time on the RTX 5090 PC |
+| --- | --- | --- | --- |
+| 1 | `python sky/test_atmosphere.py` | holds the model to measured Earth skies first | 30 s |
+| 2 | `python sky/make_sky.py --recipe … --out sky/build` | solves each setting's sky: a lat-long dome, 2048 x 1024, in cd/m², and the suns' colour and illuminance at the ground (`suns.json`) | 100 s a setting (16 cores) |
+| 3 | `hython sky/sky_usd.py --build sky/build --out sky` | publishes `sky/sky.usd` and the domes as EXR | 10 s |
+| 4 | `python sky/aerial.py --setting … --height …` | the air between camera and land, for a camera height | 25 s a table |
+| 5 | `hython sky/calibrate.py …` | grey ball, chrome ball and chart in each light, measured | 1 min a light at 960 x 540 |
+| 6 | `hython sky/airboards.py --master … --settings …` | the air's test card: grey and white boards at 1, 5, 20 and 60 km, the same size in the frame, measured against the sky beside them | 15 s a light |
+| 7 | `python sky/streamers.py --camera <a shot's settings.json> --seed … --out sky/sand/<shot>.npz` | blown sand for a shot: the grains in the air at one moment (below) | 10 to 60 s |
+| 8 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only | 20 to 60 s a frame at 960 x 540 |
+
+How the sky is solved (`atmosphere.py`):
+
+- It works in 19 wavelengths, 380 to 740 nm, over a spherical planet with an atmosphere 100 km deep. The colour comes at the end, through the CIE 1931 observer to linear Rec.709.
+- Single scattering is marched along each view ray. Each step is integrated exactly for its own extinction, and the light toward each sun is read from a table of the air's columns.
+- Every higher order, by the air and off the ground, is traced by Monte Carlo at a quarter of the dome's resolution, then lightly blurred: it is smooth. In clear desert air it is a third of the sky's light, and 40% at sunset. It is solved rather than guessed because in measured haze it is most of the low sky ([Astra's haze](../superpowers/landed/orbit-planets/2026-12-16-astras-haze-is-the-measured-aerosol-the-horizon-without-a-line.md)).
+
+The air in front of the land (`aerial.py`, `apply_aerial.py`):
+
+- For each direction and distance (0 to 400 km), a table holds the land's light that gets through and the light the air adds. Single scattering is marched; the higher orders enter as the mean radiance round a point at each height, scaled row by row so that, looking out to space, the table gives the dome itself.
+- **The land's shade in the air** (`shade.py`). Air in a canyon's shadow is lit by the sky alone. For each setting, a map holds the height below which the air over each ground point is in Tatoo I's shadow: the most that any ground toward the sun rises above the sun's ray. The grid is 4 m over the mouth tile and 24 m over the region, marching up to 8 km at a low sun. The tables keep the suns' single scattering apart (`single`). Along each pixel's ray, every distance step loses its share of it where the map says the air is shaded. It takes 9 to 34 s a setting. The morning map puts the walk floor in the east wall's shadow, as the render does.
+- A frame's beauty and camera depth then give L = L_land·T + L_air per pixel, so far land meets the sky's horizon without a band. It is the same closed form the website uses (`src/tatooine/air/aerial.js`), so the port can carry the tables.
+
+## Blown sand (`streamers.py`)
+
+Sand moves in streamers: ribbons a few tenths of a metre across and many metres long, 1 to 2 m apart, in families under the gusts, with calm bed between. The grains hop, and almost all stay below 30 cm. It is drawn as grains, not as a fog:
+
+1. **The wind** comes from the land lane's map (`land/<tile>/wind.npy`, near-ground, east and north). The map gives the direction and the relative speed, scaled so its median is the recipe's gust: 10 m/s at 1 m. Over the bed the profile is logarithmic, with z0 1 mm over a pebble pavement and 0.1 mm over sand. That gives u* = 0.58 m/s over the reg, above the 0.22 m/s at which 0.25 mm quartz starts to move.
+2. **Where sand moves.** Thin ribbons (0.2 m wide, 1.5 m apart, 8 m long, meandering) inside gust patches (6 m by 40 m, over 60% of the ground). The pattern moves downwind at half the wind. The seed picks the moment; a shot takes the moment a family crosses in front of its camera.
+3. **Each grain** leaves the bed at a rebound speed (lognormal, median 1.5 m/s up off pebbles, 0.9 m/s off sand, about 35° up). It flies with gravity and Dallavalle's drag through the wind profile. The grains drawn are those launched in the last 1.5 s that have not landed. In the walk shot, hops are 6 cm at the median, 16 cm at the 90th percentile and 34 cm at the 99th; grains move at 4.5 m/s.
+4. **How many**: 5×10⁵ grains in the air per m² inside a streamer, about 0.01 kg/m² (Kok et al. 2012). Beyond 4 m from the camera, k = (r / 4 m)² grains are drawn as one point of width d√k. That keeps the area they cover, and so what the camera sees, while each point stays far below a pixel at 4K.
+5. **The bed.** Grains bounce off what the camera sees. Over a pavement that is the pebble crests: in the walk shot the rendered ground stands 6 cm (median) to 8 cm (90th percentile) above the height raster. That was measured from a render's depth, and is passed as `--bed-offset 0.083`.
+6. **Render**: `shots.py --grains <npz> --shutter 0.004` makes them USD points in a binary layer, with their velocities and Karma's velocity blur, under a 1/250 s stills shutter.
+
+What the walk shot shows: the walk camera stands on a desert pavement (gravel 0.96, no sand within 80 m). The nearest sand sheet is 1.1 km upwind, so sand crosses the reg in sparse streamers. That is the supply-limited look, and real.
+
+## What comes out
+
+`C:\Users\tilak\tatooine-master\sky\`:
+
+- `sky.usd` (text USD, Y-up, metres): `/World/Sky`, with a variant set `setting` (morning, noon, sunset). In each variant:
+  - `Dome`: a DomeLight with the solved sky as a lat-long EXR in cd/m². Row 0 is the zenith and column 0 north, going clockwise, which is Karma's own mapping (measured).
+  - `TatooI` and `TatooII`: DistantLights at their true angular size (`angle` = 2 × radius), colour and illuminance.
+  - All of them carry `karma:light:renderlightgeo`, so the camera sees the sky and the suns' discs.
+- `<setting>/dome.exr`, `<setting>/suns.json`, `<setting>/aerial-<setting>-<height>m.npz`.
+- **Units.** A DistantLight's intensity is its disc's radiance, measured in Karma XPU: a white card square to a light of intensity 1 and 0.53° returns 2.13e-5, its solid angle over π. So intensity is the illuminance over the disc's solid angle. Every light carries an exposure of −13, so a render holds cd/m² × 2⁻¹³. Karma clamps indirect samples at a colour limit of 10, and absolute values (a noon sky is thousands of cd/m²) made the first frames 200 times too dark.
+- **To use it**: sublayer `sky.usd` and pick a setting, as `stage/tatooine.usda` does. Develop with `camera.develop(rgb / 2**-13, levelLux)`, where `levelLux` is in the setting's `suns.json`.
+
+## The camera (`camera.py`)
+
+1. **White balance.** A camera's Daylight preset: Bradford adaptation from the daylight locus at 5,500 K to D65.
+2. **Exposure.** An incident meter: a level 18% grey card in the setting's light lands on middle grey (sRGB 118), so EV100 = log2(E × 100 / 250).
+3. **Tone.** Scene values below 0.75 are kept. Above, a shoulder rolls to white about 3.5 stops over middle grey, on each pixel's largest channel, so hues hold.
+4. **Encoding.** sRGB.
+
+`develop(..., ev_comp=…)` and `shots.py --ev` dial in exposure compensation against the meter, as a photographer does. Those frames are written as `frame-ev<…>.png` beside the metered one. At sunset the incident meter reads mostly the sky (4.2 of 4.7 klux), so the metered frame looks like an overcast day. At −1.5 stops it reads as a sunset: `renders/2026-12-17-five-sunset-ev-1.5.jpg`.
+
+Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colour (mean ΔE 8.5) but pulled the chart's greys 4.5 L* toward the middle, and frames read flat beside photographs. This response gives ΔE 3.6, with the greys within 0.3 L*.
+
+## How it is checked
+
+- **Against measured skies.** `test_atmosphere.py`, our own sun, dust 0.1, sun at 60°:
+
+  | quantity | the model | measured range |
+  | --- | --- | --- |
+  | direct normal | 98 klux | 90 to 110 |
+  | diffuse on level ground | 19 klux | 11 to 22 |
+  | zenith | 4.9 kcd/m² | 2 to 8 |
+  | the sun's reddening at 4° | Beer–Lambert's | Beer–Lambert's |
+
+  The air's columns are checked against the Chapman function and direct integration, both within 1%.
+- **Against photographs, with a grey ball, a chrome ball and a chart** (`calibrate.py`, Tatooine, a clear day):
+
+  | setting | Tatoo I, II normal | suns on level | sky on level | level sun:shade | EV100 |
+  | --- | --- | --- | --- | --- | --- |
+  | morning | 52.6, 17.8 klux | 22.5 klux | 15.0 klux | 2.5 | 13.9 |
+  | noon | 88.1, 27.0 klux | 100 klux | 25 klux | 5.0 | 15.6 |
+  | sunset | 5.7, 0.5 klux | 0.4 klux | 4.2 klux | 1.1 | 10.9 |
+
+  The sky's light is bluer than the suns': open shade is B/R 1.16 at noon. That is less blue than Earth's 1.32, because the suns are redder and the sand's bounce is red. At 30° up the sky is xy (0.285, 0.293), near measured clear skies (about 0.27 to 0.28). Photographs' skies (xy 0.22 to 0.24) are a camera's picture style, past anything physical.
+- **The air at distance**: noon, looking level from 1.7 m.
+
+  | distance | the land's light through | the air adds |
+  | --- | --- | --- |
+  | 1 km | 92% | 1.0 kcd/m² |
+  | 5 km | 66% | 4.4 kcd/m² |
+  | 20 km | 21% | 10 kcd/m² |
+  | 60 km | 2% | 12.5 kcd/m² |
+
+  That is a visual range of about 53 km, Koschmieder's 3.912/σ for a clear desert.
+- **The air's test card** (`airboards.py`, a camera 30 m up, looking level 150° from Tatoo I). Each cell gives a board's contrast against the sky just above it, grey (0.18) then white (0.8). Contrast of 2% is the edge of seeing.
+
+  | distance | morning | noon | sunset |
+  | --- | --- | --- | --- |
+  | 1 km | −34%, +168% | −59%, +57% | −59%, +61% |
+  | 5 km | −21%, +145% | −41%, +54% | −46%, +54% |
+  | 20 km | −6%, +56% | −10%, +25% | −28%, +9% |
+  | 60 km | 0%, +6% | +5%, +8% | −17%, −14% |
+
+  At 60 km the boards are gone at morning and at the edge of seeing at noon. At sunset they still stand dark against the bright low sky, as far ridges do. Frames: `renders/2026-12-17-airboards-<setting>/`.
+
+## What failed, and why
+
+- **Dust 0.22 as a clear day.** With 0.22, the suns at 4° were nearly gone (Tatoo I 1.5 klux against 4.2 klux of sky), and sunset went flat. Clean North African days measure 0.08 to 0.15, and the site's own clear day is 0.12. The fix is the weather states, with step 1 judged under `clear`.
+- **Frames 200 times too dark.** This was Karma's colour limit on absolute units. Fixed with the lights' exposure of −13.
+- **A black beauty with a depth AOV.** Karma's beauty must be the light path expression `C.*[LO]`, as Houdini's Karma Render Settings writes it (`render.py`). The depth keeps husk's defaults.
+- **Flat frames under ACES 2.0**: see the camera, above.
+- **A grey band along the horizon.** The test card showed the sky darkest in the last 2° above the horizon, where a clear sky is brightest. The solve had no such dip (single and higher orders together are flat to 0.05°). It came from blurring and enlarging the coarse grid of higher orders across the horizon: below it, a ray from the ground meets the ground at once and has next to no air, and that mixed into the rows above. Each hemisphere is now smoothed on its own (`make_sky.py`).
+- **Blown sand as glitter.** Merging far grains from 1 m made each point at 15 m an opaque 4 mm speck standing for 225 grains. The coverage was right but the variance far too high, and the frame read as glitter on the ground. Merging from 4 m, with sixteen times the points, gives a veil.
+- **Grains that did not render.** The predicted coverage (each point's area over its pixel's footprint) showed streamers hiding 5 to 25% of each pixel, but the render showed nothing. The world sits 5.4 km from the origin, where float32 positions step in 0.49 mm, and a 0.25 mm grain is smaller than that step. The points now sit in a frame of their own at the camera (`/World/Weather`, a translate), in small numbers, so Karma intersects them at full precision. Anything smaller than a millimetre in this world needs the same.
+- **A 560 MB render file.** Millions of points written as text into `render.usda`. They now go in a binary `grains.usdc`, sublayered.
+- **A render that took 22 GB.** Velocity blur over 575k points at a 1/30 s shutter swelled Karma's acceleration structure to 22 GB of the card. The stills shutter, 1/250 s, is the one to use; a long shutter needs the lock.
+- **Three of the five shots black.** In the assembled stage the coarse land stand-in, `/World/Land/region`, still covers the mouth tile, 35 to 90 m above the walk, ground and wall cameras, so no light reached them. That is for the stage to fix; until then `shots.py --hide /World/Land/region` renders without it.
+- **A walk render that never finished.** husk sat 25 minutes on one thread at 27 GB with the card idle, and tat-scene's render did the same. The cause was the walk ground patch: 4M quads at 2 cm, displaced from a 224 MB EXR at dicing quality 1. With its two displacement outputs cut in the render layer only (`shots.py --set /World/Looks/ground_walk outputs:displacement none`), the frame took 127 s, though still 36.6 GB. `render.py` now stops a stalled husk after `HUSK_TIMEOUT_S` seconds, so a stall gives its place in the queue back.
+- **Grains under the drawn ground.** The ground as it renders stands 6 to 37 cm above the land's raster (`height.npy`). Grains now bounce off the surfaces lane's patch where it reaches (`streamers.py --ground-patch surfaces/ground/<shot>`) and off the raster beyond it.
+- **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
+
+## Left
+
+- The noon sky leans lavender where cameras render it cyan-blue; the sunset sky is pale. Both may be the camera's hue (camera profiles turn blue toward cyan), or the physics (dust absorbing blue, the red ground). This is to measure against a sky photographed with a chart.
+- Whether sunset frames take −1.5 stops as part of the one camera response. That needs a desert sunset photographed with a meter reading.
+- The land's shade on the air is built for Tatoo I only. Tatoo II, about a quarter of the direct light in the morning, needs its own map and its own share of the air's single scattering.
+- Tatoo II's sunset colour has a negative blue (−6 lux): a red so deep it is outside Rec.709. Clip it in `sky_usd.py` before the lights are made.
+- Thin cloud: `cirrus.py` and the recipe's `cirrus` section draw a layer of ice at 9.5 km into each frame's sky, pixel by pixel. It is written but not yet judged: its first sky views developed black (wrong units, since mended), and none has been looked at since.
+- A test card for two suns: a pole, the grey and chrome balls and a wall, rendered with each sun alone and both, to measure the two shadows, their softness and the bands lit by one sun.
+- Blown sand, the dust devil and the wall of dust (a Pyro solve), heat shimmer and the mirage, night, and weather as a system.

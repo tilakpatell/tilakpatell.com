@@ -10,17 +10,21 @@
 //     rumble: a player of its own instead (./rumble.js's); mine: false for what was not yours (a mate's kill): no rumble,
 //     no kick, no film
 //   felt.pause(kind, weight) → the kind's pause in ms (kept with motion reduced)
+//   felt.lossSlow() → the clock's slow as your ship is lost ({ scale, ms }; none with motion reduced: ./loss.js)
+//   lossHold, lossView: ./loss.js's camera on the wreck, re-exported
 //   criticalVignette(settings) → the vignette drawn in while critical; createKick, createFilm and bySize, re-exported
 //     so a scene imports one file
 
 import { feelOf } from './events.js';
 import { feelSettings } from './settings.js';
 import { createRumble } from './rumble.js';
+import { lossSlow } from './loss.js';
 
 export { padsInUse } from './rumble.js';
 export { createKick } from './kick.js';
 export { createFilm } from './film.js';
 export { bySize } from './events.js';
+export { lossHold, lossView } from './loss.js';
 
 // the vignette the film draws in while the fight is critical, with the visitor's flash setting
 export const criticalVignette = (settings = feelSettings()) => feelOf('critical', 1, settings).film?.vignette ?? 0;
@@ -37,5 +41,6 @@ export function createFelt({ reduced = false, pads = null, rumble = pads ? creat
   };
   // (a kind's pause, for a map that holds it where it did: a kill of yours, a crash)
   felt.pause = (kind, weight) => feelOf(kind, weight, { ...settings(), reduced }).pause;
+  felt.lossSlow = () => lossSlow({ ...settings(), reduced });
   return felt;
 }

@@ -63,6 +63,8 @@ import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
 import { crewOf, pairFor } from './pairs';
 import { letGo } from '../../../runtime/look';
+import { createGunnerPilot, stepGunnerPilot } from './gunnerPilot';
+import { seeded } from '../../../lib/seeded';
 import { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
 import { bindingsOf } from '../../../lib/input/remap';
 import { pressOf } from '../../../lib/input/press';
@@ -131,6 +133,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let preview = null;
   let previewTail = false; // (the preview's: a foe on the tail, for the warning)
   const previewSnaps = [];
+  // (a seat with no human pilot: the pair's pilot flies it, gunnerPilot.js, on a pose of his own the ride follows)
+  let solo = null;
   const stationCam = new THREE.PerspectiveCamera(60, 1, 0.02, 60);
   stationCam.rotation.order = 'YXZ';
   const shipQ = new THREE.Quaternion();
@@ -254,9 +258,19 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     pilotId: () => (role === 'gunner' ? (seat?.pilot?.id ?? null) : null),
     gunnerId: () => (role === 'pilot' ? (seat?.gunner?.id ?? null) : null),
     gunnerWho: () => (role === 'pilot' ? (seat?.gw ?? null) : null),
-    drive(ship, dt, now, client) {
-      // (a preview rides your own ship as it is, a pose a tenth of a second)
-      if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...ship, shield: 100, hidden: false, at: now });
+    // (a gunner's seat no human flies: its pair's pilot does, gunnerPilot.js, and the hunters are after it)
+    solo: () => role === 'gunner' && Boolean(preview),
+    drive(ship, dt, now, client, fight = null) {
+      // (a seat with no human pilot rides the pose its AI pilot flies, a pose a tenth of a second)
+      if (preview && ship) {
+        solo ??= { st: createGunnerPilot(), pose: { ...ship, speed: Math.max(ship.speed || 0, 0) }, rand: seeded(preview.n * 7919 + 17), shield: fight?.shield ?? 100 };
+        const shield = fight?.shield ?? 100;
+        const foes = fight?.foes ?? [];
+        // (on the fight's clock, feel.step's, so a kill's pause holds him too; his roll from the seat's arc)
+        stepGunnerPilot(solo.st, solo.pose, { foes, threat: behindOf(foes, solo.pose, null), shield, hit: shield < solo.shield, rand: solo.rand, arc: mountOf(preview.kind)?.arc, reduced }, Math.min(fight?.dt ?? dt, 0.1));
+        solo.shield = shield;
+      }
+      if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...(solo?.pose ?? ship), shield: 100, hidden: false, at: now });
       if (previewSnaps.length > 12) previewSnaps.shift();
       const p = preview ? { snaps: previewSnaps } : client?.peers?.get(seat?.pilot?.id);
       for (const snap of p?.snaps ?? []) {
@@ -266,7 +280,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       buf = stepRide(buf, dt);
       const r = rideAt(buf, now);
-      if (!r) return false;
+      if (!r) return Boolean(solo); // (his first pose not yet ridden: the frame is still his, not the flight's)
       // (a jump or a respawn the camera cuts to: the ride's snap, and the follow takes it whole)
       ridden = r;
       shipFrom(r, ship);
@@ -452,7 +466,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       flag('locked', String(locked || coarse));
       flag('jump', String(Boolean(seat.jump)));
       text('who', gunnerLine(seat));
-      text('pilot', `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`);
+      text('pilot', seat.pilot?.ai ? (seat.pair?.pilot ?? 'Pilot') : `${seat.pair?.pilot ?? 'Pilot'} · ${seat.pilot?.name ?? ''}`); // (the pair's own pilot flying: his name alone)
       prop('--heat', heat.v.toFixed(3));
       prop('--yaw', `${((-aim.y * 180) / Math.PI).toFixed(2)}deg`);
       prop('--shield', String(Math.max(0, Math.min(1, (ridden.shield ?? 100) / 100))));
@@ -596,15 +610,21 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     // __universeDebug.gunner(kind, aim, { tail, pw, gw }); null leaves it; tail: a foe closing
     // from behind; pw and gw: who flies a cruiser and who's at its gun, 'rick' or 'morty')
     preview(kind, at = null, opts = null) {
+      // (the same ship again with an aim and nothing else: only the aim wanted, the turret slewing to it and the pilot flying on)
+      if (kind && preview?.kind === kind && at && !opts) {
+        want = { y: at.y ?? 0, p: at.p ?? 0 };
+        return;
+      }
       previewTail = Boolean(kind && opts?.tail);
       const pw = opts?.pw ?? null;
       const gw = opts?.gw ?? null;
-      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__preview', name: 'Preview' }, gunner: { id: '__me', name: 'You' }, kind, jump: false, pw, gw, aim: null, pair: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw })) } : null;
+      preview = kind && mountOf(kind) ? { role: 'gunner', n: 0, pilot: { id: '__pilot', name: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw }))?.pilot ?? 'Pilot', ai: true }, gunner: { id: '__me', name: 'You' }, kind, jump: false, pw, gw, aim: null, pair: pairFor(kind, crewOf(kind, { pilot: pw, gunner: gw })) } : null;
       previewSnaps.length = 0;
+      solo = null;
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
-    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, asked: [...asked] }),
+    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, pilot: solo ? { mode: solo.st.mode, x: solo.pose.x, y: solo.pose.y, z: solo.pose.z, heading: solo.pose.heading, pitch: solo.pose.pitch, bank: solo.pose.bank, speed: solo.pose.speed } : null, asked: [...asked] }),
     dispose() {
       letGoPointer();
       dropStation();

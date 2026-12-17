@@ -8,7 +8,9 @@
 //   PENDING: the rules over today, each held as pending till the piece that brings it under lands (the design's
 //     section 5); a list that only shrinks, as the stations' measure's does
 //   the start: Home named, one prompt, no name at the frame's edge (EDGE), the owner's rule “Nothing is drawn to be found”
-//   kindOf(picture) → 'start' | 'parked' | 'foot' | 'sheet' | null
+//   the first frame on foot (`<id>-arrived`, J8): the foot's budgets and one prompt; by the ship (J13): a place to stand,
+//     so `<id>-by-the-ship` written absent fails `foot-board`
+//   kindOf(picture) → 'start' | 'parked' | 'foot' | 'arrived' | 'sheet' | null
 //   check(report, { pending }) → { checked, failures, pending, cleared }: a failure is { rule, state, value, most };
 //     `cleared`, the pending rules nothing failed on, for the list to lose
 
@@ -16,6 +18,8 @@ export const BUDGETS = Object.freeze({
   start: Object.freeze({ cover: 0.05, controls: 4 }),
   parked: Object.freeze({ cover: 0.05, words: 20, controls: 4 }),
   foot: Object.freeze({ cover: 0.03, words: 12, controls: 3, minPx: 12 }),
+  // the first frame on foot (J8): the foot's budgets, and one prompt at most
+  arrived: Object.freeze({ cover: 0.03, words: 12, controls: 3, minPx: 12 }),
 });
 
 // a name this close to the frame's edge (a share of its side) is one the rule gives no reason to show
@@ -49,6 +53,7 @@ export function kindOf(p) {
   if (/-start$/.test(p.state)) return 'start';
   if (/-parked$/.test(p.state)) return 'parked';
   if (/-room-/.test(p.state)) return 'foot';
+  if (/-arrived$/.test(p.state)) return 'arrived';
   return null;
 }
 
@@ -76,11 +81,21 @@ export function check(report, { pending = PENDING } = {}) {
       const prompts = (p.said ?? []).filter((x) => x.runs?.some((r) => r.kbd) && !/^(hud-pause|view-switch)/.test(x.where)).length;
       if (prompts > 1) all.push({ rule: 'start-prompts', state: p.state, value: prompts, most: 1 });
     }
+    if (kind === 'arrived') {
+      const prompts = (p.said ?? []).filter((x) => x.runs?.some((r) => r.kbd) && !/^(hud-pause|view-switch)/.test(x.where)).length;
+      if (prompts > 1) all.push({ rule: 'arrived-prompts', state: p.state, value: prompts, most: 1 });
+    }
     const b = BUDGETS[kind];
     const c = p.census ?? {};
     const has = { cover: c.cover, words: c.words, controls: (p.controls ?? []).length };
     for (const k of ['cover', 'words', 'controls']) if (b[k] !== undefined && has[k] > b[k]) all.push({ rule: `${kind}-${k}`, state: p.state, value: has[k], most: b[k] });
     if (b.minPx !== undefined && c.smallestPx != null && c.smallestPx < b.minPx) all.push({ rule: `${kind}-minPx`, state: p.state, value: c.smallestPx, least: b.minPx, most: b.minPx });
+  }
+  // (J13: a home station says where to board from; a run that could not stand there says so as an absence)
+  for (const a of report.absent ?? []) {
+    if (a.size !== '1920x1080' || a.hands !== 'keys' || !/-by-the-ship$/.test(a.state)) continue;
+    checked++;
+    all.push({ rule: 'foot-board', state: a.state, value: 0, most: 1, why: a.why });
   }
   for (const j of report.journeys ?? []) {
     const r = JOURNEYS.find((x) => x.match.test(j.name));

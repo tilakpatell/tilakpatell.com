@@ -19,7 +19,7 @@ import { createBridgeGlass } from './capital/bridgeGlass';
 import { outsideFor } from './capital/space';
 import { setShip } from './shipState';
 import { bakeTourRoom } from './roomBake';
-import { setOutside, STANDING } from './outsideState';
+import { outsideNow, setOutside } from './outsideState';
 import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, turnOf, walked } from './shipWalk';
 import { createCar, DECKS, DOORS } from './liftCar';
@@ -64,6 +64,10 @@ function release(room) {
   room.maps.forEach((map) => map.dispose());
 }
 
+// what the opener said lies outside her (the map's lift, the galaxy's boarding link; the tour's own
+// standing orbit when nobody did), read once as the tour is made and turned by the helm each step
+export const outsideTurner = (standing = outsideNow()) => (pose) => outsideFor(pose, standing);
+
 export function create(canvas, ctx) {
   const frame = createRenderer(canvas, { alpha: false, toneMapping: T.ACESFilmicToneMapping, onLost: ctx.onLost });
   const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, steady: holdsSharp });
@@ -91,9 +95,10 @@ export function create(canvas, ctx) {
   // (ctx.onFighterHit: the page's, told when an enemy bolt meets the flown fighter)
   const fight = createFight(watch, { onFighterHit: (hit) => ctx.onFighterHit?.(hit) });
   // the decks read the one ship and what lies outside her as she heads now (./shipState.js, ./outsideState.js)
+  const turned = outsideTurner();
   const unstep = watch.onStep(({ ship, pose }) => {
     setShip(ship);
-    setOutside(outsideFor(pose, STANDING));
+    setOutside(turned(pose));
   });
   let glass = null;
   fight.standing = TOUR_WORLD;

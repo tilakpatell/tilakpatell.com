@@ -152,7 +152,7 @@ import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { joinPicture } from '../../lib/three/picture';
 import { turnToward } from '../../lib/three/light/turn';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { bySize, createFelt, createFilm, createKick, criticalVignette, padsInUse } from '../../lib/feel/felt';
+import { bySize, createFelt, createFilm, createKick, criticalVignette, lossHold, lossView, padsInUse } from '../../lib/feel/felt';
 import { fightState } from '../../runtime/hud/fightState';
 import { THROUGH } from '../../lib/combat/flight/shipDamage';
 import { bloomGroups } from '../../lib/three/bloom';
@@ -162,6 +162,8 @@ import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPar
 import { createFlownHelm, holdsOne } from './ships/flownHelm';
 import { panelOf, strikeHer } from './ships/flownHits';
 import { coreStats } from './ships/profiles';
+import { outsideHere } from './ships/whereSheIs';
+import { setOutside } from '../../runtime/imperial/outsideState';
 import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
@@ -173,6 +175,7 @@ import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, STATION_ACTS, THINGS } from './words';
 import { flyOffer, homeMarks, homePlaces } from './homeMarks';
+import { nextHome } from './nextHome';
 import { paintHomeNames } from './homeNames';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
@@ -406,6 +409,7 @@ import { createArrivalPulse } from './arrivalPulse';
 const BOLTS = 40; // shots in flight at once (a spread throws five)
 const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
 const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be locked on to
+const SOLO_QUIET = 4; // seconds alone on the guns with nothing after the ship before a pack comes (ride/gunnerPilot.js flies the fight)
 // (seconds between shots with the trigger held: lib/combat/flight/guns.js's CADENCE)
 const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour: shotLooks.js, which the other pilots' shots wear too)
 const IDLE = 40000; // ms sitting still before the crew get bored
@@ -620,7 +624,7 @@ export async function create(canvas, ctx) {
   // ratio)
   const targetLimit = { side: maxSide(renderer) };
   const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(undefined, { unscaled: true, ultra4k: true, viewport: size }) ?? pixelRatio(), targetLimit);
-  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, shafts: device().detail !== 'low' });
+  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, shafts: device().detail !== 'low', temporal: true });
   let videoValues = ctx.rt?.video;
   let video = universeVideo(videoValues, qualityNow().level);
   let adaptiveSharpness = 1;
@@ -1277,6 +1281,7 @@ export async function create(canvas, ctx) {
   const markV = new THREE.Vector3();
   let homeReach = null;
   let homeTripped = false;
+  let homeLeft = null; // (the home station just left: the one prompt then offers the next in the owner's order, nextHome.js, J13)
   let namesEl = null; // (and the page's element for their names, homeNames.js: handle.homeNames)
   let namesPick = null;
   const homeMarksNow = () => {
@@ -1301,7 +1306,8 @@ export async function create(canvas, ctx) {
   };
   const homeFlyTo = () => {
     if (state.auto || state.at) homeTripped = true;
-    return flyOffer(homeMarksNow(), { at: state.at, tripped: homeTripped });
+    if (state.auto) homeLeft = null; // (a trip of your own choosing: the offer goes)
+    return flyOffer(homeMarksNow(), { at: state.at, tripped: homeTripped }) ?? (homeLeft && !state.at ? nextHome(homeSix, homeLeft) : null);
   };
   // E on the name aimed at, or at the start Home: the page flies there as the card's Dock does (pages/Universe.jsx)
   const flyPress = () => {
@@ -2142,7 +2148,7 @@ export async function create(canvas, ctx) {
     const whole = state.view === 'map' ? mapPose() : null;
     if (whole) return viewOfPose(whole);
     if (ride.gunner() && !state.crash) return ride.view(state.ship); // (in the pilot's gun station: ride/ride.js)
-    if (state.crash && !state.crash.back) return state.crash.swallow || state.crash.shot ? viewOfPose(crashPose()) : crashView(); // (shot down: it tumbles where it is, watched as before)
+    if (state.crash && !state.crash.back) return state.crash.hold ? lossView(state.crash.hold, state.crash.age, state.crash.point) : state.crash.swallow || state.crash.shot ? viewOfPose(crashPose()) : crashView(); // (shot down: held on the wreck as it tumbles where it is, lib/feel/loss.js)
     // (between the seats, the camera is on its way from one to the other: both as they are this frame, so a
     // ship at speed takes the camera with it; lib/flight/seatSwap.js)
     // (the great portals' framing shot over either seat: portalShotScene.js)
@@ -2540,6 +2546,7 @@ export async function create(canvas, ctx) {
   let playing = { kind: null, who: null };
   let gunnerKind = () => null; // (once the ride's made: the gunner's own ship's kind, from the room)
   let gunnerWho = () => null; // (and who they said they are)
+  let soloQuiet = 0; // (seconds alone on the guns with no fight: a pack comes at SOLO_QUIET)
   let crewSeen = 0;
   const crewNow = (kind) => cabCrew(kind, { playing: playing.kind === kind ? playing.who : null, gunnerKind: gunnerKind(), gunnerWho: gunnerWho() });
   const dropCab = () => {
@@ -3794,6 +3801,7 @@ export async function create(canvas, ctx) {
     // (no bigger than a quarter of the frame's height: close in, the place itself shows the way)
     v.navMax = Math.min(260, size.h * 0.25);
     v.reach = AIM.converge; // (the mark where the guns meet: targeting.js's aimPoint)
+    v.lost = Boolean(state.crash); // (your ship lost: the fight's down, presence.js)
     fillFlight(frame, v, toScreen);
     flightHud.place(root, frame);
   };
@@ -3969,6 +3977,9 @@ export async function create(canvas, ctx) {
       through: false,
       back: false,
     };
+    state.crash.hold = lossHold(chaseView(), { reduced }); // (the loss: the camera lets go of the seat for the wreck, the clock at half a moment: lib/feel/loss.js)
+    const slow = felt.lossSlow();
+    feel.slow(slow.scale, slow.ms);
     state.auto = state.arrived = state.pending = null;
     state.boosting = false;
     speedFeel.reset();
@@ -4741,7 +4752,7 @@ export async function create(canvas, ctx) {
     state.clock += dt;
     standing.side(lawAt(state.kind, holderNow)?.id ?? sideOf(state.kind));
     for (const e of standing.tick(dt)) stood(e);
-    const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen && !ride.gunner() ? state.ship : null; // (a gunner has no ship of their own to be after)
+    const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen && (!ride.gunner() || ride.solo()) ? state.ship : null; // (a gunner has no ship of their own to be after; alone, the one their pilot flies is: ride/gunnerPilot.js)
     // (held where they are while the menu's up, frozen: given no ship, a pack takes it as the prey gone and breaks off,
     // so a fight would end, and its lock with it, at every look at the menu)
     // (the fight round the ship on the ship's clock: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
@@ -5623,6 +5634,7 @@ export async function create(canvas, ctx) {
       const left = state.at;
       state.at = now;
       if (left) emit({ type: 'depart', id: left }); // (the page's market on a place's card goes with it)
+      if (left) homeLeft = homeSix.some((p) => p.id === left) ? left : null;
       if (now) {
         if (state.sel !== now) {
           state.sel = now;
@@ -6228,6 +6240,8 @@ export async function create(canvas, ctx) {
     const d = dock.phase === 'inside' ? dock.info() : null;
     if (!d?.spot) return false;
     if (d.spot.kind === 'shipLift') {
+      // (her windows below show where she is: the sun and the world biggest in her sky, ships/whereSheIs.js; the lift clears it on leaving)
+      setOutside(outsideHere({ ship: state.ship, sun: SUN.at, bodies: PLANETS.map((p) => ({ id: p.id, at: planetOf[p.id]?.group.position.toArray() ?? p.at, r: p.r, swatch: byId(p.id)?.swatch, air: byId(p.id)?.air?.colour })) }));
       emit({ type: 'shipLift' });
       return true;
     }
@@ -6946,7 +6960,7 @@ export async function create(canvas, ctx) {
     ride.tick(now, net, { flying: flying() && !onFoot() && !state.crash && !state.dive && !props.frozen, kind: state.kind, jump: Boolean(state.jump), who: playing.kind === state.kind ? playing.who : null }, state.ship);
     fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive?.generated) moving = landing.ride(dt, t);
-    else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
+    else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net, ride.solo() ? { dt: feel.step(dt), foes: hunters?.targets ?? [], shield: state.shield } : null)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
     // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
     if (state.missile.flew) state.missile.flew = false;
     else {
@@ -6956,9 +6970,17 @@ export async function create(canvas, ctx) {
         missileLockSound(LOCK_QUIET, true);
       }
     }
-    if (ride.gunner()) moving = ride.step(dt, now, state.ship, pilots.targets) ?? true;
+    if (ride.gunner()) moving = ride.step(dt, now, state.ship, ride.solo() ? [...pilots.targets, ...(hunters?.targets ?? [])] : pilots.targets) ?? true;
     else if (footOn()) footFrame(0, t); // (frozen: held where it is)
     else if (dock.hides()) dockFrame(0);
+    // (alone on the guns, a fight finds you where the director would send one: its hunt, unforced, after a few quiet seconds)
+    if (ride.solo() && hunters && !hunters.active && !state.crash) {
+      soloQuiet += dt;
+      if (soloQuiet > SOLO_QUIET) {
+        soloQuiet = 0;
+        events.happen('hunt', state.ship);
+      }
+    } else soloQuiet = 0;
     if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying() && (!state.dive || state.dive.generated) && !onFoot()) follow(dt);
     const offered = capitalNear && canChoose() ? capitalNear : null;
@@ -7336,6 +7358,7 @@ export async function create(canvas, ctx) {
     // (not on a beat the runtime says nobody sees, three in four under a jump's total dark: the map has stepped,
     // and its picture, which the tunnel hides whole, is left out, so the chip is the tunnel's. runtime.js's `unseen`)
     // (aboard the Falcon, the inside through the Star Destroyer decks' chain once it has loaded: aboard/falconWalk.js's draw)
+    post.follow(state.model?.group ?? null); // (the temporal resolve reprojects the flown ship in its own frame)
     if (under.draw && (!unseen || under.lifted)) drawn(() => spaceLit.draw(() => (falconWalk.hides() && falconWalk.draw(camera, size.w, size.h, renderer.getPixelRatio())) || post.render(size.w, size.h))); // (the ship's shadow fitted and its probe's face drawn round it)
     if (under.lifted) emit({ type: 'uncovered' }); // (drawn as it is now: the page may take its still away)
     last = now;
