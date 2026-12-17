@@ -25,17 +25,21 @@
 import * as THREE from 'three';
 import { lumpy } from '../../../lib/three/grain';
 import { ringTauAt } from '../../../lib/space/ringProfile';
+import { MAP_METRE } from '../../../data/hulls';
 
+// (in metres by the map's metre, as the particles are in life: Saturn's from a centimetre to some
+// ten metres, its sheet some 10 to 30 m thick, its self-gravity wakes some 100 m apart; Cuzzi et
+// al. 2010, Colwell et al. 2009)
 export const GRAINS = Object.freeze({
   classes: Object.freeze([
-    Object.freeze({ size: 0.05, reach: 6, share: 0.18 }),
-    Object.freeze({ size: 0.016, reach: 2, share: 0.18 }),
-    Object.freeze({ size: 0.005, reach: 0.65, share: 0.18 }),
+    Object.freeze({ size: 1.85 * MAP_METRE, reach: 6, share: 0.18 }),
+    Object.freeze({ size: 0.6 * MAP_METRE, reach: 2, share: 0.18 }),
+    Object.freeze({ size: 0.19 * MAP_METRE, reach: 0.65, share: 0.18 }),
   ]),
   cells: 9,
   most: 32000,
-  thick: 0.06,
-  wake: 0.6,
+  thick: 10 * MAP_METRE,
+  wake: 100 * MAP_METRE,
   cant: 0.44,
 });
 

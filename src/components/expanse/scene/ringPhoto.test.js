@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ringProfile } from '../../../lib/space/ringProfile';
 import { RING_PHOTO, RING_PHOTO_FRAG, RING_SHADOW_FRAG, createRingPhoto, profileTexture, ringColours, ringMode, ringTilt } from './ringPhoto';
 import { GRAINS } from './ringGrains';
+import { MAP_METRE } from '../../../data/hulls';
 
 describe('the photoreal ring', () => {
   it('is off unless the address asks for it', () => {
@@ -49,9 +50,6 @@ describe('the photoreal ring', () => {
     expect(r.shadow.renderOrder).toBeLessThan(r.mesh.renderOrder);
     expect(r.shadow.material.blending).toBe(THREE.CustomBlending);
     expect(r.grains.mesh.parent).toBe(r.mesh);
-    // (the wakes' cells meet themselves round the ring)
-    expect(r.material.uniforms.uWakeN.value % 6).toBe(0);
-    expect(Number.isInteger(r.material.uniforms.uWakeM.value)).toBe(true);
     const tex = r.material.uniforms.uProfile.value;
     let gone = false;
     tex.addEventListener('dispose', () => (gone = true));
@@ -81,9 +79,11 @@ describe('the photoreal ring', () => {
     expect(RING_PHOTO_FRAG).toContain('grainSheet(');
     expect(RING_PHOTO_FRAG).toContain('planetLit(');
     expect(RING_PHOTO_FRAG).not.toContain('modelMatrix');
-    // (the wakes' ridges only near the eye, gone inside the biggest grains' reach: from afar a ring is never striped)
-    expect(RING_PHOTO_FRAG).toMatch(/smoothstep\(1\.5, 5(\.0)?, eye\)/);
-    expect(RING_PHOTO.near[1]).toBeLessThanOrEqual(Math.max(...GRAINS.classes.map((c) => c.reach)));
+    // (no wake ridges at any camera: some 100 m apart, they are under a pixel by the planet's radius; the 4K frames striped the ring)
+    expect(RING_PHOTO_FRAG).not.toMatch(/float ridge|float wakes/);
+    expect(RING_PHOTO_FRAG).not.toContain('uWake');
+    // (the particles near the eye at their real sizes by the map's metre: centimetres to some ten metres)
+    for (const c of GRAINS.classes) expect(c.size / MAP_METRE).toBeLessThanOrEqual(10);
     expect(RING_SHADOW_FRAG).toContain('textureLod(uProfile');
     // (three gives modelMatrix to the vertex stage only: a fragment that reads it does not compile)
     expect(RING_SHADOW_FRAG).not.toContain('modelMatrix');

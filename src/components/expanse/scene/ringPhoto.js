@@ -8,18 +8,17 @@
 // planet's shadow across it (its penumbra the star's disc), the planet's day
 // side lighting it, and its own shadow on the planet (a sphere over the
 // planet that multiplies what is drawn there by what the ring lets through).
-// Near its plane the strip's mean breaks into self-gravity wakes, clumps
-// canted to the way round, finer than a pixel faded out; nearer again the
-// particles themselves (ringGrains.js) take the coverage the sheet gives up,
+// Its self-gravity wakes, some 100 m apart, are under a pixel at every
+// camera by its planet's radius, so only what they do to its brightness
+// round it is drawn; near the eye the particles themselves (ringGrains.js),
+// their real sizes by the map's metre, take the coverage the sheet gives up,
 // by the same distance, so neither pops.
 //
 // ringMode(search, hash) → 'photo' | 'current' (`?rings=photo`)
 // ringTilt(seed) → radians: a ringed world's lean from its orbit's axis (its
 //   ring round its equator), so the sun lights one face and the seasons turn
-// RING_PHOTO: { segments, wake (the wakes' wavelength, map units), near (map units
-//   from the eye: the ridges whole inside the first, gone past the second), cant (their
-//   angle to the way round, radians), clumps (how much they gather what is
-//   there), shadowLift (the overlay sphere's radius over the planet's) }
+// RING_PHOTO: { segments, cant (the wakes' angle to the way round, radians),
+//   shadowLift (the overlay sphere's radius over the planet's) }
 // profileTexture(profile, most) → THREE.DataTexture, half floats, its mips made
 //   here as box means of α; narrower than `most` texels (the card's limit)
 // ringColours(profile, swatch) → { ice, grey } (linear THREE.Color): tint 1 and 0
@@ -37,7 +36,7 @@ import { ringProfile } from '../../../lib/space/ringProfile';
 import { RING_LIGHT_GLSL } from '../../../lib/space/ringLight';
 import { createRingGrains, GRAIN_GLSL } from './ringGrains';
 
-export const RING_PHOTO = Object.freeze({ segments: 1024, wake: 0.25, near: [1.5, 5], cant: 0.44, clumps: 0.8, shadowLift: 1.004 });
+export const RING_PHOTO = Object.freeze({ segments: 1024, cant: 0.44, shadowLift: 1.004 });
 
 export function ringMode(search = typeof location === 'undefined' ? '' : location.search, hash = typeof location === 'undefined' ? '' : location.hash) {
   const q = new URLSearchParams(search).get('rings') ?? new URLSearchParams(String(hash).split('?')[1] ?? '').get('rings');
@@ -168,8 +167,6 @@ export const RING_PHOTO_FRAG = /* glsl */ `
   uniform vec3 uIce;
   uniform vec3 uGrey;
   uniform float uDim;
-  uniform float uWakeN;
-  uniform float uWakeM;
   uniform vec3 uCamLocal;
   #ifdef RING_HUE
   uniform sampler2D uHue;
@@ -181,16 +178,6 @@ export const RING_PHOTO_FRAG = /* glsl */ `
   ${RING_LIGHT_GLSL}
   ${PLANET_SHADOW}
   ${GRAIN_GLSL}
-  float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  // value noise on a lattice that meets itself round the ring (period: lattice cells round)
-  float wn(vec2 p, float period) {
-    vec2 i = floor(p);
-    vec2 k = fract(p);
-    k = k * k * (3.0 - 2.0 * k);
-    float x0 = mod(i.x, period);
-    float x1 = mod(i.x + 1.0, period);
-    return mix(mix(wh(vec2(x0, i.y)), wh(vec2(x1, i.y)), k.x), mix(wh(vec2(x0, i.y + 1.0)), wh(vec2(x1, i.y + 1.0)), k.x), k.y);
-  }
   void main() {
     float rho = length(vAt);
     float u = (rho - uInner) / (uOuter - uInner);
@@ -213,30 +200,14 @@ export const RING_PHOTO_FRAG = /* glsl */ `
     vec3 N = normalize(vN);
     float mu0 = dot(N, uSun);
     float mu = dot(N, V);
-    // self-gravity wakes: in log-polar cells, square everywhere and whole round the ring (uWakeN
-    // round, a multiple of six), ridges canted to the way round (uWakeM of them across the whole way
-    // round, so they meet themselves), wavering and broken along their length; gone where a pixel
-    // holds a wake, and only where the ring is thick enough to gather (not its dust)
-    float phi = atan(vAt.y, vAt.x) / 6.2831853 + 0.5;
-    vec2 q = vec2(phi * uWakeN, log(rho) * uWakeN / 6.2831853);
-    float wob = wn(q / 6.0, uWakeN / 6.0);
-    float ridge = q.y + phi * uWakeM + 0.6 * wob;
-    float fp = fwidth(ridge);
-    // (gone before a ridge is 5 pixels apart, and fading from 12: finer, they beat against the pixels
-    // as a moiré, which the first frames from the game showed in the outer ring from afar. And seen
-    // only near: Saturn's are some 100 m apart, which no camera in orbit has resolved, so from
-    // afar they are only the brightness round the ring below (4K frames drew them as stripes))
-    float eye = length(cameraPosition - vW) / uScale;
-    float wakes = (1.0 - smoothstep(0.08, 0.2, fp)) * (1.0 - smoothstep(${f(RING_PHOTO.near[0])}, ${f(RING_PHOTO.near[1])}, eye))
-      * smoothstep(0.15, 0.6, tau) * (1.0 - dust);
-    float rw = 0.5 + 0.5 * cos(6.2831853 * ridge);
-    float brk = wn(vec2(q.x / 3.0, q.y), uWakeN / 3.0);
-    float clump = mix(1.0, rw * rw * (0.35 + 0.65 * brk) / 0.253125, ${f(RING_PHOTO.clumps)} * wakes);
-    // and seen along them the gaps between show through: the ring thinner along its wakes' way
+    // self-gravity wakes: Saturn's are some 100 m apart, a ten-thousandth of a map unit by this
+    // planet's radius, under a pixel at every camera and never drawn as ridges (the first 4K frames
+    // striped the ring with them). What they do show from afar is the ring's brightness round it:
+    // seen along their cant the gaps between them show through, so the ring is thinner that way
     vec2 look = normalize(uCamLocal.xy - vAt + 1e-6);
     vec2 way = normalize(vec2(-vAt.y, vAt.x)) * cos(${f(RING_PHOTO.cant)}) + normalize(vAt) * sin(${f(RING_PHOTO.cant)});
     float c2 = 2.0 * pow(dot(look, way), 2.0) - 1.0;
-    float tauV = tau * clump * (1.0 - 0.3 * smoothstep(0.15, 0.6, tau) * (1.0 - dust) * (1.0 - abs(mu)) * c2);
+    float tauV = tau * (1.0 - 0.3 * smoothstep(0.15, 0.6, tau) * (1.0 - dust) * (1.0 - abs(mu)) * c2);
     // (the particles near the eye take what they cover from the sheet: ringGrains.js)
     tauV *= grainSheet(length(cameraPosition - vW) / uScale);
     float lit = planetLit(vW, vMid, uRadius * uScale, uSun, uSunDisc);
@@ -303,10 +274,6 @@ export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null,
   const tex = profileTexture(profile, most);
   const hue = profile.hue ? hueTexture(profile, most) : null;
   const { ice, grey } = ringColours(profile, swatch);
-  // (the wakes' cells round the ring, a multiple of six; their ridges' cant a whole number of cells round)
-  const mid = 0.5 * (inner + outer);
-  const wakeN = 6 * Math.max(1, Math.round((2 * Math.PI * mid) / (6 * RING_PHOTO.wake)));
-  const wakeM = Math.round(wakeN * Math.tan(RING_PHOTO.cant));
   const grainSet = grains ? createRingGrains({ profile, inner, outer, radius }) : null;
   const shared = {
     uProfile: { value: tex },
@@ -327,8 +294,6 @@ export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null,
       uIce: { value: ice },
       uGrey: { value: grey },
       uDim: { value: 1 },
-      uWakeN: { value: wakeN },
-      uWakeM: { value: wakeM },
       uCamLocal: { value: new THREE.Vector3() },
       ...(hue ? { uHue: { value: hue } } : {}),
       ...(grainSet ? grainSet.sheetUniforms : { uGrainReach: { value: new THREE.Vector3(1, 1, 1) }, uGrainShare: { value: new THREE.Vector3() } }),

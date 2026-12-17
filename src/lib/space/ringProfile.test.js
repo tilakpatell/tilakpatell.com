@@ -64,6 +64,26 @@ describe('a ring’s structure from its seed', () => {
     expect(sd).toBeLessThan(0.35);
     for (const b of p.bright) expect(b).toBeLessThanOrEqual(0.9);
   });
+  it('gives the faint inner ring its plateaus and ringlets, and the division its own faint ringlets, at Cassini’s widths', () => {
+    let seed = 0;
+    let p;
+    do p = ringProfile(++seed, { width: W });
+    while (p.family !== 'icy' || !p.zones.some((z) => z.k === 'C') || !p.zones.some((z) => z.k === 'D'));
+    const C = p.zones.find((z) => z.k === 'C');
+    const D = p.zones.find((z) => z.k === 'D');
+    const inside = (z, x) => x.a >= z.a && x.b <= z.b;
+    // (a hundred km is 0.0016 of the span: no feature narrower than 20 km, none wider than 1,000)
+    const cRinglets = p.ringlets.filter((r) => inside(C, r));
+    expect(cRinglets.length).toBeGreaterThanOrEqual(2);
+    for (const r of cRinglets) expect(r.b - r.a).toBeGreaterThanOrEqual(20 / 62000 - 1e-9);
+    // (the division is never a clean black gap: τ there stays above nothing across most of it)
+    const dRinglets = p.ringlets.filter((r) => inside(D, r));
+    expect(dRinglets.length).toBeGreaterThanOrEqual(3);
+    let lit = 0;
+    let n = 0;
+    for (let i = Math.ceil(D.a * W); i < Math.floor(D.b * W); i++, n++) if (p.tau[i] > 0.03) lit++;
+    expect(lit / n).toBeGreaterThan(0.6);
+  });
   it('is the same ring at a narrower strip, box-filtered', () => {
     const wide = ringProfile(31337, { width: 8192 });
     const narrow = ringProfile(31337, { width: 1024 });

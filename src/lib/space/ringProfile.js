@@ -16,7 +16,8 @@
 // ringProfile(seed, { width, spread }) → Profile:
 //   { seed, family, width, tau, alpha, bright, dust, tint (Float32Array each, one
 //     sample a texel, inner edge first), moons: [{ at, mass }], gaps, ringlets,
-//     waves: [{ at, L, cycles, amp }] in u (0 inner edge … 1 outer), mean (α over the span) }
+//     waves: [{ at, L, cycles, amp }], zones (an icy ring's: [{ k: 'C' | 'B' | 'D' | 'A', a, b }])
+//     in u (0 inner edge … 1 outer), mean (α over the span) }
 //   seed: an unsigned 32-bit integer; spread: outer ÷ inner radius, where the
 //   moons' resonances fall (1.8 if not given). `alpha` is 1 − e^−τ, the share a
 //   ray straight through is stopped, which averages right when a texel or a mip
@@ -171,6 +172,36 @@ function buildIcy(rnd, ctx, out) {
       }
     }
   }
+  // what Cassini resolved at its true widths (Colwell et al. 2009, by Saturn's span of some 62,000 km
+  // from the C ring's inner edge to the A ring's outer, u 0.0016 a 100 km): the C ring's plateaus,
+  // a hundred to a thousand km across and brighter than the ring between, its narrow dense ringlets
+  // and the gaps they sit in; the Cassini division's own faint ringlets, so it is never a clean
+  // black gap. (from the own stream: the rest of each seed's ring is as it was)
+  const span = (km) => km / 62000;
+  for (const z of zones) {
+    const across = z.b - z.a;
+    if (z.k === 'C') {
+      for (let i = 0, m = 10 + Math.floor(own() * 14); i < m; i++) {
+        const w = span(lerp(100, 1000, own() ** 1.5));
+        const c = lerp(z.a + w, z.b - w, own());
+        plateaus.push({ a: c - w / 2, b: c + w / 2, tau: lerp(0.15, 0.45, own()) });
+      }
+      for (let i = 0, m = 2 + Math.floor(own() * 4); i < m; i++) {
+        const w = span(lerp(20, 100, own()));
+        const c = lerp(z.a + 0.1 * across, z.b - 0.05 * across, own());
+        const g = w * lerp(4, 10, own());
+        gaps.push({ a: c - g / 2, b: c + g / 2, soft: finest });
+        ringlets.push({ a: c - w / 2, b: c + w / 2, tau: lerp(0.6, 2, own()), dust: 0.1, bright: z.bright + 0.1 });
+      }
+    }
+    if (z.k === 'D') {
+      for (let i = 0, m = 3 + Math.floor(own() * 5); i < m; i++) {
+        const w = span(lerp(30, 250, own()));
+        const c = lerp(z.a + 0.05 * across, z.a + 0.75 * across, own());
+        ringlets.push({ a: c - w / 2, b: c + w / 2, tau: lerp(0.08, 0.3, own()), dust: 0.15, bright: z.bright + 0.08 });
+      }
+    }
+  }
   // the moons' inner Lindblad resonances, m:(m−1) at r = a ((m−1)/m)^(2/3): a strong one in a
   // dense zone clears a gap; the rest each raise a density wave that runs outward and dies
   for (const moon of moons) {
@@ -255,7 +286,7 @@ function buildIcy(rnd, ctx, out) {
       out.bright[i] = lerp(out.bright[i], r.bright, w);
     });
   }
-  return { moons, gaps, ringlets, waves };
+  return { moons, gaps, ringlets, waves, zones: zones.map(({ k, a, b }) => ({ k, a, b })) };
 }
 
 // Uranus-like: narrow, dense, dark ringlets in a faint dusty sheet, the outermost broadest

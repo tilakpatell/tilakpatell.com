@@ -25,7 +25,9 @@ describe('a ring’s grains near the eye', () => {
     let m = 0;
     const n = 40000;
     const rnd = stream(11);
-    for (let i = 0; i < n; i++) m += grainClump(40 + rnd() * 20, rnd() * 20, 5);
+    // (over a patch some 33 wakes across, whatever their wavelength)
+    const L = GRAINS.wake * 33;
+    for (let i = 0; i < n; i++) m += grainClump(40 + rnd() * L, rnd() * L, 5);
     expect(m / n).toBeGreaterThan(0.85);
     expect(m / n).toBeLessThan(1.15);
   });
