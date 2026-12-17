@@ -91,6 +91,47 @@ A density volume at 0.2 m, built across the faces rather than down them: a heigh
 
 Houdini meshes it (Convert Volume at 0.5, PolyReduce to half, normals with a 35° cusp) and writes a USD mesh. The land’s mesh leaves a hole under the box. A 120 m box at 0.2 m is 314 million voxels.
 
+### The shapes of 1 to 3 m (`form13.py`, land v3; in test)
+
+```
+python walls.py --window X0,Z0,SIZE --cell 1 --out WORK --net NET.npz --recipe land.json --form13
+python walls3d.py WORK --box ... --voxel 0.2 --recipe land.json      # reads the form13 fields walls.py wrote
+```
+
+Found by the guide on 17 December: nobody made shapes between 1 and 3 m. The walls had shapes of tens of metres, the surfaces had those under 0.5 m. Between them, version 2 was smooth or filled with noise: billowed lumps on the aprons and ridged noise for the rills. Version 3 makes every shape of that size from something that makes it in a real canyon. The numbers are in `land.json`, `walls.form13`, and are ours, chosen from the beds' thicknesses.
+
+| shape | its cause | how it is built |
+| --- | --- | --- |
+| **ledges** | The top laminae of a hard bed (0.3 to 1.4 m thick, three of them) weather back from the brink, each block by its own amount. | Each lamina block ends 0.5 to 3 m behind the one under it, or flush (three in ten). The brink is a stair of square steps, in plan as well as in height. |
+| **joint-bounded blocks** | The laminae have joints of their own, two sets at the beds' bearings (33° and 118°), 1.7 and 2.4 m apart on average, with a lognormal spread. | The joints open on the bare tops as grooves 0.3 to 0.7 m wide and up to 0.5 m deep, and in the faces as slots. A face's slabs fall out between two joints and two partings (35% of them, 0.2 to 0.9 m deep), in place of version 2's round 7 m cells. |
+| **gullies** | Water off a cap runs down its joints. | A rill starts on the slope below every joint of the bed above that meets the brink. It is V-shaped, 1 to 4 m across and 0.15 to 0.9 m deep, and grows over the first 25 m downhill. Version 2's smallest gullies, placed by noise, are gone; the 12 m and 30 m gullies stay. |
+| **fallen-block aprons** | Blocks fall from the bed above. They part along its laminae, so they are tabular. The fall sorts them: small near the wall, large at the toe, the largest rolled past it. | There is one candidate in each 2.5 m cell of a grid laid across the region, kept by the apron's share of blocks there. Each block is 0.5 to 4 m long: the bed's own block size, broken again at the laminae's joints (2 m), with a lognormal spread. Its width is 0.45 to 0.85 of its length and its height 0.3 to 0.65. It is turned, tilted up to 14°, and buried 15 to 45%, more near the wall. Version 2's billowed lumps are gone. |
+| **bed steps** | Thin harder interbeds inside the soft marl and shale stand out. | They are 0.15 to 0.6 m thick, 1.5 to 6 m apart, and level along the strata. Each is a riser at 62° with a gentler bench over it, broken where the interbed's own joints let a block go (35%). The slope still falls everywhere, so no hollow is made. |
+
+In the height field, every shape is drawn at 1 m. In the wall meshes, `walls3d.py` draws the ones a 1 m grid cannot hold sharp at the voxel, not read off the grid:
+
+- the stair of the laminae;
+- the grooves and slots of the joints;
+- the face's blocks between joints and partings;
+- the fallen blocks, as boxes with their edges barely rounded and chipped.
+
+The same integer hash, keyed on the joint's index or the region's grid cell and never on a row number, picks the steps in both, so they agree.
+
+New outputs beside the masks:
+
+- `fallen.npy` and `fallen.exr`: how far a fallen block stands over the apron, in metres;
+- `fallen-blocks.npz`: every block as a box, with its centre, half sizes and axes.
+
+These blocks are land, so placement should not lay a second stone on one.
+
+Tested by `test_form13.py`:
+
+- the hash is the same in numpy and numba;
+- the joints are 1 to 3 m apart;
+- the stair only steps down toward the face;
+- the interbeds keep every slope falling;
+- the blocks grow toward the toe and are part buried.
+
 ## What comes out
 
 `land.usd` brings the wall meshes in as sublayers from `walls/` beside it (`/World/Land/<tile>_walls/w0`, ...), with the height field’s quads under each wall’s box left out.

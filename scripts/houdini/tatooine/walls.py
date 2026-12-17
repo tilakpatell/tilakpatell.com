@@ -42,6 +42,7 @@ from numba import njit
 from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, gaussian_filter, label, maximum_filter, zoom
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import form13 as F13M
 import layout as L
 from layout import column, fbm, log, provinces
 from terrain_lib import smoothstep
@@ -79,6 +80,7 @@ RECIPE_DEFAULT = {
     'brinkRoundM': [0.06, 1.0],    # the brink rounds over: share of the bed's thickness, at most this
     'blockDrop': 0.05,             # a brink block sits up to this share of the bed lower: it has settled
     'jointGrooveM': [0.25, 1.6],   # joints open on a bed's top: width, depth at most
+    'form13': dict(F13M.DEFAULT),  # the shapes of 1 to 3 m (form13.py): off unless the recipe or --form13 turns them on
 }
 
 
@@ -188,13 +190,15 @@ def face_profile(b0, b1, sl, seed, R, amp):
     return y, out
 
 
-def gullies(bx, bz, dout, seed, R, cell):
+def gullies(bx, bz, dout, seed, R, cell, first=0):
     """How deep the gullies are cut into a soft slope: straight down the fall line (the noise is read at the cliff-foot point each place
     falls from), small ones near the top that die out downhill into fewer, deeper ones; V-shaped, spurs between."""
     cut = np.zeros(dout.shape, np.float32)
     # the foot points smoothed along the foot, so the blocks of a broken ledge share their gullies and none fans out round one block
     bx, bz = gaussian_filter(bx.astype(np.float32), 8.0 / cell), gaussian_filter(bz.astype(np.float32), 8.0 / cell)
     for i, g in enumerate(R['gullies']):
+        if i < first:                      # form13: the smallest are rills below the joints instead, not noise
+            continue
         amp = np.minimum(g['rate'] * dout, g['deepest'])
         if g['fade'] > 0:
             amp = amp * np.exp(-dout / g['fade'])
@@ -400,6 +404,22 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     AMP = (0.0, 0.6, 1.2, 1.8)
     near3d = dict(sd=[], cap=[], drop=[], amp=[], profY=[], profF=[])
     lowest = hard[0]
+    R13 = R['form13']
+    F13 = bool(R13.get('on'))
+    cap_s = []
+    if F13:
+        # the laminae's own joints, a set of lines for each hard bed, and where each point lies between them
+        lam_wander = F13M.lamina_wander(X, Z, R13, rng_seed + 2000, fbm)
+        lam_lines = [F13M.lamina_lines(R13, rng_seed + 2000 + 101 * j, L.HALF) for j in range(len(hard))]
+        lam_ids = [F13M.lamina_ids(X, Z, R13, lam_lines[j], lam_wander) for j in range(len(hard))]
+        near3d.update(lamC=[], lamTop=[], lamBare=[])
+
+    def up_joints(j_up):
+        """For each point, its distance to the nearest joint of hard bed j_up and that joint's id."""
+        sets_up = bedinfo[j_up][1]
+        return (np.minimum(sets_up[0][0], sets_up[1][0]),
+                np.where(sets_up[0][0] < sets_up[1][0], sets_up[0][1], sets_up[1][1]))
+
     for j, (b0, b1, sl, k, name) in enumerate(hard):
         om = omega[j]
         T = b1 - b0
@@ -444,7 +464,14 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
             # chutes below the slots of the bed above: V notches, deeper and wider downhill
             jd = joint_d[idx[0], idx[1]]
             chute = np.exp(-(jd / (1.5 + 0.08 * dout)) ** 2) * np.minimum(0.6 + 0.12 * dout, 0.5 * (nb0 - b1) + 0.5)
-            soft_s = slope - amp * rill * 2 - chute - gullies(bx, bz, dout, seed + 350 + 31 * j, R, cell)
+            if F13:
+                # thin harder interbeds stand out of the soft slope; rills start below the joints of the bed above
+                slope, _ = F13M.interbed_steps(slope, ang, lam_ids[j][0], lam_ids[j][1], R13, rng_seed + 3000 + j)
+                n_up, w_up = up_joints(j + 1)
+                rill_cut = F13M.joint_rills(n_up[idx[0], idx[1]], w_up[idx[0], idx[1]], dout, R13, rng_seed + 3100 + j, hash01)
+                soft_s = slope - rill_cut - chute - gullies(bx, bz, dout, seed + 350 + 31 * j, R, cell, first=1)
+            else:
+                soft_s = slope - amp * rill * 2 - chute - gullies(bx, bz, dout, seed + 350 + 31 * j, R, cell)
             gully = np.maximum(gully, (chute > 0.3) * om * ~omega[j + 1])
             top = np.where(om, np.clip(soft_s, b1, nb0), -1e9)     # under the next bed it is that cliff's foot
             top = np.where(top <= b1 + 0.05, top - groove, top)
@@ -454,10 +481,26 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
             ledge = np.maximum(ledge, (om & (din < 20)).astype(np.float32) * smoothstep(0.3, 0, np.abs(s_smooth - b1)))
         face = np.where(face >= b1 - 1e-4, np.minimum(face, b1) - np.minimum(groove, 0.5 * T), face)
         bed_h = np.maximum(face, np.where(sd >= top_from, top, -1e9)) - drop
+        top_g = top
+        lower = np.zeros(X.shape, np.float32)
+        if F13:
+            # the top laminae step back from the brink, each lamina block by its own amount: a stair of square ledges
+            C = F13M.lamina_column(R13, rng_seed + 101 * j + 90, T)
+            E = F13M.step_backs(lam_ids[j][0], lam_ids[j][1], C.size, R13, rng_seed + 101 * j + 91)
+            bare = om & (top <= b1 + 0.05)
+            lower = np.where(bare, F13M.stepped_lowering(sd - top_from, E, C), 0).astype(np.float32)
+            del E
+            bed_h = np.where(bare, np.minimum(bed_h, b1 - lower - drop), bed_h)
+            # the volume near a camera draws the stair itself, sharp; its ground stays under it
+            top_g = np.where(bare, b1 - C[-1] - 1.0, top)
+            near3d['lamC'].append(np.pad(C, (0, R13['stepLaminae'] - C.size), constant_values=C[-1]))
+            near3d['lamTop'].append(top_from)
+            near3d['lamBare'].append(bare.astype(np.float32))
         hs = np.maximum(hs, np.where(sd > -2 * cell, bed_h, -1e9))
-        hg = np.maximum(hg, np.where(sd >= top_from, top - drop, -1e9))
+        hg = np.maximum(hg, np.where(sd >= top_from, top_g - drop, -1e9))
         near3d['sd'].append(sd)
         near3d['cap'].append((np.minimum(b1 - np.minimum(groove, 0.5 * T), np.where(sd >= top_from, top, b1)) - drop).astype(np.float32))
+        cap_s.append(near3d['cap'][-1] - lower)
         near3d['drop'].append(drop.astype(np.float32))
         near3d['amp'].append(a.astype(np.float32))
         near3d['profY'].append(y)
@@ -467,12 +510,22 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     ang = soft[-1][2] if soft else 31.0
     dout, idx = edt(omega[0], cell)
     bx, bz = X[idx[0], idx[1]], Z[idx[0], idx[1]]
-    under = np.where(rock, lowest[0] - dout * math.tan(math.radians(ang)) - gullies(bx, bz, dout, seed + 349, R, cell), -1e9)
+    if F13:
+        under_s, _ = F13M.interbed_steps(lowest[0] - dout * math.tan(math.radians(ang)), ang, lam_ids[0][0], lam_ids[0][1], R13, rng_seed + 2999)
+        n_up, w_up = up_joints(0)
+        under_s = under_s - F13M.joint_rills(n_up[idx[0], idx[1]], w_up[idx[0], idx[1]], dout, R13, rng_seed + 3099, hash01)
+        under = np.where(rock, under_s - gullies(bx, bz, dout, seed + 349, R, cell, first=1), -1e9)
+    else:
+        under = np.where(rock, lowest[0] - dout * math.tan(math.radians(ang)) - gullies(bx, bz, dout, seed + 349, R, cell), -1e9)
     hs = np.maximum(hs, under)
     hg = np.maximum(hg, under)
     pre = hs.copy()
 
     # aprons of fallen rock under every wall that feeds one
+    if F13:
+        ap_u = np.full(X.shape, -1.0, np.float32)      # how far down its apron each point lies, 0 at the wall, 1 at the toe
+        ap_size = np.zeros(X.shape, np.float32)         # the size of what fell there
+        ap_run = np.zeros(X.shape, np.float32)          # past the toe, where the largest roll on: distance over the apron's length
     for j, (b0, b1, sl, k, name) in enumerate(hard):
         om = omega[j]
         dout, idx = edt(om, cell)
@@ -506,20 +559,47 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         apron = apron - gully * 0.8 - 0.6 * gullies(bx, bz, dout, seed + 440 + j, R, cell)
         # the size of what lies there: a fifth of the bed's blocks at the top, all of it at the toe
         size = np.minimum(R['joints'][0]['spacing'] * (b1 - b0), b1 - b0) * (0.03 + 0.37 * u ** 1.5)
-        lumps = 0.45 * size * ((fbm(X, Z, 1.6, 2, seed + 420 + j, 'billow') - 0.3) * (1 - u) + (fbm(X, Z, 4.5, 2, seed + 430 + j, 'billow') - 0.3) * u)
-        apron = apron + lumps * (apron > -1e8)
+        if not F13:     # form13 sets real blocks on the apron instead of billowed lumps
+            lumps = 0.45 * size * ((fbm(X, Z, 1.6, 2, seed + 420 + j, 'billow') - 0.3) * (1 - u) + (fbm(X, Z, 4.5, 2, seed + 430 + j, 'billow') - 0.3) * u)
+            apron = apron + lumps * (apron > -1e8)
         add = apron - hs
         hs = np.maximum(hs, apron)
         hg = np.maximum(hg, apron)
         t = smoothstep(0.05, 0.5, add)
         talus = np.maximum(talus, t)
         block_m = np.where(t > 0.05, np.maximum(block_m, size), block_m)
+        if F13:
+            win = add > 0.05
+            ap_u = np.where(win, u, ap_u)
+            ap_size = np.where(win, size, ap_size)
+            ru = dout / L_ap
+            toe = binary_dilation(valid & (u > 0.7), iterations=max(1, int(6 / cell)))
+            run = toe & ~om & ~win & (ru >= 1) & (ru < 1 + R13['fallen']['runout']) & (pre < b0 + 1) & (ap_run == 0)
+            ap_run = np.where(run, ru, ap_run).astype(np.float32)
+            ap_size = np.where(run & (ap_size == 0), np.minimum(R['joints'][0]['spacing'] * (b1 - b0), b1 - b0) * 0.4, ap_size)
+
+    placed = np.zeros((0, 15))
+    fallen_over = np.zeros(X.shape, np.float32)
+    if F13:
+        # blocks fallen from the walls, set on the aprons and past their toes
+        cand = F13M.fallen_blocks(x0, z0, n, cell, ap_u, ap_size, ap_run, R13, rng_seed + 4000)
+        placed = F13M.place_blocks(cand, hs, x0, z0, cell)
+        hs_b, fallen_over = F13M.raster_blocks(hs.astype(np.float32), np.ascontiguousarray(placed), float(x0), float(z0), float(cell))
+        block_m = np.where(fallen_over > 0.05, np.maximum(block_m, ap_size), block_m)
+        hs = hs_b
+        log(f'form13: {placed.shape[0]} fallen blocks, {(fallen_over > 0.05).mean() * 100:.2f}% of the window under one; '
+            f'length median {np.median(cand[:, 2]) if cand.size else 0:.2f} m, 90th {np.percentile(cand[:, 2], 90) if cand.size else 0:.2f} m')
 
     # no single cell stands more than 3 m over all four neighbours: a column a cell wide is left by a face's diagonal edge, never by rock
     hs, hg = despike(hs), despike(hg)
     # the land drains: the canyon's floor out through its mouth, rising inland; a canyon at the window's edge climbs to the plateau
     lift = drain(hs - tilt, info['floor'], cell)
     hs, hg, pre = hs + lift, hg + lift, pre + lift
+    if placed.shape[0]:
+        # the blocks' centres from bed elevation to world metres, lifted with the land under them
+        rr = np.clip(np.round((placed[:, 2] - z0) / cell).astype(np.int64), 0, n - 1)
+        cc = np.clip(np.round((placed[:, 0] - x0) / cell).astype(np.int64), 0, n - 1)
+        placed[:, 1] += lift[rr, cc] - tilt[rr, cc]
     filled = lift > 0.3
     talus = np.where(filled, 0, talus)
     info['floor'] = info['floor'] | filled
@@ -527,7 +607,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     # where a hard bed's top is the ground: bare caprock, the surfaces' slickrock
     hard_top = np.zeros(X.shape, np.float32)
     for j in range(len(near3d['sd'])):
-        hard_top = np.maximum(hard_top, ((near3d['sd'][j] > 0) & (np.abs(hs - near3d['cap'][j]) < 1.0)).astype(np.float32))
+        hard_top = np.maximum(hard_top, ((near3d['sd'][j] > 0) & (np.abs(hs - cap_s[j]) < 1.0)).astype(np.float32))
     h = (hs - tilt).astype(np.float32)
     hardness = np.interp(np.clip(hs, e[0], e[-1]), e, hardtab).astype(np.float32)
     log(f'walls built in {time.time() - t0:.0f}s')
@@ -546,6 +626,17 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     fields.update(ground=(hg - tilt).astype(np.float32), sd=np.stack(near3d['sd']), cap=np.stack(near3d['cap']), drop=np.stack(near3d['drop']),
                   amp=np.stack(near3d['amp']), profY=np.stack([pad(p) for p in near3d['profY']]).astype(np.float32),
                   profF=np.stack([pad(p) for p in near3d['profF']]).astype(np.float32), profAmp=np.array(AMP, np.float32))
+    if F13:
+        M2 = max(len(l) for ls in lam_lines for l in ls)
+        lines = np.full((len(hard), len(R13['joints']), M2), 1e12)
+        for j, ls in enumerate(lam_lines):
+            for s, l in enumerate(ls):
+                lines[j, s, :l.size] = l
+        fields.update(fallen=fallen_over, fallenBlocks=placed, lamC=np.stack(near3d['lamC']).astype(np.float32),
+                      lamTop=np.array(near3d['lamTop'], np.float32), lamBare=np.stack(near3d['lamBare']).astype(np.float32),
+                      lamLines=lines, lamCount=np.array([[l.size for l in ls] for ls in lam_lines], np.int64),
+                      lamBearing=np.array([J['bearing'] for J in R13['joints']], np.float64), lamWander=lam_wander,
+                      lamSeed=np.array([rng_seed + 101 * j + 91 for j in range(len(hard))], np.int64), form13=json.dumps(R13))
     return h, P, info, fields
 
 
@@ -556,10 +647,14 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--net', required=True, help="the rivers layout.py found (its --net); a '-bad' file beside it is read too")
     ap.add_argument('--recipe')
+    ap.add_argument('--form13', action='store_true', help="the shapes of 1 to 3 m (form13.py), as land v3 has them")
     a = ap.parse_args()
     R = dict(RECIPE_DEFAULT)
     if a.recipe:
         R.update(json.load(open(a.recipe)).get('walls', {}))
+    R['form13'] = dict(F13M.DEFAULT, **R.get('form13', {}))
+    if a.form13:
+        R['form13']['on'] = True
     x0, z0, size = (float(v) for v in a.window.split(','))
     n = int(round(size / a.cell)) + 1
     net = dict(np.load(a.net))

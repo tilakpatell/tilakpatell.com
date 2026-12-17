@@ -23,6 +23,11 @@ so here each hard bed is built across, not down:
   * under every hard bed the soft bed below is cut back into it, 0.3 to 2 m
     deep and up to 3 m high, deepest at the contact: the overhang that makes
     a caprock read as one;
+  * with land v3's shapes of 1 to 3 m (walls.py --form13, form13.py), sharp at the voxel and not read
+    off the 1 m grid: the top laminae of a bare bed step back from the brink, each lamina block by its
+    own amount; the laminae's joints open as grooves on the tops and slots in the faces, and the face's
+    slabs fall out between two joints and two partings (in place of v2's round cells); the fallen
+    blocks are boxes, turned, tilted, part buried and chipped;
   * pieces not joined to the rest are taken away.
 
 The result is a density volume (1 rock, 0 air, linear over a voxel) that
@@ -155,22 +160,31 @@ def bsp3(a, j, rr, cc, wr, wc):
 @njit(parallel=True, cache=True)
 def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f, prof_amp, cut_r, cut_u,
             pt, pt_h, pt_d, notch_open, slab_size, slab_deep, slab_share, chip_size, chip_deep,
-            x0, z0, cell, vx0, vy0, vz0, v, nx, ny, nz):
+            x0, z0, cell, vx0, vy0, vz0, v, nx, ny, nz, LP, lam_c, lam_top, lam_bare, lam_lines, lam_count, lam_cs, lam_wander, lam_seed,
+            blk, bin_start, bin_idx, bin_geo):
     """2D fields on the grid (rows south first, from x0, z0): g the ground (world metres), tilt, and per hard bed j sd[j] (metres inside
-    its brink), cap[j] (its top, bed coordinates), drop[j], amp[j]; beds[j] = (b0, b1). prof_f[j, a, t]: the face profile."""
+    its brink), cap[j] (its top, bed coordinates), drop[j], amp[j]; beds[j] = (b0, b1). prof_f[j, a, t]: the face profile.
+    form13 (land v3), when LP[0] > 0: the laminae's joints per bed (lam_lines, lam_cs: cos and sin of each set's bearing, lam_wander),
+    the top laminae's depths lam_c[j, k] and where the bed's top is bare (lam_bare) for the stair of ledges; LP the numbers
+    (on, stepShare, back lo, back hi, groove half-width lo, hi, groove depth lo, hi, face slab share, slab depth lo, hi, joint open
+    half-width, joint open depth); blk the fallen blocks (form13.place_blocks), binned on a plan grid bin_geo = (x0, z0, size, nx, nz)."""
     out = np.zeros((nz, ny, nx), np.float32)
     n0, n1 = g.shape
     nb = beds.shape[0]
     na = prof_amp.size
-    s_ = np.empty(nb)
-    cp_ = np.empty(nb)
-    dr_ = np.empty(nb)
-    am_ = np.empty(nb)
+    K = lam_c.shape[1]
+    use_lam = LP[0] > 0
     for k in prange(nz):
         s_ = np.empty(nb)
         cp_ = np.empty(nb)
         dr_ = np.empty(nb)
         am_ = np.empty(nb)
+        i0_ = np.zeros(nb, np.int64)
+        i1_ = np.zeros(nb, np.int64)
+        nr_ = np.full(nb, 1e9)
+        jid_ = np.zeros(nb, np.int64)
+        bare_ = np.zeros(nb, np.bool_)
+        ek_ = np.zeros((nb, max(K, 1)))
         north = vz0 - k * v                      # z = -north: k runs south
         r = (north - z0) / cell
         r0 = min(max(int(math.floor(r)), 0), n0 - 1)
@@ -194,6 +208,40 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
                 am_[j] = bsp3(amp, j, rr, cc, wr, wc)
                 if s_[j] > -2.0:
                     top = max(top, cp_[j] - tl)
+                if use_lam and s_[j] > -2.0:
+                    # this point's lamina block: an index between two joints of each set, and the nearest joint
+                    nr_[j] = 1e9
+                    for st in range(2):
+                        cnt = lam_count[j, st]
+                        u = east * lam_cs[st, 0] - north * lam_cs[st, 1] + bsp3(lam_wander, st, rr, cc, wr, wc)
+                        ii = np.searchsorted(lam_lines[j, st, :cnt], u)
+                        ii = min(max(ii, 1), cnt - 1)
+                        dl, dr = u - lam_lines[j, st, ii - 1], lam_lines[j, st, ii] - u
+                        if st == 0:
+                            i0_[j] = ii
+                        else:
+                            i1_[j] = ii
+                        if min(dl, dr) < nr_[j]:
+                            nr_[j] = min(dl, dr)
+                            jid_[j] = st * 1000003 + (ii - 1 if dl < dr else ii)
+                    bare_[j] = bsp3(lam_bare, j, rr, cc, wr, wc) > 0.5
+                    # how far behind the face's top each top lamina ends (form13.step_backs, the same hashes)
+                    acc = 0.0
+                    for kk in range(K - 1, -1, -1):
+                        if ihash(i0_[j], i1_[j], kk, lam_seed[j]) < LP[1]:
+                            acc += LP[2] + (LP[3] - LP[2]) * ihash(i0_[j], i1_[j], kk + 16, lam_seed[j]) ** 1.3
+                        ek_[j, kk] = acc
+            # the fallen blocks over this column
+            nbk0, nbk1 = 0, 0
+            if blk.shape[0] > 0:
+                bi = int(math.floor((east - bin_geo[0]) / bin_geo[2]))
+                bk = int(math.floor((north - bin_geo[1]) / bin_geo[2]))
+                if 0 <= bi < int(bin_geo[3]) and 0 <= bk < int(bin_geo[4]):
+                    b_ = bk * int(bin_geo[3]) + bi
+                    nbk0, nbk1 = bin_start[b_], bin_start[b_ + 1]
+                    for qq in range(nbk0, nbk1):
+                        q = bin_idx[qq]
+                        top = max(top, blk[q, 1] + math.sqrt(blk[q, 3] ** 2 + blk[q, 4] ** 2 + blk[q, 5] ** 2))
             for jy in range(ny):
                 y = vy0 + jy * v
                 if y > top + 2 * v:
@@ -242,8 +290,15 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
                             if op > 1.0 - notch_open:
                                 t2 = dp / pt_h[q]
                                 rec += pt_d[q] * (1.0 - t2 * t2) * min(1.0, (op - 1.0 + notch_open) / 0.25)
-                        if slab_deep > 0:
+                        if use_lam:
+                            # a block between two lamina joints and two partings has fallen out of the face, or not
+                            if ihash(i0_[j], i1_[j], m, lam_seed[j] + 7) < LP[8]:
+                                rec += LP[9] + (LP[10] - LP[9]) * ihash(i0_[j], i1_[j], m, lam_seed[j] + 8)
+                        elif slab_deep > 0:
                             rec += slab_deep * slab(east, north, m, slab_size, slab_share, 41)
+                    if use_lam and nr_[j] < LP[11]:
+                        # a joint open in the face: a slot between two blocks
+                        rec += LP[12] * (1.0 - nr_[j] / LP[11])
                     if chip_deep > 0:
                         # three sizes, each rarer and deeper than the last: one size alone reads as a lattice of dimples
                         rec += chip_deep * (chip(east, ybd, north, chip_size, 11, 0.2)
@@ -251,10 +306,73 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
                                             + 3.2 * chip(east, ybd, north, chip_size * 6.9, 13, 0.07))
                     dh = s - F - rec
                     dh = min(dh, cp_[j] - yb, ybd - b0 + 0.3)
+                    if use_lam:
+                        if bare_[j] and ybd > b1 - lam_c[j, K - 1]:
+                            # the stair of the top laminae at the brink: each ends at its own distance behind the face's top
+                            kk = 0
+                            while kk < K - 1 and ybd <= b1 - lam_c[j, kk]:
+                                kk += 1
+                            dh = min(dh, s - (lam_top[j] + ek_[j, kk]))
+                        # the lamina joints open on the top: a groove, its width and depth the joint's own
+                        gw = LP[4] + (LP[5] - LP[4]) * ihash(jid_[j], j, 1, lam_seed[j] + 9)
+                        if nr_[j] < gw:
+                            gd = LP[6] + (LP[7] - LP[6]) * ihash(jid_[j], j, 2, lam_seed[j] + 9) ** 2
+                            t3 = nr_[j] / gw
+                            dh = min(dh, cp_[j] - gd * (1.0 - t3 * t3) - yb)
                     d = max(d, dh)
+                # the fallen blocks: boxes, the edges barely rounded, chipped
+                for qq in range(nbk0, nbk1):
+                    q = bin_idx[qq]
+                    px, py, pz = east - blk[q, 0], y - blk[q, 1], north - blk[q, 2]
+                    lx = abs(px * blk[q, 6] + py * blk[q, 9] + pz * blk[q, 12])
+                    ly = abs(px * blk[q, 7] + py * blk[q, 10] + pz * blk[q, 13])
+                    lz = abs(px * blk[q, 8] + py * blk[q, 11] + pz * blk[q, 14])
+                    rb = min(0.06, 0.3 * min(blk[q, 3], min(blk[q, 4], blk[q, 5])))
+                    qx, qy, qz = lx - blk[q, 3] + rb, ly - blk[q, 4] + rb, lz - blk[q, 5] + rb
+                    if qx > 0.5 or qy > 0.5 or qz > 0.5:
+                        continue
+                    o = math.sqrt(max(qx, 0.0) ** 2 + max(qy, 0.0) ** 2 + max(qz, 0.0) ** 2) + min(max(qx, max(qy, qz)), 0.0) - rb
+                    db = -o
+                    if chip_deep > 0 and db > -0.3:
+                        db -= 0.5 * chip_deep * (chip(east, y, north, 0.5, 21, 0.3) + 1.6 * chip(east, y, north, 1.3, 22, 0.15))
+                    d = max(d, db)
                 out[k, jy, i] = min(max(0.5 + d / v * 0.5, 0.0), 1.0)
             # everything well under the ground and every bed is rock; the loop above only went as high as it had to
     return out
+
+
+def form13_args(w, sl_, nb, bx0, bz0, bx1, bz1, bin_m=4.0):
+    """density()'s form13 arguments from walls.py's fields (land v3), or ones that turn it off."""
+    if 'lamC' not in w.files:
+        z3 = np.zeros((nb, 1, 1), np.float32)
+        return (np.zeros(13), np.zeros((nb, 1), np.float32), np.zeros(nb, np.float32), z3, np.zeros((nb, 2, 2)), np.ones((nb, 2), np.int64) * 2,
+                np.zeros((2, 2)), np.zeros((2, 1, 1), np.float32), np.zeros(nb, np.int64), np.zeros((0, 15)), np.zeros(2, np.int64),
+                np.zeros(0, np.int64), np.zeros(5))
+    R13 = json.loads(str(w['form13']))
+    LP = np.array([1.0, R13['stepShare'], *R13['stepBackM'], *R13['grooveM'], *R13['grooveDeepM'], R13['faceSlabShare'],
+                   *R13['faceSlabDeepM'], R13['jointOpenM'], R13['jointOpenDeepM']], np.float64)
+    bear = np.radians(w['lamBearing'])
+    cs = np.stack([np.cos(bear), np.sin(bear)], 1)
+    full = (slice(None),) + sl_
+    # the blocks near the box, binned on a plan grid so each column looks only at its own
+    B = w['fallenBlocks']
+    rad = np.sqrt((B[:, 3:6] ** 2).sum(1)) if B.size else np.zeros(0)
+    near = (B[:, 0] + rad > bx0 - 1) & (B[:, 0] - rad < bx1 + 1) & (B[:, 2] + rad > bz0 - 1) & (B[:, 2] - rad < bz1 + 1) if B.size else np.zeros(0, bool)
+    B, rad = np.ascontiguousarray(B[near]), rad[near]
+    gnx, gnz = int(math.ceil((bx1 - bx0) / bin_m)) + 1, int(math.ceil((bz1 - bz0) / bin_m)) + 1
+    lists = [[] for _ in range(gnx * gnz)]
+    for q in range(B.shape[0]):
+        i0, i1 = int(math.floor((B[q, 0] - rad[q] - bx0) / bin_m)), int(math.floor((B[q, 0] + rad[q] - bx0) / bin_m))
+        k0, k1 = int(math.floor((B[q, 2] - rad[q] - bz0) / bin_m)), int(math.floor((B[q, 2] + rad[q] - bz0) / bin_m))
+        for kk in range(max(k0, 0), min(k1, gnz - 1) + 1):
+            for ii in range(max(i0, 0), min(i1, gnx - 1) + 1):
+                lists[kk * gnx + ii].append(q)
+    start = np.zeros(gnx * gnz + 1, np.int64)
+    start[1:] = np.cumsum([len(l) for l in lists])
+    idx = np.array([q for l in lists for q in l], np.int64)
+    return (LP, np.ascontiguousarray(w['lamC']), w['lamTop'].astype(np.float32), np.ascontiguousarray(w['lamBare'][full]).astype(np.float32),
+            np.ascontiguousarray(w['lamLines']), w['lamCount'].astype(np.int64), cs, np.ascontiguousarray(w['lamWander'][full]).astype(np.float32),
+            w['lamSeed'].astype(np.int64), B, start, idx, np.array([bx0, bz0, bin_m, gnx, gnz], np.float64))
 
 
 def main():
@@ -298,10 +416,16 @@ def main():
     ylo = float(G.min()) - 2
     yhi = float(max(G.max(), float(np.where(sd > -2, cap - tilt[None], -1e9).max()))) + 2
     nx, ny, nz = int((bx1 - bx0) / v) + 1, int((yhi - ylo) / v) + 1, int((bz1 - bz0) / v) + 1
-    log(f'volume {nx} x {ny} x {nz} = {nx * ny * nz / 1e6:.0f} M voxels of {v} m; {beds.shape[0]} hard beds, {pt.size} partings')
+    nb = beds.shape[0]
+    lam = form13_args(w, sl_, nb, bx0, bz0, bx1, bz1)
+    if lam[0][0] > 0:
+        yhi = max(yhi, float(lam[9][:, 1].max() + 4) if lam[9].shape[0] else yhi)
+    ny = int((yhi - ylo) / v) + 1
+    log(f'volume {nx} x {ny} x {nz} = {nx * ny * nz / 1e6:.0f} M voxels of {v} m; {nb} hard beds, {pt.size} partings'
+        + (f'; form13: {lam[9].shape[0]} fallen blocks' if lam[0][0] > 0 else ''))
     dens = density(G, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f.astype(np.float32), w['profAmp'].astype(np.float64),
                    cut_r, cut_u, pt, pt_h, pt_d, R['notchOpen'], R['slabCellM'], R['slabDeepM'], R['slabShare'], R['chipCellM'], R['chipDeepM'],
-                   gx0, gz0, cell, bx0, ylo, bz1, v, nx, ny, nz)
+                   gx0, gz0, cell, bx0, ylo, bz1, v, nx, ny, nz, *lam)
     # pieces of rock not joined to the rest would float: drop them
     lab, nlab = label(dens > 0.5)
     if nlab > 1:
