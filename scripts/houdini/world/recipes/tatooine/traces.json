@@ -1,0 +1,121 @@
+{
+  "what": "Traces on the ground for Tatooine: prints, tracks, worn paths, docking-bay stains, dried mud, crust, salt and rills. Read by scripts/houdini/world/weathering/traces/traces.py. Lengths in metres, depths in metres, angles in degrees, ages 0 (made now) to 1 (nearly gone).",
+  "seed": 1977,
+  "kinds": {
+    "ours": "chosen by us, with the reason in the note",
+    "measured": "a measurement in the named source",
+    "scaled": "a measurement in the named source, scaled to our thing by the note's rule"
+  },
+  "grounds": {
+    "note": "How each ground takes a print. depth is the factor on each trace's own depth (1 = loose dry sand). rim is the share of the pressed-out volume that stands as a rim; the rest is packed under the sole. crisp is how sharp the walls stay (1 = vertical-ish at the angle of repose, 0 = slumped). The land's masks choose the ground per sample.",
+    "sand": {"depth": 1.0, "rim": 0.55, "crisp": 0.55, "masks": ["sand"], "kind": "ours", "note": "loose wind-blown sand flows: walls fall to the angle of repose and much of the volume rises as a rim"},
+    "silt": {"depth": 0.45, "rim": 0.25, "crisp": 0.95, "masks": ["silt"], "kind": "ours", "note": "dried silt and clay in the wash lows holds a sharp cast with little rim, as the study \"Holocene footprints in Namibia: the influence of substrate on footprint variability\" found: substrates of medium bearing capacity give the displacement rims"},
+    "gravel": {"depth": 0.25, "rim": 0.35, "crisp": 0.4, "masks": ["gravel", "deposit"], "kind": "ours", "note": "gravel and alluvium: the pebbles take the load, a print is a shallow dished patch"},
+    "pavement": {"depth": 0.12, "rim": 0.2, "crisp": 0.3, "masks": ["pavement", "talus"], "kind": "ours", "note": "desert pavement is packed and stone-armoured: Nir et al. 2023 measured it harder than the ground beside (penetrometer 3.8 to 5 kg/cm2); a foot moves stones more than it sinks"},
+    "rock": {"depth": 0.0, "rim": 0.0, "crisp": 0.0, "masks": ["rock", "ledge"], "kind": "ours", "note": "no print on rock, only dust scuffed off"},
+    "street": {"depth": 0.3, "rim": 0.3, "crisp": 0.5, "masks": [], "kind": "ours", "note": "Mos Eisley's streets: sand over packed ground, swept by traffic"}
+  },
+  "walkers": {
+    "human_boot": {
+      "length": 0.29, "width": 0.105, "heel": 0.078, "depth": 0.018,
+      "step": 0.67, "step_width": 0.12, "toe_out": 7.0, "jitter": 0.03,
+      "kind": "scaled",
+      "source": "step 0.67 m and stride 1.35 m at a comfortable 1.32 m/s, and step width 0.18 to 0.24 m in older adults: gait tables on PubMed Central (PMC7388584, PMC8217618, PMC1866234) as quoted by a search, the tables not yet opened (a bot check); 0.12 m step width ours for the films' young crew. Foot length about 15% of stature (ours, the anthropometric rule), 0.26 m bare for the 1.75 m Luke (sizes.json) plus 0.03 m of boot. Depth 18 mm in loose dry sand: ours, below the 20 to 26 mm an elephant's 170 kPa forefoot made in a prepared sand bed (Schanz et al. 2013, PMC3812993); a walking person presses about 40 kPa, and loose sand gives way more than the prepared bed",
+      "note": "a boot with a heel block, a waist and a toe; heel strike deeper, toe push-off throws a small heap back"
+    },
+    "jawa": {
+      "length": 0.17, "width": 0.07, "heel": 0.055, "depth": 0.009,
+      "step": 0.38, "step_width": 0.09, "toe_out": 4.0, "jitter": 0.05,
+      "kind": "scaled", "source": "human_boot scaled to the Jawa's 1.0 m (sizes.json) by height; depth by weight per area, ours",
+      "note": "wrapped feet: a rounded sole with no heel block, and a robe hem drags a faint line between steps"
+    },
+    "tusken": {
+      "length": 0.31, "width": 0.11, "heel": 0.08, "depth": 0.02,
+      "step": 0.74, "step_width": 0.12, "toe_out": 6.0, "jitter": 0.04,
+      "kind": "scaled", "source": "human_boot scaled to the Tusken's 1.85 m (sizes.json)",
+      "note": "wrapped boots, rounded heel"
+    },
+    "bantha": {
+      "length": 0.38, "width": 0.36, "hind_length": 0.42, "hind_width": 0.31, "depth": 0.04,
+      "stride": 2.1, "gauge": 0.75, "jitter": 0.04,
+      "kind": "scaled",
+      "source": "A New Hope's bantha was an Asian elephant in a costume (sizes.json, the Databank's 2.5 m). Forefoot 0.32 x 0.30 m, depth 20 to 26 mm, from a 2,530 kg African elephant cow in a sand bed (Schanz et al. 2013, PMC3812993); scaled by 2.5 m against her height to 0.38 x 0.36 m. Depth doubled for loose dry sand (ours). Stride and gauge ours, after the proportions of the 3.6 m bantha",
+      "note": "round forefoot, oval hind; the hind foot falls near the forefoot's print, so prints overlap in pairs; toenail nicks on the front edge"
+    },
+    "dewback": {
+      "length": 0.3, "width": 0.24, "depth": 0.03, "claws": 5,
+      "stride": 1.5, "gauge": 1.3, "tail": 0.18, "tail_depth": 0.012, "jitter": 0.06,
+      "kind": "ours",
+      "source": "sizes.json: 2.0 m high, 5.5 m long. A sprawling lizard's trackway, scaled from a monitor lizard's proportions (ours): broad gauge, prints toed in, five claw drags, and the tail's drag line between",
+      "note": "the tail drag is a shallow trough 0.18 m wide that wanders across the centre line"
+    },
+    "ronto": {
+      "length": 0.62, "width": 0.58, "depth": 0.06, "toes": 3,
+      "stride": 2.8, "gauge": 1.4, "jitter": 0.05,
+      "kind": "ours",
+      "source": "sizes.json: 4.5 m high, 6.5 m long. A round, three-toed pad scaled from the bantha by height (ours)",
+      "note": "deep, round, three blunt toe marks"
+    },
+    "eopie": {
+      "length": 0.2, "width": 0.18, "depth": 0.022, "pads": 2,
+      "stride": 1.6, "gauge": 0.45, "jitter": 0.05,
+      "kind": "ours",
+      "source": "each foot two broad oval pads split by a septum, like the dromedary's (Sci. Rep. 2020, s41598-020-60795-9); size ours for a 1.6 m back (sizes.json)",
+      "note": "two-lobed print, the cleft along the line of travel"
+    }
+  },
+  "machines": {
+    "sandcrawler": {
+      "tread": 2.3, "pitch": 0.46, "grouser": 0.05, "depth": 0.11, "rim": 0.05,
+      "lanes": [-8.3, -5.7, 5.7, 8.3],
+      "kind": "scaled",
+      "source": "the Databank's 40 x 20 m sandcrawler (sizes.json). Treads from NASA's crawler-transporter, the nearest real machine of its size (40 x 35 m, 2,721 t, 8 tracks of 57 shoes; Wikipedia, Crawler-transporter): each shoe 7.5 ft (2.29 m) across the tread and 1.5 ft (0.46 m) along it, about 2,100 lb (NASA Kennedy Space Center crawler-transporter fact sheet, nasa.gov 167402main_crawlertransporters07.pdf, as quoted by a search; a NASA paper quoted 25 in along it). Four treads in two double trucks, the outer edges 9.45 m from the centre line inside a 20 m width (ours). Depth 0.11 m in loose sand and a 5 cm grouser (ours)",
+      "note": "grouser bars across every shoe; a ridge of pushed sand outside each tread; the trucks steer, so the four ruts curve together"
+    }
+  },
+  "paths": {
+    "note": "a way used every day. width is the worn tread, its sides fading over edge. sink is how far the tread sits below the ground beside it; flatten is how much of the clean ground's own fine relief (ripples, loose grains) traffic has wiped out.",
+    "footpath": {"width": 0.65, "edge": 0.35, "sink": 0.025, "flatten": 0.75, "pebbles_out": 0.6, "albedo": 1.03,
+      "kind": "measured", "source": "Nir et al. 2023 (Front. Earth Sci., feart.2023.1148101): modern Judean Desert paths 0.55 to 0.75 m wide and 2 to 4 cm below the ground beside, larger pavement clasts moved off, compacted (penetrometer 4.7 against 3.8 kg/cm2), albedo up 2.7% (median)"},
+    "street": {"width": 0.0, "edge": 1.2, "sink": 0.015, "flatten": 0.85, "pebbles_out": 0.8, "albedo": 1.02,
+      "kind": "ours", "source": "Mos Eisley's street, wall to wall, plan.json's widths (5 to 12 m); the busiest line down its middle is trodden flattest. Sink and albedo after Nir et al. 2023's footpaths"},
+    "track": {"width": 1.1, "edge": 0.5, "sink": 0.03, "flatten": 0.6, "pebbles_out": 0.5, "albedo": 1.02,
+      "kind": "measured", "source": "Nir et al. 2023: the old (Bronze Age, Roman) paths 0.76 to 1.6 m wide on hillslopes; ours for animal trains"}
+  },
+  "age": {
+    "note": "how blown sand fills a print over time. fill is the share of depth filled, rim_loss the share of rim blown off, soften the radius in metres the edges slump by. Each trace carries its own age.",
+    "fill": [0.0, 0.85], "rim_loss": [0.0, 0.9], "soften": [0.0, 0.03],
+    "kind": "ours", "source": "dry sand prints lose their rims first and fill from the windward side; nothing measured found in eight searches, so ours, and to be checked against photographs of old tracks"
+  },
+  "mud": {
+    "thickness": 0.012, "spacing_per_thickness": 3.0, "crack_width": [0.003, 0.012], "curl": 0.006, "masks": ["silt"], "flow_min": 0.55,
+    "kind": "measured",
+    "source": "crack spacing about 3 times the layer thickness (Goehring, arXiv 1211.6762, lab clay); crack widths 3 to 51 mm on playas (US Army ERDC TR-01-4). Layer thickness 12 mm and curl 6 mm ours, so polygons about 4 cm in the thinnest crusts and 10 to 20 cm where the mud lay deeper",
+    "note": "only where the wash ponded: silt mask and high flow"
+  },
+  "rills": {
+    "width": [0.05, 0.3], "depth": [0.01, 0.08], "spacing": 1.6, "flow_min": 0.5, "slope_min": 0.04,
+    "kind": "measured", "source": "rills 0.05 to 0.3 m wide and up to 0.3 m deep (Knighton 1998, as cited); 2 to 20 cm wide and deep in a review. Ours: the shallow end, for a wash that last ran months ago"
+  },
+  "salt": {
+    "crust": 0.004, "polygon": 0.35, "ridge": 0.012, "masks": ["salt"],
+    "kind": "ours", "source": "salt crusts buckle with spacing in proportion to their thickness, sub-centimetre to metres (the playa salt-crust study cited in the eight searches); 4 mm crust, 0.35 m polygons, 12 mm ridges ours"
+  },
+  "bays": {
+    "note": "a docking bay's floor: where ships stand and their exhausts strike",
+    "oil": {"spots": 14, "radius": [0.15, 1.2], "albedo": [0.06, 0.05, 0.04], "roughness": 0.35, "kind": "ours"},
+    "soot": {"radius": 0.55, "albedo": [0.04, 0.04, 0.04], "kind": "ours", "note": "a ring of soot under each exhaust, as fraction of the bay's radius from the centre"},
+    "blast": {"inner": 0.18, "outer": 0.42, "sink": 0.02, "kind": "ours", "note": "a ship blows the sand off the floor round it: bare packed floor inside, a bank of sand at the outer radius"},
+    "scorch": {"albedo": [0.09, 0.08, 0.07], "kind": "ours"}
+  },
+  "ship": {
+    "note": "the ship that lands in the canyon at (5318, 1421)",
+    "centre": [5318.0, 1421.0], "blast_radius": 22.0, "bank": 0.06, "pads": [[-6.0, -8.0], [6.0, -8.0], [0.0, 10.0]], "pad_size": 1.6, "pad_depth": 0.06,
+    "kind": "ours", "source": "the Millennium Falcon is 34.75 m (Databank, plan.json's sources); blast radius about two thirds of its length, gear pads where its three legs stand, ours until the ships lane gives the gear"
+  },
+  "colour": {
+    "note": "what a trace does to the clean ground's colour, as a multiplier, linear",
+    "disturbed": 0.94, "compacted": 1.03, "rim_fresh": 0.97,
+    "kind": "ours", "source": "freshly turned sand shows its slightly darker under-layer and its grain shadows; trodden paths read lighter (Nir et al. 2023: albedo +2.7%)"
+  }
+}
