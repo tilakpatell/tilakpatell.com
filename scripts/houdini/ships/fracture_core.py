@@ -251,18 +251,33 @@ class Houdini:
         s.destroy()
         return out
 
-    def reduce_to(self, geo, count):
-        """Reduced to about `count` triangles, the tears' points locked: weighting alone let a small
-        stub's whole tear collapse, and a tear with no rim left builds no inside."""
+    def reduce_to(self, geo, count, lock_cell=None):
+        """Reduced to about `count` triangles. Weighting alone let a small stub's whole tear collapse, and a
+        tear with no rim left builds no inside; locking every rim point kept the tears as dense as the cutter
+        made them, and the insides built from them ran far over budget. So one rim point in each `lock_cell`
+        (file units) is locked: the tear stays, as coarse as the cut."""
         if len(geo.prims()) == 0:
             return geo
+        locked = ''
+        if lock_cell:
+            g = hou.Geometry()
+            g.merge(geo)
+            group = g.createPointGroup('tear_lock')
+            seen = set()
+            for p in g.points():
+                if p.attribValue('rim') > 0.99:
+                    key = tuple(int(math.floor(c / lock_cell)) for c in p.position())
+                    if key not in seen:
+                        seen.add(key)
+                        group.add(p)
+            geo, locked = g, 'tear_lock'
         s = self.stash(geo)
         r = self.net.createNode('polyreduce::2.0')
         r.setFirstInput(s)
         r.parm('target').set('poly_count')
         r.parm('finalcount').set(int(count))
         r.parm('boundaryweight').set(8.0)
-        r.parm('hardfeaturepoints').set('@rim>0.99')
+        r.parm('hardfeaturepoints').set(locked)
         out = self.cooked(r)
         s.destroy()
         return out
@@ -849,15 +864,16 @@ def run(plan, work, cuts=None):
 
     keep = {m['name'] for m in ship['meshes'] if m['tris'] <= plan.get('keep_under', 500)}
 
-    def reduce_kept(geo, count):
-        """Reduced to about `count`, the small meshes left as they are."""
+    def reduce_kept(geo, count, cut):
+        """Reduced to about `count`, the small meshes left as they are, the tears kept at the cut's spacing."""
         small = hou.Geometry()
         small.merge(geo)
         small.deletePrims([p for p in small.prims() if p.attribValue('mesh') not in keep])
         rest = hou.Geometry()
         rest.merge(geo)
         rest.deletePrims([p for p in rest.prims() if p.attribValue('mesh') in keep])
-        return merge(small, hd.reduce_to(rest, max(1, count - len(small.prims()))))
+        lock = plan.get('tear_lock', 0.05) * L * plan['scale'][cut]
+        return merge(small, hd.reduce_to(rest, max(1, count - len(small.prims())), lock_cell=lock))
 
     out_dir = os.path.join(work, 'cuts')
     os.makedirs(out_dir, exist_ok=True)
@@ -904,8 +920,8 @@ def run(plan, work, cuts=None):
             print('  ', cut, c.get('name', c['shape']), len(inside.prims()), 'in,', len(outside.prims()), 'out', flush=True)
             geo = merge(rest, inside, outside)
         pieces = {}
-        whole = arrays_of(reduce_kept(before_split if before_split is not None else geo, target))
-        split = arrays_of(reduce_kept(geo, target * 1.05))
+        whole = arrays_of(reduce_kept(before_split if before_split is not None else geo, target, cut))
+        split = arrays_of(reduce_kept(geo, target * 1.05, cut))
         for pid in plan['pieces']:
             src = split if pid in plan.get('after_split', ()) else whole
             built = build_piece(src, pid, plan, L, noise, rng, plan['scale'][cut])

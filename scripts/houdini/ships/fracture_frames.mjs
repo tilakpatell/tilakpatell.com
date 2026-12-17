@@ -4,7 +4,7 @@
 // (fracture_view.html), at 3840 by 2160 by default, on a fixed clock.
 //
 //   node scripts/houdini/ships/fracture_frames.mjs --kind tie --cut ultra [--frames -1,0,6,12,24,48,90]
-//     [--w 3840 --h 2160] [--out dir] [--sheet]
+//     [--w 3840 --h 2160] [--out dir] [--sheet] [--view x,y,z --tag close] [--pull 0.5]
 //
 // Serves the repository's three, models and rules on a port of its own, opens
 // the page in Chromium on the graphics chip (scripts/lib/chromium.mjs), takes
@@ -31,6 +31,9 @@ const W = Number(arg('w', 3840)), H = Number(arg('h', 2160));
 const frames = arg('frames', '-1,0,6,12,24,48,90').split(',').map(Number);
 const out = arg('out', join(HERE, '.work', kind, 'frames'));
 const view = arg('view', '');
+const pull = arg('pull', '');
+// a second view's frames are named apart: tie-ultra-close-f024.png
+const tag = arg('tag', '') ? `-${arg('tag', '')}` : '';
 const ship = arg('ship', cut === 'lo' ? '/models/imperial/tie-fighter.lo.glb' : '/models/imperial/tie-fighter.glb');
 mkdirSync(out, { recursive: true });
 
@@ -56,16 +59,17 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('console', (m) => m.type() === 'error' && console.error('page:', m.text()));
   page.on('pageerror', (e) => console.error('page:', e.message));
+  page.on('response', (r) => r.status() >= 400 && console.error('page: missing', r.status(), r.url()));
   // a shared machine is slow: the page and its models get minutes, not Playwright's 30 s
   page.setDefaultTimeout(600_000);
-  await page.goto(`http://127.0.0.1:${port}/?kind=${kind}&cut=${cut}&w=${W}&h=${H}&ship=${encodeURIComponent(ship)}${view ? `&view=${view}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 300_000 });
+  await page.goto(`http://127.0.0.1:${port}/?kind=${kind}&cut=${cut}&w=${W}&h=${H}&ship=${encodeURIComponent(ship)}${view ? `&view=${view}` : ''}${pull ? `&pull=${pull}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 300_000 });
   await page.waitForFunction(() => window.__frac, null, { timeout: 300_000 });
   const info = await page.evaluate(() => window.__frac.ready);
   console.log(JSON.stringify(info));
   const shots = [];
   for (const n of frames) {
     await page.evaluate((f) => window.__frac.frame(f), n);
-    const file = join(out, `${kind}-${cut}-f${String(n).padStart(3, '0')}.png`);
+    const file = join(out, `${kind}-${cut}${tag}-f${String(n).padStart(3, '0')}.png`);
     await page.locator('canvas').screenshot({ path: file });
     shots.push(file);
     console.log(file);
@@ -74,7 +78,7 @@ try {
     const cols = Math.min(4, shots.length), rows = Math.ceil(shots.length / cols);
     const tw = 960, th = Math.round((tw * H) / W);
     const tiles = await Promise.all(shots.map((s) => sharp(s).resize(tw, th).toBuffer()));
-    const sheet = join(out, `${kind}-${cut}-sheet.jpg`);
+    const sheet = join(out, `${kind}-${cut}${tag}-sheet.jpg`);
     await sharp({ create: { width: cols * tw, height: rows * th, channels: 3, background: '#000' } })
       .composite(tiles.map((input, i) => ({ input, left: (i % cols) * tw, top: Math.floor(i / cols) * th })))
       .jpeg({ quality: 90 })

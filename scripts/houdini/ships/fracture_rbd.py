@@ -84,9 +84,11 @@ def main():
     packed.addAttrib(hou.attribType.Point, 'v', (0.0, 0.0, 0.0))
     packed.addAttrib(hou.attribType.Point, 'w', (0.0, 0.0, 0.0))
     names = {}
+    # pack keeps the name on its points; an older pack kept it on the prims
+    on_prims = packed.findPrimAttrib('name') is not None
     for prim in packed.prims():
-        pid = prim.attribValue('name')
         pt = prim.vertices()[0].point()
+        pid = prim.attribValue('name') if on_prims else pt.attribValue('name')
         names[pid] = pt
         pt.setAttribValue('v', tuple(wanted[pid]['vel']))
         pt.setAttribValue('w', tuple(wanted[pid]['spin']))
@@ -114,12 +116,12 @@ def main():
             print('solver point attributes:', first_attribs, flush=True)
         bodies = {}
         has_w = g.findPointAttrib('w') is not None
+        prim_names = g.findPrimAttrib('name') is not None
         for prim in g.prims():
-            try:
-                pid = prim.attribValue('name')
-            except hou.OperationFailed:
-                continue
             pt = prim.vertices()[0].point()
+            pid = prim.attribValue('name') if prim_names else pt.attribValue('name')
+            if pid not in names:
+                continue
             bodies[pid] = {
                 'P': list(pt.position()),
                 'v': list(pt.attribValue('v')),
