@@ -132,6 +132,24 @@ Tested by `test_form13.py`:
 - the interbeds keep every slope falling;
 - the blocks grow toward the toe and are part buried.
 
+**Result, 17 December.** `land/mouth-v3` is built by `houdini-terrain/mouth/run-mv3.sh` and then `run-mv3-w9.sh`.
+
+- It took 8.5 minutes on 1.5 threads, using 7.2 GB at most.
+- There are 8,909 fallen blocks on the tile (median 1.86 m, 90th percentile 3.73 m). They cover 0.65% of the window.
+- The hollows test passed: the deepest closed hollow is 0.99 m.
+- A tenth wall mesh, `w9`, covers the escarpment the `wall` shot looks at (x 5100..5220, z 1690..1810). Until then that shot had been judging the height field's faces.
+
+On a shaded relief of the heights at 1 m, version 2's slopes carry ridged noise in even stripes. Version 3's slopes carry fewer, wider rills, with benches across them. Its brinks are stairs, and its aprons carry single blocks.
+
+What failed:
+
+- **Blocks too large.** The first sizes came from the bed's own blocks. Under the 14 m cliff those reached 5.6 m, so most blocks sat at the 4 m cap (median 3.7 m). A falling block breaks again along the laminae's joints, so its size is now held to about 2 m with a lognormal spread (median 1.9 m).
+- **A 512 m crop was no test.** The drain lifts any canyon that reaches the window's edge up to the plateau, which filled 92% of the crop. Form is judged on the whole tile.
+
+Still to do:
+
+- The stair and the blocks in the height field are drawn on the 1 m grid, so their edges show the grid's steps from above. They are sharp only in the wall boxes. The land needs 0.25 m near the cameras, which PLAN asks for as 0.1 m.
+
 ## What comes out
 
 `land.usd` brings the wall meshes in as sublayers from `walls/` beside it (`/World/Land/<tile>_walls/w0`, ...), with the height field’s quads under each wall’s box left out.
