@@ -169,9 +169,13 @@ import { minutesLeft, nearStation, shortNews, stationSystems } from './market/sh
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
-import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
+import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, STATION_ACTS, THINGS } from './words';
+import { flyOffer, homeMarks, homePlaces } from './homeMarks';
+import { paintHomeNames } from './homeNames';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
+import { createPressHeld, wantsDockCode } from './places/pressHeld';
+import { createRefusal } from './places/refusal';
 import { aboardOf } from './aboard/index';
 import { spotSign } from './places/homeWords';
 import { takeBack } from '../../lib/homeLanded';
@@ -303,7 +307,7 @@ import { createPilotRadio } from './npcs/radio';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
-import { byId } from './universes';
+import { UNIVERSES, byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
 import { arsenalOf, createArmory, fan, muzzleOf } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
@@ -1254,6 +1258,62 @@ export async function create(canvas, ctx) {
   // prompt are the station walk's
   const falconWalk = createAboard({ scene, map, renderer, tier });
   const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
+  // (a press made while the dock's code comes is kept and answered as it arrives: places/pressHeld.js)
+  const pressHeld = createPressHeld();
+  const refusal = createRefusal(); // (a hull the bay has no pad for: one line, its why and the page, places/refusal.js)
+  // the home system's six for the screen (homeMarks.js): projected through the camera, in the home system only (within
+  // three times the six's own spread of Home); `homeTripped` once a trip or a park has happened this visit
+  const homeSix = homePlaces(UNIVERSES);
+  const markV = new THREE.Vector3();
+  let homeReach = null;
+  let homeTripped = false;
+  let namesEl = null; // (and the page's element for their names, homeNames.js: handle.homeNames)
+  let namesPick = null;
+  const homeMarksNow = () => {
+    const home = planetOf.home?.group.position;
+    if (!home || !state.ship || onFoot()) return [];
+    homeReach ??= 3 * Math.max(...homeSix.map((p) => planetOf[p.id]?.group.position.distanceTo(home) ?? 0));
+    if (Math.hypot(state.ship.x - home.x, state.ship.y - home.y, state.ship.z - home.z) > homeReach) return [];
+    const project = (at) => {
+      const behind = markV.fromArray(at).applyMatrix4(camera.matrixWorldInverse).z >= 0;
+      markV.fromArray(at).project(camera);
+      return { x: markV.x, y: markV.y, behind };
+    };
+    const nose = namedNose(state.ship);
+    // (each one's facts for the owner's rule, aim.js's nameShows, which homeMarks calls: only what it names is drawn)
+    const facts = homeSix.filter((p) => planetOf[p.id]).map((p) => {
+      const at = planetOf[p.id].group.position.toArray();
+      const d = [at[0] - state.ship.x, at[1] - state.ship.y, at[2] - state.ship.z];
+      const dist = Math.hypot(...d) || 1;
+      return { ...p, at, reach: REACH[p.id] ?? 0, dist, noseDot: (nose[0] * d[0] + nose[1] * d[1] + nose[2] * d[2]) / dist };
+    });
+    return homeMarks(facts, { project, picked: state.auto?.id ?? state.jump?.id ?? null, at: state.at, viewAll: state.view === 'map' });
+  };
+  const homeFlyTo = () => {
+    if (state.auto || state.at) homeTripped = true;
+    return flyOffer(homeMarksNow(), { at: state.at, tripped: homeTripped });
+  };
+  // E on the name aimed at, or at the start Home: the page flies there as the card's Dock does (pages/Universe.jsx)
+  const flyPress = () => {
+    if (onFoot() || !flying() || state.auto || state.jump || state.at) return false;
+    const id = homeFlyTo();
+    if (!id) return false;
+    heard();
+    homeTripped = true;
+    emit({ type: 'flyTo', id });
+    return true;
+  };
+  const holdPress = (kind, id) => {
+    pressHeld.hold(kind, id);
+    dockCode.want().then(() => {
+      const h = pressHeld.held;
+      if (!h) return;
+      const a = pressHeld.answer((h.kind === 'home' ? homeLandable() : dockable())?.station.id ?? null);
+      if (a) (a.kind === 'home' ? homePress : dockPress)();
+      ctx.invalidate();
+    });
+    return true;
+  };
   // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
   const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
   // on foot: down on a planet (footScene.js), or in a station (the dock
@@ -5915,11 +5975,7 @@ export async function create(canvas, ctx) {
   const dockPress = () => {
     const b = dockable();
     if (!b) return false;
-    if (!dockCode.value) {
-      dockCode.want();
-      state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
-      return true;
-    }
+    if (!dockCode.value) return holdPress('dock', b.station.id);
     if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind })) return false;
     powers.cancel();
     dropAuto();
@@ -5941,15 +5997,12 @@ export async function create(canvas, ctx) {
     const b = homeLandable();
     if (!b) return false;
     homeAgain = false;
-    if (!dockCode.value) {
-      dockCode.want();
-      state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
-      return true;
-    }
+    if (!dockCode.value) return holdPress('home', b.station.id);
     // (a hull the station's own hangar has no pad for does not come in: it holds off, and says why)
     const tooBig = dock.refuses(b.station, state.kind);
     if (tooBig) {
-      state.note = { text: tooBig, until: wall() + 4 };
+      if (refusal.press(b.station.id) === 'page') props.onLand?.();
+      else state.note = { text: refusal.prompt(b.station.id, tooBig, STATION_ACTS.page), until: wall() + 4 };
       return true;
     }
     const entrySpeed = state.ship?.speed ?? null;
@@ -6100,7 +6153,7 @@ export async function create(canvas, ctx) {
   let dockWas = null;
   let homeStepping = false;
   const dockChanged = () => {
-    if (!dockCode.value && (places.docked() || (state.at && homeLand.berth(state.at)) || aboardOf(state.kind))) dockCode.want(); // (parked by a station: its code fetched before E; or flying a ship with decks, before L)
+    if (!dockCode.value && (places.docked() || (state.at && homeLand.berth(state.at)) || aboardOf(state.kind) || wantsDockCode({ going: state.auto?.id, jumping: state.jump?.id, aimed: state.aim, at: state.at, station: (id) => byId(id)?.kind === 'core' }))) dockCode.want(); // (parked by a station, or one picked, aimed at or jumped to: its code fetched before E, places/pressHeld.js; or flying a ship with decks, before L)
     if (homeBack && !homeBack.station && state.ship) homeOut();
     if (homeBack?.station) homeLaunch();
     const info0 = dock.phase === 'inside' && dock.info();
@@ -6417,12 +6470,14 @@ export async function create(canvas, ctx) {
       plain = true;
     } else if (dockable()) {
       // (parked by a station with a bay: E docks, places/dockScene.js)
-      text = DOCK_WORDS.dock(dockable().station.name);
+      text = pressHeld.waiting(dockable().station.id) ? DOCK_WORDS.wait : DOCK_WORDS.dock(dockable().station.name); // (a press kept till the code comes: places/pressHeld.js)
       cap = 'E';
       shown = keyCap() ?? 'E';
     } else if (homeLandable()) {
       // (at a home station: E lands in its bay, places/homeBays.js)
-      text = HOME_WORDS.land(homeLandable().station.name);
+      const st = homeLandable().station;
+      // (a press kept till the code comes, places/pressHeld.js; a hull its bay refuses, its why and the page, places/refusal.js)
+      text = pressHeld.waiting(st.id) ? DOCK_WORDS.wait : ((dockCode.value && refusal.prompt(st.id, dock.refuses(st, state.kind), STATION_ACTS.page)) || HOME_WORDS.land(st.name));
       cap = 'E';
       shown = keyCap() ?? 'E';
     } else if (!onFoot() && flying() && !state.dive && !state.auto && !state.jump && !state.at && thingPlay.near()) {
@@ -6440,6 +6495,11 @@ export async function create(canvas, ctx) {
       cap = 'E';
       shown = keyCap() ?? 'E';
       if (!falconWalk.ready(state.kind)) plain = true;
+    } else if (!onFoot() && flying() && !state.auto && !state.jump && !state.at && homeFlyTo()) {
+      // (in the home system: the station's name aimed at, or at the start Home, homeMarks.js; E flies there)
+      text = STATION_ACTS.fly(byId(homeFlyTo())?.label ?? '');
+      cap = 'E';
+      shown = keyCap() ?? 'E';
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
@@ -7424,6 +7484,7 @@ export async function create(canvas, ctx) {
     if (key === 'l' && !e.repeat && belowPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && thingPlay.press(state)) return e.preventDefault();
+    if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && flyPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at && homePress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at) {
       e.preventDefault();
@@ -8246,7 +8307,14 @@ export async function create(canvas, ctx) {
         calibrated = null;
       }
       unseen = hidden === true;
-      return borrowed.during(() => render(ms, now));
+      const drawn = borrowed.during(() => render(ms, now));
+      if (namesEl) paintHomeNames(namesEl, hidden || state.at ? [] : homeMarksNow(), { w: size.w, h: size.h, onPick: namesPick }); // (the home stations' names, after the camera has moved: homeNames.js)
+      return drawn;
+    },
+    // the element the home stations' names are written into each frame, and what a press on one does (homeNames.js)
+    homeNames(el, onPick = null) {
+      namesEl = el;
+      namesPick = onPick;
     },
     // sent before it's seen (above); not on a low tier (software WebGL, a
     // budget phone), where the graphics chip's work is the processor's and
@@ -8427,6 +8495,13 @@ export async function create(canvas, ctx) {
     enter() {
       heard();
       intoWorld();
+    },
+    // the place card's Dock (dockAct.js): what E does parked at `id`, its dock run or its page's way in; false elsewhere
+    dockAt(id) {
+      if (!id || state.at !== id || onFoot()) return false;
+      heard();
+      if (!homePress() && !approach && !goIn(state.at)) props.onLand?.();
+      return true;
     },
     // the phone's Switch button, on foot: play the other one; in a station (its View), your own eyes and back
     swap() {
