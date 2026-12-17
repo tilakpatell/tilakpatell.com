@@ -56,6 +56,12 @@ describe('every capital gun’s place', () => {
     expect(failing.sort()).toEqual(Object.entries(UNPLACED).flatMap(([ship, is]) => is.map((i) => `${ship}:${i}`)).sort());
   });
 
+  it('stands no two of a ship’s kit guns on the same plating: their round bases do not overlap', () => {
+    const overlaps = Object.entries(KIT_MOUNTS).flatMap(([ship, ms]) =>
+      ms.flatMap((a, i) => ms.slice(i + 1).flatMap((b, k) => (Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]) < (a.size + b.size) / 2 ? [`${ship}:${i}-${i + 1 + k}`] : []))));
+    expect(overlaps).toEqual([]);
+  });
+
   it('keeps each ship’s kit guns in their numbered order', () => {
     expect(Object.fromEntries(Object.entries(KIT_MOUNTS).map(([ship, ms]) => [ship, ms.map((m) => m.gun)]))).toEqual(ORDER);
   });

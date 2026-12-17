@@ -29,7 +29,7 @@ export const KIT_MOUNTS = Object.freeze({
   providence: [
     { at: [-0.0269, -0.019, -0.2018], gun: 'heavy-twin-sep', size: 0.0165 },
     { at: [0.0269, -0.019, -0.2018], gun: 'heavy-twin-sep', size: 0.0165 },
-    { at: [-0.008, -0.0196, 0.0063], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [-0.0024, -0.0182, 0.021], gun: 'heavy-twin-sep', size: 0.0165 },
     { at: [0.008, -0.0196, 0.0063], gun: 'heavy-twin-sep', size: 0.0165 },
     { at: [-0.0369, 0.0014, 0.2482], gun: 'heavy-twin-sep', size: 0.0165 },
     { at: [0.0369, 0.0014, 0.2482], gun: 'heavy-twin-sep', size: 0.0165 },
@@ -47,8 +47,8 @@ export const KIT_MOUNTS = Object.freeze({
   munificent: [
     { at: [-0.0127, 0.0234, -0.1955], gun: 'heavy-twin-sep', size: 0.0182 },
     { at: [0.0127, 0.0234, -0.1955], gun: 'heavy-twin-sep', size: 0.0182 },
-    { at: [-0.0496, 0.0017, 0.25], gun: 'heavy-twin-sep', size: 0.0182 },
-    { at: [0.0496, 0.0022, 0.25], gun: 'heavy-twin-sep', size: 0.0182 },
+    { at: [-0.0518, -0.0254, 0.1477], gun: 'heavy-twin-sep', size: 0.0182 },
+    { at: [0.0273, 0.0096, 0.2023], gun: 'heavy-twin-sep', size: 0.0182 },
     { at: [-0.0268, -0.0646, -0.3836], gun: 'point-defence', size: 0.0048 },
     { at: [0.0632, 0.0207, -0.2345], gun: 'point-defence', size: 0.0048 },
     { at: [-0.058, -0.05, -0.0981], gun: 'point-defence', size: 0.0048 },
@@ -56,7 +56,7 @@ export const KIT_MOUNTS = Object.freeze({
     { at: [-0.0602, -0.0687, 0.1782], gun: 'point-defence', size: 0.0048 },
     { at: [0.0084, -0.0301, 0.3776], gun: 'point-defence', size: 0.0048 },
     { at: [0, -0.0208, 0.15], gun: 'ion-cannon', size: 0.0133 },
-    { at: [0, 0.0872, 0.3], gun: 'ion-cannon', size: 0.0133 },
+    { at: [0.0121, -0.0195, 0.1432], gun: 'ion-cannon', size: 0.0133 },
   ],
   acclamator: [
     { at: [-0.0793, -0.0118, -0.2139], gun: 'heavy-twin', size: 0.0186 },
@@ -91,7 +91,7 @@ export const KIT_MOUNTS = Object.freeze({
     { at: [0.1468, 0.0022, 0.3881], gun: 'point-defence', size: 0.0092 },
   ],
   hammerhead: [
-    { at: [-0.0015, 0.0974, 0.0093], gun: 'heavy-twin', size: 0.0222 },
+    { at: [-0.013557, 0.112247, 0.058234], gun: 'heavy-twin', size: 0.0222 },
     { at: [0.0015, 0.0971, 0.0093], gun: 'heavy-twin', size: 0.0222 },
     { at: [-0.066, 0.044, -0.38], gun: 'point-defence', size: 0.0095 },
     { at: [0.0844, -0.0048, -0.1781], gun: 'point-defence', size: 0.0095 },
@@ -99,11 +99,11 @@ export const KIT_MOUNTS = Object.freeze({
     { at: [0.1174, 0.0659, 0.38], gun: 'point-defence', size: 0.0095 },
   ],
   nebulon: [
-    { at: [-0.0101, 0.0699, 0.025], gun: 'heavy-twin', size: 0.02 },
+    { at: [-0.0313, 0.0817, 0.12], gun: 'heavy-twin', size: 0.02 },
     { at: [0.0003, 0.1007, 0.074], gun: 'heavy-twin', size: 0.02 },
     { at: [-0.0707, 0.0978, -0.3932], gun: 'point-defence', size: 0.01 },
     { at: [0.0026, 0.0777, -0.1278], gun: 'point-defence', size: 0.01 },
-    { at: [0.0066, 0.1008, 0.0799], gun: 'point-defence', size: 0.01 },
+    { at: [-0.0061, 0.111, 0.375], gun: 'point-defence', size: 0.01 },
     { at: [0.0084, 0.111, 0.3775], gun: 'point-defence', size: 0.01 },
   ],
   corvette: [
@@ -117,4 +117,4 @@ export const KIT_MOUNTS = Object.freeze({
   ],
 });
 
-export const UNPLACED = Object.freeze({"munificent":[2,3,11],"nebulon":[0]});
+export const UNPLACED = Object.freeze({});

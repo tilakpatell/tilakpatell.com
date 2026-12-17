@@ -17,8 +17,9 @@
 //     whole turn; up from 10° (over the plating it stands on) to 60°, 80° for point defence
 //   blockedShare(mesh, at, width, field) → the share of rays over the field, from the gun's barrels (0.4 widths over its
 //     foot), that meet the hull within REACH widths
-//   findPlace(mesh, from, width, fieldFor, radius, height = width) → the nearest [x, y, z] to `from` within `radius` (searched in
-//     rings half a width apart) that is level and clear, or null; fieldFor(at) gives the gun's field there
+//   findPlace(mesh, from, width, fieldFor, radius, height = width, free = () => true) → the nearest [x, y, z] to `from` within
+//     `radius` (searched in rings half a width apart) that is level and clear and `free` (no other gun there), or null;
+//     fieldFor(at) gives the gun's field there
 //   near(mesh, at, radius, { column }) → the triangles whose box comes within radius of `at` (the rest cannot matter to
 //     it); with column, within radius across (x and z) at any height
 
@@ -111,7 +112,7 @@ export function blockedShare(mesh, at, width, { yaw, up }) {
   return hits / n;
 }
 
-export function findPlace(mesh, from, width, fieldFor, radius, height = width) {
+export function findPlace(mesh, from, width, fieldFor, radius, height = width, free = () => true) {
   const local = near(mesh, from, radius + REACH * width * 1.5, { column: true });
   const step = width / 2;
   for (let ring = 0; ring * step <= radius; ring++) {
@@ -123,6 +124,7 @@ export function findPlace(mesh, from, width, fieldFor, radius, height = width) {
       const y = topAt(local, x, z);
       if (y === null) continue;
       const at = [x, y, z];
+      if (!free(at)) continue;
       if (footprintRise(local, at, width, height) > LEVEL) continue;
       if (blockedShare(local, at, width, fieldFor(at)) > CLEAR) continue;
       return at;
