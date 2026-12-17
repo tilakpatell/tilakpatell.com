@@ -11,7 +11,7 @@
 //
 //   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
 //     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
-//     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
+//     [--size 1280x800] [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
 //
 // --rooms shoots only those rooms; --at adds views of your own (metres, the
 // station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
@@ -60,7 +60,9 @@ process.chdir(ROOT);
 const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
-const screen = { width: 1280, height: 800 };
+// (--size WxH: the window's, 1280 × 800 unless said; a 1920 × 1080 picture for the owner's eye)
+const [sw, sh] = typeof args.size === 'string' ? args.size.split('x').map(Number) : [1280, 800];
+const screen = { width: sw, height: sh };
 const rows = [];
 const bytes = [];
 const errors = [];
@@ -182,6 +184,11 @@ async function visit(id) {
     if (!ran) throw new Error('the press did not land');
     if (!(await until(() => window.__universeDebug.dock.now().phase === 'inside', null, 420000))) throw new Error(`never out on foot (${(await page.evaluate(() => window.__universeDebug.dock.now().phase)) ?? 'no phase'})`);
     await page.waitForTimeout(2500);
+    // (the station's crowd, baked as you land: waited for, so every picture has it)
+    await until(() => {
+      const c = window.__universeDebug.dock.now().me?.folk?.crowd;
+      return !c || c.ready;
+    }, null, 300000);
     if (args.eyes) await page.evaluate(() => window.__universeDebug.dock.first());
     await shot('bay-arrival');
     const me = await page.evaluate(() => window.__universeDebug.dock.now().me);

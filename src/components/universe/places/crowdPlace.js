@@ -41,10 +41,13 @@ export const DOES = Object.freeze(['talk', 'sit', 'queue', 'lean', 'work', 'walk
 export const DOORWAY = 2.4;
 export const CAP = 4;
 export const APART_SAME = 6;
+export const SMALL = Object.freeze({ floor: 150, apart: 3 }); // a room under `floor` m² still short: two of a body `apart` m
 export const TALLER = 0.04;
 export const capAt = (level) => Math.max(2, Math.ceil(CAP * (LEVEL[level] ?? 1)));
 export const radiusOf = (tall) => 0.2 + 0.1 * tall;
 const WALL = 0.35; // and from a wall, over its radius
+export const WAY = 0.7; // half a way's width, over a body's radius: a room's ways from the door a visitor comes in by to each other
+// door, each spot a visitor uses (not one read: that keeps its circle) and each pad, kept clear so the visitor walks up to anything without weaving
 const READ = 2; // from a spot a visitor reads or uses
 const SEAT_READ = 0.4; // and a seated one, from the spot itself
 const RING = 0.62; // a talking group's ring, metres from its middle to each
@@ -69,6 +72,14 @@ function hash(text) {
 }
 const boxOf = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
 const inBox = (b, x, z, grow = 0) => x > b.x0 - grow && x < b.x1 + grow && z > b.z0 - grow && z < b.z1 + grow;
+// how far x, z is from the segment a → b
+function toSegment(x, z, a, b) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const l2 = dx * dx + dz * dz;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2)) : 0;
+  return Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+}
 const floorOf = (r, x, z) => (r.floors ?? []).reduce((y, f) => (Math.abs(x - r.x - f.x) <= f.w / 2 && Math.abs(z - r.z - f.z) <= f.d / 2 ? Math.max(y, (r.y ?? 0) + f.y) : y), r.floors?.length ? -Infinity : (r.y ?? 0));
 
 export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home', solids = [], spots = [], seats = [], works = [], rails = [], pads = [], taken = [], aisle = {} } = {}) {
@@ -77,10 +88,39 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
   const rooms = Object.fromEntries(plan.rooms.map((r) => [r.id, r]));
   const B = Object.fromEntries(plan.rooms.map((r) => [r.id, boxOf(r)]));
   const cap = capAt(level);
+  // (each room's ways: from the door a visitor comes in by, out from the bay, to each other door, each thing used
+  // and each pad; the bay's from its pad)
+  const entry = {};
+  const first = pads[0]?.room ?? (rooms.bay ? 'bay' : plan.rooms[0].id);
+  const pad0 = pads.find((p) => p.room === first && Number.isFinite(p.z));
+  entry[first] = pad0 ? { x: pad0.x, z: pad0.z } : null;
+  for (let queue = [first]; queue.length; ) {
+    const at = queue.shift();
+    for (const d of plan.doors) {
+      const to = d.a === at ? d.b : d.b === at ? d.a : null;
+      if (!to || Object.hasOwn(entry, to)) continue;
+      entry[to] = { x: d.x, z: d.z };
+      queue.push(to);
+    }
+  }
+  const ways = {};
+  for (const r of plan.rooms) {
+    const from = entry[r.id];
+    if (!from) continue;
+    // (a panel one reads keeps only its circle: the ways go to what one uses)
+    const to = [
+      ...plan.doors.filter((d) => (d.a === r.id || d.b === r.id) && (d.x !== from.x || d.z !== from.z)),
+      ...spots.filter((s) => s.room === r.id && (QUEUED.has(s.kind) || s.kind === 'use' || s.kind === 'page')),
+      ...pads.filter((p) => p.room === r.id && Number.isFinite(p.z)),
+    ];
+    // (a way along a room's aisle is the aisle already)
+    ways[r.id] = to.filter((b) => !(aisle[r.id] && Math.abs(from.x) < aisle[r.id] + 0.5 && Math.abs(b.x) < aisle[r.id] + 0.5)).map((b) => [from, { x: b.x, z: b.z }]);
+  }
   const home = !Object.hasOwn(MIX, place) || place === 'home';
   const people = [];
   const bodies = taken.map((t) => ({ room: t.room, x: t.x, z: t.z, r: radiusOf(t.tall ?? 1.8), body: null }));
   let groups = 0;
+  let apart = APART_SAME;
   let inRoom = new Map(); // body → how many of it in the room being filled
   let own = 0; // of the room's, its family's own (a generated station's)
   let visitors = 0;
@@ -88,15 +128,19 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
   // (a body that may join this room: under its cap, not one already in its group, and a visitor only while the
   // place's own family keeps half the room)
   const may = (b, group) => (inRoom.get(b) ?? 0) < cap && !group?.includes(b) && (home || BODIES[b].family === place || visitors + 1 <= Math.max(1, own));
+  // (a body not yet in the room first: the mix's choice, else one of its family, else a visitor while the family
+  // keeps half; a second copy of a body is the last resort, the fewest in the room first; the lane's manager)
   const next = (group = null) => {
     for (let k = 0; k < 6; k++) {
       const b = pickBody(rand, place);
-      if (may(b, group)) return b;
+      if (!inRoom.get(b) && may(b, group)) return b;
     }
-    // (the mix's choice is full here: any other of its family, then any visitor, from a seeded start)
     const at = Math.floor(rand() * IDS.length);
     const order = IDS.map((_, i) => IDS[(at + i) % IDS.length]);
-    return order.find((b) => !home && BODIES[b].family === place && may(b, group)) ?? order.find((b) => may(b, group)) ?? null;
+    const mine = (b) => home || BODIES[b].family === place;
+    const fresh = order.filter((b) => !inRoom.get(b) && may(b, group));
+    const again = order.filter((b) => inRoom.get(b) && may(b, group)).sort((a, b) => inRoom.get(a) - inRoom.get(b));
+    return fresh.find(mine) ?? fresh[0] ?? again.find(mine) ?? again[0] ?? null;
   };
   // whether a body of radius r may stand at x, z in a room (`seat`: on a seat, which stands in its prop; `body`: none of
   // it within APART_SAME)
@@ -104,6 +148,7 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
     const b = B[room];
     if (!b || !inBox(b, x, z, -(r + (seat ? 0 : WALL)))) return false;
     if (aisle[room] && Math.abs(x) < aisle[room] + r) return false;
+    if (!seat) for (const [a, b] of ways[room] ?? []) if (toSegment(x, z, a, b) < WAY + r) return false;
     for (const p of pads) if (p.room === room && Math.abs(x - p.x) < p.r + r) return false;
     for (const d of plan.doors) if ((d.a === room || d.b === room) && Math.hypot(x - d.x, z - d.z) < DOORWAY + r) return false;
     if (!seat)
@@ -117,7 +162,7 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
     for (const o of bodies) {
       if (o.room !== room) continue;
       const d = Math.hypot(x - o.x, z - o.z);
-      if (d < o.r + r || (body && o.body === body && d < APART_SAME)) return false;
+      if (d < o.r + r || (body && o.body === body && d < apart)) return false;
     }
     return true;
   };
@@ -165,8 +210,22 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
   };
 
   for (const r of plan.rooms) {
-    let left = Math.max(0, Math.floor(counts[r.id] ?? 0));
-    if (!left) continue;
+    const want0 = Math.max(0, Math.floor(counts[r.id] ?? 0));
+    if (!want0) continue;
+    // (a small room still short at 6 m between two of a body is stood again at SMALL.apart)
+    const tries = r.w * r.d < SMALL.floor ? [APART_SAME, SMALL.apart] : [APART_SAME];
+    for (const a of tries) {
+      apart = a;
+      const start = people.length;
+      fill(r, want0);
+      if (people.length - start >= want0 || a === tries[tries.length - 1]) break;
+      undo(people.length - start);
+    }
+  }
+  return people;
+
+  function fill(r, want0) {
+    let left = want0;
     inRoom = new Map();
     own = 0;
     visitors = 0;
@@ -299,7 +358,6 @@ export function placeCrowd(plan, { counts = {}, level = 'ultra', place = 'home',
       left--;
     }
   }
-  return people;
 
   // a walker's round: where it starts, a clear place in a room next door (or its own), and back
   function roundOf(room, from) {

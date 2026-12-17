@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODIES, MIX, bodiesOf, pickBody } from './crowdFolk';
-import { APART_SAME, CAP, DOES, DOORWAY, TALLER, capAt, radiusOf, placeCrowd } from './crowdPlace';
+import { APART_SAME, CAP, DOES, DOORWAY, SMALL, TALLER, WAY, capAt, radiusOf, placeCrowd } from './crowdPlace';
 import { LEVEL, WALK, crowdOf } from './crowdShare';
 import { FOLK } from './homeCast';
 import { homeInteriorOf, homeThingsOf } from './homePlan';
@@ -189,6 +189,33 @@ describe('where a crowd stands', () => {
     }
     // (a walker has somewhere to go)
     for (const p of people.filter((q) => q.does === 'walk')) expect(p.stops.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps a way clear from the door a visitor comes in by to every stall and counter', () => {
+    for (const family of ['own', 'rm', 'sw']) {
+      const { plan, ctx } = genCtx(family, 'middle', 'mining', 4242);
+      const people = placeCrowd(plan, { ...ctx, counts: crowdOf(plan) });
+      const door = plan.doors.find((d) => d.id === 'lobby-concourse');
+      for (const s of ctx.spots.filter((x) => x.room === 'concourse' && ['stall', 'board', 'jobs'].includes(x.kind)))
+        for (const p of people.filter((q) => q.room === 'concourse')) {
+          const dx = s.x - door.x;
+          const dz = s.z - door.z;
+          const t = Math.max(0, Math.min(1, ((p.x - door.x) * dx + (p.z - door.z) * dz) / (dx * dx + dz * dz)));
+          expect(Math.hypot(p.x - door.x - dx * t, p.z - door.z - dz * t), `${family} ${p.id} by the way to ${s.id}`).toBeGreaterThanOrEqual(WAY + radiusOf(p.tall) - 1e-9);
+        }
+    }
+  });
+
+  it('fills a small room with visitors before it doubles a body, and stands two of one 3 m apart only if still short', () => {
+    expect(SMALL).toEqual({ floor: 150, apart: 3 });
+    const { plan, ctx } = genCtx('own', 'middle', 'frontier');
+    const people = placeCrowd(plan, { ...ctx, counts: crowdOf(plan, { counters: { bar: 6 } }) });
+    const bar = people.filter((p) => p.room === 'bar');
+    const by = {};
+    for (const p of bar) by[p.body] = (by[p.body] ?? 0) + 1;
+    // (its eight own and seven visitors: fifteen, none of them twice)
+    expect(bar.length).toBe(15);
+    expect(Object.keys(by).length).toBe(15);
   });
 
   it('sits people on the seats it is given, one each', () => {

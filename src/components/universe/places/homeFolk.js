@@ -72,6 +72,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
   // ── the crowd (crowdShare.js how many, crowdPlace.js where, stationCrowd.js drawn): placed by fill(), once the
   // station's own scene has said its furniture's solids ──
   let crowd = null;
+  let crowdReady = false;
   const budget = createAnimBudget({ near: 10, far: 28, max: LIVE[tier] ?? LIVE.high });
   const state = new Map(); // person.id → { p, t (template), yaw, greet, rig, slot, blob, walk, said, next }
   const m4 = new THREE.Matrix4();
@@ -321,6 +322,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       if (placed.some((p) => p.does === 'walk')) navOf();
       crowd = createStationCrowd({ people: placed, tier, shows, way });
       root.add(crowd.root);
+      crowd.ready.then((ok) => (crowdReady = ok));
       return crowd.ready;
     },
     crowd: () => crowd,
@@ -439,7 +441,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     },
     bodies: () => [...[...state.values()].filter((st) => st.walk && st.alive).map((st) => ({ x: st.p.x, z: st.p.z, r: BODY_R })), ...(crowd?.bodies() ?? [])],
     solids: () => [...[...state.values()].filter((st) => !st.walk).map((st) => ({ room: st.p.room, circle: { x: st.p.x, z: st.p.z, r: BODY_R, y0: st.p.y ?? 0, y1: (st.p.y ?? 0) + st.p.spec.tall } })), ...(crowd?.solids() ?? [])],
-    debug: () => ({ live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive, mate: st.p.mate ?? null, upper: st.rig?.anim?.playing('upper') ?? null })) }),
+    debug: () => ({ crowd: crowd ? { count: crowd.count, ready: crowdReady } : null, live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive, mate: st.p.mate ?? null, upper: st.rig?.anim?.playing('upper') ?? null })) }),
     dispose() {
       gone = true;
       crowd?.dispose();
