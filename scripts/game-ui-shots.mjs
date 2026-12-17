@@ -153,8 +153,9 @@ async function shootSurface(surface, size, quality, hands) {
     closeAll: async () => Promise.all(browsers.splice(0).map((b) => b.close().catch(() => {}))),
     until: (fn, arg, ms = 20000) => page.waitForFunction(fn, arg, { timeout: ms * opts.patience, polling: 100 }).then(() => true, () => false),
     settle: (ms) => page.waitForTimeout(ms * opts.patience),
-    // a pad’s button, pressed and let go (the standard mapping: A 0, B 1, X 2, Y 3, LB 4, RB 5, Start 9, the D-pad 12 to 15)
-    async pad(i, ms = 160) {
+    // a pad’s button, pressed and let go (the standard mapping: A 0, B 1, X 2, Y 3, LB 4, RB 5, Start 9, the D-pad 12 to 15),
+    // held long enough for a frame in software GL to read it (the page reads the pad once a frame)
+    async pad(i, ms = 700) {
       await page.evaluate((b) => Object.assign(window.__checkPad.buttons[b], { pressed: true, value: 1 }), i);
       await page.waitForTimeout(ms);
       await page.evaluate((b) => Object.assign(window.__checkPad.buttons[b], { pressed: false, value: 0 }), i);
