@@ -34,8 +34,12 @@ Light reaches 1 AU in 8.3 minutes; the gas at 10,000 km/s takes 4.2 hours an AU,
 
 Sizes of things are true on `MAP_METRE`; distances are compressed, inside a system by its layout’s law and between systems by `betweenSystems(lightYears)` ([the size audit](../evidence/real-galaxy/2026-12-16-size-audit.md), `docs/health/SCALE.md`). A blast’s front is a distance from its star, so:
 
-- **inside the system** it is drawn on the system’s own law: when the real gas is at the real orbit of a world, the drawn front is at that world’s drawn orbit (between worlds, and inside the first, by the same law the system lays its worlds on). So worlds are struck in the right order at the right moments.
-- **past the outermost world**, it grows on `betweenSystems`, from the system’s drawn edge: drawn radius = the edge + `betweenSystems(real radius in ly)`. So it always holds the system it destroyed and reaches the neighbours when it truly would.
+**The join** (proposed here, agreed by the manager on 17 December; the lane that owns the map's rulers is told). Two ends are fixed:
+- **inside the system**, the gas meets each world when it truly does: at the real radius of a world's real orbit, the drawn front is at that world's drawn orbit (`orbitOf` at home, the generator's layout elsewhere);
+- **at the nearest neighbour star**, D light-years away, the drawn front is at `betweenSystems(D)`, and past it keeps to that law.
+
+Between them, one curve: with x = ln(real radius in AU) and y = ln(drawn radius), y is the monotone cubic (Fritsch and Carlson 1980) through every knot (the star's surface, each world, the neighbour), its slope 1 at the star's surface (the front is drawn straight from the centre inside it) and the law's own slope at the neighbour. It always grows, with no step and no kink, so on the log clock it never pauses. A neighbour drawn inside the system's own edge cannot be joined and is refused. `src/lib/space/blast.js`'s `frontOnMap(km, knots, beyond, neighbourLy)`, tested.
+
 - **a star with no worlds** (the far supernovae’s sites): the edge is the star’s own drawn radius (the builder’s call).
 - **the star before** is the star as the map draws it, by its own radius (and the stars builder’s surface once that is on).
 
@@ -66,6 +70,14 @@ A log clock: each tenfold of real time gets about the same screen time, so the o
 - the photosphere is a sphere at its temperature and brightness by the light curve above, its colour the black body’s at that temperature;
 - its light falls on worlds, ships and gas by the inverse square, from the moment the light reaches them; the exposure answers to it (the shared last pass: what is needed goes to the manager first);
 - the gas glows by its own physics: the fireball by temperature, the ejecta and the shell in their lines ([O III], H-alpha, [S II]) by shock speed (`remnant.js`’s `REMNANT_LINES`).
+
+## What the last pass needs (sent to the manager, 17 December)
+
+Today's picture has one fixed exposure (`lib/three/picture.js`'s `EXPOSURE`) and nothing that adapts. The blast spans more than any one exposure holds (`blast.js`'s `lightAt`): the star before at about 9×10^4 Suns, the breakout flash at about 8×10^10 (a millionfold, 20 stops), the plateau at about 5×10^8, the tail a year on at about 10^6. A world at 30 AU gets the star's light at 100 times the Sun's on Earth, then the flash at about 10^8. Asked of the shared pass, not done here:
+1. an exposure that follows the scene's light: measured from the frame, or handed the brightest source's luminance by the scene; quick to fall (about a third of a shown second), slow to rise (about two); a range of at least 10^7;
+2. values kept inside half-float's range by a pre-exposure each frame, so a 10^6 flash neither clips to infinity nor turns the dark side of a world black for good;
+3. glare from the pass's own lens model on the energy that is there (its bloom), never a sprite;
+4. the star as a light of the scene, its intensity and black-body colour by `lightAt` each frame, unclamped, so worlds, ships and gas are lit by it as the light reaches them.
 
 ## Parts
 

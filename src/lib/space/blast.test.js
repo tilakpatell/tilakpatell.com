@@ -129,24 +129,39 @@ describe('the front, in real kilometres', () => {
   });
 });
 
-describe('the front on the map', () => {
-  // A system's own drawn orbits: the star's surface, then its worlds, real AU to map units.
+describe('the front on the map: the join', () => {
+  // A system's own drawn orbits (the star's surface, then its worlds: real AU to map units), the law between
+  // systems, and its nearest neighbour 4.2 ly away.
   const knots = [[0.004, 300], [1, 1_500], [5, 1_680], [30, 1_860]];
   const beyond = (ly) => ly * 2_180;
+  const neighbourLy = 4.2;
+  const KM_LY = 9.4607e12;
+  const at = (km) => frontOnMap(km, knots, beyond, neighbourLy);
 
   it('meets each world at its drawn orbit when the real gas is at its real orbit', () => {
-    for (const [au, u] of knots) expect(frontOnMap(au * KM_AU, knots, beyond)).toBeCloseTo(u, 6);
+    for (const [au, u] of knots) expect(at(au * KM_AU)).toBeCloseTo(u, 6);
   });
 
-  it('only grows, and past the last world grows on the law between systems', () => {
+  it('reaches the neighbour star at its distance on the law between systems, and keeps to that law past it', () => {
+    expect(at(neighbourLy * KM_LY)).toBeCloseTo(beyond(neighbourLy), 3);
+    for (const ly of [5, 20, 60]) expect(at(ly * KM_LY)).toBeCloseTo(beyond(ly), 3);
+  });
+
+  it('always grows, with no step and no pause, from the star to the neighbour and past it', () => {
     let last = 0;
-    for (const au of [0.001, 0.004, 0.5, 3, 20, 30, 31, 1e3, 1e5, 1e6]) {
-      const u = frontOnMap(au * KM_AU, knots, beyond);
-      expect(u).toBeGreaterThanOrEqual(last);
+    let lastSlope = Infinity;
+    for (let lg = -3.5; lg <= 7; lg += 0.01) {
+      const u = at(10 ** lg * KM_AU);
+      expect(u).toBeGreaterThan(last);
+      const slope = Math.log(u / last) / 0.01;
+      if (last > 0 && lg > -2.3) expect(slope / Math.max(lastSlope, 1e-9)).toBeLessThan(1e3);
+      lastSlope = slope;
       last = u;
     }
-    const ly = 5;
-    expect(frontOnMap(ly * 9.4607e12, knots, beyond)).toBeCloseTo(1_860 + beyond(ly - 30 / 63_241.077), 3);
+  });
+
+  it('refuses a neighbour drawn inside the system’s own edge', () => {
+    expect(() => frontOnMap(KM_AU, knots, beyond, 0.5)).toThrow();
   });
 
   it('says when the light and when the gas reach a world: the flash first, the gas days later', () => {

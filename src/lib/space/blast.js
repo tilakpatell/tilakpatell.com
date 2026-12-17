@@ -9,8 +9,8 @@
 // frontKm(real)                  the blast wave's radius from the star's centre
 // lightKm(real)                  the breakout flash's front (0 before it leaves the surface)
 // reaches(au)                    { light, gas }: when each first reaches a world at that orbit
-// frontOnMap(km, knots, beyond)  a real radius on the map: on the system's own drawn orbits inside it,
-//                                on the law between systems past its last world
+// frontOnMap(km, knots, beyond, neighbourLy)  a real radius on the map: the join, from the system's own
+//                                drawn orbits to the law between systems at its nearest neighbour
 
 const DAY = 86_400;
 const YEAR = 365.25 * DAY;
@@ -161,21 +161,49 @@ export function reaches(au) {
   return { light, gas: hi };
 }
 
-// knots: [[au, u], ...] ascending: the star's surface, then each world's real orbit and drawn orbit.
-// beyond(lightYears): the map's law between systems (sizes.js's betweenSystems).
-export function frontOnMap(km, knots, beyond) {
+// The join (agreed 17 December): a real radius on the map. Inside the system it follows the system's own
+// drawn orbits (knots: [[au, u], ...] ascending, the star's surface then each world's real orbit and drawn
+// orbit), so the gas meets each world when it truly does; at the nearest neighbour star (neighbourLy away)
+// it is at the neighbour's drawn distance on the law between systems (beyond(lightYears): sizes.js's
+// betweenSystems), and past it keeps to that law. Between the star and the neighbour it is one curve in
+// log radius against log drawn radius, monotone cubic (Fritsch and Carlson 1980) through every knot, its
+// slope 1 at the star's surface (it is straight from the centre below it) and the law's own at the
+// neighbour: it always grows, with no step and no kink, so the log clock never shows it pause.
+const hermite = (xs, ys, ms, x) => {
+  let i = 0;
+  while (i < xs.length - 2 && x > xs[i + 1]) i++;
+  const h = xs[i + 1] - xs[i];
+  const t = (x - xs[i]) / h;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * ms[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * ms[i + 1];
+};
+
+export function frontOnMap(km, knots, beyond, neighbourLy) {
   const au = km / KM_AU;
   const [au0, u0] = knots[0];
   if (au <= au0) return (u0 * au) / au0;
-  for (let i = 1; i < knots.length; i++) {
-    const [a1, u1] = knots[i];
-    if (au <= a1) {
-      const [a0, v0] = knots[i - 1];
-      return v0 + ((u1 - v0) * Math.log(au / a0)) / Math.log(a1 / a0);
-    }
+  const auN = (neighbourLy * KM_LY) / KM_AU;
+  const uN = beyond(neighbourLy);
+  if (!(uN > knots.at(-1)[1]) || !(auN > knots.at(-1)[0])) {
+    throw new Error(`the neighbour (${neighbourLy} ly, drawn ${uN}) lies inside its system's own drawn edge`);
   }
-  const [aLast, uLast] = knots.at(-1);
-  return uLast + beyond((au - aLast) * (KM_AU / KM_LY));
+  if (au >= auN) return beyond((au * KM_AU) / KM_LY);
+  const xs = [...knots.map(([a]) => Math.log(a)), Math.log(auN)];
+  const ys = [...knots.map(([, u]) => Math.log(u)), Math.log(uN)];
+  const n = xs.length;
+  const d = xs.slice(0, -1).map((x, i) => (ys[i + 1] - ys[i]) / (xs[i + 1] - x));
+  const lawSlope = (Math.log(beyond(neighbourLy * 1.001)) - Math.log(uN)) / Math.log(1.001);
+  const ms = xs.map((_, i) => {
+    if (i === 0) return Math.min(1, 3 * d[0]);
+    if (i === n - 1) return Math.min(lawSlope, 3 * d[n - 2]);
+    const h0 = xs[i] - xs[i - 1];
+    const h1 = xs[i + 1] - xs[i];
+    const w1 = 2 * h1 + h0;
+    const w2 = h1 + 2 * h0;
+    return (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+  });
+  return Math.exp(hermite(xs, ys, ms, Math.log(au)));
 }
 
 export const UNITS = Object.freeze({ DAY, YEAR, KM_RSUN, KM_AU, KM_LY, C_KM, MSUN_G });
