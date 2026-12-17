@@ -78,6 +78,8 @@ async function intoTheLift() {
 const exportRoom = (maxTextureSize) =>
   page.evaluate(async (maxTextureSize) => {
     const { GLTFExporter } = await import('/node_modules/three/examples/jsm/exporters/GLTFExporter.js');
+    // (a room's scanned plates come as compressed maps: the exporter reads them back through the GPU first)
+    const textureUtils = await import('/node_modules/three/examples/jsm/utils/WebGLTextureUtils.js');
     const room = window.__imperialTour.room();
     const scene = room.scene;
     scene.updateMatrixWorld(true);
@@ -102,7 +104,7 @@ const exportRoom = (maxTextureSize) =>
     });
     let glb;
     try {
-      glb = await new GLTFExporter().parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize });
+      glb = await new GLTFExporter().setTextureUtils(textureUtils).parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize });
     } finally {
       for (const o of hidden) o.visible = true;
     }
