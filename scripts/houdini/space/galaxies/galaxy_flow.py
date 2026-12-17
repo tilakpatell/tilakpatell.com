@@ -19,8 +19,8 @@ made from them afterwards (galaxy_flow_stars.py).
   hython scripts/houdini/space/galaxies/galaxy_flow.py --out C:/houdini-space/galaxies/flow/spiral-m2
     [--n 2048] [--arms 2] [--pitch 20] [--eps 0.025] [--corotation 0.8] [--t-end 8] [--snap 0.1] [--history 2.2]
 
-Units: the disc's radius 1, the flat rotation speed 1 (220 km/s), a unit of time the radius crossed at it (51 Myr
-for M51's 37,000 ly). Writes flow.npz (the snapshots, float16, and the last state float32), flow.json, a preview
+Units: the disc's radius 1, the flat rotation speed 1 (220 km/s), a unit of time the radius crossed at it (62 Myr
+for M51's 45,900 ly). Writes flow.npz (the snapshots, float16, and the last state float32), flow.json, a preview
 of log Sigma, and the .hipnc that ran it.
 """
 
@@ -305,8 +305,8 @@ def main():
     ap.add_argument("--scale", type=float, default=0.45, help="the gas disc's scale length")
     ap.add_argument("--ramp", type=float, default=1.5)
     ap.add_argument("--t-end", type=float, default=8.0, help="two to three turns of the middle disc after the arms grow")
-    ap.add_argument("--snap", type=float, default=0.1, help="5 Myr for a 37,000 ly disc")
-    ap.add_argument("--history", type=float, default=2.2, help="the last 110 Myr")
+    ap.add_argument("--snap", type=float, default=0.1, help="6 Myr for M51")
+    ap.add_argument("--history", type=float, default=2.2, help="the last 140 Myr for M51")
     ap.add_argument("--cfl", type=float, default=0.4)
     a = ap.parse_args()
     a.omega_frame = 1.0 / a.corotation

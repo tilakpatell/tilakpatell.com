@@ -25,14 +25,14 @@
 import { betweenSystems } from '../sizes.js';
 
 const ARCMIN = Math.PI / 180 / 60;
-// The major axis is OpenNGC's (the catalogue the site's galaxies come from), to be checked against the site's own
-// catalogue file; the distance is src/astra/catalog.js's (`near`, in millions of light-years, where it has one,
-// else its redshift law: NGC 1300 at z 0.00526 over 70 km/s/Mpc).
+// The major axis is the site's own catalogue's (OpenNGC, public/astra/explorer/assets/galaxies.bin: the rows NGC 5194,
+// NGC 1300, NGC 4594 and NGC 4486); the distance is src/astra/catalog.js's (`near`, in millions of light-years, where
+// it has one, else its redshift law: NGC 1300 at z 0.005252 over 70 km/s/Mpc).
 export const REFERENCE = Object.freeze({
-  spiral: Object.freeze({ name: 'M51', majorArcmin: 11.2, mly: 23 }),
-  barred: Object.freeze({ name: 'NGC 1300', majorArcmin: 6.2, mly: 73.4 }),
-  lenticular: Object.freeze({ name: 'M104', majorArcmin: 8.7, mly: 29 }),
-  elliptical: Object.freeze({ name: 'M87', majorArcmin: 8.3, mly: 55 }),
+  spiral: Object.freeze({ name: 'M51', majorArcmin: 13.71, mly: 23 }),
+  barred: Object.freeze({ name: 'NGC 1300', majorArcmin: 5.96, mly: 73.4 }),
+  lenticular: Object.freeze({ name: 'M104', majorArcmin: 8.45, mly: 29 }),
+  elliptical: Object.freeze({ name: 'M87', majorArcmin: 7.11, mly: 55 }),
 });
 
 export const radiusLy = ({ majorArcmin, mly }) => mly * 1e6 * Math.tan((majorArcmin * ARCMIN) / 2);

@@ -19,7 +19,7 @@ the maps'), its colour, its age and its share of the galaxy's stars. Writes, und
   galaxy3d.json   what it spans, in light-years and map units, and where each number came from
 
   hython scripts/houdini/space/galaxies/galaxy_houdini.py --member C:/houdini-space/galaxies/full/spiral-1
-    [--radius-ly 46000] [--old 3000000] [--voxel 80] [--out <member>/3d]
+    [--radius-ly 45863] [--old 3000000] [--voxel 80] [--out <member>/3d]
 
 The face-on layers stay what the game marches from far off; this model is what they are checked against from any
 side, inside included (galaxy_karma.py renders it), and what the system generator's density is read from.
@@ -251,7 +251,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--member", required=True)
     ap.add_argument("--out", default=None)
-    ap.add_argument("--radius-ly", type=float, default=46000.0)
+    ap.add_argument("--radius-ly", type=float, default=45863.0, help="M51 in the site's catalogue (galaxy_flow_stars.radius_ly)")
     ap.add_argument("--source", default="the reference galaxy of its type, to be checked against the site's OpenNGC catalogue")
     ap.add_argument("--old", type=int, default=3_000_000)
     ap.add_argument("--thick", type=int, default=600_000)
