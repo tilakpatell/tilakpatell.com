@@ -172,6 +172,8 @@ const render = async () => {
         await page.addInitScript(([p, c]) => ((window.__plateData = p), (window.__chartData = c)), [plate ? asData(plate) : null, chart ? asData(chart) : null]);
         const said = [plate ? `${NOTE}${plate.includes(tag) ? '' : ' · the 1920 × 1080 plate, scaled'}` : 'no plate yet'];
         if (f.body?.kind === 'ship' || f.body?.kind === 'arms') said.push('her picture: a crop of the plate until the hangar’s is shot');
+        if (f.body?.kind === 'cargo') said.push('the figures are the page’s, not a save’s');
+        if (f.body?.kind === 'site') said.push('each page’s one line is owed: the pages’ own');
         if (f.body?.kind === 'map') said.push(chart ? 'the chart: today’s, shot from the menu’s map' : 'the chart: not shot yet');
         if (f.plate === 'hogwarts' && !plate) said.push('the world’s plate is owed: drawn over black');
         const q = new URLSearchParams({ frame: f.id, size: tag, hand, note: said.join(' · ') });

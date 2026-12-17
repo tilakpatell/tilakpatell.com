@@ -169,25 +169,31 @@ const BODIES = {
     if (touch && W < H) return b.level === 'rail' ? rail : rowsHtml; // (upright: two levels, one at a time: §4.9)
     return `<div class="gm-split">${rail}${rowsHtml}</div>`;
   },
+  // the hold and the orders: the market's goods (src/components/universe/market), its places; the figures are the
+  // page's, said on the frame
   cargo: (b) =>
     `<div style="display:grid;gap:${32 * U}px;align-content:start"><div class="gm-figures"><div><b>1,240</b><span class="gm-note">credits</span></div><div><b>5 of 12</b><span class="gm-note">the hold</span></div><div><b>4</b><span class="gm-note">level</span></div></div><div class="gm-two"><div class="gm-list"><div class="gm-section">The hold</div>${[
-      ['Iron', '2', 'taken near Earth stations'],
-      ['Ice', '3', 'taken in the belt'],
-    ].map(([n, c, note], i) => row({ name: n, note, end: `<span>${c}</span>`, focus: i === b.focus })).join('')}</div><div class="gm-list"><div class="gm-section">Orders</div>${[
-      ['Carry ice to Earth stations', '240 credits'],
-      ['Bring iron to Tau Ceti', '410 credits'],
+      ['Iron ore', '2'],
+      ['Salvage', '3'],
+    ].map(([n, c], i) => row({ name: n, end: `<span>${c}</span>`, focus: i === b.focus })).join('')}</div><div class="gm-list"><div class="gm-section">Orders</div>${[
+      ['Iron ore to Kessel', '240 credits'],
+      ['Salvage to Vardos', '410 credits'],
     ].map(([n, e]) => row({ name: n, end: `<span>${e}</span>` })).join('')}</div></div></div>`,
+  // the site's pages (src/components/Nav.jsx), then the résumé, search and start over (§6.6)
   site: (b) =>
     `<div class="gm-list" style="max-width:${720 * U}px">${[
-      ['Home', 'Who I am, in a page'],
-      ['Projects', 'What I’ve built'],
-      ['Experience', 'Where I’ve worked'],
-      ['Contact', 'How to reach me'],
-      ['Résumé', 'One page, to print'],
-      ['Search', 'Every page and every world'],
-      ['Start over', 'Hold. Forgets the visit, keeps what you’ve unlocked'],
+      ['Home'],
+      ['Experience'],
+      ['Projects'],
+      ['Travel'],
+      ['Contact'],
+      ['Music'],
+      ['Terminal'],
+      ['Résumé'],
+      ['Search'],
+      ['Start over', 'Hold. Forgets the visit and keeps what you’ve unlocked, your colours and these settings.'],
     ]
-      .map(([n, note], i) => row({ name: n, note, focus: i === b.focus, opens: i < 5 }))
+      .map(([n, note], i) => row({ name: n, note, focus: i === b.focus, opens: i < 7 }))
       .join('')}</div>`,
   // a world's own first tab: what its corner menu holds today, as rows (HogwartsWorld.jsx's Menu)
   world: (b) =>
