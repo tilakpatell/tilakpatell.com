@@ -3,6 +3,7 @@
   python -I scripts/houdini/space/galaxies/galaxy_bake.py
       [--members spiral:1,barred:1,lenticular:1,elliptical:1] [--count 2000000] [--mesh 512]
       [--t-end 12] [--dt 0.004] [--size 4096] [--out C:/houdini-space/galaxies] [--preview 768] [--jobs 4]
+      [--maps-only]  (the maps laid again from each member's saved sim.npz, no simulation)
 
 Writes, under --out:
   <kind>-<seed>/layers.npz   every layer as float32 (the high-dynamic-range masters), and member.json
@@ -34,7 +35,7 @@ sys.path.insert(0, str(HERE))
 
 from galaxy_family import member, sim_setup  # noqa: E402
 from galaxy_maps import EXTENT, GAMMA, LAYERS_A, LAYERS_B, downsample, encode, globulars, layers, sersic_unit_light  # noqa: E402
-from galaxy_sim import simulate  # noqa: E402
+from galaxy_sim import Result, simulate  # noqa: E402
 
 TILE = {"spiral": 0, "barred": 1, "lenticular": 2}
 GLOBULAR_TILE = 3
@@ -74,11 +75,22 @@ def bake_member(kind, seed, args, out):
                 last[0] = time.time()
                 print(f"  {kind}-{seed}: step {step}/{steps}, {clusters} clusters, {time.time() - t0:.0f} s", flush=True)
 
-        res = simulate(disc, gas, stars, seed=seed, t_end=args.t_end, dt=args.dt, mesh=args.mesh, extent=EXTENT,
-                       progress=progress)
+        saved = folder / "sim.npz"
+        if getattr(args, "maps_only", False) and saved.exists():
+            # the maps laid again from the simulation as it was saved, its numbers from member.json
+            d = np.load(saved)
+            old = json.loads((folder / "member.json").read_text())
+            res = Result(gas={k[4:]: d[k].astype(np.float64) for k in d.files if k.startswith("gas_")},
+                         clusters={k[3:]: d[k].astype(np.float64) for k in d.files if k.startswith("cl_")},
+                         time=float(d["time"]) if "time" in d.files else args.t_end, disc=disc, extent=EXTENT,
+                         gas_mass_each=gas.mass / d["gas_x"].size, log=old.get("sim_log", []))
+        else:
+            res = simulate(disc, gas, stars, seed=seed, t_end=args.t_end, dt=args.dt, mesh=args.mesh, extent=EXTENT,
+                           progress=progress)
+            np.savez_compressed(saved, time=np.float64(res.time),
+                                **{f"gas_{k}": v.astype(np.float32) for k, v in res.gas.items()},
+                                **{f"cl_{k}": v.astype(np.float32) for k, v in res.clusters.items()})
         sim_s = time.time() - t0
-        np.savez_compressed(folder / "sim.npz", **{f"gas_{k}": v.astype(np.float32) for k, v in res.gas.items()},
-                            **{f"cl_{k}": v.astype(np.float32) for k, v in res.clusters.items()})
         maps = layers(m, res, args.size, disc.patterns)
         disc_light = float(np.sum(maps["old"]) + np.sum(maps["thick"])) * (2 * EXTENT / args.size) ** 2
         m["clusters"] = int(res.clusters["x"].size)
@@ -180,6 +192,7 @@ def main(argv=None):
     ap.add_argument("--out", default="C:/houdini-space/galaxies")
     ap.add_argument("--preview", type=int, default=768)
     ap.add_argument("--jobs", type=int, default=1, help="members simulated at once, a process each")
+    ap.add_argument("--maps-only", action="store_true", help="lay the maps again from each member's saved sim.npz")
     args = ap.parse_args(argv)
     out = Path(args.out)
     todo = [(kind, int(seed)) for kind, seed in (item.split(":") for item in args.members.split(","))]

@@ -195,7 +195,8 @@ class Stencil:
 
     def read(self, *grids):
         """Each grid read at the points (clamped at the edge, as Grid.read): one gather for them all."""
-        stack = np.stack([g.reshape(-1) for g in grids], axis=1)
+        # (in single precision: the gather is the step's costliest pass, its time the memory it moves)
+        stack = np.stack([g.reshape(-1) for g in grids], axis=1).astype(np.float32)
         out = None
         for idx, _, w in self.corners:
             part = stack[idx] * w[:, None]
@@ -242,6 +243,11 @@ class StarSetup:
     threshold: float = 2.5  # times the mean gas surface density
     cap: int = 0  # how many clusters are kept (0: 2 a gas particle); past it the oldest give way to the newborn
     substeps: int = 4  # clusters are moved every this many gas steps: they are collisionless, and slower to need it
+    # feedback: the young clusters' winds, light and first supernovae push on their gas as a pressure
+    # feedback^2 * Sigma_young, while they are younger than feedback_age (0.1 is 7 Myr), so a clump makes a handful
+    # of clusters and comes apart, as real ones do, instead of collapsing to a point that makes stars forever
+    feedback: float = 0.35  # v0 (77 km/s at v0 = 220 km/s)
+    feedback_age: float = 0.1
 
 
 @dataclass
@@ -304,14 +310,35 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
         ring = np.bincount(ring_of, weights=sigma.reshape(-1), minlength=96) / ring_cells
         return sigma / np.maximum(ring[ring_of].reshape(sigma.shape), 1e-3 * sigma_mean)
 
-    def gas_forces(t, st, mass):
+    def pushed(sigma, t):
+        """The young clusters' push on the gas, -grad(P_fb) / Sigma, on the mesh (zero with no young clusters)."""
+        if not n_cl or stars.feedback <= 0:
+            return zero, zero
+        s = slice(0, n_cl)
+        young = np.flatnonzero(t - cl["born"][s] < stars.feedback_age)
+        if not young.size:
+            return zero, zero
+        p = grid.deposit(cl["x"][young], cl["y"][young], cl["mass"][young]) * (stars.feedback ** 2 / grid.cell ** 2)
+        # over a cell either side, so the push is a bubble's and not one cell's spike
+        p = (4 * p + np.roll(p, 1, 0) + np.roll(p, -1, 0) + np.roll(p, 1, 1) + np.roll(p, -1, 1)) / 8
+        gx, gy = grid.gradient(p)
+        floor = sigma + 0.1 * sigma_mean
+        fx, fy = -gx / floor, -gy / floor
+        # no faster than a strong wind's: a void's edge (little gas) must not fling its few particles off the map
+        top = 5.0
+        size = np.maximum(np.hypot(fx, fy) / top, 1.0)
+        return fx / size, fy / size
+
+    def gas_forces(t, st, mass, *also):
         ax, ay = disc.accel(x, y, t)
         sigma = mass / grid.cell ** 2
         # pressure, -c^2 grad(ln Sigma), from a floor so empty cells pull nothing
         gx, gy = grid.gradient(np.log(sigma + 0.02 * sigma_mean))
         pull = grid.gradient(gravity.potential(mass) * gas.gravity) if gravity is not None else (zero, zero)
-        px, py, qx, qy, local = st.read(gx, gy, pull[0], pull[1], squeezed(sigma))
-        return ax - gas.sound ** 2 * px - qx, ay - gas.sound ** 2 * py - qy, local, pull
+        fx, fy = pushed(sigma, t)
+        px, py, qx, qy, local, *read = st.read(gx - fx / gas.sound ** 2, gy - fy / gas.sound ** 2, pull[0], pull[1],
+                                               squeezed(sigma), *also)
+        return ax - gas.sound ** 2 * px - qx, ay - gas.sound ** 2 * py - qy, local, pull, read
 
     def star_forces(t, pull, take):
         cx, cy = cl["x"][take], cl["y"][take]
@@ -326,7 +353,7 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
     steps = int(round(t_end / dt))
     relax = 1.0 - math.exp(-dt / gas.damping)
     st = grid.stencil(x, y)
-    ax, ay, local, pull = gas_forces(t, st, st.deposit(weight))
+    ax, ay, local, pull, _ = gas_forces(t, st, st.deposit(weight))
     for step in range(steps):
         vx += 0.5 * dt * ax
         vy += 0.5 * dt * ay
@@ -334,13 +361,14 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
         y += dt * vy
         t += dt
         st = grid.stencil(x, y)
-        # collisions: each particle's motion relaxes toward its cell's mean, which is what makes the gas shock
+        # collisions: each particle's motion relaxes toward its cell's mean, which is what makes the gas shock (the
+        # cells' means read in the same gather as the forces, which do not hang on the velocities)
         mass = st.deposit(weight)
         safe = np.maximum(mass, 1e-30)
-        mvx, mvy = st.read(st.deposit(weight * vx) / safe, st.deposit(weight * vy) / safe)
+        ax, ay, local, pull, (mvx, mvy) = gas_forces(t, st, mass, st.deposit(weight * vx) / safe,
+                                                     st.deposit(weight * vy) / safe)
         vx += relax * (mvx - vx)
         vy += relax * (mvy - vy)
-        ax, ay, local, pull = gas_forces(t, st, mass)
         vx += 0.5 * dt * ax
         vy += 0.5 * dt * ay
         # the clusters, every `sub` steps: kick, drift, their new pull, kick

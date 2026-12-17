@@ -106,6 +106,22 @@ class Simulation(unittest.TestCase):
         # (the youngest are there at the end: the ring did not stop taking them)
         self.assertLess(float(res.clusters["age"].min()), 0.05)
 
+    def test_young_clusters_break_up_their_clumps(self):
+        # a disc heavy enough to fall into clumps: with feedback the densest cells hold less of the gas, and the
+        # young light is less heaped on a few points
+        def run(push):
+            disc = Disc(patterns=[Pattern("spiral", eps=0.06, omega=1.2, r_scale=0.15)], ramp=0.6)
+            return simulate(disc, GasSetup(count=20000, mass=0.12), StarSetup(efficiency=1.0, threshold=2.0, feedback=push),
+                            seed=5, t_end=2.4, dt=0.008, mesh=64)
+
+        def heaped(res, x, y, w):
+            img = Grid(64, 1.1).deposit(x, y, w).ravel()
+            return float(np.sort(img)[-20:].sum() / img.sum())
+
+        off, on = run(0.0), run(0.35)
+        self.assertLess(heaped(on, on.gas["x"], on.gas["y"], np.ones(on.gas["x"].size)),
+                        0.85 * heaped(off, off.gas["x"], off.gas["y"], np.ones(off.gas["x"].size)))
+
     def test_a_dense_point_grows_no_cross(self):
         img = np.zeros((64, 64))
         img[32, 32] = 1.0

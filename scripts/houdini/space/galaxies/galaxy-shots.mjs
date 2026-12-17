@@ -109,10 +109,12 @@ const aimAt = ([view, k]) =>
     v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, at, up));
     v.target.copy(from).addScaledVector(look, v.dist);
     await window.__universe().frames(4);
-    camera.updateMatrixWorld();
-    const p = at.clone().project(camera);
-    const edge = at.clone().addScaledVector(new THREE.Vector3().crossVectors(look, up).normalize(), g.reach).project(camera);
-    return { id: g.id, name: g.name, kind: g.kind, reach: g.reach, centre: [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight], radiusPx: Math.round((Math.hypot(edge.x - p.x, (edge.y - p.y) * (innerHeight / innerWidth)) / 2) * innerWidth) };
+    // (the map draws relative to the eye, so a world point is not projected: the eye looks straight at the galaxy,
+    // its middle is the frame's, and its radius on the screen is the angle it is drawn at, sky/galaxies.js's)
+    const { galaxyDrawn } = await import('/src/components/universe/sky/galaxies.js');
+    const drawn = galaxyDrawn(Math.atan2(g.reach, g.reach * k));
+    const half = (camera.fov * Math.PI) / 360;
+    return { id: g.id, name: g.name, kind: g.kind, reach: g.reach, k, centre: [innerWidth / 2, innerHeight / 2], radiusPx: Math.round((Math.tan(drawn) / Math.tan(half)) * (innerHeight / 2)) };
   })();
 
 const material = () => {
@@ -185,7 +187,7 @@ try {
         const file = `${name}-${at}-${on ? 'on' : 'off'}`;
         await mkdir(out, { recursive: true });
         await writeFile(join(out, `${file}.png`), png);
-        const c = 1024;
+        const c = Math.min(1024, W, H);
         const left = Math.round(Math.min(Math.max(g.centre[0] - c / 2, 0), W - c));
         const top = Math.round(Math.min(Math.max(g.centre[1] - c / 2, 0), H - c));
         await sharp(png).extract({ left, top, width: c, height: c }).toFile(join(out, `${file}-crop.png`));
