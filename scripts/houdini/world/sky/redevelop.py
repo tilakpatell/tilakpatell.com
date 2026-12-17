@@ -77,7 +77,8 @@ def redevelop(folder, master, tile, ev, name, out_dir=None):
     table, shade, where = AA.for_frame(master, setting, height)
     aired = AA.apply(rgb, depth, dirs, cos_axis, table, cam_pos=cam["position"], shade=shade)
     with open(os.path.join(AA.sky_dir(master, setting), "suns.json"), encoding="utf-8") as f:
-        level = json.load(f)["levelLux"]
+        suns = json.load(f)
+    level = C.meter_lux(suns, AA.lit_at(shade, cam["position"]))
     pic, dev = C.develop(aired, level, ev_comp=ev)
     u8 = (np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8)
     dst = out_dir or folder

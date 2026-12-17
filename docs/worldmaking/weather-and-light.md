@@ -151,6 +151,28 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **Grains under the drawn ground.** The ground as it renders stands 6 to 37 cm above the land's raster (`height.npy`). Grains now bounce off the surfaces lane's patch where it reaches (`streamers.py --ground-patch surfaces/ground/<shot>`) and off the raster beyond it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
 
+## The film look (17 December, the owner: "the colors need work")
+
+The owner saw the canyon frames as one pale beige-grey, like clay. Measured on the ground of the five `-land2-colour` frames (CIE L*, chroma C*, median over land pixels) against the reference photographs of the filming places (`refs/<shot>/`, 20 photographs, the graded Tamerza one left out):
+
+| | shadows (L* 5th pct) | median L* | highlights (L* 95th) | median C* | a*, b* |
+| --- | --- | --- | --- | --- | --- |
+| reference photographs | 18 | 55 | 75 | 19 | 6, 18 |
+| our frames, plain response | 33 | 56 | 81 | 7 | 3, 6 |
+| our frames, film look | 24 | 54 | 77 | 18 | 9, 15 |
+
+The shadows were lifted by 15 L*, and the colour was at a third of the photographs'. A camera's own picture style and a film print both do more than the plain response: an S-shaped tone round middle grey and more colour. So `camera.develop` now goes through `film_view` by default (the plain `photo_view` stays, as `view_fn=camera.photo_view`):
+
+1. On each pixel's largest channel, a power in exposure round middle grey: 1.8 below it (deeper shadows), 0.85 above (pale rock stays off white). Middle grey stays at sRGB 118 and greys stay grey (`test_camera.py`).
+2. The photographic shoulder, as before.
+3. Chroma ×2.6 in Oklab, full on the earth colours (about 70° of Oklab hue) and a third of it on the blue of open shade, falling off in the deepest shadows and near white, and rolled off softly at 0.10 Oklab chroma, about the most the photographs hold.
+
+**The meter where the camera stands** (`camera.meter_lux(suns, lit)`, `apply_aerial.lit_at(shade, eye)`). In the sun it reads the setting's level light as before. A camera in the land's shade (the walk shot in the morning, 50 m deep in the east wall's shade) reads the geometric mean of the sunlit level and the sky alone, as a photographer in a canyon's shade exposes between the two: +0.66 stop at walk, so the floor keeps its detail and the lit walls do not burn.
+
+What it cannot fix: the grade raises the colour that is there. Where the material is one colour (the stand-in region, the floor), the frame is one colour, only warmer. Variation between sand, gravel, beds and varnish is the surfaces lane's.
+
+Frames (960 x 540, morning, the scene's renders developed again): `renders/2026-12-17-<shot>-morning-land2-colour-film/frame-film.{png,jpg}` for walk, ground, wall, over and far; before: the scene's `renders/2026-12-17-<shot>-morning-land2-colour/frame.jpg`.
+
 ## Land version 2 (sky `v002`, 17 December)
 
 What went in: `land/mouth-v2` (the floor lifted so it drains out of the mouth), the scene's v2 cameras (`stage/v2/cameras.usda`, the same eye and look as `recipes/tatooine/stage.json`, stood on the new heights), `planet/wind.json` version 2, and the surfaces lane's v2 ground patches (`surfaces/ground-v2/<shot>`).

@@ -153,10 +153,11 @@ def main():
             height = max(0.3, py - ground_under(a.master, px, -pz, a.tile))
             table, shade, where = AA.for_frame(a.master, setting, height)
             table_path = where.get("table")
+            level = C.meter_lux(info, AA.lit_at(shade, cam["position"]))
             if a.no_shade:
                 shade, where["shade"] = None, None
             dirs, cos_axis = R.pixel_rays(cam, a.res)
-            pic0, dev = C.develop(rgb, info["levelLux"], white_K=a.white, ev_comp=a.ev)
+            pic0, dev = C.develop(rgb, level, white_K=a.white, ev_comp=a.ev)
             R.write_png(os.path.join(out, f"frame-noair{sfx}.png"), pic0)
             if table_path:
                 aired = AA.apply(rgb, depth, dirs, cos_axis, table, cam_pos=cam["position"], shade=shade)
@@ -165,7 +166,7 @@ def main():
                     with open(a.recipe, encoding="utf-8") as f:
                         recipe = json.load(f)
                     aired, cloud = add_cirrus(aired, depth, dirs, cam, os.path.join(os.path.join(a.master, "sky", setting), "cirrus.npz"), recipe)
-                pic, _ = C.develop(aired, info["levelLux"], white_K=a.white, ev_comp=a.ev)
+                pic, _ = C.develop(aired, level, white_K=a.white, ev_comp=a.ev)
                 R.write_png(os.path.join(out, f"frame{sfx}.png"), pic)
             settings = {
                 "shot": shot, "setting": setting, "weather": info.get("weather"), "aod550": info.get("aod550"),

@@ -62,6 +62,14 @@ def for_frame(master, setting, height):
     return load(best[1]), shade, {"dir": d, "table": best[1], "shade": shades[0] if shades else None}
 
 
+def lit_at(shade, cam_pos):
+    """How much of the first sun reaches the camera itself (1 without a shade map): for camera.meter_lux."""
+    if shade is None:
+        return 1.0
+    x, y, z = cam_pos
+    return float(shade.lit(np.array([x], float), np.array([-z], float), np.array([y], float))[0])
+
+
 def _bilinear(table, u, v):
     """table [rows, cols, ...] sampled at u (0..1 round the azimuth, wrapping) and v (0..1 down from the zenith)."""
     h, w = table.shape[:2]
