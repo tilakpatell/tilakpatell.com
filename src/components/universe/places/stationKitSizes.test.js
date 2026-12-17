@@ -23,7 +23,9 @@ describe('a station’s true parts, each a named box in metres', () => {
 
   it('names the parts as the kit’s list does, at its sizes (7799442933, section B)', () => {
     expect(PART.mouthFreighter.frame).toBe(6);
-    expect(PART.windowBand.box.slice(0, 2)).toEqual([14, 3.5]);
+    expect(PART.windowBand.box).toEqual([14, 3.5, 0.6]);
+    expect(PART.mouthFreighter.box).toEqual([62, 26, 6]);
+    expect(PART.mouthFighter.box).toEqual([32, 14, 6]);
     expect(PART.navLight.box[0]).toBe(0.4);
     expect(PART.flood.box[0]).toBe(0.8);
     expect(PART.approachBar.box[0]).toBe(5);

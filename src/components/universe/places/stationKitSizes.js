@@ -11,21 +11,21 @@
 import { HANGAR, MOUTH, PARTS } from '../../../data/stationSizes';
 
 const part = (box, source, more = {}) => Object.freeze({ box: Object.freeze(box), source, ...more });
-const FRAME = 6; // (the depth of a mouth's frame, and its width round the aperture less two)
+const FRAME = 6; // (the depth of a mouth's docking face)
 
 export const PART = Object.freeze({
-  mouthFreighter: part([MOUTH.freighter.width + 8, MOUTH.freighter.height + 8, FRAME], 'the table’s freighter mouth in a frame 6 m deep; the table’s hangar behind it', {
+  mouthFreighter: part([62, 26, FRAME], 'the table’s freighter mouth in its docking face, 62 by 26 m and 6 m deep (the hull kit’s stand-in box, 7800463841); the table’s hangar behind it', {
     mouth: Object.freeze([MOUTH.freighter.width, MOUTH.freighter.height]),
     frame: FRAME,
     hangar: Object.freeze([HANGAR.freighter.width, HANGAR.freighter.height, HANGAR.freighter.depth]),
   }),
-  mouthFighter: part([MOUTH.fighter.width + 8, MOUTH.fighter.height + 8, FRAME], 'the table’s fighter mouth in a frame 6 m deep; a lit tunnel behind it', {
+  mouthFighter: part([32, 14, FRAME], 'the table’s fighter mouth in its docking face, 32 by 14 m and 6 m deep (the kit’s stand-in box); a lit tunnel behind it', {
     mouth: Object.freeze([MOUTH.fighter.width, MOUTH.fighter.height]),
     frame: FRAME,
     tunnel: Object.freeze([MOUTH.fighter.width + 4, MOUTH.fighter.height + 2, 30]),
   }),
   // (one storey of windows 14 m long: four cells of 3.5 m, each a pane in its frame)
-  windowBand: part([14, PARTS.storey.metres, 0.3], 'one storey high, the table’s; four panes a band', { cell: Object.freeze([3.5, PARTS.storey.metres]), pane: Object.freeze([2.6, 1.5]) }),
+  windowBand: part([14, PARTS.storey.metres, 0.6], 'one storey high, the table’s, 14 m long and 0.6 m deep (the kit’s stand-in box); four panes a band', { cell: Object.freeze([3.5, PARTS.storey.metres]), pane: Object.freeze([2.6, 1.5]) }),
   plate: part([2.5, 2.5, 0.02], 'a plate of hull, the table’s 2 to 3 m: drawn by the plating map'),
   // (what geometry plates a hull in: sections of 24 m and up, near flush, with a true seam)
   section: part([24, 24, 0.25], 'a hull section, 24 m and up, lifted 0.05 to 0.25 m, its seam 0.12 m', { lift: Object.freeze([0.05, 0.25]), seam: 0.12, thick: 0.08 }),

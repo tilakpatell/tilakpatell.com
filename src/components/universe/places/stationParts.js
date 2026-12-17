@@ -466,7 +466,11 @@ export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = P
     for (let i = 0; i < across; i++) holes.push({ x: (i - (across - 1) / 2) * pitch, y, w: aw, h: ah, kind: 'fighter' });
   }
   faceWithHoles(h, w, hgt, face, holes, { color: body, plate: { ...plate, color: paint } });
-  for (const o of holes) h.at([o.x, o.y, 0], null, (q) => mouthFrame(q, o.w, o.h, { big: o.kind === 'freighter', accent: PAINT.hazard, strip }));
+  for (const o of holes) {
+    const part = o.kind === 'freighter' ? F : PART.mouthFighter;
+    const band = [(part.box[0] - part.mouth[0]) / 2, (part.box[1] - part.mouth[1]) / 2].map((v) => v * m);
+    h.at([o.x, o.y, 0], null, (q) => mouthFrame(q, o.w, o.h, { big: o.kind === 'freighter', accent: PAINT.hazard, strip, band }));
+  }
   // a fighter's mouth opens on a lit tunnel (near), a lit recess far off
   for (const o of holes.filter((x) => x.kind === 'fighter')) {
     const [tw, th, td] = PART.mouthFighter.tunnel.map((v) => v * m);
@@ -510,15 +514,16 @@ function faceWithHoles(h, w, hgt, depth, holes, { color, plate }) {
   }
 }
 
-// A mouth's frame (its aperture w by hgt about the origin, looking down +z): a surround a metre and a half wide
-// standing half a metre proud, a lit strip down its jambs and over it, guide lamps along its lip every 5 m, and
+// A mouth's frame (its aperture w by hgt about the origin, looking down +z): a surround `band` [across, up] wide
+// (its part's box round its aperture) standing half a metre proud, a lit strip down its jambs and over it, guide lamps along its lip every 5 m, and
 // on a freighter's, hazard chevrons on the jambs.
-function mouthFrame(h, w, hgt, { big = false, accent = PAINT.hazard, strip = LIGHT.strip } = {}) {
+function mouthFrame(h, w, hgt, { big = false, accent = PAINT.hazard, strip = LIGHT.strip, band = null } = {}) {
   const m = metre(h);
-  const t = 1.5 * m;
+  // (the surround: the part's box round its aperture, across and up)
+  const [t, tv] = band ?? [1.5 * m, 1.5 * m];
   const proud = 0.5 * m;
   for (const s of [-1, 1]) {
-    h.at([0, s * (hgt / 2 + t / 2), proud / 2], null, (q) => q.box('worn', [w + t * 2, t, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
+    h.at([0, s * (hgt / 2 + tv / 2), proud / 2], null, (q) => q.box('worn', [w + t * 2, tv, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
     h.at([s * (w / 2 + t / 2), 0, proud / 2], null, (q) => q.box('worn', [t, hgt, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
     h.at([s * (w / 2 - 0.1 * m), 0, -0.3 * m], null, (q) => q.box('glow', [0.15 * m, hgt - 1 * m, 0.1 * m], { bevel: 0, color: strip }));
     if (big)
@@ -529,7 +534,7 @@ function mouthFrame(h, w, hgt, { big = false, accent = PAINT.hazard, strip = LIG
   h.at([0, hgt / 2 - 0.1 * m, -0.3 * m], null, (q) => q.box('glow', [w - 1 * m, 0.15 * m, 0.1 * m], { bevel: 0, color: strip }));
   const lamp = PART.navLight.box[0] * m;
   const n = Math.max(3, Math.round(w / (5 * m)));
-  for (let i = 0; i < n; i++) h.at([-w / 2 + (w * (i + 0.5)) / n, -hgt / 2 - t / 2, proud + lamp / 2], null, (q) => q.box('blink', [lamp, lamp * 0.5, lamp], { bevel: 0, color: LIGHT.green }));
+  for (let i = 0; i < n; i++) h.at([-w / 2 + (w * (i + 0.5)) / n, -hgt / 2 - tv / 2, proud + lamp / 2], null, (q) => q.box('blink', [lamp, lamp * 0.5, lamp], { bevel: 0, color: LIGHT.green }));
 }
 
 // A fighter's tunnel behind its mouth (its front at the origin, running back down −z): deck, roof and walls lit
