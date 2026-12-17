@@ -162,6 +162,8 @@ import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPar
 import { createFlownHelm, holdsOne } from './ships/flownHelm';
 import { panelOf, strikeHer } from './ships/flownHits';
 import { coreStats } from './ships/profiles';
+import { outsideHere } from './ships/whereSheIs';
+import { setOutside } from '../../runtime/imperial/outsideState';
 import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
 import { distanceOf } from './market/areas';
@@ -6238,6 +6240,8 @@ export async function create(canvas, ctx) {
     const d = dock.phase === 'inside' ? dock.info() : null;
     if (!d?.spot) return false;
     if (d.spot.kind === 'shipLift') {
+      // (her windows below show where she is: the sun and the world biggest in her sky, ships/whereSheIs.js; the lift clears it on leaving)
+      setOutside(outsideHere({ ship: state.ship, sun: SUN.at, bodies: PLANETS.map((p) => ({ id: p.id, at: planetOf[p.id]?.group.position.toArray() ?? p.at, r: p.r, swatch: byId(p.id)?.swatch, air: byId(p.id)?.air?.colour })) }));
       emit({ type: 'shipLift' });
       return true;
     }
