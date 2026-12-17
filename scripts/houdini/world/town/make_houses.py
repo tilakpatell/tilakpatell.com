@@ -52,7 +52,12 @@ vector P0 = v@P;
 float w = 0.013 * onoise(P0 * 1.1 + seed, 3, 0.5, 1.0)
         + 0.004 * onoise(P0 * 4.3 + seed * 1.7, 2, 0.5, 1.0)
         + 0.012 * onoise(P0 * 0.33 + seed * 0.3, 1, 0.5, 1.0);
+// plaster laid by hand is thicker in some places than others: bulges of 2 to 5 cm over 2 to 4 m
+w += 0.035 * onoise(P0 * 0.3 + seed * 2.1, 2, 0.5, 1.0) + 0.012 * onoise(P0 * 0.9 + seed * 0.7, 2, 0.5, 1.0);
 v@P = P0 + N0 * w * (P0.y > -0.2 ? 1.0 : 0.3);
+// tops are never level: parapets and roof edges rise and sag 5 to 12 cm over a few metres
+float topness = smooth(eaves - 0.6, eaves - 0.05, P0.y);
+v@P.y += topness * (0.09 * onoise(set(P0.x * 0.45, 0, P0.z * 0.45) + seed * 1.3, 2, 0.5, 1.0) + 0.025 * onoise(P0 * 2.2 + seed, 1, 0.5, 1.0));
 
 // 2. what lies above: look up from just inside the face
 float vert = 1.0 - abs(N0.y);
@@ -106,6 +111,9 @@ foreach (int p; pts) {
     bend = max(bend, 1.0 - dot(N0, normalize(nn)));
 }
 f@chipmask = clamp(wear * (0.15 + 0.85 * smooth(0.05, 0.6, bend) + 0.45 * f@foot), 0, 1);
+// edges and corners worn back by hands, loads and wind: 3 to 10 cm, unevenly
+float eb = smooth(0.08, 0.7, bend);
+v@P -= N0 * eb * (0.03 + 0.07 * clamp(0.5 + onoise(P0 * 1.7 + seed * 3.1, 2, 0.5, 1.0), 0, 1));
 '''
 
 
@@ -386,6 +394,30 @@ def sand_bank(meta, rng, ground_fall=(0.0, 0.0)):
 
 
 # ------------------------------------------------------------------ USD
+def add_box(st, prim, c, a, nn, u0, u1, y0, y1, n0, n1, mat):
+    """A box in an opening's frame: u along the wall, y up, n out of the wall (metres)."""
+    from pxr import Gf, UsdGeom, UsdShade, Vt
+    pts = []
+    for (u, y) in ((u0, y0), (u1, y0), (u1, y1), (u0, y1)):
+        for n in (n1, n0):
+            pts.append(Gf.Vec3f(c[0] + a[0] * u + nn[0] * n, y, c[2] + a[2] * u + nn[2] * n))
+    f = lambda k, b: 2 * k + b
+    quads = [(f(0, 0), f(1, 0), f(2, 0), f(3, 0)), (f(3, 1), f(2, 1), f(1, 1), f(0, 1)), (f(0, 0), f(0, 1), f(1, 1), f(1, 0)),
+             (f(1, 0), f(1, 1), f(2, 1), f(2, 0)), (f(2, 0), f(2, 1), f(3, 1), f(3, 0)), (f(3, 0), f(3, 1), f(0, 1), f(0, 0))]
+    q = quads[0]
+    p0, p1, p2 = Gf.Vec3d(pts[q[0]]), Gf.Vec3d(pts[q[1]]), Gf.Vec3d(pts[q[2]])
+    nrm = Gf.Cross(p1 - p0, p2 - p1)
+    if nrm[0] * nn[0] + nrm[2] * nn[2] < 0:
+        quads = [tuple(reversed(qq)) for qq in quads]
+    m = UsdGeom.Mesh.Define(st, prim)
+    m.CreatePointsAttr(Vt.Vec3fArray(pts))
+    m.CreateFaceVertexCountsAttr(Vt.IntArray([4] * 6))
+    m.CreateFaceVertexIndicesAttr(Vt.IntArray([i for qq in quads for i in qq]))
+    m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(mat)
+    return m
+
+
 def write_house(path, h, meta, arr, sand, light, version, inside=None):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
     import house_look as look
@@ -401,7 +433,9 @@ def write_house(path, h, meta, arr, sand, light, version, inside=None):
     mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(arr['P']))
     mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(arr['counts']))
     mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(arr['idx']))
-    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    # full houses render as Catmull-Clark: every edge and corner rounds by about half a face
+    # (12 cm at 0.25 m faces), on top of the wear the wrangle moved in; no crisp primitive edge
+    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none if light else UsdGeom.Tokens.catmullClark)
     lo, hi = arr['P'].min(0), arr['P'].max(0)
     mesh.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*map(float, lo)), Gf.Vec3f(*map(float, hi))]))
     pv = UsdGeom.PrimvarsAPI(mesh)
@@ -465,6 +499,23 @@ def write_house(path, h, meta, arr, sand, light, version, inside=None):
         m.CreateFaceVertexIndicesAttr(Vt.IntArray([i for qq in quads for i in qq]))
         m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
         UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(UsdShade.Material.Get(st, mp))
+    # door frames: a timber lintel and jambs proud of the plaster (Djerba's houses; the film's doors
+    # sit in deep frames), weathered planks from the scan
+    if not light:
+        doors = [o for o in meta['openings'] if o['kind'] == 'door']
+        if doors:
+            look.panel_material(st, '/House/Looks/frame', hs.rng_for(SEED, f"{h['id']}:frame"), 'planks')
+            fm = UsdShade.Material.Get(st, '/House/Looks/frame')
+        for i, o in enumerate(doors):
+            fr = hs.rng_for(SEED, f"{h['id']}:frame{i}")
+            hw, t = o['width'] / 2, fr.uniform(0.10, 0.16)
+            y0, y1 = o['y0'], o['y1']
+            out_d = fr.uniform(0.03, 0.07)
+            parts = [(-hw - t, -hw, y0, y1), (hw, hw + t, y0, y1), (-hw - t - 0.15, hw + t + 0.15, y1, y1 + fr.uniform(0.14, 0.22))]
+            tl = math.tan(math.radians(meta['lean_deg']))
+            for k, (u0, u1, v0, v1) in enumerate(parts):
+                sh = -tl * (v0 + v1) / 2                 # the wall leans in: the frame follows its face
+                add_box(st, f'/House/frame_{i}_{k}', o['centre'], o['along'], o['out'], u0, u1, v0, v1, sh - 0.05, sh + out_d, fm)
     if sand is not None:
         P, Fc = sand
         sm = UsdGeom.Mesh.Define(st, '/House/sand')
@@ -642,7 +693,7 @@ def main():
                         trueSize=size_rec, displacement=not light, st='face-varying, metres, box-projected per face',
                         materials=dict(plaster='town/scans/beige_wall_001 (8K), clay_plaster (8K), coral_fort_wall_01 (8K), plastered_stone_wall (8K), Poly Haven CC0',
                                        chroma='recipes/tatooine/town.json plaster: measured on town/refs/Ajim-Mos_Eisley_Cantina-rapidtravelchai.jpg'),
-                        faces=info['faces'], tone=info['tone'], seconds=round(time.time() - t1, 1))
+                        faces=info['faces'], tone=info['tone'], leanDeg=info['lean'], wall=info['wall'], parapet=info['parapet'], seconds=round(time.time() - t1, 1))
         with open(os.path.join(vdir, 'meta.json'), 'w') as fh:
             json.dump(meta_out, fh, indent=1)
         credit = dict(made_by='tat-town (opencode)', scans=['https://polyhaven.com/a/beige_wall_001', 'https://polyhaven.com/a/clay_plaster',

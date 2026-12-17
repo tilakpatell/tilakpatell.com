@@ -101,7 +101,8 @@ def main(argv=None):
     cam = st.GetPrimAtPath(f'/World/Cameras/{a.camera}')
     info = cam.GetCustomDataByKey('tat')
     plan = json.load(open(os.path.join(MASTER, 'town', 'plan.json')))
-    above = next(c['eye'][1] for c in plan['cameras'] if c['name'] == a.camera)
+    rec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'recipes', 'tatooine', 'town.json'), encoding='utf-8'))
+    above = next(c['eye'][1] for c in plan['cameras'] + rec.get('cameras', []) if c['name'] == a.camera)
     del st
 
     name = f'{datetime.date.today().isoformat()}-{a.camera}-{a.light}' + (f'-{a.label}' if a.label else '')

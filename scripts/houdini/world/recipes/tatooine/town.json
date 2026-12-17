@@ -1,8 +1,8 @@
 {
   "about": "Mos Eisley's numbers for the town tools (scripts/houdini/world/town/). Metres; plan frame (x east, z north from the middle of the first district). Each number says where it comes from.",
   "houses": {
-    "face_m": 0.3,
-    "face_m_why": "PLAN.md (11:56 note): a mesh finer than 0.25 m carries no displacement; at 0.3 m the plaster's relief is true displacement",
+    "face_m": 0.25,
+    "face_m_why": "PLAN.md (11:56 note): a mesh finer than 0.25 m carries no displacement; at 0.25 m (the finest allowed) the plaster's relief is true displacement",
     "light_beyond_m": 80.0,
     "street_corridor": {
       "why": "the houses the street camera sees, built in full; the rest of the first district light (no remesh, no displacement)",
@@ -21,7 +21,11 @@
     "wall_lum": 0.27,
     "wall_lum_why": "the scan's own (beige_wall_001, 0.273 linear); the photo's exposure is unknown",
     "old_lum": 0.2,
-    "old_lum_why": "ours: the photo's dome reads about three quarters of the wall"
+    "old_lum_why": "ours: the photo's dome reads about three quarters of the wall",
+    "brick_chroma": [1.28, 0.66],
+    "brick_chroma_why": "ours: the photo's broken patches show earth between the old ochre and the wall; the scan (clay_block_wall, Poly Haven CC0, 2 m) is redder (1.70) than Djerba's earth",
+    "brick_lum": 0.17,
+    "brick_lum_why": "ours: darker than the plaster, as in the photo"
   },
   "ground": {
     "chroma": [1.22, 0.72],
@@ -31,6 +35,26 @@
     "box": [-72.0, -40.0, 76.0, 112.0],
     "face_m": 0.4
   },
+  "cloth": {
+    "chroma": [1.25, 0.72],
+    "lum": 0.3,
+    "why": "ours: sacking bleached by the suns, paler and less red than the scan (hessian_230, 1.41 / 0.53, lum 0.19)"
+  },
+  "vaporator": {
+    "height_m": 2.7,
+    "why": "planet/sizes.json v3: the vaporator as filmed, 2.7 m (3.5 m is the Databank's upper limit)"
+  },
+  "cantina_fittings": [
+    {"scan": "power_box_01", "at": [9.9, 49.75], "y": 1.15, "yaw": 0.0, "why": "the film's droid detector stands by the door; a wall box until it is made"},
+    {"scan": "old_military_compressor", "at": [13.6, 54.3], "yaw": 90.0, "why": "a power cart against the main wall (things.json bay fittings, the same kind)"},
+    {"scan": "utility_box_02", "at": [-1.8, 54.5], "yaw": 0.0},
+    {"scan": "propane_tank", "at": [12.4, 54.5], "yaw": 30.0},
+    {"scan": "propane_tank", "at": [12.0, 54.1], "yaw": 200.0}
+  ],
+  "cameras": [
+    {"name": "street_back", "eye": [6.0, 1.7, 44.0], "look": [2.0, 2.0, -20.0], "mm": 28, "note": "down the main street from the cantina square, the other way: ours"},
+    {"name": "district_high", "eye": [-55.0, 40.0, -45.0], "look": [8.0, 0.0, 30.0], "mm": 28, "note": "40 m over the south-west of the first district, the street and the cantina in front: ours"}
+  ],
   "landmarks": [
     {
       "id": "cantina",

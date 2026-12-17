@@ -48,6 +48,8 @@ KINDS = {
     'jerrycan': (['metal_jerrycan'], 4),
 }
 DOOR_KINDS = {'jar_clay', 'brooms', 'baskets', 'drum'}       # 'door steps', 'house doors': by the street's doors too
+FITTING_SCANS = ['utility_box_01', 'utility_box_02', 'power_box_01', 'exterior_aircon_unit', 'vaporator_tegnemaskin',
+                 'propane_tank', 'old_military_compressor']
 MARKET_KINDS = {'jar_clay', 'baskets', 'pots_metal', 'crate_metal', 'stools_street'}
 
 
@@ -204,7 +206,7 @@ def make_prop(scan):
     os.replace(out + '.new.usdc', out)
     credit = json.load(open(f'{M}/scans/{scan}/credit.json'))
     size = [round(float(v), 3) for v in hi - lo]
-    stated = sorted(credit.get('real_size_m', []))
+    stated = sorted(credit.get('real_size_m') or [])
     meta = dict(id=scan, version='v001', boundsLo=[round(float(v), 3) for v in lo - base], boundsHi=[round(float(v), 3) for v in hi - base],
                 measured=size, stated=credit.get('real_size_m'), statedSource=credit.get('page'),
                 agrees=bool(stated) and all(abs(a - b) <= 0.05 * max(b, 0.05) + 0.01 for a, b in zip(sorted(size), stated)),
@@ -264,7 +266,7 @@ def market_sites(plan):
     the ground and on low tables along the street). Seeded spacing, never a grid."""
     sq = {s['name']: s['outline'] for s in plan.get('squares', [])}
     out = []
-    for name in ('market',):
+    for name in ('market', 'market north'):
         ol = sq.get(name)
         if not ol:
             continue
@@ -315,6 +317,8 @@ def main():
         for s in scans:
             props[s] = make_prop(s)
             LOG('prop', s, props[s][1]['measured'], 'agrees' if props[s][1]['agrees'] else 'DIFFERS from stated', props[s][1]['stated'])
+    for s in FITTING_SCANS:
+        props[s] = make_prop(s)
     if a.props_only:
         return
     marks = rec['landmarks']
@@ -358,13 +362,38 @@ def main():
     LOG(f'{len(rows)} props placed')
     json.dump(dict(made=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), frame='plan', props=rows), open(f'{M}/work/street-props.json', 'w'), indent=1)
 
+    # fittings: on the walls and roofs of the houses the cameras see, the market's awnings, vaporators
+    import fittings
+    import make_houses as mh
+    corr = rec['houses']['street_corridor']
+    rng = hs.rng_for(SEED, 'vaporators')
+    far_doors = [d for d in doors if 18 < math.hypot(d[0] - corr['eye'][0], d[1] - corr['eye'][1]) < 45]
+    vap = []
+    for d in rng.sample(far_doors, min(len(far_doors), 8)):
+        x, z = wall_snap(d[0] + rng.uniform(-1.5, 1.5), d[1] + rng.uniform(-1.5, 1.5), polys, r=0.45)
+        if not inside_any(x, z, polys) and all(math.hypot(x - px, z - pz) > 0.9 for px, pz, _ in placed) and len(vap) < 2:
+            vap.append((x, z))
+            placed.append((x, z, 0.45))
+    fdir = f'{M}/fittings'
+    fver = mh.next_version(fdir)
+    os.makedirs(f'{fdir}/{fver}', exist_ok=True)
+    counts = fittings.build(plan, rec, props, lambda c: mh.in_corridor(c, corr), sites, f'{fdir}/{fver}/fittings.usdc', vap)
+    json.dump(dict(version=fver, counts=counts, vaporators=vap, tool='scripts/houdini/world/town/fittings.py'), open(f'{fdir}/{fver}/meta.json', 'w'), indent=1)
+    with open(f'{fdir}/fittings.usd.new', 'w', newline='\n') as fh:
+        fh.write(f'#usda 1.0\n(\n    doc = "Mos Eisley fittings: points at {fver}"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [@./{fver}/fittings.usdc@]\n)\n')
+    os.replace(f'{fdir}/fittings.usd.new', f'{fdir}/fittings.usd')
+    with open(f'{fdir}/current.json', 'w') as fh:
+        json.dump(dict(version=fver), fh)
+    LOG('fittings', fver, counts)
+
     # street.usda
     path = f'{M}/street.usda'
     st = Usd.Stage.CreateNew(path + '.new.usda')
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.SetStageMetersPerUnit(st, 1.0)
     trv = json.load(open(f'{MASTER}/weathering/traces/street/current.json'))['version']
-    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'town.usd', 'ground/street/street_ground.usd']
+    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'fittings/fittings.usd', 'town.usd',
+                                       'ground/street/street_ground.usd']
     world = UsdGeom.Xform.Define(st, '/World')
     st.SetDefaultPrim(world.GetPrim())
     world.GetPrim().SetDocumentation("Mos Eisley's first street, plan frame (see town.usd). Strongest first: the weathering traces "
@@ -376,7 +405,7 @@ def main():
         x.AddRotateYOp().Set(float(r['yaw']))
         x.GetPrim().GetReferences().AddReference(os.path.relpath(props[r['scan']][0], M).replace('\\', '/'))
     UsdGeom.Scope.Define(st, '/World/Cameras')
-    for c in plan['cameras']:
+    for c in plan['cameras'] + rec.get('cameras', []):
         ex, ey, ez = c['eye']
         lx, ly, lz = c['look']
         eye = Gf.Vec3d(ex, g.height(ex, ez) + ey, -ez)

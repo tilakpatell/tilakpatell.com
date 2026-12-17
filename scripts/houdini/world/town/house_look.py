@@ -234,6 +234,7 @@ SCAN_MEAN = {   # linear mean colour of each scan (work/scan_colours.json, 512 p
     'beige_wall_001': (0.3392, 0.262, 0.1877),
     'clay_plaster': (0.1697, 0.1023, 0.0453),
     'coral_fort_wall_01': (0.318, 0.3148, 0.2823),
+    'clay_block_wall': (0.2272, 0.1335, 0.063),
 }
 
 
@@ -287,60 +288,77 @@ def plaster_material(stage, path, rng, light=False):
     foot = primvar(g, 'foot')
     polish = primvar(g, 'polish')
 
-    # where the plaster has come off: a ragged break with a sharp rim
+    # where the plaster has come off: a ragged break with a sharp rim, mud brick behind it (rubble
+    # stone at the foot, as on the film's Ajim house)
+    brick_c = tri.image(f'{SCANS}/clay_block_wall/clay_block_wall_diff_4k.jpg', C3, 2.0 * rng.uniform(0.9, 1.1), off(), 'srgb_texture')
+    brick_d = tri.image(f'{SCANS}/clay_block_wall/clay_block_wall_disp_4k.exr', F, 2.0, off())
     n1 = fractal(g, P, 1.7, seed3, 4)
     n2 = fractal(g, P, 9.0, seed3, 3, 0.35)
-    chip_v = add(g, add(g, mul(g, n1, 0.55), n2), mul(g, wear, 0.95))
-    chip = smooth(g, chip_v, 0.92, 0.935)
-    # newer patches of plaster, larger and softer-edged, never over a break
-    pn = add(g, fractal(g, P, 0.42, (seed3[1], seed3[2], seed3[0]), 3), mul(g, fractal(g, P, 3.0, seed3, 2), 0.12))
-    patch = smooth(g, pn, 0.30, 0.315)
-    # hairline cracks 1 to 3 mm wide, a web only in some parts
-    wor = g.node('ND_worleynoise3d_vector2', F2, position=mul(g, P, (3.2, 3.2, 3.2)), jitter=(F, 0.9))
+    chip_v = add(g, add(g, mul(g, n1, 0.55), n2), mul(g, wear, 1.05))
+    chip = smooth(g, chip_v, 0.86, 0.875)
+    # the rim of a break: the plaster's edge stands a few mm proud and is lighter, broken fresh
+    rim = g.node('ND_subtract_float', F, in1=smooth(g, chip_v, 0.80, 0.86), in2=chip)
+    # older plaster showing where the newer coat has worn: small, ragged, feathered
+    edge_n = mul(g, fractal(g, P, 7.0, (seed3[2], seed3[0], seed3[1]), 3), 0.10)
+    pn = add(g, add(g, fractal(g, P, 1.3, (seed3[1], seed3[2], seed3[0]), 3), mul(g, fractal(g, P, 3.5, seed3, 2), 0.15)), edge_n)
+    patch = smooth(g, pn, 0.36, 0.48)
+    # cracks 2 to 6 mm wide, a web only in some parts, deeper than wide
+    wor = g.node('ND_worleynoise3d_vector2', F2, position=mul(g, P, (2.4, 1.6, 2.4)), jitter=(F, 0.9))
     ws = g.node('ND_separate2_vector2', F2, **{'in': wor})
     ws.sh.CreateOutput('outx', F)
     ws.sh.CreateOutput('outy', F)
     f1, f2 = Out2(ws.sh, 'outx', F), Out2(ws.sh, 'outy', F)
     edge = g.node('ND_subtract_float', F, in1=f2, in2=f1)
-    crack_zone = smooth(g, fractal(g, P, 0.8, (seed3[2], 3.0, 1.0), 3), 0.15, 0.35)
-    crack = mul(g, g.node('ND_subtract_float', F, in1=(F, 1.0), in2=smooth(g, edge, 0.0, 0.012)), crack_zone)
+    crack_zone = smooth(g, fractal(g, P, 0.8, (seed3[2], 3.0, 1.0), 3), 0.05, 0.3)
+    crack = mul(g, g.node('ND_subtract_float', F, in1=(F, 1.0), in2=smooth(g, edge, 0.0, 0.02)), crack_zone)
+    # rain runnels: narrow vertical grooves under the tops, where the dirt streaks run
+    runnel = mul(g, smooth(g, fractal(g, P, 1.0, seed3, 2), 0.25, 0.45), dirt)
+    runnel = mul(g, runnel, smooth(g, fractal(g, mul(g, P, (14.0, 0.4, 14.0)), 1.0, (seed3[0], 1.0, 2.0), 2), 0.1, 0.4))
 
     # the scans' own colour, each brought to the chroma measured on the film's Ajim house
     # (recipes/tatooine/town.json, 'plaster'); the house's tone moves it a few per cent only
     rec = recipe()['plaster']
     gain_wall = scan_gain('beige_wall_001', rec['wall_chroma'], rec['wall_lum'], tone)
     gain_old = scan_gain('clay_plaster', rec['old_chroma'], rec['old_lum'], tone2)
-    choice.update(gainWall=gain_wall, gainOld=gain_old)
+    gain_brick = scan_gain('clay_block_wall', rec['brick_chroma'], rec['brick_lum'], tone)
+    choice.update(gainWall=gain_wall, gainOld=gain_old, gainBrick=gain_brick)
     clay_rel = g.node('ND_power_float', F, in1=clay_l, in2=(F, 0.45))
     plaster = mul(g, mul(g, mul(g, beige_c, gain_wall), clay_rel), g.node('ND_mix_float', F, bg=(F, 1.0), fg=stain_l, mix=(F, 0.25)))
     patch_c = mul(g, clay_c, gain_old)
     stone = mul(g, stone_c, (0.92 / SCAN['coral_fort_wall_01']['mean'][0] * 0.42, 0.92 / SCAN['coral_fort_wall_01']['mean'][1] * 0.39,
                              0.92 / SCAN['coral_fort_wall_01']['mean'][2] * 0.31))
+    brick = mix(g, mul(g, brick_c, gain_brick), stone, smooth(g, foot, 0.3, 0.8))
     col = mix(g, plaster, patch_c, patch)
-    col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (0.55, 0.5, 0.45), mul(g, crack, 0.8)))
-    col = mix(g, col, stone, chip)
+    col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (1.12, 1.1, 1.06), rim))
+    col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (0.45, 0.4, 0.36), mul(g, crack, 0.9)))
+    col = mix(g, col, brick, chip)
     col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (0.66, 0.62, 0.56), dirt))
-    col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (0.72, 0.64, 0.54), foot))
+    col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (0.62, 0.55, 0.47), foot))
     col = mul(g, col, mix(g, (1.0, 1.0, 1.0), (0.80, 0.78, 0.74), polish))
 
     rough = g.node('ND_mix_float', F, bg=(F, 0.9), fg=(F, 0.62), mix=polish)
-    rough = g.node('ND_mix_float', F, bg=rough, fg=(F, 0.8), mix=chip)
+    rough = g.node('ND_mix_float', F, bg=rough, fg=(F, 0.85), mix=chip)
     surf = g.node('ND_standard_surface_surfaceshader', TK, name='surface', base=(F, 1.0), base_color=col,
                   specular=(F, 0.45), specular_IOR=(F, 1.5), specular_roughness=rough)
     g.mat.CreateSurfaceOutput('mtlx').ConnectToSource(surf.sh.ConnectableAPI(), 'out')
     bound = 0.0
     if not light:
-        # metres: the scan's relief, the hand's lumps, a step down where the plaster broke
-        d_pl = mul(g, add(g, clay_d, -SCAN['clay_plaster']['disp_mid']), 0.014)
-        d_pl = add(g, d_pl, mul(g, fractal(g, P, 2.3, seed3, 3), 0.004))
-        d_pl = add(g, d_pl, mul(g, crack, -0.003))
-        d_pa = add(g, d_pl, 0.004)
+        # metres: the scan's relief, the hand's lumps, cracks, runnels, the patch proud of the wall,
+        # the rim of a break, and a step of 2 to 4 cm down to the brick where the plaster broke
+        d_pl = mul(g, add(g, clay_d, -SCAN['clay_plaster']['disp_mid']), 0.016)
+        d_pl = add(g, d_pl, mul(g, fractal(g, P, 2.3, seed3, 3), 0.006))
+        d_pl = add(g, d_pl, mul(g, crack, -0.012))
+        d_pl = add(g, d_pl, mul(g, runnel, -0.005))
+        d_pl = add(g, d_pl, mul(g, rim, 0.004))
+        d_pa = add(g, d_pl, mul(g, smooth(g, pn, 0.36, 0.6), 0.006))
+        d_br = add(g, mul(g, add(g, brick_d, -0.72), 0.06), -0.03)
         d_st = add(g, mul(g, add(g, stone_d, -SCAN['coral_fort_wall_01']['disp_mid']), 0.04), -0.03)
+        d_br = g.node('ND_mix_float', F, bg=d_br, fg=d_st, mix=smooth(g, foot, 0.3, 0.8))
         d = g.node('ND_mix_float', F, bg=d_pl, fg=d_pa, mix=patch)
-        d = g.node('ND_mix_float', F, bg=d, fg=d_st, mix=chip)
+        d = g.node('ND_mix_float', F, bg=d, fg=d_br, mix=chip)
         disp = g.node('ND_displacement_float', TK, name='displacement', displacement=d, scale=(F, 1.0))
         g.mat.CreateDisplacementOutput('mtlx').ConnectToSource(disp.sh.ConnectableAPI(), 'out')
-        bound = 0.06
+        bound = 0.07
     return bound, choice
 
 
