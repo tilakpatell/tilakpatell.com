@@ -13,4 +13,7 @@
   Each event reaches it through one table keyed by the event’s type, `EFFECTS`. From its merge this file is the destruction lane’s.
 - **`fightDraw.js`** keeps the frame: the foes’ models, their turrets, the hull’s own turrets. It lends the look’s names as they were, so no caller changes, and a test holds them.
 
-The proof (the check’s shots before and after) is in the pull request.
+**The proof: 0 pixels changed.**
+- A whole page can’t give the same frame twice: the fight steps while it loads, by real time.
+- So `createFightDraw` was imported from `main` (`6421bae13`) and from the branch, in software GL. Each was driven with the same fixed fight: two foes, 40 bolts of four kinds, one of each event the look draws, `Math.random` seeded, the same camera, 30 steps of 1/60 s.
+- The two 960 × 540 frames differ in 0 pixels, with 4,959 lit.
