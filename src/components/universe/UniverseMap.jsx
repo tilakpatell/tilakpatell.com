@@ -10,7 +10,7 @@ import { UNIVERSES, byId } from './universes';
 import { useNavigate } from 'react-router-dom';
 import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
-import FootHint from './FootHint';
+import FootHint, { HINT_MS } from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const ShipLift = lazy(() => import('./aboard/ShipLift'));
 const StallDialog = lazy(() => import('./places/StallDialog'));
@@ -332,9 +332,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // the keys on foot, for a while after stepping out
   useEffect(() => {
     if (!footHint) return undefined;
-    const t = setTimeout(() => setFootHint(false), 16000);
+    const t = setTimeout(() => setFootHint(false), inStation ? HINT_MS.station : HINT_MS.elsewhere);
     return () => clearTimeout(t);
-  }, [footHint]);
+  }, [footHint, inStation]);
 
   // what the page needs from the map: whether it's drawing, the dive in,
   // Escape and the whole map while flying, and a Rick portal's far side
