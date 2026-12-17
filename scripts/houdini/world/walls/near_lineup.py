@@ -19,8 +19,8 @@ MASTER = 'C:/Users/tilak/tatooine-master'
 BIN = r'C:\Program Files\Side Effects Software\Houdini 22.0.508\bin'
 ORDER = ['namaqualand_cliff_02', 'rock_face_01', 'rock_face_02', 'mountainside']
 GAP = 2.5
-YAW = 50.0        # the row turned towards the morning suns (east), so the fronts are lit at a slant
-SINK = 0.12       # the feet below the ground: a scan's foot is ragged
+YAW = 20.0        # the row turned a little towards the morning suns (east): the fronts lit at a slant, relief in shadow
+SINK = 0.3        # the feet below the ground: a scan's foot is ragged
 
 
 def scene(master, light, lod, w, h, spp, crop, focal, eye, target):
@@ -66,7 +66,9 @@ def scene(master, light, lod, w, h, spp, crop, focal, eye, target):
           '        int karma:global:randomseed = 1', '        rel products = </Render/frame/product>', '        def RenderProduct "product"', '        {',
           '            rel orderedVars = [</Render/frame/vars/C>, </Render/frame/vars/depth>]', '        }', '        def Scope "vars"', '        {',
           '            def RenderVar "C"', '            {', '                uniform string sourceName = "C.*[LO]"', '                uniform token sourceType = "lpe"',
-          '                uniform token dataType = "color4f"', '                string driver:parameters:aov:name = "C"', '            }',
+          '                uniform token dataType = "color4f"', '                string driver:parameters:aov:name = "C"',
+          '                string driver:parameters:aov:husk:name = "C"', '                token driver:parameters:aov:husk:format = "color4f"',
+          '                bool driver:parameters:aov:husk:multiSampled = 1', '            }',
           '            def RenderVar "depth"', '            {', '                uniform string sourceName = "Pz"', '                uniform token sourceType = "raw"',
           '                uniform token dataType = "float"', '                string driver:parameters:aov:name = "depth"', '            }', '        }', '    }', '}', '']
     return '\n'.join(L), items
@@ -106,6 +108,7 @@ def view(eye, target, focal, w, h, yaw, crop=None):
 
 
 def main(argv=None):
+    global YAW, SINK
     ap = argparse.ArgumentParser()
     ap.add_argument('--light', default='morning')
     ap.add_argument('--lod', default='near')
@@ -116,9 +119,12 @@ def main(argv=None):
     ap.add_argument('--eye', default='-6,1.7,34')
     ap.add_argument('--target', default='-2,3.6,0')
     ap.add_argument('--label', default='')
+    ap.add_argument('--yaw', type=float, default=YAW)
+    ap.add_argument('--sink', type=float, default=SINK)
     ap.add_argument('--stage-tools', default=os.path.join(MASTER, 'walls', 'work', 'near', 'stage-tools', 'scripts', 'houdini', 'world', 'stage'))
     ap.add_argument('--master', default=MASTER)
     a = ap.parse_args(argv)
+    YAW, SINK = a.yaw, a.sink
     sys.path.insert(0, a.stage_tools)
     import gpulock
     import render
@@ -136,7 +142,12 @@ def main(argv=None):
     env = dict(os.environ, HOUDINI_MAXTHREADS='4', OMP_NUM_THREADS='4', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
     pixels = w * h * ((crop[2] ** 2 * w / h) if crop else 1)
     minutes = max(2, round(pixels * a.spp / (3840 * 2160 * 512) * 25))
-    render.wait_until_ready(print)
+    # QUEUE.md: a job that only takes pictures may start with the processor up to 90%; the card needs 8 GB free
+    for _ in range(60):
+        st = render.machine_state()
+        if st.get('cardFreeMB', 1e9) >= 8192 and st.get('memFreeGB', 1e9) >= 38 and st.get('cardUse', 0) < 85:
+            break
+        print('waiting for the card:', st); time.sleep(60)
     t0 = time.time()
     with gpulock.held('tat-walls', f'{name} {w}x{h} {a.spp}spp', int(min(45, minutes)), log=print):
         with open(os.path.join(out, 'husk.log'), 'w') as lg:
