@@ -34,6 +34,7 @@ What it writes (never over a published version)
 """
 import argparse
 import datetime
+import glob
 import hashlib
 import json
 import math
@@ -145,15 +146,22 @@ def wall_samples(land, steep_deg, voxel):
     return voxelise(C, N, A, B, voxel), window
 
 
-def field_samples(land, box, steep_deg, skip):
-    """Steep cells of the 1 m land inside box, outside the wall meshes' window `skip`."""
-    hj = json.load(open(os.path.join(land, 'heights.json')))['tiles'][0]
+def tile_of(land, name=None):
+    tiles = json.load(open(os.path.join(land, 'heights.json')))['tiles']
+    return next((t for t in tiles if t.get('name') == name), tiles[0]) if name else tiles[0]
+
+
+def field_samples(land, box, steep_deg, skips, tile=None):
+    """Steep cells of the land's height map inside box ('tile': all of it), outside every box in skips
+    (the wall meshes' window, tiles dressed already)."""
+    hj = tile_of(land, tile)
     H = np.load(os.path.join(land, hj['file']), mmap_mode='r')
-    bed = np.load(os.path.join(land, 'bed.npy'), mmap_mode='r')
+    bp = os.path.join(land, 'bed.npy')
+    bed = np.load(bp, mmap_mode='r') if os.path.exists(bp) and tile is None else np.zeros(H.shape, np.float32)
     step = hj['size'] / (hj['samples'] - 1)
-    e0, n0, e1, n1 = box
-    c0, c1 = int((e0 - hj['x0']) / step), int((e1 - hj['x0']) / step)
-    r0, r1 = int((hj['z0'] + hj['size'] - n1) / step), int((hj['z0'] + hj['size'] - n0) / step)
+    e0, n0, e1, n1 = box if box != 'tile' else (hj['x0'], hj['z0'], hj['x0'] + hj['size'], hj['z0'] + hj['size'])
+    c0, c1 = max(int((e0 - hj['x0']) / step), 0), min(int((e1 - hj['x0']) / step), hj['samples'] - 2)
+    r0, r1 = max(int((hj['z0'] + hj['size'] - n1) / step), 0), min(int((hj['z0'] + hj['size'] - n0) / step), hj['samples'] - 2)
     h = np.array(H[r0:r1 + 1, c0:c1 + 1], dtype=np.float64)
     b = np.array(bed[r0:r1 + 1, c0:c1 + 1], dtype=np.float64)
     dn, de = np.gradient(h, step)          # rows run south: d/d(row) = -d/dnorth
@@ -162,7 +170,10 @@ def field_samples(land, box, steep_deg, skip):
     E = hj['x0'] + (c0 + np.arange(h.shape[1])) * step
     Nn = hj['z0'] + hj['size'] - (r0 + np.arange(h.shape[0])) * step
     EE, NN = np.meshgrid(E, Nn)
-    inside = (EE >= skip[0]) & (EE <= skip[2]) & (NN >= skip[1]) & (NN <= skip[3])
+    inside = np.zeros(EE.shape, bool)
+    for skip in skips:
+        if skip is not None:
+            inside |= (EE >= skip[0]) & (EE <= skip[2]) & (NN >= skip[1]) & (NN <= skip[3])
     s = (slope > steep_deg) & ~inside
     nrm = np.stack([-de[s], -dn[s], np.ones(s.sum())], 1)
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
@@ -171,9 +182,26 @@ def field_samples(land, box, steep_deg, skip):
     return dict(C=C, N=nrm, A=area, B=b[s])
 
 
-def land_sampler(land):
-    """Height of the 1 m land at (east, north) arrays, nearest sample, clipped to the tile."""
-    hj = json.load(open(os.path.join(land, 'heights.json')))['tiles'][0]
+def land_sampler(land, tile=None):
+    if tile == 'all':
+        tiles = json.load(open(os.path.join(land, 'heights.json')))['tiles']
+        fs = [(t, land_sampler(land, t['name'])) for t in tiles]
+
+        def hall(e, nn):
+            e, nn = np.asarray(e, float), np.asarray(nn, float)
+            out = np.zeros(e.shape)
+            for t, f in fs:
+                m = (e >= t['x0']) & (e <= t['x0'] + t['size']) & (nn >= t['z0']) & (nn <= t['z0'] + t['size'])
+                if m.any():
+                    out[m] = f(e[m], nn[m])
+            return out
+        return hall
+    return land_sampler_one(land, tile)
+
+
+def land_sampler_one(land, tile=None):
+    """Height of the land at (east, north) arrays, nearest sample, clipped to the tile."""
+    hj = tile_of(land, tile)
     H = np.load(os.path.join(land, hj['file']))
     step = hj['size'] / (hj['samples'] - 1)
     n = hj['samples'] - 1
@@ -426,6 +454,7 @@ def main(argv=None):
     ap.add_argument('--dry', action='store_true', help='lay and report; publish nothing')
     ap.add_argument('--cache', action='store_true', help='reuse the steep samples of an earlier run on the same land (walls/work/lay_samples_*.npz)')
     ap.add_argument('--land', default=None, help='land folder under the master (else the recipe one)')
+    ap.add_argument('--tile', default=None, help='which tile of the land''s heights.json (else the first)')
     ap.add_argument('--out', default=None, help='walls/<place> to publish into (else the recipe one)')
     ap.add_argument('--version', default=None, help='the version folder name (else the next free one); never one that exists')
     ap.add_argument('--point', action='append', default=[], help='another walls/<place> whose pointer and current.json are set to this version too')
@@ -433,31 +462,48 @@ def main(argv=None):
     r = json.load(open(a.recipe))
     r['land'] = a.land or r['land']
     r['out'] = a.out or r['out']
+    r['tile'] = a.tile or r.get('tile')
     land = os.path.join(a.master, *r['land'].split('/'))
-    meta = json.load(open(os.path.join(land, 'meta.json')))
+    mp = os.path.join(land, 'meta.json')
+    meta = json.load(open(mp)) if os.path.exists(mp) else {}
+    tile = r.get('tile')
     stage = json.load(open(os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json'))) if os.path.exists(
         os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json')) else json.load(
         open(os.path.join(a.master, 'walls', 'work', 'recipes', 'tatooine', 'stage.json')))
-    cams = {k: tuple(stage['shots'][k]['eye'][:2]) for k in r['cameras']}
+    cams = {k: tuple(stage['shots'][k]['eye'][:2]) for k in r.get('cameras', [])}
+    if r.get('seedsFrom') == 'places':
+        # a region: seeds nearest the named places first (planet/places.json, region metres)
+        for q in json.load(open(os.path.join(a.master, 'planet', 'places.json')))['places']:
+            if 'regionX' in q and abs(q['regionX']) < 12288 and abs(q['regionZ']) < 12288:
+                cams[q['id']] = (q['regionX'], q['regionZ'])
 
     pieces = load_kit(a.master)
     for pid, p in pieces.items():
         log(f'{pid}: {p["kind"]}, rock {p["rect"]}, front z median {p["front"]["median"]:.2f} (p10 {p["front"]["p10"]:.2f}, p90 {p["front"]["p90"]:.2f})')
-    cache = os.path.join(a.master, 'walls', 'work', f'lay_samples_{os.path.basename(land)}_{r["steepDeg"]}.npz')
+    cache = os.path.join(a.master, 'walls', 'work', f'lay_samples_{os.path.basename(land)}{"_" + tile if tile else ""}_{r["steepDeg"]}.npz')
     if a.cache and os.path.exists(cache):
         z = np.load(cache)
         S = {k: z[k] for k in ('C', 'N', 'A', 'B')}
         src = z['src']
     else:
-        W, window = wall_samples(land, r['steepDeg'], r['voxelM'])
-        F = field_samples(land, r['heightfield']['box'], r['steepDeg'], window)
+        if glob.glob(os.path.join(land, 'walls', 'w*.usd')):
+            W, window = wall_samples(land, r['steepDeg'], r['voxelM'])
+        else:
+            W, window = dict(C=np.zeros((0, 3)), N=np.zeros((0, 3)), A=np.zeros(0), B=np.zeros(0)), None
+        skips = [window] + r['heightfield'].get('skip', [])
+        if tile == 'all':
+            parts = [field_samples(land, 'tile', r['steepDeg'], skips, t['name'])
+                     for t in json.load(open(os.path.join(land, 'heights.json')))['tiles']]
+            F = {k: np.concatenate([p[k] for p in parts]) for k in ('C', 'N', 'A', 'B')}
+        else:
+            F = field_samples(land, r['heightfield']['box'], r['steepDeg'], skips, tile)
         S = {k: np.concatenate([W[k], F[k]]) for k in ('C', 'N', 'A', 'B')}
         src = np.concatenate([np.zeros(len(W['A']), int), np.ones(len(F['A']), int)])
         np.savez(cache, src=src, **S)
     W = {'A': S['A'][src == 0]}
     F = {'A': S['A'][src == 1]}
     log(f'steep samples: walls {len(W["A"])} ({W["A"].sum():.0f} m2), 1 m land {len(F["A"])} ({F["A"].sum():.0f} m2)')
-    placed, covered = lay(S, pieces, meta['beds'], r, cams, land_sampler(land))
+    placed, covered = lay(S, pieces, meta.get('beds', []), r, cams, land_sampler(land, tile))
     np.savez(os.path.join(a.master, 'walls', 'work', 'lay_result.npz'), covered=covered, C=S['C'], A=S['A'], src=src)
     json.dump(placed, open(os.path.join(a.master, 'walls', 'work', 'lay_result.json'), 'w'))
     share = float(S['A'][covered].sum() / S['A'].sum())
