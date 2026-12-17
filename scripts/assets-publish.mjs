@@ -5,7 +5,8 @@
 // clip packs under models/galaxy/bf2017/, and the films scripts/bf2017-ui.mjs
 // cuts under films/bf2017/); nothing raw from the drop is
 // ever published, and nothing from Meshy, Sketchfab or Quaternius (those stay
-// committed). Each goes to `<hash12>/<path>` once, with a year's cache and
+// committed) but Tatooine's large files (lib/asset-manifest.mjs's TATOOINE,
+// the owner's rule). Each goes to `<hash12>/<path>` once, with a year's cache and
 // its content type; a hash the bucket already holds is not sent
 // again. The manifest is written last, after every upload has landed, so a
 // run cut off midway leaves the manifest naming only what is there; then
