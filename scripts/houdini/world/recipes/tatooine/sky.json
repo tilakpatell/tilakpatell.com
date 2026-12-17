@@ -77,6 +77,8 @@
   "declinationDeg": -6,
   "camera": {
     "whiteBalanceK": 5500,
+    "meterEvComp": { "morning": 0.0, "noon": 0.0, "sunset": -1.5 },
+    "_meterEvComp": "stops against the incident meter, by setting (ours): at sunset the meter reads mostly the sky (4.2 of 4.7 klux on the clear-day solve), and the metered frame looks like an overcast day; a photographer gives 1 to 2 stops less to hold the light's colour. -1.5 was judged on the walk frames of 17 December (renders/2026-12-17-five-sunset-ev-1.5.jpg)",
     "whiteBalanceMethod": "Bradford adaptation from the daylight locus at 5,500 K to D65: a camera's Daylight preset",
     "meter": "incident: EV100 = log2(E x 100 / 250), E the illuminance on a level card, the ISO 2720 incident constant C = 250",
     "tone": "photographic: identity to 0.75, a shoulder to white 3.5 stops over middle grey, on the largest channel; then sRGB (camera.py)",

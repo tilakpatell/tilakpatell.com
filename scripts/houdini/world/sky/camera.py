@@ -72,7 +72,15 @@ def meter_lux(suns_info, lit=1.0):
     geometric mean of the sunlit reading and the one where the camera stands."""
     full = float(suns_info["levelLux"])
     here = float(suns_info["skyOnLevelLux"]) + float(lit) * float(suns_info["sunsOnLevelLux"])
-    return math.sqrt(full * max(here, 1e-6))
+    # the setting's compensation, as the recipe gives it (sky.json camera.meterEvComp, copied into suns.json):
+    # at sunset a photographer holds the light's colour by giving less than the meter says
+    return math.sqrt(full * max(here, 1e-6)) * 2.0 ** -float(suns_info.get("meterEvComp", 0.0))
+
+
+def develop_frame(rgb_cdm2, suns_info, lit=1.0, **kw):
+    """The one call for a frame: the meter where the camera stands (lit from apply_aerial.lit_at), the
+    setting's compensation, then develop."""
+    return develop(rgb_cdm2, meter_lux(suns_info, lit), **kw)
 
 
 def ev100_incident(lux):
@@ -152,7 +160,7 @@ OKLAB_FROM_LMS = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
 # response: more contrast round middle grey, with deeper shadows, and more colour. Tuned so the five canyon
 # shots land on the reference photographs of the filming places (refs/<shot>/, the graded Tamerza one left out),
 # measured on the ground: shadows (L* 5th percentile) about 18 to 25, median chroma about 19, hue unchanged.
-FILM = {"toe": 1.8, "shoulder": 0.85, "chroma": 2.6, "chromaShadowL": 0.10, "chromaHighL": 0.96, "warmHueDeg": 70.0, "chromaMax": 0.10}
+FILM = {"toe": 1.8, "shoulder": 0.85, "chroma": 1.8, "chromaShadowL": 0.10, "chromaHighL": 0.96, "warmHueDeg": 70.0, "chromaMax": 0.10}
 
 
 def film_view(rgb, toe=None, chroma=None, shoulder_k=None):

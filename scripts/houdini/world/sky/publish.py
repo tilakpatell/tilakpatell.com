@@ -126,7 +126,7 @@ def write_new(path, text):
     raise PermissionError(path)
 
 
-def publish(master, version, from_sky, staging, tile, note=""):
+def publish(master, version, from_sky, staging, tile, note="", recipe=None):
     sky = os.path.join(master, "sky")
     final = os.path.join(sky, version)
     if os.path.exists(final):
@@ -142,14 +142,19 @@ def publish(master, version, from_sky, staging, tile, note=""):
             continue
         d = os.path.join(work, s)
         os.makedirs(d)
-        for f in ["dome.exr", "suns.json"] + [os.path.basename(p) for p in glob.glob(os.path.join(src, "aerial-*.npz"))]:
+        for f in ["dome.exr"] + [os.path.basename(p) for p in glob.glob(os.path.join(src, "aerial-*.npz"))]:
             link_or_copy(os.path.join(src, f), os.path.join(d, f))
+        with open(os.path.join(src, "suns.json"), encoding="utf-8") as f:
+            info = json.load(f)
+        if recipe and s in recipe.get("camera", {}).get("meterEvComp", {}):
+            info["meterEvComp"] = recipe["camera"]["meterEvComp"][s]
+        with open(os.path.join(d, "suns.json"), "w", encoding="utf-8") as f:
+            json.dump(info, f, indent=1)
         shade = os.path.join(staging, s, f"shade-{tile}.npz")
         if not os.path.exists(shade):
             raise SystemExit(f"no shade map: {shade}")
         shutil.copyfile(shade, os.path.join(d, os.path.basename(shade)))
-        with open(os.path.join(src, "suns.json"), encoding="utf-8") as f:
-            infos[s] = json.load(f)
+        infos[s] = info
         files += sorted(os.listdir(d))
     os.makedirs(os.path.join(work, "rigs"))
     for s, info in infos.items():
@@ -203,8 +208,11 @@ def main():
     ap.add_argument("--staging", required=True, help="<setting>/shade-<tile>.npz and sand/<shot>.usdc, .json")
     ap.add_argument("--tile", default="mouth-v2")
     ap.add_argument("--note", default="")
+    ap.add_argument("--recipe", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "recipes", "tatooine", "sky.json"))
     a = ap.parse_args()
-    path, meta = publish(a.master, a.version, a.from_sky, a.staging, a.tile, a.note)
+    with open(a.recipe, encoding="utf-8") as f:
+        recipe = json.load(f)
+    path, meta = publish(a.master, a.version, a.from_sky, a.staging, a.tile, a.note, recipe)
     print(path, json.dumps({s: v["airTables"] for s, v in meta["settings"].items()}))
 
 
