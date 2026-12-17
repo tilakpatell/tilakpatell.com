@@ -5,7 +5,8 @@
 // nearest foe in the arc (the dev hook again: only the aim wanted, the turret slewing at its own rate) and holds the
 // trigger. Over `SECONDS` of the fight's own clock (in software GL a frame is about a second, the clock's steps
 // capped), every frame read: the pilot's choice, the ship's speed, the foes in the arc and the gun's reach, shots,
-// hits (the reticle's flash), kills and shields; a strip of frames every `EVERY` seconds of the clock.
+// hits (the reticle's flash), kills and shields; a strip of frames every `EVERY` seconds of the clock. A pair of TIEs
+// is sent at the start, as the lane's cost bench sends its pack.
 // With the dev server up (npx vite --port 5173):
 //   node scripts/gunner-pilot-check.mjs [out dir] [quality]
 //   SECONDS (30), EVERY (3), W, H (1280 × 720), PORT (5173), CHROME, BOT=0 (no bot aim: the turret held where the
@@ -44,6 +45,9 @@ try {
   await page.waitForFunction(() => window.__universeDebug?.state?.ship && window.__universeDebug.state.model, null, { timeout: 300000, polling: 500 });
   await page.evaluate(() => window.__universeDebug.gunner('falcon'));
   await page.waitForFunction(() => window.__universeDebug.gunner()?.ridden, null, { timeout: 120000, polling: 250 });
+  // the fight, as the lane's cost bench starts one (scripts/lib/hud-cost-scenes.mjs's pack): where the director would
+  // send none, the seat's own ask (scene.js's SOLO_QUIET) waits, so the check sends a pair of TIEs at the ship
+  await page.evaluate(() => window.__universeDebug.hunters.pack('empire', window.__universeDebug.state.ship, { size: 2, ace: false, kinds: ['tie', 'tie'], skill: 'regular', more: 0 }));
   // the bot's trigger: F held (ride.js keeps F in the seat)
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' })));
 
