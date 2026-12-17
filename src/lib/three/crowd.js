@@ -14,8 +14,11 @@
 // own, keeping their shading and leaving skin and gold as they are; `paint`
 // 'tiger' paints the whole body orange in black stripes (puli vesham).
 //
-//   createCrowd({ people, clips, props, near, fps, lo }) → { group, ready: Promise<boolean>,
+//   createCrowd({ people, clips, props, near, fps, lo, bodies }) → { group, ready: Promise<boolean>,
 //     update(t, eye), dispose }
+//   bodies: { [id]: { url, lo?, h } }, bodies of the caller's own beside folk.js's (a station's crowd,
+//     universe/places/crowdFolk.js): a person whose `body` is one is baked from its row, its far cut
+//     its `lo` (else its `.lo.glb`)
 //   people: [{ body (folk.js FOLK's), x, y, z, face, scale?, clip, rate?,
 //     phase?, shirt?, legs?, cloth?, paint?, hold?: [{ prop, bone, at?, turn?,
 //     upright?, sway?, spin? }] }], live: changed by the caller between
@@ -320,9 +323,9 @@ const colour = (c) => (c == null ? null : new THREE.Color(typeof c === 'string' 
 // a body loaded and baked: its geometry (and far geometry), its texture of
 // bones, each clip's first row and frame count, and the matrices of the
 // bones props are held by, frame by frame
-async function bakeBody(who, clipNames, { fps, lo, held }) {
-  const spec = FOLK[who];
-  const [got, far] = await Promise.all([loadGltf(spec.url), lo ? loadGltf(spec.url.replace(/\.glb$/, '.lo.glb')).catch(() => null) : null]);
+async function bakeBody(who, clipNames, { fps, lo, held, given = null }) {
+  const spec = given ?? FOLK[who];
+  const [got, far] = await Promise.all([loadGltf(spec.url), lo ? loadGltf(spec.lo ?? spec.url.replace(/\.glb$/, '.lo.glb')).catch(() => null) : null]);
   if (!got) return null;
   const model = cloneSkinned(got.scene);
   const hips = model.getObjectByName('Hips');
@@ -331,7 +334,7 @@ async function bakeBody(who, clipNames, { fps, lo, held }) {
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   const hipsY = hips.position.y;
   const rest = restOf(model);
-  const key = `folk:${who}`;
+  const key = given ? `crowd:${who}` : `folk:${who}`;
   const names = [...new Set(['walk', ...clipNames.flatMap((c) => c.split(LAYER))])];
   const loaded = await Promise.all(names.map((c) => forFigure(c, { hipsY, up, key, rest }).catch(() => null)));
   const set = {};
@@ -451,13 +454,13 @@ export function closeOf(d2, near, was) {
   return d2 < r * r;
 }
 
-export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true, bones = [] } = {}) {
+export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true, bones = [], bodies: rows = null } = {}) {
   const group = new THREE.Group();
   group.name = 'crowd';
   const uTime = { value: 0 };
   const byBody = new Map();
   people.forEach((p, i) => {
-    const who = Object.hasOwn(FOLK, p.body) ? p.body : 'man';
+    const who = (rows && Object.hasOwn(rows, p.body)) || Object.hasOwn(FOLK, p.body) ? p.body : 'man';
     if (!byBody.has(who)) byBody.set(who, []);
     byBody.get(who).push(i);
   });
@@ -525,7 +528,7 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
       [...byBody].map(async ([who, list]) => {
         const extra = Array.isArray(clips) ? clips : (clips[who] ?? []);
         const want = [...new Set([...list.map((i) => people[i].clip), ...extra].filter(Boolean))];
-        const b = await bakeBody(who, want, { fps, lo, held });
+        const b = await bakeBody(who, want, { fps, lo, held, given: rows && Object.hasOwn(rows, who) ? rows[who] : null });
         return b && { who, list, ...b };
       }),
     );

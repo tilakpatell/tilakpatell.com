@@ -356,7 +356,9 @@ export function createHomeDress(id, { tier = 'high', detail = tier, accent = '#c
   // ── who is in it (lane F1: homeCast.js says who and where, homeFolk.js draws them) ──
   const folk = createHomeFolk({ id, tier, plan: homeInteriorOf(id), things, load: (url) => (urls.add(url), load(url)), shows: (room) => showsFn(room) });
   if (folk) root.add(folk.root);
-  const ready = Promise.all([modelsIn, pictures, sceneIn, folk?.ready]).then(() => undefined);
+  // (and its crowd, once the station's own scene has said where its furniture stands)
+  const crowdIn = sceneIn.then(() => folk?.fill()).catch(() => null);
+  const ready = Promise.all([modelsIn, pictures, sceneIn, folk?.ready, crowdIn]).then(() => undefined);
 
   let clock = 0;
   let typedAt = -1;
