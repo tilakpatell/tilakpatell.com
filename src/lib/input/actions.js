@@ -108,7 +108,7 @@ const GUNNER = [
   act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'gunner-fire', { mouse: 'left' }),
   act('zoom', 'Hold the sight', 'hold', ['KeyZ'], ['lt'], 'gunner-zoom', { mouse: 'right', toggle: true }),
   act('pick', 'Pick a target', 'press', ['KeyT'], ['rb'], 'gunner-target', { unread: ['pad'] }),
-  act('swap', 'Swap seats', 'press', ['KeyC'], [], 'gunner-swap'),
+  act('swap', 'Swap seats', 'press', ['KeyC'], ['y'], 'gunner-swap', { unread: ['pad'] }),
   out('Leave the guns', ['b']),
 ];
 
@@ -123,7 +123,7 @@ const HELM = [
   axis('ahead', 'Engines ahead', 'engines', 1, ['KeyW'], ['ly-'], 'helm-ahead', { unread: ['pad'] }),
   axis('astern', 'Engines astern', 'engines', -1, ['KeyS'], ['ly+', 'lt'], 'helm-astern', { unread: ['pad'] }),
   act('target', 'Next target', 'press', ['KeyT'], ['rb'], 'helm-target', { unread: ['pad'] }),
-  act('part', 'Its next gun', 'press', ['KeyP'], [], 'helm-gun'),
+  act('part', 'Its next gun', 'press', ['KeyP'], ['right'], 'helm-gun', { unread: ['pad'] }),
   act('broadside', 'Broadside', 'press', ['Digit1'], [], 'helm-attack'),
   act('ionBarrage', 'Ion barrage', 'press', ['Digit2'], [], 'helm-attack'),
   act('tractor', 'Tractor beam', 'press', ['Digit3'], [], 'helm-attack'),
