@@ -14,7 +14,7 @@ Nothing is placed by noise. Every thing has a cause, and the cause decides where
 | loose stone on open ground | floods left it on fans and terraces; the wind has not buried it | `scatter.py` |
 | set into the ground | a stone sinks into what it lies on; sand gathers at its foot and in its lee | `embed.py` |
 | plants | water lingers in washes, rills and hollows; roots compete for it | `plants.py` |
-| built things | a farmer's reasons and the shots (`planet/places.json`, `planet/sizes.json`) | `site.py` |
+| built things | a farmer's reasons and the shots (`planet/places.json`, `planet/sizes.json`) | `siting.py` |
 
 ## The tools
 
@@ -38,7 +38,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
 | `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
 | `plants.py` | Python | shrubs where water lingers, counted against a photograph, spaced by competition |
-| `site.py` | Python | a built thing's site, chosen for reasons, its footing, drift and the track worn from it |
+| `siting.py` | Python | a built thing's site, chosen for reasons, its footing, drift and the track worn from it |
 | `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
@@ -119,7 +119,7 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 
 ## Built things: the vaporator's site
 
-**The reasons** (`site.py`, the recipe's `sites.vaporator`): a farmer sets a vaporator on old flat ground a flood will not reach, and the shots must see it. A cell passes when the land blurred over `flatM` slopes under `maxSlopeDeg`, its surface is pavement (`pavementMin`: an old, packed terrace), it is out of the washes (`flow` under `flowMax`) and off bare rock; when the vaporator's foot and top (`heightM`, 3.5 m from `planet/sizes.json`) are in the frame of every camera in `seenBy` and the line from each lens to its middle clears the land; and when it stands about `distanceM` from the first camera. The flattest, most paved, most varnished (oldest) cell nearest that distance wins.
+**The reasons** (`siting.py`, the recipe's `sites.vaporator`): a farmer sets a vaporator on old flat ground a flood will not reach, and the shots must see it. A cell passes when the land blurred over `flatM` slopes under `maxSlopeDeg`, its surface is pavement (`pavementMin`: an old, packed terrace), it is out of the washes (`flow` under `flowMax`) and off bare rock; when the vaporator's foot and top (`heightM`, 3.5 m from `planet/sizes.json`) are in the frame of every camera in `seenBy` and the line from each lens to its middle clears the land; and when it stands about `distanceM` from the first camera. The flattest, most paved, most varnished (oldest) cell nearest that distance wins.
 
 **Use:** a footing `footingM` across, levelled to the ground; sand banked on its lee (the land's wind there); and a track worn from it toward the homestead (`toward`: from the canyon mouth to the Lars homestead in `planet/places.json`, nearly due south), the cheapest path on a `trackCellM` grid where slope costs as (slope / `trackSlopeDeg`) squared, slopes over `trackMaxSlopeDeg` are shut and a wash crossing costs `washCost` more.
 

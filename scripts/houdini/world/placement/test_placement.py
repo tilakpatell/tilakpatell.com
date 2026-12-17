@@ -99,5 +99,46 @@ class Land(unittest.TestCase):
         self.assertAlmostEqual(ours[0], 2.0)
 
 
+class Scatter(unittest.TestCase):
+    def test_counts_give_back_the_cover(self):
+        import scatter
+        k = 0.2
+        q = 1.79 + 0.152 / k
+        D = np.geomspace(0.05, 2.0, 4000)
+        n = k * q * np.exp(-q * D) / (np.pi / 4 * D ** 2)
+        cover = np.trapezoid(n * np.pi / 4 * D ** 2, D)
+        self.assertAlmostEqual(cover, k * (np.exp(-q * 0.05) - np.exp(-q * 2.0)), delta=1e-3)
+        self.assertGreater(scatter.number_above(0.2, 0.4, 2.0), scatter.number_above(0.2, 0.05, 2.0))
+
+    def test_sizes_stay_in_range(self):
+        import scatter
+        d = scatter.sizes(np.random.default_rng(8), 5000, 0.2, 0.1, 2.0)
+        self.assertGreaterEqual(d.min(), 0.2)
+        self.assertLessEqual(d.max(), 2.0)
+
+
+class Plants(unittest.TestCase):
+    def test_no_two_closer_than_their_spacing(self):
+        import plants
+        from scipy.spatial import cKDTree
+        n = 60
+        t = Tile(np.zeros((n, n)), {'flow': np.full((n, n), 0.5, np.float32)}, 0, 0, 1.0)
+        R = dict(plants=dict(perM2=0.5, overDraw=3, wetGain=1, flowDry=0.1, flowWet=0.4, hollowM=4, hollowDepthM=0.4,
+                             pavementCut=0.9, ledgeShare=0.1, sandMoving=0.6, maxSlopeDeg=40, crownD50=0.3,
+                             crownSigma=0.3, wetCrownGain=0.5, spacingCrowns=2.5))
+        S, _ = plants.build(t, R, np.random.default_rng(9))
+        d, j = cKDTree(np.c_[S['x'], S['z']]).query(np.c_[S['x'], S['z']], k=2)
+        self.assertTrue(np.all(d[:, 1] >= 2.5 * np.minimum(S['D'], S['D'][j[:, 1]]) - 1e-9))
+        self.assertGreater(S['x'].size, 100)
+
+
+class Site(unittest.TestCase):
+    def test_in_frame(self):
+        import siting as ps
+        cam = dict(eye=np.zeros(3), fwd=np.array([0, 0, 1.0]), up=np.array([0, 1.0, 0]), focal=28.0, aperture=36.0)
+        self.assertTrue(ps.in_frame(cam, np.array([0, 0, 10.0])))
+        self.assertFalse(ps.in_frame(cam, np.array([0, 0, -10.0])))
+        self.assertFalse(ps.in_frame(cam, np.array([20, 0, 10.0])))
+
 if __name__ == '__main__':
     unittest.main()

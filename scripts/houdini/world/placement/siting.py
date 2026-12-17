@@ -1,6 +1,6 @@
 """A built thing's site, chosen for reasons: the vaporator first.
 
-    python site.py TILE_DIR OUT_DIR --thing vaporator [--toward X Z]
+    python siting.py TILE_DIR OUT_DIR --thing vaporator [--toward X Z]
 
 A vaporator stands where a farmer would put it and where the shots see it:
 - on an old terrace: flat (under `maxSlopeDeg` over `flatM`), its surface
