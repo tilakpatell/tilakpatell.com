@@ -63,7 +63,7 @@ NOISE = 0.35        # how far the border wanders, in score, over NOISE_M
 NOISE_M = 3.0
 COLUMN_CELL_M = 0.05
 MACRO_OF = {'desert_pavement': 'ground', 'wash_sand_rippled': 'sand', 'limestone_cap': 'rock'}
-COARSE_M = 0.3      # a mesh with faces over this is displaced; finer meshes are not (PLAN.md: they fill the card)
+COARSE_M = 0.9      # a mesh with faces over this is displaced (only the sink under the patches now); finer ones are not (PLAN.md: diced again they fill the card)
 SINK_M = 0.3        # how far the land sinks under a close patch
 SINK_INSIDE_M = 0.3 # from the patch's edge inward
 
@@ -357,17 +357,30 @@ def make(place, patches, dry=False):
             """An aerial scan's luminance over its mean, top-down at its scanned width, 1 + strength x (that - 1)."""
             if kind not in mac:
                 spec = rc['macro'][kind]
-                u_ = node(f'mac_{kind}_u', 'ND_divide_float', in1=(F, (Psep, 'outx')), in2=(F, spec['widthM']))
-                v_ = node(f'mac_{kind}_v', 'ND_divide_float', in1=(F, o(north)), in2=(F, spec['widthM']))
+                a_ = math.radians(spec.get('turnDeg', 0.0))
+                ex = node(f'mac_{kind}_ex', 'ND_multiply_float', in1=(F, (Psep, 'outx')), in2=(F, math.cos(a_) / spec['widthM']))
+                ez = node(f'mac_{kind}_ez', 'ND_multiply_float', in1=(F, o(north)), in2=(F, math.sin(a_) / spec['widthM']))
+                nx = node(f'mac_{kind}_nx', 'ND_multiply_float', in1=(F, (Psep, 'outx')), in2=(F, -math.sin(a_) / spec['widthM']))
+                nz_ = node(f'mac_{kind}_nz', 'ND_multiply_float', in1=(F, o(north)), in2=(F, math.cos(a_) / spec['widthM']))
+                u_ = node(f'mac_{kind}_u', 'ND_add_float', in1=(F, o(ex)), in2=(F, o(ez)))
+                v_ = node(f'mac_{kind}_v', 'ND_add_float', in1=(F, o(nx)), in2=(F, o(nz_)))
                 uv_ = node(f'mac_{kind}_uv', 'ND_combine2_vector2', V2, in1=(F, o(u_)), in2=(F, o(v_)))
-                im_ = node(f'mac_{kind}', 'ND_image_color3', C, texcoord=(V2, o(uv_)),
-                           file=(Sdf.ValueTypeNames.Asset, Sdf.AssetPath(os.path.join(SCANS, spec['asset'], 'diff.jpg').replace('\\', '/'))))
+                # hex-tiled: every hexagon of the scan its own turn and offset, so its repeat makes no grid
+                # on a plateau seen from 2 km (17 Dec v011 gate); scale fixed, the luma blend off
+                im_ = node(f'mac_{kind}', 'ND_hextiledimage_color3', C, texcoord=(V2, o(uv_)),
+                           file=(Sdf.ValueTypeNames.Asset, Sdf.AssetPath(os.path.join(SCANS, spec['asset'], 'diff.jpg').replace('\\', '/'))),
+                           tiling=(V2, (1.0, 1.0)), rotationrange=(V2, (0.0, 360.0)), scalerange=(V2, (0.8, 1.25)),
+                           offsetrange=(V2, (0.0, 1.0)), falloff=(F, 0.25), falloffcontrast=(F, 0.6), lumacoeffs=(C, (0.0, 0.0, 0.0)))
                 stage.GetPrimAtPath(im_.GetPath()).GetAttribute('inputs:file').SetColorSpace('srgb_texture')
                 l_ = node(f'mac_{kind}_l', 'ND_extract_color3', F, **{'in': (C, o(node(f'mac_{kind}_lum', 'ND_luminance_color3', C, **{'in': (C, o(im_))})))}, index=(I, 0))
                 r_ = node(f'mac_{kind}_r', 'ND_divide_float', in1=(F, o(l_)), in2=(F, lum[spec['asset']]))
                 s_ = rc['macro']['strength']
                 r_ = node(f'mac_{kind}_s', 'ND_multiply_float', in1=(F, o(r_)), in2=(F, s_))
                 mac[kind] = node(f'mac_{kind}_k', 'ND_add_float', in1=(F, o(r_)), in2=(F, 1.0 - s_))
+                if kind not in ('second', 'third', 'salt'):
+                    for extra in ('second', 'third'):
+                        if extra in rc['macro']:
+                            mac[kind] = node(f'mac_{kind}_x_{extra}', 'ND_multiply_float', in1=(F, o(mac[kind])), in2=(F, o(macro(extra))))
             return mac[kind]
         for i, (sname, masks, floor) in enumerate(GROUND):
             sm = Sdf.Path(f'/World/Looks/{sname}')
@@ -397,7 +410,7 @@ def make(place, patches, dry=False):
             w = node(f'{sname}_wf', 'ND_max_float', in1=(F, o(w)), in2=(F, floor))
             h = node(f'{sname}_h', 'ND_multiply_float', in1=(F, (dsep, 'outr')), in2=(F, HEIGHT / p99))
             # no noise in the border: a fractal there drew camouflage blotches (17 Dec); masks and heights only
-            sc = node(f'{sname}_wh', 'ND_add_float', in1=(F, o(w)), in2=(F, o(h)))
+            sc = w
             scores.append(sc)
             parts.append((sname, alb, dsep))
         top = scores[0]
@@ -414,10 +427,12 @@ def make(place, patches, dry=False):
             b = node(f'{sname}_b', 'ND_divide_float', in1=(F, o(e)), in2=(F, o(tot)))
             # the palette (the tile's mean brought to Tatooine's) and the macro (an aerial scan at tens of metres)
             g_ = gains[sname]
-            ag = node(f'{sname}_gain', 'ND_multiply_color3', C, in1=(C, o(alb)), in2=(C, tuple(g_)))
+            # the tile's own map is not read here: hex-tiled 4 m maps alias into a moire grid from 120 m to 2 km
+            # (17 Dec far gates); the palette colour carries it, the aerial scans (mipmapped, real ground) the texture
+            ag = node(f'{sname}_gain', 'ND_multiply_color3', C, in1=(C, tuple(rc['palette'][sname])), in2=(C, (1.0, 1.0, 1.0)))
             ag = node(f'{sname}_macro', 'ND_multiply_color3FA', C, in1=(C, o(ag)), in2=(F, o(macro(MACRO_OF[sname]))))
             ca = node(f'{sname}_ca', 'ND_multiply_color3FA', C, in1=(C, o(ag)), in2=(F, o(b)))
-            cr = node(f'{sname}_cr', 'ND_multiply_float', in1=(F, (dsep, 'outg')), in2=(F, o(b)))
+            cr = node(f'{sname}_cr', 'ND_multiply_float', in1=(F, 0.9), in2=(F, o(b)))
             cd = node(f'{sname}_cd', 'ND_multiply_float', in1=(F, (dsep, 'outr')), in2=(F, o(b)))
             gcol = ca if gcol is None else node(f'{sname}_gcol', 'ND_add_color3', C, in1=(C, o(gcol)), in2=(C, o(ca)))
             grgh = cr if grgh is None else node(f'{sname}_grgh', 'ND_add_float', in1=(F, o(grgh)), in2=(F, o(cr)))
@@ -431,6 +446,22 @@ def make(place, patches, dry=False):
         gcol = node('gcol_varnish', 'ND_mix_color3', C, fg=(C, tuple(rc['varnish'])), bg=(C, o(gcol)), mix=(F, o(gv)))
         fk = node('fresh_k', 'ND_mix_float', fg=(F, rc['freshGain']), bg=(F, 1.0), mix=(F, o(geom('fresh'))))
         gcol = node('gcol_fresh', 'ND_multiply_color3FA', C, in1=(C, o(gcol)), in2=(F, o(fk)))
+        # 50-500 m: a broad field, thresholded into patches, of dark varnished pavement and of pale
+        # wind-laid sand; stronger where the land says old (varnish) or swept (deposit, the wash floors)
+        bm = rc['broad']
+        Pb = node('Pb', 'ND_multiply_vector3FA', V, in1=(V, o(P)), in2=(F, 1.0 / bm['sizeM']))
+        bf = node('broad_f', 'ND_fractal3d_float', position=(V, o(Pb)), amplitude=(F, 1.0), octaves=(I, 3), lacunarity=(F, 2.3), diminish=(F, 0.55))
+        dark = node('broad_dark', 'ND_smoothstep_float', **{'in': (F, o(bf))}, low=(F, bm['darkFrom']), high=(F, bm['darkFrom'] + 0.25))
+        dark = node('broad_dark_age', 'ND_multiply_float', in1=(F, o(dark)),
+                    in2=(F, o(node('broad_age', 'ND_add_float', in1=(F, 0.4), in2=(F, o(geom('varnish')))))))
+        pale = node('broad_pale', 'ND_smoothstep_float', **{'in': (F, o(bf))}, low=(F, -bm['paleFrom']), high=(F, -bm['paleFrom'] - 0.25))
+        pale = node('broad_pale_flow', 'ND_multiply_float', in1=(F, o(pale)),
+                    in2=(F, o(node('broad_flow', 'ND_add_float', in1=(F, 0.5), in2=(F, o(geom('deposit')))))))
+        gcol = node('gcol_dark', 'ND_mix_color3', C, fg=(C, tuple(bm['dark'])), bg=(C, o(gcol)),
+                    mix=(F, o(node('broad_dark_k', 'ND_multiply_float', in1=(F, o(dark)), in2=(F, bm['darkMix'])))))
+        gcol = node('gcol_pale', 'ND_mix_color3', C, fg=(C, tuple(rc['palette']['wash_sand_rippled'])), bg=(C, o(gcol)),
+                    mix=(F, o(node('broad_pale_k', 'ND_multiply_float', in1=(F, o(pale)), in2=(F, bm['paleMix'])))))
+        grgh = node('grgh_dark', 'ND_mix_float', fg=(F, 0.7), bg=(F, o(grgh)), mix=(F, o(dark)))
 
         # -- the rock face: the column's colour by height, a scan's texture from three sides
         yc = node('col_y', 'ND_subtract_float', in1=(F, (Psep, 'outy')), in2=(F, datum + z0))
@@ -506,7 +537,10 @@ def make(place, patches, dry=False):
         mat.CreateSurfaceOutput('mtlx').ConnectToSource(surf.ConnectableAPI(), 'out')
         if displaced:
             flatw = node('flatw', 'ND_subtract_float', in1=(F, 1.0), in2=(F, o(rw)))
-            d = node('disp_ground', 'ND_multiply_float', in1=(F, o(gdsp)), in2=(F, o(flatw)))
+            # the tiles' centimetres are not displaced on the 1 m land: seen from 120 m to 2 km their
+            # hexagons diced to a pixel came out as a moire grid (17 Dec far gate); near the cameras the
+            # close patches carry the relief. What stays is the sink under the patches' borders.
+            d = node('disp_ground', 'ND_multiply_float', in1=(F, o(gdsp)), in2=(F, 0.0))
             # the land's faces left at a patch's border (their centre outside it) sink under the patch
             # inside its edge, so the land's own displacement never shows through along the seam
             under = None

@@ -158,11 +158,16 @@
   "freshGain": 1.25,
   "palette": {
    "about": "linear albedo means each ground tile is brought to in the material (gain = this over the tile's measured mean): the owner's order of 17 Dec, Tatooine warm tan and ochre; chroma from the sunlit terrain of the refs photographs (Tamaghza, Tunisia 4032/4037/4040, Sidi Bouhlel 1, Adrar Reg: red over green 1.35-1.5, red over blue 1.9-2.6 as photographed, about 1.3 and 1.8 as albedo once the low sun's warmth is taken off), luminance from the measured reflectances",
-   "wash_sand_rippled": [0.46, 0.34, 0.235],
-   "desert_pavement": [0.30, 0.235, 0.17],
-   "desert_pavement_fine": [0.30, 0.235, 0.17],
-   "limestone_cap": [0.42, 0.35, 0.26],
+   "wash_sand_rippled": [0.48, 0.32, 0.19],
+   "desert_pavement": [0.34, 0.24, 0.15],
+   "desert_pavement_fine": [0.32, 0.235, 0.155],
+   "limestone_cap": [0.44, 0.35, 0.24],
    "salt": [0.74, 0.70, 0.63]
+  },
+  "broad": {
+   "about": "colour at 50-500 m: patches of dark varnished pavement (on old surfaces, by the varnish mask) and of pale wind-laid sand (on swept floors, by deposit), as the Tunisian and Death Valley aerials show them; a smoother rougher sheen on the varnish",
+   "sizeM": 220.0, "darkFrom": 0.25, "paleFrom": 0.3,
+   "dark": [0.16, 0.115, 0.08], "darkMix": 0.55, "paleMix": 0.6
   },
   "macro": {
    "about": "aerial photogrammetry (Poly Haven, CC0, at its scanned width), top-down on the ground: its luminance over its mean varies the tiles at tens of metres, so a plateau seen from 120 m or 2 km is not one colour",
@@ -170,7 +175,9 @@
    "ground": {"asset": "aerial_ground_rock", "widthM": 20.0},
    "sand": {"asset": "aerial_sand", "widthM": 15.0},
    "salt": {"asset": "mud_cracked_dry_03", "widthM": 1.5},
-   "strength": 0.8
+   "second": {"asset": "dirt_aerial_03", "widthM": 25.0, "turnDeg": 31.0, "why": "one aerial scan alone showed its 20 m repeat as a grid from 2 km (17 Dec far gate); a second at another width and turned, multiplied, repeats only where the two meet again"},
+   "third": {"asset": "aerial_rocks_02", "widthM": 50.0, "turnDeg": -53.0},
+   "strength": 0.55
   },
   "jointBlockM": 1.3,
   "jointBlockWhy": "joints in bedded limestone about a bed thick (0.6-2.2 m, the cap recipe): the scan is shifted block by block",
