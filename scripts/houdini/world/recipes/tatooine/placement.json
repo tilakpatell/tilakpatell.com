@@ -57,6 +57,10 @@
     "edgeShare": 0.0,
     "sleepS": 0.5
   },
+  "sites": {
+    "about": "Where built things stand (site.py). The vaporator: 3.5 m (planet/sizes.json, canon); on old flat terrace seen by walk and over; its track heads for the Lars homestead, from the canyon mouth (3750, 3300) to (3000, -3600) in planet/places.json, nearly due south.",
+    "vaporator": {"heightM": 3.5, "footingM": 1.2, "seenBy": ["walk", "over"], "distanceM": 60, "distanceSlackM": 40, "flatM": 4, "maxSlopeDeg": 3, "pavementMin": 0.5, "flowMax": 0.25, "toward": [-0.108, -0.994], "trackCellM": 2, "trackSlopeDeg": 8, "trackMaxSlopeDeg": 25, "washCost": 4, "trackLengthM": 300}
+  },
   "plants": {
     "about": "Plants where water lingers (plants.py). perM2 is the count on refs/walk/Sidi-Bouhlel-1.jpg (28 shrubs on 135 m2 of gravel fan, 9 to 25 m from the lens; crowns 20 to 40 cm); the rest are assumptions until a second photograph counts the washes.",
     "perM2": 0.21,

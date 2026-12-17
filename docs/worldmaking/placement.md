@@ -14,7 +14,7 @@ Nothing is placed by noise. Every thing has a cause, and the cause decides where
 | loose stone on open ground | floods left it on fans and terraces; the wind has not buried it | `scatter.py` |
 | set into the ground | a stone sinks into what it lies on; sand gathers at its foot and in its lee | `embed.py` |
 | plants | water lingers in washes, rills and hollows; roots compete for it | `plants.py` |
-| built things | the films and the research (`planet/places.json`, `planet/sizes.json`) | to come |
+| built things | a farmer's reasons and the shots (`planet/places.json`, `planet/sizes.json`) | `site.py` |
 
 ## The tools
 
@@ -38,6 +38,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
 | `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
 | `plants.py` | Python | shrubs where water lingers, counted against a photograph, spaced by competition |
+| `site.py` | Python | a built thing's site, chosen for reasons, its footing, drift and the track worn from it |
 | `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
@@ -115,6 +116,14 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **How** (`plants.py`, the recipe's `plants` block): wetness is the land's `flow` between `flowDry` and `flowWet`, or a hollow (`hollowDepthM` under the land blurred over `hollowM`). Density is `perM2` times (1 + `wetGain` x wetness), cut by pavement (`pavementCut`), bare rock (a ledge keeps `ledgeShare`), salt, sand deeper than `sandMoving` and slopes over `maxSlopeDeg`. Candidates are drawn at `overDraw` times that, each with a log-normal crown (`crownD50`, `crownSigma`), larger where wetter (`wetCrownGain`); then thinned biggest first so that no two stand closer than `spacingCrowns` crowns: roots compete for water, so arid shrubs stand more evenly than chance at a few metres and gather by water at tens. Each stands upright, turned at random about up.
 
 **Checked:** on the mouth tile's dry gravel fan near `walk` it gives 0.20 a square metre (the photograph 0.21); along the wettest ground 0.14 a square metre with crowns up to 77 cm, so fewer but larger plants there. Whether wash sides should carry more plants as well as larger ones waits for a count of a wash. `spacingCrowns` 4 gave 0.10, half the photograph's, so it is 2.5. Models: the models lane's brush, scrub and tuft are not made yet; `plants.npz` holds the places, turns and crowns until they are. Each shrub's mound and its sand tail down the land's `wind` go into the contact map: to come.
+
+## Built things: the vaporator's site
+
+**The reasons** (`site.py`, the recipe's `sites.vaporator`): a farmer sets a vaporator on old flat ground a flood will not reach, and the shots must see it. A cell passes when the land blurred over `flatM` slopes under `maxSlopeDeg`, its surface is pavement (`pavementMin`: an old, packed terrace), it is out of the washes (`flow` under `flowMax`) and off bare rock; when the vaporator's foot and top (`heightM`, 3.5 m from `planet/sizes.json`) are in the frame of every camera in `seenBy` and the line from each lens to its middle clears the land; and when it stands about `distanceM` from the first camera. The flattest, most paved, most varnished (oldest) cell nearest that distance wins.
+
+**Use:** a footing `footingM` across, levelled to the ground; sand banked on its lee (the land's wind there); and a track worn from it toward the homestead (`toward`: from the canyon mouth to the Lars homestead in `planet/places.json`, nearly due south), the cheapest path on a `trackCellM` grid where slope costs as (slope / `trackSlopeDeg`) squared, slopes over `trackMaxSlopeDeg` are shut and a wash crossing costs `washCost` more.
+
+**On the mouth tile:** (5369, 1619), 60 m from `walk` and in its frame and `over`'s; slope 0.26 degrees, pavement 1.0, varnish 0.9; 2,332 cells passed of 252,367 flat old terrace. The track runs 317 m south. Written to `placement/sites/vaporator.json` (the site, why, the runners-up, footing, drift, track) for the models, built and surfaces lanes; the vaporator itself is placed once the models lane has made it.
 
 ## Set into the ground
 
