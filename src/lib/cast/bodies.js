@@ -51,7 +51,7 @@ const EXPANDED = (who) => `Battlefront Expanded’s ${who}: the mod is not on th
 
 // kind → { model's name or file, how tall, still (not rigged) }
 export const BODIES = {
-  han: { url: '/models/galaxy/bf2017/crew/han.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
+  han: { url: '/models/galaxy/bf2017/crew/han.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
   // the heroes from Star Wars Battlefront II (2017), on the game's whole
   // skeleton with the game's own clips (scripts/bf2017-import.mjs --rig
   // --crew; their `pack`, scripts/bf2017-clips.mjs, over the humanoid one)
@@ -157,12 +157,12 @@ export const BODIES = {
   maullegs: { url: '/models/galaxy/bf2017/crew/maullegs.glb', tall: 1.75, rig: 'walrus', pack: 'maul', source: 'game' },
   dooku2: { url: '/models/galaxy/bf2017/crew/dooku2.glb', tall: 1.93, rig: 'walrus', pack: 'dooku', source: 'game' },
   dooku3: { url: '/models/galaxy/bf2017/crew/dooku3.glb', tall: 1.93, rig: 'walrus', pack: 'dooku', source: 'game' },
-  hanendor: { url: '/models/galaxy/bf2017/crew/hanendor.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
-  hanhoth: { url: '/models/galaxy/bf2017/crew/hanhoth.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
-  hanrotj: { url: '/models/galaxy/bf2017/crew/hanrotj.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
-  hanyavin: { url: '/models/galaxy/bf2017/crew/hanyavin.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
-  hanyoung: { url: '/models/galaxy/bf2017/crew/hanyoung.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
-  hanyoung2: { url: '/models/galaxy/bf2017/crew/hanyoung2.glb', tall: 1.85, rig: 'walrus', pack: 'han', source: 'game' },
+  hanendor: { url: '/models/galaxy/bf2017/crew/hanendor.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
+  hanhoth: { url: '/models/galaxy/bf2017/crew/hanhoth.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
+  hanrotj: { url: '/models/galaxy/bf2017/crew/hanrotj.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
+  hanyavin: { url: '/models/galaxy/bf2017/crew/hanyavin.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
+  hanyoung: { url: '/models/galaxy/bf2017/crew/hanyoung.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
+  hanyoung2: { url: '/models/galaxy/bf2017/crew/hanyoung2.glb', tall: 1.8, rig: 'walrus', pack: 'han', source: 'game' },
   leiaboushh: { url: '/models/galaxy/bf2017/crew/leiaboushh.glb', tall: 1.5, rig: 'walrus', pack: 'leia', source: 'game' },
   leiaendor: { url: '/models/galaxy/bf2017/crew/leiaendor.glb', tall: 1.5, rig: 'walrus', pack: 'leia', source: 'game' },
   leiagoldvest: { url: '/models/galaxy/bf2017/crew/leiagoldvest.glb', tall: 1.5, rig: 'walrus', pack: 'leia', source: 'game' },

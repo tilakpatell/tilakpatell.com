@@ -1,0 +1,162 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Grip shot</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #1a2029;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A saber hero's hands on its hilt at chosen moments, for
+         scripts/grip-shot.mjs (through the dev server):
+         ?figure=/a.glb&packs=/humanoid.glb,/pack.glb&hilt=/hilt.glb&len=0.268&tall=2.02&poses=clip@seconds,…&w=320&h=320
+         A row a moment: the figure whole, then the right hand close from
+         its front, the same with the hilt drawn through the skin (an x-ray:
+         a finger over the orange is through the hilt), from behind, then
+         the left from its front. The figure on the 2017
+         game's rig, its clips as the site binds them (walrus.js's
+         clipsFor), the hilt in its weapon socket as surface/saber.js
+         wears it (hiltFit: scaled to its length, in metres whatever the
+         socket's scale).
+         A Seven Forms figure instead: ?figure=/a.glb&anim=/a.anim&hiltlen=0.28&…
+         its own clips (lib/three/sevenFormsAnim.js), and a hilt of known
+         size hung on its `grip` node (scripts/rig-hilt-grip.mjs): a handle
+         0.04 m across and hiltlen long, its blade 0.95 m. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { clipsFor } from '/src/lib/three/walrus.js';
+      import { hiltFit } from '/src/lib/combat/hiltFit.js';
+      import { readAnim, toClip } from '/src/lib/three/sevenFormsAnim.js';
+      import { rollsOf, rollForearms } from '/src/lib/three/forearmRoll.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 320);
+      const H = Number(q.get('h') ?? 320);
+      const poses = q.get('poses').split(',').map((p) => { const [clip, t] = p.split('@'); return { clip, t: Number(t) }; });
+      const loader = gltfLoader();
+      const seven = q.has('anim');
+      const [fig, hiltG, ...packs] = await Promise.all([q.get('figure'), seven ? null : q.get('hilt'), ...(seven ? [] : q.get('packs').split(','))].map((u) => u && loader.loadAsync(u)));
+      const root = fig.scene;
+      // (a skinned mesh's bounds are its bind pose's: a hand reached out would be culled)
+      root.traverse((o) => o.isMesh && (o.frustumCulled = false));
+      root.updateMatrixWorld(true);
+      const h0 = new THREE.Box3().setFromObject(root);
+      root.scale.setScalar(Number(q.get('tall')) / (h0.max.y - h0.min.y));
+      const holder = new THREE.Group();
+      holder.matrixAutoUpdate = false;
+      let clips, socket, bone;
+      if (seven) {
+        const anim = readAnim(await fetch(q.get('anim')).then((r) => r.arrayBuffer()));
+        clips = Object.fromEntries(Object.keys(anim.clips).map((n) => [n, toClip(anim, n)]));
+        socket = root.getObjectByName('grip');
+        bone = (n) => root.getObjectByName(`mixamorig${n}`);
+        // the hilt: a steel handle 0.04 m across, black grip on its lower half, and its blade
+        const len = Number(q.get('hiltlen') ?? 0.28);
+        const steel = new THREE.MeshStandardMaterial({ color: '#b8bcc4', metalness: 1, roughness: 0.35 });
+        const black = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.7 });
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, len, 32), steel);
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.0205, 0.0205, len * 0.5, 32), black);
+        sleeve.position.y = -len * 0.2;
+        const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 16), new THREE.MeshBasicMaterial({ color: '#ff5040' }));
+        blade.position.y = len / 2 + 0.475;
+        holder.add(handle, sleeve, blade);
+      } else {
+        const all = new Map();
+        for (const g of packs) for (const c of g.animations) all.set(c.name, c);
+        clips = clipsFor(root, all);
+        const hilt = hiltG.scene;
+        // (len=own: a game gun, modelled at its true size in the socket's frame)
+        const fit = q.get('len') === 'own' ? { scale: 1 } : hiltFit((({ min, max }) => ({ min: min.toArray(), max: max.toArray() }))(new THREE.Box3().setFromObject(hilt)), Number(q.get('len')));
+        hilt.scale.setScalar(fit.scale);
+        holder.add(hilt);
+        socket = root.getObjectByName('Wep_Root');
+        bone = (n) => root.getObjectByName(n);
+      }
+      const mixer = new THREE.AnimationMixer(root);
+      const rolls = rollsOf(root);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      const cols = 5;
+      renderer.setSize(W * cols, H * poses.length);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      const bg = new THREE.Color('#1a2029');
+      scene.background = bg;
+      const sun = new THREE.DirectionalLight('#fff4e6', 2.6);
+      sun.position.set(2.5, 4, 3);
+      // (and a light from the camera: a black glove shows its folds)
+      const head = new THREE.DirectionalLight('#ffffff', 1.6);
+      scene.add(sun, new THREE.HemisphereLight('#ccd8e6', '#3a3028', 1.2), head, head.target, root, holder);
+      const xray = new THREE.MeshBasicMaterial({ color: '#ff8a1e', transparent: true, opacity: 0.5, depthTest: false });
+      const cam = new THREE.PerspectiveCamera(30, W / H, 0.005, 100);
+      const up = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      const p = new THREE.Vector3(), qq = new THREE.Quaternion(), s = new THREE.Vector3();
+      const info = [];
+      for (const [row, pose] of poses.entries()) {
+        const y = (poses.length - 1 - row) * H;
+        mixer.stopAllAction();
+        const clip = clips[pose.clip];
+        if (clip) {
+          mixer.clipAction(clip).play();
+          mixer.setTime(Math.min(pose.t, clip.duration));
+        }
+        // (a file with roll bones has its forearms turned with the hands: lib/three/forearmRoll.js)
+        rollForearms(rolls);
+        root.updateMatrixWorld(true);
+        // (a file with no socket is drawn empty-handed: the before of a grip)
+        holder.visible = !!socket;
+        if (socket) {
+          socket.matrixWorld.decompose(p, qq, s);
+          holder.matrix.compose(p, qq, s.set(1, 1, 1));
+          holder.updateMatrixWorld(true);
+        }
+        const box = new THREE.Box3().setFromObject(root, true);
+        const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+        // the figure's front, from its hips' turn
+        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(bone('Hips').getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+        const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), fwd).normalize();
+        const view = (k, at, dir, dist, through = false) => {
+          cam.position.copy(at).addScaledVector(dir.clone().normalize(), dist);
+          cam.lookAt(at);
+          head.position.copy(cam.position);
+          head.target.position.copy(at);
+          renderer.setViewport(k * W, y, W, H);
+          renderer.setScissor(k * W, y, W, H);
+          renderer.render(scene, cam);
+          if (!through) return;
+          // the hilt over all, half seen
+          renderer.autoClear = false;
+          scene.overrideMaterial = xray;
+          scene.background = null;
+          root.visible = false;
+          renderer.render(scene, cam);
+          root.visible = true;
+          scene.background = bg;
+          scene.overrideMaterial = null;
+          renderer.autoClear = true;
+        };
+        view(0, mid, fwd.clone().multiplyScalar(0.85).addScaledVector(right, 0.5).setY(0.2), 1.1 * (size.y / 2 / up) + size.z);
+        const near = 0.1 / up;
+        const handAt = (side) => bone(`${side}Hand`).getWorldPosition(new THREE.Vector3()).lerp(bone(`${side}HandMiddle1`)?.getWorldPosition(new THREE.Vector3()) ?? p, 0.6);
+        const front = (side) => fwd.clone().addScaledVector(right, side === 'Right' ? 0.6 : -0.6).setY(0.3);
+        const R = handAt('Right');
+        view(1, R, front('Right'), near);
+        view(2, R, front('Right'), near, true);
+        view(3, R, fwd.clone().negate().addScaledVector(right, 0.6).setY(-0.2), near);
+        view(4, handAt('Left'), front('Left'), near);
+        info.push(`${pose.clip}@${pose.t}${clip ? '' : ' (no such clip)'}`);
+      }
+      document.title = JSON.stringify(info);
+      window.__done = true;
+    </script>
+  </body>
+</html>

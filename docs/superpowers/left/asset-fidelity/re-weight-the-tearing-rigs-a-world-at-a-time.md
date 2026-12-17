@@ -1,0 +1,3 @@
+# Re-weight the rigs that tear, a world at a time
+
+`scripts/skin-pose-check.mjs` finds 34 skinned files that tear, 21 figures ([the audit](../../landed/asset-fidelity/2026-12-16-skintokens-weights-on-the-sites-own-files.md)). Mauler's re-weighting is proved: his worst stretch goes from 29.1 to 8.2, and nothing else in the file changes. Re-weight with `prep`, SkinTokens `--use_skeleton --use_transfer` and `put`, one pull request a world. Start with Invincible (11 figures, each `.glb` and `.lo.glb`), then Thor, the rebel pilot and technician, the Optimus transformation and the cow. Take before and after pictures from the page itself. Keep the old weights where the new ones are not better. The 2017 crew's far levels are Battlefront's.
