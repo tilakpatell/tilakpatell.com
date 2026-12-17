@@ -101,13 +101,16 @@ def land_sample(a, hj, E, N, order):
 
 def write_detail(d, dh, da, sigma_m, src):
     """What the blur takes off a tile, written once: detail_h.png (16-bit,
-    -range..+range metres) and detail_alb.png (8-bit, linear albedo (c - 0.5) / 2)."""
-    dd = os.path.join(d, 'detail')
+    -range..+range metres) and detail_alb.png (8-bit, linear albedo (c - 0.5) / 2),
+    in a folder named by the tile's time: Karma keeps a .rat copy beside each
+    texture and goes on using it when the texture is replaced, so a new tile's
+    detail gets new paths."""
+    dd = os.path.join(d, f'detail-{src}')
     js = os.path.join(dd, 'detail.json')
     if os.path.exists(js):
         info = json.load(open(js, encoding='utf-8'))
         if info.get('sigmaM') == sigma_m and info.get('source') == src:
-            return info
+            return dict(info, dir=dd)
     os.makedirs(dd, exist_ok=True)
     R = float(np.percentile(np.abs(dh[::4, ::4]), 99.99)) * 1.05 + 1e-6
     q = (np.clip((dh / R + 1) * 0.5, 0, 1) * 65535 + 0.5).astype(np.uint16)
@@ -122,7 +125,7 @@ def write_detail(d, dh, da, sigma_m, src):
             'clippedAlbedo': round(float((np.abs(da[::4, ::4]) > 0.25).mean()), 5)}
     json.dump(info, open(js + '.tmp', 'w', encoding='utf-8'), indent=1)
     os.replace(js + '.tmp', js)
-    return info
+    return dict(info, dir=dd)
 
 
 def load_surface(name, sigma_m):
@@ -151,7 +154,7 @@ def load_surface(name, sigma_m):
     rough = ndimage.gaussian_filter(rough, sp, mode='wrap')
     return {'h': np.ascontiguousarray(lo_h, np.float32), 'alb': np.ascontiguousarray(lo_a, np.float32),
             'rough': np.ascontiguousarray(rough, np.float32), 'tileM': meta['tileM'], 'px': lo_h.shape[0],
-            'detail': det, 'dir': d, 'swellRmsM': swell_rms}
+            'detail': det, 'dir': d, 'detailDir': det['dir'], 'swellRmsM': swell_rms}
 
 
 @njit(cache=True, inline='always')
@@ -310,7 +313,7 @@ def make(shot, cam, a, shared):
         m = sum(np.load(os.path.join(d, f'{k}.npy')).astype(np.float32) for k in ms)
         masks[name] = mask_fine(np.clip(land_sample(np.clip(m, 0, 1), hj, E, N, 3), 0, 1), a.size, a.cell, 100 + i)
     # the placed stones' and shrubs' marks: fines at their feet, sand tails in their lee, mounds, flood scours
-    con, con_used = contact(shared, E, N)
+    con, con_used = contact(shared, E, N) if not a.no_contact else ({k: np.zeros(E.shape, np.float32) for k in ('collar', 'lee', 'mound', 'scour')}, [])
     sand = 'wash_sand_rippled'
     masks[sand] = np.maximum(masks[sand], np.clip(np.maximum(np.maximum(con['lee'], con['mound']), 0.7 * con['collar']), 0, 1))
     base += con['mound'] * 0.06 + con['lee'] * 0.008 - con['scour'] * 0.03
@@ -342,7 +345,7 @@ def make(shot, cam, a, shared):
         oh += swell_for(53 + i, s['swellRmsM'])
         st_name = f'st_{name}.npy'
         layout.append({'name': name, 'thetaDeg': round(math.degrees(th), 2), 'tileM': s['tileM'], 'texels': s['px'],
-                       'st': st_name, 'detail': os.path.relpath(os.path.join(s['dir'], 'detail'), shared).replace('\\', '/'),
+                       'st': st_name, 'detail': os.path.relpath(s['detailDir'], shared).replace('\\', '/'),
                        'detailHeightRangeM': s['detail']['heightRangeM'], 'swellRmsM': round(s['swellRmsM'], 5), 'channel': 'RGB'[[L[0] for L in SURFACES].index(name)]})
         sts.append((st_name, tile_st(Er[::4, ::4], Nr[::4, ::4], th, WE[::4, ::4].astype(np.float64), WN[::4, ::4].astype(np.float64), s['tileM'], s['px'])))
         del WE, WN
@@ -365,7 +368,7 @@ def make(shot, cam, a, shared):
     rough = acc_r / acc_w
     which /= acc_w[..., None]
 
-    out = a.out or os.path.join(shared, 'surfaces', 'ground', shot)
+    out = a.out.format(shot=shot) if a.out else os.path.join(shared, 'surfaces', 'ground', shot)
     os.makedirs(out, exist_ok=True)
     np.save(os.path.join(out, 'height.npy'), h.astype(np.float32))
     np.save(os.path.join(out, 'surfaces.npy'), (acc_h / acc_w).astype(np.float16))     # the surfaces alone, the land taken off: for proofs
@@ -395,7 +398,8 @@ def main():
     ap.add_argument('--size', type=float, default=40.0)
     ap.add_argument('--cell', type=float, default=0.005)
     ap.add_argument('--ahead', type=float, default=18.0)
-    ap.add_argument('--out', default=None)
+    ap.add_argument('--out', default=None, help='the folder to write; {shot} is replaced by the shot')
+    ap.add_argument('--no-contact', action='store_true', help="leave out placement's contact maps (made on another land)")
     a = ap.parse_args()
     shared = lib.SHARED
     cams = cameras(os.path.join(shared, 'stage', 'cameras.usda'))
