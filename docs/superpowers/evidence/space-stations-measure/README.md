@@ -12,7 +12,8 @@ The space stations lane’s truth about scale today: every station a visitor doc
 
 ## The runs
 
-- [2026-12-17](2026-12-17-measure.json), over `main` at `0a6bf6d60`: 617 things at 55 stations, 179 out of range, 0 not stated anywhere, 438 in range. The tables are in the comment `SCALE · space stations` on #3001.
+- [2026-12-17](2026-12-17-measure.json), over `main` at `0a6bf6d60`: 620 things at 56 stations, 179 out of range, 0 not stated anywhere, 441 in range. The tables are in the comment `SCALE · space stations` on #3001 (7798912301).
+- [2026-12-17, the assets](2026-12-17-assets.json) (`--assets`): each station’s code counted, every model it loads read from its own bytes, what each level fetches, what is shipped and never drawn. The verdict is the comment `ASSETS · space stations` (7799018129).
 
 ## What is out, worst first (2026-12-17)
 
@@ -22,4 +23,19 @@ The space stations lane’s truth about scale today: every station a visitor doc
 4. **Résumé’s stairs.** 4.4 m in 12 risers is 0.37 m a step, twice the most a stair may rise (0.18 m), with a 0.6 m going (`resume.js`’s `ARCHIVE`).
 5. **Doors past a door.** Projects’ arches to its project bays are 8.6 by 4.1 m, Home’s door to its screen room 5 by 4.2 m (`station/<id>/plan.js`’s `WAYS`): over the door class’s 3.5 m.
 
+6. **The galaxy’s outposts are drawn on the one metre, sized on an older ruler.** The Star Wars galaxy has no station a visitor docks at or walks in; its outposts are flown to, 330 m across their rings and 370 m along the spar (`galaxy/nodes/placesDraw.js`). `galaxy/places.js` sizes its places by “a Star Destroyer’s 1,600 m being 16” (100 m a unit), but the galaxy draws a Star Destroyer 43.2 units long, so all it sized that way is 2.7 times smaller than it says.
+
 The rest, a row a thing, is in the run’s data and the issue’s comment.
+
+## What the stations are made of (2026-12-17)
+
+Read by `--assets`: a model from its own bytes (triangles, each map’s pixel size from its header, its format and bytes, the PBR channels of each material), a station’s code by counting its source (geometry constructors, builder calls, materials by kind, unlit and not tone-mapped, lights, shadows, branches by level), and what is never drawn by the loader that would build its URL.
+
+- **The generated stations are built in code, in their own units, with one plating set.** One repeat of the 4k set covers 26 units (`stationPlans.js`’s `TILE`), 241 to 859 m at true size: 4.8 to 17 pixels a metre on high and ultra, 1.2 to 4.2 on low.
+- **The four spine stations’ bodies** (`stations.js`, 109 geometry constructors) are 3 to 7 meshes and 3,910 to 19,890 triangles for bodies 753 to 1,347 m across.
+- **Models without maps.** The Terminal’s `terminal/kit.glb` has seven materials with no map at all; each family’s inside kit has two or three, and four or five without a normal map; Experience’s `boombox` and `ecg` each have a material without one.
+- **Levels that draw less than Ultra** (each a breach of “every level the same picture”): the Terminal drops its housing and chiller on low (`terminalScene.js:569`); Résumé its upper bookcases (`resumeScene.js:568`); Contact its holo rings and beacon cones; Experience its haze cones; the generated insides their upper wall rows and stacked pillars (`insideKit.js:141`); the cast every second row that is not core (`homeCast.js:225`).
+- **Light with no source.** The generated insides take the map’s key, fill and ambient (`insideLight.js:41-45`); the Terminal’s red strips are unlit and not tone-mapped (`terminalScene.js:458`).
+- **Shipped and never drawn: 96 files, 29.00 MB**, each traced to its loader (the data’s `never`): Home’s furniture but the bronze (16.75 MB), Experience’s engine, spectrometer, headphones and desk without `m-` (2.74 MB), and others. Nothing was deleted.
+- **Weight** is quoted, not measured again: [the six together, 2026-12-14](../home-six-together/README.md).
+- **Real-GPU pictures** of a station: the desktop proof runs 49914406121 (`home-system-proof`, #3268’s branch), 49717714833 (`station-hangar-shots`) and 49702710868 (`home-stations-shots`, an artifact of 4.7 KB), all 2026-12-16.
