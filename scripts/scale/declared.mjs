@@ -52,6 +52,7 @@ export const DECLARED = [
   { match: 'models/galaxy/surface/', is: 'catalogued', unit: 1, lane: LANE.worlds, why: 'no catalogue row: galaxy/surface/catalog/' },
   ...surface,
   { match: 'models/universe/home/', is: 'furnishing', unit: 1, lane: LANE.worlds, why: 'universe/places/homeDress.js draws it as made, in metres' },
+  { match: 'models/imperial/turrets/', is: 'machine', range: [24, 40], axis: 'long', unit: 1, lane: LANE.destroyer, why: 'the Destroyer’s gun house in metres (scripts/capital-house-metres.mjs): the house 26 m on its longer side, its barrels ahead of it; lib/three/destroyerTurrets.js draws it as made' },
   { match: 'models/universe/home/folk/', is: 'person', unit: 1, range: [1.0, 2.2], lane: LANE.rigging, why: 'the home’s folk, some of them small: drawn as made' },
   { match: 'models/universe/aboard/', is: 'furnishing', unit: 1, lane: LANE.worlds },
   { match: 'models/albuquerque/world/', is: 'building', unit: 1, range: [0.3, 150], axis: 'max', lane: LANE.worlds },
