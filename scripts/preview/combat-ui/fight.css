@@ -75,6 +75,13 @@ body {
 .mk .faint { stroke: rgb(255 255 255 / 0.3); }
 .mk .k .faint { stroke: rgb(3 4 10 / 0.3) !important; }
 .mk .dim { stroke: rgb(255 255 255 / 0.55); }
+.mk .half { stroke: rgb(255 255 255 / 0.5); }
+.mk .track { stroke: rgb(255 255 255 / 0.25); }
+.mk .k .track { stroke: rgb(3 4 10 / 0.3) !important; }
+.mk .m2 { stroke-width: 2; }
+.mk .tick { stroke-width: 1; stroke: rgb(255 255 255 / 0.7); }
+.mk path { stroke-linecap: butt; }
+.mk .s-guns, .mk .s-wingL, .mk .s-wingR, .mk .s-engines, .mk .dashes { stroke-linecap: round; }
 .mk .gone { display: none; }
 .mk .dashes { stroke-dasharray: 3 3; }
 .mk .thick { stroke-width: 3; }
@@ -87,7 +94,8 @@ body {
   font-size: var(--fs-label);
   line-height: 1.25;
   white-space: nowrap;
-  text-shadow: 0 var(--u) 0 var(--keel);
+  /* (UI rule 5's shadow, the nav map's for its names: words over a bright picture hold on it; still no filter) */
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
 }
 .w.prompt { font-size: var(--fs-prompt); font-weight: 560; }
 .w.name { font-weight: 600; color: #fff; }
@@ -97,13 +105,13 @@ body {
   min-width: calc(var(--u) * 18);
   padding: 0 calc(var(--u) * 5);
   box-sizing: border-box;
-  border: var(--u) solid rgb(255 255 255 / 0.55);
+  border: var(--u) solid rgb(255 255 255 / 0.1); /* (the house cap: glass by nature, filled, its hairline a tenth of white) */
   border-radius: calc(var(--u) * 3);
+  background: rgb(7 11 19 / 0.84);
   font: 600 var(--fs-label) / 1.5 var(--font);
   text-align: center;
   color: #fff;
-  text-shadow: 0 var(--u) 0 var(--keel);
-  box-shadow: 0 var(--u) 0 var(--keel);
+  box-shadow: inset 0 var(--u) 0 rgb(255 255 255 / 0.08);
 }
 
 /* the pick's corners, as flight.css draws them, each over its keel (::before, one unit down) */
@@ -199,6 +207,8 @@ body {
 .voice .line { font-size: var(--fs-prompt); white-space: normal; color: #fff; }
 
 /* the way out at rest, the star under the nose in calm, the edge's marks */
+.esc { width: 44px; height: 44px; translate: -50% -50%; } /* (its hit area) */
+.esc .mk { left: 50% !important; top: 50% !important; translate: -50% -50%; }
 .esc .mk,
 .edge .mk { position: absolute; }
 .nav .navtag { position: absolute; left: 50%; bottom: calc(var(--u) * 10); translate: -50% 0; display: flex; gap: 0.45em; opacity: 0.85; }
@@ -259,3 +269,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .part { transition: none; }
 }
+
+/* the sheet of a power's states: twice the size, a caption under each (not part of the HUD, and not counted) */
+.strip { gap: calc(var(--u) * 64); scale: 2; }
+.strip .power { min-width: calc(var(--u) * 40); }
+.strip .why { position: absolute; top: calc(100% + var(--u) * 4); color: var(--amber); }
+.sheet-cap { position: absolute; top: calc(100% + var(--u) * 22); font: 500 calc(9px * var(--hud-zoom)) / 1 ui-monospace, monospace; color: rgb(255 255 255 / 0.62); white-space: nowrap; }

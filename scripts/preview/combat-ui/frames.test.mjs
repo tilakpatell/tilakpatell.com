@@ -19,9 +19,13 @@ describe('the frames', () => {
     expect(STAR).toEqual(['flight-fight', 'capital-helm', 'saber-engaged']);
   });
 
-  it('gives each of the five ships a skin of an accent and a cut, and nothing else', () => {
+  it('gives each of the five ships a skin of its accent, its face, its cut and its hull, and nothing else', () => {
     expect(Object.keys(SKINS)).toEqual(['xwing', 'falcon', 'cruiser', 'rv', 'destroyer']);
-    for (const s of Object.values(SKINS)) expect(Object.keys(s).sort()).toEqual(['accent', 'cut', 'hull', 'name']);
+    for (const s of Object.values(SKINS)) expect(Object.keys(s).sort()).toEqual(['accent', 'cut', 'face', 'hull', 'name']);
+  });
+
+  it('takes each skin’s accent from skins.css on main, not one of its own', () => {
+    expect(Object.fromEntries(Object.entries(SKINS).map(([k, v]) => [k, v.accent]))).toEqual({ xwing: '#7fb2ff', falcon: '#ffb347', cruiser: '#97ce4c', rv: '#7fd6ff', destroyer: '#ff3b3b' });
   });
 
   it('reads a frame by its name and a hand', () => {

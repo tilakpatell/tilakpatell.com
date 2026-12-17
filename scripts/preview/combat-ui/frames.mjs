@@ -9,15 +9,16 @@ export const BUDGET = Object.freeze({ panels: 0, words: 6, caps: 1, colours: 4, 
 // the three the owner sees at every size (1920 × 1080, 3840 × 2160 and a tablet's 1180 × 820 by touch)
 export const STAR = ['flight-fight', 'capital-helm', 'saber-engaged'];
 
-// A skin in a fight is its accent, its sight's cut and its plot's hull (§3.7, O1); nothing else changes. The accents
-// are this page's choice, for the manager to rule on: each stays clear of the warning's red, the amber and the friend's
-// green, so the four roles still read apart.
+// A skin in a fight is four things (§3.7, ruled 17 December, 7798939909): its accent and its text face, each the
+// skin's own on main (src/components/universe/skins.css: --skin-accent, --skin-face), its sight's cut and its plot's
+// hull. Where an accent sits near the warning's red or amber or the friend's green, shape carries it, as the sight does.
+const UNIVERS = "'BF Univers', 'Archivo Variable', 'Archivo', sans-serif";
 export const SKINS = Object.freeze({
-  xwing: { name: 'X-wing', accent: '#ff6a52', cut: 'ring', hull: 'hull-xwing' },
-  falcon: { name: 'Falcon', accent: '#e9a37a', cut: 'quad', hull: 'hull-falcon' },
-  cruiser: { name: 'cruiser', accent: '#b6e36c', cut: 'round', hull: 'hull-cruiser' },
-  rv: { name: 'RV', accent: '#f1dfa8', cut: 'notch', hull: 'hull-rv' },
-  destroyer: { name: 'Star Destroyer', accent: '#9bb9dc', cut: 'wedge', hull: 'hull-destroyer' },
+  xwing: { name: 'X-wing', accent: '#7fb2ff', face: UNIVERS, cut: 'ring', hull: 'hull-xwing' },
+  falcon: { name: 'Falcon', accent: '#ffb347', face: UNIVERS, cut: 'quad', hull: 'hull-falcon' },
+  cruiser: { name: 'cruiser', accent: '#97ce4c', face: "'Archivo Variable', 'Archivo', sans-serif", cut: 'round', hull: 'hull-cruiser' },
+  rv: { name: 'RV', accent: '#7fd6ff', face: "'Courier Prime', ui-monospace, monospace", cut: 'notch', hull: 'hull-rv' },
+  destroyer: { name: 'Star Destroyer', accent: '#ff3b3b', face: UNIVERS, cut: 'wedge', hull: 'hull-destroyer' },
 });
 
 // the sight's own kinds, and the marks it puts on a thing in the world (the pick's corners on an objective or a part, the
@@ -41,14 +42,27 @@ const WHOLE = { guns: 'ok', wingL: 'ok', wingR: 'ok', engines: 'ok', heart: 'ok'
 const POWERS_READY = [
   { glyph: 'p-salvo', state: 'ready', charge: 1 },
   { glyph: 'p-focus', state: 'cool', charge: 0.45 },
+  { glyph: 'p-quad', state: 'ready', charge: 1 },
+];
+
+// the Destroyer's five heavy attacks and the ground target, in the powers' row (§6.2)
+const HEAVY = [
+  { glyph: 'p-barrage', state: 'ready', charge: 1 },
+  { glyph: 'p-ion', state: 'cool', charge: 0.55 },
+  { glyph: 'p-tractor', state: 'on', charge: 1 },
+  { glyph: 'p-squadrons', state: 'cool', charge: 0.2 },
+  { glyph: 'p-orbital', state: 'cool', charge: 0.08 },
+  { glyph: 'p-ground', state: 'ready', charge: 1 },
 ];
 
 const flight = (id, state, parts, more = {}) => ({ id, fight: 'flight', state, view: 'chase', plate: `${id}`, touch: FLIGHT_TOUCH, parts, ...more });
 // The way out, at rest: in a fight a pause mark of two strokes, not a key cap, so the budget's one cap is left for a
 // control being taught (the helm's, a power's first uses). This page's choice, for the manager to rule on.
 const ESC = { kind: 'esc', at: [0.975, 0.04] };
-const PLOT = (over = {}) => ({ kind: 'plot', at: [0.2, 0.86], hull: WHOLE, share: 1, contacts: CONTACTS, ...over });
-const POWERS = (items = POWERS_READY) => ({ kind: 'powers', at: [0.8, 0.86], items });
+// The flanks are placed by the view's height (ruled 17 December): the middle ± 0.53 of the height, 86% down, so an
+// ultrawide keeps them by the ship. `at` is their place at 16:9, for the count; draw.js places them by `flank`.
+const PLOT = (over = {}) => ({ kind: 'plot', flank: 'left', at: [0.2, 0.86], hull: WHOLE, share: 1, contacts: CONTACTS, ...over });
+const POWERS = (items = POWERS_READY) => ({ kind: 'powers', flank: 'right', at: [0.8, 0.86], items });
 
 export const FRAMES = [
   flight('flight-calm', 'calm', [
@@ -66,13 +80,14 @@ export const FRAMES = [
   ]),
   flight('flight-fight', 'fight', [
     { kind: 'reticle', at: [0.5, 0.5], hot: false },
-    { kind: 'lock', at: [0.585, 0.415], size: 40, side: 'foe', tag: { name: 'Interceptor', figure: '420 m' } },
+    { kind: 'lock', at: [0.585, 0.415], size: 40, side: 'foe', tag: { name: 'Interceptor', figure: '16' } },
     { kind: 'lead', at: [0.548, 0.452], from: [0.585, 0.415], q: 0.7 },
     { kind: 'gunline', at: [0.5, 0.5], words: 'Lasers', pips: 0 },
     PLOT(),
     POWERS([
       { glyph: 'p-salvo', state: 'on', charge: 1 },
       { glyph: 'p-focus', state: 'cool', charge: 0.45 },
+      { glyph: 'p-quad', state: 'ready', charge: 1 },
     ]),
     { kind: 'voice', who: 'Wing leader', words: 'Two on your left. Break when I say.' },
     ESC,
@@ -113,10 +128,10 @@ export const FRAMES = [
     { kind: 'reticle', at: [0.5, 0.5] },
     { kind: 'lock', at: [0.57, 0.42], size: 34, side: 'foe', tag: { name: 'Interceptor', figure: '380 m' } },
     { kind: 'lead', at: [0.545, 0.445], from: [0.57, 0.42], q: 0.85 },
-    // (the interim, §4.9: until the cockpit's screens are fed, the flanks draw as from behind, where they are, over the
-    // dash: raised clear of it they would stand in the middle half, which §3.3 keeps for the sight)
-    PLOT(),
-    POWERS(),
+    // (the interim, §4.9, as ruled: the flanks at 66% down on the side glass, clear of the dash; the hull and its
+    // shields only, no radar ring, since the cockpit's own scope is beside it)
+    PLOT({ at: [0.2, 0.66], down: 0.66, radar: false, contacts: [] }),
+    { ...POWERS(), at: [0.8, 0.66], down: 0.66 },
     ESC,
   ], { view: 'seat' }),
   flight('galaxy-battle', 'fight', [
@@ -129,6 +144,14 @@ export const FRAMES = [
     ESC,
   ], { fight: 'galaxy' }),
 
+  // a power's four states, one strip, drawn large: ready, on, cooling, refused, its key cap as on a first use (§4.4)
+  {
+    id: 'powers-states', fight: 'flight', state: 'alert', view: 'sheet', plate: 'flight-fight', touch: FLIGHT_TOUCH, sheet: true,
+    parts: [
+      { kind: 'strip', at: [0.5, 0.5], glyph: 'p-salvo', states: ['ready', 'on', 'cool', 'refused'], cap: 'Q', why: 'Not charged' },
+    ],
+  },
+
   // capital ships (§6)
   {
     id: 'capital-map', fight: 'capital', state: 'fight', view: 'chase', plate: 'capital-map', touch: HELM_TOUCH,
@@ -137,10 +160,7 @@ export const FRAMES = [
       { kind: 'lock', at: [0.63, 0.36], size: 90, side: 'foe', tag: { name: 'Cruiser', figure: '6.2 km' }, bear: 4 },
       { kind: 'part', at: [0.655, 0.35], size: 18 },
       PLOT({ at: [0.27, 0.86], hull: WHOLE, plan: true }),
-      POWERS([
-        { glyph: 'p-barrage', state: 'ready', charge: 1 },
-        { glyph: 'p-tractor', state: 'cool', charge: 0.3 },
-      ]),
+      POWERS(HEAVY),
       ESC,
     ],
     skin: 'destroyer',
@@ -150,7 +170,8 @@ export const FRAMES = [
     parts: [
       { kind: 'helm', at: [0.5, 0.86], ordered: 18, making: 7, telegraph: 3, figure: null },
       { kind: 'helm-teach', at: [0.5, 0.57], cap: 'A', words: 'Turn to port' },
-      { ...POWERS([{ glyph: 'p-barrage', state: 'ready', charge: 1 }, { glyph: 'p-tractor', state: 'cool', charge: 0.3 }]), at: [0.74, 0.86] },
+      // (the five heavy attacks and the ground target: src/lib/capital/attacks.js)
+      { ...POWERS(HEAVY), at: [0.8, 0.86] },
       ESC,
     ],
     skin: 'destroyer',

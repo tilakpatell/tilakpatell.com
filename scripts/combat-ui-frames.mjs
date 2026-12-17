@@ -1,11 +1,11 @@
-/* global window, document, Image */
+/* global window, document, Image, requestAnimationFrame */
 // The combat UI design's frames (docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md): every fight's screen
 // as the design draws it, laid over a plate (a real frame of that fight with no HUD on it), and each fight's pair, the
 // same fight today beside the design, labelled. Drawn by the preview page scripts/preview/combat-ui/ (frames.mjs says
 // what each frame shows); the lane's hand-off is docs/superpowers/HANDOFF-combat-ui.md.
 //
 //   npx vite --port 5173
-//   node scripts/combat-ui-frames.mjs --plates        PLATES=<dir> SIZES=1920x1080,3840x2160,1180x820t LEVEL=low
+//   node scripts/combat-ui-frames.mjs --plates [flight,tour,bright]   PLATES=<dir> SIZES=1920x1080,3840x2160,1180x820t LEVEL=low
 //       shoots the plates of the flight's frames from the site itself: the universe map's far rim, one TIE held where
 //       a frame wants it, the overlay hidden by one injected style and the sight's marks in the scene taken out. A
 //       plate here is software GL at Low; on the owner's RTX 5090 (scripts/desktop/README.md) the same command makes
@@ -77,7 +77,9 @@ const plates = async () => {
           }
           // where the pick stands on the screen: the overlay's own mark, laid out though hidden, as a share of it
           const r = document.querySelector('.universe-lock')?.getBoundingClientRect();
-          return r && r.width ? { pick: [(r.left + r.width / 2) / window.innerWidth, (r.top + r.height / 2) / window.innerHeight], size: r.width } : null;
+          // (and its range as the overlay wrote it: frame.js's distText, in the map's own units)
+          const dist = document.querySelector('.universe-lock-dist')?.textContent?.trim() || null;
+          return r && r.width ? { pick: [(r.left + r.width / 2) / window.innerWidth, (r.top + r.height / 2) / window.innerHeight], size: r.width, dist } : null;
         };
       });
       await page.addStyleTag({ content: HIDE });
@@ -96,6 +98,108 @@ const plates = async () => {
       await browser.close();
     }
   }
+};
+
+// ── the bright plates: the galaxy over Tatooine (the audit's fifth picture), the Destroyer flown on the map ──
+const brightPlates = async () => {
+  const { openGalaxy, openUniverse } = await import('./lib/flight-open.mjs');
+  mkdirSync(PLATES, { recursive: true });
+  for (const size of SIZES) {
+    const { touch, W, H } = sizeOf(size);
+    {
+      const { browser, page } = await openGalaxy(BASE, { viewport: { width: W, height: H }, touch });
+      try {
+        await page.evaluate(() => (document.querySelector('canvas').dataset.plate = ''));
+        await page.addStyleTag({ content: HIDE });
+        await page.waitForTimeout(2000);
+        await page.screenshot({ path: join(PLATES, `galaxy-battle-${size}.png`), timeout: 180000 });
+        console.log(`plate galaxy-battle-${size}`);
+      } finally {
+        await browser.close();
+      }
+    }
+    {
+      const { browser, page } = await openUniverse(BASE, { viewport: { width: W, height: H }, touch, quality: process.env.LEVEL ?? 'low', store: { 'tp-universe-ship': '"destroyer"', 'tp-universe-online': '"off"', 'tp-tour': '"skipped"' } });
+      try {
+        await page.evaluate(async () => {
+          const d = window.__universeDebug;
+          await window.__universe().pose('far-rim');
+          d.state.auto = d.state.pending = null;
+          d.state.ship = { ...d.state.ship, speed: 0 };
+          d.hunters.clear();
+          d.state.held = null;
+          const out = [];
+          d.scene.traverse((o) => o.name?.startsWith('sight') && out.push(o));
+          for (const o of out) o.removeFromParent();
+          d.renderer.domElement.dataset.plate = '';
+          await window.__universe().frames(60);
+        });
+        await page.addStyleTag({ content: HIDE });
+        await page.screenshot({ path: join(PLATES, `capital-map-${size}.png`), timeout: 180000 });
+        console.log(`plate capital-map-${size}`);
+      } finally {
+        await browser.close();
+      }
+    }
+  }
+};
+
+// ── the capital and duel plates: the Destroyer's tour (src/runtime/imperial/), the canvas alone ──
+// The helm taken on the bridge (capital-check.mjs's helm step), a battery's seat (its battery step), and the training
+// room with the eye where a player's shoulder would be. The fighters are the saber lane's and are not in this plate.
+const tourPlates = async () => {
+  const { chromium: pw } = await import('playwright-core');
+  mkdirSync(PLATES, { recursive: true });
+  const quality = process.env.LEVEL ?? 'low';
+  const browser = await pw.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+  for (const size of SIZES) {
+    const { touch, W, H } = sizeOf(size);
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: touch, deviceScaleFactor: 1 });
+    await ctx.addInitScript(() => {
+      for (const [k, v] of Object.entries({ 'tp-intro': '1', 'tp-sound': 'off', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-tour': 'skipped' })) window.localStorage.setItem(k, v);
+      window.__tpNoShaderChecks = true;
+    });
+    const page = await ctx.newPage();
+    const open = async (query) => {
+      await page.goto(`${BASE}/?quality=${quality}#/deathstar/inside?ship=destroyer&${query}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => (document.querySelector('.imperial-tour[data-ready="true"]') || document.querySelector('.imperial-views button')) && !document.querySelector('.imperial-status'), null, { timeout: 600000, polling: 500 });
+    };
+    const bare = () =>
+      page.evaluate(() => {
+        const canvas = document.querySelector('.imperial-tour canvas');
+        for (const el of document.body.querySelectorAll('*')) if (el !== canvas && !el.contains(canvas)) el.style.setProperty('visibility', 'hidden', 'important');
+      });
+    const shoot = async (name) => {
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: join(PLATES, `${name}-${size}.png`), timeout: 180000 });
+      console.log(`plate ${name}-${size}`);
+    };
+    try {
+      await open('station=command');
+      await page.evaluate(() => window.__imperialTour.enter());
+      await bare();
+      await shoot('capital-helm');
+      await open('station=gunnery');
+      await page.evaluate(() => window.__imperialTour.enter());
+      await page.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'battery', null, { timeout: 300000, polling: 500 }).catch(() => {});
+      await page.waitForFunction(() => window.__imperialTour.fight?.battle?.foes?.length > 0, null, { timeout: 120000, polling: 500 }).catch(() => {});
+      await bare();
+      await shoot('capital-battery');
+      await open('view=training');
+      await bare();
+      await page.evaluate(async () => {
+        const cam = window.__imperialTour?.camera?.();
+        if (!cam) return;
+        cam.position.set(1.1, 1.72, 5.6);
+        cam.lookAt(-0.4, 1.35, -1);
+        for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(() => r()));
+      });
+      for (const f of ['saber-engaged', 'saber-unblockable', 'saber-behind', 'saber-broken', 'saber-three']) await shoot(f);
+    } finally {
+      await ctx.close();
+    }
+  }
+  await browser.close();
 };
 
 // ── the frames, through the preview page ──
@@ -119,6 +223,29 @@ const toWebp = async (page, png) =>
     return c.toDataURL('image/webp', 0.42).split(',')[1];
   }, `data:image/png;base64,${png.toString('base64')}`);
 
+// (in the page: each word's box read off the plate, drawn to a canvas at the view's size)
+const brightWords = async () => {
+  const img = document.getElementById('plate');
+  const c = document.createElement('canvas');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  const g = c.getContext('2d');
+  const s = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight); // (object-fit: cover)
+  g.drawImage(img, (c.width - img.naturalWidth * s) / 2, (c.height - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+  const out = [];
+  for (const w of document.querySelectorAll('#hud .w')) {
+    const r = w.getBoundingClientRect();
+    if (!r.width || !w.textContent.trim()) continue;
+    const d = g.getImageData(Math.max(0, r.left), Math.max(0, r.top), Math.max(1, Math.min(r.width, c.width - r.left)), Math.max(1, Math.min(r.height, c.height - r.top))).data;
+    const lum = [];
+    for (let i = 0; i < d.length; i += 4) lum.push((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255);
+    lum.sort((a, b) => a - b);
+    const p90 = lum[Math.floor(lum.length * 0.9)] ?? 0;
+    if (p90 > 0.5) out.push({ text: w.textContent.trim(), p90 });
+  }
+  return out;
+};
+
 const census = existsSync(new URL('./lib/hud-census.mjs', import.meta.url)) ? await import('./lib/hud-census.mjs') : null;
 
 const render = async () => {
@@ -140,7 +267,11 @@ const render = async () => {
     if (skin) q.set('skin', skin);
     // (where the plate's own pick stands, written beside it by --plates: the frame's marks follow it)
     const side = plate && plate.replace(/\.(png|webp|jpg)$/, '.json');
-    if (side && existsSync(side)) q.set('pick', JSON.parse(readFileSync(side, 'utf8')).pick.join(','));
+    if (side && existsSync(side)) {
+      const at = JSON.parse(readFileSync(side, 'utf8'));
+      q.set('pick', at.pick.join(','));
+      if (at.dist) q.set('dist', at.dist);
+    }
     await page.goto(`${BASE}/scripts/preview/combat-ui/?${q}`);
     await page.waitForSelector('body[data-ready]', { timeout: 30000 });
     const said = await page.evaluate(() => window.__frame);
@@ -148,8 +279,24 @@ const render = async () => {
     const png = await page.screenshot({ path: join(OUT, `${name}.png`) });
     writeFileSync(join(OUT, `${name}.webp`), Buffer.from(await toWebp(page, png), 'base64'));
     const counted = census?.countScreen ? await census.countScreen(page) : null;
+    // every word whose plate is bright under it: the brightest tenth of the plate's pixels under its box above half
+    const bright = plate ? await page.evaluate(brightWords) : [];
+    for (const b of bright) console.log(`  bright under “${b.text}”: the top tenth at ${b.p90.toFixed(2)}`);
+    // the plot at four times, hurt, so its strokes' states can be told apart (ruled 17 December)
+    if (f.id === 'flight-critical' && !skin && size === '1920x1080') {
+      const box = await page.locator('.plot').boundingBox();
+      const big = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 4 });
+      const bp = await big.newPage();
+      await bp.addInitScript((d) => (window.__plateData = d), plate ? asData(plate) : null);
+      await bp.goto(`${BASE}/scripts/preview/combat-ui/?${q}`);
+      await bp.waitForSelector('body[data-ready]', { timeout: 30000 });
+      const png4 = await bp.screenshot({ clip: { x: box.x + box.width / 2 - 80, y: box.y + box.height / 2 - 70, width: 160, height: 140 } });
+      writeFileSync(join(OUT, 'flight-critical-plot-x4.png'), png4);
+      writeFileSync(join(OUT, 'flight-critical-plot-x4.webp'), Buffer.from(await toWebp(bp, png4), 'base64'));
+      await big.close();
+    }
     if (said.over.length) over += 1;
-    report.frames.push({ name, plate: plate ? plate.split('/').pop() : null, ...said, counted });
+    report.frames.push({ name, plate: plate ? plate.split('/').pop() : null, ...said, counted, bright });
     console.log(`${name}  ${said.over.length ? `OVER ${said.over.join('; ')}` : 'within the budget'}${plate ? '' : '  (no plate)'}`);
     await ctx.close();
   }
@@ -175,5 +322,9 @@ const render = async () => {
   }
 };
 
-if (process.argv.includes('--plates')) await plates();
-else await render();
+const which = process.argv[process.argv.indexOf('--plates') + 1] ?? 'flight';
+if (process.argv.includes('--plates')) {
+  if (which.includes('flight')) await plates();
+  if (which.includes('tour')) await tourPlates();
+  if (which.includes('bright')) await brightPlates();
+} else await render();

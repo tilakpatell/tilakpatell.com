@@ -11,6 +11,7 @@ const skin = SKINS[q.get('skin') ?? ''] ?? null;
 const frame0 = frameOf(q.get('frame') ?? 'flight-fight', hand);
 // &pick=x,y: where the plate's pick stands; the pick's mark, its lead and a battery's lock move there together
 const pick = q.get('pick')?.split(',').map(Number);
+const dist = q.get('dist'); // (the range as the plate's own overlay wrote it: frame.js's distText, the map's units)
 const frame = (() => {
   if (!pick || !frame0) return frame0;
   const lockAt = frame0.parts.find((p) => p.kind === 'lock')?.at;
@@ -18,7 +19,7 @@ const frame = (() => {
   const dx = pick[0] - lockAt[0];
   const dy = pick[1] - lockAt[1];
   const move = (at) => [at[0] + dx, at[1] + dy];
-  return { ...frame0, parts: frame0.parts.map((p) => (p.kind === 'lock' ? { ...p, at: pick } : p.kind === 'lead' ? { ...p, at: move(p.at), from: pick } : p)) };
+  return { ...frame0, parts: frame0.parts.map((p) => (p.kind === 'lock' ? { ...p, at: pick, tag: p.tag && dist ? { ...p.tag, figure: dist } : p.tag } : p.kind === 'lead' ? { ...p, at: move(p.at), from: pick } : p)) };
 })();
 const root = document.documentElement;
 const stage = document.getElementById('stage');
@@ -37,10 +38,14 @@ lines.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
 const shipSkin = skin ?? SKINS[frame?.skin] ?? SKINS.xwing;
 root.style.setProperty('--hot', frame?.accent ?? shipSkin.accent);
+// the skin's text face (skins.css's --skin-face; never its title or number face): a duel wears none, the house sans
+if (frame?.fight !== 'saber') root.style.setProperty('--font', shipSkin.face);
 
 let GLYPHS = null;
 const glyph = (id) => GLYPHS?.getElementById(id)?.innerHTML ?? '';
 const px = ([x, y]) => [x * W, y * H];
+// the flanks, placed by the view's height: the middle ± 0.53 of it, 86% down (66% from the seat)
+const flankAt = (p) => (p.flank ? [W / 2 + (p.flank === 'left' ? -1 : 1) * 0.53 * H, (p.down ?? 0.86) * H] : px(p.at));
 const el = (cls, [x, y], html = '') => {
   const d = document.createElement('div');
   d.className = `part ${cls}`;
@@ -126,22 +131,22 @@ const hitring = (p) => {
   el('hitring', px(p.at), mark(70, `${share}${arc(66, p.bearing - half, p.bearing + half, 'warn thick')}`));
 };
 
-// the plot: a disc of 40 units, your hull at its middle in five strokes, the shields' share round it, the radar round
-// that (§4.3)
+// the plot: a disc of 44 units, your hull at its middle in five strokes 26 across, the shields' share round it at 20,
+// the radar round that (§4.3, its sizes as ruled 17 December); from the seat the hull and shields alone
 const HULL_CLASS = { ok: '', worn: 'amber dashes', hurt: 'warn', lost: 'gone' };
 const plot = (p) => {
   const hull = SKINS[frame.skin]?.hull ?? shipSkin.hull;
   let strokes = glyph(hull);
   for (const [k, state] of Object.entries(p.hull ?? {})) strokes = strokes.replace(`class="s-${k}"`, `class="s-${k} ${HULL_CLASS[state] ?? ''}"`);
-  const body = `<g transform="scale(${22 / 24})">${strokes}</g>`;
-  const radar = `<circle r="40" class="faint" /><path class="faint" d="M0 -40v4M0 40v-4M-40 0h4M40 0h-4" />`;
-  const shields = p.ghost ? '' : arc(17, 0, 360 * p.share, p.share < 0.35 || p.warn ? 'warn' : '') + (p.share < 1 ? arc(17, 360 * p.share, 360, 'faint') : '');
+  const body = `<g transform="scale(${26 / 24})">${strokes}</g>`;
+  const radar = p.radar === false ? '' : `<circle r="44" class="faint" /><path class="faint" d="M0 -44v4M0 44v-4M-44 0h4M44 0h-4" />`;
+  const shields = p.ghost ? '' : arc(20, 0, 360 * p.share, p.share < 0.35 || p.warn ? 'warn' : '') + (p.share < 1 ? arc(20, 360 * p.share, 360, 'faint') : '');
   const dots = (p.contacts ?? []).map((c) => {
-    const [x, y] = pt(25 + 13 * c.r, c.b);
+    const [x, y] = pt(27 + 14 * c.r, c.b);
     if (c.side === 'friend') return `<path class="friend" d="M${x - 2.5} ${y + 1}A2.5 2.5 0 0 1 ${x + 2.5} ${y + 1}" />`;
     return `<path d="M${x - 2.5} ${y}V${y - 2.5}H${x}M${x + 2.5} ${y}V${y + 2.5}H${x}" />`;
   });
-  el(`plot${p.ghost ? ' ghost' : ''}`, px(p.at), mark(44, radar + (p.ghost ? '' : body + shields) + dots.join('')));
+  el(`plot${p.ghost ? ' ghost' : ''}`, flankAt(p), mark(48, radar + (p.ghost ? '' : body + shields) + dots.join('')));
 };
 
 // the powers: a glyph each, a ring round it grown as it charges; ink when ready, the accent while on, dim cooling (§4.4)
@@ -150,7 +155,7 @@ const powers = (p) => {
     const ring = i.state === 'cool' ? arc(15, 0, 360 * i.charge) + arc(15, 360 * i.charge, 360, 'faint') : `<circle r="15" class="${i.state === 'on' ? 'acc' : ''}" />`;
     return `<span class="power ${i.state}">${mark(17, ring + glyphAt(i.glyph, 20, i.state === 'on' ? 'acc' : ''))}${cap(i.cap)}</span>`;
   });
-  el('powers', px(p.at), items.join(''));
+  el('powers', flankAt(p), items.join(''));
 };
 
 const caution = (p) => el(`caution ${p.colour}`, px(p.at), `${mark(9, glyphAt(p.shape === 'triangle' ? 'c-system' : 'c-missile', 16, p.colour))}${words('prompt', p.words)}`);
@@ -171,7 +176,8 @@ const edge = (p) => {
   const d = el('edge', [W / 2 + dx * k, H / 2 + dy * k], mark(12, `<path class="${cls}" d="M-6 3L0 -4L6 3" /><path class="${cls}" d="M-4 8L0 4L4 8" />`));
   d.style.rotate = `${p.bearing}deg`;
 };
-const esc = (p) => el('esc', px(p.at), mark(10, glyphAt('m-pause', 16, 'dim')));
+// the way out at rest: a pause mark 16 units tall in ink at 0.5, its hit area 44 px (ruled 17 December)
+const esc = (p) => el('esc', px(p.at), mark(10, glyphAt('m-pause', 21, 'half')));
 const nav = (p) => el('nav', px(p.at), `${mark(8, '<path d="M0 -6L6 0L0 6L-6 0Z" />', 'dim')}<span class="navtag">${words('name', p.words)}${words('fig', p.figure)}</span>`);
 const killer = (p) => {
   const { html } = lockHtml({ size: 50 }, 'warnc');
@@ -190,7 +196,9 @@ const bay = (p) => {
 const helm = (p) => {
   const tick = (a, r0, r1, cls) => { const [x0, y0] = pt(r0, a); const [x1, y1] = pt(r1, a); return `<path class="${cls}" d="M${x0} ${y0}L${x1} ${y1}" />`; };
   const tel = [0, 1, 2, 3, 4].map((i) => `<path class="${i === p.telegraph ? 'acc' : 'faint'}" d="M${-24 + i * 12} ${i === p.telegraph ? 6 : 8}V14" />`).join('');
-  el('helm', px(p.at), mark(80, `<g transform="translate(0 54)">${arc(72, -50, 50, 'faint')}${tick(0, 68, 76, 'faint')}${tick(p.ordered * 2, 66, 80, 'acc')}${tick(p.making * 2, 70, 76, '')}</g>${tel}`));
+  // (a chord of 160 units, as ruled: the arc's radius 80 / sin 50°)
+  const r = 80 / Math.sin((50 * Math.PI) / 180);
+  el('helm', px(p.at), mark(r * 0.75, `<g transform="translate(0 ${r * 0.72})">${arc(r, -50, 50, 'faint')}${tick(0, r - 5, r + 5, 'faint')}${tick(p.ordered * 2, r - 7, r + 9, 'acc')}${tick(p.making * 2, r - 4, r + 5, '')}</g>${tel}`));
 };
 const helmTeach = (p) => el('helm-teach caution', px(p.at), `${cap(p.cap)}${words('prompt', p.words)}`);
 // a battery's seat: the sight's family; heat the arc inside the ring, a bracket at the arc's edge, a bar if blocked
@@ -205,22 +213,38 @@ const foe = (p) => {
   if (p.kind === 'foe') el('foe', px(p.at), lockHtml({ size: 10 }, p.unblockable ? 'warnc diamond' : '').html);
   const g = 48 * (p.guard ?? 1);
   let guard;
-  if (p.broken) guard = '<path d="M-24 0h8M16 0h8" class="warn" />';
+  if (p.broken) guard = '<path d="M-24 0h8M16 0h8" class="warn m2" />';
   else if (p.kind === 'foe-near' && (p.guard ?? 1) >= 1 && !p.tough) guard = '';
-  else guard = `<path d="M${-g / 2} 0H${g / 2}" />${p.tough ? `<path d="M${-g / 2} -3H${g / 2}" />` : ''}`;
-  const health = p.health != null && p.health < 1 ? `<path class="faint hairl" d="M-24 6H24" /><path class="hairl" d="M-24 6H${-24 + 48 * p.health}" />` : '';
+  else guard = `<path class="track m2" d="M-24 0H24" /><path class="m2" d="M${-g / 2} 0H${g / 2}" />${p.tough ? `<path class="m2" d="M${-g / 2} -4H${g / 2}" />` : ''}`;
+  // (at the opponent: the guard 2 units, its health a hairline of 1, each on a track of ink at 0.25)
+  const health = p.health != null && p.health < 1 ? `<path class="track hairl" d="M-24 6H24" /><path class="hairl" d="M-24 6H${-24 + 48 * p.health}" />` : '';
   if (guard || health) el(`guard${p.kind === 'foe-near' ? ' near' : ''}`, [hx, hy], mark(28, guard + health));
   if (p.broken) el('finisher', px(p.at), `${mark(12, glyphAt('m-finisher', 22, 'acc'))}${cap(p.cap)}`);
 };
-// you, at the left flank: three lines of 96 units and the stance's mark (§7.2)
+// you, at the left flank: a meter is heavier than a mark (ruled 17 December). Health 4 units thick and 120 long, the
+// Force 3 and ticked at a push's cost, the guard and stamina 2, each on a track of ink at 0.25; the stance's mark beside
 const self = (p) => {
-  const line = (y, v, cls = '', ticks = 0) => `<path class="faint" d="M0 ${y}H96" /><path class="${cls}" d="M0 ${y}H${96 * v}" />${ticks ? Array.from({ length: ticks - 1 }, (_, i) => `<path class="faint" d="M${(96 * (i + 1)) / ticks} ${y - 2.5}V${y + 2.5}" />`).join('') : ''}`;
-  const rows = [line(-8, p.health, p.health < 0.35 ? 'warn' : '')];
-  if (p.force < 1) rows.push(line(0, p.force, 'acc', 4));
+  const line = (y, v, w, cls = '', ticks = 0) => `<path class="track" style="stroke-width:${w}" d="M0 ${y}H120" /><path class="${cls}" style="stroke-width:${w}" d="M0 ${y}H${120 * v}" />${ticks ? Array.from({ length: ticks - 1 }, (_, i) => `<path class="tick" d="M${(120 * (i + 1)) / ticks} ${y - 3}V${y + 3}" />`).join('') : ''}`;
+  const rows = [line(-9, p.health, 4, p.health < 0.35 ? 'warn' : '')];
+  if (p.force < 1) rows.push(line(0, p.force, 3, 'acc', 4));
   const short = p.guard < 1 ? p.guard : p.stamina;
-  if (short != null && short < 1) rows.push(line(8, short, short < 0.35 ? 'amber' : ''));
-  el('self', px(p.at), `${mark(12, glyphAt(p.stance, 18))}<svg class="mk lines3" viewBox="-2 -12 100 24" style="--w:100;--h:24"><g class="k">${rows.join('')}</g><g class="i">${rows.join('')}</g></svg>`);
+  if (short != null && short < 1) rows.push(line(8, short, 2, short < 0.35 ? 'amber' : ''));
+  el('self', px(p.at), `${mark(14, glyphAt(p.stance, 22))}<svg class="mk lines3" viewBox="-3 -14 126 28" style="--w:126;--h:28"><g class="k">${rows.join('')}</g><g class="i">${rows.join('')}</g></svg>`);
 };
+// a power's four states, drawn twice the size with a caption under each (a sheet, not the HUD): ready, on, cooling,
+// refused (nudged once, the ring dashed, its why in the caution line's colour); its key cap as it shows on a first use
+const strip = (p) => {
+  const STATE = { ready: [1, ''], on: [1, 'acc'], cool: [0.4, ''], refused: [0.4, ''] };
+  const items = p.states.map((st) => {
+    const [charge, cls] = STATE[st];
+    const ring = st === 'cool' || st === 'refused' ? arc(15, 0, 360 * charge, st === 'refused' ? 'amber' : '') + arc(15, 360 * charge, 360, 'faint') : `<circle r="15" class="${cls}" />`;
+    const nudge = st === 'refused' ? ' style="translate:calc(var(--u) * 3) 0"' : '';
+    const why = st === 'refused' ? words('label why', p.why) : '';
+    return `<span class="power ${st === 'refused' ? 'cool' : st}"${nudge}>${mark(17, ring + glyphAt(p.glyph, 20, cls))}${st === 'ready' ? cap(p.cap) : ''}${why}<span class="sheet-cap">${{ ready: 'ready, first use', on: 'on', cool: 'cooling', refused: 'refused' }[st]}</span></span>`;
+  });
+  el('powers strip', px(p.at), items.join(''));
+};
+
 // by touch: the left stick where the thumb lands, the right thumb's grid of rings, at the kit's sizes (§4.12)
 const touch = (p) => {
   el('stick', px(p.stick), '<i class="base"></i><i class="knob"></i>');
@@ -233,7 +257,7 @@ const touch = (p) => {
   });
 };
 
-const DRAW = { reticle, lock, lead, hitring, plot, powers, caution, voice, gunline, throttle, tail, edge, esc, nav, killer, prompt, caption, objective, part, bay, helm, 'helm-teach': helmTeach, battery, foe, 'foe-near': foe, self, touch };
+const DRAW = { strip, reticle, lock, lead, hitring, plot, powers, caution, voice, gunline, throttle, tail, edge, esc, nav, killer, prompt, caption, objective, part, bay, helm, 'helm-teach': helmTeach, battery, foe, 'foe-near': foe, self, touch };
 
 const draw = async () => {
   const svg = await (await fetch(new URL('./glyphs.svg', import.meta.url))).text();
