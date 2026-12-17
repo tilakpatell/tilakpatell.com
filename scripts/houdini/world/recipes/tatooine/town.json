@@ -24,9 +24,9 @@
     "old_lum_why": "ours: the photo's dome reads about three quarters of the wall"
   },
   "ground": {
-    "chroma": [1.15, 0.78],
-    "chroma_why": "ours, after the photo: its street lies in shade, so the sunlit plaster's chroma (same light) is taken, a little warmer",
-    "lum": 0.24,
+    "chroma": [1.22, 0.72],
+    "chroma_why": "ours, after the photo: its street lies in shade, so the sunlit plaster's chroma (same light) is taken, warmer: the first frame (v002) read as grey concrete",
+    "lum": 0.27,
     "lum_why": "ours: pale trodden earth, darker than the plaster",
     "box": [-72.0, -40.0, 76.0, 112.0],
     "face_m": 0.4

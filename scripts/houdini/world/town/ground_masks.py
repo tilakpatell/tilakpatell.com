@@ -7,7 +7,7 @@ from noise").
 Writes OUT_DIR/masks.exr, RGBA half floats over the recipe's ground box at 5 cm, rows north first:
   R  trodden   the weathering traces' paths, prints and sweeps (hard trodden ground: sand_01,
                baseball_playground); 0 outside the traces' box, where the street centre line stands in
-  G  wall      loose sand banked at the walls: 1 at a wall, gone 1.8 m out (park_sand)
+  G  wall      loose sand banked at the walls: 1 at a wall, gone 2.8 m out (park_sand)
   B  hollow    low ground the wind leaves crusted: the stand-in ground below its own 6 m mean (dry_ground_01)
   A  stony     ground nobody walks and the wind scours: away from paths and walls (sandy_gravel_02)
 and OUT_DIR/masks.json (box, cell, rows, what each channel is).
@@ -85,7 +85,7 @@ def main():
             polys.append([(a + 1, b + 1), (c - 1, b + 1), (c - 1, d - 1), (a + 1, d - 1)])
     inside = raster_polys(polys, X, Z)
     dist = ndimage.distance_transform_edt(~inside) * CELL
-    wall = np.clip(1.0 - dist / 1.8, 0.0, 1.0) ** 1.4
+    wall = np.clip(1.0 - dist / 2.8, 0.0, 1.0) ** 1.4
     wall[inside] = 1.0
 
     # trodden: the traces where they reach, a wide worn lane along the streets elsewhere

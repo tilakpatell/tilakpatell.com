@@ -37,17 +37,18 @@ LOG = lambda *a: print(f"[{time.strftime('%H:%M:%S')}]", *a, flush=True)
 
 # things.json kind -> the scans that stand for it, and where at the street they go
 KINDS = {
-    'jar_clay': (['ceramic_pot', 'ceramic_vase_01', 'ceramic_vase_02', 'ceramic_vase_03', 'ceramic_vase_04', 'antique_ceramic_vase_01', 'jug_01'], 18),
+    'jar_clay': (['ceramic_pot', 'ceramic_vase_01', 'ceramic_vase_02', 'ceramic_vase_03', 'ceramic_vase_04', 'antique_ceramic_vase_01', 'jug_01'], 36),
     'drum': (['Barrel_01', 'barrel_03'], 8),
-    'crate_metal': (['old_military_crate', 'ammo_box', 'metal_toolbox'], 8),
+    'crate_metal': (['old_military_crate', 'ammo_box', 'metal_toolbox'], 10),
     'bin': (['metal_trash_can'], 3),
     'brooms': (['wooden_broom'], 2),
-    'baskets': (['wicker_basket_02'], 6),
-    'pots_metal': (['brass_pot_01', 'metal_jug'], 6),
-    'stools_street': (['metal_stool_02'], 4),
+    'baskets': (['wicker_basket_02'], 10),
+    'pots_metal': (['brass_pot_01', 'metal_jug'], 10),
+    'stools_street': (['metal_stool_02'], 6),
     'jerrycan': (['metal_jerrycan'], 4),
 }
 DOOR_KINDS = {'jar_clay', 'brooms', 'baskets', 'drum'}       # 'door steps', 'house doors': by the street's doors too
+MARKET_KINDS = {'jar_clay', 'baskets', 'pots_metal', 'crate_metal', 'stools_street'}
 
 
 # ------------------------------------------------------------------ glTF -> USD
@@ -257,6 +258,28 @@ def inside_any(x, z, polys):
     return False
 
 
+def market_sites(plan):
+    """Where the market's sellers lay out their goods: along the street edge of the plan's 'market'
+    strip, 1.5 m in, one every 3.5 to 5 m, and a second row 6 m back (film, Special Edition: goods on
+    the ground and on low tables along the street). Seeded spacing, never a grid."""
+    sq = {s['name']: s['outline'] for s in plan.get('squares', [])}
+    out = []
+    for name in ('market',):
+        ol = sq.get(name)
+        if not ol:
+            continue
+        rng = hs.rng_for(SEED, 'sites:' + name)
+        xs = [p[0] for p in ol]
+        zs = [p[1] for p in ol]
+        x_edge = min(xs)
+        for row in (1.5, 6.0):
+            z = min(zs) + rng.uniform(1.0, 2.5)
+            while z < max(zs) - 1.0:
+                out.append((x_edge + row + rng.uniform(-0.4, 0.4), z))
+                z += rng.uniform(3.5, 5.0)
+    return out
+
+
 def doors_in_view(plan, rec):
     import make_houses as mh
     corr = rec['houses']['street_corridor']
@@ -302,6 +325,7 @@ def main():
             polys = [fp for fp in polys if not any(x0 < p[0] < x1 and z0 < p[1] < z1 for p in fp)]
             polys.append([(x0 + 1, z0 + 1), (x1 - 1, z0 + 1), (x1 - 1, z1 - 1), (x0 + 1, z1 - 1)])
     doors = doors_in_view(plan, rec)
+    sites = market_sites(plan)
     placed, rows = [], []
     for kind, (scans, cap) in KINDS.items():
         t = things[kind]
@@ -309,6 +333,8 @@ def main():
         spots = [places[p]['at'] for p in t.get('where', []) if p in places]
         if kind in DOOR_KINDS:
             spots += [(d[0], d[1]) for d in rng.sample(doors, min(len(doors), cap // 2 + 1))]
+        if kind in MARKET_KINDS:
+            spots += sites
         if not spots:
             continue
         n = min(cap, t.get('count', cap))

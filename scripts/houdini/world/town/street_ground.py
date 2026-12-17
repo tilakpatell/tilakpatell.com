@@ -37,11 +37,11 @@ F, F2, C3, S, A, TK = L.F, L.F2, L.C3, L.S, L.A, L.TK
 
 # id: (scanned width m, relief p1..p99 m (ours), disp file suffix)
 LAYERS = {
-    'baseball_playground': (3.0, 0.010, 'disp'),     # plain hard earth: everywhere underneath
-    'sand_01': (1.5, 0.008, 'dispY'),                 # trodden (R)
-    'park_sand': (2.0, 0.025, 'disp'),                # loose at the walls (G)
-    'dry_ground_01': (4.0, 0.012, 'dispY'),           # crust in hollows (B)
-    'sandy_gravel_02': (2.53, 0.020, 'disp'),         # small stones where nobody walks (A)
+    'baseball_playground': (3.0, 0.018, 'disp'),     # plain hard earth: everywhere underneath
+    'sand_01': (1.5, 0.014, 'dispY'),                 # trodden (R)
+    'park_sand': (2.0, 0.045, 'disp'),                # loose at the walls (G)
+    'dry_ground_01': (4.0, 0.022, 'dispY'),           # crust in hollows (B)
+    'sandy_gravel_02': (2.53, 0.035, 'disp'),         # small stones where nobody walks (A)
 }
 MEAN = {}   # linear mean colours, work/scan_colours.json
 
