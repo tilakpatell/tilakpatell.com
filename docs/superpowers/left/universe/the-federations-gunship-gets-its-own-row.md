@@ -1,0 +1,3 @@
+# The Federation's gunship gets its own row
+
+`sides.js`’s `gunship`, `fedmedic` and `fedwarden`, the traffic’s `gunship` (`src/components/universe/traffic.js`) and `fleetRickmortyFoes.js`’s model all use the name `gunship`, which `src/data/hulls.js` gives the Star Wars LAAT/i (17.4 m). The Federation’s gunship needs a row of its own, `fedgunship`, with the length #3353 gives as it remakes the Rick and Morty fleet; then the model, the traffic and the hunters take that name, and `OWED_SIZE` in `src/components/universe/sides.js` loses `gunship`, as it loses `evilmortyship` and `krombopulos` when their rows land.

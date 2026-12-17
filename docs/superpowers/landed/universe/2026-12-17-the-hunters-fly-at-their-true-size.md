@@ -1,0 +1,7 @@
+# The hunters fly at their true size
+
+**The hunters fly at their true size** (2026-12-17, `claude/hunters-true-size`). `src/components/universe/sides.js` typed all 66 of its hunters’ and wingmen’s sizes by hand, and the fleet draws a ship that long (`shipFit.js` fits it along its nose, so `size` is its length; the few in `BY_SPAN` by their biggest side, which the table measures the same way). Against `src/data/hulls.js` most were off: a TIE 1.53 times its 7.24 m, the Albuquerque cars 2.1 to 4 times, a Council cruiser 2.6 times, Phoenixperson 3.9 times, and the GR-75 a rebel medic flies 33 m where it is 90 m. `finish` now takes each from the table (`mapLength` of the model drawn), and `src/components/universe/hunters.sized.test.js` holds every row to it, as `hulls.sized.test.js` holds the traffic.
+
+Seven rows added to the table with their sources: `gunboat` 10 m, `ig2000` 20 m, `punishingone` 20.1 m, `houndstooth` 29.2 m (an estimate), `citadelsaucer` 6 m (the Council cruiser by another name), `suvace` 5.13 m (the SUV), `deachopper` 12.9 m (an estimate from published light helicopters). `OWED_SIZE` keeps three numbers until #3353 brings their rows: `evilmortyship`, `krombopulos`, and the Federation’s gunship, which is drawn under the LAAT/i’s row name `gunship` (17.4 m) until it has its own.
+
+In a fight: `hitRadius` is `size × 0.9 + 0.12`, so a TIE’s falls from 0.39 to 0.30 map units, and a ship’s room from its pack (`(a + b) × 0.75`), its cover and its muzzle follow its length; the big ones (the GR-75, a Zigerion ship at 40 m) are as much bigger.
