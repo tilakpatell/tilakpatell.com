@@ -1,3 +1,4 @@
+/* global window */
 // Runs the shell lab (sheets.html) on the graphics chip: every method from
 // every camera at 3840 x 2160, the method's own pass timed by the GPU's
 // timer, a frame and a 100% crop of each written.
