@@ -65,6 +65,9 @@ describe('the table', () => {
         for (const p of a.pad) expect(PAD_INPUTS, `${f}.${a.id}: ${p}`).toContain(p);
         expect(a.touch === null || typeof a.touch === 'string').toBe(true);
         if ('mouse' in a) expect(MOUSE).toContain(a.mouse);
+        expect(Array.isArray(a.unread)).toBe(true);
+        for (const h of a.unread) expect(['keys', 'pad', 'touch'], `${f}.${a.id}`).toContain(h);
+        if (a.unread.includes('pad')) expect(a.pad.length, `${f}.${a.id}: an unread pad names a button`).toBeGreaterThan(0);
         expect(typeof a.toggle).toBe('boolean');
         expect(typeof a.change).toBe('boolean');
         if (a.toggle) expect(a.kind, `${f}.${a.id}: only a hold can be a toggle`).toBe('hold');
@@ -74,6 +77,14 @@ describe('the table', () => {
         }
       }
     }
+  });
+
+  it('marks a pad unread only where no code reads one: the Destroyer’s stations and the duel, and the gunner’s pick', () => {
+    const unread = (f) => actionsOf(f).filter((a) => a.unread.includes('pad')).map((a) => a.id);
+    expect(unread('flight')).toEqual([]);
+    expect(unread('foot')).toEqual([]);
+    expect(unread('gunner')).toEqual(['pick']);
+    for (const f of ['helm', 'battery', 'sortie', 'duel']) for (const a of actionsOf(f)) if (a.pad.length) expect(a.unread, `${f}.${a.id}`).toContain('pad');
   });
 
   it('never lets the way out be changed, and has one in every fight', () => {

@@ -5,14 +5,19 @@
 // prompt. The hand, when it is not given, is padInUse.js's: that module says
 // whether a controller is flying, and this one names its buttons. Pure.
 //
-//   keyLegend(code, layout?) → the cap for a KeyboardEvent.code: the layout's
-//     character (`layout`: the Map navigator.keyboard.getLayoutMap() gives)
-//     for a key that types one, else the code's own letter or name
+//   keyLegend(code, layout?, learnt?) → the cap for a KeyboardEvent.code, in
+//     the manager's order (#3001, 7800038382): the layout's character
+//     (`layout`: the Map navigator.keyboard.getLayoutMap() gives), else the
+//     one learnt from the key as it was pressed (`learnt`, learnKey's), else
+//     the code's own letter or name
+//   learnKey(learnt, code, key) → the learnt legends with a keydown's e.code
+//     and e.key added (a new Map; the same one when nothing is new or the key
+//     types no one character: a dead key, a name like Shift)
 //   BUTTON_CAPS { xbox, playstation, generic }: each family's name for the
 //     standard mapping's buttons and sticks (the reading's names, games/pad.js)
-//   capOf(fight, id, { hand, bindings, family, layout }) → the cap, or null
-//     for touch, for an action the fight has not, or for a hand it has no
-//     binding in. hand: 'keys', 'pad' or 'touch' (padInUse() picks keys or
+//   capOf(fight, id, { hand, bindings, family, layout, learnt }) → the cap, or null
+//     for touch, for an action the fight has not, for a hand it has no
+//     binding in, or one the code does not read yet (actions.js's `unread`). hand: 'keys', 'pad' or 'touch' (padInUse() picks keys or
 //     pad when it is left out); bindings: remap.js's bindingsOf (the table's
 //     defaults when left out); family: games/pad.js's padFamily
 //     ('generic' when left out)
@@ -24,10 +29,19 @@ const NAMED = { Space: 'Space', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab', Backs
 // (what a US board types on the keys that are not letters or digits; a layout map says it for others)
 const PUNCT = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: '’', Backquote: '`', Minus: '-', Equal: '=', Backslash: '\\' };
 
-export function keyLegend(code, layout = null) {
+// (one character a key types, as a cap shows it: a name such as 'Shift' or 'Dead' is no legend)
+const legendOf = (typed) => (typeof typed === 'string' && [...typed].length === 1 && typed.trim() ? typed.toUpperCase() : null);
+
+export function learnKey(learnt, code, key) {
+  const legend = typeof code === 'string' && !NAMED[code] ? legendOf(key) : null;
+  if (!legend || learnt?.get(code) === legend) return learnt;
+  return new Map(learnt ?? []).set(code, legend);
+}
+
+export function keyLegend(code, layout = null, learnt = null) {
   if (NAMED[code]) return NAMED[code];
-  const typed = layout?.get?.(code);
-  if (typeof typed === 'string' && typed.trim()) return typed.toUpperCase();
+  const typed = legendOf(layout?.get?.(code)) ?? learnt?.get?.(code) ?? null;
+  if (typed) return typed;
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
   return PUNCT[code] ?? code;
@@ -45,14 +59,15 @@ export const BUTTON_CAPS = Object.freeze({
   generic: XBOX,
 });
 
-export function capOf(fight, id, { hand = padInUse() ? 'pad' : 'keys', bindings = null, family = 'generic', layout = null } = {}) {
+export function capOf(fight, id, { hand = padInUse() ? 'pad' : 'keys', bindings = null, family = 'generic', layout = null, learnt = null } = {}) {
   const a = actionOf(fight, id);
-  if (!a || hand === 'touch') return null;
+  // (a hand the code does not read yet has no prompt: a prompt never names a button that does nothing)
+  if (!a || hand === 'touch' || a.unread.includes(hand)) return null;
   const bound = bindings?.[id] ?? a;
   if (hand === 'pad') {
     const first = bound.pad[0];
     return first ? (BUTTON_CAPS[family] ?? BUTTON_CAPS.generic)[first] : null;
   }
   const first = bound.keys[0];
-  return first ? keyLegend(first, layout) : null;
+  return first ? keyLegend(first, layout, learnt) : null;
 }
