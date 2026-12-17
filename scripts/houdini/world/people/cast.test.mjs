@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CAST, KINDS, cutsOf, liftPrompt, conceptPrompt, metresOf } from './cast.mjs';
+import { CAST, KINDS, cutsOf, liftPrompt, conceptPrompt, metresOf, ultraFacesOf } from './cast.mjs';
 
 const recipe = JSON.parse(readFileSync(new URL('../recipes/tatooine/people.json', import.meta.url), 'utf8'));
 
@@ -15,7 +15,7 @@ describe("Tatooine's cast", () => {
       expect(KINDS, name).toContain(m.kind);
       expect(['h', 'l', 'w'], name).toContain(m.along);
       expect(m.metres, name).toBeGreaterThan(0.1);
-      expect(m.metres, name).toBeLessThan(10);
+      expect(m.metres, name).toBeLessThanOrEqual(name === 'sarlacc' ? 100 : 10); // the Sarlacc lies mostly buried: 100 m long
       expect(m.source, name).toMatch(/^(https:\/\/|ours: )/);
     }
   });
@@ -59,5 +59,22 @@ describe("Tatooine's cast", () => {
     expect(cuts.map((c) => c.tex)).toEqual([8192, 4096, 2048, 1024, 512]);
     for (let i = 1; i < cuts.length; i++) expect(cuts[i].faces).toBeLessThan(cuts[i - 1].faces);
     expect(cutsOf(100000, 4096).map((c) => c.tex)).toEqual([4096, 4096, 2048, 1024, 512]);
+  });
+
+  it('caps a rigged body on Ultra: a person 120,000 triangles, a large animal 200,000 (the lane rule, 7801826634)', () => {
+    expect(ultraFacesOf('tusken')).toBe(120000);
+    expect(ultraFacesOf('settler')).toBe(120000);
+    expect(ultraFacesOf('bantha')).toBe(200000);
+    expect(ultraFacesOf('ronto')).toBe(200000);
+    expect(ultraFacesOf('scurrier')).toBeLessThanOrEqual(120000);
+    expect(cutsOf(ultraFacesOf('tusken'))[0].faces).toBe(120000);
+    expect(cutsOf(ultraFacesOf('tusken'))[4].faces).toBeLessThan(5000);
+  });
+
+  it('names the skeleton each body is rigged to', () => {
+    expect(CAST.bantha.skeleton).toBe('bf2017');
+    expect(CAST.dewback.skeleton).toBe('bf2017');
+    expect(CAST.tusken.skeleton).toBe('bf2017');
+    for (const [name, m] of Object.entries(CAST)) if (m.kind !== 'droid') expect(['bf2017', 'meshy24', 'own'], name).toContain(m.skeleton);
   });
 });

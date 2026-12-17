@@ -48,6 +48,16 @@ const TIERS = [
   { cut: 'lo', faces: 20000, tex: 1024 },
   { cut: 'crowd', faces: 5000, tex: 512 },
 ];
+// A rigged body's Ultra cut is capped by the characters and models lane's rule
+// (#3001, 7801826634): a person 120,000 triangles, a large animal 200,000. A
+// large animal stands 1.75 m or more; anything smaller is held to a person's cap.
+export const PERSON_FACES = 120000;
+export const LARGE_FACES = 200000;
+export function ultraFacesOf(name) {
+  const m = CAST[name];
+  return m.kind === 'creature' && m.along === 'h' && m.metres >= 1.75 ? LARGE_FACES : PERSON_FACES;
+}
+
 export function cutsOf(faces = TIERS[0].faces, tex = TIERS[0].tex) {
   const k = Math.min(1, faces / TIERS[0].faces);
   return TIERS.map((t) => ({ cut: t.cut, faces: Math.round(t.faces * k), tex: Math.min(t.tex, tex) }));

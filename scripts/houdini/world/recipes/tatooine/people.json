@@ -1,11 +1,12 @@
 {
-  "about": "Tatooine's people, aliens, droids and animals: each one's true size in metres (what `metres` measures: h height, l length, w width or span), where that figure comes from, and the picture it is made from. Read by scripts/houdini/world/people/cast.mjs. A 1.8 m person is the measure (docs/health/SCALE.md). Sizes from Wookieepedia's infoboxes, read through starwars.archivum.wiki on 2026-12-17; 'ours:' where no page gives one.",
+  "about": "Tatooine's people, aliens, droids and animals: each one's true size in metres (what `metres` measures: h height, l length, w width or span), where that figure comes from, and the picture it is made from. Read by scripts/houdini/world/people/cast.mjs. A 1.8 m person is the measure (docs/health/SCALE.md). Sizes from Wookieepedia's infoboxes, read through starwars.archivum.wiki on 2026-12-17; 'ours:' where no page gives one. skeleton: bf2017 is the 2017 game's (people seen within 3 m or holding something, and the animals it has), meshy24 a crowd's, own where neither has one (the lane rule, #3001 7801826634).",
   "cast": {
     "tusken": {
       "kind": "humanoid",
       "metres": 1.9,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/tusken_raider",
+      "skeleton": "bf2017",
       "ref": "tusken_raider/r1.png",
       "lift": "the desert nomad wrapped head to foot in layered, sand-worn rough cloth robes and wrappings, with a bandaged head, a breathing mask with metal eye tubes and a toothed mouth grille, leather bandoliers across the chest, wrapped legs and soft boots"
     },
@@ -14,13 +15,15 @@
       "metres": 1.8,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/human",
+      "skeleton": "bf2017",
       "prompt": "A desert moisture farmer, a weathered man in his forties: a loose sun-faded off-white tunic with a wrapped sash, a hooded light poncho of coarse sand-coloured cloth, worn utility belt with pouches and a small tool, dusty canvas trousers tucked into scuffed leather boots, sunburnt skin, short greying hair."
     },
     "jawa": {
       "kind": "humanoid",
-      "metres": 1.0,
+      "metres": 1,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/jawa",
+      "skeleton": "bf2017",
       "prompt": "A very small hooded desert scavenger, one metre tall: a heavy coarse-woven brown wool robe with a deep pointed hood, its face hidden in shadow with two small glowing amber eyes, leather bandoliers and pouches of scavenged tools across its chest, ragged sleeves, the hem frayed and dusty."
     },
     "bantha": {
@@ -28,14 +31,16 @@
       "metres": 2.5,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/bantha",
+      "skeleton": "bf2017",
       "ref": "bantha/Bantha-ST.jpg",
       "lift": "the huge shaggy beast of burden: long matted dark brown fur hanging to the ground, a broad flat face with small eyes, a pair of thick ridged spiralling horns curling forward beside its head, a long tufted tail, four thick legs"
     },
     "dewback": {
       "kind": "creature",
-      "metres": 2.0,
+      "metres": 2,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/dewback",
+      "skeleton": "bf2017",
       "prompt": "A large heavy desert lizard used as a mount, two metres tall at the back and five and a half metres long: a thick barrel body with leathery green-grey pebbled hide, a broad blunt head with a wide closed mouth, four sturdy splayed legs with three-toed feet, a long thick tapering tail."
     },
     "eopie": {
@@ -43,6 +48,7 @@
       "metres": 1.9,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/eopie",
+      "skeleton": "own",
       "prompt": "A pale long-legged desert pack animal about two metres tall: thin wrinkled near-white skin, a long low neck ending in a small head with a short flexible snout, a gently humped back, four long thin legs with two-toed padded feet, a short tail."
     },
     "ronto": {
@@ -50,13 +56,15 @@
       "metres": 4.5,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/ronto",
+      "skeleton": "own",
       "prompt": "A giant gentle desert beast of burden four and a half metres tall: thick wrinkled pale grey-beige hide, a long upright neck and a large narrow head with a small horn and floppy ear flaps, a deep heavy body, four pillar-like legs with broad feet, a short tail."
     },
     "wompRat": {
       "kind": "creature",
-      "metres": 2.0,
+      "metres": 2,
       "along": "l",
       "source": "https://starwars.archivum.wiki/article/womp_rat",
+      "skeleton": "own",
       "prompt": "A large lean desert rodent two metres long nose to tail: coarse thin pale tan fur over a bony hunched back, a long narrow snout with protruding yellowed front teeth, large round ears, long clawed limbs, a long thin hairless tail."
     },
     "worrt": {
@@ -64,6 +72,7 @@
       "metres": 1.5,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/worrt",
+      "skeleton": "own",
       "prompt": "A squat desert toad-like creature: a round lumpy body of thick warty tan-grey skin, a huge wide mouth, two short antennae on its head, two powerful hind legs folded under it and two small front legs."
     },
     "scurrier": {
@@ -71,6 +80,7 @@
       "metres": 0.5,
       "along": "l",
       "source": "ours: a desert rodent the size of a large rat with its tail; no figure on its page",
+      "skeleton": "bf2017",
       "prompt": "A small desert scavenger rodent half a metre long with its tail: a hunched body of coarse sandy fur, two curling ram-like horns on its head, a pointed snout with whiskers, small clawed feet, a thin tail."
     },
     "carrionBird": {
@@ -78,15 +88,17 @@
       "metres": 2.5,
       "along": "w",
       "source": "ours: a large vulture's wingspan, as the desert's scavenging birds are drawn from vultures",
+      "skeleton": "own",
       "prompt": "A large scavenging desert bird with its wings spread wide, two and a half metres across: ragged dusty brown and cream feathers, a bare wrinkled pinkish neck and head, a heavy hooked pale beak, a ruff of pale feathers at the base of the neck."
     },
     "treadwell": {
       "kind": "droid",
-      "metres": 1.0,
+      "metres": 1,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/wed_treadwell_repair_droid",
       "ref": "wed_treadwell_repair_droid/r1.png",
-      "lift": "the small repair machine: a low twin-track tread base, a thin central column, and several long thin jointed manipulator arms ending in small tools, with a pair of round binocular sensor eyes on a stalk, scuffed pale grey and oxidised metal"
+      "lift": "the small repair machine: a low twin-track tread base, a thin central column, and several long thin jointed manipulator arms ending in small tools, with a pair of round binocular sensor eyes on a stalk, scuffed pale grey and oxidised metal",
+      "paused": "left out of the pairs: the hull kit decides the hard-surface tool (the characters and models manager, 17 Dec)"
     },
     "gonk": {
       "kind": "droid",
@@ -97,10 +109,26 @@
     },
     "astromech": {
       "kind": "droid",
-      "metres": 1.0,
+      "metres": 1,
       "along": "h",
       "source": "https://starwars.archivum.wiki/article/r5-series_astromech_droid",
       "keep": "the 2017 game's bodies, models/galaxy/bf2017/crew/r5.glb and droid.glb on the bucket"
+    },
+    "rancor": {
+      "kind": "creature",
+      "metres": 5,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/rancor",
+      "skeleton": "own",
+      "prompt": "A huge hunched predator five metres tall standing on two thick legs: very long powerful arms with oversized clawed hands reaching near the ground, a broad flat head with a wide underbite full of uneven fangs and small deep-set eyes, thick rough hide in dark brown-grey with lumpy armoured plates, scarred and dusty."
+    },
+    "sarlacc": {
+      "kind": "creature",
+      "metres": 100,
+      "along": "l",
+      "source": "https://starwars.archivum.wiki/article/sarlacc",
+      "skeleton": "own",
+      "keep": "what shows: the beak-ringed mouth, its teeth and tentacles at the bottom of the pit; the opening's size waits for the research (claude/tatooine-sources), and the pit as ground is Tatooine's"
     }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "tusken": {
+    "lift": "01a2835f-c692-7002-bd60-0b130927eb80",
+    "meshy": "01a28361-158a-71bb-aa14-0e51a3cbcb7d",
+    "meshyStarted": "2026-12-17T09:41:49.465Z",
+    "meshyCredits": 35,
+    "meshyMinutes": 2.4
+  },
+  "bantha": {
+    "lift": "01a28360-255d-74bb-9198-ff20b3994092",
+    "meshy": "01a28363-683d-74b4-a452-c7b54486d3f9",
+    "meshyStarted": "2026-12-17T09:44:21.629Z",
+    "meshyCredits": 35,
+    "meshyMinutes": 2.9
+  }
+}
