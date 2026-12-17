@@ -158,7 +158,8 @@ def build(recipe, build_dir, setting, height, w=256, h=128, nd=72, far=400e3):
         "higherOrderScaleByRow": {"min": float(row_scale.min()), "max": float(row_scale.max()), "median": float(np.median(row_scale))},
         "meanFieldAtGroundCdm2": float(A.spectrum_to_xyz(jv[0], sky.nm)[1]),
     }
-    return inscatter.astype(np.float32), np.clip(t_rgb, 0, 1).astype(np.float32), dists.astype(np.float32), info
+    # the single scattering of the suns kept apart: where the land shades the air, only it goes (apply_aerial)
+    return inscatter.astype(np.float32), np.clip(t_rgb, 0, 1).astype(np.float32), dists.astype(np.float32), info, single_rgb.astype(np.float32)
 
 
 def main():
@@ -170,10 +171,12 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     recipe = A.load_recipe(a.recipe)
-    ins, tr, d, info = build(recipe, a.build, a.setting, a.height)
+    ins, tr, d, info, single = build(recipe, a.build, a.setting, a.height)
     os.makedirs(a.out, exist_ok=True)
     path = os.path.join(a.out, f"aerial-{a.setting}-{a.height:g}m.npz")
-    np.savez_compressed(path, inscatter=ins, transmit=tr, distances=d, info=json.dumps(info))
+    tmp = path[:-4] + ".new.npz"  # written beside, then renamed over: a render may be reading the old one
+    np.savez_compressed(tmp, inscatter=ins, single=single, transmit=tr, distances=d, info=json.dumps(info))
+    os.replace(tmp, path)
     # what the air does at the distances the plan names, looking level, 90 degrees from Tatoo I
     sun_az = math.degrees(math.atan2(A.setting_suns(recipe, a.setting)[0][0], -A.setting_suns(recipe, a.setting)[0][2]))
     col = int(((sun_az + 90) % 360) / 360 * info["cols"])

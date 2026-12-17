@@ -27,6 +27,7 @@ sys.path.insert(0, HERE)
 import apply_aerial as AA  # noqa: E402
 import camera as C  # noqa: E402
 import render as R  # noqa: E402
+import shade as SH  # noqa: E402
 
 # the camera's height above the ground under it picks the air table. The ground is the land lane's
 # height raster (land/<tile>/heights.json: rows north first, corner-aligned, x0 and z0 the south-west
@@ -120,6 +121,7 @@ def main():
     ap.add_argument("--grains", default=None, help="an npz from streamers.py: blown sand as points in this render")
     ap.add_argument("--shutter", type=float, default=None, help="exposure time in seconds, e.g. 0.004 for 1/250")
     ap.add_argument("--crop", nargs=4, type=float, default=None, help="render only this window: x0 y0 x1 y1 in 0..1, y up")
+    ap.add_argument("--no-shade", action="store_true", help="light all the air, as if the land cast no shadow into it")
     ap.add_argument("--ev", type=float, default=0.0, help="exposure compensation in stops against the incident meter")
     ap.add_argument("--hide", nargs="*", default=[], help="prims to switch off in this render only, e.g. a stand-in over the cameras")
     ap.add_argument("--develop-only", action="store_true", help="keep each frame.exr; add the air and develop again")
@@ -173,7 +175,9 @@ def main():
             pic0, dev = C.develop(rgb, info["levelLux"], white_K=a.white, ev_comp=a.ev)
             R.write_png(os.path.join(out, f"frame-noair{sfx}.png"), pic0)
             if table_path:
-                aired = AA.apply(rgb, depth, dirs, cos_axis, AA.load(table_path))
+                shade_path = os.path.join(sky_dir, setting, "shade.npz")
+                shade = SH.Shade(shade_path) if (os.path.exists(shade_path) and not a.no_shade) else None
+                aired = AA.apply(rgb, depth, dirs, cos_axis, AA.load(table_path), cam_pos=cam["position"], shade=shade)
                 pic, _ = C.develop(aired, info["levelLux"], white_K=a.white, ev_comp=a.ev)
                 R.write_png(os.path.join(out, f"frame{sfx}.png"), pic)
             settings = {
@@ -181,6 +185,7 @@ def main():
                 "stage": stage_file, "camera": cam, "cameraHeightOverFloorM": height,
                 "suns": [{k: s[k] for k in ("name", "elevationDeg", "azimuthDeg", "normalLux")} for s in info["suns"]],
                 "levelLux": info["levelLux"], "develop": dev, "airTable": table_path,
+                "airShade": None if (a.no_shade or not table_path) else os.path.join(sky_dir, setting, "shade.npz"),
                 "grains": a.grains, "shutterS": a.shutter,
                 "renderer": "Karma XPU", "samples": a.samples, "res": a.res, "renderSeconds": round(secs, 1),
                 "depthHits": float(np.isfinite(depth).mean()) if depth is not None else None,

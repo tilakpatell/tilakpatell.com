@@ -39,6 +39,7 @@ How the sky is solved (`atmosphere.py`):
 The air in front of the land (`aerial.py`, `apply_aerial.py`):
 
 - For each direction and distance (0 to 400 km), a table holds the land's light that gets through and the light the air adds. Single scattering is marched; the higher orders enter as the mean radiance round a point at each height, scaled row by row so that, looking out to space, the table gives the dome itself.
+- **The land's shade in the air** (`shade.py`). Air in a canyon's shadow is lit by the sky alone. For each setting, a map holds the height below which the air over each ground point is in Tatoo I's shadow: the most that any ground toward the sun rises above the sun's ray. The grid is 4 m over the mouth tile and 24 m over the region, marching up to 8 km at a low sun. The tables keep the suns' single scattering apart (`single`). Along each pixel's ray, every distance step loses its share of it where the map says the air is shaded. It takes 9 to 34 s a setting. The morning map puts the walk floor in the east wall's shadow, as the render does.
 - A frame's beauty and camera depth then give L = L_land·T + L_air per pixel, so far land meets the sky's horizon without a band. It is the same closed form the website uses (`src/tatooine/air/aerial.js`), so the port can carry the tables.
 
 ## Blown sand (`streamers.py`)
