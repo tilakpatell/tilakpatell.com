@@ -127,6 +127,7 @@ import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker';
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
 import { createNav, route } from '../../../lib/rooms/nav';
+import { crowdInside } from './stationCrowd';
 import { METRE, chaseView, easeView } from '../foot';
 import { FOOT_CAMERA, firstPerson, lookPrefs, zoomCamera } from '../../../lib/footCamera';
 import { SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf, hoistShot, inBay, inField, launchShot, sealShot, sideOf, ventShot } from './dockRun';
@@ -335,7 +336,12 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       const spots = spotsOf(inside.kit.items, { sells: station.sells ?? [], seed: station.seed, family: station.family, layout, solids: inside.solids });
       const crates = cratesOf(spots, inside.solids);
       const look = LOOKS[station.family] ?? LOOKS.own;
-      built = { layout, inside, doors: createDoors(layout), look, ship: null, spots, goods: null, goodsRooms: [...new Set(crates.map((c) => c.room))], crates: crateSolids(crates), nav: createNav(layout), haul: createHaul(), sleds: null };
+      const nav = createNav(layout);
+      // (its crowd, its family's own, a share of what each room holds: places/stationCrowd.js; the walker goes round them)
+      const standing = [...inside.solids, ...crateSolids(crates)];
+      const crowd = crowdInside({ plan: layout.station, family: station.family, tier, solids: standing, spots, shows: (r) => inside.shows(r), way: (from, to) => route(nav, from, to, { solidsOf: (r) => standing.filter((x) => x.room === r) }) });
+      if (crowd) scene.add(crowd.root);
+      built = { layout, inside, doors: createDoors(layout), look, ship: null, spots, goods: null, goodsRooms: [...new Set(crates.map((c) => c.room))], crates: crateSolids(crates), nav, haul: createHaul(), sleds: null, crowd };
       makeIndoor(look.glow);
       // (the kit first, so its materials are made behind the lift with the rest; no longer than KIT_WAIT; then the
       // stalls' goods in the kit's own crate, and the loaders from its tile, rail and crate: lane 4e)
@@ -499,6 +505,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     for (const r of onHide.splice(0)) r();
     built?.goods?.dispose();
     built?.sleds?.dispose();
+    built?.crowd?.dispose();
+    built?.crowd?.root.removeFromParent();
     built?.inside.dispose();
     built = null;
     spot = null;
@@ -829,7 +837,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // (the loaders out: the doors open for them as for you, and don't shut on them)
     const out = sledsOf(built.haul);
     // (and for whoever walks a home station: homeFolk.js’s walkers)
-    const folk = built.dress?.folk?.bodies() ?? [];
+    const folk = [...(built.dress?.folk?.bodies() ?? []), ...(built.crowd?.bodies() ?? [])];
     // (a home station’s scene may hold a door shut until its flag is set: homeDress.js’s flags, e.g. the archive’s vault)
     stepDoors(doors, layout, dt, { near: [{ x: body.x, z: body.z, y: body.y, side: 'rebel' }, ...out.map((sl) => ({ x: sl.x, z: sl.z, y: 0, side: 'rebel' })), ...folk.map((f) => ({ x: f.x, z: f.z, y: 0, side: 'rebel' }))], flags: built.dress?.flags?.() ?? undefined });
     clearDoorway(doors, layout, [{ x: body.x, z: body.z, r: body.r, y: body.y, h: body.h }, ...out.map((sl) => ({ x: sl.x, z: sl.z, r: SLED_R, y: 0, h: 1.4 }))]);
@@ -839,7 +847,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     jumpHeld = Boolean(input.jump);
     jumpPress.ground(Boolean(body.ground), dt);
     // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
-    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates, ...(built.dress?.folk?.solids() ?? [])]; // (and whoever stands in a home station)
+    if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates, ...(built.dress?.folk?.solids() ?? []), ...(built.crowd?.solids() ?? [])]; // (and whoever stands in a home station, or a station's crowd)
     // (a staged station’s own say on its floor: where its walkMask and blocks let you stand, its decks and stairs)
     const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids, ground: built.dress?.ground?.() ?? null });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
@@ -847,6 +855,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
     if (spot?.kind === 'use') spot = built.dress.offer(spot); // (a thing to use, homeDo.js: the station's scene says whether it is on offer, and as what)
     built.dress?.update(dt, { x: body.x, y: body.y, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
+    built.crowd?.update(dt, { x: body.x, z: body.z }); // (a generated station's crowd)
     built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r), built.dress?.lit?.()); // (lane F3: the pool to the lamps nearest; a lamp that moves on the station’s clock)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);

@@ -17,14 +17,19 @@
 //     way(from, to) → [{ x, z, room }] | null (homeFolk.js's route); me: who walks ({ x, z }) or null
 //     bodies(): the walkers, as the visitor's walker steps round them; solids(): everyone who stays put,
 //     as homeFolk.js's solids(), so the visitor walks round them
+//   crowdInside({ plan, family, tier, solids, spots, shows, way }) → a generated station's (interior.js's plan,
+//     insideKit.js's solids and spots.js's spots): its family's own, its bay's pad (the plan's, PAD_R) clear, a
+//     bar's counter seating a person every 0.6 m of it; or null where it stands no one
 
 import * as THREE from 'three';
 import { createCrowd } from '../../../lib/three/crowd';
 import { BODIES } from './crowdFolk';
 import { createWalk, stepWalk } from './homeCast';
 import { MOVES } from './homeMoves';
-import { radiusOf } from './crowdPlace';
+import { placeCrowd, radiusOf } from './crowdPlace';
+import { crowdOf } from './crowdShare';
 
+export const PAD_R = 9; // metres: a generated bay's pad, insideKit.js's PAD (18 m a side) over two
 export const NEAR = Object.freeze({ low: 6, mid: 9, high: 12, ultra: 16 });
 export const CLIPS = Object.freeze([MOVES.idle, MOVES.idle2, MOVES.walk, MOVES.talk, MOVES.listen, MOVES.reach, MOVES.sit]);
 
@@ -105,4 +110,14 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
       root.clear();
     },
   };
+}
+
+export function crowdInside({ plan, family = 'own', tier = 'high', solids = [], spots = [], shows = () => true, way = null } = {}) {
+  const pad = plan?.spots?.pad;
+  const pads = pad ? [{ room: pad.room ?? 'bay', x: pad.x, z: pad.z, r: PAD_R }] : [];
+  const counters = {};
+  for (const s of spots) if (s.kind === 'bar') counters[s.room] = (counters[s.room] ?? 0) + (s.w ?? 0);
+  const counts = crowdOf(plan, { level: tier, counters, pads: pad ? { [pads[0].room]: pads } : {} });
+  const people = placeCrowd(plan, { counts, place: family, solids, spots, pads });
+  return people.length ? createStationCrowd({ people, tier, shows, way }) : null;
 }
