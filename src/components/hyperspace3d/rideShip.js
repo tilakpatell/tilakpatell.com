@@ -38,7 +38,6 @@ import { T, clamp, ease } from './timeline';
 import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
-import { WALL_PASS, wallPass } from './ridePicture';
 import { engineFlames } from './rideFlames';
 import { exhaustOf, rgbOf } from '../../lib/flight/exhaustSpec';
 import { ENGINE_KINDS, LEVELS, kindOf } from '../../lib/flight/engineKinds';
@@ -236,12 +235,15 @@ function tunnelShip(ship, look) {
     lights,
     key,
     engines,
-    // the walls' light, after the picture has set the key's level (`base`)
-    lightWalls(clock, base) {
+    // the tunnel's light on it this frame (tunnelStage.js's `light`), at the level the picture set
+    // the key (`base`): the heart's on the key, the walls' on the two passing lights
+    lightBy(light, base) {
+      key.intensity = base * light.key.level;
       walls.forEach((l, i) => {
-        const { dir, level } = wallPass(clock, i);
+        const { dir, level, colour } = light.walls[i] ?? { dir: [0, 0, -1], level: 0 };
         l.position.set(holder.position.x + dir[0] * 10, holder.position.y + dir[1] * 10, holder.position.z + dir[2] * 10);
-        l.intensity = base * WALL_PASS.share * level;
+        if (colour) l.color.setRGB(colour[0], colour[1], colour[2], THREE.LinearSRGBColorSpace);
+        l.intensity = base * level;
       });
     },
     // every picture it draws, for the renderer to send ahead of its first frame

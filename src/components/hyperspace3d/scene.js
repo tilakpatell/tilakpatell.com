@@ -44,10 +44,10 @@ import { holdsSharp } from '../../lib/device';
 import { jumpShip } from '../../lib/jumpShip';
 import { emerge, expectEmerge } from '../../lib/emerge';
 import { rideShip } from './rideShip';
-import { heartFlicker, ridePicture } from './ridePicture';
+import { ridePicture } from './ridePicture';
+import { beatOf, blueTunnel, setJumpBeat } from './tunnelStage';
 import { crossingScene } from './crossingScene';
-import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
-import { loadTunnelVolume } from './tunnelVolume';
+import { TUNNEL_LOOK } from './tunnel';
 import { isCrossing } from './crossing';
 import { DROP_STOPS, REVERSION, REVERSION_END, dropOutAt } from './reversion';
 import { createPace, shows } from './pace';
@@ -365,16 +365,17 @@ function makeStage() {
   stars.renderOrder = 1;
   const glowU = { uView: { value: view }, uGlow: { value: 0 }, uCore: { value: rgb(look.glowCore) }, uHalo: { value: rgb(look.glowHalo) } };
   const flashU = { uFlash: { value: 0 }, uColour: { value: rgb(look.flash) } };
-  const tunnelU = tunnelUniforms(look, view);
-  const tunnel = screenPass(TUNNEL_FRAG, tunnelU, over, -1);
+  // the tunnel, as any tunnel is handed to the stage (tunnelStage.js): today's blue hyperspace,
+  // its walls made ahead fetched as the stage is made and bound when they come (tunnelVolume.js:
+  // the tunnel's one program reads them, so nothing links again)
+  const hyper = blueTunnel({ view });
+  const tunnelU = hyper.uniforms;
+  const tunnel = screenPass(hyper.frag, tunnelU, over, -1);
   const glow = screenPass(GLOW_FRAG, glowU, over, 0);
   const flash = screenPass(FLASH_FRAG, flashU, expose, 2);
   const passes = [tunnel, glow, stars, flash];
   scene.add(...passes);
-  // the walls made ahead (tunnelVolume.js), fetched as the stage is made and bound when they come:
-  // the tunnel's one program reads them, so nothing links again
-  const volume = loadTunnelVolume(tunnelU);
-  return Object.assign(stage, { gl, scene, view, look, starU, glowU, flashU, tunnelU, stars, tunnel, glow, flash, passes, volume });
+  return Object.assign(stage, { gl, scene, view, look, starU, glowU, flashU, tunnelU, hyper, stars, tunnel, glow, flash, passes });
 }
 
 // As a jump finds it: every pass there to be linked and drawn, nothing
@@ -415,7 +416,7 @@ const keep = createKeep({
   },
   drop(stage) {
     stage.onLost = null;
-    stage.volume?.dispose();
+    stage.hyper?.dispose();
     stage.canvas.remove();
     stage.scene.traverse((o) => {
       o.geometry?.dispose();
@@ -474,7 +475,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     stop(false);
     onFail?.();
   };
-  const { canvas, gl, scene, view, look, starU, glowU, flashU, tunnelU, stars, tunnel, glow, flash } = stage;
+  const { canvas, gl, scene, view, look, starU, glowU, flashU, tunnelU, hyper, stars, tunnel, glow, flash } = stage;
   const { renderer } = gl;
   stage.onLost = fail;
   resetStage(stage, entry);
@@ -657,15 +658,15 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     // once there: the tunnel is what's still covering the page)
     clock += dt;
     const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
-    tunnelU.uTime.value = clock;
-    tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140) * (rev ? rev.cover : 1);
+    const amount = clamp((t - (T.jump - 40)) / 140) * (rev ? rev.cover : 1);
     // (inside a Star Wars gate: the streaks and the glow only once its mouth has the view)
     if (cross?.hyper) {
       const h = cross.hyperAt(t);
       starU.uFade.value *= h;
       glowU.uGlow.value *= h;
     }
-    tunnelU.uHole.value = !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
+    hyper.update({ clock, amount, hole: !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0 });
+    setJumpBeat(beatOf(t)); // (the page's word for where the jump is: tunnelStage.js)
     // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
     // in their place keeps them hidden throughout; linked before the first frame all the same)
     if (!cross || cross.hyper) {
@@ -689,8 +690,8 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       if (ship?.holder && !ship.scene) ship.holder.getWorldPosition(focus);
       picture.follow(focus, { value: 0, now });
       if (!cross && ship?.key) {
-        ship.lightWalls?.(clock, ship.key.intensity);
-        ship.key.intensity *= heartFlicker(clock);
+        // (the tunnel's light on it, at the level the picture set the key: tunnelStage.js)
+        ship.lightBy?.(hyper.light(clock, 1), ship.key.intensity);
       }
     }
     // (the ship last, over all)
@@ -759,6 +760,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     setScreenCover(cover, false);
     setScreenOpaque(cover, false);
     canvas.style.backdropFilter = backdrop = '';
+    setJumpBeat(null);
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     letRideGo?.();

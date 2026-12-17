@@ -13,5 +13,9 @@
  "voxel": 0.02,
  "seed": 7,
  "houdini": "22.0.508",
- "solver": "Pyro Solver SOP (gpu)"
+ "solver": "Pyro Solver SOP (gpu)",
+ "metres": {
+  "unit": 100.0,
+  "note": "one tube radius is 100 m: the clear core 50 m round the ship, the gas 50 to 120 m out, a loop of 2,400 m (src/components/hyperspace3d/tunnelStage.js's BLUE_SIZE)"
+ }
 }

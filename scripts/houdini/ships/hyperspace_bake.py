@@ -47,6 +47,7 @@ import numpy as np
 import hou
 
 PERIOD = 24.0  # the walls' period down the tube, in tube radii
+METRES = 100.0  # a tube radius in metres: the ships at their own sizes in it (tunnelStage.js's BLUE_SIZE)
 BLEND = 2.0  # how much more is solved, to fade its end into its start
 R_IN, R_OUT = 0.5, 1.2  # the shell the cube holds, in tube radii
 SEGMENTS = 4  # depth blocks stacked out along the cube's z
@@ -310,7 +311,7 @@ def write_cube(D, light, T, n):
         atlas[r * n:(r + 1) * n, c * n:(c + 1) * n] = cube[z]
     write_png(os.path.join(args.out, f"tunnel-{n}.png"), atlas)
     meta = {
-        "size": n, "cols": cols, "rows": rows, "segments": SEGMENTS, "period": PERIOD,
+        "size": n, "cols": cols, "rows": rows, "segments": SEGMENTS, "period": PERIOD, "metres": {"unit": METRES, "note": "one tube radius is METRES m (src/components/hyperspace3d/tunnelStage.js's BLUE_SIZE)"},
         "rhoIn": R_IN, "rhoOut": R_OUT, "densityMax": dtop, "lightMax": ltop, "kappa": KAPPA,
         "frames": args.frames, "voxel": args.voxel, "seed": args.seed,
         "houdini": hou.applicationVersionString(), "solver": "Pyro Solver SOP (" + solve.parm("solver").evalAsString() + ")",

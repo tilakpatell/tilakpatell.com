@@ -5,6 +5,7 @@ import { GLASS } from './shipCopy';
 import { CROSS_JOIN, LEAVE, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
 import { HOLD_AT, T } from './timeline';
 import { WALL_PASS } from './ridePicture';
+import { tunnelLight } from './tunnelStage';
 
 // a stand-in for the map’s ship: a pivot (scaled and banked, as the map
 // flies it) round a hull 0.36 long, a part painted as the map paints it (a
@@ -236,7 +237,9 @@ describe('the ship riding the tunnel', () => {
     expect(ride.key).toBe(ride.lights[0]);
     const walls = ride.lights.slice(1);
     for (const l of walls) expect(l.castShadow).toBe(false);
-    ride.lightWalls(3.3, 2);
+    // (lit by the tunnel it rides: tunnelStage.js's light, laid on at the picture's level)
+    ride.lightBy(tunnelLight(3.3, 1), 2);
+    expect(ride.key.intensity).toBeCloseTo(2 * tunnelLight(3.3, 1).key.level, 6);
     for (const l of walls) {
       expect(l.target).toBe(ride.holder);
       expect(l.intensity).toBeGreaterThanOrEqual(0);
