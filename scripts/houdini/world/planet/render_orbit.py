@@ -343,7 +343,9 @@ def main():
     O = recipe["orbit"]
     shot = O["shots"][a.shot]
     R = recipe["body"]["radiusKm"] * 1000.0
-    air = O["air"]
+    # the air's scale heights, and so its top, go as 1/g (the recipe's are at 1 g)
+    g = recipe["body"]["gravityG"]
+    air = {**O["air"], **{k: O["air"][k] / g for k in ("topM", "rayleighScaleM", "dustScaleM")}}
     Rtop = R + air["topM"]
     mapdir = Path(a.map)
     meta = json.loads((mapdir / "meta.json").read_text())

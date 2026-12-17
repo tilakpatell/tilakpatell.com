@@ -556,6 +556,8 @@
     "detailFreq": 900,
     "ringKm": [4, 20],
     "blendKm": 30,
+    "blendRagged": 0.6,
+    "blendRaggedFreq": 700,
     "regionClassToProvince": {"1": 1, "2": 2, "3": 3, "4": 3, "5": 5, "6": 7, "7": 6, "8": 1, "9": 1, "10": 1},
     "why": "detailM by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor): ours, so a 2 km sample's relief is about what its coarse neighbour's slope already says. The region's classes go to the nearest province: talus counts as rock, the damp margin as old sea floor, wash, pad and pit as reg"
   },

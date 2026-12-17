@@ -54,7 +54,7 @@ def up_bilinear(F, N):
 def up_nearest(F, N):
     n = F.shape[1]
     idx = np.minimum((np.arange(N) * n) // N, n - 1)
-    return F[:, idx][:, :, idx]
+    return np.ascontiguousarray(F[:, idx][:, :, idx])
 
 
 def read_exr(path):
@@ -125,6 +125,16 @@ class Region:
         r = np.clip(np.round(r).astype(int), 0, A.shape[0] - 1)
         c = np.clip(np.round(c).astype(int), 0, A.shape[1] - 1)
         return A[r, c]
+
+    def mean(self, A, x, z, footprint):
+        """A's mean over each sample's footprint (block means), read at the nearest block."""
+        k = max(int(round(footprint / self.step)), 1)
+        m = (A.shape[0] - 1) // k * k
+        B = A[:m, :m].astype(np.float32).reshape(m // k, k, m // k, k).mean(axis=(1, 3))
+        r, c = self.rowcol(x, z, self.step * k)
+        r = np.clip(np.floor(r).astype(int), 0, B.shape[0] - 1)
+        c = np.clip(np.floor(c).astype(int), 0, B.shape[1] - 1)
+        return B[r, c]
 
     def edge_heights(self):
         return np.concatenate([self.h[0], self.h[-1], self.h[:, 0], self.h[:, -1]])
@@ -197,7 +207,9 @@ def main():
     w = 1.0 / np.maximum(dd, 1.0) ** 2
     corr = (corr_in[jj] * w).sum(1) / w.sum(1)
     gap = np.maximum(cheb[out_m] - half, 0)
-    fade = np.clip(1 - gap / (Rf["blendKm"] * 1000.0), 0, 1)
+    # a ragged fade, so what the region carries out ends in lobes and not along a square
+    rag = 1 + Rf["blendRagged"] * noise.fbm(d[idx[out_m]], Rf["blendRaggedFreq"], 4, recipe["map"]["seed"] + 303)
+    fade = np.clip(1 - gap * rag / (Rf["blendKm"] * 1000.0), 0, 1)
     fade = fade * fade * (3 - 2 * fade)
     h[idx[out_m]] += (corr * fade).astype(np.float32)
     # the region's own kinds inside it
@@ -205,8 +217,19 @@ def main():
     rc = Rg.nearest(Rg.cls, x[inside], z[inside])
     pv = np.array([cls_to_prov.get(int(v), 1) for v in rc], np.uint8)
     fields["province"].reshape(-1)[idx[inside]] = pv
-    fields["sand"].reshape(-1)[idx[inside]] = Rg.nearest(Rg.sand, x[inside], z[inside])
-    fields["salt"].reshape(-1)[idx[inside]] = Rg.nearest(Rg.salt, x[inside], z[inside])
+    sand = fields["sand"].reshape(-1)
+    s_in = Rg.mean(Rg.sand, x[inside], z[inside], cell)
+    s_corr = s_in - sand[idx[inside]]
+    sand[idx[inside]] = s_in
+    fields["salt"].reshape(-1)[idx[inside]] = Rg.mean(Rg.salt, x[inside], z[inside], cell)
+    # the region's sand carried out as its height is: a sand sea at its edge goes on past it
+    s_out = np.maximum(sand[idx[out_m]] + (s_corr[jj] * w).sum(1) / w.sum(1) * fade, 0)
+    sand[idx[out_m]] = s_out
+    sea_m = recipe["map"]["sand"]["seaM"]
+    pr = fields["province"].reshape(-1)
+    po = pr[idx[out_m]]
+    po = np.where(s_out > sea_m, 2, np.where((po == 2) & (s_out <= sea_m), 1, po)).astype(np.uint8)
+    pr[idx[out_m]] = po
     seam = {
         "datumM": round(datum, 2),
         "samplesInside": int(inside.sum()),

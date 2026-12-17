@@ -164,6 +164,8 @@ def main():
         shield = np.clip(1 - u, 0, 1)
         h += V["heightM"] * shield ** 1.5 + V["coneM"] * np.exp(-(u / V["coneWidth"]) ** 2)
         basalt = np.maximum(basalt, ss_np(0.0, 0.25, 1 - u))
+    # gravity: the relief a crust of a given strength can hold goes as 1/g (the recipe's heights are at 1 g)
+    h /= recipe["body"]["gravityG"]
     log(f"crust: {h.min():.0f} .. {h.max():.0f} m; basalt {(basalt > 0.5).mean() * 100:.2f}%")
 
     # 2. the old sea --------------------------------------------------------------------------
