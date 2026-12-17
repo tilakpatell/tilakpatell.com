@@ -240,7 +240,8 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   scene.add(shaft, dust)
   const live = [ringRun, shaftLook, dustLook]
 
-  // real light: two cool keys from the well, the ring’s glow, a warm fill
+  // real light: a cool key from the well and the ring’s glow; the fill is the room’s own radiance (no
+  // hemisphere: GRAPHICS.md), and in a duel the blades are the light that moves
   const keyLight = new T.SpotLight(0xdfe8ff, 260, 26, 0.62, 0.6, 2)
   keyLight.position.set(1.2, H - 0.2, -0.8)
   keyLight.target.position.set(0, 0, 0)
@@ -255,7 +256,6 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   ringLight.shadow.bias = -0.002
   ringLight.position.set(0, 0.6, 0)
   scene.add(ringLight)
-  scene.add(new T.HemisphereLight(0x8aa0c4, 0x10141c, 0.32))
   if (renderer) {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = T.PCFSoftShadowMap

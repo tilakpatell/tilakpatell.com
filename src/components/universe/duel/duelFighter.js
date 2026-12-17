@@ -6,15 +6,19 @@
 //
 //   FIGURES: { vader, duelist } each one's model and clips
 //   loadFighter(kind, { base }) → Promise<fighter | null>   null: a file would not come
-//     fighter: { kind, root, anim, bones, height, pose(f, since, motion, dt, look), source(), offset(), dispose() }
+//     fighter: { kind, root, anim, bones, height, rig, pose(f, since, motion, dt, look), grip(out), source(), offset(), dispose() }
+//     rig: { bones: bare name → Bone, hands: { right, left } (lib/three/saberGrip.js), height } for ./duelGuard.js
 //     its facing follows the rules' on a spring (TURN_HALF_LIFE): never snapped round in a frame
 //   turnToward(yaw, spin, target, dt, halfLife) → [yaw, spin] a frame of that spring, pure
 //   applyPose(bones, pose, hips) sets each bone's rotation and the hips' height (the game's applyPose)
+//   fighter.grip(out) → out { at, dir, palm }: its hands closed on the hilt (the right fully, the left relaxed)
+//     and where the hilt is held and the way its blade points (lib/three/saberGrip.js), after pose()
 
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 import { readAnim } from '../../../lib/three/sevenFormsAnim';
+import { handOf, poseHand, gripWorld } from '../../../lib/three/saberGrip';
 import { createPoser } from './duelPoser';
 import { follow } from './duelCamera';
 
@@ -76,12 +80,16 @@ export async function loadFighter(kind, { base = import.meta.env.BASE_URL } = {}
   const hips = byName.get('Hips') ?? null;
   const poser = createPoser(anim);
   figure.updateMatrixWorld(true);
+  // (the hands' frames read off the bind pose, before any clip turns them)
+  const named = Object.fromEntries(byName);
+  const hands = { right: handOf(named, 'Right'), left: handOf(named, 'Left') };
   let yaw = null;
   let spin = 0;
   const box = new T.Box3().setFromObject(figure);
+  const height = box.max.y - box.min.y;
   return {
-    kind, root, anim, bones,
-    height: box.max.y - box.min.y,
+    kind, root, anim, bones, height,
+    rig: { bones: named, hands, height },
     pose(f, since, motion, dt, look) {
       applyPose(bones, poser.pose(f, since, motion, dt, look), hips);
       root.position.set(f.pos[0], 0, f.pos[1]);
@@ -89,6 +97,12 @@ export async function loadFighter(kind, { base = import.meta.env.BASE_URL } = {}
       if (yaw === null) yaw = f.yaw;
       else [yaw, spin] = turnToward(yaw, spin, f.yaw, dt);
       root.rotation.y = yaw;
+    },
+    grip(out) {
+      poseHand(hands.right, 1);
+      poseHand(hands.left, 0.35);
+      root.updateMatrixWorld(true);
+      return hands.right ? gripWorld(hands.right, out) : null;
     },
     source: () => poser.source(),
     offset: () => poser.offset(),
