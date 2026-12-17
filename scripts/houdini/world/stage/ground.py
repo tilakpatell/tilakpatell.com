@@ -22,6 +22,7 @@ true displacement, dicing quality 1 and the largest surface's bound.
 """
 import argparse
 import os
+import sys
 
 from pxr import Sdf
 
@@ -41,19 +42,46 @@ SINK_M = 0.3        # how far the land sinks under a close ground patch
 SINK_MARGIN = 0.5   # inside the patch's edge, so the patch always covers where the land drops
 
 
-def patch_boxes(master):
-    """USD x and z extents of each of surfaces' close ground patches."""
+def patches(master, place='mouth'):
+    """Each of surfaces' close ground patches: its file, its USD x and z extents,
+    and whether it lies on the land as it is now (a patch made on an older land
+    would hang in the air or lie buried, so it is left out)."""
     import glob
     import numpy as np
     from pxr import Usd, UsdGeom
-    boxes = []
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import cameras
+    hs = cameras.Heights.load(os.path.join(master, 'land', place, 'heights.json'),
+                              os.path.join(master, 'land', 'region', 'heights.json'))
+    out = []
     for f in sorted(glob.glob(os.path.join(master, 'surfaces', 'ground', '*', 'ground_*.usdc'))):
         st = Usd.Stage.Open(f)
         for p in st.Traverse():
             if p.IsA(UsdGeom.Mesh):
                 a = np.asarray(UsdGeom.Mesh(p).GetPointsAttr().Get())
-                boxes.append((float(a[:, 0].min()), float(a[:, 0].max()), float(a[:, 2].min()), float(a[:, 2].max())))
-    return boxes
+                x0, x1, z0, z1 = float(a[:, 0].min()), float(a[:, 0].max()), float(a[:, 2].min()), float(a[:, 2].max())
+                y0, y1 = float(a[:, 1].min()), float(a[:, 1].max())
+                try:
+                    land = hs((x0 + x1) / 2, -(z0 + z1) / 2)
+                except ValueError:
+                    land = None
+                fits = land is not None and y0 - 1.0 <= land <= y1 + 1.0
+                out.append(dict(file=f, box=(x0, x1, z0, z1), heights=(y0, y1), land=land, fits=fits))
+                break
+    return out
+
+
+def patch_boxes(master, place='mouth'):
+    """USD x and z extents of the patches that lie on the land as it is now."""
+    return [p['box'] for p in patches(master, place) if p['fits']]
+
+
+def land_walls(master, place):
+    """The land lane's wall meshes (/World/Land/<place>_walls/*), which carry no masks."""
+    from pxr import Usd, UsdGeom
+    st = Usd.Stage.Open(os.path.join(master, 'land', place, 'land.usd'))
+    w = st.GetPrimAtPath(f'/World/Land/{place}_walls')
+    return [str(c.GetPath()) for c in w.GetChildren() if c.IsA(UsdGeom.Mesh)] if w else []
 
 
 def out_type(kind):
@@ -172,12 +200,12 @@ def write(master, place):
 
     # under surfaces' close ground patches (surfaces/ground/<shot>/), the land sinks out of
     # sight, so their 2 cm ground is never pierced by the land's own displacement
-    patches = patch_boxes(master)
+    boxes = patch_boxes(master, place)
     Psp = node('Psp', 'ND_separate3_vector3', **{'in': (V, P)})
     Psx = Psp.GetPrimPath().AppendProperty('outputs:outx')
     Psz = Psp.GetPrimPath().AppendProperty('outputs:outz')
     under = None
-    for k, (x0, x1, z0, z1) in enumerate(patches):
+    for k, (x0, x1, z0, z1) in enumerate(boxes):
         m = SINK_MARGIN
         tests = [(Psx, x0 + m, True), (Psx, x1 - m, False), (Psz, z0 + m, True), (Psz, z1 - m, False)]
         inside = None
@@ -198,17 +226,27 @@ def write(master, place):
         o = Sdf.AttributeSpec(mat, out, Sdf.ValueTypeNames.Token)
         o.connectionPathList.Prepend(src_)
 
-    # the binding and the land's three displacement settings
-    land = Sdf.CreatePrimInLayer(lay, f'/World/Land/{place}')
-    land.specifier = Sdf.SpecifierOver
+    # the binding and the three displacement settings, on the land and on its wall
+    # meshes; the walls carry no masks, so they are marked rock, all over
     Sdf.CreatePrimInLayer(lay, '/World/Land').specifier = Sdf.SpecifierOver
-    land.SetInfo('apiSchemas', Sdf.TokenListOp.Create(prependedItems=['MaterialBindingAPI']))
-    r = Sdf.RelationshipSpec(land, 'material:binding')
-    r.targetPathList.Prepend(mpath)
-    for name, t, v in (('primvars:karma:object:truedisplace', Sdf.ValueTypeNames.Int, 1),
-                       ('primvars:karma:object:dicingquality', F, 1.0),
-                       ('primvars:karma:object:displacebound', F, round(bound * 1.1, 4))):
-        Sdf.AttributeSpec(land, name, t).default = v
+    walls = land_walls(master, place)
+    for path in [f'/World/Land/{place}'] + walls:
+        for anc in Sdf.Path(path).GetPrefixes()[:-1]:
+            if not lay.GetPrimAtPath(anc):
+                Sdf.CreatePrimInLayer(lay, anc).specifier = Sdf.SpecifierOver
+        land = Sdf.CreatePrimInLayer(lay, path)
+        land.specifier = Sdf.SpecifierOver
+        land.SetInfo('apiSchemas', Sdf.TokenListOp.Create(prependedItems=['MaterialBindingAPI']))
+        r = Sdf.RelationshipSpec(land, 'material:binding')
+        r.targetPathList.Prepend(mpath)
+        for name, t, v in (('primvars:karma:object:truedisplace', Sdf.ValueTypeNames.Int, 1),
+                           ('primvars:karma:object:dicingquality', F, 1.0),
+                           ('primvars:karma:object:displacebound', F, round(bound * 1.1, 4))):
+            Sdf.AttributeSpec(land, name, t).default = v
+        if path in walls:
+            rock = Sdf.AttributeSpec(land, 'primvars:rock', F)
+            rock.default = 1.0
+            rock.SetInfo('interpolation', 'constant')
 
     path = os.path.join(master, 'stage', f'ground_{place}.usda')
     lay.Export(path + '.new.usda')
@@ -221,8 +259,11 @@ def main(argv=None):
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--place', default='mouth')
     a = ap.parse_args(argv)
+    for p in patches(a.master, a.place):
+        print(f'patch {os.path.basename(p["file"])}: heights {p["heights"][0]:.1f}..{p["heights"][1]:.1f}, '
+              f'land {p["land"] if p["land"] is None else round(p["land"], 1)}: {"on the land" if p["fits"] else "not on this land, left out"}')
     path, bound = write(a.master, a.place)
-    print(path, f'bound {bound:.4f} m')
+    print(path, f'bound {bound:.4f} m, walls bound: {len(land_walls(a.master, a.place))}')
 
 
 if __name__ == '__main__':

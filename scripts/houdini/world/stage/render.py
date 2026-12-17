@@ -426,6 +426,16 @@ def main(argv=None):
         LOG(f'left out of this frame: {", ".join(a.off)}')
         layers = [l for l in layers if l[0] not in a.off]
     layers = loadable(a.master, layers)
+    if any(l[0] == 'ground-patches' for l in layers):
+        import ground
+        on_land = {os.path.normcase(os.path.abspath(p['file'])) for p in ground.patches(a.master, a.place) if p['fits']}
+        keep = []
+        for l in layers:
+            if l[0] == 'ground-patches' and os.path.normcase(os.path.abspath(os.path.join(a.master, *l[1].split('/')))) not in on_land:
+                LOG(f'left out of this frame: {l[1]} was made on another land and would not lie on this one')
+                continue
+            keep.append(l)
+        layers = keep
 
     day = datetime.date.today().isoformat()
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
