@@ -65,6 +65,42 @@ export async function run(ctx, station) {
   await visitWalk(ctx, station);
   await ctx.closeAll();
   await visitPage(ctx, station);
+  await ctx.closeAll();
+  await visitCard(ctx, station);
+}
+
+// the place card's own dock button, pressed parked by the station (a visit of its own: on main it leaves the map for
+// the station's classic page, so nothing after it in a visit would be at the station). Shot as it is pressed and
+// once it has settled, with where the page went.
+async function visitCard(ctx, station) {
+  const { page } = await ctx.openUniverse({ store: { 'tp-home-way': '"walk"' } });
+  if (!(await parkBy(ctx, station))) throw new Error(`never parked by ${station} (the card's visit)`);
+  await ctx.settle(3000);
+  await parkBy(ctx, station);
+  const j = ctx.journey(`${station}: the card's dock button`);
+  const pressed = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.universe-panel button')].find((x) => /^(dock|land)\b/i.test(x.innerText.trim()) && x.getBoundingClientRect().width > 0 && !x.disabled);
+    if (!b) return null;
+    b.click();
+    return b.innerText.trim();
+  });
+  if (!pressed) {
+    ctx.absent(A, `${station}-dock-by-card`, 'the place card has no button that docks or lands');
+    await ctx.done(j);
+    return;
+  }
+  j.input(pressed);
+  const t0 = Date.now();
+  await ctx.settle(1500);
+  const at = () => page.evaluate(() => ({ hash: window.location.hash, phase: window.__universeDebug?.dock?.now().phase ?? null, view: document.documentElement.dataset.view ?? null }));
+  const first = await at();
+  await ctx.shot(A, `${station}-dock-by-card`, { pressed, ...first, after: 'about 1.5 s (wall)' });
+  await ctx.settle(8000);
+  const then = await at();
+  j.state(then.phase ?? then.hash);
+  await ctx.done(j);
+  ctx.note(`${station}: the card's “${pressed}” went to ${then.hash} with the dock ${then.phase ?? 'not running'}, ${((Date.now() - t0) / 1000).toFixed(1)} s (wall) after the press; the prompt beside it lands`);
+  if (then.hash !== first.hash || then.phase !== first.phase) await ctx.shot(A, `${station}-dock-by-card-settled`, { pressed, ...then });
 }
 
 async function visitWalk(ctx, station) {
@@ -114,20 +150,8 @@ async function visitWalk(ctx, station) {
     } else ctx.absent(A, `${station}-card-scrolled`, scrolled ? 'the place card does not scroll at this size' : 'no place card on the page');
   }
 
-  // ── the card's own dock button, beside the key ──
   const j = ctx.journey(`${station}: parked to on foot`);
   j.state('parked');
-  const byCard = await page.evaluate(() => {
-    const b = [...document.querySelectorAll('.universe-panel button')].find((x) => /^(dock|land)\b/i.test(x.innerText.trim()) && x.getBoundingClientRect().width > 0 && !x.disabled);
-    if (!b) return null;
-    b.click();
-    return b.innerText.trim();
-  });
-  if (byCard) {
-    j.input(byCard);
-    await ctx.settle(1500);
-    await ctx.shot(A, `${station}-dock-by-card`, { pressed: byCard, phase: await phase() });
-  } else ctx.absent(A, `${station}-dock-by-card`, 'the place card has no button that docks or lands');
   if (!(await phase())) await pressIn(ctx, page, hands, station, j);
 
   // ── the way asked as the ship runs in ──
