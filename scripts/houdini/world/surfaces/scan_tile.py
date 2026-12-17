@@ -53,7 +53,8 @@ def make(name, s, r):
     lum = lib.luminance(c) / (float(lib.luminance(mean[None, None])[0, 0]) + 1e-6)
     ratio = 0.5 * lum[..., None] + 0.5 * c / (mean[None, None] + 1e-6)
     alb = np.clip(np.array(s['palette'], np.float32)[None, None] * ratio, 0.01, 0.9)
-    rough = np.clip(s['roughness'][0] + (s['roughness'][1] - s['roughness'][0]) * rough, 0, 1)
+    rr = s.get('scanRoughness', s['roughness'])
+    rough = np.clip(rr[0] + (rr[1] - rr[0]) * rough, 0, 1)
     d = lib.out_dir(name)
     meta = {'name': name, 'what': s['what'], 'tileM': tile, 'texelsPerM': n / tile, 'px': n,
             'height': lib.write_height(d, h, 'metres; the scan\'s own displacement'),
