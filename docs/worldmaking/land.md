@@ -151,9 +151,21 @@ What failed:
 - **`over`:** the cliffs in the wall boxes now break into joint blocks and stepped laminae, and the aprons carry single blocks. Version 2's faces were smooth columns.
 - **`wall`:** this frame judges nothing, in either version. The shared camera was placed on land v1. On v2 and v3 its eye stands 1.3 m over a 33° apron, 40 m above the floor, and the slope 3 m ahead fills the frame. Moving the eye about 20 m south-east, to (5233, 1693), puts it at the foot of the step. That is tat-scene's to decide.
 
-Still to do:
+**Version 2 of v3 (`land/mouth-v3/v002`).** The judge passed v3 over v2 on `over`, with two faults left: the far cliff tops were still smooth vertical curtains, and the stair and blocks showed the 1 m grid's steps.
 
-- The stair and the blocks in the height field are drawn on the 1 m grid, so their edges show the grid's steps from above. They are sharp only in the wall boxes. The land needs 0.25 m near the cameras, which PLAN asks for as 0.1 m.
+- **Every wall gets a volume** (`wallboxes.py`):
+  - The tile is cut into 120 m cells on the grid of the near boxes.
+  - Every cell with at least 150 m² of ground steeper than 50° gets a volume with all of form13's shapes: 136 of them. The voxel is 0.4 m within 600 m of the mouth and 0.5 m beyond.
+  - A cell that a near box covers in part is cut to the strip that is left.
+  - `wallmesh.py --list` meshes a batch in one Houdini start: on this PC, starting programs is what is slow.
+- **The land near the cameras at 0.25 m** (`walls.py --cell 0.25 --lift-from`, `near.py`):
+  - A 512 m window, x 5100..5612 and z 1350..1862, holds the nearest 100 m of `walk`, `ground`, `wall`, `people` and `ship`.
+  - It is built by the same recipe at 0.25 m. It takes the drainage lift of the 1 m tile: drained on its own, a window's canyons climb to the plateau at its edges.
+  - Every mask is made at 0.25 m. The exceptions are `flow`, `wind` and `shelter`, which need what drains or blows in from outside; they are the tile's, read bilinearly.
+  - Over the last 16 m to the window's edge, heights and masks ease into the tile's, so the fine mesh lies on the coarse mesh's edges.
+- **`land.usd`** leaves out the tile's quads under the window. It carries the fine land as `/World/Land/mouth/near`, a child of the tile's mesh, so it inherits the tile's material and settings.
+- **`heights.json`** lists the fine tile first.
+- **Publishing** is by version and pointer: `land/mouth-v3/land.usd` (a small USDA), `current.json` and `heights.json` point at `v002/`. The first v3 is kept whole in `v001/`.
 
 ## What comes out
 

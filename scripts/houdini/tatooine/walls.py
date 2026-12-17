@@ -319,7 +319,7 @@ def edt(mask, cell):
     return d.astype(np.float32), idx
 
 
-def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
+def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED, lift_from=None):
     t0 = time.time()
     table = column()
     e, W, hardtab, beds = table
@@ -593,7 +593,15 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     # no single cell stands more than 3 m over all four neighbours: a column a cell wide is left by a face's diagonal edge, never by rock
     hs, hg = despike(hs), despike(hg)
     # the land drains: the canyon's floor out through its mouth, rising inland; a canyon at the window's edge climbs to the plateau
-    lift = drain(hs - tilt, info['floor'], cell)
+    if lift_from is not None:
+        # a finer window inside a tile already drained: the tile's own lift, read here, so both are the same land
+        # (drained on its own, a crop's canyons would climb to the plateau at its edges)
+        from scipy.ndimage import map_coordinates
+        lz = np.load(os.path.join(lift_from, 'layout.npz'))
+        lc, lx0, lz0 = float(lz['cell']), float(lz['x0']), float(lz['z0'])
+        lift = map_coordinates(np.load(os.path.join(lift_from, 'walls.npz'))['lift'], [(Z - lz0) / lc, (X - lx0) / lc], order=1, mode='nearest').astype(np.float32)
+    else:
+        lift = drain(hs - tilt, info['floor'], cell)
     hs, hg, pre = hs + lift, hg + lift, pre + lift
     if placed.shape[0]:
         # the blocks' centres from bed elevation to world metres, lifted with the land under them
@@ -616,7 +624,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         bits |= (om.astype(np.uint16) << j)
     fields = dict(omega=bits, beds=np.array([[b0, b1, sl, k] for (b0, b1, sl, k, _) in hard], np.float32), tilt=tilt, apron=hs - pre, talus=talus, block=block_m, ledge=ledge, fresh=np.clip(fresh, 0, 1), gully=gully, hard=hardness, bed=hs,
                   wall=(rock & ~info['floor']).astype(np.float32), floor=info['floor'].astype(np.float32),
-                  hardTop=hard_top, channel=chan * info['floor'], bar=bar * info['floor'], terrace=terrace * info['floor'])
+                  hardTop=hard_top, lift=lift, channel=chan * info['floor'], bar=bar * info['floor'], terrace=terrace * info['floor'])
     # the fans' and washes' own fields (alluvium.py), as allu_<name>
     for k_, v_ in info.get('alluvium', {}).items():
         fields['allu_' + k_] = (v_ * ~rock).astype(np.float32)
@@ -648,6 +656,7 @@ def main():
     ap.add_argument('--net', required=True, help="the rivers layout.py found (its --net); a '-bad' file beside it is read too")
     ap.add_argument('--recipe')
     ap.add_argument('--form13', action='store_true', help="the shapes of 1 to 3 m (form13.py), as land v3 has them")
+    ap.add_argument('--lift-from', help="a coarser tile's walls.py folder that holds this window: take its drainage lift, do not drain here")
     a = ap.parse_args()
     R = dict(RECIPE_DEFAULT)
     if a.recipe:
@@ -660,7 +669,7 @@ def main():
     net = dict(np.load(a.net))
     bpath = a.net[:-4] + '-bad.npz'
     bad = dict(np.load(bpath)) if os.path.exists(bpath) else None
-    h, P, info, f = walls(x0, z0, n, a.cell, net, bad, R)
+    h, P, info, f = walls(x0, z0, n, a.cell, net, bad, R, lift_from=a.lift_from)
     os.makedirs(a.out, exist_ok=True)
     np.save(os.path.join(a.out, 'layout.npy'), h)
     e, Wt, hardt, _ = column()

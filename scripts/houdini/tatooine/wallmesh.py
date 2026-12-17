@@ -18,13 +18,29 @@ from pxr import Gf, Usd, UsdGeom, Vt
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('vol')
-    ap.add_argument('out')
+    ap.add_argument('vol', help="VOL.npz, or with --list a text file of 'VOL.npz OUT.usd PRIM' lines (one Houdini start for all)")
+    ap.add_argument('out', nargs='?')
     ap.add_argument('--reduce', type=float, default=35.0, help='percent of polygons kept')
     ap.add_argument('--prim', default='/World/Land/mouth_walls/w0')
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--drop', action='store_true', help='delete each VOL.npz once its USD is written')
     a = ap.parse_args()
+    jobs = [l.split() for l in open(a.vol) if l.strip()] if a.list else [(a.vol, a.out, a.prim)]
+    for vol, out, prim in jobs:
+        if not os.path.exists(vol):
+            print(f'{vol}: not there, skipped', flush=True)
+            continue
+        mesh_one(vol, out, a.reduce, prim)
+        if a.drop and os.path.exists(out):
+            os.remove(vol)
+
+
+def mesh_one(vol_path, out, reduce, prim):
+    class a:
+        pass
+    a.out, a.reduce, a.prim = out, reduce, prim
     t0 = time.time()
-    z = np.load(a.vol)
+    z = np.load(vol_path)
     d = np.ascontiguousarray(z['density'], np.float32)          # (nz, ny, nx), x fastest
     nz, ny, nx = d.shape
     v = float(z['voxel'])
@@ -53,6 +69,11 @@ def main():
     g = nm.geometry()
     P = np.frombuffer(g.pointFloatAttribValuesAsString('P'), np.float32).reshape(-1, 3)
     N = np.frombuffer(g.pointFloatAttribValuesAsString('N'), np.float32).reshape(-1, 3)
+    if len(P) == 0:
+        print(f'{out}: no rock in the volume, nothing written', flush=True)
+        obj.destroy()
+        os.remove(tmp)
+        return
     prims = g.prims()
     counts = np.fromiter((p.numVertices() for p in prims), np.int32, len(prims))
     idx = np.fromiter((vt.point().number() for p in prims for vt in p.vertices()), np.int32, int(counts.sum()))
@@ -79,8 +100,9 @@ def main():
     st.GetRootLayer().Save()
     del st
     os.replace(new, a.out)
+    obj.destroy()
     os.remove(tmp)
-    print(f'{a.out} in {time.time() - t0:.0f}s')
+    print(f'{a.out} in {time.time() - t0:.0f}s', flush=True)
 
 
 if __name__ == '__main__':

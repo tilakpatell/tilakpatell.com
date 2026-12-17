@@ -50,13 +50,21 @@ def main():
     keep = np.ones(len(quads), bool)
     ce = (x0 + (q.ravel() + 0.5) * cell)
     cn = (z0 + size - (r.ravel() + 0.5) * cell)
+    boxes = []
     for f in walls:
         ws = Usd.Stage.Open(os.path.join(a.dir, 'walls', f))
         for p in ws.Traverse():
             if p.IsA(UsdGeom.Mesh):
                 lo, hi = UsdGeom.Mesh(p).GetExtentAttr().Get()
-                e0, e1, n0, n1 = lo[0], hi[0], -hi[2], -lo[2]
-                keep &= ~((ce > e0 + 0.6) & (ce < e1 - 0.6) & (cn > n0 + 0.6) & (cn < n1 - 0.6))
+                boxes.append((lo[0], hi[0], -hi[2], -lo[2]))
+    for e0, e1, n0, n1 in boxes:
+        keep &= ~((ce > e0 + 0.6) & (ce < e1 - 0.6) & (cn > n0 + 0.6) & (cn < n1 - 0.6))
+    nd = os.path.join(a.dir, 'near')
+    near = json.load(open(os.path.join(nd, 'meta.json'))) if os.path.exists(os.path.join(nd, 'meta.json')) else None
+    if near:
+        # the finer land near the cameras takes the place of these quads; its edge lies on theirs
+        wn = near['window']
+        keep &= ~((ce > wn['x0']) & (ce < wn['x0'] + wn['size']) & (cn > wn['z0']) & (cn < wn['z0'] + wn['size']))
     quads = quads[keep]
     dress_walls(a.dir, meta, walls)
     path = os.path.join(a.dir, 'land.usd')
@@ -88,6 +96,45 @@ def main():
     prim.SetCustomDataByKey('land:cellM', float(cell))
     prim.SetCustomDataByKey('land:window', f'x0 {x0}, z0 {z0}, size {size} (metres, x east, z north)')
     prim.SetCustomDataByKey('land:masks', 'primvars and <name>.exr beside this file; see meta.json')
+    if near:
+        # a child of the tile's mesh, so whatever is bound to the tile (its material, its settings) is bound to it too
+        nH = np.load(os.path.join(nd, 'height.npy')).astype(np.float32)
+        nn, ncell, wn = nH.shape[0], near['cell'], near['window']
+        cc = np.arange(nn, dtype=np.float64)
+        nX = np.broadcast_to(wn['x0'] + cc[None, :] * ncell, (nn, nn))
+        nN = np.broadcast_to(wn['z0'] + wn['size'] - cc[:, None] * ncell, (nn, nn))
+        nP = np.stack([nX, nH, -nN], -1).reshape(-1, 3).astype(np.float32)
+        nst = np.stack([(nX - x0) / size, (nN - z0) / size], -1).reshape(-1, 2).astype(np.float32)
+        gn, ge = np.gradient(nH, ncell)
+        nnrm = np.stack([-ge, np.ones_like(nH), -gn], -1)
+        nnrm /= np.linalg.norm(nnrm, axis=-1, keepdims=True)
+        r2, q2 = np.mgrid[0:nn - 1, 0:nn - 1]
+        k2 = (r2 * nn + q2).ravel()
+        nquads = np.stack([k2, k2 + nn, k2 + nn + 1, k2 + 1], -1)
+        ce2, cn2 = wn['x0'] + (q2.ravel() + 0.5) * ncell, wn['z0'] + wn['size'] - (r2.ravel() + 0.5) * ncell
+        keep2 = np.ones(len(nquads), bool)
+        for e0, e1, n0, n1 in boxes:
+            keep2 &= ~((ce2 > e0 + 0.6) & (ce2 < e1 - 0.6) & (cn2 > n0 + 0.6) & (cn2 < n1 - 0.6))
+        nquads = nquads[keep2]
+        nm_ = UsdGeom.Mesh.Define(stage, f"/World/Land/{meta['tile']}/near")
+        nm_.CreateSubdivisionSchemeAttr('none')
+        nm_.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(nP))
+        nm_.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(nquads), 4, np.int32)))
+        nm_.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(nquads.ravel().astype(np.int32)))
+        nm_.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(nnrm.reshape(-1, 3).astype(np.float32)))
+        nm_.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+        nm_.CreateExtentAttr([Gf.Vec3f(*nP.min(0).tolist()), Gf.Vec3f(*nP.max(0).tolist())])
+        npv = UsdGeom.PrimvarsAPI(nm_)
+        npv.CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(nst))
+        for name in PRIMVARS:
+            v = np.load(os.path.join(nd, f'{name}.npy')).astype(np.float32).ravel()
+            npv.CreatePrimvar(name, Sdf.ValueTypeNames.FloatArray, UsdGeom.Tokens.vertex).Set(Vt.FloatArray.FromNumpy(v))
+        nw = np.load(os.path.join(nd, 'wind.npy')).astype(np.float32)
+        npv.CreatePrimvar('wind', Sdf.ValueTypeNames.Float2Array, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(np.stack([nw[0].ravel(), nw[1].ravel()], -1)))
+        nm_.GetPrim().SetCustomDataByKey('land:cellM', float(ncell))
+        nm_.GetPrim().SetCustomDataByKey('land:window', f"x0 {wn['x0']}, z0 {wn['z0']}, size {wn['size']} (metres, x east, z north)")
+        nm_.GetPrim().SetCustomDataByKey('land:masks', 'primvars and near/<name>.exr beside this file; see near/meta.json')
+        print(f'near: {nn}² points at {ncell} m, {len(nquads)} quads')
     stage.GetRootLayer().Save()
     del stage
     os.replace(tmp, path)
