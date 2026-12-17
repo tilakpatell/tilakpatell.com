@@ -73,7 +73,7 @@ def main():
             continue
         os.makedirs(out, exist_ok=True)
         tx0, tz0 = X0 + CORE * i, Z0 + CORE * k
-        E, N = tx0 + c[None, :], tz0 + CORE - c[:, None]                       # row 0 north
+        E, N = np.meshgrid(tx0 + c, tz0 + CORE - c)                             # row 0 north
         parts = []
         for kk in range(k - 1, k + 2):
             for ii in range(i - 1, i + 2):
