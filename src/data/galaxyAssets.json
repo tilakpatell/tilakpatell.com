@@ -467447,6 +467447,144 @@
     "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_static_donotuse_mesh",
     "tier": "surface"
   },
+  "models/tatooine/boulder1.ultra.glb": {
+    "hash": "78a666b1a5f9",
+    "bytes": 4492076,
+    "from": "models/tatooine/boulder1.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/boulder2.ultra.glb": {
+    "hash": "5d7dd9572163",
+    "bytes": 6367912,
+    "from": "models/tatooine/boulder2.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/courtyard.ultra.glb": {
+    "hash": "54a06cf853f0",
+    "bytes": 10740076,
+    "from": "models/tatooine/courtyard.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/dockingbay.ultra.glb": {
+    "hash": "17d80665494c",
+    "bytes": 12761660,
+    "from": "models/tatooine/dockingbay.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/eisleyarch.ultra.glb": {
+    "hash": "93b85db545c5",
+    "bytes": 14185660,
+    "from": "models/tatooine/eisleyarch.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/eisleydome.ultra.glb": {
+    "hash": "6edae74dc266",
+    "bytes": 10159584,
+    "from": "models/tatooine/eisleydome.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/eisleytower.ultra.glb": {
+    "hash": "5dc3bf0fe882",
+    "bytes": 5357592,
+    "from": "models/tatooine/eisleytower.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/espahouse.ultra.glb": {
+    "hash": "255350ea59aa",
+    "bytes": 3913268,
+    "from": "models/tatooine/espahouse.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/gx8.ultra.glb": {
+    "hash": "a94cd4a80e77",
+    "bytes": 10448168,
+    "from": "models/tatooine/gx8.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/homestead.ultra.glb": {
+    "hash": "027c89703b70",
+    "bytes": 6098404,
+    "from": "models/tatooine/homestead.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/honeycomb.ultra.glb": {
+    "hash": "c197af6b2d47",
+    "bytes": 24983328,
+    "from": "models/tatooine/honeycomb.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/junk.ultra.glb": {
+    "hash": "d3eb10fc4abd",
+    "bytes": 16394116,
+    "from": "models/tatooine/junk.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/krayt.ultra.glb": {
+    "hash": "c2cc8492130b",
+    "bytes": 15245800,
+    "from": "models/tatooine/krayt.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/podengine.ultra.glb": {
+    "hash": "38dce34b3f91",
+    "bytes": 15585608,
+    "from": "models/tatooine/podengine.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/sandcrawler.ultra.glb": {
+    "hash": "9667ed22d645",
+    "bytes": 19700448,
+    "from": "models/tatooine/sandcrawler.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/stall.ultra.glb": {
+    "hash": "dbc3310b7cc2",
+    "bytes": 19182664,
+    "from": "models/tatooine/stall.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/talus1.ultra.glb": {
+    "hash": "89b63d1b1e32",
+    "bytes": 7045584,
+    "from": "models/tatooine/talus1.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/talus2.ultra.glb": {
+    "hash": "bc6e17d68de2",
+    "bytes": 7630828,
+    "from": "models/tatooine/talus2.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/tanks.ultra.glb": {
+    "hash": "5ef202be52b9",
+    "bytes": 12905616,
+    "from": "models/tatooine/tanks.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/tuskshelter.ultra.glb": {
+    "hash": "2cffb4447fb4",
+    "bytes": 13440540,
+    "from": "models/tatooine/tuskshelter.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/tusktent.ultra.glb": {
+    "hash": "bac3d0b94fc5",
+    "bytes": 9836596,
+    "from": "models/tatooine/tusktent.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/vaporator.ultra.glb": {
+    "hash": "eb0fae3a8a33",
+    "bytes": 2707000,
+    "from": "models/tatooine/vaporator.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/wreckhull.ultra.glb": {
+    "hash": "80969d0b25e9",
+    "bytes": 16756668,
+    "from": "models/tatooine/wreckhull.ultra.glb",
+    "tier": "tatooine"
+  },
   "textures/galaxy/bf2017/hdr/t_hoth_sunny_02_c.2048.ktx2": {
     "hash": "b0b4213197cd",
     "bytes": 6039186,
@@ -467884,5 +468022,545 @@
     "bytes": 1029472,
     "from": "textures/galaxy/sky/space/rim.2048.ktx2",
     "tier": "pack"
+  },
+  "textures/tatooine/adobe/arm.webp": {
+    "hash": "038f1602ccc1",
+    "bytes": 438542,
+    "from": "textures/tatooine/adobe/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/adobe/color.webp": {
+    "hash": "34bb849900b9",
+    "bytes": 1294264,
+    "from": "textures/tatooine/adobe/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/adobe/height.webp": {
+    "hash": "dc612829f3d1",
+    "bytes": 901036,
+    "from": "textures/tatooine/adobe/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/adobe/normal.webp": {
+    "hash": "76667ad8f8ea",
+    "bytes": 5694820,
+    "from": "textures/tatooine/adobe/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/arm.webp": {
+    "hash": "4f9dea928184",
+    "bytes": 3357618,
+    "from": "textures/tatooine/badlands/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/color.webp": {
+    "hash": "e2c8136898b8",
+    "bytes": 3623500,
+    "from": "textures/tatooine/badlands/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/height.webp": {
+    "hash": "1b519ebed0f5",
+    "bytes": 585716,
+    "from": "textures/tatooine/badlands/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/normal.webp": {
+    "hash": "7e36dd0df0ed",
+    "bytes": 6512186,
+    "from": "textures/tatooine/badlands/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/arm.webp": {
+    "hash": "4b4dfce1c9ec",
+    "bytes": 1193664,
+    "from": "textures/tatooine/baremetal/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/color.webp": {
+    "hash": "3a3cd7a50cb3",
+    "bytes": 3475038,
+    "from": "textures/tatooine/baremetal/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/height.webp": {
+    "hash": "0897daf6325d",
+    "bytes": 661208,
+    "from": "textures/tatooine/baremetal/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/normal.webp": {
+    "hash": "4edf47847169",
+    "bytes": 4966084,
+    "from": "textures/tatooine/baremetal/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/arm.webp": {
+    "hash": "c00b75154290",
+    "bytes": 1154086,
+    "from": "textures/tatooine/bedded/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/color.webp": {
+    "hash": "ff4d478e4b18",
+    "bytes": 5411270,
+    "from": "textures/tatooine/bedded/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/height.webp": {
+    "hash": "5a89c2ce5d7a",
+    "bytes": 282644,
+    "from": "textures/tatooine/bedded/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/normal.webp": {
+    "hash": "d98e6a21a1c7",
+    "bytes": 5254160,
+    "from": "textures/tatooine/bedded/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/arm.webp": {
+    "hash": "56d2d7075119",
+    "bytes": 4054262,
+    "from": "textures/tatooine/gravel/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/color.webp": {
+    "hash": "d8316f6d059c",
+    "bytes": 7946736,
+    "from": "textures/tatooine/gravel/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/height.webp": {
+    "hash": "580b59b69b1b",
+    "bytes": 1339356,
+    "from": "textures/tatooine/gravel/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/normal.webp": {
+    "hash": "fa468da85d26",
+    "bytes": 10381276,
+    "from": "textures/tatooine/gravel/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/arm.webp": {
+    "hash": "429ad8bd34c9",
+    "bytes": 4029118,
+    "from": "textures/tatooine/hardpan/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/color.webp": {
+    "hash": "d3b2e5209f40",
+    "bytes": 8177662,
+    "from": "textures/tatooine/hardpan/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/height.webp": {
+    "hash": "7112a2433a15",
+    "bytes": 516472,
+    "from": "textures/tatooine/hardpan/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/normal.webp": {
+    "hash": "355c28f31767",
+    "bytes": 7062402,
+    "from": "textures/tatooine/hardpan/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/arm.webp": {
+    "hash": "07c3a7e72177",
+    "bytes": 1600472,
+    "from": "textures/tatooine/lag/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/color.8k.webp": {
+    "hash": "58bd13bf95cc",
+    "bytes": 25861002,
+    "from": "textures/tatooine/lag/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/color.webp": {
+    "hash": "ee8ff3cefa20",
+    "bytes": 7072116,
+    "from": "textures/tatooine/lag/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/height.16.png": {
+    "hash": "8a19b715b7dd",
+    "bytes": 30091976,
+    "from": "textures/tatooine/lag/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/height.webp": {
+    "hash": "fad0fb0abb7d",
+    "bytes": 469066,
+    "from": "textures/tatooine/lag/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/normal.8k.webp": {
+    "hash": "a5eca9d45d66",
+    "bytes": 16830274,
+    "from": "textures/tatooine/lag/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/normal.webp": {
+    "hash": "067450f6f376",
+    "bytes": 6759108,
+    "from": "textures/tatooine/lag/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/arm.webp": {
+    "hash": "b84c83d417bc",
+    "bytes": 3505204,
+    "from": "textures/tatooine/mudstone/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/color.8k.webp": {
+    "hash": "16b7de331cea",
+    "bytes": 26290386,
+    "from": "textures/tatooine/mudstone/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/color.webp": {
+    "hash": "1c4745265331",
+    "bytes": 6661624,
+    "from": "textures/tatooine/mudstone/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/height.16.png": {
+    "hash": "abefd263b2fd",
+    "bytes": 30234170,
+    "from": "textures/tatooine/mudstone/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/height.webp": {
+    "hash": "5fd2199e20e0",
+    "bytes": 341944,
+    "from": "textures/tatooine/mudstone/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/normal.8k.webp": {
+    "hash": "4184ee6f2553",
+    "bytes": 14142174,
+    "from": "textures/tatooine/mudstone/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/normal.webp": {
+    "hash": "895a448d346b",
+    "bytes": 6280110,
+    "from": "textures/tatooine/mudstone/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/arm.webp": {
+    "hash": "1771c57e09dc",
+    "bytes": 3729872,
+    "from": "textures/tatooine/outcrop/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/color.webp": {
+    "hash": "09bea60c21c6",
+    "bytes": 7774490,
+    "from": "textures/tatooine/outcrop/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/height.webp": {
+    "hash": "ec43f7152b90",
+    "bytes": 773582,
+    "from": "textures/tatooine/outcrop/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/normal.webp": {
+    "hash": "1d47505a4006",
+    "bytes": 7098016,
+    "from": "textures/tatooine/outcrop/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/arm.webp": {
+    "hash": "5a132aafc3c9",
+    "bytes": 3916120,
+    "from": "textures/tatooine/paintedmetal/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/color.webp": {
+    "hash": "d2bfbd021ca3",
+    "bytes": 3383276,
+    "from": "textures/tatooine/paintedmetal/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/height.webp": {
+    "hash": "cfaa3215534f",
+    "bytes": 1023582,
+    "from": "textures/tatooine/paintedmetal/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/normal.webp": {
+    "hash": "12b1aca55662",
+    "bytes": 1809940,
+    "from": "textures/tatooine/paintedmetal/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/arm.webp": {
+    "hash": "83cac56a5110",
+    "bytes": 4311218,
+    "from": "textures/tatooine/pavement/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/color.8k.webp": {
+    "hash": "107038db73fc",
+    "bytes": 26864032,
+    "from": "textures/tatooine/pavement/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/color.webp": {
+    "hash": "5e44d50ddb90",
+    "bytes": 9038572,
+    "from": "textures/tatooine/pavement/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/height.16.png": {
+    "hash": "f1a78d250ca0",
+    "bytes": 42136542,
+    "from": "textures/tatooine/pavement/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/height.webp": {
+    "hash": "23c50325ad1f",
+    "bytes": 1039798,
+    "from": "textures/tatooine/pavement/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/normal.8k.webp": {
+    "hash": "d649380d3a8c",
+    "bytes": 32343488,
+    "from": "textures/tatooine/pavement/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/normal.webp": {
+    "hash": "7dd5cd1be993",
+    "bytes": 11016048,
+    "from": "textures/tatooine/pavement/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/arm.webp": {
+    "hash": "adc4f26b1c04",
+    "bytes": 3180568,
+    "from": "textures/tatooine/ripples/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/color.webp": {
+    "hash": "14499ce0810c",
+    "bytes": 1357132,
+    "from": "textures/tatooine/ripples/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/height.webp": {
+    "hash": "df79137158e1",
+    "bytes": 1652914,
+    "from": "textures/tatooine/ripples/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/normal.webp": {
+    "hash": "eb07f9e12116",
+    "bytes": 2872676,
+    "from": "textures/tatooine/ripples/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/arm.webp": {
+    "hash": "546424e3829c",
+    "bytes": 4867814,
+    "from": "textures/tatooine/rubble/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/color.webp": {
+    "hash": "887d1171b7cf",
+    "bytes": 9396226,
+    "from": "textures/tatooine/rubble/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/height.webp": {
+    "hash": "1d2f5d8e2bab",
+    "bytes": 1377676,
+    "from": "textures/tatooine/rubble/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/normal.webp": {
+    "hash": "aab4aeccf1eb",
+    "bytes": 10907676,
+    "from": "textures/tatooine/rubble/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/arm.webp": {
+    "hash": "04ed8e2ff5ed",
+    "bytes": 2770636,
+    "from": "textures/tatooine/saltcrust/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/color.webp": {
+    "hash": "c8e82e4ff92b",
+    "bytes": 6533318,
+    "from": "textures/tatooine/saltcrust/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/height.webp": {
+    "hash": "e2708ab0fbed",
+    "bytes": 1052908,
+    "from": "textures/tatooine/saltcrust/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/normal.webp": {
+    "hash": "898de771648e",
+    "bytes": 9338820,
+    "from": "textures/tatooine/saltcrust/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/arm.webp": {
+    "hash": "29619d727001",
+    "bytes": 2309930,
+    "from": "textures/tatooine/saltmargin/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/color.webp": {
+    "hash": "a3ebbd1ce24f",
+    "bytes": 5008110,
+    "from": "textures/tatooine/saltmargin/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/height.webp": {
+    "hash": "e2708ab0fbed",
+    "bytes": 1052908,
+    "from": "textures/tatooine/saltmargin/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/normal.webp": {
+    "hash": "898de771648e",
+    "bytes": 9338820,
+    "from": "textures/tatooine/saltmargin/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/arm.webp": {
+    "hash": "ef3fe3ad75c3",
+    "bytes": 1842872,
+    "from": "textures/tatooine/sand/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/color.8k.webp": {
+    "hash": "b713db9c54cd",
+    "bytes": 13525576,
+    "from": "textures/tatooine/sand/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/color.webp": {
+    "hash": "dff7dde1f258",
+    "bytes": 4475024,
+    "from": "textures/tatooine/sand/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/height.16.png": {
+    "hash": "affe947ebe84",
+    "bytes": 27874363,
+    "from": "textures/tatooine/sand/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/height.webp": {
+    "hash": "e31de46c1696",
+    "bytes": 429236,
+    "from": "textures/tatooine/sand/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/normal.8k.webp": {
+    "hash": "075ccf810d6c",
+    "bytes": 20914622,
+    "from": "textures/tatooine/sand/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/normal.webp": {
+    "hash": "692eb6d513ec",
+    "bytes": 7267252,
+    "from": "textures/tatooine/sand/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/arm.webp": {
+    "hash": "73b9be3fa353",
+    "bytes": 1583546,
+    "from": "textures/tatooine/sandstone/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/color.8k.webp": {
+    "hash": "e448313ccac0",
+    "bytes": 16151612,
+    "from": "textures/tatooine/sandstone/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/color.webp": {
+    "hash": "9edb30b0ca4a",
+    "bytes": 5418294,
+    "from": "textures/tatooine/sandstone/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/height.webp": {
+    "hash": "bf211c0e089a",
+    "bytes": 370248,
+    "from": "textures/tatooine/sandstone/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/normal.8k.webp": {
+    "hash": "7b0524162220",
+    "bytes": 21056440,
+    "from": "textures/tatooine/sandstone/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/normal.webp": {
+    "hash": "da3065ae6b71",
+    "bytes": 6003208,
+    "from": "textures/tatooine/sandstone/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/arm.webp": {
+    "hash": "88b6ee2d50e1",
+    "bytes": 2434808,
+    "from": "textures/tatooine/softrock/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/color.webp": {
+    "hash": "faf893624814",
+    "bytes": 6510256,
+    "from": "textures/tatooine/softrock/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/height.webp": {
+    "hash": "59351cecc946",
+    "bytes": 880480,
+    "from": "textures/tatooine/softrock/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/normal.webp": {
+    "hash": "c294042d0c27",
+    "bytes": 7988328,
+    "from": "textures/tatooine/softrock/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/arm.webp": {
+    "hash": "8bf57bec486e",
+    "bytes": 3323346,
+    "from": "textures/tatooine/stucco/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/color.webp": {
+    "hash": "ae50137100e6",
+    "bytes": 4469380,
+    "from": "textures/tatooine/stucco/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/height.webp": {
+    "hash": "d0ed73a9ff49",
+    "bytes": 1068222,
+    "from": "textures/tatooine/stucco/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/normal.webp": {
+    "hash": "892c5f8fc092",
+    "bytes": 8679948,
+    "from": "textures/tatooine/stucco/normal.webp",
+    "tier": "tatooine"
   }
 }

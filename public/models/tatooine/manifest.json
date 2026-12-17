@@ -8,7 +8,8 @@
         "file": "boulder1.ultra.glb",
         "tris": 234842,
         "tex": 8192,
-        "bytes": 4492076
+        "bytes": 4492076,
+        "url": "https://assets.tilakpatell.com/78a666b1a5f9/models/tatooine/boulder1.ultra.glb"
       },
       "hq": {
         "file": "boulder1.hq.glb",
@@ -49,7 +50,8 @@
         "file": "boulder2.ultra.glb",
         "tris": 60236,
         "tex": 8192,
-        "bytes": 6367912
+        "bytes": 6367912,
+        "url": "https://assets.tilakpatell.com/5d7dd9572163/models/tatooine/boulder2.ultra.glb"
       },
       "hq": {
         "file": "boulder2.hq.glb",
@@ -90,7 +92,8 @@
         "file": "courtyard.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 10740076
+        "bytes": 10740076,
+        "url": "https://assets.tilakpatell.com/54a06cf853f0/models/tatooine/courtyard.ultra.glb"
       },
       "hq": {
         "file": "courtyard.hq.glb",
@@ -129,7 +132,8 @@
         "file": "dockingbay.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 12761660
+        "bytes": 12761660,
+        "url": "https://assets.tilakpatell.com/17d80665494c/models/tatooine/dockingbay.ultra.glb"
       },
       "hq": {
         "file": "dockingbay.hq.glb",
@@ -168,7 +172,8 @@
         "file": "eisleyarch.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 14185660
+        "bytes": 14185660,
+        "url": "https://assets.tilakpatell.com/93b85db545c5/models/tatooine/eisleyarch.ultra.glb"
       },
       "hq": {
         "file": "eisleyarch.hq.glb",
@@ -207,7 +212,8 @@
         "file": "eisleydome.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 10159584
+        "bytes": 10159584,
+        "url": "https://assets.tilakpatell.com/6edae74dc266/models/tatooine/eisleydome.ultra.glb"
       },
       "hq": {
         "file": "eisleydome.hq.glb",
@@ -246,7 +252,8 @@
         "file": "eisleytower.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 5357592
+        "bytes": 5357592,
+        "url": "https://assets.tilakpatell.com/5dc3bf0fe882/models/tatooine/eisleytower.ultra.glb"
       },
       "hq": {
         "file": "eisleytower.hq.glb",
@@ -285,7 +292,8 @@
         "file": "espahouse.ultra.glb",
         "tris": 301652,
         "tex": 4096,
-        "bytes": 3913268
+        "bytes": 3913268,
+        "url": "https://assets.tilakpatell.com/255350ea59aa/models/tatooine/espahouse.ultra.glb"
       },
       "hq": {
         "file": "espahouse.hq.glb",
@@ -326,7 +334,8 @@
         "file": "gx8.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 10448168
+        "bytes": 10448168,
+        "url": "https://assets.tilakpatell.com/a94cd4a80e77/models/tatooine/gx8.ultra.glb"
       },
       "hq": {
         "file": "gx8.hq.glb",
@@ -365,7 +374,8 @@
         "file": "homestead.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 6098404
+        "bytes": 6098404,
+        "url": "https://assets.tilakpatell.com/027c89703b70/models/tatooine/homestead.ultra.glb"
       },
       "hq": {
         "file": "homestead.hq.glb",
@@ -404,7 +414,8 @@
         "file": "honeycomb.ultra.glb",
         "tris": 293342,
         "tex": 8192,
-        "bytes": 24983328
+        "bytes": 24983328,
+        "url": "https://assets.tilakpatell.com/c197af6b2d47/models/tatooine/honeycomb.ultra.glb"
       },
       "hq": {
         "file": "honeycomb.hq.glb",
@@ -445,7 +456,8 @@
         "file": "junk.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 16394116
+        "bytes": 16394116,
+        "url": "https://assets.tilakpatell.com/d3eb10fc4abd/models/tatooine/junk.ultra.glb"
       },
       "hq": {
         "file": "junk.hq.glb",
@@ -484,7 +496,8 @@
         "file": "krayt.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 15245800
+        "bytes": 15245800,
+        "url": "https://assets.tilakpatell.com/c2cc8492130b/models/tatooine/krayt.ultra.glb"
       },
       "hq": {
         "file": "krayt.hq.glb",
@@ -523,7 +536,8 @@
         "file": "podengine.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 15585608
+        "bytes": 15585608,
+        "url": "https://assets.tilakpatell.com/38dce34b3f91/models/tatooine/podengine.ultra.glb"
       },
       "hq": {
         "file": "podengine.hq.glb",
@@ -562,7 +576,8 @@
         "file": "sandcrawler.ultra.glb",
         "tris": 309357,
         "tex": 2048,
-        "bytes": 19700448
+        "bytes": 19700448,
+        "url": "https://assets.tilakpatell.com/9667ed22d645/models/tatooine/sandcrawler.ultra.glb"
       },
       "hq": {
         "file": "sandcrawler.hq.glb",
@@ -603,7 +618,8 @@
         "file": "stall.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 19182664
+        "bytes": 19182664,
+        "url": "https://assets.tilakpatell.com/dbc3310b7cc2/models/tatooine/stall.ultra.glb"
       },
       "hq": {
         "file": "stall.hq.glb",
@@ -642,7 +658,8 @@
         "file": "talus1.ultra.glb",
         "tris": 91825,
         "tex": 4096,
-        "bytes": 7045584
+        "bytes": 7045584,
+        "url": "https://assets.tilakpatell.com/89b63d1b1e32/models/tatooine/talus1.ultra.glb"
       },
       "hq": {
         "file": "talus1.hq.glb",
@@ -683,7 +700,8 @@
         "file": "talus2.ultra.glb",
         "tris": 40249,
         "tex": 4096,
-        "bytes": 7630828
+        "bytes": 7630828,
+        "url": "https://assets.tilakpatell.com/bc6e17d68de2/models/tatooine/talus2.ultra.glb"
       },
       "hq": {
         "file": "talus2.hq.glb",
@@ -724,7 +742,8 @@
         "file": "tanks.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 12905616
+        "bytes": 12905616,
+        "url": "https://assets.tilakpatell.com/5ef202be52b9/models/tatooine/tanks.ultra.glb"
       },
       "hq": {
         "file": "tanks.hq.glb",
@@ -763,7 +782,8 @@
         "file": "tuskshelter.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 13440540
+        "bytes": 13440540,
+        "url": "https://assets.tilakpatell.com/2cffb4447fb4/models/tatooine/tuskshelter.ultra.glb"
       },
       "hq": {
         "file": "tuskshelter.hq.glb",
@@ -802,7 +822,8 @@
         "file": "tusktent.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 9836596
+        "bytes": 9836596,
+        "url": "https://assets.tilakpatell.com/bac3d0b94fc5/models/tatooine/tusktent.ultra.glb"
       },
       "hq": {
         "file": "tusktent.hq.glb",
@@ -841,7 +862,8 @@
         "file": "vaporator.ultra.glb",
         "tris": 34981,
         "tex": 4096,
-        "bytes": 2707000
+        "bytes": 2707000,
+        "url": "https://assets.tilakpatell.com/eb0fae3a8a33/models/tatooine/vaporator.ultra.glb"
       },
       "hq": {
         "file": "vaporator.hq.glb",
@@ -882,7 +904,8 @@
         "file": "wreckhull.ultra.glb",
         "tris": 300000,
         "tex": 8192,
-        "bytes": 16756668
+        "bytes": 16756668,
+        "url": "https://assets.tilakpatell.com/80969d0b25e9/models/tatooine/wreckhull.ultra.glb"
       },
       "hq": {
         "file": "wreckhull.hq.glb",

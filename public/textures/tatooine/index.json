@@ -14,7 +14,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 4475024
+        "bytes": 4475024,
+        "url": "https://assets.tilakpatell.com/dff7dde1f258/textures/tatooine/sand/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -32,7 +33,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 7267252
+        "bytes": 7267252,
+        "url": "https://assets.tilakpatell.com/692eb6d513ec/textures/tatooine/sand/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -50,7 +52,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1842872
+        "bytes": 1842872,
+        "url": "https://assets.tilakpatell.com/ef3fe3ad75c3/textures/tatooine/sand/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -68,7 +71,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 429236
+        "bytes": 429236,
+        "url": "https://assets.tilakpatell.com/e31de46c1696/textures/tatooine/sand/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -86,19 +90,22 @@
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 13525576
+        "bytes": 13525576,
+        "url": "https://assets.tilakpatell.com/b713db9c54cd/textures/tatooine/sand/color.8k.webp"
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 20914622
+        "bytes": 20914622,
+        "url": "https://assets.tilakpatell.com/075ccf810d6c/textures/tatooine/sand/normal.8k.webp"
       },
       {
         "file": "height.16.png",
         "map": "height",
         "px": 4096,
-        "bytes": 27874363
+        "bytes": 27874363,
+        "url": "https://assets.tilakpatell.com/affe947ebe84/textures/tatooine/sand/height.16.png"
       }
     ]
   },
@@ -117,7 +124,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 1357132
+        "bytes": 1357132,
+        "url": "https://assets.tilakpatell.com/14499ce0810c/textures/tatooine/ripples/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -135,7 +143,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 2872676
+        "bytes": 2872676,
+        "url": "https://assets.tilakpatell.com/eb07f9e12116/textures/tatooine/ripples/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -153,7 +162,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3180568
+        "bytes": 3180568,
+        "url": "https://assets.tilakpatell.com/adc4f26b1c04/textures/tatooine/ripples/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -171,7 +181,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1652914
+        "bytes": 1652914,
+        "url": "https://assets.tilakpatell.com/df79137158e1/textures/tatooine/ripples/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -202,7 +213,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 7946736
+        "bytes": 7946736,
+        "url": "https://assets.tilakpatell.com/d8316f6d059c/textures/tatooine/gravel/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -220,7 +232,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 10381276
+        "bytes": 10381276,
+        "url": "https://assets.tilakpatell.com/fa468da85d26/textures/tatooine/gravel/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -238,7 +251,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 4054262
+        "bytes": 4054262,
+        "url": "https://assets.tilakpatell.com/56d2d7075119/textures/tatooine/gravel/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -256,7 +270,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1339356
+        "bytes": 1339356,
+        "url": "https://assets.tilakpatell.com/580b59b69b1b/textures/tatooine/gravel/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -287,7 +302,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 8177662
+        "bytes": 8177662,
+        "url": "https://assets.tilakpatell.com/d3b2e5209f40/textures/tatooine/hardpan/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -305,7 +321,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 7062402
+        "bytes": 7062402,
+        "url": "https://assets.tilakpatell.com/355c28f31767/textures/tatooine/hardpan/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -323,7 +340,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 4029118
+        "bytes": 4029118,
+        "url": "https://assets.tilakpatell.com/429ad8bd34c9/textures/tatooine/hardpan/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -341,7 +359,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 516472
+        "bytes": 516472,
+        "url": "https://assets.tilakpatell.com/7112a2433a15/textures/tatooine/hardpan/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -373,7 +392,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 5418294
+        "bytes": 5418294,
+        "url": "https://assets.tilakpatell.com/9edb30b0ca4a/textures/tatooine/sandstone/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -391,7 +411,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 6003208
+        "bytes": 6003208,
+        "url": "https://assets.tilakpatell.com/da3065ae6b71/textures/tatooine/sandstone/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -409,7 +430,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1583546
+        "bytes": 1583546,
+        "url": "https://assets.tilakpatell.com/73b9be3fa353/textures/tatooine/sandstone/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -427,7 +449,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 370248
+        "bytes": 370248,
+        "url": "https://assets.tilakpatell.com/bf211c0e089a/textures/tatooine/sandstone/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -445,13 +468,15 @@
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 16151612
+        "bytes": 16151612,
+        "url": "https://assets.tilakpatell.com/e448313ccac0/textures/tatooine/sandstone/color.8k.webp"
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 21056440
+        "bytes": 21056440,
+        "url": "https://assets.tilakpatell.com/7b0524162220/textures/tatooine/sandstone/normal.8k.webp"
       }
     ]
   },
@@ -470,7 +495,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 7774490
+        "bytes": 7774490,
+        "url": "https://assets.tilakpatell.com/09bea60c21c6/textures/tatooine/outcrop/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -488,7 +514,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 7098016
+        "bytes": 7098016,
+        "url": "https://assets.tilakpatell.com/1d47505a4006/textures/tatooine/outcrop/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -506,7 +533,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3729872
+        "bytes": 3729872,
+        "url": "https://assets.tilakpatell.com/1771c57e09dc/textures/tatooine/outcrop/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -524,7 +552,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 773582
+        "bytes": 773582,
+        "url": "https://assets.tilakpatell.com/ec43f7152b90/textures/tatooine/outcrop/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -555,7 +584,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 9396226
+        "bytes": 9396226,
+        "url": "https://assets.tilakpatell.com/887d1171b7cf/textures/tatooine/rubble/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -573,7 +603,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 10907676
+        "bytes": 10907676,
+        "url": "https://assets.tilakpatell.com/aab4aeccf1eb/textures/tatooine/rubble/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -591,7 +622,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 4867814
+        "bytes": 4867814,
+        "url": "https://assets.tilakpatell.com/546424e3829c/textures/tatooine/rubble/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -609,7 +641,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1377676
+        "bytes": 1377676,
+        "url": "https://assets.tilakpatell.com/1d2f5d8e2bab/textures/tatooine/rubble/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -640,7 +673,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 1294264
+        "bytes": 1294264,
+        "url": "https://assets.tilakpatell.com/34bb849900b9/textures/tatooine/adobe/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -658,7 +692,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 5694820
+        "bytes": 5694820,
+        "url": "https://assets.tilakpatell.com/76667ad8f8ea/textures/tatooine/adobe/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -676,7 +711,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 438542
+        "bytes": 438542,
+        "url": "https://assets.tilakpatell.com/038f1602ccc1/textures/tatooine/adobe/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -694,7 +730,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 901036
+        "bytes": 901036,
+        "url": "https://assets.tilakpatell.com/dc612829f3d1/textures/tatooine/adobe/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -725,7 +762,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 4469380
+        "bytes": 4469380,
+        "url": "https://assets.tilakpatell.com/ae50137100e6/textures/tatooine/stucco/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -743,7 +781,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 8679948
+        "bytes": 8679948,
+        "url": "https://assets.tilakpatell.com/892c5f8fc092/textures/tatooine/stucco/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -761,7 +800,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3323346
+        "bytes": 3323346,
+        "url": "https://assets.tilakpatell.com/8bf57bec486e/textures/tatooine/stucco/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -779,7 +819,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1068222
+        "bytes": 1068222,
+        "url": "https://assets.tilakpatell.com/d0ed73a9ff49/textures/tatooine/stucco/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -810,7 +851,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 3383276
+        "bytes": 3383276,
+        "url": "https://assets.tilakpatell.com/d2bfbd021ca3/textures/tatooine/paintedmetal/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -828,7 +870,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 1809940
+        "bytes": 1809940,
+        "url": "https://assets.tilakpatell.com/12b1aca55662/textures/tatooine/paintedmetal/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -846,7 +889,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3916120
+        "bytes": 3916120,
+        "url": "https://assets.tilakpatell.com/5a132aafc3c9/textures/tatooine/paintedmetal/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -864,7 +908,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1023582
+        "bytes": 1023582,
+        "url": "https://assets.tilakpatell.com/cfaa3215534f/textures/tatooine/paintedmetal/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -895,7 +940,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 3475038
+        "bytes": 3475038,
+        "url": "https://assets.tilakpatell.com/3a3cd7a50cb3/textures/tatooine/baremetal/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -913,7 +959,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 4966084
+        "bytes": 4966084,
+        "url": "https://assets.tilakpatell.com/4edf47847169/textures/tatooine/baremetal/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -931,7 +978,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1193664
+        "bytes": 1193664,
+        "url": "https://assets.tilakpatell.com/4b4dfce1c9ec/textures/tatooine/baremetal/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -949,7 +997,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 661208
+        "bytes": 661208,
+        "url": "https://assets.tilakpatell.com/0897daf6325d/textures/tatooine/baremetal/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -990,7 +1039,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 6533318
+        "bytes": 6533318,
+        "url": "https://assets.tilakpatell.com/c8e82e4ff92b/textures/tatooine/saltcrust/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1008,7 +1058,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 9338820
+        "bytes": 9338820,
+        "url": "https://assets.tilakpatell.com/898de771648e/textures/tatooine/saltcrust/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1026,7 +1077,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2770636
+        "bytes": 2770636,
+        "url": "https://assets.tilakpatell.com/04ed8e2ff5ed/textures/tatooine/saltcrust/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1044,7 +1096,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1052908
+        "bytes": 1052908,
+        "url": "https://assets.tilakpatell.com/e2708ab0fbed/textures/tatooine/saltcrust/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1086,7 +1139,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 5008110
+        "bytes": 5008110,
+        "url": "https://assets.tilakpatell.com/a3ebbd1ce24f/textures/tatooine/saltmargin/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1104,7 +1158,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 9338820
+        "bytes": 9338820,
+        "url": "https://assets.tilakpatell.com/898de771648e/textures/tatooine/saltmargin/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1122,7 +1177,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2309930
+        "bytes": 2309930,
+        "url": "https://assets.tilakpatell.com/29619d727001/textures/tatooine/saltmargin/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1140,7 +1196,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1052908
+        "bytes": 1052908,
+        "url": "https://assets.tilakpatell.com/e2708ab0fbed/textures/tatooine/saltmargin/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1172,7 +1229,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 6661624
+        "bytes": 6661624,
+        "url": "https://assets.tilakpatell.com/1c4745265331/textures/tatooine/mudstone/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1190,7 +1248,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 6280110
+        "bytes": 6280110,
+        "url": "https://assets.tilakpatell.com/895a448d346b/textures/tatooine/mudstone/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1208,7 +1267,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3505204
+        "bytes": 3505204,
+        "url": "https://assets.tilakpatell.com/b84c83d417bc/textures/tatooine/mudstone/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1226,7 +1286,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 341944
+        "bytes": 341944,
+        "url": "https://assets.tilakpatell.com/5fd2199e20e0/textures/tatooine/mudstone/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1244,19 +1305,22 @@
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 26290386
+        "bytes": 26290386,
+        "url": "https://assets.tilakpatell.com/16b7de331cea/textures/tatooine/mudstone/color.8k.webp"
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 14142174
+        "bytes": 14142174,
+        "url": "https://assets.tilakpatell.com/4184ee6f2553/textures/tatooine/mudstone/normal.8k.webp"
       },
       {
         "file": "height.16.png",
         "map": "height",
         "px": 4096,
-        "bytes": 30234170
+        "bytes": 30234170,
+        "url": "https://assets.tilakpatell.com/abefd263b2fd/textures/tatooine/mudstone/height.16.png"
       }
     ]
   },
@@ -1275,7 +1339,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 6510256
+        "bytes": 6510256,
+        "url": "https://assets.tilakpatell.com/faf893624814/textures/tatooine/softrock/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1293,7 +1358,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 7988328
+        "bytes": 7988328,
+        "url": "https://assets.tilakpatell.com/c294042d0c27/textures/tatooine/softrock/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1311,7 +1377,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 2434808
+        "bytes": 2434808,
+        "url": "https://assets.tilakpatell.com/88b6ee2d50e1/textures/tatooine/softrock/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1329,7 +1396,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 880480
+        "bytes": 880480,
+        "url": "https://assets.tilakpatell.com/59351cecc946/textures/tatooine/softrock/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1371,7 +1439,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 5411270
+        "bytes": 5411270,
+        "url": "https://assets.tilakpatell.com/ff4d478e4b18/textures/tatooine/bedded/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1389,7 +1458,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 5254160
+        "bytes": 5254160,
+        "url": "https://assets.tilakpatell.com/d98e6a21a1c7/textures/tatooine/bedded/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1407,7 +1477,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1154086
+        "bytes": 1154086,
+        "url": "https://assets.tilakpatell.com/c00b75154290/textures/tatooine/bedded/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1425,7 +1496,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 282644
+        "bytes": 282644,
+        "url": "https://assets.tilakpatell.com/5a89c2ce5d7a/textures/tatooine/bedded/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1456,7 +1528,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 3623500
+        "bytes": 3623500,
+        "url": "https://assets.tilakpatell.com/e2c8136898b8/textures/tatooine/badlands/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1474,7 +1547,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 6512186
+        "bytes": 6512186,
+        "url": "https://assets.tilakpatell.com/7e36dd0df0ed/textures/tatooine/badlands/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1492,7 +1566,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 3357618
+        "bytes": 3357618,
+        "url": "https://assets.tilakpatell.com/4f9dea928184/textures/tatooine/badlands/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1510,7 +1585,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 585716
+        "bytes": 585716,
+        "url": "https://assets.tilakpatell.com/1b519ebed0f5/textures/tatooine/badlands/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1541,7 +1617,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 7072116
+        "bytes": 7072116,
+        "url": "https://assets.tilakpatell.com/ee8ff3cefa20/textures/tatooine/lag/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1559,7 +1636,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 6759108
+        "bytes": 6759108,
+        "url": "https://assets.tilakpatell.com/067450f6f376/textures/tatooine/lag/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1577,7 +1655,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 1600472
+        "bytes": 1600472,
+        "url": "https://assets.tilakpatell.com/07c3a7e72177/textures/tatooine/lag/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1595,7 +1674,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 469066
+        "bytes": 469066,
+        "url": "https://assets.tilakpatell.com/fad0fb0abb7d/textures/tatooine/lag/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1613,19 +1693,22 @@
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 25861002
+        "bytes": 25861002,
+        "url": "https://assets.tilakpatell.com/58bd13bf95cc/textures/tatooine/lag/color.8k.webp"
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 16830274
+        "bytes": 16830274,
+        "url": "https://assets.tilakpatell.com/a5eca9d45d66/textures/tatooine/lag/normal.8k.webp"
       },
       {
         "file": "height.16.png",
         "map": "height",
         "px": 4096,
-        "bytes": 30091976
+        "bytes": 30091976,
+        "url": "https://assets.tilakpatell.com/8a19b715b7dd/textures/tatooine/lag/height.16.png"
       }
     ]
   },
@@ -1644,7 +1727,8 @@
         "file": "color.webp",
         "map": "color",
         "px": 4096,
-        "bytes": 9038572
+        "bytes": 9038572,
+        "url": "https://assets.tilakpatell.com/5e44d50ddb90/textures/tatooine/pavement/color.webp"
       },
       {
         "file": "color.2k.webp",
@@ -1662,7 +1746,8 @@
         "file": "normal.webp",
         "map": "normal",
         "px": 4096,
-        "bytes": 11016048
+        "bytes": 11016048,
+        "url": "https://assets.tilakpatell.com/7dd5cd1be993/textures/tatooine/pavement/normal.webp"
       },
       {
         "file": "normal.2k.webp",
@@ -1680,7 +1765,8 @@
         "file": "arm.webp",
         "map": "arm",
         "px": 4096,
-        "bytes": 4311218
+        "bytes": 4311218,
+        "url": "https://assets.tilakpatell.com/83cac56a5110/textures/tatooine/pavement/arm.webp"
       },
       {
         "file": "arm.2k.webp",
@@ -1698,7 +1784,8 @@
         "file": "height.webp",
         "map": "height",
         "px": 4096,
-        "bytes": 1039798
+        "bytes": 1039798,
+        "url": "https://assets.tilakpatell.com/23c50325ad1f/textures/tatooine/pavement/height.webp"
       },
       {
         "file": "height.2k.webp",
@@ -1716,19 +1803,22 @@
         "file": "color.8k.webp",
         "map": "color",
         "px": 8192,
-        "bytes": 26864032
+        "bytes": 26864032,
+        "url": "https://assets.tilakpatell.com/107038db73fc/textures/tatooine/pavement/color.8k.webp"
       },
       {
         "file": "normal.8k.webp",
         "map": "normal",
         "px": 8192,
-        "bytes": 32343488
+        "bytes": 32343488,
+        "url": "https://assets.tilakpatell.com/d649380d3a8c/textures/tatooine/pavement/normal.8k.webp"
       },
       {
         "file": "height.16.png",
         "map": "height",
         "px": 4096,
-        "bytes": 42136542
+        "bytes": 42136542,
+        "url": "https://assets.tilakpatell.com/f1a78d250ca0/textures/tatooine/pavement/height.16.png"
       }
     ]
   }

@@ -84,6 +84,15 @@ A scan stalls the simplifier with its thousands of UV islands (the outcrop held 
 
 The ground a visitor walks on (the owner, 16 Dec: “I wanna see us walking on the terrain and the sand and rock grains being photorealistic”) is close-up scans of 1.8 to 3 m: `sand`, `lag`, `pavement` and `mudstone` carry an 8K colour and normal (0.2 to 0.37 mm a pixel) and a 16-bit height, `height.16.png` at 4K, for parallax that holds at the feet. No CC0 scan of wind ripples exists, so the scene makes them. The WebP is what every level loads, at full size on Ultra (the owner, 16 Dec: “If WebP gives better visuals use that and make it work as we assume this is graphic card accelerated”), so it is encoded high: colour at quality 92, normal and height at 95, ARM at 90. The 19 sets come to 481 MB, most of it the 4K and 8K normals. A recoloured set is the scan multiplied by `toneMatrix` (desaturated toward its own grey, brightened, tinted), and `index.json` records the tone.
 
+## Where the large files live: the bucket
+
+The owner, 17 Dec: "Assets if they are large go on cloudflare r2". The models' Ultra cuts (`*.ultra.glb`), the surfaces' 4K maps (`<map>.webp`), their 8K maps (`<map>.8k.webp`) and 16-bit heights (`height.16.png`) are published to `tilak-assets` by hash and are not committed: 113 files, 922 MB. Git keeps the `.hq`, plain and `.lo` cuts and the `.2k` and `.1k` maps, which are the site's fallback.
+
+1. `node scripts/assets-publish.mjs --only 'models/tatooine/*,textures/tatooine/*'` uploads them. `TATOOINE` in `scripts/lib/asset-manifest.mjs` names the set. The script writes `src/data/galaxyAssets.json` and adds the files to `.gitignore`'s published block.
+2. `node scripts/tatooine/remote.mjs` writes each file's `https://assets.tilakpatell.com/<hash12>/<path>` as `url` into `manifest.json` (each cut) and `index.json` (each map). Run it again after `pack.mjs` or `textures.mjs` rewrites either file.
+3. The scene (`src/tatooine/land/propsDraw.js`, `surfaceTextures.js`) asks for that `url` first, then the site's own copy. For Ultra it then tries the site's `.hq` cut, and for 4K the site's 2K map, drawn up to size.
+4. `scripts/tatooine/assets.test.mjs` checks the full file wherever it is on disk. Where a checkout does not have it, as in CI, the test checks the published record instead: the `url` names the hash, the bytes match, and the triangles, map size and bytes are within budget.
+
 ## Mos Eisley: the game's town, its lost layer baked back
 
 The owner’s bucket (`bf2017-assets`) holds the 2017 game’s Tatooine, `levels/mp/tatooine_01`: Mos Eisley whole, its buildings, its layout and its ground. The site already serves the map’s pack (`public/models/galaxy/bf2017/levels/tatooine/`). The standalone Tatooine takes its town from there rather than from Meshy. The owner’s word (16 Dec): “use the cloudflare assets if they are good to go and if some stuff isn't then bake the layers and make it photorealistic”.
