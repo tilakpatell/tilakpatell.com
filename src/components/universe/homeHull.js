@@ -15,7 +15,7 @@
 // size stands in. Its materials are the kit's own, lit by the map's light
 // and sky as anything else there is: no room's cube (that is the inside's).
 //
-//   buildHomeHull(p, u, own, { tier, renderer }) → homeBay.js's shape: { group, hold(on), face(yaw), yaw(),
+//   buildHomeHull(p, u, own, { tier, renderer, prepare }) → homeBay.js's shape: { group, hold(on), face(yaw), yaw(),
 //     mouth(), film(), tick(t, camera), dispose() }
 
 import * as THREE from 'three';
@@ -33,7 +33,7 @@ const TURN_RATE = 1.2; // (the old bay's turn toward the camera, stations.js's f
 const NEAR = 1.7; // hull lengths: nearer than this it doesn't turn to face the camera
 const NEAR_BUILD = 60; // hull lengths: nearer than this it is built (about seven kilometres)
 
-export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}) {
+export function buildHomeHull(p, u, own, { tier = 'high', renderer = null, prepare = null } = {}) {
   const s = u.size;
   const group = new THREE.Group();
   group.name = `home-hull-${u.id}`;
@@ -74,7 +74,6 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
   let making = false;
   let gone = false;
   let steps = null; // (the build a step a frame: hullSteps.js)
-  let seen = null; // (the camera of the last frame, what its programs are compiled against)
   const make = () => {
     if (making || typeof document === 'undefined') return;
     making = true;
@@ -90,11 +89,6 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
         const ctx = { L, T: new Proxy({}, { get: (_, name) => maps.of(name) }), zones: { ext: { group: ref, tick: [] } }, noAO: [], noProbe: [] };
         // (each of its surfaces painted on a frame of its own, then built, its programs compiled off the frame, then
         // shown: all at once it held one frame 260 ms at Low and 410 at Ultra)
-        const top = () => {
-          let o = group;
-          while (o.parent) o = o.parent;
-          return o;
-        };
         // (a surface's textures sent to the chip on a frame of their own, the grain with the first: drawn first, all
         // sixteen went in the one frame)
         let grain = false;
@@ -111,7 +105,10 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
               }
             : null,
           build: () => buildExterior(ctx),
-          compile: renderer?.compileAsync ? () => seen && renderer.compileAsync(ref, seen, top()) : null,
+          // (the map's own warm, `prepare` (scene.js): the house look and the space light's finish put on, then its
+          // programs made for the buffer the map draws into; three's compileAsync, with neither, made others, and the
+          // hull's own were made on its first frame and again as the look came on)
+          compile: prepare ? () => prepare(ref) : null,
           show: () => {
             if (gone) return;
             dock.remove(stand);
@@ -146,7 +143,6 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
     // (its door is a field, always open: no blast doors, no lamps to turn)
     film() {},
     tick(t, camera) {
-      if (camera) seen = camera;
       if (steps && !steps.shown() && !gone) steps.step();
       for (const f of made?.ticks ?? []) f(t, 1 / 60);
       if (!camera || !p.group.parent) return;

@@ -20,3 +20,5 @@ The numbers:
 ![the Home station from the map, its bay hung under it](2026-12-16-home-from-the-map-low-bay-below.jpg)
 
 With both bodies back, flying in the home system at Low costs 108–111 draw calls and 379–393k triangles, against 93 and 325k with the two drawn as their hangars alone. That is the cost of the full stations.
+
+**The desktop run came** (run 49914406121, 16 December 21:54 UTC): its numbers, and what each stall was, are [2026-12-17-home-system-on-the-card.md](2026-12-17-home-system-on-the-card.md).
