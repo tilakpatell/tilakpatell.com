@@ -24,9 +24,10 @@ sys.path.insert(0, HERE)
 import render  # noqa: E402
 
 CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 'mouth_east', 'wash_up', 'fan_back',
-          'aerial_wide', 'figure_front', 'figure_close']
+          'aerial_heartland', 'figure_front', 'figure_close']
 EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
          'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning')}
+WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
 AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0}
 
 
@@ -63,6 +64,18 @@ def view_from_camera(stage_path, cam_path, width, height, air_height):
     d = f[None, None] + X[..., None] * r + Y[..., None] * u
     d /= np.linalg.norm(d, axis=-1, keepdims=True)
     return dict(dirs=d, cos=d @ f, height=air_height, eye=eye)
+
+
+FIGURE_OF = {'walk_noon': 'walk', 'walk_sunset': 'walk', 'figure_front': 'walk', 'figure_close': 'walk'}
+
+
+def person_fault(stage_path, name, cam):
+    """The 1.8 m person for this shot (scale_check.person), from a stage opened on it alone."""
+    from pxr import Sdf, Usd
+    import scale_check
+    key = FIGURE_OF.get(name, name)
+    st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(f'/World/Scale/{key}')]))
+    return scale_check.person(st, key)
 
 
 def husk_memory(log_path):
@@ -120,7 +133,10 @@ def main(argv=None):
     for name, cam, light in shot_list(a.shots):
         out = os.path.join(m, 'renders', f'{day}-full-{name}' + (f'-{a.label}' if a.label else ''))
         os.makedirs(out, exist_ok=True)
-        used = [p for p in man['parts'] if p.get('on') and p.get('path') and p['part'] not in off]
+        spec = shots_json.get(cam.rsplit('/', 1)[-1])
+        wide = name in WIDE or bool(spec and spec['eye'][2] >= 2000)
+        # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
+        used = [p for p in man['parts'] if p.get('path') and p['part'] not in off and (p.get('on') or (wide and p['part'] == 'sphere'))]
         subs = ',\n        '.join('@' + os.path.relpath(os.path.join(m, p['path']), out).replace('\\', '/') + '@' for p in used)
         with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
             f.write(f'#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        {subs}\n    ]\n)\n')
@@ -129,8 +145,12 @@ def main(argv=None):
             f.write(top)
         import looks
         if checked is None:        # the same stage for every shot: checked once a run
-            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG)
+            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG, master=m)
         faults, removed = checked
+        faults = list(faults)
+        pf = person_fault(os.path.join(out, 'render.usda'), name, cam)
+        if pf:
+            faults.append(pf)
         json.dump(dict(faults=faults, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)
         row = dict(camera=cam, light=light, lookFaults=faults[:20])
         if faults:
@@ -157,13 +177,21 @@ def main(argv=None):
             summary[name] = dict(row, rendered=False, seconds=round(secs), husk=code, tail=text[-600:])
             json.dump(summary, open(summary_path, 'w'), indent=1)
             continue
-        spec = shots_json.get(cam.rsplit('/', 1)[-1])
         air_h = AIR_HEIGHT.get(name, float(spec['eye'][2]) if spec else 2.0)
         view = view_from_camera(os.path.join(out, 'render.usda'), cam, W, H, air_h)
         dev = render.develop(os.path.join(out, 'frame.exr'), os.path.join(out, 'frame.png'), m, light,
                              depth_npy=os.path.join(out, 'depth.npy'), view=view, sky=sky)
         mem = husk_memory(log_path)
-        settings = dict(shot=name, camera=cam, light=light, width=W, height=H, spp=a.spp, seconds=round(secs, 1), peakMemoryGB=mem,
+        horizon = None
+        if wide and spec:
+            import sphere
+            eye_h = float(np.linalg.norm(view['eye'] - np.array([0.0, -sphere.R, 0.0]))) - sphere.R    # the bent eye over the datum
+            dep = np.load(os.path.join(out, 'depth.npy')) if os.path.exists(os.path.join(out, 'depth.npy')) else None
+            far = float(np.nanmax(np.where(np.isfinite(dep) & (dep < 1e9), dep / np.maximum(view['cos'], 1e-6), np.nan))) if dep is not None else None
+            want, arc = sphere.horizon_m(eye_h)
+            horizon = dict(eyeHeightM=round(eye_h, 1), expectedSqrt2RhM=round(want), exactArcM=round(arc), farthestLandM=round(far) if far else None,
+                           note='the farthest land is the edge of the land when that is nearer than the horizon')
+        settings = dict(shot=name, camera=cam, light=light, bentOntoSphere=wide, horizon=horizon, width=W, height=H, spp=a.spp, seconds=round(secs, 1), peakMemoryGB=mem,
                         stageVersion=version, land=man['land'], parts=used, off=sorted(off), develop=dev, commit=render.git_commit(),
                         husk=cmd, env={'KARMA_XPU_DISABLE_EMBREE_DEVICE': '1', 'HOUDINI_MAXTHREADS': '4'},
                         made=datetime.datetime.now().isoformat(timespec='seconds'))

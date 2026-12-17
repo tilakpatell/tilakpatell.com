@@ -158,6 +158,25 @@ def figure_shots(recipe, shot='walk'):
     return out
 
 
+def ground_or_zero(hs, e, n):
+    """The ground where a land is published; 0 (the region datum) beyond every land, so the heartland's
+    cameras stand before its land arrives."""
+    try:
+        return hs(e, n)
+    except ValueError:
+        return 0.0
+
+
+class Grounded:
+    """cameras.Heights with ground_or_zero beyond the lands."""
+
+    def __init__(self, hs):
+        self.hs = hs
+
+    def __call__(self, e, n):
+        return ground_or_zero(self.hs, e, n)
+
+
 def prims_and_bytes(path):
     from pxr import Sdf
     n = 0
@@ -214,7 +233,7 @@ def main(argv=None):
             shots[k] = v
     shots.update(figure_shots(dict(recipe, shots=shots)))
     with open(os.path.join(vdir, 'cameras.usda'), 'w', newline='\n') as f:
-        f.write(cameras.cameras_usda(dict(recipe, shots=shots), hs))
+        f.write(cameras.cameras_usda(dict(recipe, shots=shots), Grounded(hs)))
     json.dump(shots, open(os.path.join(vdir, 'shots.json'), 'w'), indent=1)
 
     # figures: our neutral figure before each camera, on the drawn ground
@@ -223,11 +242,15 @@ def main(argv=None):
     fig_ptr = os.path.join(m, 'life', 'scale', 'figure_neutral.usd')
     fig, _ = resolve(m, fig_ptr)
     rows = []
-    for shot in ('walk', 'ground', 'wall', 'over', 'people', 'ship', 'mouth_east', 'wash_up'):
-        s = shots[shot]
-        e, n = scale.stand_point(s['eye'], s['look'], scale.WHERE.get(shot, (8.0, 1.5)))
+    for shot, s in shots.items():
+        if shot.startswith('figure_'):
+            continue                                       # they look at walk's
+        high = s['eye'][2] > 50
+        e, n = scale.stand_point(s['eye'], s['look'], None if high else scale.WHERE.get(shot, (8.0, 1.5)))
         h = float(drawn(np.array([e]), np.array([n]))[0])
-        rows.append((shot, e, n, h if h == h else hs(e, n), scale.facing_deg((e, n), s['eye'])))
+        if h != h:
+            h = ground_or_zero(hs, e, n)
+        rows.append((shot, e, n, h, scale.facing_deg((e, n), s['eye'])))
     with open(os.path.join(vdir, 'figures.usda'), 'w', newline='\n') as f:
         f.write(scale.stand_usda(rows, rel(fig, vdir)).replace('1.8 m people for scale', 'our 1.75 m neutral figure for scale'))
 
@@ -302,7 +325,15 @@ def main(argv=None):
                 f'                float focalLength = {c["focal"]}', '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
                 '                float2 clippingRange = (0.1, 200000)',
                 f'                matrix4d xformOp:transform = ({rows_m})', '                uniform token[] xformOpOrder = ["xformOp:transform"]',
-                '            }', '        }', '    }', '}', '']))
+                '            }', '        }', '    }',
+                # our figure in the town's two views, on the street (the plan's ground is at 0)
+                '    over "Scale"', '    {'] + [
+                line for nm, (lx, lz) in (('town_street', (4.0, -2.0)), ('town_40m', (c['look'][0], c['look'][2])))
+                for line in (f'        def Xform "{nm}"', '        {',
+                             f'            double3 xformOp:translate = ({t["origin"][0] + lx}, {oy:.3f}, {-t["origin"][1] + lz})',
+                             '            float xformOp:rotateY = 160', '            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]',
+                             f'            def Xform "figure" (prepend references = @{rel(fig, vdir)}@)', '            {', '            }', '        }')
+            ] + ['    }', '}', '']))
         parts['town'] = (os.path.join(vdir, 'town.usda'), a.version, f'town/street.usda placed at region {t["origin"]}')
     parts['land'] = resolve(m, os.path.join(land_dir, 'land.usd')) + ('own',)
     planet = sorted(glob.glob(os.path.join(m, 'planet', 'map', '*.usd*')))
@@ -331,7 +362,15 @@ def main(argv=None):
                       '    defaultPrim = "World"', '    metersPerUnit = 1', '    upAxis = "Y"', '    subLayers = [', '        ' + ',\n        '.join(subs), '    ]', ')', ''])
     with open(os.path.join(vdir, 'tatooine_full.usda'), 'w', newline='\n') as f:
         f.write(text)
-    json.dump(dict(version=a.version, land=place, skyDir=rel(sky_dir, m), built=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+    # the same stage bent onto the planet, for the shots wider than 2 km (FINISH.md, 'The sphere'): off here, on in those
+    import sphere
+    sp = os.path.join(vdir, 'sphere.usdc')
+    counts = sphere.main([os.path.join(vdir, 'tatooine_full.usda'), sp])
+    prims, size = prims_and_bytes(sp)
+    manifest.insert(0, dict(part='sphere', on=False, path=rel(sp, m), version=a.version, kind='own: on for wide shots only (render_full.py)',
+                            prims=prims, bytes=size, counts=counts))
+    json.dump(dict(version=a.version, land=place, skyDir=rel(sky_dir, m), planet=dict(radiusM=sphere.R, anchorLatLon=list(sphere.ANCHOR),
+                   chart='azimuthal equidistant, metres of arc, x east, stage z = -north, y radial height over the datum'), built=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
                    parts=manifest, log=log), open(os.path.join(vdir, 'manifest.json'), 'w'), indent=1)
     if not os.path.exists(sw_path):
         json.dump({p: True for p in ORDER}, open(sw_path, 'w'), indent=1)

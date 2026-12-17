@@ -473,7 +473,7 @@ def main(argv=None):
                             '--make-output-path', layer]))
     # every visible thing has a real look, every texture resolves, no stale .rat: else no frame
     import looks
-    faults, removed = looks.check(os.path.join(out, 'render.usda'), log=LOG)
+    faults, removed = looks.check(os.path.join(out, 'render.usda'), log=LOG, master=a.master)
     with open(os.path.join(out, 'looks.json'), 'w') as f:
         json.dump(dict(faults=faults, staleRatRemoved=removed), f, indent=1)
     if faults:

@@ -6,6 +6,7 @@ A frame fails before husk starts when any rendered prim has no bound material, a
 path does not resolve to a file, or a material's base colour is a plain grey constant
 (clay: the owner, 17 December, "Where's the color"). A Karma .rat cache older than its
 texture is removed, since Karma would go on reading the old picture (NEWS, 11:09 and 16:39).
+With the master folder, models are held to their true size too (scale_check.py).
 
 Tested by test_looks.py (the clay rule).
 """
@@ -20,7 +21,7 @@ def saturation(rgb):
     return (hi - lo) / hi if hi > 1e-6 else 0.0
 
 
-def check(stage_path, log=print):
+def check(stage_path, log=print, master=None):
     """(faults, stale .rat files removed)."""
     from pxr import Usd, UsdGeom, UsdShade
     st = Usd.Stage.Open(stage_path)
@@ -73,6 +74,12 @@ def check(stage_path, log=print):
                     faults.append(f'stale .rat that could not be removed: {rat} ({e})')
     for r in removed:
         log(f'removed a stale .rat, older than its texture: {r}')
+    if master:
+        import scale_check
+        sf, unmatched = scale_check.models(st, master)
+        faults += sf
+        if unmatched:
+            log(f'scale: no row in planet/sizes.json for {", ".join(unmatched)} (not failed)')
     return sorted(set(faults)), removed
 
 
