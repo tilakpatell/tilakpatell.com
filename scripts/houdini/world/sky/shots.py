@@ -13,14 +13,13 @@ For each shot and setting it writes renders/<date>-<shot>-<setting>[-tag]/:
 The air table for a shot is the one nearest its camera's height above the ground under it.
 """
 import argparse
-import glob
 import json
 import os
 import sys
 import time
 
 import numpy as np
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
+from pxr import Gf, Sdf, Usd, UsdGeom
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -28,7 +27,7 @@ import apply_aerial as AA  # noqa: E402
 import camera as C  # noqa: E402
 import cirrus as CI  # noqa: E402
 import render as R  # noqa: E402
-import shade as SH  # noqa: E402
+import sand_usd as SU  # noqa: E402
 
 # the camera's height above the ground under it picks the air table. The ground is the land lane's
 # height raster (land/<tile>/heights.json: rows north first, corner-aligned, x0 and z0 the south-west
@@ -36,8 +35,8 @@ import shade as SH  # noqa: E402
 FLOOR_Y = 88.0
 
 
-def ground_under(master, x, north):
-    path = os.path.join(master, "land", "mouth", "heights.json")
+def ground_under(master, x, north, tile="mouth"):
+    path = os.path.join(master, "land", tile, "heights.json")
     if not os.path.exists(path):
         return FLOOR_Y
     with open(path, encoding="utf-8") as f:
@@ -59,37 +58,7 @@ def add_grains(render_layer, path, out_dir):
     """Blown sand from streamers.py as USD points: true widths, velocities for the shutter, sand's colour.
     They go in a binary layer of their own beside the render's (millions of points as text made a 560 MB
     render.usda), sublayered first."""
-    z = np.load(path)
-    info = json.loads(str(z["info"]))
-    usdc = os.path.join(out_dir, "grains.usdc")
-    if os.path.exists(usdc):
-        os.remove(usdc)
-    stage = Usd.Stage.Open(Sdf.Layer.CreateNew(usdc))
-    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
-    # The world sits kilometres from the origin, where float32 positions step in half-millimetres: grains a
-    # quarter of a millimetre across could not be drawn there. So the points sit in a frame of their own at
-    # the camera, in small numbers, and the renderer intersects them in that frame.
-    p64 = np.asarray(z["positions"], np.float64)
-    origin = np.round(np.median(p64, axis=0))
-    frame = UsdGeom.Xform.Define(stage, "/World/Weather")
-    frame.AddTranslateOp().Set(Gf.Vec3d(*map(float, origin)))
-    pts = UsdGeom.Points.Define(stage, "/World/Weather/blownSand")
-    p = (p64 - origin).astype(np.float32)
-    pts.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(p))
-    pts.CreateVelocitiesAttr(Vt.Vec3fArray.FromNumpy(z["velocities"].astype(np.float32)))
-    pts.CreateWidthsAttr(Vt.FloatArray.FromNumpy(z["widths"].astype(np.float32)))
-    pts.SetWidthsInterpolation(UsdGeom.Tokens.vertex)
-    pts.CreateExtentAttr([Gf.Vec3f(*map(float, p.min(0) - 1)), Gf.Vec3f(*map(float, p.max(0) + 1))])
-    prim = pts.GetPrim()
-    prim.CreateAttribute("primvars:karma:object:geovelblur", Sdf.ValueTypeNames.Int).Set(1)
-    mat = UsdShade.Material.Define(stage, "/World/Looks/sandGrain")
-    sh = UsdShade.Shader.Define(stage, "/World/Looks/sandGrain/S")
-    sh.CreateIdAttr("UsdPreviewSurface")
-    sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*map(float, info["colourRec709"])))
-    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
-    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
-    UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat)
-    stage.GetRootLayer().Save()
+    info = SU.write(path, os.path.join(out_dir, "grains.usdc"))
     render_layer.subLayerPaths.insert(0, "./grains.usdc")
     return info
 
@@ -107,14 +76,6 @@ def add_cirrus(rgb, depth, dirs, cam, path, recipe):
     h, w = dirs.shape[:2]
     pixel_rad = float(np.arccos(np.clip(np.dot(dirs[h // 2, w // 2], dirs[h // 2, w // 2 + 1]), -1, 1)))
     return CI.Cirrus(path, recipe).apply(rgb, depth, dirs, cam["position"], pixel_rad)
-
-
-def nearest_table(sky_dir, setting, height):
-    tables = glob.glob(os.path.join(sky_dir, setting, "aerial-*.npz"))
-    if not tables:
-        return None
-    hs = [(abs(float(os.path.basename(t).split("-")[-1][:-5]) - height), t) for t in tables]
-    return min(hs)[1]
 
 
 def main():
@@ -137,12 +98,14 @@ def main():
     ap.add_argument("--cirrus", action="store_true", help="draw the high thin cloud into the sky (sky/<setting>/cirrus.npz, from cirrus.py)")
     ap.add_argument("--recipe", default=os.path.join(HERE, "..", "recipes", "tatooine", "sky.json"))
     ap.add_argument("--develop-only", action="store_true", help="keep each frame.exr; add the air and develop again")
+    ap.add_argument("--stage", default=None, help="the stage to render (default stage/tatooine.usda)")
+    ap.add_argument("--tile", default="mouth", help="the land version the camera's height is taken over (mouth-v2)")
     a = ap.parse_args()
-    stage_file = os.path.join(a.master, "stage", "tatooine.usda").replace("\\", "/")
-    sky_dir = os.path.join(a.master, "sky")
+    stage_file = (a.stage or os.path.join(a.master, "stage", "tatooine.usda")).replace("\\", "/")
     date = time.strftime("%Y-%m-%d")
     for setting in a.settings:
-        with open(os.path.join(sky_dir, setting, "suns.json"), encoding="utf-8") as f:
+        set_dir = AA.sky_dir(a.master, setting)
+        with open(os.path.join(set_dir, "suns.json"), encoding="utf-8") as f:
             info = json.load(f)
         for shot in a.shots:
             name = f"{date}-{shot}-{setting}" + (f"-{a.tag}" if a.tag else "")
@@ -187,28 +150,30 @@ def main():
             cam = R.camera_info(stage, cam_path, a.res)
             rgb, depth = R.read_frame(exr)
             px, py, pz = cam["position"]
-            height = max(0.3, py - ground_under(a.master, px, -pz))
-            table_path = nearest_table(sky_dir, setting, height)
+            height = max(0.3, py - ground_under(a.master, px, -pz, a.tile))
+            table, shade, where = AA.for_frame(a.master, setting, height)
+            table_path = where.get("table")
+            level = C.meter_lux(info, AA.lit_at(shade, cam["position"]))
+            if a.no_shade:
+                shade, where["shade"] = None, None
             dirs, cos_axis = R.pixel_rays(cam, a.res)
-            pic0, dev = C.develop(rgb, info["levelLux"], white_K=a.white, ev_comp=a.ev)
+            pic0, dev = C.develop(rgb, level, white_K=a.white, ev_comp=a.ev)
             R.write_png(os.path.join(out, f"frame-noair{sfx}.png"), pic0)
             if table_path:
-                shade_path = os.path.join(sky_dir, setting, "shade.npz")
-                shade = SH.Shade(shade_path) if (os.path.exists(shade_path) and not a.no_shade) else None
-                aired = AA.apply(rgb, depth, dirs, cos_axis, AA.load(table_path), cam_pos=cam["position"], shade=shade)
+                aired = AA.apply(rgb, depth, dirs, cos_axis, table, cam_pos=cam["position"], shade=shade)
                 cloud = None
                 if a.cirrus:
                     with open(a.recipe, encoding="utf-8") as f:
                         recipe = json.load(f)
-                    aired, cloud = add_cirrus(aired, depth, dirs, cam, os.path.join(sky_dir, setting, "cirrus.npz"), recipe)
-                pic, _ = C.develop(aired, info["levelLux"], white_K=a.white, ev_comp=a.ev)
+                    aired, cloud = add_cirrus(aired, depth, dirs, cam, os.path.join(os.path.join(a.master, "sky", setting), "cirrus.npz"), recipe)
+                pic, _ = C.develop(aired, level, white_K=a.white, ev_comp=a.ev)
                 R.write_png(os.path.join(out, f"frame{sfx}.png"), pic)
             settings = {
                 "shot": shot, "setting": setting, "weather": info.get("weather"), "aod550": info.get("aod550"),
                 "stage": stage_file, "camera": cam, "cameraHeightOverFloorM": height,
                 "suns": [{k: s[k] for k in ("name", "elevationDeg", "azimuthDeg", "normalLux")} for s in info["suns"]],
                 "levelLux": info["levelLux"], "develop": dev, "airTable": table_path,
-                "airShade": None if (a.no_shade or not table_path) else os.path.join(sky_dir, setting, "shade.npz"),
+                "airShade": where.get("shade"), "tile": a.tile,
                 "grains": a.grains, "shutterS": a.shutter, "cirrus": cloud if (table_path and a.cirrus) else None,
                 "renderer": "Karma XPU", "samples": a.samples, "res": a.res, "renderSeconds": round(secs, 1),
                 "depthHits": float(np.isfinite(depth).mean()) if depth is not None else None,

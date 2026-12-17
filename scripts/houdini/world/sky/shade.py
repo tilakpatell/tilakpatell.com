@@ -29,8 +29,8 @@ SOFT_M = 2.0            # the shadow's edge in height: the suns are discs, not p
 class Heights:
     """The finest ground height at any (east, north): the mouth tile where it reaches, else the region."""
 
-    def __init__(self, master):
-        land = os.path.join(master, "land", "mouth")
+    def __init__(self, master, tile="mouth"):
+        land = os.path.join(master, "land", tile)
         with open(os.path.join(land, "heights.json"), encoding="utf-8") as f:
             t = json.load(f)["tiles"][0]
         self.mouth = np.load(os.path.join(land, t["file"])).astype(np.float32)
@@ -104,17 +104,21 @@ def shade_map(heights, east0, north0, size, cell, sun_dir):
     return out
 
 
-def build(master, setting):
-    with open(os.path.join(master, "sky", setting, "suns.json"), encoding="utf-8") as f:
+def build(master, setting, tile="mouth", out=None, fine_m=FINE_M, suns=None):
+    """One setting's map over a land tile. out: the file (default sky/<setting>/shade.npz, the unversioned
+    layout of 17 December); suns: that setting's suns.json (default sky/<setting>/suns.json)."""
+    suns = suns or os.path.join(master, "sky", setting, "suns.json")
+    with open(suns, encoding="utf-8") as f:
         sun = np.array(json.load(f)["suns"][0]["direction"], np.float64)
-    hs = Heights(master)
-    fine = shade_map(hs, hs.m_x0, hs.m_n1 - (hs.mouth.shape[0] - 1) * hs.m_step, (hs.mouth.shape[0] - 1) * hs.m_step, FINE_M, sun)
+    hs = Heights(master, tile)
+    fine = shade_map(hs, hs.m_x0, hs.m_n1 - (hs.mouth.shape[0] - 1) * hs.m_step, (hs.mouth.shape[0] - 1) * hs.m_step, fine_m, sun)
     rsize = (hs.region.shape[0] - 1) * hs.r_step
     coarse = shade_map(hs, hs.r_x0, hs.r_n1 - rsize, rsize, COARSE_M, sun)
-    path = os.path.join(master, "sky", setting, "shade.npz")
-    np.savez_compressed(path, fine=fine, fine_x0=hs.m_x0, fine_n1=hs.m_n1, fine_step=FINE_M,
+    path = out or os.path.join(master, "sky", setting, "shade.npz")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    np.savez_compressed(path, fine=fine, fine_x0=hs.m_x0, fine_n1=hs.m_n1, fine_step=fine_m,
                         coarse=coarse, coarse_x0=hs.r_x0, coarse_n1=hs.r_n1, coarse_step=COARSE_M,
-                        sun=sun, soft=SOFT_M)
+                        sun=sun, soft=SOFT_M, tile=tile)
     return path
 
 
@@ -146,9 +150,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--master", required=True)
     ap.add_argument("--settings", nargs="+", default=["morning", "noon", "sunset"])
+    ap.add_argument("--tile", default="mouth", help="the land version under land/ (mouth-v2)")
+    ap.add_argument("--fine", type=float, default=FINE_M, help="metres a cell over the tile")
+    ap.add_argument("--out", default=None, help="a folder: writes <out>/<setting>/shade-<tile>.npz")
     a = ap.parse_args()
     for s in a.settings:
-        print(build(a.master, s))
+        out = os.path.join(a.out, s, f"shade-{a.tile}.npz") if a.out else None
+        print(build(a.master, s, a.tile, out, a.fine))
 
 
 if __name__ == "__main__":
