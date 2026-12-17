@@ -1,5 +1,6 @@
 import './cloudgate.js'
 import {frontsGLSL} from './fronts.js'
+import {squallGLSL,SQUALL} from './squall.js'
 import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
@@ -212,7 +213,7 @@ vec2 airNoise(vec3 p) {
   float z=floor(p.z);
   return mix(airSlice(p.xy,z),airSlice(p.xy,mod(z+1.,64.)),fract(p.z))-.5;
 }
-${frontsGLSL}
+${frontsGLSL}${elevated('clouds')?squallGLSL:''}
 vec2 airWeather(vec3 n,float lod) {
   vec2 uv = vec2(atan(n.z,n.x+.0000001)*.159154943,
                  asin(clamp(n.y,-1.,1.))*.318309886) + .5;
@@ -232,7 +233,10 @@ vec2 airWeather(vec3 n,float lod) {
   vec2 w = textureLod(uAirNoise,uv,lod).ba;
   w = mix(w,vec2(.48,.35),smoothstep(.987,1.,abs(n.y)));
   w.x += (uCloud-.55)*.91+.56*uWeather.x;
-  if(uCirrus.z>.5&&uKind==1.)w.x+=.37*smoothstep(.0,.96,dot(n,uLight))-.125;
+  if(uCirrus.z>.5&&uKind==1.)w.x+=.37*smoothstep(.0,.96,dot(n,uLight))-.125;${elevated('clouds')?`
+  // A squall line a host places (squall.js): its band fills with cloud whose
+  // towers reach the tropopause.
+  w+=vec2(${SQUALL.lift.map(x=>String(x)).join(',')})*airSquall(n);`:``}
   return applyFronts(n,w,lod);
 }
 
@@ -278,7 +282,7 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   float top=.37+.82*storm+.21*cells;
   float rounding=smoothstep(bottom+.066,max(bottom+.081,top),h);
   float body=smoothstep(.352,.735,w.x+cells-${elevated('clouds')?`.5`:`.278`}*rounding);
-  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(.67,1.,rounding))${elevated('clouds')?`
+  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(${elevated('clouds')?`mix(.67,.92,smoothstep(.85,1.,storm))`:`.67`},1.,rounding))${elevated('clouds')?`
     // Elevation 'clouds': a cumulus fills out as it builds above its base.
     *mix(.55,1.,smoothstep(bottom,bottom+.2,h))`:``};
   // Cold or saturated mountain basins retain a separate middle deck.
@@ -289,15 +293,30 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   float deck=smoothstep(.27,.61,w.x+.67*cells+.093*lift)*min(1.,lift);
   deck*=smoothstep(.255,.442,h)*(1.-smoothstep(bank,bank+.104,h));
   // An independently sheared, thin layer, strongest near frontal systems.
-  float cirrus=0.;
+  float cirrus=0.${elevated('clouds')?`,anvil=0.`:``};
   if(h>.92){
     vec3 streak=vec3(q.x*.34+q.z*.23,q.y*1.83+.057*eddy.z,q.z*.68-q.x*.56);
     vec2 filament=airNoise(streak*29.+vec3(uTime*.00011,0.,0.));
     float ice=mix(w.y,w.x,.34)+dot(filament,vec2(.42,.16))+.19*cells;
     cirrus=.083*smoothstep(.324,.762,ice)*smoothstep(.92,1.15,h)
-                 *(1.-smoothstep(1.15,1.46,h));
+                 *(1.-smoothstep(1.15,1.46,h));${elevated('clouds')?`
+    // A storm's anvil: where the broad cells are strong the towers reach the
+    // tropopause (1.4 scale heights, 11 km on Earth) and spread under it in a
+    // flat sheet of ice far wider than they are, its top level, its edges
+    // drawn out along the high wind's fibres; over the strongest towers the
+    // tops overshoot it in a dome.
+    // Along a line the broad cells feed it unevenly, so its anvils merge and
+    // part. Each is a wedge, some 2 km deep over its storm and thinning to a
+    // ragged edge; its top ripples where towers punch it.
+    float broad=smoothstep(.32,.90,w.y+.53*dot(large,vec2(.326,.188))+.21*uRegion.z);
+    if(broad>.45) {
+      float sheet=smoothstep(.85,1.25,broad+.6*large.y+.35*filament.x);
+      float roof=1.4+.06*smoothstep(.9,1.,storm)+.08*cells*sheet;
+      float base=roof-.04-.24*sheet+.03*filament.y;
+      anvil=.36*smoothstep(0.,.3,sheet)*smoothstep(base,base+.06,h)*(1.-smoothstep(roof-.02,roof,h));
+    }`:``}
   }
-  return (max(body,deck)+cirrus)*smoothstep(0.,.27,uCloud);
+  return (max(body,${elevated('clouds')?`max(deck,anvil)`:`deck`})+cirrus)*smoothstep(0.,.27,uCloud);
 }
 
 ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringes fall away and
