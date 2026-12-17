@@ -35,24 +35,31 @@ async function resized(img, channels, width, height) {
   const n = img.width * img.height;
   const pick = Buffer.alloc(n * channels.length);
   for (let i = 0; i < n; i++) for (let c = 0; c < channels.length; c++) pick[i * channels.length + c] = img.data[i * 4 + channels[c]];
-  return sharp(pick, { raw: { width: img.width, height: img.height, channels: channels.length } })
+  // (sharp hands a one-channel image back as three: the stride is what it says, not what went in)
+  const { data, info } = await sharp(pick, { raw: { width: img.width, height: img.height, channels: channels.length } })
     .resize(width, height, { kernel: 'lanczos3', fit: 'fill' })
     .raw()
-    .toBuffer();
+    .toBuffer({ resolveWithObject: true });
+  return { data, stride: info.channels };
+}
+
+// an RGBA image resized to width × height, its colour and its alpha apart (sharp would premultiply them)
+export async function joined(img, width, height) {
+  const [rgb, a] = await Promise.all([resized(img, [0, 1, 2], width, height), resized(img, [3], width, height)]);
+  const out = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    out[i * 4] = rgb.data[i * rgb.stride];
+    out[i * 4 + 1] = rgb.data[i * rgb.stride + 1];
+    out[i * 4 + 2] = rgb.data[i * rgb.stride + 2];
+    out[i * 4 + 3] = a.data[i * a.stride];
+  }
+  return out;
 }
 
 async function pack(img, tile, meta, path) {
   const width = meta.cols * tile;
   const height = meta.rows * tile;
-  const [rgb, a] = await Promise.all([resized(img, [0, 1, 2], width, height), resized(img, [3], width, height)]);
-  const out = Buffer.alloc(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    out[i * 4] = rgb[i * 3];
-    out[i * 4 + 1] = rgb[i * 3 + 1];
-    out[i * 4 + 2] = rgb[i * 3 + 2];
-    out[i * 4 + 3] = a[i];
-  }
-  await sharp(out, { raw: { width, height, channels: 4 } }).webp({ lossless: true, exact: true, effort: 6 }).toFile(path);
+  await sharp(await joined(img, width, height), { raw: { width, height, channels: 4 } }).webp({ lossless: true, exact: true, effort: 6 }).toFile(path);
 }
 
 // the fire's heat and the temperature it shows, frame by frame, from the full-size atlases
@@ -97,7 +104,10 @@ async function main() {
   console.log(`${name}: ${SIZES.map((s) => `${meta.cols * s}px`).join(', ')}; heat peaks at frame ${curve.heat.indexOf(1)}`);
 }
 
-main().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+// (run, not imported by its test)
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}
