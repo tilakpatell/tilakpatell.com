@@ -22,8 +22,11 @@
 // profileTexture(profile, most) → THREE.DataTexture, half floats, its mips made
 //   here as box means of α; narrower than `most` texels (the card's limit)
 // ringColours(profile, swatch) → { ice, grey } (linear THREE.Color): tint 1 and 0
-// createRingPhoto({ inner, outer, radius, seed, swatch, grains }) →
+// hueTexture(profile, most) → a measured ring's hue (profile.hue), mipped as what scatters weighs it
+// createRingPhoto({ inner, outer, radius, seed, swatch, grains, profile, shadow }) →
 //   { mesh, material, geometry, profile, shadow, grains, update({ sun, colour, disc }), dispose() }
+//   profile: a measured one (lib/space/ringSaturn.js) in place of the seed's, its hue drawn if it has one;
+//   shadow: false for a planet that lays the ring's shadow on itself
 //   mesh: the ring (its plane its own xy), its children the shadow and the grains;
 //   update each frame with the way to its star (world, unit), the star's light on it
 //   (the planet's own: near.js's sunColour) and its disc's angular radius
@@ -50,14 +53,32 @@ export function ringTilt(seed) {
 }
 
 export function profileTexture(profile, most = 16384) {
-  let w = profile.width;
-  let data = new Float32Array(w * 4);
+  const w = profile.width;
+  const data = new Float32Array(w * 4);
   for (let i = 0; i < w; i++) {
     data[i * 4] = profile.alpha[i];
     data[i * 4 + 1] = profile.bright[i];
     data[i * 4 + 2] = profile.dust[i];
     data[i * 4 + 3] = profile.tint[i];
   }
+  return stripTexture(data, w, most);
+}
+
+// a measured ring's hue (ringSaturn.js's), weighted by what scatters so a gap's mean is the ring's hue beside it
+export function hueTexture(profile, most = 16384) {
+  const w = profile.width;
+  const data = new Float32Array(w * 4);
+  for (let i = 0; i < w; i++) {
+    const a = Math.max(1e-3, profile.alpha[i]);
+    for (let c = 0; c < 3; c++) data[i * 4 + c] = profile.hue[i * 3 + c] * a;
+    data[i * 4 + 3] = a;
+  }
+  return stripTexture(data, w, most);
+}
+
+function stripTexture(src, width, most) {
+  let w = width;
+  let data = src;
   const halve = (src, n) => {
     const out = new Float32Array((n / 2) * 4);
     for (let i = 0; i < n / 2; i++) for (let c = 0; c < 4; c++) out[i * 4 + c] = 0.5 * (src[i * 8 + c] + src[i * 8 + 4 + c]);
@@ -149,6 +170,9 @@ export const RING_PHOTO_FRAG = /* glsl */ `
   uniform float uWakeN;
   uniform float uWakeM;
   uniform vec3 uCamLocal;
+  #ifdef RING_HUE
+  uniform sampler2D uHue;
+  #endif
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vN;
@@ -177,7 +201,13 @@ export const RING_PHOTO_FRAG = /* glsl */ `
     float tau = -log(1.0 - a0);
     float albedo = s.g;
     float dust = clamp(s.b, 0.0, 1.0);
+    #ifdef RING_HUE
+    // (a measured ring's own hue: Saturn's, Cassini's colour by radius)
+    vec4 hh = textureLod(uHue, vec2(u, 0.5), lod);
+    vec3 pigment = hh.rgb / max(hh.a, 1e-3);
+    #else
     vec3 pigment = mix(uGrey, uIce, clamp(s.a, 0.0, 1.0));
+    #endif
     vec3 V = normalize(cameraPosition - vW);
     vec3 N = normalize(vN);
     float mu0 = dot(N, uSun);
@@ -191,7 +221,9 @@ export const RING_PHOTO_FRAG = /* glsl */ `
     float wob = wn(q / 6.0, uWakeN / 6.0);
     float ridge = q.y + phi * uWakeM + 0.6 * wob;
     float fp = fwidth(ridge);
-    float wakes = (1.0 - smoothstep(0.25, 0.7, fp)) * smoothstep(0.15, 0.6, tau) * (1.0 - dust);
+    // (gone before a ridge is 5 pixels apart, and fading from 12: finer, they beat against the pixels
+    // as a moiré, which the first frames from the game showed in the outer ring from afar)
+    float wakes = (1.0 - smoothstep(0.08, 0.2, fp)) * smoothstep(0.15, 0.6, tau) * (1.0 - dust);
     float rw = 0.5 + 0.5 * cos(6.2831853 * ridge);
     float brk = wn(vec2(q.x / 3.0, q.y), uWakeN / 3.0);
     float clump = mix(1.0, rw * rw * (0.35 + 0.65 * brk) / 0.253125, ${f(RING_PHOTO.clumps)} * wakes);
@@ -261,9 +293,10 @@ export const RING_SHADOW_FRAG = /* glsl */ `
   }
 `;
 
-export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null, grains = true, most = 16384 }) {
-  const profile = ringProfile(seed >>> 0, { spread: outer / inner });
+export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null, grains = true, most = 16384, profile: given = null, shadow: withShadow = true }) {
+  const profile = given ?? ringProfile(seed >>> 0, { spread: outer / inner });
   const tex = profileTexture(profile, most);
+  const hue = profile.hue ? hueTexture(profile, most) : null;
   const { ice, grey } = ringColours(profile, swatch);
   // (the wakes' cells round the ring, a multiple of six; their ridges' cant a whole number of cells round)
   const mid = 0.5 * (inner + outer);
@@ -292,8 +325,10 @@ export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null,
       uWakeN: { value: wakeN },
       uWakeM: { value: wakeM },
       uCamLocal: { value: new THREE.Vector3() },
+      ...(hue ? { uHue: { value: hue } } : {}),
       ...(grainSet ? grainSet.sheetUniforms : { uGrainReach: { value: new THREE.Vector3(1, 1, 1) }, uGrainShare: { value: new THREE.Vector3() } }),
     },
+    defines: hue ? { RING_HUE: 1 } : {},
     transparent: true,
     premultipliedAlpha: true,
     depthWrite: false,
@@ -316,7 +351,8 @@ export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null,
   shadow.name = 'ring-shadow';
   // (drawn before the ring: what it darkens is the planet behind, never the ring in front)
   shadow.renderOrder = -1;
-  mesh.add(shadow);
+  // (a planet that lays the ring's shadow itself, Saturn's lib/three/ringShadow.js, takes none)
+  if (withShadow) mesh.add(shadow);
   if (grainSet) {
     mesh.add(grainSet.mesh);
     grainSet.light({ sun: shared.uSun.value, colour: material.uniforms.uSunColour.value, disc: 0.005, profileTex: tex, ice, grey });
@@ -336,6 +372,7 @@ export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null,
     if (gone) return;
     gone = true;
     tex.dispose();
+    hue?.dispose();
     shadowGeo.dispose();
     shadowMat.dispose();
     grainSet?.dispose();
@@ -346,7 +383,7 @@ export function createRingPhoto({ inner, outer, radius, seed = 0, swatch = null,
     material,
     geometry,
     profile,
-    shadow,
+    shadow: withShadow ? shadow : null,
     grains: grainSet,
     update({ sun, colour, disc = null }) {
       shared.uSun.value.copy(sun);

@@ -8,6 +8,12 @@ import { installRingShadows } from '../../lib/three/ringShadow';
 import { KEY } from './lighting';
 import { RING_PASS } from './ringPass';
 import { SOLAR_RINGS } from './solarMaps';
+import { ringMode } from '../expanse/scene/ringPhoto';
+import { createSaturnPhoto } from '../expanse/scene/ringSaturnPhoto';
+
+// (`?rings=photo`: the photoreal ring from the same strips, in this one's place: expanse/scene/ringSaturnPhoto.js.
+// The sun's disc at Saturn, radians, for the planet's shadow's soft edge)
+const SUN_DISC_AT_SATURN = 0.00049;
 
 // Average a pixel's radial footprint at the appropriate mip level. The
 // opacity already averages the fraction blocked where the gaps are finer
@@ -75,16 +81,35 @@ export function createSolarRings({ planet, sun, share }) {
     update();
   };
   mesh.onBeforeRender = update;
+  const photoOn = ringMode() === 'photo';
+  let photo = null;
+  // (lit as the planet is: a white Lambert disc square to the sun is KEY·BODY.sun·share/π, as this ring's colour is)
+  const photoLight = new THREE.Color().setScalar((KEY * BODY.sun * share) / Math.PI);
   return {
-    update,
+    update() {
+      update();
+      photo?.update({ sun, colour: photoLight, disc: SUN_DISC_AT_SATURN });
+    },
     setMaps(colour, light) {
       if (Boolean(material.map) !== Boolean(colour)) material.needsUpdate = true;
       material.map = colour;
       uniforms.uRingLight.value = light ?? colour;
       uniforms.uHasRingLight.value = Boolean(light);
       mesh.visible = Boolean(colour);
+      if (photoOn && colour && light) {
+        photo?.mesh.removeFromParent();
+        photo?.dispose();
+        photo = createSaturnPhoto({ inner, outer, radius: planet.geometry.parameters.radius, colour, light });
+        if (photo) {
+          photo.update({ sun, colour: photoLight, disc: SUN_DISC_AT_SATURN });
+          mesh.add(photo.mesh);
+          material.visible = false;
+        }
+      }
     },
     dispose() {
+      photo?.mesh.removeFromParent();
+      photo?.dispose();
       planet.onBeforeRender = before;
       mesh.removeFromParent();
       geometry.dispose();

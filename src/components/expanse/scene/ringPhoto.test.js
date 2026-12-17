@@ -59,6 +59,21 @@ describe('the photoreal ring', () => {
     r.material.dispose();
     expect(gone).toBe(true);
   });
+  it('takes a measured ring in place of its seed’s, with its own hue, and no shadow where the planet lays its own', () => {
+    const p = ringProfile(6, { width: 256 });
+    const hue = new Float32Array(256 * 3).fill(1);
+    for (let i = 0; i < 256; i++) hue[i * 3 + 2] = 0.6;
+    const r = createRingPhoto({ inner: 30, outer: 52, radius: 22, profile: { ...p, family: 'saturn', hue }, shadow: false, grains: false });
+    expect(r.profile.family).toBe('saturn');
+    expect(r.material.defines.RING_HUE).toBe(1);
+    expect(r.material.uniforms.uHue.value.image.width).toBe(256);
+    expect(r.shadow).toBe(null);
+    expect(r.mesh.getObjectByName('ring-shadow')).toBeUndefined();
+    // (the hue's mean weighed by what scatters: the last level's colour over its weight is the hue)
+    const last = r.material.uniforms.uHue.value.mipmaps.at(-1).data;
+    expect(THREE.DataUtils.fromHalfFloat(last[2]) / THREE.DataUtils.fromHalfFloat(last[3])).toBeCloseTo(0.6, 2);
+    expect(createRingPhoto({ inner: 30, outer: 52, radius: 22, seed: 6, grains: false }).material.defines.RING_HUE).toBeUndefined();
+  });
   it('draws its light from the shared sums, its shadow from the strip, the grains’ share given up', () => {
     expect(RING_PHOTO_FRAG).toContain('ringReflect(');
     expect(RING_PHOTO_FRAG).toContain('ringThroughSlant(');
