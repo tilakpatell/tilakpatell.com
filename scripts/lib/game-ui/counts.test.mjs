@@ -77,6 +77,11 @@ describe('contrast', () => {
     expect(c.lowest).toBeLessThan(3);
     expect(c.runs[0].text).toBe('grey on white');
   });
+  it('lays the boxes over the page’s own background where it is given: a light page is not black', () => {
+    const rows = [row({ bg: 'rgba(255, 255, 255, 0.5)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ text: 'Projects', color: 'rgb(20, 20, 20)', box: { x: 10, y: 10, w: 60, h: 14 } })];
+    expect(contrast(rows, view).lowest).toBeLessThan(5);
+    expect(contrast(rows, view, 'rgb(250, 250, 248)').lowest).toBeGreaterThan(15);
+  });
   it('is null with no text over a panel', () => {
     expect(contrast([row({ text: 'bare' })], view)).toEqual({ lowest: null, under: 0, runs: [] });
   });

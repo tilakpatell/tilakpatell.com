@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document, getComputedStyle */
 // Every screen of the game that is not a fight, as it is on main, in every state it can be in, shot and counted: the
 // game UX and UI lane’s audit (the owner, 17 December 2026: “the current UX ui sucks sitewide anyways”; the
 // evidence: docs/superpowers/evidence/game-ui/README.md; the part of the map: docs/architecture/game-ui.md). A
@@ -69,7 +69,7 @@ if (argv.includes('--recount')) {
     if (!existsSync(file)) continue;
     const rows = JSON.parse(readFileSync(file, 'utf8'));
     const view = sizeOf(p.size);
-    const five = counts(rows, view);
+    const five = counts(rows, view, p.base);
     p.census = census(rows, view);
     p.counts = { ...five, contrast: { ...five.contrast, runs: five.contrast.runs.slice(0, 8) } };
     made++;
@@ -180,6 +180,8 @@ async function shootSurface(surface, size, quality, hands) {
           return;
         }
         const rows = await page.evaluate(() => window.__cu.read());
+        // (the page’s own background, under every box: the body’s, else the root’s, else clear and so black)
+        const base = await page.evaluate(() => [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor).find((c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) ?? 'rgb(0, 0, 0)');
         const says = await page.evaluate(said).catch((e) => ({ error: String(e?.message ?? e).slice(0, 120) }));
         await page.evaluate(() => window.__cu.plate());
         await page.screenshot({ path: join(opts.out, plateName), timeout: 180000 });
@@ -188,8 +190,8 @@ async function shootSurface(surface, size, quality, hands) {
         // (the rows kept beside the picture, so a count changed later is run again without a browser: --recount)
         writeFileSync(join(opts.out, name.replace(/\.png$/, '.rows.json')), JSON.stringify(rows));
         const count = census(rows, view);
-        const five = counts(rows, view);
-        report.pictures.push({ surface, state, size, quality, hands, picture: name, plate: plateName, held: before === after, said: says, census: count, counts: { ...five, contrast: { ...five.contrast, runs: five.contrast.runs.slice(0, 8) } }, ...extra });
+        const five = counts(rows, view, base);
+        report.pictures.push({ surface, state, size, quality, hands, picture: name, plate: plateName, base, held: before === after, said: says, census: count, counts: { ...five, contrast: { ...five.contrast, runs: five.contrast.runs.slice(0, 8) } }, ...extra });
         console.log(`${name}  cover ${(count.cover * 100).toFixed(1)}%  words ${count.words}  controls ${five.controls.count} (${five.controls.under.length} small)  nest ${five.nesting}  contrast ${five.contrast.lowest ?? '–'}`);
       } finally {
         await page.evaluate(() => window.__cu.release());

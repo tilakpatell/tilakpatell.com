@@ -296,20 +296,22 @@ async function helpOpen(ctx, page) {
   await ctx.shot('help-open', SAID);
 }
 
-// the Map tab (src/components/universe/NavMap.jsx in the tab): a place picked from its list (the Home station: a
-// row’s .navmap-list-name), shown by its card (.navmap-pick’s .navmap-place-name); a drive picked (a .navmap-drive
+// the Map tab (src/components/universe/NavMap.jsx in the tab): a place picked from its list (its first row’s
+// .navmap-list-name), shown by its card (.navmap-pick’s .navmap-place-name); a drive picked (a .navmap-drive
 // radio not checked, then aria-checked); a course set (the card’s .navmap-go), told by the ship’s travel or the menu
 // shutting for the trip
 async function mapStates(ctx, page) {
   if (!ctx.want('map-')) return;
+  // (the list’s first row, whatever view the tab opens on: the Solar System’s Sun, the Earth stations’ Home)
   const picked = await page.evaluate(() => {
-    const row = [...document.querySelectorAll('.hud-pause-body .navmap-list-name')].find((e) => e.textContent.trim() === 'Home')?.closest('button, [role="option"], li');
-    if (!row) return false;
+    const name = document.querySelector('.hud-pause-body .navmap-list-name');
+    const row = name?.closest('button, [role="option"], li');
+    if (!row) return null;
     row.click();
-    return true;
+    return name.textContent.trim();
   });
-  if (!picked) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'no row for the Home station in the Map tab’s list'));
-  if (!(await ctx.until(() => /Home/.test(document.querySelector('.hud-pause-body .navmap-pick .navmap-place-name')?.textContent ?? ''), null, 8000))) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'Home’s row was pressed and the pick’s card did not name it within 8 s'));
+  if (!picked) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'no row in the Map tab’s list'));
+  if (!(await ctx.until((n) => (document.querySelector('.hud-pause-body .navmap-pick .navmap-place-name')?.textContent ?? '').includes(n), picked, 8000))) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, `${picked}’s row was pressed and the pick’s card did not name it within 8 s`));
   await ctx.settle(800);
   const card = () => ({ place: document.querySelector('.hud-pause-body .navmap-place-name')?.textContent.trim() ?? null, drive: document.querySelector('.hud-pause-body .navmap-drive[aria-checked="true"]')?.dataset.drive ?? null, go: document.querySelector('.hud-pause-body .navmap-go')?.textContent.trim() ?? null });
   await ctx.shot('map-picked', card);

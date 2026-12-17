@@ -32,7 +32,8 @@ const guideTabIs = (n) => document.querySelector('#guide-panel [role="tab"][aria
 const TOAST = () => [...document.querySelectorAll('.toast, .hud-toast')].filter((t) => t.getClientRects().length).map((t) => ({ cls: t.className.slice(0, 40), text: t.innerText.replace(/\s+/g, ' ').trim().slice(0, 120), action: Boolean(t.querySelector('button, a')) }));
 
 // a key pressed, and what became of it: whether any listener took it (defaultPrevented) and what opened
-async function probe(ctx, page, press, opened) {
+// (`wait`: how long the page has to open it; a lazy file, the palette’s, can take many seconds in software GL)
+async function probe(ctx, page, press, opened, wait = 30000) {
   await page.evaluate(() => {
     window.__guxKeys = [];
     const log = (phase) => (e) => window.__guxKeys.push({ phase, key: e.key, ctrl: e.ctrlKey, prevented: e.defaultPrevented, target: e.target?.tagName?.toLowerCase() + (e.target?.className && typeof e.target.className === 'string' ? `.${e.target.className.split(' ')[0]}` : '') });
@@ -47,11 +48,13 @@ async function probe(ctx, page, press, opened) {
       window.removeEventListener('keydown', last);
     };
   });
+  const t0 = Date.now();
   await press();
   await page.evaluate(() => window.__guxKeyOff?.());
-  const did = await ctx.until(opened, null, 4000);
+  const did = await ctx.until(opened, null, wait);
+  const ms = Date.now() - t0;
   const keys = await page.evaluate(() => ({ seen: window.__guxKeys, modal: [...document.querySelectorAll('[aria-modal="true"]')].map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}${e.getClientRects().length ? '' : ' (not drawn)'}`), menu: 'menu' in document.documentElement.dataset, touring: document.documentElement.dataset.touring ?? null, focus: document.activeElement?.tagName.toLowerCase() }));
-  return { did, ...keys };
+  return { did, ms, ...keys };
 }
 
 export async function run(ctx) {
@@ -60,7 +63,7 @@ export async function run(ctx) {
   let page = await ctx.open('#/universe', { wait: READY });
   await ctx.settle(2500);
   const q = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), guideOpen);
-  ctx.note(`on the map in quiet flight, ? ${q.did ? 'opened the guide' : 'opened nothing'}: the window saw ${JSON.stringify(q.seen)}; modal elements in the page: ${JSON.stringify(q.modal)}; data-menu ${q.menu}; touring ${q.touring}; focus on ${q.focus}`);
+  ctx.note(`on the map in quiet flight, ? ${q.did ? `opened the guide after ${q.ms} ms` : 'opened nothing in 30 s'}: the window saw ${JSON.stringify(q.seen)}; modal elements in the page: ${JSON.stringify(q.modal)}; data-menu ${q.menu}; touring ${q.touring}; focus on ${q.focus}`);
   if (!q.did && hands !== 'touch') {
     // the corner’s ? button, the guide’s other way in
     const tapped = await page.evaluate(() => {
@@ -75,7 +78,7 @@ export async function run(ctx) {
   else ['site', 'page', 'checklist'].forEach((t) => ctx.absent(`guide-map-${t}`, 'the guide did not open on the map by ? or its corner button'));
   await shut(page);
   const k = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), paletteOpen);
-  ctx.note(`on the map in quiet flight, Ctrl+K ${k.did ? 'opened the palette' : 'opened nothing'}: the window saw ${JSON.stringify(k.seen)} (PaletteHost listens on the window’s bubble, so a key a listener stopped earlier never reaches it); modal elements: ${JSON.stringify(k.modal)}`);
+  ctx.note(`on the map in quiet flight, Ctrl+K ${k.did ? `opened the palette after ${k.ms} ms (wall clock, software GL)` : 'opened nothing in 30 s'}: the window saw ${JSON.stringify(k.seen)} (PaletteHost listens on the window’s bubble, so a key a listener stopped earlier never reaches it); modal elements: ${JSON.stringify(k.modal)}`);
   if (k.did) await paletteStates(ctx, page, 'map');
   else ['empty', 'query'].forEach((t) => ctx.absent(`palette-map-${t}`, 'Ctrl+K opened nothing on the map in quiet flight'));
   await shut(page);
@@ -84,16 +87,21 @@ export async function run(ctx) {
   if (fs) await ctx.shot('flight-settings', () => ({ shown: true }));
   else ctx.absent('flight-settings', 'no .flight-settings drawn on the map in quiet flight (the menu’s Settings tab has taken its place: UniverseMap.jsx and GalaxyView.jsx still import it)');
 
-  // ── on foot, aboard your own ship ──
+  // ── on foot: landed on Earth beside the ship, as scripts/door-check.mjs lands (the ship put by the planet, then
+  // startFoot), waited for till the crew are out (foot.debug.me) ──
   const foot = await page.evaluate(async () => {
     try {
-      await window.__universeDebug.startFoot();
-      return true;
+      const d = window.__universeDebug;
+      const p = d.planets.find((x) => x.id === 'earth') ?? d.planets[0];
+      const c = p.group.position;
+      d.state.ship = { ...d.state.ship, x: c.x + p.radius * 1.25, y: c.y + p.radius * 0.3, z: c.z + p.radius * 0.25, speed: 0, vy: 0 };
+      await new Promise((r) => setTimeout(r, 2000));
+      return Boolean(await d.startFoot());
     } catch (e) {
       return String(e?.message ?? e).slice(0, 120);
     }
   });
-  if (foot === true && (await ctx.until(() => Boolean(window.__universeDebug?.foot?.() ?? window.__universeDebug?.state?.foot), null, 20000))) {
+  if (foot === true && (await ctx.until(() => Boolean(window.__universeDebug?.foot?.debug?.me), null, 400000))) {
     await ctx.settle(2000);
     const f = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), guideOpen);
     if (f.did) await guideTabs(ctx, page, 'foot');
@@ -203,7 +211,8 @@ async function guideTabs(ctx, page, where) {
 async function paletteStates(ctx, page, where) {
   await ctx.settle(500);
   await ctx.shot(`palette-${where}-empty`, PALETTE);
-  await page.keyboard.type('fly');
+  // (typed into the field itself: after the picture the page’s focus may not be in it, and keys then go to the page)
+  await page.fill('.palette input', 'fly').catch(() => null);
   if (await ctx.until(() => document.querySelector('.palette input')?.value === 'fly', null, 3000)) {
     await ctx.settle(400);
     await ctx.shot(`palette-${where}-query`, PALETTE);

@@ -12,9 +12,11 @@
 //   frames(rows, view)    → { radii, borders }: distinct corner radii and border styles; null while the rows lack
 //                           the fields (`radius`, `borderStyle`), and the names of those fields under `lacking`
 //   contrast(rows, view)  → { lowest, under, runs }: each run of text over a panel, its ink against the painted boxes
-//                           under it (its own among them), each laid over the one beneath, the largest over black (the
+//                           under it (its own among them), each laid over the one beneath, the largest over `base`:
+//                           the page’s own background (the body’s, read with the rows), black where it is clear (the
 //                           picture behind is unknown to the rows; black is the dark of space the game mostly sits
 //                           on); the lowest ratio and how many are under 4.5 to 1
+//   counts(rows, view, base) → all five
 //   sheet(rows, view)     → { share, seeThrough, blurred, pictureShows } for the largest painted box: its share of the
 //                           screen, how much of the picture shows through it (1 − its background’s alpha), whether it
 //                           blurs what is behind, and the share of the whole screen not under a box at least half
@@ -80,7 +82,7 @@ export const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-export function contrast(rows, view) {
+export function contrast(rows, view, base = 'rgb(0, 0, 0)') {
   const on = rows.filter((r) => seen(r, view));
   const panels = on.filter(paintedBg);
   const runs = [];
@@ -91,7 +93,7 @@ export function contrast(rows, view) {
     if (!unders.length) continue;
     const ink = rgba(t.color);
     if (!ink) continue;
-    const ground = unders.reduce((g, p) => over(rgba(p.bg), g), [0, 0, 0]);
+    const ground = unders.reduce((g, p) => over(rgba(p.bg), g), over(rgba(base) ?? [0, 0, 0, 1], [0, 0, 0]));
     const seenInk = over([ink[0], ink[1], ink[2], ink[3] * (t.opacity ?? 1)], ground);
     runs.push({ what: what(t), text: t.text.trim().slice(0, 40), ratio: Math.round(ratio(seenInk, ground) * 100) / 100 });
   }
@@ -123,6 +125,6 @@ export function sheet(rows, view) {
 }
 
 // the five, for one picture
-export function counts(rows, view) {
-  return { controls: controls(rows, view), nesting: nesting(rows, view), frames: frames(rows, view), contrast: contrast(rows, view), sheet: sheet(rows, view) };
+export function counts(rows, view, base) {
+  return { controls: controls(rows, view), nesting: nesting(rows, view), frames: frames(rows, view), contrast: contrast(rows, view, base), sheet: sheet(rows, view) };
 }
