@@ -5,6 +5,7 @@ import { HOME_WORDS } from '../words';
 import { homeDoneSound, homeUseSound } from '../sounds';
 import { homeDo } from './homeDo';
 import { chipSays } from './todoChip';
+import { nextFocus } from './listKeys';
 import './home.css';
 
 // Things to do, walking a home station (places/homeDo.js counts them): the
@@ -45,6 +46,7 @@ export default function HomeDo({ station, card = null, used = null, todo = null,
   const [said, setSaid] = useState(() => ({ since: Date.now(), doneAt: null }));
   const [focused, setFocused] = useState(false);
   const [, tick] = useState(0);
+  const root = useRef(null);
   const name = byId(id)?.label ?? '';
   const earn = useRef(onEarn);
   useEffect(() => {
@@ -103,6 +105,12 @@ export default function HomeDo({ station, card = null, used = null, todo = null,
       if (/^(input|textarea|select)$/i.test(e.target?.tagName ?? '')) return;
       if (e.key === 'l' || e.key === 'L') setOpen((o) => !o);
       else if (e.key === 'Escape' && open) (e.stopPropagation(), setOpen(false));
+      else if (e.key === 'Tab' && open) {
+        // (Tab goes round the list's own controls while it is open: listKeys.js, J12)
+        const list = root.current?.querySelector('.home-do-list');
+        const to = list && nextFocus([...list.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')], document.activeElement, e.shiftKey);
+        if (to) (e.preventDefault(), e.stopPropagation(), to.focus({ preventScroll: true }));
+      }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -118,7 +126,7 @@ export default function HomeDo({ station, card = null, used = null, todo = null,
   const list = doing.list();
   const says = chipSays({ now: Date.now(), ...said, open, focused });
   return (
-    <div className="home-do" style={{ '--look': station.colour }} data-all={count.done === count.all || undefined}>
+    <div ref={root} className="home-do" style={{ '--look': station.colour }} data-all={count.done === count.all || undefined}>
       {!quiet && !held && (
         <button type="button" className="home-do-chip" data-says={says} aria-label={`${HOME_WORDS.todo} ${HOME_WORDS.todoCount(count.done, count.all)}`} aria-expanded={open} aria-keyshortcuts="L" onClick={() => setOpen((o) => !o)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
           {says === 'count' && (

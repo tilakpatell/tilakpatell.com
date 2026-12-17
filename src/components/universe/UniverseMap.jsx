@@ -43,7 +43,7 @@ import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
-import { CARGO, HOME_WORDS, WAY_HOME } from './words';
+import { CARGO, HOME_WORDS, STATION_ACTS, WAY_HOME } from './words';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -591,11 +591,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </Suspense>
               )}
               {homeIn && inStation && !homeCard && !homeHeld && !homeIn.stepping && (
-                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
-                  <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
+                // (one act, one name, its key first: “R Open the page”, as it is wherever it is offered; the station is
+                // where you stand, so not named again: the journey's J2 and J10, 7800143205 on #3001)
+                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" aria-label={HOME_WORDS.open(byId(homeIn.id)?.label ?? '')} onClick={() => view.current?.homePage?.()}>
                   <kbd className="hud-cap map-key universe-wayin-key" aria-hidden="true">
                     R
                   </kbd>
+                  <span className="universe-wayin-label">{STATION_ACTS.page}</span>
                 </button>
               )}
               {homeIn && inStation && (
