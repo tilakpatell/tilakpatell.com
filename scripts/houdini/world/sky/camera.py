@@ -160,7 +160,7 @@ OKLAB_FROM_LMS = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
 # response: more contrast round middle grey, with deeper shadows, and more colour. Tuned so the five canyon
 # shots land on the reference photographs of the filming places (refs/<shot>/, the graded Tamerza one left out),
 # measured on the ground: shadows (L* 5th percentile) about 18 to 25, median chroma about 19, hue unchanged.
-FILM = {"toe": 1.8, "shoulder": 0.85, "chroma": 1.8, "chromaShadowL": 0.10, "chromaHighL": 0.96, "warmHueDeg": 70.0, "chromaMax": 0.10}
+FILM = {"toe": 1.8, "shoulder": 0.85, "chroma": 1.8, "chromaShadowL": 0.10, "chromaHighL": 0.96, "warmHueDeg": 60.0, "warmHalfWidthDeg": 25.0, "chromaMax": 0.10}
 
 
 def film_view(rgb, toe=None, chroma=None, shoulder_k=None):
@@ -182,10 +182,11 @@ def film_view(rgb, toe=None, chroma=None, shoulder_k=None):
     lab = lms @ OKLAB_FROM_LMS.T
     L = lab[..., :1]
     w = np.clip((L - FILM["chromaShadowL"]) / 0.15, 0, 1) * np.clip((1.0 - L) / (1.0 - FILM["chromaHighL"]), 0, 1)
-    # the earth colours (ochre, about 70 degrees of Oklab hue) take the full gain, the blue of open shade a
-    # third of it: the films' sand in shade reads grey-brown, never blue
-    hue = np.arctan2(lab[..., 2:], lab[..., 1:2])
-    toward = 1.0 / 3.0 + (2.0 / 3.0) * np.clip(np.cos(hue - math.radians(FILM["warmHueDeg"])), 0, 1) ** 4
+    # only the earth colours (red-brown to ochre, about 30 to 90 degrees of Oklab hue) take the gain: the
+    # blue of open shade and anything greener than ochre keep theirs, so an olive material is not made green
+    hue = np.degrees(np.arctan2(lab[..., 2:], lab[..., 1:2]))
+    off = np.abs((hue - FILM["warmHueDeg"] + 180.0) % 360.0 - 180.0)
+    toward = np.clip((FILM["warmHalfWidthDeg"] + 15.0 - off) / 15.0, 0, 1)
     lab[..., 1:] *= 1.0 + (c - 1.0) * w * toward
     # and no colour past the most the reference photographs hold, rolled off softly
     ch = np.hypot(lab[..., 1:2], lab[..., 2:])

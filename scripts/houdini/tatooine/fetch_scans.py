@@ -14,7 +14,10 @@ import urllib.request
 
 TEXTURES = ['cliff_side', 'rock_06', 'sandy_gravel_02', 'gravelly_sand', 'dense_sand', 'dry_ground_01']
 ROCKS = ['namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05',
-         'namaqualand_boulder_06', 'namaqualand_boulders_01', 'namaqualand_rocks_01', 'namaqualand_stones_01']
+         'namaqualand_boulder_06', 'namaqualand_boulders_01', 'namaqualand_rocks_01', 'namaqualand_stones_01',
+         # the stones of orders 1 to 3 (comment 7801819927 on issue 3001); the models lane's 8K copies
+         # come from scripts/houdini/world/models/polyhaven.py
+         'boulder_01', 'sand_rocks_small_01', 'coast_rocks_05']
 MAPS = (('Diffuse', 'diff'), ('nor_gl', 'nor_gl'), ('Rough', 'rough'), ('Displacement', 'disp'))
 UA = {'User-Agent': 'terrain-tool/1.0'}
 
