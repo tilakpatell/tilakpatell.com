@@ -1,6 +1,6 @@
 # The Destroyer's helm and auto-fire
 
-**The Destroyer's helm and auto-fire** (2026-12-17, `claude/destroyer-helm-autofire`, PR #3452). The owner's ask on #3001 (7819759367): "it's really hard to aim at the npcs bc they are fast which is fine but in Star destroyer you can barely even move and it gets annoying and the UX ui on how to shoot or automate shooting and stuff".
+**The Destroyer's helm and auto-fire** (2026-12-17, `claude/destroyer-helm-autofire-2`, PR #3454). The owner's ask on #3001 (7819759367): "it's really hard to aim at the npcs bc they are fast which is fine but in Star destroyer you can barely even move and it gets annoying and the UX ui on how to shoot or automate shooting and stuff".
 
 **Part 1, the flown Destroyer's helm.** `helmFor({ flown })` (`src/lib/capital/helm.js`, `FLOWN`) turns the one hull the player flies at three times her true rate and builds the turn three times as fast: at 1,600 m, 9° a second in 2.667 s (was 3° in 8 s). `createShip`, `capitalHelm` and every maker of the Destroyer's ship pass it, so the bridge and the map are still one helm. `ship.js`'s `FLOWN_DRIVE` (4) is the profile's `drive`, which scales only the forward throttle and the brake: she reaches cruise in 2.43 s (was 9.8 s). Her table row, her cruise and boost speeds, strafe, the pulse drive and the camera are unchanged.
 
