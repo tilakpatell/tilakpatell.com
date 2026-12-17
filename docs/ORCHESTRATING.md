@@ -53,6 +53,7 @@ The split exists to spend the expensive thing, a capable model’s attention, wh
 - **Read by the map.** `docs/README.md`, then the one part of the map and the one hand-off the piece is in; `grep` the records. No session reads the site.
 - **The checks run once.** A builder runs the tests of what it touched as it works, the five checks before `PR · ready`, and leaves the rest to CI. Nobody runs the full suite to see whether anything changed.
 - **A manager reviews the diff and the proof**, the pictures and the numbers a builder posts, not the whole branch again.
+- **A context is kept short.** Every turn pays for the whole conversation again, so a long one is the largest cost there is. `.claude/settings.json` compacts a session at 400,000 tokens (`autoCompactWindow`, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` for a session started without the file’s other keys); the owner asked for it on 2026-12-17. A session nearing that posts its STATE first, so nothing rests on what a summary keeps. An idle cloud session also holds one of the account’s places for open sessions: a builder that is pushed and waiting is closed, not kept.
 - **The orchestrator makes its round hourly**, by a scheduled check-in, and otherwise only when a `TO THE ORCHESTRATOR ·` comment or the owner calls it.
 
 ## Work that outlasts a session

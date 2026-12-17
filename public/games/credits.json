@@ -7363,16 +7363,6 @@
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "the patient monitor under review"
   },
-  "home-experience/spectrometer": {
-    "source": "https://sketchfab.com/3d-models/an-optical-spectrometer-1cb673f9f1044907a6261e4bb8a63464",
-    "id": "1cb673f9f1044907a6261e4bb8a63464",
-    "name": "An optical spectrometer, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "Virtual Museums of Małopolska"
-    ],
-    "license": "CC0 1.0 (public domain), http://creativecommons.org/publicdomain/zero/1.0/",
-    "as": "the spectrometer on the optical bench"
-  },
   "home-experience/scope": {
     "source": "https://sketchfab.com/3d-models/oscilloscope-u1602b-ad4ed966c87e43c0b2358577d2ba9f73",
     "id": "ad4ed966c87e43c0b2358577d2ba9f73",
@@ -7393,16 +7383,6 @@
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the inspection microscope"
   },
-  "home-experience/headphones": {
-    "source": "https://sketchfab.com/3d-models/headphones-free-model-by-oscar-creative-db92168ca39541939d0110e64a37f92e",
-    "id": "db92168ca39541939d0110e64a37f92e",
-    "name": "Headphones Free Model by Oscar Creative, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "OSCAR CREATIVO"
-    ],
-    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
-    "as": "the headphones on the listening stand"
-  },
   "home-experience/boombox": {
     "source": "https://polyhaven.com/a/boombox",
     "id": "boombox",
@@ -7412,16 +7392,6 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the speaker under test"
-  },
-  "home-experience/engine": {
-    "source": "https://sketchfab.com/3d-models/turbo-schaft-engine-ivchenko-al-20-8a417cb6d9244451921e973fa469b43f",
-    "id": "8a417cb6d9244451921e973fa469b43f",
-    "name": "Turbo schaft engine Ivchenko AL-20, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "3dhdscan"
-    ],
-    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
-    "as": "the turbine engine on its stand"
   },
   "home-experience/instrument": {
     "source": "https://polyhaven.com/a/vintage_spacecraft_instrument",
