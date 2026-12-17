@@ -101,18 +101,52 @@ def release(path=DEFAULT_PATH, pid=None):
     return False
 
 
+PLACES = [r'C:\houdini-space\gpu.lock', r'C:\houdini-space\gpu-2.lock', r'C:\houdini-space\gpu-3.lock']
+QUEUE_LOG = r'C:\houdini-space\queue.log'
+
+
+def take_any(lane, what, minutes, places, take=try_take):
+    """The first free place of several, or None. C:\\houdini-space\\QUEUE.md:
+    three places on the card, any free one will do."""
+    for p in places:
+        if take(lane, what, minutes, p):
+            return p
+    return None
+
+
+def queue_line(lane, job, edge, minutes, now=None, path=QUEUE_LOG):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    line = f"{now.strftime('%Y-%m-%dT%H:%M:%SZ')} | {lane} | {job} | {edge} | {minutes}\n"
+    try:
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write(line)
+    except OSError:
+        pass
+    return line
+
+
 @contextlib.contextmanager
-def held(lane, what, minutes, path=DEFAULT_PATH, poll=20.0, log=print, timeout=None):
+def held(lane, what, minutes, path=None, poll=60.0, log=print, timeout=None, places=None, queue_log=QUEUE_LOG):
+    """Hold one place on the card for a job: `path` for one named place, else
+    the first free of `places` (the queue's three)."""
+    places = [path] if path else (places or PLACES)
     t0 = time.time()
     said = False
-    while not try_take(lane, what, minutes, path):
+    while True:
+        got = take_any(lane, what, minutes, places)
+        if got:
+            break
         if not said:
-            log(f'gpu lock held: {read_holder(path)}; waiting')
+            log('every place on the card is held: ' + '; '.join(read_holder(p) for p in places) + '; waiting')
             said = True
         if timeout is not None and time.time() - t0 > timeout:
-            raise TimeoutError(f'gpu lock still held after {timeout:.0f}s: {read_holder(path)}')
+            raise TimeoutError(f'no place on the card free after {timeout:.0f}s')
         time.sleep(poll)
+    if queue_log:
+        queue_line(lane, what, 'start', minutes, path=queue_log)
     try:
-        yield
+        yield got
     finally:
-        release(path)
+        release(got)
+        if queue_log:
+            queue_line(lane, what, 'end', round((time.time() - t0) / 60, 1), path=queue_log)

@@ -167,7 +167,7 @@ def bind(prim, mat):
     UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat)
 
 
-def land(tile, region, out):
+def land(tile, region, out, sink_window=None):
     tm = json.load(open(os.path.join(tile, 'meta.json')))
     rm = json.load(open(os.path.join(region, 'meta.json')))
     w = tm['window']
@@ -210,8 +210,11 @@ def land(tile, region, out):
     east = -rsize / 2 + np.arange(n) * step
     north = rsize / 2 - np.arange(n) * step
     E, N = np.meshgrid(east, north)
-    inside = (E > w['x0'] + 2) & (E < w['x0'] + w['size'] - 2) & (N > w['z0'] + 2) & (N < w['z0'] + w['size'] - 2)
+    sw = sink_window or w
+    inside = (E > sw['x0'] + 2) & (E < sw['x0'] + sw['size'] - 2) & (N > sw['z0'] + 2) & (N < sw['z0'] + sw['size'] - 2)
     sink = np.where(inside, 3.0, 0.0)
+    if sink_window:
+        LOG('region sunk under the land lane\'s tile', sink_window)
 
     def write_region(p):
         st = new_stage(p)
@@ -310,6 +313,15 @@ def sky(out, lights, sky_dir):
     LOG('sky.usda', list(lights))
 
 
+def own_window(master, place='mouth'):
+    """The land lane's tile window, from its heights.json, if it has published one."""
+    p = os.path.join(master, 'land', place, 'heights.json')
+    if not os.path.exists(p):
+        return None
+    t = json.load(open(p))['tiles'][0]
+    return dict(x0=t['x0'], z0=t['z0'], size=t['size'])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--tile', required=True)
@@ -318,6 +330,7 @@ def main():
     ap.add_argument('--recipe', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'recipes', 'tatooine', 'stage.json'))
     ap.add_argument('--sky', default=None, help="the weather lane's folder, for the suns' strengths")
     ap.add_argument('--only', default='land,placed,sky')
+    ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master', help="the region sinks under the land lane's tile when it has one")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     recipe = json.load(open(a.recipe))
@@ -325,7 +338,7 @@ def main():
     if 'sky' in only:
         sky(a.out, recipe['lights'], a.sky)
     if only & {'land', 'placed'}:
-        tH, w = land(a.tile, a.region, a.out) if 'land' in only else (np.load(os.path.join(a.out, 'mouth_height.npy')), json.load(open(os.path.join(a.tile, 'meta.json')))['window'])
+        tH, w = land(a.tile, a.region, a.out, own_window(a.master)) if 'land' in only else (np.load(os.path.join(a.out, 'mouth_height.npy')), json.load(open(os.path.join(a.tile, 'meta.json')))['window'])
         if 'placed' in only:
             placed(a.tile, a.out, tH, w)
 

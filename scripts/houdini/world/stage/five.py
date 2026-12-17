@@ -39,7 +39,7 @@ def main():
     a = ap.parse_args()
     recipe = json.load(open(render.RECIPE))
     frames = []
-    for shot in recipe['shots']:
+    for shot in recipe.get('judged', list(recipe['shots'])):
         argv = [shot, a.light, '--spp', a.spp, '--master', a.master, '--pair'] +(['--label', a.label] if a.label else []) + (['--size', a.size] if a.size else [])
         out = render.main(argv)
         frames.append((shot, os.path.join(out, 'frame.png')))

@@ -89,6 +89,81 @@ def git_commit():
         return None
 
 
+THREADS = 4
+
+
+def machine_state():
+    """What C:\\houdini-space\\QUEUE.md asks before a card job: card memory
+    free (MB), card use (% over 10 s), processor use (%), memory free (GB).
+    One nvidia-smi and one typeperf, each sampling inside itself."""
+    s = {}
+    try:
+        out = subprocess.check_output(['nvidia-smi', '--query-gpu=memory.used,memory.total', '--format=csv,noheader,nounits'], text=True)
+        used, total = [int(v) for v in out.strip().splitlines()[0].split(',')]
+        s['cardFreeMB'] = total - used
+        out = subprocess.check_output(['nvidia-smi', 'dmon', '-s', 'u', '-c', '10'], text=True)
+        us = [int(l.split()[1]) for l in out.splitlines() if l.strip() and not l.startswith('#') and l.split()[1].isdigit()]
+        s['cardUse'] = sum(us) / max(len(us), 1)
+    except Exception:
+        pass
+    if os.name == 'nt':
+        try:
+            s.update(_windows_cpu_and_memory())
+        except Exception:
+            pass
+    return s
+
+
+def _windows_cpu_and_memory(seconds=10.0):
+    """Processor use over `seconds` from GetSystemTimes (typeperf's counter
+    read 100% while 12 of 16 threads were busy), and free memory."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.windll.kernel32
+
+    def times():
+        i, kk, u = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
+        k.GetSystemTimes(ctypes.byref(i), ctypes.byref(kk), ctypes.byref(u))
+        v = lambda f: (f.dwHighDateTime << 32) | f.dwLowDateTime
+        return v(i), v(kk), v(u)        # kernel time includes idle
+    i0, k0, u0 = times()
+    time.sleep(seconds)
+    i1, k1, u1 = times()
+    total = (k1 - k0) + (u1 - u0)
+    cpu = 100.0 * (1 - (i1 - i0) / total) if total else 0.0
+
+    class MEM(ctypes.Structure):
+        _fields_ = [('dwLength', wintypes.DWORD), ('dwMemoryLoad', wintypes.DWORD), ('ullTotalPhys', ctypes.c_ulonglong),
+                    ('ullAvailPhys', ctypes.c_ulonglong), ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                    ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong), ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+    m = MEM()
+    m.dwLength = ctypes.sizeof(MEM)
+    k.GlobalMemoryStatusEx(ctypes.byref(m))
+    return dict(cpu=cpu, memFreeGB=m.ullAvailPhys / 2 ** 30)
+
+
+def ready(s):
+    """The queue's four conditions; unknown counts as met. (ok, what fails)."""
+    bad = []
+    if s.get('cardFreeMB', 1e9) < 8192: bad.append(f"card free {s['cardFreeMB']} MB < 8 GB")
+    if s.get('cardUse', 0) >= 85: bad.append(f"card use {s['cardUse']:.0f}% >= 85%")
+    if s.get('cpu', 0) >= 70: bad.append(f"processor {s['cpu']:.0f}% >= 70%")
+    if s.get('memFreeGB', 1e9) < 38: bad.append(f"memory free {s['memFreeGB']:.0f} GB < 38 GB")
+    return not bad, bad
+
+
+def wait_until_ready(log, every=120, most=3600):
+    t0 = time.time()
+    while True:
+        ok, bad = ready(machine_state())
+        if ok:
+            return
+        if time.time() - t0 > most:
+            raise SystemExit('the PC stayed busy for an hour: ' + '; '.join(bad))
+        log('waiting for the PC: ' + '; '.join(bad))
+        time.sleep(every)
+
+
 def free_card_mb():
     try:
         out = subprocess.check_output(['nvidia-smi', '--query-gpu=memory.used,memory.total', '--format=csv,noheader,nounits'], text=True)
@@ -134,6 +209,7 @@ def main(argv=None):
     ap.add_argument('--crop', default=None, help='x0,y0,size as fractions: a 100%% window of the full frame')
     ap.add_argument('--denoise', action='store_true', help='also write frame-denoised.png, to compare')
     ap.add_argument('--pair', action='store_true', help="a second render with another seed (frame-b), so the judge's smoothness gate can tell detail from noise")
+    ap.add_argument('--no-person', action='store_true', help='leave out the 1.8 m people for scale')
     ap.add_argument('--engine', default='xpu', choices=('xpu', 'cpu'))
     ap.add_argument('--label', default='')
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
@@ -151,6 +227,8 @@ def main(argv=None):
     crop = tuple(float(v) for v in a.crop.split(',')) if a.crop else None
 
     layers = assemble.choose(a.master, a.place)
+    if a.no_person:
+        layers = [l for l in layers if l[0] != 'scale']
     stage_path = os.path.join(a.master, 'stage', 'tatooine.usda')
     with open(stage_path + '.new.usda', 'w', newline='\n') as f:
         f.write(assemble.stage_usda(layers))
@@ -185,24 +263,21 @@ def main(argv=None):
     t0 = time.time()
     log_path = os.path.join(out, 'husk.log')
 
+    env = dict(os.environ, HOUDINI_MAXTHREADS=str(THREADS), OMP_NUM_THREADS=str(THREADS), OPENBLAS_NUM_THREADS=str(THREADS))
+    below_normal = 0x00004000 if os.name == 'nt' else 0
+
     def run():
         with open(log_path, 'w') as lg:
             for stem, c in cmds:
-                code = subprocess.call(c, cwd=out, stdout=lg, stderr=subprocess.STDOUT)
+                code = subprocess.call(c, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=below_normal)
                 if code != 0 or not os.path.exists(os.path.join(out, stem + '.exr')):
                     return code or 1
         return 0
 
-    if big:
-        with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', int(min(45, max(1, round(minutes)))), log=LOG):
-            code = run()
-    else:
-        if free is not None and free < 6144 + 2048:
-            LOG(f'only {free} MB free on the card: taking the lock to be safe')
-            with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', 5, log=LOG):
-                code = run()
-        else:
-            code = run()
+    # C:\houdini-space\QUEUE.md: every Karma render holds one of the card's three places
+    with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', int(min(45, max(1, round(minutes)))), log=LOG):
+        wait_until_ready(LOG)
+        code = run()
     seconds = time.time() - t0
     if code != 0 or not os.path.exists(exr):
         tail = open(log_path, errors='replace').read()[-2000:]

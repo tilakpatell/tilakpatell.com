@@ -18,16 +18,25 @@ PARTS = [
     ('cameras', 'stage/cameras.usda', []),
     ('sky', 'sky/sky.usd', ['stage/standin/sky.usda']),
     ('placement', 'placement/{place}.usd', ['stage/standin/placed_{place}.usdc']),
-    ('surfaces', 'surfaces/surfaces.usd', []),
+    ('scale', 'life/scale/stand_{place}.usda', []),
+    ('surfaces-binding', 'surfaces/binding_{place}.usd', ['stage/standin/look_{place}.usda']),
+    ('surfaces', 'surfaces/surfaces.usd', ['surfaces/surfaces.usda']),
     ('land', 'land/{place}/land.usd', ['stage/standin/land_{place}.usdc']),
     ('land-region', 'land/region/land.usd', ['stage/standin/land_region.usdc']),
 ]
 
 
 def choose(master, place, exists=os.path.exists):
-    """[(part, path relative to stage/, 'own' | 'stand-in')] for what exists."""
+    """[(part, path relative to stage/, 'own' | 'stand-in')] for what exists.
+    The stand-in rocks sit on the stand-in land, so once the land is the land
+    lane's own they are left out."""
+    land_own = exists(os.path.join(master, f'land/{place}/land.usd'))
     out = []
     for part, own, standins in PARTS:
+        if part == 'placement' and land_own:
+            standins = []
+        if part == 'surfaces-binding' and not land_own:
+            standins = []           # the mask look reads the land lane's primvars
         own = own.format(place=place)
         if exists(os.path.join(master, own)):
             out.append((part, own, 'own'))

@@ -1,40 +1,53 @@
 {
   "world": "tatooine",
-  "note": "The stage's numbers for Tatooine: the place of step 1, the five cameras and the three lights. Positions are metres in the region's frame (x east, z north); 'up' is metres above the land at that point, read from the land when the cameras are written, so a camera stays on the ground as the land improves. Lens lengths are for a 36 mm sensor. Sun azimuth is degrees clockwise from north. Kept the same from 17 December 2026, so the guide can show what each change did.",
+  "note": "The stage's numbers for Tatooine: the place of step 1, the cameras and the three lights. Positions are metres in the region's frame (x east, z north); 'up' is metres above the land at that point, read from the land when the cameras are written, so a camera stays on the ground as the land improves. Lens lengths are for a 36 mm sensor. Sun azimuth is degrees clockwise from north. Moved on 17 December 2026 into the land lane's rebuilt canyon mouth (land/mouth v0: the window centred on (5000, 1800), the mouth at about (5280, 1540)); kept the same from then on, so the guide can show what each change did.",
   "place": {
     "name": "mouth",
-    "centre": [3750, 3300],
-    "size": 2048
+    "centre": [5000, 1800],
+    "size": 2048,
+    "mouth": [5280, 1540]
   },
   "shots": {
     "walk": {
-      "what": "1.7 m over the wash floor, looking up the canyon: everything at once",
-      "eye": [3520, 2950, 1.7],
-      "look": [3560, 3500, 12.0],
+      "what": "1.7 m over the wash floor in the mouth, looking north-east up the canyon: everything at once",
+      "eye": [5380, 1560, 1.7],
+      "look": [5500, 1950, 10.0],
       "focal": 28
     },
     "ground": {
       "what": "0.3 m over the fan in front of the mouth, open to the morning and the evening sun, which come from the side: depth of the surfaces",
-      "eye": [3300, 2550, 0.3],
-      "look": [3301, 2556, 0.0],
+      "eye": [5200, 1420, 0.3],
+      "look": [5201, 1426, 0.0],
       "focal": 50
     },
     "wall": {
-      "what": "on the floor before the east wall, 20 m from the foot of its talus: joints, beds, ledges, rubble",
-      "eye": [3640, 3300, 1.7],
-      "look": [3700, 3302, -5.0],
+      "what": "on the canyon floor, 30 m from the foot of the west wall's talus, which faces east: joints, beds, ledges, rubble",
+      "eye": [5262, 1700, 1.7],
+      "look": [5170, 1702, -20.0],
       "focal": 35
     },
     "over": {
-      "what": "120 m over the mouth and its fan: the shape of the land, the size of things",
-      "eye": [3380, 2560, 120.0],
-      "look": [3560, 3000, 0.0],
+      "what": "120 m over the fan, looking into the mouth: the shape of the land, the size of things",
+      "eye": [5150, 1300, 120.0],
+      "look": [5400, 1700, 0.0],
       "focal": 28
     },
     "far": {
-      "what": "2,000 m over the escarpment: pattern, repeats, haze",
-      "eye": [2200, 1500, 2000.0],
-      "look": [4400, 4300, 0.0],
+      "what": "2,000 m over the plain south-west of the escarpment: pattern, repeats, haze",
+      "eye": [3800, 300, 2000.0],
+      "look": [5600, 2400, 0.0],
+      "focal": 35
+    },
+    "people": {
+      "what": "eye height among people on the fan, 10 to 40 m away: skin, cloth, and how they stand on the ground (camera only: its session has not started)",
+      "eye": [5330, 1480, 1.7],
+      "look": [5400, 1580, 1.4],
+      "focal": 35
+    },
+    "ship": {
+      "what": "a ship landed on the fan, seen from 2 m up and about 200 m off: its size, its shadow, the dust under it (camera only: its session has not started)",
+      "eye": [5050, 1300, 2.0],
+      "look": [5200, 1450, 8.0],
       "focal": 35
     }
   },
@@ -44,6 +57,7 @@
     "sunset": {"suns": [{"azimuth": 261.6, "elevation": 4.0}, {"azimuth": 263.7, "elevation": 2.4}]}
   },
   "lightsNote": "Sun angles as the weather lane's first build (sky/build-quick/<light>/suns.json, 17 December); the weather lane owns them and its sky.usd replaces the stand-in's.",
+  "judged": ["walk", "ground", "wall", "over", "far"],
   "sizes": {
     "quick": [960, 540],
     "judge": [3840, 2160]

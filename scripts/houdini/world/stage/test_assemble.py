@@ -15,6 +15,12 @@ class Assemble(unittest.TestCase):
             ('land-region', 'stage/standin/land_region.usdc', 'stand-in'),
         ])
 
+    def test_stand_in_rocks_leave_with_the_stand_in_land(self):
+        have = {'m/land/mouth/land.usd', 'm/stage/standin/placed_mouth.usdc', 'm/stage/standin/land_region.usdc'}
+        layers = choose('m', 'mouth', exists=lambda p: p.replace('\\', '/') in have)
+        self.assertEqual([p for p, _, _ in layers], ['land', 'land-region'])
+        self.assertEqual(layers[0], ('land', 'land/mouth/land.usd', 'own'))
+
     def test_paths_are_relative_to_the_stage_folder(self):
         text = stage_usda([('cameras', 'stage/cameras.usda', 'own'), ('land', 'land/mouth/land.usd', 'own')])
         self.assertIn('@./cameras.usda@', text)

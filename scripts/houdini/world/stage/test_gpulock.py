@@ -9,6 +9,7 @@ class Lock(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.path = os.path.join(self.dir, 'gpu.lock')
+        self.log = os.path.join(self.dir, 'queue.log')
 
     def test_take_and_release(self):
         self.assertTrue(gpulock.try_take('tat-scene', 'test', 5, self.path))
@@ -33,10 +34,20 @@ class Lock(unittest.TestCase):
 
     def test_lets_go_when_the_job_fails(self):
         with self.assertRaises(RuntimeError):
-            with gpulock.held('tat-scene', 'boom', 1, self.path, poll=0.01):
+            with gpulock.held('tat-scene', 'boom', 1, self.path, poll=0.01, queue_log=self.log):
                 self.assertTrue(os.path.exists(self.path))
                 raise RuntimeError('render failed')
         self.assertFalse(os.path.exists(self.path))
+        lines = open(self.log).read().splitlines()
+        self.assertEqual([l.split(' | ')[3] for l in lines], ['start', 'end'])
+
+    def test_takes_the_first_free_of_three_places(self):
+        places = [self.path + n for n in ('', '-2', '-3')]
+        self.assertTrue(gpulock.try_take('other', 'x', 5, places[0], pid=111))
+        got = gpulock.take_any('tat-scene', 'y', 5, places, take=lambda *a: gpulock.try_take(*a, alive=lambda p: p == 111))
+        self.assertEqual(got, places[1])
+        self.assertTrue(gpulock.try_take('other', 'z', 5, places[2], pid=111))
+        self.assertIsNone(gpulock.take_any('tat-scene', 'w', 5, places, take=lambda *a: gpulock.try_take(*a, alive=lambda p: p in (111, os.getpid()))))
 
     def test_no_job_past_45_minutes(self):
         with self.assertRaises(ValueError):
