@@ -57,6 +57,17 @@
     "edgeShare": 0.0,
     "sleepS": 0.5
   },
+  "scatter": {
+    "about": "Loose stone on open ground (scatter.py): cover of stones D or larger k exp(-(1.79 + 0.152/k) D), k from kFan on fans to kRubble on rubble (the check of the plan; Golombek and others, 2003); instanced from nearDmin within nearM of a camera, farDmin beyond; none where sand is sandBury deep or more.",
+    "kFan": 0.05,
+    "kRubble": 0.40,
+    "nearM": 40,
+    "nearDmin": 0.015,
+    "farDmin": 0.2,
+    "dmaxM": 2.0,
+    "sandBury": 0.5,
+    "tiltSdDeg": 12
+  },
   "pavement": {
     "about": "Desert pavement (pavement.py): one layer, edge to edge, flat side up. Sizes are b axes (log-normal); cover the share of ground hidden; nest the share of a stone's width that must be free for it to lie (rounded edges pass each other); sink the share of its height in the silt beneath.",
     "measuredFrom": "refs/ground/DesertPavementMojave2010.jpg (public domain, Wilson44691), counted by photocount.py at 0.0117 cm a pixel from the boot: 1383 stones a square metre with b over 8 mm, 680 over 1 cm, 216 over 1.5 cm, 77 over 2 cm, 8 over 4 cm, the largest 6.4 cm; log-normal fit d50 4.9 mm, sigma 0.63. Stones are instanced from 15 mm within 40 m of a camera (the check of the plan); under that the gravel is the surface's own (tat-surfaces).",

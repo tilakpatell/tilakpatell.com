@@ -11,6 +11,7 @@ Nothing is placed by noise. Every thing has a cause, and the cause decides where
 | fallen rock | a block breaks from a face, falls and rolls, and stops where its energy line meets the ground | `rockfall.py`, then `pack.py` and `settle.py` |
 | wash stones | a flood moves them and leaves them in trains, jams and bars | `channel.py`, `wash.py` |
 | desert pavement | wind takes the fines; stones settle edge to edge, flat side up | `pavement.py` |
+| loose stone on open ground | floods left it on fans and terraces; the wind has not buried it | `scatter.py` |
 | set into the ground | a stone sinks into what it lies on; sand gathers at its foot and in its lee | `embed.py` |
 | plants | water lingers in washes, hollows and cracks | to come |
 | built things | the films and the research (`planet/places.json`, `planet/sizes.json`) | to come |
@@ -34,6 +35,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `finish.py` | Python | settled and loose stones to the placement: sinks, `placed.npz`, `instances.bin`, the contact map |
 | `usd.py` | hython | point instancers at `/World/Placed/<tile>/<model>` |
 | `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
+| `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
 | `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
@@ -95,6 +97,14 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **Cost:** a 6 m square at 1 cm: 19,411 stones, 65% cover, laid in 6 s. A square metre of 3 cm pavement is about 540 stones: pavement is instanced only near the cameras (the ground and walk shots); farther out it is the surfaces lane's texture.
 
 **What failed:** the first patch laid 5.5% cover. `pack.py` judged a stone perched by the ground at its centre, so on any slope the uphill side of its own footprint counted as a stone beneath it. It now compares with the highest ground under the footprint.
+
+## Loose stone on open ground
+
+**The cause.** A fan's or terrace's surface is the stones its floods left and the wind has not buried: more on old, coarse ground, none on deep sand, bare rock, salt or silt.
+
+**How** (`scatter.py`, the recipe's `scatter` block): the share of ground covered by stones of size D or larger is k exp(-(1.79 + 0.152/k) D) (Golombek and others, 2003, from stony deserts and the landing sites of Mars), and a stone of size D covers about pi/4 D squared, which gives how many stones of each size a square metre. The total cover k runs from `kFan` (0.05) on deposits and gravel to `kRubble` (0.40) on talus, and falls to nothing as sand deepens to `sandBury`, on bare rock and on salt and silt. Each cell of the land gets its count by a Poisson draw, the sizes by the curve for its k; each stone lies square to the ground with a small tilt and is sunk by `embed.py` through `finish.py`. Within `nearM` (40 m) of a stage camera it lays stones of `nearDmin` (15 mm) and over, leaving pavement to `pavement.py` and the talus to `apron.py`; beyond, only `farDmin` (20 cm) and over, talus included, where it stands in for aprons not yet run. The cameras are read from `stage/cameras.usda`.
+
+**Cost** (the mouth tile, 4.2 km2): near the cameras 142,175 stones over 2.7 ha in 1 s; far, 885,845 stones of 20 cm and over (4,751 of 1 to 2 m) in 3 s.
 
 ## Set into the ground
 
