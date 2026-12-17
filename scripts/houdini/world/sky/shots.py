@@ -53,12 +53,26 @@ def ground_under(master, x, north):
     return FLOOR_Y
 
 
-def add_grains(stage, path):
-    """Blown sand from streamers.py as USD points: true widths, velocities for the shutter, sand's colour."""
+def add_grains(render_layer, path, out_dir):
+    """Blown sand from streamers.py as USD points: true widths, velocities for the shutter, sand's colour.
+    They go in a binary layer of their own beside the render's (millions of points as text made a 560 MB
+    render.usda), sublayered first."""
     z = np.load(path)
     info = json.loads(str(z["info"]))
+    usdc = os.path.join(out_dir, "grains.usdc")
+    if os.path.exists(usdc):
+        os.remove(usdc)
+    stage = Usd.Stage.Open(Sdf.Layer.CreateNew(usdc))
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
+    # The world sits kilometres from the origin, where float32 positions step in half-millimetres: grains a
+    # quarter of a millimetre across could not be drawn there. So the points sit in a frame of their own at
+    # the camera, in small numbers, and the renderer intersects them in that frame.
+    p64 = np.asarray(z["positions"], np.float64)
+    origin = np.round(np.median(p64, axis=0))
+    frame = UsdGeom.Xform.Define(stage, "/World/Weather")
+    frame.AddTranslateOp().Set(Gf.Vec3d(*map(float, origin)))
     pts = UsdGeom.Points.Define(stage, "/World/Weather/blownSand")
-    p = z["positions"].astype(np.float32)
+    p = (p64 - origin).astype(np.float32)
     pts.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(p))
     pts.CreateVelocitiesAttr(Vt.Vec3fArray.FromNumpy(z["velocities"].astype(np.float32)))
     pts.CreateWidthsAttr(Vt.FloatArray.FromNumpy(z["widths"].astype(np.float32)))
@@ -66,13 +80,15 @@ def add_grains(stage, path):
     pts.CreateExtentAttr([Gf.Vec3f(*map(float, p.min(0) - 1)), Gf.Vec3f(*map(float, p.max(0) + 1))])
     prim = pts.GetPrim()
     prim.CreateAttribute("primvars:karma:object:geovelblur", Sdf.ValueTypeNames.Int).Set(1)
-    mat = UsdShade.Material.Define(stage, "/World/Weather/Looks/sandGrain")
-    sh = UsdShade.Shader.Define(stage, "/World/Weather/Looks/sandGrain/S")
+    mat = UsdShade.Material.Define(stage, "/World/Looks/sandGrain")
+    sh = UsdShade.Shader.Define(stage, "/World/Looks/sandGrain/S")
     sh.CreateIdAttr("UsdPreviewSurface")
     sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*map(float, info["colourRec709"])))
     sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
     mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
     UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat)
+    stage.GetRootLayer().Save()
+    render_layer.subLayerPaths.insert(0, "./grains.usdc")
     return info
 
 
@@ -136,7 +152,7 @@ def main():
                 for p in a.hide:
                     stage.GetPrimAtPath(p).SetActive(False)
                 if a.grains:
-                    add_grains(stage, a.grains)
+                    add_grains(layer, a.grains, out)
                 if a.shutter:
                     set_shutter(stage, cam_path, a.shutter)
                 rs = R.add_settings(stage, "shot", cam_path, a.res, a.samples, exr)

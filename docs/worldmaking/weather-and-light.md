@@ -17,7 +17,7 @@ Part of [making a world](README.md). Held by `tat-weather`, who writes it as the
 
 ## The tools, in order
 
-Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's.
+Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's. On the shared desktop, every heavy step (a solve, the air tables, the grains, a render) runs through the queue's own tool, `C:\houdini-space\tools\take_place.py`, which waits for a place and holds it to four threads (`C:\houdini-space\QUEUE.md`). The times below are with the whole machine.
 
 | step | command | what it does | time on the RTX 5090 PC |
 | --- | --- | --- | --- |
@@ -49,7 +49,8 @@ Sand moves in streamers: ribbons a few tenths of a metre across and many metres 
 2. **Where sand moves.** Thin ribbons (0.2 m wide, 1.5 m apart, 8 m long, meandering) inside gust patches (6 m by 40 m, over 60% of the ground). The pattern moves downwind at half the wind. The seed picks the moment; a shot takes the moment a family crosses in front of its camera.
 3. **Each grain** leaves the bed at a rebound speed (lognormal, median 1.5 m/s up off pebbles, 0.9 m/s off sand, about 35° up). It flies with gravity and Dallavalle's drag through the wind profile. The grains drawn are those launched in the last 1.5 s that have not landed. In the walk shot, hops are 6 cm at the median, 16 cm at the 90th percentile and 34 cm at the 99th; grains move at 4.5 m/s.
 4. **How many**: 5×10⁵ grains in the air per m² inside a streamer, about 0.01 kg/m² (Kok et al. 2012). Beyond 4 m from the camera, k = (r / 4 m)² grains are drawn as one point of width d√k. That keeps the area they cover, and so what the camera sees, while each point stays far below a pixel at 4K.
-5. **Render**: `shots.py --grains <npz> --shutter 0.004` makes them USD points with their velocities and Karma's velocity blur, under a 1/250 s stills shutter.
+5. **The bed.** Grains bounce off what the camera sees. Over a pavement that is the pebble crests: in the walk shot the rendered ground stands 6 cm (median) to 8 cm (90th percentile) above the height raster. That was measured from a render's depth, and is passed as `--bed-offset 0.083`.
+6. **Render**: `shots.py --grains <npz> --shutter 0.004` makes them USD points in a binary layer, with their velocities and Karma's velocity blur, under a 1/250 s stills shutter.
 
 What the walk shot shows: the walk camera stands on a desert pavement (gravel 0.96, no sand within 80 m). The nearest sand sheet is 1.1 km upwind, so sand crosses the reg in sparse streamers. That is the supply-limited look, and real.
 
@@ -126,6 +127,8 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **Flat frames under ACES 2.0**: see the camera, above.
 - **A grey band along the horizon.** The test card showed the sky darkest in the last 2° above the horizon, where a clear sky is brightest. The solve had no such dip (single and higher orders together are flat to 0.05°). It came from blurring and enlarging the coarse grid of higher orders across the horizon: below it, a ray from the ground meets the ground at once and has next to no air, and that mixed into the rows above. Each hemisphere is now smoothed on its own (`make_sky.py`).
 - **Blown sand as glitter.** Merging far grains from 1 m made each point at 15 m an opaque 4 mm speck standing for 225 grains. The coverage was right but the variance far too high, and the frame read as glitter on the ground. Merging from 4 m, with sixteen times the points, gives a veil.
+- **Grains that did not render.** The predicted coverage (each point's area over its pixel's footprint) showed streamers hiding 5 to 25% of each pixel, but the render showed nothing. The world sits 5.4 km from the origin, where float32 positions step in 0.49 mm, and a 0.25 mm grain is smaller than that step. The points now sit in a frame of their own at the camera (`/World/Weather`, a translate), in small numbers, so Karma intersects them at full precision. Anything smaller than a millimetre in this world needs the same.
+- **A 560 MB render file.** Millions of points written as text into `render.usda`. They now go in a binary `grains.usdc`, sublayered.
 - **A render that took 22 GB.** Velocity blur over 575k points at a 1/30 s shutter swelled Karma's acceleration structure to 22 GB of the card. The stills shutter, 1/250 s, is the one to use; a long shutter needs the lock.
 - **Three of the five shots black.** In the assembled stage the coarse land stand-in, `/World/Land/region`, still covers the mouth tile, 35 to 90 m above the walk, ground and wall cameras, so no light reached them. That is for the stage to fix; until then `shots.py --hide /World/Land/region` renders without it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
