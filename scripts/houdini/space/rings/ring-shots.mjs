@@ -9,11 +9,11 @@
 //     [--out C:/houdini-space/rings/shots] [--url http://127.0.0.1:5173] [--move 0]
 //
 // The cameras, from the ring's own frame (its normal n, the star's way s):
-//   far    the whole ring, 4.2 outer radii off, 24° over the lit face, the star a little behind the eye
-//   lit    the lit face nearer, 2.2 outer radii, 32° up, across the ring to the planet
-//   plane  near the plane, 1.5 outer radii, 3° over the lit face
+//   far    the whole ring, 4.2 outer radii off, 24Â° over the lit face, the star a little behind the eye
+//   lit    the lit face nearer, 2.2 outer radii, 32Â° up, across the ring to the planet
+//   plane  near the plane, 1.5 outer radii, 3Â° over the lit face
 //   unlit  the same as `lit` from under the ring, the face the star doesn't see
-//   back   the star behind the planet: the eye on the far side, 10° off the plane
+//   back   the star behind the planet: the eye on the far side, 10Â° off the plane
 //   skim   a few ship lengths over the sheet in the broad middle ring, looking along it
 // `--move N` also shoots N frames of the `plane` camera sliding sideways
 // (written as <shot>-move-<i>), to look for shimmer.
@@ -61,7 +61,22 @@ async function serve() {
   const { createServer } = await import('vite');
   const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
   await server.listen();
-  return { base: `http://127.0.0.1:${server.httpServer.address().port}`, stop: () => server.close() };
+  return { base: `http://127.0.0.1:${server.httpServer.address().port}`, stop: () => server.close(), server };
+}
+
+// (where the generator puts the planet now, so the ship can be sent there before the page has its sector)
+async function whereIs(server, id) {
+  let own = null;
+  if (!server) {
+    const { createServer } = await import('vite');
+    own = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } });
+  }
+  try {
+    const { resolvePlace } = await (server ?? own).ssrLoadModule('/src/components/universe/places/resolve.js');
+    return resolvePlace(id)?.at ?? null;
+  } finally {
+    await own?.close();
+  }
 }
 
 // (in the page: the camera held at `cam` round the planet's ring; returns where it looked, or null while not built)
@@ -86,7 +101,7 @@ const aim = ([id, cam, slide]) => {
   // the lit face is the side of the plane the star is on
   const litSide = Math.sign(sun.dot(n)) || 1;
   const N = n.clone().multiplyScalar(litSide);
-  // the star's way laid in the plane: the frame's x; y = N × x
+  // the star's way laid in the plane: the frame's x; y = N Ã— x
   const x = sun.clone().addScaledVector(N, -sun.dot(N));
   if (x.lengthSq() < 1e-8) x.set(1, 0, 0).addScaledVector(N, -N.x);
   x.normalize();
@@ -117,11 +132,11 @@ const aim = ([id, cam, slide]) => {
   const back = eye.clone().addScaledVector(look.clone().sub(eye).normalize(), -40);
   d.teleport(back.x, back.y, back.z);
   state.held = { name: 'rings', view: { target, quat, dist }, t: state.held?.t ?? 0 };
-  return { eye: eye.toArray(), look: look.toArray(), sunUp: Math.asin(Math.min(1, Math.abs(sun.dot(n)))), outer, radius: row.radius };
+  return { photo: Boolean(ring.material.uniforms?.uWakeN), href: window.location.href, n: n.toArray().map((v) => +v.toFixed(3)), sun: sun.toArray().map((v) => +v.toFixed(3)), sunUp: Math.asin(Math.min(1, Math.abs(sun.dot(n)))), outer, radius: row.radius };
 };
 
 async function main() {
-  const { base, stop } = await serve();
+  const { base, stop, server } = await serve();
   const exe = findChromium() ?? (existsSync('C:/Program Files/Google/Chrome/Application/chrome.exe') ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : null);
   if (!exe) throw new Error('no Chromium (set CHROMIUM=)');
   const browser = await chromium.launch({ executablePath: exe, args: gpuArgs([], { uncapped: true }) });
@@ -140,7 +155,7 @@ async function main() {
       const page = await ctx.newPage();
       page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 1500)));
-      await page.goto(`${base}/?quality=${tier}&calibrate=off${on ? '&rings=photo' : ''}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${base}/?quality=${tier}&calibrate=off${on ? '&rings=photo' : ''}#/universe`, { waitUntil: 'domcontentloaded', timeout: 1200000 });
       await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 250 });
       report.renderer ??= await page.evaluate(() => {
         const gl = window.__universeDebug.renderer.getContext();
@@ -151,15 +166,23 @@ async function main() {
       await hideAround(page);
       await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
       // near the planet's sector first, so it loads; then near the planet till its ring is built
-      await page.evaluate((id) => {
-        const d = window.__universeDebug;
-        const [, cube] = /^E:([-\d,]+)/.exec(id);
-        const [sx, sz, sy = 0] = cube.split(',').map(Number);
-        if (!d.places.resolve(id)) d.teleport(sx * 120000, sy * 120000, sz * 120000, 0, 0);
-      }, planet);
+      const near = await whereIs(server, planet);
+      await page.evaluate(
+        ([id, at]) => {
+          const d = window.__universeDebug;
+          if (d.places.resolve(id)) return;
+          if (at) d.teleport(at[0] + 600, at[1] + 200, at[2] + 600, 0, 0);
+          else {
+            const [, cube] = /^E:([-\d,]+)/.exec(id);
+            const [sx, sz, sy = 0] = cube.split(',').map(Number);
+            d.teleport(sx * 120000, sy * 120000, sz * 120000, 0, 0);
+          }
+        },
+        [planet, near],
+      );
       for (let i = 0; !(await page.evaluate((id) => Boolean(window.__universeDebug.places.resolve(id)), planet)); i++) {
         if (i % 15 === 0) console.log('waiting for the planet', JSON.stringify(await page.evaluate(() => [window.__universeDebug.state.ship.x, window.__universeDebug.state.ship.z].map(Math.round))));
-        if (i > 150) throw new Error(`${planet} never resolved in the page`);
+        if (i > 450) throw new Error(`${planet} never resolved in the page`);
         await page.waitForTimeout(2000);
       }
       await page.evaluate((id) => {
@@ -193,6 +216,8 @@ async function main() {
           let where = await page.evaluate(aim, [planet, cam, slide]);
           await page.evaluate(() => window.__universe().frames(8));
           where = await page.evaluate(aim, [planet, cam, slide]);
+          // (a server on --url that is another checkout's draws today's ring under the switch: refuse it)
+          if (where && Boolean(on) !== where.photo) throw new Error(`${name}: the switch is ${on ? 'on' : 'off'} but the ring drawn is ${where.photo ? 'the photo one' : "today's"}: is ${base} this checkout's server?`);
           const real = await page.evaluate(async () => {
             const { renderer, post, THREE } = window.__universeDebug;
             if (post) post.sharpness = 1;
