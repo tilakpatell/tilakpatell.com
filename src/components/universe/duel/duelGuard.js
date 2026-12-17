@@ -20,15 +20,17 @@
 // reach; in a one-handed form it goes to the form's own off pose at rest.
 //
 //   GUARDS: form name → { hilt: [right, up (of height), forward], dir, two, off? }   (the game's, × height/1.86)
-//   THREAT: { soon, near, low, high }
+//   THREAT: { soon, near, low, high, out }
 //   guardPoint(form, frame, t, index, out) → { at, dir }   pure: the form's guard in the world
 //     frame: { pos: [x, z], yaw, height }
 //   meetPoint(blade, frame, shoulder, armLen, out) → { at, dir }   pure: a hold that lays this blade across `blade`
 //     blade: { a, b } (Vector3) the incoming blade; shoulder: the sword arm's shoulder (Vector3)
 //   createGuard(rig) → guard   rig: { bones: name → Bone, hands: { right, left } } (lib/three/saberGrip.js's)
-//     guard.step(dt, t, { frame, state, form, foe, foeBlade, grip }) → { right, left } the weights it laid on
-//       state: the rules' (idle, block, attack, hit, stagger, dodging, dead); foe: the rules' view of the
-//       other; foeBlade: its blade's { a, b, on }; grip: (hand) → { at, dir } where the hilt is
+//     guard.step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding, grip }) → { right, left } the weights it laid on
+//       state: the rules' (idle, block, attack, hit, stagger, dodging, dead); me, foe: the rules' views of
+//       the two; foeBlade: the other's blade { a, b, on }; foeGuarding: the other's guard.threat;
+//       grip: () → { at, dir } where the hilt is
+//     guard.threat: how far its guard has turned to meet a blow
 
 import * as T from 'three';
 import { reach, setWorldQuaternion } from '../../../lib/three/ik';
@@ -44,7 +46,7 @@ export const GUARDS = Object.freeze({
   Niman: { hilt: [0.17, 0.61, 0.24], dir: [-0.55, 0.75, 0.35], two: true },
   Juyo: { hilt: [0.3, 0.84, 0], dir: [-0.62, 0.22, 0.75], two: false, off: [-0.22, 0.52, 0.3] },
 });
-export const THREAT = Object.freeze({ soon: 0.3, near: 0.12, low: 0.32, high: 0.94 });
+export const THREAT = Object.freeze({ soon: 0.3, near: 0.12, low: 0.32, high: 0.94, out: 0.95 });
 const OFF_HAND = 0.115;
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -117,8 +119,10 @@ export function meetPoint(blade, { pos, yaw, height }, shoulder, armLen, out = {
   _p.subVectors(_g, _x);
   const span = _p.length();
   _p.multiplyScalar(1 / Math.max(span, 1e-4));
-  // where the blades cross: toward it, at most half a body's reach out
-  const cross = _x.addScaledVector(_p, Math.min(span, 0.5 * s));
+  // where the blades cross: toward it, at most THREAT.out of a height out (the game's 0.5: the rules here
+  // land blows from farther, so the guard goes out to meet them; past the arm's reach the blade is turned
+  // to pass through the crossing all the same, below)
+  const cross = _x.addScaledVector(_p, Math.min(span, THREAT.out * s));
   _bd.subVectors(blade.b, blade.a).normalize();
   // this blade square to the incoming one and to the line out to it
   _n.crossVectors(_bd, _p);
@@ -174,6 +178,8 @@ export function createGuard({ bones, hands, height }) {
   let wR = 0;
   let wL = 0;
   let threat = 0;
+  let wS = 0;
+  const aim = { at: new T.Vector3(), dir: new T.Vector3() };
   let started = false;
 
   // the arm reached to put the grip's middle at `at`, the blade (or null: the hand left as the arm has it) along `dir`
@@ -216,7 +222,9 @@ export function createGuard({ bones, hands, height }) {
 
   return {
     armLen: reachOf,
-    step(dt, t, { frame, state, form, foe, foeBlade, grip, index = 0 }) {
+    // how far this one's guard has turned to meet a blow (0…1): the other's swing is bent into it
+    get threat() { return threat; },
+    step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding = 0, grip, index = 0 }) {
       const g = GUARDS[form] ?? GUARDS['Djem So'];
       const resting = state === 'idle' || state === 'block';
       wR += ((resting ? 1 : 0) - wR) * ease(resting ? 7 : 16, dt);
@@ -241,6 +249,22 @@ export function createGuard({ bones, hands, height }) {
       // (a blow being met is held whatever the state: the arm is up in time)
       const right = Math.max(wR, threat);
       if (right > 0.003) armTo('Right', held.at, held.dir, right, frame.yaw);
+      // a blow met: the swing bent into the guarding blade over its live edge, held there a moment (the clash)
+      const meeting = state === 'attack' && me && foeBlade?.on && foeGuarding > 0.3 && me.timeToHit < THREAT.soon && me.edgeT < me.liveEnd + 0.1;
+      wS += ((meeting ? 1 : 0) - wS) * ease(meeting ? 22 : 8, dt);
+      if (wS > 0.003) {
+        const hilt = grip();
+        if (hilt) {
+          // toward the point of the guarding blade nearest this one, not its very ends
+          _lo.copy(hilt.at).addScaledVector(hilt.dir, BLADE.gripOffset);
+          _hi.copy(_lo).addScaledVector(hilt.dir, BLADE.length);
+          const { t: along } = nearest(_lo, _hi, foeBlade.a, foeBlade.b);
+          _g.lerpVectors(foeBlade.a, foeBlade.b, clamp(along, 0.25, 0.85));
+          aim.at.copy(hilt.at);
+          aim.dir.subVectors(_g, hilt.at).normalize().lerp(hilt.dir, 1 - wS).normalize();
+          armTo('Right', aim.at, aim.dir, 1, frame.yaw);
+        }
+      }
       // the off hand: on the hilt in a two-handed form, at the off pose at rest in a one-handed one
       const free = state === 'dead' || state === 'hit' || state === 'stagger' || state === 'dodging';
       let left = 0;

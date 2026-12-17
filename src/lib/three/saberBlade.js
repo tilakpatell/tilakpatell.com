@@ -26,7 +26,7 @@
 //     and out.ages: Float32Array(rows) each row's age over BLADE.trailSeconds
 //   createSaberBlade(scene, { color, level, seed, scale }) → blade
 //     blade: { root, hilt, pose(at, dir), update(dt, t), ignite(), retract(), clash(k), seg: { a, b }, prev,
-//       tipSpeed, on, length, lights, dispose() }
+//       tipSpeed, on, length, full (its length all the way out), color (linear), lights, dispose() }
 
 import * as T from 'three';
 
@@ -285,7 +285,7 @@ export function createSaberBlade(scene, { color = 'azure', level = 'high', seed 
   let flash = 0;
   let first = true;
   const blade = {
-    root, hilt: hilt.group, seg, prev, lights, tipSpeed: 0, on: true, length: BLADE.length,
+    root, hilt: hilt.group, seg, prev, lights, tipSpeed: 0, on: true, length: BLADE.length, full: BLADE.length, color: tint,
     pose(at, way) {
       dir.copy(way).normalize();
       root.position.copy(at).addScaledVector(dir, BLADE.gripOffset * scale);

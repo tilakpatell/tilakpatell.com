@@ -25,8 +25,11 @@ import { TRAINING, destination } from './rules'
 // which the page lends (`loadDuel`: components/universe/duel/roomDuel.js, as it lends the galaxy's
 // fleet, since the runtime imports no world). While it runs, `fight(key, dt, stick)` steps it and
 // draws the room from its camera; it hands the walker's eye back as it was when the fight ends.
+// While a bout is on the room dims (BOUT: the share each light loses, over about `ease` s), so the
+// blades are the light that reads on the two fighters and the floor.
 
 const { radius: R, height: H, door: DOOR, ring: RING } = TRAINING
+export const BOUT = Object.freeze({ ease: 0.35, key: 0.6, ring: 0.5, fill: 0.5, slots: 0.45 })
 
 // The slots’ light as radiance: eight tall warm-white columns round the
 // horizon, the ceiling well overhead and the ring’s cold glow below.
@@ -53,12 +56,20 @@ export function radiance(width = 256, height = 128) {
 function floor(scene, wear, high) {
   const shader = {
     ...Reflector.ReflectorShader,
-    uniforms: { ...Reflector.ReflectorShader.uniforms, wear: { value: wear } },
+    uniforms: {
+      ...Reflector.ReflectorShader.uniforms, wear: { value: wear },
+      // a duel's blades as line lights on the plate (each from a to b, its colour × how far out it is), and the bout's dimming
+      bladeA: { value: [new T.Vector3(0, -9, 0), new T.Vector3(0, -9, 0)] }, bladeB: { value: [new T.Vector3(0, -9, 0), new T.Vector3(0, -9, 0)] },
+      bladeC: { value: [new T.Color(0, 0, 0), new T.Color(0, 0, 0)] }, dim: { value: 0 },
+    },
     vertexShader: Reflector.ReflectorShader.vertexShader.replace('void main() {', 'varying vec2 pos; void main() { pos=position.xy;'),
     fragmentShader: `
       varying vec4 vUv;
       varying vec2 pos;
       uniform sampler2D tDiffuse, wear;
+      uniform vec3 bladeA[2], bladeB[2], bladeC[2];
+      uniform float dim;
+      float seg(vec3 p, vec3 a, vec3 b){ vec3 ab=b-a; float t=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-5),0.,1.); return length(p-a-ab*t); }
       void main(){
         float a=texture2D(wear,pos*.21).g;
         float b=texture2D(wear,pos*.33+vec2(.37,.61)).g;
@@ -80,7 +91,10 @@ function floor(scene, wear, high) {
         float pool=exp(-r*r/22.)*1.25;
         float bounce=exp(-abs(r-${RING.toFixed(2)})*2.6)*.55;
         float skirt=smoothstep(${(R - 3).toFixed(2)},${(R - 0.4).toFixed(2)},r)*(.35+.65*pow(abs(cos(atan(pos.y,pos.x)*4.)),24.));
-        vec3 lit=vec3(.86,.9,1.)*pool+vec3(.45,.7,1.1)*bounce+vec3(1.,.93,.82)*skirt*.7;
+        vec3 lit=(vec3(.86,.9,1.)*pool+vec3(.45,.7,1.1)*bounce+vec3(1.,.93,.82)*skirt*.7)*(1.-.55*dim);
+        // a blade's light on the plate: a line light, falling off with the distance to the blade
+        vec3 at=vec3(pos.x,0.,-pos.y);
+        for(int i=0;i<2;i++){ float d=seg(at,bladeA[i],bladeB[i]); lit+=bladeC[i]*(1.1/(d*d+.12))*smoothstep(3.2,.4,d); }
         vec3 base=vec3(.05,.056,.064)*(.6+1.1*b)*(.35+lit);
         // a worn tread line along each seam catches the light
         base+=vec3(.09,.095,.1)*band*(.2+lit)*.6;
@@ -263,12 +277,13 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
 
   let composer = null, t = 0
   // the duel at the console (./rules.js's TRAINING: the console stands north of the ring)
-  let duel = null, starting = null, eye = null, gone = false
+  let duel = null, starting = null, eye = null, gone = false, bout = 0
   // (the checks' hold: frames drawn still, and stepped 1/60 s at a time when asked, for strips of frames)
   let held = false, owed = 0
   const size = new T.Vector2()
   const atConsole = () => Math.hypot(camera.position.x, camera.position.z - cz) < 2.2
   function end() {
+    for (const c of mirror.material.uniforms.bladeC.value) c.setRGB(0, 0, 0)
     duel?.dispose()
     duel = null
     if (!eye) return
@@ -322,6 +337,13 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
       if (held) dt = owed > 0 ? (owed--, 1 / 60) : 0
       const { over } = duel.step(Math.min(dt, 0.1), { key, stick })
       this.update(dt)
+      // the blades' light on the deck plate (its own shader: a Reflector takes no scene light)
+      const deck = mirror.material.uniforms
+      duel.blades.forEach((b, i) => {
+        deck.bladeA.value[i].copy(b.seg.a)
+        deck.bladeB.value[i].copy(b.seg.b)
+        deck.bladeC.value[i].copy(b.color).multiplyScalar(b.on ? b.length / b.full : 0)
+      })
       renderer.getSize(size)
       this.post(renderer, size.x, size.y)
       if (over) end()
@@ -331,7 +353,13 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
     update(dt) {
       t += dt
       for (const m of live) m.uniforms.time.value = t
-      ringLight.intensity = 14 * (0.96 + 0.04 * Math.sin(t * 2.6))
+      // a bout dims the room (over about a second), so the blades are the light that reads on the two
+      bout += ((duel ? 1 : 0) - bout) * (1 - Math.exp(-dt / BOUT.ease))
+      ringLight.intensity = 14 * (0.96 + 0.04 * Math.sin(t * 2.6)) * (1 - BOUT.ring * bout)
+      keyLight.intensity = 260 * (1 - BOUT.key * bout)
+      scene.environmentIntensity = 1.05 * (1 - BOUT.fill * bout)
+      slotLight.emissiveIntensity = 3.6 * (1 - BOUT.slots * bout)
+      mirror.material.uniforms.dim.value = bout
     },
     // drawn through its post: occlusion, the house bloom, the tone map
     post(r, w, h) {

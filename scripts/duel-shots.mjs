@@ -13,7 +13,8 @@
 //
 // Writes <out>/duel-<level>-<moment>-<nn>.png, <out>/duel-<level>-full-<what>.png and <out>/duel-shots.json:
 // each level's moments (the frame, the event, what each fighter was playing), the blend's offsets and the
-// frame times (the middle, the 95th in a hundred, the worst, ms).
+// frame times (the middle, the 95th in a hundred, the worst, ms), and how far apart the drawn blades
+// were at each meeting the fight called.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -167,7 +168,13 @@ for (const level of levels) {
   const events = await page.evaluate(() => window.__trainingDuel.duel()?.view().events ?? []);
   const first = (type, after = 60) => events.find((e) => e.type === type && e.frame >= after);
   const moments = { swing: first('strike'), parry: first('parry'), block: first('block'), hit: first('hit') };
-  const row = { moments: {}, events: events.length, motion: row0.motion, errors, frames: null };
+  // how far apart the drawn blades were each time the fight said they met (m): 0 is touching
+  const gaps = await page.evaluate(() => window.__trainingDuel.duel()?.view().gaps ?? []);
+  const sorted = gaps.map((g) => g.gap).sort((a, b) => a - b);
+  const pick = (p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : null);
+  const meets = { n: sorted.length, p50: pick(0.5), p95: pick(0.95), within10cm: sorted.filter((g) => g <= 0.1).length, all: gaps };
+  console.log(`${level} blades met: ${meets.n}, gap p50 ${meets.p50} m, p95 ${meets.p95} m, within 10 cm ${meets.within10cm}`);
+  const row = { moments: {}, events: events.length, motion: row0.motion, meets, errors, frames: null };
 
   // 2. each moment shot as a strip, the fight started again on the same seed
   for (const [what, e] of Object.entries(moments)) {
