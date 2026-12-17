@@ -25,6 +25,8 @@
 //   tablet by touch, shot by touch alone; a desk is shot by --hands, a pad being a standard controller put in
 //   navigator.getGamepads)
 //   node scripts/game-ui-shots.mjs --plan      (the surfaces and their states; nothing opened)
+//   node scripts/game-ui-shots.mjs --recount --out <a run’s folder>   (its count made again from the rows each picture
+//     kept, <picture>.rows.json; nothing opened)
 //
 // Writes, under OUT: <surface>/<nnn>-<state>-<size>-<quality>[-<hands>][-t<ms>][-reduced][-<tag>][-plate].png;
 // game-ui-shots.json (each picture: what the page said, the census, the five counts; the absent states with their
@@ -54,6 +56,26 @@ if (argv.includes('--plan')) {
   process.exit(0);
 }
 const opts = parseArgs(argv, process.env);
+// --recount: a run’s count made again from the rows it kept (OUT’s or --out’s), nothing opened
+if (argv.includes('--recount')) {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const at = join(opts.out, 'game-ui-shots.json');
+  const r = JSON.parse(readFileSync(at, 'utf8'));
+  let made = 0;
+  for (const p of r.pictures) {
+    const file = join(opts.out, p.picture.replace(/\.png$/, '.rows.json'));
+    if (!existsSync(file)) continue;
+    const rows = JSON.parse(readFileSync(file, 'utf8'));
+    const view = sizeOf(p.size);
+    const five = counts(rows, view);
+    p.census = census(rows, view);
+    p.counts = { ...five, contrast: { ...five.contrast, runs: five.contrast.runs.slice(0, 8) } };
+    made++;
+  }
+  writeFileSync(at, JSON.stringify(r, null, 2));
+  console.log(`${made} of ${r.pictures.length} pictures counted again from their rows`);
+  process.exit(0);
+}
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const url = (process.env.BASE || `http://127.0.0.1:${opts.port}`).replace(/\/$/, '');
 const server =
@@ -154,6 +176,8 @@ async function shootSurface(surface, size, quality, hands) {
         await page.screenshot({ path: join(opts.out, plateName), timeout: 180000 });
         await page.evaluate(() => window.__cu.unplate());
         const after = await page.evaluate(() => window.__cu.drawn());
+        // (the rows kept beside the picture, so a count changed later is run again without a browser: --recount)
+        writeFileSync(join(opts.out, name.replace(/\.png$/, '.rows.json')), JSON.stringify(rows));
         const count = census(rows, view);
         const five = counts(rows, view);
         report.pictures.push({ surface, state, size, quality, hands, picture: name, plate: plateName, held: before === after, said: says, census: count, counts: { ...five, contrast: { ...five.contrast, runs: five.contrast.runs.slice(0, 8) } }, ...extra });

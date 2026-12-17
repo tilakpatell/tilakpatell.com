@@ -89,6 +89,8 @@ export async function run(ctx) {
     if (id === 'ship') await shipPages(ctx, page);
     if (id === 'settings') await settingsSections(ctx, page);
     if (id === 'help') await helpOpen(ctx, page);
+    if (id === 'map') await mapStates(ctx, page);
+    if (id === 'cargo') await cargoStates(ctx, page);
   }
 
   // a tab changing, as a strip (Ship to Cargo, by the hand in use: I, RB, a tap)
@@ -278,3 +280,70 @@ async function helpOpen(ctx, page) {
   await ctx.settle(400);
   await ctx.shot('help-open', SAID);
 }
+
+// the side panel of the Map tab as words, to tell a pick, a drive and a course by what it says
+const PANEL = () => document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 4000) ?? '';
+
+// the Map tab: a place picked from its list (Earth), a drive picked (Cruise), a course set (the pick’s own way to go)
+async function mapStates(ctx, page) {
+  if (!ctx.want('map-')) return;
+  const before = await page.evaluate(PANEL);
+  const picked = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('.hud-pause-body button, .hud-pause-body [role="option"], .hud-pause-body li')].find((e) => /^Earth\b/.test(e.textContent.trim()));
+    if (!row) return false;
+    row.click();
+    return true;
+  });
+  if (!picked) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'no row for Earth in the Map tab’s list to pick'));
+  if (!(await ctx.until((b) => (document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 4000) ?? '') !== b, before, 6000))) ctx.absent('map-picked', 'Earth’s row was pressed and the tab said nothing new within 6 s');
+  else {
+    await ctx.settle(800);
+    await ctx.shot('map-picked', () => ({ panel: document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
+  }
+  const drive = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.hud-pause-body button')].find((e) => /^Cruise\b/.test(e.textContent.trim()));
+    if (!b) return null;
+    const was = b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked') ?? b.className;
+    b.click();
+    return was;
+  });
+  if (drive == null) ctx.absent('map-drive', 'no Cruise button in the Map tab');
+  else if (!(await ctx.until((w) => { const b = [...document.querySelectorAll('.hud-pause-body button')].find((e) => /^Cruise\b/.test(e.textContent.trim())); return b && (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked') ?? b.className) !== w; }, drive, 5000))) ctx.absent('map-drive', 'Cruise was pressed and its button said nothing new (aria-pressed, aria-checked, its class) within 5 s');
+  else {
+    await ctx.settle(600);
+    await ctx.shot('map-drive', () => ({ panel: document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
+  }
+  const go = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.hud-pause-body button')].find((e) => /^(Set course|Course|Fly|Go|Jump|Plot)\b/i.test(e.textContent.trim()) && !/^(Fly past|Jump\s*instant)/i.test(e.textContent.trim()));
+    if (!b) return null;
+    const t = b.textContent.trim().slice(0, 40);
+    b.click();
+    return t;
+  });
+  if (!go) return ctx.absent('map-course', `no button to set a course for the pick (none named Set course, Course, Fly, Go, Jump or Plot); the tab said: ${(await page.evaluate(PANEL)).slice(0, 160)}`);
+  ctx.note(`the Map tab’s way to set a course for a pick is a button named “${go}”`);
+  // a course set: the menu shut and the ship on its way (state.travel), or the chart drawing it
+  const set = await ctx.until(() => Boolean(window.__universeDebug?.state?.travel || window.__universeDebug?.state?.route || document.querySelector('.hud-pause-body [data-course], .hud-pause-body .chart-course')), null, 6000);
+  if (!set) ctx.absent('map-course', `“${go}” was pressed and neither the ship (state.travel, state.route) nor the chart said a course was set within 6 s`);
+  else {
+    await ctx.settle(600);
+    await ctx.shot('map-course', () => ({ open: Boolean(document.querySelector('.hud-pause[role="dialog"]')), travel: Boolean(window.__universeDebug?.state?.travel) }));
+  }
+  // back to the menu on the Map tab for what follows
+  if (!(await page.evaluate(() => Boolean(document.querySelector('.hud-pause[role="dialog"]'))))) {
+    await page.keyboard.press('Escape');
+    await ctx.until(() => Boolean(document.querySelector('.hud-pause[role="dialog"]')), null, 5000);
+  }
+}
+
+// the Cargo tab: empty (as the map opens), with cargo put in the hold through the market’s own hold, with an order
+async function cargoStates(ctx, page) {
+  if (!ctx.want('cargo-')) return;
+  const said = () => ({ hold: window.__universeDebug?.market?.()?.hold?.(window.__universeDebug.state.kind, window.__universeDebug.state.core?.hold)?.used ?? null, text: document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 300) });
+  const used = await page.evaluate(() => window.__universeDebug?.market?.()?.hold?.(window.__universeDebug.state.kind, window.__universeDebug.state.core?.hold)?.used ?? null);
+  if (used === 0) await ctx.shot('cargo-empty', said);
+  else ctx.absent('cargo-empty', `the hold was not empty as the map opened (the market said ${JSON.stringify(used)} used)`);
+  ctx.absent('cargo-full', 'no dev hook puts cargo in the hold without flying to a rock and working it (scripts/cargo-check.mjs does, over minutes); left to the next run, which mines one');
+  ctx.absent('cargo-order', 'an order is taken at a station’s Market, which is the space stations lane’s (#3322); left to the next run');
+}
+

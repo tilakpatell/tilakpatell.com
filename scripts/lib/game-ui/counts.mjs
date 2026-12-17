@@ -11,10 +11,10 @@
 //                           their boxes (field lacking: the parent, so the run is by geometry, not by the tree)
 //   frames(rows, view)    → { radii, borders }: distinct corner radii and border styles; null while the rows lack
 //                           the fields (`radius`, `borderStyle`), and the names of those fields under `lacking`
-//   contrast(rows, view)  → { lowest, under, runs }: each run of text over a panel, its ink against the smallest
-//                           painted box under it (its own first), both laid over black where see-through (the picture
-//                           behind is unknown to the rows; black is the dark of space the game mostly sits on); the
-//                           lowest ratio and how many are under 4.5 to 1
+//   contrast(rows, view)  → { lowest, under, runs }: each run of text over a panel, its ink against the painted boxes
+//                           under it (its own among them), each laid over the one beneath, the largest over black (the
+//                           picture behind is unknown to the rows; black is the dark of space the game mostly sits
+//                           on); the lowest ratio and how many are under 4.5 to 1
 //   sheet(rows, view)     → { share, seeThrough, blurred, pictureShows } for the largest painted box: its share of the
 //                           screen, how much of the picture shows through it (1 − its background’s alpha), whether it
 //                           blurs what is behind, and the share of the whole screen not under a box at least half
@@ -24,7 +24,8 @@ import { seen } from '../hud-census.mjs';
 export const FLOOR = { mouse: 36, touch: 44 };
 export const LACKING = { controls: ['role', 'hitArea'], nesting: ['parent'], frames: ['radius', 'borderStyle'] };
 const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
-const CONTROL_CLASS = /(^|[\s_-])(btn|button|tab|switch|slider|option|chip|toggle|close-btn)([\s_-]|$)/;
+// (a class that ends in the control’s word: `hud-pause-tab` is a tab, `hud-pause-tab-word` the word inside it)
+const CONTROL_CLASS = /(^|\s)([\w-]*[-_])?(btn|button|tab|switch|slider|option|chip|toggle)(\s|$)/;
 
 const rgba = (css) => {
   const m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?\s*\)/.exec(css ?? '');
@@ -85,11 +86,12 @@ export function contrast(rows, view) {
   const runs = [];
   for (const t of on) {
     if (!(t.text ?? '').trim()) continue;
-    const under = paintedBg(t) ? t : panels.filter((p) => p !== t && inside(t.box, p.box)).sort((a, b) => area(a.box) - area(b.box))[0];
-    if (!under) continue;
+    // (every painted box under the run, its own among them, laid largest first over black)
+    const unders = panels.filter((p) => p === t || inside(t.box, p.box)).sort((a, b) => area(b.box) - area(a.box));
+    if (!unders.length) continue;
     const ink = rgba(t.color);
     if (!ink) continue;
-    const ground = over(rgba(under.bg), [0, 0, 0]);
+    const ground = unders.reduce((g, p) => over(rgba(p.bg), g), [0, 0, 0]);
     const seenInk = over([ink[0], ink[1], ink[2], ink[3] * (t.opacity ?? 1)], ground);
     runs.push({ what: what(t), text: t.text.trim().slice(0, 40), ratio: Math.round(ratio(seenInk, ground) * 100) / 100 });
   }

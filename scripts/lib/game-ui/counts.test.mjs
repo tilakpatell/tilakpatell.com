@@ -11,6 +11,8 @@ describe('controls', () => {
     row({ tag: 'a', text: 'Site', box: { x: 0, y: 50, w: 30, h: 20 } }),
     row({ tag: 'div', cls: 'pause-tab', text: 'Map', box: { x: 0, y: 80, w: 60, h: 48 } }),
     row({ tag: 'span', text: 'just words', box: { x: 0, y: 140, w: 60, h: 10 } }),
+    row({ tag: 'span', cls: 'hud-pause-tab-word', text: 'Map', box: { x: 0, y: 90, w: 20, h: 10 } }),
+    row({ tag: 'kbd', cls: 'hud-cap hud-pause-chip-key', text: 'Esc', box: { x: 0, y: 160, w: 20, h: 10 } }),
     row({ tag: 'button', text: 'hidden', opacity: 0, box: { x: 0, y: 200, w: 10, h: 10 } }),
   ];
   it('counts what can be pressed, by tag and class, and not what is unseen', () => {
@@ -56,6 +58,10 @@ describe('frames', () => {
 describe('contrast', () => {
   it('is 21 for white on black', () => {
     expect(ratio([255, 255, 255], [0, 0, 0])).toBeCloseTo(21, 5);
+  });
+  it('lays a see-through box over the boxes under it, not over black', () => {
+    const rows = [row({ bg: 'rgb(255, 255, 255)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ tag: 'kbd', bg: 'rgba(0, 0, 0, 0.1)', text: 'Esc', color: 'rgb(0, 0, 0)', box: { x: 10, y: 10, w: 30, h: 20 } })];
+    expect(contrast(rows, view).lowest).toBeGreaterThan(15);
   });
   it('reads a run against the smallest panel under it, laid over black', () => {
     const rows = [
