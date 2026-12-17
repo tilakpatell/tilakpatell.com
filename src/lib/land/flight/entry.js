@@ -16,6 +16,8 @@
 //     inCloud 0…1, speed m/s, flare 0…1 }
 //     height: metres above the datum; ground: the ground's height under the ship (for the
 //     approach, flare and touchdown); hull: metres long (a big hull shakes less, slows sooner)
+//   entryProgress(height, { …entryAt's, ready }) → { phase, through 0…1, skippable }: for the game's
+//     screens; ready: the world below has loaded (the loading gate passed)
 //   canEnter(kind, hulls) → ['land'] for a ship that sets down itself, ['hover', 'setdown'] for a
 //     hull too big for a bay (the Star Destroyer), [] for what does not fly
 
@@ -90,6 +92,21 @@ export function entryAt(height, { air = ENTRY.air, cloud = ENTRY.cloud, hull = 1
   else phase = 'descent';
 
   return { phase, plasma, buffet, sky, inCloud, speed, flare };
+}
+
+// The way in as the game's screens show it: the phase by name (one of PHASES), how far through the whole
+// way in, 0 at the top of the air and 1 at touchdown, and whether the rest may be skipped. "Through" is
+// read by the height's logarithm, not the height itself: the way down the last few kilometres takes as
+// long as the first ninety, so a bar that moved with the height would sit full for half of it. The rest
+// may be skipped only once the world below has loaded (`ready`: the loading gate passed), the way in
+// has begun and not yet set down, and only going down (a climb out is not a show).
+export function entryProgress(height, { air = ENTRY.air, cloud = ENTRY.cloud, hull = 10, leaving = false, ground = 0, ready = false } = {}) {
+  const { phase } = entryAt(height, { air, cloud, hull, leaving, ground });
+  const span = Math.max(1, air - ground);
+  const agl = Math.min(span, Math.max(0, height - ground));
+  const through = 1 - Math.log1p(agl) / Math.log1p(span);
+  const skippable = Boolean(ready) && !leaving && phase !== 'space' && phase !== 'touchdown';
+  return { phase, through: clamp01(through), skippable };
 }
 
 // the hulls that fly (hulls.js's rows with a cruise): every one can go in; one too big for any bay
