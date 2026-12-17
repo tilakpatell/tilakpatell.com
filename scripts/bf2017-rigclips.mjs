@@ -41,7 +41,8 @@ import { fileURLToPath } from 'node:url';
 import { RIGS } from '../src/lib/three/rigSets.js';
 import { parseArgs } from './lib/args.mjs';
 import { isSequel, readManifest } from './lib/bf2017-manifest.mjs';
-import { localPath, objectUrl } from './lib/bf2017-paths.mjs';
+import { localPath } from './lib/bf2017-paths.mjs';
+import { assetUrl } from './lib/assets-bucket.mjs';
 import { bucketEnv } from './lib/bucket.mjs';
 import { channelFate, folded, resample, travel } from './lib/rig-clips.mjs';
 import { EVENT_RIGS } from '../src/lib/three/walrusSets/events.js';
@@ -74,7 +75,7 @@ async function fetched(root, bucketPath) {
   const env = bucketEnv();
   if (!env) throw new Error(`${bucketPath} is not on disk, and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY are not set to fetch it`);
   for (let i = 0; ; i++) {
-    const res = await env.fetch(objectUrl(env.base, 'bf2017-assets', bucketPath)).catch(() => null);
+    const res = await env.fetch(assetUrl(env.base, bucketPath)).catch(() => null);
     if (res?.ok) {
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, Buffer.from(await res.arrayBuffer()));
