@@ -85,7 +85,7 @@ python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 4. *The inner bend*: finer gravel at the bar's bank side.
 5. *The bed*: gravel sheets drawn out along the flow (`sheetLengthM`, `sheetAspect`), coarse at their heads and fining to their tails, over sand; a few strays between.
 
-They are laid by `pack.py` biggest first; those of `simMinM` and over are settled by `settle.py`; the rest keep their imbrication. `marks.npz` keeps each keystone and the flow's direction there (for the scour in front and the tail behind, in the contact map: to come).
+They are laid by `pack.py` biggest first; those of `simMinM` and over are settled by `settle.py`; the rest keep their imbrication. `marks.npz` keeps each keystone and the flow's direction there; `finish.py` turns them into the contact map's `scour` channel (the hollow the flood cut in front of each keystone, `scourHeights` of its height upstream) and adds the sand tail behind it (`tailHeights` downstream) to `lee`.
 
 **Cost:** 60 m of wash, 93,517 stones (52,402 of 2 to 5 cm), laid in 2 s; 152 settled by Bullet in 3 s.
 

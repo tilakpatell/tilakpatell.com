@@ -119,6 +119,24 @@ def main():
             Em = dict(E, collar=PP['moundReach'], tail=PP['moundTail'])
             Mm, Ml = embed.contact_map(C, Pl['x'][k], Pl['z'][k], Pl['D'][k], Pl['D'][k] * PP['moundHeightOverCrown'], a.box, cell, Em)
             chans = [Cm, np.maximum(Lm, Ml), Mm]
+        chan_names = ['collar', 'lee'] + (['mound'] if a.plants else [])
+        # a wash's keystones: the flood scoured a hollow in front of each and left a tail of sand behind it
+        mk = [np.load(os.path.join(w, 'marks.npz')) for w in a.work if os.path.exists(os.path.join(w, 'marks.npz'))]
+        if mk:
+            W = R['wash']['keystone']
+            n = chans[0].shape[0]
+            Sc = np.zeros((n, n), np.float32)
+            Tl = np.zeros((n, n), np.float32)
+            dummy = np.zeros((n, n), np.float32)
+            for m in mk:
+                k = (m['x'] >= x0) & (m['x'] <= x0 + size) & (m['z'] >= z0) & (m['z'] <= z0 + size)
+                args = (x0, z0, cell, m['x'][k].astype(np.float64), m['z'][k].astype(np.float64),
+                        (0.5 * m['D'][k]).astype(np.float64), m['height'][k].astype(np.float64))
+                embed._contact(dummy, Sc, *args, -m['dx'][k].astype(np.float64), -m['dz'][k].astype(np.float64), 0.0, float(W['scourHeights']))
+                embed._contact(dummy, Tl, *args, m['dx'][k].astype(np.float64), m['dz'][k].astype(np.float64), 0.0, float(W['tailHeights']))
+            chans[1] = np.maximum(chans[1], Tl)
+            chans.append(Sc)
+            chan_names.append('scour')
         np.save(os.path.join(a.out, 'contact.npy'), np.stack(chans, 0))
     sizes = S['D']
     info = dict(models=names, count=int(sizes.size), settled=int(S['settled'].sum()), onGround=int(on.sum()),
@@ -128,10 +146,11 @@ def main():
                 box=a.box)
     json.dump(info, open(os.path.join(a.out, 'instances.json'), 'w'), indent=1)
     if not a.no_contact:
-        json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=['collar', 'lee'] + (['mound'] if a.plants else []),
+        json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=chan_names,
                        collar='fine sand and dust at the feet of stones on the ground, 0..1',
                        lee='the sand tail on the side away from the wind (stones and shrubs), 0..1',
                        mound='the sand a shrub has trapped round its foot, 0..1 (when plants are given)',
+                       scour='the hollow a flood scoured in front of a keystone, upstream, 0..1 (washes); its sand tail downstream is in lee',
                        origin='x0, z0 of the box: the south-west sample, region coordinates (x east, z north)'),
                   open(os.path.join(a.out, 'contact.json'), 'w'), indent=1)
     print(json.dumps({k: v for k, v in info.items() if k != 'record'}))
