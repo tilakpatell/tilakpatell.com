@@ -59,7 +59,7 @@ export async function readStations(root, { branch = 'main' } = {}) {
       openings.push({ station: st, what: 'its hangar’s mouth', width: 2 * H.door.half, height: H.door.h, where: at(`${PL}/home/station/${id}/plan.js`, /door: Object.freeze\(\{ half/) });
       for (const p of H.pads) openings.push({ station: st, what: `pad ${p.id} (r ${p.r} m: takes a hull up to r ÷ 0.55)`, diameter: p.r / 0.55, where: at(`${PL}/hangarRun.js`, /FIT = /) });
       things.push({ station: st, thing: 'its hangar’s mouth, high', proposed: 'mouth', metres: H.door.h, where: at(`${PL}/home/station/${id}/plan.js`, /door: Object.freeze\(\{ half/), how: 'HANGAR.door.h, metres' });
-      const fit = outsideFit(plan.ROOMS ?? [], { across: box.x, along: box.z, high: box.y });
+      const fit = outsideFit(homeInteriorOf(id).rooms, { across: box.x, along: box.z, high: box.y });
       notes.push(`**${st}, outside against inside:** its rooms laid out are ${f1(fit.footprint.x)} × ${f1(fit.footprint.z)} m under ${f1(fit.footprint.y)} m; its hull ${f1(box.x)} × ${f1(box.z)} × ${f1(box.y)} m: ${fit.fits ? 'they fit inside it' : 'they do not fit inside it'} (\`${PL}/home/station/${id}/plan.js\`).`);
     } else {
       // the bay hung under it (homeBays.js: BAY, TUNNEL, in the station's size)

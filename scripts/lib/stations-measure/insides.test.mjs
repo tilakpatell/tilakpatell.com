@@ -51,6 +51,9 @@ describe('outsideFit', () => {
     expect(f.fits).toBe(true);
     expect(outsideFit(plan.rooms, { across: 30, along: 100, high: 30 }).fits).toBe(false);
   });
+  it('refuses rooms given by their corners, not their middles', () => {
+    expect(() => outsideFit([{ x0: 0, z0: 0, w: 4, d: 4, h: 3 }], { across: 9, along: 9, high: 9 })).toThrow(/middles/);
+  });
   it('turns a footprint either way to fit, as a plan can stand turned in its hull', () => {
     expect(outsideFit(plan.rooms, { across: 36, along: 40, high: 14 }).fits).toBe(true);
   });

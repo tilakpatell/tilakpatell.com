@@ -41,6 +41,7 @@ export function insideRows(station, plan, things, where) {
 }
 
 export function outsideFit(rooms, hull) {
+  if (rooms.some((r) => !(Number.isFinite(r.x) && Number.isFinite(r.z)))) throw new Error('outsideFit wants rooms by their middles (x, z), as homeInteriorOf gives them');
   const xs = rooms.flatMap((r) => [r.x - r.w / 2, r.x + r.w / 2]);
   const zs = rooms.flatMap((r) => [r.z - r.d / 2, r.z + r.d / 2]);
   const ys = rooms.flatMap((r) => [r.y ?? 0, (r.y ?? 0) + r.h]);
