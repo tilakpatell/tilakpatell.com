@@ -470,7 +470,7 @@ export function homeParkAt(at, u, dx, dz) {
 // is Home. Pilots are spread about that one point, up to HOME_START.turn further round and HOME_START.range in or
 // out (homeStart's `turn` and `range`), never to another station's side. The arrival is this start
 // (arrival/parks.js reads homeStart).
-export const HOME_START = Object.freeze({ id: 'home', share: 0.25, turn: 0.05, range: 30 });
+export const HOME_START = Object.freeze({ id: 'home', share: 0.25, turn: 0.25, range: 30 });
 const startD = () => byId(HOME_START.id).size / Math.tan((FOV * Math.PI) / 180 * HOME_START.share / 2);
 export const STARTS = [{ id: HOME_START.id, at: POSITIONS[HOME_START.id], y: SHIP.height, d: startD() }];
 // (seen from s, how far apart Home's and Earth's middles are, less both their angular radii: over 0, Earth is clear)
@@ -482,20 +482,30 @@ function clearOfEarth(s, home, r) {
   const apart = Math.acos(Math.max(-1, Math.min(1, (h[0] * e[0] + h[1] * e[1] + h[2] * e[2]) / (hl * el))));
   return apart - Math.asin(Math.min(1, r / hl)) - Math.asin(Math.min(1, EARTH_R / el));
 }
-// The start's point: `turn` (radians, 0 … HOME_START.turn) further round Earth than the least turn that clears
-// Earth's disc of Home's, `range` further out from Home. → { x, y, z, heading }, facing Home's middle, level.
+// The start's point: the least turn round Earth that clears Earth's disc of Home's, then `turn` (radians, 0 …
+// HOME_START.turn) further round Home the same way, `range` further out from Home. → { x, y, z, heading }, facing
+// Home's middle, level.
 export function homeStart(turn = 0, range = 0) {
   const s = STARTS[0];
   const home = s.at;
   const r = byId(s.id).size;
   const a0 = Math.atan2(home[2], home[0]);
-  const out = Math.hypot(home[0], home[2]) + s.d + range;
+  const out = Math.hypot(home[0], home[2]) + s.d;
   const at = (a) => [Math.cos(a) * out, s.y, Math.sin(a) * out];
   // (the least turn, a tenth of a degree at a time, on the side away from the ring's next station either way: the
   // same, by symmetry, so the side is the one the turn below goes)
   let least = 0;
   while (least < 0.5 && clearOfEarth(at(a0 + least), home, r) <= 0) least += Math.PI / 1800;
-  const [x, y, z] = at(a0 + least + turn);
+  // (the spread goes round Home, the same way, so Home stays the share of the frame it is: round Earth it would
+  // fall off as the start turns away; `range` in or out from Home)
+  const s0 = at(a0 + least);
+  const off = [s0[0] - home[0], s0[2] - home[2]];
+  const k = (Math.hypot(...off) + range) / Math.hypot(...off);
+  const c = Math.cos(turn);
+  const n = Math.sin(turn);
+  const x = home[0] + (off[0] * c - off[1] * n) * k;
+  const z = home[2] + (off[0] * n + off[1] * c) * k;
+  const y = s.y;
   return { x, y, z, heading: headingTo(home[0] - x, home[2] - z) };
 }
 // the near edge of the home system, facing its middle: where a ship starts

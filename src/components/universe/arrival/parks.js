@@ -51,7 +51,7 @@ import { byId } from '../universes';
 import { HOME_START, STARTS, homeStart } from '../ship';
 
 export const ARRIVAL_VIEW = Object.freeze({
-  turn: HOME_START.turn, // (the start's spread: up to three degrees further round Earth, and its range in or out)
+  turn: HOME_START.turn, // (the start's spread: up to 0.25 rad further round Home, about five degrees round Earth, and its range in or out)
   home: Object.freeze({ x: 0.58, y: 0.4 }), // (where Home's middle is in the open part, across and down)
   near: Object.freeze([1 - HOME_START.range / STARTS[0].d, 1 + HOME_START.range / STARTS[0].d]),
   // The lane crosses Home. With Home to one side it needs more span

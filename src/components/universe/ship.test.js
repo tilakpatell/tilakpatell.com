@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, headingTo, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, headingTo, HOME_START, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
@@ -860,18 +860,26 @@ describe('being at a universe', () => {
 
 describe('where a new ship starts', () => {
   const draws = (...v) => () => v.shift(); // a rand that gives these, in turn
-  // each start, from sides all the way round it
-  const every = STARTS.flatMap((s, i) => Array.from({ length: 16 }, (_, k) => ({ s, at: startAt(draws((i + 0.5) / STARTS.length, k / 16)) })));
+  // each start, over the whole of its spread in turn and in range (three draws: which, the turn, the range)
+  const every = STARTS.flatMap((s, i) => Array.from({ length: 16 }, (_, k) => ({ s, at: startAt(draws((i + 0.5) / STARTS.length, k / 16, (k % 4) / 3)) })));
 
-  it('is round the home system, in the Core, where the site’s own stations are', () => {
-    expect(STARTS.map((s) => s.id)).toEqual(['sun']);
+  // (round the home system's edge on a side of its own till 2026-12-17; Home's side since, Home a quarter of the frame)
+  it('is on Home’s side of the ring, in the Core, Home a quarter of the frame', () => {
+    expect(STARTS.map((s) => s.id)).toEqual(['home']);
+    expect(HOME_START).toMatchObject({ id: 'home', share: 0.25 });
+    for (const { s, at } of every) {
+      const d = Math.hypot(at.x - s.at[0], at.y - s.at[1], at.z - s.at[2]);
+      const share = (2 * Math.atan(byId('home').size / d)) / ((34 * Math.PI) / 180);
+      expect(share).toBeGreaterThan(0.235);
+      expect(share).toBeLessThan(0.265);
+    }
   });
 
   it('is clear of everything, at no universe yet, out of the Maw’s pull and facing what it starts by', () => {
     for (const { s, at } of every) {
       const ship = spawn(null, at);
       const label = `${s.id} at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}`;
-      expect(Math.hypot(at.x - s.at[0], at.z - s.at[2]), label).toBeCloseTo(s.d, 6);
+      expect(Math.abs(Math.hypot(at.x - s.at[0], at.z - s.at[2]) - s.d), label).toBeLessThan(HOME_START.range + 30);
       expect(inside(ship), label).toBe(false);
       expect(orbiting(ship, null), label).toBeNull();
       expect(Math.hypot(at.x - MAW.at[0], at.y - MAW.at[1], at.z - MAW.at[2]), label).toBeGreaterThan(MAW.reach);
@@ -891,9 +899,9 @@ describe('where a new ship starts', () => {
     const starts = Array.from({ length: 30 }, () => {
       const which = rand();
       picked.add(STARTS[Math.floor(which * STARTS.length)].id);
-      return startAt(draws(which, rand()));
+      return startAt(draws(which, rand(), rand()));
     });
-    expect(picked.size).toBeGreaterThan(STARTS.length / 2);
+    expect(picked.size).toBeGreaterThanOrEqual(STARTS.length / 2);
     for (let i = 0; i < starts.length; i++) {
       for (let j = i + 1; j < starts.length; j++) expect(Math.hypot(starts[i].x - starts[j].x, starts[i].y - starts[j].y, starts[i].z - starts[j].z)).toBeGreaterThan(1);
     }

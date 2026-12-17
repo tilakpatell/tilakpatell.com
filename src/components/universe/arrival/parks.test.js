@@ -173,7 +173,7 @@ describe('the arrival', () => {
       const ship = at(p.ship);
       // (past the ring and Home's reach, on Home's side of Earth: till 2026-12-17, past the home system's edge)
       expect(len(ship)).toBeGreaterThan(RING + REACH[HOME_START.id]);
-      expect(dot(unit([ship[0], 0, ship[2]]), unit([POSITIONS[HOME_START.id][0], 0, POSITIONS[HOME_START.id][2]]))).toBeGreaterThan(0.99);
+      expect(dot(unit([ship[0], 0, ship[2]]), unit([POSITIONS[HOME_START.id][0], 0, POSITIONS[HOME_START.id][2]]))).toBeGreaterThan(0.98);
       expect(len(ship)).toBeLessThanOrEqual(HOME_KEEP - 1000); // (nothing generated nearer than its keep-out, on the shortest view too)
       expect(len(ship)).toBeLessThan(len(arrivalClearings()[0].at)); // (the sight's first sphere is further out than every park)
       for (const o of SOLIDS) expect(len(sub(ship, o.at)), o.id).toBeGreaterThan(o.reach + 14);

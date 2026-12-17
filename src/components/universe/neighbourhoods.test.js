@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF, memberAt, neighbourhoodById } from './neighbourhoods';
-import { EARTH, HOME_AT, HOME_RADIUS, MAP_RADIUS, POSITIONS, REACH, RIM, SECTORS, UNIVERSE_RADIUS, mapSectorOf, sectorOf } from './layout';
+import { EARTH, HOME_AT, HOME_RADIUS, MAP_RADIUS, POSITIONS, REACH, RIM, RING, SECTORS, UNIVERSE_RADIUS, mapSectorOf, sectorOf } from './layout';
 import { PLACES, WONDERS, reachOf } from './deep';
 import { UNIVERSES } from './universes';
 import { SECTOR } from '../../lib/space/address';
@@ -109,11 +109,13 @@ describe('neighbourhoods', () => {
 });
 
 describe('a new pilot', () => {
-  it('starts in the Core, round the home system’s edge, facing its middle', () => {
-    expect(STARTS.map((s) => s.id)).toEqual(['sun']);
+  // (round the home system's edge, facing its middle, till 2026-12-17: on Home's side of the ring since, facing Home)
+  it('starts in the Core, on Home’s side of the ring, inside the home system', () => {
+    expect(STARTS.map((s) => s.id)).toEqual(['home']);
     for (let i = 0; i < 16; i++) {
       const at = startAt(() => (i + 0.5) / 16);
-      expect(Math.hypot(at.x, at.z)).toBeCloseTo(HOME_RADIUS + 1.5, 0);
+      expect(Math.hypot(at.x, at.z)).toBeGreaterThan(RING);
+      expect(Math.hypot(at.x, at.z)).toBeLessThan(HOME_RADIUS);
       expect(sectorOf(at.x, at.y, at.z)).toBe('main');
     }
   });
