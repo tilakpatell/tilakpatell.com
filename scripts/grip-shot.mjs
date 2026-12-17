@@ -9,7 +9,7 @@
 //   node scripts/grip-shot.mjs <hero> <out.png> --poses clip@s,… [--cell 320x320]
 //   node scripts/grip-shot.mjs <hero> <out.png> --from <grip.json> [--worst 6]
 //     hero: a cast body on the game's rig (lib/cast/bodies.js); its files as skin-grip-check reads them
-//   node scripts/grip-shot.mjs <hero> <out.png> --gun <id> [--packs han,stance-p] --poses …   a game gun at Wep_Root, true size
+//   node scripts/grip-shot.mjs <hero> <out.png> --gun <id> [--packs han,stance-p] [--extra a.glb] --poses …   a game gun at Wep_Root, true size
 //   node scripts/grip-shot.mjs <figure.glb> <out.png> --anim <figure.anim> --tall <m> [--hiltlen 0.28] --poses clip@s,…
 //     a Seven Forms figure on its own clips, a hilt of known size on its `grip` node (rig-hilt-grip.mjs)
 //
@@ -104,9 +104,17 @@ async function main() {
         })
       : new URLSearchParams({
           figure: site(f.figure),
-          packs: [f.humanoid, f.pack].map(site).join(","),
-          hilt: site(f.hilt),
-          len: String(f.length),
+          // (--extra: more packs, a carried one from rig-carry.mjs; a gun is drawn at its own size)
+          packs: [
+            f.humanoid,
+            f.pack,
+            ...(f.more ?? []),
+            ...(typeof args.extra === "string" ? args.extra.split(",") : []),
+          ]
+            .map(site)
+            .join(","),
+          hilt: site(f.gun ?? f.hilt),
+          len: f.gun ? "own" : String(f.length),
           tall: String(f.tall),
           poses: poses.join(","),
           w: String(cw),
