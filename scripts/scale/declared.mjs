@@ -23,6 +23,7 @@ const LANE = {
   detail: 'ships’ detail and destruction',
   destroyer: 'the Star Destroyer',
   worlds: 'the world’s own lane (none on #3001)',
+  stations: 'space stations',
 };
 
 // the ships: every file named for a row of src/data/hulls.js, wherever the fleet loads hulls from, fitted to that row
@@ -44,6 +45,47 @@ const surface = Object.entries(SURFACE_MODELS)
     axis: m.along ?? 'y',
     lane: LANE.worlds,
   }));
+
+// the space stations' rows (#3326, read from each loader on 2026-12-17; scripts/stations-measure.mjs): a model's three
+// cuts, `<name>`, `<name>hq` and `<name>lo` (canonical() folds a cut only after a dot), each held to what its scene
+// fits it to; what is shipped and never drawn is skipped, saying so
+const cuts = (stem, row) => ['', 'hq', 'lo'].map((c) => ({ match: `${stem}${c}.glb`, lane: LANE.stations, ...row }));
+const NEVER = (why) => ({ is: 'skip', why: `shipped, never drawn: ${why}` });
+const EXPERIENCE = [
+  ['m-engine', 2.8, 'dioramas.js: w 2.8'],
+  ['m-radar', 3.1, 'dioramas.js: h 3.1'],
+  ['m-desk', 1.9, 'dioramas.js: w 1.9'],
+  ['m-headphones', 0.9, 'dioramas.js: w 0.9'],
+  ['m-rack', 2.2 * 0.62, 'dioramas.js: h 2.2 × K 0.62'],
+  ['m-spectrometer', 0.8, 'dioramas.js: h 0.8'],
+  ['radio', 1.1, 'dioramas.js: w 1.1'],
+  ['binder', 0.42, 'dioramas.js: w 0.42'],
+  ['boombox', 1.5, 'dioramas.js: w 1.5'],
+  ['scope', 0.6, 'dioramas.js: h 0.6'],
+  ['ecg', 0.72, 'dioramas.js: h 0.72'],
+  ['medbox', 0.52, 'dioramas.js: w 0.52'],
+  ['instrument', 0.95, 'wings.js: w 0.95'],
+  ['toolchest', 1.0, 'wings.js: w 1.0'],
+  ['microscope', 1.05, 'wings.js: h 1.05'],
+];
+const STATIONS_ROWS = [
+  // Experience fits each piece with experience/kit.js's stood(), to a height or a width of its own
+  ...EXPERIENCE.flatMap(([stem, fit, why]) => cuts(`models/universe/home/experience/${stem}`, { is: 'furnishing', fit, why: `experience/${why}` })),
+  ...['engine', 'spectrometer', 'headphones', 'desk'].flatMap((stem) => cuts(`models/universe/home/experience/${stem}`, NEVER(`Experience loads experience/m-${stem} (experienceScene.js, dioramas.js)`))),
+  // the Home station loads home/bronze alone (homeScene.js); its furniture is built in code (lib/three/built/props.js)
+  { match: 'models/universe/home/home/', lane: LANE.stations, ...NEVER('the Home station loads home/bronze alone (homeScene.js)') },
+  ...cuts('models/universe/home/home/bronze', { is: 'furnishing', fit: 2.9, why: 'station/home/garden.js: h 2.9' }),
+  // the generated stations' insides (insideDress.js's placeItem): the kit's pieces stretched to each item; the pad to
+  // insideKit.js's PAD, the stall and the bar within their footprint (SIZE), uniformly
+  ...['own', 'rm', 'sw'].flatMap((f) => [
+    ...['', 'lo'].map((c) => ({ match: `models/universe/inside/kit-${f}${c}.glb`, lane: LANE.stations, is: 'skip', why: 'a kit of pieces, each stretched to its item (insideDress.js placeItem, fill): never drawn as one file' })),
+    ...cuts(`models/universe/inside/${f}-pad`, { is: 'furnishing', fit: 18, why: 'insideKit.js PAD: filled to 18 m a side at most' }),
+    ...cuts(`models/universe/inside/${f}-stall`, { is: 'prop', fit: 3.2, why: 'insideKit.js SIZE stall 3.2 × 2.4: contained' }),
+    ...cuts(`models/universe/inside/${f}-bar`, { is: 'furnishing', fit: 6, why: 'insideKit.js SIZE bar 6 × 3: contained' }),
+  ]),
+  // the home stations' astronauts (homeCast.js's astronaut rows, 1.5 m tall)
+  ...['barbarathebee', 'fernandotheflamingo', 'finnthefrog', 'raetheredpanda'].map((id) => ({ match: `kit/space/astronaut_${id}.glb`, is: 'person', fit: 1.5, lane: LANE.stations, why: 'universe/places/homeCast.js: astronaut, 1.5 m' })),
+];
 
 const FIT = (why) => ({ fit: true, why });
 
@@ -89,4 +131,7 @@ export const DECLARED = [
   { match: 'astra/rocks/', is: 'rock', ...FIT('astra/rocks.js: each stone to its r metres'), lane: LANE.astra },
   { match: 'kit/space/', is: 'building', ...FIT('universe/places/homeCast.js (astronauts 1.5 m), the landmark tables’ size'), lane: LANE.worlds },
   { match: 'models/cybertron/', is: 'walker', ...FIT('cybertron/game/catalog.js metres'), lane: LANE.worlds },
+
+  // ── the space stations' own ──
+  ...STATIONS_ROWS,
 ];
