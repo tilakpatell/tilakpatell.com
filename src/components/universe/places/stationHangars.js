@@ -702,8 +702,6 @@ export const HANGARS = Object.freeze({
 
 // A station's hangar: the kit's bay in its shell, fitted out for `kind` (one of HANGARS', or none: the bare bay).
 export function hangarBay(h, kind, opts = {}) {
-  const mouth = bayHousing(h, opts);
   const fit = HANGARS[kind];
-  if (fit) fit(h, mouth.room, opts);
-  return { at: mouth.at, face: mouth.face, r: mouth.r };
+  return bayHousing(h, { ...opts, fit: fit ? (q, room) => fit(q, room, opts) : null });
 }

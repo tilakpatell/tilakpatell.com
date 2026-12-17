@@ -67,6 +67,9 @@ import { HULLS } from '../../data/hulls';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
+import { bySize, createFelt, createFilm, createKick, criticalVignette, lossHold, lossView, padsInUse } from '../../lib/feel/felt';
+import { fightState } from '../../runtime/hud/fightState';
+import { THROUGH } from '../../lib/combat/flight/shipDamage';
 import { HITSTOP, MAP_FEEL, knockForce } from './mapFeel';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
@@ -116,6 +119,14 @@ import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/fligh
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
+import { bindingsOf } from '../../lib/input/remap';
+import { pressOf } from '../../lib/input/press';
+import { createChord } from '../../lib/input/chord';
+import { legends } from '../../lib/input/legend';
+import { createHoldToggle } from '../../lib/input/toggle';
+import { GATE_HOLD, createHoldButton, holdStep } from '../../lib/input/holdButton';
+import { capOf } from '../../lib/input/caps';
+import { loadHands } from '../../lib/input/store';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
@@ -283,6 +294,8 @@ export async function create(canvas, ctx) {
   // hitstop on a kill and a crash (mapFeel.js)
   const feel = createFeel({ calm: reduced, offset: MAP_FEEL.offset });
   feel.set({ decay: MAP_FEEL.decay, roll: MAP_FEEL.roll });
+  const kick = createKick({ calm: reduced }), film = createFilm(), kickWay = new THREE.Vector3(); // (a hit's push of the camera toward it, and the lens's answer: lib/feel)
+  const felt = createFelt({ reduced, pads: padsInUse, film, kick: (deg, at) => at === 'hit' && state.hitFromAt === state.clock && (kickWay.set(hitFrom.x, hitFrom.y, hitFrom.z).applyMatrix4(camera.matrixWorldInverse), kick.add(kickWay.x, kickWay.y, deg)) }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
   let disposed = false;
   // the runtime's renderer: shared with whatever world comes next, so what's
   // changed on it here goes back as it was at dispose
@@ -464,6 +477,7 @@ export async function create(canvas, ctx) {
     point: null, // { yaw, pitch, held, left }: what a mouse drag has left to turn the nose (universe/controls.js's pointBy)
     drag: null,
     boostBtn: false,
+    boostOn: false, // (the boost in force this frame, held or toggled: lib/input/toggle.js)
     climbBtn: 0,
     strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false,
@@ -938,6 +952,7 @@ export async function create(canvas, ctx) {
   const crashView = () => {
     const c = state.crash;
     if (c.swallow) return fallView(c);
+    if (c.hold) return lossView(c.hold, c.age, c.point); // (shot down: held on the wreck, lib/feel/loss.js)
     camP.copy(c.point).addScaledVector(c.normal, c.radius * 1.4 + 2.6);
     camP.y += 1.2;
     viewTo.quat.setFromRotationMatrix(lookM.lookAt(camP, c.point, UP));
@@ -1120,8 +1135,18 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
   };
   const targetKey = createTargetButton(targetSays);
+  // the gate home, held GATE_HOLD seconds by U or the pad's ↓ (the hands' design); a tap says to hold it
+  const homeSays = (says, cap) => {
+    if (says === 'hold') {
+      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: HOME_GATE.away });
+    } else if (says === 'tap') emit({ type: 'note', text: `Hold ${cap} to fly through the gate home` });
+  };
+  const homeKey = createHoldButton(GATE_HOLD, (says) => homeSays(says, legends.keyCap('flight', 'home')));
+  const homePad = { t: 0, held: false };
   const touchTarget = createTargetButton(targetSays);
   const rbHold = targetMem();
+  const padChord = createChord(); // (LB held with B: lib/input/chord.js)
+  const boostHold = createHoldToggle(); // (the boost, held or a toggle as the visitor's bindings say: lib/input/toggle.js)
   const padDo = (does) => {
     if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
     heard();
@@ -1131,12 +1156,12 @@ export async function create(canvas, ctx) {
     } else if (does === 'weapon') pickWeapon('next');
     else if (does === 'cell' || does === 'pack') aids.press(does === 'cell' ? 'cells' : 'ammo');
     else if (does === 'power') power('primary');
+    else if (does === 'ultimate') power('ultimate'); // (B with LB held: lib/input/chord.js; the galaxy has no planet's power)
     else if (does === 'jump') jumpKey();
     else if (does === 'map') emit({ type: 'map' });
     else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
     else if (does === 'home') {
-      // U's: into the gate home (one in every system); where it can't be gone to now, the page says so
-      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: HOME_GATE.away });
+      // (the pad's ↓ is held for the gate home, read a frame at a time in fly(): holdStep)
     } else if (does === 'act') {
       // E's: through the gate home beside it, or the place's own (land, board)
       if (state.at === HOME_GATE.id) goTo(HOME_GATE.id);
@@ -1171,7 +1196,7 @@ export async function create(canvas, ctx) {
     // (a controller, as the keys are: controls.js's padAxes, on the frame's reading, fly()'s; only while it's in use)
     const pad = (state.pad = padActive(padRead) ? padAxes(padRead, c) : null);
     if (pad) setPadInUse(true);
-    const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
+    const boost = (state.boostOn = boostHold.step(state.keys.boost || state.boostBtn || pad?.boost, hands.boost.toggle));
     // (the hands on the stick as the universe map has them: controls.js's steerInput; a power's hand on it, the death
     // ray's heavy, the corkscrew's quick; and what's fitted, or a Starfighter Assault kit's handling)
     const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
@@ -1274,7 +1299,7 @@ export async function create(canvas, ctx) {
   const roundBang = (m, at, big) => {
     m.visible = false;
     flashes.at(at, { size: big ? 1.6 : 1, life: 0.6 });
-    if (!reduced) state.shake = Math.max(state.shake, big ? 0.6 : 0.3);
+    state.shake = Math.max(state.shake, felt('blastNear', big ? 0.56 : 0.22));
     state.flare = Math.max(state.flare, 1.4);
     emit({ type: 'boom', big });
   };
@@ -1309,8 +1334,8 @@ export async function create(canvas, ctx) {
       state.heat += 1;
       state.kills += 1;
       state.killMark = 1;
-      if (!reduced) state.shake = Math.max(state.shake, 0.2);
-      if (!by) feel.hitstop(HITSTOP.kill);
+      state.shake = Math.max(state.shake, felt('kill', 0, !by));
+      if (!by) feel.hitstop(felt.pause('kill', bySize(hit.size))); // (longer by its size: lib/feel)
       dropFor(hit);
     } else if (src === 'war' && hit.capital && hit.down) dropFor(hit); // (a capital ship's hull never goes down to the guns as it is: if it ever does, it always drops one)
     return hit;
@@ -1356,8 +1381,8 @@ export async function create(canvas, ctx) {
         state.killMark = 1;
         emit({ type: 'kill', kind: ph.kind, ...(ram ? { ram } : null) });
         if (state.helped.once(`${ph.id}:${ph.hunter}`)) pay('hunterHelped'); // (one shot off someone else's tail)
-        if (!reduced) state.shake = Math.max(state.shake, 0.2);
-        feel.hitstop(HITSTOP.kill); // (never a power's: those don't reach the pilots)
+        state.shake = Math.max(state.shake, felt('kill', 0));
+        feel.hitstop(felt.pause('kill', bySize(ph.size))); // (never a power's: those don't reach the pilots; longer by its size: lib/feel)
       }
     } else net?.hit(ph.id, damage);
     return ph;
@@ -1436,6 +1461,9 @@ export async function create(canvas, ctx) {
     const s = state.ship;
     const from = new THREE.Vector3(s.x, s.y, s.z);
     state.crash = { age: 0, id: 'shot', shot: true, from, normal: new THREE.Vector3(0, 1, 0), radius: 0.35, point: from.clone(), fwd: forward(s.heading), spin: [6 + Math.random() * 6, 4 + Math.random() * 5], impact: false, back: false };
+    state.crash.hold = lossHold(chaseView(), { reduced }); // (the loss: the camera lets go of the seat for the wreck, the clock at half a moment: lib/feel/loss.js)
+    const slow = felt.lossSlow();
+    feel.slow(slow.scale, slow.ms);
     state.auto = null;
     hunters?.clear();
     engine?.set({ speed: 0, boost: false, on: false });
@@ -1475,7 +1503,7 @@ export async function create(canvas, ctx) {
     struck.reach(from ?? (by ? pilots.at(by) : null), shieldWas - state.shield);
     state.hitAt = state.clock;
     state.hurt = 1;
-    if (!reduced) state.shake = Math.max(state.shake, 0.3);
+    state.shake = Math.max(state.shake, felt(state.shield < THROUGH ? 'hullStruck' : 'shieldsStruck', 0.43)); // (the shields hold it till THROUGH, the rules' line)
     emit({ type: 'laser' });
     if (state.shield < 35 && !state.lowSaid) {
       state.lowSaid = true;
@@ -1524,7 +1552,7 @@ export async function create(canvas, ctx) {
     body.push?.(h.push);
     const bump = { type: 'bump', id: body.kind, hard: outcome.kind !== 'glance', into: h.into };
     if (outcome.kind === 'glance') {
-      if (!reduced) state.shake = Math.max(state.shake, 0.25);
+      state.shake = Math.max(state.shake, felt('glance', 0.42));
       emit({ ...bump, force: knockForce(bump, SHIP.crash) });
       return;
     }
@@ -1536,7 +1564,7 @@ export async function create(canvas, ctx) {
     if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
     if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
-      state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('crash', 1));
       state.kick = Math.max(state.kick, 0.6);
     }
     state.flare = Math.max(state.flare, 1.6);
@@ -1565,7 +1593,7 @@ export async function create(canvas, ctx) {
     hurt(o.damage, e.from, true);
     if (!state.ship || state.crash) return;
     if (!reduced) {
-      state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('crash', 1));
       state.kick = Math.max(state.kick, 0.6);
     }
     state.flare = Math.max(state.flare, 1.6);
@@ -1978,7 +2006,7 @@ export async function create(canvas, ctx) {
           // (thrown out of it: the glare, the jolt, and the crew's word)
           if (!reduced) {
             state.flare = Math.max(state.flare, 2.4);
-            state.shake = Math.max(state.shake, 0.8);
+            state.shake = Math.max(state.shake, felt('blastNear', 0.78));
             state.kick = 1;
           }
           emit({ type: 'event', id: 'holeout' });
@@ -2025,7 +2053,14 @@ export async function create(canvas, ctx) {
     // a controller, read once a flying frame: its presses with the galaxy's meanings (galaxy/pad.js), as their
     // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
     padRead = readPad();
+    // (the LB chord: B with LB held the big power; LB's tap the last target, on its release: lib/input/chord.js)
+    const chordNow = padChord.step(padRead);
+    padRead = chordNow.reading;
     for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
+    for (const does of chordNow.says) padDo(does);
+    // (↓ held: the gate home; a tap says to hold it)
+    const homeHeld = holdStep(homePad, Boolean(padRead?.down) && flying() && !props.frozen, dt, GATE_HOLD);
+    if (homeHeld) homeSays(homeHeld, capOf('flight', 'home', { hand: 'pad', family: padRead?.family }));
     // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
     const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
     if (rbSays) targetSays(rbSays);
@@ -2116,7 +2151,7 @@ export async function create(canvas, ctx) {
         ship = { ...ship, x: ship.x * k, y: ship.y * k, z: ship.z * k, speed: -ship.speed * 0.45 };
         state.world.body?.hit?.(tractorPull.set(ship.x, ship.y, ship.z).multiplyScalar(sh.r / Math.hypot(ship.x, ship.y, ship.z)));
         if (!reduced) {
-          state.shake = Math.max(state.shake, 0.7);
+          state.shake = Math.max(state.shake, felt('crash', 0.5));
           state.kick = Math.max(state.kick, 0.6);
           state.flare = Math.max(state.flare, 1.4);
         }
@@ -2420,7 +2455,7 @@ export async function create(canvas, ctx) {
       state.hurt = Math.max(0, state.hurt - dt * 2.2);
       busy = true;
     }
-    post.hit(state.hurt);
+    film.hold(fightState() === 'critical' ? criticalVignette() : 0), post.vignette(film.step(dt).vignette); // (a hit's answer is the lens's, no red: lib/feel/film.js)
     fillShield();
     fillRadar();
     powers.place(props.powers?.current ?? null, flying() && !state.crash && !state.dive && !props.frozen && !state.jump);
@@ -2445,7 +2480,7 @@ export async function create(canvas, ctx) {
     vitalsNow.value = state.shield;
     vitalsNow.low = state.shield < 35;
     clusterPart.arms = state.kind ? armsView(arms(), armsNow) : null;
-    readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn || state.pad?.boost, tune: state.auto ? null : flightStats(), hull: state.auto ? null : flightHull(), mods: pickups.mods().boost }); // (speedLook.js, the universe map's)
+    readSpeed(speedPart, s, { held: state.boostOn, tune: state.auto ? null : flightStats(), hull: state.auto ? null : flightHull(), mods: pickups.mods().boost }); // (speedLook.js, the universe map's)
     speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats(), flightHull()) : null; // (the throttle set's mark: only with Set it)
     speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     frame.cluster = clusterPart;
@@ -2586,6 +2621,7 @@ export async function create(canvas, ctx) {
     }
     state.navGoal = goal ? goal.at : null;
     v.goal = goal;
+    v.lost = Boolean(state.crash); // (your ship lost: the fight's down, presence.js)
     fillFlight(frame, v, toScreen);
     flightHud.place(root, frame);
   };
@@ -2614,7 +2650,7 @@ export async function create(canvas, ctx) {
         const ram = state.clock - (pilotRammedAt.get(e.id) ?? -Infinity) <= GUARD.killWindow / 1000; // (yours by your ram: said as one)
         emit({ type: 'kill', kind: 'pilot', ...(ram ? { ram } : null) });
         pay('killPilot');
-        if (!reduced) state.shake = Math.max(state.shake, 0.2);
+        state.shake = Math.max(state.shake, felt('kill', 0));
         feel.hitstop(HITSTOP.kill);
       }
     }
@@ -2788,6 +2824,8 @@ export async function create(canvas, ctx) {
     feel.setBaseFov(fov);
     feel.update(dt, camera);
     camera.updateMatrixWorld();
+    const kicked = kick.step(dt); // (a hit's kick, after the shake, in degrees: lib/feel/kick.js)
+    if (kicked.yaw || kicked.pitch) camera.rotateY(-kicked.yaw * THREE.MathUtils.DEG2RAD).rotateX(kicked.pitch * THREE.MathUtils.DEG2RAD).updateMatrixWorld();
     if (!flying() || state.crash || state.dive?.done) exhaust.set(0, 0, 0);
     exhaust.update(dt, t, camera);
     engines.update(t, camera, size.h * post.ratio);
@@ -2869,7 +2907,8 @@ export async function create(canvas, ctx) {
     rushFrom(post, rush, { seat: seat.inside, ship: state.model?.group, camera, heading: speedFx.heading, least: seat.rush * flightBlur });
     hazeFrom(post, exhaust.plume, { camera, space: scene, t, shown: !reduced && flying() && !seat.inside }); // (the Engine burn's heat behind it)
     // (dimmed between the seats: the galaxy sets no exposure of its own)
-    if (seatLight !== seatLit) post.exposure((seatLit = seatLight));
+    const lit = seatLight * film.now().exposure; // (dimmed between the seats, and a hull hit's dip: lib/feel/film.js)
+    if (lit !== seatLit) post.exposure((seatLit = lit));
     // the edges' red and blue apart with the rush and a hit, as the universe map's (none at rest)
     post.aberration(flying() ? aberrationFor({ rush, hit: reduced ? 0 : state.hurt, tier, base: 0 }) * video.aberration : 0);
     if (state.hitMark > 0) state.hitMark = Math.max(0, state.hitMark - dt * 4);
@@ -2962,12 +3001,18 @@ export async function create(canvas, ctx) {
 
   // ── Keys ──
   const held = new Set(); // the flight keys down now
+  // (a key read by its place, through the visitor's hands: lib/input, the hands' design)
+  const hands = bindingsOf('flight', loadHands(globalThis.localStorage));
+  const keyOf = (e) => {
+    legends.learn(e); // (the visitor's own legend for that place, for the prompts: lib/input/legend.js)
+    return pressOf('flight', hands, e.code, e.key) ?? '';
+  };
   const onKeyDown = (e) => {
     setPadInUse(false); // (the keys again: the HUD and the help name them)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     if (typeof e.key !== 'string') return; // (an autofill's keydown has none)
     const el = e.target;
-    const key = e.key.toLowerCase();
+    const key = keyOf(e);
     if (!keyFlies(el, key)) return;
     if (document.querySelector('[aria-modal="true"]')) return;
     const onControl = el instanceof HTMLElement && el !== document.body && el.closest('button, a, [role="button"], [tabindex]:not([tabindex="-1"])');
@@ -3024,7 +3069,12 @@ export async function create(canvas, ctx) {
       return;
     }
     // the way home: U flies you into the gate from anywhere in the system, E beside it
-    if (key === 'u' || ((key === 'e' || (key === 'enter' && !onControl)) && state.at === HOME_GATE.id)) {
+    if (key === 'u') {
+      e.preventDefault();
+      homeKey.down(e.timeStamp); // (held: lib/input/holdButton.js)
+      return;
+    }
+    if ((key === 'e' || (key === 'enter' && !onControl)) && state.at === HOME_GATE.id) {
       e.preventDefault();
       if (!e.repeat) goTo(HOME_GATE.id);
       return;
@@ -3043,14 +3093,16 @@ export async function create(canvas, ctx) {
     if (k !== 'boost') takeover();
     held.add(key);
     state.keys[k] = true;
+    if (k === 'boost' && !e.repeat) boostHold.press(); // (a tap between two frames still flips a toggle: lib/input/toggle.js)
     ctx.invalidate();
   };
   // (two keys to one control, Space and Shift to the boost: letting go of
   // one mustn't let go of the other's hold)
   const onKeyUp = (e) => {
     if (typeof e.key !== 'string') return;
-    const key = e.key.toLowerCase();
+    const key = keyOf(e);
     if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
+    if (key === 'u') homeKey.up(e.timeStamp); // (U let go: a tap says to hold it)
     held.delete(key);
     const k = KEYS[key];
     if (!k) return;

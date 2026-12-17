@@ -295,6 +295,118 @@
       ],
       "gzBytes": 210072,
       "N": 256
+    },
+    "chott-el-djerid": {
+      "path": "9147550f5f90/astra/stamps/chott-el-djerid.asts.gz",
+      "kind": "salt-pan",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 50,
+      "reliefM": 415,
+      "axis": [
+        0.9515,
+        -0.3077
+      ],
+      "gzBytes": 659503,
+      "N": 512
+    },
+    "lars-homestead": {
+      "path": "bf796dc9bbf4/astra/stamps/lars-homestead.asts.gz",
+      "kind": "salt-pan",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 8,
+      "reliefM": 19,
+      "axis": [
+        0.7383,
+        -0.6744
+      ],
+      "gzBytes": 844325,
+      "N": 512
+    },
+    "sidi-bouhlel": {
+      "path": "56f77a11dd46/astra/stamps/sidi-bouhlel.asts.gz",
+      "kind": "canyon",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 12,
+      "reliefM": 257,
+      "axis": [
+        0.9323,
+        -0.3617
+      ],
+      "gzBytes": 754337,
+      "N": 512
+    },
+    "matmata": {
+      "path": "e244567c5d53/astra/stamps/matmata.asts.gz",
+      "kind": "badlands",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 10,
+      "reliefM": 174,
+      "axis": [
+        0.2354,
+        0.9719
+      ],
+      "gzBytes": 856819,
+      "N": 512
+    },
+    "twenty-mule-team": {
+      "path": "8f4627a83c8d/astra/stamps/twenty-mule-team.asts.gz",
+      "kind": "badlands",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 10,
+      "reliefM": 402,
+      "axis": [
+        0.8724,
+        0.4889
+      ],
+      "gzBytes": 727137,
+      "N": 512
+    },
+    "dantes-view": {
+      "path": "8d17467576eb/astra/stamps/dantes-view.asts.gz",
+      "kind": "canyon",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 16,
+      "reliefM": 935,
+      "axis": [
+        -0.4436,
+        0.8962
+      ],
+      "gzBytes": 707740,
+      "N": 512
+    },
+    "mesquite-flat-dunes": {
+      "path": "c7561fc9ae28/astra/stamps/mesquite-flat-dunes.asts.gz",
+      "kind": "dunes-star",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 6,
+      "reliefM": 78,
+      "axis": [
+        0.998,
+        0.0631
+      ],
+      "gzBytes": 688083,
+      "N": 512
+    },
+    "buttercup-valley": {
+      "path": "81c2f6ddfb12/astra/stamps/buttercup-valley.asts.gz",
+      "kind": "dunes-barchan",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "footprintKm": 12,
+      "reliefM": 62,
+      "axis": [
+        0.6815,
+        0.7318
+      ],
+      "gzBytes": 871378,
+      "N": 512
     }
   }
 }

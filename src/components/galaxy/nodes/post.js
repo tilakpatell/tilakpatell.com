@@ -185,7 +185,6 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     const q = vUv.sub(0.5).mul(vec2(u.uAspect, 1));
     c.mulAssign(u.uVignette.add(u.uRush.mul(0.22)).mul(smoothstep(u.uRush.mul(-0.1).add(0.35), 1.1, length(q).mul(1.25))).oneMinus());
     // a hit: the edges flash red
-    c.assign(mix(c, vec3(1, 0.12, 0.08), u.uHit.mul(0.4).mul(smoothstep(0.45, 1.15, length(q).mul(1.3)))));
     // the dither, under a step of the 8 bits it’s written at
     c.addAssign(noise(vec2(17, 31)).sub(0.5).div(255));
     return vec4(clamp(c, 0, 1), 1);
@@ -341,6 +340,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // a laser hit’s red flash, 0…1
     hit(k) {
       u.uHit.value = k;
+    },
+    // the vignette drawn in by k over the chain's own 0.3 (lib/feel/film.js: while the fight is critical)
+    vignette(k) {
+      u.uVignette.value = 0.3 + k;
     },
     grain(k) {
       u.uGrain.value = k;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createScrollMemory, menuKey, readTab, scrollEdges, scrollSpot, stepTab } from './pause.js';
+import { HOLD, createFocusMemory, createScrollMemory, escHeld, levelOf, menuKey, readTab, scrollEdges, scrollSpot, stepTab, tabRing } from './pause.js';
 
 const IDS = ['ship', 'cargo', 'map', 'settings', 'help', 'site'];
 const KEYS = { i: 'cargo', o: 'settings' };
@@ -88,5 +88,56 @@ describe('the body’s scroll', () => {
     // (a pixel of rounding isn't more to read)
     expect(scrollEdges({ top: 1, height: 601, view: 600 })).toEqual({ less: false, more: false });
     expect(scrollEdges()).toEqual({ less: false, more: false });
+  });
+});
+
+// the way through (the menu's levels, 2026-12-17): what a key does, given the level, the control in focus and the key
+describe('the way through: back one level', () => {
+  const at = (key, o = {}) => menuKey({ key }, { open: true, tab: 'ship', ...o });
+  it('backs out of an open question, then a page, then shuts the menu, by Escape', () => {
+    expect(at('Escape', { level: 'question' })).toEqual({ do: 'back', from: 'question' });
+    expect(at('Escape', { level: 'page' })).toEqual({ do: 'back', from: 'page' });
+    expect(at('Escape', { level: null })).toEqual({ do: 'close' });
+  });
+  it('backs the same way by Backspace, outside a field', () => {
+    expect(at('Backspace', { level: 'page' })).toEqual({ do: 'back', from: 'page' });
+    expect(at('Backspace')).toEqual({ do: 'close' });
+    expect(at('Backspace', { level: 'page', typing: true })).toBeNull();
+    expect(menuKey({ key: 'Backspace' }, { open: false })).toBeNull();
+  });
+  it('turns the page, not the menu’s tab, by the arrows on a page strip inside a tab', () => {
+    expect(at('ArrowRight', { onTabs: true, onPages: true })).toEqual({ do: 'page', by: 1 });
+    expect(at('ArrowLeft', { onTabs: true, onPages: true })).toEqual({ do: 'page', by: -1 });
+    expect(at('ArrowRight', { onTabs: true })).toEqual({ do: 'step', by: 1 });
+  });
+  it('shuts everything when Escape is held half a second, from any depth', () => {
+    expect(escHeld(10, 10.49)).toBe(false);
+    expect(escHeld(10, 10 + HOLD)).toBe(true);
+    expect(escHeld(null, 99)).toBe(false);
+  });
+  it('reads the level from what holds the focus', () => {
+    expect(levelOf({ inOpenQuestion: true, hasBack: true })).toBe('question');
+    expect(levelOf({ hasBack: true })).toBe('page');
+    expect(levelOf({})).toBeNull();
+  });
+});
+
+describe('the way through: Tab and the focus kept', () => {
+  const el = (tabindex = null) => ({ getAttribute: (k) => (k === 'tabindex' ? tabindex : null) });
+  it('leaves the tabs not shown (tabindex −1) out of Tab’s ring, so it goes round to the open tab', () => {
+    const open = el('0');
+    const shut = el('-1');
+    const last = el();
+    expect(tabRing([shut, open, shut, last])).toEqual([open, last]);
+  });
+  it('keeps where the focus was left in a visit, by the tab and its page', () => {
+    const m = createFocusMemory();
+    expect(m.find('ship', 'crew')).toBeNull();
+    m.keep('ship', 'crew', 4);
+    expect(m.find('ship', 'crew')).toBe(4);
+    expect(m.find('ship', null)).toBeNull();
+    expect(m.find('cargo', 'crew')).toBeNull();
+    m.keep('ship', 'crew', -1);
+    expect(m.find('ship', 'crew')).toBeNull();
   });
 });

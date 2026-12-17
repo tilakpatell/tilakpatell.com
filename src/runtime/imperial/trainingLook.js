@@ -4,6 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { HouseBloomPass } from '../../lib/three/bloomPass'
+import { occludes } from '../../lib/three/stageOcclusion'
 
 // The training room's look, beside its shape (training.js): the PBR maps its
 // wall plate is painted with, the one shader its light in the air is drawn
@@ -16,6 +17,7 @@ import { HouseBloomPass } from '../../lib/three/bloomPass'
 //   panelHeight(u, v) → 0..1   the panel's relief (tested)
 //   glow(kind, uniforms) → ShaderMaterial   kind 'shaft' | 'dust' | 'ring', additive
 //   roomPost(renderer, scene, camera, { level }) → { render(), setSize(w, h), dispose() }
+//   RoomAOPass: three's GTAOPass drawing only what blocks light into its depth and normals
 //     level 'low' | 'mid' | 'high' | 'ultra': the same passes, cheaper (no occlusion on Low)
 
 const fract = (x) => x - Math.floor(x)
@@ -185,6 +187,22 @@ export const POST = {
   ultra: { ao: true, aoScale: 1, bloom: 1, samples: 4 },
 }
 
+// Three's GTAOPass draws every mesh into its depth and normals with one solid material and leaves out only points
+// and lines, so a blade's glow quad and its trail, sparks and anything else see-through were solid there: a black
+// sheet of shade behind each blade on every level with the pass (High, Ultra, Mid). Here only what blocks light is
+// drawn into them (lib/three/stageOcclusion's `occludes`, the rule the stage and the runtime keep).
+export class RoomAOPass extends GTAOPass {
+  _overrideVisibility() {
+    const cache = this._visibilityCache
+    this.scene.traverse((o) => {
+      if (o.visible && (o.isMesh || o.isPoints || o.isLine || o.isLine2 || o.isSprite) && !occludes(o)) {
+        o.visible = false
+        cache.push(o)
+      }
+    })
+  }
+}
+
 export function roomPost(renderer, scene, camera, { level = 'high' } = {}) {
   const look = POST[level] ?? POST.high
   const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: look.samples })
@@ -192,7 +210,7 @@ export function roomPost(renderer, scene, camera, { level = 'high' } = {}) {
   composer.addPass(new RenderPass(scene, camera))
   let ao = null
   if (look.ao) {
-    ao = new GTAOPass(scene, camera, 1, 1)
+    ao = new RoomAOPass(scene, camera, 1, 1)
     ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: level === 'ultra' ? 16 : 8 })
     ao.blendIntensity = 0.85
     composer.addPass(ao)

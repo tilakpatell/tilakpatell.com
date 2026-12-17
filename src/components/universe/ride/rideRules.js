@@ -32,7 +32,7 @@
 //   BACK: the line over the guns as a seating ends (the pack's feed says why)
 //   KITS_MS: how often the scene tells the pack its kit, when nothing changes
 //   kitChanged(a, b) → whether the kit (flying, kind, jump, who) changed
-//   STEER: the mouse's and the drag's radians a pixel, and a pad stick's a second
+//   STEER: the mouse's and the drag's radians a pixel, and a pad stick's and the laying keys' a second
 //   zoomed(fov, k) → the sight's lens, `k` of the way to its closest
 
 import { AIM, intercept, nose } from '../targeting';
@@ -41,7 +41,7 @@ export const KITS_MS = 1000;
 // what counts as closing from behind: within `cone` radians of the tail, `reach` map
 // units, coming on faster than `closing` a second; the warning kept `hold` seconds after
 export const BEHIND = Object.freeze({ cone: 1.2, reach: 45, closing: 1.5, hold: 1.2 });
-export const STEER = { mouse: 0.0022, touch: 0.0045, pad: 2.2, zoom: 0.45 };
+export const STEER = { mouse: 0.0022, touch: 0.0045, pad: 2.2, keys: 1.6, zoom: 0.45 };
 export const ZOOM = 2.4; // (how much closer the held sight is: the lens narrowed this many times)
 
 export const TURRET_WEAPON = Object.freeze({ falcon: 'blaster', xwing: 'ion', cruiser: 'blaster', rv: 'blaster' });

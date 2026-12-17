@@ -12,11 +12,12 @@
 //
 // createStationLook(group, { prepare, tier, level, renderer, meshes, workers, clock, still }) → { update(rows), nearest(out), dispose() }
 //   rows: [{ at: [x, y, z] (the map's frame), size, grow (0…1), kind, dist }],
-//   the first MAX drawn, each at its at, scaled by size × grow (a model's
-//   longest side SPAN × that, the stand-in's ring's span); kind is stationKindOf's
-//   ({ model, yaw, tilt, tint }; without one, the stand-in), dist the
-//   camera's distance from it (the near cut within NEAR × size, the far
-//   cut beyond, either one in its place till the other's in). tier: lib/
+//   the first MAX drawn, each at its at: a planned model at its plan's metres
+//   (MAP_METRE a metre) × grow, whatever its size; the stand-in scaled by size ×
+//   grow (its ring's span); kind is stationKindOf's ({ model, yaw, tilt, tint };
+//   without one, the stand-in), dist the camera's distance from it (the near
+//   cut within NEAR of its longest sides, the far cut beyond, either one in its
+//   place till the other's in). tier: lib/
 //   device's, the level where none is given; level: lib/detail's ('low' …
 //   'ultra'), a station's detail and map size. prepare(mesh) is called once a mesh: the stand-in's
 //   two on the first update (the scene's shader warm-up, which scene.js
@@ -36,18 +37,16 @@ import * as THREE from 'three';
 import { glowMat, parts } from '../kit';
 import { PALETTE } from '../palette';
 import { hot } from '../../../lib/three/canvasTexture';
-import { SPAN } from './stationKit';
+import { MAP_METRE } from '../../../data/hulls';
 import { stationMeshes } from './stationMeshes';
-import { buildStation, planned } from './stationPlans';
-
-export { SPAN };
+import { buildStation, lengthOf, planned } from './stationPlans';
 export const MAX = 8;
-export const NEAR = 30;
+export const NEAR = 18; // (its longest sides: the near cut's reach, as it was at 30 sizes of SPAN 1.7)
 export const LINGER = 30;
 export const EASE = 0.5;
 export const BLINK = 0.22;
 export const BLINK_EVERY = 1.7;
-const HALF_DIAGONAL = Math.sqrt(3) / 2; // (a plan's box, its longest side 1: its corner from its middle at most)
+const HALF_DIAGONAL = Math.sqrt(3) / 2; // (a plan's box's corner from its middle, at most, in its longest sides)
 const WORKER = 'station';
 
 // (a station of size 1: its ring's outer edge at about 1, the scale its row's size gives it)
@@ -137,7 +136,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
   // the cut a station's drawn with this frame, or null: the one its distance wants, else the other if
   // that's in; asking for a cut makes it, the other's only looked at
   const cutFor = (r) => {
-    const near = !(r.dist > NEAR * r.size);
+    const near = !(r.dist > NEAR * lengthOf(r.kind.model) * MAP_METRE);
     const [nearKey, farKey] = [r.kind.model, `${r.kind.model}:far`];
     const want = kitCut(r.kind.model, !near);
     want.seen = now;
@@ -176,7 +175,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
           // (a planned station's cut eases in as it comes, so it never appears whole in one frame)
           const ease = cut.eased ? Math.min(1, (now - cut.since) / EASE) : 1;
           q.setFromEuler(turn.set(r.kind.tilt[0], r.kind.yaw, r.kind.tilt[1]));
-          mat.compose(pos, q, scale.setScalar(k * SPAN * (ease * ease * (3 - 2 * ease))));
+          mat.compose(pos, q, scale.setScalar(MAP_METRE * r.grow * (ease * ease * (3 - 2 * ease))));
           tint.setRGB(r.kind.tint[0], r.kind.tint[1], r.kind.tint[2]);
           for (const m of cut.meshes) {
             m.setMatrixAt(cut.n, mat);
@@ -184,7 +183,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
           }
           cut.n++;
           // (the nearest drawn, for the key's shadow round it and the ship: its sphere, the plan's box's corner)
-          if (!near || r.dist < near.dist) near = { at: r.at, r: k * SPAN * HALF_DIAGONAL * ease, dist: r.dist ?? 0 };
+          if (!near || r.dist < near.dist) near = { at: r.at, r: lengthOf(r.kind.model) * MAP_METRE * r.grow * HALF_DIAGONAL * ease, dist: r.dist ?? 0 };
         } else if (!kit) {
           mat.compose(pos, still0, scale.setScalar(k));
           for (const m of meshes) m.setMatrixAt(built, mat);
@@ -206,6 +205,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
         }
         if (!c.meshes) continue;
         if (c.blink) c.blink.material.color.setScalar(lamp);
+        for (const m of c.meshes) if (m.material.uniforms?.uBlink) m.material.uniforms.uBlink.value = lamp; // (its lamps' glints)
         for (const m of c.meshes) {
           m.count = c.n;
           m.visible = c.n > 0;
