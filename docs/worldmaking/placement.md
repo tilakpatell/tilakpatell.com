@@ -1,6 +1,6 @@
 # Placement: where everything stands, and why
 
-Part of [making a world](README.md). Held by `tat-placement`.
+Part of [making a world](README.md). Held by `tat-placement`. Two pages go with it: [every number, and where it came from](placement-numbers.md), and [the run, step by step](placement-in-houdini.md), with the commands, the costs, what failed, and what changes on another planet.
 
 How a world's stones, plants and built things are put on its land, so that each one is where it is for a reason. Written as the work is done, for Tatooine first; another planet changes the recipe's numbers, not the tools. The plan this serves is the Tatooine master plan (the shared folder's `PLAN.md`; step 1 is the canyon mouth).
 
