@@ -3,7 +3,8 @@
 // and it holds no colour: past a close pass it averages to one grey, and
 // nothing but the vertex colours breaks the hull up. This is a layer of our
 // own over the owner's maps, in the hull's own metres, changing none of
-// them: fields of plates a little lighter and darker than their neighbours, grime drawn aft along the hull, each field
+// them: panel blocks a sixth lighter or darker that read from 20 km, fields of plates a little lighter and darker
+// than their neighbours, grime drawn aft along the hull, each field
 // with its own roughness so the sun's glint moves from plate to plate as the
 // ship turns, and the marks a hit leaves. The paint's hue is the file's,
 // untouched; its level is the file's by the scene's light (./hullLevel.js).
@@ -33,7 +34,7 @@ import { LEVEL } from './hullLevel';
 import { SCARS, SURFACE, SURFACE_ON, hullState } from './hullPaint';
 
 // (its numbers, switch, light and marks are ./hullPaint.js's, shared with the node twin, ./hullSurfaceNodes.js)
-export { SCARS, SURFACE, SURFACE_ON, fieldTone, scar, setHullLight } from './hullPaint';
+export { SCARS, SURFACE, SURFACE_ON, blockTone, fieldTone, scar, setHullLight } from './hullPaint';
 
 const f = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 const VS_PARS = `
@@ -91,8 +92,9 @@ if ( uHsOn > 0.5 ) {
   vec2 hsQ = hsPlane();
   vec3 hsA = hsCell( hsQ, vec2( ${f(SURFACE.field[0])}, ${f(SURFACE.field[1])} ) );
   vec3 hsB = hsCell( hsQ + 7.3, vec2( ${f(SURFACE.plate[0])}, ${f(SURFACE.plate[1])} ) );
+  vec3 hsK = hsCell( hsQ + 41.9, vec2( ${f(SURFACE.block[0])}, ${f(SURFACE.block[1])} ) );
   float hsFa = hsHash( hsA.xy ), hsFb = hsHash( hsB.xy + 19.7 );
-  float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 );
+  float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 ) + hsK.z * ${f(SURFACE.blockDepth)} * ( hsHash( hsK.xy + 53.1 ) - 0.5 );
   // grime: broad stains, and streaks drawn aft
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
   hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)} * uHsLayer;
