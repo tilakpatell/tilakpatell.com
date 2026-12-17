@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLook, defaultMode, RELOCK, SPIKE, TP_LOOK, PROMPT } from './look';
+import { createLook, defaultMode, heldBack, letGo, lostUnasked, onLost, regain, RELOCK, SPIKE, TP_LOOK, PROMPT } from './look';
 
 // a stand-in for window, the document or the canvas: listeners by type,
 // fire(type, event) hands the event to each
@@ -258,5 +258,69 @@ describe('defaultMode', () => {
     expect(defaultMode({ kept: 'drag' })).toBe('drag');
     expect(defaultMode({ safariNoMouse: true, kept: 'lock' })).toBe('lock');
     expect(defaultMode({ kept: 'nonsense' })).toBe('lock');
+  });
+});
+
+// the way through (2026-12-17): the pointer lost without the page asking for it (the browser's own Esc) opens the menu
+describe('the pointer lost unasked', () => {
+  it('is a loss the page didn’t ask for, while the page shows', () => {
+    expect(lostUnasked({ was: true, locked: false, asked: false })).toBe(true);
+    expect(lostUnasked({ was: true, locked: false, asked: true })).toBe(false);
+    expect(lostUnasked({ was: true, locked: false, asked: false, hidden: true })).toBe(false);
+    expect(lostUnasked({ was: false, locked: false, asked: false })).toBe(false);
+    expect(lostUnasked({ was: true, locked: true, asked: false })).toBe(false);
+  });
+
+  const lostWorld = () => {
+    const lost = [];
+    const doc = fakeTarget({ pointerLockElement: null, exitPointerLock: vi.fn() });
+    const host = fakeTarget({ requestPointerLock: vi.fn(() => Promise.resolve()) });
+    const win = fakeTarget({ document: doc, localStorage: { getItem: () => null, setItem: () => {} } });
+    const look = createLook({ host, win, mode: 'lock', onLost: () => lost.push('look') });
+    look.attach();
+    const off = onLost(doc, (el) => lost.push(el === host ? 'host' : 'other'));
+    const set = (el) => {
+      doc.pointerLockElement = el;
+      doc.fire('pointerlockchange');
+    };
+    return { lost, doc, host, look, set, off };
+  };
+
+  it('tells the look and every watcher when the browser takes the pointer back (its Esc)', () => {
+    const w = lostWorld();
+    w.set(w.host);
+    w.set(null);
+    expect(w.lost).toEqual(['look', 'host']);
+    expect(heldBack(w.doc)).toBe(w.host);
+  });
+
+  it('says nothing when the page let it go: the look’s release, or letGo (a menu opening, a board)', () => {
+    const w = lostWorld();
+    w.set(w.host);
+    w.doc.exitPointerLock = vi.fn(() => w.set(null));
+    w.look.release();
+    w.set(w.host);
+    letGo(w.doc);
+    expect(w.lost).toEqual([]);
+    expect(heldBack(w.doc)).toBeNull();
+  });
+
+  it('forgets an ask once the pointer is held again, and stops telling a watcher that left', () => {
+    const w = lostWorld();
+    w.set(w.host);
+    letGo(w.doc);
+    w.set(null);
+    w.set(w.host);
+    w.off();
+    w.set(null);
+    expect(w.lost).toEqual(['look']);
+  });
+
+  it('gives the pointer back to what held it, quietly where the browser says no', async () => {
+    const host = { isConnected: true, requestPointerLock: vi.fn(() => Promise.reject(new Error('no'))) };
+    await expect(regain(host)).resolves.toBe(false);
+    host.requestPointerLock = vi.fn(() => Promise.resolve());
+    await expect(regain(host)).resolves.toBe(true);
+    await expect(regain(null)).resolves.toBe(false);
   });
 });

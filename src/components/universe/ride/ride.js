@@ -62,6 +62,7 @@ import { shipLight } from '../../cockpit/rigLights';
 import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
 import { crewOf, pairFor } from './pairs';
+import { letGo } from '../../../runtime/look';
 import { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
 import { BACK, BEHIND, KITS_MS, STEER, TURRET_WEAPON, behindLine, behindOf, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 
@@ -175,7 +176,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     building = null;
   };
   const letGoPointer = () => {
-    if (locked && typeof document !== 'undefined' && document.pointerLockElement === canvas) document.exitPointerLock?.();
+    if (locked && typeof document !== 'undefined' && document.pointerLockElement === canvas) letGo(document); // (asked: no menu opens for it)
     trigger = { mouse: false, key: false, touch: false, pad: false };
     zoom.held = false;
     drag = null;

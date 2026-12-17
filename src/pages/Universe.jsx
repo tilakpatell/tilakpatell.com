@@ -724,6 +724,8 @@ export default function Universe({ ask = false }) {
   // portal or the RV's Blue Sky: the scene has the ship out at the place
   // under its flash either way), through a gate, or something for the crew to say
   const onEvent = (e) => {
+    // (on foot, the pointer lost unasked: the browser's Esc, which no page code hears, opens the menu in that one press)
+    if (e.type === 'lookLost') return menuOn.current && !document.querySelector('[aria-modal="true"]') && openMenu();
     if (e.type === 'uncovered') return setStillHeld(false); // (the map drawn under the still as it is now: the still may go)
     if (e.type === 'land') return landed(e);
     if (e.type === 'homePage') return homePage(e);
