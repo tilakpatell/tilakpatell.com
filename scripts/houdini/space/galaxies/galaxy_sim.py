@@ -240,7 +240,7 @@ class GasSetup:
 class StarSetup:
     efficiency: float = 0.6  # stars formed per unit time, at the threshold density
     threshold: float = 2.5  # times the mean gas surface density
-    cap: int = 0  # how many clusters are kept (0: 1.5 a gas particle); past it the oldest give way to the newborn
+    cap: int = 0  # how many clusters are kept (0: 2 a gas particle); past it the oldest give way to the newborn
     substeps: int = 4  # clusters are moved every this many gas steps: they are collisionless, and slower to need it
 
 
@@ -285,7 +285,7 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
         area = math.pi * (gas.outer ** 2 - gas.inner ** 2)
     sigma_mean = gas.mass / area
     # the clusters: a ring, the newborn writing over the oldest once it is full, so the young are always there
-    cap = stars.cap or max(1000, int(1.5 * gas.count))
+    cap = stars.cap or max(1000, int(2 * gas.count))
     cl = {k: np.zeros(cap) for k in ("x", "y", "vx", "vy", "ax", "ay", "born", "mass")}
     n_cl = 0
     head = 0

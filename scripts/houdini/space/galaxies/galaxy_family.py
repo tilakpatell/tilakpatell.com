@@ -54,14 +54,14 @@ def member(kind, seed):
             # spurs and clumps; at 0.08 it was near 1 everywhere and broke up all over the disc)
             gas=u(0.04, 0.055),
             scale=u(0.38, 0.5),
-            sf=u(0.5, 0.8),
+            sf=u(0.2, 0.32),  # (a resolution matter as much as a rate: the ring of clusters keeps about 300 Myr)
             bulge={"re": u(0.06, 0.1), "n": u(1.5, 2.8), "q": u(0.65, 0.8), "share": u(0.08, 0.16)},
             disc_scale=u(0.24, 0.3),
             arm_contrast=u(0.15, 0.25),
             globulars=int(r.integers(140, 260)),
         )
     elif kind == "barred":
-        bar = u(0.22, 0.32)
+        bar = u(0.3, 0.4)
         m.update(
             arms=2,
             pitch=u(16, 24),
@@ -72,7 +72,7 @@ def member(kind, seed):
             corotation=bar * u(1.15, 1.3),
             gas=u(0.035, 0.05),
             scale=u(0.42, 0.55),
-            sf=u(0.45, 0.7),
+            sf=u(0.18, 0.28),
             bulge={"re": u(0.04, 0.07), "n": u(1.2, 2.2), "q": u(0.75, 0.9), "share": u(0.06, 0.12)},
             disc_scale=u(0.26, 0.32),
             arm_contrast=u(0.12, 0.2),
@@ -108,10 +108,13 @@ def sim_setup(m, count=None):
     patterns = []
     if kind in ("spiral", "barred"):
         inner = m["bar"] * 1.05 if kind == "barred" else 0.12
+        # (a bar's arms end at its outer Lindblad resonance, where Omega + kappa / 2 is its pattern's speed: past it
+        # the gas was pushed out into one ring)
+        outer = min(0.95, m["corotation"] * (1 + 1 / math.sqrt(2)) * 1.05) if kind == "barred" else 0.95
         pitch = math.radians(m["pitch"])
         # (the arms start where the bar ends, on its axis: the phase that puts the spiral's ridge at angle 0 there)
         patterns.append(Pattern("spiral", m=m["arms"], eps=m["eps"], omega=omega, pitch=pitch, r_scale=inner,
-                                r_out=0.95, phase=math.log(inner) / math.tan(pitch)))
+                                r_out=outer, phase=math.log(inner) / math.tan(pitch)))
     if kind == "barred":
         patterns.append(Pattern("bar", m=2, eps=m["bar_eps"], omega=omega, r_scale=m["bar"]))
     if kind == "lenticular":

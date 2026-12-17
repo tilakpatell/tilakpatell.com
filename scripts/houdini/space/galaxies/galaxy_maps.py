@@ -122,6 +122,31 @@ def cluster_light(age, mass):
     return light, blue, ionising
 
 
+def streaks(cl, take, light, n, extent, rng, most=12):
+    """A cluster as the stars it sheds: points strewn along its orbit, as an association is sheared out by the
+    disc's differential rotation, further with age (and a little across it). A heavy cluster sheds more points.
+
+    Returns x, y, light, sigma (pixels) for splat. Spread isotropically by age, an old heavy cluster was a round
+    blob; sheared, it is an arc along its arm, as in M51 and M74."""
+    x, y, vx, vy = (cl[k][take] for k in ("x", "y", "vx", "vy"))
+    age = cl["age"][take]
+    mass = cl["mass"][take]
+    k = np.clip(np.rint(np.sqrt(mass / max(float(mass.min()), 1e-30)) * 1.5), 1, most).astype(np.int64)
+    rep = np.repeat(np.arange(x.size), k)
+    sp = np.maximum(np.hypot(vx, vy), 1e-6)
+    ux, uy = vx / sp, vy / sp
+    # along the orbit 0.02 of the radius a unit of time (an association's ~3 km/s spread, sheared), across a third of it
+    along = 0.0015 + 0.02 * age
+    across = 0.0008 + 0.006 * age
+    a = rng.normal(0, 1, rep.size) * along[rep]
+    c = rng.normal(0, 1, rep.size) * across[rep]
+    px = x[rep] + a * ux[rep] - c * uy[rep]
+    py = y[rep] + a * uy[rep] + c * ux[rep]
+    w = light[rep] / k[rep]
+    sigma = np.full(rep.size, max(0.7 * n / 4096.0, 0.6))
+    return px, py, w, sigma
+
+
 def sersic_b(n):
     return 2 * n - 1 / 3 + 0.009876 / n
 
@@ -175,13 +200,11 @@ def layers(m, result, n, patterns, extent=EXTENT):
     if cl["x"].size:
         light, blue, ion = cluster_light(cl["age"], cl["mass"])
         myr = cl["age"] / SIM_MYR
-        # an association drifts apart at about 3 km/s: 25 map pixels (at 4096) a unit of time, scaled to this map
-        drift = 25.0 * (n / 4096.0) * cl["age"]
-        spread = np.sqrt((0.7 * n / 4096.0) ** 2 + drift ** 2)
+        rng = np.random.default_rng(int(m.get("seed", 0)) + 101)
         y_take = myr < 150
-        young = splat(cl["x"][y_take], cl["y"][y_take], (light * blue)[y_take], spread[y_take], n, extent)
+        young = splat(*streaks(cl, y_take, (light * blue)[y_take], n, extent, rng), n, extent)
         m_take = (myr > 20) & (myr < 1000)
-        mid = splat(cl["x"][m_take], cl["y"][m_take], (light * (1 - blue))[m_take], spread[m_take] * 1.5, n, extent)
+        mid = splat(*streaks(cl, m_take, (light * (1 - blue))[m_take], n, extent, rng), n, extent)
         i_take = ion > 0
         if i_take.any():
             # a Stromgren radius grows as the cube root of the ionising light: 3 px (at 4096) for the median source
