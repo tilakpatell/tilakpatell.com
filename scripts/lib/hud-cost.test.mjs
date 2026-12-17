@@ -385,3 +385,11 @@ describe('the components a commit rendered', () => {
     expect(renderedNames(f)).toEqual(['Inner']);
   });
 });
+
+describe('a forced layout’s place', () => {
+  it('is the first frame of the site’s own code, past the bench’s own wrappers', () => {
+    const ev = { name: 'UpdateLayoutTree', ts: 1000, dur: 1000, pid: 9, tid: 1, ph: 'X', args: { beginData: { stackTrace: [{ url: '', functionName: 'set', lineNumber: 107 }, { url: 'http://x/src/a/b.js?t=2', functionName: 'draw', lineNumber: 5 }] } } };
+    const run = { name: 'FireAnimationFrame', ts: 0, dur: 5000, pid: 9, tid: 1, ph: 'X' };
+    expect(forcedOf([run, ev], { pid: 9, tid: 1 }).where).toEqual([{ at: 'src/a/b.js:5 draw', count: 1 }]);
+  });
+});

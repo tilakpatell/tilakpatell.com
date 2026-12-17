@@ -167,7 +167,9 @@ export const forcedOf = (events, { pid, tid }) => {
   const forced = mine.filter((e) => (e.name === 'Layout' || e.name === 'UpdateLayoutTree') && inside(e));
   const where = new Map();
   for (const e of forced) {
-    const k = placeOf(e.args?.beginData?.stackTrace?.[0] ?? e.args?.data?.stackTrace?.[0]);
+    const stack = e.args?.beginData?.stackTrace ?? e.args?.data?.stackTrace ?? [];
+    // (the first frame in the site's own code: the bench's wrappers in the page, a canvas font's, sit above it)
+    const k = placeOf(stack.find((f) => /\/src\//.test(f.url ?? '')) ?? stack[0]);
     where.set(k, (where.get(k) ?? 0) + 1);
   }
   return {
