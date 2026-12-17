@@ -18,7 +18,7 @@
 // Masters and scans under lab/station-surfaces/ (git-ignored): src/<id>/ the scans as fetched,
 // out/<name>-<role>.png the masters, webp/<name>-<role>-<px>.webp what is sent.
 // Then: node scripts/bucket-put.mjs --root lab/station-surfaces/webp --list <list> --bucket tilak-assets
-// --prefix station-kit/surfaces/v1/ --dry (and again without --dry).
+// --prefix station-kit/surfaces/v2/ --dry (and again without --dry).
 
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
