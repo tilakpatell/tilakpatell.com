@@ -269,14 +269,15 @@ vec4 tunnelVolume(float ang, float r, float time, vec3 deep, vec3 body, vec3 lit
     float fine = mix(1.0, mix(sA, sB, smoothstep(rhoA, rhoB, rho)), uStreakMap.w);
     float dens = s.r * s.r * uVolTop.x * fine;
     float light = s.g * s.g * uVolTop.y * fine;
-    // its colour: navy where the gas is unlit, ultramarine through azure to pale as it is lit,
-    // the hot gas lavender
+    // its colour: navy where the gas is unlit, ultramarine through azure to a white-blue as it is
+    // lit, the hot gas lavender; and its light from near-black in the unlit folds to bright in the
+    // lit, as the films' walls run (not one ultramarine all over)
     float l = clamp(light / max(uVolTop.y, 1e-4), 0.0, 1.0);
-    vec3 c = mix(body, lit, smoothstep(0.1, 0.6, l));
-    c = mix(c, pale, smoothstep(0.7, 1.0, l) * 0.6);
-    c = mix(c, hot, smoothstep(0.55, 0.95, s.b) * 0.6);
+    vec3 c = mix(body, lit, smoothstep(0.06, 0.5, l));
+    c = mix(c, pale, smoothstep(0.55, 1.0, l) * 0.8);
+    c = mix(c, hot, smoothstep(0.55, 0.95, s.b) * 0.5);
     float a = 1.0 - exp(-dens * ds * 40.0);
-    acc += T * (c * (0.6 + 2.2 * l) + deep * 0.5) * a;
+    acc += T * (c * (0.22 + 2.8 * l * sqrt(l)) + deep * 0.15) * a;
     T *= 1.0 - a;
   }
   // a soft shoulder: the brightest gas burns toward white as film does, never clips flat
