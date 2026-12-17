@@ -224,10 +224,11 @@ describe('the drives', () => {
   it('drops out of super speed in a couple of seconds once the pilot takes the stick', () => {
     // flying out at super speed, then let go of the autopilot (no overdrive). (It weaves out among the stations
     // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before;
-    // 15 s since the home drive took ship.js's HOME_PULSE between the stations, 2026-12-15: 13.7 measured)
+    // 15 s since the home drive took ship.js's HOME_PULSE between the stations, 2026-12-15: 13.7 measured; 25 s since
+    // the stations grew to their true size and the home system four times as wide with them, 2026-12-17)
     let s = spawn('home');
     const park = parkFor('invincible', [s.x, s.z]);
-    for (let t = 0; t < 15; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
+    for (let t = 0; t < 25; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
     expect(s.speed).toBeGreaterThan(SHIP.pulse * 2);
     for (let t = 0; t < 2; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60).ship;
     expect(s.speed).toBeLessThanOrEqual(SHIP.pulse + 1);
@@ -332,7 +333,8 @@ describe('a rift', () => {
       return (p[0] - s.x) * fx + (p[2] - s.z) * fz;
     };
     // parked at every place (facing it), everywhere a new ship starts, and out in the open
-    const ships = [...ORDER.map((id) => ({ ...parkFor(id, [0, 0]), y: 0, speed: 0 })), ...Array.from({ length: 80 }, (_, i) => ({ ...startAt(seededAt(i + 1)), speed: 0 })), { x: 0, y: 0.3, z: 400, heading: 0, speed: 0 }, { x: 2000, y: 100, z: -1500, heading: 2.2, speed: 0 }];
+    // (level with the place's middle, but at a home station level with its mouth, under it, where its park is)
+    const ships = [...ORDER.map((id) => ({ ...parkFor(id, [0, 0]), ...(byId(id).kind === 'core' ? null : { y: 0 }), speed: 0 })), ...Array.from({ length: 80 }, (_, i) => ({ ...startAt(seededAt(i + 1)), speed: 0 })), { x: 0, y: 0.3, z: 400, heading: 0, speed: 0 }, { x: 2000, y: 100, z: -1500, heading: 2.2, speed: 0 }];
     for (const s of ships) {
       const p = riftSpot(s, rand);
       expect(p, `${s.x},${s.z}`).not.toBeNull();

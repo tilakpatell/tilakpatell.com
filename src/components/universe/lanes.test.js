@@ -117,7 +117,8 @@ describe('a flyby', () => {
     let made = 0;
     for (const id of ORDER) {
       const at = parkAt(id);
-      const ship = { ...spawn(null), x: at.x, z: at.z, heading: at.heading + Math.PI }; // facing away from the planet
+      // facing away from the planet, at the park's height (a home station's is level with its mouth, under it)
+      const ship = { ...spawn(null), x: at.x, y: at.y, z: at.z, heading: at.heading + Math.PI };
       for (let n = 0; n < 4; n++) {
         const pts = flybyLane(ship, rand, { cross: false });
         if (!pts) continue;
@@ -317,6 +318,10 @@ const levelShips = () =>
 // their spiral spread to keep them apart (layout.js's SECTOR_STEP and SECTOR_HEIGHT): the lanes laid about one of
 // them (the fifth and sixth ships' local and departing lanes, the seventh to tenth ships' docking lanes), and those
 // alone, were taken again that day; every other lane came out as it was.
+// And the home stations grew to their true size on 2026-12-17, their ring out to 1,600 (layout.js's RING, by the
+// sky's rule): the lanes laid about a station (the first, second and eleventh ships' local, departing and docking
+// lanes, the twelfth's docking) and every lane of the three ships parked inside the home system (the fifth, sixth
+// and seventh), and those alone, were taken again that day; every other lane came out as it was.
 const ADDED = new Set(['lodestar', 'vault', 'brio', 'volt', 'auryn', 'laurel', 'maris', 'solano']);
 // (the Veil and the Cradle, 2026-12-16: at their true sizes they lie alone in open space, open nebulae, deep.js's
 // `open`; each moved from where its neighbourhood held it, the Veil from (-272800, -250, 119200) and the Cradle from

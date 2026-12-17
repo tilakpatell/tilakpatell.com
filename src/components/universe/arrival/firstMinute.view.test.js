@@ -63,10 +63,12 @@ describe('the arrival framed for the open part under main’s quiet HUD', () => 
     const tablet = { w: 768, h: 1024, rect: cover({ w: 768, h: 1024, top: 56, sheet: 260 }) };
     const r = rig(tablet);
     expect(r.state.ship.pitch).toBeGreaterThan(0);
-    expect(r.state.ship.pitch).toBe(arrivalPark({ view: tablet }).ship.pitch);
-    r.env.view = { w: 1024, h: 768, rect: cover({ w: 1024, h: 768, top: 56 }) };
+    expect(r.state.ship.pitch).toBeCloseTo(arrivalPark({ view: tablet }).ship.pitch, 4);
+    const landscape = { w: 1024, h: 768, rect: cover({ w: 1024, h: 768, top: 56 }) };
+    r.env.view = landscape;
     r.tick();
-    expect(r.state.ship.pitch).toBe(0);
+    // (pitched to frame Home for the new view since the arrival became the start, 2026-12-17: level till then)
+    expect(r.state.ship.pitch).toBeCloseTo(arrivalPark({ view: landscape }).ship.pitch, 4);
   });
 
   it('is made again as the open part changes while it is as it was, the thumbs coming in with the canvas shown', () => {

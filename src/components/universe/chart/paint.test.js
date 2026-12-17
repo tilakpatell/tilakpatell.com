@@ -119,8 +119,9 @@ describe('the nav map’s painter', () => {
     };
     const home = HAND_MARKS.find((m) => m.id === 'home').at;
     const world = HAND_MARKS.find((m) => m.kind === 'world' && m.reach > 150).at;
-    const far = painted(4000, home);
-    const near = painted(210, home);
+    // (4,000 and 210 till the home stations grew to their true size, their system 4.45 times as wide, 2026-12-17)
+    const far = painted(17800, home);
+    const near = painted(935, home);
     expect(near.ellipse ?? 0).toBeGreaterThan(far.ellipse ?? 0); // (the wheels' rims)
     expect(painted(600, world).clip ?? 0).toBeGreaterThan(painted(40000, world).clip ?? 0); // (the globe, cut to its disc)
   });

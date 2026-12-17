@@ -141,13 +141,14 @@ describe('where you were', () => {
   });
   it('trusts a save marked as made beside a place going round, though the ship was nearer where it was laid', () => {
     // a station a little way round from where it was laid, the ship parked on its side toward the laid place
-    const T0 = 1_800_000_000 - (1_800_000_000 % 4194304) + 50; // (fifty seconds into a cycle: about 36 round, at 0.72 a second on the ring moved out, 2026-12-12)
+    const T0 = 1_800_000_000 - (1_800_000_000 % 4194304) + 500; // (500 seconds into a cycle: about 150 round, at 0.3 a second on the ring of 1,600, 2026-12-17; it was 50 s, 36 round, on the ring of 286)
     const then = ringAt('projects', T0);
     const laid = LAID.projects;
     const apart = Math.hypot(then[0] - laid[0], then[2] - laid[2]);
-    expect(apart).toBeGreaterThan(30);
-    expect(apart).toBeLessThan(55);
-    const k = 29.2 / apart;
+    // (the ship parked 100 off it, clear of its body: 29.2 till the stations grew to their true size)
+    expect(apart).toBeGreaterThan(120);
+    expect(apart).toBeLessThan(180);
+    const k = 100 / apart;
     const ship = { x: then[0] + (laid[0] - then[0]) * k, y: then[1], z: then[2] + (laid[2] - then[2]) * k, heading: 0 };
     // (marked as whereOf marks a save beside a place that goes round: with the stations' switch on, this one)
     const w = readWhere({ ...whereOf(ship, { place: 'projects', t: T0 }), round: true });
@@ -158,12 +159,12 @@ describe('where you were', () => {
     const now = ringAt('projects', T1);
     const opts = { at: ringAt, movers: ['projects'] };
     const back = shipNow(w, T1, opts);
-    expect(Math.hypot(back.x - now[0], back.z - now[2])).toBeCloseTo(29.2, 1);
+    expect(Math.hypot(back.x - now[0], back.z - now[2])).toBeCloseTo(100, 1);
     // unmarked, the same save is taken for one made beside the laid place: the guess the mark is for
     const { round, ...unmarked } = w;
     expect(round).toBe(true);
     const guessed = shipNow(unmarked, T1, opts);
-    expect(Math.hypot(guessed.x - now[0], guessed.z - now[2])).toBeLessThan(15); // (inside the station's reach)
+    expect(Math.hypot(guessed.x - now[0], guessed.z - now[2])).toBeLessThan(60); // (well inside where it was parked, in the station's body: under 15 till the stations grew, 2026-12-17)
     // a mark on a save with no place, or anything but true, is dropped
     expect(readWhere({ ...w, place: null }).round).toBeUndefined();
     expect(readWhere({ ...w, round: 'yes' }).round).toBeUndefined();

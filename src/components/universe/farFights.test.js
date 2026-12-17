@@ -105,8 +105,8 @@ describe('pickFightNode', () => {
       seen.add(n.id);
     }
     expect(seen.size).toBeGreaterThan(3);
-    // (the home system’s beacons are under FAR from its middle)
-    expect([...seen].some((id) => id.startsWith('beacon:home'))).toBe(false);
+    // (the home system’s beacons were under FAR from its middle till its ring grew with the stations, 2026-12-17: at
+    // 3,253 they are past it, and are picked as any beacon is, past FAR)
   });
 
   it('never picks one within FAR, falling back to a beacon, and gives null when there’s none', () => {
@@ -118,7 +118,7 @@ describe('pickFightNode', () => {
       expect(dist(here, n.at)).toBeGreaterThan(FAR);
     }
     expect(pickFightNode({ ship, headedFor: null, rand: seeded(1), nodes: [] })).toBeNull();
-    expect(pickFightNode({ ship, headedFor: 'home', rand: seeded(1), nodes: NODES.filter((n) => n.region === 'home') })).toBeNull();
+    expect(pickFightNode({ ship, headedFor: 'home', rand: seeded(1), nodes: NODES.filter((n) => dist(ship, n.at) <= FAR) })).toBeNull();
   });
 });
 

@@ -48,9 +48,11 @@ describe('the parts of space the hand-made places belong to', () => {
     expect(groupPx(stageView({ range: 1000 }), frame, home)).toBeCloseTo((home.radius / 1000) * frame.r, 9);
     // (wherever the chart is dragged: a group doesn't open and close as it moves up and down the plane)
     expect(groupPx(stageView({ range: 1000, focus: [5000, 0, -9000] }), frame, home)).toBeCloseTo((home.radius / 1000) * frame.r, 9);
-    expect(at(1250).get('chart:home')).toMatchObject({ open: true, shown: true, caption: true }); // (900 till the home system's edge moved out with its ring, 2026-12-12: 1.39 times as far)
-    expect(at(6000).get('chart:home')).toMatchObject({ open: false, shown: true, caption: false });
-    expect(at(6000).get('chart:core').open).toBe(true);
+    // (900 till the home system's edge moved out with its ring, 2026-12-12: 1.39 times as far; 1,250 and 6,000 till it
+    // moved out again with the stations grown to their true size, 2026-12-17: 4.45 times as far)
+    expect(at(5600).get('chart:home')).toMatchObject({ open: true, shown: true, caption: true });
+    expect(at(26700).get('chart:home')).toMatchObject({ open: false, shown: true, caption: false });
+    expect(at(26700).get('chart:core').open).toBe(true);
   });
   it('shows one name for a part of space inside another that is closed: the Core’s, not the Home system’s', () => {
     const far = at(437000);

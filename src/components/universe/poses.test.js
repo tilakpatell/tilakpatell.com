@@ -210,13 +210,14 @@ describe('the arrival’s pose (lane 4c)', () => {
     const p = poseFor('arrival');
     expect(len(sub(p.eye, p.at))).toBeCloseTo(CHASE.dist, 9);
     const view = norm(sub(p.look, p.eye));
-    expect(Math.asin(-view[1])).toBeCloseTo(CHASE.tilt, 9);
+    // (the nose pitched to frame Home, since the arrival became the start, 2026-12-17: level till then)
+    expect(Math.asin(-view[1])).toBeCloseTo(CHASE.tilt - arrivalPark({ view: ARRIVAL_FRAME }).ship.pitch, 9);
     const nose = [-Math.sin(p.heading), 0, -Math.cos(p.heading)];
     expect(dot(norm([view[0], 0, view[2]]), nose)).toBeGreaterThan(1 - 1e-12);
     expect(dot(norm(sub(p.at, p.eye)), view)).toBeGreaterThan(0.99); // (the ship ahead of the eye, in the middle of the view)
   });
 
-  it('sees Earth, the giant and the stations where the arrival’s own shot has them, within 2% of the open part, the Sun out of shot above', () => {
+  it('sees Home, Earth, the giant and the stations where the arrival’s own shot has them, within 2% of the open part, the Sun out of shot above', () => {
     const p = poseFor('arrival');
     const shot = arrivalShot(arrivalPark({ view: ARRIVAL_FRAME }), ARRIVAL_FRAME);
     const { rect } = ARRIVAL_FRAME;
@@ -224,17 +225,17 @@ describe('the arrival’s pose (lane 4c)', () => {
       expect(Math.abs(a.x - b.x) / rect.w, `${what} across`).toBeLessThanOrEqual(0.02);
       expect(Math.abs(a.y - b.y) / rect.h, `${what} down`).toBeLessThanOrEqual(0.02);
     };
-    // (the shot opens on home, the middle of the stations' ring, where the home sun stood and Earth is)
-    near(seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'home');
-    near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
+    // (the shot opens on Home, the start's station, since 2026-12-17: on home, the ring's middle, where Earth is, till then)
+    near(seen(POSITIONS.home, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'Home');
     for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
     const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
     const earth = seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME);
+    // (Earth beside Home, in front; the giant out of the open part: it stood over Earth till 2026-12-17)
     const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
-    expect(giant.z).toBeGreaterThan(0);
     expect(earth.z).toBeGreaterThan(0);
-    expect((earth.y - rect.y) / rect.h).toBeGreaterThan(0.55);
-    expect(giant.y).toBeLessThan(earth.y);
+    expect(earth.x).toBeGreaterThan(rect.x);
+    expect(earth.x).toBeLessThan(rect.x + rect.w);
+    expect(giant.z <= 0 || giant.x < rect.x || giant.x > rect.x + rect.w).toBe(true);
     // (the Sun lights the opening from above, out of shot, at the ecliptic's real tilt: the orchestrator's ruling, 16 Dec)
     expect(sun.z <= 0 || sun.y + shot.sun.r < rect.y).toBe(true);
   });

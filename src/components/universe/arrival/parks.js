@@ -2,16 +2,20 @@
 // what the chase camera sees from there. Pure (no three.js, no React), so
 // the start (arrival/start.js) and its tests run in Node.
 //
-// Earth and the station ring sit left of the ship, the Sun over it, out of
-// shot (at the ecliptic's real tilt to the galactic plane, it lights them from
-// above: the orchestrator's ruling, 16 Dec). We choose the ship's position and heading, leaving the bodies at
-// their real bearings and angular sizes. Tempest remains a charted place,
-// outside this sightline. Each share uses the part of the canvas left
-// open by the HUD, including the controls on a tablet held upright.
+// Since 2026-12-17 the arrival is the start (the stations manager's ruling,
+// 7800787589 on #3001): one place and one framing for both, ship.js's
+// homeStart. Home is the subject, a quarter of the frame's height, over the
+// hull in the lower middle, Earth's disc beside it and clear of it; the Sun
+// over the ship, out of shot (at the ecliptic's real tilt to the galactic
+// plane, it lights them from above: the orchestrator's ruling, 16 Dec). We
+// choose the ship's position and heading, leaving the bodies at their real
+// bearings and angular sizes. Each share uses the part of the canvas left
+// open by the HUD, including the controls on a tablet held upright. (Till
+// then it framed Earth and the six stations from past the home system's edge.)
 //
-// ARRIVAL_VIEW: Earth's fill by height or width (whichever limits the ring),
-// the least share of the height to frame for, the variation in heading and
-// distance between pilots, and the traffic crossing's depth, span and lift.
+// ARRIVAL_VIEW: the variation in turn and distance between pilots (the
+// start's), where Home's middle is in the open part, and the traffic
+// crossing's depth, span and lift.
 // ARRIVAL_FRAME = { w, h, rect }: a desktop at 1280 × 720 under the site's 76 px bar, for a park made
 //   before the scene has measured its canvas, and universe-check's `arrival` pose (poses.js). Not a flying
 //   desktop's under main's quiet HUD, whose bar is the flight's 56 px (menu.css's --nav-h): the first minute
@@ -21,18 +25,18 @@
 // ARRIVAL_ID: the giant's place id, the core's w4 ('E:0,0:w4', lane 4a's arrival list)
 // STATIONS: the six stations' ids, in the map's order
 // arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME }) → { world, r, dist, sep, toWorld, ship }:
-//   `world` Earth's centre and `r` its radius, `dist` the ship's distance from Earth, `sep` its
-//   elevation above the orbital plane and `toWorld` the unit direction to Earth.
+//   `world` Home's centre and `r` its radius, `dist` the ship's distance from it, `sep` its elevation
+//   above the orbital plane and `toWorld` the unit direction to it (Earth's, till 2026-12-17).
 // arrivalAt(rand = Math.random, view = ARRIVAL_FRAME) → { ...arrivalPark, giant: ARRIVAL_ID, turn, near }:
 //   two draws of rand, the turn and then the nearness, carried so the same park can be made again for
 //   another view (arrival/firstMinute.js: the canvas measured after the spawn)
 // isMeasured(view) → boolean: a View the scene has measured; one that isn't parks as ARRIVAL_FRAME
 // arrivalShot(park, view = ARRIVAL_FRAME) → { world, sun, giant, stations: [{ id, x, y, r }], open }:
-//   where the chase camera at the ship sees Earth, the Sun, the giant and each station (radius its reach), in
+//   where the chase camera at the ship sees Home (`world`), the Sun, the giant and each station (radius its reach), in
 //   CSS px on the whole canvas (y down), and the open part they're read against
 // arrivalLane(park, view = ARRIVAL_FRAME) → [p0, p1, p2] | null: the crossing's lane (traffic.js's
-//   cross), for the view the park was made for: its middle on the line to Earth, `lane.at` of the
-//   way there and raised `lane.lift` of Earth's radius as seen, so it passes in front of the home
+//   cross), for the view the park was made for: its middle on the line to Home, `lane.at` of the
+//   way there and raised `lane.lift` of Home's radius as seen, so it passes in front of the home
 //   system's upper half; its ends level across the camera's view, `lane.span` of the open part's
 //   half-width either side of its middle, so the column comes from out of sight and goes out of it;
 //   bowed BOW along the nose. Null when it comes within 2 of anything solid (Earth and the six
@@ -40,21 +44,20 @@
 
 import { spaceId } from '../../../lib/space/address';
 import { ARRIVAL_BASE, ARRIVAL_GIANT } from '../../expanse/shared/arrival';
-import { CHASE, FOV, cover, overviewPitch, overviewYaw, project } from '../flight';
+import { CHASE, FOV, cover, project } from '../flight';
 import { clearance } from '../lanes';
-import { EARTH, HOME_AT, ORDER, POSITIONS, REACH, SUN } from '../layout';
+import { ORDER, POSITIONS, REACH, SUN } from '../layout';
 import { byId } from '../universes';
 import { HOME_START, STARTS, homeStart } from '../ship';
 
 export const ARRIVAL_VIEW = Object.freeze({
-  fill: 0.24,
-  width: 0.145,
-  open: 0.5,
   turn: HOME_START.turn, // (the start's spread: up to three degrees further round Earth, and its range in or out)
+  home: Object.freeze({ x: 0.58, y: 0.4 }), // (where Home's middle is in the open part, across and down)
   near: Object.freeze([1 - HOME_START.range / STARTS[0].d, 1 + HOME_START.range / STARTS[0].d]),
-  // The lane still crosses Earth. With Earth to one side it needs more span
+  // The lane crosses Home. With Home to one side it needs more span
   // to leave the far edge of the view, and comes closer to keep its duration.
-  lane: Object.freeze({ at: 0.057, span: 1.5, lift: 0.5, speed: 6 }),
+  // (its depth `at` of the way to Home: 0.057 of the way to Earth till 2026-12-17, a little deeper in front of the camera now, so it is long enough on a narrow view)
+  lane: Object.freeze({ at: 0.105, span: 1.5, lift: 0.3, speed: 6.5 }),
 });
 
 export const ARRIVAL_FRAME = Object.freeze({ w: 1280, h: 720, rect: Object.freeze(cover({ w: 1280, h: 720, top: 76 })) });
@@ -78,14 +81,16 @@ export function arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME } = {}) {
   const r = byId(HOME_START.id).size;
   const at = homeStart(turn, (near - 1) * STARTS[0].d);
   const width = v.rect.w / v.h;
-  // The chase looks down from the ship's nose. Lift the nose only where that would put the horizon above the open
-  // frame. Home stands off the hull's line in the lower middle, to the side away from Earth, as Earth did.
-  const pitch = Math.max(0, CHASE.tilt - overviewPitch(v, v.rect));
+  // The chase looks down from the ship's nose, the hull in the lower middle. The nose is pitched so Home's middle is
+  // ARRIVAL_VIEW.home.y of the way down the open part, over the hull, and turned so it is ARRIVAL_VIEW.home.x of the
+  // way across, Earth on its other side from the hull's line (homeStart turned it round Earth that way)
   const d = sub(world, [at.x, at.y, at.z]);
   const dist = len(d);
   const toWorld = d.map((c) => c / dist);
   const sep = Math.asin(-toWorld[1]);
-  const heading = at.heading - Math.atan(0.38 * width * TAN);
+  const over = (v.h / 2 - (v.rect.y + ARRIVAL_VIEW.home.y * v.rect.h)) / (v.h / 2);
+  const pitch = CHASE.tilt - sep - Math.atan(over * TAN);
+  const heading = at.heading + Math.atan((2 * ARRIVAL_VIEW.home.x - 1) * width * TAN);
   return { world, r, dist, sep, toWorld, ship: { x: at.x, y: at.y, z: at.z, heading, pitch } };
 }
 

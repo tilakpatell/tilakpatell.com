@@ -111,14 +111,14 @@ describe('the nav map’s chart', () => {
     expect(core).toMatch(/Earth stations<small class="navmap-sub">6 stations<\/small>/);
     expect(li(core, 'chart:core')).toBe(''); // (open, the Core has no caption: the bar says the chart is in it)
     // (close in on the Home system it's a caption over its six stations, each named)
-    const home = draw({ view: stageView({ range: 1250 }) }); // (900 till the home system's edge moved out with its ring, 2026-12-12)
+    const home = draw({ view: stageView({ range: 5600 }) }); // (900 till the home system's edge moved out with its ring, 2026-12-12; 1,250 till it moved out again with the stations grown, 2026-12-17)
     expect(li(home, 'chart:home')).toContain('data-caption');
     for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']) expect(li(home, id), id).not.toContain('data-quiet');
     // (and close in somewhere else, it's the way home at the edge again)
     expect(li(draw({ view: stageView({ focus: [60000, 0, 0], range: 2000 }) }), 'chart:home')).not.toBe('');
     // (driven a little way off it, the Home system still big enough to be open but off the stage: its name at the
     // edge and the way to it, not a caption over stations that aren't there)
-    const near = draw({ view: stageView({ focus: [1400, 0, -1100], range: 1200 }) });
+    const near = draw({ view: stageView({ focus: [6230, 0, -4895], range: 5340 }) }); // ([1400, 0, -1100] at 1,200 till 2026-12-17)
     expect(li(near, 'chart:home')).not.toContain('data-quiet');
     expect(li(near, 'chart:home')).not.toContain('data-caption');
     expect(near).toMatch(/data-id="chart:home"[^>]*>.*?class="navmap-toward"/);
@@ -128,9 +128,11 @@ describe('the nav map’s chart', () => {
     const stations = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
     const wonders = ['aurelia', 'glacia', 'maw', 'wanderer', 'graveyard', 'vault'];
     // (the Home system from a little way out: one name and what's in it, its six stations lights with no names)
-    const out = draw({ view: stageView({ range: 6000 }) });
+    const out = draw({ view: stageView({ range: 12000 }) }); // (6,000 till the home system grew with its stations, 2026-12-17)
     expect(names(out, stations)).toEqual([]);
-    expect(stations.every((id) => li(out, id).includes('data-quiet'))).toBe(true);
+    // (lights with no names, or, once the home system is closed at the level past the system's, not listed at all:
+    // since it grew with its stations, 2026-12-17, it closes only there)
+    expect(stations.every((id) => !li(out, id) || li(out, id).includes('data-quiet'))).toBe(true);
     expect(li(out, 'chart:home')).not.toContain('data-quiet');
     // (the Core open: its wonders all named, on a side or set off on a leader)
     const core = draw({ view: stageView({ range: 60000 }) });

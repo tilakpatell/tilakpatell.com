@@ -175,7 +175,9 @@ describe('where a new ship starts', () => {
     const none = startPlan({ shared: true, rand: stream(9) });
     const desk = arrivalAt(stream(9), ARRIVAL_FRAME);
     expect(none).toEqual({ kind: 'arrival', ship: desk.ship, arrival: desk });
-    expect(Math.hypot(phone.ship.x - none.ship.x, phone.ship.y - none.ship.y, phone.ship.z - none.ship.z)).toBeGreaterThan(100);
+    // (one place for every screen, the start's, framed for each: till 2026-12-17 each screen parked at its own distance)
+    expect(Math.hypot(phone.ship.x - none.ship.x, phone.ship.y - none.ship.y, phone.ship.z - none.ship.z)).toBeLessThan(1e-9);
+    expect(phone.ship.heading).not.toBe(none.ship.heading);
     // (a view not measured yet parks as for ARRIVAL_FRAME too)
     expect(startPlan({ shared: true, view: { w: 0, h: 0, rect: null }, rand: stream(9) }).ship).toEqual(desk.ship);
   });

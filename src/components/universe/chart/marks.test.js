@@ -3,7 +3,7 @@ import { CHART_VIEWS, DESTINATIONS, destinationById } from '../nav';
 import { MOONS } from '../universes';
 import { ARRIVAL_VIEW, arrivalPark } from '../arrival/parks';
 import { cover } from '../flight';
-import { SECTORS, SUN } from '../layout';
+import { HOME_RADIUS, SECTORS, SUN } from '../layout';
 import { levelOf } from './projection';
 import { FAN, HAND_MARKS, fanMarks, OPEN, isLive, liveMarks, markById, navOpen, shipView, openView, presetOf, presetView, REGION_OF } from './marks';
 import { STAGE } from './stage';
@@ -121,11 +121,15 @@ describe('the chart’s marks', () => {
   it('centres the local view close in on the ship and widens it with distance to the nearest place', () => {
     const [x, y, z] = markById('home').at;
     const at = shipView({ x, y, z });
-    expect(at).toMatchObject({ focus: [x, y, z], range: OPEN.near, follow: true, lens: 'camera' });
+    // (at a station's middle, wide enough for its own reach: OPEN.near till the home stations grew to their true size,
+    // 2026-12-17, a little over it now)
+    expect(at).toMatchObject({ focus: [x, y, z], follow: true, lens: 'camera' });
+    expect(at.range).toBeCloseTo(Math.max(OPEN.near, markById('home').reach * OPEN.room + OPEN.pad), 9);
     expect(levelOf(at.range)).toBe('system');
     // (out past the home system: wide enough for its nearest station to be on the stage, the ship still followed)
-    const out = shipView({ x: 0, y: 0, z: 1200 });
-    const gap = Math.min(...HAND_MARKS.filter((m) => m.pickable).map((m) => Math.hypot(m.at[0], m.at[2] - 1200) - (m.reach ?? 0)));
+    const past = HOME_RADIUS + 520; // (1,200 till the home system grew with its stations, 2026-12-17)
+    const out = shipView({ x: 0, y: 0, z: past });
+    const gap = Math.min(...HAND_MARKS.filter((m) => m.pickable).map((m) => Math.hypot(m.at[0], m.at[2] - past) - (m.reach ?? 0)));
     expect(out.range).toBeGreaterThan(gap * 1.1); // (the nearest place inside the stage, not on its edge)
     expect(out.range).toBeLessThan(OPEN.far);
     expect(out.follow).toBe(true);
