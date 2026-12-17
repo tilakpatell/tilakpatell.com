@@ -11,6 +11,7 @@
   - `fight.tick(stamp)`, which steps it once a frame;
   - its events through a reader of its own;
   - a fight made again is a new engagement of its place;
+  - `fight.reading()` gives the engagement’s one reading (`lib/capital/reading.js`’s `read` of this fight), so every screen and the decks’ boards read it and none works it out again (the lane manager’s ruling, #3001 7800605465);
   - the tour’s loop ticks it with the frame’s own timestamp: the one line `fight.step(ms / 1000)` became `fight.tick(now)` in `src/runtime/imperial/tour.js`, on the manager’s ruling and said first on #3001 (7800006802). Nothing else in that file changed.
 - **Carried by a merge:** #3330’s branch, since `events.js` is built on here.
 

@@ -16,6 +16,8 @@
 //   fight.step(dt)   the heavy attacks' work, the ship's fire (none while its sensors are out), the
 //     enemy's (./damageRules.js), the battle's step, then the enemy's hits on the ship's systems; its events onto fight.events
 //   fight.drain() → [event]   the events since the last drain (a view that draws takes them; kept to KEEP)
+//   fight.reading({ station, fighter, mouth }) → lib/capital/reading.js's reading of this fight, the one every screen
+//     and the decks' boards read
 //   fight.engagement: the place's engagement (lib/capital/engagement.js) whose battle this is; a fight made is a
 //     new engagement of the place (`place`, 'tour' by default). fight.tick(stamp): the engagement stepped on the
 //     frame's own timestamp, once a frame whoever calls it (fight.step(dt) is what it runs, and a test's own step)
@@ -46,6 +48,7 @@
 
 import { addFoe, gunWorks, stepBattle } from './battle';
 import { disengage, engagementAt } from '../../../lib/capital/engagement';
+import { read } from '../../../lib/capital/reading';
 import { lineFrom } from './foeLine';
 import { stepAttacks } from './attackRules';
 import { enemyFire, sensorReach, strikes } from './damageRules';
@@ -106,6 +109,11 @@ export function createFight(watch, { onFighterHit = null, place = 'tour' } = {})
     // the frame's own timestamp (milliseconds): the engagement steps once a frame however many views call it
     tick(stamp) {
       engagement.step(stamp);
+    },
+    // the engagement's one reading (lib/capital/reading.js): what every screen and the decks' boards read, so
+    // none works it out again (the lane manager's ruling, "one reading": #3001, 7800605465)
+    reading({ station = watch.station, fighter = null, mouth = null } = {}) {
+      return read({ ship: watch.ship(), battle, pose: watch.pose, now: watch.now, station, outcome: { phase: outcome.phase, end: outcome.end }, hull, sections: sections.hull.map((s) => s.id), fighter, mouth });
     },
     sections,
     hull,

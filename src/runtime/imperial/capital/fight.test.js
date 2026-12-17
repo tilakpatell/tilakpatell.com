@@ -296,3 +296,21 @@ describe('the fight as a view of the place’s engagement', () => {
     expect(b.engagement).not.toBe(a.engagement);
   });
 });
+
+describe('the fight gives the engagement’s reading', () => {
+  it('reads this fight once, for every screen and the decks’ boards alike', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    w.step(0.05);
+    fight.step(0.05);
+    const r = fight.reading();
+    expect(r.engagement.phase).toBe(fight.phase);
+    expect(r.engagement.objective).toEqual({ code: 'target', id: 'moncal-1' });
+    expect(r.targets.map((t) => t.id)).toContain('moncal-1');
+    expect(r.ship.sections.map((s) => s.id).sort()).toEqual(fight.sections.hull.map((s) => s.id).sort());
+    expect(r.orders.map((o) => o.type).sort()).toEqual(['attack', 'course', 'target']);
+  });
+});
