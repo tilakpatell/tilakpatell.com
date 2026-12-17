@@ -124,3 +124,46 @@ describe('orders to a capital ship', () => {
     expect([ship.target, ship.targetPart]).toEqual([null, null]);
   });
 });
+
+describe('a ship whose engagement has ended', () => {
+  it('takes no order but a launch once lost, and that only while she can be left', async () => {
+    const { ENGAGE } = await import('./outcome');
+    const { endShip } = await import('./orders');
+    const ship = endShip(createShip({ length: 1600 }), { how: 'lost', why: 'sections', t: 10 });
+    expect(ship.end).toEqual({ how: 'lost', why: 'sections', t: 10 });
+    expect(order(ship, { type: 'course', by: 'officer', yaw: 1 }, 11)).toMatchObject({ ok: false, why: 'lost' });
+    expect(order(ship, { type: 'target', by: 'officer', id: 'a' }, 11)).toMatchObject({ ok: false, why: 'lost' });
+    expect(order(ship, { type: 'launch', by: 'player', station: 'hangar' }, 11).ok).toBe(true);
+    expect(order(ship, { type: 'launch', by: 'player', station: 'hangar' }, 10 + ENGAGE.abandon)).toMatchObject({ ok: false, why: 'lost' });
+  });
+
+  it('drifts once lost: no helm, no repairs', async () => {
+    const { endShip } = await import('./orders');
+    let ship = order(createShip({ length: 1600 }), { type: 'course', by: 'officer', yaw: 1, pitch: 0, throttle: 1 }, 0).ship;
+    for (let i = 0; i < 50; i++) ship = stepShip(ship, 0.1, i * 0.1);
+    ship = damage(ship, 'sensors', 40);
+    ship = endShip(ship, { how: 'lost', why: 'systems', t: 5 });
+    const before = ship.motion;
+    const after = stepShip(ship, 1, 6);
+    expect(after.motion).toEqual(before);
+    expect(after.systems.sensors.health).toBe(60);
+  });
+
+  it('holds its fire once won, and repairs with the crews the end gives', async () => {
+    const { endShip } = await import('./orders');
+    let ship = damage(damage(createShip({ length: 1600 }), 'sensors', 40), 'engines', 40);
+    ship = endShip(ship, { how: 'won', why: 'struck', t: 0 });
+    expect(ship.crews).toBe(4);
+    expect(order(ship, { type: 'fire', by: 'officer', battery: heavyStarboard(ship) }, 1)).toMatchObject({ ok: false, why: 'ended' });
+    expect(order(ship, { type: 'course', by: 'officer', yaw: 1 }, 1).ok).toBe(true);
+    const r = stepShip(ship, 1, 1, { crews: 1 });
+    expect(r.systems.engines.health).toBeGreaterThan(60);
+    expect(r.systems.sensors.health).toBeGreaterThan(60);
+  });
+
+  it('ends once', async () => {
+    const { endShip } = await import('./orders');
+    const a = endShip(createShip({ length: 1600 }), { how: 'won', why: 'struck', t: 1 });
+    expect(endShip(a, { how: 'lost', why: 'systems', t: 2 }).end).toEqual({ how: 'won', why: 'struck', t: 1 });
+  });
+});

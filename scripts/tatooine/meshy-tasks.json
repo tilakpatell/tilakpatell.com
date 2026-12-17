@@ -1,0 +1,62 @@
+{
+  "homestead": {
+    "lift": "01a27f6b-6ef2-700d-87ce-1c81a6ae7be9",
+    "model": "01a27f6d-ab21-76e3-806d-9f4032d84ebe"
+  },
+  "eisleydome": {
+    "lift": "01a27f6b-733c-74d7-ad25-29f14d9ebff9",
+    "model": "01a27f6d-b95f-7396-87ff-e5eb43c1ec6a"
+  },
+  "eisleytower": {
+    "lift": "01a27f6b-7741-750b-80e0-661a241d737e",
+    "model": "01a27f6d-c03c-76f2-9f1e-40d9803f7e4e"
+  },
+  "eisleyarch": {
+    "lift": "01a27f6b-7af1-7749-9c5b-fcc3a5bc666c",
+    "model": "01a27f6d-c741-774f-ad2f-1f595e22a2d4"
+  },
+  "dockingbay": {
+    "lift": "01a27f6b-7f0b-70c7-a994-d431e7446703",
+    "model": "01a27f6d-ce53-7719-94cd-44b9e018b132"
+  },
+  "krayt": {
+    "lift": "01a27f6b-84ce-732d-ba8a-50734f70211d",
+    "model": "01a27f6d-d568-7750-8327-5a0f4c3573f5"
+  },
+  "tusktent": {
+    "lift": "01a27f6b-8f16-713c-8539-96721d8e748b",
+    "model": "01a27f6d-dd61-707d-9f13-6c213bbd831c"
+  },
+  "gx8": {
+    "lift": "01a27f6b-92b8-771f-a97a-8bff114113ce",
+    "model": "01a27f6e-12b0-7086-b0f8-11e7dd8a09c3"
+  },
+  "courtyard": {
+    "image": "01a27f6c-01ad-725c-9300-db47d7b9e06a",
+    "model": "01a27f6d-b164-71d0-ab09-a3847e5f2bfa"
+  },
+  "tuskshelter": {
+    "image": "01a27f6c-0394-7200-a750-cd7f8b7fc239",
+    "model": "01a27f6d-e3fa-70dd-8593-46f3aaf3835f"
+  },
+  "wreckhull": {
+    "image": "01a27f6d-37b0-71ce-8cf0-7fe5e45f914a",
+    "model": "01a27f6d-eafb-702e-8161-f9e44fd487b1"
+  },
+  "podengine": {
+    "image": "01a27f6d-39f8-7333-a5d5-d754daf0ff66",
+    "model": "01a27f6d-f263-72e2-bf1d-82fe0f87f6ce"
+  },
+  "stall": {
+    "image": "01a27f6c-0936-7163-9af5-0a3cde4c5f30",
+    "model": "01a27f6d-f939-74a7-8e69-3f1f274ab45d"
+  },
+  "junk": {
+    "image": "01a27f6d-3bc4-720d-9a07-0bcee97d7c82",
+    "model": "01a27f6e-01b6-70ab-ab77-847b0bdb5cbf"
+  },
+  "tanks": {
+    "image": "01a27f6c-0cec-733e-8a57-81cf5382aab4",
+    "model": "01a27f6e-0a2b-7051-a0d8-ac06a1829905"
+  }
+}

@@ -57,4 +57,10 @@ describe('a capital ship’s helm on the map', () => {
     const better = run(helm, { yaw: 1 }, helm.timeToTurn * 2, { agility: 1.5 });
     expect(better.yawRate).toBeCloseTo(helm.turnMax * 1.5, 9);
   });
+
+  it('takes a held ship’s rates as they are: one inertia, the ship’s own', () => {
+    const helm = capitalHelm('destroyer', { scale: 'true' });
+    const motion = { yawRate: 0.01, pitchRate: -0.02, speed: 3 };
+    expect(stepTurns({ yawRate: 0, pitchRate: 0 }, { yaw: 1, pitch: 1 }, helm, 1, { motion, agility: 2 })).toEqual({ yawRate: 0.01, pitchRate: -0.02 });
+  });
 });

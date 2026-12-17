@@ -1,0 +1,938 @@
+{
+  "boulder1": {
+    "metres": 3.2,
+    "along": "w",
+    "sink": 0.25,
+    "cuts": {
+      "ultra": {
+        "file": "boulder1.ultra.glb",
+        "tris": 234842,
+        "tex": 8192,
+        "bytes": 4492076,
+        "url": "https://assets.tilakpatell.com/78a666b1a5f9/models/tatooine/boulder1.ultra.glb"
+      },
+      "hq": {
+        "file": "boulder1.hq.glb",
+        "tris": 119993,
+        "tex": 4096,
+        "bytes": 1948892
+      },
+      "mid": {
+        "file": "boulder1.glb",
+        "tris": 59993,
+        "tex": 2048,
+        "bytes": 903636
+      },
+      "lo": {
+        "file": "boulder1.lo.glb",
+        "tris": 19345,
+        "tex": 1024,
+        "bytes": 286068
+      }
+    },
+    "size": [
+      3.2,
+      3.32,
+      3.09
+    ],
+    "footprint": 2.22,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/photogrammetric-rock-scan-judean-desert-israel-8f9f49e44b6648febbb553090607743a",
+    "author": "Doron Altaratz",
+    "license": "CC Attribution"
+  },
+  "boulder2": {
+    "metres": 6,
+    "along": "w",
+    "sink": 0.4,
+    "cuts": {
+      "ultra": {
+        "file": "boulder2.ultra.glb",
+        "tris": 60236,
+        "tex": 8192,
+        "bytes": 6367912,
+        "url": "https://assets.tilakpatell.com/5d7dd9572163/models/tatooine/boulder2.ultra.glb"
+      },
+      "hq": {
+        "file": "boulder2.hq.glb",
+        "tris": 60236,
+        "tex": 4096,
+        "bytes": 2758968
+      },
+      "mid": {
+        "file": "boulder2.glb",
+        "tris": 60236,
+        "tex": 2048,
+        "bytes": 1266284
+      },
+      "lo": {
+        "file": "boulder2.lo.glb",
+        "tris": 19600,
+        "tex": 1024,
+        "bytes": 363320
+      }
+    },
+    "size": [
+      6,
+      3.67,
+      4.62
+    ],
+    "footprint": 3.79,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/desert-rock-formation-makhtesh-ramon-israel-b2c2ed2d5dee4362ace6ec38338da284",
+    "author": "Doron Altaratz",
+    "license": "CC Attribution"
+  },
+  "courtyard": {
+    "metres": 22,
+    "along": "w",
+    "sink": 7,
+    "cuts": {
+      "ultra": {
+        "file": "courtyard.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 10740076,
+        "url": "https://assets.tilakpatell.com/54a06cf853f0/models/tatooine/courtyard.ultra.glb"
+      },
+      "hq": {
+        "file": "courtyard.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 4646692
+      },
+      "mid": {
+        "file": "courtyard.glb",
+        "tris": 62710,
+        "tex": 2048,
+        "bytes": 1668788
+      },
+      "lo": {
+        "file": "courtyard.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 467980
+      }
+    },
+    "size": [
+      21.98,
+      5.97,
+      22
+    ],
+    "footprint": 15.55,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "dockingbay": {
+    "metres": 42,
+    "along": "w",
+    "sink": 2,
+    "cuts": {
+      "ultra": {
+        "file": "dockingbay.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 12761660,
+        "url": "https://assets.tilakpatell.com/17d80665494c/models/tatooine/dockingbay.ultra.glb"
+      },
+      "hq": {
+        "file": "dockingbay.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 5277796
+      },
+      "mid": {
+        "file": "dockingbay.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1707152
+      },
+      "lo": {
+        "file": "dockingbay.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 464412
+      }
+    },
+    "size": [
+      42,
+      11.63,
+      41.5
+    ],
+    "footprint": 29.52,
+    "from": "meshy",
+    "made": "lifted from a still (eisley)"
+  },
+  "eisleyarch": {
+    "metres": 14,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "eisleyarch.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 14185660,
+        "url": "https://assets.tilakpatell.com/93b85db545c5/models/tatooine/eisleyarch.ultra.glb"
+      },
+      "hq": {
+        "file": "eisleyarch.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 5832092
+      },
+      "mid": {
+        "file": "eisleyarch.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1707796
+      },
+      "lo": {
+        "file": "eisleyarch.lo.glb",
+        "tris": 19994,
+        "tex": 1024,
+        "bytes": 421368
+      }
+    },
+    "size": [
+      14,
+      9.47,
+      8.43
+    ],
+    "footprint": 8.17,
+    "from": "meshy",
+    "made": "lifted from a still (eisleystreet)"
+  },
+  "eisleydome": {
+    "metres": 26,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "eisleydome.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 10159584,
+        "url": "https://assets.tilakpatell.com/6edae74dc266/models/tatooine/eisleydome.ultra.glb"
+      },
+      "hq": {
+        "file": "eisleydome.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 4491852
+      },
+      "mid": {
+        "file": "eisleydome.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1620176
+      },
+      "lo": {
+        "file": "eisleydome.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 439256
+      }
+    },
+    "size": [
+      25.92,
+      11.74,
+      26
+    ],
+    "footprint": 18.36,
+    "from": "meshy",
+    "made": "lifted from a still (eisley)"
+  },
+  "eisleytower": {
+    "metres": 20,
+    "along": "h",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "eisleytower.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 5357592,
+        "url": "https://assets.tilakpatell.com/5dc3bf0fe882/models/tatooine/eisleytower.ultra.glb"
+      },
+      "hq": {
+        "file": "eisleytower.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 2340740
+      },
+      "mid": {
+        "file": "eisleytower.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 999524
+      },
+      "lo": {
+        "file": "eisleytower.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 333936
+      }
+    },
+    "size": [
+      9.65,
+      20,
+      9.65
+    ],
+    "footprint": 6.82,
+    "from": "meshy",
+    "made": "lifted from a still (eisley)"
+  },
+  "espahouse": {
+    "metres": 14,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "espahouse.ultra.glb",
+        "tris": 301652,
+        "tex": 4096,
+        "bytes": 3913268,
+        "url": "https://assets.tilakpatell.com/255350ea59aa/models/tatooine/espahouse.ultra.glb"
+      },
+      "hq": {
+        "file": "espahouse.hq.glb",
+        "tris": 124031,
+        "tex": 4096,
+        "bytes": 2999956
+      },
+      "mid": {
+        "file": "espahouse.glb",
+        "tris": 59348,
+        "tex": 2048,
+        "bytes": 1177324
+      },
+      "lo": {
+        "file": "espahouse.lo.glb",
+        "tris": 19853,
+        "tex": 1024,
+        "bytes": 336092
+      }
+    },
+    "size": [
+      14,
+      8.3,
+      10.24
+    ],
+    "footprint": 8.67,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/mos-espa-tunisia-starwars-location-film-house-3e6cb7d8ba3c45909787dbfba47e067d",
+    "author": "ThomasNicodeme Studio design 3D",
+    "license": "CC Attribution"
+  },
+  "gx8": {
+    "metres": 4.6,
+    "along": "h",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "gx8.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 10448168,
+        "url": "https://assets.tilakpatell.com/a94cd4a80e77/models/tatooine/gx8.ultra.glb"
+      },
+      "hq": {
+        "file": "gx8.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 5331696
+      },
+      "mid": {
+        "file": "gx8.glb",
+        "tris": 59998,
+        "tex": 2048,
+        "bytes": 2041492
+      },
+      "lo": {
+        "file": "gx8.lo.glb",
+        "tris": 19600,
+        "tex": 1024,
+        "bytes": 538240
+      }
+    },
+    "size": [
+      1.74,
+      4.6,
+      1.62
+    ],
+    "footprint": 1.19,
+    "from": "meshy",
+    "made": "lifted from a still (gx8)"
+  },
+  "homestead": {
+    "metres": 9,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "homestead.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 6098404,
+        "url": "https://assets.tilakpatell.com/027c89703b70/models/tatooine/homestead.ultra.glb"
+      },
+      "hq": {
+        "file": "homestead.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 2778744
+      },
+      "mid": {
+        "file": "homestead.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 1161608
+      },
+      "lo": {
+        "file": "homestead.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 378728
+      }
+    },
+    "size": [
+      8.03,
+      4.41,
+      9
+    ],
+    "footprint": 6.03,
+    "from": "meshy",
+    "made": "lifted from a still (homesun)"
+  },
+  "honeycomb": {
+    "metres": 12,
+    "along": "w",
+    "sink": 0.5,
+    "cuts": {
+      "ultra": {
+        "file": "honeycomb.ultra.glb",
+        "tris": 293342,
+        "tex": 8192,
+        "bytes": 24983328,
+        "url": "https://assets.tilakpatell.com/c197af6b2d47/models/tatooine/honeycomb.ultra.glb"
+      },
+      "hq": {
+        "file": "honeycomb.hq.glb",
+        "tris": 119487,
+        "tex": 4096,
+        "bytes": 7710200
+      },
+      "mid": {
+        "file": "honeycomb.glb",
+        "tris": 57588,
+        "tex": 2048,
+        "bytes": 2042500
+      },
+      "lo": {
+        "file": "honeycomb.lo.glb",
+        "tris": 18832,
+        "tex": 1024,
+        "bytes": 580264
+      }
+    },
+    "size": [
+      12,
+      1.9,
+      11.18
+    ],
+    "footprint": 8.2,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/millers-cows-heavily-eroded-sandstone-9068689ad69f43ec917d46076f755853",
+    "author": "gallopingold",
+    "license": "CC Attribution"
+  },
+  "junk": {
+    "metres": 4,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "junk.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 16394116,
+        "url": "https://assets.tilakpatell.com/d3eb10fc4abd/models/tatooine/junk.ultra.glb"
+      },
+      "hq": {
+        "file": "junk.hq.glb",
+        "tris": 117600,
+        "tex": 4096,
+        "bytes": 7588480
+      },
+      "mid": {
+        "file": "junk.glb",
+        "tris": 58796,
+        "tex": 2048,
+        "bytes": 2899076
+      },
+      "lo": {
+        "file": "junk.lo.glb",
+        "tris": 20476,
+        "tex": 1024,
+        "bytes": 857840
+      }
+    },
+    "size": [
+      4,
+      1.82,
+      3.03
+    ],
+    "footprint": 2.51,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "krayt": {
+    "metres": 46,
+    "along": "w",
+    "sink": 1.2,
+    "cuts": {
+      "ultra": {
+        "file": "krayt.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 15245800,
+        "url": "https://assets.tilakpatell.com/c2cc8492130b/models/tatooine/krayt.ultra.glb"
+      },
+      "hq": {
+        "file": "krayt.hq.glb",
+        "tris": 119998,
+        "tex": 4096,
+        "bytes": 7460044
+      },
+      "mid": {
+        "file": "krayt.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 2758720
+      },
+      "lo": {
+        "file": "krayt.lo.glb",
+        "tris": 19998,
+        "tex": 1024,
+        "bytes": 715400
+      }
+    },
+    "size": [
+      35.38,
+      10.41,
+      46
+    ],
+    "footprint": 29.02,
+    "from": "meshy",
+    "made": "lifted from a still (kraytbones)"
+  },
+  "podengine": {
+    "metres": 8,
+    "along": "w",
+    "sink": 0.4,
+    "cuts": {
+      "ultra": {
+        "file": "podengine.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 15585608,
+        "url": "https://assets.tilakpatell.com/38dce34b3f91/models/tatooine/podengine.ultra.glb"
+      },
+      "hq": {
+        "file": "podengine.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 7391048
+      },
+      "mid": {
+        "file": "podengine.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 2640748
+      },
+      "lo": {
+        "file": "podengine.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 747496
+      }
+    },
+    "size": [
+      8,
+      3.85,
+      4.09
+    ],
+    "footprint": 4.49,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "sandcrawler": {
+    "metres": 36,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "sandcrawler.ultra.glb",
+        "tris": 309357,
+        "tex": 2048,
+        "bytes": 19700448,
+        "url": "https://assets.tilakpatell.com/9667ed22d645/models/tatooine/sandcrawler.ultra.glb"
+      },
+      "hq": {
+        "file": "sandcrawler.hq.glb",
+        "tris": 112104,
+        "tex": 2048,
+        "bytes": 10038496
+      },
+      "mid": {
+        "file": "sandcrawler.glb",
+        "tris": 55678,
+        "tex": 1024,
+        "bytes": 4085584
+      },
+      "lo": {
+        "file": "sandcrawler.lo.glb",
+        "tris": 16500,
+        "tex": 512,
+        "bytes": 1500784
+      }
+    },
+    "size": [
+      12.64,
+      17.55,
+      36
+    ],
+    "footprint": 19.08,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/star-wars-sandcrawler-exterior-b0d602dd705240638d09500054d67d66",
+    "author": "tegnemaskin",
+    "license": "CC Attribution"
+  },
+  "stall": {
+    "metres": 5,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "stall.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 19182664,
+        "url": "https://assets.tilakpatell.com/dbc3310b7cc2/models/tatooine/stall.ultra.glb"
+      },
+      "hq": {
+        "file": "stall.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 8489544
+      },
+      "mid": {
+        "file": "stall.glb",
+        "tris": 59986,
+        "tex": 2048,
+        "bytes": 2938696
+      },
+      "lo": {
+        "file": "stall.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 809884
+      }
+    },
+    "size": [
+      5,
+      4.18,
+      3.14
+    ],
+    "footprint": 2.95,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "talus1": {
+    "metres": 7,
+    "along": "w",
+    "sink": 0.2,
+    "cuts": {
+      "ultra": {
+        "file": "talus1.ultra.glb",
+        "tris": 91825,
+        "tex": 4096,
+        "bytes": 7045584,
+        "url": "https://assets.tilakpatell.com/89b63d1b1e32/models/tatooine/talus1.ultra.glb"
+      },
+      "hq": {
+        "file": "talus1.hq.glb",
+        "tris": 84898,
+        "tex": 4096,
+        "bytes": 6962944
+      },
+      "mid": {
+        "file": "talus1.glb",
+        "tris": 58798,
+        "tex": 2048,
+        "bytes": 3006280
+      },
+      "lo": {
+        "file": "talus1.lo.glb",
+        "tris": 19593,
+        "tex": 1024,
+        "bytes": 826008
+      }
+    },
+    "size": [
+      7,
+      0.85,
+      4.8
+    ],
+    "footprint": 4.24,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/rock-pile-scan-dry-1-5206d4d96c2d428b9c1f7ee0e13bcffb",
+    "author": "Pers Scans",
+    "license": "CC Attribution"
+  },
+  "talus2": {
+    "metres": 4,
+    "along": "w",
+    "sink": 0.15,
+    "cuts": {
+      "ultra": {
+        "file": "talus2.ultra.glb",
+        "tris": 40249,
+        "tex": 4096,
+        "bytes": 7630828,
+        "url": "https://assets.tilakpatell.com/bc6e17d68de2/models/tatooine/talus2.ultra.glb"
+      },
+      "hq": {
+        "file": "talus2.hq.glb",
+        "tris": 40249,
+        "tex": 4096,
+        "bytes": 7630828
+      },
+      "mid": {
+        "file": "talus2.glb",
+        "tris": 40249,
+        "tex": 2048,
+        "bytes": 2790508
+      },
+      "lo": {
+        "file": "talus2.lo.glb",
+        "tris": 19598,
+        "tex": 1024,
+        "bytes": 814620
+      }
+    },
+    "size": [
+      4,
+      0.83,
+      3.34
+    ],
+    "footprint": 2.61,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/free-rock-pile-scan-36eedbf03e064f8490d891f4b8338dc9",
+    "author": "svivancom",
+    "license": "CC Attribution"
+  },
+  "tanks": {
+    "metres": 5,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "tanks.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 12905616,
+        "url": "https://assets.tilakpatell.com/5ef202be52b9/models/tatooine/tanks.ultra.glb"
+      },
+      "hq": {
+        "file": "tanks.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 6001216
+      },
+      "mid": {
+        "file": "tanks.glb",
+        "tris": 58800,
+        "tex": 2048,
+        "bytes": 2189980
+      },
+      "lo": {
+        "file": "tanks.lo.glb",
+        "tris": 19598,
+        "tex": 1024,
+        "bytes": 621140
+      }
+    },
+    "size": [
+      5,
+      4.69,
+      3.98
+    ],
+    "footprint": 3.2,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "tuskshelter": {
+    "metres": 6,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "tuskshelter.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 13440540,
+        "url": "https://assets.tilakpatell.com/2cffb4447fb4/models/tatooine/tuskshelter.ultra.glb"
+      },
+      "hq": {
+        "file": "tuskshelter.hq.glb",
+        "tris": 125952,
+        "tex": 4096,
+        "bytes": 5933124
+      },
+      "mid": {
+        "file": "tuskshelter.glb",
+        "tris": 59982,
+        "tex": 2048,
+        "bytes": 2071360
+      },
+      "lo": {
+        "file": "tuskshelter.lo.glb",
+        "tris": 19996,
+        "tex": 1024,
+        "bytes": 589928
+      }
+    },
+    "size": [
+      5.17,
+      3.75,
+      6
+    ],
+    "footprint": 3.96,
+    "from": "meshy",
+    "made": "drawn from words"
+  },
+  "tusktent": {
+    "metres": 9,
+    "along": "w",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "tusktent.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 9836596,
+        "url": "https://assets.tilakpatell.com/bac3d0b94fc5/models/tatooine/tusktent.ultra.glb"
+      },
+      "hq": {
+        "file": "tusktent.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 4404292
+      },
+      "mid": {
+        "file": "tusktent.glb",
+        "tris": 59998,
+        "tex": 2048,
+        "bytes": 1576460
+      },
+      "lo": {
+        "file": "tusktent.lo.glb",
+        "tris": 20000,
+        "tex": 1024,
+        "bytes": 453544
+      }
+    },
+    "size": [
+      8.45,
+      4.39,
+      9
+    ],
+    "footprint": 6.17,
+    "from": "meshy",
+    "made": "lifted from a still (tuskentribe)"
+  },
+  "vaporator": {
+    "metres": 4.6,
+    "along": "h",
+    "sink": 0,
+    "cuts": {
+      "ultra": {
+        "file": "vaporator.ultra.glb",
+        "tris": 34981,
+        "tex": 4096,
+        "bytes": 2707000,
+        "url": "https://assets.tilakpatell.com/eb0fae3a8a33/models/tatooine/vaporator.ultra.glb"
+      },
+      "hq": {
+        "file": "vaporator.hq.glb",
+        "tris": 34981,
+        "tex": 4096,
+        "bytes": 2707000
+      },
+      "mid": {
+        "file": "vaporator.glb",
+        "tris": 34981,
+        "tex": 2048,
+        "bytes": 1349532
+      },
+      "lo": {
+        "file": "vaporator.lo.glb",
+        "tris": 19999,
+        "tex": 1024,
+        "bytes": 584260
+      }
+    },
+    "size": [
+      0.84,
+      4.6,
+      0.84
+    ],
+    "footprint": 0.59,
+    "from": "sketchfab",
+    "source": "https://sketchfab.com/3d-models/star-wars-moisture-vaporator-acf6211d84eb4a46bb38c9a321771826",
+    "author": "tegnemaskin",
+    "license": "CC Attribution"
+  },
+  "wreckhull": {
+    "metres": 30,
+    "along": "w",
+    "sink": 1.5,
+    "cuts": {
+      "ultra": {
+        "file": "wreckhull.ultra.glb",
+        "tris": 300000,
+        "tex": 8192,
+        "bytes": 16756668,
+        "url": "https://assets.tilakpatell.com/80969d0b25e9/models/tatooine/wreckhull.ultra.glb"
+      },
+      "hq": {
+        "file": "wreckhull.hq.glb",
+        "tris": 120000,
+        "tex": 4096,
+        "bytes": 8029664
+      },
+      "mid": {
+        "file": "wreckhull.glb",
+        "tris": 60000,
+        "tex": 2048,
+        "bytes": 3122604
+      },
+      "lo": {
+        "file": "wreckhull.lo.glb",
+        "tris": 19998,
+        "tex": 1024,
+        "bytes": 897468
+      }
+    },
+    "size": [
+      30,
+      10.9,
+      10.5
+    ],
+    "footprint": 15.89,
+    "from": "meshy",
+    "made": "drawn from words"
+  }
+}
