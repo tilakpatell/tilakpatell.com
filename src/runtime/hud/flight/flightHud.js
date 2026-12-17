@@ -67,7 +67,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   let els = null;
   const kit = createFlightCluster();
   const presence = createPresence();
-  // (the presence's input, one record; lost stays false: the record carries no ship lost yet)
+  // (the presence's input, one record)
   const sense = { threats: 0, hit: false, kill: false, lock: false, shields: null, systems: null, missile: false, lost: false };
   let lastPoke = -Infinity;
   const radarOpts = { range: 0, dpr: 1 }; // (the radar's options, one record)
@@ -385,6 +385,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     sense.shields = v && v.max > 0 ? v.value / v.max : null;
     sense.systems = leastOf(f.damage);
     sense.missile = Boolean(f.incoming?.on);
+    sense.lost = Boolean(f.lost); // (your ship lost, the scene's word through the record: down)
     const st = presence.step(now, sense);
     flag(c, 'data-fight', st.fight);
     flag(c, 'data-target', st.target);

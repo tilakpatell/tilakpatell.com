@@ -232,3 +232,10 @@ describe('one tag at the sight', () => {
     expect(TAG_CLEAR).toBe(80);
   });
 });
+
+// (the fight's down, presence.js: the record carries your ship lost, as the scene hands it over)
+describe('your ship lost', () => {
+  it('is carried as the scene says, and false when it says nothing', () => {
+    expect([fill({ lost: true }).lost, fill({}).lost]).toEqual([true, false]);
+  });
+});

@@ -338,6 +338,22 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     expect(map.getAttribute('data-away')).toBe(AWAY.fight); // (what gives way in it, from presence's table alone)
   });
 
+  it('marks down while your ship is lost, and everything that gives way away', () => {
+    let now = 0;
+    const cluster = clusterDom();
+    const map = { ...clusterEl(), querySelector: (s) => cluster.querySelector(s), querySelectorAll: (s) => cluster.querySelectorAll(s) };
+    const hud = createFlightHud({ distText, clock: () => now });
+    const overlay = mapOverlay(map);
+    const frame = createFrame();
+    frame.lost = true;
+    hud.place(overlay, fv(frame));
+    expect([map.getAttribute('data-state'), map.getAttribute('data-away')]).toEqual(['down', AWAY.down]);
+    frame.lost = false;
+    now = 16;
+    hud.place(overlay, fv(frame));
+    expect(map.getAttribute('data-state')).not.toBe('down');
+  });
+
   it('flags low shields and the boost', () => {
     const { root, place } = setUpCluster();
     place({ shield: 20, low: true, boosting: true });

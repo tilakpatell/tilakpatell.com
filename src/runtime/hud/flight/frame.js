@@ -100,6 +100,7 @@ export function createFrame() {
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
     mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '', hush: false })) },
     pod: { on: false, x: 0, y: 0, z: 0, name: '', hush: false },
+    lost: false,
     nav: { on: false, x: 0, y: 0, z: 0, r: 0, way: false, name: '', dist: 0, text: null, hush: false },
     cluster: null,
     speed: null,
@@ -328,6 +329,7 @@ export function fillFlight(frame, v, project) {
     nav.dist = g.dist ?? (s ? apart(g.at[0], g.at[1], g.at[2], s.x, s.y, s.z) : 0);
     nav.text = g.text ?? null;
   }
+  frame.lost = Boolean(v.lost); // (your ship lost, as the scene says: the fight's down, presence.js)
   hushTags(frame, v.sightU ?? hudZoom(v.rect?.w ?? 0, v.rect?.h ?? 0));
   return frame;
 }
