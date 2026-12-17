@@ -7363,16 +7363,6 @@
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "the patient monitor under review"
   },
-  "home-experience/spectrometer": {
-    "source": "https://sketchfab.com/3d-models/an-optical-spectrometer-1cb673f9f1044907a6261e4bb8a63464",
-    "id": "1cb673f9f1044907a6261e4bb8a63464",
-    "name": "An optical spectrometer, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "Virtual Museums of Małopolska"
-    ],
-    "license": "CC0 1.0 (public domain), http://creativecommons.org/publicdomain/zero/1.0/",
-    "as": "the spectrometer on the optical bench"
-  },
   "home-experience/scope": {
     "source": "https://sketchfab.com/3d-models/oscilloscope-u1602b-ad4ed966c87e43c0b2358577d2ba9f73",
     "id": "ad4ed966c87e43c0b2358577d2ba9f73",
@@ -7393,16 +7383,6 @@
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the inspection microscope"
   },
-  "home-experience/headphones": {
-    "source": "https://sketchfab.com/3d-models/headphones-free-model-by-oscar-creative-db92168ca39541939d0110e64a37f92e",
-    "id": "db92168ca39541939d0110e64a37f92e",
-    "name": "Headphones Free Model by Oscar Creative, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "OSCAR CREATIVO"
-    ],
-    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
-    "as": "the headphones on the listening stand"
-  },
   "home-experience/boombox": {
     "source": "https://polyhaven.com/a/boombox",
     "id": "boombox",
@@ -7412,16 +7392,6 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the speaker under test"
-  },
-  "home-experience/engine": {
-    "source": "https://sketchfab.com/3d-models/turbo-schaft-engine-ivchenko-al-20-8a417cb6d9244451921e973fa469b43f",
-    "id": "8a417cb6d9244451921e973fa469b43f",
-    "name": "Turbo schaft engine Ivchenko AL-20, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "3dhdscan"
-    ],
-    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
-    "as": "the turbine engine on its stand"
   },
   "home-experience/instrument": {
     "source": "https://polyhaven.com/a/vintage_spacecraft_instrument",
@@ -8902,6 +8872,26 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
+  "gen3d/atlas-tessarim-gnomon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "name": "a colossal stone sundial, its gnomon a leaning blade of sandstone, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-ring": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-2685-70a1-842e-a79320231563",
+    "name": "a ruined stepped observatory with its bronze ring fallen, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
   "gen3d/crew-admiral-piett": {
     "source": "https://www.meshy.ai",
     "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
@@ -9004,6 +8994,26 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "gen3d/atlas-tessarim-colonnade": {
+    "source": "https://sketchfab.com/3d-models/egyptian-ruins-9a780c7a62fb438fa6fdbdfcfc38a484",
+    "id": "9a780c7a62fb438fa6fdbdfcfc38a484",
+    "name": "a colonnade on a stepped platform, its roof long gone (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "local.yany"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-tessarim-outcrop": {
+    "source": "https://sketchfab.com/3d-models/rocks-3d-scan-b9220720cec942fd870fd9c8af9c1494",
+    "id": "b9220720cec942fd870fd9c8af9c1494",
+    "name": "a heap of weathered boulders on sand (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "hermes3"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
   },
   "cockpit/switches": {
     "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",

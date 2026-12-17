@@ -1,0 +1,8 @@
+# The capital line is laid by true lengths and widths
+
+**The capital line is laid by true lengths and widths** (2026-12-17, `claude/capital-line`). `src/lib/capital/line.js` (new, tested) is the one function a scene lays a side of capital ships with, as the engagement’s design asks (§2, owed by #3298), taken from the engagement builder on the manager’s word (#3001).
+
+- **Sizes from the ruler.** `beamOf` and `heightOf` read a kind’s body box from its parts row times its metres (`src/data/hulls.js`); a kind with no row is refused. The Star Destroyer: 1,600 m long, 970 m across, 469 m high.
+- **Roles from the guns.** `bearingOf` finds the angle off the bow at the middle of the widest spread where the most heavy batteries bear (bow within 35°, else beam); `roleOf` makes a hull under 400 m or of mostly point defence a screen, and one whose row has a hangar a carrier.
+- **The line.** `layLine` puts the guide at `at` (the flown ship on our side, never moved), beam-bearing ships in a line ahead across the enemy’s bearing stepped by a quarter of their heights, bow-bearing ships in an echelon on one flank chosen by the seed, carriers back while there are screens, one screen at each carrier and the rest forward; any ship found within `gapOf` (300 m, or a quarter of the longer hull) of one laid before it is moved back.
+- **Tests.** `src/lib/capital/line.test.js`, 16 cases, among them every pair of capital kinds with a row, three ships, at five headings, none fouling; `src/components/galaxy/capitalLine.test.js` lays every side the galaxy’s templates can hand in (`foeSide`, every war, every system, both sides) clear, and names the one kind owed a row (`moncal`).

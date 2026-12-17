@@ -53,6 +53,7 @@ import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
+import { beatOf, setJumpBeat } from './beats';
 import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
@@ -637,6 +638,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       glowU.uGlow.value *= h;
     }
     tunnelU.uHole.value = !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
+    setJumpBeat(beatOf(t)); // (the page's word for where the jump is: beats.js)
     // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
     // in their place keeps them hidden throughout; linked before the first frame all the same)
     if (!cross || cross.hyper) {
@@ -726,6 +728,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     raf = 0;
     setScreenCover(cover, false);
     setScreenOpaque(cover, false);
+    setJumpBeat(null);
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     letRideGo?.();

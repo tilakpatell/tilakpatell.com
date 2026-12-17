@@ -66,7 +66,6 @@ import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
-import { ownBall, ownBay } from './places/homeBays';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
 import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
@@ -177,10 +176,7 @@ export const PARK_GAP = { near: PARK, deep: PARK * 4, in: ORBIT_IN, out: ORBIT_O
 
 export const PLANETS = BODIES.map((id) => {
   const u = byId(id);
-  // (a station that is its own hangar is met by a ball inside its hull, clear of its door, `meet`: its walls are met as
-  // they are, places/homeBays.js's bayMeets; `r`, the room the lanes, the autopilot and the drive keep round it, is its size)
-  const meet = u.kind === 'core' ? ownBall(ownBay(id)) : null;
-  const place = { id, at: POSITIONS[id], r: u.size, ...(meet ? { meet } : {}), reach: REACH[id], trench: u.trench };
+  const place = { id, at: POSITIONS[id], r: u.size, reach: REACH[id], trench: u.trench };
   // (Earth, at the middle of the stations' ring: the autopilot goes round it as wide as it went round the home sun
   // that stood there, 110, which keeps a hop across the ring out of the room where the drive is shut)
   if (id === EARTH) place.berth = 75 * SUN_SCALE;
@@ -612,6 +608,9 @@ export function step(s, input, dt, solids = SOLIDS, space = SPACE) {
 }
 // the least a worn system leaves of a speed or a turn, whatever the input says (shipDamage.js's floors are above it)
 const WORN_LEAST = 0.4;
+// a capital helm's share of its turn: the fit's and the crew's agility, what battle damage has left
+// of it, and the visitor's sensitivity, against the crew's tier 1 for the hull (capitalHelm.js)
+export const helmAgility = (input, helm) => ((tuned(input.tune).agility * cored(input.tune?.core).agility * clamp(input.worn?.turn ?? 1, WORN_LEAST, 1)) / helm.agility) * clamp(input.turnRate ?? 1, 0.25, 3);
 function stepOnce(s, input, dt, solids, space) {
   const events = [];
   // (the flight assist, handling.js: all of it unless the input says)
@@ -719,9 +718,10 @@ function stepOnce(s, input, dt, solids, space) {
   const bank0 = s.bank || 0;
   // (a capital's yaw and pitch are its helm's, ships/capitalHelm.js: a few degrees a second at most,
   // built up and wound down over its true seconds, the crew's agility and the visitor's sensitivity
-  // a share on top, and no other easing: one inertia; its roll keeps the levelling below)
+  // a share on top, and no other easing: one inertia; its roll keeps the levelling below. The
+  // Destroyer's are the one ship's, given as input.helmMotion: ships/flownHelm.js)
   const helm = input.hull?.helm;
-  const turned = helm && stepTurns({ yawRate: s.rate || 0, pitchRate: s.tipRate || 0 }, { yaw: -turn, pitch: climb }, helm, dt, { agility: (agileK / helm.agility) * clamp(input.turnRate ?? 1, 0.25, 3) });
+  const turned = helm && stepTurns({ yawRate: s.rate || 0, pitchRate: s.tipRate || 0 }, { yaw: -turn, pitch: climb }, helm, dt, { agility: helmAgility(input, helm), motion: input.helmMotion });
   const rate = turned ? turned.yawRate : ease(s.rate || 0, -turn * SHIP.turn * turnK * agile, SHIP.yawEase * Math.sqrt(turnK));
   const tipRate = turned ? turned.pitchRate : ease(s.tipRate || 0, climb * SHIP.pitch * pitchK * agile, SHIP.pitchEase * Math.sqrt(pitchK));
   const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2;
