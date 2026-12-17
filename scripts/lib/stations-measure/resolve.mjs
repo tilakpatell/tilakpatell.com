@@ -1,6 +1,7 @@
 // Lets Node import the site's own modules for the stations' measure: as scripts/scale/resolve.mjs (Vite's bare
 // `./name` and JSON with no attribute), and also a folder named for its index (`./home`), which Node refuses.
-// A stylesheet or a picture a module imports is read as empty. Import it before any module under src/.
+// A stylesheet or a picture a module imports is read as empty, and Vite's import.meta.glob as a glob that finds
+// nothing (what the build makes, the measure does not see). Import it before any module under src/.
 import { register } from 'node:module';
 
 const hook = `
@@ -14,5 +15,11 @@ export async function resolve(spec, ctx, next) {
     for (const tail of ['.js', '.mjs', '.jsx', '/index.js']) { try { return json(await next(spec + tail, ctx)); } catch {} }
     throw e;
   }
+}
+export async function load(url, ctx, next) {
+  const r = await next(url, ctx);
+  if (!url.includes('/src/') || r.format !== 'module' || r.source == null) return r;
+  const text = String(r.source);
+  return text.includes('import.meta.glob') ? { ...r, source: text.replace(/import\\.meta\\.glob\\(/g, '((..._) => ({}))(') } : r;
 }`;
 register(`data:text/javascript,${encodeURIComponent(hook)}`, import.meta.url);

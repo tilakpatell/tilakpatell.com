@@ -162,6 +162,19 @@ export async function readStations(root, { branch = 'main' } = {}) {
   openings.push({ station: K, what: 'the pad, a side (PAD)', diameter: kit.PAD, where: at(ksrc, /^export const PAD /) });
   things.push({ station: K, thing: 'a wall unit, high (BASE + UPPER)', is: 'storey', metres: kit.BASE + kit.UPPER, where: at(ksrc, /^export const BASE/), how: 'BASE + UPPER, metres' });
 
+  // ── the Star Wars galaxy: nothing there is docked at or walked; its outposts are flown to (places.js) ──
+  const { PLACE_KINDS } = await imp('src/components/galaxy/places.js');
+  const drawSrc = readFileSync(join(root, 'src/components/galaxy/nodes/placesDraw.js'), 'utf8');
+  const outpostSrc = drawSrc.slice(drawSrc.indexOf('  outpost('), drawSrc.indexOf('  nebula('));
+  const ring = outpostSrc.match(/TorusGeometry\(([\d.]+), ([\d.]+)/);
+  const spar = outpostSrc.match(/CylinderGeometry\([\d.]+, [\d.]+, ([\d.]+)/);
+  const G = 'galaxy outpost';
+  const gw = (re) => at('src/components/galaxy/nodes/placesDraw.js', re);
+  things.push({ station: G, thing: 'its rings, across (the larger torus)', is: 'station', metres: metres(2 * (Number(ring[1]) + Number(ring[2]))), where: gw(/TorusGeometry\(4, /), how: 'placesDraw.js’s outpost(): a literal in the geometry, map units ÷ MAP_METRE (the galaxy is on the one metre: systems.js’s mapLength)' });
+  things.push({ station: G, thing: 'its spar, long', is: 'station', metres: metres(Number(spar[1])), where: gw(/CylinderGeometry\(0\.28/), how: 'placesDraw.js’s outpost(), a literal' });
+  things.push({ station: G, thing: 'its solid ball, across (PLACE_KINDS.outpost.r × 2)', is: 'station', metres: metres(2 * PLACE_KINDS.outpost.r), where: at('src/components/galaxy/places.js', /^ {2}outpost: /), how: 'places.js PLACE_KINDS, map units ÷ MAP_METRE' });
+  notes.push(`**The Star Wars galaxy has no station a visitor docks at or walks in.** Its places are flown to and found (\`${at('src/components/galaxy/places.js', /^export const PLACE_KINDS/)}\`); the dry docks of Fondor are a Battlefront level's backdrop (\`SPACE_LEVELS\`); a Star Destroyer's hangar run is the capital ships'. Its outpost, “a platform the size of a small station”, is measured above. \`places.js\`'s sizes are written to an older ruler (“a Star Destroyer's 1,600 m being 16”, \`${at('src/components/galaxy/places.js', /1,600 m being 16/)}\`: 100 m a unit), but the galaxy now draws on the one metre, where a Star Destroyer is ${f1(1600 * MAP_METRE)} units (\`systems.js\`'s \`mapLength\`): every place sized on that comment is drawn ${f1(100 * MAP_METRE)} times smaller than it meant (its “frigate's hull is 3 or 4 long”, meant as 300 to 400 m, is ${f0(metres(3))} to ${f0(metres(4))} m on the one metre).`);
+
   // ── ships against every mouth and pad ──
   const flyable = await shipsOf(root, HULLS, at);
   const pairs = against(flyable.filter((s) => s.id !== 'destroyer'), openings);

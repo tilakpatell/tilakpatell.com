@@ -1,5 +1,5 @@
 {
- "summary": "617 things at 55 stations: 179 out of range, 0 not stated anywhere, 438 in range",
+ "summary": "620 things at 56 stations: 179 out of range, 0 not stated anywhere, 441 in range",
  "rows": [
   {
    "station": "st-sw-research (size 36)",
@@ -5650,6 +5650,54 @@
    ],
    "status": "ok",
    "metres": 10,
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "galaxy outpost",
+   "thing": "its rings, across (the larger torus)",
+   "is": "station",
+   "metres": 329.6296296296296,
+   "where": "src/components/galaxy/nodes/placesDraw.js:100",
+   "how": "placesDraw.js’s outpost(): a literal in the geometry, map units ÷ MAP_METRE (the galaxy is on the one metre: systems.js’s mapLength)",
+   "cls": "station",
+   "want": [
+    50,
+    200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "galaxy outpost",
+   "thing": "its solid ball, across (PLACE_KINDS.outpost.r × 2)",
+   "is": "station",
+   "metres": 370.3703703703704,
+   "where": "src/components/galaxy/places.js:46",
+   "how": "places.js PLACE_KINDS, map units ÷ MAP_METRE",
+   "cls": "station",
+   "want": [
+    50,
+    200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "galaxy outpost",
+   "thing": "its spar, long",
+   "is": "station",
+   "metres": 370.3703703703704,
+   "where": "src/components/galaxy/nodes/placesDraw.js:99",
+   "how": "placesDraw.js’s outpost(), a literal",
+   "cls": "station",
+   "want": [
+    50,
+    200000
+   ],
+   "status": "ok",
    "off": 1,
    "verdict": "ok"
   },
@@ -14961,6 +15009,7 @@
   "**Terminal, outside against inside:** the bay hung under it is 368 m across with a mouth 249 × 155 m (`src/components/universe/places/homeBays.js`); the bay you walk out into is 40 × 28 m under 14 m (`src/components/universe/places/homePlan.js`): 9.2 times narrower than the one flown into. The ship there is lent at its true length (`dockScene.js`, scale 1 ÷ METRE) and set on a lift of radius 9 m.",
   "**The lens on foot:** 56° (`src/components/universe/foot.js:333`), the chase camera 3.4 m back and 0.55 m up (`src/components/universe/foot.js:332`). A field of view is not a size: listed, not judged.",
   "**A generated station's unit:** a plan is built in units of its own, with no metre stated (`src/components/universe/places/stationParts.js`: “a station is about a hundred of them across”), fitted on the map to SPAN × size map units (`src/components/universe/places/stationKit.js:73`, size 18 to 36: `src/components/expanse/gen/stations.js:27`). So a unit is 9 to 33 m, by plan and by size; every part of a plan grows with it, and nothing in a plan is in metres.",
-  "**The big skeleton is never built:** `sizeOfStation` gives 'big' above size 36 (`src/components/universe/places/interior.js:74`), and a generated station's size is 18 to 36 (it is drawn below 36); so no generated station has its observation deck."
+  "**The big skeleton is never built:** `sizeOfStation` gives 'big' above size 36 (`src/components/universe/places/interior.js:74`), and a generated station's size is 18 to 36 (it is drawn below 36); so no generated station has its observation deck.",
+  "**The Star Wars galaxy has no station a visitor docks at or walks in.** Its places are flown to and found (`src/components/galaxy/places.js:40`); the dry docks of Fondor are a Battlefront level's backdrop (`SPACE_LEVELS`); a Star Destroyer's hangar run is the capital ships'. Its outpost, “a platform the size of a small station”, is measured above. `places.js`'s sizes are written to an older ruler (“a Star Destroyer's 1,600 m being 16”, `src/components/galaxy/places.js:41`: 100 m a unit), but the galaxy now draws on the one metre, where a Star Destroyer is 43.2 units (`systems.js`'s `mapLength`): every place sized on that comment is drawn 2.7 times smaller than it meant (its “frigate's hull is 3 or 4 long”, meant as 300 to 400 m, is 111 to 148 m on the one metre)."
  ]
 }
