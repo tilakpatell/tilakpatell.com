@@ -224,7 +224,7 @@ if (kind == 1) {
     d += 2.5 * fresh_r * fbm(q / 0.18, 3);
     float sp = chf("step_period");
     float t = (P.y + 0.5 * sp * fbm(q / (sp * 6), 2)) / sp;
-    d += 2.0 * fresh_r * smooth(0.75, 1.0, frac(t));
+    d += 2.0 * fresh_r * smooth(0.75, 1.0, frac(t)) * pow(rand(floor(t) + 0.53 * cell), 2.0);
 } else if (kind == 2 || kind == 3) {
     // a joint or a parting: open for ages before the fall, smoothed and stained
     d += 0.7 * old_r * fbm(q / 0.02, 4);
@@ -244,10 +244,14 @@ if (kind == 1) {
 float lam = chf("laminae");
 if (lam > 0) {
     float per = chf("lamina_period");
-    float h = P.y + 0.6 * per * fbm(q / (per * 9), 2);
+    // beds are not even: warp the height, and give each band its own
+    // hardness, so a few weather back deeply and most hardly at all
+    float h = P.y + 1.5 * per * fbm(q / (per * 6), 3);
+    float band = floor(h / per);
+    float hard = pow(rand(band + 0.37 * cell), 2.5);
     float wave = 0.5 + 0.5 * sin(6.2831853 * h / per);
-    float m = kind == 1 ? 0.35 : 1.0;
-    d += m * lam * smooth(0.45, 1.0, wave) * (0.6 + 0.8 * noise(q / (per * 25)));
+    float m = kind == 1 ? 0.25 : 1.0;
+    d += m * lam * hard * smooth(0.55, 1.0, wave) * (0.4 + 1.2 * noise(q / (per * 25)));
 }
 // drying cracks (marl)
 float cr = chf("cracks");

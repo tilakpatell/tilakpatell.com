@@ -231,13 +231,20 @@ def rock_material(high, look, scans, meta):
     tx = scan_textures(nd, scan["path"], scan["metres"])
     mean = mean_colour(tx["diff"].image)
     gain = lambda rgb: tuple(float(c / max(m, 1e-3)) for c, m in zip(rgb, mean)) + (1.0,)
+    # the scan's own patches (lichen, a darker stone) belong to another rock:
+    # keep its grain, pull its contrast toward its mean
+    flat = nd.n.new("ShaderNodeMix")
+    flat.data_type = "RGBA"
+    flat.inputs["Factor"].default_value = 1.0 - look.get("scan_contrast", 0.5)
+    nd.l.new(tx["diff"].outputs["Color"], flat.inputs[6])
+    flat.inputs[7].default_value = tuple(float(c) for c in mean) + (1.0,)
 
     def tinted(rgb):
         m = nd.n.new("ShaderNodeMix")
         m.data_type = "RGBA"
         m.blend_type = "MULTIPLY"
         m.inputs["Factor"].default_value = 1.0
-        nd.l.new(tx["diff"].outputs["Color"], m.inputs[6])
+        nd.l.new(flat.outputs[2], m.inputs[6])
         m.inputs[7].default_value = gain(rgb)
         return m.outputs[2]
 
@@ -640,9 +647,13 @@ def main():
     nm = nd.new("ShaderNodeNormalMap")
     nd.l.new(tex("normal", False).outputs["Color"], nm.inputs["Color"])
     nd.l.new(nm.outputs["Normal"], b.inputs["Normal"])
+    # The height map is the high's distance from the faceted low: for true
+    # displacement only (Houdini, Karma, a tessellating renderer). Used as bump
+    # it creases at every low triangle's edge, so in Blender it waits unplugged.
     dsp = nd.new("ShaderNodeDisplacement", Midlevel=0.5, Scale=2 * lim)
     nd.l.new(tex("height", False).outputs["Color"], dsp.inputs["Height"])
-    nd.l.new(dsp.outputs[0], nd.n["Material Output"].inputs["Displacement"])
+    if hasattr(fin, "displacement_method"):
+        fin.displacement_method = "DISPLACEMENT"
     low.data.materials.append(fin)
 
     # out: the site's frame is y up; Blender's import made it z up
