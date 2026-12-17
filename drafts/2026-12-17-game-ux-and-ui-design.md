@@ -121,7 +121,7 @@ By touch the controls are counted apart: at most 8 on the picture.
 | the row’s other act | `R` | its own button | Y | its own button |
 | scroll | | the wheel | the right stick | a drag |
 
-In the world three keys open a sheet straight: the map (`M`), things to do (`L`) and the guide (`?`). A controller’s button for each is the hands’ table’s to give; each is also a row of the menu, so a controller and touch reach all three whatever it gives.
+In the world three keys open a sheet straight: the map (`M`; a controller’s View), things to do (`L`; the D-pad’s right) and the guide (`?`). Each is also a row of the menu, so every hand reaches all three (the combat UI lane’s ruling, #3001, 7801163956).
 
 **4.2 Focus.** A sheet opens with focus on what was last in focus there, else on its first row. Focus stays inside it. When it shuts, focus goes back where it was. One rule does this for every sheet (`lib/useDialog.js`, which the menu takes too): no sheet traps focus by hand.
 
@@ -212,7 +212,7 @@ The star chart is the menu’s Map tab, as [decided](../../decisions/2026-12-03-
 
 **10.2 Talk.** Who speaks, in the accent, and their line under it, at the foot above the prompt’s place: a caption with the shadow, two lines at most, no box (with the contrast setting on, a scrim). What you may answer is up to four rows above it, each with its number’s cap; a controller moves and confirms, touch taps. Back leaves the talk where the cast allows. A line is stepped on by confirm. Who speaks and what they say is the living cast’s; this is how it is shown, once, for every world.
 
-**10.3 The gestures’ wheel.** Hold its key (`Z`; the button the hands’ table gives a controller; a mark by touch) and a ring of up to eight gestures stands round the middle, each a glyph and a word; lean to one and let go. Let go in the middle and nothing happens. It replaces the line of number keys and the three wheels the worlds drew apart.
+**10.3 The gestures’ wheel.** Hold its key (`Y`; a controller’s D-pad down; a mark by touch) and a ring of up to eight gestures stands round the middle, each a glyph and a word; lean to one and let go. Let go in the middle and nothing happens. It replaces the line of number keys and the three wheels the worlds drew apart.
 
 **10.4 Things to do.** One tracker: the thing in hand as a line of news when it changes and when you arrive, and for 6 s when you have stood still for 20. Its list is a sheet at a side, on `L` and in the menu: rows, the one in hand first, what is done marked in green.
 
