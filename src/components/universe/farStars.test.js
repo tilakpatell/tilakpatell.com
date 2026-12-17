@@ -144,7 +144,7 @@ describe('drawn', () => {
     expect(STATION_REAL).toBeCloseTo((3250 * OVERVIEW_EDGE) / (185 * HOME_SPREAD * SUN_SCALE), 6); // (3,250, out with the edge the overview frames)
     stars.update(camAt(0, 0, 3500), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(true); // (a tablet held upright's overview, 4,220 off)
-    stars.update(camAt(0, 0, 4800), 1 / 60, { sector: 'main' });
+    stars.update(camAt(0, 0, STATION_REAL + 300), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(false);
     expect(alphaOf(stars, 0)).toBe(0);
     expect(stars.kOf('s')).toBe(1);

@@ -63,14 +63,16 @@ describe('the hulls’ table', () => {
     expect(h.falcon.accel).toBeGreaterThan(h.destroyer.accel * 10);
   });
 
-  it('takes tens of seconds between two of home’s stations, never under eight', () => {
+  // (on its cruise and its boost alone, 25 to 40 s and 12 to 20 s till the stations grew to their true size and their
+  // ring to 1,600, 2026-12-17: a hop of 1,325 now, minutes on the hull's own speeds, and the home drive (ship.js's
+  // HOME_PULSE) opens to keep it at the owner's 18 to 20 s, which ship.test.js times by the flight's own step)
+  it('takes minutes between two of home’s stations on a hull’s own speeds, never under eight seconds', () => {
     // centre to centre, less a station's door each end (the ship parks off it)
     const hop = Math.hypot(...POSITIONS.home.map((v, i) => v - POSITIONS.experience[i])) - 2 * 36;
     const t = (id, k) => hop / mapSpeed(HULLS[id][k]);
     expect(t('falcon', 'cruise')).toBeGreaterThanOrEqual(25);
-    expect(t('falcon', 'cruise')).toBeLessThanOrEqual(40);
     expect(t('falcon', 'boost')).toBeGreaterThanOrEqual(12);
-    expect(t('falcon', 'boost')).toBeLessThanOrEqual(20);
+    expect(t('falcon', 'boost')).toBeGreaterThanOrEqual(60);
     for (const id of ['cruiser', 'xwing', 'falcon', 'rv']) expect(t(id, 'boost'), id).toBeGreaterThanOrEqual(8);
   });
 });

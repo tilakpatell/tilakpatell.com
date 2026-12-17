@@ -107,7 +107,7 @@ describe('keep-outs', () => {
       const p = PLACES.find((o) => o.id === id && o.kind === 'station');
       const { ring } = systemOf(id);
       // the farthest a point of its band comes from the home sphere's middle, well inside it
-      expect(Math.hypot(Math.hypot(...[0, 2].map((k) => ring.centre[k])) + ring.r + 3 * p.reach, ring.centre[1]), id).toBeLessThan(HOME_KEEP / 10);
+      expect(Math.hypot(Math.hypot(...[0, 2].map((k) => ring.centre[k])) + ring.r + 3 * p.reach, ring.centre[1]), id).toBeLessThan(HOME_KEEP / 3); // (a tenth of it till the stations grew to their true size, 2026-12-17: 2,000 of 8,000 now)
       for (const t of [0, 1_800_000_123, 1_800_000_500]) expect(clearOfKeepOuts(ringAt(id, t), 3 * p.reach, [KEEP_OUTS[0]]), id).toBe(false);
     }
   });

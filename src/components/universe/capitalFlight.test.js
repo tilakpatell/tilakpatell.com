@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapLength } from '../../data/hulls';
 import { holdOff } from './holdOff';
-import { OPEN_SPACE, SHIP, autopilot, boostOf, cruiseOf, hullFlight, parkAt, pulsedSpace, spawn, step } from './ship';
+import { HOME_PULSE, OPEN_SPACE, SHIP, autopilot, boostOf, cruiseOf, hullFlight, parkAt, pulseLimit, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 
 const hull = hullFlight('destroyer');
@@ -94,12 +94,17 @@ describe('a capital ship under way', () => {
     const length = mapLength('destroyer');
     const bodies = deep.solids.filter((o) => !o.ship && o.r > 0);
     const start = holdOff(spawn('home'), bodies, length);
-    expect(start.body).toBe('home');
+    // (Home's park is 800 m clear of its body since the stations grew to their true size, 2026-12-17: a Destroyer's
+    // length clear of it already, so it holds off nothing there)
+    expect(start.body).toBeNull();
     let s = start.ship;
     const park = parkAt('experience', [s.x, s.z]);
     let fastest = 0;
     let held;
     let arrival;
+    // (it stops at the park, or holds off the station on the way to it: the park is 800 m clear of the body since
+    // the stations grew to their true size, 2026-12-17, so a Destroyer may come to it without a hold)
+    let done = false;
     for (let i = 0; i < 120 * 10; i++) {
       const { input } = autopilot(s, 'experience', park, deep, 1, null, [], hull);
       const { ship, events } = step(s, { ...input, hull }, 1 / 10, deep.solids, deep);
@@ -107,14 +112,19 @@ describe('a capital ship under way', () => {
       fastest = Math.max(fastest, ship.speed);
       held = holdOff(ship, bodies, length);
       s = held.ship;
-      if (held.body === 'experience') {
+      const there = Math.hypot(s.x - park.x, s.y - park.y, s.z - park.z) < 2 && s.speed < 0.5;
+      if (held.body === 'experience' || there) {
         arrival = ship.speed;
+        done = true;
+        if (held.body === 'experience') expect(s.speed).toBe(0);
         break;
       }
     }
-    expect(held.body).toBe('experience');
-    expect(s.speed).toBe(0);
+    expect(done).toBe(true);
+    expect(held.body === 'experience' || held.body === null).toBe(true);
     expect(arrival).toBeLessThan(0.5);
-    expect(fastest).toBeLessThan(16);
+    // (under 16 on the ring of 286, when the home drive's cap was 70; under the cap as a capital ship takes it since
+    // the ring went out to 1,600 and the cap to the speed that keeps a hop's time, 2026-12-17: 55)
+    expect(fastest).toBeLessThan(pulseLimit(HOME_PULSE, boost, hull) + 0.5);
   });
 });

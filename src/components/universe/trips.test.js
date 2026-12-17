@@ -66,7 +66,7 @@ describe('trips (the scene’s travel, moved out)', () => {
       state.worldT = t0 + 60;
       trips.followPlace();
       const d = worldMoved(id, t0, t0 + 60);
-      expect(Math.hypot(...d), id).toBeGreaterThan(id === 'projects' ? 40 : 5); // (a station: 0.72 a second since its ring moved out of the sun's glow, 2026-12-12, by Kepler's law 1/√1.39 of the 0.85 before; it was a unit)
+      expect(Math.hypot(...d), id).toBeGreaterThan(id === 'projects' ? 15 : 5); // (a station: 0.72 a second since its ring moved out of the sun's glow, 2026-12-12, by Kepler's law 1/√1.39 of the 0.85 before; it was a unit; 0.3 on the ring of 1,600, 2026-12-17)
       expect([state.auto.park.x, state.auto.park.y, state.auto.park.z], id).toEqual([park.x + d[0], park.y + d[1], park.z + d[2]]);
       expect(state.auto.park.heading).toBe(park.heading);
       // the jump comes out where the world is at its flash, not where it was when the trip set off

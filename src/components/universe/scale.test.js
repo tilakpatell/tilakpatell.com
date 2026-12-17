@@ -9,7 +9,7 @@ import { PLANETS, SHIP } from './ship';
 import { TYPES } from './traffic';
 import { STAR_DESTROYER } from './setpieces';
 import { poseFor } from './poses';
-import { SPREAD as SPREAD_WRITTEN, UNIVERSES, byId } from './universes';
+import { HOME_GROWTH, SPREAD as SPREAD_WRITTEN, UNIVERSES, byId } from './universes';
 import { WONDERS, reachOf } from './deep';
 import { PHONE } from './phone';
 import { litBy } from './lighting';
@@ -25,8 +25,9 @@ describe('the home system against the ships (scale.js)', () => {
   it('has one ship length, and one ratio for the home system', () => {
     expect(SHIP_MODEL_LENGTH).toBe(LENGTH);
     expect(HOME_SPREAD).toBeCloseTo(Math.cbrt(HOME_SCALE), 9);
-    // (universes.js writes HOME_SCALE and SUN_SCALE out, having no imports: Home's base size is 0.6)
-    expect(UNIVERSES.find((u) => u.id === 'home').size).toBeCloseTo(0.6 * 7 * HOME_SCALE * SUN_SCALE, 9);
+    // (universes.js writes HOME_SCALE and SUN_SCALE out, having no imports: Home's base size is 0.6, grown to its true
+    // size on the one ruler by HOME_GROWTH, 2026-12-17)
+    expect(UNIVERSES.find((u) => u.id === 'home').size).toBeCloseTo(0.6 * 7 * HOME_SCALE * SUN_SCALE * HOME_GROWTH, 9);
     // (and WORLD_SCALE: Middle-earth's base size is 0.66; the gate keeps its own, 5.36 × 28)
     expect(UNIVERSES.find((u) => u.id === 'middleearth').size).toBeCloseTo(0.66 * 28 * WORLD_SCALE, 9);
     expect(UNIVERSES.find((u) => u.id === 'starwars').size).toBeCloseTo(5.36 * 28, 9);
@@ -49,19 +50,22 @@ describe('the home system against the ships (scale.js)', () => {
     expect(fit.reach).toBeLessThan(1);
     expect(fit.rise).toBeGreaterThanOrEqual(0);
     expect(fit.rise).toBeLessThan(1);
-    // and it is one scale with the rest: as long as the traffic's own Destroyers, and longer than every home
-    // station, so it docks at none and holds station outside (till 2026-12-15 it was kept far smaller than the
-    // smallest station so it could dock; the owner: “if we can't dock we can't; we just linger outside”)
+    // and it is one scale with the rest: as long as the traffic's own Destroyers (till 2026-12-15 it was kept far
+    // smaller than the smallest station so it could dock; the owner: “if we can't dock we can't; we just linger
+    // outside”). Longer than every home station till they grew to their true size, 2026-12-17: a home station is
+    // a town now, two and a half to three Destroyers across, and the Destroyer still docks at none (it has no mouth)
     expect(LENGTH * sizeOf('destroyer')).toBeCloseTo(TYPES.destroyer.size, 9);
-    expect(LENGTH * sizeOf('destroyer')).toBeGreaterThan(2 * Math.max(...stations.map((s) => s.r)));
+    for (const s of stations) expect((2 * s.r) / (LENGTH * sizeOf('destroyer')), s.id).toBeGreaterThan(2.5);
   });
 
   it('keeps the sizes in order: ship, station, world, star', () => {
     const smallestWorld = Math.min(...worlds.map((w) => w.r));
     const biggestWorld = Math.max(...worlds.map((w) => w.r));
     const biggestStation = Math.max(...stations.map((s) => s.r));
-    // a world about six times a station across (3.7 before the stations grew; 1.25 between; four till the worlds grew half again, 2026-12-08)
-    expect(smallestWorld / biggestStation).toBeGreaterThan(3.5);
+    // a world bigger than a station (3.7 before the stations grew; 1.25 between; four till the worlds grew half
+    // again, 2026-12-08; about six till the stations grew to their true size, 2026-12-17: the worlds are drawn on
+    // the system law, the stations on the one ruler)
+    expect(smallestWorld / biggestStation).toBeGreaterThan(1);
     expect((2 * smallestWorld) / LENGTH).toBeGreaterThan(350);
     // and every deep-space star bigger than every world
     const stars = WONDERS.filter((w) => w.kind === 'star');
@@ -91,16 +95,19 @@ describe('the home system against the ships (scale.js)', () => {
     big('the Star Wars gate', UNIVERSES.find((u) => u.portal).size);
   });
 
-  it('keeps a star bigger than its own planets, and the Citadel bigger than any station', () => {
+  // (the Citadel three times any station across, and the Vault's phone taller than one, till the home stations grew to
+  // their true size, 2026-12-17: each is now about as big as Home, and its own true size is its holder's to rule,
+  // docs/superpowers/left/universe/the-citadel-and-the-vaults-phone-against-the-grown-stations.md)
+  it('keeps a star bigger than its own planets, and the Citadel about as big as the biggest station', () => {
     for (const w of WONDERS.filter((x) => x.kind === 'star')) for (const p of w.planets) expect(p.r, w.id).toBeLessThan(w.r / 2);
     const citadel = WONDERS.find((w) => w.kind === 'citadel');
-    for (const s of stations) expect(citadel.r).toBeGreaterThan(3 * s.r);
+    for (const s of stations) expect(citadel.r).toBeGreaterThan(0.85 * s.r);
   });
 
-  it('keeps the phone in the Vault (the way to Dickansh’s world) bigger than a station', () => {
+  it('keeps the phone in the Vault (the way to Dickansh’s world) as tall as three quarters of the biggest station', () => {
     const home = stations.find((s) => s.id === 'home');
     // (its height, 1.15 of its scale each way; phone.test.js keeps it inside the Vault's skin)
-    expect(2 * PHONE.scale * 1.15).toBeGreaterThan(2 * home.r);
+    expect(2 * PHONE.scale * 1.15).toBeGreaterThan(0.75 * 2 * home.r);
   });
 
   it('draws every station far bigger than the ship, and the sun bigger again', () => {
@@ -120,7 +127,7 @@ describe('the home system against the ships (scale.js)', () => {
     const ring = stations.map((s) => ({ ...s, a: Math.atan2(s.at[2], s.at[0]) })).sort((a, b) => a.a - b.a);
     ring.forEach((s, i) => {
       const next = ring[(i + 1) % ring.length];
-      expect((2 * s.r) / flat(s.at, next.at)).toBeGreaterThan(0.11);
+      expect((2 * s.r) / flat(s.at, next.at)).toBeGreaterThan(0.07); // (0.072 to 0.083 on the ring of 1,600, 2026-12-17)
     });
   });
 
@@ -157,14 +164,15 @@ describe('the home system against the ships (scale.js)', () => {
   // (parking backs off with a station's size, so the parked view gains least:
   // the next station along was 0.55 of the ship on screen at the old scale,
   // 0.97 with the stations grown, 0.87 with the ring out past the bigger sun,
-  // 0.65 with it out past where the sun's glow fades, 2026-12-12)
+  // 0.65 with it out past where the sun's glow fades, 2026-12-12; 0.5 with the
+  // stations their true size on the ring of 1,600, 2026-12-17)
   it('from parked at a station, the next one along looks about as big as the ship', () => {
     const p = poseFor('station');
     const ship = LENGTH / Math.hypot(...p.at.map((v, i) => v - p.eye[i]));
     const others = stations.filter((s) => s.id !== 'home');
     const nearest = others.reduce((a, b) => (flat(a.at, p.eye) < flat(b.at, p.eye) ? a : b));
     const station = 2 * Math.atan(nearest.r / Math.hypot(...nearest.at.map((v, i) => v - p.eye[i])));
-    expect(station / ship).toBeGreaterThan(0.6);
+    expect(station / ship).toBeGreaterThan(0.45);
   });
 
   // (a station till 2026-12-15; the orchestrator's ruling, with every hull at

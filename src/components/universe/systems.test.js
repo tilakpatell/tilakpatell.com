@@ -157,11 +157,11 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,700 out from its star, a year of 3.9 hours.');
     expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star, a year of 2\.6 days\.$/);
     expect(systemLine('nowhere')).toBe('');
-    // a station's, under a thousand out, to the nearest ten, with its year in minutes; and its card says it
-    // after its own line
+    // a station's, to the nearest hundred over a thousand, with its year in hours (minutes till the ring went out
+    // to 1,600 with the stations grown to their true size, 2026-12-17); and its card says it after its own line
     if (STATIONS_ORBIT) {
-      expect(systemLine('contact')).toBe('Round Earth, 290 out, a year of 42 minutes.');
-      expect(destination('contact').about).toBe('Say hello. Round Earth, 290 out, a year of 42 minutes.');
+      expect(systemLine('contact')).toBe('Round Earth, 1,600 out, a year of 9.2 hours.');
+      expect(destination('contact').about).toBe('Say hello. Round Earth, 1,600 out, a year of 9.2 hours.');
     } else {
       expect(systemLine('contact')).toBe('');
       expect(destination('contact').about).toBe('Say hello');
@@ -173,20 +173,22 @@ describe('the hand-made worlds’ systems', () => {
     }
   });
 
-  it('gives a year by the distance: a station’s minutes, a fandom’s hours', () => {
-    expect(orbitYear(RING)).toBeLessThan(45 * 60);
+  it('gives a year by the distance: a station’s hours, a fandom’s more', () => {
+    expect(orbitYear(RING)).toBeLessThan(10 * 3600); // (9.2 hours on the ring of 1,600, 2026-12-17; 42 minutes on 286)
     // the stations turn as one, a rigid hexagon: the same whole turns a cycle, about a unit a second till the home system
     // grew about its bigger sun (scale.js's SUN_SCALE, 2026-12-09): 205 out, the same law made it 0.85 and a year of 25 minutes;
     // with the ring out of the sun's glow (layout.js's RING_OUT, 2026-12-12), 286 out, 0.72 and 42 minutes (Kepler's 3/2: proofs/Proofs/HomeRing.lean)
     const stations = BODIES.filter((b) => byId(b).kind === 'core');
     for (const id of stations) {
-      expect(systemOf(id).ring.revs, id).toBe(1674);
-      expect(systemOf(id).year, id).toBe(STATIONS_ORBIT ? WORLD_CYCLE / 1674 : orbitYear(systemOf(id).out));
+      expect(systemOf(id).ring.revs, id).toBe(126);
+      expect(systemOf(id).year, id).toBe(STATIONS_ORBIT ? WORLD_CYCLE / 126 : orbitYear(systemOf(id).out));
       expect(systemOf(id).ring.centre[0], id).toBe(0);
       expect(systemOf(id).ring.centre[2], id).toBe(0);
     }
-    expect(WORLD_CYCLE / 1674 / 60).toBeCloseTo(41.8, 1);
-    expect((2 * Math.PI * RING) / (WORLD_CYCLE / 1674)).toBeCloseTo(0.717, 3);
+    // and on the ring of 1,600 with the stations grown to their true size (2026-12-17), 126 turns a cycle: a year of
+    // 9.2 hours, 0.3 of a unit a second (11 m a second on the ruler)
+    expect(WORLD_CYCLE / 126 / 3600).toBeCloseTo(9.2, 1);
+    expect((2 * Math.PI * RING) / (WORLD_CYCLE / 126)).toBeCloseTo(0.302, 3);
     expect(systemOf('marvel').year).toBeGreaterThan(3600);
     expect(systemOf('travel').year).toBeGreaterThan(systemOf('marvel').year * 2);
   });

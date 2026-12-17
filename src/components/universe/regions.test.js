@@ -73,7 +73,7 @@ describe('the regions (regions.js)', () => {
     expect(regionAt(0, 0, 0)?.id).toBe('home');
     expect(regionAt(0, 0, HOME_RADIUS + 100)?.id).toBe('home');
     // (a point more than LINK from every member: found from the data, half way out to the first fandom)
-    const void_ = [0, 0, 4000];
+    const void_ = [0, 0, 7000];
     for (const p of main) expect(dist(void_, p.at)).toBeGreaterThan(LINK);
     expect(regionAt(...void_)).toBeNull();
     // and the Rick and Morty sector's not in any of them

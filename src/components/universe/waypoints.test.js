@@ -40,6 +40,9 @@ afterEach(() => worldsLaid());
 // 727 to 918, and those three ramps turned with them, ids and all; and the Marvel ramp's name with its world on 2026-12-13, the Citadel at the End of Time for Avengers HQ (lane M4), its id kept.
 // 2026-12-14: six additional star ramps and new positions for the worlds
 // with separate suns. Every existing beacon and ramp retains its id.
+// 2026-12-17: the home stations grown to their true size and their ring to
+// 1,600, the home system's edge with it: the four home beacons out again,
+// 918 to 3,253, and the three ramps that face them turned with them, ids and all.
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));
@@ -50,7 +53,7 @@ describe('the waypoints', () => {
     });
   });
 
-  it('keeps every beacon of main on 2026-12-16 its id, name and point, the full list (they are shared online)', () => {
+  it('keeps every beacon of main on 2026-12-17 its id, name and point, the full list (they are shared online)', () => {
     const beacons = TAKEN.filter((n) => n.kind === 'beacon');
     expect(beacons.length).toBeGreaterThan(10);
     expect(NODES.filter((n) => n.kind === 'beacon').map((n) => n.id)).toEqual(beacons.map((n) => n.id));
