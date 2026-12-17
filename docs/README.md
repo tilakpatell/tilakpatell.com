@@ -11,6 +11,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `health/` | the rules of the architecture (`RULES.md`), what everything drawn is held to (`GRAPHICS.md`), the one ruler everything made is sized on (`SCALE.md`), the budgets the measure holds (`budgets.json`), the backlog of repairs | you split a file, add an import, wonder what may import what, or are about to draw, generate or review anything in a scene |
 | `health/` | the rules of the architecture (`RULES.md`), the world audit every planet is held to (`WORLD-AUDIT.md`), the budgets the measure holds (`budgets.json`), the backlog of repairs | you split a file, add an import or wonder what may import what |
 | `PICKUP-PROMPT.md` | the prompt that starts a session on a lane | you start a new lane |
+| `ORCHESTRATING.md` | work too large for one session: an orchestrator, managers that write no code, builders that are sessions of their own; where each runs, how they talk, how usage is saved and long work carried | you are asked to run or join several sessions on one ask |
 
 ## How the site is built: the map
 
