@@ -32,7 +32,9 @@ describe('the photoreal ring', () => {
     expect(THREE.DataUtils.fromHalfFloat(small.mipmaps.at(-1).data[0])).toBeCloseTo(p.mean, 2);
   });
   it('wears Saturn’s tan where it is dense and grey where it is thin', () => {
-    const { ice, grey } = ringColours(ringProfile(3, { width: 64 }));
+    const p = ringProfile(6, { width: 64 });
+    expect(p.family).toBe('icy'); // (seed 3 makes Uranus-like ringlets, grey by design)
+    const { ice, grey } = ringColours(p);
     expect(ice.r).toBeGreaterThan(ice.b);
     expect(Math.abs(grey.r - grey.b)).toBeLessThan(0.05);
   });
