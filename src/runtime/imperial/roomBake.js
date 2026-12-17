@@ -1,5 +1,5 @@
 // The Star Destroyer's walked rooms take their baked light (src/lib/three/roomLightLoad.js), published under
-// `ship-light/rooms/<room>/` by the light-bake builder from the rooms' export (scripts/imperial-room-export.mjs).
+// `ship-light/rooms/` (`<room>-light.json` and its maps) by the light-bake builder from the rooms' export (scripts/imperial-room-export.mjs).
 // The six rooms the export takes; the training room is the saber lane's and the map's deck is the map's. Until
 // a room's sheet is published, or when it was baked from the room as it no longer is, the room draws as before.
 import { assetUrl } from '../../lib/assetBase';

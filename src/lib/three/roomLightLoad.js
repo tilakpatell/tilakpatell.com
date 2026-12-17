@@ -1,42 +1,32 @@
-// A still room's baked light put on it (./roomLight.js reads and checks the sheet; this loads the map and lays it
-// on the room's still surfaces). It knows no ship or station: the caller gives the room's name, its folder, the
-// room's scene and the detail level. Nothing happens when no sheet is published, when it is for another room,
-// or when its signature is not the room as built: the room draws as it did, on live light alone.
+// A still room's baked light put on it (./roomLight.js reads and checks the sheet; this signs the room as built,
+// loads the map and lays it on the meshes the bake lit). It knows no ship or station: the caller gives the room's
+// name, its folder, the room's scene and the detail level. Nothing happens when no sheet is published, when it is
+// for another room, or when the room is not the room baked: the room draws as it did, on live light alone.
 //
-//   stillMeshes(root) → [mesh]        what the bake lit: meshes that stand still and carry a second UV set
-//                                      (not skinned, not a person, not marked `userData.moves`: a door's leaf)
-//   signatureOfRoom(root) → hex        ./roomLight.js's signature of those meshes, in the room's frame
-//   bakeRoom({ room, folder, root, level, fetchJson, loadMap }) → Promise<{ size, meshes } | null>
+//   built(root) → [{ mesh, name, vertices, signature, count }]   every mesh, in the order the room was built
+//   bakeRoom({ room, folder, root, level, fetchJson, loadMap, url }) → Promise<{ size, meshes, map } | null>
 //
-// What the map holds (assumed, 17 December: #3001 7796471224 for the hull, the rooms' own formats to come): the
-// light the room's fittings bounce round it, linear, times the sheet's `range`. It goes on each still surface
-// as three's `lightMap` on uv1, so it adds to the irradiance as a bounce does. The fittings' direct light, the
-// star's light through the glass (not baked: the ship turns), the alarm's lamps, the people and the doors stay
-// live. Each material it lays the map on is marked `userData.bakedLight` (the room's name), for the picture's
-// occlusion and the room's own fill to stand down there, so no corner is shaded twice: not done yet (the
-// line under docs/superpowers/left/universe/).
+// The map holds the diffuse light of the room's own still fittings with two bounces (the bake's `bake: true`
+// rows), stored as its square root over the room's range: the shader squares it back and adds it to the
+// irradiance, as three's lightMap does. An instanced mesh's copies each read their own rectangle of the atlas
+// (`lightMapST`, a per-copy vec4: uv1 · st.xy + st.zw). Specular, the star's light through the glass, the alarm,
+// the people and the doors stay live. Each material laid is a copy of the room's own, marked
+// `userData.bakedLight` (the room's name). Meshes the bake gives to probes (`takes: 'probes'`) are left as they
+// are until the probes are read.
 import * as T from 'three';
-import { accepts, mapPath, readSheet, sheetPath, signatureOf, sizeFor } from './roomLight';
+import { hashFloats, mapPath, match, readSheet, sheetPath, sizeFor } from './roomLight';
 
-const moving = (o) => o.isSkinnedMesh || o.isInstancedMesh || o.userData?.moves || o.userData?.crew || o.parent?.name === 'deck-crew';
-
-export function stillMeshes(root) {
+export function built(root) {
   const out = [];
   root.updateMatrixWorld(true);
   root.traverse((o) => {
-    if (!o.isMesh || moving(o) || !o.geometry?.attributes?.uv1) return;
-    out.push(o);
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    const pos = o.geometry.attributes.position;
+    const arrays = [pos.array, new Float32Array(o.matrixWorld.elements)];
+    if (o.isInstancedMesh) arrays.push(o.instanceMatrix.array);
+    out.push({ mesh: o, name: o.name, vertices: pos.count, signature: hashFloats(arrays), count: o.isInstancedMesh ? o.count : 1 });
   });
   return out;
-}
-
-const box = new T.Box3();
-export function signatureOfRoom(root) {
-  return signatureOf(stillMeshes(root).map((m) => {
-    box.setFromObject(m, true);
-    const g = m.geometry;
-    return { name: m.name, vertices: g.attributes.position.count, indices: g.index?.count ?? 0, min: box.min.toArray(), max: box.max.toArray() };
-  }));
 }
 
 const fetchJsonDefault = async (url) => {
@@ -51,12 +41,30 @@ const loadMapDefault = async (url) => {
   const tex = new T.Texture(image);
   tex.flipY = false;
   tex.colorSpace = T.NoColorSpace;
-  tex.channel = 1;
   tex.generateMipmaps = true;
   tex.minFilter = T.LinearMipmapLinearFilter;
   tex.needsUpdate = true;
   return tex;
 };
+
+// the square undone in the shader, and each copy's place in the atlas
+function patch(material, instanced) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    before?.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace(
+        'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;',
+        'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapTexel.rgb * lightMapIntensity;',
+      ));
+    if (instanced) {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 lightMapST;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_LIGHTMAP\n\tvLightMapUv = vLightMapUv * lightMapST.xy + lightMapST.zw;\n#endif');
+    }
+  };
+  const key = material.customProgramCacheKey?.bind(material);
+  material.customProgramCacheKey = () => `${key ? key() : ''}|roomLight${instanced ? '|st' : ''}`;
+}
 
 export async function bakeRoom({ room, folder, root, level, fetchJson = fetchJsonDefault, loadMap = loadMapDefault, url = (p) => p }) {
   let sheet = null;
@@ -65,8 +73,10 @@ export async function bakeRoom({ room, folder, root, level, fetchJson = fetchJso
   } catch {
     sheet = null;
   }
-  // (a bake of another room, or of this one before it changed, would shade the wrong corners: refused)
-  if (!sheet || !accepts(sheet, signatureOfRoom(root))) return null;
+  const meshes = built(root);
+  // (a bake of another room, or of this one before it changed, would light the wrong corners: refused)
+  const found = sheet && match(sheet, meshes);
+  if (!found) return null;
   const size = sizeFor(level, sheet.sizes);
   let map = null;
   try {
@@ -76,17 +86,28 @@ export async function bakeRoom({ room, folder, root, level, fetchJson = fetchJso
   }
   if (!map) return null;
   map.channel = sheet.uv;
-  const meshes = stillMeshes(root);
-  const done = new Set();
-  for (const mesh of meshes) {
-    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      if (!m || done.has(m) || !('lightMap' in m)) continue;
-      done.add(m);
-      m.lightMap = map;
-      m.lightMapIntensity = sheet.range;
-      m.userData.bakedLight = room;
-      m.needsUpdate = true;
+  const copies = new Map();
+  const own = (m, instanced) => {
+    const k = m.uuid + (instanced ? ':st' : '');
+    if (!copies.has(k)) {
+      const c = m.clone();
+      c.lightMap = map;
+      c.lightMapIntensity = sheet.range;
+      c.userData = { ...c.userData, bakedLight: room };
+      patch(c, instanced);
+      copies.set(k, c);
     }
+    return copies.get(k);
+  };
+  let laid = 0;
+  for (const { at, row } of found) {
+    if (row.takes !== 'lightmap') continue;
+    const { mesh } = meshes[at];
+    if (!mesh.geometry.attributes.uv1) continue;
+    const instanced = Boolean(row.st);
+    if (instanced) mesh.geometry.setAttribute('lightMapST', new T.InstancedBufferAttribute(new Float32Array(row.st.flat()), 4));
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => (m && 'lightMap' in m ? own(m, instanced) : m)) : mesh.material && 'lightMap' in mesh.material ? own(mesh.material, instanced) : mesh.material;
+    laid++;
   }
-  return { size, meshes: meshes.length, map };
+  return { size, meshes: laid, map };
 }
