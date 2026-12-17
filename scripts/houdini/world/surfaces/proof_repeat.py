@@ -5,7 +5,10 @@ top view.
 
 For each shot's patch (surfaces/ground/<shot>/), at 2 cm a sample:
 - the surfaces' own relief (surfaces.npy: the patch with the land taken off)
-  and the albedo's luminance;
+  in two bands, the texture (under about 30 cm: a Gaussian of 10 cm taken
+  off) and the forms (30 cm to 3 m: Gaussians of 10 cm and 1 m), each judged
+  on its own, as a swell that repeats hides under the texture's variance and
+  a texture that repeats under the swell's; and the albedo's luminance;
 - their autocorrelation over the whole 40 m (FFT, zero-padded, a Hann window
   so the patch's edges add nothing, divided by the window's own overlap);
 - a repeat is a peak that stands above the other lags at the same distance:
@@ -18,7 +21,7 @@ For each shot's patch (surfaces/ground/<shot>/), at 2 cm a sample:
   tiles' own lags is under 0.1.
 
 Writes repeat.json and repeat.png (the autocorrelations, lag 0 in the middle,
-+-20 m: relief left, albedo right) beside the patch.
++-20 m: texture, forms, albedo) beside the patch.
 """
 import json
 import os
@@ -89,16 +92,20 @@ def main():
         out = {'shot': shot, 'cellM': cell, 'sizeM': info['sizeM'], 'tilesM': tiles,
                'pass': f'excess over the ring beyond 0.5 m under {PASS_EXCESS}, at the tiles\' lags under {PASS_AT_TILE}'}
         pics = []
-        for name, a in (('relief', h[:n, :n]), ('albedo', alb[:n, :n])):
+        h = h[:n, :n]
+        g1 = ndimage.gaussian_filter(h, 0.1 / cell)
+        bands = (('texture', h - g1), ('forms', g1 - ndimage.gaussian_filter(h, 1.0 / cell)), ('albedo', alb[:n, :n]))
+        del g1
+        for name, a in bands:
             c, r = measure(a, cell, tiles)
             out[name] = r
             pics.append(c)
-        out['passes'] = out['relief']['passes'] and out['albedo']['passes']
+        out['passes'] = all(out[k]['passes'] for k in ('texture', 'forms', 'albedo'))
         json.dump(out, open(os.path.join(d, 'repeat.json'), 'w', encoding='utf-8'), indent=1)
-        im = np.concatenate([np.clip(0.5 + 0.5 * c / 0.3, 0, 1) for c in pics], 1)
+        im = np.concatenate([np.clip(0.5 + 0.5 * c / 0.3, 0, 1) for c in pics], 1)          # texture, forms, albedo
         Image.fromarray((im * 255).astype(np.uint8)).save(os.path.join(d, 'repeat.png'))
         print(shot, 'passes' if out['passes'] else 'FAILS',
-              {k: (out[k]['highestExcessBeyond0_5m'], out[k]['atLagM'], out[k]['worstAtTileLag']) for k in ('relief', 'albedo')}, flush=True)
+              {k: (out[k]['highestExcessBeyond0_5m'], out[k]['atLagM'], out[k]['worstAtTileLag']) for k in ('texture', 'forms', 'albedo')}, flush=True)
 
 
 if __name__ == '__main__':

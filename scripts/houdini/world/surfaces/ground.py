@@ -60,7 +60,8 @@ SURFACES = [
 ]
 DETAIL_CELLS = 0.75          # the patch keeps the tiles blurred by this many cells; the material adds the rest
 WARP_M = 0.35                # each tiling's bend, metres
-WARP_SCALE_M = 3.0           # over this length (a Gaussian's sigma): a stretch of about a tenth at most
+SWELL_SIGMA_M = 0.3          # a tile's swell over about a metre is taken off (a few modes over 4 m repeat with the tile)
+SWELL_M = (0.8, 8.0)         # and put back by noise over the land (periodic over 256 m), the same rms
 
 
 def cameras(path):
@@ -132,6 +133,13 @@ def load_surface(name, sigma_m):
     h = h16 * (meta['height']['maxM'] - meta['height']['minM']) + meta['height']['minM']
     del h16
     h -= np.median(h[::8, ::8])                          # each tile's typical ground at 0
+    # the swell over about a metre: a few modes of a 4 m tile, which repeat with it; ground.py puts back its own
+    k = 8
+    sw = ndimage.gaussian_filter(h[::k, ::k], SWELL_SIGMA_M / (meta['tileM'] / h.shape[0]) / k, mode='wrap')
+    sw = ndimage.zoom(sw, k, order=1, mode='grid-wrap', grid_mode=True)[:h.shape[0], :h.shape[1]]
+    swell_rms = float(sw.std())
+    h -= sw
+    del sw
     alb = lib.srgb_to_linear(np.asarray(Image.open(os.path.join(d, 'albedo.png')).convert('RGB'), np.float32) / 255.0)
     rough = np.asarray(Image.open(os.path.join(d, 'rough.png')).convert('L'), np.float32) / 255.0
     sp = sigma_m / (meta['tileM'] / h.shape[0])
@@ -143,7 +151,7 @@ def load_surface(name, sigma_m):
     rough = ndimage.gaussian_filter(rough, sp, mode='wrap')
     return {'h': np.ascontiguousarray(lo_h, np.float32), 'alb': np.ascontiguousarray(lo_a, np.float32),
             'rough': np.ascontiguousarray(rough, np.float32), 'tileM': meta['tileM'], 'px': lo_h.shape[0],
-            'detail': det, 'dir': d}
+            'detail': det, 'dir': d, 'swellRmsM': swell_rms}
 
 
 @njit(cache=True, inline='always')
@@ -280,6 +288,22 @@ def make(shot, cam, a, shared):
             z = ndimage.zoom(f, ((nc - 1) * k + 1) / nc, order=3, grid_mode=False)     # coarse sample i lands on fine k * i
             out.append(np.ascontiguousarray(z[:n, :n], np.float32))
         return out
+    def swell_for(seed, rms):
+        """A surface's swell: noise (SWELL_M, amplitude ~ k^-1.8) periodic over
+        256 m and fixed to the land's grid, its tile's rms. Sine waves would
+        repeat; 256 m is far past what any shot sees of a metre's swell."""
+        span, cells = 256.0, 1280
+        F = lib.spectral(cells, span, SWELL_M[0], SWELL_M[1], 1.8, seed)
+        k = 8
+        nc = (n - 2) // k + 2
+        ce = (e0 - hj['x0'] + np.arange(nc) * k * a.cell) / (span / cells) - 0.5
+        cn = (n0 + a.size - hj['z0'] - np.arange(nc) * k * a.cell) / (span / cells) - 0.5
+        CE, CN = np.meshgrid(ce, cn)
+        f = ndimage.map_coordinates(F, [np.mod(CN, cells).ravel(), np.mod(CE, cells).ravel()], order=3, mode='grid-wrap').reshape(CE.shape)
+        f *= rms / (F.std() + 1e-12)
+        z = ndimage.zoom(f, ((nc - 1) * k + 1) / nc, order=3, grid_mode=False)
+        return np.ascontiguousarray(z[:n, :n], np.float32)
+
     wind_mean = np.float32(math.atan2(float(wn.mean()), float(we.mean())))
     masks = {}
     for i, (name, ms, _) in enumerate(SURFACES):
@@ -315,10 +339,11 @@ def make(shot, cam, a, shared):
         th = float(wind_mean) if turn == 'wind' else math.radians(turn)
         WE, WN = warp_for(17 + i)
         _lay(Er, Nr, np.float32(th), WE, WN, np.float32(s['px'] / s['tileM']), s['h'], s['alb'], s['rough'], oh, oa, orr)
+        oh += swell_for(53 + i, s['swellRmsM'])
         st_name = f'st_{name}.npy'
         layout.append({'name': name, 'thetaDeg': round(math.degrees(th), 2), 'tileM': s['tileM'], 'texels': s['px'],
                        'st': st_name, 'detail': os.path.relpath(os.path.join(s['dir'], 'detail'), shared).replace('\\', '/'),
-                       'detailHeightRangeM': s['detail']['heightRangeM'], 'channel': 'RGB'[[L[0] for L in SURFACES].index(name)]})
+                       'detailHeightRangeM': s['detail']['heightRangeM'], 'swellRmsM': round(s['swellRmsM'], 5), 'channel': 'RGB'[[L[0] for L in SURFACES].index(name)]})
         sts.append((st_name, tile_st(Er[::4, ::4], Nr[::4, ::4], th, WE[::4, ::4].astype(np.float64), WN[::4, ::4].astype(np.float64), s['tileM'], s['px'])))
         del WE, WN
         sc = oh + lift * (masks[name] - 0.5) * 2
@@ -348,6 +373,7 @@ def make(shot, cam, a, shared):
         np.save(os.path.join(out, st_name), st)                  # each surface's tile coordinate at every 2 cm mesh vertex
     lib.write_albedo(out, np.clip(alb, 0, 1))
     lib.write_rough(out, rough)
+    lib.commit()                                                # albedo and roughness, published together
     Image.fromarray((np.clip(which, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'which.png'))
     share = {L[0]: round(float(which[..., k].mean()), 3) for k, L in enumerate(SURFACES)}
     info = {'shot': shot, 'tile': a.tile, 'eastM': e0, 'northM': n0, 'sizeM': a.size, 'cellM': a.cell, 'samples': n,
