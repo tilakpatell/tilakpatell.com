@@ -105,7 +105,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false, envDiffuse = false, skyBase = null } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false, envDiffuse = false, skyBase = null, fleet = () => [], capital = () => false } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -155,6 +155,8 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
     skyLevel,
     envDiffuse,
     skyBase,
+    fleet,
+    capital,
     ...(noAmbient ? { ambient: null } : {}),
   });
   return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
@@ -575,3 +577,58 @@ describe('the destroyer on the space light', () => {
     other.light.dispose();
   });
 });
+
+describe("a capital ship's own probe, at its own centre", () => {
+  const nine = (sh) => sh.map((c) => [...c]);
+  const twin = (ship) => {
+    const g = ship.clone();
+    ship.parent.add(g);
+    return g;
+  };
+  it('the same hull at the flown ship’s place takes the probe’s own nine numbers, flown or not', () => {
+    for (const detail of ['low', 'ultra']) {
+      const { light, ship } = setUp(detail);
+      const fleetOne = twin(ship);
+      light.frame({ yaw: 0.4 });
+      const probe = light.probe.sh.coefficients.map((v) => v.toArray());
+      const own = light.lightAt(fleetOne);
+      for (let i = 0; i < 9; i++) for (let c = 0; c < 3; c++) expect(own[i][c], `${detail} ${i}:${c}`).toBeCloseTo(probe[i][c], 9);
+    }
+  });
+  it('a hull nearer the world than the flown ship takes more of its light, not the flown ship’s', () => {
+    const { light, ship } = setUp('high');
+    const fleetOne = twin(ship);
+    fleetOne.position.set(400, -25, -900); // (five units over the world's lit pole: the flown ship is thirty)
+    light.frame({ yaw: 0 });
+    const probe = shMean(light.probe.sh.coefficients.map((v) => v.toArray()));
+    const own = shMean(nine(light.lightAt(fleetOne)));
+    expect(own[1]).toBeGreaterThan(probe[1]);
+  });
+  it('works a ship’s light out once a frame, and gives none indoors', () => {
+    const { light, ship } = setUp('high');
+    const fleetOne = twin(ship);
+    light.frame({ yaw: 0 });
+    expect(light.lightAt(fleetOne)).toBe(light.lightAt(fleetOne));
+    light.frame({ yaw: 0, indoors: true });
+    expect(light.lightAt(fleetOne)).toBeNull();
+  });
+  it('hooks the fleet’s capital ships and no other', () => {
+    let big;
+    let small;
+    const { light, ship } = setUp('high', {
+      fleet: () => [
+        { ref: { model: { group: big } }, kind: 'stardestroyer' },
+        { ref: { model: { group: small } }, kind: 'tie' },
+      ],
+      capital: (kind) => kind === 'stardestroyer',
+    });
+    big = twin(ship);
+    small = twin(ship);
+    big.children[0].material = new THREE.MeshStandardMaterial();
+    small.children[0].material = new THREE.MeshStandardMaterial();
+    light.frame({ yaw: 0 });
+    expect(big.children[0].material.userData.ownProbe).toBeDefined();
+    expect(small.children[0].material.userData.ownProbe).toBeUndefined();
+  });
+});
+
