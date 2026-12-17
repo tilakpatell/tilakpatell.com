@@ -9,6 +9,14 @@
 //   quantise(css)        → a colour’s bin (8 steps a channel), or null for one that is clear
 //   cellsOf(boxes, view) → the cells of a 3 × 3 grid the boxes reach, by name, top-left first
 //   census(rows, view)   → the counts below, of the rows that are seen
+//   hitOf(row)           → the box a press reaches: the row’s `hit` (a .hit-pad’s pad reaches past its drawing), else
+//                          its box
+//   depthOf(rows)        → each row’s nesting, by its `parent` (the index of the nearest row it sits in, or null),
+//                          not guessed from geometry
+//
+// A row’s plain fields beside the counted ones (the game UX and UI lane’s ask, 7801551814): `role` (the element’s
+// ARIA role, or null), `hit` (the press’s box, when a pad reaches past the drawing, else null), `parent`,
+// `borderRadius` and `borderStyle` (as the page computes them). A row without them is counted as before.
 //
 // What is counted, for one picture:
 //   cover, coverMiddle   the share of the screen the union of the boxes covers, on a GRID px grid; and the share of
@@ -25,6 +33,7 @@
 //                        background or an ancestor’s inside the HUD) and no text shadow
 //   animating, filters, masks, shadows   what runs an animation (by name), and how many carry a filter, a mask or a
 //                        box shadow
+//   hitPads, depth       the rows whose press reaches past their drawing, and the deepest nesting of rows on screen
 
 export const GRID = 4;
 export const FLOOR_PX = 0.7 * 16;
@@ -125,6 +134,24 @@ const what = (r) => `${r.tag}${r.cls ? `.${r.cls.trim().split(/\s+/).join('.')}`
 const sorted = (set) => [...set].sort((a, b) => (typeof a === 'number' ? a - b : a < b ? -1 : a > b ? 1 : 0));
 const round = (n) => Math.round(n * 1e4) / 1e4;
 
+export function hitOf(r) {
+  return r.hit ?? r.box;
+}
+
+export function depthOf(rows) {
+  const depth = new Array(rows.length).fill(null);
+  const of = (i, seenAt = new Set()) => {
+    if (depth[i] != null) return depth[i];
+    const p = rows[i].parent;
+    // (no parent, one out of range or a loop: the row is a root)
+    depth[i] = p == null || p === i || !rows[p] || seenAt.has(p) ? 0 : of(p, seenAt.add(i)) + 1;
+    return depth[i];
+  };
+  return rows.map((_, i) => of(i));
+}
+
+const reaches = (r) => Boolean(r.hit) && (r.hit.x < r.box.x - 0.5 || r.hit.y < r.box.y - 0.5 || r.hit.x + r.hit.w > r.box.x + r.box.w + 0.5 || r.hit.y + r.hit.h > r.box.y + r.box.h + 0.5);
+
 export function census(rows, view) {
   const on = rows.filter((r) => seen(r, view));
   const boxes = on.map((r) => r.box);
@@ -159,5 +186,10 @@ export function census(rows, view) {
     filters: on.filter((r) => r.filter).length,
     masks: on.filter((r) => r.mask).length,
     shadows: on.filter((r) => r.shadow).length,
+    hitPads: on.filter(reaches).length,
+    depth: (() => {
+      const d = depthOf(rows);
+      return on.length ? Math.max(...rows.map((r, i) => (on.includes(r) ? d[i] : 0))) : 0;
+    })(),
   };
 }

@@ -22,6 +22,10 @@ The count is `scripts/lib/hud-census.mjs` (pure, tested in `scripts/lib/hud-cens
 | `bare` | text drawn over the picture with no glass under it and no shadow |
 | `anim` | elements running an animation |
 
+Each row also carries five plain fields, for the lanes that read the rows themselves: `role` (its ARIA role), `hit` (the box a press reaches, when a `.hit-pad` reaches past the drawing), `parent` (the row it sits in, so nesting is read, not guessed from geometry), `borderRadius` and `borderStyle`. From them `combat-ui-shots.json` adds `hitPads` (rows whose press reaches past their drawing) and `depth` (the deepest nesting on screen).
+
+The runner's hold also steps the page's clock (`scripts/lib/combat-ui/page.mjs`'s `step`): held, `performance.now()` reads the held time, and `step(ms)` runs the queued frames on by milliseconds, each with its time, the HUD's CSS animations moved with it. A surface shoots a strip with `ctx.strip(state, cause, [0, 50, 100, 150, 250, 400])`: pictures `<state>-t000` to `-t400`, 0 being the cause's last frame. Timers (`setTimeout`) still run on the wall's time.
+
 ## What is absent
 
 A state that cannot be reached in software GL, or does not exist on `main`, is written in `combat-ui-shots.json` as absent with its reason. Nothing is staged to look like a state it is not.

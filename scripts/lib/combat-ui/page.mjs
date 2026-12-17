@@ -8,7 +8,7 @@
 //              fights’ own) and tried first; a row says which root it hangs from. Roots only name rows: every element
 //              over the picture is read whatever its root, so a surface with roots of its own (a station’s, a world’s)
 //              counts the same way and passes its roots to name them.
-//     read()        → rows, one an element: every element in the page but the scene’s canvas and the boxes that
+//     read()        → rows, one an element (with role, hit, parent, borderRadius and borderStyle: hud-census.mjs): every element in the page but the scene’s canvas and the boxes that
 //                     hold it, whatever root it hangs from (each row says which: `root`, the nearest known HUD root,
 //                     else the nearest element with a class), svg as one row (its words with it)
 //     hold()        stops the page’s frames: requestAnimationFrame queues its callbacks until release(), so the
@@ -67,9 +67,21 @@ export function install(opts = {}) {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
     return o;
   };
+  // the box a press reaches: a pad drawn as an absolute ::after past the element (index.css’s .hit-pad), else null
+  const hitOfEl = (el, r) => {
+    const a = getComputedStyle(el, '::after');
+    if (!a.content || a.content === 'none' || a.position !== 'absolute') return null;
+    const px = (v) => (v && v !== 'auto' ? parseFloat(v) || 0 : 0);
+    const [t, ri, b, l] = [a.top, a.right, a.bottom, a.left].map(px);
+    if (t >= 0 && ri >= 0 && b >= 0 && l >= 0) return null;
+    const x = Math.min(r.left, r.left + l);
+    const y = Math.min(r.top, r.top + t);
+    return { x, y, w: Math.max(r.right, r.right - ri) - x, h: Math.max(r.bottom, r.bottom - b) - y };
+  };
   const read = () => {
     const sceneSet = new Set(scenes());
     const rows = [];
+    const index = new Map(); // (an element’s row, for its children’s `parent`)
     for (const el of document.body.querySelectorAll('*')) {
       if (sceneSet.has(el) || holdsScene(el)) continue;
       if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue; // (an svg is one row)
@@ -87,8 +99,16 @@ export function install(opts = {}) {
         .getAnimations()
         .filter((a) => (a.playState === 'running' || paused.has(a)) && !(a.effect?.getComputedTiming?.().iterations === 1 && a.effect.getComputedTiming().progress === null))
         .map((a) => a.animationName ?? a.transitionProperty ?? 'animation');
+      let parent = null;
+      for (let p = el.parentElement; p && parent == null; p = p.parentElement) parent = index.get(p) ?? null;
+      index.set(el, rows.length);
       rows.push({
         tag,
+        role: el.getAttribute('role') ?? null,
+        hit: hitOfEl(el, r),
+        parent,
+        borderRadius: s.borderRadius,
+        borderStyle: s.borderTopStyle === s.borderRightStyle && s.borderTopStyle === s.borderBottomStyle && s.borderTopStyle === s.borderLeftStyle ? s.borderTopStyle : [s.borderTopStyle, s.borderRightStyle, s.borderBottomStyle, s.borderLeftStyle].join(' '),
         cls: cls.slice(0, 80),
         root: rootOf(el),
         box: { x: r.left, y: r.top, w: r.width, h: r.height },
