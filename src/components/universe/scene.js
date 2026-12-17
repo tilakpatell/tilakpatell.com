@@ -304,6 +304,7 @@ import { pressOf } from '../../lib/input/press';
 import { createChord } from '../../lib/input/chord';
 import { legends } from '../../lib/input/legend';
 import { createHoldToggle } from '../../lib/input/toggle';
+import { GATE_HOLD, createHoldButton } from '../../lib/input/holdButton';
 import { loadHands } from '../../lib/input/store';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
@@ -2957,6 +2958,12 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
   };
   const targetKey = createTargetButton(targetSays);
+  // the way home out of a pocket of space, held GATE_HOLD seconds as the galaxy's gate home is (the hands' design); a tap says to hold it
+  const homeKey = createHoldButton(GATE_HOLD, (says) => {
+    const way = wayHome();
+    if (says === 'hold' && way) travel(way);
+    else if (says === 'tap' && way) state.note = { text: `Hold ${legends.keyCap('flight', 'home')} to go home`, until: wall() + 3 };
+  });
   const touchTarget = createTargetButton(targetSays);
   const rbHold = targetMem();
   const padDo = (does) => {
@@ -7357,7 +7364,7 @@ export async function create(canvas, ctx) {
     if (key === 'u' && wayHome()) {
       // the way home out of a pocket of space (the Curve): to its portal and through, as U is the gate home in the galaxy
       e.preventDefault();
-      if (!e.repeat) travel(wayHome());
+      homeKey.down(e.timeStamp); // (held: lib/input/holdButton.js)
       return;
     }
     if (key === 'm') {
@@ -7545,6 +7552,7 @@ export async function create(canvas, ctx) {
     if (state.parked) return;
     const key = keyOf(e);
     if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
+    if (key === 'u') homeKey.up(e.timeStamp); // (U let go: a tap says to hold it)
     held.delete(key);
     if (ride.key(e, false)) return;
     // (Z let go on foot: the emote pointed at, or a tap's last)

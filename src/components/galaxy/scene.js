@@ -121,6 +121,8 @@ import { pressOf } from '../../lib/input/press';
 import { createChord } from '../../lib/input/chord';
 import { legends } from '../../lib/input/legend';
 import { createHoldToggle } from '../../lib/input/toggle';
+import { GATE_HOLD, createHoldButton, holdStep } from '../../lib/input/holdButton';
+import { capOf } from '../../lib/input/caps';
 import { loadHands } from '../../lib/input/store';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
@@ -1127,6 +1129,14 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
   };
   const targetKey = createTargetButton(targetSays);
+  // the gate home, held GATE_HOLD seconds by U or the pad's ↓ (the hands' design); a tap says to hold it
+  const homeSays = (says, cap) => {
+    if (says === 'hold') {
+      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: HOME_GATE.away });
+    } else if (says === 'tap') emit({ type: 'note', text: `Hold ${cap} to fly through the gate home` });
+  };
+  const homeKey = createHoldButton(GATE_HOLD, (says) => homeSays(says, legends.keyCap('flight', 'home')));
+  const homePad = { t: 0, held: false };
   const touchTarget = createTargetButton(targetSays);
   const rbHold = targetMem();
   const padChord = createChord(); // (LB held with B: lib/input/chord.js)
@@ -1145,8 +1155,7 @@ export async function create(canvas, ctx) {
     else if (does === 'map') emit({ type: 'map' });
     else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
     else if (does === 'home') {
-      // U's: into the gate home (one in every system); where it can't be gone to now, the page says so
-      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: HOME_GATE.away });
+      // (the pad's ↓ is held for the gate home, read a frame at a time in fly(): holdStep)
     } else if (does === 'act') {
       // E's: through the gate home beside it, or the place's own (land, board)
       if (state.at === HOME_GATE.id) goTo(HOME_GATE.id);
@@ -2040,6 +2049,9 @@ export async function create(canvas, ctx) {
     padRead = chordNow.reading;
     for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
     for (const does of chordNow.says) padDo(does);
+    // (↓ held: the gate home; a tap says to hold it)
+    const homeHeld = holdStep(homePad, Boolean(padRead?.down) && flying() && !props.frozen, dt, GATE_HOLD);
+    if (homeHeld) homeSays(homeHeld, capOf('flight', 'home', { hand: 'pad', family: padRead?.family }));
     // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
     const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
     if (rbSays) targetSays(rbSays);
@@ -3044,7 +3056,12 @@ export async function create(canvas, ctx) {
       return;
     }
     // the way home: U flies you into the gate from anywhere in the system, E beside it
-    if (key === 'u' || ((key === 'e' || (key === 'enter' && !onControl)) && state.at === HOME_GATE.id)) {
+    if (key === 'u') {
+      e.preventDefault();
+      homeKey.down(e.timeStamp); // (held: lib/input/holdButton.js)
+      return;
+    }
+    if ((key === 'e' || (key === 'enter' && !onControl)) && state.at === HOME_GATE.id) {
       e.preventDefault();
       if (!e.repeat) goTo(HOME_GATE.id);
       return;
@@ -3071,6 +3088,7 @@ export async function create(canvas, ctx) {
     if (typeof e.key !== 'string') return;
     const key = keyOf(e);
     if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
+    if (key === 'u') homeKey.up(e.timeStamp); // (U let go: a tap says to hold it)
     held.delete(key);
     const k = KEYS[key];
     if (!k) return;
