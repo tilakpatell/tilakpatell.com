@@ -138,7 +138,13 @@ export async function renderer(canvas,host={}){
  const quad=new T.PlaneGeometry(2,2)
  const reflectGrove=createBackwater()
  // Elevation 'clouds': the air and cloud march in its own target.
- const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam):null
+ // The aerial-perspective volume is filled whenever the march runs: a host's
+ // things read it (host.air), and so do Astra's own drawn after its film, the
+ // grove, the rocks and the icebergs, through u's three uniforms below
+ // (airvolume.js's airReadGLSL; uAstraAirScale 1, their light is Astra's own).
+ // A host that wants none says air: false.
+ const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam,{air:host.air!==false}):null
+ if(cloudPass?.air){u.uAstraAirGlow=uniform(cloudPass.air.glow);u.uAstraAirThrough=uniform(cloudPass.air.through);u.uAstraAirScale=uniform(1)}
  const fogBase={world:null,km:0,at:0}
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
@@ -494,5 +500,5 @@ export async function renderer(canvas,host={}){
   if(layers)await layers.ready
   surfaceReady=true
  }
- return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady}}
+ return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady},get air(){return cloudPass?.air??null}}
 }
