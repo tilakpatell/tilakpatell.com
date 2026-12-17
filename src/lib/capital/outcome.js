@@ -22,6 +22,8 @@
 //     how: 'lost' (why: shipLost's), 'won' (why: how the last enemy capital went: 'struck', 'withdrawn',
 //     'broken'), 'broken-off' (why: 'range'). Ended, it stays ended.
 //   systemChanges(before, after, { t, ship, side }) → [{ type: 'system-out' | 'system-back', t, ship, side, system }]
+//   alarmAfter(end, t) → null | 'none' | 'alert' | 'red'   the alarm an end leaves at time t (null: no
+//     end, the systems' own alarm stands): its ENDS alarm, 'none' once its standDown has passed
 //   refusal(end, type, t) → null | 'lost' | 'ended'   an order of ./orders.js's refused by the end:
 //     a lost ship takes no order but a launch, and that only for `abandon` seconds; a fight won or broken
 //     off fires no more ('fire', 'attack')
@@ -89,6 +91,12 @@ export function systemChanges(before, after, { t = 0, ship = 'flown', side = 'ou
     out.push({ type: s.out ? 'system-out' : 'system-back', t, ship, side, system: id });
   }
   return out;
+}
+
+export function alarmAfter(end, t) {
+  const rule = end ? ENDS[end.how] : null;
+  if (!rule) return null;
+  return rule.standDown != null && t - end.t >= rule.standDown ? 'none' : rule.alarm;
 }
 
 const GUNS = new Set(['fire', 'attack']);

@@ -139,3 +139,14 @@ describe('what each end leaves true', () => {
     expect(refusal(null, 'fire', 1)).toBe(null);
   });
 });
+
+describe('the alarm an end leaves', () => {
+  it('is the end’s alarm, standing down after its seconds, and red for good when lost', async () => {
+    const { alarmAfter } = await import('./outcome');
+    expect(alarmAfter(null, 5)).toBe(null);
+    expect(alarmAfter({ how: 'won', t: 10 }, 10 + ENDS.won.standDown - 1)).toBe('alert');
+    expect(alarmAfter({ how: 'won', t: 10 }, 10 + ENDS.won.standDown)).toBe('none');
+    expect(alarmAfter({ how: 'broken-off', t: 0 }, 1)).toBe('alert');
+    expect(alarmAfter({ how: 'lost', t: 0 }, 1e6)).toBe('red');
+  });
+});

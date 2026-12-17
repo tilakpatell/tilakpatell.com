@@ -28,18 +28,7 @@ export const WHY = Object.freeze({
   heavy: 'Too few heavy guns bear: bring the target onto a beam',
   hover: 'Hold the ship still over a world first',
   unknown: 'No such attack',
-  lost: 'The ship is lost: make for the hangar',
-  ended: 'The engagement is over: guns stand down',
 });
-
-// how the engagement ended (lib/capital/outcome.js's `how` and `why`), for a console or a station's prompt
-export const END = Object.freeze({
-  won: 'Engagement won',
-  lost: 'Ship lost',
-  'broken-off': 'Engagement broken off',
-});
-const BECAUSE = Object.freeze({ struck: 'the last of them struck', withdrawn: 'the last of them withdrew', broken: 'the last of them broke up', range: 'out of their range', sections: 'the hull has broken', systems: 'every system is out' });
-export const endWords = (end) => (end ? `${END[end.how] ?? 'Engagement over'}: ${BECAUSE[end.why] ?? 'it is over'}` : '');
 
 export const whyWords = (why) => (why ? WHY[why] ?? 'Order refused' : '');
 
