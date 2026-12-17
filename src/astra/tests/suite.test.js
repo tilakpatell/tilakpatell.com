@@ -110,7 +110,10 @@ describe('Astra’s own suite', () => {
     expect([...SUITE, 'air-reference.mjs', 'exactmath-prints.mjs', 'erosion.mjs', 'reference.mjs', 'relief-gpu.mjs', 'drainage-gpu.mjs', 'dunes-gpu.mjs', 'landforms-gpu.mjs', 'drylands-gpu.mjs', 'streams-gpu.mjs', 'lavafields-gpu.mjs', 'height-gpu.mjs'].sort()).toEqual(files.sort());
   });
 
-  it('passes', { timeout: 180_000 }, () => {
+  // A guard against a hang, not a speed budget: the suite runs as one child process beside vitest's other
+  // workers, so its time is the runner's load. On CI's fourth shard it took 105 s, then 181, 185 and 186 s on
+  // 17 Dec, and the old 180 s failed changes that touched no Astra file. Seven minutes keeps it a hang guard.
+  it('passes', { timeout: 420_000 }, () => {
     const out = execFileSync(execPath, ['--test', ...SUITE.map((f) => `src/astra/tests/${f}`)], { encoding: 'utf8', maxBuffer: 1 << 26 });
     expect(out).toMatch(/# fail 0\b/);
   });
