@@ -154,6 +154,28 @@ def weather_module(master, name):
     return mod, source
 
 
+def loadable(master, layers):
+    """The layers that open; one that does not is left out of this frame, with a
+    line in the log, so a frame is still made from everything else."""
+    try:
+        from pxr import Sdf
+    except ImportError:
+        return layers
+    keep = []
+    for part, rel, kind in layers:
+        path = os.path.join(master, *rel.split('/'))
+        try:
+            ok = Sdf.Layer.FindOrOpen(path) is not None
+            err = ''
+        except Exception as e:  # noqa: BLE001
+            ok, err = False, str(e).strip().splitlines()[-1][:200]
+        if ok:
+            keep.append((part, rel, kind))
+        else:
+            LOG(f'left out of this frame: {part} ({rel}) does not load {err}')
+    return keep
+
+
 def frame_stage(master, layers, out):
     """The frame's own stage.usda, beside it, with each part's path written out
     (a part's current.json, when it has one, names the version folder), and the
@@ -384,6 +406,7 @@ def main(argv=None):
     ap.add_argument('--place', default='mouth')
     ap.add_argument('--minutes', type=float, default=None, help='how long it is expected to take, for the lock')
     ap.add_argument('--held', action='store_true', help='a place on the card is already held for this (one take_place job around several renders)')
+    ap.add_argument('--timeout', type=float, default=None, help='minutes after which a husk is stopped and the frame given up')
     ap.add_argument('--off', action='append', default=[], help='leave a part out of this frame (a layer that spoils it), by its name in layers.json')
     a = ap.parse_args(argv)
 
@@ -402,6 +425,7 @@ def main(argv=None):
     if a.off:
         LOG(f'left out of this frame: {", ".join(a.off)}')
         layers = [l for l in layers if l[0] not in a.off]
+    layers = loadable(a.master, layers)
 
     day = datetime.date.today().isoformat()
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
@@ -445,7 +469,15 @@ def main(argv=None):
         with open(log_path, 'w') as lg:
             for stem, c in cmds:
                 lg.flush()
-                code = subprocess.call(wrap(stem, c), cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=below_normal)
+                proc = subprocess.Popen(wrap(stem, c), cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=below_normal)
+                try:
+                    code = proc.wait(timeout=a.timeout * 60 if a.timeout else None)
+                except subprocess.TimeoutExpired:
+                    # a husk that has stopped working must not hold its place all night
+                    subprocess.call(['taskkill', '/T', '/F', '/PID', str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    lg.write(f'\nstopped by render.py after {a.timeout} minutes\n')
+                    LOG(f'{name} {stem}: stopped after {a.timeout} minutes')
+                    return 124
                 if code != 0 or not os.path.exists(os.path.join(out, stem + '.exr')):
                     return code or 1
         return 0
