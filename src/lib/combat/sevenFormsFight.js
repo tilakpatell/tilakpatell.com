@@ -20,6 +20,10 @@
 //     evade, force, finisher, finished, interrupted, guardRestored; each with by, to and at: [x, z]
 //   view(f)             what sevenFormsAi's think reads of a fighter
 //   winner(duel)        0 | 1 | null
+//   STEP, HITSTOP       the rules' one clock (1/120 s) and the hit-stops (s) a parry, a heavy hit, a break or a finisher sets
+//   createClock() → clock; frames(duel, clock, frameDt, ctlFn) → events (each with t, the rules' time of its step)   steps the rules at STEP
+//     however long its frame, ctlFn(duel) → ctl each step; a hit-stop is steps not taken; clock.alpha is how far
+//     the frame is between two steps, to draw between them
 
 import {
   MOVES, TUNING, FORMS, PARRY_SCALE, createFighter, setForm, tryAttack, raiseGuard, live, meet, strikeDamage, push, regen, spend, styleFor,
@@ -52,7 +56,17 @@ export const PACE = Object.freeze({
   switch: 0.25,
   // a guard meets a strike only from inside this half-angle of where it faces
   guardArc: (100 * Math.PI) / 180,
+  // nobody is held helpless: no streak out of control (staggered or hit) lasts longer than this, and one
+  // of `graceAfter` or more is followed by `grace` in which a blow hurts but cannot take control again
+  helpless: 1.6,
+  graceAfter: 0.8,
+  grace: 0.4,
 });
+
+// The rules' one clock: a drawing steps them at STEP whatever its frame rate and draws between two steps.
+export const STEP = 1 / 120;
+// A hit-stop is steps not taken: the fight waits this long after each of these, so the blow reads.
+export const HITSTOP = Object.freeze({ parry: 0.08, guardBroken: 0.08, heavy: 0.05, finished: 0.12 });
 
 const PRESSES = Object.freeze(['finish', 'dodge', 'push', 'pull', 'slow', 'hold', 'special', 'heavy', 'light']);
 const FORCE_MOVES = new Set(['push', 'pull', 'slow', 'hold']);
@@ -101,6 +115,8 @@ function fighter(o, team, level) {
     nextDelay: 0,
     nextUnblockable: false,
     guardHeld: false,
+    lockT: 0,
+    graceT: 0,
   });
 }
 
@@ -186,10 +202,14 @@ function endStrike(f) {
   f.edgeDone = false;
 }
 
+// a reaction takes control away, but never past PACE.helpless in one streak, and not at all in a grace
 function react(f, state, secs) {
+  const room = PACE.helpless - f.lockT;
+  if ((state === 'stagger' || state === 'hit') && (f.graceT > 0 || room <= 0)) return false;
   endStrike(f);
   f.state = state;
-  f.reactT = Math.max(f.reactT, secs);
+  f.reactT = Math.max(f.reactT, Math.min(secs, room));
+  return true;
 }
 
 function startStrike(duel, i, id, kind, link, ev) {
@@ -223,7 +243,8 @@ function interruptGiver(duel, j, by, ev) {
   const g = duel.f[j];
   if (g.state !== 'finisher' || !g.finisher || g.finisher.landed) return false;
   const taker = duel.f[g.finisher.with];
-  react(g, 'stagger', interruptFinish(g, taker));
+  // interruptFinish leaves the giver reeling; in a grace the reaction is refused, and it stands free instead
+  if (!react(g, 'stagger', interruptFinish(g, taker))) g.state = 'idle';
   ev.push({ type: 'interrupted', by, to: j, at: [...g.pos] });
   return true;
 }
@@ -248,10 +269,7 @@ function doForce(duel, i, move, ev) {
     ev.push({ type: 'push', by: i, to: j, result: r.kind, dmg: r.dmg, at: [...foe.pos] });
     if (r.kind !== 'miss') interruptGiver(duel, j, i, ev);
     if (r.kind === 'shoved') react(foe, 'stagger', PACE.react.shoved);
-    else if (r.kind === 'guardBroken') {
-      react(foe, 'stagger', PACE.react.broken);
-      foe.broken = true;
-    }
+    else if (r.kind === 'guardBroken' && react(foe, 'stagger', PACE.react.broken)) foe.broken = true;
     if (r.kick) shove(foe, me, Math.min(r.kick * 0.25, 2), MOTION.push, 'push');
     return true;
   }
@@ -425,8 +443,7 @@ function resolve(duel, i, j, m, ev) {
     return;
   }
   if (r.kind === 'guardBroken') {
-    react(foe, 'stagger', PACE.react.broken);
-    foe.broken = true;
+    if (react(foe, 'stagger', PACE.react.broken)) foe.broken = true;
     gainForce(f, 'guardBreak');
   }
   if (r.kind === 'block' && r.recoil) react(f, 'stagger', PACE.react.recoil);
@@ -439,7 +456,7 @@ function resolve(duel, i, j, m, ev) {
   const zone = m.aim > 10 ? 'head' : m.aim < -20 ? 'leg' : 'body';
   const s = strikeDamage(f, foe, m, zone, f.time);
   gainForce(f, 'hit');
-  ev.push({ type: 'hit', by: i, to: j, dmg: s.dmg, bonus: s.bonus, zone, at });
+  ev.push({ type: 'hit', by: i, to: j, dmg: s.dmg, bonus: s.bonus, zone, heavy: s.heavy, at });
   const cut = interruptGiver(duel, j, i, ev);
   if (s.dead) ev.push({ type: 'dead', by: i, to: j, at: [...foe.pos] });
   else if (!cut) react(foe, s.heavy ? 'stagger' : 'hit', s.heavy ? PACE.react.heavy : PACE.react.hit);
@@ -513,6 +530,12 @@ function tick(duel, i, dt, ev) {
         ev.push({ type: 'guardRestored', by: i, at: [...f.pos] });
       }
     }
+  }
+  if (f.graceT > 0) f.graceT = Math.max(0, f.graceT - ldt);
+  if (f.state === 'stagger' || f.state === 'hit') f.lockT += ldt;
+  else if (f.lockT > 0) {
+    if (f.lockT >= PACE.graceAfter) f.graceT = PACE.grace;
+    f.lockT = 0;
   }
   if (!alive(f)) return;
   const t = aim(duel, i);
@@ -591,7 +614,7 @@ export function fightStep(duel, ctl, dt) {
     if (!r) continue;
     ev.push({ type: 'finished', by: i, to: j, dmg: r.dmg, at: [...t.pos] });
     if (r.dead) ev.push({ type: 'dead', by: i, to: j, at: [...t.pos] });
-    else react(t, 'stagger', r.stagger);
+    else if (!react(t, 'stagger', r.stagger)) t.state = 'idle';
   }
   for (let i = 0; i < n; i++) move(duel, i, dt);
   separate(duel);
@@ -601,7 +624,28 @@ export function fightStep(duel, ctl, dt) {
     f.pos[1] = z;
   }
   if (teamDown(duel, 0) || teamDown(duel, 1)) duel.over = true;
+  for (const e of ev) {
+    const stop = e.type === 'hit' ? (e.heavy ? HITSTOP.heavy : 0) : HITSTOP[e.type] ?? 0;
+    if (stop) duel.stopT = Math.max(duel.stopT ?? 0, stop);
+  }
   for (let i = 0; i < n; i++) if (duel.f[i].mind?.observe) duel.f[i].mind.observe(duel, i, ev);
+  return ev;
+}
+
+export const createClock = () => ({ acc: 0, alpha: 0 });
+
+export function frames(duel, clock, frameDt, ctlFn) {
+  const ev = [];
+  clock.acc += Math.max(0, frameDt);
+  while (clock.acc >= STEP - 1e-12) {
+    clock.acc -= STEP;
+    if (duel.stopT > 1e-12) {
+      duel.stopT = Math.max(0, duel.stopT - STEP);
+      continue;
+    }
+    for (const e of fightStep(duel, ctlFn(duel), STEP)) ev.push({ ...e, t: duel.time });
+  }
+  clock.alpha = Math.max(0, clock.acc) / STEP;
   return ev;
 }
 

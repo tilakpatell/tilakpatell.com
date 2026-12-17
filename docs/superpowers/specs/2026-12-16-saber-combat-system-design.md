@@ -49,6 +49,8 @@ Why these: the push is the everyday move, about three parries’ worth; the pull
 
 **The controls answer the hand** (point 5). Once a strike’s live edge has passed, its recovery is cut short by a guard, a dodge, the Force, a finisher or another strike; a chain’s next link pressed in time starts at once. In the first **0.15 s** of a strike a guard or a dodge may leave it (its stamina stays spent). A press made up to **0.2 s** before it can count (in a stagger, a dodge, a strike) is kept and used at the first moment it counts. These are rules, not the drawing’s, so mouse, keys, gamepad and touch feel the same.
 
+**Nobody is held helpless** (point 6). At outlaw two opponents may strike 0.7 s apart and a heavy hit staggers 0.8 s, so blows could chain for ever. No streak out of control (staggered or hit) lasts more than **1.6 s**; a reaction that would carry it past is cut to the rest, and one of **0.8 s** or more is followed by **0.4 s** of grace in which a blow still hurts but cannot take control again. Why: 1.6 s is a guard break’s 1.2 s and a light hit’s 0.35 s, the most one mistake should cost; the grace is long enough to raise a guard or roll. A Force hold is a choice the holder paid for and is not counted. The seeded fights report the longest streak.
+
 **Unblockable strikes.** An opponent allowed them (a heavy, or an ace at hard and above) may strike a move of power 2 or more (`HH`, `JA`, `GS`) as unblockable: a guard neither parries nor blocks it, only a dodge or distance does. Its tell is longer (section 4) and of its own kind, so the drawing marks it.
 
 ## 3. An opponent as an agent
@@ -154,6 +156,8 @@ view(f), winner(duel)                              // as today; winner: 0 when t
 | `guardRestored` | a broken guard comes back | `by` |
 
 `dodge` now also carries `dir`. Every event also carries `at: [x, z]` where it is to be drawn, as today’s do.
+
+**One clock** (point 9). The drawing steps the rules at a fixed **1/120 s** (`STEP`) whatever its frame rate, with `frames(duel, clock, frameDt, ctlFn)`, and draws between two steps by `clock.alpha`; each event it returns carries `t`, the rules’ time of its step. A **hit-stop** is steps not taken: after a parry or a guard break 0.08 s, a heavy hit 0.05 s, a finisher’s landing 0.12 s (`HITSTOP`, set as `duel.stopT`), and the fight’s clock waits with it. 30, 60 and 144 frames a second fight the same fight (tested). The room is `createDuel`’s `bounds`; section 5’s places stay inside it.
 
 Bodies move only as section 2 says: no `pos` changes by more than 8.5 m/s × the step (24 under the Force), and `yaw` turns at its rate. The drawing moves the root by these, and the clip’s own travel is measured to match (`MOTION.touch`).
 

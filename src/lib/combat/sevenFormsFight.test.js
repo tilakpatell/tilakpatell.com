@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDuel, fightStep, view, winner, PACE } from './sevenFormsFight.js';
+import { createDuel, fightStep, view, winner, PACE, STEP, HITSTOP, createClock, frames } from './sevenFormsFight.js';
 import { MOTION } from './sevenFormsMotion.js';
 import { FINISH } from './sevenFormsFinish.js';
 import { createBrain, think, idleControls } from './sevenFormsAi.js';
@@ -259,5 +259,81 @@ describe('a party', () => {
     expect(ev.some((e) => e.type === 'finished' && e.to === 1)).toBe(true);
     expect(Math.hypot(foe.pos[0] - duel.f[0].pos[0], foe.pos[1] - duel.f[0].pos[1])).toBeCloseTo(FINISH.pair, 1);
     expect(winner(duel)).toBe(0);
+  });
+});
+
+describe('nobody is held helpless (review point 6)', () => {
+  it('never keeps a fighter out of control longer than the cap, however many strike it in turn', () => {
+    const duel = createDuel({
+      level: 'outlaw',
+      a: { pos: [0, 0], hp: 1e6 },
+      b: { form: 4, pos: [0, 1.6] },
+      more: [{ form: 4, pos: [1.4, -0.8] }, { form: 6, pos: [-1.4, -0.8] }],
+    });
+    let streak = 0;
+    let longest = 0;
+    let blows = 0;
+    run(duel, (t) => [idle, ...[1, 2, 3].map((k) => ({ ...idle, heavy: true, light: (t * 7 + k) % 1 < 0.5 }))], 20, (before, ev) => {
+      blows += ev.filter((e) => e.type === 'hit' && e.to === 0).length;
+      const out = ['stagger', 'hit'].includes(duel.f[0].state);
+      streak = out ? streak + DT : 0;
+      longest = Math.max(longest, streak);
+    });
+    expect(blows).toBeGreaterThan(10);
+    expect(longest).toBeLessThanOrEqual(PACE.helpless + DT + 1e-9);
+  });
+
+  it('lets a fighter act for a moment after a long stagger, before the next blow can take it again', () => {
+    const duel = createDuel({ a: { pos: [0, 0], hp: 1e6 }, b: { pos: [0, 1.6] } });
+    const me = duel.f[0];
+    me.state = 'stagger';
+    me.reactT = PACE.helpless;
+    run(duel, () => both(), PACE.helpless + DT * 2);
+    expect(me.state).toBe('idle');
+    expect(me.graceT).toBeGreaterThan(0);
+  });
+});
+
+describe('one clock (review point 9)', () => {
+  const script = (duel) => {
+    const t = duel.time;
+    return [{ ...idle, light: t % 0.9 < 0.05, block: t % 2 > 1.4 }, { ...idle, heavy: t % 1.3 < 0.05, block: t % 1.7 > 1.2 }];
+  };
+  const fight = (frame) => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 1.7] } });
+    const clock = createClock();
+    const log = [];
+    for (let n = 0; n * frame < 6; n++) for (const e of frames(duel, clock, frame, script)) log.push(`${e.type} ${e.by} ${e.t.toFixed(4)}`);
+    return { log, hp: duel.f.map((f) => f.hp) };
+  };
+
+  it('steps the rules at a fixed 1/120 s, so 30, 60 and 144 frames a second fight the same fight', () => {
+    const a = fight(1 / 30);
+    const b = fight(1 / 60);
+    const c = fight(1 / 144);
+    const n = Math.min(a.log.length, b.log.length, c.log.length) - 2;
+    expect(n).toBeGreaterThan(5);
+    expect(b.log.slice(0, n)).toEqual(a.log.slice(0, n));
+    expect(c.log.slice(0, n)).toEqual(a.log.slice(0, n));
+    expect(STEP).toBe(1 / 120);
+  });
+
+  it('gives the drawing how far it is between two steps', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 3] } });
+    const clock = createClock();
+    frames(duel, clock, STEP * 2.5, () => [idle, idle]);
+    expect(clock.alpha).toBeCloseTo(0.5);
+    expect(duel.time).toBeCloseTo(STEP * 2);
+  });
+
+  it('takes no steps during a hit-stop, and the fight’s clock waits with it', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 3] } });
+    const clock = createClock();
+    duel.stopT = 0.05;
+    frames(duel, clock, 0.05, () => [idle, idle]);
+    expect(duel.time).toBe(0);
+    frames(duel, clock, 0.05, () => [idle, idle]);
+    expect(duel.time).toBeGreaterThan(0.04);
+    expect(HITSTOP.parry).toBeGreaterThan(0);
   });
 });
