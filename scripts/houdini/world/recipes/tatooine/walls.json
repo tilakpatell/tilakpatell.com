@@ -1,0 +1,51 @@
+{
+  "world": "tatooine",
+  "note": "How walls_lay.py lays the scanned rock over the land's cliffs. Metres and degrees. Every number here is ours unless it names a source.",
+  "land": "land/mouth-v3",
+  "out": "walls/mouth-v3",
+  "steepDeg": 50,
+  "steepNote": "a face steeper than this is cliff and gets scanned rock (ours; the land's soft beds stand at 22-38 deg, its hard beds at 66-82 deg: meta.json beds)",
+  "voxelM": 1.0,
+  "heightfield": {
+    "box": [4900, 1300, 6020, 2820],
+    "note": "east0, north0, east1, north1: cliffs of the 1 m land outside the nine wall meshes, so the wall shot (which looks west of 5220) and the canyon walk looks up, to 1.2 km, are dressed too"
+  },
+  "cameras": ["walk", "wall"],
+  "nearM": 45,
+  "nearNote": "within this of a camera the near rock faces (2-5 mm texels) are tried before the long cliffs (5-7 mm texels)",
+  "tiers": [
+    {"untilM": 45, "drop": []},
+    {"untilM": 250, "drop": ["rock_face_01", "rock_face_02"]},
+    {"untilM": 1000000, "drop": ["rock_face_01", "rock_face_02", "mountainside", "namaqualand_cliff_02", "coastal_cliff_02"]}
+  ],
+  "tiersNote": "distance from the nearest camera: the small faces only where their 2-5 mm texels are seen, so far walls are dressed with few large scans instead of thousands of small ones (a first run without tiers laid 14,492 pieces)",
+  "nearLodM": 60,
+  "farLodM": 900,
+  "fit": {
+    "binM": 2.0,
+    "minCover": 0.55,
+    "spreadM": 3.0,
+    "spreadShare": 0.1,
+    "depthWindowM": 8.0,
+    "normalAgree": 0.35,
+    "frontPercentile": 85,
+    "proudM": 0.25,
+    "rowOverlap": 0.9,
+    "footSinkM": 0.6,
+    "topOverM": 1.5,
+    "yawJitterDeg": 6.0,
+    "mirrorShare": 0.5,
+    "slideShare": 0.25,
+    "behindM": 15.0,
+    "coverShrinkM": 0.4,
+    "coverBehindM": 1.2
+  },
+  "beds": {
+    "hard": ["coastal_cliff_04", "coastal_cliff_01", "coastal_cliff_02", "namaqualand_cliff_02", "mountainside", "rock_face_01", "rock_face_02"],
+    "soft": ["coastal_cliff_01", "coastal_cliff_02", "rock_face_01", "rock_face_02", "mountainside"],
+    "tall": ["al_khubayb_cliff"],
+    "tallMinM": 90,
+    "note": "hard beds (limestone caps, sandstone ledges) take the blocky limestone and sandstone; soft beds that stand steep where the canyon cuts them take the thin-bedded scans; the 296 m Al Khubayb scan only where one face stands over tallMinM"
+  },
+  "seed": 1977
+}
