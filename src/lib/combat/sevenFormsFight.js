@@ -17,7 +17,11 @@
 //   fightStep(duel, ctl, dt) → events[]   ctl[i] for each f[i]: sevenFormsAi's controls shape, and stance, pull, slow,
 //     hold, finish, target; a mind's own: feint, delay (s), unblockable. A fighter given null asks its mind (f.mind.decide)
 //     events: strike, parry, block, guardBroken, crushed, hit, push, dodge, form, dead (as ever), and tell, feint, whiff,
-//     evade, force, finisher, finished, interrupted, guardRestored; each with by, to and at: [x, z]
+//     evade, force, finisher, finished, interrupted, guardRestored, refused; each with by, to and at: [x, z].
+//     hit, block, parry, guardBroken, crushed and finished carry weight (0 to 1, weightOf); parry, early (0 at the blow,
+//     1 at its window's first moment); dead, how ('strike' | 'crushed' | 'finisher') and the move; refused, what and why
+//     ('busy' | 'stamina' | 'no Force' | 'guard broken' | 'held' | 'out of reach'), once, PACE.buffer after the press
+//   WEIGHT_TOP, weightOf(move, form)   the heaviest blow's power at its form's damage, and a blow's weight against it
 //   view(f)             what sevenFormsAi's think reads of a fighter
 //   winner(duel)        0 | 1 | null
 //   STEP, HITSTOP       the rules' one clock (1/120 s) and the hit-stops (s) a parry, a heavy hit, a break or a finisher sets
@@ -27,7 +31,7 @@
 
 import {
   MOVES, TUNING, FORMS, PARRY_SCALE, createFighter, setForm, tryAttack, raiseGuard, live, meet, strikeDamage, push, regen, spend, styleFor,
-  restoreGuard,
+  restoreGuard, parryWindow,
 } from './sevenForms.js';
 import { forceCost, gainForce, spendForce, regenForce, pull, slow, hold, tickForce, timeScale } from './sevenFormsForce.js';
 import { tellOf, naturalTell, bearing } from './sevenFormsTell.js';
@@ -67,6 +71,10 @@ export const PACE = Object.freeze({
 export const STEP = 1 / 120;
 // A hit-stop is steps not taken: the fight waits this long after each of these, so the blow reads.
 export const HITSTOP = Object.freeze({ parry: 0.08, guardBroken: 0.08, heavy: 0.05, finished: 0.12 });
+
+// A blow's weight, 0 to 1, for the screen and the feel: its move's power at its form's damage, over the heaviest there is
+export const WEIGHT_TOP = Math.max(...FORMS.flatMap((fm) => Object.values(MOVES).map((m) => m.power * fm.dmg)));
+export const weightOf = (m, fm) => Math.min(1, Math.max(0, (m.power * fm.dmg) / WEIGHT_TOP));
 
 const PRESSES = Object.freeze(['finish', 'dodge', 'push', 'pull', 'slow', 'hold', 'special', 'heavy', 'light']);
 const FORCE_MOVES = new Set(['push', 'pull', 'slow', 'hold']);
@@ -335,12 +343,26 @@ function tryFinish(duel, i, ev) {
 
 const STILL = new Set(['held', 'taken', 'finisher']);
 
+// a press kept PACE.buffer and never used is refused once, with the last reason it was turned down, so the screen
+// shows the meter or the state that said no, then and only then
+function refuse(f, i, ev) {
+  if (!f.buffer || f.time - f.buffer.t <= PACE.buffer) return;
+  ev.push({ type: 'refused', by: i, what: f.buffer.k, why: f.buffer.why ?? 'busy', at: [...f.pos] });
+  f.buffer = null;
+}
+
+const no = (f, k, why) => {
+  if (f.buffer && (!k || f.buffer.k === k)) f.buffer.why = why;
+};
+
 function control(duel, i, c, ev) {
   const f = duel.f[i];
-  if (!alive(f) || STILL.has(f.state)) return;
-  if (Number.isInteger(c.target) && c.target >= 0 && duel.f[c.target]?.team !== f.team && alive(duel.f[c.target])) f.target = c.target;
+  if (!alive(f)) return;
+  refuse(f, i, ev);
   const press = PRESSES.find((k) => c[k]);
-  if (press) f.buffer = { k: press, t: f.time };
+  if (press) f.buffer = { k: press, t: f.time, why: f.buffer?.k === press ? f.buffer.why : undefined };
+  if (STILL.has(f.state)) return no(f, null, f.state === 'held' ? 'held' : 'busy');
+  if (Number.isInteger(c.target) && c.target >= 0 && duel.f[c.target]?.team !== f.team && alive(duel.f[c.target])) f.target = c.target;
   if (Number.isFinite(c.delay) && c.delay > 0) f.nextDelay = c.delay;
   if (c.unblockable) f.nextUnblockable = true;
 
@@ -361,7 +383,11 @@ function control(duel, i, c, ev) {
       ev.push({ type: 'feint', by: i, to: f.target, at: [...f.pos] });
       return;
     }
-    if (c[f.kind]) f.queued = true;
+    if (c[f.kind]) {
+      f.queued = true;
+      // a press that carries the chain on is used
+      if (f.chain?.[f.chainI + 1] && f.buffer?.k === f.kind) f.buffer = null;
+    }
     const early = f.act.t < m.h0 && f.time - f.act.start <= PACE.leave;
     const b = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
     if (f.edgeDone) {
@@ -376,29 +402,41 @@ function control(duel, i, c, ev) {
       if (c.block || b === 'dodge' || FORCE_MOVES.has(b) || b === 'finish' || (STRIKES.has(b) && !(b === f.kind && next))) endStrike(f);
       else return;
     } else if (early && (c.block || b === 'dodge')) endStrike(f);
-    else return;
+    else return no(f, null, 'busy');
   }
-  if (f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0) return;
+  if (f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0) return no(f, null, f.broken ? 'guard broken' : 'busy');
 
   const b = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
-  if (b === 'dodge' && doDodge(f, c, i, ev)) {
-    f.buffer = null;
-    return;
+  if (b === 'dodge') {
+    if (doDodge(f, c, i, ev)) {
+      f.buffer = null;
+      return;
+    }
+    no(f, b, 'stamina');
   }
-  if (b === 'finish' && tryFinish(duel, i, ev)) {
-    f.buffer = null;
-    return;
+  if (b === 'finish') {
+    if (tryFinish(duel, i, ev)) {
+      f.buffer = null;
+      return;
+    }
+    no(f, b, 'out of reach');
   }
-  if (FORCE_MOVES.has(b) && doForce(duel, i, b, ev)) {
-    f.buffer = null;
-    return;
+  if (FORCE_MOVES.has(b)) {
+    if (doForce(duel, i, b, ev)) {
+      f.buffer = null;
+      return;
+    }
+    no(f, b, 'no Force');
   }
+  if (STRIKES.has(b) && f.switchT > 0) no(f, b, 'busy');
   if (STRIKES.has(b) && f.switchT <= 0) {
     if (b === 'special' && f.form.special[0] === 'PUSH') {
       if (doForce(duel, i, 'push', ev)) f.buffer = null;
+      else no(f, b, 'no Force');
       return;
     }
     const chain = tryAttack(f, b);
+    if (!chain) no(f, b, 'stamina');
     if (chain) {
       f.buffer = null;
       f.chainI = 0;
@@ -435,11 +473,16 @@ function resolve(duel, i, j, m, ev) {
     foe.state = 'idle';
   }
   if (foe.state === 'block' && (f.act.unblockable || !inArc(foe, f, PACE.guardArc))) foe.state = 'idle';
+  const w = parryWindow(foe.form, foe.parryK ?? 1);
+  const raised = foe.time - foe.blockT;
   const r = meet(f, foe, m, foe.time);
+  const weight = weightOf(m, f.form);
+  const moveId = f.act.id;
   if (r.kind === 'parry') {
     react(f, 'stagger', PACE.react.parried);
     gainForce(foe, 'parry');
-    ev.push({ type: 'parry', by: j, to: i, at });
+    // early: how early inside the window the guard went up, 0 at the blow, 1 at the window's first moment
+    ev.push({ type: 'parry', by: j, to: i, weight, early: Math.min(1, Math.max(0, raised / w)), at });
     return;
   }
   if (r.kind === 'guardBroken') {
@@ -448,17 +491,17 @@ function resolve(duel, i, j, m, ev) {
   }
   if (r.kind === 'block' && r.recoil) react(f, 'stagger', PACE.react.recoil);
   if (r.kind !== 'hit') {
-    ev.push({ type: r.kind, by: i, to: j, dmg: r.dmg ?? 0, at });
+    ev.push({ type: r.kind, by: i, to: j, dmg: r.dmg ?? 0, weight, at });
     if (r.kind === 'crushed') interruptGiver(duel, j, i, ev);
-    if (foe.hp <= 0) ev.push({ type: 'dead', by: i, to: j, at: [...foe.pos] });
+    if (foe.hp <= 0) ev.push({ type: 'dead', by: i, to: j, how: r.kind, move: moveId, at: [...foe.pos] });
     return;
   }
   const zone = m.aim > 10 ? 'head' : m.aim < -20 ? 'leg' : 'body';
   const s = strikeDamage(f, foe, m, zone, f.time);
   gainForce(f, 'hit');
-  ev.push({ type: 'hit', by: i, to: j, dmg: s.dmg, bonus: s.bonus, zone, heavy: s.heavy, at });
+  ev.push({ type: 'hit', by: i, to: j, dmg: s.dmg, bonus: s.bonus, zone, heavy: s.heavy, weight, at });
   const cut = interruptGiver(duel, j, i, ev);
-  if (s.dead) ev.push({ type: 'dead', by: i, to: j, at: [...foe.pos] });
+  if (s.dead) ev.push({ type: 'dead', by: i, to: j, how: 'strike', move: moveId, zone, at: [...foe.pos] });
   else if (!cut) react(foe, s.heavy ? 'stagger' : 'hit', s.heavy ? PACE.react.heavy : PACE.react.hit);
 }
 
@@ -615,8 +658,8 @@ export function fightStep(duel, ctl, dt) {
     const t = duel.f[j];
     const r = stepFinish(f, t, dt * timeScale(f));
     if (!r) continue;
-    ev.push({ type: 'finished', by: i, to: j, dmg: r.dmg, at: [...t.pos] });
-    if (r.dead) ev.push({ type: 'dead', by: i, to: j, at: [...t.pos] });
+    ev.push({ type: 'finished', by: i, to: j, dmg: r.dmg, weight: 1, at: [...t.pos] });
+    if (r.dead) ev.push({ type: 'dead', by: i, to: j, how: 'finisher', at: [...t.pos] });
     else if (!react(t, 'stagger', r.stagger)) t.state = 'idle';
   }
   for (let i = 0; i < n; i++) move(duel, i, dt);
