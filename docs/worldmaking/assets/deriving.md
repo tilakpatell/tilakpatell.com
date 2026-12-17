@@ -134,7 +134,7 @@ For a finished model, add what was changed (cut, recoloured, reduced) and the me
 | check | tool | passes when |
 | --- | --- | --- |
 | size | `credit.json` from `scan.py`; `audit.py` (Blender) over a folder of `.glb` against `sizes.json`; `node scripts/scale-check.mjs <file>` | within 5% of the record or the sizes table for a built thing, inside the stated range for a rock, a plant, an animal or a person |
-| detail | the texels a metre in `credit.json` or `meta.json` | at least what its nearest shot needs ([numbers](../numbers.md) (owed by #3310)) |
+| detail | the texels a metre in `credit.json` or `meta.json` | at least what its nearest shot needs ([numbers](../numbers-and-decisions.md#1-size-and-detail)) |
 | ground contact | `turntable.py` prints how far it goes below the ground | its sink is what `meta.json` says |
 | look | `turntable.py` beside a 1.8 m figure; `sheet.py beside` | at 3840 × 2160, whole and from one metre, it holds up beside a photograph of the same kind of thing |
 | seams | `surface.json`'s step across the wrap | no larger than the step inside the tile |

@@ -95,7 +95,7 @@ Photographed skies (HDRIs, high-dynamic-range panoramas) are still useful to loo
 
 ## Measured colour
 
-The colour of a material should come from a measurement of the real thing in linear light, not from a photograph. The surfaces lane's targets for sand, playa mud and desert varnish come from the USGS spectral library, version 7 (DOI 10.5066/F7RR1WDJ, cited on [the numbers page](../numbers.md) (owed by #3310)). Its page refused our fetch on 17 December 2026, so it is listed as a source to reopen, not as checked. Until it is used directly, a scan's own mean colour is measured and moved to the target (see [deriving](deriving.md), step 5).
+The colour of a material should come from a measurement of the real thing in linear light, not from a photograph. The surfaces lane's targets for sand, playa mud and desert varnish come from the USGS spectral library, version 7 (DOI 10.5066/F7RR1WDJ, cited on [numbers and decisions](../numbers-and-decisions.md#1-size-and-detail)). Its page refused our fetch on 17 December 2026, so it is listed as a source to reopen, not as checked. Until it is used directly, a scan's own mean colour is measured and moved to the target (see [deriving](deriving.md), step 5).
 
 ## Photographs to judge by
 

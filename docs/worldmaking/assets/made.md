@@ -37,7 +37,7 @@ A 2 m block cooked in 1 to 6 minutes on four threads; four rocks took 50 minutes
 | wind ripples | Nishimori and Ouchi's sand-transport model (1993) on a 2 mm grid, about 8,000 steps, about 10 minutes | spacing 7.7 cm (measured fields 5 to 15 cm), height 5.5 mm | wrap and colour proven by measurement; look in test |
 | desert pavement | stones placed largest first in a silt skin, each a convex hull with a rounded top, sunk; 56% cover with six rock kinds | cover against Mojave and Pilbara photographs | in test |
 | close-packed pavement | stones as cells of a power diagram, shrunk to the cover the patch asks for, `g = r (1 − √cover)` | 12 mm at 95%, 22 mm at 87%, 45 mm at 69% (Wood, Graham and Wells 2005) | in test |
-| the top of a hard bed | joints with T-junctions, slabs at their own tilt, chips with fresh faces, flat-floored pans | joint spacing from the bed's thickness ([numbers](../numbers.md) (owed by #3310)) | in test |
+| the top of a hard bed | joints with T-junctions, slabs at their own tilt, chips with fresh faces, flat-floored pans | joint spacing from the bed's thickness ([numbers](../numbers-and-decisions.md#1-size-and-detail)) | in test |
 
 Details and every failure: [surfaces](../surfaces.md).
 

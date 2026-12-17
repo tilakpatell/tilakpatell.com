@@ -21,7 +21,7 @@ Examples, with the values put in:
 - `coastal_cliff_01`, a whole 92 m cliff: its UV square covers 45.3 m, so 8,192 ÷ 45.3 = 181 a metre.
 - `namaqualand_boulder_02`, 2.53 m long with an 8K atlas: about 2,400 a metre as measured, less than 8,192 ÷ 2.53 = 3,238 because the atlas's islands do not fill the square.
 
-Then compare with what the nearest camera that will see it needs: one texel a pixel at that distance. The numbers for Tatooine's shots, and the formula behind them, are on [the numbers page](../numbers.md) (owed by #3310): 6,500 a metre at the nearest ground of the `ground` shot, 850 for `walk` at 3.5 m, 190 for `wall`, 20 for `over`. So the long cliff at 181 is right for `wall` and too coarse for `walk`, which is why a close-up layer goes over it.
+Then compare with what the nearest camera that will see it needs: one texel a pixel at that distance. The numbers for Tatooine's shots, and the formula behind them, are on [numbers and decisions](../numbers-and-decisions.md#1-size-and-detail): 4,250 a metre at the nearest ground of today's `ground` camera (the plan keeps 6,500 as a target with a margin), 850 for `walk` at 3.5 m, 190 for `wall` at 20 m, 14 for `over`. So the long cliff at 181 is right for `wall` and too coarse for `walk`, which is why a close-up layer goes over it.
 
 If a scan is too coarse for its nearest camera, it is not enlarged or sharpened: that adds no information and shows as blur or halos. Either a finer scan covers that distance, or a close-up layer of real grain is blended over it (the surfaces lane's second layer, the cliffs' `cliff_side` layer).
 

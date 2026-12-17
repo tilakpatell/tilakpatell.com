@@ -37,7 +37,7 @@ What has been **proven** so far is measurement, not looks: a scanned boulder kep
 | [Making what nobody scanned](made.md) | Houdini, Blender, Meshy and Tripo: which for what, the prompts and settings used, credits and minutes, the judged pairs, when to grow and when to model by hand |
 | [The game's own, and rigs and clips](the-game-and-rigs.md) | the owner's 2017 game files: what there is, how it is brought to our bar, what it is never used for; where skeletons and clips come from, and what a body needs before it moves |
 
-Formulas (texels a metre a shot needs, joint spacing, cover of stones) live on [the numbers page](../numbers.md) (owed by #3310) and are linked, not repeated.
+Formulas (texels a metre a shot needs, when a shape must be in the mesh, how stones are shared out by size) live on [numbers and decisions](../numbers-and-decisions.md) and are linked, not repeated. What a second world can take from the first, and how the sharing is done in folders and names: [what worlds share](../shared-between-worlds.md).
 
 ## Ten rules every asset keeps
 

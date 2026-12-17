@@ -1,6 +1,6 @@
 # Ice, sea and city worlds
 
-Part of [assets](README.md). What to take for the next three worlds the owner named, Hoth, Kamino and Coruscant, so that each is unlike Tatooine and unlike the others, at the same quality. Every Poly Haven asset named here was looked up in its interface on 17 December 2026 (`https://api.polyhaven.com/info/<id>`): sizes, resolution and authors are as it gave them. Everything on this page is **planned**: none of these worlds has been started. The sizes and places of named things come from the sources lane, as Tatooine's did, never from this page.
+Part of [assets](README.md). What to take for the next three worlds the owner named, Hoth, Kamino and Coruscant, so that each is unlike Tatooine and unlike the others, at the same quality. Every Poly Haven asset named here was looked up in its interface on 17 December 2026 (`https://api.polyhaven.com/info/<id>`): sizes, resolution and authors are as it gave them. Everything on this page is **planned**: none of these worlds has been started. The whole plan for each world (its sources, land, light, sessions) is on its own page, [Hoth](../planets/hoth.md), [Kamino](../planets/kamino.md) and [Coruscant](../planets/coruscant.md); this page is only where their assets come from. What is shared between worlds in general: [what worlds share](../shared-between-worlds.md). The sizes and places of named things come from the sources lane, as Tatooine's did, never from this page.
 
 ## What every world shares, and what it must not
 

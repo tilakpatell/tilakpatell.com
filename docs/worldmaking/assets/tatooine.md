@@ -43,7 +43,7 @@ Real rock laid over the land's walls at the size it was scanned. Near walls take
 | `al_khubayb_cliff` | [Sketchfab](https://sketchfab.com/3d-models/al-khubayb-cliff-oman-5401459480994ca0877a7eb0abc58c06), Amerigo Corradetti, CC BY 4.0 | a cliff in Oman | long wall | as above; the author is credited wherever it shows |
 | `cliff_side` | Poly Haven texture, James Ray Cock, Jenelle van Heerden, Dario Barresi, CC0 | 1.83 m tile, 16K | close-up layer on every wall | high-passed to what is under 8 cm, at most 5 mm of height, halved to 8K: 0.22 mm a texel (`detail.py`) |
 
-Why the close-up layer: 181 texels a metre on a long wall is enough for the `wall` shot from 20 m (it needs 190, from [the numbers page](../numbers.md) (owed by #3310)), but not for `walk`, which passes a wall at a few metres. The layer adds the fine grain at 4,476 texels a metre without enlarging any scan.
+Why the close-up layer: 181 texels a metre on a long wall is enough for the `wall` shot from 20 m (it needs 190, from [numbers and decisions](../numbers-and-decisions.md#1-size-and-detail)), but not for `walk`, which passes a wall at a few metres. The layer adds the fine grain at 4,476 texels a metre without enlarging any scan.
 
 ## Ground (the surfaces lane)
 
