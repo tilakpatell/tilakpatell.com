@@ -5,6 +5,7 @@
 //   PARTS: the closed list of the calm screen's parts
 //   placeOf(part, { touch }) → { x?, y?, left?, right?, top?, bottom?, anchor }   anchor: how the part hangs on its point
 //   shows(part, reading) → whether it stands under that reading of where.js (`play`, `sheet`, `cover`, `between`)
+//   styleOf(place) → the inline style that stands a part there: a share as a per cent, a length in u, hung by its anchor
 
 export const PARTS = Object.freeze(['prompt', 'second', 'teach', 'mark', 'news', 'voice', 'talk', 'wheel', 'out']);
 
@@ -60,4 +61,17 @@ export function shows(part, reading) {
   const list = UNDER[reading];
   if (!list) throw new Error(`no reading ${reading}`);
   return list.includes(part);
+}
+
+const HANG = { middle: '-50% -50%', top: '-50% 0', bottom: '-50% 0', 'top-left': '0 0', 'top-right': '0 0' };
+const u = (n) => `calc(var(--hm-u) * ${n})`;
+export function styleOf(place) {
+  const st = { position: 'absolute' };
+  if (place.x != null) st.left = `${place.x * 100}%`;
+  if (place.y != null) st.top = `${place.y * 100}%`;
+  for (const k of ['left', 'right', 'top', 'bottom']) if (place[k] != null && !(k === 'left' && place.x != null) && !(k === 'top' && place.y != null)) st[k] = u(place[k]);
+  if (place.right != null || place.bottom != null) st.translate = place.anchor === 'middle' ? '50% 50%' : '0 0';
+  else if (HANG[place.anchor]) st.translate = HANG[place.anchor];
+  if (place.size != null) st.width = st.height = u(place.size);
+  return st;
 }
