@@ -89,6 +89,7 @@ vector q = @P;
 %(base)s
 float k = 0.09;                      // smooth-union width
 float head = 0;                      // 1 near a head or finger tip: finer detail there
+float nearest = 1e9, reach = 0.2;    // the radius of the nearest lobe (the solve's cores go by it)
 for (int j = 0; j < len(bases); j++) {
     int N = 14;
     vector a = bases[j];
@@ -100,8 +101,9 @@ for (int j = 0; j < len(bases); j++) {
         float h = clamp(dot(q - a, ab) / dot(ab, ab), 0, 1);
         float tt = lerp(t0, t1, h);
         // wide where it rises, a waist, a head at the top
-        float r = radii[j] * (1.7 - 1.1 * sqrt(tt) + 0.55 * exp(-pow((tt - 0.9) / 0.09, 2)));
+        float r = radii[j] * (1.7 - 1.1 * sqrt(tt) + %(head)r * exp(-pow((tt - 0.9) / 0.09, 2)));
         float dj = length(q - (a + ab * h)) - r;
+        if (dj < nearest) { nearest = dj; reach = r; }
         head = max(head, exp(-pow((tt - 0.92) / 0.12, 2)) * exp(-max(dj, 0) / 0.08));
         float hk = clamp(0.5 + 0.5 * (dj - d) / kj, 0, 1);   // polynomial smooth min
         d = lerp(dj, d, hk) - kj * hk * (1 - hk);
@@ -110,6 +112,7 @@ for (int j = 0; j < len(bases); j++) {
 }
 for (int e = 0; e < len(eggs); e++) {
     float de = length(q - eggs[e]) - eggr[e];
+    if (de < nearest) { nearest = de; reach = eggr[e]; }
     float he = clamp(0.5 + 0.5 * (de - d) / 0.02, 0, 1);
     d = lerp(de, d, he) - 0.02 * he * (1 - he);
 }
@@ -132,6 +135,7 @@ d += 0.05 * f + 0.045 * (sqrt(f1) - 0.55) + head * 0.022 * (sqrt(fine1) - 0.55);
 float edge = pow(pow(abs(@P.x), 4) + pow(abs(@P.y), 4) + pow(abs(@P.z), 4), 0.25);
 float env = 1 - smooth(0.55, 0.97, edge + 0.24 * (noise(@P * 1.7 + seed * 2.3) - 0.5) * 2 + 0.06 * f);
 @sdf = d;
+f@reach = reach;
 float clump = 0.72 + 0.65 * (noise(q * 9.0 - seed) - 0.5) * 2;
 @dust = ((1 - smooth(-0.05, 0.035, d)) * max(clump, 0.25) + 0.04 * (1 - smooth(0.0, 0.3, d))) * env;
 """
@@ -230,7 +234,8 @@ for (int s = 1; s <= 2; s++) {
              volumesample(1, "density", @P + {0,0,1} * r) - volumesample(1, "density", @P - {0,0,1} * r)) / s;
 }
 float turned = length(g) > 1e-4 ? dot(-normalize(g), star) : 0;
-float facing = smooth(-0.25, 0.85, turned);
+// (only the faces turned to the cluster: a front is bright on its lit side and dark on the other)
+float facing = smooth(0.05, 0.9, turned);
 float n = volumesample(1, "density", @P);
 float hot = max(volumesample(1, "temperature", @P), 0);
 float lit = volumesample(1, "lit", @P);
@@ -242,7 +247,9 @@ for (int o = 0; o < 4; o++) { torn += amp * (noise(p) - 0.5) * 2; amp *= 0.55; p
 float foot = smooth(-0.95, -0.5, @P.y + 0.3 * torn);
 @dust = max(n, 0) * env * foot;
 @lit = lit;
-@gas = env * foot * hot * hot * (0.03 + facing * facing);
+// the skin on the lit faces, and the faint streamers leaving it while the light still reaches them;
+// none on a shadowed side
+@gas = env * foot * hot * hot * smooth(0.04, 0.5, lit) * (0.012 + facing * facing);
 @ion = lit;
 """
 
@@ -255,9 +262,9 @@ def build(layout, res, steps, solve="advect", opts=None):
         old.destroy()
     geo = obj.createNode("geo", "nebula_" + family)
     merge = geo.createNode("merge", "fields")
-    for i, name in enumerate(("sdf", "dust", "gas", "ion", "lit")):
+    for i, name in enumerate(("sdf", "dust", "gas", "ion", "lit", "reach")):
         merge.setInput(i, volume(geo, name, res))
-    merge.setInput(5, volume(geo, "vel", res, rank="vector"))
+    merge.setInput(6, volume(geo, "vel", res, rank="vector"))
 
     towers = layout["pillars"]
     eggs = [e for p in towers for e in p["eggs"]]
@@ -270,7 +277,7 @@ def build(layout, res, steps, solve="advect", opts=None):
         "bases": vex_vectors([p["base"] for p in towers]), "tops": vex_vectors([p["top"] for p in towers]),
         "bends": vex_vectors([p["bend"] for p in towers]), "radii": vex_floats([p["radius"] for p in towers]),
         "eggs": vex_vectors([e[:3] for e in eggs]), "eggr": vex_floats([e[3] for e in eggs]),
-        "seed": float(layout["seed"]), "base": base,
+        "seed": float(layout["seed"]), "base": base, "head": float(layout.get("head", 0.55)),
     })
     if solve == "pyro":
         rho = volume(geo, "density", res)

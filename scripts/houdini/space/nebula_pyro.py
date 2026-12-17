@@ -30,6 +30,7 @@ CLOUD = r"""
 // says where the cloud is denser.
 float seed = %(seed)r;
 float d = @sdf;
+float reach = max(f@reach, 0.02);    // the radius of the lobe this voxel belongs to
 vector q = @P;
 // turbulence: fBm warped by itself, so it folds into sheets and threads
 vector w = set(0, 0, 0);
@@ -38,7 +39,7 @@ for (int o = 0; o < 4; o++) { w += amp * (vector(noise(q * freq + seed * {1.3, 2
 // (stretched along the light: what it carves hangs in folds down the columns)
 vector star = {%(x)r, %(y)r, %(z)r};
 vector p = q + w * 0.16;
-p -= star * dot(p, star) * 0.55;
+p -= star * dot(p, star) * %(stretch)r;
 float f = 0, norm = 0;
 amp = 1; freq = 2.6;
 for (int o = 0; o < 8; o++) {
@@ -51,22 +52,34 @@ float turb = exp(%(contrast)r * (f - 0.18));
 // the form as a density: cores deep inside, ragged where the turbulence is thin
 float ragged = d + %(ragged)r * (0.12 - f) + 0.16 * (w.x + w.z);
 float body = 1 - smooth(-0.07, 0.02, ragged);
-float core = 1 - smooth(-0.11, 0.0, d + 0.05 * (w.x + w.z));
-float halo = 1 - smooth(0.0, 0.3, d);
-// knots: small dense cores scattered through the cloud and its halo. The light
-// stops on them, so they are left as globules, each with its shadow as a tail.
-float knot = 0;
+// (a core by its depth against its own lobe's radius: a thin stem is as dense
+// inside as a head, so the light does not take the stem and leave the head afloat)
+float core = smooth(0.18, 0.62, -d / reach + 0.4 * (w.x + w.z));
+// the thin dust round the body, in threads: what the light leaves of it is
+// the wisps and streaks a column frays into
+float halo = (1 - smooth(0.0, 0.3, d)) * smooth(-0.12, 0.3, f);
+// knots: small dense cores scattered through the cloud's halo, each in a
+// sheath of thinner gas. The light stops on a knot, so it is left as a
+// globule; it eats the sheath except in the knot's shadow, which is left as
+// the globule's tail, pointing away from the cluster (M16's EGGs). A knot's
+// edge is itself turbulent: no bean-smooth surface for the light to find.
+float knot = 0, sheath = 0;
 for (int o = 0; o < 3; o++) {
     float fr = %(knots)r * pow(1.9, o);
     int id; float n1, n2;
     wnoise(p * fr + seed * 5.3 + o * 11, id, n1, n2);
     float big = rand(id + o * 101);
-    if (big > 0.985) knot = max(knot, (big - 0.9) * 10 * exp(-n1 * 18 - 2.2 * max(0, 0.25 - f)));
+    if (big > 0.985) {
+        float rag = 0.45 + 1.1 * noise(p * fr * 4.7 + o * 3.3 + seed);
+        knot = max(knot, (big - 0.9) * 10 * exp(-n1 * %(knotfall)r * rag - 2.2 * max(0, 0.25 - f)));
+        sheath = max(sheath, exp(-n1 * 2.6));
+    }
 }
 float edge = pow(pow(abs(q.x), 4) + pow(abs(q.y), 4) + pow(abs(q.z), 4), 0.25);
 float env = 1 - smooth(0.6, 0.97, edge + 0.2 * (noise(q * 1.7 + seed * 2.3) - 0.5) * 2 + 0.05 * f);
 @density = env * turb * (%(body)r * body + %(core)r * core + %(halo)r * halo + %(ambient)r)
-         + env * %(knot)r * knot * max(halo, body) * (0.6 + 0.8 * noise(p * 60));
+         + env * %(knot)r * knot * max(1 - smooth(0.0, 0.3, d), body) * (0.6 + 0.8 * noise(p * 60))
+         + env * turb * %(sheath)r * sheath * (1 - smooth(0.0, 0.3, d));
 """
 
 TAU_FIRST = r"""
@@ -104,7 +117,7 @@ v@vel *= exp(-@TimeInc * %(drag)r * f@density);
 
 DEFAULTS = {
     "ragged": 0.24, "knots": 6.0, "knot": 8.0, "sigma": 60.0, "rate": 0.055, "yield": 1.0, "blow": 6.0, "wind": 0.5, "drag": 120.0,
-    "contrast": 3.4, "body": 1.5, "core": 2.6, "halo": 0.12, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
+    "contrast": 3.4, "stretch": 0.7, "knotfall": 30.0, "sheath": 0.5, "body": 1.5, "core": 2.6, "halo": 0.22, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
     "turbulence": 0.15, "frames": 60,
 }
 
