@@ -293,6 +293,8 @@ def build(material, sep, mats, foot_path, poses, applied, e_scale, mud_mode, arg
         "centerx": 0.0, "centery": (top_y + bot_y) / 2, "centerz": 0.0,
         "xpos": "closed", "xneg": "closed", "zpos": "closed", "zneg": "closed",
         "yneg": "closed", "ypos": "opened", "friction": 1.0}, applied)
+    if getattr(args, "cont", None):
+        set_parms(cont, args.cont, applied)
 
     bed = geo.createNode("box", "bed")
     bed.parm("type").set(1)                                   # polygon mesh
@@ -306,6 +308,7 @@ def build(material, sep, mats, foot_path, poses, applied, e_scale, mud_mode, arg
     hou.data.applyNodePresetRecipe("sidefx::recipe::sop/mpmsource::material_" + material, src)
     applied.append("source: preset material_%s" % material)
     base = {"particlesepoverride": 1, "particlesep": sep, "jitterscale": 0.0}
+    base.update(getattr(args, "src", None) or {})
     if native:
         # Houdini's own mud: viscous material type with its own stiffness, viscosity, poisson; only density is set
         set_parms(src, dict(base, density=float(m["density"])), applied)
@@ -352,6 +355,7 @@ def build(material, sep, mats, foot_path, poses, applied, e_scale, mud_mode, arg
     if args.substeps:
         sp["doglobalsubsteps"] = 1
         sp["globalsubsteps"] = args.substeps
+    sp.update(getattr(args, "solv", None) or {})
     set_parms(solver, sp, applied)
 
     # surface: a VDB of the particles (radius x 1.5), smoothed, then polygons from the SDF: the
@@ -475,6 +479,7 @@ def compare(material, d_final, d_pressed, out, extra):
 
 # ---------------------------------------------------------------- run
 def main():
+    global SETTLE
     ap = argparse.ArgumentParser()
     ap.add_argument("--material", required=True, choices=["sand", "mud"])
     ap.add_argument("--sep", type=float, required=True, help="particle separation in metres")
@@ -482,10 +487,27 @@ def main():
     ap.add_argument("--mud-mode", default="native", choices=["native", "sandy"])
     ap.add_argument("--cfl", type=float, default=None)
     ap.add_argument("--substeps", type=int, default=0, help="global substeps per frame (0 = automatic)")
+    for nm in ("src", "cont", "solv"):
+        ap.add_argument("--" + nm, action="append", default=[], metavar="PARM=VALUE",
+                        help="extra parm on the mpmsource / mpmcontainer / mpmsolver (repeatable)")
+    ap.add_argument("--settle", type=int, default=SETTLE, help="settle frames before the step")
     ap.add_argument("--smooth", type=int, default=6, help="mpmsurface smoothing iterations")
-    ap.add_argument("--frames", type=int, default=SETTLE + STEP)
+    ap.add_argument("--frames", type=int, default=None)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    SETTLE = a.settle
+    a.frames = a.frames or SETTLE + STEP
+    def parse_kv(items):
+        out_ = {}
+        for it in items:
+            k, v = it.split("=", 1)
+            try:
+                v = float(v) if ("." in v or "e" in v.lower()) else int(v)
+            except ValueError:
+                pass
+            out_[k] = v
+        return out_
+    a.src, a.cont, a.solv = parse_kv(a.src), parse_kv(a.cont), parse_kv(a.solv)
     import hou
     out = a.out or os.path.join(PHYS, "mpm", "v001", a.material)
     os.makedirs(out, exist_ok=True)
