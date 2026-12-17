@@ -5,7 +5,7 @@
 // in the evidence (docs/superpowers/evidence/combat-ui/2026-12-17-the-hands.md).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FIGHTS, ACTIONS, KINDS, PAD_INPUTS, MOUSE, actionsOf, actionOf } from './actions';
+import { FIGHTS, ACTIONS, KINDS, PAD_INPUTS, MOUSE, isKeyCode, actionsOf, actionOf } from './actions';
 import { PAD_CAPS } from '../padInUse';
 import { PAD_PRESSES, padAxes, DEFAULTS as FLIGHT_DEFAULTS } from '../../components/universe/controls';
 import { AID_KEYS, AID_PAD } from '../../components/universe/market/aidUse';
@@ -60,7 +60,7 @@ describe('the table', () => {
         expect(a.name.slice(1), a.name).toBe(a.name.slice(1).replace(/\b[A-Z][a-z]/g, (s) => s.toLowerCase()));
         expect(KINDS).toContain(a.kind);
         expect(Array.isArray(a.keys)).toBe(true);
-        for (const k of a.keys) expect(k, `${f}.${a.id}`).toMatch(/^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backquote|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Minus|Equal|Backspace)$/);
+        for (const k of a.keys) expect(isKeyCode(k), `${f}.${a.id}: ${k}`).toBe(true);
         expect(Array.isArray(a.pad)).toBe(true);
         for (const p of a.pad) expect(PAD_INPUTS, `${f}.${a.id}: ${p}`).toContain(p);
         expect(a.touch === null || typeof a.touch === 'string').toBe(true);

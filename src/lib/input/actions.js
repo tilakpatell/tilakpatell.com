@@ -24,7 +24,7 @@
 //   maps    where it is not on both flight maps: ['universe'] or ['galaxy']
 //   mouse   where a mouse works it too: 'left', 'right' (its buttons) or 'move'
 //
-// FIGHTS, KINDS, PAD_INPUTS, MOUSE; ACTIONS { fight: [action] }; actionsOf(fight);
+// FIGHTS, KINDS, PAD_INPUTS, MOUSE; isKeyCode(code) → whether a fight may be bound to it; ACTIONS { fight: [action] }; actionsOf(fight);
 // actionOf(fight, id) → the action or null
 
 export const FIGHTS = Object.freeze(['flight', 'gunner', 'helm', 'battery', 'sortie', 'duel', 'foot']);
@@ -33,6 +33,9 @@ const BUTTONS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l
 const HALVES = ['lx-', 'lx+', 'ly-', 'ly+', 'rx-', 'rx+', 'ry-', 'ry+'];
 export const PAD_INPUTS = Object.freeze([...BUTTONS, ...HALVES]);
 export const MOUSE = Object.freeze(['left', 'right', 'move']);
+// a KeyboardEvent.code a fight may be bound to (the letters, the digits, the arrows and the keys a hand finds without looking)
+const CODE = /^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backquote|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Minus|Equal|Backspace)$/;
+export const isKeyCode = (code) => typeof code === 'string' && CODE.test(code);
 
 // (one action, frozen to its arrays: the table is read by every surface and changed by none)
 function act(id, name, kind, keys, pad, touch = null, more = {}) {
