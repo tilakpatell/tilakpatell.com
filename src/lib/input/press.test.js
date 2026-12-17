@@ -25,16 +25,16 @@ describe('a press in a fight', () => {
   });
 
   it('follows a changed key, and a key moved away does nothing', () => {
-    const b = bindingsOf('flight', rebind({}, 'flight', 'fire', 'keys', ['KeyH']));
-    expect(pressOf('flight', b, 'KeyH')).toBe('f');
+    const b = bindingsOf('flight', rebind({}, 'flight', 'fire', 'keys', ['KeyN']));
+    expect(pressOf('flight', b, 'KeyN')).toBe('f');
     expect(pressOf('flight', b, 'KeyF')).toBe(null);
   });
 
   it('keeps a second key’s own name where the scene tells them apart (Enter beside E)', () => {
     expect(pressOf('flight', flight, 'Enter')).toBe('enter');
     expect(pressOf('flight', flight, 'ShiftRight')).toBe('shift');
-    const b = bindingsOf('flight', rebind({}, 'flight', 'act', 'keys', ['KeyH', 'Enter']));
-    expect(pressOf('flight', b, 'KeyH')).toBe('e');
+    const b = bindingsOf('flight', rebind({}, 'flight', 'act', 'keys', ['KeyN', 'Enter']));
+    expect(pressOf('flight', b, 'KeyN')).toBe('e');
     expect(pressOf('flight', b, 'Enter')).toBe('enter');
   });
 
