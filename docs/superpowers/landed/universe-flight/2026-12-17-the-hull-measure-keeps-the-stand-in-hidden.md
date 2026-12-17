@@ -1,0 +1,7 @@
+# The hull measure keeps the stand-in hidden
+
+**The hull measure keeps the stand-in hidden** (2026-12-17, `claude/destroyer-photoreal`). `scripts/destroyer-hull-measure.mjs` hides the hull for each view's frame without it, then shows it again. It used to set every mesh in the ship's group visible when it showed the hull again. That group also holds the stand-in the model replaced, which the site keeps hidden once the model mounts (`shipModelsCore.js`): its wedge, and `glowMesh`, flat discs across the seven mouths. Each mesh now gets back the visibility it had before it was hidden.
+
+- **What it drew.** In every view since the hide was added, the stand-in's discs were drawn over the engine bells: each mouth one flat (181, 205, 217) from rim to rim in the 2026-12-17 audit (#3001, 7795099234). The wedge showed through the plating where it stands outside the model, as at the bow in the `shadow` view. The audit's first fault, "the engine bells are flat discs", was this, and it is withdrawn (#3001, 7795225018).
+- **The site's own bells are right.** On `scripts/destroyer-shot.mjs`'s stage (the site's modules, Ultra, the seven drives at half throttle), the bank's glow has its hot core falling off across the throat, and the ribbed liner shows its depth.
+- **Numbers read before this fix** may carry the stand-in's pixels: the hull lane's seven views and the cyan strip's trace (`left/universe-flight/the-star-destroyers-hull-outside-what-is-left-of-the-nine.md`). The views are measured again at Ultra on this branch.
