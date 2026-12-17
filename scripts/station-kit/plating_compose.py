@@ -126,7 +126,9 @@ seam = smooth(0.02, 0.10, 1 - smooth(0.0, 0.15, H))                           # 
 near_seam = np.clip(blur(seam, 0.05 * PPM) * 3, 0, 1)                         # within 5 cm of one
 cav = np.clip((1 - AO) * 1.6, 0, 1)
 fast = KIND[..., 0]; vent = KIND[..., 1]; panel = KIND[..., 2]
-src = np.clip(blur(fast, 4) * 2 + blur(vent, 10) * 2.5, 0, 1)
+# (not every fastener weeps: a sparse mask picks a few, and the vents always do)
+sparse = smooth(0.62, 0.7, noise(6, 91, base=64))
+src = np.clip(blur(fast, 4) * 2 * sparse + blur(vent, 10) * 2.5, 0, 1)
 # streaks run toward -V (down the image: rows grow): an exponential smear, wrapped
 decay = np.exp(-1 / (0.35 * PPM))
 st = src.copy()
@@ -145,7 +147,7 @@ batch = (PID * 3.3 % 1.0) > 0.62      # two batches of paint
 
 if STYLE in ('skin', 'steel'):
     if STYLE == 'skin':
-        paint_a, paint_b, primer = lin([0.80, 0.80, 0.78]), lin([0.76, 0.78, 0.80]), lin([0.55, 0.57, 0.51])
+        paint_a, paint_b, primer = lin([0.80, 0.80, 0.78]), lin([0.78, 0.79, 0.79]), lin([0.55, 0.57, 0.51])
         grime_c, bare = lin([0.12, 0.11, 0.10]), lin([0.66, 0.66, 0.68])
         rough_paint, chip_bias = 0.42, 0.0
     else:
@@ -154,9 +156,10 @@ if STYLE in ('skin', 'steel'):
         rough_paint, chip_bias = 0.58, 0.05
     drive = 0.55 * conv + 0.35 * near_seam + 0.25 * np.clip(blur(panel, 6) * 2, 0, 1) + 0.15 * cav
     primer_m = smooth(0.92, 0.97, drive + 0.55 * n_mid + chip_bias)
-    metal_m = np.maximum(smooth(1.04, 1.09, drive + 0.55 * n_fine + 0.2 * n_mid + chip_bias), smooth(0.5, 0.8, G_metal))
+    # (the scan's own chips only where wear has a cause: alone they repeat plate after plate)
+    metal_m = np.maximum(smooth(1.04, 1.09, drive + 0.55 * n_fine + 0.2 * n_mid + chip_bias), smooth(0.5, 0.8, G_metal) * smooth(0.35, 0.65, drive + 0.35 * n_mid))
     lum = G_col.mean(-1); lum = lum / max(lum.mean(), 1e-3)
-    paint = np.where(batch[..., None], paint_b, paint_a) * (1 + 0.08 * tone[..., None]) * (1 + 0.22 * (lum[..., None] - 1)) * (1 + 0.06 * (big[..., None] - 0.5))
+    paint = np.where(batch[..., None], paint_b, paint_a) * (1 + 0.08 * tone[..., None]) * (1 + 0.10 * (lum[..., None] - 1)) * (1 + 0.06 * (big[..., None] - 0.5))
     if bare is None:
         bl = G_col / max(G_col.mean(), 1e-3)
         bare_c = np.clip(lin([0.42, 0.42, 0.43]) * bl, 0, 1)
@@ -195,7 +198,7 @@ def save8(a, path):
 def save16(a, path):
     a = (np.clip(a, 0, 1) * 65535 + 0.5).astype(np.uint16)
     if a.ndim == 2:
-        Image.fromarray(a, mode='I;16').save(path, compress_level=3)
+        Image.fromarray(a).save(path, compress_level=3)  # (uint16 grey: PIL makes it I;16 itself)
     else:
         # (PIL cannot write RGB at 16 bits: three 16-bit greys would do, but WebP is 8-bit anyway, so 8-bit RGB with dither)
         save8(a.astype(f32) / 65535, path)
