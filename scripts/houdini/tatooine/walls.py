@@ -465,6 +465,9 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     fields = dict(omega=bits, beds=np.array([[b0, b1, sl, k] for (b0, b1, sl, k, _) in hard], np.float32), tilt=tilt, apron=hs - pre, talus=talus, block=block_m, ledge=ledge, fresh=np.clip(fresh, 0, 1), gully=gully, hard=hardness, bed=hs,
                   wall=(rock & ~info['floor']).astype(np.float32), floor=info['floor'].astype(np.float32),
                   hardTop=hard_top, channel=chan * info['floor'], bar=bar * info['floor'], terrace=terrace * info['floor'])
+    # the fans' and washes' own fields (alluvium.py), as allu_<name>
+    for k_, v_ in info.get('alluvium', {}).items():
+        fields['allu_' + k_] = (v_ * ~rock).astype(np.float32)
     # for the volume near a camera: each hard bed's brink as a signed distance, its face profile, where its top is, how far it settled
     M = max(p.size for p in near3d['profY'])
     pad = lambda p: np.concatenate([p, np.repeat(p[..., -1:], M - p.shape[-1], -1)], -1)

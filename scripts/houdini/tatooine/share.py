@@ -86,7 +86,7 @@ def masks(f, cell, wind_ms):
     """The sixteen from what finish.py knows. `f` holds, rows south first: h (metres), sl (slope, degrees), hard (0..1),
     rock (rock in the land's plan, 0..1), bedrock, talus, deposit, salt, flow, sandM (depth, m), wash, thread,
     strata (bed index + 1), vx, vz (unit direction), speed (0..1), crack (joint depth, m, optional);
-    and from walls.py when it made the land (optional): hardTop, talusW, blockW (m), ledgeW, freshW, channel, bar, terrace."""
+    and from walls.py when it made the land (optional): allu_<open, age, thread, bar, swale, levee, boulderM> (alluvium.py), hardTop, talusW, blockW (m), ledgeW, freshW, channel, bar, terrace."""
     h, sl, hard = f['h'], f['sl'], f['hard']
     px = lambda m: max(1.0, m / cell)
     out = {}
@@ -102,13 +102,20 @@ def masks(f, cell, wind_ms):
     # silt: the lows of the floors and fans, where the last water stood
     low = gaussian_filter(h, px(6)) - h
     out['silt'] = out['deposit'] * smoothstep(0.02, 0.25, low) * (1 - smoothstep(4, 10, sl)) * (1 - out['sand'])
+    allu = 'allu_open' in f
+    if allu:                                # the fans' swales and dead threads, where the last water stood
+        out['silt'] = np.maximum(out['silt'], 0.85 * f['allu_swale'] * (1 - smoothstep(4, 10, sl)) * (1 - out['sand']) * (1 - out['rock']))
     loose = np.clip(1 - out['rock'] - out['talus'] - out['salt'], 0, 1)
     out['gravel'] = np.clip(loose - out['sand'] - out['silt'], 0, 1)
     # pavement: flat gravel off the active threads, armoured over a long time
     active = np.maximum(f['wash'] * smoothstep(0.2, 0.8, f['thread']), smoothstep(0.55, 0.8, out['flow']))
     if 'channel' in f:
         active = np.maximum(active, np.maximum(f['channel'], f['bar']))
+    if allu:                                # the fans' active threads and bars stay loose
+        active = np.maximum(active, np.maximum(f['allu_thread'], f['allu_bar']) * (1 - f['allu_age']))
     out['pavement'] = out['gravel'] * (1 - smoothstep(3, 8, sl)) * (1 - active)
+    if allu:                                # on a fan pavement is age: none on the active belt, some on the young lobes, closed on the old surfaces
+        out['pavement'] = np.where(f['allu_open'] > 0.5, out['pavement'] * smoothstep(0.25, 0.85, f['allu_age']), out['pavement'])
     if 'terrace' in f:                      # the old floors left standing are armoured longest
         out['pavement'] = np.maximum(out['pavement'], out['gravel'] * f['terrace'] * (1 - smoothstep(6, 12, sl)))
     # ledge: a hard bed's flat top with a cliff close by
@@ -123,7 +130,7 @@ def masks(f, cell, wind_ms):
         out['ledge'] = np.maximum(out['ledge'], np.clip(f['ledgeW'], 0, 1))
     # varnish: everything exposed long enough darkens; bare faces by age, pavement stones most of all
     out['varnish'] = np.clip(np.maximum(out['rock'] * (1 - out['fresh']) * (0.45 + 0.4 * smoothstep(0.5, 0.9, hard)),
-                                        out['pavement'] * 0.9), 0, 1)
+                                        out['pavement'] * (0.55 + 0.4 * f['allu_age'] if allu else 0.9)), 0, 1)
     out['shelter'] = np.clip(1 - f['speed'], 0, 1)
     out['bed'] = f['strata'].astype(np.float32)
     # blocks: as thick as the hard bed that feeds the apron, coarser toward its toe
@@ -133,6 +140,8 @@ def masks(f, cell, wind_ms):
     out['block'] = out['talus'] * (0.15 + 2.6 * feed * (0.25 + 0.75 * down))
     if 'blockW' in f:                       # walls.py knows the size of what fell: a share of the bed's blocks, fine at the top, coarse at the toe
         out['block'] = np.where(f['blockW'] > 0, f['blockW'], out['block'])
+    if allu:                                # boulder trains on the levees beside the fans' threads
+        out['block'] = np.maximum(out['block'], f['allu_boulderM'] * (1 - out['sand']))
     out['wind'] = np.stack([f['vx'] * f['speed'] * wind_ms, f['vz'] * f['speed'] * wind_ms])
     return {k: v.astype(np.float32) for k, v in out.items()}
 

@@ -545,15 +545,22 @@ def plains(net, P, X, Z, h, seed=SEED):
     d, w = bilinear_at(d, R, C), bilinear_at(gaussian_filter(w, 3), R, C)
     open_ = (1 - P['erg']) * smoothstep(0.98, 1.1, P['q']) * (1 - smoothstep(0.02, 0.2, P['bad']))
     edge = d + 0.5 * w * fbm(X, Z, 160, 3, seed + 130) + 0.25 * w * fbm(X, Z, 45, 2, seed + 131)
-    wash = (1 - smoothstep(0.75 * w, 1.25 * w, edge)) * open_
+    tcell = float(X[0, 1] - X[0, 0]) if X.shape[1] > 1 else cell     # the tile's own spacing (cell above is the region's)
+    fine = tcell <= 4.0
+    if fine:      # at a metre the banks are cut steep in some stretches and gentle in others
+        bw = w * (0.04 + 0.26 * smoothstep(-0.3, 0.4, fbm(X, Z, 220, 2, seed + 135)))
+        wash = (1 - smoothstep(w - bw, w + bw, edge)) * open_
+    else:
+        wash = (1 - smoothstep(0.75 * w, 1.25 * w, edge)) * open_
     # threads that part and join round bars: the zero lines of a swirled noise
     braid = np.abs(fbm(X + 30 * fbm(X, Z, 90, 2, seed + 132), Z + 30 * fbm(X, Z, 90, 2, seed + 133), 70, 2, seed + 134))
     thread = 1 - smoothstep(0.05, 0.22, braid)
-    bank = 1.5 * wash * (0.55 + 0.45 * thread) + 0.5 * wash * thread
+    bank = 1.2 * wash if fine else 1.5 * wash * (0.55 + 0.45 * thread) + 0.5 * wash * thread
 
     # the fans: concave cones, each with its old channels spreading from the mouth
     fan = np.zeros(X.shape, np.float32)
     mouths = np.flatnonzero(net['down'] < 0)
+    apexes = []
     for k in mouths:
         a = float(net['a'][k])
         if a < 0.5:
@@ -564,15 +571,26 @@ def plains(net, P, X, Z, h, seed=SEED):
             continue
         xs, zs = X[box] - mx, Z[box] - mz
         r, t = np.hypot(xs, zs), np.arctan2(zs, xs)
-        ribs = fbm(t * 900, r * 0.35 + k * 771.0, 160, 3, seed + 140)[0]
+        ribs = 0.0 if fine else fbm(t * 900, r * 0.35 + k * 771.0, 160, 3, seed + 140)[0]
+        # the fan opens the way its wash leaves the mouth
+        start = [l for l in lines if math.hypot(l[0, 0] - mx, l[0, 1] - mz) < 1.0]
+        ax, az = (start[0][min(10, len(start[0]) - 1), :2] - start[0][0, :2]) if start else (-0.72, -0.69)
+        la = math.hypot(ax, az) + 1e-9
+        apexes.append((mx, mz, L, ax / la, az / la))
         one = H * np.exp(-r / L) * (1 + 0.10 * ribs * smoothstep(60, 400, r)) * (1 - smoothstep(3.2 * L, 5 * L, r))
         fan[box] = np.maximum(fan[box], one)
     fan = fan * open_
     ground = 0.35 * fbm(X, Z, 120, 3, seed + 150) + 0.10 * fbm(X, Z, 28, 2, seed + 151)
     low = P['B'] + fan - bank + ground * open_                            # the plain runs in under the rock's foot
+    allu = None
+    if fine:      # surfaces of different ages, threads, bars, levees, rills: alluvium.py
+        import alluvium
+        dh, allu = alluvium.shape(X, Z, tcell, apexes, lines, wash, open_ * ~P['block'], seed + 700)
+        low = low + dh
+        thread = allu['thread']
     h = np.where(P['block'], np.maximum(h, low), h - P['B'] + low)
     wash, thread = wash * ~P['block'], thread * ~P['block']
-    return h.astype(np.float32), wash.astype(np.float32), thread.astype(np.float32), (fan / 12).astype(np.float32)
+    return h.astype(np.float32), wash.astype(np.float32), thread.astype(np.float32), (fan / 12).astype(np.float32), allu
 
 
 def build(x0, z0, n, cell, net=None, seed=SEED, bad=None):
@@ -597,7 +615,9 @@ def build(x0, z0, n, cell, net=None, seed=SEED, bad=None):
         if on.any():
             rise = np.where(on, bilinear_at(bad['h'], rows, cols), 0)
             h = (h + rise + smoothstep(5, 30, rise) * (2.5 * fbm(X, Z, 60, 4, seed + 113))).astype(np.float32)
-    h, info['wash'], info['thread'], info['fan'] = plains(net, P, X, Z, h, seed)
+    h, info['wash'], info['thread'], info['fan'], allu = plains(net, P, X, Z, h, seed)
+    if allu is not None:
+        info['alluvium'] = allu
     log(f"rock at {n}², {cell} m, in {time.time() - t0:.1f}s")
     return h, P, info, net, (X, Z)
 

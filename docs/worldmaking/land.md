@@ -41,6 +41,37 @@ python walls.py --window X0,Z0,SIZE --cell 0.5 --out DIR [--net NET.npz] [--reci
 
 Every distance is Euclidean (scipy’s EDT), so nothing lines up with the grid.
 
+### Fans and washes (`alluvium.py`)
+
+At a cell of 4 m or less, `layout.py`'s plains hand the fans and washes to `alluvium.py`; coarser, they keep their old smooth cones. Real fans are a patchwork of surfaces of different ages, and that is what it makes:
+
+- **Coordinates that follow the water.** On a fan: the distance from the apex, and the arc across it read in radial bands a factor of two apart, each with its own noise. A thread keeps its width as it runs out, and threads part and join from one band to the next, with no spokes from the apex. In a wash: the distance along its line (laid every 2 m) and across it. Near a wash the wash's frame is used, out on a fan the fan's, blended between. The noise of every fan near a cell is weighted by how near, so no seam runs where the nearest fan changes.
+- **Ages.**
+  - The active belt is the wash itself.
+  - Young lobes reach 1.3 to 2.6 of its half-widths from its line.
+  - Beyond them are middle-aged surfaces, with old ones in patches about 400 m across.
+  - The surfaces stand 0.35, 1.0 and 1.9 m over the active belt at the apex, converging to three tenths of that two fan lengths out: the trench at the fan's head.
+  - Their edges are eased over about 6 m, so a scarp stands at a gravel's angle.
+- **Threads and bars.**
+  - Braided threads about 9 m across and five times as long, cut 0.45 m in the active belt and 0.25 m on the young lobes, where they survive only in patches.
+  - Bars between them stand 0.3 m.
+  - Boulder levees (0.35 m, stones 0.3 to 1.2 m, larger toward the apex) run beside the threads near the apex.
+- **Old surfaces.** Rills every 18 to 27 m cut 0.45 m deep near an old surface's edge and die out within 60 m. Threads abandoned on the middle and old surfaces stay as shallow silted lows.
+- **What it gives the shared set.** `allu_age`, `allu_thread`, `allu_bar`, `allu_swale`, `allu_levee` and `allu_boulderM` travel in `walls.npz`, and `share.py` turns them into masks:
+  - on a fan, pavement is age: none on the active belt, closed on the old surfaces;
+  - varnish darkens with age;
+  - silt lies in the swales and dead threads;
+  - the boulder trains set `block`.
+- **Numbers.** Relief on a 600 m crop of the mouth's fan, against the floor rule of 0.02 and 0.2 m:
+
+  | relief at | before | now |
+  | --- | --- | --- |
+  | 2 m | 0.004 m | 0.042 m |
+  | 8 m | 0.019 m | 0.174 m |
+
+  The fan's ground shows no grid direction (bias 0.89).
+- The numbers live in `alluvium.DEFAULT`; the recipe does not carry them yet.
+
 ### The walls near a camera (`walls3d.py`, `wallmesh.py`)
 
 ```
@@ -109,6 +140,10 @@ On the desktop (RTX 5090, 16 cores): `walls.py` over a 600 m square at 0.5 m, 75
 - **Slabs as slots.** Fallen slabs 3.5 m across and a layer tall, up to 1.3 m deep, read as rounded vertical slots, and the brink’s missing small blocks (a third of the bed across) left full-height notches. Slabs are now 7 m and shallower; the brink’s blocks are seven tenths of the bed, and slivers under 3 m are taken away.
 - **Cloth.** The first gullies on the slopes fanned out round every small block of a broken ledge, each from its own distance cone, and the slopes read as draped cloth: the curtain fault by another road. Reading the gully noise at foot points smoothed along the foot made neighbouring blocks share gullies; the slopes still need deeper, sharper gullies that join downhill, from real drainage.
 - **Rubble as a skin.** Where a bench ended, the rubble was held to the ground under it plus 0.2 m and the angle of rest times the distance to the apron’s own nearest edge. Aprons are narrow, so that distance was small everywhere and the rubble lay as a skin on the steep soft slope beneath: half the aprons stood over 50°. Counted from the brink of the bench below instead, the median apron is 34° (32–37° is the angle of rest), the share at 32–37° doubles, and the slopes no longer look draped. Found by switching the gullies, the lumps and the spill off one at a time on a 400 m crop and measuring slope at 1 m.
+- **The bare plain.**
+  - The v1 fan was a smooth cone. Its relief was 0.004 m at 2 m and 0.019 m at 8 m: a tenth of real ground. Its only texture was polar-noise ribs, which ran as spokes from the apex.
+  - Noise read in fixed angle runs out as spokes. Read in radial bands, it keeps a thread's width.
+  - The first threads were scratches a metre wide, because the noise's spread was taken as 1 when it is 0.23 (0.115 for billow, about a mean of 0.25). Amplitudes are now given in metres RMS, with the noise divided by its own spread.
 - **Pillars on nothing.** Blocks of a thin ledge two or three cells across stood 15 m over the slope below them: the needles of the 1 m tile. A piece smaller than 12 m², or than six tenths of the bed across squared, is now taken away.
 - **Places on the PC.** A walls build of the whole tile runs four minutes on many threads, so it is a heavy job: start every build, mesh and frame through `C:\houdini-space\tools\take_place.py` with `OMP_NUM_THREADS` and `OPENBLAS_NUM_THREADS` set, never a lock script of your own.
 - **Columns a cell wide.** Along a face's diagonal edge single cells were left standing 15 to 30 m over all four neighbours. A last pass brings any cell more than 3 m over all its neighbours down to the highest of them: the 2,048 m tile at 1 m went from 195 needles (v0’s method) to none.

@@ -17,6 +17,7 @@ centred on the origin, x east, z north), made as real land in Houdini
 | `layout.py` | the second layout: the column of beds, stream power over the region at 24 m, the run from the floor every wall is read from |
 | `erode.py`, `detail.py`, `finish.py`, `hf.py` | Houdini's erosion of the layout, a window at 1 m, the masks and `meta.json` |
 | `walls.py` | the walls made by joints: blocks that stand or are gone, benches, gullies, aprons, rills, at any window and cell |
+| `alluvium.py` | fans and washes at a metre: surfaces of different ages, braided threads, bars, boulder levees, rills, silted swales (`layout.py` calls it at 4 m or finer) |
 | `walls3d.py`, `wallmesh.py` | the walls near a camera as a volume and then a USD mesh: undercuts, partings, fallen slabs, chips |
 | `share.py`, `usd_tile.py` | the land's set for the shared folder: height, the sixteen masks, `meta.json`, `heights.json`, `land.usd` |
 | `clayk.py`, `clay.py` | clay frames of a work folder: Karma XPU with the mesh walls, or a quick numba ray tracer of the height field |
