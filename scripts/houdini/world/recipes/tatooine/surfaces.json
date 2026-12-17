@@ -88,7 +88,7 @@
     "generatorWas": "pavement_dense (17 Dec): an even mosaic, 32% flat; replaced by the site's bucket set pavement (rocks_ground_03 at 8K with a 16-bit height), the owner's order of 17 Dec 23:30 UTC",
     "scan": "tat_pavement", "scanDir": "~/houdini-terrain/scans/tat_pavement", "disp": "disp.png",
     "widthM": 3.0, "tileM": 3.0, "texelsPerM": 1365, "heightRangeM": 0.05,
-    "palette": [0.34, 0.26, 0.175], "roughness": [0.7, 0.95],
+    "palette": [0.34, 0.26, 0.175], "scanRoughness": [0.7, 0.95],
    "look": {"tiling": "hex", "rotationDeg": [0, 360], "falloff": 0.15},
    "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
    "silt": "sand_01",
