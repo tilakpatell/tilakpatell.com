@@ -13,20 +13,19 @@ const SCREENS = [
 ];
 
 describe('the overview', () => {
-  it('opens with the Sun above and to the right of Earth, inside the unobscured frame', () => {
+  it('opens with Earth on the left of the unobscured frame, the Sun above it, lighting it from out of shot', () => {
+    // (the orchestrator's ruling, 16 Dec: with the Solar System at the ecliptic's real 60.2° to the galactic plane the
+    // overview keeps its framing, and the Sun lights the scene from above, out of shot)
     for (const size of [{ w: 1280, h: 720, top: 56 }, { w: 768, h: 1024, top: 56, sheet: 276 }, { w: 1024, h: 768, top: 56 }, SCREENS[0][1]]) {
       const rect = cover(size);
       const pose = overviewPose(size, rect);
       const yaw = overviewYaw(size, rect);
       const [x, y, z] = SUN.at;
-      const [sx, sy, depth] = project([x * Math.cos(yaw) + z * Math.sin(yaw), y, z * Math.cos(yaw) - x * Math.sin(yaw)], pose, size, rect);
+      const [, sy, depth] = project([x * Math.cos(yaw) + z * Math.sin(yaw), y, z * Math.cos(yaw) - x * Math.sin(yaw)], pose, size, rect);
       const [ex, ey] = project([0, 0, 0], pose, size, rect);
-      expect(depth).toBeGreaterThan(0);
       expect(ex).toBeLessThan(rect.x + 0.45 * rect.w);
-      expect(sx).toBeGreaterThan(rect.x + 0.6 * rect.w);
-      expect(sx).toBeLessThan(rect.x + 0.92 * rect.w);
-      expect(sy).toBeGreaterThan(rect.y + 0.07 * rect.h);
-      expect(sy).toBeLessThan(ey - rect.h * 0.15);
+      expect(depth <= 0 || sy < rect.y).toBe(true);
+      expect(depth <= 0 || sy < ey).toBe(true);
     }
   });
 

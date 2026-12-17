@@ -12,7 +12,7 @@ import { DAY, J2000, base, moonShare, orbitKm, rad, tilt0 } from '../../astra/ep
 import { UP, axisAngle, rotate } from '../../lib/flight/orient';
 import { MakeTime, Observer, ObserverVector, RotationAxis } from '../../astra/astronomy';
 import { elements } from '../../astra/elements';
-import { EARTH_ORBIT, EARTH_R, bodyRadius, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
+import { EARTH_ORBIT, EARTH_R, bodyRadius, eclipticToMap, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
 import { EARTH, HOME_AT, MOON, SUN } from './layout';
 import { eclipticAt } from './mainBelt';
 
@@ -68,7 +68,12 @@ function reference(ms) {
   const x = unit(p, au);
   const z = unit(cross(x, north));
   const y = cross(z, x);
-  return { days, time: MakeTime(days), au, lunar, axes: [x, y, z] };
+  // (the ecliptic's frame turned onto the map, milkyway.js's eclipticToMap: a row of the map's coordinates is that
+  // turn's mix of the ecliptic frame's rows, so every position and orientation below comes out tilted with it)
+  const mix = (a, b, k, l) => [a[0] * k + b[0] * l, a[1] * k + b[1] * l, a[2] * k + b[2] * l];
+  const [ex] = eclipticToMap([1, 0, 0]);
+  const [ey] = eclipticToMap([0, 1, 0]);
+  return { days, time: MakeTime(days), au, lunar, axes: [mix(x, y, ex, ey), mix(x, y, -ey, ex), z] };
 }
 
 // Astra’s Moon uses the IAU north pole and prime meridian. Do the same
