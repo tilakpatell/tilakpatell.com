@@ -244,7 +244,10 @@ def thin(g_out, max_points, seed, cam=None, near_m=8.0):
         return g_out, 1.0
     near = np.zeros(len(g_out), bool)
     if cam is not None:
-        near = np.hypot(g_out[:, 0] - cam[0], g_out[:, 2] - cam[2]) < near_m
+        r = np.hypot(g_out[:, 0] - cam[0], g_out[:, 2] - cam[2])
+        # a low camera sees millions within a few metres: the near ring shrinks to hold 60% of the points
+        near_m = min(near_m, float(np.quantile(r, 0.6 * max_points / len(r))))
+        near = r < near_m
     room = max(max_points - int(near.sum()), max_points // 4)
     share = min(1.0, room / max(int((~near).sum()), 1))
     keep = near | (np.random.default_rng(seed + 11).random(len(g_out)) < share)

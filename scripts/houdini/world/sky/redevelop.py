@@ -30,6 +30,11 @@ def heights_at(master, tile, east, north):
     h = np.load(os.path.join(master, "land", tile, t["file"]), mmap_mode="r")
     step = t["size"] / (t["samples"] - 1)
     c, r = (east - t["x0"]) / step, (t["z0"] + t["size"] - north) / step
+    if not (0 <= r < h.shape[0] - 1 and 0 <= c < h.shape[1] - 1):
+        # off the tile (the far shot's eye): the region's heights, as shade.py reads them
+        z = np.load(os.path.join(master, "sky", "build", "region-height.npz"))
+        h, step = z["height"], float(z["step"])
+        c, r = (east - float(z["x0"])) / step, (float(z["n1"]) - north) / step
     r0, c0 = int(r), int(c)
     fr, fc = r - r0, c - c0
     return float((1 - fr) * ((1 - fc) * h[r0, c0] + fc * h[r0, c0 + 1]) + fr * ((1 - fc) * h[r0 + 1, c0] + fc * h[r0 + 1, c0 + 1]))
