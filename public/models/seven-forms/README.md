@@ -4,9 +4,11 @@ The owner’s Seven Forms lightsaber duel game’s figures and clips, from the g
 
 | File | Bytes | What |
 | --- | ---: | --- |
-| `vader.glb` | 1,872,224 | Vader, one skinned mesh in five materials (helmet, cape, suit, gloves, robe; WebP maps and an emissive map for the suit) on a Mixamo rig, the hands closed and `grip` as above. No weapon of any kind is part of the model. |
-| `vader.anim` | 1,130,784 | Vader’s clips: 36, at 30 fps, on 41 bones |
+| `vader.glb` | 1,872,228 | Vader, one skinned mesh in five materials (helmet, cape, suit, gloves, robe; WebP maps and an emissive map for the suit) on a Mixamo rig, the hands closed and `grip` as above. No weapon of any kind is part of the model. |
+| `vader.anim` | 1,623,172 | Vader’s clips: 36, at 30 fps, on 41 bones |
 | `duelist.glb` | 4,552,524 | the game’s own duelist, one skinned mesh in its one material (three WebP maps) on the same Mixamo rig, with four cloth bones of its own, the hands as Vader’s. No weapon is part of the model. The training room draws it as a hologram. |
-| `duelist.anim` | 1,130,824 | the duelist’s clips, the same 36 |
+| `duelist.anim` | 1,623,200 | the duelist’s clips, the same 36 |
+| `hilt-vader.glb` | 2,442,660 | Vader’s hilt, 0.29 m by 0.04 m, origin at its middle, +y toward the blade, an `emitter` node; mended by hand in Blender from the owner’s own file (scripts/blender/saber-hilts.py). Work in progress. |
+| `hilt-duelist.glb` | 2,095,312 | the duelist’s hilt, our own design, the same size and axes (scripts/blender/saber-hilts.py). Work in progress. |
 
 The clips are “Mixamo animations (Adobe), from the owner’s Seven Forms duel game”. The format and its reader are `src/lib/three/sevenFormsAnim.js`. The duelist’s mesh came from the owner’s published game (`assets/duelist_glb.txt`, too big for the hand-over copy). Credit: `public/games/credits.json`, `seven-forms/vader`. The owner fills in the licence.

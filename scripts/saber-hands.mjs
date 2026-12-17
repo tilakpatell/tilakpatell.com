@@ -2,8 +2,9 @@
 // (public/models/seven-forms/), whose 36 clips key 22 bones and no finger.
 //
 // The right hand holds the hilt in every clip: rig-hilt-grip.mjs closes its
-// fingers in the file round a 0.04 m handle, high on a 0.29 m hilt (its
-// middle finger 4.5 cm above the hilt's middle, so a second hand fits below),
+// fingers in the file round a 0.04 m handle, on the clamp of a 0.29 m hilt (its
+// middle finger 140 mm from the pommel, so a second hand fits below on the grips:
+// scripts/blender/saber-hilts.py),
 // adds the node `grip` at the hilt's middle (+y toward the blade, +z from the
 // palm toward the handle) and two roll bones down each forearm.
 //
@@ -52,8 +53,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const HILT = 0.29; // m, the hilt's length (the order: 0.28 to 0.30)
 export const ACROSS = 0.04; // m, the handle's width
-export const UPPER = -0.045; // m: the hilt's middle this far past the right hand's middle finger (below it)
-export const LOWER = 0.06; // m: the hilt's middle this far past the left hand's middle finger (above it)
+export const UPPER = 0.005; // m: the hilt's middle this far past the right hand's middle finger (on the clamp, 140 mm from the pommel)
+export const LOWER = 0.09; // m: the hilt's middle this far past the left hand's middle finger (on the grips, 55 mm from the pommel)
 export const SPAN = 0.15; // m either way of a hand that its fingers are fitted to the handle over (a wrapped index reaches 10 cm along)
 export const REACH = Object.freeze([0.2, 0.35]); // m from the recorded wrist to the hold
 // the clips recorded with a long two-handed weapon, the left hand far down its handle: a hilt is held
@@ -340,7 +341,8 @@ export async function check(name, { dir = join(ROOT, "public/models/seven-forms"
   // each finger's skin, once: the vertices its bones carry half or more of, and whether an outer joint leads;
   // and the left palm's: the skin the left hand bone itself carries
   const skin = [],
-    palm = [];
+    palm = [],
+    hands = { Left: [], Right: [] };
   g.scene.traverse((m) => {
     if (!m.isSkinnedMesh) return;
     const si = m.geometry.attributes.skinIndex,
@@ -362,12 +364,14 @@ export async function check(name, { dir = join(ROOT, "public/models/seven-forms"
       }
       for (const [k, x] of per) if (x >= 0.5) skin.push({ m, i, k, outer: /[23]$/.test(top ?? "") });
       if (top === "LeftHand" && topW >= 0.5) palm.push({ m, i });
+      const side = /^(Left|Right)Hand/.exec(top ?? "")?.[1];
+      if (side && topW >= 0.5 && i % 2 === 0) hands[side].push({ m, i });
     }
   });
   const rows = [];
   const bones = anim.bones.map((n) => by.get(n));
   for (const clip of Object.values(anim.clips)) {
-    const row = { clip: clip.name, keys: clip.n, leftOn: 0, leftHeld: 0, palmOff: 0, fingers: {} };
+    const row = { clip: clip.name, keys: clip.n, leftOn: 0, leftHeld: 0, palmOff: 0, fingers: {}, apart: Infinity, apartAt: 0 };
     for (let i = 0; i < clip.n; i++) {
       const nb = anim.bones.length;
       bones.forEach((b, k) => {
@@ -391,7 +395,20 @@ export async function check(name, { dir = join(ROOT, "public/models/seven-forms"
           break;
         }
       }
-      if (leftOn) row.leftHeld++;
+      if (leftOn) {
+        row.leftHeld++;
+        // how near the two hands come: the least distance between their skins
+        const pts = (side) => hands[side].map(({ m, i: v }) => m.getVertexPosition(v, V()).applyMatrix4(m.matrixWorld));
+        const L = pts("Left"),
+          Rr = pts("Right");
+        let least = Infinity;
+        for (const a of L) for (const b of Rr) least = Math.min(least, a.distanceToSquared(b));
+        least = Math.sqrt(least);
+        if (least < row.apart) {
+          row.apart = least;
+          row.apartAt = +(i / anim.fps).toFixed(2);
+        }
+      }
       if (palmOn) row.leftOn++;
       if (leftOn && !palmOn) row.palmOff++;
       const least = new Map();
@@ -439,12 +456,15 @@ if (isMain) {
   } else if (cmd === "check") {
     const rows = await check(name, { dir: flag("dir", join(ROOT, "public/models/seven-forms")) });
     const worst = {};
+    const leastApart = { v: Infinity, in: "" };
     let pass = true;
     for (const r of rows) {
       const cells = Object.entries(r.fingers)
         .map(([k, f]) => `${k} ${(f.gap * 1000).toFixed(1)}/${(f.depth * 1000).toFixed(1)}`)
         .join("  ");
-      console.log(`${r.clip.padEnd(28)} left holds ${String(r.leftHeld).padStart(3)}/${r.keys}${r.palmOff ? ` (palm off in ${r.palmOff})` : ""}  gap/depth mm: ${cells}`);
+      const apart = r.apart === Infinity ? "" : `  hands ${(r.apart * 1000).toFixed(1)} mm apart at least`;
+      console.log(`${r.clip.padEnd(28)} left holds ${String(r.leftHeld).padStart(3)}/${r.keys}${r.palmOff ? ` (palm off in ${r.palmOff})` : ""}${apart}  gap/depth mm: ${cells}`);
+      if (r.apart < leastApart.v) Object.assign(leastApart, { v: r.apart, in: `${r.clip} @${r.apartAt}s` });
       pass &&= r.palmOff === 0;
       for (const [k, f] of Object.entries(r.fingers)) {
         const w = (worst[k] ??= { gap: 0, depth: 0, gapIn: "", depthIn: "" });
@@ -457,6 +477,7 @@ if (isMain) {
       pass &&= ok;
       console.log(`worst ${k.padEnd(13)} gap ${(w.gap * 1000).toFixed(1)} mm (${w.gapIn})  depth ${(w.depth * 1000).toFixed(1)} mm (${w.depthIn})  ${ok ? "pass" : "FAIL"}`);
     }
+    if (leastApart.v < Infinity) console.log(`the hands at their nearest: ${(leastApart.v * 1000).toFixed(1)} mm apart (${leastApart.in})`);
     if (flag("json")) writeFileSync(flag("json"), JSON.stringify(rows, null, 1));
     console.log(pass ? `pass: every finger within ${GAP * 1000} mm and ${DEPTH * 1000} mm in every key` : "FAIL");
     process.exit(pass ? 0 : 1);
