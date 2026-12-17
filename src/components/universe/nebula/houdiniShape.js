@@ -97,6 +97,7 @@ export function shapeDefines(bricks, tier) {
   marches.forEach((m, k) => {
     defines[`NEB_SHAPE_AT${k}`] = m.at;
     defines[`NEB_SHAPE_NEAR${k}`] = m.near;
+    defines[`NEB_SHAPE_HAZE${k}`] = m.haze;
   });
   return defines;
 }

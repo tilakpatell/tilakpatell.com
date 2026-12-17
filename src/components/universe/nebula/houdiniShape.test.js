@@ -62,17 +62,22 @@ describe('the marches', () => {
   });
 
   it('names each brick’s march for the shader', () => {
-    expect(shapeDefines(houdiniBricks('?houdini=pillars-1,walls-2@cradle'), 'ultra')).toEqual({ NEB_SHAPE: 8, NEB_SHAPE_AT0: 'nebBrickAt', NEB_SHAPE_NEAR0: 'nebBrickNear', NEB_SHAPE_AT1: 'nebBrickAt', NEB_SHAPE_NEAR1: 'nebBrickNear' });
+    expect(shapeDefines(houdiniBricks('?houdini=pillars-1,walls-2@cradle'), 'ultra')).toEqual({
+      NEB_SHAPE: 8,
+      NEB_SHAPE_AT0: 'nebBrickAt', NEB_SHAPE_NEAR0: 'nebBrickNear', NEB_SHAPE_HAZE0: 'nebBrickHaze',
+      NEB_SHAPE_AT1: 'nebBrickAt', NEB_SHAPE_NEAR1: 'nebBrickNear', NEB_SHAPE_HAZE1: 'nebBrickHaze',
+    });
     expect(shapeDefines(houdiniBricks('?houdini=pillars-1'), 'low').NEB_SHAPE).toBe(3);
   });
 
   it('leaves room for a family with a march of its own', () => {
-    const own = { at: 'nebShellAt', near: 'nebShellNear', glsl: 'bool nebShellNear(highp sampler3D shape, vec3 q) { return true; }', steps: { mid: 2 } };
+    const own = { at: 'nebShellAt', near: 'nebShellNear', haze: 'nebShellHaze', glsl: 'bool nebShellNear(highp sampler3D shape, vec3 q) { return true; }', steps: { mid: 2 } };
     const glsl = shapeGlsl({ pillars: BRICK_MARCH, shells: own }, 2);
     expect(glsl).toContain('bool nebBrickNear(');
     expect(glsl).toContain('bool nebShellNear(');
     expect(glsl.match(/bool nebBrickNear\(/g)).toHaveLength(1);
     expect(glsl).toContain('NEB_SHAPE_AT1(uShape1, uShapeStar1, uShapeTune1, q,');
+    expect(glsl).toContain('NEB_SHAPE_HAZE1(uShape1, uShapeStar1, uShapeTune1, q,');
     expect(glsl).not.toContain('uShape2');
   });
 

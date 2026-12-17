@@ -57,6 +57,12 @@ BASE = {
     "pillars": r"""
 float d = q.y + 0.66 + 0.16 * (noise(set(q.x * 2.3, seed, q.z * 2.3)) - 0.5) * 2;   // the floor, broken
 """,
+    # the solved massif's: the floor humps under the columns and falls away to the
+    # sides and front and back, so the massif is a mound in the cloud, not a crate
+    "mound": r"""
+float d = q.y + 0.7 + 0.16 * (noise(set(q.x * 2.3, seed, q.z * 2.3)) - 0.5) * 2
+        + 0.7 * max(abs(q.x) - 0.48, 0) + 0.7 * max(abs(q.z) - 0.3, 0);
+""",
     "walls": r"""
 // The cluster blew a cavity; we look into it from the open side, and the
 // cloud is its back wall: everything outside the cavity's sphere, lit from
@@ -275,7 +281,7 @@ def build(layout, res, steps, solve="advect", opts=None):
 
     towers = layout["pillars"]
     eggs = [e for p in towers for e in p["eggs"]]
-    base = BASE[family]
+    base = BASE[layout.get("floor", family)]
     if family == "walls":
         c = layout["cavity"]
         base = base % {"reach": c["radius"], "centre": "{%r, %r, %r}" % tuple(c["centre"]),

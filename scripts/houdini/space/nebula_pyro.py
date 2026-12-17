@@ -99,14 +99,17 @@ EVAPORATE = r"""
 // behind it. Off, the old way: a share of each voxel by the light left there.
 float own = f@density * %(sigma)r * %(h)r;
 float flux = exp(-f@tau);
-float inflow = exp(-max(f@tau - own, 0));
+// (and the diffuse field, the cavity's own recombination light, that reaches into a
+// shadow: thin gas there still goes, slowly, while a dense column stands)
+float direct = exp(-max(f@tau - own, 0));
+float inflow = max(direct, %(diffuse)r);
 float gone = %(photon)r > 0.5
     ? min(f@density, %(eat)r * inflow * (1 - exp(-own)) * @TimeInc / %(h)r)
     : f@density * (1 - exp(-%(sigma)r * flux * %(rate)r * @TimeInc));
 // the thinnest dust in the open is cleared outright (no speckle left floating)
 f@density = max(f@density - gone, 0);
 f@temperature += gone * %(yield)r;
-f@lit = %(photon)r > 0.5 ? inflow : flux;
+f@lit = %(photon)r > 0.5 ? direct : flux;
 """
 
 FLOW = r"""
@@ -130,7 +133,7 @@ DEFAULTS = {
     "turbulence": 0.15, "frames": 60,
     # photon-limited evaporation (EVAPORATE) and how fast a front eats in (units a
     # second at unit density); `along`: the drawn billows' share of the light's axis taken out
-    "photon": 1.0, "eat": 0.025, "along": 0.85,
+    "photon": 1.0, "eat": 0.12, "along": 0.85, "diffuse": 0.12,
 }
 
 

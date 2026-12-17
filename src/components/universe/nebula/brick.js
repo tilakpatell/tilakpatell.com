@@ -32,7 +32,22 @@ export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
 // (houdiniShapeMarch.js's contract: the brick's texture, toward its light and its tune are handed in)
 export const BRICK = /* glsl */ `
 // the cavity's glow against the skin's (a share of BRICK_TUNE's gas)
-const float BRICK_CAVITY = .03;
+const float BRICK_CAVITY = .0012;
+// The cavity: the ionised gas that fills the space the cluster's light reaches,
+// Hubble's smooth blue-green glow the columns stand dark against. It is where
+// the solve left the light whole and no dust (a coarse mip, so it is smooth,
+// with no voxel or lump of it), brighter where the hot gas the fronts blew off
+// has gathered, and it fades out well inside the brick's box so it has no faces.
+// Light per unit of path, for every step through the brick, fine or coarse
+// (houdiniShapeMarch.js's haze).
+vec3 nebBrickHaze(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 c0, vec3 c1, vec3 c2) {
+  float inside = 1. - smoothstep(.45, .95, length(q));
+  if (inside <= 0.) return vec3(0.);
+  vec4 wide = textureLod(uShape, q * .5 + .5, 3.);
+  float ionised = smoothstep(.35, .95, wide.b) * (1. - smoothstep(.04, .3, wide.g));
+  vec3 oxygen = mix(c0, vec3(.037, .60, .88), .72);
+  return mix(oxygen, vec3(.22, .78, .62), .4) * (ionised * inside * (1. + 4. * wide.r)) * BRICK_CAVITY * uShapeTune.x;
+}
 // the oxygen halo off a lit face against the skin's
 const float BRICK_HALO = .004;
 bool nebBrickNear(highp sampler3D uShape, vec3 q) {
@@ -46,7 +61,10 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   if (any(greaterThan(abs(q), vec3(1.)))) return;
   vec3 u = q * .5 + .5;
   vec4 s = textureLod(uShape, u, 0.);
-  if (s.r + s.g < .012) return;
+  if (s.r + s.g < .012) {
+    glow = nebBrickHaze(uShape, uShapeStar, uShapeTune, q, c0, c1, c2);
+    return;
+  }
   // (below a voxel only: the noise's broadest lump is one of the brick's voxels, its finest a sixteenth)
   float vox = float(textureSize(uShape, 0).x);
   vec4 grain = nurseryNoise(q * vox * .125 + seed);
@@ -73,13 +91,8 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   float halo = s.r * sunlit * (1. - solid) * (.45 + 1.1 * ray * ray);
   vec3 rim = mix(mix(c1, vec3(.80, .92, .38), .6), sulphur, .3);
   glow = rim * skin * uShapeTune.x + mix(oxygen, vec3(.25, .80, .78), .35) * halo * BRICK_HALO * uShapeTune.x;
-  // the cavity: the thin hot gas the solve left in the open, taken smooth (a coarse
-  // mip, so no voxel or lump of it shows), glowing in oxygen's teal-green where the
-  // cluster's light reaches it. It fills the space behind and between the columns,
-  // and the dust stands dark against it (Hubble's plate: the columns read by it).
-  vec4 wide = textureLod(uShape, u, 2.5);
-  float cavity = wide.r * wide.r * smoothstep(.02, .35, wide.b) * (1. - solid);
-  glow += mix(oxygen, vec3(.22, .78, .62), .4) * cavity * BRICK_CAVITY * uShapeTune.x;
+  vec3 cavity = nebBrickHaze(uShape, uShapeStar, uShapeTune, q, c0, c1, c2);
+  glow += cavity * (1. - solid);
   if (solid < .01 && s.g < .05) return;
   // the dust's slope, from a mip a little coarser than the voxels, roughened below a voxel
   const float E = .012;
@@ -92,7 +105,7 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   // (gas scatters the light it is given: how much is left there is most of it, the slope a little;
   // the shade has only the cavity's faint fill, so it is near black)
   float given = s.b * (.6 + .55 * toward);
-  vec3 lamp = vec3(1., .80, .62) * given + oxygen * (.025 * cavity * uShapeTune.x * BRICK_CAVITY) + vec3(.0025, .002, .002);
+  vec3 lamp = vec3(1., .80, .62) * given + cavity * .05 + vec3(.0025, .002, .002);
   // the dust's own colour by the light it is given: deep red-brown where little is
   // left, pale tan where the cluster still reaches (no one even mid-brown)
   vec3 albedo = mix(vec3(.34, .13, .07), vec3(.72, .52, .36), smoothstep(.04, .55, given));

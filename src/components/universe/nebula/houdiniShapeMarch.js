@@ -3,11 +3,14 @@
 // takes brick.js's march; a family with a march of its own (a remnant's
 // shell, a globule) adds a module beside brick.js and one row here.
 //
-// A march is { at, near, glsl, steps }: `glsl` defines two functions, under
-// the names `at` and `near`, with these signatures, and nothing else that
-// another march defines:
+// A march is { at, near, haze, glsl, steps }: `glsl` defines three functions,
+// under the names `at`, `near` and `haze`, with these signatures, and nothing
+// else that another march defines:
 //   bool <near>(highp sampler3D shape, vec3 q)
 //     whether anything is near enough at q (the brick's box, -1 to 1) to march finely for;
+//   vec3 <haze>(highp sampler3D shape, vec3 star, vec4 tune, vec3 q, vec3 c0, vec3 c1, vec3 c2)
+//     the light a unit of path gives off at q where nothing is near: the broad,
+//     smooth glow round the form (the coarse steps take it once each);
 //   void <at>(highp sampler3D shape, vec3 star, vec4 tune, vec3 q, vec3 seed,
 //             vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow)
 //     the dust's opacity a radius at q and the light given off there; `star`
@@ -22,7 +25,7 @@
 // below, compiled only for the bricks the page asked for).
 import { BRICK, BRICK_STEPS } from './brick.js';
 
-export const BRICK_MARCH = Object.freeze({ at: 'nebBrickAt', near: 'nebBrickNear', glsl: BRICK, steps: BRICK_STEPS });
+export const BRICK_MARCH = Object.freeze({ at: 'nebBrickAt', near: 'nebBrickNear', haze: 'nebBrickHaze', glsl: BRICK, steps: BRICK_STEPS });
 
 export const SHAPE_MARCHES = Object.freeze({ pillars: BRICK_MARCH, walls: BRICK_MARCH, shells: BRICK_MARCH, globules: BRICK_MARCH });
 
@@ -50,6 +53,10 @@ ${each((k) => `  if (b == ${k}) return uShapeTune${k}.w;`)}
 bool nebShapeNear(int b, vec3 q) {
 ${each((k) => `  if (b == ${k}) return NEB_SHAPE_NEAR${k}(uShape${k}, q);`)}
   return false;
+}
+vec3 nebShapeHaze(int b, vec3 q, vec3 c0, vec3 c1, vec3 c2) {
+${each((k) => `  if (b == ${k}) return NEB_SHAPE_HAZE${k}(uShape${k}, uShapeStar${k}, uShapeTune${k}, q, c0, c1, c2);`)}
+  return vec3(0.);
 }
 void nebShapeAt(int b, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
   dust = 0.;

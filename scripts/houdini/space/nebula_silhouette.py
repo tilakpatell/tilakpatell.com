@@ -48,9 +48,20 @@ def turned(dust, degrees):
     return out
 
 
-def panel(dust, k=18.0):
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def panel(dust, top, tune=(420, 170, 3, 1.85)):
+    """The dust's shadow as the site's march takes it (brick.js: solid above a
+    narrow threshold on sqrt(dust / top), the thin dust round it as its square),
+    through the brick at BRICK_TUNE's opacity and fill."""
     n = dust.shape[0]
-    tau = dust.sum(axis=0) * (2.0 / n) * k  # (y, x)
+    g = np.sqrt(np.clip(dust / top, 0, 1))
+    solid = smoothstep(0.29, 0.35, g)
+    opacity = tune[1] * (solid * (0.5 + 0.8 * g) + 0.22 * g * g * (1 - solid))
+    tau = opacity.sum(axis=0) * (2.0 / n) / tune[3]  # (y, x): the path in the cloud's radii
     shade = np.exp(-tau)
     glow = np.array([0.45, 0.72, 0.70])  # (a flat cavity glow: only the outline speaks)
     img = shade[..., None] * glow[None, None, :]
@@ -65,8 +76,9 @@ def main():
     args = ap.parse_args()
     rows = []
     for folder in args.folders:
-        dust, _ = dust_of(folder)
-        rows.append(np.concatenate([panel(dust), np.zeros((dust.shape[0], 4, 3), np.uint8), panel(turned(dust, args.side))], axis=1))
+        dust, meta = dust_of(folder)
+        top = meta["tiers"][0]["dustMax"]
+        rows.append(np.concatenate([panel(dust, top), np.zeros((dust.shape[0], 4, 3), np.uint8), panel(turned(dust, args.side), top)], axis=1))
     width = max(r.shape[1] for r in rows)
     img = np.concatenate([np.pad(r, ((0, 4), (0, width - r.shape[1]), (0, 0))) for r in rows], axis=0)
     from PIL import Image

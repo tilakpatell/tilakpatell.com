@@ -525,6 +525,12 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
           }
           continue;
         }
+        // (nothing near: the brick's broad glow alone, once for the step)
+        c = c * f.x * uAbsorb + nebShapeHaze(brick, mid, vC0, vC1, vC2) * uEmit;
+        float halfB = exp(-0.5 * ext);
+        light += trans * halfB * c * dtR;
+        trans *= halfB * halfB;
+        continue;
       }
       #endif
       float halfT = exp(-0.5 * ext);

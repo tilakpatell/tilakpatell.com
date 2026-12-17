@@ -122,9 +122,11 @@ def massif_layout(seed):
     lobes = []
     for x, height in zip(xs, order):
         z = r.uniform(-0.15, 0.15)
-        wide = r.uniform(0.07, 0.1) * (1.15 if height > 1.2 else 1.0)
-        foot = np.array([x * 0.85, -0.8, z])
-        head = np.array([x + r.uniform(-0.16, 0.16), -0.8 + height, z + star[2] * 0.25])
+        wide = r.uniform(0.05, 0.075) * (1.2 if height > 1.2 else 1.0)
+        # (a column is the shadow its head casts: it runs from the head away from
+        # the cluster, so it leans along the light, and the solve's shadow keeps it whole)
+        foot = np.array([x * 0.85, -0.8, z - star[2] / star[1] * height * 0.5])
+        head = foot + star / star[1] * height + np.array([r.uniform(-0.12, 0.12), 0.0, 0.0])
         bend = np.array([r.uniform(-0.1, 0.1), 0.0, r.uniform(-0.08, 0.08)])
         # the head: not a ball but a ragged cap, broad across the light and
         # flat toward it, its lumps off to the sides and up toward the star
@@ -146,13 +148,14 @@ def massif_layout(seed):
                           "bend": side * 0.02, "radius": wide * r.uniform(0.55, 0.75), "eggs": []})
     # the massif they stand on: low, thick, overlapping ridges
     for _ in range(4):
-        x = r.uniform(-0.55, 0.55)
+        x = r.uniform(-0.45, 0.45)
         lobes.append({"base": np.array([x, -0.95, r.uniform(-0.25, 0.25)]), "top": np.array([x + r.uniform(-0.2, 0.2), r.uniform(-0.55, -0.25), r.uniform(-0.2, 0.2)]),
                       "bend": np.zeros(3), "radius": r.uniform(0.11, 0.17), "eggs": []})
     plain = [{"base": tuple(map(float, p["base"])), "top": tuple(map(float, p["top"])), "bend": tuple(map(float, p["bend"])), "radius": float(p["radius"]), "eggs": p["eggs"]} for p in lobes]
     plain += fingers(r, [p for p in plain if p["eggs"]], star, most=5)
     # (head: the swell drawn at a column's top, nebula_bake.py's SHAPE; the eggs make the rest)
-    return {"family": "pillars", "seed": int(seed), "pillars": plain, "star": [float(v) for v in star], "head": 0.2}
+    # (floor "mound": the massif humps under the columns and falls away to the sides, no crate)
+    return {"family": "pillars", "seed": int(seed), "pillars": plain, "star": [float(v) for v in star], "head": 0.2, "floor": "mound"}
 
 
 LAYOUTS = {"pillars": pillar_layout, "walls": walls_layout}
