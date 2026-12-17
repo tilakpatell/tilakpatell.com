@@ -18,7 +18,7 @@
 // nozzleAt(i, open, hinge), mouthAt(i, open, hinge) → { at, aft } / { at, dir }: each wing's engine nozzle and gun mouth, in FOILS' order
 // travel(from, to, t, { quick }) → open, t seconds into a move: slowly away, evenly through, a small settle off the
 //   stop it reaches (never past it: shut, the wings never pass through each other)
-// createFoilMotion({ open }) → { open, target, moving, want(to, { quick, delay }), step(dt) → open }: one ship's
+// createFoilMotion({ open }) → { open, target, moving, want(to, { quick, delay }), hold(open), step(dt) → open }: one ship's
 //   wings, following what they are asked from wherever they are (`delay`: wings flying together open a beat apart)
 // openOf(object) → how open a ship's wings are, 0 … 1 (its userData.foils' open): the one question bolts,
 //   engines, hits, breaks and other pilots' flight ask
@@ -119,6 +119,10 @@ export function createFoilMotion({ open = 0 } = {}) {
       target = next;
       quick = fast;
       t = -Math.max(0, delay);
+    },
+    hold(at) {
+      m.open = from = target = Math.max(0, Math.min(1, Number.isFinite(at) ? at : 0));
+      t = Infinity;
     },
     step(dt) {
       t += Math.max(0, Number.isFinite(dt) ? dt : 0);

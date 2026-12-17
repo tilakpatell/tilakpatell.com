@@ -121,5 +121,11 @@ describe('the X-wing’s wings: their hinges, the angle over time, and what ride
     expect(openOf({ userData: { foils: { open: 0.4 } } })).toBe(0.4);
     expect(openOf({})).toBe(0);
     expect(openOf(null)).toBe(0);
+    // held where a picture or a cut wants it, at once and still
+    m.hold(0.5);
+    expect(m.open).toBe(0.5);
+    expect(m.moving).toBe(false);
+    m.step(1);
+    expect(m.open).toBe(0.5);
   });
 });
