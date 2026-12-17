@@ -356,8 +356,20 @@ def main(argv=None):
             ] + ['    }', '}', '']))
         parts['town'] = (os.path.join(vdir, 'town.usda'), a.version, f'town/street.usda placed at region {t["origin"]}')
     parts['land'] = resolve(m, os.path.join(land_dir, 'land.usd')) + ('own',)
+    # the region round the tile (land/region, through its pointer), then the planet map beyond it
+    region = os.path.join(m, 'land', 'region', 'land.usd')
+    horizon = []
+    if os.path.exists(region):
+        horizon.append(resolve(m, region) + ('own',))
+        for w in sorted(glob.glob(os.path.join(m, 'walls', 'region', 'walls.usd'))):
+            horizon.append(resolve(m, w) + ('own: the region cliffs',))
+        b = os.path.join(m, 'surfaces', 'binding_region.usd')
+        if os.path.exists(b):
+            horizon.insert(0, resolve(m, b) + ('own',))
     planet = sorted(glob.glob(os.path.join(m, 'planet', 'map', '*.usd*')))
-    parts['horizon'] = (resolve(m, planet[-1]) + ('own',)) if planet else (os.path.join(m, 'stage', 'standin', 'land_region.usdc'), None, 'stand-in: no planet/map yet')
+    if planet:
+        horizon.append(resolve(m, planet[-1]) + ('own',))
+    parts['horizon'] = horizon or (os.path.join(m, 'stage', 'standin', 'land_region.usdc'), None, 'stand-in: no land/region or planet/map yet')
     parts['cameras'] = (os.path.join(vdir, 'cameras.usda'), a.version, 'own')
     sky = resolve(m, os.path.join(m, 'sky', 'sky.usd'))
     parts['sky'] = sky + ('own',)
