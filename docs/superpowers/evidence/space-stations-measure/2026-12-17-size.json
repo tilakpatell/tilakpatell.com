@@ -1,0 +1,2650 @@
+{
+ "stations": [
+  {
+   "what": "Home, on main: its own hull",
+   "where": "src/components/universe/places/home/station/home/plan.js (HULL), drawn in metres by homeHull.js",
+   "size": [
+    88.30000000000001,
+    26.55,
+    145.5
+   ],
+   "longest": 145.5,
+   "falcons": 4.18705035971223,
+   "destroyers": 0.0909375,
+   "note": ""
+  },
+  {
+   "what": "Home, on #3268: the old body again, its hull hung 1061 m under it",
+   "where": "src/components/universe/stations.js, built headless; homeBays.js BAY.drop × size",
+   "size": [
+    1493.4990553868622,
+    1859.9105363137394,
+    1832.0909277937153
+   ],
+   "longest": 1859.9105363137394,
+   "falcons": 53.522605361546454,
+   "destroyers": 1.162444085196087,
+   "note": ""
+  },
+  {
+   "what": "Experience: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    1347.2976956883447,
+    704.7717938579425,
+    1151.1665146322016
+   ],
+   "longest": 1347.2976956883447,
+   "falcons": 38.77115671045596,
+   "destroyers": 0.8420610598052154,
+   "note": ""
+  },
+  {
+   "what": "Projects, on main: its own hull",
+   "where": "src/components/universe/places/home/station/projects/plan.js (HULL), drawn in metres by homeHull.js",
+   "size": [
+    153.6,
+    26.950000000000003,
+    107.6
+   ],
+   "longest": 153.6,
+   "falcons": 4.420143884892086,
+   "destroyers": 0.096,
+   "note": ""
+  },
+  {
+   "what": "Projects, on #3268: the old body again, its hull hung 1061 m under it",
+   "where": "src/components/universe/stations.js, built headless; homeBays.js BAY.drop × size",
+   "size": [
+    741.1612628972274,
+    968.1849297535817,
+    1406.9347343069028
+   ],
+   "longest": 1406.9347343069028,
+   "falcons": 40.48733048365188,
+   "destroyers": 0.8793342089418142,
+   "note": ""
+  },
+  {
+   "what": "Résumé: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    753.3452069317854,
+    266.34014977349176,
+    753.3452069317854
+   ],
+   "longest": 753.3452069317854,
+   "falcons": 21.678998760626918,
+   "destroyers": 0.47084075433236583,
+   "note": ""
+  },
+  {
+   "what": "Contact: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    830.3962667779506,
+    1024.9781683924625,
+    953.4250626287516
+   ],
+   "longest": 1024.9781683924625,
+   "falcons": 29.495774629998923,
+   "destroyers": 0.6406113552452891,
+   "note": ""
+  },
+  {
+   "what": "Terminal: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    759.2204058611835,
+    1212.4705138029876,
+    759.2204058611835
+   ],
+   "longest": 1212.4705138029876,
+   "falcons": 34.89123780728022,
+   "destroyers": 0.7577940711268673,
+   "note": ""
+  },
+  {
+   "what": "a generated station at size 18 (each of the 20 plans)",
+   "where": "src/components/universe/places/stationKit.js SPAN × size, fitted to the plan’s longest side",
+   "size": [
+    713.8712369214967,
+    1133.333333333333,
+    748.680916618525
+   ],
+   "longest": 1133.333333333333,
+   "falcons": 32.61390887290167,
+   "destroyers": 0.7083333333333331,
+   "note": "every plan’s longest side is the same; the others 333–1086 m"
+  },
+  {
+   "what": "a generated station at size 36 (each of the 20 plans)",
+   "where": "src/components/universe/places/stationKit.js SPAN × size, fitted to the plan’s longest side",
+   "size": [
+    1427.7424738429934,
+    2266.666666666666,
+    1497.36183323705
+   ],
+   "longest": 2266.666666666666,
+   "falcons": 65.22781774580334,
+   "destroyers": 1.4166666666666663,
+   "note": "every plan’s longest side is the same; the others 666–2173 m"
+  },
+  {
+   "what": "a galaxy outpost (flown to, not docked at)",
+   "where": "src/components/galaxy/nodes/placesDraw.js outpost(); places.js PLACE_KINDS.outpost",
+   "size": [
+    329.6296296296296,
+    370.3703703703704,
+    370.3703703703704
+   ],
+   "longest": 370.3703703703704,
+   "falcons": 10.658140154543032,
+   "destroyers": 0.23148148148148148,
+   "note": ""
+  }
+ ],
+ "intent": {
+  "words": "universes.js: “the stations dwarfing it too (117 to 142 ship lengths)”, the ship 0.26 map units long (scale.js LENGTH)",
+  "mapUnits": [
+   30.42,
+   36.92
+  ],
+  "metres": [
+   1126.6666666666667,
+   1367.4074074074074
+  ],
+  "asFalcons": [
+   117,
+   142
+  ],
+  "whenFalconsMetres": [
+   4065.75,
+   4934.5
+  ],
+  "history": [
+   "e02af1e72, 2026-12-09: STATION = 7 × 3 × (110 / 75), the comment “117 to 142 ship lengths”: every ship was then 0.26 map units long, whatever its kind (SHIP_SIZE 1 for the four)",
+   "81356d7be, 2026-12-15: “Size the crews’ ships from one table of true hull lengths”: SHIP_SIZE becomes each hull’s true length (the Falcon 3.6 lengths of 0.26, 34.75 m); STATION is not changed"
+  ]
+ },
+ "walked": [
+  {
+   "station": "Home",
+   "rooms": 7,
+   "floor": 9537.600000000002,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 7488
+   },
+   "volume": 195844.8,
+   "cast": 14,
+   "core": 5,
+   "people": {
+    "low": {
+     "stood": 8,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 14,
+     "alive": 5
+    },
+    "high": {
+     "stood": 14,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 14,
+     "alive": 10
+    }
+   },
+   "tall": [
+    1.09,
+    2.95
+   ],
+   "busy": 6812,
+   "free": 2890
+  },
+  {
+   "station": "Experience",
+   "rooms": 6,
+   "floor": 3000,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 34736,
+   "cast": 15,
+   "core": 3,
+   "people": {
+    "low": {
+     "stood": 9,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 15,
+     "alive": 5
+    },
+    "high": {
+     "stood": 15,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 15,
+     "alive": 10
+    }
+   },
+   "tall": [
+    0.25,
+    1.9
+   ],
+   "busy": 2142,
+   "free": 909
+  },
+  {
+   "station": "Projects",
+   "rooms": 7,
+   "floor": 9528,
+   "largest": {
+    "name": "Hangar bay 01",
+    "area": 7488
+   },
+   "volume": 193440,
+   "cast": 0,
+   "core": 0,
+   "people": {
+    "low": {
+     "stood": 0,
+     "alive": 0
+    },
+    "mid": {
+     "stood": 0,
+     "alive": 0
+    },
+    "high": {
+     "stood": 0,
+     "alive": 0
+    },
+    "ultra": {
+     "stood": 0,
+     "alive": 0
+    }
+   },
+   "tall": null,
+   "busy": 6805,
+   "free": 2887
+  },
+  {
+   "station": "Résumé",
+   "rooms": 7,
+   "floor": 3249.600000000001,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 30771.2,
+   "cast": 13,
+   "core": 2,
+   "people": {
+    "low": {
+     "stood": 8,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 13,
+     "alive": 5
+    },
+    "high": {
+     "stood": 13,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 13,
+     "alive": 10
+    }
+   },
+   "tall": [
+    0.25,
+    1.93
+   ],
+   "busy": 2321,
+   "free": 984
+  },
+  {
+   "station": "Contact",
+   "rooms": 9,
+   "floor": 3120,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 30944,
+   "cast": 21,
+   "core": 3,
+   "people": {
+    "low": {
+     "stood": 12,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 21,
+     "alive": 5
+    },
+    "high": {
+     "stood": 21,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 21,
+     "alive": 10
+    }
+   },
+   "tall": [
+    1.05,
+    2.05
+   ],
+   "busy": 2228,
+   "free": 945
+  },
+  {
+   "station": "Terminal",
+   "rooms": 7,
+   "floor": 3163,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 37672,
+   "cast": 10,
+   "core": 2,
+   "people": {
+    "low": {
+     "stood": 5,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 10,
+     "alive": 5
+    },
+    "high": {
+     "stood": 10,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 10,
+     "alive": 10
+    }
+   },
+   "tall": [
+    0.25,
+    2.95
+   ],
+   "busy": 2259,
+   "free": 958
+  },
+  {
+   "station": "generated inside, own small (over 300 seeds)",
+   "rooms": "5–5",
+   "floor": [
+    1584,
+    3008
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1728
+   },
+   "volume": [
+    16800,
+    31104
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1131,
+    2148
+   ],
+   "free": [
+    480,
+    911
+   ]
+  },
+  {
+   "station": "generated inside, own middle (over 300 seeds)",
+   "rooms": "7–7",
+   "floor": [
+    2352,
+    4384
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1728
+   },
+   "volume": [
+    20624,
+    39104
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1680,
+    3131
+   ],
+   "free": [
+    712,
+    1328
+   ]
+  },
+  {
+   "station": "generated inside, rm small (over 300 seeds)",
+   "rooms": "5–5",
+   "floor": [
+    1920,
+    3552
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 2016
+   },
+   "volume": [
+    23808,
+    47232
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1371,
+    2537
+   ],
+   "free": [
+    581,
+    1076
+   ]
+  },
+  {
+   "station": "generated inside, rm middle (over 300 seeds)",
+   "rooms": "7–7",
+   "floor": [
+    3040,
+    5088
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 2016
+   },
+   "volume": [
+    32000,
+    59040
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    2171,
+    3634
+   ],
+   "free": [
+    921,
+    1541
+   ]
+  },
+  {
+   "station": "generated inside, sw small (over 300 seeds)",
+   "rooms": "5–5",
+   "floor": [
+    1808,
+    3616
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1920
+   },
+   "volume": [
+    15920,
+    32864
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1291,
+    2582
+   ],
+   "free": [
+    547,
+    1095
+   ]
+  },
+  {
+   "station": "generated inside, sw middle (over 300 seeds)",
+   "rooms": "7–7",
+   "floor": [
+    3040,
+    5056
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1920
+   },
+   "volume": [
+    22032,
+    40144
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    2171,
+    3611
+   ],
+   "free": [
+    921,
+    1532
+   ]
+  }
+ ],
+ "texel": [
+  {
+   "station": "Home",
+   "drawnOnMain": false,
+   "mappedM2": 2965328.861155868,
+   "pxHigh": 13.289982138069417,
+   "pxLow": 6.644991069034709,
+   "metresARepeat": 77.0505174018806,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Experience",
+   "drawnOnMain": true,
+   "mappedM2": 2283453.2943576607,
+   "pxHigh": 20.748464637515298,
+   "pxLow": 10.374232318757649,
+   "metresARepeat": 49.353049388941564,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Projects",
+   "drawnOnMain": false,
+   "mappedM2": 3828782.482053059,
+   "pxHigh": 4.149230892156781,
+   "pxLow": 2.0746154460783903,
+   "metresARepeat": 246.79272535439026,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Résumé",
+   "drawnOnMain": true,
+   "mappedM2": 1266652.2909644695,
+   "pxHigh": 2.7144935126980987,
+   "pxLow": 1.3572467563490493,
+   "metresARepeat": 377.2342778532503,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Contact",
+   "drawnOnMain": true,
+   "mappedM2": 2494759.317773444,
+   "pxHigh": 4.365134577029735,
+   "pxLow": 2.1825672885148677,
+   "metresARepeat": 234.5861237333908,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Terminal",
+   "drawnOnMain": true,
+   "mappedM2": 3596245.078502584,
+   "pxHigh": 2.7176893353568374,
+   "pxLow": 1.3588446676784187,
+   "metresARepeat": 376.79067532770335,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  }
+ ],
+ "rulers": [
+  {
+   "model": "st-own-mining",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 103.86000000000001,
+     "at18": 1133.333333333333,
+     "at36": 2266.666666666666,
+     "ifStorey": 586.3064516129033,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 216.4965658899801,
+     "at36": 432.9931317799602,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 97.42345465049105,
+     "at36": 194.8469093009821,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 73.60883240259324,
+     "at36": 147.21766480518647,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 70.14488734835354,
+     "at36": 140.28977469670707,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 108.24828294499005,
+     "at36": 216.4965658899801,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 6.765517684061878,
+     "at36": 13.531035368123757,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 34.918800949996786,
+     "at36": 69.83760189999357,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 185.5061300468579,
+     "at36": 371.0122600937158,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.273637589062199,
+     "at36": 6.547275178124398,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-industry",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 96.70000000000002,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 545.8870967741937,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 232.5267149258876,
+     "at36": 465.0534298517752,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 104.63702171664943,
+     "at36": 209.27404343329886,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 79.05908307480179,
+     "at36": 158.11816614960358,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 75.33865563598756,
+     "at36": 150.67731127197513,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 116.2633574629438,
+     "at36": 232.5267149258876,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 7.266459841433988,
+     "at36": 14.532919682867975,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 37.504308859014124,
+     "at36": 75.00861771802825,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 199.24164081351253,
+     "at36": 398.48328162702506,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.5160289555325743,
+     "at36": 7.032057911065149,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-farming",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 91.63999999999999,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 517.3225806451612,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 245.36592463262045,
+     "at36": 490.7318492652409,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 110.41466608467921,
+     "at36": 220.82933216935842,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 83.42441437509096,
+     "at36": 166.84882875018192,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 79.498559580969,
+     "at36": 158.997119161938,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 122.68296231631022,
+     "at36": 245.36592463262045,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 7.667685144769389,
+     "at36": 15.335370289538778,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 39.57514913429362,
+     "at36": 79.15029826858724,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 210.24297977593483,
+     "at36": 420.48595955186966,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.710170231340027,
+     "at36": 7.420340462680054,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-research",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 83.63999999999999,
+     "at18": 1133.333333333333,
+     "at36": 2266.666666666666,
+     "ifStorey": 472.16129032258056,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 268.8346883468835,
+     "at36": 537.669376693767,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 120.9756097560976,
+     "at36": 241.9512195121952,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 91.40379403794041,
+     "at36": 182.80758807588083,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 87.10243902439025,
+     "at36": 174.2048780487805,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 134.41734417344176,
+     "at36": 268.8346883468835,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 8.40108401084011,
+     "at36": 16.80216802168022,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 43.36043360433605,
+     "at36": 86.7208672086721,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 230.35230352303523,
+     "at36": 460.70460704607046,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 4.065040650406504,
+     "at36": 8.130081300813009,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-military",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 95.12,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 536.9677419354839,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 236.3891225119148,
+     "at36": 472.7782450238296,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 106.37510513036167,
+     "at36": 212.75021026072335,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 80.37230165405103,
+     "at36": 160.74460330810206,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 76.59007569386037,
+     "at36": 153.18015138772074,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 118.1945612559574,
+     "at36": 236.3891225119148,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 7.387160078497337,
+     "at36": 14.774320156994674,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 38.12727782450238,
+     "at36": 76.25455564900476,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 202.5511634426689,
+     "at36": 405.1023268853378,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.5744322960470982,
+     "at36": 7.1488645920941964,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-frontier",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 122.30000000000001,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 690.4032258064517,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 183.8539111474516,
+     "at36": 367.7078222949032,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 82.73426001635323,
+     "at36": 165.46852003270646,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 62.510329790133554,
+     "at36": 125.02065958026711,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 59.568667211774304,
+     "at36": 119.13733442354861,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 91.9269555737258,
+     "at36": 183.8539111474516,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 5.745434723357863,
+     "at36": 11.490869446715726,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 29.65385663668574,
+     "at36": 59.30771327337148,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 157.536113382393,
+     "at36": 315.072226764786,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 2.7800490596892886,
+     "at36": 5.560098119378577,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-haven",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 88.35,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 498.74999999999994,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 254.50292397660823,
+     "at36": 509.00584795321646,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 114.52631578947371,
+     "at36": 229.05263157894743,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 86.5309941520468,
+     "at36": 173.0619883040936,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 82.45894736842105,
+     "at36": 164.9178947368421,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 127.25146198830411,
+     "at36": 254.50292397660823,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 7.953216374269007,
+     "at36": 15.906432748538014,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 41.04885870590456,
+     "at36": 82.09771741180911,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 218.07206187511787,
+     "at36": 436.14412375023574,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.848330503678551,
+     "at36": 7.696661007357102,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-own-grave",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 74.10565971041486,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 418.3384015910516,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 303.4226187473402,
+     "at36": 606.8452374946804,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 136.5401784363031,
+     "at36": 273.0803568726062,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 103.16369037409567,
+     "at36": 206.32738074819133,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 98.3089284741382,
+     "at36": 196.6178569482764,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 151.7113093736701,
+     "at36": 303.4226187473402,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 9.481956835854382,
+     "at36": 18.963913671708763,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 48.939132056022615,
+     "at36": 97.87826411204523,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 259.9891390476201,
+     "at36": 519.9782780952402,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 4.58804363025212,
+     "at36": 9.17608726050424,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-sw-mining",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 102.62760183774006,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 579.3493652130487,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 219.09635352177378,
+     "at36": 438.19270704354756,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 98.59335908479821,
+     "at36": 197.18671816959642,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 74.49276019740309,
+     "at36": 148.98552039480617,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 70.98721854105469,
+     "at36": 141.97443708210938,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 109.54817676088689,
+     "at36": 219.09635352177378,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 6.846761047555431,
+     "at36": 13.693522095110861,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 35.33812153576996,
+     "at36": 70.67624307153991,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 187.73377065877787,
+     "at36": 375.46754131755574,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.312948893978434,
+     "at36": 6.625897787956868,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-sw-industry",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 113.78499730764099,
+     "at18": 1133.333333333333,
+     "at36": 2266.666666666666,
+     "ifStorey": 642.334662220554,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 197.61246091643912,
+     "at36": 395.22492183287824,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 88.92560741239761,
+     "at36": 177.85121482479522,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 67.1882367115893,
+     "at36": 134.3764734231786,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 64.02643733692626,
+     "at36": 128.05287467385253,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 98.80623045821956,
+     "at36": 197.61246091643912,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 6.1753894036387225,
+     "at36": 12.350778807277445,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 31.8729775671676,
+     "at36": 63.7459551343352,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 169.32519332557783,
+     "at36": 338.65038665115566,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 2.988091646921962,
+     "at36": 5.976183293843924,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-sw-farming",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 110.65733333333333,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 624.6784946236559,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 203.19786006048707,
+     "at36": 406.39572012097415,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 91.43903702721919,
+     "at36": 182.87807405443837,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 69.0872724205656,
+     "at36": 138.1745448411312,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 65.83610665959779,
+     "at36": 131.67221331919558,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 101.59893003024354,
+     "at36": 203.19786006048707,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 6.349933126890221,
+     "at36": 12.699866253780442,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 32.77384839685275,
+     "at36": 65.5476967937055,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 174.1110696082802,
+     "at36": 348.2221392165604,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.072548287204945,
+     "at36": 6.14509657440989,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-sw-research",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 68.6,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 387.25806451612897,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 327.7745383867833,
+     "at36": 655.5490767735666,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 147.4985422740525,
+     "at36": 294.997084548105,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 111.44334305150633,
+     "at36": 222.88668610301266,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 106.19895043731779,
+     "at36": 212.39790087463558,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 163.88726919339166,
+     "at36": 327.7745383867833,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 10.242954324586979,
+     "at36": 20.485908649173957,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 52.86686103012634,
+     "at36": 105.73372206025267,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 280.85519922254616,
+     "at36": 561.7103984450923,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 4.956268221574344,
+     "at36": 9.912536443148689,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-sw-military",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 105.63999999999999,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 596.3548387096773,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 212.84866843367416,
+     "at36": 425.6973368673483,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 95.78190079515339,
+     "at36": 191.56380159030678,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 72.36854726744922,
+     "at36": 144.73709453489843,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 68.9629685725104,
+     "at36": 137.9259371450208,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 106.42433421683708,
+     "at36": 212.84866843367416,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 6.651520888552318,
+     "at36": 13.303041777104635,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 34.330430392528086,
+     "at36": 68.66086078505617,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 182.38041146030545,
+     "at36": 364.7608229206109,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.218477849299508,
+     "at36": 6.436955698599016,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-sw-frontier",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 98,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 553.2258064516129,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 229.4421768707483,
+     "at36": 458.8843537414966,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 103.24897959183674,
+     "at36": 206.4979591836735,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 78.01034013605442,
+     "at36": 156.02068027210885,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 74.33926530612244,
+     "at36": 148.67853061224488,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 114.72108843537416,
+     "at36": 229.4421768707483,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 7.170068027210885,
+     "at36": 14.34013605442177,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 37.006802721088434,
+     "at36": 74.01360544217687,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 196.5986394557823,
+     "at36": 393.1972789115646,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.4693877551020407,
+     "at36": 6.938775510204081,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-rm-mining",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 85.72,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 483.9032258064516,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 262.31140146212476,
+     "at36": 524.6228029242495,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 118.04013065795615,
+     "at36": 236.0802613159123,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 89.18587649712242,
+     "at36": 178.37175299424484,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 84.9888940737284,
+     "at36": 169.9777881474568,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 131.15570073106238,
+     "at36": 262.31140146212476,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 8.197231295691399,
+     "at36": 16.394462591382798,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 42.308290558407215,
+     "at36": 84.61658111681443,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 224.76279359153833,
+     "at36": 449.52558718307665,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.9664022398506766,
+     "at36": 7.932804479701353,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-rm-industry",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 85.12883258490824,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 480.5659903986756,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 264.13299290703026,
+     "at36": 528.2659858140605,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 118.85984680816364,
+     "at36": 237.71969361632728,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 89.80521758839029,
+     "at36": 179.61043517678058,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 85.57908970187779,
+     "at36": 171.15817940375558,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 132.06649645351513,
+     "at36": 264.13299290703026,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 8.254156028344696,
+     "at36": 16.50831205668939,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 42.60209563016617,
+     "at36": 85.20419126033234,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 226.32363303525776,
+     "at36": 452.6472660705155,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.9939464653280785,
+     "at36": 7.987892930656157,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-rm-farming",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 69.1,
+     "at18": 1133.3333333333333,
+     "at36": 2266.6666666666665,
+     "ifStorey": 390.08064516129025,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 325.40279787747227,
+     "at36": 650.8055957549445,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 146.43125904486254,
+     "at36": 292.8625180897251,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 110.63695127834059,
+     "at36": 221.27390255668118,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 105.43050651230101,
+     "at36": 210.86101302460202,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 162.70139893873613,
+     "at36": 325.40279787747227,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 10.168837433671008,
+     "at36": 20.337674867342017,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 52.484322238301985,
+     "at36": 104.96864447660397,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 278.82296189097923,
+     "at36": 557.6459237819585,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 4.92040520984081,
+     "at36": 9.84081041968162,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-rm-research",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 82.9,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 467.983870967742,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 271.2344189786892,
+     "at36": 542.4688379573784,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 122.05548854041014,
+     "at36": 244.11097708082028,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 92.21970245275432,
+     "at36": 184.43940490550864,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 87.87995174909528,
+     "at36": 175.75990349819057,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 135.6172094893446,
+     "at36": 271.2344189786892,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 8.476075593084037,
+     "at36": 16.952151186168074,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 43.74748693204664,
+     "at36": 87.49497386409328,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 232.40852432649774,
+     "at36": 464.8170486529955,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 4.101326899879372,
+     "at36": 8.202653799758744,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-rm-military",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 93.30000000000001,
+     "at18": 1133.3333333333335,
+     "at36": 2266.666666666667,
+     "ifStorey": 526.6935483870969,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 241.00035727045375,
+     "at36": 482.0007145409075,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 108.45016077170418,
+     "at36": 216.90032154340835,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 81.94012147195427,
+     "at36": 163.88024294390854,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 78.08411575562698,
+     "at36": 156.16823151125396,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 120.50017863522687,
+     "at36": 241.00035727045375,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 7.53126116470168,
+     "at36": 15.06252232940336,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 38.87102536620221,
+     "at36": 77.74205073240442,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 206.50232225794923,
+     "at36": 413.00464451589846,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 3.644158628081457,
+     "at36": 7.288317256162914,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  },
+  {
+   "model": "st-rm-frontier",
+   "parts": [
+    {
+     "what": "the station, its longest side",
+     "units": 78.11500000000001,
+     "at18": 1133.333333333333,
+     "at36": 2266.666666666666,
+     "ifStorey": 440.97177419354847,
+     "where": "the plan’s bounds (createHull dry, as frameOf)"
+    },
+    {
+     "what": "its hangar’s mouth, wide (bayHousing w 20)",
+     "units": 19.84,
+     "at18": 287.8491113529198,
+     "at36": 575.6982227058396,
+     "ifStorey": 112,
+     "where": "src/components/universe/places/stationParts.js: bayHousing w 20, its mouth r = w / 2 × the bay’s scale"
+    },
+    {
+     "what": "its hangar’s mouth, high (bayHousing hgt 9)",
+     "units": 8.928,
+     "at18": 129.53210010881395,
+     "at36": 259.0642002176279,
+     "ifStorey": 50.400000000000006,
+     "where": "src/components/universe/places/stationParts.js: bayHousing hgt 9"
+    },
+    {
+     "what": "the bay’s back door, wide (0.34 w)",
+     "units": 6.7456000000000005,
+     "at18": 97.86869785999274,
+     "at36": 195.73739571998547,
+     "ifStorey": 38.08,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s door [w × 0.34, hgt × 0.72]"
+    },
+    {
+     "what": "the bay’s back door, high (0.72 hgt)",
+     "units": 6.428159999999999,
+     "at18": 93.263112078346,
+     "at36": 186.526224156692,
+     "ifStorey": 36.288,
+     "where": "src/components/universe/places/stationParts.js: the same"
+    },
+    {
+     "what": "the bay’s deck pad (w × 0.5)",
+     "units": 9.92,
+     "at18": 143.9245556764599,
+     "at36": 287.8491113529198,
+     "ifStorey": 56,
+     "where": "src/components/universe/places/stationParts.js: bayHousing’s pad pw = w × 0.5"
+    },
+    {
+     "what": "a window row’s pitch (habBlock)",
+     "units": 0.62,
+     "at18": 8.995284729778744,
+     "at36": 17.990569459557488,
+     "ifStorey": 3.5,
+     "where": "src/components/universe/places/stationParts.js: habBlock, rows = belt × 0.6 ÷ 0.62"
+    },
+    {
+     "what": "a hull plate (habBlock plate)",
+     "units": 3.2,
+     "at18": 46.427276024664486,
+     "at36": 92.85455204932897,
+     "ifStorey": 18.06451612903226,
+     "where": "src/components/universe/places/stationParts.js: habBlock plate = 3.2"
+    },
+    {
+     "what": "an approach boom, long",
+     "units": 17,
+     "at18": 246.64490388103005,
+     "at36": 493.2898077620601,
+     "ifStorey": 95.96774193548387,
+     "where": "src/components/universe/places/stationPlans.js: approach(q, 17, …)"
+    },
+    {
+     "what": "a boom’s lamp",
+     "units": 0.3,
+     "at18": 4.352557127312295,
+     "at36": 8.70511425462459,
+     "ifStorey": 1.6935483870967742,
+     "where": "src/components/universe/places/stationParts.js: approach’s blink box 0.3"
+    }
+   ]
+  }
+ ],
+ "hungBays": {
+  "ifWalked": {
+   "sMetres": 64.51612903225806,
+   "why": "homePlan.js’s walked bay is 40 m wide: s = 40 ÷ BAY.w (0.62) = 64.5 m"
+  },
+  "parts": [
+   {
+    "what": "the hung bay, across (BAY.w)",
+    "inSize": 0.62,
+    "drawn": {
+     "Experience": 410.2103703703703,
+     "Résumé": 367.77481481481476,
+     "Contact": 396.0651851851852,
+     "Terminal": 367.77481481481476
+    },
+    "ifWalked": 40,
+    "where": "src/components/universe/places/homeBays.js:63-68"
+   },
+   {
+    "what": "its mouth, wide (TUNNEL.half × 2)",
+    "inSize": 0.42,
+    "drawn": {
+     "Experience": 277.8844444444444,
+     "Résumé": 249.13777777777776,
+     "Contact": 268.3022222222222,
+     "Terminal": 249.13777777777776
+    },
+    "ifWalked": 27.096774193548384,
+    "where": "src/components/universe/places/homeBays.js:63-68"
+   },
+   {
+    "what": "its mouth, high (TUNNEL.high − TUNNEL.low)",
+    "inSize": 0.262,
+    "drawn": {
+     "Experience": 173.34696296296295,
+     "Résumé": 155.41451851851852,
+     "Contact": 167.3694814814815,
+     "Terminal": 155.41451851851852
+    },
+    "ifWalked": 16.903225806451612,
+    "where": "src/components/universe/places/homeBays.js:63-68"
+   },
+   {
+    "what": "its reach, the mouth’s radius (BAY.r)",
+    "inSize": 0.17,
+    "drawn": {
+     "Experience": 112.47703703703702,
+     "Résumé": 100.84148148148148,
+     "Contact": 108.59851851851855,
+     "Terminal": 100.84148148148148
+    },
+    "ifWalked": 10.967741935483872,
+    "where": "src/components/universe/places/homeBays.js:63-68"
+   },
+   {
+    "what": "its depth (BAY.depth)",
+    "inSize": 0.24,
+    "drawn": {
+     "Experience": 158.7911111111111,
+     "Résumé": 142.36444444444442,
+     "Contact": 153.31555555555556,
+     "Terminal": 142.36444444444442
+    },
+    "ifWalked": 15.483870967741934,
+    "where": "src/components/universe/places/homeBays.js:63-68"
+   }
+  ]
+ },
+ "landing": {
+  "speeds": [
+   {
+    "what": "the run in’s pace (RUN.speed)",
+    "value": 5,
+    "unit": "map units a second",
+    "ms": 185.1851851851852,
+    "where": "src/components/universe/places/dockRun.js:98"
+   },
+   {
+    "what": "a way in is fast from (ENTRY.fast)",
+    "value": 4,
+    "unit": "map units a second",
+    "ms": 148.14814814814815,
+    "where": "src/components/universe/places/bayEntry.js:63"
+   },
+   {
+    "what": "a way in is hot (a crash) from (ENTRY.hot)",
+    "value": 9,
+    "unit": "map units a second",
+    "ms": 333.3333333333333,
+    "where": "src/components/universe/places/bayEntry.js:63"
+   },
+   {
+    "what": "a launch, slow: top speed (accel 2.5 u/s², 93 m/s²; off the deck in 1.1 s)",
+    "value": 3.3,
+    "unit": "map units a second",
+    "ms": 122.22222222222221,
+    "where": "src/components/universe/places/bayEntry.js:73"
+   },
+   {
+    "what": "a launch, fast: top speed (accel 11 u/s², 407 m/s²; off the deck in 0.45 s)",
+    "value": 10,
+    "unit": "map units a second",
+    "ms": 370.3703703703704,
+    "where": "src/components/universe/places/bayEntry.js:73"
+   },
+   {
+    "what": "a launch, burst: top speed (accel 14 u/s², 519 m/s²; off the deck in 0.3 s)",
+    "value": 12,
+    "unit": "map units a second",
+    "ms": 444.44444444444446,
+    "where": "src/components/universe/places/bayEntry.js:73"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a way in, slow",
+    "value": 25,
+    "unit": "metres a second",
+    "ms": 25,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.speeds)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a way in, fast",
+    "value": 60,
+    "unit": "metres a second",
+    "ms": 60,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.speeds)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a way in, hot",
+    "value": 110,
+    "unit": "metres a second",
+    "ms": 110,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.speeds)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a launch, slow: top speed (accel 12 m/s²; off the deck in 1.6 s)",
+    "value": 45,
+    "unit": "metres a second",
+    "ms": 45,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.launch)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a launch, fast: top speed (accel 60 m/s²; off the deck in 0.7 s)",
+    "value": 150,
+    "unit": "metres a second",
+    "ms": 150,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.launch)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a launch, burst: top speed (accel 60 m/s²; off the deck in 0.7 s)",
+    "value": 150,
+    "unit": "metres a second",
+    "ms": 150,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.launch)"
+   },
+   {
+    "what": "the lift shaft’s ride (SHAFT.speed)",
+    "value": 6,
+    "unit": "metres a second",
+    "ms": 6,
+    "where": "src/components/universe/places/liftShaft.js:32"
+   }
+  ],
+  "phases": {
+   "inward": [
+    {
+     "phase": "run in to the mouth (distance ÷ RUN.speed, held to RUN.min … RUN.max)",
+     "s": [
+      3,
+      8
+     ],
+     "where": "src/components/universe/places/dockRun.js:98"
+    },
+    {
+     "phase": "settle in the bay (RUN.settle)",
+     "s": [
+      0.8,
+      0.8
+     ],
+     "where": "src/components/universe/places/dockRun.js:98"
+    },
+    {
+     "phase": "seal: the doors shut, the air, the hoist (SEAL.time)",
+     "s": [
+      4.7,
+      4.7
+     ],
+     "where": "src/components/universe/places/dockStates.js:103"
+    },
+    {
+     "phase": "the lift down (LIFT, small … big)",
+     "s": [
+      2,
+      4
+     ],
+     "where": "src/components/universe/places/dockStates.js:102"
+    }
+   ],
+   "outward": [
+    {
+     "phase": "the lift up (LIFT, small … big)",
+     "s": [
+      2,
+      4
+     ],
+     "where": "src/components/universe/places/dockStates.js:102"
+    },
+    {
+     "phase": "vent: lowered, the air out, the doors open (VENT.time)",
+     "s": [
+      3.9,
+      3.9
+     ],
+     "where": "src/components/universe/places/dockStates.js:104"
+    },
+    {
+     "phase": "the launch, until clear of the mouth’s field (launchClear, by the mouth)",
+     "s": [
+      3.31,
+      6.15
+     ],
+     "where": "src/components/universe/places/dockRun.js:306"
+    }
+   ]
+  },
+  "mouths": [
+   {
+    "what": "Experience’s hung bay",
+    "r": 3.0368799999999996,
+    "metres": 112.47703703703702,
+    "field": 337.4311111111111,
+    "clear": 3.59,
+    "stops": {
+     "slow": 78.7339259259259,
+     "fast": 168.71555555555554,
+     "hot": 247.44948148148146
+    }
+   },
+   {
+    "what": "Résumé’s hung bay",
+    "r": 2.72272,
+    "metres": 100.84148148148148,
+    "field": 302.52444444444444,
+    "clear": 3.31,
+    "stops": {
+     "slow": 70.58903703703703,
+     "fast": 151.26222222222222,
+     "hot": 221.85125925925925
+    }
+   },
+   {
+    "what": "Contact’s hung bay",
+    "r": 2.9321600000000005,
+    "metres": 108.59851851851855,
+    "field": 325.79555555555567,
+    "clear": 3.5,
+    "stops": {
+     "slow": 76.01896296296297,
+     "fast": 162.89777777777783,
+     "hot": 238.9167407407408
+    }
+   },
+   {
+    "what": "Terminal’s hung bay",
+    "r": 2.72272,
+    "metres": 100.84148148148148,
+    "field": 302.52444444444444,
+    "clear": 3.31,
+    "stops": {
+     "slow": 70.58903703703703,
+     "fast": 151.26222222222222,
+     "hot": 221.85125925925925
+    }
+   },
+   {
+    "what": "a generated station at size 18 (st-own-mining)",
+    "r": 2.922703639514731,
+    "metres": 108.24828294499005,
+    "field": 324.7448488349701,
+    "clear": 3.49,
+    "stops": {
+     "slow": 75.77379806149303,
+     "fast": 162.37242441748506,
+     "hot": 238.1462224789781
+    }
+   },
+   {
+    "what": "a generated station at size 36 (st-own-mining)",
+    "r": 5.845407279029462,
+    "metres": 216.4965658899801,
+    "field": 649.4896976699403,
+    "clear": 6.15,
+    "stops": {
+     "slow": 151.54759612298605,
+     "fast": 324.7448488349701,
+     "hot": 476.2924449579562
+    }
+   }
+  ],
+  "secondRuler": {
+   "what": "hangarRun.js keeps its own table of hull lengths beside src/data/hulls.js",
+   "where": "src/components/universe/places/hangarRun.js:45",
+   "table": {
+    "falcon": 34.75,
+    "xwing": 13.4,
+    "rv": 8.2,
+    "cruiser": 6,
+    "eta2": 5.47,
+    "destroyer": 1600
+   }
+  },
+  "eToWalking": [
+   10.5,
+   17.5
+  ],
+  "boardToFlying": [
+   9.21,
+   14.05
+  ]
+ },
+ "density": {
+  "busy": {
+   "m2": 1.4,
+   "source": "Fruin (1971), walkway level of service C/D boundary: 1.4 m² a person, a busy concourse still moving (TCRP Report 165, ch. 10)"
+  },
+  "free": {
+   "m2": 3.3,
+   "source": "Fruin (1971), walkway level of service A: 3.3 m² a person or more, free movement (TCRP Report 165, ch. 10)"
+  }
+ },
+ "gross": {
+  "smallest": {
+   "what": "Home, on main: its own hull",
+   "volume": 341105.10750000004
+  },
+  "largest": {
+   "what": "Home, on #3268: the old body again, its hull hung 1061 m under it",
+   "volume": 5089135697.408854
+  }
+ }
+}

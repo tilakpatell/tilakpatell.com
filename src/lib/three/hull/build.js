@@ -21,6 +21,9 @@
 //   hull.beam(slot, a, b, r, { seg, color, square })       a strut from a to b
 //   hull.quad(slot, a, b, c, d, { color, uv })             one face, a b c d going round
 //   hull.pane(slot, w, h, { color })                        a window's glass looking down +z, its UV a unit its height
+//   hull.band(slot, w, h, { cell: [cw, ch], at: [u0, v0], color })
+//       a face looking down +z, its UV counting cells (u0 … u0 + w / cw, v0 … v0 + h / ch) whatever the texel:
+//       a facade's window rows as one quad (materials.js's RoomMaterial with `cells`)
 //   hull.plates(slot, w, h, { min, lift, gap, tone, color, thick })
 //       a face (x by y, looking down +z) covered in raised plates of many sizes, a gap between them
 //   hull.lit(slot, o, u, v, { nu, nv, light, tone })      a face cut fine, each corner coloured by light(p, n)
@@ -197,6 +200,20 @@ export function createHull({ detail = 1, texel = 1, seed = 'hull', dry = false }
         [-w / 2, h / 2, 0],
       ];
       const uv = (p) => [(p[0] + w / 2) / h / k, (p[1] + h / 2) / h / k];
+      const n = [0, 0, 1];
+      tri(slot, a, b, c, n, n, n, uv(a), uv(b), uv(c), color);
+      tri(slot, a, c, d, n, n, n, uv(a), uv(c), uv(d), color);
+      return hull;
+    },
+    band(slot, w, h, { cell = [1, 1], at = [0, 0], color = WHITE } = {}) {
+      const k = frame.s * texel;
+      const [a, b, c, d] = [
+        [-w / 2, -h / 2, 0],
+        [w / 2, -h / 2, 0],
+        [w / 2, h / 2, 0],
+        [-w / 2, h / 2, 0],
+      ];
+      const uv = (p) => [(at[0] + (p[0] + w / 2) / cell[0]) / k, (at[1] + (p[1] + h / 2) / cell[1]) / k];
       const n = [0, 0, 1];
       tri(slot, a, b, c, n, n, n, uv(a), uv(b), uv(c), color);
       tri(slot, a, c, d, n, n, n, uv(a), uv(c), uv(d), color);

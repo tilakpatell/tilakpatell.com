@@ -4,6 +4,8 @@
 // day (the sun's hour angle at the spot), a quality (Astra's Eco or Ultra)
 // and a call the driver makes per shot: window.judge.place(shot).
 //   ?at=<address>&site=<lon>,<lat>   (a site in degrees: a biome site of Astra's own; else dry land is looked for)
+//   ?named=<row id>                  (a named world of the named worlds' table: its base with its style and row over
+//                                     it, as the site makes it, its row's `on` ignored)
 import { renderer, assets } from './src/render.js';
 import { catalogs, earth, all } from './src/catalog.js';
 import { makeNav, startDate } from './src/nav.js';
@@ -14,6 +16,18 @@ import { terrainHeight } from './src/terrain.js';
 import * as T from 'three';
 
 const q = new URLSearchParams(window.location.search);
+// planet flight: begin (scripts/flight-island.mjs removes this block: with no flight, there are no named worlds to judge)
+// a named world over this page's own copy of Astra, registered in its catalogue as the site registers it
+async function namedWorld(id) {
+  const [{ namedRow }, { namedOver }] = await Promise.all([import('/src/lib/land/flight/namedAstra.js'), import('/src/lib/land/flight/namedWorld.js')]);
+  const row = namedRow(id);
+  const base = row && lookup(row.base);
+  if (!base || base.k === 7) return null;
+  const world = namedOver(row, base);
+  all.set(world.id, world);
+  return world;
+}
+// planet flight: end
 const canvas = document.getElementById('host');
 const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: true });
 gl.setPixelRatio(1);
@@ -31,8 +45,8 @@ try {
   await tables;
   view.addPoints();
   await view.compile();
-  const o = lookup(q.get('at'));
-  if (!o) throw new Error(`no world at ${q.get('at')}`);
+  const o = q.get('named') ? await namedWorld(q.get('named')) : lookup(q.get('at'));
+  if (!o) throw new Error(`no world at ${q.get('named') ?? q.get('at')}`);
   const solid = [0, 1, 2, 6].includes(o.k);
   // the star's azimuth in the body's frame at a date (viewDefault puts the camera 1.04 past it)
   const starAz = (date) => { s.date = date; nav.reset(o); return s.a - 1.04; };

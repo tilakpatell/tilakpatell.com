@@ -53,10 +53,23 @@ const FILMS = 'films/bf2017';
 // beside them stay committed (the classic surface's, small)
 const PICTURE = 'textures/galaxy/bf2017/light';
 const PICTURED = /\.(panorama|gradient|clouds)\.ktx2$|\.lut33\.png$/;
+// a ship's light baked on the card (scripts/ship-light-bake.mjs): each level's WebP; the JSON beside them,
+// which the loader reads first, stays committed
+const LIGHT = 'ship-light';
 // the game's sounds (scripts/bf2017-sounds.mjs: the Hoth set as MP3, with
 // its index src/data/bf2017/sounds.json committed beside them); until they
 // are published they are served from public/ like any committed audio
 export const SOUNDS = 'audio/galaxy/bf2017';
+// Tatooine's large files, whatever their source (the owner, 17 December 2026:
+// "Assets if they are large go on cloudflare r2"): the models' Ultra cuts, the
+// surfaces' 4K and 8K maps and their 16-bit heights. The smaller cuts (.hq,
+// the plain one and .lo; .2k and .1k) stay committed: the site's fallback.
+// scripts/tatooine/remote.mjs writes each one's bucket address into
+// models/tatooine/manifest.json and textures/tatooine/index.json.
+export const TATOOINE = Object.freeze([
+  ['models/tatooine', /\.ultra\.glb$/],
+  ['textures/tatooine', /\/[a-z]+\.(webp|8k\.webp|16\.png)$/],
+]);
 const CUTS = ['lod1', 'far', 'ultra', 'max'];
 // A level pack's text stays in git (level.json, its parts' JSON, the README:
 // the tests, the sites and the other lanes read them, and they are small);
@@ -103,9 +116,9 @@ const measure = (publicDir, path) => {
 // packs) and models/galaxy/space (the space levels), the level packs but their
 // level.json and README, the game's films under films/bf2017, the
 // records' pictures under textures/galaxy/bf2017/light (PICTURED), and the
-// game's sounds under audio/galaxy/bf2017 (SOUNDS). Meshy's,
-// Sketchfab's and Quaternius's stay committed: their credits name another
-// source. Sorted by path.
+// game's sounds under audio/galaxy/bf2017 (SOUNDS), and Tatooine's large
+// files (TATOOINE). Meshy's, Sketchfab's and Quaternius's stay committed
+// elsewhere: their credits name another source. Sorted by path.
 export function gameFiles(credits, publicDir, hulls = hullRows()) {
   const out = new Map();
   for (const c of Object.values(credits)) {
@@ -137,9 +150,19 @@ export function gameFiles(credits, publicDir, hulls = hullRows()) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');
     out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'picture' });
   }
+  for (const abs of walk(join(publicDir, LIGHT)).filter((f) => f.endsWith('.webp'))) {
+    const path = abs.slice(publicDir.length + 1).split('\\').join('/');
+    out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'light' });
+  }
   for (const abs of walk(join(publicDir, SOUNDS)).filter((f) => f.endsWith('.mp3'))) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');
     out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'sound' });
+  }
+  for (const [dir, large] of TATOOINE) {
+    for (const abs of walk(join(publicDir, dir))) {
+      const path = abs.slice(publicDir.length + 1).split('\\').join('/');
+      if (large.test(path)) out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'tatooine' });
+    }
   }
   return [...out.values()].sort((a, b) => (a.path < b.path ? -1 : 1));
 }
