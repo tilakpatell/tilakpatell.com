@@ -27,6 +27,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ground  # noqa: E402
+import dress  # noqa: E402
 import house_solids as hs  # noqa: E402
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt  # noqa: E402
 
@@ -338,7 +339,7 @@ def main():
         spots = [places[p]['at'] for p in t.get('where', []) if p in places]
         if kind in DOOR_KINDS:
             spots += [(d[0], d[1]) for d in rng.sample(doors, min(len(doors), cap // 2 + 1))]
-        if kind in MARKET_KINDS:
+        if kind in MARKET_KINDS and not dress.exists():      # the game's stalls take the sites when the kit is there
             spots += sites
         if not spots:
             continue
@@ -378,7 +379,8 @@ def main():
     fdir = f'{M}/fittings'
     fver = mh.next_version(fdir)
     os.makedirs(f'{fdir}/{fver}', exist_ok=True)
-    counts = fittings.build(plan, rec, props, lambda c: mh.in_corridor(c, corr), sites, f'{fdir}/{fver}/fittings.usdc', vap)
+    counts = fittings.build(plan, rec, props, lambda c: mh.in_corridor(c, corr), sites, f'{fdir}/{fver}/fittings.usdc', vap,
+                            places=places, placed=placed, polys=polys)
     json.dump(dict(version=fver, counts=counts, vaporators=vap, tool='scripts/houdini/world/town/fittings.py'), open(f'{fdir}/{fver}/meta.json', 'w'), indent=1)
     with open(f'{fdir}/fittings.usd.new', 'w', newline='\n') as fh:
         fh.write(f'#usda 1.0\n(\n    doc = "Mos Eisley fittings: points at {fver}"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [@./{fver}/fittings.usdc@]\n)\n')

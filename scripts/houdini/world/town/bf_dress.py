@@ -3,6 +3,7 @@
     python -I bf_dress.py fetch            the meshes and their largest maps from the bucket (models/_bucket/raw)
     node M/models/_bucket/tools/decode.mjs M/models/_bucket/raw M/models/_bucket/work/dec M/town/work/dress/list.txt
     python -I bf_dress.py maps [i/n]       every texture set of the kit rebuilt to 4K, once (shard i of n)
+    python -I bf_dress.py fix              the sets the tools class wrongly (FORCE) rebuilt with their right class
     hython bf_dress.py usd                 one USD a piece, the kit's meta.json, then the pointer (current.json)
 
 The models lane's bucket tools (models/_bucket/tools: fetch, decode, prep, remat, usd_write) do the work, so the
@@ -70,6 +71,7 @@ KIT = {
                'miscpropmachine_m_01', 'beastmooring_01', 'beastmooring_02', 'moseisley_ropes_generic_01',
                'moseisley_ropes_generic_02', 'cableground_01', 'cableground_02', 'tat_carpetlarge_01', 'tat_carpetmedium_01',
                'tat_carpetsmall_01'],
+    'bay': ['dockingbay_01_floor', 'dockingbay_01_floor_landingpad'],
     'cable': ['cablessullustelectric_256_01', 'cablessullustelectric_512_01', 'cablessullustelectric_512_02',
               'cablessullustelectric_1024_01', 'cablessullustelectric_1024_02'],
 }
@@ -110,13 +112,78 @@ def do_maps(shard=None):
     os.makedirs(WORK, exist_ok=True)
     st = f'{WORK}/stats.json'
     have = [glb_of(n) for _, n in pieces() if os.path.exists(glb_of(n))]
+    if shard is None and os.path.exists(st):
+        os.remove(st)                            # unsharded: count the sets again (seconds), so added pieces are in
     if not os.path.exists(st):
         prep.stats(st, have)
     v = next_version()
     tex = f'{OUT}/{v}/textures'
     os.makedirs(tex, exist_ok=True)
-    man = f'{WORK}/manifest{"" if not shard else "-%d" % shard[0]}.json'
+    man = f'{WORK}/manifest{"-new" if not shard else "-%d" % shard[0]}.json'
+    if not os.path.exists(man):                  # every set already made is skipped
+        json.dump(manifests(fix=False), open(man, 'w'), indent=1)
     prep.build(st, tex, man, shard)
+
+
+def manifests(fix=True):
+    """every set made so far; manifest-fix.json (the sets FORCE rebuilt) wins"""
+    man = {}
+    for f in sorted(os.listdir(WORK)):
+        if f.startswith('manifest') and f.endswith('.json') and f != 'manifest-fix.json':
+            man.update(json.load(open(f'{WORK}/{f}')))
+    if fix and os.path.exists(f'{WORK}/manifest-fix.json'):
+        man.update(json.load(open(f'{WORK}/manifest-fix.json')))
+    return man
+
+
+# texture sets whose class the bucket tools guess wrong (by the game's metalness and the name): a name part -> class
+FORCE = [('bbq_01_canopy', 'cloth'), ('bbq_0', 'metal_painted'), ('copper', 'metal'), ('wok', 'metal'), ('windchime', 'metal'),
+         ('waterpurifier', 'metal_painted'), ('wallgreeble', 'metal_painted'), ('nab_frui', 'cloth'), ('paddyfrog', 'cloth'),
+         ('wallposters', 'cloth'), ('stalltable_01', 'cloth'), ('cup_01', 'metal'), ('dockingbay_01_floor_c', 'rock'),
+         ('dockingbay_01_landingpad', 'stucco')]
+
+
+def forced(key):
+    first = key.split('|')[0].lower()
+    for part, cls in FORCE:
+        if part in first:
+            return cls
+    return None
+
+
+def do_fix():
+    """rebuild the sets FORCE names with their right class (remat.rebuild force_class); manifest-fix.json wins"""
+    tools()
+    import hashlib
+    import prep
+    import remat
+    from gltfio import Glb
+    S = json.load(open(f'{WORK}/stats.json'))
+    man = manifests(fix=False)
+    fixf = f'{WORK}/manifest-fix.json'
+    fix = json.load(open(fixf)) if os.path.exists(fixf) else {}
+    tex = f'{OUT}/{next_version()}/textures'
+    for key, r in man.items():
+        cls = forced(key)
+        if not cls or r['cls'] == cls or fix.get(key, {}).get('cls') == cls:
+            continue
+        s = S[key]
+        g = Glb(s['glb'])
+        t, alpha = None, False
+        for mi in range(len(g.j.get('materials', []))):
+            tt, mm = prep.triple_of(g, mi)
+            if tt and tt['key'] == key:
+                t = tt
+                alpha = alpha or mm['alpha'] != 'OPAQUE'
+        base, norm, orm = (prep.image(g, i) if i is not None else None for i in (t['base'], t['norm'], t['orm']))
+        mpu = (s['a3'] / s['au']) ** 0.5 if s['au'] > 0 else 1.0
+        names = key.split('|')
+        nm = prep.safe(names[0] if names[0] != '-' else names[2]) + '_' + hashlib.md5(key.encode()).hexdigest()[:5]
+        rr = remat.rebuild(base, norm, orm, nm, tex, mpu, alpha=alpha, force_class=cls)
+        rr['key'] = key
+        fix[key] = rr
+        json.dump(fix, open(fixf, 'w'), indent=1)
+        print('fixed', names[0], r['cls'], '->', cls, rr['T'], flush=True)
 
 
 def next_version():
@@ -134,10 +201,7 @@ def do_usd():
     from pxr import Kind, Usd, UsdGeom, UsdShade
     import usd_write as uw
     from gltfio import Glb
-    man = {}
-    for f in sorted(os.listdir(WORK)):
-        if f.startswith('manifest') and f.endswith('.json'):
-            man.update(json.load(open(f'{WORK}/{f}')))
+    man = manifests()
     v = next_version()
     out = f'{OUT}/{v}'
     rows = {}
@@ -205,6 +269,8 @@ if __name__ == '__main__':
     elif step == 'maps':
         sh = tuple(int(x) for x in sys.argv[2].split('/')) if len(sys.argv) > 2 else None
         do_maps(sh)
+    elif step == 'fix':
+        do_fix()
     elif step == 'usd':
         do_usd()
     elif step == 'decode':

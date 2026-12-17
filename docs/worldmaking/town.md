@@ -19,7 +19,7 @@ Part of [making a world](README.md). Held by `tat-town`, who writes it as the wo
 | ground masks | `python -I ground_masks.py M/town/ground/street/vNNN` (venv: numpy, scipy, OpenEXR) | where each ground scan lies, from causes |
 | onto the land | `hython town_onto_land.py` | moves a town built on the old stand-in onto `ground.py`'s land without building the houses again (a house is built in its own frame; only its translate changes) |
 | ground | `hython street_ground.py M/town/ground/street/vNNN` | the street mesh, its material, the far ground; the pointer |
-| street | `hython street.py` | the props converted and set down; `town/street.usda` with cameras and the 1.8 m person |
+| street | `hython street.py` | the props converted and set down; the fittings (`fittings.py`, and with the kit `dress.py`: the game's posters, wall machines and lean-to awnings on the walls, carpets over parapets, chimneys and tanks on flat roofs, a stall at each market site, speeders, crates, junk and moorings at their places, cables across the lanes, the game's 4K floor in the large bays); `town/street.usda` with cameras and the 1.8 m person |
 | frames | `take_place.py tat-town ... card -- hython render_town.py street morning --usd M/town/street.usda --size 960x540 --spp 64 --renders M/renders --no-lock` | Karma XPU through the stage tools' camera response and air |
 
 Settings that matter:
