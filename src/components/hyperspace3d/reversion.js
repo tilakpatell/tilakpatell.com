@@ -36,6 +36,10 @@ export const REVERSION = Object.freeze({
   end: 560,
 });
 export const REVERSION_END = T.tunnel + REVERSION.end;
+// how far the drop out's flash lifts the exposure at its peak, in stops (the jump's own is
+// timeline.js's FLASH_STOPS): the page is already there under it, so a lift of the light, not
+// a blow out that veils it (scene.js lays `flash` on as flash * DROP_STOPS / FLASH_STOPS)
+export const DROP_STOPS = 1.5;
 
 // all of it, falling to none from `from` over `over` on the smoothstep (Emerge.lean’s flare)
 const fall = (ms, from, over) => 1 - ease(clamp((ms - from) / over));

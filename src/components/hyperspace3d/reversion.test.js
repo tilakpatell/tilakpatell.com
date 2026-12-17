@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REVERSION, REVERSION_END, dropOutAt, reversionAt } from './reversion';
-import { T } from './timeline';
+import { DROP_STOPS, REVERSION, REVERSION_END, dropOutAt, reversionAt } from './reversion';
+import { FLASH_STOPS, T, exposureGain } from './timeline';
 
 const KEYS = ['len', 'points', 'cover', 'flash', 'lurch', 'ship'];
 const PEAK = REVERSION.flash[0] + REVERSION.flash[1];
@@ -95,5 +95,16 @@ describe('the map’s own jump drops out the same way', () => {
     expect(at(REVERSION.end).cover).toBe(0);
     expect(at(REVERSION.end).flash).toBe(0);
     expect(REVERSION_END).toBe(T.tunnel + REVERSION.end);
+  });
+});
+
+describe('the drop out’s flash: a stop or two, the page already there under it', () => {
+  it('is a short lift of the exposure, never the jump’s blow out', () => {
+    expect(DROP_STOPS).toBeGreaterThanOrEqual(1);
+    expect(DROP_STOPS).toBeLessThanOrEqual(2);
+    expect(DROP_STOPS).toBeLessThan(FLASH_STOPS);
+    // (scene.js lays it on the exposure as `flash * DROP_STOPS / FLASH_STOPS`)
+    const peak = Math.max(...Array.from({ length: 600 }, (_, ms) => reversionAt(ms).flash));
+    expect(exposureGain((peak * DROP_STOPS) / FLASH_STOPS) + 1).toBeCloseTo(2 ** DROP_STOPS, 2);
   });
 });

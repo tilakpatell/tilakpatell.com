@@ -49,12 +49,12 @@ import { crossingScene } from './crossingScene';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { loadTunnelVolume } from './tunnelVolume';
 import { isCrossing } from './crossing';
-import { REVERSION, REVERSION_END, dropOutAt } from './reversion';
+import { DROP_STOPS, REVERSION, REVERSION_END, dropOutAt } from './reversion';
 import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureFilter, exposureGain, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, starOf, streaksIn, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureFilter, exposureGain, FLASH_STOPS, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, starOf, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -648,7 +648,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
     if (rev) glowU.uGlow.value = join * rev.cover;
     // (and the flash as it drops out of hyperspace: over the page by then, which takes it through the backdrop)
-    const flashed = Math.max(flashAt(t), rev?.flash ?? 0);
+    const flashed = Math.max(flashAt(t), ((rev?.flash ?? 0) * DROP_STOPS) / FLASH_STOPS); // (the drop out's a stop or two)
     flashU.uFlash.value = exposureGain(flashed);
     const lit = cross && !cross.hyper ? '' : exposureFilter(flashed); // (a portal's own picture has no flash)
     if (lit !== backdrop) canvas.style.backdropFilter = backdrop = lit;
