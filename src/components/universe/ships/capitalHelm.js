@@ -13,7 +13,9 @@
 //     capital (data/hulls.js's massOf)
 //   stepTurns(state, input, helm, dt, { engines, agility }) → { yawRate, pitchRate }: each toward
 //     input.yaw or input.pitch (−1 … 1) × turnMax × agility, at turnAccel × agility at most
-//     (`agility`, the crew's tiers as a share of tier 1's; `engines`, what is left of them)
+//     (`agility`, the crew's tiers as a share of tier 1's; `engines`, what is left of them); given
+//     `motion` (the one ship's, ./flownHelm.js, for a hull that holds it), its rates as they are:
+//     that ship has already been stepped on its own helm, and a second inertia here would be two
 
 import { helmFor, stepHelm } from '../../../lib/capital/helm';
 import { HULLS, massOf } from '../../../data/hulls';
@@ -30,7 +32,8 @@ export function capitalHelm(kind, { scale = CAPITAL_HELM.scale, mapTurn = null }
   return Object.freeze({ ...helm, turnMax: mapTurn, turnAccel: mapTurn / helm.timeToTurn, scale: 'map' });
 }
 
-export function stepTurns(state, input, helm, dt, { engines = 1, agility = 1 } = {}) {
+export function stepTurns(state, input, helm, dt, { engines = 1, agility = 1, motion = null } = {}) {
+  if (motion) return { yawRate: motion.yawRate ?? 0, pitchRate: motion.pitchRate ?? 0 };
   const k = Math.max(0, Number(agility) || 0);
   const at = { ...helm, turnMax: helm.turnMax * k, turnAccel: helm.turnAccel * k };
   const next = stepHelm({ yawRate: state?.yawRate ?? 0, pitchRate: state?.pitchRate ?? 0, speed: 0 }, { yaw: input?.yaw ?? 0, pitch: input?.pitch ?? 0, throttle: 0 }, at, dt, { engines });
