@@ -34,7 +34,7 @@ const STEPS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'];
 export function filmPlan(argv) {
   const a = parseArgs(argv);
   const ground = a.ground ?? 'map';
-  if (!['map'].includes(ground)) throw new Error(`--ground ${ground}: only map is played so far`);
+  if (!['map', 'tatooine'].includes(ground)) throw new Error(`--ground ${ground}: map or tatooine`);
   const [w, h] = String(a.size ?? '1280x720').split('x').map(Number);
   if (!(w > 0 && h > 0)) throw new Error('--size WxH');
   const quality = a.quality ?? 'low';
@@ -108,6 +108,7 @@ function filmer(page, plan, tag) {
     const out = { id, title, hand, how, start, span, fps, frames, presses, clips: await page.evaluate((t) => window.__pathProbe.clips(t), frames[0]?.t ?? 0) };
     strips.push(out);
     await sheet(page, plan, tag, out, shots);
+    console.log(`filmed ${id} · ${title} · ${frames.length} frames · phases ${[...new Set(frames.map((f) => f.phase))].join(",")} · body in ${frames.filter((f) => f.body).length}`);
     return out;
   };
   return { strip, step, sample, strips, rows, now: () => now };
@@ -297,6 +298,24 @@ async function playMap(page, plan, film, log) {
   return tag;
 }
 
+// Tatooine, the example world (#/tatooine?walk=1): its walk is the eye at 1.7 m with
+// no body, so a strip there measures the camera alone (src/tatooine/world/view.js).
+async function playTatooine(page, plan, film, log) {
+  const tag = `tatooine-${plan.quality}`;
+  const note = (step, how, words) => log.push({ step, how, words });
+  for (const s of ['P1', 'P2']) note(s, 'absent', 'Tatooine has no ship and no landing: the page opens on the ground');
+  await film.strip('P3', 'the first steps: W from standing', { span: 2000, fps: 15, acts: [keyAct(page, 200, 'KeyW', 'down'), keyAct(page, 1800, 'KeyW', 'up')] });
+  await film.strip('P4', 'walk, run (Shift), stop', { span: 6000, fps: 8, acts: [keyAct(page, 100, 'KeyW', 'down'), keyAct(page, 2100, 'ShiftLeft', 'down'), keyAct(page, 4100, 'ShiftLeft', 'up'), keyAct(page, 4100, 'KeyW', 'up')] });
+  await film.strip('P4', 'turning (A held) while walking', { span: 3000, fps: 15, acts: [keyAct(page, 100, 'KeyW', 'down'), keyAct(page, 100, 'KeyA', 'down'), keyAct(page, 2600, 'KeyA', 'up'), keyAct(page, 2900, 'KeyW', 'up')] });
+  await film.strip('P5', 'looking: a drag round', {
+    span: 2000,
+    fps: 15,
+    acts: [{ at: 100, run: () => page.mouse.move(plan.width / 2, plan.height / 2) }, { at: 150, run: () => page.mouse.down() }, { at: 200, press: 'drag', run: () => page.mouse.move(plan.width / 2 + 400, plan.height / 2 + 60, { steps: 8 }) }, { at: 1500, run: () => page.mouse.up() }],
+  });
+  for (const s of ['P6', 'P7', 'P8', 'P9', 'P10']) note(s, 'absent', 'nothing on Tatooine’s walk does this: no people to meet, no fight, no ship');
+  return tag;
+}
+
 async function main() {
   const plan = filmPlan(process.argv.slice(2));
   mkdirSync(plan.out, { recursive: true });
@@ -313,14 +332,18 @@ async function main() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.clock.install();
-    await page.goto(`${server.base}/?quality=${plan.quality}&fps=30#/universe`, { waitUntil: 'domcontentloaded', timeout: 600000 });
-    await page.waitForFunction(() => window.__universe?.().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
+    await page.clock.resume();
+    const map = plan.ground === 'map';
+    await page.goto(map ? `${server.base}/?quality=${plan.quality}&fps=30#/universe` : `${server.base}/#/tatooine?walk=1&q=${plan.quality}`, { waitUntil: 'domcontentloaded', timeout: 600000 });
+    if (map) await page.waitForFunction(() => window.__universe?.().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
+    else await page.waitForFunction(() => window.__tatooine__?.ready, null, { timeout: 600000, polling: 500 });
+    console.log('the map is up');
     await page.waitForTimeout(2000);
     await page.clock.pauseAt(Date.now() + 1000);
-    if (!(await page.evaluate(installProbe, METRE))) throw new Error('the probe could not go in');
+    if (!(await page.evaluate(installProbe, map ? METRE : 1))) throw new Error('the probe could not go in');
     await page.mouse.click(plan.width / 2, plan.height / 2);
-    const film = filmer(page, plan, '');
-    const tag = await playMap(page, plan, film, log);
+    const film = filmer(page, plan, map ? `map-${plan.planet}-${plan.ship}-${plan.quality}` : `tatooine-${plan.quality}`);
+    const tag = await (map ? playMap : playTatooine)(page, plan, film, log);
     for (const s of film.strips) s.tag = tag;
     const results = film.strips.map((s) => ({ ...measure(s), title: s.title, sheet: `${tag}-${s.id}.jpg`, worst: s.worst }));
     writeFileSync(join(plan.out, `${tag}.json`), JSON.stringify({ plan, log, results, errors: [...new Set(errors)].slice(0, 40), raw: film.strips.map(({ id, title, frames, clips, presses }) => ({ id, title, presses, clips, frames: frames.map((f) => ({ ...f, joints: undefined })) })) }, null, 1));

@@ -12,6 +12,25 @@
 export function installProbe(METRE) {
   if (window.__pathProbe) return true;
   const d = window.__universeDebug;
+  const tat = window.__tatooine__;
+  if (!d && tat) {
+    // Tatooine's walk: an eye with no body; its place and turn are the hook's view
+    const look = (v) => {
+      const y = (v.yaw * Math.PI) / 180;
+      const p = (v.pitch * Math.PI) / 180;
+      return [Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)].map((k) => Math.round(k * 10000) / 10000);
+    };
+    window.__pathProbe = {
+      clips: () => [],
+      drawn: () => tat.frames,
+      frame: () => true,
+      sample: () => {
+        const v = tat.view;
+        return { t: Math.round(performance.now()), drawn: tat.frames, hash: window.location.hash, phase: v.mode, cam: [v.x, v.eye, v.z], look: look(v), camGround: null, veil: 0, prompt: [], hint: [], body: [v.x, 0, v.z], stride: v.stride ?? null, bob: v.bob ?? null };
+      },
+    };
+    return true;
+  }
   if (!d?.THREE || !d.renderer) return false;
   const THREE = d.THREE;
   const r = d.renderer;
@@ -19,7 +38,8 @@ export function installProbe(METRE) {
   let drawn = 0;
   let last = { scene: null, camera: null };
   r.render = (scene, camera) => {
-    if (camera?.isPerspectiveCamera) {
+    // (only the map's own picture: an environment's or a reflection's cube cameras are perspective too)
+    if (scene === d.scene) {
       drawn++;
       last = { scene, camera };
     }
