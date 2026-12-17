@@ -51,6 +51,8 @@ All from the night of 16 to 17 December 2026 (UTC).
 - "Focus on the tattoinne stuff and space sessions first".
 - "make sure everyone tgalks on github and coordinates in case we swtich accounts and they make pr and commit reguarly. Assets if they are large go on cloudflare r2".
 - "make sure all of them take pictures of their work as wellas they do it so i know what they are working on".
-- On characters: "espeically do first our playable characters", and "Make sure they are photorealistic and rigging is perfect". The lanes take the second to include Rick and Morty, with their likeness kept.
+- On characters: "espeically do first our playable characters", and "Make sure they are photorealistic and rigging is perfect".
+- On the look: "Like photorealistic cartoon style if that makes sense", "For Rick and Morty photorealistic cartoon for the others it's like real life style". Rick and Morty keep their cartoon shapes and colours and take real materials.
+- On textures: "Make sure that all texture and stuff are 4k at least and are perfect quality with details and have proper details noise etc depending on what it is". The lanes take this as the size of the masters; the quality tiers still load smaller cuts on weaker devices, and a smaller map stretched to 4K does not count.
 - On the rigging tool ([SkinTokens](https://github.com/VAST-AI-Research/SkinTokens)): "making sure all of our models and assets from cloduflare and from meshy all have rigs to work propoerly".
 - On the local model server: "offload qwen that sould have already happened".
