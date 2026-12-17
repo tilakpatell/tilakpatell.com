@@ -81,13 +81,7 @@ def Scope "Render"
         float karma:global:colorlimit = 1000
         int karma:global:randomseed = {seed}
         rel products = </Render/frame/product>
-    }}
-}}
 
-over "Render"
-{{
-    over "frame"
-    {{
         def RenderProduct "product"
         {{
             rel orderedVars = [</Render/frame/vars/C>, </Render/frame/vars/depth>]
