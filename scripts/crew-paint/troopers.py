@@ -14,6 +14,7 @@ map says it is (white and glossy: plastic; dark and dull: the under-suit; the re
             grips, from the game's own grime there; a faint ripple of moulded plastic and hairline scratches
             in the normal; rough 0.3 under the clear coat the material carries
   suit      woven black cloth: one dark value, a twill in the normal and the roughness (maps.py's weave)
+  rubber    a glove: the suit's dark where models.json says (`rubber`), one dark value, a fine grain, satin
   the rest  the game's colour as it is (the blue of the tear vents, the black lines, the buttons)
 No contact shadow is painted: the occlusion channel is 1, and the renderer shades the hollows.
 """
@@ -33,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC = json.load(open(os.path.join(HERE, '..', 'troopers', 'models.json'), encoding='utf8'))[KIND]
 S = int(os.environ.get("TROOPER_SIZE", 4096))   # (a smaller size: a quick try of the bake, never shipped)
 WHITE = np.array([0.895, 0.893, 0.874], np.float32)       # sRGB: moulded off-white ABS, a touch warm
+RUBBER = 0.085                                             # sRGB: black moulded rubber, a shade under the cloth
 SUIT = 0.11                                                # sRGB: black woven cloth (about 0.012 linear)
 os.makedirs(OUT, exist_ok=True)
 
@@ -67,6 +69,15 @@ def dirt_mask(tris, size):
     return cv2.GaussianBlur(m, (0, 0), size / 512)
 
 
+def rubber_mask(rubber, size):
+    if rubber is True:
+        return np.ones((size, size), np.float32)
+    m = np.zeros((size, size), np.float32)
+    for u0, u1, v0, v1 in rubber or []:
+        m[int(v0 * size):int(v1 * size), int(u0 * size):int(u1 * size)] = 1
+    return cv2.GaussianBlur(m, (0, 0), size / 1024) if rubber else m
+
+
 def png(name, im, bits=8):
     path = os.path.join(OUT, f'{name}.png')
     im = im.clip(0, 1)
@@ -96,6 +107,10 @@ def bake(mat, maps, tris, seed):
     crisp = cv2.dilate(crisp, np.ones((int(5 * k) | 1,) * 2, np.uint8))
     paint = (np.maximum(blue, dark * crisp) * plastic).clip(0, 1)
     suit = (1 - plastic) * smooth(1 - lum, 0.55, 0.75)
+    # (a glove is rubber, not cloth: the whole material, or the boxes models.json gives, u0 u1 v0 v1 from the top)
+    rub = rubber_mask(maps.get('rubber'), S)
+    rubber = suit * rub
+    suit = suit * (1 - rub)
     shell = plastic * (1 - paint)
     # the game's finest marks, its broad light gone
     fine = (lum / (cv2.GaussianBlur(lum, (0, 0), 3 * k) + 1e-3)).clip(0.82, 1.06)
@@ -108,9 +123,12 @@ def bake(mat, maps, tris, seed):
     plastic_rgb = plastic_rgb * (1 - 0.45 * dirty[:, :, None]) + dust[None, None, :] * (0.45 * dirty[:, :, None])
     w = weave(S, 5.0, seed)
     suit_rgb = np.full((S, S, 3), SUIT, np.float32) * (0.9 + 0.2 * w)[:, :, None]
-    out = col * (1 - shell - suit).clip(0, 1)[:, :, None] + plastic_rgb * shell[:, :, None] + suit_rgb * suit[:, :, None]
+    g = noise(S, 3 * k, 24 * k, seed + 11)                     # (rubber's own grain, fine and even)
+    rubber_rgb = np.full((S, S, 3), RUBBER, np.float32) * (0.95 + 0.1 * g)[:, :, None]
+    rest = (1 - shell - suit - rubber).clip(0, 1)
+    out = col * rest[:, :, None] + plastic_rgb * shell[:, :, None] + suit_rgb * suit[:, :, None] + rubber_rgb * rubber[:, :, None]
     png(f'{mat}-color', out)
-    del out, plastic_rgb, suit_rgb, col
+    del out, plastic_rgb, suit_rgb, rubber_rgb, col
     # the normal: the game's, cleaned of its blocks, with plastic's ripple and hairlines and the suit's weave
     base = to_vec(cv2.bilateralFilter(up(nrm2), 7, 0.05, 5 * k))
     ripple = noise(S, 60 * k, 420 * k, seed + 3)
@@ -118,12 +136,13 @@ def bake(mat, maps, tris, seed):
     rx, ry = from_height(ripple, 2.2)
     hx, hy = from_height(hair, 0.25)
     wx, wy = from_height(w, 0.9)
-    png(f'{mat}-normal', add_detail(base, (rx + hx) * shell + wx * suit, (ry + hy) * shell + wy * suit))
+    gx, gy = from_height(g, 0.35)
+    png(f'{mat}-normal', add_detail(base, (rx + hx) * shell + wx * suit + gx * rubber, (ry + hy) * shell + wy * suit + gy * rubber))
     del base, rx, ry, hx, hy, wx, wy
-    rough = 0.55 * (1 - shell - suit).clip(0, 1) + (0.30 + 0.12 * hair + 0.35 * dirty) * shell + (0.84 + 0.08 * (w - 0.5)) * suit
+    rough = 0.55 * rest + (0.30 + 0.12 * hair + 0.35 * dirty) * shell + (0.84 + 0.08 * (w - 0.5)) * suit + (0.58 + 0.06 * (g - 0.5)) * rubber
     orm = np.stack([np.ones((S, S), np.float32), rough.clip(0.05, 1), np.zeros((S, S), np.float32)], axis=2)
     png(f'{mat}-orm', orm)
-    return {'plastic': float(shell.mean()), 'suit': float(suit.mean()), 'paint': float(paint.mean()), 'dirty': float((dirty > 0.1).mean())}
+    return {'plastic': float(shell.mean()), 'suit': float(suit.mean()), 'rubber': float(rubber.mean()), 'paint': float(paint.mean()), 'dirty': float((dirty > 0.1).mean())}
 
 
 tris = json.load(open(DIRT, encoding='utf8'))

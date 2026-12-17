@@ -15,7 +15,8 @@
       },
       "LowerBody_M": {
         "color": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_lowerbody_cs.png",
-        "normal": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_lowerbody_nm__normal.png"
+        "normal": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_lowerbody_nm__normal.png",
+        "rubber": [[0.5, 0.87, 0.57, 0.98]]
       }
     },
     "helmet": "Helmet_M",
@@ -81,7 +82,8 @@
       },
       "M_Gloves_05": {
         "color": "characters/bodyparts/gloves_05/texture/t_gloves_05_cs.png",
-        "normal": "characters/bodyparts/gloves_05/texture/t_gloves_05_naosl__normal.png"
+        "normal": "characters/bodyparts/gloves_05/texture/t_gloves_05_naosl__normal.png",
+        "rubber": true
       }
     },
     "helmet": "M_Helmet",
