@@ -99,18 +99,37 @@ describe('the pilot who flies for his gunner', () => {
   it('turns hard into one closing on his tail, rolling it up into the arc', () => {
     const ship = ship0();
     ship.speed = 6;
-    // astern, a little right and high, coming on fast
-    const foe = cruiser({ x: 3, y: 2, z: 16 }, { x: 0, y: 0, z: -14 });
+    // astern, a little right and under the hull (out of the well's arc), coming on fast
+    const foe = cruiser({ x: 3, y: -2, z: 16 }, { x: 0, y: 0, z: -14 });
     const rand = seeded(3);
     const st = createGunnerPilot();
     for (let i = 0; i < 0.5 / DT; i++) {
       foe.step(DT);
-      stepGunnerPilot(st, ship, { foes: [foe], threat: behindOf([foe], ship), rand }, DT);
+      stepGunnerPilot(st, ship, { foes: [foe], threat: behindOf([foe], ship), rand, arc: ARC }, DT);
     }
     expect(st.mode).toBe('break');
     // turning right (heading falls turning right) and rolled right, toward it
     expect(ship.heading).toBeLessThan(-0.2);
     expect(ship.bank).toBeGreaterThan(0.3);
+  });
+
+  it('holds one on his tail that the gun already sees, rather than turning it out of the arc', () => {
+    const ship = ship0();
+    ship.speed = 6;
+    // astern and over the hull: in the well's arc
+    const foe = cruiser({ x: 3, y: 3, z: 16 }, { x: 0, y: 0, z: -14 });
+    const rand = seeded(3);
+    const st = createGunnerPilot();
+    const modes = new Set();
+    let seen = 0;
+    for (let i = 0; i < 1 / DT; i++) {
+      foe.step(DT);
+      stepGunnerPilot(st, ship, { foes: [foe], threat: behindOf([foe], ship), rand, arc: ARC }, DT);
+      modes.add(st.mode);
+      if (inArc(ship, foe.at, ARC)) seen += DT;
+    }
+    expect(modes.has('break')).toBe(false);
+    expect(seen).toBeGreaterThan(0.9);
   });
 
   it('extends when his shields are low and a foe is close, then comes round', () => {
@@ -144,7 +163,7 @@ describe('the pilot who flies for his gunner', () => {
   });
 
   it('with motion reduced, flies a break flatter and rolls slower', () => {
-    const tail = () => cruiser({ x: 3, y: 2, z: 16 }, { x: 0, y: 0, z: -14 });
+    const tail = () => cruiser({ x: 3, y: -2, z: 16 }, { x: 0, y: 0, z: -14 });
     const calm = duel({ seconds: 1.5, foe: tail(), reduced: true });
     expect(calm.modes.has('break')).toBe(true);
     expect(calm.maxRoll).toBeLessThanOrEqual(PILOT.roll * PILOT.calm * 1.001);

@@ -110,7 +110,8 @@ const MODES = [
   { id: 'hunt', weight: 1, considerations: [(c) => consider(c.d, [PILOT.far - 20, PILOT.far + 20])] },
   { id: 'close', weight: 1, considerations: [(c) => consider(c.d, [PILOT.reach - 8, PILOT.reach + 8]), (c) => consider(c.d, [PILOT.far - 20, PILOT.far + 20], curve.inverse)] },
   { id: 'present', weight: 1.1, considerations: [(c) => consider(c.d, [PILOT.reach - 4, PILOT.reach + 8], curve.inverse)] },
-  { id: 'break', weight: 2, considerations: [(c) => (c.threat || c.hit ? 1 : 0)] },
+  // (one on the tail that the gun already sees is the gunner's shot, not a reason to turn away: he breaks only for one it can't)
+  { id: 'break', weight: 2, considerations: [(c) => ((c.threat && !c.threatSeen) || (c.hit && !c.nearSeen) ? 1 : 0)] },
   { id: 'extend', weight: 1.6, considerations: [(c) => consider(c.shield, [PILOT.low - 15, PILOT.low], curve.inverse), (c) => consider(c.d, [PILOT.close - 5, PILOT.close + 5], curve.inverse), (c) => (c.extended > 8 ? 1 : 0)] },
 ];
 
@@ -130,12 +131,13 @@ function nearest(foes, ship) {
 
 function choose(st, ship, ctx, rand) {
   const near = nearest(ctx.foes, ship);
-  const c = { d: near.d, threat: Boolean(ctx.threat), hit: Boolean(st.hitAt !== null && st.t - st.hitAt < 0.6), shield: ctx.shield ?? 100, extended: st.t - (st.extendedAt ?? -Infinity) };
+  const c = { d: near.d, threat: Boolean(ctx.threat), threatSeen: Boolean(ctx.threat && inArc(ship, ctx.threat.target.at, ctx.arc)), nearSeen: Boolean(near.foe && inArc(ship, near.foe.at, ctx.arc)), hit: Boolean(st.hitAt !== null && st.t - st.hitAt < 0.6), shield: ctx.shield ?? 100, extended: st.t - (st.extendedAt ?? -Infinity) };
   const p = pick(MODES, c, { current: st.mode, momentum: 0.2 });
   const was = st.mode;
   st.scores = p?.scores ?? null;
   st.mode = p?.id ?? 'hunt';
-  st.foe = st.mode === 'break' && ctx.threat ? ctx.threat.target : near.foe;
+  // (the one on the tail first, in a break or not: it's the one shooting)
+  st.foe = ctx.threat ? ctx.threat.target : near.foe;
   if (st.mode !== was) {
     st.since = 0;
     if (st.mode === 'break') st.hold = between(rand, PILOT.breakFor);
