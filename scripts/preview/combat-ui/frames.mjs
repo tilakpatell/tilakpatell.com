@@ -47,8 +47,8 @@ const flight = (id, state, parts, more = {}) => ({ id, fight: 'flight', state, v
 // The way out, at rest: in a fight a pause mark of two strokes, not a key cap, so the budget's one cap is left for a
 // control being taught (the helm's, a power's first uses). This page's choice, for the manager to rule on.
 const ESC = { kind: 'esc', at: [0.975, 0.04] };
-const PLOT = (over = {}) => ({ kind: 'plot', at: [0.31, 0.86], hull: WHOLE, share: 1, contacts: CONTACTS, ...over });
-const POWERS = (items = POWERS_READY) => ({ kind: 'powers', at: [0.69, 0.86], items });
+const PLOT = (over = {}) => ({ kind: 'plot', at: [0.2, 0.86], hull: WHOLE, share: 1, contacts: CONTACTS, ...over });
+const POWERS = (items = POWERS_READY) => ({ kind: 'powers', at: [0.8, 0.86], items });
 
 export const FRAMES = [
   flight('flight-calm', 'calm', [

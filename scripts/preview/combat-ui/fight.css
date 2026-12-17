@@ -206,7 +206,7 @@ body {
 
 /* down: who did it, named under their mark; one prompt to fly again */
 .killer .under { position: absolute; left: 50%; top: calc(var(--u) * 36); translate: -50% 0; color: var(--warn); }
-.prompt { display: flex; gap: calc(var(--u) * 8); align-items: center; translate: -50% -50%; }
+.again { display: flex; gap: calc(var(--u) * 8); align-items: center; translate: -50% -50%; }
 
 /* a battle's lines: one caption top centre, a hairline of its progress, a clock only in the last minute (§4.11) */
 .caption { translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--u) * 6); }

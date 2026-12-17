@@ -8,7 +8,18 @@ const q = new URLSearchParams(location.search);
 const [W, H] = (q.get('size') ?? '1920x1080').split('x').map(Number);
 const hand = q.get('hand') ?? 'keys';
 const skin = SKINS[q.get('skin') ?? ''] ?? null;
-const frame = frameOf(q.get('frame') ?? 'flight-fight', hand);
+const frame0 = frameOf(q.get('frame') ?? 'flight-fight', hand);
+// &pick=x,y: where the plate's pick stands; the pick's mark, its lead and a battery's lock move there together
+const pick = q.get('pick')?.split(',').map(Number);
+const frame = (() => {
+  if (!pick || !frame0) return frame0;
+  const lockAt = frame0.parts.find((p) => p.kind === 'lock')?.at;
+  if (!lockAt) return frame0;
+  const dx = pick[0] - lockAt[0];
+  const dy = pick[1] - lockAt[1];
+  const move = (at) => [at[0] + dx, at[1] + dy];
+  return { ...frame0, parts: frame0.parts.map((p) => (p.kind === 'lock' ? { ...p, at: pick } : p.kind === 'lead' ? { ...p, at: move(p.at), from: pick } : p)) };
+})();
 const root = document.documentElement;
 const stage = document.getElementById('stage');
 const hud = document.getElementById('hud');
@@ -166,7 +177,7 @@ const killer = (p) => {
   const { html } = lockHtml({ size: 50 }, 'warnc');
   el('killer', px(p.at), `${html}${words('under', p.name)}`);
 };
-const prompt = (p) => el('prompt', px(p.at), `${cap(p.cap)}${words('prompt', p.words)}`);
+const prompt = (p) => el('again', px(p.at), `${cap(p.cap)}${words('prompt', p.words)}`);
 const caption = (p) => el('caption', px(p.at), `<span class="cap-row">${words('prompt', p.words)}${p.clock ? words('fig clock', p.clock) : ''}</span><span class="progress" style="--p:${p.progress}"><i></i></span>`);
 const objective = (p) => el('objective', px(p.at), lockHtml({ size: p.size }, 'acc').html);
 const part = (p) => el('subpart', px(p.at), lockHtml({ size: p.size }, '').html);

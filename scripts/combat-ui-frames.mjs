@@ -58,6 +58,7 @@ const plates = async () => {
         const ahead = (s, k, side = 0, up = 0) => ({ x: s.x - Math.sin(s.heading) * k + Math.cos(s.heading) * side, y: s.y + up, z: s.z - Math.cos(s.heading) * k - Math.sin(s.heading) * side });
         window.__plate = async (k, side, up, frames = 30) => {
           const h = d.hunters;
+          if (k == null) return (await frame(frames), null); // (calm: nothing called, nothing picked)
           if (!h.targets.length) {
             h.pack('empire', d.state.ship, { size: 1, ace: false, kinds: ['tie'], more: 0 });
             for (let i = 0; i < 240 && !h.targets.length; i++) await frame();
@@ -66,23 +67,29 @@ const plates = async () => {
           }
           const tie = h.targets[0];
           for (let i = 0; i < frames; i++) {
-            if (tie) Object.assign(tie.at, ahead(d.state.ship, k, side, up));
+            if (tie) {
+              Object.assign(tie.at, ahead(d.state.ship, k, side, up));
+              d.state.lock = { id: tie.id, out: 0, manual: true }; // (picked, so the hidden overlay places its mark)
+            }
             await frame();
           }
-          return Boolean(tie);
+          // where the pick stands on the screen: the overlay's own mark, laid out though hidden, as a share of it
+          const r = document.querySelector('.universe-lock')?.getBoundingClientRect();
+          return r && r.width ? { pick: [(r.left + r.width / 2) / window.innerWidth, (r.top + r.height / 2) / window.innerHeight], size: r.width } : null;
         };
       });
       await page.addStyleTag({ content: HIDE });
       const shoot = async (name, k, side, up) => {
-        await page.evaluate((a) => window.__plate(...a), [k, side, up]);
+        const at = await page.evaluate((a) => window.__plate(...a), [k, side, up]);
         await page.screenshot({ path: join(PLATES, `${name}-${size}.png`) });
-        console.log(`plate ${name}-${size}`);
+        if (at) writeFileSync(join(PLATES, `${name}-${size}.json`), `${JSON.stringify(at)}\n`);
+        console.log(`plate ${name}-${size}${at ? `  pick at ${at.pick.map((v) => v.toFixed(3)).join(', ')}` : ''}`);
       };
-      await shoot('flight-fight', 22, 6, 2);
-      await shoot('flight-calm', 400, 0, 0);
+      await shoot('flight-calm', null);
+      await shoot('flight-fight', 16, 3, -3);
       await page.keyboard.press('v');
       await page.waitForTimeout(800);
-      await shoot('flight-seat', 18, 4, 1.5);
+      await shoot('flight-seat', 14, 2.5, 1);
     } finally {
       await browser.close();
     }
@@ -90,8 +97,8 @@ const plates = async () => {
 };
 
 // ── the frames, through the preview page ──
-const plateFor = (f, size) => [`${f.plate}-${size}.png`, `${f.plate}-${size.replace('t', '')}.png`, `${f.plate}.png`, `${f.plate}.webp`].map((n) => join(PLATES, n)).find(existsSync) ?? null;
-const asData = (file) => `data:image/${file.endsWith('.webp') ? 'webp' : 'png'};base64,${readFileSync(file).toString('base64')}`;
+const plateFor = (f, size) => [`${f.plate}-${size}.png`, `${f.plate}-${size.replace('t', '')}.png`, `${f.plate}-${size}.jpg`, `${f.plate}.png`, `${f.plate}.webp`, `${f.plate}.jpg`].map((n) => join(PLATES, n)).find(existsSync) ?? null;
+const asData = (file) => `data:image/${file.endsWith('.webp') ? 'webp' : file.endsWith('.jpg') ? 'jpeg' : 'png'};base64,${readFileSync(file).toString('base64')}`;
 
 // a PNG made WebP by the browser's own encoder, at the quality that keeps it under 1 MB
 const toWebp = async (page, png) =>
@@ -129,6 +136,9 @@ const render = async () => {
     await page.addInitScript((p) => (window.__plateData = p), plate ? asData(plate) : null);
     const q = new URLSearchParams({ frame: f.id, size: `${W}x${H}`, hand: touch ? 'touch' : 'keys', note: plate ? NOTE : 'no plate yet' });
     if (skin) q.set('skin', skin);
+    // (where the plate's own pick stands, written beside it by --plates: the frame's marks follow it)
+    const side = plate && plate.replace(/\.(png|webp|jpg)$/, '.json');
+    if (side && existsSync(side)) q.set('pick', JSON.parse(readFileSync(side, 'utf8')).pick.join(','));
     await page.goto(`${BASE}/scripts/preview/combat-ui/?${q}`);
     await page.waitForSelector('body[data-ready]', { timeout: 30000 });
     const said = await page.evaluate(() => window.__frame);
