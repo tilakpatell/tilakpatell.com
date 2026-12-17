@@ -24,6 +24,7 @@ const LANE = {
   destroyer: 'the Star Destroyer',
   worlds: 'the world’s own lane (none on #3001)',
   stations: 'space stations',
+  characters: 'characters and models',
 };
 
 // the ships: every file named for a row of src/data/hulls.js, wherever the fleet loads hulls from, fitted to that row
@@ -103,6 +104,7 @@ export const DECLARED = [
   { match: 'models/dickansh/lod/diya.glb', is: 'handheld', unit: 1.6, lane: LANE.worlds, why: 'dickansh/gateway.js: × 1.6' },
   { match: 'models/dickansh/tiffin/', is: 'prop', unit: 1, range: [0.03, 4], lane: LANE.worlds, why: 'the kitchen’s things, in metres' },
   { match: 'models/galaxy/bf2017/', is: 'skip', why: 'Battlefront: the game’s own metres, drawn as they are (its own lanes)' },
+  { match: 'characters/library/', is: 'person', unit: 1, lane: LANE.characters, why: 'the soldiers’ library (docs/assets/characters.md): kept on the private bucket, copied to characters/library/ in a checkout (ignored) to be checked, drawn as made, in metres' },
 
   // ── fitted to a stated size ──
   { match: 'models/galaxy/troops/', is: 'person', fit: 1.83, lane: LANE.rigging, why: 'deathstar/inside/scene/figures.js' },
