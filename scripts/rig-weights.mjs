@@ -20,12 +20,16 @@
 //   node scripts/rig-weights.mjs weld <site.glb> <out.glb>      its own weights,
 //            one weighting where vertices stand together (a seam that
 //            opened as a crack when the figure bent), nothing else changed
+//   node scripts/rig-weights.mjs merge <site.glb> <put.glb> <out.glb> --keep RightHand,…
+//            the rigger's weights (put's output) but in the regions of the
+//            bones named, where the file's own stay, eased across a band
 //
 //   nearest(points, queries) → index of each query's nearest point     (pure)
 //   topFour(joints, weights) → [[joint, weight] × 4], summing to 1     (pure)
 //   idleOf(joints, seconds) → { times, rot: { name: [quat…] } }        (pure)
 //   weldGroups(points, tol) → [[index…]] of vertices standing together  (pure)
 //   averageInfluences([[joints], [weights]]…) → their one four            (pure)
+//   keepShare(dKeep, dOther, band) → 0…1, the file's own weights' share   (pure)
 //   matchInOrder(site, rigger, tol) → the file’s joint for each of the rigger’s (pure)
 
 import { fileURLToPath } from 'node:url';
@@ -378,6 +382,66 @@ export async function weld(site, out) {
   return { groups: groups.length, changed, vertices: total / 3, same: await sameButSkin(site, out) };
 }
 
+// How much of the kept weighting a vertex takes: all of it inside the kept
+// regions, none outside, eased across `band` either side of where the
+// nearest kept line and the nearest other line are as near as each other.
+//   dKeep, dOther: the point's distance from each; band: the half-width
+export function keepShare(dKeep, dOther, band) {
+  if (!Number.isFinite(dKeep)) return 0;
+  if (!Number.isFinite(dOther)) return 1;
+  const x = Math.min(1, Math.max(0, (dOther - dKeep) / (2 * band) + 0.5));
+  return x * x * (3 - 2 * x);
+}
+
+// Two weightings of one file made one: the rigger's (`next`) everywhere but
+// the regions named in `keep` (bones, each region the vertices nearest its
+// line, as skin-clip-check.mjs reads them), where the file's own (`site`)
+// stay, eased across a band of 1.5% of the figure's height. Both must be the
+// same file with only their weights apart (put's output and its source).
+export async function merge(site, next, out, keep, { band = 0.015 } = {}) {
+  const { segmentsOf, segmentDistance, isHelper } = await import('./skin-clip-check.mjs');
+  const [a, b] = [await io().read(site), await io().read(next)];
+  const joints = a.getRoot().listSkins()[0]?.listJoints();
+  if (!joints) throw new Error(`${site} has no skin`);
+  const namesB = b.getRoot().listSkins()[0].listJoints().map((j) => j.getName());
+  if (joints.map((j) => j.getName()).join() !== namesB.join()) throw new Error('the two files’ skeletons differ');
+  const missing = keep.filter((n) => !joints.some((j) => j.getName() === n));
+  if (missing.length) throw new Error(`no bone ${missing.join(', ')}`);
+  const at = (j) => j.getWorldMatrix().slice(12, 15);
+  const segs = segmentsOf(joints.map((j) => {
+    const kids = j.listChildren().filter((c) => joints.includes(c));
+    return { at: at(j), end: kids.length ? at(kids[0]) : at(j), real: !isHelper(j.getName(), kids.length > 0), child: kids.length ? joints.indexOf(kids[0]) : -1, parent: joints.indexOf(j.getParentNode()) };
+  }));
+  const kept = new Set(keep.map((n) => joints.findIndex((j) => j.getName() === n)));
+  const pa = (await standing(a)).filter((s) => s.prim.getAttribute('JOINTS_0'));
+  const pb = (await standing(b)).filter((s) => s.prim.getAttribute('JOINTS_0'));
+  const ys = pa.flatMap((s) => Array.from({ length: s.pos.length / 3 }, (_, i) => s.pos[i * 3 + 1]));
+  const tall = Math.max(...ys) - Math.min(...ys);
+  const root = a.getRoot(), buffer = root.listBuffers()[0];
+  let mixed = 0, taken = 0, count = 0;
+  pa.forEach((s, p) => {
+    const Ja = s.prim.getAttribute('JOINTS_0'), Wa = s.prim.getAttribute('WEIGHTS_0');
+    const Jb = pb[p].prim.getAttribute('JOINTS_0'), Wb = pb[p].prim.getAttribute('WEIGHTS_0');
+    const n = Ja.getCount(), big = joints.length > 255;
+    const J = big ? new Uint16Array(n * 4) : new Uint8Array(n * 4), W = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const q = [s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]];
+      let dKeep = Infinity, dOther = Infinity;
+      segs.forEach((g, k) => { if (!g) return; const d = segmentDistance(q, g[0], g[1]); if (kept.has(k)) dKeep = Math.min(dKeep, d); else dOther = Math.min(dOther, d); });
+      const t = keepShare(dKeep, dOther, band * tall);
+      const ja = Ja.getElement(i, []), wa = Wa.getElement(i, []), jb = Jb.getElement(i, []), wb = Wb.getElement(i, []);
+      const four = bytesOf(averageInfluences([[ja, wa.map((w) => w * t)], [jb, wb.map((w) => w * (1 - t))]]));
+      four.forEach(([j, w], k) => { J[i * 4 + k] = j; W[i * 4 + k] = w; });
+      count++; if (t >= 1) taken++; else if (t > 0) mixed++;
+    }
+    for (const k of ['JOINTS_0', 'WEIGHTS_0']) { const old = s.prim.getAttribute(k); s.prim.setAttribute(k, null); if (old && !old.listParents().some((x) => x !== root)) old.dispose(); }
+    s.prim.setAttribute('JOINTS_0', a.createAccessor().setType('VEC4').setArray(J).setBuffer(buffer));
+    s.prim.setAttribute('WEIGHTS_0', a.createAccessor().setType('VEC4').setArray(W).setNormalized(true).setBuffer(buffer));
+  });
+  await io().write(out, a);
+  return { vertices: count, kept: taken, mixed, same: await sameButSkin(site, out) };
+}
+
 // What put promises to keep, read back from both files: every image's bytes,
 // every material, each primitive's UVs and (for weights) its positions and
 // the clips, the largest difference of each.
@@ -419,7 +483,13 @@ async function main() {
     const r = await weld(rest[0], rest[1]);
     console.log(`weld: ${r.groups} places where vertices stand together over ${r.vertices} vertices; ${r.changed} vertices given their place's one weighting`);
     console.log(`kept: images ${r.same.images ? 'same bytes' : 'CHANGED'}, materials ${r.same.materials ? 'same' : 'CHANGED'}, clips ${r.same.clips ? 'same' : 'CHANGED'}, UVs within ${r.same.uv.toExponential(1)}, positions within ${r.same.pos.toExponential(1)}, its box where it was within ${(r.same.place * 100).toFixed(2)}% of its size`);
-  } else console.log('node scripts/rig-weights.mjs prep <site.glb> <plain.glb> | put <site.glb> <rigger.glb> <out.glb> [--idle] | weld <site.glb> <out.glb>');
+  } else if (cmd === 'merge') {
+    const i = rest.indexOf('--keep');
+    const keep = i >= 0 ? rest[i + 1].split(',') : [];
+    const r = await merge(rest[0], rest[1], rest[2], keep);
+    console.log(`merge: of ${r.vertices} vertices ${r.kept} keep the file's own weights, ${r.mixed} ease between, the rest take the rigger's`);
+    console.log(`kept: images ${r.same.images ? 'same bytes' : 'CHANGED'}, materials ${r.same.materials ? 'same' : 'CHANGED'}, clips ${r.same.clips ? 'same' : 'CHANGED'}, UVs within ${r.same.uv.toExponential(1)}, positions within ${r.same.pos.toExponential(1)}, its box where it was within ${(r.same.place * 100).toFixed(2)}% of its size`);
+  } else console.log('node scripts/rig-weights.mjs prep <site.glb> <plain.glb> | put <site.glb> <rigger.glb> <out.glb> [--idle] | weld <site.glb> <out.glb> | merge <site.glb> <put.glb> <out.glb> --keep Bone,Bone');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupOf, isMeshySkeleton, refsOf, rowOf } from './rig-census.mjs';
-import { averageInfluences, idleOf, matchInOrder, nearest, topFour, weldGroups } from './rig-weights.mjs';
+import { averageInfluences, idleOf, keepShare, matchInOrder, nearest, topFour, weldGroups } from './rig-weights.mjs';
 
 const MESHY = 'Hips,Spine02,Spine01,Spine,neck,Head,head_end,headfront,LeftShoulder,LeftArm,LeftForeArm,LeftHand,RightShoulder,RightArm,RightForeArm,RightHand,LeftUpLeg,LeftLeg,LeftFoot,LeftToeBase,RightUpLeg,RightLeg,RightFoot,RightToeBase'.split(',');
 const row = (over) => ({ path: 'models/galaxy/crew/x.glb', skin: false, anims: 0, tris: 100, meshy: false, figure: true, refs: 'path', ...over });
@@ -88,5 +88,14 @@ describe('the rigger’s weights on the site’s file', () => {
     const one = averageInfluences([[[1, 2, 0, 0], [0.5, 0.5, 0, 0]], [[1, 3, 0, 0], [1, 0, 0, 0]]]);
     expect(one[0]).toEqual([1, 0.75]);
     expect(one.reduce((s, [, w]) => s + w, 0)).toBeCloseTo(1, 6);
+  });
+
+  it('eases from the file’s own weights to the rigger’s across the band', () => {
+    expect(keepShare(0.1, 0.5, 0.05)).toBe(1);
+    expect(keepShare(0.5, 0.1, 0.05)).toBe(0);
+    expect(keepShare(0.3, 0.3, 0.05)).toBeCloseTo(0.5);
+    expect(keepShare(Infinity, 0.1, 0.05)).toBe(0);
+    expect(keepShare(0.1, Infinity, 0.05)).toBe(1);
+    expect(keepShare(0.29, 0.31, 0.05)).toBeGreaterThan(0.5);
   });
 });

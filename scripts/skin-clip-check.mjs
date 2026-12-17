@@ -36,6 +36,7 @@
 //   percentile(sorted, p) → value                                       (pure)
 //   segmentDistance(p, a, b) → distance from p to the segment a–b       (pure)
 //   regionOf(bone) → the joint a Meshy bone's skin bends at             (pure)
+//   segmentsOf(bones), nearestSegment(p, segs), isHelper(name, hasChild): the regions (pure)
 //   worse(kind, a, b) → whether a is worse than b for that measure      (pure)
 
 import { writeFileSync } from 'node:fs';
@@ -67,6 +68,28 @@ export function segmentDistance(p, a, b) {
   const t = len2 > 0 ? Math.min(1, Math.max(0, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / len2)) : 0;
   return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t);
 }
+
+// Each bone's line, as a region is read: to its child (the head's runs to
+// its helper end, the crown); a leaf, the hand or the toe, carried on past
+// its joint by half its parent's length; a helper (an end or the face's
+// marker) no region at all. bones: [{ at, end (its child's place), real, child, parent }]
+export function segmentsOf(bones) {
+  return bones.map((b) => {
+    if (!b.real) return null;
+    if (b.child >= 0) return [b.at, b.end];
+    if (b.parent < 0) return [b.at, b.at];
+    const par = bones[b.parent].at, a = b.at;
+    return [a, [a[0] + (a[0] - par[0]) * 0.5, a[1] + (a[1] - par[1]) * 0.5, a[2] + (a[2] - par[2]) * 0.5]];
+  });
+}
+// The index of the segment nearest a point (nulls skipped).
+export function nearestSegment(q, segs) {
+  let best = -1, bd = Infinity;
+  segs.forEach((s, k) => { if (!s) return; const d = segmentDistance(q, s[0], s[1]); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+// A bone that ends a chain only to mark a place (Meshy's head_end and headfront, Mixamo's _End).
+export const isHelper = (name, hasChild) => /(_end|end|front)$/i.test(name) && !hasChild;
 
 // The joint a bone's skin bends at: a vertex hung from the forearm folds at
 // the elbow, one hung from the hand at the wrist.
@@ -137,8 +160,7 @@ function prepare(gltf) {
     for (let i = 0; i < n; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
     const bones = m.skeleton.bones;
     // the bones a region can be (not the helpers that end a chain), each with its child for its line
-    const helper = (b) => /(_end|end|front)$/i.test(b.name) && !b.children.some((c) => c.isBone);
-    const real = bones.map((b) => !helper(b));
+    const real = bones.map((b) => !isHelper(b.name, b.children.some((c) => c.isBone)));
     const child = bones.map((b) => bones.indexOf(b.children.find((c) => c.isBone)));
     const index = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i);
     // unique edges
@@ -207,21 +229,8 @@ function flips(mesh, posed) {
 // Each vertex's region: the bone whose line it lies nearest at bind.
 function regions(mesh, bind, lines) {
   const { n, real, top, bones } = mesh;
-  const segs = lines.map(([a, c], k) => {
-    if (!real[k]) return null;
-    if (mesh.child[k] >= 0) return [a, c]; // (the head's child is its helper end: the line runs to the crown)
-    // a leaf, the hand or the toe: carried on past its joint, half its parent's length
-    const par = bones[k].parent?.isBone ? lines[bones.indexOf(bones[k].parent)][0] : null;
-    if (!par) return [a, a];
-    const d = [a[0] - par[0], a[1] - par[1], a[2] - par[2]];
-    return [a, [a[0] + d[0] * 0.5, a[1] + d[1] * 0.5, a[2] + d[2] * 0.5]];
-  });
-  for (let i = 0; i < n; i++) {
-    const q = [bind[i * 3], bind[i * 3 + 1], bind[i * 3 + 2]];
-    let best = 0, bd = Infinity;
-    segs.forEach((s, k) => { if (!s) return; const d = segmentDistance(q, s[0], s[1]); if (d < bd) { bd = d; best = k; } });
-    top[i] = best;
-  }
+  const segs = segmentsOf(lines.map(([a], k) => ({ at: a, real: real[k], child: mesh.child[k], parent: bones[k].parent?.isBone ? bones.indexOf(bones[k].parent) : -1, end: lines[k][1] })));
+  for (let i = 0; i < n; i++) top[i] = nearestSegment([bind[i * 3], bind[i * 3 + 1], bind[i * 3 + 2]], segs);
   return segs;
 }
 
