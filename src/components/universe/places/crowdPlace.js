@@ -33,6 +33,7 @@ export const DOORWAY = 2.4;
 export const radiusOf = (tall) => 0.2 + 0.1 * tall;
 const WALL = 0.35; // and from a wall, over its radius
 const READ = 2; // from a spot a visitor reads or uses
+const SEAT_READ = 0.4; // and a seated one, from the spot itself
 const RING = 0.62; // a talking group's ring, metres from its middle to each
 const STEP = 0.08; // a queue's gap between two bodies
 const TRIES = 40;
@@ -77,7 +78,8 @@ export function placeCrowd(plan, { counts = {}, place = 'home', solids = [], spo
         if (s.box && inBox(s.box, x, z, r)) return false;
         if (s.circle && Math.hypot(x - s.circle.x, z - s.circle.z) < s.circle.r + r) return false;
       }
-    for (const s of spots) if (s !== spot && s.room === room && Math.hypot(x - s.x, z - s.z) < READ + r) return false;
+    // (a seat is where it is: only never on the spot itself)
+    for (const s of spots) if (s !== spot && s.room === room && Math.hypot(x - s.x, z - s.z) < (seat ? SEAT_READ : READ) + r) return false;
     for (const o of bodies) if (o.room === room && Math.hypot(x - o.x, z - o.z) < o.r + r) return false;
     return true;
   };
