@@ -1,0 +1,5899 @@
+{
+  "note": "plate: software GL at Low (this container), layout only",
+  "frames": [
+    {
+      "name": "calm-rest",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.009,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-rest-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0091,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-rest-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0093,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-rest-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0088,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 5,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-rest-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0107,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 5,
+        "keyCaps": 0,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-rest-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0107,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 5,
+        "keyCaps": 0,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-prompt",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-prompt-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0107,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-prompt-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0109,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-prompt-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-prompt-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0135,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-prompt-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0135,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-charging",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0109,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-charging-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.011,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-charging-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-charging-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0108,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-charging-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0135,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-charging-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0135,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-two-acts",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-two-acts-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0113,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-two-acts-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0115,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-two-acts-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-two-acts-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 4
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0151,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-two-acts-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 4
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0151,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0131,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 15,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-refused-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0132,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 15,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-refused-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0134,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 14,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-refused-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0129,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 13,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-refused-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0136,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0136,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-news-arrived",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 14,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0115,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-news-arrived-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 14,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0116,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-news-arrived-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 14,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0118,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-news-arrived-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 14,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0113,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 16,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-news-arrived-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 14,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0133,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 16,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-news-arrived-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 14,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0133,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 16,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-news-gained",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0109,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 13,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-news-gained-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.011,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 13,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-news-gained-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 13,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-news-gained-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0107,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-news-gained-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0127,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-news-gained-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 8,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": true,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0127,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-voice",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0167,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-voice-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0169,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-voice-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0171,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-voice-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0166,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 16,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-voice-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0185,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 16,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-voice-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0185,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 16,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-law",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0094,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-law-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0095,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-law-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0097,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0.001,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-law-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0093,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 5,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-law-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 5,
+        "keyCaps": 0,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-law-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 5,
+        "keyCaps": 0,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-worst",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0223,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 34,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-worst-letters",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0224,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 34,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-worst-shapes",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0227,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 32,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-worst-diamond",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0222,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "calm-worst-touch",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 4
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0259,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-worst-touch-hits",
+      "round": "1a",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 4
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0259,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-ship",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-ship-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-ship-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 59,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-ship-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 59,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-ship-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 56,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-ship-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 56,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-arms",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 44,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-arms-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 44,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-arms-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 39,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-arms-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 39,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-arms-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 36,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-arms-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 36,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 63,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 63,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 60,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 60,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-refused",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 67,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-refused-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 67,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-refused-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 64,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-refused-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 64,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-refused-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 58,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-refused-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 58,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-hold",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 63,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-hold-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 63,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-hold-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 59,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-hold-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 59,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-hold-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 50,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-hold-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 50,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 71,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 5.04,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 71,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 5.04,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 67,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 5.04,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 67,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 5.04,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [
+        "a box in a box (2 deep)"
+      ],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 63,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 5.04,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 3,
+        "words": 63,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 2,
+        "contrast": 5.04,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-cargo",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-cargo-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-cargo-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 58,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-cargo-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 58,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-cargo-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 53,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-cargo-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 53,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-site",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-site-letters",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-site-shapes",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 59,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-site-diamond",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 59,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-site-touch",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 56,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-site-touch-hits",
+      "round": "1b",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 56,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "character-xwing-ship",
+      "round": "1c",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "character-xwing-calm",
+      "round": "1c",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-falcon-ship",
+      "round": "1c",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 61,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "character-falcon-calm",
+      "round": "1c",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-destroyer-ship",
+      "round": "1c",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "character-destroyer-calm",
+      "round": "1c",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 7,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 19.9,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "kbd.gm-cap",
+          "share": 0,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-hogwarts-world",
+      "round": "1c",
+      "plate": null,
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 39,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "tablet-calm-1180x820-touch",
+      "round": "1d",
+      "plate": "flight-calm-1180x820.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0293,
+        "coverMiddle": 0.0231,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "tablet-calm-1180x820-touch-hits",
+      "round": "1d",
+      "plate": "flight-calm-1180x820.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0293,
+        "coverMiddle": 0.0231,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "tablet-settings-1180x820-touch",
+      "round": "1d",
+      "plate": "flight-calm-1180x820.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-1180x820-touch-hits",
+      "round": "1d",
+      "plate": "flight-calm-1180x820.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "tablet-calm-820x1180-touch",
+      "round": "1d",
+      "plate": "flight-calm-820x1180.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.029,
+        "coverMiddle": 0.0219,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "tablet-calm-820x1180-touch-hits",
+      "round": "1d",
+      "plate": "flight-calm-820x1180.png",
+      "table": {
+        "words": 7,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.029,
+        "coverMiddle": 0.0219,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "tablet-settings-820x1180-touch",
+      "round": "1d",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 44,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-820x1180-touch-hits",
+      "round": "1d",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 44,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-rail-820x1180-touch",
+      "round": "1d",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 25,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-rail-820x1180-touch-hits",
+      "round": "1d",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 25,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.22,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    }
+  ]
+}
