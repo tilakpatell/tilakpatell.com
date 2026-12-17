@@ -137,6 +137,20 @@ def view_for(eye, tgt, mm, width, height, crop, cam_height):
     return dict(dirs=d, cos=d @ f, height=cam_height, eye=np.asarray(e))
 
 
+def top_layer(stage_rel, shot, setting, width, height, crop=None):
+    """The stage tools' top layer (render.py) with its two 'Render' prims made one: USD 26.05
+    refuses a def and an over of the same prim in one file."""
+    text = render.top_layer(stage_rel, shot, setting, width, height, crop)
+    head, rest = text.split('def Scope "Render"', 1)
+    settings, product = rest.split('over "Render"', 1)
+    inner = product.strip()[1:].strip()            # after the first '{'
+    inner = inner[len('over "frame"'):].strip()[1:]   # the body of over "frame"
+    inner = inner.rsplit('}', 2)[0]                # drop the closing braces of frame and Render
+    body = settings.strip()[1:].strip()            # '{' def RenderSettings "frame" {...} '}'
+    body = body.rsplit('}', 2)[0]                  # open the RenderSettings
+    return head + 'def Scope "Render"\n{\n    ' + body.strip() + '\n' + inner + '    }\n}\n'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--plan', default=os.path.join(MASTER, 'town', 'plan.json'))
@@ -183,7 +197,7 @@ def main():
     with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
         f.write('#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        ' + subs + '\n    ]\n)\n')
     with open(os.path.join(out, 'render.usda'), 'w', newline='\n') as f:
-        f.write(render.top_layer('stage.usda', a.camera, a.light, w, h, crop))
+        f.write(top_layer('stage.usda', a.camera, a.light, w, h, crop))
     cmd = [os.path.join(render.HOUDINI_BIN, 'husk.exe'), '--renderer', 'BRAY_HdKarmaXPU', '--settings', '/Render/frame',
            '--pixel-samples', str(a.spp), '--frame', '1', '--frame-count', '1',
            '--output', os.path.join(out, 'frame.exr'), '--verbose', '2', '--make-output-path', 'render.usda']

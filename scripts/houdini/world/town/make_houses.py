@@ -454,6 +454,8 @@ def main():
         c = hs.centroid([tuple(p) for p in h['footprint']] if hs.area(h['footprint']) > 0 else [tuple(p) for p in h['footprint'][::-1]])
         dist = min([math.hypot(c[0] - e[0], c[1] - e[1]) - 15 for e in eyes] or [0.0])
         light = dist > a.light_beyond
+        # faces of --size near the cameras, twice that past 30 m
+        near_shop.rem.parm('targetsize').set(a.size if dist < 30 else a.size * 2)
         t1 = time.time()
         try:
             geo, meta = build_house(near_shop, h, light, a.size)
