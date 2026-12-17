@@ -28,9 +28,29 @@ import apply_aerial as AA  # noqa: E402
 import camera as C  # noqa: E402
 import render as R  # noqa: E402
 
-# the camera's height above the ground under it, for the air table: the region's datum is not a
-# planet's sea level yet (tat-planet), so the shots' heights are taken over the floor of the mouth
+# the camera's height above the ground under it picks the air table. The ground is the land lane's
+# height raster (land/<tile>/heights.json: rows north first, corner-aligned, x0 and z0 the south-west
+# corner); outside every tile, this floor. The region's datum is not a planet's sea level yet (tat-planet).
 FLOOR_Y = 88.0
+
+
+def ground_under(master, x, north):
+    path = os.path.join(master, "land", "mouth", "heights.json")
+    if not os.path.exists(path):
+        return FLOOR_Y
+    with open(path, encoding="utf-8") as f:
+        tiles = json.load(f)["tiles"]
+    for t in tiles:
+        n = t["samples"]
+        step = t["size"] / (n - 1)
+        col = (x - t["x0"]) / step
+        row = (t["z0"] + t["size"] - north) / step
+        if 0 <= col < n - 1 and 0 <= row < n - 1:
+            h = np.load(os.path.join(os.path.dirname(path), t["file"]), mmap_mode="r")
+            r0, c0 = int(row), int(col)
+            a, b = row - r0, col - c0
+            return float((1 - a) * ((1 - b) * h[r0, c0] + b * h[r0, c0 + 1]) + a * ((1 - b) * h[r0 + 1, c0] + b * h[r0 + 1, c0 + 1]))
+    return FLOOR_Y
 
 
 def nearest_table(sky_dir, setting, height):
@@ -50,6 +70,8 @@ def main():
     ap.add_argument("--samples", type=int, default=128)
     ap.add_argument("--tag", default="")
     ap.add_argument("--white", type=float, default=5500)
+    ap.add_argument("--hide", nargs="*", default=[], help="prims to switch off in this render only, e.g. a stand-in over the cameras")
+    ap.add_argument("--develop-only", action="store_true", help="keep each frame.exr; add the air and develop again")
     a = ap.parse_args()
     stage_file = os.path.join(a.master, "stage", "tatooine.usda").replace("\\", "/")
     sky_dir = os.path.join(a.master, "sky")
@@ -63,23 +85,31 @@ def main():
             os.makedirs(out, exist_ok=True)
             usd = os.path.join(out, "render.usda")
             exr = os.path.join(out, "frame.exr")
-            if os.path.exists(usd):
-                os.replace(usd, usd + ".old")
-            layer = Sdf.Layer.CreateNew(usd, args={"format": "usda"})
-            layer.subLayerPaths.append(stage_file)
-            stage = Usd.Stage.Open(layer)
-            stage.SetEditTarget(layer)
-            stage.GetPrimAtPath("/World/Sky").GetVariantSets().GetVariantSet("setting").SetVariantSelection(setting)
             cam_path = f"/World/Cameras/{shot}"
-            R.add_settings(stage, "shot", cam_path, a.res, a.samples, exr)
-            layer.Save()
+            if a.develop_only and os.path.exists(exr) and os.path.exists(usd):
+                # the frame as it was rendered: its own camera, the air and the camera again
+                stage = Usd.Stage.Open(usd)
+                secs = 0.0
+            else:
+                if os.path.exists(usd):
+                    os.replace(usd, usd + ".old")
+                layer = Sdf.Layer.CreateNew(usd, args={"format": "usda"})
+                layer.subLayerPaths.append(stage_file)
+                stage = Usd.Stage.Open(layer)
+                stage.SetEditTarget(layer)
+                stage.GetPrimAtPath("/World/Sky").GetVariantSets().GetVariantSet("setting").SetVariantSelection(setting)
+                for p in a.hide:
+                    stage.GetPrimAtPath(p).SetActive(False)
+                R.add_settings(stage, "shot", cam_path, a.res, a.samples, exr)
+                layer.Save()
+                secs, r = R.run(usd, "shot")
+                if not os.path.exists(exr):
+                    print(shot, setting, "render failed", r.stderr[-1500:])
+                    continue
             cam = R.camera_info(stage, cam_path, a.res)
-            secs, r = R.run(usd, "shot")
-            if not os.path.exists(exr):
-                print(shot, setting, "render failed", r.stderr[-1500:])
-                continue
             rgb, depth = R.read_frame(exr)
-            height = max(0.3, cam["position"][1] - FLOOR_Y)
+            px, py, pz = cam["position"]
+            height = max(0.3, py - ground_under(a.master, px, -pz))
             table_path = nearest_table(sky_dir, setting, height)
             dirs, cos_axis = R.pixel_rays(cam, a.res)
             pic0, dev = C.develop(rgb, info["levelLux"], white_K=a.white)
