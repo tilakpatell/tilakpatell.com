@@ -1,0 +1,133 @@
+"""Fallen rock: where the blocks a wall drops come to rest.
+
+The cause first. A block breaks from a face (a steep cell of bare rock), its
+size bounded by the joints of its bed (the land's `block` map, or an estimate
+from the bed when there is none). It falls and rolls down the steepest way,
+and stops where its energy line meets the ground: the line from where it fell
+from, at the reach angle phi. Bigger blocks carry more momentum for the
+friction they meet, so their phi is lower and they run farther: the apron is
+sorted, fine at the top and coarse at the toe, with the largest blocks out on
+the floor beyond it (Evans and Hungr, 1993: shadow angles of 22 to 30 degrees
+for the outermost blocks; talus apices near the angle of repose).
+
+No noise places a block: each lies where its path ended. Noise only turns
+the path (the face is not smooth) and spreads phi a little (no two blocks
+bounce alike).
+
+Pure numpy: every block is stepped at once.
+"""
+import math
+
+import numpy as np
+
+from sizes import power_law
+
+
+def smooth(a, sigma_cells):
+    """A separable Gaussian blur (edges held), so paths see the slope and not
+    every pit of a 1 m grid."""
+    if sigma_cells <= 0:
+        return a
+    r = int(3 * sigma_cells + 0.5)
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma_cells) ** 2)
+    k /= k.sum()
+    p = np.pad(a, r, mode='edge')
+    t = sum(k[i] * p[:, i:i + a.shape[1]] for i in range(2 * r + 1))
+    return sum(k[i] * t[i:i + a.shape[0], :] for i in range(2 * r + 1))
+
+
+def faces(tile, P):
+    """The cells that drop rock: steep, bare, and in the area asked. Returns
+    their x, z, height, and weight (face area times how bare)."""
+    s = tile.grid_slope()
+    rock = tile.m['rock']
+    w = np.where((s >= P['faceSlopeDeg']) & (rock >= P['faceRockMin']), rock / np.cos(np.radians(np.minimum(s, 85))), 0.0)
+    r, c = np.nonzero(w)
+    x = tile.x0 + c * tile.cell
+    z = tile.z0 + r * tile.cell
+    return x, z, tile.H[r, c], w[r, c], tile.m['bed'][r, c] if 'bed' in tile.m else np.zeros(r.size)
+
+
+def block_limit(tile, bed, x, z, P):
+    """The largest block a face can drop, metres. From the land's `block` map
+    when it has one; else from the bed: each bed gets a joint spacing of its
+    own between the recipe's bounds, harder caprock beds (odd indices in the
+    stand-in) the larger."""
+    if 'block' in tile.m:
+        return np.maximum(tile.mask('block', x, z), P['dmin'] * 2)
+    lo, hi = P['bedJointM']
+    h = (np.sin(bed.astype(np.float64) * 12.9898 + 78.233) * 43758.5453) % 1.0
+    return lo + (hi - lo) * h
+
+
+def fall(tile, rng, n, P, near=None):
+    """Drop n blocks from the tile's faces and run each out. Returns a dict of
+    arrays: x, z (where it stopped), D (size, m), src (x, z, h of the fall),
+    run (horizontal path, m), phi (reach angle, degrees).
+
+    near: (x0, z0, x1, z1), only the faces in it drop (to spend the blocks
+    where they are looked at; a face outside drops as much, unseen)."""
+    fx, fz, fh, fw, fbed = faces(tile, P)
+    if near is not None:
+        k = (fx >= near[0]) & (fx <= near[2]) & (fz >= near[1]) & (fz <= near[3])
+        fx, fz, fh, fw, fbed = fx[k], fz[k], fh[k], fw[k], fbed[k]
+    if fx.size == 0:
+        raise ValueError('no faces drop rock in this tile')
+    pick = rng.choice(fx.size, n, p=fw / fw.sum())
+    dmax = block_limit(tile, fbed[pick], fx[pick], fz[pick], P)
+    D = np.minimum(power_law(rng, n, P['dmin'], P['dmax'], P['b']), dmax)
+    # a block of the cap breaks at its joint spacing or smaller: re-draw the few that hit the cap
+    x = fx[pick] + rng.uniform(-0.5, 0.5, n) * tile.cell
+    z = fz[pick] + rng.uniform(-0.5, 0.5, n) * tile.cell
+    h0 = fh[pick] + P['fallFromAboveM'] * rng.random(n)
+
+    # reach angle: lower for bigger blocks, with a spread
+    tan_phi = math.tan(math.radians(P['phiDeg'])) * (D / P['phiRefM']) ** (-P['phiSizeExp'])
+    tan_phi *= np.exp(rng.normal(0.0, P['phiSpread'], n))
+    Hs = smooth(tile.H, P['pathSmoothM'] / tile.cell)
+    step = P['stepM']
+    dx = np.zeros(n)
+    dz = np.zeros(n)
+    run = np.zeros(n)
+    alive = np.ones(n, bool)
+    repose = math.tan(math.radians(P['reposeDeg']))
+    for it in range(int(P['maxRunM'] / step)):
+        if not alive.any():
+            break
+        i = np.nonzero(alive)[0]
+        r, c = tile.rc(x[i], z[i])
+        r = np.clip(r, 1, tile.n - 2)
+        c = np.clip(c, 1, tile.n - 2)
+        ri, ci = r.astype(int), c.astype(int)
+        gx = (Hs[ri, ci + 1] - Hs[ri, ci - 1]) / (2 * tile.cell)
+        gz = (Hs[ri + 1, ci] - Hs[ri - 1, ci]) / (2 * tile.cell)
+        g = np.hypot(gx, gz)
+        # downhill, with the momentum it has, and a kick from the rough face
+        ux = np.where(g > 1e-6, -gx / np.maximum(g, 1e-6), dx[i])
+        uz = np.where(g > 1e-6, -gz / np.maximum(g, 1e-6), dz[i])
+        m = P['momentum']
+        nx = m * dx[i] + (1 - m) * ux + rng.normal(0, P['wander'], i.size)
+        nz = m * dz[i] + (1 - m) * uz + rng.normal(0, P['wander'], i.size)
+        l = np.hypot(nx, nz)
+        l[l < 1e-9] = 1.0
+        nx /= l
+        nz /= l
+        if it == 0:
+            nx, nz = ux, uz
+        dx[i], dz[i] = nx, nz
+        x[i] += nx * step
+        z[i] += nz * step
+        run[i] += step
+        h = tile.height(x[i], z[i])
+        above = (h0[i] - h) - tan_phi[i] * run[i]       # height of the energy line over the ground
+        steep = g > repose
+        stop = (above <= 0) & ~steep
+        # a block that has climbed (energy line under the ground) on a steep slope rolls back: it stops at the foot
+        stop |= (above < -2.0)
+        alive[i[stop]] = False
+        # off the tile: stop it at the edge
+        out = (x[i] < tile.x0 + 2) | (x[i] > tile.x0 + (tile.n - 3) * tile.cell) | \
+              (z[i] < tile.z0 + 2) | (z[i] > tile.z0 + (tile.n - 3) * tile.cell)
+        alive[i[out]] = False
+    phi = np.degrees(np.arctan(tan_phi))
+    return dict(x=x, z=z, D=D, sx=fx[pick], sz=fz[pick], sh=h0, run=run, phi=phi, moving=alive)

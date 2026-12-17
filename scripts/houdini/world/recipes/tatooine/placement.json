@@ -1,0 +1,57 @@
+{
+  "about": "Tatooine's numbers for placement (scripts/houdini/world/placement). Every size is metres, every angle degrees. A second planet copies this file and changes the numbers; the code holds none of them.",
+  "seed": 1977,
+  "rockfall": {
+    "about": "Blocks dropped by the walls (rockfall.py). b: the power-law exponent of N(>D); phi: the reach angle at phiRefM, lower for bigger blocks as (D/phiRefM)^-phiSizeExp.",
+    "faceSlopeDeg": 55,
+    "faceRockMin": 0.5,
+    "dmin": 0.05,
+    "dmax": 4.0,
+    "b": 1.8,
+    "bedJointM": [0.8, 3.5],
+    "fallFromAboveM": 3.0,
+    "phiDeg": 32.0,
+    "phiRefM": 0.3,
+    "phiSizeExp": 0.1,
+    "phiSpread": 0.08,
+    "reposeDeg": 36.0,
+    "pathSmoothM": 2.0,
+    "stepM": 0.5,
+    "momentum": 0.85,
+    "wander": 0.1,
+    "maxRunM": 250
+  },
+  "stone": {
+    "about": "The shape of a stone: flat is the c axis over the b axis (sandstone breaks along its beds, so blocks are tabular).",
+    "flat": [0.45, 0.85]
+  },
+  "pack": {
+    "perch": 0.6,
+    "rollTries": 8,
+    "cellM": 0.05
+  },
+  "embed": {
+    "about": "How deep a stone on the ground sinks, as a share of its height, by what it lies on (embed.py); and the contact map: collar is the width of the fine stuff at a stone's foot as a share of its radius, tail the length of its lee tail in stone heights.",
+    "sand": 0.35,
+    "gravel": 0.18,
+    "talus": 0.1,
+    "soil": 0.15,
+    "rock": 0.02,
+    "sandFullM": 0.3,
+    "spread": 0.35,
+    "touchM": 0.06,
+    "collar": 0.35,
+    "tail": 3.0,
+    "contactCellM": 0.05
+  },
+  "settle": {
+    "about": "The rigid-body solve (settle.py): stones of simMinM and over are dropped and settled by Bullet; smaller ones lie where pack.py set them.",
+    "simMinM": 0.3,
+    "densityKgM3": 2300,
+    "friction": 0.8,
+    "bounce": 0.05,
+    "frames": 72,
+    "substeps": 10,
+    "dropM": 0.04
+  }
+}

@@ -1,0 +1,92 @@
+# Placement: where everything stands, and why
+
+How a world's stones, plants and built things are put on its land, so that each one is where it is for a reason. Written as the work is done, for Tatooine first; another planet changes the recipe's numbers, not the tools. The plan this serves is the Tatooine master plan (the shared folder's `PLAN.md`; step 1 is the canyon mouth).
+
+## The rule
+
+Nothing is placed by noise. Every thing has a cause, and the cause decides where it lies, how big it is, how it is turned and how deep it is set:
+
+| what | the cause | the tool |
+| --- | --- | --- |
+| fallen rock | a block breaks from a face, falls and rolls, and stops where its energy line meets the ground | `rockfall.py`, then `pack.py` and `settle.py` |
+| wash stones | a flood moves them and leaves them in trains, jams and bars | `channel.py`, `wash.py` (in progress) |
+| desert pavement | wind takes the fines; stones settle edge to edge, flat side up | `pavement.py` (to come) |
+| set into the ground | a stone sinks into what it lies on; sand gathers at its foot and in its lee | `embed.py` |
+| plants | water lingers in washes, hollows and cracks | to come |
+| built things | the films and the research (`planet/places.json`, `planet/sizes.json`) | to come |
+
+## The tools
+
+All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/world/recipes/tatooine/placement.json`; the code holds none of a world's numbers.
+
+| file | runs in | does |
+| --- | --- | --- |
+| `tile.py` | Python or hython | reads the land: the land lane's tile (`height.npy`, masks as `.npy`, `meta.json`) or the stand-in (the old 2 km canyon tile, EXR and PNG masks); samples height, masks, slope and normal in region coordinates |
+| `sizes.py` | Python | size curves: power law (broken rock) and log-normal (water-sorted gravel, pavement), and their fit to a count |
+| `rockfall.py` | Python | faces, block sizes, the runout |
+| `pack.py` | Python (numba) | lays stones biggest first on the ground and on each other; a stone that would perch rolls on downhill |
+| `protos.py` | hython | measures each model: turned Y-up, origin at the bottom centre of its box, its a, b, c axes, a light proxy for the solve |
+| `settle.py` | hython | the Bullet rigid-body solve: stones dropped a few centimetres, settled until they sleep |
+| `apron.py` | Python | a rubble apron: rockfall, pack, and the split into stones the solve takes and small ones it does not |
+| `channel.py` | Python | a wash as a line: thalweg, frame along it, curvature (the inside of a bend), and a stand-in channel cut for the old tile |
+| `embed.py` | Python (numba) | how deep each stone sinks, by what it lies on; the contact map |
+| `frames.py` | Python | turns, and the three frames (region, Houdini/USD, the site's list) |
+| `finish.py` | Python | settled and loose stones to the placement: sinks, `placed.npz`, `instances.bin`, the contact map |
+| `usd.py` | hython | point instancers at `/World/Placed/<tile>/<model>` |
+| `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
+
+### One apron, from the start
+
+```
+hython protos.py WORK/protos MODEL.usd [MODEL.usd ...]
+python apron.py TILE WORK/protos WORK/apron --box X0 Z0 SIZE --blocks 400000
+hython settle.py WORK/apron/settle_in.npz WORK/protos WORK/apron/settle_out.npz
+python finish.py TILE WORK/protos WORK/apron --out WORK/apron/out --box X0 Z0 SIZE
+hython usd.py WORK/protos WORK/apron/out/placed.npz OUT.usd --tile mouth
+hython clay.py TILE OUT.usd WORK/apron/clay --box X0 Z0 SIZE --eye X,Z,UP --look X,Z,UP --top
+python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
+```
+
+`python` is a Python with numpy, scipy, numba and PIL (`houdini-terrain/venv` on the desktop); `hython` is Houdini's. Run the solve at a low priority when the processor is shared.
+
+## Fallen rock
+
+**In:** the land's height, `rock` and `bed` masks, and `block` (the size of fallen blocks) when the land gives it. The stand-in has no `block`: each bed gets a joint spacing between `bedJointM`'s bounds.
+
+**How:**
+
+1. *Faces.* A cell drops rock when it is steeper than `faceSlopeDeg` and barer than `faceRockMin`. It drops in proportion to its face area.
+2. *Sizes.* Each block's b axis is drawn from a power law, N(>D) proportional to D^-b, between `dmin` and the face's joint spacing. Rockfall inventories give b between 1.5 and 3; a surface count of talus gives a shallower b than the deposit as a whole, because fines fall between the blocks and out of sight. `b` is 1.8 until it is fitted to counts from photographs.
+3. *Runout.* Every block starts on its face and steps downhill (on the land blurred by `pathSmoothM`, so it sees the slope and not each pit), keeping `momentum` of its direction and wandering by `wander`. It stops where its energy line, drawn from where it fell at the reach angle phi, meets the ground, and never on a slope over `reposeDeg`. phi is lower for bigger blocks, tan phi going as (D / `phiRefM`)^-`phiSizeExp`: so the apron is sorted, fine at its head and coarse at its toe, with the biggest blocks out on the floor beyond it (Evans and Hungr, 1993, give shadow angles of 22 to 30 degrees for the outermost blocks).
+4. *Laying.* Biggest first, each block rests on what is under the inner 80% of its footprint. One that would sit more than `perch` of its height above the ground rolls on downhill by its radius, up to `rollTries` times; one that finds no place is left out (it fell into a gap, out of sight).
+5. *Settling.* Blocks of `simMinM` and over go to Bullet, dropped `dropM` above where they were laid, turned at random with a tilt (`tiltSdDeg`) and a share on edge (`edgeShare`). They settle on the land's mesh and on each other until they sleep (`sleepS`), with sandstone's density and a rough friction. Smaller ones lie square to the ground where they were laid.
+
+**Out:** each stone's model, transform, size and sink.
+
+**Cost** (the stand-in tile, the first apron, 90 m square, on the shared desktop): rockfall and laying for 400,000 blocks take 13 s; Bullet settles 584 blocks in 6 minutes at low priority (most of it the first twelve frames).
+
+## Set into the ground
+
+A stone on the ground (its lowest point within `touchM` of the land) sinks by a share of its height that depends on what it lies on: `sand` in sand of `sandFullM` or more, `gravel`, `talus`, `soil`, `rock` on bare rock, blended by the land's masks, each stone spread by `spread` (log-normal). A stone resting on stones sinks as much as the most-sunk stone under it.
+
+**The contact map** is for the surfaces lane: two rasters over the placement's box at `contactCellM`, rows south first, 0 to 1. `collar` is the fine sand and dust at the foot of each stone on the ground, out to `collar` of its radius past its edge. `lee` is the sand tail on the side away from the wind, `tail` stone heights long, narrowing downwind; the wind is the land's `wind` map. Files: `contact.npy` (two channels) and `contact.json`.
+
+## What is written
+
+| file | for | holds |
+| --- | --- | --- |
+| `placement/<tile>.usd` | the stage | one PointInstancer a model at `/World/Placed/<tile>/<model>`, its prototype a reference to the model turned Y-up and set on the bottom centre of its box; region coordinates, Y up, metres; `primvars:size` (b axis) and `primvars:sink` |
+| `instances.bin`, `instances.json` | the site (step 4) | eleven little-endian float32 a stone, as `src/tatooine/land/instances.js` reads them: model, x, y, lift, front xyz, up xyz, scale; x east, y north, z up; `instances.json` names the models and counts them by size |
+| `contact.npy`, `contact.json` | the surfaces lane | the contact map |
+
+## Checked how
+
+- At every step: a clay render from the eye and from straight above, beside photographs of the same kind of place, at 100%.
+- The size curve of what was placed, against the size curve counted on a photograph.
+- The settle: how far each stone moved and turned in the solve (a stone that flew is a bad start), and how many rolled over.
+
+## What failed, and why
+
+- *The first apron was a thin line of stones at the foot of the wall.* Blocks wandered along the benches of the stepped wall and stopped there: `momentum` 0.75 and `wander` 0.18 let a path turn along the contours. Raised to 0.85 and lowered to 0.1, and phi lowered from 34 to 32 degrees.
+- *Too few big blocks.* With b at 2.3 there were nine blocks over a metre in 8,100 m2. Real talus shows many more at its surface; b is 1.8 until the count from photographs fits it.
+- *The stand-in rocks are rounded granite.* Sandstone breaks along its beds and joints into tabular, angular blocks. The models lane makes those; until then every frame is judged for where the stones lie, not what they look like.

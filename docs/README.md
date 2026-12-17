@@ -29,6 +29,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `decisions/` | the record of choices made, one dated entry each, never rewritten; the index is the folder, oldest first by name (`node scripts/docs-entries.mjs decisions` prints it with every title) | you wonder why the site is built the way it is |
 | `superpowers/specs/` | designs, one per feature or lane, dated | you start on a feature and need the why and the shape |
 | `research/` | dated notes on techniques, other sites and audits | a design cites one, or you are about to research the same thing |
+| `worldmaking/` | the guide to making a planet in Houdini, a page a part (land, surfaces, models, placement, weather and light, the planet), written as Tatooine is made | you make a planet, or change how one is made |
 | `superpowers/evidence/` | the numbers behind a lane’s claims, a folder a lane, each with a README; data and text only, the screenshots are remade by the scripts | you want the numbers behind a hand-off’s claims |
 | `superpowers/landed/` | what has landed in an area, a record a hand-off (`universe`, `worlds`, `galaxy`, `runtime`, `invincible-world`, `black-holes`, `great-portals`, `entry-cutscenes`, `flight-light`, `c137`, `living-cast`, `home-insides`, `asset-fidelity`, `ocean`, `one-picture`): an entry a change, a file an entry under `landed/<area>/` (the page `landed/<area>.md` holds the entries to 2026-12-14 and takes no more), searched rather than read whole | you want to know whether something was done, how, and what it measured |
 
