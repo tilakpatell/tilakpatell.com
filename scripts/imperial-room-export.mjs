@@ -34,7 +34,18 @@ process.chdir(HERE);
 const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+// (as scripts/imperial-tour-check.mjs opens the tour: past the intro and the guide, and drawn in software GL where there is no chip)
+await ctx.addInitScript(() => {
+  const set = (k, v) => window.localStorage.setItem(k, v);
+  set('tp-intro', '1');
+  set('tp-sound', 'off');
+  set('tp-worlds', JSON.stringify('load'));
+  set('tp-software', JSON.stringify('on'));
+  set('tp-tour', 'skipped');
+  window.__tpNoShaderChecks = true;
+});
+const page = await ctx.newPage();
 page.setDefaultTimeout(600000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
