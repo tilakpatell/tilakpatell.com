@@ -198,6 +198,18 @@
       "rim": 0.003,
       "kind": "ours",
       "source": "R2-D2 is 1.09 m (the Databank); on Tatooine's sand he rolls on his two outer legs and the third let down between them (A New Hope). Tread widths and spacing ours, from the film's proportions"
+    },
+    "landspeeder": {
+      "width": 1.9,
+      "length": 3.4,
+      "hover": 0.5,
+      "sweep": 1.4,
+      "settle": 0.8,
+      "smooth": 0.85,
+      "streak": 0.0012,
+      "berm": 0.005,
+      "kind": "size canon; downwash ours",
+      "source": "planet/sizes.json landspeeder_x34 (3.4 x 1.9 m, hovers 0.5 m; Databank). A repulsorlift has no real twin: the downwash is taken as a hovercraft's, which blows the loose top off a band a little wider than the craft (sweep x width), smooths ripples and most older prints (settle) and leaves low windrows at the sides (berm, m); ours, to be checked against film stills of Mos Eisley's streets"
     }
   },
   "paths": {
@@ -368,5 +380,28 @@
     "rim_fresh": 0.97,
     "kind": "ours",
     "source": "freshly turned sand shows its slightly darker under-layer and its grain shadows; trodden paths read lighter (Nir et al. 2023: albedo +2.7%)"
+  },
+  "drifts": {
+    "note": "sand banked at the foot of the walls; [height m, reach m] for every wall, added for a wall facing the wind and for one in its lee",
+    "wind_from": 250.0,
+    "fillet": [
+      0.05,
+      0.4
+    ],
+    "windward": [
+      0.1,
+      0.8
+    ],
+    "lee": [
+      0.16,
+      1.5
+    ],
+    "gap": 0.3,
+    "door_keep": 0.15,
+    "vary": 0.35,
+    "flatten": 0.6,
+    "colour": 1.04,
+    "kind": "ours, scaled down for a lived-in, swept town",
+    "source": "wind from planet/wind.json (250 deg). Field tests with box-shaped buildings on a beach (Poppema et al., TU Delft repository) found the drifts' size set mostly by the building's width across the wind, scaling as w^(2/3) h^(1/3) (about 7 m for a 10 m x 3.4 m house), with an upwind deposit held off the wall by the horseshoe eddy and a longer one downwind; heights and reaches here are a fraction of that because Mos Eisley's streets are walked and swept (film as seen: low banks at wall feet, A New Hope)"
   }
 }

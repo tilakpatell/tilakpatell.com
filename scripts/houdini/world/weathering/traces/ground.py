@@ -40,7 +40,7 @@ import numpy as np
 import stamps
 from field import blur, fbm, noise, smoothstep, voronoi_edge
 
-MASKS = ("path", "prints", "turned", "mud", "salt", "rill", "blast", "oil", "soot", "scorch")
+MASKS = ("path", "prints", "turned", "mud", "salt", "rill", "blast", "oil", "soot", "scorch", "drift", "sweep")
 GROUND_KEYS = ("depth", "rim", "crisp")
 
 
@@ -425,7 +425,109 @@ def _groove(st, g, r, ground, X, Z, seed, age_rule):
         st["masks"]["turned"] = np.maximum(st["masks"]["turned"], ins * (1.0 - a))
 
 
-def _prints(st, prints, r, land, X, Z, cell, seed):
+def _sweep_weight(sw, m, X, Z):
+    """Where a hovering speeder's downwash went: 1 under the craft, 0 beyond."""
+    hw = 0.5 * m["width"] * m["sweep"]
+    dist, lat, along = line_frame(sw["line"], X, Z, hw + 0.8)
+    ok = np.isfinite(dist)
+    if not ok.any():
+        return None, None, None, hw
+    lat = np.where(ok, lat, 1e9)
+    return 1.0 - smoothstep(hw - 0.45, hw, np.abs(lat)), lat, along, hw
+
+
+def _sweep(st, sw, r, X, Z, seed):
+    """A landspeeder's pass: no ruts (it hovers, 0.5 m up) but its downwash
+    blows the loose top off a band a little wider than the craft, smooths
+    ripples and older prints (done in _prints), leaves fine streaks along
+    the way and two low windrows of blown sand at the band's sides."""
+    m = r["machines"]["landspeeder"]
+    w, lat, along, hw = _sweep_weight(sw, m, X, Z)
+    if w is None:
+        return
+    a = float(sw.get("age", 0.0))
+    fresh = 1.0 - a
+    streak = m["streak"] * noise(along / 2.5, lat / 0.05, 1.0, seed + 961) * w * fresh
+    e = np.abs(lat) - hw - 0.2
+    berm = m["berm"] * (0.4 + 0.6 * fresh) * np.exp(-(e / 0.22) ** 2) * (1.0 + 0.5 * noise(X, Z, 0.4, seed + 962))
+    st["h"] += streak + berm * (np.abs(lat) < 1e8)
+    st["flatten"] = np.maximum(st["flatten"], m["smooth"] * w * fresh)
+    st["mul"] *= 1.0 + (r["colour"]["compacted"] - 1.0) * 0.5 * w * fresh
+    st["masks"]["sweep"] = np.maximum(st["masks"]["sweep"], w * fresh)
+
+
+def _drifts(st, houses, r, X, Z, seed):
+    """Sand banked at the foot of the walls: a low fillet along every wall,
+    a ramp a little off the wall that faces the wind (the wind's eddy keeps
+    a narrow gap there), a longer tail in the lee; little in front of a
+    door, which is walked and swept. Each wall gives its own bank, worked
+    out only near it; where two meet, the higher wins, so corners join
+    without a step."""
+    d = r["drifts"]
+    to = math.radians(d["wind_from"] + 180.0)
+    wv = np.array([math.sin(to), math.cos(to)])  # where the wind blows to (east, north)
+    x0, x1 = float(X[0, 0]), float(X[0, -1])
+    z1, z0 = float(Z[0, 0]), float(Z[-1, 0])
+    cell = float(X[0, 1] - X[0, 0]) if X.shape[1] > 1 else 0.01
+    drift = np.zeros(X.shape)
+    for hs in houses:
+        P = np.asarray(hs["poly"], float)
+        n = len(P)
+        area = 0.5 * sum(P[i, 0] * P[(i + 1) % n, 1] - P[(i + 1) % n, 0] * P[i, 1] for i in range(n))
+        sgn = 1.0 if area > 0 else -1.0  # counter-clockwise: outward normal is (dz, -dx)
+        for i in range(n):
+            a, b = P[i], P[(i + 1) % n]
+            dv = b - a
+            L = math.hypot(*dv)
+            if L <= 0.05:
+                continue
+            u = dv / L
+            nrm = sgn * np.array([u[1], -u[0]])
+            f = -float(nrm @ wv)  # 1: the wall faces into the wind
+            ww, lee = max(f, 0.0), max(-f, 0.0)
+            H = d["fillet"][0] + d["windward"][0] * ww + d["lee"][0] * lee
+            R = d["fillet"][1] + d["windward"][1] * ww + d["lee"][1] * lee
+            reach = R * 1.3 + 0.05
+            if min(a[0], b[0]) - reach > x1 or max(a[0], b[0]) + reach < x0 or \
+               min(a[1], b[1]) - reach > z1 or max(a[1], b[1]) + reach < z0:
+                continue
+            c0 = max(0, int((min(a[0], b[0]) - reach - x0) / cell))
+            c1 = min(X.shape[1], int((max(a[0], b[0]) + reach - x0) / cell) + 2)
+            r0 = max(0, int((z1 - max(a[1], b[1]) - reach) / cell))
+            r1 = min(X.shape[0], int((z1 - min(a[1], b[1]) + reach) / cell) + 2)
+            if c1 <= c0 or r1 <= r0:
+                continue
+            px = X[r0:r1, c0:c1] - a[0]
+            pz = Z[r0:r1, c0:c1] - a[1]
+            along = px * u[0] + pz * u[1]
+            out = px * nrm[0] + pz * nrm[1]  # metres out from the wall's face
+            t = np.clip(along, 0.0, L)
+            dist = np.hypot(px - t * u[0], pz - t * u[1])
+            # not behind the wall; past its ends the bank wraps round the corner
+            side = np.maximum(smoothstep(-0.25, -0.02, out),
+                              np.maximum(smoothstep(0.0, 0.15, -along), smoothstep(0.0, 0.15, along - L)))
+            # the bank swells and thins along the wall, slowly: metres, not decimetres
+            ek = (int(abs(a[0] * 131.0) + abs(a[1] * 977.0) + abs(b[0] * 31.0)) & 0xFFFF)
+            vary = 1.0 + d["vary"] * noise(along / 2.8, out * 0.0 + ek, 1.0, seed + 971)
+            reachv = R * (1.0 + 0.5 * d["vary"] * noise(along / 1.7, out * 0.0 + ek, 1.0, seed + 972))
+            Hv = H * vary
+            for dr in hs.get("doors", []):
+                if dr[0] == i:
+                    Hv = Hv * (1.0 - (1.0 - d["door_keep"]) * (1.0 - smoothstep(0.5 * dr[2], 0.5 * dr[2] + 0.6, np.abs(along - dr[1]))))
+            q = np.clip(dist / reachv, 0.0, 1.0)
+            gap = 1.0 - ww * (1.0 - smoothstep(0.0, d["gap"], dist))
+            h = Hv * (1.0 - q) ** 1.6 * gap * side
+            drift[r0:r1, c0:c1] = np.maximum(drift[r0:r1, c0:c1], h)
+    if drift.max() <= 0:
+        return
+    s = smoothstep(0.0, 0.02, drift)
+    st["h"] += drift
+    st["flatten"] = np.maximum(st["flatten"], d["flatten"] * s)
+    st["mul"] *= 1.0 + (d["colour"] - 1.0) * s
+    st["masks"]["drift"] = np.maximum(st["masks"]["drift"], s)
+
+
+def _prints(st, prints, r, land, X, Z, cell, seed, sweeps=()):
     walkers = r["walkers"]
     x0, x1 = float(X[0, 0]), float(X[0, -1])
     z1, z0 = float(Z[0, 0]), float(Z[-1, 0])
@@ -453,7 +555,16 @@ def _prints(st, prints, r, land, X, Z, cell, seed):
         h = st["h"][r0:r1, c0:c1]
         ins = s["inside"]
         base = float((h * ins).sum() / max(ins.sum(), 1e-9)) if ins.sum() > 0 else float(h.mean())
-        st["h"][r0:r1, c0:c1] = h * (1 - ins) + (base - s["pit"]) * ins + s["rim"]
+        new = h * (1 - ins) + (base - s["pit"]) * ins + s["rim"]
+        keep, swept = 1.0, False
+        for sw, wfield in sweeps:  # a speeder that passed after this print blew most of it away
+            if sw.get("age", 0.0) < p["age"] and wfield is not None:
+                keep = keep * (1.0 - r["machines"]["landspeeder"]["settle"] * wfield[r0:r1, c0:c1])
+                swept = True
+        if swept:
+            ins = ins * keep
+            s = dict(s, turned=s["turned"] * keep)
+        st["h"][r0:r1, c0:c1] = h + (new - h) * keep
         fresh = 1.0 - 0.8 * p["age"]
         st["flatten"][r0:r1, c0:c1] = np.maximum(st["flatten"][r0:r1, c0:c1], ins * fresh)
         st["mul"][r0:r1, c0:c1] *= 1.0 + (r["colour"]["disturbed"] - 1.0) * s["turned"]
@@ -491,9 +602,15 @@ def evaluate(scene, x0, z1, cell, nx, nz):
         _bay(st, b, r, X, Z, seed)
     for way in sorted(scene.get("ways", []), key=lambda w: -w.get("age", 0.0)):
         _path(st, way, r, ground, X, Z, seed)
+    if scene.get("houses"):
+        _drifts(st, scene["houses"], r, X, Z, seed)
     for g in sorted(scene.get("grooves", []), key=lambda w: -w.get("age", 0.0)):
         _groove(st, g, r, ground, X, Z, seed, r["age"])
-    _prints(st, scene.get("prints", []), r, land, X, Z, cell, seed)
+    sweeps = []
+    for sw in scene.get("sweeps", []):
+        _sweep(st, sw, r, X, Z, seed)
+        sweeps.append((sw, _sweep_weight(sw, r["machines"]["landspeeder"], X, Z)[0]))
+    _prints(st, scene.get("prints", []), r, land, X, Z, cell, seed, sweeps)
 
     out = {k: st[k].astype(np.float32) for k in ("h", "flatten", "rmul", "mul", "cr", "cg", "cb", "ca")}
     out["masks"] = {k: v.astype(np.float32) for k, v in st["masks"].items()}

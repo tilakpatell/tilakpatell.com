@@ -176,8 +176,16 @@ def town_scene(r, master, window):
             out.append(cur)
         return [c for c in out if len(c) >= 2]
 
-    ways, grooves, prints = [], [], []
+    ways, grooves, prints, sweeps = [], [], [], []
     k = 0
+    reach = 3.0
+    houses = []
+    for hz in plan["houses"]:
+        P = np.asarray(hz["footprint"], float)
+        if P[:, 0].max() < x0 - reach or P[:, 0].min() > x1 + reach or P[:, 1].max() < z0 - reach or P[:, 1].min() > z1 + reach:
+            continue
+        houses.append({"id": hz.get("id"), "poly": P.tolist(),
+                       "doors": [(dr["edge"], dr["at"], dr["width"]) for dr in hz.get("doors", [])]})
     for s in plan["streets"]:
         if len(s["line"]) < 2:
             continue
@@ -199,6 +207,14 @@ def town_scene(r, master, window):
                 prints += W.feet({"line": part}, use, r["walkers"], r["seed"], key=k)
                 if use["kind"] == "dewback":
                     grooves.append({"kind": "tail", "line": part, "age": 0.3, "why": "a patrol's dewback (A New Hope)"})
+            if s["width"] >= 6:  # landspeeders up and down the wider streets, a little off the middle
+                base = np.asarray(part, float)
+                d = np.gradient(base, axis=0)
+                nrm = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
+                passes = ((-0.18, 0.12), (0.22, 0.45)) if busy >= 1 else ((0.1, 0.6),)
+                for off, age in passes:
+                    sweeps.append({"line": (base + nrm * off * s["width"]).tolist(), "age": age,
+                                   "why": f"a landspeeder down {s['id']} (A New Hope: Luke's X-34 in Mos Eisley)"})
     crew = people[-1]
     line = [[p[0], p[2]] for p in crew["path"]]
     half = len(line) // 2 + 1
@@ -213,7 +229,7 @@ def town_scene(r, master, window):
                     "age": 0.02, "why": "R2-D2 on the way to the cantina (A New Hope)"})
     bays = [{"centre": b["centre"], "radius": b["radius"]} for b in plan["bays"]]
     return {"recipe": r, "seed": r["seed"], "land": None, "ways": ways, "grooves": grooves,
-            "prints": prints, "bays": bays, "water": False,
+            "prints": prints, "bays": bays, "water": False, "houses": houses, "sweeps": sweeps,
             "notes": {"crew": crew["path_note"], "frame": plan["about"]}}
 
 
@@ -405,7 +421,8 @@ def main(argv=None):
         f.write(LY.usda(mesh, material, rel, near_box, bound, doc))
     causes = {"ways": [{k: v for k, v in w.items()} for w in scene.get("ways", [])],
               "grooves": scene.get("grooves", []), "prints": len(scene["prints"]),
-              "blasts": scene.get("blasts", []), "notes": scene.get("notes", {})}
+              "blasts": scene.get("blasts", []), "sweeps": scene.get("sweeps", []), "houses": len(scene.get("houses", [])),
+              "notes": scene.get("notes", {})}
     json.dump(causes, open(os.path.join(vdir, "causes.json"), "w", encoding="utf-8"), indent=1)
     preview(os.path.join(vdir, "preview.png"), files["farA"], far_cell)
     meta = {
