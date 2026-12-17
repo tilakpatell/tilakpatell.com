@@ -12,7 +12,8 @@
 // scripts/lib/hud-cost-scan.mjs (tested), printed with `--scan`.
 //
 //   node scripts/combat-ui-cost.mjs [--scenes dogfight-4,rest] [--quality low] [--size 1920x1080] [--frames 300]
-//     [--block 30] [--trace 60] [--out lab/combat-ui-cost] [--port 5311] [--check] [--scan]
+//     [--block 30] [--trace 60] [--out lab/combat-ui-cost] [--port 5311] [--check] [--scan] [--commits-only]
+//     [--roots '<selectors>'] [--scenes-from <module>]
 //
 // Scenes: rest (the map at rest, the quiet HUD), dogfight-4 and dogfight-8 (hunters on you, guns firing),
 // shields-low, missile (a missile boat's missile on you). The script serves the site itself (vite, as
@@ -30,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { FILES, scan } from './lib/hud-cost-scan.mjs';
-import { HUD, MARKS } from './lib/hud-cost-page.mjs';
+import { HUD as FIGHT_HUD, MARKS } from './lib/hud-cost-page.mjs';
 import { SCENES, scenes as openers } from './lib/hud-cost-scenes.mjs';
 import { commitsBy, forcedOf, frameShare, layersOf, metricsDelta, overBudget, perFrame, recalcElements, shareOf, sourceLine, writeSpread, hudCommits, gapTo, spread, traceTotals, writesByTarget } from './lib/hud-cost.mjs';
 
@@ -56,7 +57,12 @@ if (args.scan) {
   process.exit(0);
 }
 
-const ALL = SCENES;
+// a caller's own roots (a CSS selector list: what counts as the HUD) in place of the fight's, and a caller's own
+// scenes: a module whose `scenes({ browser, screen, quality, base, context })` gives openers as hud-cost-scenes.mjs's
+// do (`context(store)` is the bench's own page, its hands already in), so another screen is measured by this bench
+const HUD = args.roots ? String(args.roots) : FIGHT_HUD;
+const extra = args['scenes-from'] ? await import(pathToFileURL(resolve(HERE, String(args['scenes-from']))).href) : null;
+const ALL = extra?.SCENES ?? SCENES;
 const scenes = String(args.scenes ?? ALL.join(','))
   .split(',')
   .filter(Boolean);
@@ -106,7 +112,7 @@ const browser = await chromium.launch({
 });
 
 // ── the scenes: scripts/lib/hud-cost-scenes.mjs ──
-const SETUP = openers({ browser, screen, quality, base });
+const SETUP = { ...openers({ browser, screen, quality, base }), ...(extra ? extra.scenes({ browser, screen, quality, base, context: openers({ browser, screen, quality, base }).context }) : {}) };
 
 // ── the measure ──
 const readTrace = async (cdp) => {

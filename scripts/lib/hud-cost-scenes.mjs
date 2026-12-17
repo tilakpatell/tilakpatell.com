@@ -95,6 +95,8 @@ export function scenes({ browser, screen, quality, base }) {
   };
 
   return {
+    // (a caller's scenes open their pages with this: the bench's hands in, the site's saves set)
+    context,
     rest: () => universe(),
     'dogfight-4': () => fight(4),
     'dogfight-8': () => fight(8),
