@@ -299,6 +299,9 @@ import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
 import { createPilotRadio } from './npcs/radio';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
+import { bindingsOf } from '../../lib/input/remap';
+import { pressOf } from '../../lib/input/press';
+import { loadHands } from '../../lib/input/store';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
@@ -7253,6 +7256,9 @@ export async function create(canvas, ctx) {
 
   // ── Keys, while flying ──
   const held = new Set(); // the keys down now (as e.key, lower case) that steer
+  // (in the ship a key is read by its place, through the visitor's hands (lib/input: the hands' design); on foot as it types, the foot being its own lane's)
+  const hands = bindingsOf('flight', loadHands(globalThis.localStorage));
+  const keyOf = (e) => (onFoot() ? String(e.key ?? '').toLowerCase() : (pressOf('flight', hands, e.code, e.key) ?? ''));
   const onKeyDown = (e) => {
     if (state.parked) return; // (kept under a classic page, park() below: the keys are that page's)
     state.padSeen = false; // (the keys again: the prompt says E)
@@ -7260,7 +7266,7 @@ export async function create(canvas, ctx) {
     if (e.isTrusted) state.touchSeen = false; // (a real key: the prompt's own tap sends E's keydown too)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     const el = e.target;
-    const key = e.key.toLowerCase();
+    const key = keyOf(e);
     if (!keyFlies(el, key)) return;
     if (document.querySelector('[aria-modal="true"]')) return;
     if (ride.key(e, true)) return; // (on the guns: ride/ride.js)
@@ -7522,7 +7528,7 @@ export async function create(canvas, ctx) {
   // throttle.)
   const onKeyUp = (e) => {
     if (state.parked) return;
-    const key = e.key.toLowerCase();
+    const key = keyOf(e);
     if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     if (ride.key(e, false)) return;

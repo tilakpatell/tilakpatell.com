@@ -116,6 +116,9 @@ import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/fligh
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, targetMem, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
+import { bindingsOf } from '../../lib/input/remap';
+import { pressOf } from '../../lib/input/press';
+import { loadHands } from '../../lib/input/store';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
@@ -2962,12 +2965,15 @@ export async function create(canvas, ctx) {
 
   // ── Keys ──
   const held = new Set(); // the flight keys down now
+  // (a key read by its place, through the visitor's hands: lib/input, the hands' design)
+  const hands = bindingsOf('flight', loadHands(globalThis.localStorage));
+  const keyOf = (e) => pressOf('flight', hands, e.code, e.key) ?? '';
   const onKeyDown = (e) => {
     setPadInUse(false); // (the keys again: the HUD and the help name them)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     if (typeof e.key !== 'string') return; // (an autofill's keydown has none)
     const el = e.target;
-    const key = e.key.toLowerCase();
+    const key = keyOf(e);
     if (!keyFlies(el, key)) return;
     if (document.querySelector('[aria-modal="true"]')) return;
     const onControl = el instanceof HTMLElement && el !== document.body && el.closest('button, a, [role="button"], [tabindex]:not([tabindex="-1"])');
@@ -3049,7 +3055,7 @@ export async function create(canvas, ctx) {
   // one mustn't let go of the other's hold)
   const onKeyUp = (e) => {
     if (typeof e.key !== 'string') return;
-    const key = e.key.toLowerCase();
+    const key = keyOf(e);
     if (key === 't') targetKey.up(e.timeStamp); // (T let go: a tap's next target, unless held to what's on you)
     held.delete(key);
     const k = KEYS[key];
