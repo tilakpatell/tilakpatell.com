@@ -26,7 +26,7 @@ import { chromium } from 'playwright-core';
 import { parseArgs } from './lib/args.mjs';
 import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { installProbe } from './lib/path-film/probe.mjs';
-import { cameraTrack, clipSwitches, continuity, filmTimes, floatSink, judge, plants, pops, response, stride, turning } from './lib/path-film/rules.mjs';
+import { cameraTrack, cameraTurn, clipSwitches, continuity, covered, filmTimes, floatSink, judge, plants, pops, reactions, response, stride, turning } from './lib/path-film/rules.mjs';
 
 const METRE = 0.027; // src/data/hulls.js's MAP_METRE: map units in a metre
 const STEPS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'];
@@ -175,6 +175,17 @@ export function measure(s) {
   out.response = s.presses.map((p) => ({ key: p.key, ms: response(p.at, withBody.map((f) => ({ t: f.ft, body: f.body }))) }));
   const sw = clipSwitches(s.clips.map((c) => ({ t: c.t, clip: c.clip, fade: c.fade })));
   out.clipSnaps = sw.filter((x) => x.snap).length;
+  const turn = cameraTurn(fr.filter((f) => f.look).map((f) => ({ t: f.ft, look: f.look })));
+  out.cameraTurn = { most: Math.round(turn.most), mean: Math.round(turn.mean) };
+  const cover = fr.map((f) => covered(f.box ?? null, f.panels ?? [])).filter((x) => x !== null);
+  out.walkerCovered = cover.length ? { mean: Math.round((cover.reduce((a, b) => a + b, 0) / cover.length) * 100) / 100, most: Math.max(...cover), panels: Math.max(...fr.map((f) => (f.panels ?? []).length)) } : null;
+  // bystanders: what each did between the first shot and two seconds after it
+  const shot = s.presses.find((p) => p.key === 'f');
+  if (shot) {
+    const at0 = fr.find((f) => f.ft >= shot.at && f.folk);
+    const at1 = fr.find((f) => f.ft >= shot.at + 2000 && f.folk);
+    if (at0 && at1) out.bystanders = reactions(at0.folk, at1.folk).map((r, i) => ({ ...r, kind: at0.folk[i].kind }));
+  }
   out.prompts = [...new Set(fr.flatMap((f) => f.prompt ?? []))];
   out.phases = [...new Set(fr.map((f) => f.phase))];
   out.verdict = judge({ slideCm: out.slideCm ?? 0, popDeg: out.pop?.deg ?? 0, under: out.camera.under, cuts: cuts.filter((c) => c.kind === 'cut').length, snaps: out.clipSnaps, stride: out.stride ?? null });
@@ -437,7 +448,7 @@ async function main() {
     for (const s of film.strips) s.tag = tag;
     const results = film.strips.map((s) => ({ ...measure(s), title: s.title, sheet: s.sheet, worst: s.worst }));
     writeFileSync(join(plan.out, `${tag}.json`), JSON.stringify({ plan, log, results, errors: [...new Set(errors)].slice(0, 40), raw: film.strips.map(({ id, title, frames, clips, presses }) => ({ id, title, presses, clips, frames: frames.map((f) => ({ ...f, joints: undefined })) })) }, null, 1));
-    for (const r of results) console.log(`${r.id.padEnd(4)} ${(r.verdict ?? 'ok').padEnd(6)} ${r.title} :: ${JSON.stringify({ slide: r.slideCm, sole: r.soleCm, stride: r.stride, pop: r.pop, cam: r.camera, cuts: r.cuts.length, resp: r.response, prompts: r.prompts, phases: r.phases })}`);
+    for (const r of results) console.log(`${r.id.padEnd(4)} ${(r.verdict ?? 'ok').padEnd(6)} ${r.title} :: ${JSON.stringify({ slide: r.slideCm, sole: r.soleCm, stride: r.stride, pop: r.pop, cam: r.camera, turn: r.cameraTurn, covered: r.walkerCovered, bystanders: r.bystanders, cuts: r.cuts.length, resp: r.response, prompts: r.prompts, phases: r.phases })}`);
     for (const l of log) console.log(`note ${l.step} [${l.how}] ${l.words}`);
   } finally {
     await browser.close();

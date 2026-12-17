@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraTrack, clipSwitches, continuity, filmTimes, floatSink, judge, plants, pops, quatAngle, response, stride, turning } from './rules.mjs';
+import { cameraTrack, cameraTurn, clipSwitches, continuity, covered, filmTimes, floatSink, judge, plants, pops, quatAngle, reactions, response, stride, turning } from './rules.mjs';
 
 // a foot sample: game time in ms, the sole's place in metres (y up), the ground's height under it
 const foot = (t, x, h, z = 0) => ({ t, p: [x, h, z], ground: 0 });
@@ -149,5 +149,40 @@ describe('judge', () => {
     expect(judge({ snaps: 1 })).toBe('rough');
     expect(judge({ slideCm: 1 })).toBeNull();
     expect(judge({ absent: true })).toBe('absent');
+  });
+});
+
+describe('cameraTurn', () => {
+  it('gives the camera’s turn in degrees a second, the most and the mean', () => {
+    const r = (deg) => [Math.sin((deg * Math.PI) / 180), 0, -Math.cos((deg * Math.PI) / 180)];
+    const f = [{ t: 0, look: r(0) }, { t: 100, look: r(10) }, { t: 200, look: r(40) }];
+    const c = cameraTurn(f);
+    expect(c.most).toBeCloseTo(300, 5);
+    expect(c.mean).toBeCloseTo(200, 5);
+  });
+  it('is nought with one frame', () => {
+    expect(cameraTurn([{ t: 0, look: [0, 0, -1] }])).toEqual({ most: 0, mean: 0 });
+  });
+});
+
+describe('covered', () => {
+  it('gives the share of a box that panels cover, counting an overlap once', () => {
+    const box = { x: 0, y: 0, w: 10, h: 10 };
+    expect(covered(box, [{ x: 0, y: 5, w: 10, h: 5 }])).toBeCloseTo(0.5, 2);
+    expect(covered(box, [{ x: 0, y: 5, w: 10, h: 5 }, { x: 0, y: 5, w: 10, h: 5 }])).toBeCloseTo(0.5, 2);
+    expect(covered(box, [{ x: 20, y: 20, w: 5, h: 5 }])).toBe(0);
+    expect(covered(null, [])).toBeNull();
+  });
+});
+
+describe('reactions', () => {
+  it('says of each bystander whether it moved, turned or changed its mood after a shot', () => {
+    const before = [{ key: 'a', at: [0, 0], mood: 'calm', stress: 0 }, { key: 'b', at: [5, 5], mood: 'calm', stress: 0 }, { key: 'c', at: [9, 9], mood: 'calm', stress: 0 }];
+    const after = [{ key: 'a', at: [0, 0], mood: 'calm', stress: 0 }, { key: 'b', at: [7, 5], mood: 'calm', stress: 0 }, { key: 'c', at: [9, 9], mood: 'afraid', stress: 0.6 }];
+    expect(reactions(before, after)).toEqual([
+      { key: 'a', did: [] },
+      { key: 'b', did: ['moved 2 m'] },
+      { key: 'c', did: ['mood calm → afraid', 'stress +0.6'] },
+    ]);
   });
 });

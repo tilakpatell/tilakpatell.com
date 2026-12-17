@@ -182,6 +182,25 @@ export async function installProbe(METRE) {
     return most;
   };
   const text = (sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length && window.getComputedStyle(el).opacity > 0.05).map((el) => el.textContent.trim()).filter(Boolean);
+  const r0canvas = () => (d?.renderer?.domElement ?? [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0] ?? null);
+  // the panels over a box: elements drawn over the picture (text or a fill of their own), not the canvas's own frame
+  const panelsOver = (box, canvas) => {
+    const out = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el === canvas || el.contains(canvas) || el.tagName === 'CANVAS') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width * r.height < 16 || r.width > window.innerWidth * 0.9) continue;
+      if (r.right < box.x || r.left > box.x + box.w || r.bottom < box.y || r.top > box.y + box.h) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) continue;
+      const filled = cs.backgroundColor && !/rgba\(.*, 0\)|transparent/.test(cs.backgroundColor);
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!filled && !own) continue;
+      out.push({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
+      if (out.length > 40) break;
+    }
+    return out;
+  };
   window.__pathProbe = {
     clips: (since = 0) => clips.filter((c) => c.t >= since),
     drawn: () => drawn,
@@ -226,6 +245,7 @@ export async function installProbe(METRE) {
         out.weapon = sf.weapon;
         out.people = Array.isArray(sf.people) ? sf.people.length : (sf.people && typeof sf.people === 'object' ? Object.keys(sf.people).length : null);
         out.fight = sf.fight ?? null;
+        out.folk = (Array.isArray(sf.people) ? sf.people : []).filter((a) => a.at).slice(0, 40).map((a) => ({ key: a.key ?? a.id ?? a.kind, kind: a.kind, at: a.at, mood: a.mood, stress: a.stress }));
       }
       if (info) {
         out.health = Math.round(info.health * 1000) / 1000;
@@ -265,6 +285,30 @@ export async function installProbe(METRE) {
         const fw = new V(0, 0, 1).applyQuaternion(hips.getWorldQuaternion(new THREE.Quaternion()));
         out.yaw = Math.round((Math.atan2(fw.dot(frame.e), fw.dot(frame.n)) * 180) / Math.PI * 10) / 10;
         out.figure = f.name || f.parent?.name || f.skeleton.uuid.slice(0, 8);
+        // the walker on the screen, in CSS px: its bones' box, and the panels over it
+        const canvas = r0canvas();
+        if (canvas) {
+          const cr = canvas.getBoundingClientRect();
+          let x0 = Infinity;
+          let y0 = Infinity;
+          let x1 = -Infinity;
+          let y1 = -Infinity;
+          for (const b of f.skeleton.bones) {
+            const v = b.getWorldPosition(new V()).project(cam);
+            if (v.z > 1) continue;
+            const x = cr.left + ((v.x + 1) / 2) * cr.width;
+            const y = cr.top + ((1 - v.y) / 2) * cr.height;
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            x1 = Math.max(x1, x);
+            y1 = Math.max(y1, y);
+          }
+          if (x1 > x0) {
+            const pad = (y1 - y0) * 0.08;
+            out.box = { x: Math.round(x0 - pad), y: Math.round(y0 - pad), w: Math.round(x1 - x0 + 2 * pad), h: Math.round(y1 - y0 + 2 * pad) };
+            out.panels = panelsOver(out.box, canvas);
+          }
+        }
       }
       return out;
     },
