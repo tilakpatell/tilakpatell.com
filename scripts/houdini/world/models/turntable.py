@@ -53,7 +53,7 @@ def args_after_dashes():
     p.add_argument("--ground-metres", type=float, default=2.0)
     p.add_argument("--no-person", action="store_true")
     p.add_argument("--near-height", type=float, default=None)
-    p.add_argument("--exposure", type=float, default=-0.6)
+    p.add_argument("--exposure", type=float, default=None, help="stops; by default set so the suns read as a camera metered for them would")
     return p.parse_args(argv)
 
 
@@ -77,7 +77,7 @@ def import_model(path):
     elif ext == ".obj":
         bpy.ops.wm.obj_import(filepath=path)
     elif ext == ".ply":
-        bpy.ops.wm.ply_import(filepath=path)
+        bpy.ops.wm.ply_import(filepath=path, forward_axis="NEGATIVE_Z", up_axis="Y")  # Houdini's frame
         for o in bpy.context.selected_objects:
             if o.type == "MESH" and not o.data.materials:
                 o.data.materials.append(grey("clay", 0.22, 0.85))
@@ -303,7 +303,13 @@ def main():
     size = hi - lo
     print(f"{name}: x {size.x:.2f} m, depth {size.y:.2f} m, height {size.z:.2f} m above {lo.z:.2f}")
     ground(a.ground, a.ground_metres)
-    light(a.light, a.suns)
+    data = light(a.light, a.suns)
+    if a.exposure is None:
+        # metered so sunlit sand reads as bright as in the Tunisian photographs
+        # (set by eye against them at -0.6 too bright and -4.6 too dark: sun / 10)
+        watts = sum(s["normalLux"] for s in data["suns"]) / 683.0
+        a.exposure = -math.log2(watts / 10.0)
+        print(f"exposure {a.exposure:.2f} stops for {watts:.1f} W/m2 of sun")
     setup_render(a.size, a.samples, a.exposure)
 
     figure = []

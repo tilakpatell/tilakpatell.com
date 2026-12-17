@@ -68,7 +68,10 @@ def import_mesh(path):
     before = set(bpy.data.objects)
     ext = os.path.splitext(path)[1].lower()
     if ext in (".usd", ".usda", ".usdc"):
-        bpy.ops.wm.usd_import(filepath=path, import_materials=False)
+        try:
+            bpy.ops.wm.usd_import(filepath=path, import_materials=False, import_usd_preview=False, attr_import_mode="ALL")
+        except TypeError:
+            bpy.ops.wm.usd_import(filepath=path)
     elif ext == ".ply":
         bpy.ops.wm.ply_import(filepath=path)
     elif ext == ".obj":
@@ -83,7 +86,13 @@ def import_mesh(path):
         bpy.context.view_layer.objects.active = objs[0]
         bpy.ops.object.join()
     o = objs[0]
-    o.matrix_world.identity() if ext == ".ply" else None
+    # object space is world space, z up, so the wear that reads height is right
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    log(f"read {os.path.basename(path)}: {len(o.data.polygons)} faces; attributes {[a.name for a in o.data.attributes]}")
     return o
 
 
@@ -388,6 +397,113 @@ def position_socket(nd):
     return nd.new("ShaderNodeTexCoord").outputs["Object"]
 
 
+def prim_name(name):
+    """A USD prim name: letters, digits and underscores, not starting with a digit."""
+    s = "".join(c if c.isalnum() or c == "_" else "_" for c in name)
+    return s if not s[:1].isdigit() else "_" + s
+
+
+def to_site(p):
+    """Blender's z-up world to the site's frame: y up, front to +z."""
+    return (float(p[0]), float(p[2]), float(-p[1]))
+
+
+def convex_proxy(obj, max_tris):
+    """A convex hull under max_tris triangles, for placement's settle: (points, triangles), site frame."""
+    import bmesh
+    bm = bmesh.new()
+    for v in obj.data.vertices:
+        bm.verts.new(obj.matrix_world @ v.co)
+    bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new("proxy")
+    bm.to_mesh(me)
+    bm.free()
+    tmp = bpy.data.objects.new("proxy", me)
+    bpy.context.scene.collection.objects.link(tmp)
+    if len(me.polygons) > max_tris:
+        dec = tmp.modifiers.new("dec", "DECIMATE")
+        dec.ratio = (max_tris - 8) / len(me.polygons)
+        dec.use_collapse_triangulate = True
+        dg = bpy.context.evaluated_depsgraph_get()
+        me2 = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    else:
+        me2 = me
+    # a collapsed hull can dent: hull it once more so it stays convex
+    bm = bmesh.new()
+    bm.from_mesh(me2)
+    bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.verts.index_update()
+    pts = [to_site(v.co) for v in bm.verts]
+    tris = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    bpy.data.objects.remove(tmp, do_unlink=True)
+    return pts, tris
+
+
+def texels_per_metre(obj, res):
+    """Texels along a metre of surface: the map's side times the root of UV area over surface area."""
+    me = obj.data
+    uv = me.uv_layers.active.data
+    uv_area = 0.0
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        a = uv[li[0]].uv
+        for i in range(1, len(li) - 1):
+            b, c = uv[li[i]].uv, uv[li[i + 1]].uv
+            uv_area += abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
+    surf = sum(p.area for p in me.polygons) * (obj.matrix_world.to_scale()[0] ** 2)
+    return int(round(res * math.sqrt(uv_area / max(surf, 1e-9))))
+
+
+def add_proxy(st, prim_path, hull):
+    from pxr import UsdGeom, Vt, Gf
+    pts, tris = hull
+    m = UsdGeom.Mesh.Define(st, prim_path)
+    m.CreatePointsAttr(Vt.Vec3fArray([Gf.Vec3f(*p) for p in pts]))
+    m.CreateFaceVertexCountsAttr(Vt.IntArray([3] * len(tris)))
+    m.CreateFaceVertexIndicesAttr(Vt.IntArray([i for t in tris for i in t]))
+    m.CreatePurposeAttr(UsdGeom.Tokens.guide)
+    m.GetPrim().SetMetadata("comment", "collision proxy: a convex hull for the settle")
+
+
+def export_usd(path, name, hull):
+    """Blender's USD export, turned to the site's frame, then the proxy added under the model's own prim."""
+    props = bpy.ops.wm.usd_export.get_rna_type().properties.keys()
+    kw = dict(filepath=path, selected_objects_only=True, export_materials=True, relative_paths=True)
+    want = {"convert_orientation": True, "export_global_up_selection": "Y", "export_global_forward_selection": "NEGATIVE_Z",
+            "meters_per_unit": 1.0, "export_textures_mode": "KEEP", "export_textures": False, "root_prim_path": f"/{prim_name(name)}"}
+    kw.update({k: v for k, v in want.items() if k in props})
+    log("usd export with", ", ".join(k for k in want if k in props))
+    bpy.ops.wm.usd_export(**kw)
+    from pxr import Usd, UsdGeom
+    st = Usd.Stage.Open(path)
+    UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
+    UsdGeom.SetStageMetersPerUnit(st, 1.0)
+    root = st.GetPrimAtPath(f"/{prim_name(name)}")
+    if not root:
+        root = st.GetDefaultPrim() or next(iter(st.GetPseudoRoot().GetChildren()))
+    st.SetDefaultPrim(root)
+    add_proxy(st, root.GetPath().AppendChild("proxy"), hull)
+    st.GetRootLayer().Save()
+
+
+def write_proxy(path, name, hull):
+    from pxr import Usd, UsdGeom
+    if os.path.exists(path):
+        os.remove(path)
+    st = Usd.Stage.CreateNew(path)
+    UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
+    UsdGeom.SetStageMetersPerUnit(st, 1.0)
+    root = UsdGeom.Xform.Define(st, f"/{prim_name(name)}")
+    st.SetDefaultPrim(root.GetPrim())
+    add_proxy(st, f"/{prim_name(name)}/proxy", hull)
+    st.GetRootLayer().Save()
+
+
 def main():
     a = parse()
     with open(a.recipe) as f:
@@ -537,19 +653,24 @@ def main():
     gltf = os.path.join(a.out, f"{name}.gltf")
     bpy.ops.export_scene.gltf(filepath=gltf, export_format="GLTF_SEPARATE", use_selection=True, export_texture_dir="textures",
                               export_image_format="NONE", export_yup=True, export_apply=True)
-    usd = os.path.join(a.out, f"{name}.usda")
-    usd_kw = dict(filepath=usd, selected_objects_only=True, export_materials=True, export_textures=False, relative_paths=True)
-    for k, v in (("convert_orientation", True), ("export_global_up_selection", "Y"), ("export_global_forward_selection", "NEGATIVE_Z"), ("meters_per_unit", 1.0)):
-        usd_kw[k] = v
-    try:
-        bpy.ops.wm.usd_export(**usd_kw)
-    except TypeError as e:
-        log("usd export option refused:", e)
-        bpy.ops.wm.usd_export(filepath=usd, selected_objects_only=True, export_materials=True, export_textures=False, relative_paths=True)
+    usd = os.path.join(a.out, f"{name}.usd")
+    hull = convex_proxy(low, 300)
+    export_usd(usd, name, hull)
+    write_proxy(os.path.join(a.out, "proxy.usd"), name, hull)
     if a.keep_blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.work, "finish.blend"))
 
-    meta.update(maps=files, resolution=res, low_triangles=sum(len(p.vertices) - 2 for p in low.data.polygons), usd=os.path.basename(usd), gltf=os.path.basename(gltf))
+    # the file's own bounds, measured, in the site's frame (x, y up, z)
+    xs = [low.matrix_world @ v.co for v in low.data.vertices]
+    lo = [min(p[i] for p in xs) for i in range(3)]
+    hi = [max(p[i] for p in xs) for i in range(3)]
+    bounds = [round(hi[0] - lo[0], 4), round(hi[2] - lo[2], 4), round(hi[1] - lo[1], 4)]
+    axes = sorted(bounds, reverse=True)
+    meta.update(maps=files, resolution=res, low_triangles=sum(len(p.vertices) - 2 for p in low.data.polygons), usd=os.path.basename(usd), gltf=os.path.basename(gltf),
+                bounds=bounds, axes={"a": axes[0], "b": axes[1], "c": axes[2]}, c_over_b=round(axes[2] / axes[1], 3), b_over_a=round(axes[1] / axes[0], 3),
+                texels_per_metre=texels_per_metre(low, res), proxy={"file": "proxy.usd", "prim": f"/{prim_name(name)}/proxy", "triangles": len(hull[1])})
+    size_range = fam.get("size", [0, 1e9])
+    within = size_range[0] <= axes[0] <= size_range[1]
     with open(os.path.join(a.out, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1)
     scan = recipe["rocks"]["scans"][fam["look"]["scan"]]
@@ -566,6 +687,10 @@ def main():
         "link": "https://github.com/tilakpatell/tilakpatell.com/tree/main/scripts/houdini/world/models",
         "uses": [{"what": "surface grain, box-projected and baked into the colour, roughness and normal", **scan_credit}],
         "changed": "the scan is tinted to the family's colours and worn by cause (fresh breaks, varnish, joints, sandblast band, dust); nothing of it is shipped as it was",
+        "size": {"measured": {"bounds_m": bounds, "a": axes[0], "b": axes[1], "c": axes[2]},
+                 "true": {"rule": f"{fam['name']} family: longest side {size_range[0]} to {size_range[1]} m (recipe; the bed's joint spacing)", "range_m": size_range},
+                 "within": within},
+        "texels_per_metre": meta["texels_per_metre"],
     }
     with open(os.path.join(a.out, "credit.json"), "w") as f:
         json.dump(credit, f, indent=1)

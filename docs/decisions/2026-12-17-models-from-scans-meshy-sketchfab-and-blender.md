@@ -12,7 +12,7 @@ A world's model comes from whichever source is best for that thing, in this orde
 
 1. **A scan**, for anything natural: Poly Haven (CC0) or Sketchfab scans under CC0 or CC BY.
 2. **Houdini**, for what a recipe can make better than a scan: rocks broken out of their own bed with Boolean Fracture along its joints and partings, so stone and wall match (`scripts/houdini/world/models/rocks.py`).
-3. **Meshy**, for a shape nobody has scanned. Read the credit balance before a batch, and report what each batch costs.
+3. **Meshy or Tripo**, for a shape nobody has scanned. Read the credit balance before a batch, and report what each batch costs. (The owner, 17 December: "There's Tripo and meshy as well tripo is getting set up".)
 4. **Blender**, for buildings and machines, and to finish every model whatever its source (`scripts/houdini/world/models/finish.py`): the low model, maps baked from the high one, wear with a cause, the USD for Houdini and the clean source for the web.
 
 `scripts/gen3d` stays one source among these, not the only one. Every model's folder carries a `credit.json`: source, author, licence, link and what was changed.

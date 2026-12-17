@@ -217,9 +217,14 @@ int kind = prim(1, "kind", prim);
 float fresh_r = chf("fresh_rough"), old_r = chf("old_rough");
 float d = 0;
 if (kind == 1) {
-    // a fresh break: granular, with the low swells of a conchoidal fracture
+    // a fresh break: granular, hackly, stepped where it crossed the laminae,
+    // with the low swells of a conchoidal fracture
     d += fresh_r * ridge(q / 0.012, 4);
+    d += 1.5 * fresh_r * ridge(q / 0.045, 3);
     d += 2.5 * fresh_r * fbm(q / 0.18, 3);
+    float sp = chf("step_period");
+    float t = (P.y + 0.5 * sp * fbm(q / (sp * 6), 2)) / sp;
+    d += 2.0 * fresh_r * smooth(0.75, 1.0, frac(t));
 } else if (kind == 2 || kind == 3) {
     // a joint or a parting: open for ages before the fall, smoothed and stained
     d += 0.7 * old_r * fbm(q / 0.02, 4);
@@ -341,7 +346,7 @@ def wear_piece(geo, frac, fam, piece_name, dims, idx, preview):
     w = fam["wear"]
     big, small = dims[2], dims[0]
     vlo, vhi = fam["voxel"]
-    voxel = min(max(big / 320.0, vlo), vhi) * (2.0 if preview else 1.0)
+    voxel = min(max(big / 700.0, vlo), vhi) * (2.0 if preview else 1.0)
     tag = f"p{idx}"
     blast = geo.createNode("blast", tag + "_keep")
     blast.setInput(0, frac)
@@ -364,7 +369,8 @@ def wear_piece(geo, frac, fam, piece_name, dims, idx, preview):
 
     vdb = geo.createNode("vdbfrompolygons", tag + "_sdf")
     vdb.setInput(0, blast)
-    set_parms(vdb, voxelsize=voxel, exteriorbandvoxels=band_vox, interiorbandvoxels=band_vox, fillinterior=1)
+    # a narrow band, not a filled interior: the wear only reads near the surface
+    set_parms(vdb, voxelsize=voxel, exteriorbandvoxels=band_vox, interiorbandvoxels=band_vox, fillinterior=0)
     last = vdb
     if round_r > voxel * 1.5:
         rs = geo.createNode("vdbreshapesdf", tag + "_round")
@@ -386,6 +392,7 @@ def wear_piece(geo, frac, fam, piece_name, dims, idx, preview):
         ("fresh_rough", w["fresh_rough"]), ("old_rough", w["old_rough"]),
         ("pits", w.get("pits", 0.0)), ("pit_cell", max(0.02, big * 0.04)), ("pit_depth", max(w["old_rough"] * 3, 0.002)),
         ("laminae", w.get("laminae", 0.0)), ("lamina_period", w.get("lamina_period", 0.02)),
+        ("step_period", w.get("step_period", 3 * w.get("lamina_period", 0.02))),
         ("cracks", w.get("cracks", 0.0)), ("crack_cell", w.get("crack_cell", 0.05)),
     ):
         add_spare(wr, k, v)
@@ -425,8 +432,61 @@ def set_menu(node, name, token):
 
 # ------------------------------------------------------------- writing
 
-def write_piece(mark, out_dir, meta):
+WEAR_ATTRS = ("fresh", "joint", "old", "chip", "bedh", "cavity")
+
+
+def write_usd(g, path):
+    """The high model as a USD mesh, y up, metres, its wear as primvars."""
+    import numpy as np
+    from pxr import Gf, Sdf, Usd, UsdGeom, Vt
+
+    stage = Usd.Stage.CreateNew(path)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    root = UsdGeom.Xform.Define(stage, "/rock")
+    stage.SetDefaultPrim(root.GetPrim())
+    mesh = UsdGeom.Mesh.Define(stage, "/rock/high")
+    P = np.asarray(g.pointFloatAttribValues("P"), dtype=np.float32).reshape(-1, 3)
+    counts, idx = [], []
+    for pr in g.prims():
+        vs = pr.vertices()
+        counts.append(len(vs))
+        # Houdini winds clockwise seen from outside; USD's default is the other way
+        idx.extend(v.point().number() for v in reversed(vs))
+    mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
+    mesh.CreateFaceVertexCountsAttr(Vt.IntArray(counts))
+    mesh.CreateFaceVertexIndicesAttr(Vt.IntArray(idx))
+    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    lo, hi = P.min(axis=0), P.max(axis=0)
+    mesh.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*map(float, lo)), Gf.Vec3f(*map(float, hi))]))
+    pv = UsdGeom.PrimvarsAPI(mesh)
+    for name in WEAR_ATTRS:
+        if g.findPointAttrib(name) is None:
+            continue
+        a = pv.CreatePrimvar(name, Sdf.ValueTypeNames.FloatArray, UsdGeom.Tokens.vertex)
+        a.Set(Vt.FloatArray.FromNumpy(np.asarray(g.pointFloatAttribValues(name), dtype=np.float32)))
+    stage.GetRootLayer().Save()
+
+def rest(g, rng):
+    """Turn a piece to lie as a fallen one does: on its broadest face, its
+    longest side level, tipped a few degrees, at a random heading."""
+    import numpy as np
+    P = np.asarray(g.pointFloatAttribValues("P"), dtype=np.float64).reshape(-1, 3)
+    c = P.mean(axis=0)
+    w, v = np.linalg.eigh(np.cov((P - c).T))
+    long_, mid, short = v[:, 2], v[:, 1], v[:, 0]
+    if np.linalg.det(np.stack([long_, short, mid])) < 0:
+        mid = -mid
+    R = np.eye(4)
+    R[:3, :3] = np.stack([long_, short, mid], axis=0).T  # columns: where x, y, z go from
+    tilt = hou.hmath.buildRotate(rng.uniform(-6, 6), rng.uniform(0, 360), rng.uniform(-6, 6))
+    m = hou.Matrix4(R.tolist()) * tilt
+    g.transform(hou.hmath.buildTranslate(*(-c)) * m)
+
+
+def write_piece(mark, out_dir, meta, rng):
     g = mark.geometry().freeze()
+    rest(g, rng)
     bb = g.boundingBox()
     cx, cz, y0 = bb.center()[0], bb.center()[2], bb.minvec()[1]
     xf = hou.hmath.buildTranslate(-cx, -y0, -cz)
@@ -436,12 +496,16 @@ def write_piece(mark, out_dir, meta):
         g.addAttrib(hou.attribType.Point, "Cd", (1.0, 1.0, 1.0))
     if g.findPointAttrib("wear") is None:
         g.addAttrib(hou.attribType.Point, "wear", (0.0, 0.0, 0.0))
+    import numpy as np
     bh = meta["block"][1]
-    for p in g.points():
-        p.setAttribValue("Cd", (p.attribValue("fresh"), p.attribValue("joint"), p.attribValue("chip")))
-        p.setAttribValue("wear", (p.attribValue("old"), min(max(p.attribValue("bedh") / bh, 0.0), 1.0), p.attribValue("cavity")))
+    col = lambda name: np.asarray(g.pointFloatAttribValues(name), dtype=np.float32)
+    cd = np.stack([col("fresh"), col("joint"), col("chip")], axis=1)
+    wr = np.stack([col("old"), np.clip(col("bedh") / bh, 0.0, 1.0), col("cavity")], axis=1)
+    g.setPointFloatAttribValues("Cd", cd.ravel().tolist())
+    g.setPointFloatAttribValues("wear", wr.ravel().tolist())
     os.makedirs(out_dir, exist_ok=True)
     g.saveToFile(os.path.join(out_dir, "high.bgeo.sc"))
+    write_usd(g, os.path.join(out_dir, "high.usdc"))
     try:
         g.saveToFile(os.path.join(out_dir, "high.ply"))
     except hou.OperationFailed as e:
@@ -486,6 +550,7 @@ def main():
                     if n.errors():
                         log("  ", n.name(), n.errors())
                 raise
+            log(f"  cooked in {time.time() - t1:.0f} s")
             rid = f"{fam['name']}-{i + 1:02d}"
             meta = write_piece(mark, os.path.join(out_root, rid, "work"), {
                 "name": rid, "family": fam["name"], "bed": fam["bed"], "what": fam["what"],
@@ -493,7 +558,7 @@ def main():
                 "voxel": voxel, "chips": chips.geometry().attribValue("chips"), "seed": fam["seed"], "index": i,
                 "recipe": os.path.relpath(a.recipe, HERE).replace("\\", "/"), "houdini": hou.applicationVersionString(),
                 "preview": a.preview,
-            })
+            }, rng)
             log(f"  {rid}: {meta['size']} m, {meta['triangles']} triangles, {meta['chips']} chips, voxel {voxel * 1000:.1f} mm, {time.time() - t1:.0f} s")
         hou.hipFile.save(os.path.join(out_root, f"_{fam['name']}.hip"))
         log(f"{fam['name']} done in {time.time() - t0:.0f} s")
