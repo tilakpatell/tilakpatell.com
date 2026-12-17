@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFrame, distText } from './frame.js';
 import { PIP_RATE, createFlightHud } from './flightHud.js';
+import { AWAY } from '../presence.js';
 
 // (a stand-in element: its last writes in `at`, their count in `n`; all writes in `total`)
 let total = 0;
@@ -299,6 +300,33 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     now = 80 + 6000 + 2000 + 1;
     place();
     expect(root.getAttribute('data-state')).toBe('calm');
+  });
+
+  // (the combat UI's flight screen, piece 2: the map's own root carries the state too, once a change, so parts outside
+  // the cluster and the overlay (the comms, the hold, the help, the view switch) can give way by it)
+  it('marks the state on the map’s own root as well, written only when it changes', () => {
+    let now = 0;
+    const cluster = clusterDom();
+    const map = { ...clusterEl(), querySelector: (s) => cluster.querySelector(s), querySelectorAll: (s) => cluster.querySelectorAll(s) };
+    let n = 0;
+    const set = map.setAttribute;
+    map.setAttribute = (k, v) => (k === 'data-state' && n++, set(k, v));
+    const hud = createFlightHud({ distText, clock: () => now });
+    const overlay = mapOverlay(map);
+    const frame = createFrame();
+    const place = () => hud.place(overlay, fv(frame));
+    place();
+    now = 16;
+    place();
+    expect([map.getAttribute('data-state'), n, map.getAttribute('data-away')]).toEqual(['calm', 1, '']);
+    frame.reticle.hit = true;
+    now = 32;
+    place();
+    frame.reticle.hit = false;
+    now = 48;
+    place();
+    expect([map.getAttribute('data-state'), cluster.getAttribute('data-state'), n]).toEqual(['fight', 'fight', 2]);
+    expect(map.getAttribute('data-away')).toBe(AWAY.fight); // (what gives way in it, from presence's table alone)
   });
 
   it('flags low shields and the boost', () => {

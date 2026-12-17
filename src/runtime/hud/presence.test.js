@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALERT_MS, ENTER_MS, FIGHT_MS, LEAVE_MS, LOCK_MS, LOW, OUT, PARTS, SHOWS, STATES, createPresence, shows } from './presence.js';
+import { ALERT_MS, AWAY, ENTER_MS, FIGHT_MS, LEAVE_MS, LOCK_MS, LOW, OUT, PARTS, SHOWS, STATES, createPresence, shows } from './presence.js';
 import { LAMP } from './flight/frame.js';
 
 // a frame's input, quiet unless told otherwise
@@ -167,6 +167,20 @@ describe('presence: what each part shows in', () => {
       expect(shows(part, 'critical')).toBe(false);
     }
     expect(shows('help', 'alert')).toBe(false); // (help never shows above calm)
+  });
+  // (the combat UI's flight screen, piece 2: the writer marks the map's root with what is away, so a sheet hides by part
+  // and never by state: SHOWS decides alone)
+  it('names, a state, the parts that give way and are away in it, from SHOWS alone', () => {
+    for (const s of STATES) {
+      const want = PARTS.filter((p) => SHOWS[p].until !== null && !shows(p, s));
+      expect([s, AWAY[s]]).toEqual([s, want.join(' ')]);
+    }
+    expect(AWAY.calm).toBe('');
+    expect(AWAY.fight.split(' ')).toEqual(expect.arrayContaining(['nav', 'help', 'hold', 'view', 'faces', 'jump', 'law', 'height']));
+    expect(AWAY.fight.split(' ')).not.toContain('reticle');
+  });
+  it('puts the height’s strip away in a fight, as the navigation (the combat UI’s design, §4.10)', () => {
+    expect(['calm', 'alert', 'fight', 'critical', 'down'].map((s) => shows('height', s))).toEqual([true, true, false, false, false]);
   });
 
   it('keeps the reticle in every state but down, and brings the pick and the powers out at alert', () => {

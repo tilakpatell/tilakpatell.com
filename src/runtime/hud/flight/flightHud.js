@@ -34,7 +34,7 @@ import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
 import { drawRadar } from './radarDraw.js';
 import { speedShown, speedText } from './speedShown.js';
-import { createPresence } from '../presence.js';
+import { AWAY, createPresence } from '../presence.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
 import { LAMPS, lampOf } from './frame.js';
@@ -109,6 +109,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       podName: q('.universe-pod-name'),
       cluster,
       clusterRoot: box(cluster),
+      // (the map's own root, beside the cluster and the overlay: the fight's state on it too, for the parts outside both)
+      map: box(map),
       speed: p('.fc-speed'),
       speedN: p('.fc-speed-n'),
       kills: p('.fc-kills-n'),
@@ -387,6 +389,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     flag(c, 'data-low', st.low);
     attr(c, 'data-state', st.state);
     attr(e.root, 'data-state', st.state);
+    if (e.map && e.map.el !== c.el) attr(e.map, 'data-state', st.state);
+    // (and what gives way in it, presence's AWAY: the sheet hides a part by its name there, never by a state: giveway.css)
+    if (e.map) attr(e.map, 'data-away', AWAY[st.state] ?? '');
   }
 
   // the parts round the overlay
