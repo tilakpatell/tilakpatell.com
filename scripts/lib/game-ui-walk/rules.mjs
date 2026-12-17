@@ -95,17 +95,21 @@ export const deadEnds = (ways) => Object.entries(ways).filter(([, v]) => v === f
 const PAD_ONLY = /^(LB|RB|LT|RT|LS|RS|L1|R1|L2|R2|L3|R3|Start|View|Menu|Back|Select|Options|Create|Share|Guide|PS|D-pad|✕|○|□|△|Cross|Circle|Square|Triangle)$/i;
 const XBOX = /^(A|B|X|Y|LB|RB|LT|RT|LS|RS|View|Menu|Back|Start)$/i;
 const BOTH = /^(A|B|X|Y|↑|↓|←|→|⇧)$/;
+// A key: one character, a named key, a click, or keys together ("Ctrl+K", "Ctrl K"). Anything else is a word (a
+// gesture, an on-screen button's name), which no hand is wrong to be shown.
+const KEY = /^(\S|F\d{1,2}|Esc|Escape|Enter|Return|Space|Tab|Shift|Ctrl|Control|Alt|Option|Cmd|Command|⌘|⌥|⇧|Backspace|Delete|Del|Home|End|PgUp|PgDn|Page Up|Page Down|Click|Right-click|Scroll)$/i;
+const isKey = (c) => KEY.test(c) || c.split(/\s*\+\s*|\s+/).every((p) => KEY.test(p));
 const kindOf = (cap) => {
   const c = String(cap ?? '').trim();
   if (!c) return null;
   if (BOTH.test(c)) return 'both';
   if (PAD_ONLY.test(c)) return 'pad';
-  return 'key';
+  return isKey(c) ? 'key' : 'word';
 };
 
 export function capFits(cap, hand, family = 'generic') {
   const kind = kindOf(cap);
-  if (!kind) return { fits: true, why: '' };
+  if (!kind || kind === 'word') return { fits: true, why: '' };
   if (hand === 'touch') return { fits: false, why: `a cap (${cap}) on a touch screen` };
   if (hand === 'keys') return kind === 'pad' ? { fits: false, why: `a pad's button (${cap}) while the keys are in use` } : { fits: true, why: '' };
   if (kind === 'key') return { fits: false, why: `a key (${cap}) while a pad is in the hand` };

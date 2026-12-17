@@ -292,7 +292,8 @@ export async function padWalk(page, ctx, family) {
       if (c) boxes.push(c.box);
       live.push(f.words);
       if (!f.ring) ringless++;
-      const moved = await pressPad(page, BTN.down, (w) => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 48) !== w, f.words, 1500);
+      // (moved: another element has focus, known by its mark, so two controls with the same words are told apart)
+      const moved = await pressPad(page, BTN.down, (id) => (document.activeElement?.dataset?.walk ?? null) !== id, f.id, 1500);
       if (!moved) {
         lost++;
         break;
@@ -403,14 +404,16 @@ export async function touchWalk(page, ctx) {
   if (crewTab) {
     await page.touchscreen.tap(crewTab.x, crewTab.y);
     await page.waitForTimeout(700);
+    const pg = (await now(page)).page;
     const backs = await page.evaluate(() => [...document.querySelectorAll('.hud-pause [data-pad-back], .hud-pause .universe-record-back')].filter((e) => e.getClientRects().length).map((e) => (e.getAttribute('aria-label') || e.textContent).trim()));
-    row('back', backs.length ? 'ok' : 'finding', `Ship › Crew by touch: a visible way back one level: ${backs.length ? backs.map((b) => `“${b}”`).join(', ') : 'none (only the cross, which shuts everything)'}`);
+    row('back', pg !== 'Crew' ? 'finding' : backs.length ? 'ok' : 'finding', pg !== 'Crew' ? `a tap on the Ship tab's Crew page left the page at ${pg}` : `Ship › Crew by touch: a way back one level is drawn: ${backs.length ? backs.map((b) => `“${b}”`).join(', ') : 'none'}`);
   }
-  const close = await page.evaluate(() => {
-    const r = document.querySelector('.hud-pause-close')?.getBoundingClientRect();
-    return r && r.width ? { w: Math.round(r.width), h: Math.round(r.height), label: document.querySelector('.hud-pause-close').getAttribute('aria-label') } : null;
-  });
-  row('back', close ? 'ok' : 'finding', close ? `the cross (“${close.label}”) ${close.w} × ${close.h} px` : 'no cross drawn');
+  const outs = await page.evaluate(() => ['.hud-pause-close', '.hud-pause-resume'].map((q) => {
+    const el = document.querySelector(q);
+    const r = el?.getBoundingClientRect();
+    return r && r.width && r.height ? { q, w: Math.round(r.width), h: Math.round(r.height), words: (el.getAttribute('aria-label') || el.textContent).trim() } : null;
+  }).filter(Boolean));
+  row('back', outs.length ? 'ok' : 'finding', outs.length ? `the ways out drawn: ${outs.map((o) => `“${o.words}” ${o.w} × ${o.h} px`).join(', ')}` : 'no way out drawn to tap (the cross and the foot both hidden)');
   // the chip's cap, shut, on a touch screen
   await page.evaluate(() => document.querySelector('.hud-pause-close')?.click());
   await page.waitForFunction(isShut, null, { timeout: 5000 }).catch(() => {});

@@ -121,9 +121,18 @@ describe('the cap of the hand', () => {
     expect(capFits('✕', 'pad', 'playstation').fits).toBe(true);
     expect(capFits('Options', 'pad', 'playstation').fits).toBe(true);
   });
-  it('calls any cap on a touch screen a finding', () => {
+  it('calls a key or a pad cap on a touch screen a finding', () => {
     expect(capFits('Esc', 'touch').fits).toBe(false);
     expect(capFits('Start', 'touch').fits).toBe(false);
+    expect(capFits('Ctrl K', 'touch').fits).toBe(false);
+    expect(capFits('O', 'touch').fits).toBe(false);
+  });
+  it('lets a gesture or an on-screen button named in a cap stand by any hand', () => {
+    for (const w of ['Drag', 'Tap', 'Two fingers', 'Boost', 'Big one']) {
+      expect(capFits(w, 'touch').fits, w).toBe(true);
+      expect(capFits(w, 'keys').fits, w).toBe(true);
+      expect(capFits(w, 'pad', 'xbox').fits, w).toBe(true);
+    }
   });
   it('reads a pair of keys, and the arrows, as either hand may', () => {
     expect(capFits('Ctrl+K', 'keys').fits).toBe(true);
