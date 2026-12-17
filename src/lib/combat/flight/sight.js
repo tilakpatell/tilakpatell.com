@@ -89,7 +89,7 @@ export function createSight(state) {
   const opts = { cycle: 0, ring };
   const aim = [0, 0, 0];
   const at = { x: 0, y: 0, z: 0 }; // (the lock's place after this frame's fight, kept)
-  const coneOut = { assist: 0, edge: 0, nudge: false }; // (the hand's cone onto this lock, kept)
+  const coneOut = { assist: 0, edge: 0, nudge: false, friction: false }; // (the hand's cone onto this lock, kept)
   const used = { x: 0, y: 0, z: 0 }; // (the turn as far as it is trusted, for solve)
   let leadQ = 0; // (how far the lead is to be trusted, 0 to 1: sight.quality())
   // The lock's turn as the sight reads it: the turn it is in (`om`, the axis it swings its way about, radians a
@@ -216,8 +216,9 @@ export function createSight(state) {
       if (cone && (!cone.nudge || !(fade > 0))) return null; // (a mouse's hand is its own; a slipping lock or one out of reach, none)
       return state.trackable && sight.inReach() ? trackNudge(ship, state.lead, strength * fade, stick, Boolean(cone)) : null;
     },
-    // how much of the stick's own turn and climb is left near the lead (targeting.js's aimFriction), 1 with no lead in reach
+    // how much of the stick's own turn and climb is left near the lead (targeting.js's aimFriction), 1 with no lead in reach or for a pad or touch
     friction(ship, aim, strength) {
+      if (cone && !cone.friction) return 1; // (a mouse's only: a pad's and touch's cones carry the nudge)
       return sight.inReach() && fade > 0 && state.trackable ? aimFriction(nose(ship, aim), dirTo(ship, state.lead), cone, strength * fade) : 1;
     },
     find(id) {

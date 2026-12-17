@@ -317,6 +317,14 @@ describe('the help measured in the target (helpCone, the design’s §3.5)', () 
     expect(c.assist).toBeLessThan(deg(2.6));
     expect(c.nudge).toBe(true);
   });
+  it('carries friction for a mouse only, in HELP_BY, ASSIST_BY and the cone helpCone gives', () => {
+    for (const [hand, friction] of [['mouse', true], ['pad', false], ['touch', false]]) {
+      expect(HELP_BY[hand].friction, hand).toBe(friction);
+      expect(ASSIST_BY[hand].friction, hand).toBe(friction);
+      expect(helpCone(hand, 0.3, 15).friction, hand).toBe(friction);
+    }
+    expect(helpCone('stylus', 0.3, 15).friction).toBe(true); // (an unknown hand is a mouse's)
+  });
   it('orders the hands: a thumb more than a pad, a pad more than a mouse; an unknown hand a mouse’s', () => {
     const [m, p, t] = ['mouse', 'pad', 'touch'].map((h) => helpCone(h, 0.3, 15).assist);
     expect(t).toBeGreaterThan(p);

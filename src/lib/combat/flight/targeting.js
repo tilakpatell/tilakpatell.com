@@ -77,9 +77,9 @@ export const AIM = {
 // of it works on a lock that is slipping (its target out of the hold).
 // The flight menu's setting scales each as before: these are what 1 means.
 export const ASSIST_BY = {
-  mouse: { assist: 0.02, edge: 0.045, nudge: true },
-  pad: { assist: 0.052, edge: 0.115, nudge: true },
-  touch: { assist: 0.087, edge: 0.175, nudge: true },
+  mouse: { assist: 0.02, edge: 0.045, nudge: true, friction: true },
+  pad: { assist: 0.052, edge: 0.115, nudge: true, friction: false },
+  touch: { assist: 0.087, edge: 0.175, nudge: true, friction: false },
 };
 // The same help measured in the target itself (the space combat design, §3.5): a cone that was one width for a
 // fighter filling the sight and for a dot at the bolts' reach gave a mouse 0.7° onto a TIE 2.5° across at the range
@@ -90,17 +90,18 @@ export const ASSIST_BY = {
 // angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, a mouse's and a pad's
 // are more.
 export const HELP_BY = {
-  mouse: { floor: 0.012, full: 1.3, edge: 2.6, nudge: true },
-  pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true },
-  touch: { floor: 0.087, full: 0, edge: 0, nudge: true }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
+  mouse: { floor: 0.012, full: 1.3, edge: 2.6, nudge: true, friction: true },
+  pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true, friction: false },
+  touch: { floor: 0.087, full: 0, edge: 0, nudge: true, friction: false }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
 };
-// the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge }, as ASSIST_BY's rows (into `out`)
-export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: false }) {
+// the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge, friction }, as ASSIST_BY's rows (into `out`)
+export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: false, friction: false }) {
   const h = Object.hasOwn(HELP_BY, hand) ? HELP_BY[hand] : HELP_BY.mouse;
   const r = size > 0 && dist > 1e-6 ? Math.atan2(size / 2, dist) : 0;
   out.assist = h.full * r + h.floor;
   out.edge = h.edge * r + 2 * h.floor;
   out.nudge = h.nudge;
+  out.friction = h.friction;
   return out;
 }
 // which of them is aiming: a controller while one flies the ship (lib/padInUse.js), else touch
@@ -113,7 +114,8 @@ export function helpAt(dist) {
 }
 // The stick's own turn and climb are scaled down near the lead, to `least` of themselves on it, back to all of
 // themselves at `reach` times the hand's help edge (slower aim near the mark, as dogfighting games have it; it
-// never moves the nose by itself).
+// never moves the nose by itself). A mouse's only (`friction` in HELP_BY and ASSIST_BY): a pad's and touch's cones already
+// carry the nudge, and the friction cost them hits.
 export const FRICTION = { least: 0.6, reach: 2.5 };
 
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
