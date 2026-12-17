@@ -232,6 +232,18 @@ def canyon_floor(X, Z, SX, SZ, SB, SW, x0, z0, cell, seed, R):
     return h.astype(np.float32), chan.astype(np.float32), bar.astype(np.float32), (patch * smoothstep(0.5, 1.0, terr)).astype(np.float32)
 
 
+def despike(a, tall=3.0, passes=2):
+    a = a.copy()
+    for _ in range(passes):
+        nb = np.full_like(a, -np.inf)
+        nb[1:, :] = np.maximum(nb[1:, :], a[:-1, :])
+        nb[:-1, :] = np.maximum(nb[:-1, :], a[1:, :])
+        nb[:, 1:] = np.maximum(nb[:, 1:], a[:, :-1])
+        nb[:, :-1] = np.maximum(nb[:, :-1], a[:, 1:])
+        a = np.where(a - nb > tall, nb, a)
+    return a
+
+
 def edt(mask, cell):
     """Distance (m) from each point outside `mask` to it, and the nearest point in it (rows, cols)."""
     d, idx = distance_transform_edt(~mask, sampling=cell, return_indices=True)
@@ -433,6 +445,8 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         talus = np.maximum(talus, t)
         block_m = np.where(t > 0.05, np.maximum(block_m, size), block_m)
 
+    # no single cell stands more than 3 m over all four neighbours: a column a cell wide is left by a face's diagonal edge, never by rock
+    hs, hg = despike(hs), despike(hg)
     h = (hs - tilt).astype(np.float32)
     hardness = np.interp(np.clip(hs, e[0], e[-1]), e, hardtab).astype(np.float32)
     log(f'walls built in {time.time() - t0:.0f}s')

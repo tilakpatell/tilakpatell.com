@@ -61,6 +61,8 @@ Houdini meshes it (Convert Volume at 0.5, PolyReduce to half, normals with a 35�
 
 ## What comes out
 
+`land.usd` brings the wall meshes in as sublayers from `walls/` beside it (`/World/Land/<tile>_walls/w0`, ...), with the height field’s quads under each wall’s box left out.
+
 In the shared folder, `land/<tile>/`:
 
 - `height.npy`, `height.exr` (metres), `heights.json` (where each height grid lies, for cameras and placement).
@@ -106,6 +108,8 @@ On the desktop (RTX 5090, 16 cores): `walls.py` over a 600 m square at 0.5 m, 75
 - **Slabs as slots.** Fallen slabs 3.5 m across and a layer tall, up to 1.3 m deep, read as rounded vertical slots, and the brink’s missing small blocks (a third of the bed across) left full-height notches. Slabs are now 7 m and shallower; the brink’s blocks are seven tenths of the bed, and slivers under 3 m are taken away.
 - **Cloth.** The first gullies on the slopes fanned out round every small block of a broken ledge, each from its own distance cone, and the slopes read as draped cloth: the curtain fault by another road. Reading the gully noise at foot points smoothed along the foot made neighbouring blocks share gullies; the slopes still need deeper, sharper gullies that join downhill, from real drainage.
 - **Pillars on nothing.** Blocks of a thin ledge two or three cells across stood 15 m over the slope below them: the needles of the 1 m tile. A piece smaller than 12 m², or than six tenths of the bed across squared, is now taken away.
+- **Columns a cell wide.** Along a face's diagonal edge single cells were left standing 15 to 30 m over all four neighbours. A last pass brings any cell more than 3 m over all its neighbours down to the highest of them: the 2,048 m tile at 1 m went from 195 needles (v0’s method) to none.
+- **The shell rewrote a USD path.** Git Bash turns an argument like `/World/Land/...` into a Windows path; the wall meshes were written under no prim and the script deleted their volumes. Pass `MSYS_NO_PATHCONV=1` to Houdini’s tools, and delete a volume only once its mesh exists.
 - **The recipe overruling the code.** `walls.py` reads its numbers from the recipe over its own defaults; a recipe written before a change put the old numbers back. Write the recipe from the code’s defaults whenever they change.
 - **Light from behind the camera.** The first frames of the wall had the sun behind the camera, the flattest light there is; relief disappears. The wall shot is lit across the face.
 - **A black sky.** Karma’s distant light reads its intensity as radiance over the sun’s half-degree disc unless `normalize` is on; the sun was 30 times too dim and the sky lit everything. The clay frames set `normalize`, and expose on the ground only.

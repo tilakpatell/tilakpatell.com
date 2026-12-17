@@ -3,7 +3,10 @@ frame, with every mask as a primvar the surfaces can read without textures.
 
     hython usd_tile.py DIR [--step 1]
 
-DIR is a tile's shared set (share.py): height.npy, the masks, meta.json.
+DIR is a tile's shared set (share.py): height.npy, the masks, meta.json. When
+DIR/walls/ holds wall meshes (walls3d.py, wallmesh.py), the height's quads
+under each wall's box are left out and the walls come in as sublayers, so
+they sit at /World/Land/<tile>_walls/ with the land.
 USD is Y-up in metres, (x, y, z) = (east, up, -north). The mesh is the tile's
 own samples (1 m at the mouth), quads split along the shorter diagonal so a
 ridge or a gully is not cut across. `st` runs 0..1 east and north over the
@@ -43,6 +46,18 @@ def main():
     r, q = np.mgrid[0:n - 1, 0:n - 1]
     k = (r * n + q).ravel()
     quads = np.stack([k, k + n, k + n + 1, k + 1], -1)
+    walls = sorted(f for f in os.listdir(os.path.join(a.dir, 'walls')) if f.endswith('.usd')) if os.path.isdir(os.path.join(a.dir, 'walls')) else []
+    keep = np.ones(len(quads), bool)
+    ce = (x0 + (q.ravel() + 0.5) * cell)
+    cn = (z0 + size - (r.ravel() + 0.5) * cell)
+    for f in walls:
+        ws = Usd.Stage.Open(os.path.join(a.dir, 'walls', f))
+        for p in ws.Traverse():
+            if p.IsA(UsdGeom.Mesh):
+                lo, hi = UsdGeom.Mesh(p).GetExtentAttr().Get()
+                e0, e1, n0, n1 = lo[0], hi[0], -hi[2], -lo[2]
+                keep &= ~((ce > e0 + 0.6) & (ce < e1 - 0.6) & (cn > n0 + 0.6) & (cn < n1 - 0.6))
+    quads = quads[keep]
     path = os.path.join(a.dir, 'land.usd')
     tmp = path + '.new.usd'
     stage = Usd.Stage.CreateNew(tmp)
@@ -51,6 +66,8 @@ def main():
     world = stage.DefinePrim('/World', 'Xform')
     stage.SetDefaultPrim(world)
     stage.DefinePrim('/World/Land', 'Xform')
+    for f in walls:
+        stage.GetRootLayer().subLayerPaths.append(f'walls/{f}')
     mesh = UsdGeom.Mesh.Define(stage, f"/World/Land/{meta['tile']}")
     mesh.CreateSubdivisionSchemeAttr('none')
     mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
@@ -73,7 +90,7 @@ def main():
     stage.GetRootLayer().Save()
     del stage
     os.replace(tmp, path)
-    print(f'{path}: {n}² points, {len(quads)} quads, cell {cell} m')
+    print(f'{path}: {n}² points, {len(quads)} quads, cell {cell} m; {len(walls)} wall meshes')
 
 
 if __name__ == '__main__':
