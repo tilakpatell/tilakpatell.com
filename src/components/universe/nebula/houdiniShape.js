@@ -6,6 +6,7 @@
 // agree (#3001), and the bricks live in public/houdini-space/ only on a
 // machine that baked or fetched them.
 import * as THREE from 'three';
+import { device } from '../../../lib/device.js';
 import { loadSliceAtlas } from '../../../lib/three/sliceAtlas.js';
 import { BRICK_STEPS, BRICK_TUNE } from './brick.js';
 
@@ -29,6 +30,16 @@ export function houdiniMember(search = typeof location !== 'undefined' ? locatio
 export function shapeTune(meta) {
   const tune = meta?.tune;
   return Array.isArray(tune) && tune.length === 4 && tune.every((v) => typeof v === 'number' && Number.isFinite(v)) ? tune : BRICK_TUNE;
+}
+
+// The level the brick is drawn at. createNebulae is handed the device's tier
+// (scene.js), which lib/device.js makes 'high' on Ultra ('ultra' is a detail
+// level, not a tier), so on its own the brick would never take its Ultra
+// size, steps or slot. With a member, a 'high' tier whose detail is Ultra is
+// Ultra; without one, nothing changes. (The Cradle's own row is still High's
+// on Ultra: the report of 2026-12-16, not this switch's to change.)
+export function shapeTier(member, tier, detail = () => device().detail) {
+  return member && tier === 'high' && detail() === 'ultra' ? 'ultra' : tier;
 }
 
 export function shapeSize(tier) {

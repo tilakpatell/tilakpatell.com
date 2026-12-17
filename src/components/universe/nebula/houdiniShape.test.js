@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { BRICK_TUNE } from './brick.js';
-import { createHoudiniShape, houdiniMember, shapeSize, shapeTune } from './houdiniShape.js';
+import { createHoudiniShape, houdiniMember, shapeShare, shapeSize, shapeTier, shapeTune } from './houdiniShape.js';
 
 describe('houdiniMember', () => {
   it('reads a member from the preview switch, and nothing else', () => {
@@ -26,6 +26,26 @@ describe('shapeTune', () => {
     expect(shapeTune({ tune: [1, 2, 3] })).toBe(BRICK_TUNE);
     expect(shapeTune({ tune: [1, 2, '3', 4] })).toBe(BRICK_TUNE);
     expect(shapeTune({ tune: [1, 2, NaN, 4] })).toBe(BRICK_TUNE);
+  });
+});
+
+describe('shapeTier', () => {
+  const ultra = () => 'ultra';
+  it('draws the brick at Ultra on an Ultra page, whose tier is High', () => {
+    expect(shapeTier('pillars-4', 'high', ultra)).toBe('ultra');
+    expect(shapeTier('pillars-4', 'high', () => 'high')).toBe('high');
+    expect(shapeTier('pillars-4', 'mid', ultra)).toBe('mid');
+  });
+  it('changes nothing with the switch off', () => {
+    const detail = vi.fn(ultra);
+    expect(shapeTier(null, 'high', detail)).toBe('high');
+    expect(detail).not.toHaveBeenCalled();
+  });
+  it('gives the brick Ultra’s slot and size there', () => {
+    const tier = shapeTier('pillars-4', 'high', ultra);
+    expect(shapeShare(1, tier, 0.37)).toBe(1);
+    expect(shapeShare(0, tier, 0.37)).toBe(0.37);
+    expect(shapeSize(tier)).toBe(384);
   });
 });
 
