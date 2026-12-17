@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Game UI frames</title>
+    <!--
+      The game UI design's frames (drafts/2026-12-17-game-ux-and-ui-design.md on claude/game-ui-manager): one screen of
+      the game outside a fight as the design draws it, over a plate (a real frame of that place with no HUD on it).
+      frames.mjs says what each frame shows; draw.js draws it; menu.css is the sheet. Through the dev server (npx vite):
+        /scripts/preview/game-ui/?frame=calm-rest&size=1920x1080&hand=keys&skin=xwing
+        …&hand=letters|shapes|diamond|touch   the hand in use (a controller by its family; touch with no caps)
+        …&hits=1                              by touch: the 44 px hit areas drawn as a faint outline
+        …&hud=off                             the plate alone
+        …&note=<words>                        the frame's small print (where the plate came from)
+      body[data-ready] once it is drawn; window.__frame is its id, its count and what is over the budget.
+      scripts/game-ui-frames.mjs renders every frame through it.
+    -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/index.css" />
+    <link rel="stylesheet" href="/src/lib/bf2017/fonts.css" />
+    <link rel="stylesheet" href="./menu.css" />
+    <style>
+      /* the page, not the design: the stage and the small print */
+      html, body { margin: 0; background: #000; }
+      #stage { position: relative; overflow: hidden; }
+      #plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      [data-no-plate] #plate { visibility: hidden; }
+      #hud { position: absolute; inset: 0; }
+      #note { position: absolute; left: 12px; bottom: 8px; font: 500 10px / 1.2 ui-monospace, monospace; color: rgb(255 255 255 / 0.62); text-shadow: 0 1px 0 rgb(3 4 10 / 0.7); white-space: pre; z-index: 2; }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <img id="plate" alt="" />
+      <div id="hud"></div>
+      <div id="note"></div>
+    </div>
+    <script type="module" src="./draw.js"></script>
+  </body>
+</html>
