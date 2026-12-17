@@ -239,7 +239,10 @@ def main(argv=None):
     # figures: our neutral figure before each camera, on the drawn ground
     import carry
     drawn = carry.Ground(m, place, assemble.patch_dir(place))
-    fig_ptr = os.path.join(m, 'life', 'scale', 'figure_neutral.usd')
+    # the models lane's published person (person_farmer), else our neutral figure
+    fig_ptr = os.path.join(m, 'models', 'person_farmer', 'person_farmer.usd')
+    if not os.path.exists(fig_ptr):
+        fig_ptr = os.path.join(m, 'life', 'scale', 'figure_neutral.usd')
     fig, _ = resolve(m, fig_ptr)
     rows = []
     for shot, s in shots.items():
