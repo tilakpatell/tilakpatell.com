@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { assetUrl } from '../../assetBase';
 import { MAP_METRE } from '../../../data/hulls';
-import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastScale, blastTake, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
+import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastCard, blastLight, blastScale, blastTake, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
 
 const RADIUS = 1.1; // the gas's full radius over the blast's size (2.2 times its size across)
 const SPARKS = 28; // a blast's, on the full level
@@ -202,9 +202,14 @@ export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent,
         u.uMotion.value = meta.motion;
         u.uLightTop.value = meta.light;
         u.uHeatTop.value = 1;
-        u.uHalf.value = meta.halfWidth;
-        // (the card's half width: in metres, turned to the parent's units by the ship's own size; else as before)
-        u.uRadius.value = b.scale ? (b.scale.half * b.size) / b.metres : RADIUS * b.size * meta.halfWidth;
+        // (the card: in metres, as wide as the wider of the two frames it blends, turned to the parent's units by the
+        // ship's own size, each frame's tile drawn at its own scale on it; for a take with no stated size, as before)
+        const card = b.scale ? blastCard(meta, f.a, f.b, b.scale.s) : null;
+        u.uRadius.value = card ? (card.half * b.size) / b.metres : RADIUS * b.size * meta.halfWidth;
+        u.uScaleA.value = card?.sa ?? 1;
+        u.uScaleB.value = card?.sb ?? 1;
+        // (the gas's own radius is the card's over this: a take framed frame by frame nearly fills its card)
+        u.uHalf.value = meta.frameMetres ? 1.1 : meta.halfWidth;
         u.uSpin.value.set(Math.cos(b.spin), Math.sin(b.spin));
         const w = sixWay([toSun.x, toSun.y, toSun.z], b.spin);
         u.uSunPos.value.set(...w.pos);

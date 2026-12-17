@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastScale, blastTake, darkSeconds, fireballRadius, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
+import { BLASTS, blackbody, blastCard, blastFiles, blastFrame, blastKind, blastLight, blastScale, blastTake, darkSeconds, fireballRadius, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
 
 const META = { name: 'vacuum-fighter-1', frames: 48, fps: 30, cols: 7, rows: 7, halfWidth: 1.6, top: 1.6, curve: { heat: Array.from({ length: 48 }, (_, i) => Math.max(0, 1 - i / 20)), temp: Array.from({ length: 48 }, (_, i) => Math.max(0, 1 - i / 30)) } };
 
@@ -134,5 +134,18 @@ describe('blastPlan', () => {
     expect(gr75.half).toBeCloseTo((18.25 * 90) / 11.4, 0);
     expect(gr75.rate).toBeCloseTo(darkSeconds(11.4) / darkSeconds(90), 3); // slower
     expect(blastScale({}, 7.24)).toBe(null); // (a take with no stated size: the old sizing)
+  });
+
+  it('sizes the card by the frames it blends, each frame’s tile framing only its own gas', () => {
+    const meta = { frameMetres: [8, 12, 20, 20], extentMetres: [20, 20, 36] };
+    const c = blastCard(meta, 1, 2);
+    expect(c.half).toBe(10); // (as wide as the wider of the two)
+    expect(c.sa).toBeCloseTo(20 / 12, 6); // (frame 1's tile is that much narrower than the card)
+    expect(c.sb).toBe(1);
+    expect(blastCard(meta, 0, 1, 2).half).toBe(12); // (at twice the size baked)
+    expect(blastCard(meta, 9, 9)).toEqual({ half: 10, sa: 1, sb: 1 }); // (past the last frame: the last)
+    // a take framed once for all its frames
+    expect(blastCard({ extentMetres: [36.5, 36.5, 36.5] }, 3, 4, 1)).toEqual({ half: 18.25, sa: 1, sb: 1 });
+    expect(blastScale({ extentMetres: [36.5, 36.5, 36.5], radiusMetres: 11.4 }, 90).s).toBeCloseTo(90 / 11.4, 2);
   });
 });

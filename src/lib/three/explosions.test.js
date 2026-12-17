@@ -147,4 +147,21 @@ describe('explosions', () => {
     fx.update(1.5); // two seconds: the TIE's is over, the GR-75's is not
     expect(fx.active).toBe(1);
   });
+
+  it('draws each frame’s tile at its own scale on a card as wide as the wider frame it blends', async () => {
+    const meta = { ...META, extentMetres: [20, 20, 36], radiusMetres: 11.4, frameMetres: Array.from({ length: 48 }, (_, i) => Math.min(20, 6 + i)) };
+    const load = () => Promise.resolve({ pos: new THREE.Texture(), neg: new THREE.Texture(), mv: new THREE.Texture(), meta });
+    const fx = createExplosions({ parent: new THREE.Group(), load, library: LIBRARY, pool: 1, metresOf: (size) => size });
+    await fx.ready;
+    fx.burst(new THREE.Vector3(), 7.24);
+    fx.update(0.001);
+    const u = fx.meshes.find((m) => m.name === 'blast').material.uniforms;
+    // frames 0 and 1, 6 m and 7 m across: a card 7 m across (times the jitter's pace, not its size)
+    expect(u.uRadius.value).toBeCloseTo(3.5, 1);
+    expect(u.uScaleA.value).toBeCloseTo(7 / 6, 2);
+    expect(u.uScaleB.value).toBe(1);
+    fx.update(1.2); // later, both frames 20 m across
+    expect(u.uScaleA.value).toBe(1);
+    expect(u.uRadius.value).toBeCloseTo(10, 1);
+  });
 });

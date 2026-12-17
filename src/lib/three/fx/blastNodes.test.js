@@ -27,7 +27,7 @@ describe('blastNodes, the twin of explosions', () => {
       fx.burst(new THREE.Vector3(1, 2, 3), 0.5, [1, 0.5, 0.2]);
       fx.update(0.3);
     }
-    for (const k of ['uK', 'uRadius', 'uFade', 'uSelf', 'uLightTop']) expect(mb.uniforms[k].value).toBeCloseTo(ma.uniforms[k].value, 6);
+    for (const k of ['uK', 'uRadius', 'uFade', 'uSelf', 'uLightTop', 'uScaleA', 'uScaleB', 'uHalf']) expect(mb.uniforms[k].value).toBeCloseTo(ma.uniforms[k].value, 6);
     for (const k of ['uTileA', 'uTileB', 'uSpin']) expect(mb.uniforms[k].value.toArray()).toEqual(ma.uniforms[k].value.toArray());
     expect(mb.uniforms.uPos.value).toBeInstanceOf(THREE.Texture);
     expect(b.glows()).toEqual(a.glows());

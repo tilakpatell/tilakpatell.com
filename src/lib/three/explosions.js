@@ -52,6 +52,8 @@ uniform sampler2D uMv;
 uniform vec2 uGrid;
 uniform vec2 uTileA;
 uniform vec2 uTileB;
+uniform float uScaleA;
+uniform float uScaleB;
 uniform float uK;
 uniform float uMotion;
 uniform float uLightTop;
@@ -74,6 +76,10 @@ varying vec3 vCentre;
 vec2 tileUv(vec2 tile, vec2 q) {
   return vec2((tile.x + q.x) / uGrid.x, (uGrid.y - 1.0 - tile.y + q.y) / uGrid.y);
 }
+// (1 inside a tile, 0 outside it: a frame's tile frames only its own gas, and is empty past it)
+float inside(vec2 x) {
+  return step(0.004, x.x) * step(0.004, x.y) * step(x.x, 0.996) * step(x.y, 0.996);
+}
 vec3 bb(float u) {
   float x = clamp(u, 0.0, 1.0) * float(${BB - 1});
   int i = int(floor(x));
@@ -84,14 +90,21 @@ void main() {
   vec2 p = vec2(vP.x * uSpin.x + vP.y * uSpin.y, -vP.x * uSpin.y + vP.y * uSpin.x);
   vec2 q = p * 0.5 + 0.5;
   if (any(lessThan(q, vec2(0.004))) || any(greaterThan(q, vec2(0.996)))) discard;
+  // the point in each frame's own tile (the card is as wide as the wider frame)
+  vec2 qA = (q - 0.5) * uScaleA + 0.5;
+  vec2 qB = (q - 0.5) * uScaleB + 0.5;
   // each frame slid along its gas's motion toward the moment between them
-  vec2 vA = (texture2D(uMv, tileUv(uTileA, q)).rg * 2.0 - 1.0) * uMotion;
-  vec2 vB = (texture2D(uMv, tileUv(uTileB, q)).rg * 2.0 - 1.0) * uMotion;
-  vec2 qa = clamp(q - vA * uK, 0.004, 0.996);
-  vec2 qb = clamp(q + vB * (1.0 - uK), 0.004, 0.996);
-  vec4 P = mix(texture2D(uPos, tileUv(uTileA, qa)), texture2D(uPos, tileUv(uTileB, qb)), uK);
-  vec4 N = mix(texture2D(uNeg, tileUv(uTileA, qa)), texture2D(uNeg, tileUv(uTileB, qb)), uK);
-  float seenT = mix(texture2D(uMv, tileUv(uTileA, qa)).a, texture2D(uMv, tileUv(uTileB, qb)).a, uK);
+  vec2 vA = (texture2D(uMv, tileUv(uTileA, clamp(qA, 0.004, 0.996))).rg * 2.0 - 1.0) * uMotion;
+  vec2 vB = (texture2D(uMv, tileUv(uTileB, clamp(qB, 0.004, 0.996))).rg * 2.0 - 1.0) * uMotion;
+  vec2 qa = qA - vA * uK;
+  vec2 qb = qB + vB * (1.0 - uK);
+  float ia = inside(qa);
+  float ib = inside(qb);
+  qa = clamp(qa, 0.004, 0.996);
+  qb = clamp(qb, 0.004, 0.996);
+  vec4 P = mix(texture2D(uPos, tileUv(uTileA, qa)) * ia, texture2D(uPos, tileUv(uTileB, qb)) * ib, uK);
+  vec4 N = mix(texture2D(uNeg, tileUv(uTileA, qa)) * ia, texture2D(uNeg, tileUv(uTileB, qb)) * ib, uK);
+  float seenT = mix(texture2D(uMv, tileUv(uTileA, qa)).a * ia, texture2D(uMv, tileUv(uTileB, qb)).a * ib, uK);
   // the six ways it was lit (sqrt-encoded), weighed by where the sun is
   vec3 lp = P.rgb * P.rgb * uLightTop;
   vec3 ln = N.rgb * N.rgb * uLightTop;
@@ -153,7 +166,7 @@ void main() {
 // a blast's material and the sparks' (exported for the twins' comparison: scripts/twin-parity)
 export function blastMaterial(table) {
   const u = {
-    uPos: { value: null }, uNeg: { value: null }, uMv: { value: null }, uGrid: { value: new THREE.Vector2(1, 1) }, uTileA: { value: new THREE.Vector2() }, uTileB: { value: new THREE.Vector2() },
+    uPos: { value: null }, uNeg: { value: null }, uMv: { value: null }, uGrid: { value: new THREE.Vector2(1, 1) }, uTileA: { value: new THREE.Vector2() }, uTileB: { value: new THREE.Vector2() }, uScaleA: { value: 1 }, uScaleB: { value: 1 },
     uK: { value: 0 }, uMotion: { value: 0 }, uLightTop: { value: 1 }, uHeatTop: { value: 1 }, uSunPos: { value: new THREE.Vector3() }, uSunNeg: { value: new THREE.Vector3() },
     uSunCol: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uAlbedo: { value: new THREE.Color() }, uTint: { value: new THREE.Color(1, 1, 1) },
     uFire: { value: 1 }, uSelf: { value: 0 }, uFade: { value: 1 }, uSpin: { value: new THREE.Vector2(1, 0) }, uRadius: { value: 0 }, uHalf: { value: 1.6 }, uBB: { value: table },

@@ -215,10 +215,23 @@ export function darkSeconds(radius) {
   return mass < 30000 ? 0.45 * Math.cbrt(mass) : 2.6 * mass ** (1 / 6);
 }
 
-// a take baked at one size, played for a ship `metres` long: { half: the card's half width in metres, rate: how much
-// faster than baked it plays } (slower, for a bigger one); null for a take with no stated size
+// a take baked at one size, played for a ship `metres` long: { half: the card's half width in metres (the take's
+// whole extent), s: the size played over the size baked, rate: how much faster than baked it plays } (slower, for a bigger one); null for a take with no stated size
 export function blastScale(meta, metres) {
   if (!(meta?.extentMetres?.[0] > 0 && meta.radiusMetres > 0)) return null;
   const radius = fireballRadius(metres);
-  return { half: ((meta.extentMetres[0] / 2) * radius) / meta.radiusMetres, rate: darkSeconds(meta.radiusMetres) / darkSeconds(radius) };
+  const s = radius / meta.radiusMetres;
+  return { half: (meta.extentMetres[0] / 2) * s, s, rate: darkSeconds(meta.radiusMetres) / darkSeconds(radius) };
+}
+
+// the card for frames a and b blended: { half: its half width in metres (times s, the size played over the size
+// baked), sa, sb: how much wider it is than each frame's tile }. A take framed frame by frame (frameMetres, each
+// frame's tile over its own gas) gives a card as wide as the wider of the two; one framed once, its whole extent.
+export function blastCard(meta, a, b, s = 1) {
+  const w = meta.frameMetres;
+  if (!w?.length) return { half: ((meta.extentMetres?.[0] ?? 0) / 2) * s, sa: 1, sb: 1 };
+  const wa = w[Math.min(a, w.length - 1)];
+  const wb = w[Math.min(b, w.length - 1)];
+  const card = Math.max(wa, wb);
+  return { half: (card / 2) * s, sa: card / wa, sb: card / wb };
 }
