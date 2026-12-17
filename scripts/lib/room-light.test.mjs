@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkRoom, layoutRoom, meshSignature, roomSignature } from './room-light.mjs';
+import { sign } from '../../src/lib/light/roomSignature.js';
+import { checkRoom, layoutRoom, roomSignature } from './room-light.mjs';
 
 const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const at = (x, y, z, s = 1) => [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, x, y, z, 1];
@@ -35,9 +36,10 @@ describe('a room’s signature', () => {
     const m = panel('desk');
     const nudged = panel('desk');
     nudged.positions[3] += 0.0001;
-    expect(meshSignature(nudged)).toBe(meshSignature(m));
+    const { hints } = roomSignature([m]).meshes[0];
+    expect(sign(nudged, hints)).toBe(sign(m, hints));
     nudged.positions[3] += 0.002;
-    expect(meshSignature(nudged)).not.toBe(meshSignature(m));
+    expect(sign(nudged, hints)).not.toBe(sign(m, hints));
   });
 });
 
@@ -50,7 +52,7 @@ describe('checkRoom refuses a room built differently from its bake', () => {
 
   it('names a copy moved', () => {
     expect(checkRoom(baked, [panel('desk'), panel('rail', [at(0, 0, 0), at(3.5, 0, 0)])])).toEqual([
-      'mesh 1 (rail): signature ' + roomSignature([panel('rail', [at(0, 0, 0), at(3.5, 0, 0)])]).meshes[0].signature + ', baked ' + baked.meshes[1].signature,
+      'mesh 1 (rail): signature ' + sign(panel('rail', [at(0, 0, 0), at(3.5, 0, 0)]), baked.meshes[1].hints) + ', baked ' + baked.meshes[1].signature,
     ]);
   });
 

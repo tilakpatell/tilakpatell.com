@@ -7,14 +7,14 @@
 // { name, positions (its own frame), index (or null: corners in order),
 // copies: [16-number world matrices] } (an instanced mesh has one a copy).
 //
-// The signature. Plain arithmetic on millimetres, nothing a browser lacks:
-// the tour's loader works it out from the room it built and compares, so a
-// room changed since its bake is lit by its probes alone and never wrongly.
+// The signature is src/lib/light/roomSignature.js's, the one the page that
+// loads the bake imports too: whole millimetres, with the bake's hints for the
+// numbers on the edge of one, so a room changed since its bake is refused and
+// one built the same, in any browser, never is.
 //
-//   meshSignature(mesh) → 8 hex digits over its name, positions, index and copies
-//   roomSignature(meshes) → { signature, meshes: [{ name, vertices, indices, copies, signature }] }
-//   checkRoom(baked, meshes) → [] when the room is as baked, else what differs
-//
+//   roomSignature(meshes) → { signature, meshes: [{ name, vertices, indices, copies, signature, hints }] }   (the bake's rows)
+//   checkRoom(baked, meshes) → [] when the room is as baked, else what differs, first difference a mesh
+
 // The layout. The rooms are built of boxes stretched by their copies'
 // matrices, differently on each axis (97% to all of each room's area), so
 // one UV set shared by the copies cannot hold their light: a box's six faces
@@ -26,23 +26,20 @@
 //   layoutRoom(meshes, { size, cell, gap, flatShare, shapes }) →
 //     { meshes: [{ light: 'map' | 'probes', share, uv?: [per copy, 2 numbers a corner in [0, 1]] }], report }
 
+import { sign, signWithHints } from '../../src/lib/light/roomSignature.js';
 import { charts, unwrap } from './ship-bake.mjs';
 
 const FNV = 0x811c9dc5;
 const mix = (h, v) => Math.imul(h ^ (v | 0), 0x01000193) >>> 0;
-const mm = (x) => Math.round(x * 1000);
-const hex = (h) => h.toString(16).padStart(8, '0');
 
-export function meshSignature({ name, positions, index, copies }) {
+// the room's signature over its meshes' names and signatures, in order
+function overall(rows) {
   let h = FNV;
-  for (let i = 0; i < name.length; i++) h = mix(h, name.charCodeAt(i));
-  h = mix(h, positions.length);
-  for (let i = 0; i < positions.length; i++) h = mix(h, mm(positions[i]));
-  h = mix(h, index ? index.length : -1);
-  if (index) for (let i = 0; i < index.length; i++) h = mix(h, index[i]);
-  h = mix(h, copies.length);
-  for (const m of copies) for (let i = 0; i < 16; i++) h = mix(h, mm(m[i]));
-  return hex(h);
+  for (const r of rows) {
+    for (let i = 0; i < r.name.length; i++) h = mix(h, r.name.charCodeAt(i));
+    h = mix(h, parseInt(r.signature, 16));
+  }
+  return mix(h, rows.length).toString(16).padStart(8, '0');
 }
 
 export function roomSignature(meshes) {
@@ -51,31 +48,25 @@ export function roomSignature(meshes) {
     vertices: m.positions.length / 3,
     indices: m.index ? m.index.length : 0,
     copies: m.copies.length,
-    signature: meshSignature(m),
+    ...signWithHints(m),
   }));
-  let h = FNV;
-  for (const r of rows) for (let i = 0; i < 8; i += 2) h = mix(h, parseInt(r.signature.slice(i, i + 2), 16));
-  return { signature: hex(mix(h, rows.length)), meshes: rows };
+  return { signature: overall(rows), meshes: rows };
 }
 
-// what differs between a room's bake (its light.json's `meshes` and
-// `signature`) and the meshes it has now, first difference a mesh
 export function checkRoom(baked, meshes) {
-  const now = roomSignature(meshes);
-  if (now.signature === baked.signature) return [];
   const problems = [];
-  if (now.meshes.length !== baked.meshes.length) problems.push(`${now.meshes.length} meshes, baked with ${baked.meshes.length}`);
-  const n = Math.min(now.meshes.length, baked.meshes.length);
+  if (meshes.length !== baked.meshes.length) problems.push(`${meshes.length} meshes, baked with ${baked.meshes.length}`);
+  const n = Math.min(meshes.length, baked.meshes.length);
   for (let i = 0; i < n; i++) {
-    const [a, b] = [now.meshes[i], baked.meshes[i]];
-    for (const k of ['name', 'vertices', 'indices', 'copies', 'signature']) {
-      if (a[k] !== b[k]) {
-        problems.push(`mesh ${i} (${b.name}): ${k} ${a[k]}, baked ${b[k]}`);
-        break;
-      }
+    const [m, b] = [meshes[i], baked.meshes[i]];
+    const now = { name: m.name, vertices: m.positions.length / 3, indices: m.index ? m.index.length : 0, copies: m.copies.length };
+    const k = ['name', 'vertices', 'indices', 'copies'].find((key) => now[key] !== b[key]);
+    if (k) problems.push(`mesh ${i} (${b.name}): ${k} ${now[k]}, baked ${b[k]}`);
+    else {
+      const signature = sign(m, b.hints);
+      if (signature !== b.signature) problems.push(`mesh ${i} (${b.name}): signature ${signature}, baked ${b.signature}`);
     }
   }
-  if (!problems.length) problems.push(`signature ${now.signature}, baked ${baked.signature}`);
   return problems;
 }
 
