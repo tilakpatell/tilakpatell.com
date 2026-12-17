@@ -10,6 +10,8 @@ const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
 const loadDeck = () => import('../components/universe/aboard/tourDeck');
 // who the Destroyer fights from its stations: a side of the galaxy's own battles and its models
 const loadFoes = () => import('../components/galaxy/shared/capital');
+// the Seven Forms duel at the training room's console
+const loadDuel = () => import('../components/universe/duel/roomDuel');
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
 // Where the boarded Destroyer is (`&at=<system>`, the galaxy's boarding link):
@@ -69,7 +71,7 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} system={query.get('system') ?? undefined} war={query.get('war') ?? undefined} against={query.get('against') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
+            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} loadDuel={loadDuel} system={query.get('system') ?? undefined} war={query.get('war') ?? undefined} against={query.get('against') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
           </Suspense>
         ) : (
           <section className="shell py-16">

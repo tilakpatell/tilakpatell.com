@@ -76,4 +76,20 @@ describe('the duel’s camera', () => {
     const y = (2 * Math.LN2) / 0.1;
     expect(x).toBeCloseTo((1 + y * 0.1) * Math.exp(-y * 0.1), 9);
   });
+  it('swings round you by a wall rather than closing on your back, and keeps your foe in sight', () => {
+    // (your back to the wall: straight behind you is outside the room)
+    const cam = createDuelCamera({ reduced: true, wall: 8.1 });
+    const me = [0, 7.2];
+    const foe = [0, 4.2];
+    let shot;
+    for (let k = 0; k < 240; k++) shot = cam.step(me, foe, 1 / 60);
+    expect(Math.hypot(shot.pos[0], shot.pos[2])).toBeLessThanOrEqual(8.1 + 0.05);
+    expect(Math.hypot(shot.pos[0] - me[0], shot.pos[2] - me[1])).toBeGreaterThan(2.5);
+    // (it looks at the fight: the foe lies ahead of it, under 40° off its line of sight)
+    const to = [foe[0] - shot.pos[0], foe[1] - shot.pos[2]];
+    const ahead = [shot.look[0] - shot.pos[0], shot.look[2] - shot.pos[2]];
+    const cos = (to[0] * ahead[0] + to[1] * ahead[1]) / Math.hypot(...to) / Math.hypot(...ahead);
+    expect(cos).toBeGreaterThan(Math.cos((40 * Math.PI) / 180));
+    expect(Math.abs(cam.state().swing)).toBeGreaterThan(0.3);
+  });
 });

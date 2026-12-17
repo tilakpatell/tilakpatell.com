@@ -3,7 +3,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { detailLevel } from '../../lib/detail'
 import { glow, panelMaps, roomPost } from './trainingLook'
-import { TRAINING } from './rules'
+import { TRAINING, destination } from './rules'
 
 // The training room off the corridor’s access panel: a room of the site’s own
 // design. An eight-sided chamber 18 m across and 11 m high, dark ribbed
@@ -17,8 +17,14 @@ import { TRAINING } from './rules'
 // by the panels it faces; the emitter ring and two key lights are real lights
 // with shadows, which the fight’s blades and hologram join as moving lights.
 //
-//   training(texture, { renderer }) → { scene, camera, spots, bounds, walkable, emitter, dispose }
+//   training(texture, { renderer, loadDuel, reduced }) → { scene, camera, spots, bounds, walkable, emitter,
+//     nearby, enter, fight, fighting, note, dispose }
 //     emitter: { position, radius, light } where the hologram stands and its light
+//
+// The fight: at the console the prompt is “Spar” (`nearby` → 'spar'); E starts the Seven Forms duel,
+// which the page lends (`loadDuel`: components/universe/duel/roomDuel.js, as it lends the galaxy's
+// fleet, since the runtime imports no world). While it runs, `fight(key, dt, stick)` steps it and
+// draws the room from its camera; it hands the walker's eye back as it was when the fight ends.
 
 const { radius: R, height: H, door: DOOR, ring: RING } = TRAINING
 
@@ -91,7 +97,7 @@ function floor(scene, wear, high) {
   return mirror
 }
 
-export function training(texture, { renderer, level = renderer ? detailLevel() : 'low' } = {}) {
+export function training(texture, { renderer, level = renderer ? detailLevel() : 'low', loadDuel = null, reduced = false } = {}) {
   const high = level === 'high' || level === 'ultra'
   const scene = new T.Scene()
   scene.background = new T.Color(0x020306)
@@ -256,6 +262,41 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   }
 
   let composer = null, t = 0
+  // the duel at the console (./rules.js's TRAINING: the console stands north of the ring)
+  let duel = null, starting = null, eye = null, gone = false
+  // (the checks' hold: frames drawn still, and stepped 1/60 s at a time when asked, for strips of frames)
+  let held = false, owed = 0
+  const size = new T.Vector2()
+  const atConsole = () => Math.hypot(camera.position.x, camera.position.z - cz) < 2.2
+  function end() {
+    duel?.dispose()
+    duel = null
+    if (!eye) return
+    camera.position.copy(eye.position)
+    camera.rotation.copy(eye.rotation)
+    camera.fov = eye.fov
+    camera.updateProjectionMatrix()
+    eye = null
+  }
+  function spar(options = {}) {
+    if (duel || starting || !loadDuel) return starting
+    starting = loadDuel()
+      .then((m) => m.createRoomDuel({ scene, camera, canvas: renderer?.domElement ?? null, level, reduced, onStop: () => end(), ...options }))
+      .then((made) => {
+        starting = null
+        if (gone || !made) return made?.dispose()
+        eye = { position: camera.position.clone(), rotation: camera.rotation.clone(), fov: camera.fov }
+        duel = made
+        return made
+      }, (err) => {
+        starting = null
+        if (import.meta.env.DEV) console.error('The duel could not start', err)
+      })
+    return starting
+  }
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    window.__trainingDuel = { spar, end, duel: () => duel, hold: (on) => { held = on; owed = 0 }, advance: (n = 1) => { owed += n }, owed: () => owed }
+  }
   const walkable = (x, z) => Math.hypot(x, z) < R - 1.05 || (Math.abs(x) < DOOR.w / 2 - 0.2 && z > 0 && z < DOOR.z)
   return {
     scene, camera, spots,
@@ -266,6 +307,26 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
     // C6 hatch, whose leaves the passage draws; the passage is drawn through it (./doorView.js)
     doors: { 'training-hatch': { leaves: [], half: (2 * R * Math.sin(Math.PI / 8)) / 6 - 0.03, height: DOOR.h } },
     live: true,
+    // (the console offers the fight; elsewhere the door is the room's one way out, as ./rules.js says)
+    nearby: () => (duel ? null : loadDuel && atConsole() ? 'spar' : destination('training', camera.position.x, camera.position.z, camera.rotation.y)),
+    // (E at the console: the fight starts, and the tour changes no room)
+    enter() {
+      if (atConsole()) spar()
+      return false
+    },
+    fighting: () => Boolean(duel),
+    note: () => duel?.note() ?? null,
+    // a frame of the fight, the room drawn from its camera; undefined while there is none (the tour walks)
+    fight(key, dt, stick) {
+      if (!duel || !renderer) return undefined
+      if (held) dt = owed > 0 ? (owed--, 1 / 60) : 0
+      const { over } = duel.step(Math.min(dt, 0.1), { key, stick })
+      this.update(dt)
+      renderer.getSize(size)
+      this.post(renderer, size.x, size.y)
+      if (over) end()
+      return true
+    },
     // the room's light moves (the ring's run, the dust): the tour keeps drawing it
     update(dt) {
       t += dt
@@ -282,6 +343,8 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
       composer.render()
     },
     dispose() {
+      gone = true
+      end()
       mirror.dispose()
       env.dispose()
       panel.dispose()

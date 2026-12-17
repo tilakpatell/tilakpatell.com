@@ -16,6 +16,7 @@
 //     poseArgs(i) → [fighter, since, motion, { dodge }] (for poseOf), winner() }
 //     a, b: { who, pos: [x, z], form?, hp? } (a: you, unless `watch`); level: the brain's (0…2)
 //     rootOf(i, clip, t) → [x, z] the clip's ground travel at t for fighter i (sevenFormsAnim's rootAt), optional
+//   BODY: the nearest two stand, drawn; keepApart(fighters, body, arena) holds them to it and in the room
 //   DODGE: { back, side } the clip each dodge plays; dodgeShare(i, kind, s, rootOf) → 0…1 of the way gone
 
 import { createDuel, fightStep, PACE, view, winner } from '../../../lib/combat/sevenFormsFight';
@@ -25,6 +26,29 @@ import { MOVES } from '../../../lib/combat/sevenForms';
 export const DODGE = Object.freeze({ back: 'Back_Jump', side: 'Stand_Dodge' });
 // (the back dodge's clip is a hop of 0.93 s: played over the rules' 0.45 s dodge, its own travel paces the way gone)
 export const DODGE_CLIP = Object.freeze({ back: 0.93, side: 0.9 });
+
+// m: the nearest two bodies' middles stand, drawn. The rules keep them PACE.apart (0.9 m), where a
+// torso, an arm held forward and a cape pass through the other; a lunge's travel would bring them
+// nearer still. The drawn ground keeps them this far, each pushed back half the overlap, and in the room.
+export const BODY = 1.2;
+
+export function keepApart(f, body = BODY, arena = PACE.arena) {
+  const [a, b] = f;
+  const dx = b.pos[0] - a.pos[0];
+  const dz = b.pos[1] - a.pos[1];
+  const d = Math.hypot(dx, dz);
+  if (d < body) {
+    // (one atop the other: apart along the way the first faces)
+    const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [Math.sin(a.yaw), Math.cos(a.yaw)];
+    const k = (body - d) / 2;
+    a.pos[0] -= ux * k; a.pos[1] -= uz * k;
+    b.pos[0] += ux * k; b.pos[1] += uz * k;
+  }
+  for (const x of f) {
+    const r = Math.hypot(x.pos[0], x.pos[1]);
+    if (r > arena) { x.pos[0] *= arena / r; x.pos[1] *= arena / r; }
+  }
+}
 
 const smooth = (k) => k * k * k * (k * (k * 6 - 15) + 10);
 
@@ -53,9 +77,11 @@ export function createDuelRun({ a, b, level = 1, rng = Math.random, watch = fals
         // (the rules' one-frame dodge, undone and travelled over the dodge's own time)
         const f = duel.f[e.by];
         const s = st[e.by];
-        const c = ctls[e.by];
-        s.dodge = c.dx ? 'side' : 'back';
-        s.slide = { d: [f.pos[0] - before[e.by][0], f.pos[1] - before[e.by][1]], s: 0, done: 0 };
+        const d = [f.pos[0] - before[e.by][0], f.pos[1] - before[e.by][1]];
+        // (by where it truly goes against the way it faces: the hop back only for a dodge back)
+        const along = (Math.sin(f.yaw) * d[0] + Math.cos(f.yaw) * d[1]) / (Math.hypot(d[0], d[1]) || 1);
+        s.dodge = along < -0.5 ? 'back' : 'side';
+        s.slide = { d, s: 0, done: 0 };
         f.pos[0] = before[e.by][0];
         f.pos[1] = before[e.by][1];
       }
@@ -83,6 +109,7 @@ export function createDuelRun({ a, b, level = 1, rng = Math.random, watch = fals
           f.pos[1] += -dx * sin + dz * cos;
         }
       });
+      keepApart(duel.f);
       duel.f.forEach((f, i) => {
         const s = st[i];
         const key = f.hp <= 0 ? 'dead' : f.state === 'attack' ? `attack:${f.act?.id}` : f.dodgeT > 0 ? 'dodge' : f.state;
