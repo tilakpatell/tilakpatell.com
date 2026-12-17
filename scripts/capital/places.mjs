@@ -2,6 +2,8 @@
 // manager set (#3001, 7799913474) for every gun of every capital ship. Pure: a mesh is { V: [[x, y, z]], T: [[i, j, k]] }
 // in any one unit (a ship's metres, or the fight's frame where the ship is one long), +y up.
 //
+//   TALL, KIT_KIND  each gun's height over its width; each kit gun's battery kind
+//   passes(mesh, at, width, kind, height) → whether a place is level and clear
 //   LEVEL = 0.15  a level footprint: the plating under the gun's base rises no more than this share of the base's width
 //   CLEAR = 0.1   a clear arc: no more than this share of the gun's field meets the hull within REACH widths
 //   REACH = 4     how far out, in widths of the gun, its field must be clear
@@ -19,6 +21,12 @@
 //     rings half a width apart) that is level and clear, or null; fieldFor(at) gives the gun's field there
 //   near(mesh, at, radius, { column }) → the triangles whose box comes within radius of `at` (the rest cannot matter to
 //     it); with column, within radius across (x and z) at any height
+
+// each gun's height as a share of its width, from its own file's bounds (scripts/capital-armament.mjs's table): what may
+// rise under a gun counts up to its own top, and a roof over it does not
+export const TALL = Object.freeze({ 'heavy-twin': 0.51, 'heavy-twin-sep': 0.56, 'point-defence': 1.06, 'ion-cannon': 1.15, house: 12.56 / 26 });
+// the kit's guns by the battery kind each is designed as
+export const KIT_KIND = Object.freeze({ 'heavy-twin': 'heavy', 'heavy-twin-sep': 'heavy', 'point-defence': 'defence', 'ion-cannon': 'ion' });
 
 export const LEVEL = 0.15;
 export const CLEAR = 0.1;
@@ -132,4 +140,9 @@ export function near({ V, T }, at, radius, { column = false } = {}) {
     return true;
   });
   return { V, T: keep };
+}
+
+export function passes(mesh, at, width, kind, height = width) {
+  const local = near(mesh, at, REACH * width * 1.5, { column: true });
+  return footprintRise(local, at, width, height) <= LEVEL && blockedShare(local, at, width, fieldOf(kind, at)) <= CLEAR;
 }
