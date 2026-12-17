@@ -654,7 +654,7 @@ export async function create(canvas, ctx) {
 
   // deep space, out past the home system: its wonders, and the trench run
   // round the Death Star's middle
-  const deep = buildDeepSpace({ small, tier, renderer }); // (and the map's nebulae: deep.nebulae)
+  const deep = buildDeepSpace({ small, tier, detail, renderer }); // (and the map's nebulae: deep.nebulae)
   await breathe();
   // what the ship can hit among the rocks (rockHits.js): the belt, the rim,
   // the debris streams and a world's debris ring (joined once the worlds are
