@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { CAPS, KINDS, TABLE, clamp01, feelOf } from './events.js';
+
+const WEIGHTS = [0, 0.25, 0.5, 1];
+const FULL = { shake: 1, flash: 1, pause: 1, rumble: 1, reduced: false };
+
+describe('what is felt: one table', () => {
+  it('has a row for every kind, and a kind for every row', () => {
+    expect(Object.keys(TABLE).sort()).toEqual([...KINDS].sort());
+    for (const k of ['shieldsStruck', 'hullStruck', 'systemOut', 'shieldsGone', 'critical', 'missileOn', 'blastNear', 'shotLands', 'kill', 'lost', 'parry', 'perfectParry', 'guardBroken', 'hitOnYou', 'finisher']) expect(KINDS).toContain(k);
+  });
+
+  it('refuses a kind it does not know', () => {
+    expect(() => feelOf('sneeze', 1, FULL)).toThrow(/sneeze/);
+  });
+
+  it('sets each row so its cap is never reached by the weight alone: a + b within the cap, both at least nought', () => {
+    for (const k of KINDS) {
+      const r = TABLE[k];
+      const lines = [['shake', r.shake], ['kick', r.kick], ['pause', r.pause], ['slowMs', r.slow.ms], ['rumble', r.rumble.strong], ['rumble', r.rumble.weak], ['rumbleMs', r.rumble.ms], ['ev', r.film.ev], ['filmMs', r.film.ms], ['vignette', r.film.vignette]];
+      for (const [cap, [a, b]] of lines) {
+        expect(a, `${k} ${cap}`).toBeGreaterThanOrEqual(0);
+        expect(b, `${k} ${cap}`).toBeGreaterThanOrEqual(0);
+        expect(a + b, `${k} ${cap}`).toBeLessThanOrEqual(CAPS[cap]);
+      }
+      expect(r.slow.scale).toBeGreaterThanOrEqual(CAPS.slowScale);
+      expect(r.slow.scale).toBeLessThanOrEqual(1);
+      expect(['hit', 'clash', 'none']).toContain(r.at);
+      if (r.at === 'none') expect(r.kick).toEqual([0, 0]);
+    }
+  });
+
+  it('keeps every output within its cap, for any weight and any setting', () => {
+    for (const k of KINDS) {
+      for (const w of [...WEIGHTS, -3, 7, NaN, Infinity]) {
+        for (const s of [FULL, { shake: 9, flash: 9, pause: 9, rumble: 9 }, {}]) {
+          const f = feelOf(k, w, s);
+          expect(f.shake).toBeGreaterThanOrEqual(0);
+          expect(f.shake).toBeLessThanOrEqual(CAPS.shake);
+          expect(f.kick.deg).toBeGreaterThanOrEqual(0);
+          expect(f.kick.deg).toBeLessThanOrEqual(CAPS.kick);
+          expect(f.pause).toBeLessThanOrEqual(CAPS.pause);
+          expect(f.slow.ms).toBeLessThanOrEqual(CAPS.slowMs);
+          if (f.rumble) {
+            expect(Math.max(f.rumble.strong, f.rumble.weak)).toBeLessThanOrEqual(CAPS.rumble);
+            expect(f.rumble.ms * f.rumble.pulses + f.rumble.gap * (f.rumble.pulses - 1)).toBeLessThanOrEqual(CAPS.rumbleMs * 2);
+          }
+          if (f.film) {
+            expect(f.film.ev).toBeLessThanOrEqual(0);
+            expect(-f.film.ev).toBeLessThanOrEqual(CAPS.ev);
+            expect(f.film.ms).toBeLessThanOrEqual(CAPS.filmMs);
+            expect(f.film.vignette).toBeLessThanOrEqual(CAPS.vignette);
+          }
+        }
+      }
+    }
+  });
+
+  it('clamps a weight to nought to one, and a weight it cannot read to nought', () => {
+    expect([clamp01(-1), clamp01(0.4), clamp01(2), clamp01(NaN), clamp01(undefined)]).toEqual([0, 0.4, 1, 0, 0]);
+    expect(feelOf('hullStruck', 5, FULL)).toEqual(feelOf('hullStruck', 1, FULL));
+    expect(feelOf('hullStruck', -5, FULL)).toEqual(feelOf('hullStruck', 0, FULL));
+  });
+
+  it('gives the design’s numbers where it has them (§5, §7.5)', () => {
+    const shield = feelOf('shieldsStruck', 1, FULL);
+    expect(shield.kick).toEqual({ deg: 0.15, at: 'hit' });
+    expect(shield.rumble.ms).toBe(40);
+    expect(shield.film).toBe(null);
+    const hull = feelOf('hullStruck', 1, FULL);
+    expect(hull.kick).toEqual({ deg: 0.4, at: 'hit' });
+    expect(hull.rumble.ms).toBe(80);
+    expect(hull.film).toEqual({ ev: -0.15, ms: 80, vignette: 0 });
+    expect(feelOf('hullStruck', 0.5, FULL).kick.deg).toBeCloseTo(0.2);
+    expect(feelOf('systemOut', 1, FULL).rumble.ms).toBe(1000);
+    expect(feelOf('shieldsGone', 1, FULL).rumble.pulses).toBe(2);
+    expect(feelOf('critical', 1, FULL).film.vignette).toBeCloseTo(0.06);
+    expect(feelOf('shotLands', 1, FULL).rumble.ms).toBe(15);
+    expect(feelOf('kill', 1, FULL).rumble.ms).toBe(60);
+    expect(feelOf('kill', 1, FULL).pause).toBeGreaterThan(feelOf('kill', 0, FULL).pause); // (longer by the target's mass)
+    expect(feelOf('lost', 1, FULL).slow).toEqual({ scale: 0.5, ms: 600 });
+    expect(feelOf('parry', 0, FULL).pause).toBe(60);
+    expect(feelOf('parry', 1, FULL).pause).toBe(100);
+    expect(feelOf('parry', 1, FULL).kick.at).toBe('clash');
+    expect(feelOf('parry', 1, FULL).rumble.ms).toBe(30);
+    expect(feelOf('guardBroken', 1, FULL).slow).toEqual({ scale: 0.6, ms: 250 });
+    expect(feelOf('hitOnYou', 1, FULL).film).toBe(null); // (the film is not tinted)
+  });
+
+  it('under reduced motion gives no shake and no kick, and keeps the pause', () => {
+    for (const k of KINDS) {
+      const calm = feelOf(k, 1, { ...FULL, reduced: true });
+      const full = feelOf(k, 1, FULL);
+      expect(calm.shake).toBe(0);
+      expect(calm.kick.deg).toBe(0);
+      expect(calm.pause).toBe(full.pause);
+      expect(calm.slow).toEqual(full.slow);
+      expect(calm.rumble).toEqual(full.rumble);
+    }
+  });
+
+  it('scales each channel by its setting, and puts a channel at nought away', () => {
+    const half = feelOf('hullStruck', 1, { shake: 0.5, flash: 0.5, pause: 0.5, rumble: 0.5 });
+    const full = feelOf('hullStruck', 1, FULL);
+    expect(half.shake).toBeCloseTo(full.shake / 2);
+    expect(half.kick.deg).toBeCloseTo(full.kick.deg / 2);
+    expect(half.film.ev).toBeCloseTo(full.film.ev / 2);
+    expect(half.rumble.strong).toBeCloseTo(full.rumble.strong / 2);
+    expect(half.rumble.ms).toBe(full.rumble.ms); // (a rumble's length is its own: only how hard it is scales)
+    const none = feelOf('hullStruck', 1, { shake: 0, flash: 0, pause: 0, rumble: 0 });
+    expect([none.shake, none.kick.deg, none.pause, none.film, none.rumble]).toEqual([0, 0, 0, null, null]);
+    expect(feelOf('kill', 1, { pause: 0.5 }).pause).toBeCloseTo(feelOf('kill', 1, FULL).pause / 2);
+  });
+
+  it('takes no settings as every channel full and motion as it is', () => {
+    expect(feelOf('kill', 0.5)).toEqual(feelOf('kill', 0.5, FULL));
+  });
+});
