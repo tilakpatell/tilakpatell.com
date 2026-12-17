@@ -1,18 +1,14 @@
 // The table of what a player can do in each fight, held to the code that
-// binds it today: where a module exports its bindings the test reads them,
-// and where a scene keeps a key map as a literal the test reads the scene as
-// text. What no test can read (a key compared inline in a handler) is listed
+// binds it today: where a module under src/lib or src/runtime exports its
+// bindings the test reads them, and where a scene keeps a key map as a
+// literal the test reads the scene as text. The scenes' own modules are held
+// to it from outside both, in scripts/hands-table.test.mjs (src/lib imports
+// no page: docs/health/RULES.md). What no test can read (a key compared inline in a handler) is listed
 // in the evidence (docs/superpowers/evidence/combat-ui/2026-12-17-the-hands.md).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FIGHTS, ACTIONS, KINDS, PAD_INPUTS, MOUSE, isKeyCode, actionsOf, actionOf } from './actions';
 import { PAD_CAPS } from '../padInUse';
-import { PAD_PRESSES, padAxes, DEFAULTS as FLIGHT_DEFAULTS } from '../../components/universe/controls';
-import { AID_KEYS, AID_PAD } from '../../components/universe/market/aidUse';
-import { PAD_ACT, PAD_DUMP } from '../../components/universe/cargo/padAct';
-import { GALAXY_PRESSES } from '../../components/galaxy/pad';
-import { PLANET_KEY } from '../../components/universe/cataclysm/arms';
-import { FOOT_PRESSES, footInputOf } from '../../components/universe/footInput';
 import { helmInput } from '../../runtime/imperial/capital/helmRules';
 
 // a scene's key map, `const NAME = { … };` on one line, as { key: value } (e.key lower case → what it means)
@@ -115,14 +111,7 @@ describe('flight, held to the universe map’s code', () => {
     }
   });
 
-  it('names each pad press as controls.js’s PAD_PRESSES does', () => {
-    // (the menu is the table's way out, `out`)
-    for (const [button, does] of Object.entries(PAD_PRESSES)) expect(actionOf('flight', does === 'menu' ? 'out' : does)?.pad, `${button} → ${does}`).toContain(button);
-  });
 
-  it('names each of the galaxy’s pad presses as GALAXY_PRESSES does', () => {
-    for (const [button, does] of Object.entries(GALAXY_PRESSES)) expect(actionOf('flight', does === 'menu' ? 'out' : does)?.pad, `${button} → ${does}`).toContain(button);
-  });
 
   it('has the galaxy’s key map as the universe map’s', () => {
     expect(literalMap('../../components/galaxy/scene.js', 'KEYS')).toEqual(KEYS);
@@ -140,30 +129,7 @@ describe('flight, held to the universe map’s code', () => {
     }
   });
 
-  it('flies the ship from the pad as padAxes does', () => {
-    const c = FLIGHT_DEFAULTS;
-    const push = (over) => padAxes({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, rt: false, lt: false, ltv: 0, rtv: 0, ...over }, c);
-    const STICK = { 'lx-': { lx: -1 }, 'lx+': { lx: 1 }, 'ly-': { ly: -1 }, 'ly+': { ly: 1 }, 'rx-': { rx: -1 }, 'rx+': { rx: 1 }, 'ry-': { ry: -1 }, 'ry+': { ry: 1 }, lt: { lt: true, ltv: 1 } };
-    const AXIS = { throttle: 'throttle', roll: 'roll', turn: 'turn', nose: 'climb' };
-    for (const a of actionsOf('flight').filter((x) => x.kind === 'axis')) {
-      for (const p of a.pad) {
-        const out = push(STICK[p]);
-        expect(Math.sign(out[AXIS[a.axis]]), `${a.id}: ${p}`).toBe(a.sign);
-      }
-    }
-    expect(push({ a: true }).boost).toBe(true);
-    expect(actionOf('flight', 'boost').pad).toEqual(['a']);
-    expect(push({ rt: true, rtv: 1 }).fire).toBe(true);
-    expect(actionOf('flight', 'fire').pad).toEqual(['rt']);
-  });
 
-  it('takes the aids, the act, the jettison and the planet’s power from their modules', () => {
-    for (const [key, good] of Object.entries(AID_KEYS)) expect(actionOf('flight', good === 'cells' ? 'cell' : 'pack').keys).toContain(`Digit${key}`);
-    for (const [button, good] of Object.entries(AID_PAD)) expect(actionOf('flight', good === 'cells' ? 'cell' : 'pack').pad).toContain(button);
-    expect(actionOf('flight', 'act').pad).toContain(PAD_ACT.button);
-    expect(actionOf('flight', 'jettison').pad).toContain(PAD_DUMP.button);
-    expect(actionOf('flight', 'planetPower').keys).toContain(CODE_OF_KEY(PLANET_KEY)[0]);
-  });
 });
 
 describe('the gunner’s seats, held to ride.js', () => {
@@ -206,21 +172,5 @@ describe('on foot, held to the scene’s FOOT_KEYS and footInput.js', () => {
     }
   });
 
-  it('walks from the pad as footInputOf does', () => {
-    const pad = (over) => ({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, lt: false, ltv: 0, ...over });
-    const STICK = { 'lx-': { lx: -1 }, 'lx+': { lx: 1 }, 'ly-': { ly: -1 }, 'ly+': { ly: 1 }, 'rx-': { rx: -1 }, 'rx+': { rx: 1 } };
-    const AXIS = { walk: 'move', turn: 'turn', side: 'strafe' };
-    for (const a of actionsOf('foot').filter((x) => x.kind === 'axis')) {
-      for (const p of a.pad) expect(Math.sign(footInputOf({ pad: pad(STICK[p]) })[AXIS[a.axis]]), `${a.id}: ${p}`).toBe(a.sign);
-    }
-    expect(footInputOf({ pad: pad({ lt: true, ltv: 1 }) }).run).toBe(true);
-    expect(actionOf('foot', 'run').pad).toEqual(['lt']);
-    expect(footInputOf({ pad: pad({ a: true }) }).jump).toBe(true);
-    expect(actionOf('foot', 'jump').pad).toEqual(['a']);
-  });
 
-  it('names each pad press as FOOT_PRESSES does', () => {
-    const AS = { out: 'board', swap: 'swap', todo: 'todo' };
-    for (const [button, does] of Object.entries(FOOT_PRESSES)) expect(actionOf('foot', AS[does])?.pad, `${button} → ${does}`).toContain(button);
-  });
 });
