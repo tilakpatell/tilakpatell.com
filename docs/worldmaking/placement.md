@@ -41,6 +41,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
 | `plants.py` | Python | shrubs where water lingers, counted against a photograph, spaced by competition |
 | `siting.py` | Python | a built thing's site, chosen for reasons, its footing, drift and the track worn from it |
+| `swap.py` | Python | scanned models in for the stand-in blocks near the cameras, at their true size |
 | `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
@@ -132,6 +133,12 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **Use:** a footing `footingM` across, levelled to the ground; sand banked on its lee (the land's wind there); and a track worn from it toward the homestead (`toward`: from the canyon mouth to the Lars homestead in `planet/places.json`, nearly due south), the cheapest path on a `trackCellM` grid where slope costs as (slope / `trackSlopeDeg`) squared, slopes over `trackMaxSlopeDeg` are shut and a wash crossing costs `washCost` more.
 
 **On the mouth tile:** (5369, 1619), 60 m from `walk` and in its frame and `over`'s; slope 0.26 degrees, pavement 1.0, varnish 0.9; 2,332 cells passed of 252,367 flat old terrace. The track runs 317 m south. Written to `placement/sites/vaporator.json` (the site, why, the runners-up, footing, drift, track) for the models, built and surfaces lanes; the vaporator itself is placed once the models lane has made it.
+
+## Scanned stones in place of the stand-ins
+
+The first rocks were grown in Blender and read as wax; the models lane now scans real stones (Poly Haven, CC0) and publishes each at its scanned size. A scan is never scaled up: a 1.2 m boulder is not made into a 4 m block. `swap.py` runs after `merge.py`: a placed block within `--near` (40 m) of a camera whose b axis is between `--min` (0.8 m) and `--max-over-b` (1.5) times a scan's takes that scan at scale 1, the nearest in size when there are several. It keeps the block's base where it settled and the same share of its height sunk, and turns it about its own up axis by a random angle, so one scan does not repeat. The full scan is used within its `use_within_m` (10 m) of a camera, the light one (2,500 triangles) beyond. Blocks with no scan near their size keep the stand-in, and `instances.json` counts them.
+
+The first, `namaqualand_boulder_02-limestone` (2.53 x 1.23 x 0.88 m), on the 17 December placement: 54 blocks of 0.80 to 1.84 m swapped, one of them within 10 m of a camera. Bases moved by the change in sink only, 12 cm down to 2 cm up, and each stone's up stayed within 0.04 degrees. 83 blocks of 1.9 to 5.9 m wait for bigger scans. The swapped stones are larger than the 0.8 m blocks they replace, so some may now touch a neighbour; the swap is done again, with every scan at once, when the rest are published.
 
 ## Set into the ground
 

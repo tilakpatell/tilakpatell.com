@@ -193,5 +193,22 @@ class Wash(unittest.TestCase):
         # stoss stones: one to three a keystone, not a ring
         self.assertLessEqual(np.sum(kind == wash.KIND['stoss']), 3 * len(ks))
 
+class Swap(unittest.TestCase):
+    def test_turn_keeps_up_and_scans_are_true_size(self):
+        import json as _json
+        import tempfile
+        import swap
+        rng = np.random.default_rng(4)
+        q, _ = np.linalg.qr(rng.normal(size=(5, 3, 3)))
+        R = swap.yaw(q, rng.uniform(0, 6.3, 5))
+        self.assertTrue(np.allclose(R[:, :, 1], q[:, :, 1]))
+        self.assertTrue(np.allclose(np.einsum('nji,njk->nik', R, R), np.eye(3), atol=1e-9))
+        with tempfile.TemporaryDirectory() as d:
+            _json.dump(dict(name='b', bed='limestone', bounds=[2.5, 0.9, 1.2], axes=dict(a=2.5, b=1.2, c=0.9),
+                            full=dict(file='b.usd', use_within_m=10), light=dict(file='b_light.usd')),
+                       open(os.path.join(d, 'meta.json'), 'w'))
+            full, light = swap.scan_protos(d)
+        self.assertEqual((full['b'], full['origin'], light['name']), (1.2, [0.0, 0.0, 0.0], 'b_light'))
+
 if __name__ == '__main__':
     unittest.main()
