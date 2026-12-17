@@ -7742,6 +7742,8 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
     },
     onLock: () => sendLook(),
+    // (the pointer lost unasked, the browser's Esc: the page opens its menu in that one press)
+    onLost: () => emit({ type: 'lookLost' }),
   });
   looker.attach();
   // on foot, the wheel pulls the view in to your eyes and out behind you (lib/footCamera.js), a notch

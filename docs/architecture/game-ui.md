@@ -11,6 +11,23 @@ Each piece has its entry in the part that maps its folder; this part says where 
 - **Notices**: the shell’s `notify` (`src/components/Achievements.jsx`), the kit’s `src/runtime/hud/Toast.jsx` in a world, and the map’s own titles.
 - **The way in and the ways between**: the launch (`src/components/launch/`) and the crews’ jumps (`src/components/jumps/`) ([the front door](front-door.md)), the world gate (`src/components/worlds/`, [the worlds](worlds.md)), the view switch’s veil (`src/components/ViewWay.jsx`, [the shell](shell.md)).
 
+## The way through the Esc menu
+
+Today's Esc menu has one way through, by every hand, and is drawn as it was ([the record](../superpowers/landed/game-ui/2026-12-17-the-way-through-todays-menu.md)).
+
+- **`Esc` opens it in one press wherever the pointer is held.**
+  - In a browser, the first `Esc` under pointer lock only lets the pointer go. No page code hears that key. So the rule is on `pointerlockchange`: the pointer lost without the page asking for it opens the menu.
+  - The rule is in `src/runtime/look.js`, pure and tested: `lostUnasked`, and one tracker a document (`onLost`, `letGo`, `heldBack`, `regain`). A look hears it as `onLost`. The galaxy's ground (`surface/surfaceLook.js`) and the universe map on foot (`universe/scene.js`) send it to their pages as a `lookLost` event, and the pages open the menu. The Cybertron game (`cybertron/game/GameWorld.jsx`) holds the pointer by hand: it watches `onLost` itself, stops play and opens its menu in that one press.
+  - Wherever the site lets the pointer go itself, it calls `letGo`, so no menu opens: the look's own release, the menu opening, the jobs board, the ship's lift, a gunner's seat let go (`ride.js`), and Cybertron's play stopped.
+- **The menu frees the pointer whenever it opens** (`PauseMenu.jsx`), whoever wears it.
+- **Shut by a click or by Enter on its way back, it gives the pointer back** to what held it. The browser refuses that ask after `Esc`, because `Esc` is no user activation in HTML. So after `Esc`, the place's own "click to look" line shows, as before.
+- **Flying in the galaxy, `Esc` opens the menu** (`src/pages/Galaxy.jsx`). It no longer stops the ship flying herself or coming round for a jump. The sticks and the flying keys still do (`galaxy/scene.js`'s `takeover`).
+- **`Esc` backs one level, as a controller's B does.** The levels: an open question in Help (`details[open]` holding the focus), then a page whose way back is marked `data-pad-back` (the Ship tab's pages), then the menu itself. `Backspace` backs the same way outside a field. `Esc` held for half a second (`HOLD`) shuts the menu from any depth, and a held key's repeats never open it again.
+- **The arrows on a page strip** (a `tablist` inside the tab's body) turn its page, not the menu's tab.
+- **Tab goes round the controls Tab reaches** (`tabRing`: not the tabs that are not shown), so it wraps to the open tab.
+- **Opened again in a visit, the focus is where it was left** on the same tab and page (`createFocusMemory`). Otherwise it goes on the open tab.
+- **The rules are in `src/runtime/hud/pause.js`**, pure and tested. Given the level, the control in focus and the key, `menuKey` gives the act. `levelOf`, `escHeld`, `tabRing` and `createFocusMemory` go with it.
+
 ## Where things live
 
 ### The sheet's kit

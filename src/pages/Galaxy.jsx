@@ -616,18 +616,17 @@ export default function Galaxy() {
   );
   const onBoard = useCallback((path) => leave(path), [leave]);
 
-  // Escape: stop coming round for a jump or flying itself (the map has its own
-  // Escape, HoloMap.jsx: it takes the key first, and a dialog open stands this down)
+  // Escape: flying, the menu, in one press (the way through, 2026-12-17: it no longer stops her flying
+  // herself or coming round for a jump; the sticks and the keys still take her back); not flying, it stops
+  // those (the map has its own Escape, HoloMap.jsx: it takes the key first, and a dialog open stands this down)
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || leaving) return;
       if (document.querySelector('[aria-modal="true"]')) return;
-      if (view.current.escape()) e.preventDefault();
-      // (and with nothing to back out of, flying: the menu)
-      else if (menuOn.current) {
+      if (menuOn.current) {
         e.preventDefault();
         openMenu();
-      }
+      } else if (view.current.escape()) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
