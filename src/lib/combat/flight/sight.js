@@ -27,6 +27,7 @@
 //     inReach()                       the lead within a shot's life
 //     aim(dir, ship, strength) → dir  a shot's direction, bent onto the lead while in reach
 //     nudge(ship, stick, strength) → { turn, climb } | null   the stick's nudge toward it
+//     friction(ship, aim, strength) → 0.6…1   how much of the stick's own turn and climb is left near the lead
 //     find(id) → target | null        among the foes, then this frame's targets
 //     pickAt(x, y, project, reach = 48) → id | null   the target nearest a tap, in front
 //     lean(bias, ship, dt, reduced)   the camera's lean toward the lock, eased (bias: [x, y, z])
@@ -34,7 +35,7 @@
 //   }
 //   shotReach(w, ship, out = {}) → out   a weapon's { speed, life }, for `o`
 
-import { AIM, aheadOnTurn, assist, assistAmount, dirTo, helpAt, helpCone, leadQuality, nose, sideOf, solve, track, trackNudge } from './targeting';
+import { AIM, aheadOnTurn, aimFriction, assist, assistAmount, dirTo, helpAt, helpCone, leadQuality, nose, sideOf, solve, track, trackNudge } from './targeting';
 
 // seconds over which the sight reads a target's turn (how its velocity is changing)
 export const TURN_READ = 0.12;
@@ -214,6 +215,10 @@ export function createSight(state) {
     nudge(ship, stick, strength) {
       if (cone && (!cone.nudge || !(fade > 0))) return null; // (a mouse's hand is its own; a slipping lock or one out of reach, none)
       return state.trackable && sight.inReach() ? trackNudge(ship, state.lead, strength * fade, stick, Boolean(cone)) : null;
+    },
+    // how much of the stick's own turn and climb is left near the lead (targeting.js's aimFriction), 1 with no lead in reach
+    friction(ship, aim, strength) {
+      return sight.inReach() && fade > 0 && state.trackable ? aimFriction(nose(ship, aim), dirTo(ship, state.lead), cone, strength * fade) : 1;
     },
     find(id) {
       if (id === null || id === undefined) return null;

@@ -68,16 +68,16 @@ export const AIM = {
 // The help by the hand that aims (the living cast's lane B, 2026-12-13; the
 // design's table). The cones above bent a shot fully inside 8° and steered
 // the nose with no hand on the stick, the same for a mouse as for a thumb,
-// so a pilot who held the trigger and never steered won every fight. Here a
-// mouse, which points the nose as finely as the eye, gets a bend no wider
-// than a fighter looks at the fight's range (`assist`, fading by `edge`) and
-// no nudge; a pad more, and a nudge only while the stick already pushes
-// toward the lead (trackNudge's `gate`); touch more again, with its
-// tap-to-pick. All of it fades past the guns' effective reach (REACH), and
-// none of it works on a lock that is slipping (its target out of the hold).
+// so a pilot who held the trigger and never steered won every fight. A pad
+// more than a mouse, touch more again, with its tap-to-pick. A mouse now gets
+// a gated nudge and a slightly wider bend (the owner's ask, #3001 comment
+// 7819759367, 2026-12-17); the nudge stays gated (trackNudge's `gate`),
+// because it amplifies the pilot's own push toward the lead and never aims
+// for one. All of it fades past the guns' effective reach (REACH), and none
+// of it works on a lock that is slipping (its target out of the hold).
 // The flight menu's setting scales each as before: these are what 1 means.
 export const ASSIST_BY = {
-  mouse: { assist: 0.012, edge: 0.026, nudge: false },
+  mouse: { assist: 0.02, edge: 0.045, nudge: true },
   pad: { assist: 0.052, edge: 0.115, nudge: true },
   touch: { assist: 0.087, edge: 0.175, nudge: true },
 };
@@ -90,7 +90,7 @@ export const ASSIST_BY = {
 // angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, a mouse's and a pad's
 // are more.
 export const HELP_BY = {
-  mouse: { floor: 0.007, full: 1, edge: 1.8, nudge: false },
+  mouse: { floor: 0.012, full: 1.3, edge: 2.6, nudge: true },
   pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true },
   touch: { floor: 0.087, full: 0, edge: 0, nudge: true }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
 };
@@ -111,6 +111,10 @@ export const REACH = { full: 34, none: 50 };
 export function helpAt(dist) {
   return clamp((REACH.none - dist) / (REACH.none - REACH.full), 0, 1);
 }
+// The stick's own turn and climb are scaled down near the lead, to `least` of themselves on it, back to all of
+// themselves at `reach` times the hand's help edge (slower aim near the mark, as dogfighting games have it; it
+// never moves the nose by itself).
+export const FRICTION = { least: 0.6, reach: 2.5 };
 
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
 const Y = (p) => (Array.isArray(p) ? p[1] : p.y);
@@ -478,6 +482,24 @@ export function assistAmount(dir, want, strength = 1, cone = null) {
   const full = (cone ? cone.assist : AIM.assist) * strength;
   const edge = (cone ? cone.edge : AIM.assistEdge) * strength;
   return off <= full ? 1 : off >= edge ? 0 : 1 - (off - full) / (edge - full);
+}
+
+// How much of the stick's own turn and climb is left with a shot along `dir` this far off `want` (the way to the
+// lead): FRICTION.least on it, 1 from FRICTION.reach times the cone's edge out, eased between (smoothstep), and
+// scaled by `strength`. The angle is measured as assistAmount measures it.
+export function aimFriction(dir, want, cone = null, strength = 1) {
+  const edge = (cone ? cone.edge : AIM.assistEdge) * FRICTION.reach;
+  if (!(strength > 0) || !(edge > 0)) return 1;
+  const a = aimAngles(dir);
+  const b = aimAngles(want);
+  const yaw = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading)) * Math.cos((a.pitch + b.pitch) / 2);
+  const dp = (b.pitch - a.pitch) / AIM.vertical;
+  const off = Math.sqrt(yaw * yaw + dp * dp);
+  if (off >= edge) return 1;
+  let k = 1 - off / edge;
+  k = k * k * (3 - 2 * k);
+  k *= Math.min(1, strength);
+  return 1 - (1 - FRICTION.least) * k;
 }
 
 // A shot's direction, helped onto `want` that much.
