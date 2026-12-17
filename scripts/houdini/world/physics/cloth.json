@@ -1,0 +1,68 @@
+{
+  "about": "Fabric values for the Vellum cloth sims (physics/cloth.py). SI units. Each fabric lists the Vellum Constraints SOP (vellumconstraints, constraint type Cloth) and Vellum Solver SOP (vellumsolver) parameters that carry the value; the sims read this file, so this is the one place to change a fabric.",
+  "version": "v001",
+  "fabrics": {
+    "robe": {
+      "what": "coarse homespun wool/linen, 350 g/m2 (estimate: medium-heavy woven wool 300-400 g/m2)",
+      "areaDensityKgM2": 0.35,
+      "thicknessM": 0.0015,
+      "stretch": "stiff: Vellum stretch stiffness 1e4",
+      "stretchStiffness": 1.0,
+      "stretchStiffnessExp": 4,
+      "bendStiffness": 0.02,
+      "bendStiffnessExp": 0,
+      "bendNote": "soft drape",
+      "damping": 0.05,
+      "friction": 0.6,
+      "vellum": {
+        "vellumconstraints": {
+          "constrainttype": "cloth",
+          "domass": 1, "density": "areaDensityKgM2",
+          "dothickness": 1, "thickness": "thicknessM",
+          "stretchstiffness": "stretchStiffness", "stretchstiffnessexp": "stretchStiffnessExp",
+          "bendstiffness": "bendStiffness", "bendstiffnessexp": "bendStiffnessExp",
+          "stretchdampingratio": "damping", "benddampingratio": "damping"
+        },
+        "vellumsolver": {
+          "friction note": "static_threshold / dynamic_scale are the solver's friction: static_threshold = friction, dynamic_scale = friction scale on it",
+          "static_threshold": "friction"
+        }
+      }
+    },
+    "wraps": {
+      "what": "wraps and bandages, 200 g/m2 (estimate: light cotton or linen strip)",
+      "areaDensityKgM2": 0.2,
+      "thicknessM": 0.001,
+      "stretchStiffness": 1.0,
+      "stretchStiffnessExp": 4,
+      "bendStiffness": 0.005,
+      "bendStiffnessExp": 0,
+      "damping": 0.05,
+      "friction": 0.6,
+      "vellum": "same parameters as robe",
+      "usedBy": "defined for the wraps; the Tusken body mesh has no separate wrap geometry, so no sim uses it yet"
+    },
+    "sail": {
+      "what": "canvas, 500 g/m2 (estimate: cotton duck sailcloth 400-600 g/m2)",
+      "areaDensityKgM2": 0.5,
+      "thicknessM": 0.001,
+      "stretchStiffness": 1.0,
+      "stretchStiffnessExp": 5,
+      "bendStiffness": 0.5,
+      "bendStiffnessExp": 0,
+      "bendNote": "stiff",
+      "damping": 0.05,
+      "friction": 0.5,
+      "vellum": "same parameters as robe, plus the solver's wind: windx/windy/windz (direction), windspeed, winddrag (Vellum drag/lift through the built-in wind), and the point attributes dragnormal / dragtangent on vellumconstraints",
+      "dragnormal": 10.0,
+      "dragtangent": 0.1
+    }
+  },
+  "solver": {
+    "robe": {"substeps": 8, "niter": 100, "smoothiter": 10, "collisionsiter": 6, "postcollisioniter": 3, "doselfcollisions": 1, "collisionThicknessM": 0.0015},
+    "sails": {"substeps": 5, "niter": 100, "smoothiter": 10, "collisionsiter": 4, "postcollisioniter": 3, "doselfcollisions": 1}
+  },
+  "wind": {
+    "sails": {"crossBeamMs": 6.0, "bargeForwardMs": 8.0, "gustHz": 0.5, "gustAmplitude": 0.3, "note": "apparent wind = 6 m/s across the beam (X) plus the barge's 8 m/s motion (the air moves 8 m/s toward the stern, -Z); gust factor 1 + 0.3 sin(2 pi 0.5 t)"}
+  }
+}
