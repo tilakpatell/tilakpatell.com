@@ -4,7 +4,7 @@
 
 ## What was asked
 
-The owner, 17 December, to the orchestrator: “Also start another manager that works on the capital ship fighting and the destroyer ship and interior and exterior as well as hangars and stuff as all that work was remaining. Also coordinating with the combat system.” Of every lane: “everything must be photorealistic and AAA style”; “whatever gets generated and stuff that things are to scale”. The brief for the capital mode (`docs/superpowers/evidence/handover/star-destroyer-capital-combat.md`, Part 2): “Enemy capital ships duel you at range, and fighter swarms go for your systems”, within frame budgets (“batch the bolts, and keep the batteries’ AI time-sliced”), touch on a tablet, multiplayer not broken, and “Copy no game’s capital-ship mode, interface or layout.” Everything here is the site’s own: its names, its rules, its words.
+The owner, 17 December, to the orchestrator: “Also start another manager that works on the capital ship fighting and the destroyer ship and interior and exterior as well as hangars and stuff as all that work was remaining. Also coordinating with the combat system.” Of every lane: “everything must be photorealistic and AAA style”; “whatever gets generated and stuff that things are to scale”. The brief for the capital mode (`docs/superpowers/evidence/handover/star-destroyer-capital-combat.md`, Part 2): “Enemy capital ships duel you at range, and fighter swarms go for your systems”, within frame budgets (“batch the bolts, and keep the batteries’ AI time-sliced”), touch on a tablet, multiplayer not broken, and “Copy no game’s capital-ship mode, interface or layout.” Everything here is the site’s own rules and names. What is on the screen (words, buttons, the reticle, the camera in a fight) is not in this design: the owner gave it to a lane of its own, combat UX and UI, on 17 December (#3001, 7797377844; the boundary 7797423896, agreed in 7797711278). This design says what is true and gives it to that lane to read (§6, “What the UI reads”).
 
 ## What is wrong today
 
@@ -30,13 +30,15 @@ engagement.battle                               who is out there and every bolt 
 engagement.sides                                { ours: [ship], theirs: [ship] }: each capital with its helm,
                                                 sections, systems, bay and state (§3, §4, §5)
 engagement.phase                                'quiet' | 'approach' | 'exchange' | 'decision' | 'ended' (§3)
-engagement.step(dt, now)                        the one step; a second call with the same `now` does nothing
+engagement.step(stamp)                          the one step, on the frame's own timestamp (§1, the clock)
 engagement.drain(reader) → [event]              each reader keeps its own cursor into one list (§6)
 engagement.end → null | { how, why, at }        §4
 disengage(hull)                                 forgotten: a test, a page left
 ```
 
-It is stepped once a frame, whoever calls it first. The tour steps it from `tour.js` whatever room is drawn (as it steps `fight.step` today). The map steps it from its scene while the flown hull is a capital ship. A second caller in the same frame (the bridge glass and a battery’s seat are both open) passes the same `now` and gets the same state back. Nothing is stepped twice and nothing is stepped by a view that happens to be hidden.
+It is stepped once a frame, whoever calls it first. The tour steps it from `tour.js` whatever room is drawn (as it steps `fight.step` today). The map steps it from its scene while the flown hull is a capital ship.
+
+**The clock.** The tour and the map each keep a time of their own, and both are mounted at once while the visitor is below (`ShipLift` holds the map). So neither’s time is the engagement’s. `step(stamp)` takes the frame’s own timestamp (`performance.now()`’s milliseconds, which the runtime’s one loop hands every world), works out its own `dt` from the last stamp it saw, and clamps it to 0.1 s (a tab hidden for a minute does not fight a minute in one step). A stamp no later than the last does nothing. The engagement’s time (`t`, on every event and on `ship.end`) is its own sum of those steps. `engagement.test.js` holds two callers on different clocks, a frame apart and in either order, stepping it once.
 
 **Why `src/lib/capital/`.** The layers (`docs/health/RULES.md`) let `src/runtime` and `src/components` import `src/lib`, never the other way, and a world imports another world only through its `shared/` face. The tour (`src/runtime/imperial/`) and the map (`src/components/universe/`) both have to read the one battle, so its state and its step live in `src/lib/capital/`, pure, tested, in metres and seconds. Neither imports the galaxy: the side to fight (`src/components/galaxy/shared/capital.js`’s `foeSide`, its kinds, guns and names) is handed in by whoever mounts the engagement, as the tour’s page already hands it to `fight.arm`.
 
@@ -71,7 +73,7 @@ layLine(side, { at, toward, range, seed }) → [{ id, kind, role, bearing, stati
   at:     the line's guide, metres in space;  toward: the unit way to the enemy;  range: the heavy guns' fighting range
 ```
 
-- **The guide** is the side’s largest capital, at `at`.
+- **The guide** is the side’s largest capital, at `at`. On our side the guide is always the flown ship (`guide: 'flown'`): she is where the visitor put her, and `layLine` never moves her. When a battle gives her allies (one of the galaxy’s battles with capitals on our side), they are laid round her by the same rules, her heading the line’s, and their captains keep station on her as she manoeuvres.
 - **Bow-bearing ships form an echelon toward the enemy.** Each stands back from the one before by its own length plus `GAP`, and out to the side by its beam plus `GAP`. No ship’s forward arc then crosses another hull, and each one’s bow points at the enemy line.
 - **Beam-bearing ships form a line ahead across the enemy’s bearing.** Each follows the one before at a distance of half of each length plus `GAP` (the two hulls’ ends never closer than `GAP`). They are stepped up and down by a quarter of their heights, so that a battery on the far side of a hull still has sky.
 - **A mixed side puts its beam-bearing line on the guide**, with the bow-bearing echelon on the flank nearer the enemy’s fighters.
@@ -88,6 +90,8 @@ The map builder calls the same `layLine` for the map’s line and for the galaxy
 3. **Keep the hurt side away.** Each ship keeps `wear: { port, starboard, fore, aft }`, the damage it has taken on each face (a hit’s point in the ship’s frame says which). When one beam’s wear passes the other’s by `TURN_AWAY` (a third of the hull’s strength), a beam-bearing ship wears round to show the other beam: a full turn at its helm’s rate, minutes for a long hull, during which its guns bear less. A bow-bearing ship shows the less-worn bow quarter.
 4. **Close or open the range.** It closes toward `range` while its side is stronger (§3’s strength), and holds or opens it while weaker.
 5. **Its decision** (§3): withdraw, strike or fight on.
+
+**It ends.** Rule 4 alone can stall (two sides each waiting for the other) or chase for ever (a faster side opening, a slower one closing). Two rules prevent this. First, a side whose strength has stayed under two thirds of the other’s for `GIVE_WAY` (90 s) withdraws as a side. Second, if no heavy bolt has struck either side for `STALL` (120 s) while both are in sight, both sides close to `range` whatever their strength. The engagement is meant to last this long: the approach under 2 minutes, the exchange 3 to 8, the whole under 12. A fight still going at `LONGEST` (15 minutes) is a failure of these rules, not a fourth end, and the bench fails on it.
 
 The player’s own ship has no captain while the player commands it. At any station but command (and in the fighter), `officer.js` (the bridge officer) is its captain, and it now takes the same five rules through the holder’s orders, as it already levels the ship and heaves to.
 
@@ -120,13 +124,15 @@ A foe’s captain is one of the living cast only when the cast offers one (`src/
 
 The engagement ends once, in one of three ways. Each is an event carrying `how` and `why`, and once ended it stays ended until the engagement is made again.
 
-| end | when | the ship | the bay | the visitor |
+| end | when | the ship | the bay | what is given |
 | --- | --- | --- | --- | --- |
-| **won** | no enemy capital is still fighting within `SIGHT`: each has broken up, struck or withdrawn. `why` says which was last; enemy fighters with no carrier left strike or flee, and are not waited for | batteries cease fire; the alarm goes from red to alert, then stands down after `STAND_DOWN` (60 s); the crews go on repairing at double the crews (`stepShip`’s `crews: 4`) until every system is past `BACK_AT` | recalls every squadron (§5); fighters home by the mouth are counted back, and those killed are written off the complement | the consoles read the end and what is out (`deckDisplays.js`’s readout); a station’s words say “Engagement won” and the reason; the helm is the visitor’s again with no foe on the scope |
-| **lost** | the ship can no longer fight or live: two of its three hull sections broken, or every core system out at once (`systems.js`’s `CORE`, today’s “nothing happens”) | dead in space: helm, batteries and launches refused (`why: 'lost'`); the destruction lane draws her end from the event, by her mass, the sections that went first leading; the alarm stays red and the lamps take the battle lamps’ pulse | a launch is still allowed for `ABANDON` (90 s) if the hangar works and a fighter is ready: the visitor’s way off. Then nothing launches or lands. | at a station: the words say the ship is lost and to make for the hangar, and the consoles show it. In the fighter: landing is refused (`'lost'`), and the visitor flies on. After the destruction lane’s end has played, the page makes a new engagement from the standing orbit (the tour) or puts the visitor back on the map in the fighter or at the last station (the map builder’s) |
-| **broken off** | the ship has opened the range past `BREAK_OFF` (25 km) from every enemy capital still fighting and held it for 20 s; or the lane’s jump, when it is called, takes her out | damage stays as it is, and the crews go on repairing | recalls; a squadron not home within `RECALL` (120 s) is written off | words say the engagement is broken off; the alarm goes to alert, then stands down |
+| **won** | no enemy capital is still fighting within `SIGHT`: each has broken up, struck or withdrawn. `why` says which was last; enemy fighters with no carrier left strike or flee, and are not waited for | batteries cease fire; the alarm the end leaves is alert, then none after 60 s (`outcome.js`’s `alarmAfter`); the crews go on repairing at double the crews (`stepShip`’s `crews: 4`) until every system is past `BACK_AT` | recalls every squadron (§5); fighters home by the mouth are counted back, and those killed are written off the complement | `ship.end`: `{ how: 'won', why, t }`; the `fight-end` event; the helm the visitor’s again |
+| **lost** | the ship can no longer fight or live: two of its three hull sections broken, or every core system out at once (`systems.js`’s `CORE`, today’s “nothing happens”) | dead in space: helm, batteries and launches refused (`why: 'lost'`); the destruction lane draws her end from the event, by her mass, the sections that went first leading; the alarm the end leaves is red for good | a launch is still allowed for `ABANDON` (90 s) if the hangar works and a fighter is ready: the visitor’s way off. Then nothing launches or lands. | `ship.end`: `{ how: 'lost', why, t }`; the `ship-lost` and `fight-end` events; every refusal `'lost'` (a launch not until `ABANDON` has passed). In the fighter, landing is refused and the visitor flies on. After the destruction lane’s end has played, the page begins a new engagement on a fresh ship (`flown.js`’s `holder.begin`; the tour from its standing orbit, the map with the visitor in the fighter or at the last station, the map builder’s) |
+| **broken off** | the ship has opened the range past `BREAK_OFF` (25 km) from every enemy capital still fighting and held it for 20 s; or the lane’s jump, when it is called, takes her out | damage stays as it is, and the crews go on repairing | recalls; a squadron not home within `RECALL` (120 s) is written off | `ship.end`: `{ how: 'broken-off', why: 'range', t }`; the alarm alert, then none after 60 s |
 
 The ship lost is the one end the destruction lane must draw. The engagement gives it the event (§6) and draws nothing.
+
+**The alarm is a field given, not a rule edited.** `alarmAfter(ship.end, t)` gives the alarm an end leaves (null while there is none, and the systems’ own alarm stands). `shipState.js`’s `alarmOf` is the inside builder’s and reads it: the one line it needs is posted on #3001 (7797960817). What is shown of an end (its words, its cause, the way to the hangar) is the combat UX lane’s, read from `ship.end` and the refusals’ codes.
 
 ## 5. The hangars are in the fight
 
@@ -170,16 +176,16 @@ An enemy strike goes for the flown ship’s systems by the same rule. That is �
 
 ## 6. Events are the seam
 
-Everything that happens is an event: a plain object, `{ type, t, ...fields }`. `t` is the engagement’s time. Every place is in metres in space (`at`), and where it is on a ship, in that ship’s frame too (`local`). `ship` names whose it is: `'flown'` or a foe’s id. `side` is `'ours'` or `'theirs'`.
+Everything that happens is an event: a plain object, `{ type, t, at, by, to, weight, ...fields }` (the shape the combat UX lane asks of every fight, 7797711278 §0). `t` is the engagement’s time. `at` is where it happened, in metres in space, and where it is on a ship, in that ship’s own frame too (`local`, with the `system` or `section` there). `by` is who did it and `to` whom it was done (`'flown'`, a foe’s id, a fighter’s). `weight` runs from 0 to 1 and comes from the rules’ own numbers: a hit’s damage over its kind’s greatest, a break’s or a ship’s end by her mass over the largest hull’s. `ship` names whose it is (`'flown'` or a foe’s id) and `side` whose side (`'ours'` or `'theirs'`). A hit on the flown ship carries `from`, where it was fired. The fields below are each event’s own, beside these.
 
-**The table.** `src/lib/capital/events.js`, tested, holds each type with its fields. It is only ever added to: a type is never renamed or removed, and a field is never taken away. Its test holds every event the engagement gives against it. The destruction lane draws from it, and the tour’s words and consoles read it.
+**The table.** `src/lib/capital/events.js`, tested, holds each type with its fields. It is only ever added to: a type is never renamed or removed, and a field is never taken away. Its test holds every event the engagement gives against it. The destruction lane draws from it, and the combat UX lane and the decks’ consoles read it.
 
 **Today’s events, kept as they are:**
 
 | type | fields | given by |
 | --- | --- | --- |
 | `hit` | `at, kind, foe, shield, flak?` | a bolt on a foe (`battle.js`) |
-| `kill` | `at, kind, foe, flak?` | a foe gone (to become `breaks-up` for a capital; kept for fighters) |
+| `kill` | `at, kind, foe, flak?` | a foe gone. Kept for every foe, a capital’s too: piece 8 gives `breaks-up` beside it, never in its place, and `fightDraw.js`’s fireball moves to `breaks-up` only when the destruction lane says so |
 | `spent` | `at, kind` | a bolt at the end of its range |
 | `part` | `part, out, foe, at` | a bolt on one of a foe’s guns |
 | `struck` | `system, at, local, kind, shield` | an enemy bolt on the flown ship |
@@ -204,9 +210,35 @@ Everything that happens is an event: a plain object, `{ type, t, ...fields }`. `
 | `wears` | `ship, side, from: 'port' \| 'starboard' \| 'fore' \| 'aft', to` | 5 (a ship turning its hurt side away) |
 | `strikes` | `ship, side, at` | 8 |
 | `withdraws` | `ship, side, at, heading` | 8 (the jump’s call later) |
-| `breaks-up` | `ship, side, at, kind, metres, mass, sections: [id], velocity` | 8 |
+| `breaks-up` | `ship, side, at, kind, metres, mass, sections: [id], velocity` | 8 (beside `kill`) |
+| `attack-begin` | `attack, by, target, part?, at, ends` | 3 (a heavy attack ordered: the tractor’s hold and the orbital strike are drawn and announced from it) |
+| `attack-end` | `attack, by, target, why: 'done' \| 'target' \| 'system'` | 3 |
+| `ram` | `ship, by, at, local, energy, section?` | 9 (a fighter into a capital’s hull, through `lib/combat/flight/impact.js`, the crash design’s §1) |
+
+**A shot is not an event.** A capital fires hundreds a minute, so its muzzle flash and its sound are read from the bolt itself, not from an event a shot. Every bolt in `battle.bolts` carries `born` (the engagement’s time it was fired), `muzzle` (where it left the barrel, in space) and `by`. A view draws a flash and plays a shot’s sound for each bolt whose `born` falls in the frame just drawn.
 
 The `fightDraw.js` split (the look into `fightFx.js`, called through one table keyed by these types) waits on 7797225944 being agreed. The table itself is all `src/lib/capital/` and does not wait.
+
+**What the UI reads.** `src/lib/capital/reading.js`, beside the rules, pure and tested, is the one read-only face the combat UX lane draws from. It works nothing out that the rules do not, and the UI works nothing out again. It gathers what is scattered today (`shipState.js`’s `readout`, `attackRules.js`’s rows, `fight.bearing`, `damageRules.js`’s `outWords`) into one shape, without a second copy of any of them. It has three kinds of value:
+
+- **A meter** is `{ value, max }` (or a share from 0 to 1), read once a frame and written by the reader through refs, never kept as React state.
+- **A state** is one name from a closed list, never flags to combine.
+- **A refusal** is the `refused` event, with its why as a code.
+
+`read(engagement, { station, now }) → reading`:
+
+| part | what it gives |
+| --- | --- |
+| `ship` | heading and speed; the turn **ordered** beside the turn **she is making**, and the engines’ share (so the lag of a long hull shows honestly); shields; each system and each hull section, with its health as a meter and its state, one of `'whole'`, `'hurt'`, `'out'`, `'mending'` or `'broken'`; the alarm (`alarmAfter`, or the systems’ own) |
+| `incoming` | who is firing on her: each foe’s bearing and range from her, and each heavy bolt laid on her with its seconds to impact |
+| `batteries` | each battery’s kind, its arc, where it is laid, its heat and reload as meters, its state (`'ready'`, `'loading'`, `'hot'`, `'locked'` or `'out'`); the target’s angle **inside or outside** the arc as a signed angle, and a bolt’s flight time at the present lay |
+| `targets` | each foe’s kind and true length (`hulls.js`), range and bearing, shields and hull as meters, its own sections and guns with their states, and whether it is in an arc of ours |
+| `bay` | the complement, ready, out, launching and coming home as counts; a row for each fighter (id, state, seconds left in that state); for the visitor’s own fighter coming home, the landing’s three tests as numbers against their limits (speed against `BAY.slow`, the distance off the axis against the mouth’s half size, the angle against `BAY.cone`) |
+| `attacks` | each heavy attack: ready, or the seconds to wait; its refusal’s code when it cannot be given |
+| `engagement` | the phase; the objective as a code with the id of the thing it points at (`'close'`, `'target'` and the foe, `'recall'` and the squadron, `'abandon'` and the hangar); the end with its cause |
+| `orders` | the orders the held station may give now, each with its refusal’s code or none, so that the prompt and the input map read one list |
+
+Its test holds each part against a made battle, and holds that reading twice changes nothing.
 
 ## 7. Tests, the check, the frame and the rest
 
@@ -214,12 +246,13 @@ The `fightDraw.js` split (the look into `fightFx.js`, called through one table k
 
 | file | what its test holds |
 | --- | --- |
-| `engagement.test.js` | one engagement a hull; a second step at the same `now` changes nothing; two readers each drain every event once |
+| `engagement.test.js` | one engagement a hull; two callers on different clocks step it once a frame; a stale stamp does nothing; `dt` clamped; two readers each drain every event once |
 | `line.test.js` | every kind `foeSide` hands in has a length and a beam; no two laid hulls meet at any heading; the guide is the largest; screens stand forward of the line; the same seed lays the same line |
 | `captain.test.js` | a ship off station steers for it; a beam-bearing ship holds its target on its beam, a bow-bearing one on its bow; a worn beam is turned away; no course asks more than its helm gives |
 | `outcome.test.js` | each end’s condition and its fields; it ends once; a struck ship is not fired on; won waits for no fleeing fighter |
 | `hangar.test.js` | the complement counted out and back; no recovery but through the mouth; a hangar out refuses both; losses written off |
-| `events.test.js` | every event the engagement gives is in the table with its fields; the table is only added to (a snapshot of its names) |
+| `events.test.js` | every event the engagement gives is in the table with its fields and a `weight` from 0 to 1; the table is only added to (a snapshot of its names) |
+| `reading.test.js` | each part of the reading against a made battle; reading changes nothing; every state is one of its list |
 
 No existing test is loosened.
 
@@ -237,11 +270,12 @@ Each shot has a ship of known size in it (the Destroyer at 1,600 m beside a TIE 
 - **Time-sliced:** the ship’s batteries three a frame (as today); the captains one a step, every 0.5 s each; the fighters’ choices a quarter of them a frame.
 - **Capped:** bolts at `BOLTS_MAX` (800 live; the oldest spent first); events at `KEEP` a reader.
 - **Batched in the draw:** each kind of bolt is one instanced draw a side, as `fightDraw.js` does.
-- **Measured:** `scripts/capital-check.mjs --bench` steps a full battle in Node (two lines of six capitals and four squadrons a side, ten minutes at 30 steps a second). It fails over 1 ms a step on CI’s runner, and gives the frame-time chart of a full battle the brief asks for on the owner’s RTX 5090.
+- **Measured:** `scripts/capital-check.mjs --bench` steps full battles in Node (two lines of six capitals and four squadrons a side, at 30 steps a second, the officer in command). It fails over 1 ms a step on CI’s runner, and gives the frame-time chart of a full battle the brief asks for on the owner’s RTX 5090.
+- **Its outcomes:** over 20 seeds of the galaxy’s own sides, it prints how many fights are won, lost and broken off, the time to each end, and the longest approach and exchange. It fails if any fight is still going at `LONGEST`. A table where every fight is won, or every fight is lost, is not a line that makes sense, and the manager judges the balance from it.
 
 **Seeded.** The engagement’s random draws come from its `seed`, so a check run twice gives the same battle.
 
-**Touch, on a tablet.** The engagement adds one order: `recall`, at command, beside the `squadrons` attack. It goes through the tour’s touch panel as the attacks do. Phones stay on Classic. The check’s tablet step (1024 × 1366) takes the recall by touch.
+**Touch, on a tablet.** The engagement adds one order: `recall`, at command, beside the `squadrons` attack, with its refusals (`'hangar'`, `'none-out'`, `'lost'`). Its button, its touch target and its tablet step are the combat UX lane’s, which reads it from the reading’s `orders`. Phones stay on Classic.
 
 **Multiplayer.** The engagement is each pilot’s own, as the map’s roaming capitals are today. Nothing new goes over the wire, and a bolt of yours meets no other pilot. The four `Multiplayer` jobs run on every piece that touches the map.
 
@@ -254,23 +288,27 @@ Each shot has a ship of known size in it (the Destroyer at 1,600 m beside a TIE 
 
 The toolchain is tried at piece 9. If it cannot be fetched here, a left note says so.
 
+**The numbers are a first setting.** `SIGHT` 20 km, `RANGE_HEAVY` 8 km, `BREAK_OFF` 25 km, `FORM_UP` 400 m, `GAP`, `GIVE_WAY`, `STALL` and `LONGEST` are in true metres and seconds on the ruler. Whether they read is judged on the RTX 5090’s frames: a 1,200 m cruiser is under 9° across at 8 km. They are tunable in one place, `outcome.js`’s `ENGAGE` (the line’s own, `GAP` and `SCREEN_OUT`, in `line.js`’s `LINE`), and each test reads them from there rather than repeating a number.
+
 ## 8. The order of the pieces
 
 The manager’s order, changed where this design needs it. Each piece is a pull request, its rules and tests first, then its step of the check.
 
 1. **This design.**
-2. **The fight’s end.** `outcome.js` (the three ends and the flown ship lost), the `phase`, `system-out`, `system-back`, `ship-lost` and `fight-end` events from `fight.js`. What the tour does at each, with what it already draws: the alarm, the consoles and `words.js`.
-3. **The events table.** `src/lib/capital/events.js`, holding today’s events and piece 2’s. It does not wait on the boundary. The move of the look out of `fightDraw.js` into `fightFx.js` follows in its own pull request once 7797225944 is agreed, with no pixel changed (the check’s shots before and after).
-4. **One battle.** `battle.js` and the strike rules moved into `src/lib/capital/`, the engagement held beside the flown ship, and `fight.js` made its view. Then a post to the map builder so `capitalRoam.js` can become the other view.
-5. **The line and its captains.** `line.js`’s `layLine`, `bearingOf`, `beamOf`; `captain.js`; hulls struck by their boxes. The map builder then lays the map’s and the galaxy’s lines with it.
+2. **The fight’s end** (#3303). `outcome.js` (the three ends and the flown ship lost), the `phase`, `system-out`, `system-back`, `ship-lost` and `fight-end` events from `fight.js`, the end on the ship, `alarmAfter`. Events and states only.
+- **The battery’s sight split out** (agreed in 7797711278 §1). `capital/batteryView.js`’s sight moves into a file of its own, which becomes the UX lane’s on merge, as a plain move with nothing changed. `sortieView.js`’s chase camera follows the same way after `tour.js` (the inside builder’s).
+3. **What the UI reads and the events table.** `reading.js` and `events.js`, holding today’s events and piece 2’s with `weight`, `by`, `to`, and `attack-begin` and `attack-end`, and the bolts’ `born` and `muzzle`. This is the UX lane’s first need, and it waits on nothing. The move of the look out of `fightDraw.js` into `fightFx.js` follows in its own pull request, with no pixel changed (the check’s shots before and after).
+4. **One battle.** `battle.js` and the strike rules moved into `src/lib/capital/`, the engagement held beside the flown ship on the frame’s stamp, and `fight.js` made its view. Then a post to the map builder so `capitalRoam.js` can become the other view.
+5. **The line and its captains.** `line.js`’s `layLine` (our side round the flown ship), `bearingOf`, `beamOf`; `captain.js` with the two rules that end it; hulls struck by their boxes; the bench with its outcomes. The map builder then lays the map’s and the galaxy’s lines with it.
 6. **Squadrons out and home.** The complement, the cycle, the tasks, recovery by the mouth, the losses and the refusals.
 7. **Sections on both sides.** What stood in a section goes with it. Foes are struck on their own sections from `shipPartsCapitals.js`’s rows through `sections.js`, said on #3001 before that file is touched.
 8. **The decision.** Strike, withdraw, break up, with the cast’s ledger written.
-9. **The rest.** The officer’s own attacks, point defence by threat, the orbital strike’s fall, the tractor’s hold as an event, then `proofs/Proofs/Capital.lean`.
+9. **The rest.** The officer’s own attacks, point defence by threat, the orbital strike’s fall, the tractor’s hold, the `ram` event, then `proofs/Proofs/Capital.lean`.
 
 ## Not in scope
 
 - How any of it looks: the destruction lane’s, from the events.
+- What is on the screen, the camera in a fight and the input: the combat UX and UI lane’s, from the reading.
 - The jump in and out: the ships, animations and effects lane’s, called from `withdraws` once it is asked for.
 - The map’s scene and the galaxy’s placing: the map builder’s, with `layLine` and the engagement.
 - A fight aboard (boarders): undesigned, and shared with the saber lane first (7797225944, §2).
