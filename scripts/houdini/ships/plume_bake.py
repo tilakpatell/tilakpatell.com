@@ -61,13 +61,13 @@ import hou
 # Throttle scales the feed: speed by the thrust's square root, the hot gas fed by the thrust.
 KINDS = {
     # an ion drive: a thin, fast, very hot gas, glowing at the mouth and gone within a few bell widths
-    "ion": {"speed": 14.0, "expand": {"vacuum": 3.5, "air": 0.6}, "length": {"vacuum": 8.0, "air": 8.0}, "width": {"vacuum": 5.0, "air": 3.0}, "smoke": 0.0, "mach": 0.0, "cool": {"vacuum": 0.9, "air": 0.6}},
+    "ion": {"speed": 14.0, "expand": {"vacuum": 3.5, "air": 0.6}, "length": {"vacuum": 8.0, "air": 8.0}, "width": {"vacuum": 5.0, "air": 3.0}, "smoke": 0.0, "mach": 0.0, "cool": {"vacuum": 0.9, "air": 0.6}, "life": {"vacuum": 0.45, "air": 0.22}},
     # a chemical rocket: dense hot gas; in vacuum a wide, fading plume, in air a long tight column with diamonds
-    "rocket": {"speed": 18.0, "expand": {"vacuum": 5.0, "air": 0.3}, "length": {"vacuum": 12.0, "air": 24.0}, "width": {"vacuum": 6.0, "air": 3.5}, "smoke": 0.35, "mach": 2.6, "cool": {"vacuum": 1.2, "air": 0.55}},
+    "rocket": {"speed": 18.0, "expand": {"vacuum": 5.0, "air": 0.3}, "length": {"vacuum": 12.0, "air": 24.0}, "width": {"vacuum": 6.0, "air": 3.5}, "smoke": 0.35, "mach": 2.6, "cool": {"vacuum": 1.2, "air": 0.55}, "life": {"vacuum": 0.5, "air": 1.1}},
     # an atmospheric jet: little glow, a hot transparent column that shimmers
-    "jet": {"speed": 12.0, "expand": {"vacuum": 4.0, "air": 0.2}, "length": {"vacuum": 6.0, "air": 10.0}, "width": {"vacuum": 4.0, "air": 2.6}, "smoke": 0.0, "mach": 0.0, "cool": {"vacuum": 2.0, "air": 1.6}},
+    "jet": {"speed": 12.0, "expand": {"vacuum": 4.0, "air": 0.2}, "length": {"vacuum": 6.0, "air": 10.0}, "width": {"vacuum": 4.0, "air": 2.6}, "smoke": 0.0, "mach": 0.0, "cool": {"vacuum": 2.0, "air": 1.6}, "life": {"vacuum": 0.3, "air": 0.5}},
     # Rick's portal-fluid drive: a dense glowing fluid, standing shocks in air
-    "plasma": {"speed": 12.0, "expand": {"vacuum": 3.5, "air": 0.4}, "length": {"vacuum": 9.0, "air": 14.0}, "width": {"vacuum": 4.5, "air": 2.6}, "smoke": 0.0, "mach": 1.8, "cool": {"vacuum": 1.0, "air": 0.8}},
+    "plasma": {"speed": 12.0, "expand": {"vacuum": 3.5, "air": 0.4}, "length": {"vacuum": 9.0, "air": 14.0}, "width": {"vacuum": 4.5, "air": 2.6}, "smoke": 0.0, "mach": 1.8, "cool": {"vacuum": 1.0, "air": 0.8}, "life": {"vacuum": 0.5, "air": 0.8}},
 }
 LEVELS = {"idle": 0.2, "cruise": 0.6, "boost": 1.0}  # engineKinds.js's LEVELS (nozzle.js's thrust)
 DIAMOND_FADE = 0.72  # each shock cell's strength against the last's
@@ -165,7 +165,7 @@ v@vel = set(@P.x, @P.y, 0) / max(r, 1e-3) * fan * {speed:.4f} + set(0, 0, {speed
     solve.parm("div_doadd").set(1)
     solve.parm("srclimitframerange").set(0)
     solve.parm("div_amount").set(K["expand"][M])
-    solve.parm("flames_lifespan").set(0.45 if M == "vacuum" else 0.9)
+    solve.parm("flames_lifespan").set(K["life"][M])
     solve.parm("enable_disturbance").set(1)
     solve.parm("disturbance").set(0.35 if M == "air" else 0.12)
     solve.parm("disturbance_refscale").set(0.4)
@@ -210,7 +210,7 @@ v@vel = set(@P.x, @P.y, 0) / max(r, 1e-3) * fan * {speed:.4f} + set(0, 0, {speed
                 axis = [(z, round(vz["vel.z"].sample((0, 0, z)), 2), round(vz["flame"].sample((0, 0, z)), 3), round(vz["temperature"].sample((0, 0, z)), 3)) for z in (-0.6, 0, 0.5, 1, 2, 3, 5, 7)]
                 say("   axis (z, vel.z, flame, temperature):", axis, "names:", sorted(vz))
     n = args.frames - first + 1
-    mean = {k: v / n for k, v in acc.items()}
+    mean = {k: smooth_s(v / n) for k, v in acc.items()}
     return mean, last_fields, {"speed": speed, "thrust": thrust}
 
 
@@ -269,6 +269,18 @@ def unrolled_mean(fl):
         out[name] = sample(fl.get(name), pts).reshape(R_N, S_N, len(TH)).mean(axis=2)
     out["emission"] = (sample(fl.get("flame"), pts) * sample(fl.get("temperature"), pts) ** 2).reshape(R_N, S_N, len(TH)).mean(axis=2)
     return out
+
+
+def smooth_s(a, sigma=4.0, keep=8):
+    """The mean smoothed down s (a Gaussian `sigma` samples wide) past its first `keep` samples, the lip's own:
+    the feed is sourced a frame at a time, and its pulses stand in even a long average as stripes across s."""
+    k = np.arange(-3 * int(sigma), 3 * int(sigma) + 1)
+    w = np.exp(-0.5 * (k / sigma) ** 2)
+    w /= w.sum()
+    pad = np.pad(a, ((0, 0), (len(k) // 2, len(k) // 2)), mode="edge")
+    out = np.stack([np.convolve(row, w, mode="valid") for row in pad])
+    blend = np.clip((np.arange(a.shape[1]) - keep) / keep, 0, 1)[None, :]
+    return a * (1 - blend) + out * blend
 
 
 def half_width(em):
