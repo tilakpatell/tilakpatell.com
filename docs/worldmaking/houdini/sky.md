@@ -23,7 +23,7 @@ Part of [Houdini, step by step](README.md). How the light is made: a sky solved 
 python make_sky.py --recipe recipes/tatooine/sky.json --out M/sky/build --settings morning noon sunset
 ```
 
-- **The planet**: radius 5,232 km, air 100 km deep, latitude 24° N, tilt 12° (the site’s own numbers in `src/tatooine/sky/`).
+- **The planet**: radius 5,232 km, air 100 km deep, latitude 24° N, tilt 12° (the site’s own numbers in `src/tatooine/sky/`). The latitude is wrong for the canyon mouth: the planet lane’s `planet.json`, which owns the planet’s facts, puts the region at 33.6° N, and the wear tool uses 33.6° too. At 33.6° N a declination of −6° puts the noon sun 50.4° up, not 60°; keeping 60° needs a declination of +3.6° ([numbers and decisions](../numbers-and-decisions.md#radius-gravity-and-day)). Until the weather lane reads the latitude from `planet.json`, the sky is solved for a place about 880 km south of the land (9.6° of a 5,232 km radius) it lights.
 - **Rayleigh scattering** by an Earth-like dry air at 1 bar: 1.3558 × 10⁻⁵ per metre at 550 nm at the ground, scale height 8 km, falling as wavelength^−4.08 (Bucholtz, 1995).
 - **Dust**: aerosol optical depth at 550 nm 0.12 on a clear day (0.25 typical, 0.45 hazy), Ångström exponent 0.35, scale height 2 km, single-scattering albedo 0.92 to 0.98 and asymmetry 0.71 to 0.75 by wavelength, from AERONET’s North African and Arabian sites (Dubovik and others, 2002; Holben and others, 2001).
 - **Single scattering** is marched with both suns through the planet’s shadow; **higher orders** by Monte Carlo (256 paths on a 256 × 128 grid), a third of the sky’s light at noon (`higherOrdersShare` 0.34).

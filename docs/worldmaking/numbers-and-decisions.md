@@ -104,9 +104,9 @@ So a wall needs two layers: a broad one that carries the face’s own colour and
 | [mountainside](https://polyhaven.com/a/mountainside) | 10.2 x 10.5 m | 790 | 4.7 m | broken sandstone |
 | [rock_face_01](https://polyhaven.com/a/rock_face_01) | 7.1 x 5.0 m | 1,380 | 2.7 m | sandstone ledges |
 | [rock_face_02](https://polyhaven.com/a/rock_face_02) | 4.9 x 4.7 m | 1,710 | 2.2 m | sandstone ledges |
-| [cliff_side](https://polyhaven.com/a/cliff_side), a 16K texture | 1.83 m tile | 8,950 | 0.4 m | the close-up layer |
+| [cliff_side](https://polyhaven.com/a/cliff_side), a 16K texture | 1.83 m tile | 8,950 (4,476 as used: the walls lane halves it to 8K) | 0.4 m (0.8 m as used) | the close-up layer |
 
-The `wall` shot at 20 m needs 190, so every scan holds there. A person walking up to a cliff at 2 m needs 1,870, which only the small faces and the close-up layer give. Mark: **in test** (the walls are being laid; no judged frame yet).
+The `wall` shot at 20 m needs 187 (0.035 / (20 x 9.375 µm), rounded to 190 elsewhere), so on these upper bounds every scan holds there. The real atlas gives less. The long cliff’s laid mesh covers 45.3 m a UV unit (`metres_per_uv` in `walls/work/long/coastal_cliff_01/frame.json`), so its 8K map gives 8,192 / 45.3 = 181 texels a metre, not 260: a texel a pixel from 20.6 m, just short at 20 m. To the eye that is a hold; for anything nearer it is not, which is why the close-up layer is required under every wall rather than optional. A person walking up to a cliff at 2 m needs 1,870, which only the small faces and the close-up layer give. Mark: **in test** (the walls are being laid; no judged frame yet).
 
 Memory, so the choice is not made blind: an 8K map of four 8-bit channels is 8,192² x 4 = 268 MB uncompressed and 358 MB with its smaller copies (mip levels, a third more); a 16K map is four times that. Keep 6 GB of the 32 GB card free (`notes/machine.md`).
 
@@ -216,34 +216,7 @@ Worked: 21% at 20 km gives σ = −ln 0.21 / 20 km = 0.078 a kilometre and V = 5
 
 ### The 24 numbers to judge by
 
-Kept from `notes/numbers.md`, each with its source. Where a photograph of the place being made says otherwise, the photograph counts.
-
-| what | number | source |
-| --- | --- | --- |
-| One pixel of `ground` at the bottom edge of the frame (ground 1.25 m from the lens); at least 4,340 texels a metre there | 0.23 mm | calculated from the stage’s cameras (section 1) |
-| Relief over 8 m with the slope taken out, 1 m lidar at Factory Butte, Utah: cliffs / shale badlands | 1.06 m / 0.15 m | USGS 3DEP 1 m, measured by the land lane |
-| Same lidar, cliffs: land between 32 and 37°; land steeper than 75° (compare only at a 1 m cell) | 7.4%; 1.1% | the same |
-| Joint spacing in a sandstone bed of thickness t (15 beds of the Moenkopi, loose fit, R² 0.56) | s = 4.51 t / (6.76 + t) m: 0.31 m at 0.5 m, 1.03 m at 2 m | [doi 10.1016/j.jrmge.2022.11.003](https://doi.org/10.1016/j.jrmge.2022.11.003) |
-| Spread of joint spacing within one bed | lognormal, more regular than random; normal and exponential rejected | [Solid Earth 11, 2535](https://se.copernicus.org/articles/11/2535/2020/) |
-| Talus blocks against the joint spacing of the cliff above, medians over 15 pairs, no sandstone or limestone (long / middle / short axis) | about 2.5 / 1.4 / 0.66 times the spacing; large spread between sites | [doi 10.5194/esurf-9-1073-2021](https://doi.org/10.5194/esurf-9-1073-2021) |
-| Farthest fallen blocks: the line falling from the top of the talus, not of the cliff (Yosemite granite) | 22° at the least | [USGS open-file report 99-578](https://pubs.usgs.gov/of/1999/0578/report.pdf) |
-| Growth of a wash’s width with drainage area A | A^0.35 to A^0.4 | [USGS PP 282-A](https://pubs.usgs.gov/pp/0282a/report.pdf) |
-| Desert pavement patches: mean stone and cover (pavement is over 65% cover) | 12 mm at 95%; 22 mm at 87%; 45 mm at 69%; patch edges 10 cm or less | [Wood, Graham and Wells 2005](https://www.resolutionmineeis.us/sites/default/files/references/wood-graham-wells-2005.pdf) |
-| Share of ground covered by rocks of size D (metres) or larger, k the total cover | k exp(−(1.79 + 0.152 / k) D), k 0.05 to 0.40 | [NASA, Golombek and Rapp](https://ntrs.nasa.gov/citations/20030111177) |
-| Wind ripples in fine sand: height over wavelength, field | about 0.04 (wavelength about 13.5 cm in 0.18 mm sand) | [arXiv cond-mat/0506758](https://arxiv.org/abs/cond-mat/0506758) |
-| Gravel ripples: wavelength; wavelength over height | 0.3 m to several metres; under 15, where sand ripples are over 15 | [arXiv 2208.00888](https://arxiv.org/abs/2208.00888) |
-| Mud-crack spacing against the thickness of the dried layer (lab layers 2.6 to 6.9 mm) | about 3 times | [arXiv 1211.6762](https://arxiv.org/abs/1211.6762) |
-| Salt-crust polygons: size; share of area that is ridge | mostly 1 to 2 m, full range 0.5 to 3 m; 24% (± 8) | [arXiv 1902.03600](https://arxiv.org/abs/1902.03600) |
-| Reflectance of sand, red / green / blue (satellite bands, not screen colours): clean quartz; quartz with 2% goethite | 0.49 / 0.45 / 0.40; 0.65 / 0.55 / 0.38 | [USGS spectral library 7](https://doi.org/10.5066/F7RR1WDJ) |
-| Reflectance of dry playa mud, red / green / blue (Stonewall Playa, lab) | 0.49 / 0.38 / 0.28 | the same |
-| Reflectance of desert varnish, red / green / blue | 0.06 to 0.09 / 0.06 / 0.05 | the same |
-| Dust optical depth at 500 nm at the Sahara’s edge, May and June: an ordinary day; the highest of that campaign | 0.28; 0.83 | [ACP 14, 11753](https://acp.copernicus.org/articles/14/11753/2014/acp-14-11753-2014.pdf) |
-| Saharan dust asymmetry (forward scattering) at 550 nm | 0.75 | [ACP 11, 10733](https://acp.copernicus.org/articles/11/10733/2011/acp-11-10733-2011.html) |
-| Height over which the flux of blown sand falls to about a third | 4.9 cm in 0.25 mm sand, up to 10.7 cm in 0.53 mm sand | [arXiv 1609.09458](https://arxiv.org/pdf/1609.09458) |
-| Dust devils: mean width; height; time of day | about 7 m; half are 3 to 50 m tall; seldom before 10:00 or after 17:30 | [Balme and Greeley 2006](https://www.eoas.ubc.ca/~mjelline/453website/eosc453/E_prints/newfer06/2005RG000188.pdf) |
-| Haboob walls measured in Arizona | 1,500 to 1,800 m (2011) and 2,400 m (1972) | [ACP 14, 3211](https://acp.copernicus.org/articles/14/3211/2014/acp-14-3211-2014.pdf) |
-| Speed of two Saharan haboob fronts | 11.6 and 16.2 m/s | [EGU 2013-197](https://meetingorganizer.copernicus.org/EGU2013/EGU2013-197.pdf) |
-| Horizon on a 5,232.5 km planet, from 1.7 m / 120 m / 2,000 m | 4.2 / 35 / 145 km | calculated (section 4); radius from [Jedipedia](https://jedipedia.net/wiki/Tatooine) |
+They live on one page, [numbers to judge by](numbers.md), kept by the scene lane, each with its source; where a photograph of the place being made says otherwise, the photograph counts. Four limits that page leaves out and that matter before a number is used on another world: the joint-spacing law is a loose fit to 15 beds of the Moenkopi (R² 0.56); within one bed the spacing is lognormal, and normal and exponential fits were rejected; the talus-to-joint ratios are medians over 15 pairs with no sandstone or limestone among them; and the 22° line to the farthest fallen block was measured on Yosemite granite.
 
 How the colour numbers are used: red over blue is the quick test. Clean quartz sand is 0.49 / 0.40 = 1.22; with 2% goethite, 1.71. Our first sand was 1.79, redder than either; the pale wash sand is now 1.65. Satellite bands are not screen colours, so the final targets are the spectra run through the eye’s response into linear Rec.709 (the surfaces lane’s next step).
 
@@ -321,7 +294,7 @@ Each of these was seen on Tatooine, and each makes a frame that cannot be judged
 
 **How far the ground drops.** Over a distance x the surface falls x² / (2R) below a flat plane: 14 m at the region’s edge (12,288 m from its centre) and 29 m at its corners. Inside the 2 km square it is under 0.25 m and can be ignored; across the region it shows from 2,000 m up. A flat region is fine for every shot but `horizon`; for that one the region must be bent or the backdrop must meet it lower. Not yet tested: **planned**.
 
-**A question for the weather and planet lanes**, found here: the region’s centre is at 33.6° N, and the weather lane solves its sky for a declination of −6°. At noon the sun then stands 90 − 33.6 − 6 = 50.4° up, not the 60° the `noon` setting uses. 60° at that latitude needs a declination of +3.6°, which a 12° tilt allows in summer. Either the date or the setting changes; until then, `noon` is a sun at 60° on a day the recipe does not name.
+**A question for the weather and planet lanes**, found here: the region’s centre is at 33.6° N, and the weather lane solves its sky for a declination of −6°. At noon the sun then stands 90 − 33.6 − 6 = 50.4° up, not the 60° the `noon` setting uses. 60° at that latitude needs a declination of +3.6°, which a 12° tilt allows in summer. Either the date or the setting changes; until then, `noon` is a sun at 60° on a day the recipe does not name. The cause, found when the guide was put together: `sky.json` (on `claude/tatooine-weather-75edea`) carries its own `latitudeDeg: 24`, from the old site’s `src/tatooine/sky/`, and at 24° N a declination of −6° does give 60°. So the sky is right for a place about 880 km south of the land (9.6° of a 5,232 km radius). `planet.json` owns the planet’s facts, so 33.6° stands; the sky tool should read the latitude from it ([what worlds share](shared-between-worlds.md#a-worlds-recipes)).
 
 ### How the region lies on the globe
 

@@ -33,7 +33,7 @@ The films show snow fields, ice ridges and dark rock, filmed in winter at Finse 
 | `asphalt_snow` | eye-candy.xyz | 2.0 | 4,096 | snow over a made floor (a hangar's apron) |
 | `snow_01`, `snow_05` | — | 2.0, 3.0 | | more snow; read their pages before use |
 
-ambientCG adds `Snow006` to `Snow015` and four ice materials, `Ice001` to `Ice004`, CC0, up to 8K ([sources](sources.md#ambientcg)).
+ambientCG adds seven snows made from photogrammetry, `Snow005`, `Snow006` and `Snow011` to `Snow015` (its `creationMethod` field, read 17 December; `Snow007` to `Snow010` and the rest are procedural, so not evidence of real snow), and four ice materials, `Ice001` to `Ice004`, made by procedure and 4K at most (so ice must be made from its physics, [what worlds share](../shared-between-worlds.md#where-shared-sources-come-from)); all CC0 ([sources](sources.md#ambientcg)).
 
 **What no library holds, so it is made** (as Tatooine's ripples and pavement are):
 

@@ -108,7 +108,7 @@ What other lanes need to know about the asset goes on it, not in a note.
 
 - **USD for Houdini**: metres (`metersPerUnit = 1`), `upAxis = "Y"`. A prim cannot hold a hyphen, so `cap-01.usd` has its default prim at `/cap_01`. Colour maps are sRGB; height, roughness, normal and masks are raw.
 - **The material is built in Houdini**, one MaterialX Standard Surface (or OpenPBR) with scalar displacement in metres. Blender's USD export does not carry displacement in MaterialX, so from Blender export geometry and baked maps only.
-- **A displaced mesh** states three settings on itself: true displacement, dicing quality 1, and its material's displacement bound (`primvars:karma:object:displacementbound`, from the material's `tat:displacementBoundM`). Near a camera its faces are 10 cm or smaller.
+- **A displaced mesh** states three settings on itself: true displacement, dicing quality 1, and its material's displacement bound (`primvars:karma:object:displacebound`, the one name Karma 22 reads, from the material's `tat:displacementBoundM`; three tools still write `displacementbound`, see [materials](../houdini/materials.md)). Near a camera its faces are 10 cm or smaller.
 - **Far from the origin**: a tile, a wall or a model keeps its points near its own origin and a double-precision translate puts it in place, because 5 km out a single-precision point can only lie on steps of 0.5 mm, and one pixel of the `ground` shot is 0.23 mm.
 - **glTF for the web**: the light version, `<name>.gltf`, beside the USD; the web's cuts are made from it later ([port to web](../port-to-web.md)).
 
