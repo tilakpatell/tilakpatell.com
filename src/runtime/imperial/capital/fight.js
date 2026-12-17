@@ -35,6 +35,9 @@
 //     ship's too (lib/capital/orders.js's endShip, through the holder), so her orders are refused from
 //     then on; and once ended, neither the ship's guns, her heavy attacks nor the enemy's fire again.
 //     A fight made again for the same ship begins a new engagement (lib/capital/flown.js's holder.begin)
+//   Every drained event is in lib/capital/events.js's table, its common fields filled (`at`, `by`, `to`,
+//     `weight`); a heavy attack gives { type: 'attack-begin', attack, target, ends } and { type: 'attack-end',
+//     attack, target }; every bolt carries `born` and `muzzle`, read for its flash and sound
 
 import { addFoe, createBattle, gunWorks, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
@@ -45,6 +48,8 @@ import { fromShip, turnToShip } from './space';
 import { HULLS } from '../../../data/hulls';
 import { MASS_PER_M3 } from '../../../lib/capital/helm';
 import { createOutcome, shipLost, stepOutcome, systemChanges } from '../../../lib/capital/outcome';
+import { shape } from '../../../lib/capital/events';
+import { ATTACKS } from '../../../lib/capital/attacks';
 import { partsOf } from '../../../lib/combat/shipParts';
 import { blastPoints, createSectionHealth, sectionAt, sectionsOf } from '../../../lib/capital/sections';
 
@@ -69,6 +74,9 @@ export function createFight(watch, { onFighterHit = null } = {}) {
   // (a fight is a new engagement for the one ship, which outlives it: the last one's end is taken off)
   watch.holder.begin?.();
   let outcome = createOutcome();
+  // the heavy attacks under way with the target each began on, and when each was last made ready again
+  const attacking = {};
+  const cooled = Object.fromEntries(Object.entries(watch.ship().attacks ?? {}).map(([id, a]) => [id, a.ready ?? 0]));
   let systems = watch.ship().systems;
   // the enemy's capitals as the outcome reads them
   const capitals = () => battle.foes.filter((f) => !f.small).map((f) => ({ id: f.id, at: f.at, state: f.struck ? 'struck' : f.withdrawn ? 'withdrawn' : 'fighting' }));
@@ -115,6 +123,8 @@ export function createFight(watch, { onFighterHit = null } = {}) {
         if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing, marked: fight.marked });
         foeCursor = enemyFire(watch, fight, foeCursor);
       }
+      // (every bolt fired this frame, whoever fired it, carries when and where it left: a shot needs no event)
+      for (const b of battle.bolts) if (b.born == null) b.born = battle.time, b.muzzle = [...b.at];
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
       for (const e of strikes(watch, fight, Math.min(Math.max(0, dt), 0.1))) {
         events.push(e);
@@ -129,6 +139,20 @@ export function createFight(watch, { onFighterHit = null } = {}) {
         }
       }
       const t = battle.time;
+      // a heavy attack beginning and ending: which, and on what (the tractor's hold and the strike are drawn from these)
+      // (begun when its cooldown starts again; ended when it leaves the ship's `active`, or at once for one
+      // that lasts no time, the squadrons' launch)
+      const ship = watch.ship();
+      const active = ship.active ?? {};
+      for (const [id, a] of Object.entries(ship.attacks ?? {})) {
+        if ((a.ready ?? 0) <= (cooled[id] ?? 0)) continue;
+        cooled[id] = a.ready;
+        const target = ship.target ?? null;
+        events.push({ type: 'attack-begin', t, attack: id, target, ends: t + (ATTACKS[id]?.lasts ?? 0) });
+        if (id in active) attacking[id] = target;
+        else events.push({ type: 'attack-end', t, attack: id, target });
+      }
+      for (const id of Object.keys(attacking)) if (!(id in active)) events.push({ type: 'attack-end', t, attack: id, target: attacking[id] }), delete attacking[id];
       const now = watch.ship().systems;
       for (const e of systemChanges(systems, now, { t })) events.push(e);
       systems = now;
@@ -145,7 +169,8 @@ export function createFight(watch, { onFighterHit = null } = {}) {
       if (events.length > KEEP) events = events.slice(-KEEP);
     },
     drain() {
-      const out = events;
+      // (each in the table's shape, its common fields filled: lib/capital/events.js)
+      const out = events.map((e) => shape(e, battle.time));
       events = [];
       return out;
     },
