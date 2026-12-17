@@ -127,10 +127,12 @@ export function install() {
   const STYLE = 'cu-plate';
   const plate = () => {
     if (document.getElementById(STYLE)) return;
+    // (the scene’s canvas marked, so a HUD’s own canvas, the radar’s, is hidden with the rest)
+    for (const c of scenes()) c.setAttribute('data-cu-scene', '');
     const st = document.createElement('style');
     st.id = STYLE;
-    // every element but the canvas and the boxes that hold it (and their own paint behind the canvas)
-    st.textContent = 'body *:not(canvas):not(:has(canvas)) { visibility: hidden !important; }';
+    // every element but the scene’s canvas and the boxes that hold it (and their own paint behind the canvas)
+    st.textContent = 'body *:not([data-cu-scene]):not(:has([data-cu-scene])) { visibility: hidden !important; }';
     document.head.appendChild(st);
   };
   const unplate = () => document.getElementById(STYLE)?.remove();
