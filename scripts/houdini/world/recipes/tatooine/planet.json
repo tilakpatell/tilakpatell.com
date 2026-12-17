@@ -535,7 +535,7 @@
       "sheetKm": 80,
       "sheetShare": 0.5
     },
-    "badlandsSlopeDeg": 4,
+    "badlandsShare": 0.15,
     "mountainAboveSeaM": 500,
     "mountainShare": 0.93,
     "volcanic": {
@@ -548,7 +548,9 @@
       "coneM": 350,
       "coneWidth": 0.22
     },
-    "reliefKm": 150
+    "reliefKm": 150,
+    "dissect": {"freq": 50, "gain": 0.62, "ridgedShare": 0.6, "uplandM": 500, "lowlandM": 60, "highFrom": 0.6, "highTo": 0.95,
+      "why": "ours: a 100 km to 4 km relief that falls by 0.62 an octave (a Hurst exponent of about 0.7), as measured landscapes do; uplands like the Tassili and the Hoggar's flanks stand a few hundred metres over their valleys, plains tens"}
   },
   "refine": {
     "what": "refine.py's numbers: the map brought to its final size, and the land lane's region set in",

@@ -164,6 +164,17 @@ def main():
         shield = np.clip(1 - u, 0, 1)
         h += V["heightM"] * shield ** 1.5 + V["coneM"] * np.exp(-(u / V["coneWidth"]) ** 2)
         basalt = np.maximum(basalt, ss_np(0.0, 0.25, 1 - u))
+    # dissection: the relief every scale holds, from about R/freq down to two samples, falling by
+    # `gain` an octave (a Hurst exponent near 0.7, as measured landscapes); strongest on uplands, ranges
+    # and high ground, weakest on low plains. The rivers cut into it next.
+    Dz = M["dissect"]
+    lo_q, hi_q = np.quantile(h, Dz["highFrom"]), np.quantile(h, Dz["highTo"])
+    upl = np.clip(up_mask + belt_mask + smoothstep(lo_q, hi_q, h), 0, 1)
+    octs = max(1, int(math.log2(R / 1000.0 / Dz["freq"] / (2 * cell_km))) + 1)
+    dz = noise.fbm(wd, Dz["freq"], octs, seed + 41, Dz["gain"]) \
+        + Dz["ridgedShare"] * (noise.ridged(wd, Dz["freq"] * 1.5, octs, seed + 43, Dz["gain"]) - 0.3)
+    h += (Dz["lowlandM"] + (Dz["uplandM"] - Dz["lowlandM"]) * upl) * dz
+    log(f"dissection: {octs} octaves, std {np.std(dz):.3f}")
     # gravity: the relief a crust of a given strength can hold goes as 1/g (the recipe's heights are at 1 g)
     h /= recipe["body"]["gravityG"]
     log(f"crust: {h.min():.0f} .. {h.max():.0f} m; basalt {(basalt > 0.5).mean() * 100:.2f}%")
@@ -274,7 +285,11 @@ def main():
     prov = np.full(len(d), 1, np.uint8)  # 1 reg: gravel plain
     prov[sea & (sand_m <= Sd["seaM"])] = 7  # old sea floor: silt flats and hardpan
     prov[(bedded > 0.5)] = 3  # bedded rock: plateaus, mesas, cuestas
-    prov[(bedded > 0.5) & (slope_deg > M["badlandsSlopeDeg"])] = 6  # escarpments and badlands
+    # escarpments and badlands: the steepest share of the bedded rock (a slope in degrees means
+    # something different at every sample size, a share does not)
+    bmask = bedded > 0.5
+    steep = float(np.quantile(slope_deg[bmask], 1 - M["badlandsShare"])) if bmask.any() else np.inf
+    prov[bmask & (slope_deg > steep)] = 6
     prov[(belt_mask > 0.35) & (h > L0 + M["mountainAboveSeaM"])] = 4  # the old ranges
     prov[sand_m > Sd["seaM"]] = 2  # sand sea
     prov[(salt > 0.5) & (sand_m < 2 * Sd["seaM"])] = 5  # salt pan, unless the sand has buried it
