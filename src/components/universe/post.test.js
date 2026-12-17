@@ -251,6 +251,11 @@ describe('the temporal resolve (the map’s: lib/three/temporalResolve.js)', () 
     expect(post.finish.temporal).toBe(false);
     post.view(null);
     expect(post.finish.temporal).toBe(true);
+    // (a check's before: held off on the same build, and let be again)
+    post.holdTemporal(true);
+    expect(post.finish.temporal).toBe(false);
+    post.holdTemporal(false);
+    expect(post.finish.temporal).toBe(true);
   });
 
   it('is never on below the high tier', () => {

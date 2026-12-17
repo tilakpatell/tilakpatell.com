@@ -651,9 +651,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     composer.addPass(resolve);
   }
   // (on as lib/three/finish's temporalOn has it, and not while another scene is drawn in the first's place)
+  let temporalHeld = false; // (held off by a check, for its before: holdTemporal())
   const syncTemporal = () => {
     if (!resolve) return;
-    const want = !viewing && temporalOn({ tier: budget().tier, small, cap: samplesCap });
+    const want = !viewing && !temporalHeld && temporalOn({ tier: budget().tier, small, cap: samplesCap });
     if (want && !resolve.enabled) resolve.reset();
     resolve.enabled = want;
   };
@@ -860,6 +861,11 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // the temporal resolve's history dropped (a cut: the camera put somewhere new)
     resetHistory() {
       resolve?.reset();
+    },
+    // (for a check: the temporal resolve held off, so the same build measures its before; false lets it be)
+    holdTemporal(off) {
+      temporalHeld = Boolean(off);
+      syncTemporal();
     },
     // a scene drawn over the first, from `cam` (null: nothing)
     overlay(s, cam) {

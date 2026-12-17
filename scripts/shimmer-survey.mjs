@@ -19,7 +19,7 @@
 //   sky       the hull hidden: what the stars and the drives' glow change by themselves.
 //             Every other row counts the hull's pixels alone (hullOnly).
 //
-//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--out <dir>]
+//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--temporal off] [--out <dir>]
 //     PORT (5173): the dev server's (npx vite --port 5173); OUT: where the pictures and <quality>.json go without --out
 //     (the desktop's proof: --quality ultra,low --size 3840x2160 --crop 1920x1080 --variants base,geometry)
 //
@@ -92,6 +92,7 @@ async function main() {
   const [W, H] = args.size ? String(args.size).split('x').map(Number) : [Number(process.env.W ?? 1280), Number(process.env.H ?? 720)];
   // (`--crop`: the middle of the frame alone is measured, where the hull is held; a 4K frame whole is nine times a 720-line one's sums)
   const [CW, CH] = args.crop ? String(args.crop).split('x').map(Number) : [W, H];
+  const temporalOff = String(args.temporal ?? 'on') === 'off';
   const views = (args.views ? String(args.views).split(',') : Object.keys(VIEWS)).filter((v) => VIEWS[v]);
   const variants = (args.variants ? String(args.variants).split(',') : VARIANTS).filter((v) => VARIANTS.includes(v));
   mkdirSync(out, { recursive: true });
@@ -100,7 +101,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...launchArgs({ angle: angleFor() }), '--js-flags=--max-old-space-size=4096'] });
   const errors = [];
   const survey = async (quality) => {
-    const report = { quality, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
+    const report = { quality, temporal: !temporalOff, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await ctx.addInitScript((q) => {
       window.localStorage.setItem('tp-intro', '1');
@@ -131,6 +132,8 @@ async function main() {
         await page.evaluate(() => window.__universe().frames(2));
       }
       await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
+      // (`--temporal off`: the map's temporal resolve held off, the same build's before; universe/post.js's holdTemporal)
+      await page.evaluate((off) => window.__universeDebug.post?.holdTemporal?.(off), temporalOff);
       await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' });
       await page.waitForTimeout(6000); // (the master's maps: the hull mounts its far cut first)
 
