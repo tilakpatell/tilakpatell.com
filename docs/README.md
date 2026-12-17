@@ -22,6 +22,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `stack/` | one page per library, engine or framework, and an index of every package with the files that import it; `stack/lean/` holds a note a proof | you are about to use, upgrade or question a dependency |
 | `asset-manifest.md` | the format of the manifest a world streams its assets from | you add an asset a world streams, or change the loader |
 | `assets/` | where third-party asset kits come from, and their licence | you add a model or texture someone else made |
+| `worldmaking/` | how a planet is made photoreal, step by step, from a 4K master world in Houdini to the website: the steps, who holds which part, a page a part (land, surfaces, models, placement, weather and light, the planet, assembly, port to web) | you make or judge any part of Tatooine’s master world, or start another planet |
 
 ## Why it is so: the dated record
 
