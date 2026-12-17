@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Terrain shadow as nodes, checked</title></head><body><script type="module">
+// src/astra/atmosphere/shadownodes-check.mjs's page: the hills as a mesh (north along −z, east +x, up +y,
+// metres) through createShadowNodes on the node renderer, and drawn from above with terrainSun(positionWorld),
+// as the engine's ground reads it, read back
+import * as THREE from 'three/webgpu';
+import * as tsl from 'three/tsl';
+import { createShadowNodes } from '../../src/astra/atmosphere/shadownodes.js';
+import { HILLS } from './hills.js';
+const SPAN = 32000, SEG = 256;
+const g = new THREE.PlaneGeometry(SPAN, SPAN, SEG, SEG);
+g.rotateX(-Math.PI / 2);
+const p = g.attributes.position;
+for (let i = 0; i < p.count; i++) p.setY(i, HILLS(p.getX(i), -p.getZ(i)));
+const ground = new THREE.Scene().add(new THREE.Mesh(g));
+const renderer = new THREE.WebGPURenderer({ forceWebGL: new URLSearchParams(location.search).get('gl') === '1' });
+await renderer.init();
+window.backend = () => (renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2');
+window.check = async (sunIn) => {
+  const sun = Array.isArray(sunIn) ? sunIn : sunIn.sun; if (!Array.isArray(sunIn)) sun.heights = true;
+  const sh = createShadowNodes({ THREE, tsl }, { level: 'low', spanM: SPAN });
+  // sun: [east, north, up] → world (x east, y up, z south)
+  sh.update(renderer, { ground, centre: new THREE.Vector3(0, 0, 0), up: new THREE.Vector3(0, 1, 0), north: new THREE.Vector3(0, 0, -1), sun: new THREE.Vector3(sun[0], sun[2], -sun[1]) });
+  const n = sh.level.size;
+  if (sun.heights) { const hp = await renderer.readRenderTargetPixelsAsync(sh.targets.heights, 0, 0, n, n); sh.dispose(); return { n, out: Array.from({ length: n * n }, (_, i) => hp[i * 4]) }; }
+  // what the engine's ground reads: the hills drawn from above (framed as the heights are), each
+  // fragment's terrainSun(positionWorld)
+  const look = new THREE.MeshBasicNodeMaterial();
+  look.colorNode = tsl.vec4(sh.terrainSun(tsl.positionWorld), 0, 0, 1);
+  look.toneMapped = false;
+  const cam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN / 2, -SPAN / 2, 0.1, 40000);
+  cam.position.set(0, 20000, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const seen = new THREE.RenderTarget(n, n, { type: THREE.FloatType });
+  ground.overrideMaterial = look;
+  renderer.setRenderTarget(seen); renderer.render(ground, cam); renderer.setRenderTarget(null);
+  ground.overrideMaterial = null;
+  const px = await renderer.readRenderTargetPixelsAsync(seen, 0, 0, n, n);
+  seen.dispose(); look.dispose();
+  const out = Array.from({ length: n * n }, (_, i) => px[i * 4]);
+  sh.dispose();
+  return { n, out };
+};
+window.ready = true;
+</script></body></html>

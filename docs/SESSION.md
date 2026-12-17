@@ -18,7 +18,7 @@ npm ci                                     # also puts the git hook in place (th
 
 Sessions working on assets may use the keys bound to their own environment. A checkout alone gives no access. Check presence without printing values. With shell tracing off, map only the names needed by the command.
 
-- For Cloudflare R2, `ACCESSKEY` and `SECRETKEY` are the S3 pair. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:?}" R2_SECRET_ACCESS_KEY="${SECRETKEY:?}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
+- For Cloudflare R2, the S3 pair is `ACCESSKEY` and `SECRETKEY`, or `ACCESS_KEY` and `SECRET_ACCESS_KEY` in an environment that names them so: check which is set before calling a key missing. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:-${ACCESS_KEY:?}}" R2_SECRET_ACCESS_KEY="${SECRETKEY:-${SECRET_ACCESS_KEY:?}}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
 - For Meshy, use `MESHY_API_KEY="${MESHY:?}" node <script>` for the assigned Meshy task.
 
 If the standard variables are already set, use them directly. On a Cloud machine with a configured HTTPS proxy, Node 22.21+ and 24.5+ can use it with `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1` for the command. Keep TLS verification on. Never paste a key in a handover, a log or a pull request. If a binding is missing, record only its name. A local audit and a check against private storage are separate results.
@@ -127,6 +127,8 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 | the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, a line added to a page that takes no more, and every page in its shape |
 | the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test` (or, for pages alone, only the tests that read the pages: `scripts/ci-scope.mjs`), `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
+
+`.claude/settings.json` also carries the permission rules Claude Code sessions start with (`permissions.allow`): shell commands, file reads and edits, web fetches, and the session and artifact tools run without a prompt, on the owner’s word of 16 December (“always allow everything”). The gates in this table are what still refuse: a rule allows a command, it does not pass the docs gate for it.
 
 The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
 
