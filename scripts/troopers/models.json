@@ -1,0 +1,21 @@
+{
+  "about": "What scripts/troopers/build.py mends on each soldier: the game's own mesh, cut where its maps only paint a shape (a lens, a grille, a vent), its plates given thickness, its plastic held to one bone. Boxes are UV boxes [u0, u1, v0, v1] with v from the map's top; a feature is the part of the box darker than `below` on the map. docs/assets/characters.md.",
+  "stormtrooper": {
+    "sources": ["characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/imperial_stormtrooper_male_01_fullbody_mesh"],
+    "maps": {
+      "Helmet_M": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_helmet_cs.png",
+      "UpperBody_M": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_upperbody_cs.png",
+      "LowerBody_M": "characters/imperial/imperial_stormtrooper/imperial_stormtrooper_male_01/textures/t_imperial_stormtrooper_male_01_lowerbody_cs.png"
+    },
+    "helmet": "Helmet_M",
+    "features": [
+      { "name": "lens", "material": "Helmet_M", "boxes": [[0.17, 0.31, 0.55, 0.62], [0.37, 0.52, 0.55, 0.62]], "below": 0.22, "make": "open", "behind": 0.005 },
+      { "name": "frown", "material": "Helmet_M", "boxes": [[0.22, 0.48, 0.655, 0.735]], "below": 0.22, "make": "recess", "depth": 0.004 },
+      { "name": "chin", "material": "Helmet_M", "boxes": [[0.30, 0.39, 0.76, 0.93]], "below": 0.22, "make": "recess", "depth": 0.003 },
+      { "name": "mic", "material": "Helmet_M", "boxes": [[0.29, 0.45, 0.28, 0.44]], "below": 0.35, "make": "recess", "depth": 0.002 }
+    ],
+    "plates": { "thickness": 0.003, "bevel": 0.0007 },
+    "bend": ["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"],
+    "budget": 120000
+  }
+}
