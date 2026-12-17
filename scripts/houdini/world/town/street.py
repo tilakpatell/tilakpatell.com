@@ -395,8 +395,10 @@ def main():
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.SetStageMetersPerUnit(st, 1.0)
     trv = json.load(open(f'{MASTER}/weathering/traces/street/current.json'))['version']
-    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'fittings/fittings.usd', 'town.usd',
-                                       'ground/street/street_ground.usd']
+    # wear's plaster layer (cracks, runnels, dust, chips) joins the houses' plaster looks by shader name
+    plaster = ['../weathering/out/town/plaster.usda'] if os.path.exists(f'{MASTER}/weathering/out/town/plaster.usda') else []
+    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', *plaster, 'fittings/fittings.usd',
+                                       'town.usd', 'ground/street/street_ground.usd']
     world = UsdGeom.Xform.Define(st, '/World')
     st.SetDefaultPrim(world.GetPrim())
     world.GetPrim().SetDocumentation("Mos Eisley's first street, plan frame (see town.usd). Strongest first: the weathering traces "
