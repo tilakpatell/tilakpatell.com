@@ -82,6 +82,15 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(touch).toContain('class="fc-auto"');
     expect(html(<FlightHud hudRef={ref} foot />)).not.toContain('fc-auto');
   });
+  it('draws the Auto button beside Fire, in its cell, only where Fire is; its aria-pressed starts off', () => {
+    const touch = html(<FlightHud hudRef={ref} controls={{ ...c, autoFire() {} }} />);
+    expect(touch).toMatch(/<button type="button" class="universe-autofire" aria-pressed="false" aria-label="Auto-fire">Auto<\/button>/);
+    expect(touch.indexOf('universe-autofire')).toBeGreaterThan(touch.indexOf('universe-fire'));
+    expect(touch.indexOf('universe-autofire')).toBeLessThan(touch.indexOf('universe-boost'));
+    expect(html(<FlightHud hudRef={ref} controls={{ ...c, fire: null, autoFire() {} }} />)).not.toContain('universe-autofire');
+    expect(html(<FlightHud hudRef={ref} controls={c} />)).not.toContain('universe-autofire');
+    expect(html(<FlightHud hudRef={ref} />)).not.toContain('universe-autofire');
+  });
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');
   });

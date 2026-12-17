@@ -217,6 +217,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
     strafe: controls?.ad === 'strafe' ? (x) => view.current?.strafe?.(x) : null,
     target: (down, at) => view.current?.target?.(down, at), // (the Target button, as the universe map's)
     view: () => view.current?.seat?.(),
+    autoFire: () => view.current?.autoFire?.(), // (the Auto button, beside Fire: H's)
     weapon: () => view.current?.weapon?.(), // (the next line of the armoury, as the universe map's: a keyboard has R and 1 2 3)
   };
   // the one jump button: the star the nose is on, else the course plotted (a touch screen's: it has no J)

@@ -8496,6 +8496,11 @@ export async function create(canvas, ctx) {
     hover: setHover,
     // the phone's fire button: true pressed (it fires, and keeps firing
     // while held), false let go
+    // the phone's Auto button: assisted fire on or off, as H does
+    autoFire() {
+      heard();
+      if (!onFoot()) toggleAutoFire();
+    },
     // the phone's weapon button: on to the next
     weapon() {
       heard();

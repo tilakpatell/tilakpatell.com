@@ -117,6 +117,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       speedN: p('.fc-speed-n'),
       kills: p('.fc-kills-n'),
       auto: p('.fc-auto'),
+      autoBtn: p('.universe-autofire'),
       lamps: p('.fc-lamps'),
       lamp: map ? [...map.querySelectorAll('.fc-lamp')].map(box) : [],
       lampsWord: p('.fc-lamps-word'),
@@ -425,6 +426,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
       flag(e.auto, 'data-on', Boolean(f.autoFire)); // (assisted fire on: the AUTO lamp, in the sight's amber)
+      attr(e.autoBtn, 'aria-pressed', f.autoFire ? 'true' : 'false'); // (and the touch Auto button's)
       // the four systems' lamps: each by what it has left, the row out only while one is hurt, the worst one's word
       // beside it while that one is amber or worse (whole numbers compared: no string made on a frame that changes none)
       const dm = f.damage;

@@ -3583,6 +3583,11 @@ export async function create(canvas, ctx) {
     power(slot) {
       return power(slot);
     },
+    // the touch screen's Auto button: assisted fire on or off, as H does
+    autoFire() {
+      heard();
+      toggleAutoFire();
+    },
     // the next line (the touch screen's Weapon button)
     weapon() {
       heard();
