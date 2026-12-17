@@ -16,7 +16,8 @@
 //       always so when its length comes out at nought);
 //     rumble: a pad's two motors (0–1), a pulse's length in ms, how many pulses and the gap between;
 //     film: an exposure step (EV, at most nought), its length, and the vignette drawn in (0–1)
-//   KINDS: the closed list; TABLE: the rows; CAPS: what no output passes; clamp01(v)
+//   KINDS: the closed list; TABLE: the rows; CAPS: what no output passes; clamp01(v);
+//   bySize(size): a kill's weight by its target's size, nought for a fighter (1) to one from 4
 // The proof of the caps and of reduced motion: proofs/Proofs/FeelTable.lean.
 
 export const CAPS = Object.freeze({
@@ -78,6 +79,9 @@ export const TABLE = freeze({
   fighterLaunched: row({ rumble: { weak: line(0.25), ms: line(40) } }),
 });
 export const KINDS = Object.freeze(Object.keys(TABLE));
+
+// a kill's weight by the target's size (the size its rules give it: a fighter 1, the hunters' heaviest 4)
+export const bySize = (size) => clamp01((size - 1) / 3);
 
 export const clamp01 = (v) => (typeof v === 'number' && v > 0 ? (v < 1 ? v : 1) : 0);
 // (a setting: 1 when not said)

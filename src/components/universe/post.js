@@ -519,7 +519,6 @@ const FINAL = {
       q.x *= uAspect;
       c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * ${(RUSH.close / RUSH.full).toFixed(3)}, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
-      c = mix(c, vec3(1.0, 0.12, 0.08), uHit * 0.4 * smoothstep(0.45, 1.15, length(q) * 1.3));
       // the dither: under a step of the 8 bits it's written at, so a dark
       // gradient's steps don't show as bands
       c += (noise(vec2(17.0, 31.0)) - 0.5) / 255.0;
@@ -924,9 +923,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       u.uHazeW.value = Math.max(1e-4, width);
       u.uTime.value = t % 1000;
     },
-    // a laser hit's red flash, 0…1
+    // a hit, 0…1: the fringe it adds is the scene's (aberrationFor); it no longer reddens the picture (the owner, 2026-12-17)
     hit(k) {
       grade.uniforms.uHit.value = k;
+    },
+    // the vignette drawn in by k over the chain's own 0.3 (uVignette's value above): the fight's critical state's,
+    // lib/feel/film.js
+    vignette(k) {
+      grade.uniforms.uVignette.value = 0.3 + k;
     },
     // film grain, 0 for none (lib/three/noise's grainFor)
     grain(k) {

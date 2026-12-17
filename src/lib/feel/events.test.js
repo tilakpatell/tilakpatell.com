@@ -139,3 +139,12 @@ describe('what is felt: one table', () => {
     expect(feelOf('kill', 0.5)).toEqual(feelOf('kill', 0.5, FULL));
   });
 });
+
+describe('a kill’s weight by the target’s size', () => {
+  it('is nought for a fighter (size 1, or none said), one from size 4, a line between', async () => {
+    const { bySize } = await import('./events.js');
+    expect([bySize(1), bySize(undefined), bySize(0.3), bySize(2.5), bySize(4), bySize(40)]).toEqual([0, 0, 0, 0.5, 1, 1]);
+    expect(feelOf('kill', bySize(1), FULL).pause).toBe(60); // (as HITSTOP.kill was)
+    expect(feelOf('kill', bySize(4), FULL).pause).toBe(100);
+  });
+});

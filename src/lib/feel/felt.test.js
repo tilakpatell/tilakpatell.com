@@ -116,3 +116,31 @@ describe('the maps’ hitstops, from the table', () => {
     expect(HITSTOP).toEqual({ crash: 90, kill: 60 });
   });
 });
+
+describe('felt: the kick and the film', () => {
+  it('hands the kick its degrees and what it points at, and the film its answer', () => {
+    const kicks = [];
+    const films = [];
+    const felt = createFelt({ kick: (deg, at) => kicks.push([deg, at]), film: { hit: (f) => films.push(f) } });
+    felt('hullStruck', 1);
+    expect(kicks).toEqual([[feelOf('hullStruck', 1).kick.deg, 'hit']]);
+    expect(films).toEqual([feelOf('hullStruck', 1).film]);
+    felt('shieldsStruck', 1);
+    expect(kicks[1]).toEqual([feelOf('shieldsStruck', 1).kick.deg, 'hit']);
+    expect(films[1]).toBe(null); // (a hit the shields take moves the film not at all)
+  });
+
+  it('gives no kick with motion reduced, nor for a kind with none', () => {
+    const kicks = [];
+    createFelt({ reduced: true, kick: (deg) => kicks.push(deg) })('hullStruck', 1);
+    createFelt({ kick: (deg) => kicks.push(deg) })('blastNear', 1);
+    expect(kicks).toEqual([]);
+  });
+
+  it('kicks and films nothing for what was not yours', () => {
+    const kicks = [];
+    const films = [];
+    createFelt({ kick: (d) => kicks.push(d), film: { hit: (f) => films.push(f) } })('hullStruck', 1, false);
+    expect([kicks, films]).toEqual([[], []]);
+  });
+});
