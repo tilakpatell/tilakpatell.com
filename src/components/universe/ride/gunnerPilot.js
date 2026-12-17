@@ -5,11 +5,12 @@
 //
 // A fighter pilot points his nose at what he wants dead. A pilot for a gunner
 // does the other thing: he puts it off the nose, in the turret's arc, where
-// the sight moves slowly. The ships here carry their turret on top (the
-// Falcon's dorsal well, turret.js's MOUNTS: all round, up from just under the
-// plane), so the trick is a banked turn round the target with the ship's top
-// toward it: in a coordinated turn the inside of the turn is "up", so what is
-// at the turn's middle sits high on the beam, square in the arc.
+// the sight moves slowly. Each seat's arc says which side of the hull its gun
+// looks out of (turret.js's MOUNTS: the Falcon's well over the hull, the
+// cruiser's under it), so the trick is a banked turn round the target with that
+// side toward it: in a coordinated turn the inside of the turn is "up", so what
+// is at the turn's middle sits on the beam, square in a gun over the hull's arc;
+// for a gun under it, he rolls the belly to it.
 //
 // What he does is chosen as the hunters choose (lib/ai/utility.js's pick,
 // with its momentum), at a pilot's reaction time (`PILOT.react`), never per
@@ -28,10 +29,13 @@
 // and where he turns, never a quicker ship. He never aims and never fires.
 //
 //   createGunnerPilot() → st (his state, kept by the caller)
-//   stepGunnerPilot(st, ship, { foes, threat, shield, hit, rand }, dt) → st:
+//   stepGunnerPilot(st, ship, { foes, threat, shield, hit, rand, arc, reduced }, dt) → st:
 //     ship ({ x, y, z, heading, pitch, bank, speed, vy }) moved, in place;
 //     foes [{ id, at: { x, y, z }, vel }], threat behindOf's (or null),
-//     shield 0…100, hit true on the frame a shot struck the ship
+//     shield 0…100, hit true on the frame a shot struck the ship, arc the seat's
+//     (turret.js's MOUNTS[kind].arc: which side he rolls to the target), reduced
+//     motion reduced (his bank and roll at PILOT.calm of theirs: a break flown flatter)
+//   turretSide(arc) → 1 (the gun over the hull) or −1 (under it)
 //   inArc(ship, at, arc) → whether `at` is in the turret's arc (turret.js's)
 //   PILOT: his numbers
 
@@ -53,7 +57,9 @@ export const PILOT = Object.freeze({
   low: 35, // shields under this, with a foe close, he extends
   close: 25, // a foe this close counts for extending
   bank: 1.3, // radians he rolls at most
-  roll: 3, // radians a second he rolls
+  roll: 1.2, // radians a second he rolls, at most (about 69° a second: the gunner's eyes, not the ship's limit)
+  calm: 0.5, // with motion reduced: of his bank and his roll (a break flown flatter)
+  sight: 25, // degrees a second the target may cross the sight in `present`, at most, on the median (the gunner's eyes)
   weave: [0.35, 0.4], // hunting: how fast (rad/s) and how wide (rad) he weaves
   pitch: 1.2, // radians up or down his nose keeps within
 });
@@ -91,6 +97,9 @@ export function inArc(ship, at, arc) {
   const yaw = Math.atan2(dot(d, side), dot(d, n));
   return yaw >= arc.yaw[0] && yaw <= arc.yaw[1];
 }
+
+// which side of the hull the turret looks out of: 1 over it, −1 under it (turret.js's arc, its pitch's middle)
+export const turretSide = (arc) => ((arc?.pitch ? arc.pitch[0] + arc.pitch[1] : 1) >= 0 ? 1 : -1);
 
 export function createGunnerPilot() {
   return { mode: 'hunt', since: 0, think: 0, hold: 0, side: 1, foe: null, t: 0, scores: null };
@@ -234,16 +243,19 @@ export function stepGunnerPilot(st, ship, ctx = {}, dt = 0) {
     const level = { heading: ship.heading, pitch: ship.pitch, bank: 0 };
     const right = toWorld([1, 0, 0], level);
     const up = toWorld([0, 1, 0], level);
-    bankWant = Math.atan2(dot(w.up, right), dot(w.up, up));
+    // (the turret's side of the ship toward it: its top for a gun over the hull, its belly for one under)
+    const k = turretSide(ctx.arc);
+    bankWant = Math.atan2(k * dot(w.up, right), k * dot(w.up, up));
   } else {
     let dh = ship.heading - h0;
     if (dh > Math.PI) dh -= 2 * Math.PI;
     if (dh < -Math.PI) dh += 2 * Math.PI;
     bankWant = -(dh / dt) * 0.45; // (heading grows turning left; a left turn rolls left)
   }
-  bankWant = clamp(bankWant, -PILOT.bank, PILOT.bank);
+  const calm = ctx.reduced ? PILOT.calm : 1;
+  bankWant = clamp(bankWant, -PILOT.bank * calm, PILOT.bank * calm);
   const b0 = ship.bank || 0;
-  ship.bank = b0 + clamp(bankWant - b0, -PILOT.roll * dt, PILOT.roll * dt);
+  ship.bank = b0 + clamp(bankWant - b0, -PILOT.roll * calm * dt, PILOT.roll * calm * dt);
   ship.rate = 0;
   ship.tipRate = 0;
   return st;

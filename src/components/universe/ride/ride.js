@@ -242,7 +242,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         solo ??= { st: createGunnerPilot(), pose: { ...ship, speed: Math.max(ship.speed || 0, 0) }, rand: seeded(preview.n * 7919 + 17), shield: fight?.shield ?? 100 };
         const shield = fight?.shield ?? 100;
         const foes = fight?.foes ?? [];
-        stepGunnerPilot(solo.st, solo.pose, { foes, threat: behindOf(foes, solo.pose, null), shield, hit: shield < solo.shield, rand: solo.rand }, Math.min(dt, 0.1));
+        // (on the fight's clock, feel.step's, so a kill's pause holds him too; his roll from the seat's arc)
+        stepGunnerPilot(solo.st, solo.pose, { foes, threat: behindOf(foes, solo.pose, null), shield, hit: shield < solo.shield, rand: solo.rand, arc: mountOf(preview.kind)?.arc, reduced }, Math.min(fight?.dt ?? dt, 0.1));
         solo.shield = shield;
       }
       if (preview && ship && now - lastAt >= 100) previewSnaps.push({ ...(solo?.pose ?? ship), shield: 100, hidden: false, at: now });
@@ -255,7 +256,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       buf = stepRide(buf, dt);
       const r = rideAt(buf, now);
-      if (!r) return false;
+      if (!r) return Boolean(solo); // (his first pose not yet ridden: the frame is still his, not the flight's)
       // (a jump or a respawn the camera cuts to: the ride's snap, and the follow takes it whole)
       ridden = r;
       shipFrom(r, ship);

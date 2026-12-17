@@ -1,9 +1,10 @@
+/* global process */
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../../../lib/seeded';
 import { MOUNTS, aimOf, blocked, dirOf, stepAim } from '../../../lib/flight/turret';
 import { SHIP } from '../ship';
 import { HUNTER_KINDS, createHunt, hitRadius } from '../hunterRules';
-import { PILOT, createGunnerPilot, inArc, noseOf, stepGunnerPilot } from './gunnerPilot';
+import { PILOT, createGunnerPilot, inArc, noseOf, stepGunnerPilot, turretSide } from './gunnerPilot';
 import { behindOf, toWorld } from './rideRules';
 
 const ARC = MOUNTS.falcon.arc;
@@ -30,7 +31,7 @@ function cruiser(at, vel, turn = 0) {
 }
 
 // a headless fight: seconds of it, what the gunner would have had
-function duel({ seconds = 30, foe, ship = ship0(), seed = 7, shield = 100 }) {
+function duel({ seconds = 30, foe, ship = ship0(), seed = 7, shield = 100, arc = ARC, reduced = false }) {
   const rand = seeded(seed);
   const st = createGunnerPilot();
   let inSight = 0;
@@ -38,11 +39,16 @@ function duel({ seconds = 30, foe, ship = ship0(), seed = 7, shield = 100 }) {
   let first = null;
   const modes = new Set();
   let maxRate = 0;
+  let maxRoll = 0;
+  const sight = []; // (degrees a second the target crosses the sight, in `present`)
+  let seen = null;
   for (let i = 0; i < seconds / DT; i++) {
     foe?.step(DT);
     const foes = foe ? [foe] : [];
     const h0 = ship.heading;
-    stepGunnerPilot(st, ship, { foes, threat: behindOf(foes, ship), shield, rand }, DT);
+    const b0 = ship.bank;
+    stepGunnerPilot(st, ship, { foes, threat: behindOf(foes, ship), shield, rand, arc, reduced }, DT);
+    maxRoll = Math.max(maxRoll, Math.abs(ship.bank - b0) / DT);
     let dh = Math.abs(ship.heading - h0);
     if (dh > Math.PI) dh = 2 * Math.PI - dh;
     maxRate = Math.max(maxRate, dh / DT);
@@ -50,13 +56,19 @@ function duel({ seconds = 30, foe, ship = ship0(), seed = 7, shield = 100 }) {
     if (ship.speed < 0.5) still += DT;
     if (foe) {
       const d = Math.hypot(foe.at.x - ship.x, foe.at.y - ship.y, foe.at.z - ship.z);
-      if (d < PILOT.reach && inArc(ship, foe.at, ARC)) {
+      // (the target in the ship's frame, as the turret sees it: its rate across the sight)
+      const r = [foe.at.x - ship.x, foe.at.y - ship.y, foe.at.z - ship.z].map((v) => v / d);
+      const l = [toWorld([1, 0, 0], ship), toWorld([0, 1, 0], ship), toWorld([0, 0, 1], ship)].map((a) => a[0] * r[0] + a[1] * r[1] + a[2] * r[2]);
+      if (seen && st.mode === 'present') sight.push((Math.acos(Math.min(1, l[0] * seen[0] + l[1] * seen[1] + l[2] * seen[2])) * 180) / Math.PI / DT);
+      seen = l;
+      if (d < PILOT.reach && inArc(ship, foe.at, arc)) {
         inSight += DT;
         if (first === null) first = i * DT;
       }
     }
   }
-  return { st, ship, inSight: inSight / seconds, still, first, modes, maxRate };
+  sight.sort((a, b) => a - b);
+  return { st, ship, inSight: inSight / seconds, still, first, modes, maxRate, maxRoll, sight: { median: sight[Math.floor(sight.length / 2)] ?? 0, p90: sight[Math.floor(sight.length * 0.9)] ?? 0 } };
 }
 
 describe('the pilot who flies for his gunner', () => {
@@ -116,6 +128,29 @@ describe('the pilot who flies for his gunner', () => {
     expect(Math.abs(r.ship.bank)).toBeLessThanOrEqual(PILOT.bank);
   });
 
+  it('rolls the side his seat’s gun looks out of to the target: a gun under the hull, the belly', () => {
+    const belly = MOUNTS.cruiser.arc;
+    expect(turretSide(ARC)).toBe(1);
+    expect(turretSide(belly)).toBe(-1);
+    const r = duel({ seconds: 30, foe: cruiser({ x: 20, y: -3, z: -60 }, { x: -5, y: 0, z: 1 }, 0.15), arc: belly });
+    expect(r.inSight).toBeGreaterThan(0.6);
+  });
+
+  it('keeps the gunner’s eyes: the target crosses the sight slowly, and he rolls no faster than a man can follow', () => {
+    const r = duel({ seconds: 30, foe: cruiser({ x: 20, y: 3, z: -60 }, { x: -5, y: 0, z: 1 }, 0.15) });
+    if (process.env.GP_LOG) console.log('SIGHT', JSON.stringify(r.sight), 'roll', r.maxRoll.toFixed(2), 'arc', r.inSight.toFixed(2));
+    expect(r.sight.median).toBeLessThan(PILOT.sight);
+    expect(r.maxRoll).toBeLessThanOrEqual(PILOT.roll * 1.001);
+  });
+
+  it('with motion reduced, flies a break flatter and rolls slower', () => {
+    const tail = () => cruiser({ x: 3, y: 2, z: 16 }, { x: 0, y: 0, z: -14 });
+    const calm = duel({ seconds: 1.5, foe: tail(), reduced: true });
+    expect(calm.modes.has('break')).toBe(true);
+    expect(calm.maxRoll).toBeLessThanOrEqual(PILOT.roll * PILOT.calm * 1.001);
+    expect(Math.abs(calm.ship.bank)).toBeLessThanOrEqual(PILOT.bank * PILOT.calm);
+  });
+
   it('flies the same fight from the same seed', () => {
     const a = duel({ seconds: 10, foe: cruiser({ x: 20, y: 3, z: -60 }, { x: -5, y: 0, z: 1 }, 0.15), seed: 11 });
     const b = duel({ seconds: 10, foe: cruiser({ x: 20, y: 3, z: -60 }, { x: -5, y: 0, z: 1 }, 0.15), seed: 11 });
@@ -152,7 +187,7 @@ function hunterDuel(seed, fly) {
   for (let i = 0; i < 30 / DT; i++) {
     const t = i * DT;
     const foes = hunt.targets.filter((f) => !f.prey);
-    if (fly) stepGunnerPilot(st, ship, { foes, threat: behindOf(foes, ship), shield, hit: struck, rand }, DT);
+    if (fly) stepGunnerPilot(st, ship, { foes, threat: behindOf(foes, ship), shield, hit: struck, rand, arc: M.arc }, DT);
     else {
       const n = noseOf(ship);
       ship.x += n[0] * ship.speed * DT;
@@ -207,6 +242,7 @@ describe('against the hunters, with a bot on the guns', () => {
     const sum = (fly) => [1, 2, 3, 4].map((s) => hunterDuel(s, fly)).reduce((a, r) => ({ hits: a.hits + r.hits, damage: a.damage + r.damage, still: a.still + r.still }), { hits: 0, damage: 0, still: 0 });
     const han = sum(true);
     const level = sum(false);
+    if (process.env.GP_LOG) console.log('DUEL', JSON.stringify({ han, level }));
     // (on main as tuned: 476 hits and 12 damage, against 411 and 108)
     expect(han.hits).toBeGreaterThan(level.hits);
     expect(han.damage).toBeLessThan(level.damage / 2);

@@ -6859,7 +6859,7 @@ export async function create(canvas, ctx) {
     ride.tick(now, net, { flying: flying() && !onFoot() && !state.crash && !state.dive && !props.frozen, kind: state.kind, jump: Boolean(state.jump), who: playing.kind === state.kind ? playing.who : null }, state.ship);
     fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive?.generated) moving = landing.ride(dt, t);
-    else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net, ride.solo() ? { foes: hunters?.targets ?? [], shield: state.shield } : null)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
+    else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net, ride.solo() ? { dt: feel.step(dt), foes: hunters?.targets ?? [], shield: state.shield } : null)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
     // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
     if (state.missile.flew) state.missile.flew = false;
     else {
@@ -6872,12 +6872,12 @@ export async function create(canvas, ctx) {
     if (ride.gunner()) moving = ride.step(dt, now, state.ship, ride.solo() ? [...pilots.targets, ...(hunters?.targets ?? [])] : pilots.targets) ?? true;
     else if (footOn()) footFrame(0, t); // (frozen: held where it is)
     else if (dock.hides()) dockFrame(0);
-    // (alone on the guns, a fight finds you: a pack after the ship once nothing has been for a few seconds)
+    // (alone on the guns, a fight finds you where the director would send one: its hunt, unforced, after a few quiet seconds)
     if (ride.solo() && hunters && !hunters.active && !state.crash) {
       soloQuiet += dt;
       if (soloQuiet > SOLO_QUIET) {
         soloQuiet = 0;
-        hunters.pack(pickFaction(sideFor(state.kind), 'hunt') ?? 'empire', state.ship, { size: 2, ace: false, heat: state.heat });
+        events.happen('hunt', state.ship);
       }
     } else soloQuiet = 0;
     if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
