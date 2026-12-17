@@ -23,6 +23,7 @@ The grounds: **A** a planet on the universe map, authored (`src/components/unive
 | [grounds B and C](2026-12-17-the-path-on-foot-in-code/grounds-b-c.md) | a generated planet, a station: the same, with people and sizes |
 | [grounds D to H](2026-12-17-the-path-on-foot-in-code/grounds-d-h.md) | the galaxy, aboard, the Star Destroyer, Tatooine’s fence (question 10), the hand-made worlds |
 | [bodies and clips](2026-12-17-the-path-on-foot-in-code/bodies-and-clips.md) | question 4 (the layers, the skeletons, the table of clips) and question 12 (sizes) |
+| [the galaxy’s fight](2026-12-17-the-path-on-foot-in-code/galaxy-fight.md) | questions 7 and 8 for ground D, where a visitor can fight today: a shot and bystanders, what a hit does, the hostiles’ minds, the duellists, the camera, a death |
 | [the fight, people and the hands](2026-12-17-the-path-on-foot-in-code/fight-people-hands.md) | questions 6 (the hands and the table of actions), 7 (people, the crowd), 8 (the fight on foot, a read-only face) and 9 (the duel’s door) |
 
 ## What matters most
@@ -31,7 +32,7 @@ The grounds: **A** a planet on the universe map, authored (`src/components/unive
 2. **Seven walkers, five ways of meeting the ground, four sets of speeds.** Walk speed runs from 1.4 to 3.3 m/s and run from 4.2 to 7.4 m/s across grounds; only two walkers have a slope limit and three have no acceleration ([question 2](#2-how-many-walkers)).
 3. **No hull has a ramp, a hatch or gear that moves.** On every ground the crew appear beside the ship (made visible, or behind a black blink), at a spot written per ground and never per hull ([question 5](#5-the-hand-overs)).
 4. **No saber duel is entered from a world.** The Seven Forms rules run in no scene on `main`; #3285 puts the first duel in the Star Destroyer’s training room, behind a console, as Vader always, with fresh health ([the duel’s door](2026-12-17-the-path-on-foot-in-code/fight-people-hands.md#9-the-duels-door)).
-5. **Nothing on `main` reads `src/lib/feel/`**, and no bystander on the universe’s grounds answers a shot (the galaxy’s do).
+5. **Nothing on `main` reads `src/lib/feel/`**, and no bystander on the universe’s grounds answers a shot. The galaxy’s grounds (D) are the one place a visitor fights on foot today: there bystanders flee or turn their heads, but nobody can be shot who is not an enemy, nobody calls the guards, and three enemies at most shoot at once across a world ([its part](2026-12-17-the-path-on-foot-in-code/galaxy-fight.md)).
 6. **A controller cannot fire on ground A** (RT is not read on foot), and a tablet cannot step sideways on A or C.
 
 ## 1. The matrix
@@ -143,7 +144,7 @@ Every file of the path that an open pull request changes, on 17 December 2026, a
 - **The mate:** `src/lib/pair.js` (`PAIR`, used by B), `U/footScene.js`’s own slot (A), the galaxy’s `stepMate` (D).
 - **The way out and back:** a step-out spot and a boarding reach per ground (A, B, C, D), never per hull; 6, 14, 13 m and the ship’s size + 3.5 m.
 - **Talk:** `src/lib/ai/talk.js`, `flightSocial.js` and `desktopSocial.js` (A, B), `homeCast.js`’s `talkNear` (C), the galaxy’s `actorSocial.js` (D), the residents’ `choose` (A); drawn as a prompt, a toast, `HomeSay.jsx`’s bubble or `SocialChoices.jsx`.
-- **The fight on foot:** the map’s troopers (`march`, a fixed scatter) and the galaxy’s hostiles (perception, cover, the hit budget); the map’s 100 health against the galaxy’s 100 and its troopers’ 150 to 300; two shakes, neither on `src/lib/feel/`; two lock-ons (`foot.js` `aimAt`, `src/lib/combat/lockOn.js`).
+- **The fight on foot:** the map’s troopers (`march`, a fixed scatter) and the galaxy’s hostiles (perception, cover, the hit budget); the map’s enemies counted in hits and the galaxy’s too, with a shield and a guard that is never lowered; two shakes, neither on `src/lib/feel/` (the galaxy’s on `src/lib/three/feel.js`); two lock-ons (`foot.js` `aimAt`, `src/lib/combat/lockOn.js`).
 - **The keys:** `e.key` maps on A, C, D and F; `e.code` lists on B and G; the table of actions on #3346 by `e.code`.
 - **A person’s height:** the crew’s `tall` (`U/footFigures.js`), `bodies.js`, `homeCast.js`’s `FOLK`, the troops in `U/foot.js`: Rick, Morty, Han, the scout, the probe and five kinds of station regular disagree between them ([sizes](2026-12-17-the-path-on-foot-in-code/bodies-and-clips.md#12-sizes)).
 

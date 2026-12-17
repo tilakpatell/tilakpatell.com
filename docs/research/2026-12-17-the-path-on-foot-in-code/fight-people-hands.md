@@ -2,7 +2,7 @@
 
 Part of [the path on foot in code](../2026-12-17-the-path-on-foot-in-code.md), read at `main` `a4b7b463c` on 17 December 2026; the branches read at their heads that day, from their merge-base with `main` (`git diff a4b7b463c...origin/<branch>`). A path written `branch:` is on the branch named in its section. `U/` is `src/components/universe/`, `S/` is `src/components/galaxy/surface/`.
 
-Answers questions 6 to 9 of the brief. The hands of grounds B and C are in [their part](grounds-b-c.md), those of D to F in [theirs](grounds-d-h.md), ground A’s in [its own](ground-a.md).
+Answers questions 6 to 9 of the brief; the galaxy’s grounds (D), the one ground a visitor can fight on today, have [a part of their own](galaxy-fight.md) at the same depth. The hands of grounds B and C are in [their part](grounds-b-c.md), those of D to F in [theirs](grounds-d-h.md), ground A’s in [its own](ground-a.md).
 
 ## 6. The hands: the table of actions, and what each ground would change
 
@@ -52,7 +52,7 @@ Its faces: `actions.js` `ACTIONS`, `actionsOf(fight)`, `actionOf(fight, id)`, `i
 | flee | the galaxy’s `actors.js` `b.flee` (:176-189); `population.react → flee | gawk | hold` (`src/lib/ai/population.js:30`) |
 | fight | the galaxy’s `S/hostiles.js`; the map’s troopers (`U/foot.js` `march`); the duellists (`S/duellists.js`) |
 
-**A shot fired near them.** The galaxy: `hear()` sends a townsman running, a stall keeper ducking, a trooper to his blaster, the head turned for `HEARD` 3 s (`S/actors.js:16-19`, :559, :590); `disposition.js` remembers a shot at 0.35 and a blast at 0.65, and the scare passes (:8, :15). The ambient shock `SHOCK.shots` (a reach of 45, 3 s, fear 0.6, arrivals kept off 30 s: `population.js:98-102`) is used by `U/traffic.js` alone. **The universe map on foot:** no bystander answers a shot; only the mate (scared by a squad, `U/footScene.js:2764-2766`) and the leaves and knocks. A generated planet: nothing ([B](grounds-b-c.md)). The station crowd (#3342): nothing.
+**A shot fired near them.** The galaxy: `hear()` sends a townsman running, a stall keeper into its `scared` clip where it stands, a trooper to his blaster, the head turned for `HEARD` 3 s (`S/actors.js:16-19`, :559, :590); `disposition.js` remembers a shot at 0.35 and a blast at 0.65, and the scare passes (:8, :15); [the galaxy’s part](galaxy-fight.md#7-people-and-a-shot) has the radius, each role’s answer and who turns hostile. The ambient shock `SHOCK.shots` (a reach of 45, 3 s, fear 0.6, arrivals kept off 30 s: `population.js:98-102`) is used by `U/traffic.js` alone. **The universe map on foot:** no bystander answers a shot; only the mate (scared by a squad, `U/footScene.js:2764-2766`) and the leaves and knocks. A generated planet: nothing ([B](grounds-b-c.md)). The station crowd (#3342): nothing.
 
 ### The stations’ crowd (#3342, `claude/stations-crowd`)
 
@@ -84,8 +84,8 @@ On `main`, `src/lib/three/crowd.js` gives `{ group, ready, update(t, eye), dispo
 | heat and the vent | `SHOT_FLOOR` 0.24, `VENT` [0.35, 0.55] with a 1.6 s lock, `COOL_WAIT` 0.45 s, `spreadAt` (× 0.45 aiming) | `src/lib/arms/handRules.js:20-69` |
 | the gun on foot | `footWeapon`, `press`, `heatView → { value, locked, vent }`, `swingHits` | `U/footArms.js:44`, :68, :115, :119 |
 | your health, the galaxy | 100, 12 a second × the perk; `hurt(n, from, who)` | `S/scene.js:1251`, :2872-2905, :3904 |
-| the galaxy’s troopers | 150 or 200; an enforcer 300 | `S/troopers.js:27-30`, :94 |
-| the galaxy’s hostiles | `hp` (1 hit by default), `shield`, `guard`, `stagger`; `absorb` takes the shield first | `S/activity/activity.js:211`, `S/hostiles.js:48-52` |
+| the galaxy’s deploy classes | 150 or 200, an enforcer 300: shown on an assault’s deploy card, never applied (your health is always 100) | `S/troopers.js:27-30`, :91 |
+| the galaxy’s hostiles | `hp` in hits (1 by default; a stormtrooper 2, `src/lib/arms/hand.js:8`), `shield`, `stagger`; `absorb` takes the shield first; `guard` is drawn and never lowered | `S/activity/activity.js:211`, :629-634; `S/hostiles.js:48-52` |
 | the game’s damage to the site’s hits | `GAME_HP` 75, `toSite` | `S/abilityRules.js:43-44` |
 | a generated planet | no enemies, no health: a bolt, Rick’s portal, the harvest beam | `src/components/expanse/flight/walkerArms.js:1-26` |
 
