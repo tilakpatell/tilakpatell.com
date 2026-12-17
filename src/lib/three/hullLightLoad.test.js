@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BufferAttribute, Group, InstancedMesh, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, Texture } from 'three';
+import { BufferAttribute, Group, InstancedMesh, Mesh, MeshStandardMaterial, NoColorSpace, PlaneGeometry, ShaderLib, Texture } from 'three';
 import { applyHullLight, plateWithoutVertexAO } from './hullLightLoad';
 
 const SIG = 'd72c8491';
@@ -28,11 +28,12 @@ describe("the Star Destroyer's baked light laid on its plating", () => {
     const mapOf = vi.fn().mockResolvedValue(map);
     await applyHullLight(root, { level: 'mid', sheet: sheet(), mapOf });
     expect(mapOf).toHaveBeenCalledWith('/ship-light/destroyer/hull-light-2048.webp');
+    expect(mapOf).toHaveBeenCalledWith('/ship-light/destroyer/hull-bent-2048.webp');
     expect(hull.material.aoMap).toBe(map);
     expect(map.channel).toBe(1);
     expect(map.flipY).toBe(false);
     expect(map.colorSpace).toBe(NoColorSpace);
-    expect(hull.material.userData.hullLight).toEqual({ size: 2048, version: 1 });
+    expect(hull.material.userData.hullLight).toEqual({ size: 2048, version: 1, bent: true });
   });
 
   it("drops the plating's own vertex occlusion so no corner is shaded twice, and leaves the galleries theirs", async () => {
@@ -71,5 +72,22 @@ describe("the Star Destroyer's baked light laid on its plating", () => {
     expect(Object.keys(plate.attributes).sort()).toEqual(Object.keys(hull.geometry.attributes).filter((k) => k !== '_ao').sort());
     expect(plate.index).toBe(hull.geometry.index);
     expect(plate.groups).toEqual(hull.geometry.groups);
+  });
+
+  it('teaches the plating the rest of the bake, and keeps the bake when only the bent map fails', async () => {
+    const { root, hull } = ship();
+    const before = vi.fn();
+    hull.material.onBeforeCompile = before;
+    const mapOf = (url) => (url.includes('hull-bent') ? Promise.reject(new Error('missing')) : Promise.resolve(new Texture()));
+    await applyHullLight(root, { level: 'low', sheet: sheet(), mapOf });
+    expect(hull.material.aoMap).not.toBeNull();
+    expect(hull.material.userData.hullLight).toEqual({ size: 1024, version: 1, bent: false });
+    expect(hull.material.customProgramCacheKey()).toContain('|hullLight');
+    const sh = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+    hull.material.onBeforeCompile(sh, null);
+    expect(before).toHaveBeenCalled(); // (whatever the material was taught before still runs first)
+    expect(sh.uniforms.uHlSky.value).toBe(1);
+    expect(sh.fragmentShader).toContain('hlBake.b');
+    expect(sh.fragmentShader).not.toContain('#define HULL_BENT');
   });
 });
