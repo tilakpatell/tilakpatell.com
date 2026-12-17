@@ -1,4 +1,4 @@
-﻿"""A clay render of a placement: one grey for land and stones, a low sun and
+"""A clay render of a placement: one grey for land and stones, a low sun and
 a sky, so only form and placement are judged (hython, Karma).
 
     hython clay.py TILE_DIR PLACED.usd OUT_DIR --box X0 Z0 SIZE
@@ -45,6 +45,8 @@ def main():
     ap.add_argument('--res', default='1920x1080')
     ap.add_argument('--spp', type=int, default=64)
     ap.add_argument('--engine', default='xpu')
+    ap.add_argument('--shot', default=None, help='a camera of the stage by name (walk, ground, wall, over, far)')
+    ap.add_argument('--cameras', default=r'C:/Users/tilak/tatooine-master/stage/cameras.usda')
     ap.add_argument('--top', action='store_true')
     ap.add_argument('--toponly', action='store_true')
     ap.add_argument('--land', default=None)
@@ -104,7 +106,8 @@ patch(x0 - pad, z0 - pad, size + 2 * pad, 2.0, hole=(x0, z0, x0 + size, z0 + siz
     az, alt = [float(v) for v in a.sun.split(',')]
     eye = [float(v) for v in a.eye.split(',')] if a.eye else None
     look = [float(v) for v in a.look.split(',')] if a.look else None
-    hou.session.clay_view = dict(eye=eye, look=look, focal=a.focal, w=w, h=h, az=az, alt=alt, box=a.box)
+    hou.session.clay_view = dict(eye=eye, look=look, focal=a.focal, w=w, h=h, az=az, alt=alt, box=a.box,
+                                 shot=a.shot, cameras=a.cameras.replace('\\', '/'))
     lop = st.createNode('pythonscript', 'clay')
     lop.setInput(0, mrg)
     lop.parm('python').set('''
@@ -152,6 +155,19 @@ if v['eye']:
     ey = float(T.height(np.array([ex]), np.array([ez]))[0]) + eu
     ly = float(T.height(np.array([lx]), np.array([lz]))[0]) + lu
     lookat('/cameras/eye', (ex, ey, -ez), (lx, ly, -lz), v['focal'])
+if v.get('shot'):
+    # the stage's own camera, as it is: its transform and lens
+    from pxr import Usd
+    cs = Usd.Stage.Open(v['cameras'])
+    src = next(p for p in cs.Traverse() if p.GetName() == v['shot'] and p.GetTypeName() == 'Camera')
+    sc = UsdGeom.Camera(src)
+    cam = UsdGeom.Camera.Define(stage, '/cameras/eye')
+    UsdGeom.Xformable(cam).AddTransformOp().Set(UsdGeom.Xformable(src).ComputeLocalToWorldTransform(Usd.TimeCode.Default()))
+    ap = sc.GetHorizontalApertureAttr().Get() or 36.0
+    cam.CreateHorizontalApertureAttr(ap)
+    cam.CreateVerticalApertureAttr(ap * v['h'] / v['w'])
+    cam.CreateFocalLengthAttr(sc.GetFocalLengthAttr().Get())
+    cam.CreateClippingRangeAttr(Gf.Vec2f(0.05, 100000))
 x0, z0, size = v['box']
 cx, cz = x0 + size / 2, z0 + size / 2
 lookat('/cameras/top', (cx, 2000.0, -cz), (cx, 0.0, -cz), 50.0, ortho=size)
@@ -164,7 +180,7 @@ lookat('/cameras/top', (cx, 2000.0, -cz), (cx, 0.0, -cz), 50.0, ortho=size)
     if k.parm('denoiser') is not None:
         k.parm('denoiser').set('oidn')
     shots = []
-    if a.eye and not a.toponly:
+    if (a.eye or a.shot) and not a.toponly:
         shots.append(('eye', '/cameras/eye', w, h))
     if a.top or a.toponly:
         shots.append(('top', '/cameras/top', h, h))

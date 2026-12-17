@@ -48,7 +48,7 @@ hython clay.py TILE OUT.usd WORK/apron/clay --box X0 Z0 SIZE --eye X,Z,UP --look
 python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 ```
 
-`python` is a Python with numpy, scipy, numba and PIL (`houdini-terrain/venv` on the desktop); `hython` is Houdini's. Run the solve at a low priority when the processor is shared.
+`python` is a Python with numpy, scipy, numba and PIL (`houdini-terrain/venv` on the desktop); `hython` is Houdini's. Run the solve at a low priority when the processor is shared. `clay.py --shot NAME` renders from one of the stage's cameras (`stage/cameras.usda`: walk, ground, wall, over, far) in place of `--eye` and `--look`. The pure parts (size fits, turns, bed limits, the check against the land) have tests: `python -m unittest scripts/houdini/world/placement/test_placement.py`.
 
 ## Fallen rock
 

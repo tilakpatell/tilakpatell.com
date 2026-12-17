@@ -112,7 +112,7 @@ def main():
     info = dict(models=names, count=int(sizes.size), settled=int(S['settled'].sum()), onGround=int(on.sum()),
                 record='eleven little-endian float32: model, x, y, lift, front xyz, up xyz, scale (src/tatooine/land/instances.js); x east, y north, z up, region coordinates',
                 bySize={f'{lo}-{hi} m': int(((sizes >= lo) & (sizes < hi)).sum()) for lo, hi in
-                        ((0.02, 0.05), (0.05, 0.1), (0.1, 0.25), (0.25, 0.5), (0.5, 1), (1, 2), (2, 8))},
+                        ((0.005, 0.01), (0.01, 0.02), (0.02, 0.05), (0.05, 0.1), (0.1, 0.25), (0.25, 0.5), (0.5, 1), (1, 2), (2, 8))},
                 box=a.box)
     json.dump(info, open(os.path.join(a.out, 'instances.json'), 'w'), indent=1)
     json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=['collar', 'lee'],
