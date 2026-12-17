@@ -217,6 +217,19 @@ async function measure(name) {
     await ctx.close();
     return row;
   }
+  // `--commits-only`: the HUD as it is, the React commits alone (a short pass)
+  if (args['commits-only']) {
+    await page.evaluate(async (n) => {
+      window.__hudCost.on = true;
+      await window.__hudCost.frames(n);
+      window.__hudCost.on = false;
+    }, FRAMES);
+    const got = await page.evaluate(() => ({ commits: window.__hudCost.commits.map((x) => ({ names: x.names })), ms: window.__hudCost.dt.reduce((a, x) => a + x.ms, 0) }));
+    await page.evaluate(() => (window.__hudCostDone = true));
+    await ctx.close();
+    row.commitsOnly = { all: commitsBy(got.commits, got.ms), hud: hudCommits(got.commits, FRAMES), pagePerFrame: +(got.commits.length / FRAMES).toFixed(3) };
+    return row;
+  }
   await page.screenshot({ path: join(out, `hud-cost-${name}-${quality}.png`) });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable', { timeDomain: 'timeTicks' });
@@ -420,6 +433,11 @@ for (const name of scenes) {
   try {
     const row = await measure(name);
     report.scenes.push(row);
+    if (row.commitsOnly) {
+      const c = row.commitsOnly;
+      console.log(`${name}: commits ${c.pagePerFrame}/frame, of them rendering the HUD ${c.hud.perFrame}/frame (${c.hud.by.map(([n, k]) => `${n} ${k}`).join(', ') || 'none'}); roots ${c.all.roots.map(([n, k]) => `${n} ${k}`).join(', ') || 'none'}`);
+      continue;
+    }
     if (row.skipped) {
       console.log(`${name}: skipped, ${row.skipped}`);
       continue;

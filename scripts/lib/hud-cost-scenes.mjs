@@ -5,6 +5,7 @@
 // (capital-check.mjs) and the galaxy's forced battle (galaxy-hud-check.mjs). Each opener gives back the page, its
 // context, its errors and where its renderer and scene are (as source, run in the page).
 import { instrument } from './hud-cost-page.mjs';
+import { renderedNames } from './hud-cost.mjs';
 
 export const SCENES = ['rest', 'dogfight-4', 'dogfight-8', 'shields-low', 'missile', 'gunner', 'helm', 'battery', 'galaxy'];
 
@@ -12,7 +13,7 @@ export function scenes({ browser, screen, quality, base }) {
   const context = async (store = {}) => {
     const ctx = await browser.newContext({ viewport: screen, screen });
     ctx.setDefaultTimeout(600000);
-    await ctx.addInitScript(instrument);
+    await ctx.addInitScript({ content: `window.__hudCostNames = ${renderedNames.toString()};\n(${instrument.toString()})();` });
     await ctx.addInitScript(
       ({ q, store }) => {
         const all = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-universe-ship': '"xwing"', 'tp-universe-online': '"off"', 'tp-tour': '"skipped"', 'tp-sound': 'off', 'tp-quality': q, 'tp-software': '"on"', 'tp-worlds': '"load"', 'tp-3d': 'on', ...store };

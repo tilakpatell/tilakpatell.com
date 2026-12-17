@@ -18,6 +18,7 @@ import {
   writeSpread,
   hudCommits,
   gapTo,
+  renderedNames,
 } from './hud-cost.mjs';
 
 describe('a spread of samples', () => {
@@ -354,5 +355,33 @@ describe('the budget reads whatever measures its table names', () => {
   it('holds any number in the row', () => {
     const table = { default: { hudLayers: 2, radarFontSets: 0 } };
     expect(overBudget({ name: 'a', hudLayers: 3, radarFontSets: 0 }, table, { timing: false })).toEqual([{ scene: 'a', what: 'hudLayers', is: 3, max: 2 }]);
+  });
+});
+
+describe('the components a commit rendered', () => {
+  // a small fiber tree: Page renders; its memoised child Hud bails out (its subtree reused, so its child is its
+  // alternate's child) though old flags still say it did work once; Comms renders beside it
+  const fiber = (name, flags = 0) => ({ type: Object.assign(() => null, { displayName: name }), flags, child: null, sibling: null, alternate: null });
+  const tree = () => {
+    const root = fiber('Root', 1);
+    const page = fiber('Page', 1);
+    const hud = fiber('Hud', 0);
+    const face = fiber('Face', 1); // (stale: done in an earlier commit)
+    const comms = fiber('Comms', 1);
+    root.child = page;
+    page.child = hud;
+    hud.sibling = comms;
+    hud.child = face;
+    hud.alternate = { child: face }; // (bailed out: the same child as before)
+    comms.alternate = { child: null };
+    page.alternate = { child: null };
+    return root;
+  };
+  it('does not descend below a fiber whose child is its alternate’s', () => {
+    expect(renderedNames(tree())).toEqual(['Root', 'Page', 'Comms']);
+  });
+  it('names a memo or forwardRef by its inner function', () => {
+    const f = { type: { render: Object.assign(() => null, { displayName: 'Inner' }) }, flags: 1, child: null, sibling: null, alternate: null };
+    expect(renderedNames(f)).toEqual(['Inner']);
   });
 });
