@@ -217,6 +217,10 @@ She climbs a rung at once and comes down one at a time, a rung every `COOL` (60 
 
 From there it flies, hunts and is shot down by the same rules as any fighter. This lane decides when, how many, from where, the leash and the recall, and writes no second fighter mind. Its engines are the ships, animations and effects lane’s, and its death is the destruction lane’s.
 
+**How many press at once is not how many leave the bay.** The top rung empties a Destroyer’s bay, up to twenty-four fighters, and the visitor may be alone in an X-wing. How many engage the visitor at the same moment is the cast’s, not the ladder’s: `pressure.js`’s budget and the hunters’ own cap. The ladder’s fighters beyond that cap fly escort on their carrier, inside `LEASH`, and take a place in the hunt only when one opens (a hunter shot down or recalled).
+
+What provoking a capital ship alone is meant to be: dangerous, and escapable. A pilot who fires and then runs past the leash gets away. The bench holds it: over 20 seeds, a pilot who fires on a garrisoned Destroyer for 10 s and then runs straight out escapes past `LEASH` in at least 12. The fight bench’s existing lines (`scripts/ai-e2e/fight-bench.test.mjs`) are not loosened.
+
 **Who flies them.** The pilots are the living cast’s (`docs/superpowers/HANDOFF-living-cast.md`). A launch asks `src/lib/npc/encounter.js`’s `offer` for them (`why: 'escort'` from a garrison, `'hunt'` once she is at `squadron`), and how hard they press is `pressure.js`’s. No new line is written for a known character.
 
 **Whose side.** Who counts as having fired on her is read from the sides the site has: `src/components/universe/sides.js` (the crews’ sides) and the galaxy’s oath. Firing on your own side’s ship is answered the same way, a rung at a time. The ladder takes a `hostile(by)` answer handed in by the scene, so `src/lib/` imports no world.
@@ -240,7 +244,12 @@ From there it flies, hunts and is shot down by the same rules as any fighter. Th
 
 ## 5c. Fleets stand at systems
 
-**One table of deployments.** Who stands where is data, not a scene: `src/components/galaxy/fleets.js`, tested, lent to the universe map through `src/components/galaxy/shared/` (the layers: the galaxy’s systems and battle templates are a world’s, so `src/lib/` holds none of it). A row is one system of one universe or galaxy:
+**Each world keeps its own rows, in one shape.** Who stands where is data, not a scene. The shape and its one checker (`checkRow`) are in `src/lib/capital/deploy.js`. Each world keeps the rows for its own systems, because `src/lib/` holds no world’s systems and a world is an island (`docs/health/RULES.md`):
+
+- the galaxy’s rows are in `src/components/galaxy/fleets.js`;
+- the universe map’s own rows (the home system, the fandoms’ systems, the Rick and Morty sector) are in `src/components/universe/fleets.js`.
+
+A row is one system of one universe or galaxy:
 
 ```
 { system, war?, fleet: 'empire' | 'republic' | 'separatist' | 'rebel' | …, ships: [{ kind, count }], stance: 'garrison' | 'patrol' | 'blockade', standOff }
@@ -254,14 +263,26 @@ From there it flies, hunts and is shot down by the same rules as any fighter. Th
   - **blockade:** holds across the way in, and any ship of a hostile crew raises it to `alert` on sight.
 - **`standOff`** is the distance from the world’s surface, in metres. The default is one of the guide’s lengths above the top of the world’s air.
 
-**Laid by the line.** `src/lib/capital/deploy.js`’s `standAt(row, world, { seed })` turns a row into the group’s ships at their places, through `layLine` (§2), at true lengths and widths, facing the stance’s way. The map builder places them on the map and in the galaxy with it, multiplied by `MAP_METRE`.
+**Laid by the line, the same for every pilot.** `src/lib/capital/deploy.js`’s `standAt(row, world)` turns a row into the group’s ships at their places. Its seed is the system’s own id, never a clock or a pilot, so two pilots at one system see the same ships in the same places. Each pilot’s fight with them stays their own (§7, “Multiplayer”). The ships are laid through `layLine` (§2), at true lengths and widths, facing the stance’s way. The map builder places them on the map and in the galaxy with it, multiplied by `MAP_METRE`.
 
 **Its tests** (`fleets.test.js`, `deploy.test.js`):
-- every kind has its row in `hulls.js` and a model that loads (a kind with no model is refused, and nothing is built in its place);
+- every kind has its row in `hulls.js` and a model that loads. A kind with no model is refused, and nothing is built in its place. A kind built in code from boxes (`hulls.js`’s `code: true`) is not a model either (the owner: “no polygons and low models”). The fleets that cannot stand yet for want of one are in `docs/superpowers/left/universe/capital-fleets-without-a-model.md`;
 - every system named exists in its universe or galaxy;
 - no two hulls of a laid group meet;
 - how a row reads for each crew comes from `sides.js` and `TEMPLATES`;
-- a level draws every ship of a group. It cuts by distance and by a lighter cut of the model, never by leaving a ship out (`docs/health/RULES.md`, “Every level is the same picture”).
+- a level draws every ship of a group. It cuts by distance and by a lighter cut of the model, never by leaving a ship out (`docs/health/RULES.md`, “Every level is the same picture”);
+- every row fits its level’s budget for a fleet in view.
+
+**The budget of a fleet in view.** One Destroyer on Ultra is about 770,000 triangles with her instanced parts, so a group of four is three million before anything else is drawn. A deployment in view is held to `FLEET_BUDGET`, by level. It is met by distance (each ship’s cut chosen by its size on the screen) and by the models’ lighter cuts, never by a ship left out. These are first settings, tunable in `deploy.js`:
+
+| level | triangles | draws |
+| --- | --- | --- |
+| Ultra | 3,500,000 | 400 |
+| High | 2,000,000 | 300 |
+| Mid | 900,000 | 200 |
+| Low | 450,000 | 120 |
+
+`deploy.test.js` lays every row of both worlds at the stand-off its stance gives. It holds the sum of the cuts each level would choose against that level’s row. The frame time of the largest group is asked of the RTX 5090 with the map builder’s first picture.
 
 ## 6. Events are the seam
 
