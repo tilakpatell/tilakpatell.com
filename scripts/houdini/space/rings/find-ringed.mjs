@@ -16,6 +16,7 @@ try {
   const gen = await server.ssrLoadModule('/src/components/expanse/shared/gen.js');
   const { ringProfile } = await server.ssrLoadModule('/src/lib/space/ringProfile.js');
   const { resolvePlace } = await server.ssrLoadModule('/src/components/universe/places/resolve.js');
+  const { fullOf, lightShare } = await server.ssrLoadModule('/src/lib/space/starlight.js');
   let n = 0;
   for (const [sx, sz, sy = 0] of sectors) {
     const sector = gen.fullSector(gen.UNIVERSE, sx, sy, sz, { things: false });
@@ -24,8 +25,11 @@ try {
         if (!p.ringBand) continue;
         const seed = Number(BigInt.asUintN(32, BigInt(p.seed ?? 0)));
         const fam = ringProfile(seed, { width: 64 }).family;
-        const at = resolvePlace(p.id)?.at?.map(Math.round) ?? null;
-        console.log(JSON.stringify({ id: p.id, family: fam, radius: +p.radius.toFixed(1), inner: +p.ringBand.inner.toFixed(1), outer: +p.ringBand.outer.toFixed(1), star: sys.star?.class, at }));
+        const at = resolvePlace(p.id)?.at ?? null;
+        // (how much of its star's light it gets: near.js lights it so, lib/space/starlight.js)
+        const out = at && sys.at ? Math.hypot(at[0] - sys.at[0], at[1] - sys.at[1], at[2] - sys.at[2]) : 0;
+        const share = +lightShare(out, fullOf(sys.star)).toFixed(3);
+        console.log(JSON.stringify({ id: p.id, family: fam, share, radius: +p.radius.toFixed(1), inner: +p.ringBand.inner.toFixed(1), outer: +p.ringBand.outer.toFixed(1), star: sys.star?.class, at: at?.map(Math.round) }));
         if (++n >= most) break;
       }
       if (n >= most) break;

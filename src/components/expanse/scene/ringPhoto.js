@@ -212,11 +212,18 @@ export const RING_PHOTO_FRAG = /* glsl */ `
   }
 `;
 
+// (the ring's centre, normal and scale from its model matrix, which only the vertex stage is given)
 const SHADOW_VERT = /* glsl */ `
   varying vec3 vW;
+  varying vec3 vC;
+  varying vec3 vRingN;
+  varying float vScale;
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.0);
     vW = w.xyz;
+    vC = modelMatrix[3].xyz;
+    vRingN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
+    vScale = length(modelMatrix[0].xyz);
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
@@ -230,10 +237,13 @@ export const RING_SHADOW_FRAG = /* glsl */ `
   uniform float uOuter;
   uniform vec3 uSun;
   varying vec3 vW;
+  varying vec3 vC;
+  varying vec3 vRingN;
+  varying float vScale;
   void main() {
-    vec3 c = modelMatrix[3].xyz;
-    vec3 N = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
-    float scale = length(modelMatrix[0].xyz);
+    vec3 c = vC;
+    vec3 N = normalize(vRingN);
+    float scale = vScale;
     float day = smoothstep(-0.03, 0.08, dot(normalize(vW - c), uSun));
     float d = dot(uSun, N);
     float through = 1.0;

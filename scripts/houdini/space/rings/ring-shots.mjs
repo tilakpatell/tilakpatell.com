@@ -34,8 +34,9 @@ import { hideAround } from '../../../lib/nebula-shots.mjs';
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const args = parseArgs(process.argv.slice(2));
 const text = (name, or) => (typeof args[name] === 'string' ? args[name] : or);
-// (an icy ring round a G star's giant in the start's own sector: find-ringed.mjs lists others)
-const planet = text('planet', 'E:0,0:3:8');
+// (an icy ring round a G star's innermost giant, at its star's full light, in the start's own sector;
+// find-ringed.mjs lists others with each one's share of its star's light: E:0,0:3:8 is an outer one, at a 25th)
+const planet = text('planet', 'E:0,0:93:0');
 const tier = text('quality', 'ultra');
 const [W, H] = text('size', '3840x2160').split('x').map(Number);
 const out = resolve(text('out', 'C:/houdini-space/rings/shots'));

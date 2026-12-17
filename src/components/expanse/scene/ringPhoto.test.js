@@ -66,5 +66,7 @@ describe('the photoreal ring', () => {
     expect(RING_PHOTO_FRAG).toContain('planetLit(');
     expect(RING_PHOTO_FRAG).not.toContain('modelMatrix');
     expect(RING_SHADOW_FRAG).toContain('textureLod(uProfile');
+    // (three gives modelMatrix to the vertex stage only: a fragment that reads it does not compile)
+    expect(RING_SHADOW_FRAG).not.toContain('modelMatrix');
   });
 });
