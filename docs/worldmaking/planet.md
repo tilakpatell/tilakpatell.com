@@ -69,6 +69,7 @@ In `C:\Users\tilak\tatooine-master\planet\`:
 - `sizes.json`: every building, machine, creature and prop, in metres, with its source.
 - `places.json`: every named place, with its latitude and longitude.
 - `sizes.json`: made from `scripts/houdini/world/recipes/tatooine/sizes.json`, the table in git. A row with a model on the site has `site`: its file, what it is, its size and axis, and whether its scene draws it as made or fits it, for the scale check (`scripts/scale-check.mjs`). Where sources disagree: the film as seen, then the Databank, then Legends, then our own choice.
+- The places and sizes take the sources lane's corrections (`C:/Users/tilak/tatooine-master/sources/corrections.md`, pull request 3420): Mos Espa 8 km north-east of Mos Eisley, Jabba's palace 10 km north of it, the Pit of Carkoon 12 km beyond, and the Dune Sea's south edge just north of the Grand Arena, 10.5 km from the region's centre. The planet's map does not yet follow that edge.
 - `wind.json`: the region's prevailing sand-moving wind and the named places' (from `recipes/tatooine/wind.json`). The region's wind is the land lane's as built; the planet's causes disagree with it there, and the file says how and what to do.
 - `map/` (once judged): one `.npy` a field, shape (6, N, N), as `meta.json` says.
   - Faces and (s, t) as `cubeface.js`; cell-centred; row 0 is t = −1.

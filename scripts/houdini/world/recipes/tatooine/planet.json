@@ -93,7 +93,7 @@
       "sources": [
         "https://starwars.archivum.wiki/article/mos_eisley"
       ],
-      "note": "north of Anchorhead and south-east of the Jundland Wastes. Its overlook was filmed at Dante's View, Death Valley, 1,700 m over the Badwater basin"
+      "note": "north of Anchorhead and south-east of the Jundland Wastes. The overlook with the actors was filmed at the Maguer gorge (Jebel Sidi Bouhlel), 34.0362 N 8.2803 E; the town in the view is a matte painting based on Dante's View, Death Valley (C:/Users/tilak/tatooine-master/sources/tatooine_planet.json)"
     },
     {
       "id": "canyon_mouth",
@@ -126,7 +126,7 @@
       "sources": [
         "https://starwars.archivum.wiki/article/great_chott_salt_flat"
       ],
-      "note": "the southernmost Jundland; once the seabed of one of the planet's oceans. Size ours, about the Chott el Djerid's (some 7,000 km2): the region's pan is its north-west arm"
+      "note": "the southernmost Jundland; once the seabed of one of the planet's oceans. Size ours, about the Chott el Djerid's (some 7,000 km2): the region's pan is its north-west arm. rotDeg: compass bearing of the long axis, clockwise from north"
     },
     {
       "id": "anchorhead",
@@ -139,38 +139,43 @@
       "kind": "canon",
       "sources": [
         "https://starwars.archivum.wiki/article/mos_eisley",
-        "https://www.starwars.com/databank/anchorhead"
+        "https://www.starwars.com/databank/anchorhead",
+        "C:/Users/tilak/tatooine-master/sources/anchorhead.json"
       ],
-      "note": "south of Mos Eisley (canon); its distance is ours, a short drive from the homestead"
+      "note": "south of Mos Eisley (canon); its distance is ours, a short drive from the homestead. Filmed at the Sidi Jemour mosque, Djerba (33.8314 N 10.7482 E), with Tosche Station. The Obi-Wan Kenobi series (Ben rides between Anchorhead, his cave and the farm) outranks the Legends 80 km to Mos Eisley"
     },
     {
       "id": "tosche_station",
       "name": "Tosche Station",
       "at": {
-        "regionX": -1700,
-        "regionZ": -20300
+        "regionX": 500,
+        "regionZ": -20500
       },
-      "on": "Anchorhead's edge",
+      "on": "the Great Chott beside Anchorhead",
       "kind": "canon",
       "sources": [
-        "https://www.starwars.com/databank/tosche-station"
-      ]
+        "https://www.starwars.com/databank/tosche-station",
+        "C:/Users/tilak/tatooine-master/sources/tosche_station.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "on the salt flat just outside Anchorhead (archivum, from Complete Locations); filmed at the Sidi Jemour mosque, Djerba, with Anchorhead"
     },
     {
       "id": "beggars_canyon",
       "name": "Beggar's Canyon",
       "at": {
-        "fromAnchor": "lars_homestead",
-        "bearingDeg": 250,
-        "distanceKm": 22
+        "regionX": -6000,
+        "regionZ": 10500
       },
       "on": "a dry river bed cut through Ben's Mesa",
-      "kind": "legends",
+      "kind": "canon",
       "sources": [
         "https://starwars.archivum.wiki/article/Beggar%27s_Canyon",
-        "https://www.starwars.com/databank/beggar-s-canyon"
+        "https://www.starwars.com/databank/beggar-s-canyon",
+        "C:/Users/tilak/tatooine-master/sources/beggars_canyon.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "between the Desert Plain and Ebe Crater Valley, joined at the Notch. Near the homestead ('back home', A New Hope); the distance is ours"
+      "note": "on the 40 km lap from the Grand Arena (Complete Locations, 2016), 'back home' (A New Hope), 16.7 km from the farm. Between the Desert Plain and Ebe Crater Valley, joined at the Notch. What it is canon; its place ours"
     },
     {
       "id": "jundland_wastes",
@@ -221,7 +226,7 @@
         "https://starwars.fandom.com/wiki/Ben_Kenobi%27s_home/Legends",
         "https://www.starwars.com/databank/obi-wan-kenobis-house"
       ],
-      "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at the Amghar mosque near Ajim, Djerba (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md)"
+      "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at the Amghar mosque near Ajim, Djerba (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). 'Beyond the Dune Sea' (A New Hope): dune sand lies between the farm and the house"
     },
     {
       "id": "western_dune_sea",
@@ -247,85 +252,93 @@
       "id": "dune_sea",
       "name": "the Dune Sea (Northern Dune Sea)",
       "area": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 20,
-        "distanceKm": 300,
+        "regionX": 3190,
+        "regionZ": 180500,
         "radiiKm": [
           320,
           170
         ],
-        "rotDeg": 75
+        "rotDeg": 90
       },
       "on": "sand over a dried ocean's floor",
       "kind": "canon",
       "sources": [
-        "https://www.starwars.com/databank/dune-sea"
+        "https://www.starwars.com/databank/dune-sea",
+        "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "its size ours, about the Rub' al Khali's (650,000 km2). Freetown is in the northern hemisphere; the palace beyond it"
+      "note": "its south edge just north of the Grand Arena (3190, 9740), where the Xelric Draw meets it (Ultimate Star Wars); the palace's spur, the pit, the krayt skeleton and the escape pod inside it (A New Hope: the droids land in the Dune Sea). Its size ours, about the Rub' al Khali's (650,000 km2); its shape ours"
     },
     {
       "id": "mos_espa",
       "name": "Mos Espa",
       "at": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 60,
-        "distanceKm": 260
+        "regionX": 4090,
+        "regionZ": 8290
       },
       "on": "a rock plain at the Dune Sea's southern edge",
       "kind": "canon",
       "sources": [
-        "https://starwars.fandom.com/wiki/Mos_Espa/Legends"
+        "https://bobafettfanclub.com/fettpedia/mos-espa",
+        "https://starwars.archivum.wiki/article/mos_espa_grand_arena",
+        "https://www.starwars.com/databank/mos-espa",
+        "C:/Users/tilak/tatooine-master/sources/mos_espa.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "near the Dune Sea (canon); its Grand Arena where the Northern Dune Sea meets the Xelric Draw (Legends). Distance ours. The set stands at Ong Jemel near Tozeur"
+      "note": "8.0 km north-east of Mos Eisley: Pablo Hidalgo (Lucasfilm), Mos Eisley 5 miles south-west of Mos Espa (databank level); the films agree (Beggar's Canyon 'back home'; the farm 'over by Mos Eisley'). Its Grand Arena where the Northern Dune Sea meets the Xelric Draw (Ultimate Star Wars, canon). The set is in the Eriguet dunes, 33.9943 N 7.8427 E, about 9 km south-west of the Ong Jemel rock (OpenStreetMap way 180722251)"
     },
     {
       "id": "xelric_draw",
       "name": "Xelric Draw",
       "area": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 75,
-        "distanceKm": 320,
+        "regionX": 87762,
+        "regionZ": 40522,
         "radiiKm": [
           90,
           12
         ],
-        "rotDeg": 110
+        "rotDeg": 70
       },
       "on": "a long dry valley",
-      "kind": "legends",
+      "kind": "canon",
       "sources": [
-        "https://starwars.fandom.com/wiki/Mos_Espa/Legends"
-      ]
+        "https://starwars.archivum.wiki/article/mos_espa_grand_arena",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "runs to the Grand Arena (Ultimate Star Wars, canon): its south-west end at the arena, 90 km at 70 degrees beyond. Course ours"
     },
     {
       "id": "jabba_palace",
       "name": "Jabba's palace",
       "at": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 42,
-        "distanceKm": 440
+        "regionX": 4090,
+        "regionZ": 18290
       },
-      "on": "rock at the Northern Dune Sea's fringe",
+      "on": "a rock spur at the Northern Dune Sea's southern edge, gate facing 200 degrees",
       "kind": "canon",
       "sources": [
-        "https://www.starwars.com/databank/jabba-the-hutts-palace"
+        "https://www.starwars.com/databank/jabba-the-hutts-palace",
+        "C:/Users/tilak/tatooine-master/sources/jabba_palace.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "beyond the Dune Sea (Databank); near Mos Espa (Legends). Distance ours"
+      "note": "10 km north of Mos Espa: near Mos Espa, a short trip (The Book of Boba Fett, series); the Northern Dune Sea's south-western edge near Mos Eisley (Legends, Inside the Worlds of Star Wars Trilogy). Distance ours",
+      "gateBearingDeg": 200
     },
     {
       "id": "pit_of_carkoon",
       "name": "Great Pit of Carkoon",
       "at": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 38,
-        "distanceKm": 400
+        "regionX": 10090,
+        "regionZ": 28682
       },
       "on": "dunes of the Northern Dune Sea",
       "kind": "film",
       "sources": [
-        "https://starwars.archivum.wiki/article/great_pit_of_carkoon"
+        "https://starwars.archivum.wiki/article/great_pit_of_carkoon",
+        "C:/Users/tilak/tatooine-master/sources/pit_of_carkoon.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "a sail barge's short trip from the palace in Return of the Jedi; filmed at Buttercup Valley, California"
+      "note": "12 km from the palace at 30 degrees, in the dunes. No source gives a distance: ours, chosen alike by two researchers. Filmed in Buttercup Valley, the Imperial Sand Dunes west of Yuma"
     },
     {
       "id": "freetown",
@@ -371,6 +384,96 @@
         "https://swg.fandom.com/wiki/Tatooine"
       ],
       "note": "Legends (Star Wars Galaxies); place ours"
+    },
+    {
+      "id": "mos_espa_grand_arena",
+      "name": "Mos Espa Grand Arena",
+      "at": {
+        "regionX": 3190,
+        "regionZ": 9740
+      },
+      "on": "where the Xelric Draw meets the Northern Dune Sea",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "mushroom_mesa",
+      "name": "Mushroom Mesa",
+      "at": {
+        "regionX": 1490,
+        "regionZ": 11720
+      },
+      "on": "a rock mesa on the podrace course near the arena",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mushroom_mesa.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "ben_kenobi_cave",
+      "name": "Ben Kenobi's cave",
+      "at": {
+        "regionX": -1000,
+        "regionZ": -11000
+      },
+      "on": "a cave in the Jundland's rock, a ride from Anchorhead and the farm (the Obi-Wan Kenobi series)",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/ben_kenobi_cave.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "tusken_camp_shmi",
+      "name": "the Tusken camp where Shmi was held",
+      "at": {
+        "regionX": -40000,
+        "regionZ": 50000
+      },
+      "on": "the Jundland's edge (Attack of the Clones)",
+      "kind": "film",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/tusken_camp_shmi.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "escape_pod",
+      "name": "the droids' escape pod",
+      "at": {
+        "regionX": -18500,
+        "regionZ": 40500
+      },
+      "on": "dunes of the Dune Sea (A New Hope)",
+      "kind": "film",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/escape_pod.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "mos_espa_slave_quarters",
+      "name": "Mos Espa slave quarters",
+      "at": {
+        "regionX": 3090,
+        "regionZ": 8415
+      },
+      "on": "the edge of Mos Espa (The Phantom Menace)",
+      "kind": "film",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mos_espa_slave_quarters.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
     }
   ],
   "map": {
