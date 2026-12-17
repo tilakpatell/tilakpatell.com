@@ -1,0 +1,57 @@
+{
+  "about": "Mos Eisley's numbers for the town tools (scripts/houdini/world/town/). Metres; plan frame (x east, z north from the middle of the first district). Each number says where it comes from.",
+  "houses": {
+    "face_m": 0.3,
+    "face_m_why": "PLAN.md (11:56 note): a mesh finer than 0.25 m carries no displacement; at 0.3 m the plaster's relief is true displacement",
+    "light_beyond_m": 80.0,
+    "street_corridor": {
+      "why": "the houses the street camera sees, built in full; the rest of the first district light (no remesh, no displacement)",
+      "eye": [3.2, -8.0],
+      "half_angle_deg": 40.0,
+      "reach_m": 130.0,
+      "near_m": 25.0
+    }
+  },
+  "plaster": {
+    "photo": "town/refs/Ajim-Mos_Eisley_Cantina-rapidtravelchai.jpg (Wikimedia Commons, CC BY 2.0): the film's Ajim house",
+    "wall_chroma": [1.14, 0.80],
+    "wall_chroma_why": "measured: the sunlit wall left of the dome house, linear r/g and b/g (camera white balance as taken)",
+    "old_chroma": [1.33, 0.64],
+    "old_chroma_why": "measured: the sunlit dome of the same house, the older ochre plaster",
+    "wall_lum": 0.27,
+    "wall_lum_why": "the scan's own (beige_wall_001, 0.273 linear); the photo's exposure is unknown",
+    "old_lum": 0.2,
+    "old_lum_why": "ours: the photo's dome reads about three quarters of the wall"
+  },
+  "ground": {
+    "chroma": [1.15, 0.78],
+    "chroma_why": "ours, after the photo: its street lies in shade, so the sunlit plaster's chroma (same light) is taken, a little warmer",
+    "lum": 0.24,
+    "lum_why": "ours: pale trodden earth, darker than the plaster",
+    "box": [-72.0, -40.0, 76.0, 112.0],
+    "face_m": 0.4
+  },
+  "landmarks": [
+    {
+      "id": "cantina",
+      "replaces": ["cantina-front", "cantina-dome", "cantina-wing", "cantina-back"],
+      "pieces": ["cantina_01_exterior_01_mesh", "cantina_01_dome_01_mesh", "cantina_dometrim_01_mesh"],
+      "inside": ["cantina_01_interior_01_mesh", "cantina_interiorfloor_01_mesh"],
+      "at": [5.2, 71.0],
+      "clear": [-12.3, 49.2, 22.7, 93.3],
+      "clear_why": "the game cantina's footprint turned into the plan (x 5.2 -16.5..+16.5, z 71 -21.3..+21.0) and 1 m round it: plan houses with a corner inside are not built",
+      "yaw_deg": 180.0,
+      "scale": 1.0,
+      "why": "the game's own cantina (Battlefront II 2017, tatooine_01), its front (local -z) to the cantina square; front wall at z 50 as the plan's cantina-front; game metres kept: 33 x 42 m, dome 16.5 m across and 11.8 m high (plan, ours: 17 m and 9.8 m)"
+    },
+    {
+      "id": "market-spire",
+      "replaces": ["market-spire"],
+      "pieces": ["moseisley_tower_02a_mesh"],
+      "at": [66.0, 21.0],
+      "yaw_deg": 0.0,
+      "scale": "fit",
+      "why": "the game's tower 02a, scaled to the plan's footprint (6.8 m across); its height follows"
+    }
+  ]
+}

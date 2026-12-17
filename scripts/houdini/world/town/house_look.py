@@ -5,9 +5,11 @@ Textures are laid by the house's own object-space position (metres, near its own
 origin), in three directions blended by the normal, so curved domes and leaning
 walls carry no seams and no stretch.
 
-  plaster   clay_plaster (Poly Haven, CC0, 2 x 2 m): its trowel marks and cracks, as relief and
-            as light and dark; the colour is the house's own tone, never the scan's
-  patches   beige_wall_001 (CC0, 3 x 3 m): newer plaster laid over in another tone, 3 to 5 mm proud
+  plaster   beige_wall_001 (Poly Haven, CC0, 3 x 3 m): the scan's colour, brought by a per-channel
+            gain to the chroma measured on the film's Ajim house (recipes/tatooine/town.json);
+            clay_plaster (CC0, 2 x 2 m) adds its trowel marks and cracks, as relief and light and dark
+  patches   clay_plaster's own colour, brought to the ochre of the Ajim house's dome: older plaster
+            showing where the newer coat has gone, 3 to 5 mm proud
   stone     coral_fort_wall_01 (CC0, 1.36 x 1.36 m): rubble in lime, where the plaster has come off;
             the break is a step of 2 to 4 cm with a sharp rim
   stain     plastered_stone_wall (CC0, 2.5 m, laid at 7 m): only its light and dark, for blotches
@@ -218,6 +220,35 @@ def lum(g, c):
     return g.node('ND_dotproduct_vector3', F, in1=g.node('ND_convert_color3_vector3', V3, **{'in': c}), in2=(V3, Gf.Vec3f(*LUMA)))
 
 
+_RECIPE = []
+
+
+def recipe():
+    if not _RECIPE:
+        here = os.path.dirname(os.path.abspath(__file__))
+        _RECIPE.append(json.load(open(os.path.join(here, '..', 'recipes', 'tatooine', 'town.json'), encoding='utf-8')))
+    return _RECIPE[0]
+
+
+SCAN_MEAN = {   # linear mean colour of each scan (work/scan_colours.json, 512 px over the whole map)
+    'beige_wall_001': (0.3392, 0.262, 0.1877),
+    'clay_plaster': (0.1697, 0.1023, 0.0453),
+    'coral_fort_wall_01': (0.318, 0.3148, 0.2823),
+}
+
+
+def scan_gain(name, chroma, lum, tone):
+    """Per-channel gain that takes a scan's mean colour to the measured chroma and luminance,
+    nudged by the house's tone (its ratio to the mean tone, a few per cent)."""
+    m = SCAN_MEAN[name]
+    rg, bg = chroma
+    g_ = lum / (LUMA[0] * rg + LUMA[1] + LUMA[2] * bg)
+    target = (rg * g_, g_, bg * g_)
+    mid = [(PALE_SAND[i] + WARM_GREY[i]) / 2 for i in range(3)]
+    nudge = [max(0.9, min(1.1, (tone[i] / mid[i]) ** 0.35)) for i in range(3)]
+    return tuple(round(target[i] / m[i] * nudge[i], 4) for i in range(3))
+
+
 def tone_for(rng):
     """The house's plaster colour: between pale sand and warm grey, now and then ochre."""
     a = rng.random()
@@ -248,7 +279,6 @@ def plaster_material(stage, path, rng, light=False):
     # the scans carry the light and dark of the plaster; the house carries the colour
     clay_l = mul(g, lum(g, clay_c), 1.0 / SCAN['clay_plaster']['lum'])
     clay_l = g.node('ND_power_float', F, in1=clay_l, in2=(F, 1.35))
-    beige_l = mul(g, lum(g, beige_c), 1.0 / SCAN['beige_wall_001']['lum'])
     stain_l = mul(g, lum(g, stain_c), 1.0 / SCAN['plastered_stone_wall']['lum'])
     stain_l = g.node('ND_clamp_float', F, **{'in': stain_l, 'low': (F, 0.4), 'high': (F, 1.6)})
 
@@ -275,8 +305,15 @@ def plaster_material(stage, path, rng, light=False):
     crack_zone = smooth(g, fractal(g, P, 0.8, (seed3[2], 3.0, 1.0), 3), 0.15, 0.35)
     crack = mul(g, g.node('ND_subtract_float', F, in1=(F, 1.0), in2=smooth(g, edge, 0.0, 0.012)), crack_zone)
 
-    plaster = mul(g, mul(g, g.node('ND_constant_color3', C3, value=(C3, Gf.Vec3f(*tone))), clay_l), g.node('ND_mix_float', F, bg=(F, 1.0), fg=stain_l, mix=(F, 0.32)))
-    patch_c = mul(g, g.node('ND_constant_color3', C3, value=(C3, Gf.Vec3f(*tone2))), beige_l)
+    # the scans' own colour, each brought to the chroma measured on the film's Ajim house
+    # (recipes/tatooine/town.json, 'plaster'); the house's tone moves it a few per cent only
+    rec = recipe()['plaster']
+    gain_wall = scan_gain('beige_wall_001', rec['wall_chroma'], rec['wall_lum'], tone)
+    gain_old = scan_gain('clay_plaster', rec['old_chroma'], rec['old_lum'], tone2)
+    choice.update(gainWall=gain_wall, gainOld=gain_old)
+    clay_rel = g.node('ND_power_float', F, in1=clay_l, in2=(F, 0.45))
+    plaster = mul(g, mul(g, mul(g, beige_c, gain_wall), clay_rel), g.node('ND_mix_float', F, bg=(F, 1.0), fg=stain_l, mix=(F, 0.25)))
+    patch_c = mul(g, clay_c, gain_old)
     stone = mul(g, stone_c, (0.92 / SCAN['coral_fort_wall_01']['mean'][0] * 0.42, 0.92 / SCAN['coral_fort_wall_01']['mean'][1] * 0.39,
                              0.92 / SCAN['coral_fort_wall_01']['mean'][2] * 0.31))
     col = mix(g, plaster, patch_c, patch)

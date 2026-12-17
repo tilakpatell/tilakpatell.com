@@ -92,6 +92,8 @@ def main(argv=None):
     ap.add_argument('--size', default='960x540')
     ap.add_argument('--spp', type=int, default=64)
     ap.add_argument('--label', default='')
+    ap.add_argument('--renders', default=os.path.join(MASTER, 'town', 'work', 'renders'), help='where the frame folder goes')
+    ap.add_argument('--no-lock', action='store_true', help='already inside take_place.py, which holds the place')
     a = ap.parse_args(argv)
     w, h = [int(v) for v in a.size.lower().split('x')]
 
@@ -103,7 +105,7 @@ def main(argv=None):
     del st
 
     name = f'{datetime.date.today().isoformat()}-{a.camera}-{a.light}' + (f'-{a.label}' if a.label else '')
-    out = os.path.join(MASTER, 'town', 'work', 'renders', name)
+    out = os.path.join(a.renders, name)
     os.makedirs(out, exist_ok=True)
     rel = lambda p: os.path.relpath(p, out).replace('\\', '/')
     with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
@@ -119,16 +121,22 @@ def main(argv=None):
     # processor says; the card's memory, its use and the PC's memory must still allow it
     env = dict(os.environ, HOUDINI_MAXTHREADS='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
     minutes = max(2, round(w * h * a.spp / (1920 * 1080 * 64) * 4))
-    while True:
-        ok, bad = render.ready({k: v for k, v in render.machine_state().items() if k != 'cpu'})
-        if ok:
-            break
-        LOG('waiting for the card: ' + '; '.join(bad))
-        time.sleep(90)
     t0 = time.time()
-    with gpulock.held('tat-town', f'town grey {a.camera} {a.light} {w}x{h} {a.spp}spp', minutes, log=LOG):
+
+    def husk():
         with open(os.path.join(out, 'husk.log'), 'w') as lg:
-            code = subprocess.call(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=0x00004000 if os.name == 'nt' else 0)
+            return subprocess.call(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=0x00004000 if os.name == 'nt' else 0)
+    if a.no_lock:
+        code = husk()
+    else:
+        while True:
+            ok, bad = render.ready({k: v for k, v in render.machine_state().items() if k != 'cpu'})
+            if ok:
+                break
+            LOG('waiting for the card: ' + '; '.join(bad))
+            time.sleep(90)
+        with gpulock.held('tat-town', f'town {a.camera} {a.light} {w}x{h} {a.spp}spp', minutes, log=LOG):
+            code = husk()
     secs = time.time() - t0
     if code != 0 or not os.path.exists(exr):
         raise SystemExit(f'husk failed ({code}): ' + open(os.path.join(out, 'husk.log'), errors='replace').read()[-1500:])

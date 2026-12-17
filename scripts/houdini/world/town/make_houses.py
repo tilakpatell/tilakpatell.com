@@ -115,9 +115,7 @@ def parse():
     ap.add_argument('--only', default='')
     ap.add_argument('--district', default='')
     ap.add_argument('--out', default=f'{MASTER}/town')
-    ap.add_argument('--size', type=float, default=0.08, help='face size near the cameras (m)')
-    ap.add_argument('--light-beyond', type=float, default=80.0)
-    ap.add_argument('--version', default='')
+    ap.add_argument('--size', type=float, default=None, help='face size of a full house (m); the recipe says 0.3')
     ap.add_argument('--town-file', default='town.usd')
     return ap.parse_args()
 
@@ -138,8 +136,13 @@ class Shop:
         self.boo.setInput(0, self.a)
         self.boo.setInput(1, self.b)
         self.src = g.createNode('stash', 'src')
+        fuse = g.createNode('fuse::2.0', 'fuse')      # the game's pieces split points at every UV seam
+        fuse.setInput(0, self.src)
+        for parm, val in (('tol3d', 0.002),):
+            if fuse.parm(parm) is not None:
+                fuse.parm(parm).set(val)
         grp = g.createNode('groupcreate', 'hard')
-        grp.setInput(0, self.src)
+        grp.setInput(0, fuse)
         grp.parm('groupname').set('hard')
         grp.parm('grouptype').set('edge')
         grp.parm('groupbase').set(0)
@@ -188,6 +191,23 @@ class Shop:
         self.boo.cook(force=True)
         return self.boo.geometry().freeze()
 
+    def piece(self, path):
+        """One of the game's meshes (a plain GLB, see game_pieces.py) as polygons with P only."""
+        hou = self.hou
+        g = self.geo.createNode('gltf')
+        g.parm('gltffile').set(path)
+        u = self.geo.createNode('unpack')
+        u.setInput(0, g)
+        u.cook(force=True)
+        geo = hou.Geometry()
+        geo.merge(u.geometry())
+        for a in list(geo.pointAttribs()) + list(geo.vertexAttribs()) + list(geo.primAttribs()):
+            if a.name() != 'P':
+                a.destroy()
+        g.destroy()
+        u.destroy()
+        return geo
+
     def finish(self, geo, light):
         self.src.parm('stash').set(geo)
         node = self.light_out if light else self.out
@@ -234,8 +254,67 @@ def build_house(shop, h, light, size):
     return out, meta
 
 
+GAME = f'{MASTER}/town/work/game/plain'
+
+
+def build_landmark(shop, spec, plan_by_id, light):
+    """A landmark from the game's own pieces: joined, turned to the plan, scaled, remeshed like a
+    house (hard edges kept) and given the same masks; its inside, if any, kept as it is."""
+    hou = shop.hou
+    whole = hou.Geometry()
+    for name in spec['pieces']:
+        whole.merge(shop.piece(f'{GAME}/{name}.glb'))
+    inside = None
+    if spec.get('inside'):
+        inside = hou.Geometry()
+        for name in spec['inside']:
+            inside.merge(shop.piece(f'{GAME}/{name}.glb'))
+    bb = whole.boundingBox()
+    game_size = [round(v, 3) for v in (bb.sizevec()[0], bb.sizevec()[1], bb.sizevec()[2])]
+    scale = spec.get('scale', 1.0)
+    if scale == 'fit':
+        fp = plan_by_id[spec['replaces'][0]]['footprint']
+        span = max(max(p[0] for p in fp) - min(p[0] for p in fp), max(p[1] for p in fp) - min(p[1] for p in fp))
+        scale = span / max(game_size[0], game_size[2])
+    # game frame: y up, its own -z to the front; ours: USD (east, up, -north)
+    m = hou.hmath.buildScale(scale, scale, scale) * hou.hmath.buildRotate(0, spec.get('yaw_deg', 0.0), 0)
+    whole.transform(m)
+    if inside is not None:
+        inside.transform(m)
+    rng = hs.rng_for(SEED, spec['id'] + ':look')
+    for name, val in (('seed', rng.uniform(0, 100)), ('band', rng.uniform(0.3, 0.6)), ('wear', 0.55), ('eaves', 4.0)):
+        whole.addAttrib(hou.attribType.Global, name, 0.0)
+        whole.setGlobalAttribValue(name, float(val))
+    whole.addAttrib(hou.attribType.Global, 'nop', 0)
+    for k in ('op_cx', 'op_cy', 'op_cz', 'op_ax', 'op_az', 'op_nx', 'op_nz', 'op_w', 'op_y1'):
+        whole.addArrayAttrib(hou.attribType.Global, k, hou.attribData.Float, 1)
+    whole.addArrayAttrib(hou.attribType.Global, 'op_door', hou.attribData.Int, 1)
+    out = shop.finish(whole, light)
+    if inside is not None:
+        inside = shop.finish(inside, True)
+    meta = dict(footprint=[], openings=[], wear=0.55, eaves=4.0, lean_deg=0.0, wall=0.0, parapet=0.0,
+                game=dict(pieces=spec['pieces'], size=game_size, scale=round(scale, 4), yaw=spec.get('yaw_deg', 0.0)))
+    return out, inside, meta
+
+
+def box_st(P, counts, idx):
+    """Face-varying st in metres, each face projected along its main axis: UVs the weathering tool
+    can lay wear on at true size (no stretch on walls or roofs; domes break into six regions)."""
+    import numpy as np
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    a, b, c = P[idx[starts]], P[idx[starts + 1]], P[idx[starts + 2]]
+    n = np.abs(np.cross(b - a, c - a))
+    axis = np.argmax(n, axis=1)
+    face_of = np.repeat(np.arange(len(counts)), counts)
+    ax = axis[face_of]
+    pv = P[idx]
+    u = np.where(ax == 0, pv[:, 2], pv[:, 0])
+    v = np.where(ax == 1, pv[:, 2], pv[:, 1])
+    return np.stack([u, v], 1).astype(np.float32)
+
+
 def mesh_arrays(geo, light):
-    """Points, counts, indices (right-handed for USD), normals and the masks."""
+    """Points, counts, indices (right-handed for USD), normals, st and the masks."""
     import numpy as np
     P = np.array(geo.pointFloatAttribValues('P'), np.float32).reshape(-1, 3)
     counts, idx = [], []
@@ -245,6 +324,7 @@ def mesh_arrays(geo, light):
         counts.append(len(vs))
         idx.extend(reversed(vs))
     out = dict(P=P, counts=np.array(counts, np.int32), idx=np.array(idx, np.int32))
+    out['st'] = box_st(P, out['counts'], out['idx'])
     if light:
         Nv = []
         for prim in geo.prims():
@@ -306,7 +386,7 @@ def sand_bank(meta, rng, ground_fall=(0.0, 0.0)):
 
 
 # ------------------------------------------------------------------ USD
-def write_house(path, h, meta, arr, sand, light, version):
+def write_house(path, h, meta, arr, sand, light, version, inside=None):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
     import house_look as look
     tmp = path + '.new.usdc'
@@ -325,6 +405,22 @@ def write_house(path, h, meta, arr, sand, light, version):
     lo, hi = arr['P'].min(0), arr['P'].max(0)
     mesh.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*map(float, lo)), Gf.Vec3f(*map(float, hi))]))
     pv = UsdGeom.PrimvarsAPI(mesh)
+    pv.CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.faceVarying).Set(Vt.Vec2fArray.FromNumpy(arr['st']))
+    if inside is not None:
+        ia = mesh_arrays(inside, True)
+        im = UsdGeom.Mesh.Define(st, '/House/inside')
+        im.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(ia['P']))
+        im.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(ia['counts']))
+        im.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(ia['idx']))
+        im.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+        im.CreateDoubleSidedAttr(True)
+        ipv = UsdGeom.PrimvarsAPI(im)
+        ipv.CreatePrimvar('normals', Sdf.ValueTypeNames.Normal3fArray, UsdGeom.Tokens.faceVarying).Set(Vt.Vec3fArray.FromNumpy(ia['Nv']))
+        ipv.CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.faceVarying).Set(Vt.Vec2fArray.FromNumpy(ia['st']))
+        look.plaster_material(st, '/House/Looks/inside', hs.rng_for(SEED, h['id'] + ':inside'), light=True)
+        UsdShade.MaterialBindingAPI.Apply(im.GetPrim()).Bind(UsdShade.Material.Get(st, '/House/Looks/inside'))
+        lo_i = ia['P'].min(0)
+        im.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*map(float, lo_i)), Gf.Vec3f(*map(float, ia['P'].max(0)))]))
     if light:
         n = pv.CreatePrimvar('normals', Sdf.ValueTypeNames.Normal3fArray, UsdGeom.Tokens.faceVarying)
         n.Set(Vt.Vec3fArray.FromNumpy(arr['Nv']))
@@ -390,13 +486,47 @@ def write_house(path, h, meta, arr, sand, light, version):
                 lean=round(meta['lean_deg'], 2), wall=round(meta['wall'], 2), parapet=round(meta['parapet'], 2))
 
 
-def ground_y(plan, x, z):
-    f = plan.get('ground', {}).get('fall', [0.0, 0.0])
-    return f[0] * x + f[1] * z
+def ground_at(plan):
+    """The ground the houses stand on: the plan's stand-in (ground.py), the same heights the grey
+    town and the weathering traces were made on. The town lies outside land/mouth-v2's tile."""
+    import ground
+    g = ground.Ground(plan)
+    return lambda x, z: float(g.height(x, z))
 
 
-def write_town(out_dir, plan, rows, version, town_file):
-    """town.usd: the houses placed, with the sand bound to the surfaces lane's sand."""
+def prim_name(i):
+    import re
+    return re.sub(r'[^A-Za-z0-9_]', '_', i if not i[0].isdigit() else 'h' + i)
+
+
+def next_version(folder):
+    os.makedirs(folder, exist_ok=True)
+    have = [int(d[1:]) for d in os.listdir(folder) if d.startswith('v') and d[1:].isdigit()]
+    return 'v%03d' % (1 + max(have or [0]))
+
+
+def publish_pointer(folder, name, version, info):
+    """The name others read (<name>.usd, a small text layer) and current.json, swapped with os.replace."""
+    ptr = os.path.join(folder, name + '.usd')
+    text = ('#usda 1.0\n(\n    defaultPrim = "House"\n    metersPerUnit = 1\n    upAxis = "Y"\n'
+            f'    doc = "Mos Eisley, {name}: points at {version}"\n)\n\n'
+            f'def Xform "House" (\n    prepend references = @./{version}/{name}.usdc@\n)\n{{\n}}\n')
+    for path, body in ((ptr, text), (os.path.join(folder, 'current.json'), json.dumps(dict(version=version, **info), indent=1))):
+        tmp = path + '.new'
+        with open(tmp, 'w', newline='\n') as fh:
+            fh.write(body)
+        for _ in range(60):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:          # a render has it open: PLAN.md says try for a minute
+                time.sleep(1)
+    return ptr
+
+
+def write_town(out_dir, plan, rows, town_file):
+    """town.usd: every house and landmark of the first district by its pointer, placed with
+    double-precision translates in the plan's frame under /World/Town."""
     from pxr import Gf, Sdf, Usd, UsdGeom
     path = os.path.join(out_dir, town_file)
     tmp = path + '.new.usda'
@@ -407,86 +537,130 @@ def write_town(out_dir, plan, rows, version, town_file):
     st.SetDefaultPrim(world)
     town = UsdGeom.Xform.Define(st, '/World/Town')
     org = plan.get('origin', {}).get('region', [0.0, 0.0])
-    town.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(org[0], 0.0, -org[1]))
-    town.GetPrim().SetDocumentation('Mos Eisley: the plan origin (the middle of the first district) in the region; '
-                                    'y 0 is the stand-in plane, until tat-land gives the valley floor.')
-    UsdGeom.Scope.Define(st, '/World/Town/Houses')
+    town.GetPrim().SetDocumentation('Mos Eisley in the plan frame (x east, z north from the middle of the first district; USD z = -north). '
+                                    f'The plan origin lies at region ({org[0]}, {org[1]}): put a translate of ({org[0]}, 0, {-org[1]}) on '
+                                    '/World/Town to set it in the region. Ground: the stand-in of ground.py.')
+    town.GetPrim().SetCustomDataByKey('tat', dict(regionOrigin=Gf.Vec2d(*org), frame='plan'))
+    for scope in ('Houses', 'Landmarks'):
+        UsdGeom.Scope.Define(st, f'/World/Town/{scope}')
     for r in rows:
-        hp = f"/World/Town/Houses/{r['prim']}"
+        hp = f"/World/Town/{'Landmarks' if r.get('landmark') else 'Houses'}/{r['prim']}"
         x = UsdGeom.Xform.Define(st, hp)
         x.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(r['centre'][0], r['y'], -r['centre'][1]))
-        x.GetPrim().GetReferences().AddReference(os.path.relpath(r['file'], out_dir).replace('\\', '/'))
-        sand = st.OverridePrim(hp + '/sand')
-        rel = sand.CreateRelationship('material:binding', False)
-        rel.SetTargets([Sdf.Path('/World/Looks/wash_sand_rippled')])
-        sand.ApplyAPI('MaterialBindingAPI') if hasattr(sand, 'ApplyAPI') else None
+        x.GetPrim().GetReferences().AddReference(os.path.relpath(r['pointer'], out_dir).replace('\\', '/'))
+        if r.get('sand'):
+            sand = st.OverridePrim(hp + '/sand')
+            rel = sand.CreateRelationship('material:binding', False)
+            rel.SetTargets([Sdf.Path('/World/Looks/street_ground_loose')])
     st.GetRootLayer().Save()
     del st
-    os.replace(tmp, path)
+    for _ in range(60):
+        try:
+            os.replace(tmp, path)
+            break
+        except PermissionError:
+            time.sleep(1)
     return path
 
 
-def prim_name(i):
-    import re
-    return re.sub(r'[^A-Za-z0-9_]', '_', i if not i[0].isdigit() else 'h' + i)
+def in_corridor(c, corr):
+    """Is a house in the street camera's sight (recipe 'street_corridor')?"""
+    ex, ez = corr['eye']
+    dx, dz = c[0] - ex, c[1] - ez
+    d = math.hypot(dx, dz)
+    if d < corr['near_m']:
+        return True
+    ang = abs(math.degrees(math.atan2(dx, dz)) - corr.get('look_deg', 4.7))
+    return d < corr['reach_m'] and ang < corr['half_angle_deg']
 
 
 def main():
     a = parse()
+    rec = json.load(open(os.path.join(HERE, '..', 'recipes', 'tatooine', 'town.json'), encoding='utf-8'))
     plan = json.load(open(a.plan, encoding='utf-8'))
+    by_id = {h['id']: h for h in plan['houses']}
     houses = plan['houses']
+    if a.district:
+        houses = [h for h in houses if h.get('district') == a.district]
+    marks = rec['landmarks']
+    replaced = {r for m in marks for r in m['replaces']}
+    for m in marks:
+        if m.get('clear'):
+            x0, z0, x1, z1 = m['clear']
+            replaced |= {h['id'] for h in houses if any(x0 < p[0] < x1 and z0 < p[1] < z1 for p in h['footprint'])}
+    LOG(f'not built (a landmark stands there): {sorted(replaced)}')
+    houses = [h for h in houses if h['id'] not in replaced]
     if a.only:
         keep = set(a.only.split(','))
         houses = [h for h in houses if h['id'] in keep]
-    if a.district:
-        houses = [h for h in houses if h.get('district') == a.district]
-    eyes = [(c['eye'][0], c['eye'][2]) for c in plan.get('cameras', []) if c.get('eye', [0, 999])[1] < 30]
+        marks = [m for m in marks if m['id'] in keep]
+    size = a.size or rec['houses']['face_m']
+    corr = rec['houses']['street_corridor']
     hdir = os.path.join(a.out, 'houses')
     os.makedirs(hdir, exist_ok=True)
-    version = a.version or 'v%03d' % (1 + max([int(d[1:]) for d in os.listdir(hdir) if d.startswith('v') and d[1:].isdigit()] or [0]))
-    vdir = os.path.join(hdir, version)
-    os.makedirs(vdir, exist_ok=True)
-    LOG(f'{len(houses)} houses -> {vdir}')
-    near_shop = Shop(a.size)
-    rows, meta_rows = [], []
+    gy = ground_at(plan)
+    LOG(f'{len(houses)} houses and {len(marks)} landmarks -> {hdir}/<name>/vNNN')
+    shop = Shop(size)
+    rows = []
     t0 = time.time()
-    for k, h in enumerate(houses):
-        c = hs.centroid([tuple(p) for p in h['footprint']] if hs.area(h['footprint']) > 0 else [tuple(p) for p in h['footprint'][::-1]])
-        dist = min([math.hypot(c[0] - e[0], c[1] - e[1]) - 15 for e in eyes] or [0.0])
-        light = dist > a.light_beyond
-        # faces of --size near the cameras, twice that past 30 m
-        near_shop.rem.parm('targetsize').set(a.size if dist < 30 else a.size * 2)
+    made = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    jobs = [('mark', m) for m in marks] + [('house', h) for h in houses]
+    for k, (kind, h) in enumerate(jobs):
         t1 = time.time()
+        name = prim_name(h['id'])
+        folder = os.path.join(hdir, name)
+        version = next_version(folder)
+        vdir = os.path.join(folder, version)
+        inside = None
         try:
-            geo, meta = build_house(near_shop, h, light, a.size)
+            if kind == 'mark':
+                c = tuple(h['at'])
+                light = False
+                geo, inside, meta = build_landmark(shop, h, by_id, light)
+            else:
+                fp = [tuple(p) for p in h['footprint']]
+                c = hs.centroid(fp if hs.area(fp) > 0 else fp[::-1])
+                light = not in_corridor(c, corr)
+                shop.rem.parm('targetsize').set(size)
+                geo, meta = build_house(shop, h, light, size)
             arr = mesh_arrays(geo, light)
         except Exception as ex:      # one bad house does not stop the town
             import traceback
-            errs = [f'{n.path()}: {n.errors()}' for n in near_shop.geo.children() if n.errors()]
+            errs = [f'{n.path()}: {n.errors()}' for n in shop.geo.children() if n.errors()]
             LOG(f"{h['id']}: FAILED {ex!r} {errs} {traceback.format_exc(limit=3)}")
             continue
-        sand = sand_bank(meta, hs.rng_for(SEED, h['id'] + ':sand'))
-        f = os.path.join(vdir, prim_name(h['id']) + '.usdc')
-        info = write_house(f, h, meta, arr, sand, light, version)
-        y = ground_y(plan, c[0], c[1])
-        rows.append(dict(prim=prim_name(h['id']), file=f, centre=c, y=y))
-        info.update(centre=[round(c[0], 3), round(c[1], 3)], y=round(y, 3), seconds=round(time.time() - t1, 1))
-        meta_rows.append(info)
-        LOG(f"{k + 1}/{len(houses)} {h['id']}: {'light' if light else 'full'}, {info['faces']} faces, {info['seconds']}s")
-    town = write_town(a.out, plan, rows, version, a.town_file)
-    with open(os.path.join(vdir, 'meta.json'), 'w') as fh:
-        json.dump(dict(made=datetime.datetime.now().isoformat(timespec='seconds'), plan=a.plan, size=a.size, lightBeyond=a.light_beyond,
-                       windFromDeg=WIND_FROM, seed=SEED, houses=meta_rows,
-                       sources=dict(walls='0.5 to 0.8 m thick, leaning in 1 to 3 degrees: the brief, after Ajim on Djerba (film location)',
-                                    storey='3.0 to 3.4 m: plan.json (film as seen)', parapet='0.25 to 0.8 m: ours',
-                                    domes='4 to 9 m across: the brief; the cantina 17 m: plan.json (film as seen)',
-                                    sand='10 to 40 cm banks on the windward side: the brief; wind from 290 degrees: ours',
-                                    tone='pale sand to warm grey, never white: film as seen, values ours')), fh, indent=1)
-    cur = os.path.join(hdir, 'current.json')
-    with open(cur + '.new', 'w') as fh:
-        json.dump(dict(version=version, town=os.path.basename(town), houses=len(rows)), fh)
-    os.replace(cur + '.new', cur)
-    LOG(f'{len(rows)} houses in {time.time() - t0:.0f}s; {town}')
+        sand = sand_bank(meta, hs.rng_for(SEED, h['id'] + ':sand')) if kind == 'house' else None
+        os.makedirs(vdir, exist_ok=True)
+        f = os.path.join(vdir, name + '.usdc')
+        info = write_house(f, h, meta, arr, sand, light, version, inside=inside)
+        y = gy(c[0], c[1])
+        size_rec = dict(planHeight=h.get('height'), planEaves=h.get('eaves'), planFootprint=h.get('footprint'),
+                        source='plan.json: ' + plan['sources'].get('storey', '')) if kind == 'house' else dict(game=meta['game'], why=h['why'])
+        meta_out = dict(id=h['id'], kind=kind, version=version, made=made, tool='scripts/houdini/world/town/make_houses.py',
+                        recipe='scripts/houdini/world/recipes/tatooine/town.json', faceM=None if light else size, light=light,
+                        boundsLo=info['lo'], boundsHi=info['hi'], measured=[round(info['hi'][i] - info['lo'][i], 3) for i in range(3)],
+                        trueSize=size_rec, displacement=not light, st='face-varying, metres, box-projected per face',
+                        materials=dict(plaster='town/scans/beige_wall_001 (8K), clay_plaster (8K), coral_fort_wall_01 (8K), plastered_stone_wall (8K), Poly Haven CC0',
+                                       chroma='recipes/tatooine/town.json plaster: measured on town/refs/Ajim-Mos_Eisley_Cantina-rapidtravelchai.jpg'),
+                        faces=info['faces'], tone=info['tone'], seconds=round(time.time() - t1, 1))
+        with open(os.path.join(vdir, 'meta.json'), 'w') as fh:
+            json.dump(meta_out, fh, indent=1)
+        credit = dict(made_by='tat-town (opencode)', scans=['https://polyhaven.com/a/beige_wall_001', 'https://polyhaven.com/a/clay_plaster',
+                                                             'https://polyhaven.com/a/coral_fort_wall_01', 'https://polyhaven.com/a/plastered_stone_wall'],
+                      license='CC0 scans')
+        if kind == 'mark':
+            credit['game'] = dict(source='Star Wars Battlefront II (2017), EA DICE, level tatooine_01, used with permission on this non-commercial fan project',
+                                  pieces=h['pieces'] + h.get('inside', []))
+        with open(os.path.join(vdir, 'credit.json'), 'w') as fh:
+            json.dump(credit, fh, indent=1)
+        ptr = publish_pointer(folder, name, version, dict(id=h['id'], light=light, bounds=[info['lo'], info['hi']]))
+        rows.append(dict(prim=name, pointer=ptr, centre=list(c), y=y, landmark=kind == 'mark', sand=sand is not None))
+        LOG(f"{k + 1}/{len(jobs)} {h['id']}: {'light' if light else 'full'}, {info['faces']} faces, {meta_out['seconds']}s")
+    if not a.only:
+        town = write_town(a.out, plan, rows, a.town_file)
+        LOG(f'{len(rows)} in {time.time() - t0:.0f}s; {town}')
+    else:
+        LOG(f'{len(rows)} in {time.time() - t0:.0f}s (only: town.usd not written)')
 
 
 if __name__ == '__main__':
