@@ -314,7 +314,7 @@ Everything that happens is an event: a plain object, `{ type, t, at, by, to, wei
 | `system-out` | `ship, side, system, at, local` | 2 |
 | `system-back` | `ship, side, system` | 2 |
 | `section-break` | adds `ship, side` (a foe’s too) and `lost: [system]` (what stood in it) | 7 |
-| `launch` | `ship, side, kind, fighter, squadron, mouth: { at, axis }` | 6 |
+| `launch` | `ship, side, kind, count, fighters, mouth: { at, axis }` (in space), `to` (whom they are sent at) | 3 (given by #3330 for the squadrons’ attack: which bay, how many and at whom, so the fighters are seen coming out, the UX lane’s ask, 7798623827), then every launch of piece 6 |
 | `formed` | `ship, squadron, task, target?` | 6 |
 | `recovered` | `ship, fighter, squadron` | 6 |
 | `refused` | `ship, order, why` | 6 (a launch or a landing refused, for the words) |
