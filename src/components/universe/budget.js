@@ -54,7 +54,8 @@
 //   scene's paceTo, through the renderer's setLevel): each step down takes an
 //   eighth of the near steps off, so the softest (4) marches half as many,
 //   never fewer than the far; the rest of the row stays, made once at the
-//   tier's
+//   tier's. A slotted cloud keeps the row's near steps and sheds the same
+//   work from its slot's pixels (nebula/rules.js's slotFit)
 
 // (2026-12-14, the owner's order: Astra is the baseline, exactly. The near
 // steps were 12, 20 and 32, Ultra reading High's, and Low marched a plainer

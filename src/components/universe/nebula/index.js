@@ -43,7 +43,7 @@
 
 import * as THREE from 'three';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { FORM_INDEX, columnOf, LIGHT_EVERY, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { FORM_INDEX, columnOf, LIGHT_EVERY, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, adaptGain, checkDesc, detailAt, insideOf, midSteps, placement, seedOf, skyShare, slotFit, slotShare, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
@@ -104,7 +104,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     vertexShader: CLOUD_VERT,
     fragmentShader: CLOUD_FRAG,
     defines,
-    uniforms: { ...shared, uMarch0: { value: null }, uMarch1: { value: null } },
+    uniforms: { ...shared, uMarch0: { value: null }, uMarch1: { value: null }, uMarchUsed0: { value: new THREE.Vector2(1, 1) }, uMarchUsed1: { value: new THREE.Vector2(1, 1) } },
     side: THREE.DoubleSide, // (the square facing the view is wound either way round)
     depthTest: true,
     ...blend,
@@ -129,7 +129,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     mesh.matrixAutoUpdate = false;
     mesh.visible = false;
     marchScene.add(mesh);
-    return { ...one, mesh, target: null, used: false, share: row.scaleOut, uniform: mat.uniforms[`uMarch${k}`] };
+    return { ...one, mesh, target: null, used: false, share: row.scaleOut, uniform: mat.uniforms[`uMarch${k}`], drawn: mat.uniforms[`uMarchUsed${k}`] };
   });
   // (hidden, never drawn here: under the map so its prepare compiles the slots' program too)
   const warm = new THREE.Mesh(slots[0].geo, marchMat);
@@ -173,13 +173,22 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       if (!slot.used) continue;
       const w = Math.max(1, Math.round(px.x * slot.share));
       const h = Math.max(1, Math.round(px.y * slot.share));
+      // (made at the most it has been asked for and never smaller: the pace's sharpness takes the frame down and up a
+      // step at a time, and a slot made again each time was a target allocated and the chip waited on, mid-frame)
       if (!slot.target) {
         slot.target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
         slot.target.texture.name = slot.mesh.name;
         slot.uniform.value = slot.target.texture;
-      } else if (slot.target.width !== w || slot.target.height !== h) slot.target.setSize(w, h);
+      } else if (slot.target.width < w || slot.target.height < h) slot.target.setSize(Math.max(w, slot.target.width), Math.max(h, slot.target.height));
+      // (marched in a corner of it, the frame's share at the pace's step: rules.js's slotFit)
+      const dw = Math.max(1, Math.round(w * fit));
+      const dh = Math.max(1, Math.round(h * fit));
+      slot.target.viewport.set(0, 0, dw, dh);
+      slot.target.scissor.set(0, 0, dw, dh);
+      slot.target.scissorTest = dw < slot.target.width || dh < slot.target.height;
+      slot.drawn.value.set(dw, dh);
       slot.mesh.matrixWorld.copy(clouds.matrixWorld);
-      shared.uSlotSize.value.set(w, h);
+      shared.uSlotSize.value.set(dw, dh);
       for (const other of slots) other.mesh.visible = other === slot;
       r.setRenderTarget(slot.target);
       r.clear(true, false, false);
@@ -201,6 +210,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   let disposed = false;
   let paced = row; // (the row at the quality step: its near steps alone)
   let pacedStep = 0;
+  let fit = 1; // (how much of its slot, each way, a slotted cloud is marched in at that step: rules.js's slotFit)
 
   function add(desc) {
     const d = checkDesc(desc);
@@ -325,8 +335,11 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       // frame's reversals at each change, the Veil on Low, scripts/nebula-approach.mjs and
       // docs/superpowers/evidence/deep-space/2026-12-16-the-flicker-on-approach.md). No dearer than inside: a march
       // costs its steps over the pixels the cloud covers, few while it is far. And so its slot's share is one, too
-      // (rules.js's slotShare at the near steps): a slot resized is a frame sampled anew.
-      const steps = slot >= 0 ? paced.nearSteps : Math.max(stepsAt(detail, paced), Math.round(minimum));
+      // (rules.js's slotShare at the near steps): a slot resized is a frame sampled anew. Nor does the pace's step
+      // change them: it was the same slicing anew each time it stepped, and back as it tried to climb (Low, at two
+      // radii from the Veil, 3,485 pixels jumped and came back at each step); the step marches the cloud in fewer of
+      // its slot's pixels instead, at the same cost (rules.js's slotFit).
+      const steps = slot >= 0 ? row.nearSteps : Math.max(stepsAt(detail, paced), Math.round(minimum));
       put('aSteps', n, steps, p.scale);
       put('aSlot', n, slot);
       if (slot >= 0) {
@@ -383,11 +396,13 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // every cloud drawn, a copy of what it was added with (scripts/nebula-sheet.mjs finds each one by it to frame it)
   const list = () => (disposed ? [] : [...entries.values()].map((e) => ({ id: e.desc.id, at: [...e.desc.at], r: e.desc.r, form: e.desc.form ?? 'cloud' })));
   group.userData.list = list;
-  // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep); on the group too, so a check in the
+  // lib/three/pace's quality step: the work its fewer near steps shed (../budget.js's nebulaAtStep), shed from a slotted
+  // cloud's pixels and never its steps (rules.js's slotFit); on the group too, so a check in the
   // page can hold a step and read which one it is drawn at (scripts/nebula-approach.mjs)
   function setLevel(step) {
     pacedStep = Number.isFinite(step) ? Math.max(0, Math.floor(step)) : 0;
     paced = nebulaAtStep(row, pacedStep);
+    fit = slotFit(row, paced);
   }
   group.userData.setLevel = setLevel;
   group.userData.level = () => pacedStep;
@@ -402,7 +417,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       if (e) e.desc.at = [at[0], at[1], at[2]];
     },
     update,
-    // lib/three/pace's quality step: fewer steps near (../budget.js's nebulaAtStep)
+    // lib/three/pace's quality step: the work its fewer near steps shed, from a slotted cloud's pixels (setLevel)
     setLevel,
     inside,
     list,

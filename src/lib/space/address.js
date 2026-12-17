@@ -47,8 +47,17 @@ export function parseSpaceId(id) {
   return out;
 }
 
-export const spaceId = ([sx, sy, sz], ...parts) =>
-  [sectorKey(sx, sy, sz), ...parts.map((p) => (typeof p === "object" ? `w${p.wonder}` : p))].join(":");
+// (built by concatenation: the sweeps call this for thousands of stars and
+// rows a second, and the spread, map and join were the map's top JS cost;
+// `?? ""` keeps what join made of a missing part)
+export const spaceId = ([sx, sy, sz], ...parts) => {
+  let id = sectorKey(sx, sy, sz);
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    id += ":" + (typeof p === "object" ? `w${p.wonder}` : (p ?? ""));
+  }
+  return id;
+};
 
 export function sameSpaceId(a, b) {
   const pa = parseSpaceId(a);
