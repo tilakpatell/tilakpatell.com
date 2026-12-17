@@ -18,11 +18,13 @@ The owner, 17 December (#3001, 7798238728): “make sure that the turrents on de
 4. **Every foe gun is fired as a heavy gun.** The kit’s point-defence (50 of them) and ion guns (6) are drawn as what they are and fire heavy bolts at the Destroyer.
 5. **No foe gun fires from a muzzle.** The kit names `Muzzle_n` in each file (2 or 4); the bolt leaves `gunAt`, the mount’s foot. The Venator’s and Lucrehulk’s own turrets have no barrels to lift.
 6. **The Destroyer’s houses are not darkened when knocked out**; the foes’ are. Her mouths are a 4 × 2 grid laid on the barrels’ box (`destroyerTurrets.js`’s `mountTurrets`); the file names no `Muzzle_n` and no `Turret`.
-7. **Files.** The kit (four guns, four cuts, 24k triangles at base and 120k at Ultra, 2K to 4K maps) is in metres, 10 m wide, as `docs/health/SCALE.md` asks. The Destroyer’s house (24k triangles, 4K maps) is in its own units, 37,689 across, fitted to 26 m in code. Eleven ship-specific gun files under `public/models/gen3d/` (`gun-venator-*`, `gun-mc80-*`, `gun-nebulon-*`, `gun-arquitens-*`, `gun-cr90-*`, `gun-gozanti-*`) are loaded by nothing, name no part and are about 62,000 units across: not in metres, not split into a base, a turret and barrels, and never judged.
+7. **Files.** The kit (four guns, four cuts, 24k triangles at base and 120k at Ultra, 2K to 4K maps) is in metres, 10 m wide, as `docs/health/SCALE.md` asks. The Destroyer’s house (24k triangles, 4K maps) is in its own units, 1.9 long, fitted to 26 m in code. Eleven ship-specific gun files under `public/models/gen3d/` (`gun-venator-*`, `gun-mc80-*`, `gun-nebulon-*`, `gun-arquitens-*`, `gun-cr90-*`, `gun-gozanti-*`) are loaded by nothing, name no part and are about 1.9 units on their longest side: not in metres, not split into a base, a turret and barrels, and never judged.
 8. **Nothing here has been seen on a graphics card.** Every drawn gun’s “seen on a card” is no.
 9. **Seven ships no capital fight arms as a foe** (the Rick and Morty and Breaking Bad hulls, built in code): they fight only in the map’s battles. `fedcruiser` is armed by no fight.
 
-What draws today, in software GL, is the next file beside this one when it is shot; the table below is what the code says.
+What draws today, in software GL at Low (`node scripts/capital-refs.mjs --quality low --size 1024x1024`, the close pass down each port flank, 1,024 px a kind): [the contact sheet](2026-12-17-the-guns-counted-software-gl.jpg). The kit stands on the plating of each of its ten ships; the Venator’s and Lucrehulk’s own turrets are their models’. Software GL shows what draws, not how it looks: nothing here is judged as a picture.
+
+To check in piece 2: every kit file’s barrels and `Muzzle_n` lie along −z, while `capitalFoes.js`’s `KIT.rest` says +z, so a kit gun may lay itself half a turn from its target; and the heavy twin’s two muzzles stand 0.66 and 0.85 of the file’s units forward, the shorter left barrel the record names.
 
 <!-- table -->
 ## The count, ship by ship
@@ -97,23 +99,23 @@ Every gun model under `public/models/`: its triangles (its base cut, and its Ult
 
 | file | cuts | triangles | Ultra triangles | maps | Ultra maps | bounds | parts | Muzzle_n | loaded by |
 | --- | --- | --: | --: | --- | --- | --- | --- | --: | --- |
-| `gen3d/gun-arquitens-dual-turbolaser.glb` | base, .lo, .hq, .ultra | 23998 | 119994 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 61944.5 × 25674.3 × 37933.9 | none named | 0 | **nothing** |
-| `gen3d/gun-arquitens-quad-laser.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 49289.7 × 62235.6 × 50938.4 | none named | 0 | **nothing** |
-| `gen3d/gun-cr90-dual-turbolaser.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 35306.2 × 38187.9 × 62284.8 | none named | 0 | **nothing** |
-| `gen3d/gun-cr90-single-laser.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 17376.4 × 27280.8 × 62315 | none named | 0 | **nothing** |
-| `gen3d/gun-gozanti-laser-turret.glb` | base, .lo, .hq, .ultra | 23999 | 119999 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 48974.5 × 57110.6 × 62288.8 | none named | 0 | **nothing** |
-| `gen3d/gun-kit-heavy-twin.glb` | base, .lo, .hq, .ultra | 24000 | 119990 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 5.1 × 18.2 | Base, Turret, Barrels | 2 | `src/components/galaxy/capitalFoes.js` |
-| `gen3d/gun-kit-heavy-twin-sep.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 5.6 × 20.5 | Base, Turret, Barrels | 2 | `src/components/galaxy/capitalFoes.js` |
-| `gen3d/gun-kit-ion-cannon.glb` | base, .lo, .hq, .ultra | 24000 | 119994 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 11.5 × 20.6 | Base, Turret, Barrels | 2 | `src/components/galaxy/capitalFoes.js` |
-| `gen3d/gun-kit-point-defence.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 10.6 × 17.7 | Base, Turret, Barrels | 4 | `src/components/galaxy/capitalFoes.js` |
-| `gen3d/gun-mc80-ion-cannon-blister.glb` | base, .lo, .hq, .ultra | 23998 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 62304.7 × 23724.3 × 51489.3 | none named | 0 | **nothing** |
-| `gen3d/gun-mc80-turbolaser-blister.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 62260.1 × 29149.2 × 42421.3 | none named | 0 | **nothing** |
-| `gen3d/gun-nebulon-turbolaser.glb` | base, .lo, .hq, .ultra | 23998 | 119994 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 62204.1 × 30193.7 × 28637 | none named | 0 | **nothing** |
-| `gen3d/gun-venator-heavy-turbolaser.glb` | base, .lo, .hq, .ultra | 23990 | 119996 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 62337.2 × 38159.1 × 32489.8 | none named | 0 | **nothing** |
-| `gen3d/gun-venator-medium-turbolaser.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 62346.5 × 19295.5 × 35006.3 | none named | 0 | **nothing** |
-| `gen3d/gun-venator-point-defence.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 44583.7 × 54761 × 62297.4 | none named | 0 | **nothing** |
-| `imperial/turrets/turbolaser.glb` | base | 23992 | 23992 | 4096×4096, 2048×2048 | 4096×4096, 2048×2048 | 37688.8 × 23787.9 × 49242.3 | House, Barrels | 0 | `src/lib/three/destroyerTurrets.js` |
-| `imperial/turrets/turbolaser.lo.glb` | base | 6170 | 6170 | 1024×1024, 512×512 | 1024×1024, 512×512 | 37686.6 × 23775.1 × 49216 | House, Barrels | 0 | `src/lib/three/destroyerTurrets.js` |
+| `gen3d/gun-arquitens-dual-turbolaser.glb` | base, .lo, .hq, .ultra | 23998 | 119994 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.89 × 0.78 × 1.16 | none named | 0 | **nothing** |
+| `gen3d/gun-arquitens-quad-laser.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.5 × 1.9 × 1.55 | none named | 0 | **nothing** |
+| `gen3d/gun-cr90-dual-turbolaser.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.08 × 1.17 × 1.9 | none named | 0 | **nothing** |
+| `gen3d/gun-cr90-single-laser.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 0.53 × 0.83 × 1.9 | none named | 0 | **nothing** |
+| `gen3d/gun-gozanti-laser-turret.glb` | base, .lo, .hq, .ultra | 23999 | 119999 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.49 × 1.74 × 1.9 | none named | 0 | **nothing** |
+| `gen3d/gun-kit-heavy-twin.glb` | base, .lo, .hq, .ultra | 24000 | 119990 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 5.08 × 18.22 | Base, Turret, Barrels | 2 | `src/components/galaxy/capitalFoes.js` |
+| `gen3d/gun-kit-heavy-twin-sep.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 5.63 × 20.49 | Base, Turret, Barrels | 2 | `src/components/galaxy/capitalFoes.js` |
+| `gen3d/gun-kit-ion-cannon.glb` | base, .lo, .hq, .ultra | 24000 | 119994 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 11.52 × 20.59 | Base, Turret, Barrels | 2 | `src/components/galaxy/capitalFoes.js` |
+| `gen3d/gun-kit-point-defence.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 10 × 10.59 × 17.72 | Base, Turret, Barrels | 4 | `src/components/galaxy/capitalFoes.js` |
+| `gen3d/gun-mc80-ion-cannon-blister.glb` | base, .lo, .hq, .ultra | 23998 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.9 × 0.72 × 1.57 | none named | 0 | **nothing** |
+| `gen3d/gun-mc80-turbolaser-blister.glb` | base, .lo, .hq, .ultra | 24000 | 120000 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.9 × 0.89 × 1.29 | none named | 0 | **nothing** |
+| `gen3d/gun-nebulon-turbolaser.glb` | base, .lo, .hq, .ultra | 23998 | 119994 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.9 × 0.92 × 0.87 | none named | 0 | **nothing** |
+| `gen3d/gun-venator-heavy-turbolaser.glb` | base, .lo, .hq, .ultra | 23990 | 119996 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.9 × 1.16 × 0.99 | none named | 0 | **nothing** |
+| `gen3d/gun-venator-medium-turbolaser.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.9 × 0.59 × 1.07 | none named | 0 | **nothing** |
+| `gen3d/gun-venator-point-defence.glb` | base, .lo, .hq, .ultra | 24000 | 119998 | 2048×2048, 1024×1024 | 4096×4096, 2048×2048 | 1.36 × 1.67 × 1.9 | none named | 0 | **nothing** |
+| `imperial/turrets/turbolaser.glb` | base | 23992 | 23992 | 4096×4096, 2048×2048 | 4096×4096, 2048×2048 | 1.15 × 0.73 × 1.9 | House, Barrels | 0 | `src/lib/three/destroyerTurrets.js` |
+| `imperial/turrets/turbolaser.lo.glb` | base | 6170 | 6170 | 1024×1024, 512×512 | 1024×1024, 512×512 | 1.15 × 0.73 × 1.9 | House, Barrels | 0 | `src/lib/three/destroyerTurrets.js` |
 
 ## The gaps, worst first
 

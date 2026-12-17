@@ -59,13 +59,15 @@ export function createShip({ length, mass, batteries, fighters = 1 } = {}) {
     active: {},
     systems: createSystems({ batteries: guns }),
     last: null,
+    lastAt: null,
     end: null,
   };
 }
 
 export const allWorking = (ship) => ({ shields: true, bridge: true, turn: 1, thrust: 1, launches: true, sensors: 1, tractor: true, batteries: Object.keys(ship.batteries) });
 
-const done = (ship, o, patch) => ({ ship: { ...ship, ...patch, last: { type: o.type, by: o.by } }, ok: true, why: null });
+// (when the last order was given beside it: `lastAt`, so `last` itself stays { type, by })
+const done = (ship, o, patch, now) => ({ ship: { ...ship, ...patch, last: { type: o.type, by: o.by }, lastAt: now ?? null }, ok: true, why: null });
 const no = (ship, why) => ({ ship, ok: false, why });
 
 const effectsOfShip = (ship) => (ship.systems ? effectsOf(ship.systems) : allWorking(ship));
@@ -84,27 +86,27 @@ export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = ef
   }
   switch (o.type) {
     case 'course':
-      return done(ship, o, { course: { yaw: clamp(o.yaw, -1, 1), pitch: clamp(o.pitch, -1, 1), throttle: clamp(o.throttle, 0, 1) } });
+      return done(ship, o, { course: { yaw: clamp(o.yaw, -1, 1), pitch: clamp(o.pitch, -1, 1), throttle: clamp(o.throttle, 0, 1) } }, now);
     case 'target':
-      return done(ship, o, { target: o.id ?? null, targetPart: o.id != null ? (o.part ?? null) : null });
+      return done(ship, o, { target: o.id ?? null, targetPart: o.id != null ? (o.part ?? null) : null }, now);
     case 'launch': {
       const r = launch(ship.bay, now, { hangar });
-      return r.ok ? done(ship, o, { bay: r.bay }) : no(ship, r.why);
+      return r.ok ? done(ship, o, { bay: r.bay }, now) : no(ship, r.why);
     }
     case 'land': {
       const r = land(ship.bay, now, o.mouth, o.fighter, { hangar });
-      return r.ok ? done(ship, o, { bay: r.bay }) : no(ship, r.why);
+      return r.ok ? done(ship, o, { bay: r.bay }, now) : no(ship, r.why);
     }
     case 'fire': {
       const b = ship.batteries[o.battery];
       if (!b) return no(ship, 'battery');
       if (!(effects.batteries ?? []).includes(b.id)) return no(ship, 'out');
       const can = canFire(b, now, { target: o.target });
-      return can.ok ? done(ship, o, { batteries: { ...ship.batteries, [b.id]: fire(b, now) } }) : no(ship, can.why);
+      return can.ok ? done(ship, o, { batteries: { ...ship.batteries, [b.id]: fire(b, now) } }, now) : no(ship, can.why);
     }
     case 'attack': {
       const r = ready(ship.attacks, o.id, now, { effects, facts: { target: ship.target, ...o.facts } });
-      return r.ok ? done(ship, o, { attacks: r.attacks, active: { ...ship.active, [o.id]: r.ends } }) : no(ship, r.why);
+      return r.ok ? done(ship, o, { attacks: r.attacks, active: { ...ship.active, [o.id]: r.ends } }, now) : no(ship, r.why);
     }
     default:
       return no(ship, 'type');

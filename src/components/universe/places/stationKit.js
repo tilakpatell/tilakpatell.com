@@ -17,13 +17,16 @@
 //   station: { id, seed? } (expanse/gen/stations.js's); type: market/stations.js's stationTypeOf, as the
 //   market reads it; yaw: 0…2π about the pole; tilt: [x, z], a little off it; tint: [r, g, b] near white, a
 //   multiplier on the model's own colours
-// SPAN: a model's longest side, in its station's sizes (the built station's ring across)
-// mouthIn(model) → a model's hangar mouth in its own frame (centred on its box, its longest side 1): its
+// SPAN: what a planned model's longest side was drawn at, in its station's sizes, before a plan was in metres
+//   (kept for the stations' measure, which reads it, until it reads stationPlans.js's lengthOf)
+// mouthIn(model) → a model's hangar mouth in its own frame (metres, about its box's middle): its
 //   plan's (stationPlans.js's planMouth), where its hangar is built; every one opens sideways
 // mouthOf(kind, at, size) → { at, face, r }: that station's mouth where the map draws it (its
-//   at, turned and tipped as stationLook.js turns it, SPAN × size across), face a unit vector out
-//   of it; kind null for the built station, whose docking arm's cradle hangs under its pole
+//   at, turned and tipped as stationLook.js turns it, its plan's metres at MAP_METRE: its size sizes
+//   nothing of a planned station), face a unit vector out of it; kind null for the built station,
+//   whose docking arm's cradle hangs under its pole, `size` across
 
+import { MAP_METRE } from '../../../data/hulls';
 import { hash64 } from '../../expanse/shared/gen';
 import { STATION_TYPES, stationTypeOf } from '../market/stations';
 import { planMouth, planned } from './stationPlans';
@@ -90,7 +93,7 @@ export const mouthIn = (model) => (planned(model) ? planMouth(model) : null);
 export function mouthOf(kind, at, size) {
   const mouth = kind ? mouthIn(kind.model) : CRADLE;
   if (!mouth) return null;
-  const k = kind ? size * SPAN : size;
+  const k = kind ? MAP_METRE : size;
   const turn = kind ? [kind.tilt[0], kind.yaw, kind.tilt[1]] : [0, 0, 0];
   const p = turned(mouth.at, turn);
   return { at: [at[0] + p[0] * k, at[1] + p[1] * k, at[2] + p[2] * k], face: turned(mouth.face, turn), r: mouth.r * k };

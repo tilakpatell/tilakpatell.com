@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createDock } from './dockScene';
 import { gradeOf } from './homeLights';
+import { homeInteriorOf } from './homePlan';
+
+const hallOf = homeInteriorOf('contact').rooms.find((r) => r.id === 'hall');
 
 // (a home station's things want a page's canvas: a stand-in for them here, the rooms, the lamps and the dock as they are)
 vi.mock('./homeDress', async (real) => ({
@@ -9,7 +12,7 @@ vi.mock('./homeDress', async (real) => ({
   createHomeDress: () => ({ root: new THREE.Group(), shows() {}, ready: Promise.resolve(), update() {}, dispose() {}, part: () => null }),
 }));
 
-const home = { id: 'experience', name: 'Experience', size: 'middle', seed: 7, type: 'home', home: 'experience', family: 'own', sells: [], colour: '#ff9a3c' };
+const home = { id: 'contact', name: 'Contact', size: 'middle', seed: 7, type: 'home', home: 'contact', family: 'own', sells: [], colour: '#ff9a3c' };
 const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1.5 };
 const ship = { x: 60, y: 3, z: -5, heading: Math.PI / 2, pitch: 0, bank: 0, speed: 0.5 };
 const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
@@ -58,11 +61,11 @@ describe('a home station’s lamps, in the dock', () => {
     const key = new THREE.DirectionalLight('#ffffff', 1);
     const fill = new THREE.DirectionalLight('#ffffff', 1);
     const ambient = new THREE.AmbientLight('#ffffff', 1);
-    expect(dock.put({ x: 4, z: -24 })).toBe(true);
+    expect(dock.put({ x: hallOf.x + 4, z: hallOf.z })).toBe(true);
     dock.frame(1 / 30, {});
     dock.light(key, fill, ambient);
-    expect(key.intensity).toBe(gradeOf('experience', 'hall').key);
-    expect(dock.exposure()).toBe(gradeOf('experience', 'hall').exposure);
+    expect(key.intensity).toBe(gradeOf('contact', 'hall').key);
+    expect(dock.exposure()).toBe(gradeOf('contact', 'hall').exposure);
     const lit = [];
     pool.traverse((o) => o.isLight && o.intensity > 0 && lit.push(o));
     expect(lit.length).toBeGreaterThan(0);
