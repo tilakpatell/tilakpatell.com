@@ -6,7 +6,7 @@ at the lip in three lumps that ride round it, so it winds into the show's three
 arms; it is carried round a drain (a swirl that turns faster the nearer the
 eye, drawn in along a spiral of the face's own pitch: 3.5 turns of angle for
 each e-fold inward) and leaves at the eye, down the throat. Eddies (the curl of
-a noise in three octaves) fold the arms down to a few voxels, and the turning
+a warped noise in four octaves at no whole ratio) fold the arms down to a few voxels, and the turning
 shears every fold into a thread. Each step carries the goo back along the flow
 to second order and samples it cubically, so the folds stay sharp. The goo's
 heat is fed with it and cools as it goes in: fresh at the lip, it glows.
@@ -57,6 +57,7 @@ ap.add_argument("--voxel", type=float, default=0.0035)
 ap.add_argument("--spin", type=int, default=96, help="frames solved before the loop: the arms wound in")
 ap.add_argument("--loop", type=int, default=64)
 ap.add_argument("--seed", type=int, default=3)
+ap.add_argument("--door", type=float, default=9.0, help="the door, in metres across, whose goo this is: its texel and its folds' size in metres are written for it")
 ap.add_argument("--hip", action="store_true")
 args = ap.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -102,11 +103,24 @@ float n4(float x; float y; float a; float c; float s) {{
     vector4 q = set(x, y, cos(a) * c + s, sin(a) * c - s);
     return noise(q) - 0.5;
 }}
-// the eddies: the curl of a noise that comes round with the loop
+// the eddies: the curl of a noise that comes round with the loop. Four octaves at no whole ratio to each other,
+// each turned its own way and the finer ones warped by the coarser, their strength wandering over the face, so
+// the shear never lines them up into a row of like teeth along an arm (the after2 frames: a comb)
+vector2 turn(vector2 p; float t) {{
+    return set(p.x * cos(t) - p.y * sin(t), p.x * sin(t) + p.y * cos(t));
+}}
 float psi(vector2 p; float a) {{
     float r = length(p);
-    float s = n4(p.x * 5.5, p.y * 5.5, a, 0.8, {args.seed}) * 0.036 + n4(p.x * 13.0, p.y * 13.0, a, 1.4, {args.seed} * 2.0) * 0.013
-            + n4(p.x * 31.0, p.y * 31.0, a, 2.1, {args.seed} * 3.0) * 0.0042;
+    vector2 w = set(n4(p.x * 2.3, p.y * 2.3, a, 0.5, {args.seed} * 11.0), n4(p.x * 2.3 + 5.2, p.y * 2.3 - 1.7, a, 0.5, {args.seed} * 13.0)) * 0.22;
+    vector2 q = p + w;
+    float patch = 0.55 + 0.9 * (n4(p.x * 1.7, p.y * 1.7, a, 0.4, {args.seed} * 17.0) + 0.5);
+    vector2 q1 = turn(q, 0.7);
+    vector2 q2 = turn(q, 2.1);
+    vector2 q3 = turn(q, 4.0);
+    float s = n4(p.x * 4.1, p.y * 4.1, a, 0.8, {args.seed}) * 0.034
+            + n4(q1.x * 8.7, q1.y * 8.7, a, 1.3, {args.seed} * 2.0) * 0.016 * patch
+            + n4(q2.x * 17.9, q2.y * 17.9, a, 1.9, {args.seed} * 3.0) * 0.0068 * patch
+            + n4(q3.x * 37.3, q3.y * 37.3, a, 2.6, {args.seed} * 4.0) * 0.0027 * (1.6 - patch * 0.6);
     return s * smooth(0.04, 0.22, r) * (1.0 - smooth(1.05, 1.28, r));
 }}
 vector2 vel(vector2 p; float a) {{
@@ -157,8 +171,12 @@ float th = atan2(p.y, p.x);
 // fed in a ragged band just inside the lip, in three lumps riding round it, torn into strands
 float arms = 0.5 + 0.5 * cos(3.0 * (th - {WL} * @Time) + 3.0 * n4(cos(th) * 2.0, sin(th) * 2.0, a, 0.7, {args.seed}));
 float band = smooth(0.8, 0.9, r) * (1.0 - smooth(0.98, 1.05, r));
-float grain = 0.5 + n4(p.x * 9.0, p.y * 9.0, a, 1.1, {args.seed} * 5.0) + 0.7 * n4(p.x * 27.0, p.y * 27.0, a, 1.7, {args.seed} * 7.0);
-float feed = band * (0.08 + 0.92 * pow(arms, 3.0)) * max(grain - 0.32, 0.0) * 9.0 * dt;
+// (torn into strands by a warped noise at no whole ratio, how many wandering round the lip: no regular row)
+vector2 gw = p + set(n4(p.x * 3.1, p.y * 3.1, a, 0.6, {args.seed} * 19.0), n4(p.x * 3.1 - 4.4, p.y * 3.1 + 2.9, a, 0.6, {args.seed} * 23.0)) * 0.12;
+float grain = 0.5 + n4(gw.x * 7.3, gw.y * 7.3, a, 1.1, {args.seed} * 5.0) + 0.65 * n4(gw.x * 19.7, gw.y * 19.7, a, 1.7, {args.seed} * 7.0)
+            + 0.3 * n4(gw.x * 43.0, gw.y * 41.0, a, 2.3, {args.seed} * 29.0);
+float torn = 0.22 + 0.2 * (n4(cos(th) * 1.3, sin(th) * 1.3, a, 0.5, {args.seed} * 31.0) + 0.5);
+float feed = band * (0.08 + 0.92 * pow(arms, 3.0)) * max(grain - torn, 0.0) * 9.0 * dt;
 // down the throat at the eye; thinned past the lip; the heat it brought cools as it goes in
 float keep = exp(-dt * (2.2 * (1.0 - smooth(0.03, 0.14, r)) + 1.2 * smooth(1.06, 1.25, r)));
 f@density = (max(d, 0.0) + feed) * keep;
@@ -353,6 +371,7 @@ meta = {
     "sizes": [N >> k for k in range(int(math.log2(N // 128)) + 1)],
     "voxel": args.voxel, "spin": args.spin, "seed": args.seed,
     "houdini": hou.applicationVersionString(), "solver": "SOP Solver: MacCormack advection, second-order traces, cubic samples", "loopSeconds": LOOP_S, "lipTurn": WL,
+    "doorMetres": args.door, "texelMetres": 2 * HALF * (args.door / 2) / args.n, "sheetMetres": 0.35,
     "licence": "Houdini Education: non-commercial",
 }
 
