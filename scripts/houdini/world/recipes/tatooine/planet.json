@@ -470,9 +470,9 @@
       "pastShare": 0.38,
       "laterShare": 0.18,
       "floorKeep": 0.35,
-      "sedimentPasses": 6,
       "benchM": 25,
-      "benchPull": 0.6
+      "benchPull": 0.6,
+      "sedimentKm": 60
     },
     "rivers": {
       "passes": 3,
@@ -531,11 +531,22 @@
       "meanDepthM": 15,
       "seaM": 20,
       "barchanBelowM": 40,
-      "basinKm": 300
+      "basinKm": 300,
+      "sheetKm": 80,
+      "sheetShare": 0.5
     },
     "badlandsSlopeDeg": 4,
     "mountainAboveSeaM": 500,
-    "mountainShare": 0.93
+    "mountainShare": 0.93,
+    "volcanic": {
+      "count": 18,
+      "radiusKm": [
+        90,
+        320
+      ],
+      "heightM": 500,
+      "coneM": 900
+    }
   },
   "orbit": {
     "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear), the air, the shots",
@@ -588,7 +599,12 @@
       "bedContrast": 0.18,
       "wadiLog10": 9.5,
       "varnish": 0.35,
-      "source": "sand, old sand, hardpan and sandstone as src/tatooine/land/albedo.js (the films' deserts); the rest ours, from reflectances of the Sahara's provinces seen from orbit"
+      "source": "sand, old sand, hardpan and sandstone as src/tatooine/land/albedo.js (the films' deserts); the rest ours, from reflectances of the Sahara's provinces seen from orbit",
+      "basalt": [
+        0.11,
+        0.1,
+        0.09
+      ]
     },
     "air": {
       "topM": 100000,
@@ -603,7 +619,7 @@
     "detailAmp": 0.1,
     "reliefExag": 1.0,
     "ambient": 0.15,
-    "exposureGrey": 0.18,
+    "exposureGrey": 0.36,
     "shots": {
       "disc": {
         "what": "the whole disc, as Apollo 17 saw the Earth (29,000 km over a 6,371 km planet), scaled to this radius",
@@ -643,9 +659,9 @@
       }
     },
     "streaks": {
-      "amp": 0.22,
+      "amp": 0.1,
       "sizeKm": 6,
-      "stepKm": 5
+      "stepKm": 4
     }
   }
 }

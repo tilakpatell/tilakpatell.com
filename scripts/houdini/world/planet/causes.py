@@ -292,3 +292,42 @@ def sand_step(B, Q, cap, wts, nbr, rev, rate):
         if t == 0.0:
             B[c] += carry[c]
     return out
+
+
+def coarse(x, N, f):
+    """Block mean of a flat field over f x f cells of each face: (6 N^2,) -> (6 (N/f)^2,)."""
+    n = N // f
+    return x.reshape(6, n, f, n, f).mean(axis=(2, 4)).reshape(-1).astype(np.float32)
+
+
+def upsample(xc, N, f):
+    """Bilinear from a face grid of N/f back to N, cell centres aligned, clamped at the face edge."""
+    n = N // f
+    X = xc.reshape(6, n, n)
+    c = (np.arange(N) + 0.5) / f - 0.5
+    i0 = np.clip(np.floor(c).astype(np.int64), 0, n - 1)
+    i1 = np.clip(i0 + 1, 0, n - 1)
+    a = np.clip(c - np.floor(c), 0, 1).astype(np.float32)
+    rows = X[:, i0, :] * (1 - a)[None, :, None] + X[:, i1, :] * a[None, :, None]
+    out = rows[:, :, i0] * (1 - a)[None, None, :] + rows[:, :, i1] * a[None, None, :]
+    return out.reshape(-1).astype(np.float32)
+
+
+_NBR_CACHE = {}
+
+
+def smooth_km(x, N, cell_km, km, nbr_full):
+    """Smoothing over a radius of `km`, on the coarsest grid that still holds it: a few passes there,
+    then back up. Over a few cells, at full size."""
+    radius_cells = km / cell_km
+    f = 1
+    while radius_cells / (f * 2) >= 4 and N % (f * 2) == 0 and N // (f * 2) >= 16:
+        f *= 2
+    if f == 1:
+        return smooth(x, nbr_full, max(1, int(radius_cells ** 2)))
+    n = N // f
+    if n not in _NBR_CACHE:
+        import cube
+        _NBR_CACHE[n] = cube.neighbours(n)
+    xc = smooth(coarse(x, N, f), _NBR_CACHE[n], max(1, int((radius_cells / f) ** 2)))
+    return upsample(xc, N, f)

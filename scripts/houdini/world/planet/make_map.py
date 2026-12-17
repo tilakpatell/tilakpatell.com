@@ -69,6 +69,10 @@ def smoothstep(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
+def ss_np(e0, e1, x):
+    return smoothstep(e0, e1, x)
+
+
 def great_circle_distance(dirs, a, b):
     """Angular distance (radians) from each direction to the arc from a to b (unit vectors)."""
     nrm = np.cross(a, b)
@@ -146,7 +150,21 @@ def main():
         h += s["deltaM"] * prof
         if s["deltaM"] > 0:
             up_mask = np.maximum(up_mask, prof)
-    log(f"crust: {h.min():.0f} .. {h.max():.0f} m")
+    # volcanic fields: hot spots that broke through the old crust, low shields of dark basalt
+    V = M["volcanic"]
+    rng = np.random.default_rng(seed + 61)
+    basalt = np.zeros(len(d), dtype=np.float32)
+    for _ in range(V["count"]):
+        vz = rng.uniform(-1, 1)
+        va = rng.uniform(0, 2 * np.pi)
+        vc = np.array([math.sqrt(1 - vz * vz) * math.cos(va), vz, math.sqrt(1 - vz * vz) * math.sin(va)])
+        rad = rng.uniform(*V["radiusKm"]) * 1000.0 / R
+        ang = np.arccos(np.clip(df @ vc.astype(np.float32), -1, 1))
+        u = ang / rad * (1 + 0.45 * noise.fbm(wd, 25.0, 4, seed + 67 + _))
+        shield = np.clip(1 - u, 0, 1)
+        h += V["heightM"] * shield ** 1.5 + V["coneM"] * np.exp(-(u / 0.08) ** 2)
+        basalt = np.maximum(basalt, ss_np(0.0, 0.25, 1 - u))
+    log(f"crust: {h.min():.0f} .. {h.max():.0f} m; basalt {(basalt > 0.5).mean() * 100:.2f}%")
 
     # 2. the old sea --------------------------------------------------------------------------
     S = M["sea"]
@@ -155,7 +173,7 @@ def main():
     sea = h < L0
     depth = np.where(sea, L0 - h, 0)
     floor = L0 - depth * S["floorKeep"]
-    floor_s = causes.smooth(floor.astype(np.float32), nbr, S["sedimentPasses"])
+    floor_s = causes.smooth_km(floor.astype(np.float32), N, cell_km, S["sedimentKm"], nbr)
     h = np.where(sea, floor_s, h)
     for lev, wM in ((L0, S["benchM"]), (L1, S["benchM"] * 0.7)):
         band = np.exp(-((h - lev) / wM) ** 2)
@@ -207,7 +225,7 @@ def main():
 
     # 6. the winds ----------------------------------------------------------------------------
     Wi = M["wind"]
-    hs = causes.smooth(h, nbr, int(min(2000, (Wi["smoothKm"] / cell_km) ** 2)))
+    hs = causes.smooth_km(h, N, cell_km, Wi["smoothKm"], nbr)
     g = causes.grad(hs, nbr, dist, e)
     seasons = []
     for shift in (Wi["seasonShiftDeg"], -Wi["seasonShiftDeg"]):
@@ -223,8 +241,7 @@ def main():
 
     # 7. the sand -----------------------------------------------------------------------------
     Sd = M["sand"]
-    passes = int(min(2000, (Sd["basinKm"] / cell_km) ** 2))
-    lowness = np.clip((causes.smooth(h, nbr, passes) - h) / Sd["basinM"], 0, 1)
+    lowness = np.clip((causes.smooth_km(h, N, cell_km, Sd["basinKm"], nbr) - h) / Sd["basinM"], 0, 1)
     supply = (sea * Sd["fromSeaFloor"] + (np.log10(np.maximum(A, 1)) > Sd["riverLog10"]) * Sd["fromRivers"]).astype(np.float32)
     supply = causes.smooth(supply, nbr, 2) * (1 - salt)
     rev = causes.reverse_slots(nbr)
@@ -239,6 +256,9 @@ def main():
         Q = causes.sand_step(B, Q, cap[sidx], wts[sidx], nbr, rev, np.float32(Sd["rate"]))
     B += Q
     sand_m = (B / max(supply.mean(), 1e-9) * Sd["meanDepthM"]).astype(np.float32)
+    # an erg's edge: sand sheets and streaks thin out over tens of kilometres beyond it
+    sheet = causes.smooth_km(sand_m, N, cell_km, Sd["sheetKm"], nbr)
+    sand_m = np.maximum(sand_m, Sd["sheetShare"] * sheet).astype(np.float32)
     # dune kind from the sand-moving winds' directional variability (Fryberger's RDP/DP)
     dp = sum(np.maximum(s - Sd["thresholdMS"], 0) ** 3 for s in speed)
     res = sum(w * (np.maximum(s - Sd["thresholdMS"], 0) ** 2 / np.maximum(s, 1e-6))[:, None] for w, s in zip(seasons, speed))
@@ -273,7 +293,7 @@ def main():
         "wind_east": np.sum(wind_mean * east, axis=1).astype(np.float32),
         "wind_north": np.sum(wind_mean * north, axis=1).astype(np.float32),
         "old_sea": sea.astype(np.uint8),
-        "rock": bedded.astype(np.float32), "ranges": belt_mask.astype(np.float32),
+        "rock": bedded.astype(np.float32), "ranges": belt_mask.astype(np.float32), "basalt": basalt,
     }
     for k, v in fields.items():
         np.save(out / f"{k}.npy", v.reshape(shape))

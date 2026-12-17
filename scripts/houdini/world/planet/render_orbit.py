@@ -260,7 +260,7 @@ def albedo_map(mapdir, recipe):
     rag = 0.55 * n1 + 0.3 * n2 + 0.15 * n3  # about -0.5..0.5
     c = lambda k: np.array(A[k], np.float32)  # noqa: E731
     # shares, each with a ragged edge
-    f_sand = ss(0.0, 1.0, (np.log1p(np.maximum(sand, 0)) - np.log1p(4.0)) / (np.log1p(40.0) - np.log1p(4.0)) + 0.9 * rag)
+    f_sand = ss(-0.3, 1.3, (np.log1p(np.maximum(sand, 0)) - np.log1p(3.0)) / (np.log1p(60.0) - np.log1p(3.0)) + 0.7 * rag)
     f_rock = ss(0.25, 0.75, rock + 0.8 * rag) * (1 - 0.7 * f_sand)
     f_mtn = ss(0.2, 0.7, ranges + 0.6 * rag) * (1 - 0.5 * f_sand)
     f_salt = ss(0.3, 0.7, salt + 0.4 * n2) * (1 - f_sand)
@@ -272,16 +272,18 @@ def albedo_map(mapdir, recipe):
     deep = ss(20.0, 150.0, sand)[..., None]
     sand_c = c("sand") * (1 - deep) + c("oldSand") * deep
     sand_c = sand_c * (1 + 0.08 * n1)[..., None]
-    reg_c = c("reg") * (1 + 0.18 * rag)[..., None]
+    # reg: varnished hammada darker, gravel serir lighter, in patches at every scale
+    reg_c = c("reg") * (1 + 0.18 * rag + 0.22 * n3)[..., None]
     wadi = ss(A["wadiLog10"], A["wadiLog10"] + 2.5, flow + 0.6 * n2)[..., None] * 0.6
     reg_c = reg_c * (1 - wadi) + c("alluvium") * wadi
     rock_c = rock_c * (1 - wadi) + c("alluvium") * wadi
     hi = ss(np.quantile(h, 0.6), np.quantile(h, 0.6) + 1500, h)[..., None]
     reg_c = reg_c * (1 - A["varnish"] * hi)
     rock_c = rock_c * (1 - A["varnish"] * hi)
-    sea_c = c("seaFloor") * (1 + 0.12 * n1)[..., None]
+    sea_c = c("seaFloor") * (1 + 0.12 * n1 + 0.1 * n3)[..., None]
+    f_bas = ss(0.3, 0.8, L("basalt") + 0.5 * rag) * (1 - 0.8 * f_sand)
     alb = reg_c
-    for f, col in ((f_sea, sea_c), (f_rock, rock_c), (f_mtn, c("mountains") * (1 + 0.2 * n1)[..., None]), (f_sand, sand_c), (f_salt, c("salt") * (1 + 0.05 * n1)[..., None])):
+    for f, col in ((f_bas, c("basalt") * (1 + 0.25 * n1)[..., None]), (f_sea, sea_c), (f_rock, rock_c), (f_mtn, c("mountains") * (1 + 0.2 * n1)[..., None]), (f_sand, sand_c), (f_salt, c("salt") * (1 + 0.05 * n1)[..., None])):
         alb = alb * (1 - f[..., None]) + col * f[..., None]
     alb = np.clip(alb, 0.02, 0.9).astype(np.float32)
     thin = (1 - ss(10.0, 60.0, sand)).astype(np.float32)  # where streaks show: thin sand over other ground
@@ -327,7 +329,8 @@ def main():
     cam = eye_dir * (R + shot["eye"][2] * 1000.0)
     target = cube.dir_of_latlon(*shot["at"]) * R
     _, north = cube.east_north(eye_dir[None, :])
-    fwd, right, up = look(cam, target, north[0])
+    # far off, north up; in a low orbit, the sky up
+    fwd, right, up = look(cam, target, north[0] if shot["eye"][2] > 5000 else eye_dir)
     tanh = math.tan(math.radians(shot["hfovDeg"]) / 2)
     tanv = tanh * a.h / a.w
 
