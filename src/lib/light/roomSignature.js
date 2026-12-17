@@ -19,6 +19,10 @@
 //
 //   sign({ positions, index, copies }, hints?) → 8 hex digits   (the page: hints from the bake's sheet)
 //   signWithHints({ positions, index, copies }) → { signature, hints }   (the bake)
+//   meshOf(object, roomInverse?) → { positions, index, copies }   what `sign` reads, from a three.js mesh as built
+//                                          (read by duck type: its corners through getX, so a compressed or interleaved
+//                                          one gives metres; each copy's matrix in the room's frame). The export, the
+//                                          page and the proof all call it, so the three read the same numbers.
 //   inRoom(roomInverse, matrix) → matrix   a 4 × 4 product, column-major as three keeps them: a copy's world matrix
 //                                          in the room's frame, given the inverse of the room's own
 //
@@ -73,4 +77,24 @@ export function inRoom(a, b) {
     for (let r = 0; r < 4; r++) out[4 * c + r] = a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3];
   }
   return out;
+}
+
+export function meshOf(object, roomInverse = null) {
+  const { geometry } = object;
+  const p = geometry.attributes.position;
+  const positions = new Float64Array(3 * p.count);
+  for (let i = 0; i < p.count; i++) {
+    positions[3 * i] = p.getX(i);
+    positions[3 * i + 1] = p.getY(i);
+    positions[3 * i + 2] = p.getZ(i);
+  }
+  const index = geometry.index ? geometry.index.array : null;
+  const world = object.matrixWorld.elements;
+  const place = (m) => (roomInverse ? inRoom(roomInverse, m) : Array.from(m));
+  const copies = [];
+  if (object.isInstancedMesh) {
+    const all = object.instanceMatrix.array;
+    for (let i = 0; i < object.count; i++) copies.push(place(inRoom(world, all.subarray(16 * i, 16 * i + 16))));
+  } else copies.push(place(world));
+  return { positions, index, copies };
 }

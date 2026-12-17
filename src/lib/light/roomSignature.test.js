@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BAND, MM, TOLERANCE, inRoom, sign, signWithHints } from './roomSignature.js';
+import { BufferAttribute, BufferGeometry, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, Object3D } from 'three';
+import { BAND, MM, TOLERANCE, inRoom, meshOf, sign, signWithHints } from './roomSignature.js';
 
 // a seeded generator, so a failure is the same failure every run
 const rng = (seed) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0) / 2 ** 32;
@@ -74,5 +75,66 @@ describe('inRoom', () => {
     const local = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 2, 1];
     const world = inRoom(room, local);
     expect(inRoom(roomInverse, world).map((x) => Math.round(x * 1e9) / 1e9 + 0)).toEqual(local);
+  });
+});
+
+describe('meshOf', () => {
+  const box = () => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    return g;
+  };
+
+  it('reads a plain mesh in its parent’s place, and an instanced one a copy at a time', () => {
+    const root = new Object3D();
+    root.position.set(5, 0, 0);
+    const plain = new Mesh(box());
+    root.add(plain);
+    const many = new InstancedMesh(box(), null, 2);
+    many.setMatrixAt(0, new Matrix4().makeTranslation(0, 2, 0));
+    many.setMatrixAt(1, new Matrix4().makeScale(3, 1, 0.5));
+    root.add(many);
+    root.updateMatrixWorld(true);
+    const a = meshOf(plain);
+    expect(a.copies).toHaveLength(1);
+    expect(a.copies[0][12]).toBe(5);
+    expect(Array.from(a.index)).toEqual([0, 1, 2, 0, 2, 3]);
+    const b = meshOf(many);
+    expect(b.copies.map((m) => [m[0], m[10], m[12], m[13]])).toEqual([
+      [1, 1, 5, 2],
+      [3, 0.5, 5, 0],
+    ]);
+  });
+
+  it('takes the room’s placement off with its inverse', () => {
+    const room = new Object3D();
+    room.position.set(800, 0, 0);
+    room.rotation.y = 0.7;
+    const m = new Mesh(box());
+    m.position.set(1, 2, 3);
+    room.add(m);
+    room.updateMatrixWorld(true);
+    const inverse = room.matrixWorld.clone().invert().elements;
+    const [c] = meshOf(m, inverse).copies;
+    expect([c[12], c[13], c[14]].map((x) => Math.round(x * 1e9) / 1e9)).toEqual([1, 2, 3]);
+  });
+
+  it('reads compressed and interleaved corners as metres, so they sign as the plain ones do', () => {
+    const plain = new Mesh(box());
+    const g = new BufferGeometry();
+    const q = new BufferAttribute(new Int16Array([0, 0, 0, 32767, 0, 0, 32767, 32767, 0, 0, 32767, 0]), 3, true);
+    g.setAttribute('position', q);
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const packed = new Mesh(g);
+    const ib = new InterleavedBuffer(new Float32Array([0, 0, 0, 9, 1, 0, 0, 9, 1, 1, 0, 9, 0, 1, 0, 9]), 4);
+    const gi = new BufferGeometry();
+    gi.setAttribute('position', new InterleavedBufferAttribute(ib, 3, 0));
+    gi.setIndex([0, 1, 2, 0, 2, 3]);
+    const woven = new Mesh(gi);
+    for (const o of [plain, packed, woven]) o.updateMatrixWorld(true);
+    const s = sign(meshOf(plain));
+    expect(sign(meshOf(packed))).toBe(s);
+    expect(sign(meshOf(woven))).toBe(s);
   });
 });

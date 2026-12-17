@@ -10,13 +10,13 @@
 // the bucket), --work <folder> (default C:/houdini-ships/light-bakes, or $SHIP_LIGHT_WORK), --texel <m> (0.02).
 // The loader knows no ship: a room is its name, its folder and its signature.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Matrix4 } from 'three';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { parseArgs } from './lib/args.mjs';
+import { meshOf } from '../src/lib/light/roomSignature.js';
 import { layoutRoom, roomSignature } from './lib/room-light.mjs';
 import { bundle } from './ship-light-bake.mjs';
 
@@ -32,26 +32,49 @@ async function load(file) {
   return scene;
 }
 
-// a room's meshes in its scene's order, each in its own frame with its copies' world matrices
+// The tour mesh a glTF node came from: the export tags each mesh it keeps with
+// `userData.roomMesh` (its row in the sheet's `signatures`), which the glTF
+// keeps as the node's extras. A mesh of several materials comes back as one
+// mesh a material, each holding the whole corner list and its own triangles.
+const tagOf = (o) => {
+  for (let p = o; p; p = p.parent) if (Number.isInteger(p.userData?.roomMesh)) return p.userData.roomMesh;
+  return null;
+};
+
+// a room's meshes in the tour's order, as the page signs them (src/lib/light/roomSignature.js's meshOf); a
+// mesh the file split by material is joined again when the export tagged it
 export function meshesOf(scene) {
-  const out = [];
-  const m = new Matrix4();
-  scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const p = o.geometry.attributes.position;
-    const positions = new Float32Array(3 * p.count);
-    for (let i = 0; i < p.count; i++) positions.set([p.getX(i), p.getY(i), p.getZ(i)], 3 * i);
-    const index = o.geometry.index ? Uint32Array.from(o.geometry.index.array) : null;
-    const copies = [];
-    if (o.isInstancedMesh) {
-      for (let i = 0; i < o.count; i++) {
-        o.getMatrixAt(i, m);
-        copies.push(m.clone().premultiply(o.matrixWorld).elements.slice());
-      }
-    } else copies.push(o.matrixWorld.elements.slice());
-    out.push({ name: o.name, positions, index, copies, object: o });
+  const found = [];
+  scene.traverse((o) => o.isMesh && found.push(o));
+  const tagged = found.every((o) => tagOf(o) !== null);
+  const groups = new Map();
+  found.forEach((o, i) => {
+    const k = tagged ? tagOf(o) : `file:${i}`;
+    groups.set(k, [...(groups.get(k) ?? []), o]);
   });
-  return out;
+  const keys = tagged ? [...groups.keys()].sort((x, y) => x - y) : [...groups.keys()];
+  return keys.map((k) => {
+    const parts = groups.get(k);
+    const first = meshOf(parts[0]);
+    for (const o of parts.slice(1)) {
+      if (o.geometry.attributes.position.count !== parts[0].geometry.attributes.position.count) throw new Error(`mesh ${k}: its pieces hold different corners`);
+    }
+    const index = parts.every((o) => o.geometry.index) ? Uint32Array.from(parts.flatMap((o) => Array.from(o.geometry.index.array))) : first.index;
+    return { name: parts[0].name, positions: first.positions, index, copies: first.copies, tag: tagged ? k : null, pieces: parts.length };
+  });
+}
+
+// the rows the export signed on the tour's own meshes (`signatures` in <room>.json), when it did and they fit
+export function rowsFrom(sheet, meshes) {
+  const rows = sheet?.signatures;
+  if (!Array.isArray(rows)) return { rows: null, why: 'the export wrote no signatures' };
+  if (rows.length !== meshes.length) return { rows: null, why: `${rows.length} signed meshes, ${meshes.length} in the file` };
+  for (let i = 0; i < rows.length; i++) {
+    const [r, m] = [rows[i], meshes[i]];
+    if (r.vertices !== m.positions.length / 3 || r.copies !== m.copies.length)
+      return { rows: null, why: `mesh ${i}: the file’s corners or copies are not the tour’s` };
+  }
+  return { rows, why: null };
 }
 
 async function doUnwrap(room, { input, work, texel }) {
@@ -70,7 +93,14 @@ async function doUnwrap(room, { input, work, texel }) {
     if (made.report.metresPerTexel <= texel * 1.001 || size === SIZES[0]) break;
   }
   const seconds = (Date.now() - t0) / 1000;
-  const { signature, meshes: rows } = roomSignature(meshes);
+  // (the tour's own numbers, signed at export, are what the page compares: the file's are rebuilt from 32-bit
+  // moves, turns and scales and can stray past the signature's tolerance on a long turned piece)
+  const sheet = existsSync(join(input, `${room}.json`)) ? JSON.parse(readFileSync(join(input, `${room}.json`), 'utf8')) : null;
+  const exported = rowsFrom(sheet, meshes);
+  const fromFile = roomSignature(meshes);
+  const rows = exported.rows ?? fromFile.meshes;
+  const signature = exported.rows ? null : fromFile.signature;
+  if (!exported.rows) console.warn(`${room}: signed from the file, not the tour (${exported.why}): the page may refuse it`);
   const dir = join(work, 'rooms', room);
   mkdirSync(dir, { recursive: true });
   const r = made.report;
@@ -80,6 +110,7 @@ async function doUnwrap(room, { input, work, texel }) {
       {
         room,
         signature,
+        signedAt: exported.rows ? 'export' : 'file',
         size: r.size,
         metresPerTexel: r.metresPerTexel,
         report: { ...r, seconds },
