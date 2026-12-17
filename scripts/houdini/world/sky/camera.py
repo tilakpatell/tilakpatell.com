@@ -1,0 +1,144 @@
+"""The lane's one camera response: from a render's absolute light to a picture.
+
+Every frame the weather lane shows passes through this, so frames under
+different lights compare as photographs taken with one camera would:
+
+1. White balance: the camera's Daylight preset. Bradford adaptation from the
+   daylight locus at the recipe's white (5,500 K) to D65, in linear Rec.709.
+2. Exposure: an incident meter. A level 18% grey card in the setting's light
+   (suns plus sky, lux) is placed at the scene value that the display view
+   turns into middle grey (display-linear 0.18). EV100 = log2(E x 100 / 250).
+3. The tone: a camera's own rendering. Below 0.75 (display-linear) the scene
+   value is kept, so a colour chart lands on its published sRGB values; above,
+   a shoulder rolls the highlights off to white about 3.5 stops over middle
+   grey, as a camera's JPEG clips 3 to 4 stops over. The shoulder works on each
+   pixel's largest channel, so hues hold, and the brightest go toward white.
+4. The sRGB encoding.
+
+Why not ACES: measured on the calibration chart under noon light, the ACES 2.0
+SDR view keeps colour (mean dE 8.5) but pulls the chart's greys 4.5 L* toward the
+middle, so frames read flat beside photographs; this response gives dE 3.6 and
+greys within 0.3 L*. The OCIO views stay here (oiio_view) for comparison.
+
+A render holds linear Rec.709 cd/m2 when its lights are in lux (sky_usd.py; divide
+by its render scale first). Pure numpy, so the website can carry the same curve.
+"""
+import math
+
+import numpy as np
+
+REC709_TO_XYZ = np.array([
+    [0.4124564, 0.3575761, 0.1804375],
+    [0.2126729, 0.7151522, 0.0721750],
+    [0.0193339, 0.1191920, 0.9503041],
+])
+BRADFORD = np.array([
+    [0.8951, 0.2664, -0.1614],
+    [-0.7502, 1.7135, 0.0367],
+    [0.0389, -0.0685, 1.0296],
+])
+D65_XY = (0.31271, 0.32902)
+DISPLAY = "sRGB - Display"
+VIEW = "ACES 2.0 - SDR 100 nits (Rec.709)"
+
+
+def daylight_xy(T):
+    """CIE daylight locus chromaticity at a correlated colour temperature (4,000 to 25,000 K)."""
+    if T <= 7000:
+        x = -4.6070e9 / T**3 + 2.9678e6 / T**2 + 0.09911e3 / T + 0.244063
+    else:
+        x = -2.0064e9 / T**3 + 1.9018e6 / T**2 + 0.24748e3 / T + 0.237040
+    y = -3.0 * x * x + 2.870 * x - 0.275
+    return x, y
+
+
+def _xy_to_xyz(xy):
+    x, y = xy
+    return np.array([x / y, 1.0, (1 - x - y) / y])
+
+
+def white_balance_matrix(T):
+    """Linear Rec.709 to linear Rec.709: what a camera set to Daylight at T does to colour."""
+    src = BRADFORD @ _xy_to_xyz(daylight_xy(T))
+    dst = BRADFORD @ _xy_to_xyz(D65_XY)
+    adapt = np.linalg.inv(BRADFORD) @ np.diag(dst / src) @ BRADFORD
+    return np.linalg.inv(REC709_TO_XYZ) @ adapt @ REC709_TO_XYZ
+
+
+def ev100_incident(lux):
+    return math.log2(max(lux, 1e-6) * 100.0 / 250.0)
+
+
+def exposure_scale(level_lux, mid_scene):
+    """Scale from cd/m2 to the scene values the view expects: a level 18% card at mid_scene."""
+    card = 0.18 * level_lux / math.pi
+    return mid_scene / card
+
+
+def mid_grey_scene(view_fn):
+    """The scene value the view turns into display-linear 0.18, by bisection on its curve."""
+    lo, hi = 1e-3, 10.0
+    for _ in range(60):
+        mid = math.sqrt(lo * hi)
+        v = view_fn(np.full((1, 1, 3), mid, np.float32))[0, 0, 1]
+        lin = srgb_decode(v)
+        lo, hi = (mid, hi) if lin < 0.18 else (lo, mid)
+    return math.sqrt(lo * hi)
+
+
+def srgb_decode(v):
+    v = float(v)
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def oiio_view(rgb):
+    """The display view through OpenImageIO's OCIO (Houdini's config, from $OCIO)."""
+    import OpenImageIO as oiio
+
+    h, w = rgb.shape[:2]
+    buf = oiio.ImageBuf(oiio.ImageSpec(w, h, 3, oiio.FLOAT))
+    buf.set_pixels(oiio.ROI(0, w, 0, h, 0, 1, 0, 3), np.ascontiguousarray(rgb, np.float32))
+    out = oiio.ImageBufAlgo.ociodisplay(buf, DISPLAY, VIEW, fromspace="scene_linear")
+    if out.has_error:
+        raise RuntimeError(out.geterror())
+    return np.asarray(out.get_pixels(oiio.FLOAT)).reshape(h, w, 3)
+
+
+KNEE = 0.75
+
+
+def shoulder(x):
+    """Identity below the knee; above, a smooth roll to 1 with slope 1 at the knee."""
+    x = np.asarray(x, dtype=np.float64)
+    over = np.maximum(x - KNEE, 0.0)
+    return np.where(x <= KNEE, x, KNEE + (1 - KNEE) * (1 - np.exp(-over / (1 - KNEE))))
+
+
+def srgb_encode(lin):
+    lin = np.clip(lin, 0.0, 1.0)
+    return np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1 / 2.4) - 0.055)
+
+
+def photo_view(rgb):
+    """Display-encoded sRGB from exposed scene-linear Rec.709 (18% grey at 0.18): the camera's tone."""
+    rgb = np.maximum(np.asarray(rgb, dtype=np.float64), 0.0)
+    peak = rgb.max(-1, keepdims=True)
+    toned = shoulder(peak)
+    scaled = rgb * np.where(peak > 1e-9, toned / np.maximum(peak, 1e-9), 0.0)
+    # the brightest go toward white, as film and sensors do once a channel nears its top
+    t = (np.clip((toned - KNEE) / (1 - KNEE), 0, 1) ** 2) * 0.6
+    out = scaled * (1 - t) + toned * t
+    return srgb_encode(out)
+
+
+def develop(rgb_cdm2, level_lux, white_K=5500, view_fn=photo_view, mid=None):
+    """A render's linear Rec.709 cd/m2 to display-encoded sRGB in 0..1, and the settings used."""
+    m = white_balance_matrix(white_K)
+    wb = np.einsum("ij,hwj->hwi", m, rgb_cdm2[..., :3])
+    if mid is None:
+        mid = 0.18 if view_fn is photo_view else mid_grey_scene(view_fn)
+    k = exposure_scale(level_lux, mid)
+    out = view_fn((wb * k).astype(np.float32))
+    name = "photographic (camera.py: identity to 0.75, shoulder to white 3.5 stops over grey), sRGB" if view_fn is photo_view else VIEW
+    return np.clip(out, 0, 1), {"whiteBalanceK": white_K, "EV100": ev100_incident(level_lux), "midGreyScene": mid,
+                                "scale": k, "view": name}

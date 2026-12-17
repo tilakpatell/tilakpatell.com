@@ -1,0 +1,93 @@
+{
+  "_what": "Tatooine's suns, air and camera: every number the sky tools read. The tools hold no world's numbers; another planet gets another file.",
+  "planet": {
+    "radiusM": 5232000,
+    "airTopM": 100000,
+    "latitudeDeg": 24,
+    "tiltDeg": 12,
+    "_source": "src/tatooine/sky/suns.js and air.js (the site's numbers); tat-planet is checking them against the research"
+  },
+  "suns": [
+    {
+      "name": "Tatoo I",
+      "temperatureK": 5900,
+      "angularRadiusDeg": 0.33,
+      "illuminanceAboveAirLux": 118000,
+      "_source": "src/tatooine/sky/suns.js: a G star a little cooler than ours, a touch larger in the sky"
+    },
+    {
+      "name": "Tatoo II",
+      "temperatureK": 4600,
+      "angularRadiusDeg": 0.24,
+      "illuminanceAboveAirLux": 36000,
+      "_source": "src/tatooine/sky/suns.js: a K star, orange"
+    }
+  ],
+  "binary": {
+    "separationDeg": 2.6,
+    "positionAngleDeg": 28,
+    "_note": "Tatoo II leads Tatoo I along the daily path, so it sets first; the separation swings 1.6 to 3.6 degrees over a 37-day cycle (suns.js); the master frames use its mean"
+  },
+  "air": {
+    "rayleigh": {
+      "seaLevelPer550nmPerM": 13.558e-6,
+      "spectralExponent": 4.08,
+      "scaleHeightM": 8000,
+      "pressureScale": 1.0,
+      "_source": "Bucholtz 1995, Appl. Opt. 34, 2765 (Rayleigh optical depth of a standard atmosphere, 0.0973 at 550 nm); a dry, Earth-like air at 1 bar"
+    },
+    "dust": {
+      "aod550": 0.12,
+      "angstrom": 0.35,
+      "scaleHeightM": 2000,
+      "singleScatteringAlbedo": { "440": 0.92, "550": 0.955, "675": 0.97, "870": 0.98 },
+      "asymmetry": { "440": 0.75, "675": 0.72, "870": 0.71 },
+      "_note": "aod550 here is the default; each setting takes its weather's",
+      "_source": "Desert dust over North Africa and Arabia, from AERONET: Dubovik et al. 2002, J. Atmos. Sci. 59, 590 (Solar Village, Bahrain, Cape Verde: single scattering albedo 0.92 to 0.93 at 440 nm, 0.97 to 0.99 past 670 nm, asymmetry 0.73 to 0.75 at 440); Holben et al. 2001 (annual mean optical depth at 500 nm 0.2 to 0.4 over the Sahel and Sahara rim, Angstrom exponent 0.2 to 0.5 in dust); scale height from CALIPSO dust profiles over the Sahara, most of the load under 3 to 5 km (Liu et al. 2008, JGR 113, D07207)"
+    },
+    "ozone": {
+      "columnDobson": 300,
+      "peakHeightM": 25000,
+      "halfWidthM": 15000,
+      "_source": "a standard 300 DU column; Chappuis band cross-section after Serdyuchenko et al. 2014, Atmos. Meas. Tech. 7, 625 (peak about 5.2e-21 cm2 near 602 nm)"
+    },
+    "groundAlbedo": {
+      "400": 0.17,
+      "450": 0.22,
+      "500": 0.29,
+      "550": 0.37,
+      "600": 0.45,
+      "650": 0.5,
+      "700": 0.53,
+      "750": 0.55,
+      "_source": "reddish desert sand, the shape of the USGS splib07a spectra of iron-stained dune sand (Kokaly et al. 2017, USGS Data Series 1035); its visible mean about 0.4, as the site's GROUND_MEAN_ALBEDO 0.49 for paler ground"
+    }
+  },
+  "weather": {
+    "clear": { "aod550": 0.12, "_note": "a clean day after wind has dropped: the site's own clear desert day (air.js), and the clean days of AERONET's North African sites, 0.08 to 0.15 at 500 nm" },
+    "typical": { "aod550": 0.25, "_note": "the yearly mean over the Sahara's rim (Holben et al. 2001; Tunis Carthage 0.2 to 0.3)" },
+    "hazy": { "aod550": 0.45, "_note": "dust held aloft a day after a storm; the orange haze of the homestead" },
+    "_source": "Holben et al. 2001, JGR 106, 12067; AERONET climatologies of Tunis Carthage, Tamanrasset and Solar Village"
+  },
+  "settings": {
+    "morning": { "sunElevationDeg": 18, "side": "east", "weather": "clear", "_note": "the suns climbing out of the east" },
+    "noon": { "sunElevationDeg": 60, "side": "south", "weather": "clear", "_note": "latitude 24 north: a noon sun at 60 degrees is a declination of -6 degrees" },
+    "sunset": { "sunElevationDeg": 4, "side": "west", "weather": "clear", "_note": "Tatoo I 4 degrees up; Tatoo II, leading, lower" }
+  },
+  "declinationDeg": -6,
+  "camera": {
+    "whiteBalanceK": 5500,
+    "whiteBalanceMethod": "Bradford adaptation from the daylight locus at 5,500 K to D65: a camera's Daylight preset",
+    "meter": "incident: EV100 = log2(E x 100 / 250), E the illuminance on a level card, the ISO 2720 incident constant C = 250",
+    "tone": "photographic: identity to 0.75, a shoulder to white 3.5 stops over middle grey, on the largest channel; then sRGB (camera.py)",
+    "_note": "a level 18% grey card in the setting's light lands on middle grey (sRGB 118), so every frame of the lane is exposed as a photographer with an incident meter would"
+  },
+  "dome": {
+    "widthPx": 2048,
+    "heightPx": 1024,
+    "msWidthPx": 256,
+    "msHeightPx": 128,
+    "msPaths": 256,
+    "wavelengthsNm": [380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600, 620, 640, 660, 680, 700, 720, 740]
+  }
+}
