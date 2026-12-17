@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASCADE, FLOOR, PENUMBRA, TAPS, cascadesOf, discOf, edgeOf, insetOf, reachOf, sliceSphere, texelOf } from './sunShadowRules';
+import { CASCADE, CONTACT, SEARCH, FLOOR, GAPS, PENUMBRA, REACH_GAP, SUN_HALF, TAPS, edgeAt, gapOf, cascadesOf, discOf, edgeOf, insetOf, reachOf, sliceSphere, texelOf } from './sunShadowRules';
 
 const LENS = { near: 0.1, fov: 62, aspect: 16 / 9 };
 const SIZES = [4096, 2048, 1024, 512];
@@ -86,5 +86,34 @@ describe('the sun’s shadow as two squares', () => {
     expect(reachOf(NaN)).toBe(CASCADE.far);
     // (from up there the near square still ends where it did)
     expect(cascadesOf({ size: 2048, lens: LENS, reach: reachOf(400) })[0].end).toBe(CASCADE.split);
+  });
+});
+
+describe('the edge, sharp at contact and softening with distance', () => {
+  it('is the sun’s disc over the gap, from contact to the widest the squares are made for', () => {
+    expect(edgeAt(0)).toBe(CONTACT);
+    expect(edgeAt(1)).toBeCloseTo(CONTACT, 6);
+    expect(edgeAt(4)).toBeCloseTo(4 * SUN_HALF, 9);
+    expect(edgeAt(REACH_GAP)).toBeCloseTo(PENUMBRA, 9);
+    expect(edgeAt(100)).toBe(PENUMBRA);
+    expect(edgeAt(NaN)).toBeCloseTo(PENUMBRA, 9);
+  });
+  it('finds the gap from the share of the casters farther than each tested gap', () => {
+    // (all at contact: half the first step; all far: the whole reach)
+    expect(gapOf([0, 0, 0])).toBeCloseTo(GAPS[0] / 2, 9);
+    expect(gapOf([1, 1, 1])).toBeCloseTo(REACH_GAP, 9);
+    // (a caster 3 m up: farther than 0.5 and 2, not than 6)
+    const three = gapOf([1, 1, 0]);
+    expect(three).toBeGreaterThan(2);
+    expect(three).toBeLessThan(6);
+    // (more casters farther, a wider gap)
+    expect(gapOf([1, 0.5, 0])).toBeLessThan(gapOf([1, 1, 0]));
+  });
+});
+
+describe('the search for the casters, by level', () => {
+  it('is off on every level until a graphics chip’s frame times are measured (R26)', () => {
+    expect(Object.keys(SEARCH).sort()).toEqual(Object.keys(TAPS).sort());
+    for (const n of Object.values(SEARCH)) expect(n).toBe(0);
   });
 });

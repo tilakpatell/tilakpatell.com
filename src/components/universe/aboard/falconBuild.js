@@ -21,6 +21,11 @@ import { buildStation } from '../../falcon/hold/station.js';
 import { buildCabin } from '../../falcon/cockpit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FALCON, PARTS, RING } from './falcon';
+import { finishRoom } from './rooms/finish';
+import { airOf } from './rooms/air';
+import { bakeStationAO, withAO } from '../stationFinish';
+import { teachFinish } from '../../../lib/three/light/finish';
+import { liftFor } from '../../../lib/three/light/aoBake';
 
 const rooms = new Map(FALCON.rooms.map((r) => [r.id, r]));
 const box = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
@@ -291,6 +296,35 @@ export async function buildInside({ tier = 'high' } = {}) {
   sun.target.position.set(PARTS.cabin.x, 0, PARTS.cabin.z);
   root.add(sun, sun.target);
 
+  // (every plain metal, paint and rubber on the Destroyer decks' finish: the scanned plate as relief, a roughness that
+  // varies, wear at a boot's and a hand's height; a lower tier reads the smaller scan)
+  const scan = await new THREE.TextureLoader()
+    .loadAsync(`${import.meta.env.BASE_URL}models/imperial/interior/bridge-metal${cheap ? '-sm' : ''}.webp`)
+    .catch(() => null);
+  if (scan) {
+    scan.wrapS = scan.wrapT = THREE.RepeatWrapping;
+    scan.anisotropy = 8;
+  }
+  // (the hold's plain finishes by name: its glossed floor, the scanned plate and padding, and the cabin's own keep theirs)
+  const plain = new Set([m.black, m.rubber, m.steel, m.aluminium, m.graphite, m.bronze, m.slate, m.enamel, m.orange, m.blue, m.brass, m.red]);
+  finishRoom(root, { scan, floors: [0], skip: new Set([...k.emissives, ...cabin.emissives]), only: plain });
+
+  // (what each corner keeps from the light, baked once off the page's thread into the built rooms' meshes, as the
+  // Destroyer's decks are: stationFinish.js's bake, read by the finish the house look teaches; the glass, the glows,
+  // the sky and the cockpit's modelled cabin, which has its own, left out)
+  const unlit = new Set([...k.emissives, ...cabin.emissives]);
+  const shaded = [];
+  root.traverse((o) => {
+    if (!o.isMesh || o.parent !== root || glass.includes(o) || !o.geometry?.attributes?.normal) return;
+    if ([].concat(o.material).some((m) => unlit.has(m) || !m?.isMeshStandardMaterial)) return;
+    withAO(o.geometry);
+    shaded.push(o);
+  });
+  const ao = bakeStationAO(root, { reach: 0.9 }).then((done) => {
+    for (const o of shaded) teachFinish(o.material, { ao: true, lift: liftFor(o.geometry.userData.aoMean ?? 1) });
+    return done;
+  });
+
   const lamps = [];
   root.traverse((o) => o.isPointLight && lamps.push(o));
   return {
@@ -303,6 +337,8 @@ export async function buildInside({ tier = 'high' } = {}) {
       star.lookAt(PARTS.cabin.x, 0, PARTS.cabin.z);
     },
     glass,
+    ao,
+    air: airOf({ lamps }), // (the shafts and haze under its ceiling lamps, for the walk's picture)
     emissives: [...k.emissives, ...cabin.emissives],
     solids: [{ box: table }, { box: station }],
     dispose() {

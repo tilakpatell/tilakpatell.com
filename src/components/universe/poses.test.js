@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_AT, BELT, POSITIONS, REACH, SUN } from './layout';
+import { HOME_AT, HOME_BAND, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
 import { bandAt, roomIn } from './ship';
 import { BELT_AU, ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
@@ -99,7 +99,7 @@ describe('the fixed poses', () => {
     // clear of the belt's rocks (well above them), under the ceiling, looking down a little
     // (over the Sun's own plane, the ecliptic tilted onto the map, and inside the band a ship flies in there)
     const d = mapToEcliptic(sub(p.at, SUN.at));
-    expect(d[1]).toBeGreaterThan(BELT.height * 2);
+    expect(d[1]).toBeGreaterThan(HOME_BAND.height * 2);
     expect(roomIn(bandAt(...p.at), p.at[1])).toBeGreaterThan(5);
     expect(mapToEcliptic(sub(p.eye, SUN.at))[1]).toBeGreaterThan(d[1]);
   });

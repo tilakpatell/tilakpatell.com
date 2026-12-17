@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { it, expect, vi } from 'vitest';
 import * as T from 'three';
 import { buildBody } from './bodies';
@@ -170,4 +171,10 @@ it('lights a generated world the same way on every level and leaves painted surf
       b.dispose();
     }
   }
+});
+
+it('lights an Astra world from orbit through the same haze as Astra measures it: 0.03 + 0.6 × the haze (src/astra/aerosol.js)', () => {
+  const text = readFileSync(new URL('./astraShell.js', import.meta.url), 'utf8');
+  expect(text).toContain('float mie=(.03+.6*uAstraAir.y)*sqrt(max(0.,uAstraRay.g)/.122);');
+  expect(text).not.toMatch(/\(\.01\+\.04\*uAstraAir\.y\)/);
 });

@@ -41,10 +41,16 @@ for (const id of arg('bodies', 'ceres,vesta,pallas,hygiea').split(',')) {
       const d = window.__universeDebug;
       const { SOLAR_MINOR } = await import('/src/components/universe/solarSystem.js');
       const { SUN } = await import('/src/components/universe/layout.js');
+      // (its size from the table; its place from the mesh the page draws, as the module imported here is a copy of the
+      // page's own, whose bodies the page's clock moves)
       const b = SOLAR_MINOR.find((x) => x.id === id);
+      let drawn = null;
+      d.scene.traverse((o) => {
+        if (o.name === `minor-${id}`) drawn = o;
+      });
       // (the ship `radii` of the body's radii off it, sunward and 35° round, a little above, nose on to it: the chase
       // camera behind the ship frames the body ahead, its lit face and terminator toward the eye. Heading 0 flies −z.)
-      const at = b.at;
+      const at = drawn.position.toArray();
       const sx = SUN.at[0] - at[0];
       const sz = SUN.at[2] - at[2];
       const sl = Math.hypot(sx, sz) || 1;
