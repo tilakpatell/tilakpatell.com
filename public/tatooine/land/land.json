@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "seed": 1977,
+ "size": 24576,
+ "n": 2049,
+ "m": 1025,
+ "light": false,
+ "horizon": false,
+ "sites": {
+  "homestead": {
+   "x": 3000,
+   "z": 3600
+  },
+  "town": {
+   "x": -1600,
+   "z": -2600
+  }
+ },
+ "houdini": {
+  "id": "tatooine-region",
+  "metresPerPixel": 6,
+  "n": 4097,
+  "stride": 2,
+  "houdini": null,
+  "network": null
+ },
+ "lo": -1,
+ "hi": 401,
+ "classes": [
+  "pan",
+  "hardpan",
+  "reg",
+  "sand",
+  "softRock",
+  "sandstone",
+  "damp",
+  "town"
+ ],
+ "dunes": {
+  "tile": 256,
+  "cell": 24,
+  "up": 2,
+  "sweeps": 1500,
+  "seas": {
+   "barchan": {
+    "supply": 0.8,
+    "regime": [
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "linear": {
+    "supply": 2.5,
+    "regime": [
+     [
+      0,
+      0.5
+     ],
+     [
+      1,
+      0.5
+     ]
+    ]
+   }
+  }
+ }
+}

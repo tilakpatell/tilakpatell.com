@@ -153,7 +153,7 @@ export const LOSE = { far: 48, after: 5 }; // they give up once you're this far 
 // One that gives up or breaks flies for home (its pack's `to`, else `home` out from you), at its own top
 // speed, still a target: so far from you, or there, or this many seconds on, and it has got away (event 'fled')
 export const LEAVE = { far: 220, home: 400, at: 6, for: 90 };
-export const SHIP_R = 0.2; // how close a laser must pass you to hit
+export const SHIP_R = 0.2; // how close a laser must pass you to hit (a ship flown bigger than a fighter says its own: the ship handed to update's `hitR`, its drawn size)
 export const MISS = [0.7, 1.5]; // map units a refused shot goes by you at (lib/npc/pressure.js)
 export const FIGHT = {
   range: 30, // map units: they fire inside this (as far as a bolt's flight stays dodgeable: under a second)
@@ -1344,12 +1344,12 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           continue;
         }
         // (a ghost isn't there to hit: the laser flies on past)
-        const struck = ship && !ship.ghost && m.at === 'you' && !m.miss ? sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) : null;
+        const struck = ship && !ship.ghost && m.at === 'you' && !m.miss ? sweptHit(aim, m, youPrev, you, Math.max(m.r ?? SHIP_R, ship.hitR ?? 0)) : null;
         if (struck !== null) {
           m.on = false;
           // (where it first met you: its frame's end is mostly past your middle at a bolt's
           // speed, and the scene marks the plating nearest the point it's told, the far side)
-          const k = touchAt(aim, m, youPrev, you, m.r ?? SHIP_R) ?? struck;
+          const k = touchAt(aim, m, youPrev, you, Math.max(m.r ?? SHIP_R, ship.hitR ?? 0)) ?? struck;
           const from = { x: aim.x + (m.x - aim.x) * k, y: aim.y + (m.y - aim.y) * k, z: aim.z + (m.z - aim.z) * k };
           const e = { type: 'laser', damage: m.damage ?? LASER.damage, from, bomb: m.bomb, by: m.by };
           if (m.missile) e.missile = true;

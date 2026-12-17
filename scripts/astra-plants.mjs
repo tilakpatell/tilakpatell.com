@@ -57,6 +57,15 @@ export const SPECIES = {
       { slug: 'stump', uid: '8422cbfa49cd4e258ab93f072cd1b9d5', title: 'Realistic HD Black spruce (37/38)', role: 'broken trunk base' },
     ],
   },
+  // a desert rosette (the Rick and Morty worlds lane's Gazorpazorp): a ground herb, drawn by a world's row (sourced.js's HERBS)
+  'yucca-rostrata': {
+    name: 'Beaked yucca', latin: 'Yucca rostrata', ...PLANT_CATALOG,
+    forms: [
+      { slug: 'rosette-flower-1', uid: '4007b8fe229d4cc3aeabbf73e564422d', title: 'Realistic HD Beaked yucca (1/30)', role: 'rosette on the ground with its flowering stalk' },
+      { slug: 'rosette-flower-2', uid: 'cb44128002a145898036dc48c1feba3a', title: 'Realistic HD Beaked yucca (2/30)', role: 'rosette on the ground with its flowering stalk' },
+      { slug: 'rosette', uid: '1a0da8faf2c54e65a1d8eb39151b914e', title: 'Realistic HD Beaked yucca (22/30)', role: 'young rosette, no flower' },
+    ],
+  },
 };
 // level → the share of the source's triangles kept, and the most a form may hold at it
 // `split` is what a thinned level's triangles go to (leaves, twigs, wood), where the form has that many

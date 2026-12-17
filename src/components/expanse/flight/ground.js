@@ -44,7 +44,7 @@ import { grassRadius } from './tuftGrass';
 import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
 import { touchScreen } from './water';
-import { hostedDepth } from './hosted/depth';
+import { hostedDepth, hostedShade } from './hosted/depth';
 
 // slots a kind, at most (halved on low)
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
@@ -326,12 +326,15 @@ function levelLight(count) {
   return out;
 }
 
-function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
+function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts, shade = false) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
   // (a hosted planet's leaves hold Astra's hills in the depth and draw nothing: Astra draws its ground, ./hosted/depth.js)
-  const { material, surface, shore } = spec.hosted ? { material: hostedDepth(spec.round.radius), surface: null, shore: null } : groundMaterial(spec, tier, touch, fronts);
+  // (with `shade`, the sun's shadow on Astra's ground: they take the squares and multiply Astra's colour by the light kept)
+  const hostedLeaf = spec.hosted ? (shade ? hostedShade : hostedDepth)(spec.round.radius) : null;
+  const { material, surface, shore } = spec.hosted ? { material: hostedLeaf, surface: null, shore: null } : groundMaterial(spec, tier, touch, fronts);
+  const shaded = Boolean(spec.hosted && shade) && teachShade(material, { horizon: false });
   // (its own shade, and the shadow map's edge, before its first draw: chained after the look and the shore)
   // (a sun that moves, `{ ways, uniform }`: the leaf keeps its horizon and the shader the sun's height)
   const turning = sun && !Array.isArray(sun) ? sun : null;
@@ -416,7 +419,8 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(leaf.size, hi, leaf.size));
       const mesh = new THREE.Mesh(g, material);
       mesh.name = leaf.key;
-      mesh.receiveShadow = lit;
+      mesh.receiveShadow = lit || shaded;
+      if (shaded) mesh.userData.receiveOnly = true;
       mesh.position.set(leaf.x0, 0, leaf.z0);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
@@ -501,10 +505,10 @@ const noTufts = { update() {}, clear() {}, setWind() {}, stats: () => null, disp
 // (the kits' maps are read on a canvas: with no page, in Node, the clutter stays code-built)
 const pageKits = (root, opts) => (typeof document === 'undefined' ? null : createKitClutter(root, opts));
 
-export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits, touch, fronts }) {
+export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits, touch, fronts, hostedShade: shade = false }) {
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
   const coarse = touch ?? touchScreen();
-  const sink = three(scene, spec, tier, palette, kits, sun, coarse, fronts);
+  const sink = three(scene, spec, tier, palette, kits, sun, coarse, fronts, shade);
   // (the worker is asked with the ways alone: the uniform is the page's)
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, touch: coarse, sun: sun && !Array.isArray(sun) ? { ways: sun.ways } : sun, warn });
   // the clearings (clear()), held for the visit, and every other layer that clears by them (onClear)

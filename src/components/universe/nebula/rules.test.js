@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
 import { nebulaBudget } from '../budget';
-import { FORMS, columnOf, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, ADAPT, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { createNebulae } from './index';
+import { FORMS, columnOf, INSIDE_MOST, LIGHT_EVERY, marchWork, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, ADAPT, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
 describe('where a nebula is drawn', () => {
@@ -254,5 +255,23 @@ describe('the eye inside a remnant', () => {
     for (const f of ['cloud', 'nursery', 'vortex', 'rift']) expect(columnOf(f)).toBe(1);
     // (far off it is the same: the share is a third of a per cent at ten radii, either way)
     expect(adaptGain(skyShare(10, 1) * columnOf('shell'))).toBeGreaterThan(0.99);
+  });
+});
+
+describe('the work inside a cloud', () => {
+  it('is within each level’s budget, and the light toward the star is kept between its samples', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const row = nebulaBudget(tier);
+      expect(marchWork(row)).toBeLessThanOrEqual(INSIDE_MOST[tier]);
+      // (less than a light step at every sample would cost)
+      expect(marchWork(row)).toBeLessThan(row.scale * row.scale * row.nearSteps * (1 + row.lightSteps));
+    }
+    expect(LIGHT_EVERY).toBeGreaterThanOrEqual(2);
+  });
+  it('is taken by the march: the light worked out every LIGHT_EVERY-th sample, kept between, every ray started fresh', () => {
+    const frag = createNebulae({ tier: 'ultra' }).group.getObjectByName('nebula-clouds').material;
+    expect(frag.defines.NEB_LIGHT_EVERY).toBe(LIGHT_EVERY);
+    expect(frag.fragmentShader).toContain('if (nebLitTurn == 0) {');
+    expect(frag.fragmentShader).toContain('nebLitTurn = 0;');
   });
 });

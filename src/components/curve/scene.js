@@ -22,7 +22,7 @@
 // swinging round behind it, and the stick is handed back; the portal stays
 // open behind it, the way home (emergeOut.js’s homeFrom and keepHome).
 //
-// create(canvas, ctx) → { render(ms, now), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
+// create(canvas, ctx) → { render(ms, now, unseen), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
 // visitor's flight settings (universe/useControls.js's); ctx.tiers: the crew's
 // tiers for the ship, Mk I to V (ships/tiers.js's tiersOf), both kept up
@@ -56,7 +56,6 @@ import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
 import { createSpeedReadout } from '../../runtime/hud/flight/speedShown';
 import { disposeTree, precompilePasses } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
-import { createCoverSkip } from '../../lib/screenCover';
 import { takeEmerge } from '../../lib/emerge';
 import { CURVE_EDGE, PLACES, SUN, crashPlace, placeById, startOf } from './places';
 import { curveSpace } from './space';
@@ -223,7 +222,6 @@ export function create(canvas, ctx) {
   let disposed = false;
   // (prepare waits on it, the veil kept up till it's in: ten seconds at most, as the map waits on its own)
   const shipBy = performance.now() + 10000;
-  const coverSkip = createCoverSkip(); // (drawn every fourth beat under a cover that hides the page whole: lib/screenCover.js)
   const shipIn = takeShip(KIND)
     .then((c) => {
       if (!c?.group) return;
@@ -452,7 +450,8 @@ export function create(canvas, ctx) {
     return r;
   };
   let lastFrame = 0;
-  const render = (ms, now = performance.now()) => {
+  // (`unseen`: a beat nobody sees under a whole cover (runtime.js): stepped, its picture left out)
+  const render = (ms, now = performance.now(), unseen = false) => {
     const dt = Math.max(ms, 0) / 1000;
     state.catchUp = catchUp(ms, lastFrame ? now - lastFrame : ms);
     lastFrame = now;
@@ -531,8 +530,8 @@ export function create(canvas, ctx) {
     else if (shot?.portal && !leftHome) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it, till it’s the way home)
     else portalDraw.hide();
     untoned();
-    // (under a crossing that hides the page whole, every fourth beat: lib/screenCover.js; its first frame always)
-    if (!saidReady || !coverSkip()) post.render(size.w, size.h);
+    // (not on a beat nobody sees, three in four under a crossing's whole cover; its first frame always)
+    if (!saidReady || !unseen) post.render(size.w, size.h);
     if (!saidReady) {
       saidReady = true;
       emit({ type: 'ready' });

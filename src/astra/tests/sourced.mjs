@@ -44,6 +44,22 @@ test('Levels go by distance and down one under Mid; maps the largest at High and
  assert.equal(sourcedMapSize([2048],.4),2048)
  assert.equal(sourcedMapSize([1024],.4),1024)
 })
+test('A world’s own herbs are packed, every living form at every level, and stand where their row says',async()=>{
+ const {HERBS,herbForm,herbAt,herbSpacing}=await import('../sourced.js')
+ for(const [species,folder] of Object.entries(HERBS)){
+  const info=index(folder)
+  assert.ok(info.author&&info.licence,species+' is credited')
+  const names=Object.keys(info.forms).filter(herbForm)
+  assert.ok(names.length>=2,species+' has forms')
+  for(const name of names)for(const level of LEVELS)assert.ok(existsSync(new URL(`.${folder}/${name}.${level}.glb`,root)),`${species} ${name} ${level}`)
+  for(const p of sourcedPieces(info))assert.ok(existsSync(new URL(`.${folder}/maps/${p.name}.${sourcedMapSize(p.sizes,1)}.webp`,root)),`${species} ${p.name}`)
+ }
+ assert.equal(herbForm('snag'),false);assert.equal(herbForm('rosette-flower-1'),true)
+ const rule={species:'yucca-rostrata',per100m2:.15,where:{dry:[.6,1],slope:[0,.3]}}
+ assert.ok(herbAt(rule,.8,.1)&&!herbAt(rule,.4,.1)&&!herbAt(rule,.8,.5))
+ assert.ok(herbAt({species:'x'},.1,2),'a rule with no where stands anywhere')
+ assert.ok(Math.abs(herbSpacing(.15)-25.82)<.01,'0.15 a hundred square metres is one every 25.8 m')
+})
 test('A leaf map is read the glTF way up: its triangles land on the leaf, not the gaps between leaves',async()=>{
  // three's TextureLoader flips a picture by default and glTF's UVs do not: read flipped, a quarter of the oak's
  // leaf triangles fell on transparent texels and the bark ran upside down

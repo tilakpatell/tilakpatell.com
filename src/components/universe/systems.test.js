@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELD, MOVERS, STATIONS_ORBIT, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, systemLine, systemOf, worldAt, yearWords } from './systems';
 import { destinationById as destination } from './nav';
-import { BELT, BODIES, HOME_AT, LAID, RING, SUN } from './layout';
+import { HOME_BAND, BODIES, HOME_AT, LAID, RING, SUN } from './layout';
 import { STARS, WORLD_LIGHT } from './lighting';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { byId } from './universes';
@@ -54,7 +54,7 @@ describe('the hand-made worlds’ systems', () => {
       expect(ring.r).toBeCloseTo(RING, 6);
     }
     // (the belt is still home's, until it is rebuilt as the main belt round the Sun: the home system's plan)
-    expect(BELT.at).toBe(HOME_AT);
+    expect(HOME_BAND.at).toBe(HOME_AT);
     // a world goes round its star, where its star is
     // a world goes round its star, where its star is: Earth round the Sun; but the giants that went round the home
     // sun while it stood at home keep the rings they were laid on, round home, until each goes to its real host

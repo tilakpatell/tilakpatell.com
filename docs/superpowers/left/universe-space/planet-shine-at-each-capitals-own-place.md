@@ -1,0 +1,3 @@
+# Planet-shine at each capital's own place
+
+Left by the environment and reflections lane (2026-12-16). The space light's probe (`spaceLight.js`, `spaceSH.js`'s `planetSH`) is one `LightProbe` in the scene, worked out at the flown ship, so a capital ship far from the player takes the player's planet-shine, not its own: the owner's GPU showed the Destroyer beside Earth looking as it does in open space. Work out each capital's planet-shine at its own centre (`capitalLight.js` dresses every capital through the livery, which could take a per-ship SH or a dominant-world term as a uniform), at Low's cost: two worlds, 128 rays, per capital in view.
