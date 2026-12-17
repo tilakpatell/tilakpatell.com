@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dockAct, enterLabel } from './dockAct';
 import { UNIVERSES } from './universes';
+import { HOME_WORDS } from './words';
 
 const CORE = UNIVERSES.filter((u) => u.kind === 'core');
 const FANDOM = UNIVERSES.filter((u) => u.kind === 'fandom');
@@ -41,5 +42,12 @@ describe('what the card’s button is called', () => {
     const gate = FANDOM.find((u) => u.go);
     expect(enterLabel(gate, { crew: true })).toBe(`${gate.go} ${gate.place}`);
     expect(enterLabel(home, { crew: false })).toBe('Go to Home');
+  });
+});
+
+describe('the one prompt parked at a home station (J2, J4)', () => {
+  it('is “Dock” alone, the same word as the card’s button', () => {
+    for (const u of CORE) expect(HOME_WORDS.land(u.label)).toBe(enterLabel(u, { crew: true }));
+    expect(HOME_WORDS.land('Home')).toBe('Dock');
   });
 });

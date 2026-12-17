@@ -172,7 +172,7 @@ export const STATION_ACTS = { dock: 'Dock', page: 'Open the page' };
 // Landing at a home station (places/homeBays.js): its bay's line, the two ways as the ship runs in, an
 // exhibit's line and the screen's, walking in; the pill that takes you to the screen from anywhere inside
 export const HOME_WORDS = {
-  land: (station) => `${STATION_ACTS.dock} · ${station}`, // (one act, one name: the card's button is “Dock” too)
+  land: () => STATION_ACTS.dock, // (one act, one name, alone at the park: the arrival's line has said where; the card's button is “Dock” too)
   landing: (station) => `Landing · ${station}`,
   ask: 'How do you go in?',
   walk: 'Walk the station',
