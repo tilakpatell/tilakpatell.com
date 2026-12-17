@@ -78,6 +78,12 @@ describe('parseArgs', () => {
     expect(a.port).toBe(5173);
     expect(a.serve).toBe(false);
     expect(a.stations).toEqual(HOMES);
+    expect(a.hands).toEqual(['keys']);
+  });
+
+  it('takes the hands for the sizes with no touch, keys and a controller', () => {
+    expect(parseArgs(['--hands', 'keys,pad'], {}).hands).toEqual(['keys', 'pad']);
+    expect(() => parseArgs(['--hands', 'touch'], {})).toThrow(/a size ending in t/);
   });
 
   it('reads the desktop runner’s line unchanged, OUT over --out', () => {

@@ -1,18 +1,23 @@
+/* global window, document */
 // Every screen a visitor meets at a station, in every state it can be in, shot and counted by one script: the space
 // stations lane’s UX audit (the owner, 17 December 2026: “the UX for space stations suck”; the evidence:
 // docs/superpowers/evidence/space-stations/README.md). Each surface opens its station through the hooks and helpers
-// the stations’ own checks use and walks a fixed, named list of states (scripts/lib/stations-ux/plan.mjs). Each state
-// is shot twice with no frame drawn between: as a visitor sees it, and as a plate with the interface hidden, for a
-// design to be laid over; each picture is counted, and what the page said is written beside it, word for word.
+// the stations’ own checks use and walks a fixed, named list of states (scripts/lib/stations-ux/plan.mjs; a driver a
+// surface under scripts/lib/stations-ux/surfaces/). Each state is shot twice with no frame drawn between: as a
+// visitor sees it, and as a plate with the interface hidden, for a design to be laid over (scripts/lib/stations-ux/
+// page.mjs); what the page said is written beside it word for word, with every control and its box; at a sheet, the
+// order its controls are reached in by the keys alone, a controller alone, and whether each is a finger's size; each
+// journey as numbers (scripts/lib/stations-ux/journey.mjs).
 //
 // It changes nothing in the site and re-implements no journey. A state that cannot be reached here, or does not
 // exist on main, is written as absent with its reason; nothing is staged to look like a state it is not.
 //
-// Here, against a dev server already up (software GL shows layout, flow, words and counts; never looks or frame times):
-//   npx vite --port 5173 --host 127.0.0.1
-//   node scripts/stations-ux-shots.mjs [--surfaces home-approach,home-inside,dock-approach,dock-inside,galaxy-port,menus,refused,phones]
+// Here (software GL shows layout, flow, words and counts; never looks or frame times):
+//   node scripts/stations-ux-shots.mjs --serve [--surfaces home-approach,home-inside,dock-approach,dock-inside,galaxy-port,menus,refused,phones]
 //     [--stations home,experience,projects,resume,contact,terminal] [--sizes 1920x1080,1366x768,1180x820t,820x1180t]
-//     [--quality low] [--out lab/stations-ux-shots] [--tag before] [--port 5173] [--serve] [--patience 1]
+//     [--hands keys,pad] [--quality low] [--out lab/stations-ux-shots] [--tag before] [--port 5173] [--patience 1]
+//   (a size ending in t is a tablet by touch, its hands a finger; the others' hands are --hands; --serve starts a dev
+//   server of its own with hot reload off, else one is expected up on --port)
 //   node scripts/stations-ux-shots.mjs --plan    (the surfaces and their states, and what is known absent; nothing opened)
 //
 // On the owner’s desktop (its RTX 5090; the lane’s manager starts it, scripts/desktop/README.md; the runner serves the
@@ -20,8 +25,18 @@
 //   node scripts/desktop/proof.mjs script --ref claude/stations-ux-shots --script stations-ux-shots --args "--quality ultra --sizes 3840x2160,1920x1080"
 //   node scripts/desktop/proof.mjs script --ref claude/stations-ux-shots --script stations-ux-shots --args "--quality low --sizes 3840x2160,1920x1080"
 //
+// Writes, under OUT: <surface>/<nn>-<state>-<size>-<quality>[-<hands>][-<tag>][-plate].png; stations-ux-shots.json
+// (for each picture what the page said, its controls, its sheet's reach; the absent states with their reasons; the
+// journeys; the notes; each run's page errors); journeys.md (the journeys as a table).
 // Exit 1 only if a surface failed to open or a run threw; an absent state is not a failure.
-import { SURFACES, absentAtStart, parseArgs } from './lib/stations-ux/plan.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { openUniverse } from './lib/flight-open.mjs';
+import { PAD_SCRIPT, handsFor } from './lib/dock-walk.mjs';
+import { SURFACES, absentAtStart, parseArgs, shotName, sizeOf } from './lib/stations-ux/plan.mjs';
+import { journey, namesOf, promptKey, summarise } from './lib/stations-ux/journey.mjs';
+import { install } from './lib/stations-ux/page.mjs';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--plan')) {
@@ -34,6 +49,193 @@ if (argv.includes('--plan')) {
   process.exit(0);
 }
 const opts = parseArgs(argv, process.env);
-// (the drivers, a module a surface under scripts/lib/stations-ux/surfaces/, come as each surface is shot)
-console.log(`stations-ux-shots: ${opts.surfaces.join(', ')} at ${opts.sizes.join(', ')}, ${opts.quality.join(', ')}: the surfaces’ drivers are not written yet; --plan lists what each will shoot`);
-process.exit(0);
+const url = `http://127.0.0.1:${opts.port}`;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const server = opts.serve
+  ? await (await import(pathToFileURL(join(ROOT, 'node_modules/vite/dist/node/index.js')).href)).createServer({ root: ROOT, server: { host: '127.0.0.1', port: opts.port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' })
+  : null;
+if (server) await server.listen();
+mkdirSync(opts.out, { recursive: true });
+const report = { made: new Date().toISOString(), args: argv.join(' '), sizes: opts.sizes, quality: opts.quality, pictures: [], absent: [], journeys: [], notes: [], lies: [], runs: [] };
+const known = absentAtStart();
+let failed = 0;
+const save = () => writeFileSync(join(opts.out, 'stations-ux-shots.json'), JSON.stringify(report, null, 2));
+
+// the keys each hand presses for what a visitor does at a station (the guide's own: src/components/guide/pages.js)
+const NAMES = {
+  keys: { board: 'E', list: 'L', back: 'Esc', screen: 'R', view: 'P', menu: 'Esc', next: 'Tab', pick: 'Enter' },
+  pad: { board: 'X', list: 'B', back: 'B', screen: 'X', view: 'Y', menu: 'Start', next: 'D-pad down', pick: 'A' },
+  touch: { board: 'the Board button', list: 'the things-to-do chip', back: 'the close button', screen: 'the Board button', view: 'the View button', menu: 'the menu button' },
+};
+const KEYS = { list: 'l', screen: 'r' };
+const PAD = { list: 1, screen: 2 };
+const TAPS = { list: '.home-do-chip', back: '.stall-dialog .close-btn, .home-do-list .close-btn, .home-do-chip', screen: '.universe-out' };
+
+function handsOf(page, input) {
+  const base = handsFor(page, input);
+  return {
+    input,
+    name: (what) => NAMES[input][what] ?? what,
+    walk: base.walk,
+    async press(what) {
+      if (input === 'keys' && KEYS[what]) return page.keyboard.press(KEYS[what]);
+      if (input === 'pad' && PAD[what] !== undefined) {
+        await page.evaluate((i) => Object.assign(window.__checkPad.buttons[i], { pressed: true, value: 1 }), PAD[what]);
+        await page.waitForTimeout(500);
+        return page.evaluate((i) => Object.assign(window.__checkPad.buttons[i], { pressed: false, value: 0 }), PAD[what]);
+      }
+      if (input === 'touch' && TAPS[what]) {
+        const sel = await page.evaluate((s) => s.split(',').map((x) => x.trim()).find((x) => document.querySelector(x)), TAPS[what]);
+        return sel ? page.tap(sel).catch(() => null) : null;
+      }
+      return base.press(what).catch(() => null);
+    },
+  };
+}
+
+async function shootSurface(surface, size, quality, input, station = null) {
+  const view = sizeOf(size);
+  const mod = await import(pathToFileURL(join(ROOT, 'scripts/lib/stations-ux/surfaces', `${surface.split('-')[0]}.mjs`)).href);
+  const run = { surface, station, size, quality, hands: input, errors: [], opened: false };
+  report.runs.push(run);
+  let n = report.pictures.filter((p) => p.surface === surface && p.size === size && p.quality === quality && p.hands === input).length;
+  let page = null;
+  let hands = null;
+  const browsers = [];
+  const at = async () => ({ t: Date.now(), frame: page ? await page.evaluate(() => window.__sux?.drawn() ?? 0).catch(() => 0) : 0 });
+  const live = [];
+  const ctx = {
+    view,
+    quality,
+    async openUniverse({ store = {} } = {}) {
+      const s = { 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-map3d': 'force', ...store };
+      const opened = await openUniverse(url, { viewport: { width: view.width, height: view.height }, touch: view.touch, quality, store: s });
+      browsers.push(opened.browser);
+      page = opened.page;
+      run.errors = opened.errors;
+      run.opened = true;
+      await page.evaluate(install);
+      if (input === 'pad') {
+        await page.evaluate(PAD_SCRIPT);
+        await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+      }
+      hands = handsOf(page, input);
+      return { page, hands };
+    },
+    closeAll: async () => Promise.all(browsers.splice(0).map((b) => b.close().catch(() => {}))),
+    until: (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms * opts.patience, polling: 250 }).then(() => true, () => false),
+    settle: (ms) => page.waitForTimeout(ms * opts.patience),
+    visible: (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].some((e) => e.getBoundingClientRect().width > 0), sel),
+    knownAbsent: (s, state) => {
+      const k = known.find((a) => a.surface === s && a.state === state);
+      if (k) ctx.absent(s, state, k.why);
+      return Boolean(k);
+    },
+    async press(sel) {
+      const hit = await page.evaluate((s) => [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0)?.innerText?.trim().slice(0, 60) ?? null, sel);
+      if (hit === null) return null;
+      if (view.touch) await page.tap(sel).catch(() => page.click(sel));
+      else await page.click(sel);
+      return hit || sel;
+    },
+    // a state: the picture, then the plate, no frame drawn between; what the page said, its controls
+    async shot(s, state, extra = {}) {
+      n++;
+      const name = shotName({ surface: s, n, state, size, quality, tag: [input === 'touch' ? null : input, opts.tag].filter(Boolean).join('-') || null });
+      const plate = name.replace(/\.png$/, '-plate.png');
+      mkdirSync(join(opts.out, s), { recursive: true });
+      await page.evaluate(() => window.__sux.hold());
+      try {
+        const frame = await page.evaluate(() => window.__sux.drawn());
+        await page.screenshot({ path: join(opts.out, name), timeout: 180000 });
+        const said = await page.evaluate(() => window.__sux.said());
+        const controls = await page.evaluate(() => window.__sux.controls());
+        await page.evaluate(() => window.__sux.plate());
+        await page.screenshot({ path: join(opts.out, plate), timeout: 180000 });
+        await page.evaluate(() => window.__sux.unplate());
+        const held = frame === (await page.evaluate(() => window.__sux.drawn()));
+        const phase = await page.evaluate(() => window.__universeDebug?.dock?.now().phase ?? null).catch(() => null);
+        const prompts = said.filter((b) => b.runs.some((r) => r.kbd)).map((b) => ({ text: b.text, ...promptKey(b.runs) }));
+        const small = controls.filter((c) => !c.disabled && (c.box[2] < (view.touch ? 44 : 36) || c.box[3] < (view.touch ? 44 : 36)));
+        report.pictures.push({ surface: s, state, station, size, quality, hands: input, picture: name, plate, held, phase, said, prompts, controls, small: small.map((c) => `${c.name || c.where} ${c.box[2]}×${c.box[3]}`), names: namesOf(said.map((b) => b.text)), ...extra });
+        console.log(`${name}  ${said.length} blocks, ${controls.length} controls, ${small.length} under the floor${held ? '' : '  (a frame drawn between picture and plate)'}`);
+      } finally {
+        await page.evaluate(() => window.__sux.release());
+      }
+      save();
+    },
+    // a sheet's controls reached by the hands in use alone, in order (the keys' Tab, the D-pad's down), never pressed
+    async sheet(s, state, sel) {
+      const inside = await page.evaluate((q) => window.__sux.controls(q), sel);
+      const order = [];
+      if (input !== 'touch') {
+        for (let i = 0; i < Math.min(24, inside.length + 2); i++) {
+          await hands.press('next');
+          await page.waitForTimeout(250);
+          const f = await page.evaluate((q) => {
+            const el = document.activeElement;
+            const pad = document.querySelector(`${q} [data-pad-focus], ${q} .pad-focus, ${q} [data-focus="pad"]`);
+            const on = pad ?? el;
+            return on && on !== document.body ? { name: (on.getAttribute('aria-label') || on.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60), inside: Boolean(document.querySelector(q)?.contains(on)) } : null;
+          }, sel);
+          order.push(f);
+        }
+      }
+      const reached = new Set(order.filter((f) => f?.inside).map((f) => f.name));
+      const row = report.pictures.findLast((p) => p.surface === s && p.state === state);
+      const out = { by: input, controls: inside.length, reached: input === 'touch' ? null : inside.filter((c) => reached.has(c.name)).length, order: order.map((f) => (f ? `${f.inside ? '' : '(outside) '}${f.name}` : '(nothing)')), underFloor: inside.filter((c) => c.box[2] < 44 || c.box[3] < 44).map((c) => `${c.name || c.where} ${c.box[2]}×${c.box[3]}`) };
+      if (row) row.sheet = out;
+      save();
+    },
+    absent(s, state, why) {
+      report.absent.push({ surface: s, state, station, size, quality, hands: input, why });
+      console.log(`absent ${s} ${state} ${size} ${input}: ${why}`);
+    },
+    note: (text) => report.notes.push({ surface, station, size, hands: input, text }),
+    lie: (state, shown, what) => report.lies.push({ surface, station, state, size, hands: input, shown, what }),
+    journey(name) {
+      const j = journey(name, { t: Date.now(), frame: 0 });
+      const wrap = {};
+      for (const k of ['state', 'input', 'read', 'dismiss']) wrap[k] = (v) => live.push(at().then((w) => j[k](v, w)));
+      wrap.idle = (on) => live.push(at().then((w) => j.idle(on, w)));
+      wrap.deadEnd = j.deadEnd;
+      wrap.lie = j.lie;
+      wrap.j = j;
+      return wrap;
+    },
+    async done(w) {
+      await Promise.all(live.splice(0));
+      report.journeys.push({ surface, station, size, quality, hands: input, ...summarise(w.j.end(await at())), clock: 'wall, software GL' });
+      save();
+    },
+  };
+  try {
+    await mod.run(ctx, station);
+  } catch (e) {
+    failed++;
+    run.failed = String(e?.message ?? e).slice(0, 400);
+    console.log(`FAIL ${surface} ${station ?? ''} ${size} ${input}: ${run.failed}`);
+    if (page) await page.screenshot({ path: join(opts.out, `failed-${surface}-${station ?? ''}-${size}-${input}.png`) }).catch(() => {});
+  } finally {
+    await ctx.closeAll();
+  }
+  save();
+}
+
+// the home stations are shot in one visit a station for both their surfaces
+const surfaces = [...new Set(opts.surfaces.map((s) => (s.startsWith('home-') ? 'home' : s)))];
+for (const s of surfaces)
+  for (const quality of opts.quality)
+    for (const size of opts.sizes)
+      for (const input of sizeOf(size).touch ? ['touch'] : opts.hands) {
+        if (s === 'home') for (const station of opts.stations) await shootSurface('home-approach', size, quality, input, station);
+        else await shootSurface(s, size, quality, input);
+      }
+
+// the journeys as a table
+const row = (j) => `| ${[j.station ?? j.surface, j.name, j.size, j.hands, j.inputs, j.keys.join(' '), j.reads, j.dismissals, j.states.join(' → '), j.secs.toFixed(1), j.frames, j.idleSecs.toFixed(1), j.deadEnds.length].join(' | ')} |`;
+writeFileSync(join(opts.out, 'journeys.md'), ['| where | journey | size | hands | inputs | keys | reads | dismissed | screens | secs (wall) | frames | idle secs | dead ends |', `|${' --- |'.repeat(13)}`, ...report.journeys.map(row), ''].join('\n'));
+save();
+console.log(`${report.pictures.length} pictures, ${report.absent.length} states absent, ${report.journeys.length} journeys, ${failed} runs failed`);
+await server?.close();
+process.exit(failed ? 1 : 0);

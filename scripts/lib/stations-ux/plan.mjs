@@ -10,7 +10,7 @@
 //   HANDS: 'keys' (and the mouse), 'pad' (a standard controller), 'touch' (a finger on a supported tablet)
 //   statesOf(surface) → its states; surfaceById(id) → the surface
 //   absentAtStart() → [{ surface, state, why }]: the states known before a shot not to exist, with their reason
-//   parseArgs(argv, env) → { surfaces, stations, sizes, quality, out, port, tag, serve, patience }
+//   parseArgs(argv, env) → { surfaces, stations, hands, sizes, quality, out, port, tag, serve, patience }
 //   sizeOf('1180x820t') → { width, height, touch, name }: a size ending in `t` is a tablet by touch
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
 
@@ -161,7 +161,12 @@ export function parseArgs(argv, env = {}) {
   if (away.length) throw new Error(`no such home station: ${away.join(', ')} (there are ${HOMES.join(', ')})`);
   const sizes = list(a.sizes, '1920x1080,1366x768,1180x820t,820x1180t');
   sizes.forEach(sizeOf);
+  // (the hands at a size with no t: a size with one is a tablet, its hands a finger)
+  const hands = list(a.hands, 'keys');
+  const bad = hands.filter((h) => !['keys', 'pad'].includes(h));
+  if (bad.length) throw new Error(`--hands are keys and pad (a tablet's finger is a size ending in t): ${bad.join(', ')}`);
   return {
+    hands,
     surfaces,
     stations,
     sizes,
