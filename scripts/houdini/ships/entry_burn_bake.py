@@ -16,8 +16,8 @@ across the deck its length) and the air streaming past it to +z:
              as it trails. Run to a steady state; then its mean over the last LOOP frames.
 
 Each output voxel, as the site's slice atlases are (src/lib/three/sliceAtlas.js), in two cubes:
-  field  R sqrt(density / densityMax), G temperature / temperatureMax, B the shock's signed distance,
-         128 + 127 * d / SHOCK_RANGE (in metres, outside positive), A 255
+  field  R sqrt(density / densityMax), G temperature / temperatureMax, B the hull's signed distance,
+         128 + 127 * d / HULL_RANGE (in metres, outside positive; the shock is that less D0 and the cone), A 255
   flow   R, G, B the mean velocity, 128 + 127 * v / speedMax on each axis, A 255
 The box round the ship is longer down the flow than across it, so the cube holds it in SEGMENTS: the
 box's z is split into SEGMENTS runs of n, stacked along the cube's z, each run's y squeezed into n /
@@ -75,7 +75,7 @@ MACH = 25.0  # a way in from orbit, about 7.5 km/s
 BETA = math.radians(10.0)  # how fast the shock opens past the nose, near the hull
 SPEED = 4.0  # the air past the ship in the solve, lengths a second (the site plays it at its own pace)
 LOOP = 24  # frames the mean is taken over
-SHOCK_RANGE = 0.12  # metres of the shock's distance kept, a share of its length
+HULL_RANGE = 0.4  # the hull's distance kept, a share of its length (past the shock's cone half a length past the tail)
 
 
 def say(*a):
@@ -301,7 +301,7 @@ hdist = np.where(far, BAND * 4, hdist)
 # the shock runs on as a cone behind the hull, fading as it goes oblique; kept to half a length past the tail
 tail = hb.maxvec()[2]
 shock = hdist - (D0 + np.maximum(0.0, Zg - zn) * math.tan(BETA))
-shock = np.where(Zg > tail + 0.5 * L, SHOCK_RANGE * L, shock)
+shock = np.where(Zg > tail + 0.5 * L, 1.0 * L, shock)  # (for the look below)
 
 
 # ---------------------------------------------------------------- the cubes
@@ -343,15 +343,17 @@ def halve(a):
     return a[:2 * z, :2 * y, :2 * x].reshape(z, 2, y, 2, x, 2).mean(axis=(1, 3, 5))
 
 
-def write_set(m, shk, n):
+def write_set(m, hd, n):
     dtop = float(m["density"].max())
     ttop = float(m["temperature"].max())
     vtop = float(max(np.abs(m[k]).max() for k in ("vel.x", "vel.y", "vel.z")))
-    rng = SHOCK_RANGE * L
+    rng = HULL_RANGE * L
     field = [
         u8(np.sqrt(np.clip(m["density"] / max(dtop, 1e-9), 0, 1)) * 255),
         u8(np.clip(m["temperature"] / max(ttop, 1e-9), 0, 1) * 255),
-        u8(128 + 127 * np.clip(shk / rng, -1, 1)),
+        # the hull's own distance, not the shock's: the shock is that less the stand-off and the cone at
+        # that depth (worked out where it's drawn, from the meta), and the march stops where it goes inside
+        u8(128 + 127 * np.clip(hd / rng, -1, 1)),
     ]
     flow = [u8(128 + 127 * np.clip(m[k] / max(vtop, 1e-9), -1, 1)) for k in ("vel.x", "vel.y", "vel.z")]
     stem = os.path.join(args.out, f"entry-burn-{args.ship}-{n}")
@@ -364,7 +366,7 @@ def write_set(m, shk, n):
         "metres": L, "box": {"x": [-HALF_X * L, HALF_X * L], "y": [-HALF_Y * L, HALF_Y * L], "z": [Z0 * L, Z1 * L]},
         "hull": [hb.minvec()[2], hb.maxvec()[2]],  # its reach down the flow: entryBurnBox.js fits the box by it
         "nose": zn, "noseRadius": R_NOSE, "standOff": D0, "beta": BETA, "mach": MACH,
-        "densityMax": dtop, "temperatureMax": ttop, "speedMax": vtop, "shockRange": rng, "speed": SPEED * L,
+        "densityMax": dtop, "temperatureMax": ttop, "speedMax": vtop, "hullRange": rng, "tail": tail, "speed": SPEED * L,
         "frames": args.frames, "loop": LOOP, "voxel": args.voxel * L, "seed": args.seed, "model": args.model.replace("\\", "/"),
         "houdini": hou.applicationVersionString(), "solver": "Pyro Solver SOP (" + solve.parm("solver").evalAsString() + ")",
     }
@@ -373,8 +375,8 @@ def write_set(m, shk, n):
     say("wrote", os.path.basename(stem), {k: meta[k] for k in ("densityMax", "temperatureMax", "speedMax")})
 
 
-write_set(mean, shock, N)
-m, s, n = mean, shock, N
+write_set(mean, hdist, N)
+m, s, n = mean, hdist, N
 while n > 64:
     m = {k: halve(v) for k, v in m.items()}
     s, n = halve(s), n // 2

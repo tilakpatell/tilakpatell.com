@@ -30,10 +30,10 @@ Both are baked per ship from its own model. The three classes the brief names ar
 
 Per ship, two slice atlases (`src/lib/three/sliceAtlas.js`, lossless WebP on the bucket under a new prefix, `entry-burn/`), the box elongated down the flow stacked into the cube in segments:
 
-- **The field**: R the shock layer’s and the wake’s density, G their temperature, B the hull’s nearness (for the sheath’s inner edge and the light on the hull), mean over the loop.
+- **The field**: R the shock layer’s and the wake’s density, G their temperature, B the hull’s signed distance (the march stops inside it, so the gas behind the ship is hidden with no depth read; the shock is that distance less the stand-off and its cone, worked out where it is drawn), mean over the loop.
 - **The flow**: the solve’s velocity, mean over the loop, three channels.
 
-At runtime the gas is not played as frames: the field is advected along the solved flow by two phases a half period apart and crossfaded (a flow map), with the cloud’s grain at the finest scale. So the wake moves as the solve moved, never repeats visibly and costs two texture reads a step. The sizes: 128 on Ultra and High, 96 on Mid, 64 on Low, the same bake cut smaller (`RULES.md`: every level the same picture).
+At runtime the gas is not played as frames: the field is advected along the solved flow by two phases a half period apart and crossfaded (a flow map), with the cloud’s grain at the finest scale. So the wake moves as the solve moved, never repeats visibly and costs two texture reads a step. The sizes: 128 on Ultra and High, 64 on Mid and Low, the same bake cut smaller (`RULES.md`: every level the same picture).
 
 ### How it is drawn
 
