@@ -36,7 +36,10 @@ import sys
 import time
 
 import numpy as np
-from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, gaussian_filter, label
+import heapq
+
+from numba import njit
+from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, gaussian_filter, label, maximum_filter, zoom
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout as L
@@ -232,6 +235,66 @@ def canyon_floor(X, Z, SX, SZ, SB, SW, x0, z0, cell, seed, R):
     terr = patch * np.minimum(th, np.maximum(edge, 0) * math.tan(math.radians(F['terraceDeg'])))
     h = h + terr + 0.05 * fbm(X, Z, 1.5, 2, seed + 507) + 0.10 * fbm(X, Z, 6, 2, seed + 508)
     return h.astype(np.float32), chan.astype(np.float32), bar.astype(np.float32), (patch * smoothstep(0.5, 1.0, terr)).astype(np.float32)
+
+
+@njit(cache=True)
+def flood(h, seed, eps):
+    """Priority flood (Barnes and others, 2014): every cell raised to the lowest level it can drain out at, through the seed cells,
+    plus eps for every cell it lies from its outlet. With eps 0 the depth it adds is each closed hollow's depth."""
+    n0, n1 = h.shape
+    F = h.astype(np.float64)
+    done = np.zeros(h.shape, np.bool_)
+    heap = [(0.0, np.int64(0))]
+    heap.pop()
+    for r in range(n0):
+        for c in range(n1):
+            if seed[r, c]:
+                heapq.heappush(heap, (F[r, c], np.int64(r * n1 + c)))
+                done[r, c] = True
+    while len(heap) > 0:
+        v, k = heapq.heappop(heap)
+        r, c = k // n1, k % n1
+        for q in range(4):
+            rr = r + (q == 0) - (q == 1)
+            cc = c + (q == 2) - (q == 3)
+            if 0 <= rr < n0 and 0 <= cc < n1 and not done[rr, cc]:
+                done[rr, cc] = True
+                if F[rr, cc] < v + eps:
+                    F[rr, cc] = v + eps
+                heapq.heappush(heap, (F[rr, cc], np.int64(rr * n1 + cc)))
+    return F
+
+
+def edge_seed(shape):
+    s = np.zeros(shape, bool)
+    s[0, :] = s[-1, :] = s[:, 0] = s[:, -1] = True
+    return s
+
+
+def drain(h, floor, cell, rise=0.01, edge=250.0):
+    """How far to lift the land so that it all drains: a canyon that reaches the window's edge climbs to the plateau over the last
+    `edge` metres (the region's mesh beyond it stands at the plateau), then every hollow deeper than 1 m is filled from its outlet,
+    rising `rise` metres in each metre inland. A canyon floor 30 m under its own mouth, as version 1 had, is a pit water never cut."""
+    n = h.shape[0]
+    k = 8
+    T = maximum_filter(h[::k, ::k], size=max(3, int(300 / (k * cell))))
+    T = zoom(gaussian_filter(T, 2), k, order=1)[:n, :n]
+    T = np.pad(T, ((0, n - T.shape[0]), (0, n - T.shape[1])), mode='edge')
+    r, c = np.indices(h.shape)
+    de = np.minimum(np.minimum(r, n - 1 - r), np.minimum(c, n - 1 - c)) * cell
+    near = gaussian_filter(binary_dilation(floor, iterations=max(1, int(150 / cell))).astype(np.float32), 20 / cell)
+    w = smoothstep(edge, 0.0, de) * np.clip(near * 2, 0, 1)
+    h2 = h + w * np.maximum(T - h, 0)
+    F = flood(h2, edge_seed(h.shape), rise * cell)
+    lift = (F - h).astype(np.float32)
+    lab, nl = label(lift > 0.05)
+    if nl:
+        big = np.zeros(nl + 1, bool)
+        mx = np.zeros(nl + 1, np.float32)
+        np.maximum.at(mx, lab.ravel(), lift.ravel())
+        big[1:] = mx[1:] > 1.0
+        lift = np.where(big[lab] | (w > 0.01), lift, 0).astype(np.float32)
+    return lift
 
 
 def despike(a, tall=3.0, passes=2):
@@ -454,6 +517,13 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
 
     # no single cell stands more than 3 m over all four neighbours: a column a cell wide is left by a face's diagonal edge, never by rock
     hs, hg = despike(hs), despike(hg)
+    # the land drains: the canyon's floor out through its mouth, rising inland; a canyon at the window's edge climbs to the plateau
+    lift = drain(hs - tilt, info['floor'], cell)
+    hs, hg, pre = hs + lift, hg + lift, pre + lift
+    filled = lift > 0.3
+    talus = np.where(filled, 0, talus)
+    info['floor'] = info['floor'] | filled
+    log(f'drained: {filled.mean() * 100:.1f}% of the window lifted, at most {lift.max():.1f} m')
     # where a hard bed's top is the ground: bare caprock, the surfaces' slickrock
     hard_top = np.zeros(X.shape, np.float32)
     for j in range(len(near3d['sd'])):

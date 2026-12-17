@@ -58,6 +58,7 @@ def main():
                 e0, e1, n0, n1 = lo[0], hi[0], -hi[2], -lo[2]
                 keep &= ~((ce > e0 + 0.6) & (ce < e1 - 0.6) & (cn > n0 + 0.6) & (cn < n1 - 0.6))
     quads = quads[keep]
+    dress_walls(a.dir, meta, walls)
     path = os.path.join(a.dir, 'land.usd')
     tmp = path + '.new.usd'
     stage = Usd.Stage.CreateNew(tmp)
@@ -91,6 +92,42 @@ def main():
     del stage
     os.replace(tmp, path)
     print(f'{path}: {n}² points, {len(quads)} quads, cell {cell} m; {len(walls)} wall meshes')
+
+
+
+def dress_walls(d, meta, walls):
+    """The wall meshes carry the land's st, masks and wind, read at each of their points, and the land's material name, so a stage
+    binds one material to both and nothing in it needs to know which is which. Without them the walls rendered white."""
+    x0, z0, size, cell = meta['window']['x0'], meta['window']['z0'], meta['window']['size'], meta['cell']
+    arrs = {nm: np.load(os.path.join(d, f'{nm}.npy')).astype(np.float32) for nm in PRIMVARS}
+    wind = np.load(os.path.join(d, 'wind.npy')).astype(np.float32)
+    for f in walls:
+        p = os.path.join(d, 'walls', f)
+        ws = Usd.Stage.Open(p)
+        for prim in ws.Traverse():
+            if not prim.IsA(UsdGeom.Mesh):
+                continue
+            m = UsdGeom.Mesh(prim)
+            P = np.array(m.GetPointsAttr().Get(), np.float64)
+            east, north = P[:, 0], -P[:, 2]
+            n = next(iter(arrs.values())).shape[0]
+            fc, fr = (east - x0) / cell, (z0 + size - north) / cell       # row 0 north
+            c0 = np.clip(np.floor(fc).astype(int), 0, n - 2)
+            r0 = np.clip(np.floor(fr).astype(int), 0, n - 2)
+            tc, tr = np.clip(fc - c0, 0, 1), np.clip(fr - r0, 0, 1)
+
+            def at(A):
+                return (A[r0, c0] * (1 - tc) * (1 - tr) + A[r0, c0 + 1] * tc * (1 - tr)
+                        + A[r0 + 1, c0] * (1 - tc) * tr + A[r0 + 1, c0 + 1] * tc * tr).astype(np.float32)
+            pv = UsdGeom.PrimvarsAPI(m)
+            st = np.stack([(east - x0) / size, (north - z0) / size], -1).astype(np.float32)
+            pv.CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(st))
+            for nm, A in arrs.items():
+                pv.CreatePrimvar(nm, Sdf.ValueTypeNames.FloatArray, UsdGeom.Tokens.vertex).Set(Vt.FloatArray.FromNumpy(at(A)))
+            pv.CreatePrimvar('wind', Sdf.ValueTypeNames.Float2Array, UsdGeom.Tokens.vertex).Set(
+                Vt.Vec2fArray.FromNumpy(np.stack([at(wind[0]), at(wind[1])], -1)))
+            prim.SetCustomDataByKey('land:material', meta['tile'])
+        ws.GetRootLayer().Save()
 
 
 if __name__ == '__main__':

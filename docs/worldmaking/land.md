@@ -140,6 +140,16 @@ On the desktop (RTX 5090, 16 cores): `walls.py` over a 600 m square at 0.5 m, 75
 - **Slabs as slots.** Fallen slabs 3.5 m across and a layer tall, up to 1.3 m deep, read as rounded vertical slots, and the brink’s missing small blocks (a third of the bed across) left full-height notches. Slabs are now 7 m and shallower; the brink’s blocks are seven tenths of the bed, and slivers under 3 m are taken away.
 - **Cloth.** The first gullies on the slopes fanned out round every small block of a broken ledge, each from its own distance cone, and the slopes read as draped cloth: the curtain fault by another road. Reading the gully noise at foot points smoothed along the foot made neighbouring blocks share gullies; the slopes still need deeper, sharper gullies that join downhill, from real drainage.
 - **Rubble as a skin.** Where a bench ended, the rubble was held to the ground under it plus 0.2 m and the angle of rest times the distance to the apron’s own nearest edge. Aprons are narrow, so that distance was small everywhere and the rubble lay as a skin on the steep soft slope beneath: half the aprons stood over 50°. Counted from the brink of the bench below instead, the median apron is 34° (32–37° is the angle of rest), the share at 32–37° doubles, and the slopes no longer look draped. Found by switching the gullies, the lumps and the spill off one at a time on a 400 m crop and measuring slope at 1 m.
+- **A canyon floor 30 m under its own mouth.**
+  - In version 1 the mouth stood at 114.3 m and the floor inside at 83 to 85 m. That made a closed pit of 13 hectares, 55 m deep at its deepest, which water could never have cut.
+  - The canyon also ran out of the tile's north-east edge, where the region's plain mesh stood as a flat wall about 150 m high.
+  - `walls.py` now drains the land after despike (`drain()`):
+    - Where a canyon reaches the window's edge, it climbs to the plateau over the last 250 m. The plateau is the 300 m maximum of the heights, smoothed.
+    - A priority flood from the window's edge (Barnes, Lehman and Mulla, 2014) then fills every hollow deeper than 1 m from its outlet, rising 1 m in 100 inland. So the floor starts at the mouth's spill height and rises up the canyon.
+    - Hollows shallower than 1 m (swales and bars) are kept.
+  - Where the walls do not fit above the raised floor, they are lower: the fill buries their foot.
+  - The test: `flood(h, edge_seed, 0) - h`, the depth of every closed hollow, is at most 1 m. The build publishes only if it passes, and writes `"hollowsTest": "passed"` into `meta.json`.
+- **Walls that rendered white.** The wall meshes carried no `st` and no masks, so a stage that bound the land's material by its primvars had nothing to read on them. `usd_tile.py` now writes the land's `st`, every mask and the wind onto each wall mesh, read bilinearly at its points, and tags it `land:material`.
 - **A crop was another land.**
   - A 400 m crop cut from the mouth tile had no cliff where the tile has a 33 m face. The joints were laid from the window's own edge, and each block's chances were hashed on labels numbered per window.
   - Now the joints are laid across the whole region from a fixed start, and the chances hash each block's region-wide id.
