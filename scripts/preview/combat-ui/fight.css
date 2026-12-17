@@ -159,15 +159,8 @@ body {
   box-shadow: 0 var(--u) 0 var(--keel);
 }
 /* the batteries that bear on a picked capital ship: ticks along the mark's top (§6.1) */
-.bear {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--u) * -8);
-  width: calc(var(--n) * var(--u) * 6);
-  translate: -50% 0;
-  height: calc(var(--u) * 4);
-  background: repeating-linear-gradient(90deg, var(--ink) 0 calc(var(--u) * 1.5), transparent 0 calc(var(--u) * 6)); /* (ticks, not a fill) */
-}
+.bear { position: absolute; left: 50%; top: calc(var(--u) * -8); }
+.bear > .mk { position: absolute; left: calc(var(--s) * var(--u) / -2); top: calc(var(--s) * var(--u) / -2); width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); }
 
 /* the guns' line, under the reticle; heavy rounds as pips under that (§4.5) */
 .gunline { translate: -50% calc(var(--u) * 34); display: grid; justify-items: center; gap: calc(var(--u) * 4); }
@@ -189,7 +182,7 @@ body {
   align-items: center;
   translate: -50% calc(var(--u) * 76 - 50%);
 }
-.caution > .mk { position: static; width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+.part.caution > .mk { position: static; width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
 .caution.warn .w { color: var(--warn); }
 .caution.amber .w { color: var(--amber); }
 .helm-teach { gap: calc(var(--u) * 8); }
@@ -227,7 +220,7 @@ body {
 .finisher > .mk { position: absolute; }
 .finisher .cap { position: absolute; top: calc(var(--u) * 16); translate: -50% 0; }
 .self { display: flex; align-items: center; gap: calc(var(--u) * 10); translate: -50% -50%; }
-.self > .mk:first-child { position: static; width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
+.part.self > .mk:first-child { position: static; width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
 .self .lines3 { width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); }
 
 /* by touch (§4.12, §7.7): rings of line with a glyph, at the kit's sizes, no fill and no frame */

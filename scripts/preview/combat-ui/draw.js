@@ -41,7 +41,7 @@ const el = (cls, [x, y], html = '') => {
 };
 // a mark of radius r units: its keel, then its line
 const mark = (r, body, cls = '') => `<svg class="mk ${cls}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}" style="--s:${2 * r}"><g class="k">${body}</g><g class="i">${body}</g></svg>`;
-const use = (id, size, cls = '', at = [0, 0]) => `<g class="${cls}" transform="translate(${at[0]} ${at[1]}) scale(${size / 24})">${glyph(id)}</g>`;
+const glyphAt = (id, size, cls = '', at = [0, 0]) => `<g class="${cls}" transform="translate(${at[0]} ${at[1]}) scale(${size / 24})">${glyph(id)}</g>`;
 // an arc of radius r from a bearing a0 to a1 (degrees, 0 up, clockwise)
 const pt = (r, a) => [r * Math.sin((a * Math.PI) / 180), -r * Math.cos((a * Math.PI) / 180)];
 const arc = (r, a0, a1, cls = '') => {
@@ -81,7 +81,7 @@ const lockHtml = (p, cls = '') => {
   const side = Math.max(18, (p.size ?? 40) + 8);
   const arm = Math.min(14, Math.max(5, side / 5));
   const tag = p.tag ? `<span class="tag">${words('name', p.tag.name)}${p.tag.figure ? words('fig', p.tag.figure) : ''}</span>` : '';
-  const bear = p.bear ? `<i class="bear" style="--n:${p.bear}"></i>` : '';
+  const bear = p.bear ? `<span class="bear">${mark(p.bear * 3 + 2, Array.from({ length: p.bear }, (_, i) => `<path d="M${(i - (p.bear - 1) / 2) * 6} -2V2" />`).join(''))}</span>` : '';
   return { side, html: `<div class="corners ${cls}" style="--side:${side};--arm:${arm}"><i></i><i></i><i></i><i></i>${tag}${bear}</div>` };
 };
 const lock = (p) => {
@@ -137,20 +137,21 @@ const plot = (p) => {
 const powers = (p) => {
   const items = p.items.map((i) => {
     const ring = i.state === 'cool' ? arc(15, 0, 360 * i.charge) + arc(15, 360 * i.charge, 360, 'faint') : `<circle r="15" class="${i.state === 'on' ? 'acc' : ''}" />`;
-    return `<span class="power ${i.state}">${mark(17, ring + use(i.glyph, 20, i.state === 'on' ? 'acc' : ''))}${cap(i.cap)}</span>`;
+    return `<span class="power ${i.state}">${mark(17, ring + glyphAt(i.glyph, 20, i.state === 'on' ? 'acc' : ''))}${cap(i.cap)}</span>`;
   });
   el('powers', px(p.at), items.join(''));
 };
 
-const caution = (p) => el(`caution ${p.colour}`, px(p.at), `${mark(9, use(p.shape === 'triangle' ? 'c-system' : 'c-missile', 16, p.colour))}${words('prompt', p.words)}`);
+const caution = (p) => el(`caution ${p.colour}`, px(p.at), `${mark(9, glyphAt(p.shape === 'triangle' ? 'c-system' : 'c-missile', 16, p.colour))}${words('prompt', p.words)}`);
 const voice = (p) => el('voice', [0, 0], `${words('who', p.who)}${words('line', p.words)}`);
 const gunline = (p) => el('gunline', px(p.at), `${words('label', p.words)}${p.pips ? `<span class="pips">${'<i></i>'.repeat(p.pips)}</span>` : ''}`);
 // the throttle: a short arc right of the ring, a notch at the best turn and the set mark; no number (§4.8)
 const throttle = (p) => {
-  const a = (t) => 60 + 60 * (1 - t);
-  el('throttle', px(p.at), mark(30, `${arc(24, 60, 120, 'faint')}${arc(24, a(p.now), 120, p.boost ? 'acc' : '')}<path d="${(() => { const [x0, y0] = pt(21, a(0.45)); const [x1, y1] = pt(24, a(0.45)); return `M${x0} ${y0}L${x1} ${y1}`; })()}" /><path class="acc" d="${(() => { const [x0, y0] = pt(24, a(p.set)); const [x1, y1] = pt(28, a(p.set)); return `M${x0} ${y0}L${x1} ${y1}`; })()}" />`));
+  const a = (t) => 50 + 80 * (1 - t);
+  const tick = (t, r0, r1, cls = '') => { const [x0, y0] = pt(r0, a(t)); const [x1, y1] = pt(r1, a(t)); return `<path class="${cls}" d="M${x0} ${y0}L${x1} ${y1}" />`; };
+  el('throttle', px(p.at), mark(40, `${arc(32, 50, 130, 'faint')}${arc(32, a(p.now), 130, p.boost ? 'acc' : '')}${tick(0.45, 29, 32)}${tick(p.set, 32, 37, 'acc')}`));
 };
-const tail = (p) => el('tail', px(p.at), mark(9, use('m-tail', 16, p.amber ? 'amber' : '')));
+const tail = (p) => el('tail', px(p.at), mark(9, glyphAt('m-tail', 16, p.amber ? 'amber' : '')));
 // at the edge, on its bearing: an open chevron (the pick's), or the warning's for what is coming at you (§4.6, §7.4)
 const edge = (p) => {
   const [dx, dy] = pt(1, p.bearing);
@@ -159,7 +160,7 @@ const edge = (p) => {
   const d = el('edge', [W / 2 + dx * k, H / 2 + dy * k], mark(12, `<path class="${cls}" d="M-6 3L0 -4L6 3" /><path class="${cls}" d="M-4 8L0 4L4 8" />`));
   d.style.rotate = `${p.bearing}deg`;
 };
-const esc = (p) => el('esc', px(p.at), mark(10, use('m-pause', 16, 'dim')));
+const esc = (p) => el('esc', px(p.at), mark(10, glyphAt('m-pause', 16, 'dim')));
 const nav = (p) => el('nav', px(p.at), `${mark(8, '<path d="M0 -6L6 0L0 6L-6 0Z" />', 'dim')}<span class="navtag">${words('name', p.words)}${words('fig', p.figure)}</span>`);
 const killer = (p) => {
   const { html } = lockHtml({ size: 50 }, 'warnc');
@@ -198,7 +199,7 @@ const foe = (p) => {
   else guard = `<path d="M${-g / 2} 0H${g / 2}" />${p.tough ? `<path d="M${-g / 2} -3H${g / 2}" />` : ''}`;
   const health = p.health != null && p.health < 1 ? `<path class="faint hairl" d="M-24 6H24" /><path class="hairl" d="M-24 6H${-24 + 48 * p.health}" />` : '';
   if (guard || health) el(`guard${p.kind === 'foe-near' ? ' near' : ''}`, [hx, hy], mark(28, guard + health));
-  if (p.broken) el('finisher', px(p.at), `${mark(12, use('m-finisher', 22, 'acc'))}${cap(p.cap)}`);
+  if (p.broken) el('finisher', px(p.at), `${mark(12, glyphAt('m-finisher', 22, 'acc'))}${cap(p.cap)}`);
 };
 // you, at the left flank: three lines of 96 units and the stance's mark (§7.2)
 const self = (p) => {
@@ -207,7 +208,7 @@ const self = (p) => {
   if (p.force < 1) rows.push(line(0, p.force, 'acc', 4));
   const short = p.guard < 1 ? p.guard : p.stamina;
   if (short != null && short < 1) rows.push(line(8, short, short < 0.35 ? 'amber' : ''));
-  el('self', px(p.at), `${mark(12, use(p.stance, 18))}<svg class="mk lines3" viewBox="-2 -12 100 24" style="--w:100;--h:24"><g class="k">${rows.join('')}</g><g class="i">${rows.join('')}</g></svg>`);
+  el('self', px(p.at), `${mark(12, glyphAt(p.stance, 18))}<svg class="mk lines3" viewBox="-2 -12 100 24" style="--w:100;--h:24"><g class="k">${rows.join('')}</g><g class="i">${rows.join('')}</g></svg>`);
 };
 // by touch: the left stick where the thumb lands, the right thumb's grid of rings, at the kit's sizes (§4.12)
 const touch = (p) => {
@@ -216,7 +217,7 @@ const touch = (p) => {
   const spots = [[-92, -96], [-196, -60], [-80, -206], [-290, -32], [-196, -168], [-150, -290], [-40, -320], [-276, -138]];
   p.buttons.forEach((b, i) => {
     const id = b.startsWith('p-') ? b : `t-${b}`;
-    const d = el('tbtn', [W + spots[i][0], H + spots[i][1]], mark(14, use(id, 20)));
+    const d = el('tbtn', [W + spots[i][0], H + spots[i][1]], mark(14, glyphAt(id, 20)));
     d.style.setProperty('--d', sizes[i]);
   });
 };
@@ -226,7 +227,7 @@ const DRAW = { reticle, lock, lead, hitring, plot, powers, caution, voice, gunli
 const draw = async () => {
   const svg = await (await fetch(new URL('./glyphs.svg', import.meta.url))).text();
   GLYPHS = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  const plate = q.get('plate');
+  const plate = window.__plateData ?? q.get('plate'); // (the frames' script hands a plate in as data)
   const img = document.getElementById('plate');
   if (plate) {
     img.src = plate;
@@ -235,7 +236,7 @@ const draw = async () => {
   if (q.get('hud') !== 'off') for (const p of frame.parts) DRAW[p.kind]?.(p);
   const note = q.get('note');
   if (note) document.getElementById('note').textContent = note;
-  window.__frame = { id: frame.id, state: frame.state, census: census(frame), over: overBudget(census(frame), hand) };
+  window.__frame = { id: frame.id, state: frame.state, census: census(frame), over: ['fight', 'critical'].includes(frame.state) ? overBudget(census(frame), hand) : [] }; // (the budget is a fight's: §3.3)
   document.body.dataset.ready = '';
 };
 draw();
