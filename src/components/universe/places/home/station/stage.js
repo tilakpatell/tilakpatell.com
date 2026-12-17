@@ -25,7 +25,8 @@
 //       space outside; a zone may give rigAt(eye) → one of its rigs, chosen by where the eye is), build(ctx, step) →
 //       Promise, cones?: the box the cones it stands tumble in, walkMask?(x, z) → false where a room is cut away (a round
 //       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs, scans?: { [zone]: names }, the
-//       scanned surfaces each room wears (lib/three/built/scanned.js), fetched from the bucket (VITE_ASSET_BASE) at
+//       scanned surfaces each room wears (lib/three/built/scanned.js), fetched from the bucket (VITE_ASSET_BASE; a check's
+//       VITE_SCAN_BASE points the scans alone at it) at
 //       the level’s size as the eye nears the room and freed as it leaves (scanned.js’s wantScans; the hub’s as the
 //       station is built, in the run in, and kept); until a set comes its surface is the painted one it stands for }
 //     camera: the camera, for a build that aims something at it (his ctx.camera); stations: the six, for the
@@ -74,7 +75,7 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   }
   const scanning = Boolean(module.scans) && !scansOff;
   const scanLevel = Object.keys(LEVELS).find((k) => LEVELS[k] === level) ?? 'high';
-  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_ASSET_BASE ?? '', decode: scanning ? decodeScan : null });
+  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_SCAN_BASE || import.meta.env?.VITE_ASSET_BASE || '', decode: scanning ? decodeScan : null });
   // (the hub's sets come while the station is built and the ship runs in)
   if (scanning) maps.want(module.scans[module.hub] ?? []);
   DETAIL_U.tDetail.value = maps.grain();

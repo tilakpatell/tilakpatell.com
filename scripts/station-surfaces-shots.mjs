@@ -14,7 +14,8 @@
 //   node scripts/station-surfaces-shots.mjs [--levels ultra,low] [--size 3840x2160] [--stations projects,home]
 //     [--modes before,after] [--settle 6000] [--out lab/station-surfaces-shots]
 //
-// The sets are asked of the bucket: VITE_ASSET_BASE, else the public bucket's own address.
+// The sets are asked of the bucket (VITE_SCAN_BASE for the scans alone, so the rest of the site is served as it is
+// in any check): VITE_ASSET_BASE, else the public bucket's own address.
 
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -57,7 +58,7 @@ for (const station of stations) {
       const run = spawnSync(
         process.execPath,
         [join(ROOT, 'scripts/home-inside-check.mjs'), '--station', station, '--quality', level, '--rooms', rooms, '--close', '--settle', settle, '--no-budget', '--size', size, '--out', dir, ...(mode === 'before' ? ['--storage', 'tp-scans=off'] : [])],
-        { cwd: ROOT, stdio: 'inherit', env: { ...process.env, VITE_ASSET_BASE: BASE } },
+        { cwd: ROOT, stdio: 'inherit', env: { ...process.env, VITE_SCAN_BASE: BASE } },
       );
       if (run.status !== 0) {
         failed = true;
