@@ -9,7 +9,7 @@
 //     --args "VIEWS=km,near,crest PINS=low,sunset" --evidence tatooine --pr
 //   BASE=http://127.0.0.1:5173 OUT=pics node scripts/tatooine-shots.mjs      (here, on software GL)
 //
-// Its environment (NAME=value): VIEWS (view.js's VIEWS, or x:z:eye:yaw:pitch),
+// Its environment (NAME=value): VIEWS (view.js's VIEWS, or x:z:eye:yaw:pitch, or name@x:z:eye:yaw:pitch),
 // PINS (the light lane's proof pins), Q (ultra|high|mid|low), T (the instant,
 // seconds since the epoch, so every run shoots the same day), SIZE (WxH),
 // SETTLE (seconds drawn after the surfaces come). The desktop gives it BASE,
@@ -41,11 +41,12 @@ if (!existsSync('public/textures/tatooine/index.json')) {
   execFileSync('git', ['restore', '--source', 'FETCH_HEAD', '--worktree', '--', ...BORROWED], { stdio: 'inherit' })
 }
 
-// a named view, or x:z:eye:yaw:pitch
+// a named view, or x:z:eye:yaw:pitch, either as name@x:z:eye:yaw:pitch to name its picture
 const where = (v) => {
-  const n = v.split(':')
+  const n = v.split('@').pop().split(':')
   return n.length === 5 ? `x=${n[0]}&z=${n[1]}&eye=${n[2]}&yaw=${n[3]}&pitch=${n[4]}` : `view=${v}`
 }
+const label = (v) => (v.includes('@') ? v.split('@')[0] : v).replace(/[^a-z0-9-]/gi, '_')
 
 const req = createRequire(import.meta.url)
 const { chromium } = (() => {
@@ -63,7 +64,7 @@ let failed = 0
 try {
   for (const pin of PINS) {
     for (const v of VIEWS) {
-      const name = `tatooine-${v.replace(/[^a-z0-9-]/gi, '_')}-${pin}-${Q}`
+      const name = `tatooine-${label(v)}-${pin}-${Q}`
       const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })
       await ctx.addInitScript(() => window.localStorage.setItem('tp-intro', '1'))
       const page = await ctx.newPage()

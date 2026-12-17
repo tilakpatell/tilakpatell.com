@@ -18,12 +18,12 @@ describe('the land from a Houdini patch', () => {
     const patch = { n, metres: 6, height: grid((i, j) => i + 10 * j), masks: {}, wind: null }
     expect(at(patch, { barchan: ramp, linear: ramp }, 3, 4).h).toBe(43)
   })
-  it('grows dunes as tall as the sand allows, 0.4 of its depth and no more than 120 m', () => {
+  it('grows dunes as tall as the sand allows, 2.2 times its depth and no more than 120 m', () => {
     const patch = { n, metres: 6, height: grid(() => 0), masks: { sandDepth: grid(() => 1000) }, wind: null }
     const flat = { n: 2, cell: 1, h: Float32Array.from([1, 1, 1, 1]) }
     expect(at(patch, { barchan: flat, linear: flat }, 4, 4).h).toBeCloseTo(120)
     patch.masks.sandDepth = grid(() => 10)
-    expect(at(patch, { barchan: flat, linear: flat }, 4, 4).h).toBeCloseTo(4)
+    expect(at(patch, { barchan: flat, linear: flat }, 4, 4).h).toBeCloseTo(22)
   })
   it('turns a field to the local wind', () => {
     // the ramp tile rises along its wind; blown north (−z), it rises toward −z

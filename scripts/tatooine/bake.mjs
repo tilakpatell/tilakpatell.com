@@ -11,7 +11,7 @@
 //   public/tatooine/land/instances.bin (from a patch with an instance list) Houdini's records, unchanged (instances.js)
 //   public/tatooine/land/land.json    n, m, size, lo, hi, the classes' names, the seed, how it was grown
 //
-//   node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>] [--houdini <patch dir>]
+//   node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>] [--houdini <patch dir> [--stride 2]]
 //
 // --preview writes each dune tile's hillshade as a PNG, to judge the dunes by eye.
 // --houdini takes the land from a Houdini patch (houdini.mjs; #3001, 7784230249): its
@@ -25,6 +25,7 @@ import { seaTile } from '../../src/tatooine/land/bake/seas.js'
 import { crestMask } from '../../src/tatooine/land/bake/crests.js'
 import { horizonByte } from '../../src/tatooine/land/horizon.js'
 import { INSTANCE_FLOATS, readInstances } from '../../src/tatooine/land/instances.js'
+import { despike, tent } from '../../src/tatooine/land/bake/despike.js'
 import { CLASSES, landAt } from '../../src/tatooine/land/bake/regions.js'
 import { patchLandAt, tileTop } from '../../src/tatooine/land/bake/patchLand.js'
 import { loadPatch } from './houdini.mjs'
@@ -38,6 +39,8 @@ const N = arg('n', 2049), M = arg('m', 1025), TILE = arg('tile', 256), SWEEPS = 
 const option = (name) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : null)
 const PREVIEW = option('preview')
 const PATCH = option('houdini') ? loadPatch(option('houdini')) : null
+// a patch read every STRIDE-th sample (--stride), low-passed first
+const STRIDE = PATCH ? arg('stride', 1) : 1
 // the sea is grown on cells of CELL metres and cut on cells UP times finer
 const CELL = 24, UP = 2
 const SEAS = {
@@ -100,16 +103,24 @@ for (const [name, { regime, supply }] of Object.entries(SEAS)) {
 }
 
 if (PATCH) {
+  // needles out of the patch's height (bake/despike.js): no rock stands narrower than three samples
+  const { height, cut, most } = despike(PATCH.height, PATCH.n, 2 * PATCH.metres)
+  if (cut) console.log(`needles: ${cut} samples cut to the ground round them, the tallest by ${most.toFixed(1)} m`)
+  // read every STRIDE-th sample: low-passed first, as a coarser read must be
+  PATCH.height = STRIDE > 1 ? tent(height, PATCH.n, STRIDE - 1) : height
   tiles.barchanTop = tileTop(tiles.barchan)
   tiles.linearTop = tileTop(tiles.linear)
 }
-// the land's grid: the patch's own, or the region's at --n
-const GRID = PATCH ? PATCH.n : N
+// the land's grid: the patch's own, every STRIDE-th sample of it, or the region's at --n
+if (PATCH && ((PATCH.n - 1) % (2 * STRIDE) || STRIDE < 1)) throw new Error(`--stride ${STRIDE} does not divide the patch's ${PATCH.n - 1} cells evenly in two`)
+const GRID = PATCH ? (PATCH.n - 1) / STRIDE + 1 : N
 const SIZE = PATCH ? (PATCH.n - 1) * PATCH.metres : REGION
-const CLASS_GRID = PATCH ? (PATCH.n - 1) / 2 + 1 : M
+const CLASS_GRID = PATCH ? (PATCH.n - 1) / (2 * STRIDE) + 1 : M
+// the patch's sample under a class texel (i east, j south from the north-west corner)
+const patchK = (i, j) => (PATCH.n - 1 - 2 * STRIDE * j) * PATCH.n + 2 * STRIDE * i
 // the land at a sample of the height grid, or of the class grid (i east, j south from the north-west corner)
 const sampleLand = (i, j, classGrid, o) => {
-  const step = classGrid ? 2 : 1
+  const step = (classGrid ? 2 : 1) * STRIDE
   if (PATCH) return patchLandAt(PATCH, tiles, i * step, PATCH.n - 1 - j * step, o)
   const cell = SIZE / ((classGrid ? CLASS_GRID : GRID) - 1)
   return landAt(-SIZE / 2 + i * cell, -SIZE / 2 + j * cell, TATOOINE_SEED, tiles, o)
@@ -148,7 +159,7 @@ if (lightMaps) {
   const light = new Uint8Array(CLASS_GRID * CLASS_GRID * 4)
   for (let j = 0; j < CLASS_GRID; j++) {
     for (let i = 0; i < CLASS_GRID; i++) {
-      const k = (PATCH.n - 1 - 2 * j) * PATCH.n + 2 * i
+      const k = patchK(i, j)
       const at = ((j * CLASS_GRID + i) * 4)
       light[at] = Math.round(255 * (PATCH.masks.skyVisibility?.[k] ?? 1))
       light[at + 1] = Math.round(255 * (PATCH.masks.ao2?.[k] ?? 1))
@@ -163,7 +174,7 @@ if (horizonMap) {
   const hz = new Uint8Array(CLASS_GRID * CLASS_GRID * 8)
   for (let j = 0; j < CLASS_GRID; j++) {
     for (let i = 0; i < CLASS_GRID; i++) {
-      const k = (PATCH.n - 1 - 2 * j) * PATCH.n + 2 * i
+      const k = patchK(i, j)
       for (let d = 0; d < 8; d++) hz[(j * CLASS_GRID + i) * 8 + d] = horizonByte(horizonMap[d][k])
     }
   }
@@ -204,7 +215,7 @@ const meta = {
         ),
       }
     : {}),
-  ...(PATCH ? { houdini: { id: PATCH.meta.id, metresPerPixel: PATCH.metres, n: PATCH.n, houdini: PATCH.meta.houdini ?? null, network: PATCH.meta.network ?? null } } : {}),
+  ...(PATCH ? { houdini: { id: PATCH.meta.id, metresPerPixel: PATCH.metres, n: PATCH.n, stride: STRIDE, houdini: PATCH.meta.houdini ?? null, network: PATCH.meta.network ?? null } } : {}),
   lo,
   hi,
   classes: CLASSES,

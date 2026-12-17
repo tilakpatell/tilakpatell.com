@@ -15,10 +15,13 @@
 import { CLASSES, tileAt } from './regions.js'
 import { smooth } from '../noise.js'
 
-export const DUNE_SHARE = 0.4 // of the sand's depth a dune stands
+// a dune field's crest, as a share of the sand's depth: a field holds about 0.45 of its crest
+// height as sand on average (crests to bare interdunes), so the crest stands 2.2 times the depth
+export const DUNE_SHARE = 2.2
 export const DUNE_TOP = 120 // metres
-// the depth (m) at which each kind of dune holds: barchans below, linear between, star above
-export const SUPPLY = Object.freeze({ linear: [15, 35], star: [60, 90] })
+// the depth (m) at which each kind of dune holds: barchans where the sand is thin and patchy,
+// linear (seif) ridges over a continuous sand body, star dunes where it is thickest
+export const SUPPLY = Object.freeze({ linear: [3, 12], star: [45, 80] })
 
 const DEG = Math.PI / 180
 // the direction each tile's wind blows on its own grid, radians (dunes.js's DIRS; seas.js's leeWinds)

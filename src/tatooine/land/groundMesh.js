@@ -6,7 +6,7 @@
 
 import * as THREE from 'three'
 import { ALBEDO, CLASS_ALBEDO } from './albedo.js'
-import { FIELD_GLSL, rimHeight } from './field.js'
+import { FIELD_GLSL, fieldLevels, rimHeight } from './field.js'
 import { DETAIL, DETAIL_FINE } from './ground.js'
 import { MORPH_START, RANGE, selectPatches } from './lod.js'
 import { NOISE_GLSL } from './noise.js'
@@ -32,7 +32,7 @@ uniform float uMorphStart;
 uniform float uGrid;
 // height and gradient: the field and the detail the vertices carry
 vec3 tgGround(vec2 p, float foot) {
-  return tfSample(p) + tnFbm(p, ${seed}, ${D.top.toFixed(3)}, ${D.amp.toFixed(4)}, ${D.octaves}, ${D.gain.toFixed(3)}, foot);
+  return tfSample(p, foot) + tnFbm(p, ${seed}, ${D.top.toFixed(3)}, ${D.amp.toFixed(4)}, ${D.octaves}, ${D.gain.toFixed(3)}, foot);
 }
 `
 }
@@ -273,13 +273,18 @@ export function patchGeometry(cells) {
 export function createGroundMesh(ground, { quality = 'high' } = {}) {
   const { field, seed } = ground
   const cells = PATCH_CELLS[quality] ?? PATCH_CELLS.high
+  // the heights and their low-passed levels (field.js's fieldLevels), read by texelFetch at a footprint
+  const levels = fieldLevels(field)
   const tex = new THREE.DataTexture(field.data, field.n, field.n, THREE.RedFormat, THREE.FloatType)
-  tex.minFilter = tex.magFilter = THREE.NearestFilter
+  tex.mipmaps = levels
+  tex.minFilter = THREE.NearestMipmapNearestFilter
+  tex.magFilter = THREE.NearestFilter
   tex.generateMipmaps = false
   tex.needsUpdate = true
   const uniforms = {
     uField: { value: tex },
     uFieldInfo: { value: new THREE.Vector4(field.n, field.size, field.skirt, rimHeight(field)) },
+    uFieldLevels: { value: levels.length },
     uEye: { value: new THREE.Vector3() },
     uRange: { value: RANGE },
     uMorphStart: { value: MORPH_START },
