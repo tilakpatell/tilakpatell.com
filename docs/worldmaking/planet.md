@@ -77,7 +77,7 @@ In `C:\Users\tilak\tatooine-master\planet\`:
 
 - `test_geo.py`: walks out and back, the region's map both ways, north being north.
 - `places.py` prints which areas each place falls inside, against what the sources say (Mos Eisley south-east of the Jundland, the homestead on the chott, Ben's hut in the Jundland with the Western Dune Sea round it).
-- `render_orbit.py` frames beside a photograph of a real desert from the same height. The bar is PLAN.md's: at 100% and 3840 x 2160, it holds up beside the photograph.
+- `render_orbit.py` frames beside the planet as the films show it from orbit (for Tatooine, The Phantom Menace's shot: [the research note](../research/2026-12-17-tatooine-the-planet.md), "How it looks from orbit"). The palette is fitted to the canon's colours, measured as five groups over the lit disc. Photographs of real deserts are the bar for texture at 100%, not for colour.
 
 ## How long it took
 
@@ -106,6 +106,14 @@ On the desktop (16 cores, numba; no graphics card), 17 December 2026:
   - the wind streaks read as smeared brushwork, not as streaks;
   - the salt pans are flat white cut-outs, and the volcanic cones still rings.
   The colour has to come from what the ground is at each scale (the landform library and the colour of real deserts), not from noise over the provinces.
+- **Judged against the wrong planet.** The first two frames were held beside the Blue Marble's Sahara and tuned toward Earth. The owner, 17 December 2026: "Look at pictures of tatooine not earth lol. Didn't look like tatooine fix the planet look." Tatooine from orbit in the films is pale pinkish sand basins and dark mauve-brown highlands with crisp edges, about a fifth to a third of the disc, with white wisps in clusters. Now:
+  - the uplands, the old high ground of bare varnished rock, are a share of their own. Their edge follows the relief's contours, so it is crisp and intricate as a plateau's rim (`orbit.albedo.uplandsShape`);
+  - the palette is fitted to the canon's colours: hue about 15°, the light sand 183, 164, 149 and the dark 83, 65, 67 in display sRGB;
+  - the camera has a fixed white point (`orbit.whiteBalanceK`, 6300 K), so the suns' warmth does not turn the planet orange, and red suns still read red;
+  - the basins are mottled with older, redder sand along the wind (`mottleShape`);
+  - the clouds are clustered puffs, about 3.5% of the disc. Thresholding plain noise had made thin curly threads, which read as hair;
+  - the shot `canon` is lit from one side, as the film's is.
+  - Still short at 100%: below about 5 km the basins are smooth, the cloud edges come from noise, and the limb's blue is thinner than the film's.
 - **The region's provinces did not land at first.** The kinds were brought up to 4096 by an index that left the array not contiguous, so writing through a flattened view wrote into a copy. The sand and salt, made another way, landed. Now the kinds are made contiguous.
 - **No escarpment anywhere, at any size.** The threshold was 4°, and the steepest 0.1% of 4 km samples is 1.4°. The map was also too flat below 80 km: its fine relief was 40 m spread over five octaves, so about 2.5 m at 5 km. The dissection step and the escarpment's share replace both.
 - **The region's kinds stopped at a square.** Its sand sea ended in a straight line where the planet said bedded rock. Its sand is now carried out as its height is.
