@@ -93,7 +93,7 @@ def build(tile, protos, R, box, rng, use_mask=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('tile')
-    ap.add_argument('--ground', default=None, help="the surfaces lane's ground patch (surfaces/ground/<shot>): heights from it where it lies")
+    ap.add_argument('--ground', action='append', default=[], help="a surfaces lane's ground patch (surfaces/ground/<shot>), heights from it where it lies; repeatable")
     ap.add_argument('protos')
     ap.add_argument('out')
     ap.add_argument('--box', nargs=3, type=float, required=True)
@@ -104,8 +104,8 @@ def main():
     R = json.load(open(a.recipe))
     protos = json.load(open(os.path.join(a.protos, 'protos.json')))['protos']
     T = Tile.load(a.tile)
-    if a.ground:
-        T.attach_ground(a.ground)
+    for g in a.ground:
+        T.attach_ground(g)
     x0, z0, size = a.box
     C = T.crop(x0 - 5, z0 - 5, size + 10)
     if a.land:

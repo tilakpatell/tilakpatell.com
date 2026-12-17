@@ -70,7 +70,7 @@ def gather(tile, protos, work, E, rng):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('tile')
-    ap.add_argument('--ground', default=None, help="the surfaces lane's ground patch (surfaces/ground/<shot>): heights from it where it lies")
+    ap.add_argument('--ground', action='append', default=[], help="a surfaces lane's ground patch (surfaces/ground/<shot>), heights from it where it lies; repeatable")
     ap.add_argument('protos')
     ap.add_argument('work', nargs='+')
     ap.add_argument('--out', required=True)
@@ -84,8 +84,8 @@ def main():
     E = R['embed']
     protos = json.load(open(os.path.join(a.protos, 'protos.json')))['protos']
     T = Tile.load(a.tile)
-    if a.ground:
-        T.attach_ground(a.ground)
+    for g in a.ground:
+        T.attach_ground(g)
     x0, z0, size = a.box
     C = T.crop(x0 - a.margin, z0 - a.margin, size + 2 * a.margin)
     # a work folder may carry its own land (a stand-in wash carved into it)

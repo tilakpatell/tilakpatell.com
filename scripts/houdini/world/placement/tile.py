@@ -99,7 +99,7 @@ class Tile:
         self.x0, self.z0, self.cell = float(x0), float(z0), float(cell)
         self.n = H.shape[0]
         self.meta = meta or {}
-        self.fine = None  # the surfaces lane's ground patch, when laid in (with_ground)
+        self.fine = None  # the surfaces lane's ground patches, when laid in (attach_ground, with_ground)
 
     # ---------------------------------------------------------- loading
     @classmethod
@@ -190,7 +190,7 @@ class Tile:
 
     def height(self, X, Z):
         h = self._bilinear(self.H, X, Z)
-        return self._fine(X, Z, h) if getattr(self, 'fine', None) is not None else h
+        return self._fine(X, Z, h) if self.fine else h
 
     def mask(self, k, X, Z):
         return self._bilinear(self.m[k], X, Z)
@@ -224,9 +224,10 @@ class Tile:
 
     def attach_ground(self, patch_dir):
         """Lay the surfaces lane's ground patch into this tile in place: from
-        now on `height` reads the patch inside its window (crops carry it)."""
-        self.fine = load_ground(patch_dir)
-        self.meta = dict(self.meta, ground=patch_dir)
+        now on `height` reads the patch inside its window (crops carry it).
+        Call it once for each patch; where two overlap, the later wins."""
+        self.fine = (self.fine or []) + [load_ground(patch_dir)]
+        self.meta = dict(self.meta, ground=self.meta.get('ground', []) + [patch_dir])
         return self
 
     def with_ground(self, patch_dir=None, cell=0.1, window=None):
@@ -237,23 +238,29 @@ class Tile:
         material uses), so stones settle and sink into the ground that is
         drawn; outside it, the land. Masks are this tile's, resampled. The
         patch's form is in `load_ground`."""
-        fine = load_ground(patch_dir) if patch_dir else self.fine
-        if fine is None:
+        fine = [load_ground(patch_dir)] if patch_dir else self.fine
+        if not fine:
             raise ValueError('no ground patch: give patch_dir, or attach_ground first')
-        x0, z0, size = window if window else (fine[1], fine[2], fine[3])
+        x0, z0, size = window if window else (fine[0][1], fine[0][2], fine[0][3])
         n = int(round(size / cell)) + 1
         X, Z = np.meshgrid(x0 + np.arange(n) * cell, z0 + np.arange(n) * cell)
         masks = {k: self._bilinear(a, X, Z) for k, a in self.m.items()}
-        g = Tile(self.height(X, Z), masks, x0, z0, cell, dict(self.meta, ground=patch_dir or self.meta.get('ground')))
+        g = Tile(self.height(X, Z), masks, x0, z0, cell, dict(self.meta, ground=[patch_dir] if patch_dir else self.meta.get('ground')))
         g.fine = fine
         g.H = g.height(X, Z).astype(np.float32)
         return g
 
     def _fine(self, X, Z, h):
-        """Where the points fall in the ground patch, its height in place of h."""
-        Hp, e0, n0, size, c = self.fine
+        """Where the points fall in a ground patch, its height in place of h."""
         X = np.asarray(X, np.float64)
         Z = np.asarray(Z, np.float64)
+        for p in self.fine:
+            h = self._one_patch(p, X, Z, h)
+        return h
+
+    @staticmethod
+    def _one_patch(p, X, Z, h):
+        Hp, e0, n0, size, c = p
         inside = (X >= e0) & (X <= e0 + size) & (Z >= n0) & (Z <= n0 + size)
         if not np.any(inside):
             return h

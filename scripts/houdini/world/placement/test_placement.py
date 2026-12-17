@@ -153,9 +153,9 @@ class Ground(unittest.TestCase):
             np.save(os.path.join(d, 'height.npy'), (north * 0.5).astype(np.float32))
             _json.dump(dict(eastM=10, northM=20, sizeM=4, cellM=0.1, samples=n), open(os.path.join(d, 'ground.json'), 'w'))
             g = land.with_ground(d, cell=0.5)
-            g.fine = (np.array(g.fine[0]),) + g.fine[1:]
+            g.fine = [(np.array(g.fine[0][0]),) + g.fine[0][1:]]
             w = land.with_ground(d, cell=0.5, window=(5, 15, 15))
-            w.fine = (np.array(w.fine[0]),) + w.fine[1:]
+            w.fine = [(np.array(w.fine[0][0]),) + w.fine[0][1:]]
         self.assertEqual((g.x0, g.z0, g.cell), (10, 20, 0.5))
         self.assertAlmostEqual(float(g.height(11.0, 21.0)), 21.0 * 0.5, places=4)
         self.assertAlmostEqual(float(g.height(13.0, 23.5)), 23.5 * 0.5, places=4)

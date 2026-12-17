@@ -118,7 +118,7 @@ def split_for_settle(tile, S, R, protos, rng, origin):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('tile')
-    ap.add_argument('--ground', default=None, help="the surfaces lane's ground patch (surfaces/ground/<shot>): heights from it where it lies")
+    ap.add_argument('--ground', action='append', default=[], help="a surfaces lane's ground patch (surfaces/ground/<shot>), heights from it where it lies; repeatable")
     ap.add_argument('protos')
     ap.add_argument('out')
     ap.add_argument('--box', nargs=3, type=float, required=True)
@@ -129,8 +129,8 @@ def main():
     R = json.load(open(a.recipe))
     protos = json.load(open(os.path.join(a.protos, 'protos.json')))['protos']
     T = Tile.load(a.tile)
-    if a.ground:
-        T.attach_ground(a.ground)
+    for g in a.ground:
+        T.attach_ground(g)
     x0, z0, size = a.box
     C = T.crop(x0 - a.margin, z0 - a.margin, size + 2 * a.margin)
     t0 = time.time()
@@ -141,7 +141,7 @@ def main():
     big, loose = split_for_settle(C, S, R, protos, rng, origin)
     # the land under the stones for the solve: the box and a little more
     G = C.crop(x0 - 4, z0 - 4, size + 8)
-    if C.fine is not None:  # settle on the drawn ground, at `groundCellM`
+    if C.fine:  # settle on the drawn ground, at `groundCellM`
         G = C.with_ground(cell=R['settle'].get('groundCellM', 0.05), window=(G.x0, G.z0, (G.n - 1) * G.cell))
     os.makedirs(a.out, exist_ok=True)
     np.savez(os.path.join(a.out, 'settle_in.npz'), **big, origin=origin, ground_H=G.H, ground_x0=G.x0,
