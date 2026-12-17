@@ -231,8 +231,8 @@ for (const id of list.split(',')) {
     const district = atDistrict ?? process.env.DISTRICT ?? null;
     const path = mode === 'surface' ? `/galaxy/${world}/surface${district ? `?district=${district}` : ''}` : `/galaxy/${world}`;
     // (the first load of a dev server compiles the app's whole static import graph before DOMContentLoaded, so
-    // it takes the phase's wait, not the browser's 30 s: Coruscant's timed out at 30 s on two of three CI runs on
-    // 17 Dec, a fresh server on a loaded runner, while Dagobah and Mustafar, lighter, passed)
+    // it takes the phase's wait, not the browser's 30 s: on 17 Dec Coruscant's timed out at 30 s on two of three CI
+    // runs and Mustafar's on one, each a fresh server on a loaded runner)
     await page.goto(`${base}/?quality=${quality}&calibrate=off${gpu ? `&gpu=${gpu}` : ''}#${path}`, { waitUntil: 'domcontentloaded', timeout: Number(process.env.PHASE_WAIT ?? 180000) });
     const ready = mode === 'surface' ? () => Boolean(window.__surfaceScene?.renderer) : () => typeof window.__galaxy === 'function' && Boolean(window.__galaxy().system);
     try {
