@@ -1,8 +1,8 @@
 {
   "world": "tatooine",
   "note": "How walls_lay.py lays the scanned rock over the land's cliffs. Metres and degrees. Every number here is ours unless it names a source.",
-  "land": "land/mouth-v2",
-  "out": "walls/mouth",
+  "land": "land/mouth-v3",
+  "out": "walls/mouth-v3",
   "steepDeg": 50,
   "steepNote": "a face steeper than this is cliff and gets scanned rock (ours; the land's soft beds stand at 22-38 deg, its hard beds at 66-82 deg: meta.json beds)",
   "voxelM": 1.0,
@@ -33,7 +33,10 @@
     "rowOverlap": 0.9,
     "footSinkM": 0.6,
     "topOverM": 1.5,
-    "yawJitterDeg": 3.0,
+    "yawJitterDeg": 6.0,
+    "mirrorShare": 0.5,
+    "slideShare": 0.25,
+    "behindM": 15.0,
     "coverShrinkM": 0.4,
     "coverBehindM": 1.2
   },

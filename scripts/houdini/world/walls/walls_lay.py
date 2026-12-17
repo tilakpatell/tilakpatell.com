@@ -171,6 +171,20 @@ def field_samples(land, box, steep_deg, skip):
     return dict(C=C, N=nrm, A=area, B=b[s])
 
 
+def land_sampler(land):
+    """Height of the 1 m land at (east, north) arrays, nearest sample, clipped to the tile."""
+    hj = json.load(open(os.path.join(land, 'heights.json')))['tiles'][0]
+    H = np.load(os.path.join(land, hj['file']))
+    step = hj['size'] / (hj['samples'] - 1)
+    n = hj['samples'] - 1
+
+    def h(e, nn):
+        c = np.clip(np.rint((np.asarray(e) - hj['x0']) / step).astype(int), 0, n)
+        r = np.clip(np.rint((hj['z0'] + hj['size'] - np.asarray(nn)) / step).astype(int), 0, n)
+        return H[r, c]
+    return h
+
+
 def voxelise(C, N, A, B, v):
     key = np.floor(C / v).astype(np.int64)
     k = (key[:, 0] * 73856093) ^ (key[:, 1] * 19349663) ^ (key[:, 2] * 83492791)
@@ -192,7 +206,7 @@ def rng_for(seed, *xs):
     return np.random.default_rng(int.from_bytes(h[:8], 'little'))
 
 
-def lay(S, pieces, beds, recipe, cams):
+def lay(S, pieces, beds, recipe, cams, hland=None):
     fit = recipe['fit']
     C0, N0, A0 = S['C'], S['N'], S['A']
     Bi0 = np.rint(S['B']).astype(int)
@@ -268,7 +282,13 @@ def lay(S, pieces, beds, recipe, cams):
             nm = nm_seed.copy()
             p = pieces[pid]
             x0, x1, y0, y1 = p['rect']
+            # mirror half the pieces (x -> -x) and slide each along the wall, so rows of one scan do not repeat
+            mirror = bool(rg.random() < fit['mirrorShare'])
+            if mirror:
+                x0, x1 = -x1, -x0
             L, Hh = x1 - x0, y1 - y0
+            room = max(0.0, L / 2 - 1.0)
+            slide = float(rg.uniform(-1, 1)) * min(room, fit['slideShare'] * L)
             for _ in range(2):                 # fit, then fit again on the window's own normal
                 t = np.array([-nm[1], nm[0]])
                 rel = C[:, :2] - s[:2]
@@ -284,7 +304,7 @@ def lay(S, pieces, beds, recipe, cams):
                 else:
                     foot = s[2] - (y0 + y1) / 2
                 # centre the rock rectangle on the seed along the wall
-                uc = -(x0 + x1) / 2
+                uc = -(x0 + x1) / 2 + slide
                 w = (u >= uc + x0) & (u <= uc + x1) & (C[:, 2] >= foot + y0) & (C[:, 2] <= foot + y1)
                 w &= np.abs(d) <= fit['depthWindowM']
                 w &= (nh @ nm) > fit['normalAgree']
@@ -305,15 +325,24 @@ def lay(S, pieces, beds, recipe, cams):
             # the scan's rock may not stand above the cliff it dresses
             wu = (u >= uc + x0) & (u <= uc + x1) & (np.abs(d) <= fit['depthWindowM'] * 2)
             high_ok = foot + y1 <= float(C[wu, 2].max()) + fit['topOverM']
+            # and the whole scan, its top included, no higher than the land behind its face
+            if high_ok and hland is not None:
+                d0 = float(np.percentile(dd, fit['frontPercentile']))
+                us = np.linspace(uc + x0, uc + x1, 9)
+                ds = np.linspace(d0 - fit['behindM'], d0, 6)
+                UU, DD = np.meshgrid(us, ds)
+                pe = s[0] + UU * t[0] + DD * nm[0]
+                pn = s[1] + UU * t[1] + DD * nm[1]
+                behind = float(np.max(hland(pe.ravel(), pn.ravel())))
+                high_ok = foot + p['size']['high'] <= behind + fit['topOverM']
             if cover >= fit['minCover'] and spread <= limit and high_ok:
-                best = (pid, nm.copy(), t, u, d, w, foot, uc, cover, spread)
+                best = (pid, nm.copy(), t, u, d, w, foot, uc, cover, spread, mirror, (x0, x1, y0, y1))
                 break
         if best is None:
             tried[si] = True
             continue
-        pid, nm, t, u, d, w, foot, uc, cover, spread = best
+        pid, nm, t, u, d, w, foot, uc, cover, spread, mirror, (x0, x1, y0, y1) = best
         p = pieces[pid]
-        x0, x1, y0, y1 = p['rect']
         # the lowest row reaches under the lowest wall it covers
         low = float(C[w, 2].min())
         if foot + y0 > low - 0.2 and foot + y0 - low < 3.0:
@@ -333,7 +362,7 @@ def lay(S, pieces, beds, recipe, cams):
         else:
             lod = 'mid' if dist < recipe['farLodM'] else 'far'
         placed.append(dict(id=pid, lod=lod, east=round(float(origin[0]), 3), north=round(float(origin[1]), 3),
-                           up=round(float(foot), 3), yawDeg=round(yaw, 3), bed=int(bed), cover=round(cover, 3),
+                           up=round(float(foot), 3), yawDeg=round(yaw, 3), mirror=mirror, bed=int(bed), cover=round(cover, 3),
                            spreadM=round(spread, 2), camM=round(dist, 1)))
         if len(placed) % 25 == 0:
             log(f'{len(placed)} pieces, {A0[covered].sum():.0f} of {A0.sum():.0f} m2 covered, seed {count}/{len(order)}')
@@ -367,7 +396,8 @@ def usda(placed, pieces, place, kit_rel, info):
                 '                }', '            )', '            {',
                 f'                double3 xformOp:translate = ({q["east"]:.3f}, {q["up"]:.3f}, {-q["north"]:.3f})',
                 f'                float xformOp:rotateY = {q["yawDeg"]:.3f}',
-                '                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]', '            }']
+                ] + (['                float3 xformOp:scale = (-1, 1, 1)', '                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]']
+                     if q.get('mirror') else ['                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]']) + ['            }']
     out += ['        }', '    }', '}', '']
     return '\n'.join(out)
 
@@ -395,8 +425,14 @@ def main(argv=None):
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--dry', action='store_true', help='lay and report; publish nothing')
     ap.add_argument('--cache', action='store_true', help='reuse the steep samples of an earlier run on the same land (walls/work/lay_samples_*.npz)')
+    ap.add_argument('--land', default=None, help='land folder under the master (else the recipe one)')
+    ap.add_argument('--out', default=None, help='walls/<place> to publish into (else the recipe one)')
+    ap.add_argument('--version', default=None, help='the version folder name (else the next free one); never one that exists')
+    ap.add_argument('--point', action='append', default=[], help='another walls/<place> whose pointer and current.json are set to this version too')
     a = ap.parse_args(argv)
     r = json.load(open(a.recipe))
+    r['land'] = a.land or r['land']
+    r['out'] = a.out or r['out']
     land = os.path.join(a.master, *r['land'].split('/'))
     meta = json.load(open(os.path.join(land, 'meta.json')))
     stage = json.load(open(os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json'))) if os.path.exists(
@@ -421,7 +457,7 @@ def main(argv=None):
     W = {'A': S['A'][src == 0]}
     F = {'A': S['A'][src == 1]}
     log(f'steep samples: walls {len(W["A"])} ({W["A"].sum():.0f} m2), 1 m land {len(F["A"])} ({F["A"].sum():.0f} m2)')
-    placed, covered = lay(S, pieces, meta['beds'], r, cams)
+    placed, covered = lay(S, pieces, meta['beds'], r, cams, land_sampler(land))
     np.savez(os.path.join(a.master, 'walls', 'work', 'lay_result.npz'), covered=covered, C=S['C'], A=S['A'], src=src)
     json.dump(placed, open(os.path.join(a.master, 'walls', 'work', 'lay_result.json'), 'w'))
     share = float(S['A'][covered].sum() / S['A'].sum())
@@ -438,10 +474,12 @@ def main(argv=None):
         return
 
     out_root = os.path.join(a.master, *r['out'].split('/'))
-    ver = next_version(out_root)
+    ver = a.version or next_version(out_root)
+    if os.path.exists(os.path.join(out_root, ver)):
+        raise SystemExit(f'{out_root}/{ver} is published already')
     vdir = os.path.join(out_root, ver)
     os.makedirs(vdir)
-    place = os.path.basename(out_root)
+    place = os.path.basename(out_root).replace('-', '_')
     kit_rel = os.path.relpath(os.path.join(a.master, 'walls', 'kit'), vdir).replace('\\', '/')
     info = f'scanned rock laid over {r["land"]} by walls_lay.py; {len(placed)} pieces; steep area covered {share:.1%}'
     with open(os.path.join(vdir, 'walls.usd'), 'w', newline='\n') as f:
@@ -475,6 +513,18 @@ def main(argv=None):
     with open(cur + '.new', 'w') as f:
         json.dump(dict(version=ver, path=f'{ver}/walls.usd', land=r['land']), f)
     replace_retry(cur + '.new', cur)
+    for other in a.point:
+        od = os.path.join(a.master, *other.split('/'))
+        os.makedirs(od, exist_ok=True)
+        rel = os.path.relpath(os.path.join(vdir, 'walls.usd'), od).replace('\\', '/')
+        with open(os.path.join(od, 'walls.usd.new'), 'w', newline='\n') as f:
+            f.write('#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n'
+                    f'        @./{rel}@\n    ]\n)\n')
+        replace_retry(os.path.join(od, 'walls.usd.new'), os.path.join(od, 'walls.usd'))
+        with open(os.path.join(od, 'current.json.new'), 'w') as f:
+            json.dump(dict(version=ver, path=rel, land=r['land'], placedFor=r['out']), f)
+        replace_retry(os.path.join(od, 'current.json.new'), os.path.join(od, 'current.json'))
+        log(f'{other} points at {rel}')
     log(f'published {vdir}')
 
 
