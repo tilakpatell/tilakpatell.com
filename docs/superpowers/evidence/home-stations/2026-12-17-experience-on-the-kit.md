@@ -39,3 +39,18 @@ The hangar (02) is a different room by design (a bay a ship's true size) and the
 | the screen room, the page on it | 209 | 400,845 | [screen](2026-12-17-experience-screen-low.jpg) |
 
 Seen in them: the 35 m freighter on pad 01 inside the 72 by 104 m bay, the pylons and the person at a person's size; the museum-goers in his rooms, the docent in the nave, the board of things to do in the lobby; every alcove's model, case and plaque; his rig lighting the alcoves you stand between.
+
+## Before and after, the same cameras
+
+The same eight dock cameras on today's `main` (the hall on the spine, before) with the same command and `--tag before`. Before, the camera 12 m into the bay stands inside the ship's hull: the old bay's lift is 18 m across and a 35 m freighter overhangs it; after, the same camera sees the freighter on pad 01 with 54 m of floor between.
+
+| view | before (calls, triangles) | after (calls, triangles) |
+| --- | --- | --- |
+| bay | [64, 449,983](2026-12-17-experience-bay-low-before.jpg) | [190, 520,151](2026-12-17-experience-bay-low.jpg) |
+| lobby | [56, 36,357](2026-12-17-experience-lobby-low-before.jpg) | [435, 521,639](2026-12-17-experience-lobby-low.jpg) |
+| nave | [136, 378,511](2026-12-17-experience-nave-low-before.jpg) | [845, 698,803](2026-12-17-experience-nave-low.jpg) |
+| alcove0 | [127, 355,309](2026-12-17-experience-alcove0-low-before.jpg) | [695, 781,287](2026-12-17-experience-alcove0-low.jpg) |
+| crossing | [105, 295,909](2026-12-17-experience-crossing-low-before.jpg) | [441, 529,107](2026-12-17-experience-crossing-low.jpg) |
+| rotunda | [67, 76,009](2026-12-17-experience-rotunda-low-before.jpg) | [244, 404,761](2026-12-17-experience-rotunda-low.jpg) |
+| instruments | [65, 152,807](2026-12-17-experience-instruments-low-before.jpg) | [415, 604,103](2026-12-17-experience-instruments-low.jpg) |
+| screen | [49, 24,235](2026-12-17-experience-screen-low-before.jpg) | [209, 400,845](2026-12-17-experience-screen-low.jpg) |
