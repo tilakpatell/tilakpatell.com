@@ -177,6 +177,15 @@ describe('presence: what each part shows in', () => {
     expect(shows('powers', 'fight')).toBe(true);
   });
 
+  it('brings the tail’s mark and a battle’s caption out at alert, and the throttle and the guns’ line from calm', () => {
+    for (const part of ['tail', 'objective']) {
+      expect(shows(part, 'calm')).toBe(false);
+      expect(shows(part, 'alert')).toBe(true);
+      expect(shows(part, 'critical')).toBe(true);
+    }
+    for (const part of ['throttle', 'guns']) for (const s of ['calm', 'alert', 'fight', 'critical']) expect(shows(part, s)).toBe(true);
+  });
+
   it('answers no for a part or a state it does not know', () => {
     expect(shows('nothing', 'calm')).toBe(false);
     expect(shows('reticle', 'nowhere')).toBe(false);

@@ -43,7 +43,8 @@ const RANK = Object.freeze({ calm: 0, alert: 1, fight: 2, critical: 3 });
 
 // a row a part the design names: the reticle, the navigation's marks (the star under the nose, the way to go), the
 // pick and its tag, the plot, the powers, the caution line, the voice line, the crew's faces, the help, the hold, the
-// view switch, the jump's mark and the law's words
+// view switch, the jump's mark, the law's words, the mark of a foe on your tail, a battle's caption, the throttle's
+// arc and the name of the guns in hand
 const row = (from, until = null) => Object.freeze({ from, until });
 export const SHOWS = Object.freeze({
   reticle: row('calm'),
@@ -59,6 +60,10 @@ export const SHOWS = Object.freeze({
   view: row('calm', 'fight'),
   jump: row('calm', 'alert'),
   law: row('calm', 'fight'),
+  tail: row('alert'), // (the mark of a foe on your tail)
+  objective: row('alert'), // (a battle's one caption)
+  throttle: row('calm'), // (the throttle's arc and the guns' line in hand: each shown by its own change, which the sheet
+  guns: row('calm'), //    handles; the table only says where they may)
 });
 export const PARTS = Object.freeze(Object.keys(SHOWS));
 
