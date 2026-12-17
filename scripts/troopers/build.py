@@ -297,6 +297,54 @@ def round_helmet(ob, helmet_mi):
     join(ob, [helmet])
 
 
+def real_groups(ob):
+    arm = next(m.object for m in ob.modifiers if m.type == 'ARMATURE')
+    return {g.index for g in ob.vertex_groups if g.name in arm.data.bones}
+
+
+def fill_weights(bm, deform, real):
+    """A vertex a cut made (an edge split along a painted line) takes its neighbours' weights; one with no
+    weighted neighbour, the nearest weighted vertex's. Returns how many it filled."""
+    from mathutils.kdtree import KDTree
+
+    def held(v):                                    # (weight on a group that names a bone)
+        return sum(w for gi, w in v[deform].items() if gi in real) > 1e-4
+
+    for v in bm.verts:                              # (what is not a bone's, the exporter would drop)
+        for gi in [gi for gi, _ in v[deform].items() if gi not in real]:
+            del v[deform][gi]
+    empty = [v for v in bm.verts if not held(v)]
+    filled = len(empty)
+    for _ in range(30):
+        left = []
+        for v in empty:
+            nb = [e.other_vert(v) for e in v.link_edges if held(e.other_vert(v))]
+            if not nb:
+                left.append(v)
+                continue
+            acc = {}
+            for n in nb:
+                for gi, w in n[deform].items():
+                    acc[gi] = acc.get(gi, 0) + w / len(nb)
+            for gi, w in acc.items():
+                v[deform][gi] = w
+        if not left or len(left) == len(empty):
+            empty = left
+            break
+        empty = left
+    if empty:
+        done = [v for v in bm.verts if held(v)]
+        kd = KDTree(len(done))
+        for i, v in enumerate(done):
+            kd.insert(v.co, i)
+        kd.balance()
+        for v in empty:
+            _, i, _ = kd.find(v.co)
+            for gi, w in done[i][deform].items():
+                v[deform][gi] = w
+    return filled
+
+
 def main():
     arm, ob = load()
     me = ob.data
@@ -322,15 +370,18 @@ def main():
 
     # ── 2. plastic held to one bone ──
     deform = bm.verts.layers.deform.active
+    said['weights_filled'] = fill_weights(bm, deform, real_groups(ob))
     names = {g.index: g.name for g in ob.vertex_groups}
     index = {g.name: g.index for g in ob.vertex_groups}
     bend = set(SPEC.get('bend', []))
     plate_faces, rigid, bent = set(), 0, 0
     bm.faces.index_update()
     for isl, plastic in islands(bm, uv, maps, mats):
-        if not plastic:
+        hard = isl[0].material_index in (glass_mi, recess_mi)          # (the glass and a recess's floor and walls)
+        if not plastic and not hard:
             continue
-        plate_faces.update(f.index for f in isl)
+        if plastic:
+            plate_faces.update(f.index for f in isl)
         verts = {v for f in isl for v in f.verts}
         total = {}
         for v in verts:
@@ -386,6 +437,13 @@ def main():
             p.material_index = slots.find(want.name)
     join(ob, [plates])
     me = ob.data
+    # (a bevel's new rim corner can come out with no weight; the exporter would bind it to a bone of its own
+    # that nothing moves, and the plate would tear there)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    said['weights_filled'] += fill_weights(bm, bm.verts.layers.deform.verify(), real_groups(ob))
+    bm.to_mesh(me)
+    bm.free()
     said['triangles'] = sum(len(p.vertices) - 2 for p in me.polygons)
     per = {}
     for p in me.polygons:

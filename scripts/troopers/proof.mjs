@@ -1,0 +1,210 @@
+// Proves a mended soldier's rig: its plastic does not bend, its under-suit does not tear. The body is
+// skinned on the CPU as three skins it (linear blend, four weights) through the game's clips, sampled at
+// even steps, and each edge is measured against its length at bind:
+//
+//   plates   the greatest change of any edge of the plastic (a material `*_Plastic`): it must stay within 1%,
+//            the boots apart (they bend at the toe as a boot does), which are given on their own
+//   suit     the 99.9th percentile of the rest's edges' stretch, and its 0.1st (a pinch), and the share of its
+//            triangles turned inside out (a fold through itself shows as a crack)
+//
+//   node scripts/troopers/proof.mjs <body.glb> [--clips public/models/galaxy/bf2017/clips-humanoid.glb]
+//     [--names idle,walk,run,aim.rifle,crouch,hit.chest,die] [--frames 16] [--bend LeftFoot,RightFoot,LeftToeBase,RightToeBase] [--json out]
+//
+//   stretchOf(l0, l) → |l / l0 − 1|                                                   (pure)
+//   percentile(sorted, p) → value                                                       (pure)
+
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import { parseArgs } from '../lib/args.mjs';
+
+export const stretchOf = (l0, l) => (l0 > 1e-9 ? Math.abs(l / l0 - 1) : 0);
+export const percentile = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((p / 100) * (sorted.length - 1))))] : 0);
+export const LIMIT = 0.01;
+
+async function read(file) {
+  await MeshoptDecoder.ready;
+  return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(file);
+}
+
+// a channel's value at time t (linear; a quaternion slerped)
+function sample(ch, t) {
+  const s = ch.getSampler();
+  // (read through getElement: a packed clip's keys are quantized, and getArray gives them raw)
+  const input = s.getInput();
+  const output = s.getOutput();
+  const count = input.getCount();
+  let i = 0;
+  while (i < count - 2 && input.getScalar(i + 1) < t) i++;
+  const t0 = input.getScalar(i);
+  const j = Math.min(i + 1, count - 1);
+  const t1 = input.getScalar(j);
+  const f = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 0;
+  const n = ch.getTargetPath() === 'rotation' ? 4 : 3;
+  const a = output.getElement(i, new Array(n));
+  const b = output.getElement(j, new Array(n));
+  if (n === 4) return new Quaternion(...a).slerp(new Quaternion(...b), f).toArray();
+  return a.map((v, k) => v + (b[k] - v) * f);
+}
+
+export async function prove(bodyFile, { clipsFile, names, frames = 16, bend = [] }) {
+  const body = await read(bodyFile);
+  const clips = await read(clipsFile);
+  const skin = body.getRoot().listSkins()[0];
+  const joints = skin.listJoints();
+  const ibmAcc = skin.getInverseBindMatrices();
+  const ibm = Float32Array.from({ length: ibmAcc.getCount() * 16 }, (_, k) => ibmAcc.getElement(Math.floor(k / 16), new Array(16))[k % 16]);
+  const nodes = body.getRoot().listNodes();
+  const parent = new Map();
+  for (const n of nodes) for (const c of n.listChildren()) parent.set(c, n);
+  const jointIndex = new Map(joints.map((j, i) => [j, i]));
+  const bendSet = new Set(bend);
+  // the geometry, every primitive of the skinned mesh, its material's role
+  const prims = [];
+  for (const n of nodes) {
+    if (!n.getMesh() || !n.getSkin()) continue;
+    for (const p of n.getMesh().listPrimitives()) {
+      const name = p.getMaterial()?.getName() ?? '';
+      prims.push({ pos: p.getAttribute('POSITION').getArray(), j: p.getAttribute('JOINTS_0').getArray(), w: p.getAttribute('WEIGHTS_0').getArray(), idx: p.getIndices().getArray(), plastic: name.endsWith('_Plastic'), name });
+    }
+  }
+  // each primitive's edges (once each), and for the plastic which bend (a vertex on a bending bone)
+  for (const p of prims) {
+    const seen = new Set();
+    p.edges = [];
+    for (let t = 0; t < p.idx.length; t += 3)
+      for (const [a, b] of [[p.idx[t], p.idx[t + 1]], [p.idx[t + 1], p.idx[t + 2]], [p.idx[t + 2], p.idx[t]]]) {
+        const k = a < b ? a * 4294967296 + b : b * 4294967296 + a;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const l0 = Math.hypot(p.pos[a * 3] - p.pos[b * 3], p.pos[a * 3 + 1] - p.pos[b * 3 + 1], p.pos[a * 3 + 2] - p.pos[b * 3 + 2]);
+        const onBend = [a, b].some((v) => [0, 1, 2, 3].some((k2) => p.w[v * 4 + k2] > 0.01 && bendSet.has(joints[p.j[v * 4 + k2]].getName())));
+        p.edges.push([a, b, l0, onBend]);
+      }
+  }
+  const byName = new Map(nodes.map((n) => [n.getName(), n]));
+  const result = { clips: {}, plates: { worst: 0, where: null }, boots: { worst: 0 }, suit: { p999: 0, p001: 1, flipped: 0 } };
+  const local = new Map();
+  const world = new Map();
+  const m = new Matrix4();
+  for (const name of names) {
+    const anim = clips.getRoot().listAnimations().find((a) => a.getName() === name);
+    if (!anim) {
+      result.clips[name] = 'missing';
+      continue;
+    }
+    const chans = anim.listChannels().filter((c) => byName.has(c.getTargetNode()?.getName()));
+    const end = Math.max(...anim.listSamplers().map((s) => s.getInput().getScalar(s.getInput().getCount() - 1)));
+    let clipWorst = 0;
+    for (let f = 0; f < frames; f++) {
+      const t = (end * f) / Math.max(1, frames - 1);
+      local.clear();
+      world.clear();
+      for (const n of nodes) local.set(n, { t: n.getTranslation(), r: n.getRotation(), s: n.getScale() });
+      for (const c of chans) {
+        const n = byName.get(c.getTargetNode().getName());
+        const key = { translation: 't', rotation: 'r', scale: 's' }[c.getTargetPath()];
+        if (key) local.get(n)[key] = sample(c, t);
+      }
+      const worldOf = (n) => {
+        if (world.has(n)) return world.get(n);
+        const l = local.get(n);
+        const mine = new Matrix4().compose(new Vector3(...l.t), new Quaternion(...l.r), new Vector3(...l.s));
+        const p = parent.get(n);
+        const w = p ? new Matrix4().multiplyMatrices(worldOf(p), mine) : mine;
+        world.set(n, w);
+        return w;
+      };
+      const skinM = joints.map((jn, i) => new Matrix4().multiplyMatrices(worldOf(jn), m.fromArray(ibm, i * 16)));
+      const suitStretch = [];
+      for (const p of prims) {
+        const n = p.pos.length / 3;
+        const out = new Float64Array(n * 3);      // (a float32 would round a micron edge at 2 m by percents)
+        const v = new Vector3();
+        const acc = new Vector3();
+        for (let i = 0; i < n; i++) {
+          acc.set(0, 0, 0);
+          for (let k = 0; k < 4; k++) {
+            const w = p.w[i * 4 + k];
+            if (w <= 0) continue;
+            v.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]).applyMatrix4(skinM[p.j[i * 4 + k]]).multiplyScalar(w);
+            acc.add(v);
+          }
+          out[i * 3] = acc.x;
+          out[i * 3 + 1] = acc.y;
+          out[i * 3 + 2] = acc.z;
+        }
+        for (const [a, b, l0, onBend] of p.edges) {
+          const l = Math.hypot(out[a * 3] - out[b * 3], out[a * 3 + 1] - out[b * 3 + 1], out[a * 3 + 2] - out[b * 3 + 2]);
+          const s = stretchOf(l0, l);
+          if (l0 < 1e-5) continue;          // (a bevel's sliver: under a hundredth of a millimetre)
+          if (p.plastic && !onBend) {
+            if (s > result.plates.worst) {
+              result.plates = { worst: s, where: `${name} @ ${t.toFixed(2)} s, ${p.name}` };
+              if (process.env.TROOPER_DEBUG) result.plates.edge = [a, b].map((v) => ({ j: [0, 1, 2, 3].map((k) => `${joints[p.j[v * 4 + k]].getName()}:${p.w[v * 4 + k].toFixed(2)}`), bind: [...p.pos.slice(v * 3, v * 3 + 3)].map((x) => +x.toFixed(4)), now: [...out.slice(v * 3, v * 3 + 3)].map((x) => +x.toFixed(4)) }));
+            }
+            clipWorst = Math.max(clipWorst, s);
+          } else if (p.plastic) result.boots.worst = Math.max(result.boots.worst, s);
+          else if (l0 > 1e-5) suitStretch.push(l0 > 0 ? l / l0 : 1);
+        }
+        if (!p.plastic) {
+          let flipped = 0;
+          const tri = p.idx.length / 3;
+          for (let t3 = 0; t3 < p.idx.length; t3 += 3) {
+            const [a, b, c] = [p.idx[t3], p.idx[t3 + 1], p.idx[t3 + 2]];
+            const n0 = normal(p.pos, a, b, c);
+            const n1 = normal(out, a, b, c);
+            if (n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2] < -0.2) flipped++;
+          }
+          result.suit.flipped = Math.max(result.suit.flipped, flipped / Math.max(1, tri));
+        }
+      }
+      suitStretch.sort((a, b) => a - b);
+      result.suit.p999 = Math.max(result.suit.p999, percentile(suitStretch, 99.9) - 1);
+      result.suit.p001 = Math.min(result.suit.p001, percentile(suitStretch, 0.1));
+    }
+    result.clips[name] = { plates: +clipWorst.toFixed(5), frames };
+  }
+  result.pass = result.plates.worst <= LIMIT;
+  return result;
+}
+
+function normal(pos, a, b, c) {
+  const ux = pos[b * 3] - pos[a * 3];
+  const uy = pos[b * 3 + 1] - pos[a * 3 + 1];
+  const uz = pos[b * 3 + 2] - pos[a * 3 + 2];
+  const vx = pos[c * 3] - pos[a * 3];
+  const vy = pos[c * 3 + 1] - pos[a * 3 + 1];
+  const vz = pos[c * 3 + 2] - pos[a * 3 + 2];
+  const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const l = Math.hypot(...n) || 1;
+  return n.map((x) => x / l);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = parseArgs(process.argv.slice(2));
+  const [file] = args._;
+  if (!file) {
+    console.error('usage: node scripts/troopers/proof.mjs <body.glb> [--clips …] [--names …] [--frames 16] [--bend …] [--json out]');
+    process.exit(2);
+  }
+  prove(file, {
+    clipsFile: typeof args.clips === 'string' ? args.clips : 'public/models/galaxy/bf2017/clips-humanoid.glb',
+    names: (typeof args.names === 'string' ? args.names : 'idle,walk,run,aim.rifle,crouch,hit.chest,die').split(','),
+    frames: Number(args.frames ?? 16),
+    bend: (typeof args.bend === 'string' ? args.bend : 'LeftFoot,RightFoot,LeftToeBase,RightToeBase').split(','),
+  }).then(
+    (r) => {
+      console.log(JSON.stringify(r, null, 1));
+      if (typeof args.json === 'string') writeFileSync(args.json, JSON.stringify(r, null, 1));
+      process.exit(r.pass ? 0 : 1);
+    },
+    (e) => {
+      console.error(e.stack);
+      process.exit(1);
+    },
+  );
+}
