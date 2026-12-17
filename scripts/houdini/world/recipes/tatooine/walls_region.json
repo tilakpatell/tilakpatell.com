@@ -2,7 +2,7 @@
   "world": "tatooine",
   "note": "The whole 24.6 km region: every cliff of tat-land's region land dressed with the long cliff scans (FINISH.md, tat-walls). Same tool as the canyon mouth (walls_lay.py), other numbers. Ours unless a source is named.",
   "land": "land/region",
-  "tile": null,
+  "tile": "all",
   "out": "walls/region",
   "steepDeg": 50,
   "voxelM": 1.0,

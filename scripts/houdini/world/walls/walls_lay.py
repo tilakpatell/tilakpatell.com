@@ -183,6 +183,23 @@ def field_samples(land, box, steep_deg, skips, tile=None):
 
 
 def land_sampler(land, tile=None):
+    if tile == 'all':
+        tiles = json.load(open(os.path.join(land, 'heights.json')))['tiles']
+        fs = [(t, land_sampler(land, t['name'])) for t in tiles]
+
+        def hall(e, nn):
+            e, nn = np.asarray(e, float), np.asarray(nn, float)
+            out = np.zeros(e.shape)
+            for t, f in fs:
+                m = (e >= t['x0']) & (e <= t['x0'] + t['size']) & (nn >= t['z0']) & (nn <= t['z0'] + t['size'])
+                if m.any():
+                    out[m] = f(e[m], nn[m])
+            return out
+        return hall
+    return land_sampler_one(land, tile)
+
+
+def land_sampler_one(land, tile=None):
     """Height of the land at (east, north) arrays, nearest sample, clipped to the tile."""
     hj = tile_of(land, tile)
     H = np.load(os.path.join(land, hj['file']))
@@ -473,7 +490,13 @@ def main(argv=None):
             W, window = wall_samples(land, r['steepDeg'], r['voxelM'])
         else:
             W, window = dict(C=np.zeros((0, 3)), N=np.zeros((0, 3)), A=np.zeros(0), B=np.zeros(0)), None
-        F = field_samples(land, r['heightfield']['box'], r['steepDeg'], [window] + r['heightfield'].get('skip', []), tile)
+        skips = [window] + r['heightfield'].get('skip', [])
+        if tile == 'all':
+            parts = [field_samples(land, 'tile', r['steepDeg'], skips, t['name'])
+                     for t in json.load(open(os.path.join(land, 'heights.json')))['tiles']]
+            F = {k: np.concatenate([p[k] for p in parts]) for k in ('C', 'N', 'A', 'B')}
+        else:
+            F = field_samples(land, r['heightfield']['box'], r['steepDeg'], skips, tile)
         S = {k: np.concatenate([W[k], F[k]]) for k in ('C', 'N', 'A', 'B')}
         src = np.concatenate([np.zeros(len(W['A']), int), np.ones(len(F['A']), int)])
         np.savez(cache, src=src, **S)

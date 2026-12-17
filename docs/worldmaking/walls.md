@@ -133,6 +133,15 @@ Dry run on the stand-in region (`stage/standin`, tile `region`, 6 m samples), 9.
 
 That steep area is the stand-in's fault, not the region's: its stepped terraces make a riser at every contour. So nothing is published on it. `walls/region` is laid with the same command once tat-land publishes `land/region` (FINISH.md).
 
+### Published: walls/region v001 (17 December, 20:36 UTC)
+
+Laid on tat-land's `land/region` v001: nine tiles of 8 km at 4 m, read together with `"tile": "all"`. Took 4.4 minutes on 1 thread.
+
+- 30.7 km² of faces steeper than 50 degrees, outside the canyon-mouth tile.
+- 57,690 pieces, 65% of that area covered. 10,589 are at mid level (within 1.5 km of a place) and 47,100 at far level.
+- `walls_check.py`: every reference resolves, displacement is off.
+- Within 150 m of Beggar's Canyon, Mos Eisley and the homestead nothing is covered. Either the 4 m land is not steep there, or the scans do not fit its 4 m faces. That waits for the 1 m windows of each place.
+
 ## What changes on another world
 
 Only the recipe: the steep angle, the box, the cameras, the tiers, and which scans go on hard and on soft beds. The kit is one folder a scan, each with its rock rectangle and bed lines.
