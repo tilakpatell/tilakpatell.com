@@ -22,7 +22,7 @@ HYTHON = r"C:\Program Files\Side Effects Software\Houdini 22.0.508\bin\hython.ex
 def render_layer(shot, light, sand_rel, res, spp, exr, shutter_frames):
     return f'''#usda 1.0
 (
-    subLayers = [@{sand_rel}@, @stage.usda@]
+    subLayers = [{"" if sand_rel == "stage.usda" else "@" + sand_rel + "@, "}@stage.usda@]
 )
 
 over "World"
@@ -99,6 +99,7 @@ def main():
     ap.add_argument("--spp", type=int, default=64)
     ap.add_argument("--shutter", type=float, default=0.004)
     ap.add_argument("--timeout", type=float, default=900)
+    ap.add_argument("--no-sand", action="store_true", help="the scene's stage in another light, without the sand")
     a = ap.parse_args()
     with open(os.path.join(a.src, "settings.json"), encoding="utf-8") as f:
         s = json.load(f)
@@ -110,7 +111,9 @@ def main():
     open(os.path.join(a.out, "stage.usda"), "w", encoding="utf-8", newline="\n").write(text)
     cur = json.load(open(os.path.join(a.master, "sky", "current.json"), encoding="utf-8"))
     sand_rel = f"../../sky/{cur['version']}/sand/{shot}.usdc"
-    if not os.path.exists(os.path.join(a.out, sand_rel)):
+    if a.no_sand:
+        sand_rel = "stage.usda"
+    elif not os.path.exists(os.path.join(a.out, sand_rel)):
         raise SystemExit(f"no sand for {shot} in sky {cur['version']}")
     exr = os.path.join(a.out, "frame.exr").replace("\\", "/")
     layer = os.path.join(a.out, "render.usda")
@@ -133,7 +136,7 @@ def main():
         f"        np.save(r'{os.path.join(a.out, 'depth.npy')}', b.get_pixels(o.FLOAT)[...,list(b.spec().channelnames).index([c for c in b.spec().channelnames if c.startswith('depth')][0])].astype(np.float32)); break\n")],
         check=True)
     out = dict(s, light=light, width=a.res[0], height=a.res[1], spp=a.spp, seconds=round(secs, 1), shutterS=a.shutter,
-               sand=f"sky/{cur['version']}/sand/{shot}.usdc", fromScene=a.src, madeBy="scripts/houdini/world/sky/sand_frame.py")
+               sand=None if a.no_sand else f"sky/{cur['version']}/sand/{shot}.usdc", fromScene=a.src, madeBy="scripts/houdini/world/sky/sand_frame.py")
     json.dump(out, open(os.path.join(a.out, "settings.json"), "w", encoding="utf-8"), indent=1)
     subprocess.run([HYTHON, os.path.join(HERE, "redevelop.py"), a.out, "--master", a.master, "--name", "frame", "--beside"], check=True)
     print(a.out, f"{secs:.0f} s")
