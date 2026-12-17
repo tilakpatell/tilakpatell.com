@@ -115,8 +115,8 @@ function track(doc) {
 
 export function letGo(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return;
+  // (with nothing held it changes nothing: what lost the pointer unasked is kept for the way back, a lock gained forgets it)
   const t = trackers.get(doc);
-  if (t) t.lost = null;
   if (doc.pointerLockElement) {
     if (t) t.asked = true;
     doc.exitPointerLock?.();

@@ -166,10 +166,14 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
     const kept = focusKept.current.find(now.current.tab, now.current.view);
     const to = (kept !== null && items()[kept]) || el.querySelector('[role="tab"][aria-selected="true"]');
     to?.focus({ preventScroll: true });
-    const keep = (e) => focusKept.current.keep(now.current.tab, now.current.view, items().indexOf(e.target));
+    let last = -1;
+    const keep = (e) => (last = items().indexOf(e.target));
     el.addEventListener('focusin', keep);
+    keep({ target: document.activeElement });
     return () => {
       el.removeEventListener('focusin', keep);
+      // (kept by the tab and page it's shut on, as they are now: a page backed out of just before is the overview's)
+      if (last >= 0) focusKept.current.keep(now.current.tab, now.current.view, last);
       focusBack(was, () => document.querySelector('.hud-pause-chip'));
     };
   }, [open]);

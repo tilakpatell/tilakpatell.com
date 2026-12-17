@@ -54,7 +54,9 @@ async function press(page) {
 // the browser's own Esc under pointer lock: the lock ended with no keydown (the native call, not the site's letGo)
 async function browserEsc(page) {
   await page.evaluate(() => Document.prototype.exitPointerLock.call(document));
-  await page.waitForTimeout(700);
+  // (the menu opens from the page's frame in software GL, about a second later: up to 5 s, before the next press)
+  await page.waitForSelector(MENU, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
   return { ...(await state(page)), ate: ["the browser's (the pointer let go; no page code hears the key)"] };
 }
 

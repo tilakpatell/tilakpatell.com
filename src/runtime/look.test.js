@@ -305,6 +305,18 @@ describe('the pointer lost unasked', () => {
     expect(heldBack(w.doc)).toBeNull();
   });
 
+  it('keeps what lost it unasked through a letGo with nothing held (a menu effect run twice, as in React dev mode)', () => {
+    const w = lostWorld();
+    w.set(w.host);
+    w.set(null);
+    letGo(w.doc);
+    expect(heldBack(w.doc)).toBe(w.host);
+    w.doc.exitPointerLock = vi.fn(() => w.set(null));
+    w.set(w.host);
+    letGo(w.doc);
+    expect(heldBack(w.doc)).toBeNull();
+  });
+
   it('forgets an ask once the pointer is held again, and stops telling a watcher that left', () => {
     const w = lostWorld();
     w.set(w.host);
