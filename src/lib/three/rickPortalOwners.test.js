@@ -12,7 +12,7 @@ import { CARRY } from '../arms/carry';
 
 
 const SRC = fileURLToPath(new URL('../../', import.meta.url));
-const DRAWS = /from '[^']*\/(rickPortal|rickPortalMaterial|rickPortalFaceNodes|portalFx|portalFxNodes|PortalSwirl|PortalJump)'|import\('[^']*\/PortalJump'\)/;
+const DRAWS = /from '[^']*\/(rickPortal|rickPortalMaterial|rickPortalFaceNodes|portalFx|portalFxNodes|portalSwirl|PortalSwirl|PortalJump)'|import\('[^']*\/PortalJump'\)/;
 
 // whose portal each file draws
 const OWNERS = {

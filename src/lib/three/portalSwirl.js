@@ -89,9 +89,14 @@ vec3 sw_palette(vec3 c) { return mix(c, c.brg, uBlue); }
 
 // after map_fragment: where the goo is, how thick, its colour; and the rim, clear enough to see through
 const READ = /* glsl */ `
-  vec2 swO = (vUv * 2.0 - 1.0) * uSwirlHalf / max(uSwirlOpen, 1e-3);
+  // opening: the goo spills out from the eye (its front at uSwirlOpen lip radii), the swirl itself growing
+  // less than the front does, so it reads as goo running outward and not a picture scaled up
+  float swOpen = max(uSwirlOpen, 1e-3);
+  vec2 swP = (vUv * 2.0 - 1.0) * uSwirlHalf;
+  vec2 swO = swP / mix(0.45, 1.0, smoothstep(0.0, 1.0, min(swOpen, 1.0)));
   vec2 swUv = swO / (2.0 * uSwirlHalf) + 0.5;
   float swR = length(swO);
+  float swFront = length(swP) / (swOpen * 1.04);
   vec3 swFa = sw_flowAt(uSwirlFrame.xy, swUv);
   vec3 swFb = sw_flowAt(uSwirlFrame.zw, swUv);
   vec3 swG = sw_goo(swUv, swFa.xy, swFb.xy);
@@ -101,6 +106,9 @@ const READ = /* glsl */ `
   // solid within the lip (a gap in the goo shows the throat, not space); ragged where the goo runs over it
   float swInner = smoothstep(0.99, 0.9, swR);
   float swCover = clamp(max(swInner, smoothstep(0.02, 0.22, swThick)), 0.0, 1.0) * step(swR, uSwirlHalf * 0.995);
+  // (the spilling front, ragged with the goo's own thickness: thick goo runs ahead)
+  float swEdge = 1.0 - smoothstep(0.9 + 0.12 * swThick, 1.0 + 0.12 * swThick, swFront);
+  swCover *= swEdge;
   if (swCover < 0.003) discard;
   // the goo's own colour, a deep green, paler where it is thick
   diffuseColor.rgb = sw_palette(mix(vec3(0.004, 0.035, 0.006), vec3(0.03, 0.2, 0.025), swThick));
@@ -131,7 +139,7 @@ const NORMAL = /* glsl */ `
     vec3 B = q1p * st0.y + q0p * st1.y;
     float det = max(dot(T, T), dot(B, B));
     float sc = det == 0.0 ? 0.0 : inversesqrt(det);
-    vec3 slope = vec3(-hx, -hy, 0.0) * uSwirlBump / (2.0 * e) / max(uSwirlOpen, 0.2);
+    vec3 slope = vec3(-hx, -hy, 0.0) * uSwirlBump / (2.0 * e);
     normal = normalize(T * sc * slope.x + B * sc * slope.y + n0);
   }
 `;
@@ -142,6 +150,9 @@ const GLOW = /* glsl */ `
     float d = swR;
     float fall = 1.0 - smoothstep(0.12, 1.0, d);
     float heat = swThick * (0.22 + 0.75 * swGlow + 1.25 * fall) + 0.18 * swCurl * swThick;
+    // the front, while it is still spilling, is fresh goo: hot
+    float front = exp(-pow((swFront - 0.95) / 0.06, 2.0)) * (1.0 - smoothstep(0.85, 1.0, uSwirlOpen));
+    heat += front * (0.5 + swThick);
     vec3 cool = vec3(0.012, 0.16, 0.02);
     vec3 warm = vec3(0.13, 1.0, 0.09);
     vec3 hot = vec3(0.72, 1.0, 0.42);
@@ -202,7 +213,7 @@ export function createSwirlMaterial() {
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  material.defines = { USE_UV: '' };
+  material.defines = { ...material.defines, USE_UV: '' }; // (keeping its own PHYSICAL and STANDARD)
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = inject(shader.fragmentShader);

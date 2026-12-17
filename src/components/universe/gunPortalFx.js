@@ -52,7 +52,8 @@ ${RICK_PORTAL_NOISE}
 void main() {
   vec2 o = vUv * 2.0 - 1.0;
   float r = length(o);
-  float k = exp(-r * r * 9.0) * 0.2 * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r) * uOpen;
+  // (the lip at 0.6 of the quad: the glow falls off within a third of a lip radius past it)
+  float k = exp(-max(r - 0.58, 0.0) * 14.0) * 0.12 * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.75, r) * uOpen;
   gl_FragColor = vec4(palette(rf_paint(vec3(0.3, 0.9, 0.34))) * k, 1.0);
 }`;
 const GLOW_COLOUR = new THREE.Color(0.3, 1, 0.24);
@@ -149,7 +150,7 @@ export function createGunPortal(parent) {
   const faceSize = GUN.r * 2 * RICK_PORTAL_REACH;
   const swirl = new THREE.Mesh(new THREE.PlaneGeometry(faceSize, faceSize), swirlMat);
   swirl.renderOrder = 4;
-  const haze = new THREE.Mesh(new THREE.PlaneGeometry(GUN.r * 5, GUN.r * 5), hazeMat);
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(GUN.r * 3.4, GUN.r * 3.4), hazeMat);
   haze.renderOrder = 3;
   // the goo, once its bake has come (in place of the light face)
   const goo = createSwirlMaterial();
