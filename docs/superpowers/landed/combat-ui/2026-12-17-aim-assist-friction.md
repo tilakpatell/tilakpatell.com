@@ -20,3 +20,5 @@
 | ace | mouse | 55 → 60 | 4.4 → 4.5 | 56.3 → 56.2 | 6 → 8 |
 | ace | pad | 42 → 40 | 3.8 → 3.8 | 22.6 → 27.9 | 13 → 10 |
 | ace | touch | 38 → 33 | 3.7 → 3.8 | 18.6 → 21.6 | 16 → 13 |
+
+The reticle before and after, from `scripts/flight-sight-shots.mjs` in software GL at Low, 1920x1080 (layout only, never looks or frame times), on main and on this branch: `docs/superpowers/evidence/combat-ui/2026-12-17-aim-assist/` (`before-` and `after-`, the lock off the nose and the fighter picked near with the lead pip and the reticle hot). The drawing of the reticle and the pip is unchanged by this piece; the pictures show the same marks in the same states. The run took about a minute a picture, so only the first four states were shot each way.
