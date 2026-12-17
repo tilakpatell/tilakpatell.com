@@ -35,25 +35,69 @@
     "patchy": true
    }
   ],
-  "fineJoints": 0.32,
+  "fineJoints": 0.7,
   "standShare": [
    0.35,
    0.9
   ],
   "missingAtBrink": 0.14,
-  "fineMissing": 0.2,
-  "gullyChance": 0.3,
+  "fineMissing": 0.12,
+  "gullyChance": 0.1,
   "apronDeg": [
    32.0,
    37.0
   ],
   "apronFeed": [
-   0.12,
-   0.65
+   0.1,
+   0.45
   ],
+  "apronFeedMax": 0.55,
   "rillDepthM": [
    0.06,
    0.45
+  ],
+  "floor": {
+   "channelShare": 0.28,
+   "channelM": [
+    3.0,
+    14.0
+   ],
+   "depthShare": 0.06,
+   "depthM": [
+    0.6,
+    1.6
+   ],
+   "bankM": [
+    0.4,
+    3.0
+   ],
+   "wanderShare": 0.3,
+   "wanderM": 150.0,
+   "terraceM": [
+    1.0,
+    4.0
+   ],
+   "terraceDeg": 33.0
+  },
+  "gullies": [
+   {
+    "across": 5.0,
+    "deepest": 0.8,
+    "rate": 0.12,
+    "fade": 30.0
+   },
+   {
+    "across": 12.0,
+    "deepest": 3.0,
+    "rate": 0.08,
+    "fade": 0.0
+   },
+   {
+    "across": 30.0,
+    "deepest": 6.0,
+    "rate": 0.05,
+    "fade": 0.0
+   }
   ],
   "laminaM": [
    0.12,
@@ -71,8 +115,24 @@
   ]
  },
  "wallsNear": {
-  "voxelM": 0.2,
-  "keepPolygonsPercent": 25,
+  "partingM": [
+   1.5,
+   12.0
+  ],
+  "notchHighM": [
+   0.3,
+   1.2
+  ],
+  "notchDeepM": [
+   0.3,
+   1.5
+  ],
+  "notchOpen": 0.6,
+  "slabCellM": 7.0,
+  "slabDeepM": 0.6,
+  "slabShare": 0.3,
+  "chipCellM": 1.5,
+  "chipDeepM": 0.25,
   "undercutM": [
    0.3,
    2.0
@@ -81,8 +141,8 @@
    0.6,
    3.0
   ],
-  "spallCellM": 2.5,
-  "spallDeepestM": 0.45
+  "voxelM": 0.2,
+  "keepPolygonsPercent": 50
  },
  "targets": {
   "about": "what real ground of the same kind measures (measure.py on USGS 3DEP 1 m lidar); natural ground must hold the floor values",

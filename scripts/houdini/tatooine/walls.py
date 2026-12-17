@@ -59,6 +59,18 @@ RECIPE_DEFAULT = {
     'apronFeed': [0.1, 0.45],      # the apron's height at the wall as a share of the wall above it
     'apronFeedMax': 0.55,          # under a chute too, never more
     'rillDepthM': [0.06, 0.45],
+    'floor': {                     # a canyon's floor, by the valley's half-width there (m)
+        'channelShare': 0.28, 'channelM': [3.0, 14.0],        # the active channel's width
+        'depthShare': 0.06, 'depthM': [0.6, 1.6],            # and how far it is cut
+        'bankM': [0.4, 3.0],                                 # a cut bank's width: steep at the outside of a bend, gentle at the inside
+        'wanderShare': 0.3, 'wanderM': 150.0,                # how far the channel wanders across the floor, and over what length
+        'terraceM': [1.0, 4.0], 'terraceDeg': 33.0,          # older floors left standing, and their scarps
+    },
+    'gullies': [                   # down the soft slopes: across (m), deepest (m), how fast they deepen (m a metre down), fade (m)
+        {'across': 5.0, 'deepest': 0.8, 'rate': 0.12, 'fade': 30.0},
+        {'across': 12.0, 'deepest': 3.0, 'rate': 0.08, 'fade': 0.0},
+        {'across': 30.0, 'deepest': 6.0, 'rate': 0.05, 'fade': 0.0},
+    ],
     'laminaM': [0.12, 2.5],        # the beds within a bed: thinnest, thickest (lognormal about 0.5 m)
     'laminaRecessM': 0.7,          # how far the softest lamina weathers back into a face
     'brinkRoundM': [0.06, 1.0],    # the brink rounds over: share of the bed's thickness, at most this
@@ -171,6 +183,55 @@ def face_profile(b0, b1, sl, seed, R, amp):
     return y, out
 
 
+def gullies(bx, bz, dout, seed, R, cell):
+    """How deep the gullies are cut into a soft slope: straight down the fall line (the noise is read at the cliff-foot point each place
+    falls from), small ones near the top that die out downhill into fewer, deeper ones; V-shaped, spurs between."""
+    cut = np.zeros(dout.shape, np.float32)
+    # the foot points smoothed along the foot, so the blocks of a broken ledge share their gullies and none fans out round one block
+    bx, bz = gaussian_filter(bx.astype(np.float32), 8.0 / cell), gaussian_filter(bz.astype(np.float32), 8.0 / cell)
+    for i, g in enumerate(R['gullies']):
+        amp = np.minimum(g['rate'] * dout, g['deepest'])
+        if g['fade'] > 0:
+            amp = amp * np.exp(-dout / g['fade'])
+        # where a gully runs wanders with the foot point; its depth varies along the foot
+        v = fbm(bx, bz, g['across'], 2, seed + 17 * i, 'ridged') ** 2
+        amp = amp * (0.5 + 0.5 * smoothstep(-0.3, 0.4, fbm(bx, bz, 4 * g['across'], 2, seed + 17 * i + 5)))
+        cut = np.maximum(cut, (amp * v).astype(np.float32))
+    return cut
+
+
+def canyon_floor(X, Z, SX, SZ, SB, SW, x0, z0, cell, seed, R):
+    """A canyon's floor: the channel wanders across it (it follows a warped copy of the stream's line), its banks steep in some
+    stretches and gentle in others, gravel bars in it, older floors left standing as terraces with scarps toward it.
+    Returns the height (world metres) and the channel, bar and terrace masks."""
+    from scipy.ndimage import map_coordinates
+    F = R['floor']
+    half = np.maximum(SW, 2.0)
+    r = np.hypot(X - SX, Z - SZ).astype(np.float32)
+    amp = F['wanderShare'] * half
+    wx = amp * fbm(X, Z, F['wanderM'], 2, seed + 500)
+    wz = amp * fbm(X, Z, F['wanderM'], 2, seed + 501)
+    rw = map_coordinates(r, [(Z + wz - z0) / cell, (X + wx - x0) / cell], order=1, mode='nearest').astype(np.float32)
+    wc = np.clip(F['channelShare'] * 2 * half, *F['channelM'])
+    D = np.clip(F['depthShare'] * 2 * half, *F['depthM'])
+    b0, b1 = F['bankM']
+    bw = b0 + (b1 - b0) * smoothstep(-0.3, 0.5, fbm(X, Z, 60, 2, seed + 502))
+    chan = 1 - smoothstep(wc / 2 - bw / 2, wc / 2 + bw / 2, rw)
+    bed = SB + 0.25 * D * np.clip(rw / (wc / 2), 0, 1) ** 2
+    h = (SB + D) * (1 - chan) + bed * chan
+    bar = chan * smoothstep(0.55, 0.85, fbm(X, Z, 10, 2, seed + 503, 'billow'))
+    h = h + 0.35 * D * bar
+    # terraces: patches of an older floor, their scarps facing the channel at the angle the gravel stands at
+    t0, t1 = F['terraceM']
+    patch = smoothstep(0.05, 0.25, fbm(X, Z, 140, 2, seed + 504))
+    th = t0 + (t1 - t0) * np.clip(0.5 + 0.6 * fbm(X, Z, 300, 2, seed + 505), 0, 1)
+    gap = 2.0 + 6.0 * np.clip(0.5 + 0.5 * fbm(X, Z, 80, 2, seed + 506), 0, 1)
+    edge = rw - wc / 2 - bw - gap
+    terr = patch * np.minimum(th, np.maximum(edge, 0) * math.tan(math.radians(F['terraceDeg'])))
+    h = h + terr + 0.05 * fbm(X, Z, 1.5, 2, seed + 507) + 0.10 * fbm(X, Z, 6, 2, seed + 508)
+    return h.astype(np.float32), chan.astype(np.float32), bar.astype(np.float32), (patch * smoothstep(0.5, 1.0, terr)).astype(np.float32)
+
+
 def edt(mask, cell):
     """Distance (m) from each point outside `mask` to it, and the nearest point in it (rows, cols)."""
     d, idx = distance_transform_edt(~mask, sampling=cell, return_indices=True)
@@ -197,7 +258,9 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     s_smooth = np.interp(V, W, e).astype(np.float32)          # bed elevation of the smooth land
     tilt = P['tilt']
     rock = P['block']
-    floor_s = (np.where(rock & ~info['floor'], SB, h_base) + tilt).astype(np.float32)   # floors and plains, in bed elevation
+    fl, chan, bar, terrace = canyon_floor(X, Z, SX, SZ, SB, SW, x0, z0, cell, seed, R)
+    on_floor = rock | info['floor']
+    floor_s = (np.where(on_floor, fl, h_base) + tilt).astype(np.float32)   # floors and plains, in bed elevation
 
     hard = [(b0, b1, sl, k, name) for (b0, b1, sl, k, name) in beds if k > 0.5]
     out = np.full(X.shape, -1e9, np.float32)
@@ -239,6 +302,13 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         om &= ~slot
         # no sliver of rock thinner than three metres or six tenths of the bed stands alone: it would fall
         om = binary_opening(om, disk(max(1.5, 0.3 * T) / cell))
+        # nor a piece smaller than twelve square metres, or than six tenths of the bed across, squared: it would be a pillar on nothing
+        lab_o, n_o = label(om)
+        if n_o:
+            area = np.bincount(lab_o.ravel()) * cell * cell
+            small = area < max(12.0, (0.6 * T) ** 2)
+            small[0] = False
+            om &= ~small[lab_o]
         omega.append(om)
         bedinfo.append((lab, sets, brink))
         joint_d = np.minimum(joint_d, np.where(om & chosen, near_all, 1e9))
@@ -297,7 +367,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
             # chutes below the slots of the bed above: V notches, deeper and wider downhill
             jd = joint_d[idx[0], idx[1]]
             chute = np.exp(-(jd / (1.5 + 0.08 * dout)) ** 2) * np.minimum(0.6 + 0.12 * dout, 0.5 * (nb0 - b1) + 0.5)
-            soft_s = slope - amp * rill * 2 - chute
+            soft_s = slope - amp * rill * 2 - chute - gullies(bx, bz, dout, seed + 350 + 31 * j, R, cell)
             gully = np.maximum(gully, (chute > 0.3) * om * ~omega[j + 1])
             top = np.where(om, np.clip(soft_s, b1, nb0), -1e9)     # under the next bed it is that cliff's foot
             top = np.where(top <= b1 + 0.05, top - groove, top)
@@ -319,7 +389,8 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     soft = [b for b in beds if b[1] <= lowest[0] + 1e-6]
     ang = soft[-1][2] if soft else 31.0
     dout, idx = edt(omega[0], cell)
-    under = np.where(rock, lowest[0] - dout * math.tan(math.radians(ang)), -1e9)
+    bx, bz = X[idx[0], idx[1]], Z[idx[0], idx[1]]
+    under = np.where(rock, lowest[0] - dout * math.tan(math.radians(ang)) - gullies(bx, bz, dout, seed + 349, R, cell), -1e9)
     hs = np.maximum(hs, under)
     hg = np.maximum(hg, under)
     pre = hs.copy()
@@ -350,7 +421,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         to_brink = distance_transform_edt(valid | om, sampling=cell).astype(np.float32)
         apron = np.where(valid, np.minimum(apron, pre + 0.2 + to_brink * np.tan(np.radians(ang))), -1e9)
         # cut by the chutes running on down
-        apron = apron - gully * 0.8
+        apron = apron - gully * 0.8 - 0.6 * gullies(bx, bz, dout, seed + 440 + j, R, cell)
         # the size of what lies there: a fifth of the bed's blocks at the top, all of it at the toe
         size = np.minimum(R['joints'][0]['spacing'] * (b1 - b0), b1 - b0) * (0.03 + 0.37 * u ** 1.5)
         lumps = 0.45 * size * ((fbm(X, Z, 1.6, 2, seed + 420 + j, 'billow') - 0.3) * (1 - u) + (fbm(X, Z, 4.5, 2, seed + 430 + j, 'billow') - 0.3) * u)
@@ -369,7 +440,8 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
     for j, om in enumerate(omega):
         bits |= (om.astype(np.uint16) << j)
     fields = dict(omega=bits, beds=np.array([[b0, b1, sl, k] for (b0, b1, sl, k, _) in hard], np.float32), tilt=tilt, apron=hs - pre, talus=talus, block=block_m, ledge=ledge, fresh=np.clip(fresh, 0, 1), gully=gully, hard=hardness, bed=hs,
-                  wall=(rock & ~info['floor']).astype(np.float32), floor=info['floor'].astype(np.float32))
+                  wall=(rock & ~info['floor']).astype(np.float32), floor=info['floor'].astype(np.float32),
+                  channel=chan * info['floor'], bar=bar * info['floor'], terrace=terrace * info['floor'])
     # for the volume near a camera: each hard bed's brink as a signed distance, its face profile, where its top is, how far it settled
     M = max(p.size for p in near3d['profY'])
     pad = lambda p: np.concatenate([p, np.repeat(p[..., -1:], M - p.shape[-1], -1)], -1)

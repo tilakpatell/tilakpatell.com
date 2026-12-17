@@ -85,12 +85,13 @@ def write_exr(path, channels):
 def masks(f, cell, wind_ms):
     """The sixteen from what finish.py knows. `f` holds, rows south first: h (metres), sl (slope, degrees), hard (0..1),
     rock (rock in the land's plan, 0..1), bedrock, talus, deposit, salt, flow, sandM (depth, m), wash, thread,
-    strata (bed index + 1), vx, vz (unit direction), speed (0..1), crack (joint depth, m, optional)."""
+    strata (bed index + 1), vx, vz (unit direction), speed (0..1), crack (joint depth, m, optional);
+    and from walls.py when it made the land (optional): talusW, blockW (m), ledgeW, freshW, channel, bar, terrace."""
     h, sl, hard = f['h'], f['sl'], f['hard']
     px = lambda m: max(1.0, m / cell)
     out = {}
     out['rock'] = np.clip(f['bedrock'], 0, 1)
-    out['talus'] = np.clip(f['talus'], 0, 1)
+    out['talus'] = np.clip(np.maximum(f['talus'], f['talusW']) if 'talusW' in f else f['talus'], 0, 1)
     out['salt'] = np.clip(f['salt'], 0, 1)
     out['deposit'] = np.clip(f['deposit'], 0, 1)
     out['flow'] = np.clip(f['flow'], 0, 1)
@@ -102,13 +103,21 @@ def masks(f, cell, wind_ms):
     out['gravel'] = np.clip(loose - out['sand'] - out['silt'], 0, 1)
     # pavement: flat gravel off the active threads, armoured over a long time
     active = np.maximum(f['wash'] * smoothstep(0.2, 0.8, f['thread']), smoothstep(0.55, 0.8, out['flow']))
+    if 'channel' in f:
+        active = np.maximum(active, np.maximum(f['channel'], f['bar']))
     out['pavement'] = out['gravel'] * (1 - smoothstep(3, 8, sl)) * (1 - active)
+    if 'terrace' in f:                      # the old floors left standing are armoured longest
+        out['pavement'] = np.maximum(out['pavement'], out['gravel'] * f['terrace'] * (1 - smoothstep(6, 12, sl)))
     # ledge: a hard bed's flat top with a cliff close by
     cliff = maximum_filter(smoothstep(55, 70, sl), size=int(2 * px(12)) + 1)
     out['ledge'] = smoothstep(0.5, 0.75, hard) * (1 - smoothstep(22, 38, sl)) * cliff * np.maximum(out['rock'], smoothstep(0.3, 0.6, f['rock']))
     # fresh scars: the steepest faces, where joints open
     joint = smoothstep(0.2, 1.2, f['crack']) if 'crack' in f else np.zeros_like(h)
     out['fresh'] = out['rock'] * smoothstep(68, 84, sl) * np.clip(0.35 + 0.65 * joint, 0, 1)
+    if 'freshW' in f:
+        out['fresh'] = np.maximum(out['fresh'], np.clip(f['freshW'], 0, 1))
+    if 'ledgeW' in f:
+        out['ledge'] = np.maximum(out['ledge'], np.clip(f['ledgeW'], 0, 1))
     # varnish: everything exposed long enough darkens; bare faces by age, pavement stones most of all
     out['varnish'] = np.clip(np.maximum(out['rock'] * (1 - out['fresh']) * (0.45 + 0.4 * smoothstep(0.5, 0.9, hard)),
                                         out['pavement'] * 0.9), 0, 1)
@@ -119,6 +128,8 @@ def masks(f, cell, wind_ms):
     down = 1 - np.clip((h - foot) / np.maximum(top - foot, 1e-3), 0, 1)
     feed = maximum_filter(hard * out['rock'], size=int(2 * px(30)) + 1)
     out['block'] = out['talus'] * (0.15 + 2.6 * feed * (0.25 + 0.75 * down))
+    if 'blockW' in f:                       # walls.py knows the size of what fell: a share of the bed's blocks, fine at the top, coarse at the toe
+        out['block'] = np.where(f['blockW'] > 0, f['blockW'], out['block'])
     out['wind'] = np.stack([f['vx'] * f['speed'] * wind_ms, f['vz'] * f['speed'] * wind_ms])
     return {k: v.astype(np.float32) for k, v in out.items()}
 
