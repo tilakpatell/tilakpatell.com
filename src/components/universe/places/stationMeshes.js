@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRIME, RoomMaterial, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { glintGeometry, glintMaterial } from './stationGlints';
 import { PART } from './stationKitSizes';
 import { stone } from '../../../lib/three/stone';
 import { buildStation } from './stationPlans';
@@ -87,6 +88,16 @@ export async function stationMeshes(model, { level = 'high', far = false, max = 
     // (and its maps read again finer from close by: one tile of its plating is many metres of hull)
     if (m.material.grime && !far) m.material.fine = FINE_READ;
     if (slot === 'blink') blink = m;
+  }
+  // (its lamps' light, by the law every far body's is drawn by: stationGlints.js)
+  if (built.lamps?.length) {
+    const g = add(glintGeometry(built.lamps), glintMaterial(), `${model}:glints`);
+    const size = new THREE.Vector2();
+    g.onBeforeRender = (renderer) => {
+      renderer.getDrawingBufferSize(size);
+      g.material.uniforms.uHeight.value = size.y;
+      g.material.uniforms.uRes.value.copy(size);
+    };
   }
   if (built.rocks.length && mats.rock) {
     const rock = mats.rock.clone();

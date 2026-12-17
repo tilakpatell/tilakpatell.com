@@ -13,11 +13,12 @@
 //   scale, so the hull's space is metres. A part that is true takes its sizes in metres (1 / hull.scale
 //   of the frame it is built in), and never grows with the station
 //   ([the decision](docs/decisions/2026-12-17-a-generated-station-is-planned-in-metres.md))
-// buildStation(model, { detail }) → { slots, rocks, mouth, triangles, scale, length }
+// buildStation(model, { detail }) → { slots, rocks, mouth, lamps, triangles, scale, length }
 //   in metres, centred on its box: the map draws it at MAP_METRE a metre, whatever its row's size.
 //   slots: { [slot]: { position, normal, uv, color } } (lib/three/hull/build.js's);
 //   rocks: [{ at, r, seed }] (lib/three/stone.js's stone, r its radius: its lumps reach 1.37 of it);
-//   mouth: { at, face, r }, the hangar's; scale: metres a plan unit (PLAN_UNIT); length: its longest side,
+//   mouth: { at, face, r }, the hangar's; lamps: [{ at, r, color, blink }], each lamp's light (stationParts.js's
+//   glint: r its radius, metres); scale: metres a plan unit (PLAN_UNIT); length: its longest side,
 //   metres. The frame is the whole plan's, whatever the detail, so every cut of a station lies in one place
 // planMouth(model) → its mouth, worked out once from the plan's bounds, nothing made
 // lengthOf(model) → its longest side in metres, the same way, or null without a plan
@@ -36,10 +37,11 @@ export const TILE = 26 * PLAN_UNIT; // (as it was drawn at a middling size: made
 // (a plan run in metres: its own units PLAN_UNIT each, its rocks with it)
 const run = (plan, hull) => {
   hull.metric = true; // (its parts true: stationParts.js reads the frame's metres from it)
+  hull.lamps = []; // (and its lamps' light, each glint of stationParts.js's)
   let out = null;
   hull.at([0, 0, 0], null, (q) => (out = plan(q)), PLAN_UNIT);
   const rocks = (out.rocks ?? []).map((r) => ({ at: r.at.map((v) => v * PLAN_UNIT), r: r.r * PLAN_UNIT, seed: r.seed }));
-  return { mouth: out.mouth ?? null, rocks };
+  return { mouth: out.mouth ?? null, rocks, lamps: hull.lamps };
 };
 
 // The universe's own mining station: a hangar and its habs on legs driven into a rock, cargo
@@ -355,7 +357,7 @@ export function buildStation(model, { detail = 1 } = {}) {
   if (!plan) return null;
   const { length, mid } = frameOf(model);
   const hull = createHull({ detail, texel: 1 / TILE, seed: model });
-  const { mouth, rocks } = run(plan, hull);
+  const { mouth, rocks, lamps } = run(plan, hull);
   const { slots, triangles } = hull.done();
   const fit = (p) => [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]];
   for (const s of Object.values(slots)) for (let i = 0; i < s.position.length; i += 3) for (let j = 0; j < 3; j++) s.position[i + j] -= mid[j];
@@ -363,6 +365,7 @@ export function buildStation(model, { detail = 1 } = {}) {
     slots,
     rocks: rocks.map((r) => ({ at: fit(r.at), r: r.r, seed: r.seed })),
     mouth: mouth ? { at: fit(mouth.at), face: mouth.face, r: mouth.r } : null,
+    lamps: lamps.map((l) => ({ ...l, at: fit(l.at) })),
     triangles,
     scale: PLAN_UNIT,
     length,

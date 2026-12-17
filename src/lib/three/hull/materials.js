@@ -129,7 +129,7 @@ float roomLight( vec3 tone ) {
 const cellsFrag = ({ pane, cell, lit }) => {
   const f = (v) => v.toFixed(4);
   const [px, py] = [pane[0] / cell[0], pane[1] / cell[1]];
-  const mean = lit * px * py * 0.4;
+  const mean = lit * px * py * 0.4 * 0.625; // (a lit room's mean, dimmed by its cell's own 0.25 to 1)
   return ROOM_FRAG.replace('float roomLight( vec3 tone ) {', 'float roomPane( vec3 tone, vec2 vRoomUv ) {').replace(
     '  vec3 d = vec3( dot( eye, t ), dot( eye, b ), min( dot( eye, n ), -0.05 ) );',
     `  vec3 d = vec3( dot( eye, t ) * ${f(pane[1] / pane[0])}, dot( eye, b ), min( dot( eye, n ), -0.05 ) );`,

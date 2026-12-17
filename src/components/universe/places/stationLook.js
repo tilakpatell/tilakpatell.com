@@ -205,6 +205,7 @@ export function createStationLook(group, { prepare = () => {}, tier = null, leve
         }
         if (!c.meshes) continue;
         if (c.blink) c.blink.material.color.setScalar(lamp);
+        for (const m of c.meshes) if (m.material.uniforms?.uBlink) m.material.uniforms.uBlink.value = lamp; // (its lamps' glints)
         for (const m of c.meshes) {
           m.count = c.n;
           m.visible = c.n > 0;

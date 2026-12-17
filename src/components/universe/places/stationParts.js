@@ -33,6 +33,13 @@ import * as units from './stationPartsUnits';
 
 export { LIGHT, PAINT };
 
+// A lamp's light, kept with the hull that has it (hull.lamps, a station's: stationPlans.js), at the frame's
+// origin: its radius in metres and its colour, and whether it blinks. stationMeshes.js draws each as the point
+// of light lib/space/apparent.js says it makes at its distance (its glare), on top of its box.
+export function glint(h, size, color, blink = false) {
+  if (h.lamps) h.lamps.push({ at: h.point([0, 0, 0]), r: (size / 2) * h.scale, color: [color[0], color[1], color[2]], blink });
+}
+
 // A band of windows on a face w by hgt looking down +z: its rows a storey apart and its panes PART.windowBand's,
 // drawn as one quad of cells (`rows`, materials.js's RoomMaterial with cells: rows, not geometry), lit in runs, on a
 // dark ground under a sill. (cols, rows, lit: the old pane's; the cells are the part's, however big the face.)
@@ -282,7 +289,10 @@ function trueMast(h, height, { r = 0.5, light = LIGHT.red } = {}) {
     }
   });
   const lamp = PART.strobe.box[0] * m;
-  h.at([0, height + lamp / 2, 0], null, (q) => q.box('blink', [lamp, lamp, lamp], { bevel: lamp * 0.2, color: light }));
+  h.at([0, height + lamp / 2, 0], null, (q) => {
+    q.box('blink', [lamp, lamp, lamp], { bevel: lamp * 0.2, color: light });
+    glint(q, lamp, light, true);
+  });
 }
 
 // A dish looking up +y on a short yoke: a turned bowl, a feed on three legs.
@@ -376,7 +386,10 @@ export function flood(h, height, aim = [0, -0.6, 0.8], { light = LIGHT.flood } =
   const pitch = -Math.asin(Math.max(-1, Math.min(1, aim[1])));
   h.at([0, height, 0], [pitch, yaw, 0], (q) => {
     q.box('dark', [fw, fh, fd], { bevel: 0.04 * m, color: PAINT.graphite });
-    q.at([0, 0, fd / 2 + 0.01 * m], null, (g) => g.box('glow', [fw * 0.86, fh * 0.76, 0.02 * m], { bevel: 0, color: light }));
+    q.at([0, 0, fd / 2 + 0.01 * m], null, (g) => {
+      g.box('glow', [fw * 0.86, fh * 0.76, 0.02 * m], { bevel: 0, color: light });
+      glint(g, fw * 0.86, light);
+    });
   });
 }
 
@@ -385,7 +398,10 @@ export function flood(h, height, aim = [0, -0.6, 0.8], { light = LIGHT.flood } =
 function trueNavLight(h, light = LIGHT.red) {
   const k = PART.navLight.box[0] * metre(h);
   h.box('dark', [k, k * 0.5, k], { bevel: k * 0.1, color: PAINT.dark });
-  h.at([0, k * 0.45, 0], null, (q) => q.box('blink', [k * 0.6, k * 0.6, k * 0.6], { bevel: k * 0.12, color: light }));
+  h.at([0, k * 0.45, 0], null, (q) => {
+    q.box('blink', [k * 0.6, k * 0.6, k * 0.6], { bevel: k * 0.12, color: light });
+    glint(q, k * 0.6, light, true);
+  });
 }
 
 // An open truss along x, `r` its half depth: four chords and a zig-zag of braces on each face, each chord and
@@ -534,7 +550,12 @@ function mouthFrame(h, w, hgt, { big = false, accent = PAINT.hazard, strip = LIG
   h.at([0, hgt / 2 - 0.1 * m, -0.3 * m], null, (q) => q.box('glow', [w - 1 * m, 0.15 * m, 0.1 * m], { bevel: 0, color: strip }));
   const lamp = PART.navLight.box[0] * m;
   const n = Math.max(3, Math.round(w / (5 * m)));
-  for (let i = 0; i < n; i++) h.at([-w / 2 + (w * (i + 0.5)) / n, -hgt / 2 - tv / 2, proud + lamp / 2], null, (q) => q.box('blink', [lamp, lamp * 0.5, lamp], { bevel: 0, color: LIGHT.green }));
+  // (guide lamps on a freighter's lip only: a deck of fighters' mouths so lit would run together into one glare)
+  for (let i = 0; i < (big ? n : 0); i++)
+    h.at([-w / 2 + (w * (i + 0.5)) / n, -hgt / 2 - tv / 2, proud + lamp / 2], null, (q) => {
+      q.box('blink', [lamp, lamp * 0.5, lamp], { bevel: 0, color: LIGHT.green });
+      glint(q, lamp, LIGHT.green, true);
+    });
 }
 
 // A fighter's tunnel behind its mouth (its front at the origin, running back down −z): deck, roof and walls lit
@@ -587,8 +608,15 @@ export function approach(h, w, len, { light = LIGHT.white } = {}) {
     h.beam('dark', [x, 0, 0], [x, 0, len], 0.5 * m, { square: true, color: PAINT.graphite });
     h.fine((f) => f.beam('dark', [x, 0, len * 0.5], [x * 0.9, -6 * m, 0], 0.25 * m, { seg: 5, color: PAINT.steel }));
     const n = Math.max(3, Math.round(len / (10 * m)));
-    for (let i = 1; i <= n; i++) h.at([x, 0.5 * m + lamp / 2, (len * i) / n], null, (q) => q.box('blink', [lamp, lamp, lamp], { bevel: 0, color: light }));
-    h.at([x, 0.5 * m + lamp / 2, len + lamp], null, (q) => q.box('glow', [lamp, lamp * 0.75, lamp], { bevel: 0, color: LIGHT.amber }));
+    for (let i = 1; i <= n; i++)
+      h.at([x, 0.5 * m + lamp / 2, (len * i) / n], null, (q) => {
+        q.box('blink', [lamp, lamp, lamp], { bevel: 0, color: light });
+        glint(q, lamp, light, true);
+      });
+    h.at([x, 0.5 * m + lamp / 2, len + lamp], null, (q) => {
+      q.box('glow', [lamp, lamp * 0.75, lamp], { bevel: 0, color: LIGHT.amber });
+      glint(q, lamp, LIGHT.amber);
+    });
   }
 }
 
@@ -839,7 +867,10 @@ export function spire(h, height, r, { paint = PAINT.white } = {}) {
     y += len;
   }
   const lamp = PART.strobe.box[0] * metre(h);
-  h.at([0, height + lamp / 2, 0], null, (q) => q.box('blink', [lamp, lamp, lamp], { bevel: lamp * 0.15, color: LIGHT.white }));
+  h.at([0, height + lamp / 2, 0], null, (q) => {
+    q.box('blink', [lamp, lamp, lamp], { bevel: lamp * 0.15, color: LIGHT.white });
+    glint(q, lamp, LIGHT.white, true);
+  });
 }
 
 // A small pod: a capsule along y with one band of windows and a hatch ring at its foot.
