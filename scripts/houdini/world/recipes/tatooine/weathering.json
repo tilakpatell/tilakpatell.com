@@ -86,7 +86,10 @@
     "brickTileSource": "town/scans/clay_block_wall/credit.json: the scan covers 2.0 x 2.0 m",
     "brickReliefM": 0.012,
     "crackScaleM": 0.25,
-    "crackWidth": 0.035,
+    "crackWidth": 0.012,
+    "crackDarken": 0.72,
+    "crackPatch": [0.35, 0.6],
+    "crackFix": "v001 drew the cracks as dark loops 3.5 cm wide everywhere (gate frame 17 Dec); v002: hairlines, fainter, in fewer patches",
     "crackSource": "ours: map cracking of a render that dried too fast, cells of 10 to 30 cm, in patches",
     "dustLineM": [0.18, 0.45],
     "dustLineSource": "ours: blown sand and rain splash stain the lowest 20 to 45 cm of a wall in a street of loose sand",
@@ -167,6 +170,8 @@
         "heightM": 5.2,
         "heightSource": "ours: the catchments above are for a piece 5.2 m tall (rock_face_01); a taller piece's grow with its height, else al_khubayb_cliff ran 65% streak (v001)",
         "gains": [0.3, 0.7, 2.2],
+        "models": {"gains": [0.6, 0.9, 1.8], "streakCatchM2": [0.05, 3.0], "topInflowM2": 0.0, "heightM": 3.0,
+                   "source": "ours: a made model (the bucket's, rebuilt) is clean, so it takes more varnish-like grime than a scan, streaks from its own roofs and ledges only (nothing above it), and the dust of Tatooine"},
         "gainsSource": "ours: a scan is a photograph of rock that has weathered already, its varnish and streaks are in its colour; so little varnish is added (0.3 of the land walls), streaks at 0.7, and the dust that falls on Tatooine today at 2.2",
         "source": "ours: a scanned piece is 5 to 10 m of a cliff that goes on above it; each point along its top takes the water of a strip 0.3 m wide and 1 m up, and its streaks start at smaller catchments than the land's 0.2 m walls"
       }

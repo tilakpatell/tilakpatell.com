@@ -814,28 +814,29 @@ def walls_look(lay, master, rs):
 
 # ================================================================ kit
 
-def kit_piece(master, rs, kit_id, version, seed):
-    """A weathered copy of a scanned cliff piece: references the clean one, adds
-    the three primvars and the wear nodes to both of its materials."""
+def kit_piece(master, rs, kit_id, version, seed, model=False):
+    """A weathered copy of a scanned cliff piece (or, model=True, of a model in
+    models/<id>/): references the clean one, adds the three primvars and the wear
+    nodes to each of its materials."""
     from pxr import Usd, Sdf, Vt
-    kdir = os.path.join(master, "walls", "kit", kit_id)
+    kdir = os.path.join(master, "models" if model else os.path.join("walls", "kit"), kit_id)
     cur = json.load(open(os.path.join(kdir, "current.json")))
     kv = cur["version"]
-    src = os.path.join(kdir, cur.get("path") or f"{kv}/piece.usda")
+    src = os.path.join(kdir, cur.get("path") or (f"{kv}/{kit_id}.usd" if model else f"{kv}/piece.usda"))
     st = Usd.Stage.Open(src)
     root = st.GetDefaultPrim().GetPath()
-    rk = rs["walls"]["kit"]
+    rk = dict(rs["walls"]["kit"], **(rs["walls"].get("models", {}) if model else {}))
     meshes = []
     for prim in Usd.PrimRange(st.GetDefaultPrim()):
         if prim.GetTypeName() == "Mesh":
             mm = read_mesh(prim)
             # a taller piece gathers more water before it runs dark: the thresholds grow with its height
             tall = max(1.0, float(np.ptp(mm["P"][:, 1])) / rk["heightM"])
-            mm["w"] = wear_on_mesh(mm["P"], mm["counts"], mm["idx"], {}, rs["walls"], seed, outward=(0.0, 0.0, 1.0),
+            mm["w"] = wear_on_mesh(mm["P"], mm["counts"], mm["idx"], {}, rs["walls"], seed, outward=(0.0, 1.0, 0.0) if model else (0.0, 0.0, 1.0),
                                    catch=[c * tall for c in rk["streakCatchM2"]], top_inflow=rk["topInflowM2"])
             meshes.append(mm)
     m, w = meshes[0], meshes[0]["w"]
-    out = os.path.join(master, "weathering", "out", "kit", kit_id, version)
+    out = os.path.join(master, "weathering", "out", "models" if model else "kit", kit_id, version)
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "piece.usda")
     if os.path.exists(path):
@@ -866,7 +867,7 @@ def kit_piece(master, rs, kit_id, version, seed):
                 _prim(lay, anc, spec="over")
         rc = surf.GetAttribute("inputs:specular_roughness").GetConnections()
         base, rough = wear_nodes(lay, mp, bc[0], rc[0] if rc else None, None, rs["walls"], P_world=False,
-                                 gains=tuple(rs["walls"]["kit"]["gains"]))
+                                 gains=tuple(rk["gains"]))
         sp = _prim(lay, mp.AppendChild("surface"), spec="over")
         for inp, s in (("inputs:base_color", base), ("inputs:specular_roughness", rough)):
             if s is None:
@@ -919,6 +920,7 @@ def main(argv=None):
     ap.add_argument("--master", default=MASTER)
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--kit", nargs="*", default=[])
+    ap.add_argument("--models", nargs="*", default=[], help="ids in models/: the same wear as the kit pieces, at the models gains")
     a = ap.parse_args(argv)
     t0 = time.time()
     R = json.load(open(RECIPE))
@@ -986,22 +988,26 @@ def main(argv=None):
             st[m["path"].rsplit("/", 1)[-1]] = m["stats"]
         lay.Save()
         meta["parts"]["walls"] = st
-    for k in a.kit:
-        if os.path.exists(os.path.join(a.master, "weathering", "out", "kit", k, a.version, "meta.json")):
+    for k, model in [(k, False) for k in a.kit] + [(k, True) for k in a.models]:
+        sect = "models" if model else "kit"
+        if os.path.exists(os.path.join(a.master, "weathering", "out", sect, k, a.version, "meta.json")):
             log(f"kit {k}: {a.version} is published already, left as it is")
             continue
         try:
-            _, s = kit_piece(a.master, rs, k, a.version, seed)
+            _, s = kit_piece(a.master, rs, k, a.version, seed, model=model)
         except Exception as e:  # noqa: BLE001 - one piece that does not read must not stop the others
             log(f"kit {k}: not weathered: {e}")
             continue
-        meta.setdefault("kit", {})[k] = s
+        meta.setdefault(sect, {})[k] = s
         if a.publish:
             # the name the walls lane references, as walls/kit/<id>/piece.usd is laid out
-            kd = os.path.join(a.master, "weathering", "out", "kit", k)
+            kd = os.path.join(a.master, "weathering", "out", sect, k)
             text = (f'#usda 1.0\n(\n    defaultPrim = "piece"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\n'
                     f'def "piece" (\n    prepend references = @./{a.version}/piece.usda@\n)\n{{\n}}\n')
-            for name, body in (("piece.usd", text), ("current.json", json.dumps({"version": a.version, "path": f"{a.version}/piece.usda"}))):
+            if model:       # as models/<id>/<id>.usd is laid out: a sublayer of the version
+                text = (f'#usda 1.0\n(\n    doc = "{k} weathered: points at {a.version}"\n    metersPerUnit = 1\n    upAxis = "Y"\n'
+                        f'    subLayers = [@./{a.version}/piece.usda@]\n)\n')
+            for name, body in ((f"{k}.usd" if model else "piece.usd", text), ("current.json", json.dumps({"version": a.version, "path": f"{a.version}/piece.usda"}))):
                 with open(os.path.join(kd, name + ".new"), "w", newline="\n") as f:
                     f.write(body)
                 os.replace(os.path.join(kd, name + ".new"), os.path.join(kd, name))
