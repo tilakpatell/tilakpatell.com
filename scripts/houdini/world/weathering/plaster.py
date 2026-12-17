@@ -141,7 +141,7 @@ def plaster_nodes(lay, mat, base_src, disp_src, rp):
     cn = fractal("crk", P, rp["crackScaleM"], 2, (4.4, 1.1, 9.9))
     cabs = nd("crk_abs", "ND_absval_float", F, **{"in": (F, cn)})
     crack = nd("crack_l", "ND_subtract_float", F, in1=(F, 1.0), in2=(F, smooth("crk_s", 0.0, rp["crackWidth"], cabs)))
-    patch = smooth("crk_p", 0.15, 0.45, fractal("crk_patch", P, 1.6, 2, (2.2, 6.6, 0.7)))
+    patch = smooth("crk_p", rp["crackPatch"][0], rp["crackPatch"][1], fractal("crk_patch", P, 1.6, 2, (2.2, 6.6, 0.7)))
     crack = mul("crack", crack, patch)
     dline = nd("dline", "ND_subtract_float", F, in1=(F, 1.0), in2=(F, smooth("dline_s", rp["dustLineM"][0], rp["dustLineM"][1], yw)))
     dustm = nd("dustm", "ND_clamp_float", F, **{"in": (F, add("dust_a", mul("dust_t", dust, 0.8), mul("dust_l", dline, 0.75)))},
@@ -149,7 +149,7 @@ def plaster_nodes(lay, mat, base_src, disp_src, rp):
     # colour: runnels darken, cracks darken, dust over, then the brick where the plaster is gone
     col = nd("c_run", "ND_mix_color3", C3, fg=(C3, nd("c_rund", "ND_multiply_color3", C3, in1=(C3, base_src), in2=(C3, Gf.Vec3f(*rp["runnelTint"])))),
              bg=(C3, base_src), mix=(F, run))
-    col = nd("c_crk", "ND_mix_color3", C3, fg=(C3, nd("c_crkd", "ND_multiply_color3FA", C3, in1=(C3, col), in2=(F, 0.55))), bg=(C3, col), mix=(F, crack))
+    col = nd("c_crk", "ND_mix_color3", C3, fg=(C3, nd("c_crkd", "ND_multiply_color3FA", C3, in1=(C3, col), in2=(F, rp["crackDarken"]))), bg=(C3, col), mix=(F, crack))
     col = nd("c_rim", "ND_mix_color3", C3, fg=(C3, nd("c_rimd", "ND_multiply_color3FA", C3, in1=(C3, col), in2=(F, 1.12))), bg=(C3, col), mix=(F, rim))
     col = nd("c_dust", "ND_mix_color3", C3, fg=(C3, Gf.Vec3f(*rp["dustColour"])), bg=(C3, col), mix=(F, mul("dust_k", dustm, 0.7)))
     bcol = nd("c_brickd", "ND_multiply_color3FA", C3, in1=(C3, brick), in2=(F, 0.9))
