@@ -2090,6 +2090,9 @@ export async function create(canvas, ctx) {
       input = steering(dt);
       // the nose follows the lock (sight.nudge: a nudge toward the lead,
       // as much as the lock-tracking setting allows, giving way to the stick)
+      const f = sight.friction(state.ship, undefined, powers.aim(controls()).assist);
+      input.turn *= f;
+      input.climb *= f;
       const n = sight.nudge(state.ship, input, powers.aim(controls()).track);
       if (n) {
         input.turn = clamp(input.turn + n.turn, -1, 1);
