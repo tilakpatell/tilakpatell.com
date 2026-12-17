@@ -178,4 +178,7 @@ On the desktop (16 cores, numba; no graphics card), 17 December 2026:
   - in low orbit, the land is soft. The renderer reads only the 2 km map, so the 125 m window's dunes and valleys are not drawn. The Great Chott is a hard white ellipse, and the sand carries wavy bands from the streak field;
   - the terminator fades over too wide a band.
   Next: draw the 125 m window in the low shots, let the pan's edge follow the basin's own contour, and widen the canyon floors with the drained area.
-- **The belts' note broke the map.** `wind.belts` took a note (`edgeWhy`), and `make_map.py` passed every key to the wind's function, which failed. The 2048 map of 17 December 10:55 never ran. Keys ending in `Why` are now skipped.
+- **The belts' note broke the map.** `wind.belts` took a note (`edgeWhy`), and `make_map.py` passed every key to the wind's function, which failed. The 2048 map of 17 December 10:55 never ran. Keys ending in `Why` are now skipped.- **A second pass on the frames** (`renders/2026-12-17-planet-orbit-b/` in the shared folder: `canon-960`, `low_region-960`, `canon-3840`) changed too little to see. The uplands are now told by the mean height over 5 samples. The salt's edge takes the ragged noise. The erg's streaks are 0.4 of what they were.
+  - The bright threads stay. They are not the uplands' edge: they are the pale alluvium of the wadis laid over rock.
+  - The Great Chott stays an oval, because its salt is a full 1 inside the shape. The pan has to follow its basin's own floor in `make_map.py`, not the ellipse.
+  - Low orbit stays soft until the renderer reads the 125 m window.

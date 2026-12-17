@@ -803,7 +803,7 @@
       ],
       "seaFloorFullM": 250,
       "regStreak": 0.35,
-      "ergStreak": 0.12,
+      "ergStreak": 0.048,
       "streaks": {
         "sizeKm": 40,
         "stepKm": 12

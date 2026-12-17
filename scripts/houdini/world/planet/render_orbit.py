@@ -289,7 +289,8 @@ def albedo_map(mapdir, recipe):
     f_sand = ss(-0.3, 1.3, (np.log1p(np.maximum(sand, 0)) - np.log1p(3.0)) / (np.log1p(60.0) - np.log1p(3.0)) + 0.7 * rag)
     f_rock = ss(0.25, 0.75, rock + 0.8 * rag) * (1 - 0.7 * f_sand)
     f_mtn = ss(0.2, 0.7, ranges + 0.6 * rag) * (1 - 0.5 * f_sand)
-    f_salt = ss(0.3, 0.7, salt + 0.4 * n2) * (1 - f_sand)
+    # a pan's edge wanders with the basin's floor: ragged at every scale, never a drawn outline
+    f_salt = ss(0.3, 0.7, salt + 0.35 * n2 + 0.45 * rag) * (1 - f_sand)
     f_sea = ss(0.0, 1.0, L("sea_depth") / A["seaFloorFullM"] + 0.8 * rag) * (1 - f_sand) * (1 - f_salt)
     # rock: banded by bed, light and dark sandstone and shale, and darker where it stands as caprock
     band = (np.sin(bed * 2.399) * 0.5 + 0.5).astype(np.float32)
@@ -318,7 +319,12 @@ def albedo_map(mapdir, recipe):
     U = A["uplandsShape"]
     bare = sand < U["sandBelowM"]
     lvl = float(np.quantile(h[bare], 1 - U["share"])) if bare.any() else float(h.max())
-    f_up = ss(-1.0, 1.0, (h - lvl) / U["edgeM"] + U["edgeNoise"] * rag) * (1 - f_sand)
+    # the uplands are told by the height of the land round a sample, not the sample's own: a canyon a
+    # sample or two wide cut into a plateau is still the plateau seen from orbit (one-sample pale threads
+    # across the dark uplands, 17 December)
+    from scipy.ndimage import uniform_filter
+    h_up = np.stack([uniform_filter(h[f], U.get("acrossSamples", 5), mode="nearest") for f in range(h.shape[0])])
+    f_up = ss(-1.0, 1.0, (h_up - lvl) / U["edgeM"] + U["edgeNoise"] * rag) * (1 - f_sand)
     up_c = c("uplands")[None, None, None, :] * (1 + U["bandContrast"] * (band - 0.5) + 0.15 * n1)[..., None]
     alb = reg_c
     for f, col in ((f_bas, c("basalt") * (1 + 0.25 * n1)[..., None]), (f_sea, sea_c), (f_rock, rock_c), (f_mtn, c("mountains") * (1 + 0.2 * n1)[..., None]), (f_up, up_c), (f_sand, sand_c), (f_salt, c("salt") * (1 + 0.05 * n1)[..., None])):
