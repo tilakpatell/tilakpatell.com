@@ -51,7 +51,7 @@ describe('the hull’s eight heavy turrets', () => {
     const { yaw, pitch, barrels } = m.userData.gun;
     // 26 m across its flats, inside his 30 m top drum
     root.updateMatrixWorld(true);
-    const house = yaw.children.find((o) => o.name === 'House');
+    const house = yaw.getObjectByName('House');
     expect(new THREE.Box3().setFromObject(house).getSize(new THREE.Vector3()).x).toBeCloseTo(TURRET.span, 6);
     expect(TURRET.span).toBeLessThan(30);
     // the barrels hang on the pitch axis where the file put them

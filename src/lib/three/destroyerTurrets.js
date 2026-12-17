@@ -74,10 +74,16 @@ export function mountTurrets(root, gun) {
     const b = barrels.clone();
     b.position.sub(pivot); // (where the file has them, seen from the pitch axis)
     pitch.add(b);
-    yaw.add(h, pitch);
+    // (the house and its barrels stand TURRET.ahead metres ahead of the axis they turn about, so the house's tail
+    // clears her superstructure's flank: the capital ships manager's ruling 2, #3001 7801614720)
+    const seat = new THREE.Group();
+    seat.name = 'Turret seat';
+    seat.position.z = -TURRET.ahead / k;
+    seat.add(h, pitch);
+    yaw.add(seat);
     for (const o of [h, b]) o.castShadow = o.receiveShadow = true;
     mount.add(yaw);
-    mount.userData.gun = { yaw, pitch, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth };
+    mount.userData.gun = { yaw, seat, pitch, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth };
     n++;
   }
   return n;
@@ -108,9 +114,10 @@ export function muzzleOf(mount, barrel = 0, out = new THREE.Vector3()) {
   // the mouth in the file's frame → the pitch group's (which sits at the pivot) → up through the yaw and the mount
   spot.copy(gun.mouth[((Math.trunc(barrel) % gun.mouth.length) + gun.mouth.length) % gun.mouth.length]).sub(gun.pitch.position).add(gun.barrels.position).sub(gun.rest);
   gun.pitch.updateMatrix();
+  gun.seat.updateMatrix();
   gun.yaw.updateMatrix();
   mount.updateMatrix();
-  return out.copy(spot).applyMatrix4(gun.pitch.matrix).applyMatrix4(gun.yaw.matrix).applyMatrix4(mount.matrix);
+  return out.copy(spot).applyMatrix4(gun.pitch.matrix).applyMatrix4(gun.seat.matrix).applyMatrix4(gun.yaw.matrix).applyMatrix4(mount.matrix);
 }
 
 export async function loadTurrets(root, level = detailLevel(), load = loadGLTF) {
