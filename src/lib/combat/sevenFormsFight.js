@@ -580,7 +580,8 @@ function tick(duel, i, dt, ev) {
   if (f.graceT > 0) f.graceT = Math.max(0, f.graceT - ldt);
   if (f.state === 'stagger' || f.state === 'hit') f.lockT += ldt;
   else if (f.lockT > 0) {
-    if (f.lockT >= PACE.graceAfter) f.graceT = PACE.grace;
+    // lockT is summed a step at a time: a reaction of exactly graceAfter must earn the grace, not miss it by a rounding
+    if (f.lockT >= PACE.graceAfter - 1e-9) f.graceT = PACE.grace;
     f.lockT = 0;
   }
   if (!alive(f)) return;

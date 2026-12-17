@@ -293,6 +293,16 @@ describe('nobody is held helpless (review point 6)', () => {
     expect(me.graceT).toBeGreaterThan(0);
   });
 
+  it('earns the grace after a reaction of exactly the threshold, summed step by step', () => {
+    const duel = createDuel({ a: { pos: [0, 0], hp: 1e6 }, b: { pos: [0, 2.4] } });
+    const me = duel.f[0];
+    me.state = 'stagger';
+    me.reactT = PACE.graceAfter;
+    run(duel, () => both(), PACE.graceAfter + DT * 2);
+    expect(me.state).toBe('idle');
+    expect(me.graceT).toBeGreaterThan(0);
+  });
+
   it('frees a striker parried in its grace: the parry cannot take control, and nothing leaves it reeling for ever', () => {
     const duel = createDuel({ a: { pos: [0, 0] }, b: { who: 'vader', pos: [0, 1.5] } });
     const [me, foe] = duel.f;

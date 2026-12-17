@@ -22,6 +22,6 @@ node scripts/saber-bench.mjs --seeds 100 --threads 4
 
 ## What is open
 
-- Two seeds of a hundred at hard against the mixed player keep someone out of control past the 1.6 s cap (2.42 s and 1.62 s, seeds 27 and 65); being traced.
+- Two seeds of a hundred at hard against the mixed player kept someone out of control past the 1.6 s cap (2.42 s and 1.62 s, seeds 27 and 65). The cause: a stagger of exactly 0.8 s, summed a step at a time, came to 0.79999 s and missed the grace it earns, so the next blow took control again at once. Fixed in the fight (`sevenFormsFight.js`, the grace's threshold with a rounding's room) the same day; all hundred seeds of that row now stay under the cap. The tables above predate the fix.
 - Against the heavy hitter, hard hurts less than normal (23 % against 58 %).
 - The manager’s order of 17 December (three meters, strikes decided by the blade’s path, a foe taking the same hits at every level) changes the rules these figures were taken on; the bench is run again after it.
