@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createLibrary, glow } from './library';
 import { createMaps, sizeOf } from './maps';
 import { mirrorPose } from './mirror';
-import { DETAIL_U, HOOKS, PLANAR_U, createZone } from './room';
+import { DETAIL_U, HOOKS, PLANAR_U, WEAR, createZone } from './room';
 import { LEVELS, MIRROR } from './roomRules';
 
 const ORDER = ['low', 'mid', 'high', 'ultra'];
@@ -167,6 +167,28 @@ describe('a room', () => {
     const lamp = glow('#fff0dc', 4.5);
     expect(zone.own(lamp)).toBe(lamp);
     expect([lamp.defines, lamp.userData.keepEnv, zone.own(null), zone.mats.has(lamp), zone.mats.size]).toEqual([undefined, undefined, null, false, 7]);
+  });
+
+  it('wears a scanned surface where its wear has a cause: a floor by its walls and its ways, a wall at its foot; the old looks as they were', async () => {
+    const blank = (size) => ({ width: size, height: size });
+    const paint = (name, size) => ({ size, colour: blank(size), normal: blank(size), orm: blank(size), cut: null });
+    const maps = createMaps({ paint, load: () => Promise.resolve(new THREE.Texture()) });
+    // (until the sets have come, his painted surfaces stand in, worn as they always were: no wear)
+    const before = createLibrary(maps);
+    expect([before.sDeck.userData.wear, before.roomSet('sWall', 'sDeck').floor.userData.wear]).toEqual([undefined, undefined]);
+    await maps.scan(['sDeck', 'sWall']);
+    const L = createLibrary(maps);
+    const zone = hangar();
+    const [deck, wall, old] = [zone.own(L.sDeck), zone.own(L.sWall), zone.own(L.deck)];
+    expect([deck.defines.USE_WEAR, deck.defines.WEAR_FLOOR, wall.defines.USE_WEAR, wall.defines.WEAR_FLOOR, old.defines.USE_WEAR]).toEqual(['', '', '', undefined, undefined]);
+    const set = L.roomSet('sWall', 'sDeck', 0xffffff, { wallTile: 4, floorTile: 4 });
+    const painted = L.roomSet('wall', 'deck');
+    expect([set.wall.userData.wear, set.floor.userData.wear, set.ceil.userData.wear, painted.wall.userData.wear, painted.floor.userData.wear]).toEqual(['wall', 'floor', undefined, undefined, undefined]);
+    const f = compiled(deck);
+    expectInOrder(f.fragmentShader, ['uniform vec3 uWear;', HOOKS.rough, '#ifdef USE_DETAIL', '#ifdef USE_WEAR', 'diffuseColor.rgb *= 1.0 - grime_;', '#include <metalnessmap_fragment>']);
+    expect(f.uniforms.uWear.value.toArray()).toEqual([...WEAR.floor]);
+    expect(compiled(wall).uniforms.uWear.value.toArray()).toEqual([...WEAR.wall]);
+    expect(compiled(old).uniforms.uWear).toBeUndefined();
   });
 
   it('one mirror and one grain serve every room of a page, each room its own box, wherever it is stood', () => {

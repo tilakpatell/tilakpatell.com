@@ -12,6 +12,7 @@
 //   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
 //     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
 //     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
+//     [--size 3840x2160] [--storage "key=value[;key=value…]"]
 //
 // --rooms shoots only those rooms; --at adds views of your own (metres, the
 // station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
@@ -24,7 +25,9 @@
 // shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
 // `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
 // you there and walks you on (W held) that long, and says the room you end in (to try a door);
-// --no-budget reports the counts without failing on them. The report says, a station, what was fetched
+// --no-budget reports the counts without failing on them; --size is the page's size (1280 by 800 unless given);
+// --storage sets more of the page's storage before it opens (`tp-scans=off`: the station's painted surfaces
+// alone, the picture before its scanned sets, scripts/station-surfaces-shots.mjs). The report says, a station, what was fetched
 // (models, maps, sounds, data; not code): the map's own before the press, and the visit's after (`bytes`).
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
@@ -60,7 +63,9 @@ process.chdir(ROOT);
 const server = await createServer({ root: ROOT, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
-const screen = { width: 1280, height: 800 };
+const [width, height] = String(args.size ?? '1280x800').split('x').map(Number);
+const screen = { width, height };
+const storage = args.storage ? String(args.storage).split(';').map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]) : [];
 const rows = [];
 const bytes = [];
 const errors = [];
@@ -100,8 +105,9 @@ const frame = (page) =>
 async function visit(id) {
   const ctx = await browser.newContext({ viewport: screen, screen });
   ctx.setDefaultNavigationTimeout(300000);
-  await ctx.addInitScript((ship) => {
+  await ctx.addInitScript(([ship, more]) => {
     const set = (k, v) => window.localStorage.setItem(k, v);
+    for (const [k, v] of more) set(k, v);
     set('tp-intro', '1');
     set('tp-start', '"universe"');
     set('tp-sound', 'off');
@@ -112,7 +118,7 @@ async function visit(id) {
     set('tp-home-way', JSON.stringify('walk'));
     set('tp-universe-ship', JSON.stringify(ship));
     window.__tpNoShaderChecks = true;
-  }, ship);
+  }, [ship, storage]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${id}: ${String(e)}`));
   // (what is fetched, the map's own until the press and the station's after: models, maps, sounds and data, not code;

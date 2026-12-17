@@ -30,6 +30,7 @@
 
 import * as THREE from 'three';
 import { LOOKS, ROOM_SETS, tileOf } from './looks';
+import { isScanned } from './scanned';
 
 const glows = new Map();
 export function glow(colour, strength = 4) {
@@ -81,6 +82,8 @@ export function createLibrary(maps, { coat = true } = {}) {
     Object.assign(m.userData, { shared: true, tile, worldUV: Boolean(look.world), planar: Boolean(look.floor) });
     if (look.grain !== undefined) m.userData.detail = look.grain; // (false: none, room.js’s patch)
     if (look.env) m.userData.envI = look.env;
+    // (the wear is the scan’s: his painted surface, standing in until the set has come, draws as it always did)
+    if (look.wear && maps.of(look.scan ?? look.surface).scanned) m.userData.wear = look.wear;
     return m;
   };
   const get = (name) => {
@@ -101,6 +104,8 @@ export function createLibrary(maps, { coat = true } = {}) {
   const surface = (name) => (typeof name === 'string' ? maps.of(name) : name);
   // (a scanned surface’s tile is a whole number of his: `scale`, so his tile given here lays it right)
   const std = (t, o = {}, tile = 2) => mine(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1, ...o }), tile * (t.scale ?? 1));
+  // (a room's wall or floor of a scanned surface, once its set has come, wears the room: ./room.js's wear)
+  const worn = (m, name, kind) => (typeof name === 'string' && isScanned(name) && maps.of(name).scanned ? ((m.userData.wear = kind), m) : m);
   const wuv = (m) => ((m.userData.worldUV = true), m);
   const fl = (m) => ((m.userData.planar = true), m);
   const L = {
@@ -111,8 +116,8 @@ export function createLibrary(maps, { coat = true } = {}) {
     wuv,
     fl,
     roomSet: (wall, floor, ceilColour = 0xa0a4aa, o = {}) => ({
-      wall: wuv(std(surface(wall), o.wall || {}, o.wallTile || 2)),
-      floor: fl(std(surface(floor), o.floor || {}, o.floorTile || 2)),
+      wall: worn(wuv(std(surface(wall), o.wall || {}, o.wallTile || 2)), wall, 'wall'),
+      floor: worn(fl(std(surface(floor), o.floor || {}, o.floorTile || 2)), floor, 'floor'),
       ceil: wuv(std(surface(o.ceil || 'ceil'), { color: ceilColour }, 2)),
     }),
     own: (t) => (ownTex.push(t), t),

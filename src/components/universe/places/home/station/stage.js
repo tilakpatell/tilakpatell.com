@@ -67,7 +67,15 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   await step(0.1, 'Rolling steel: generating surface textures');
   const scanLevel = Object.keys(LEVELS).find((k) => LEVELS[k] === level) ?? 'high';
   const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_ASSET_BASE ?? '', load: (url, o) => loadTexture(url, { renderer, ...o }) });
-  if (module.scans?.length) {
+  // (a check's switch: `tp-scans` "off" in the page's storage builds the station with the painted surfaces alone, the
+  // picture before the scans, from the same build)
+  let scansOff = false;
+  try {
+    scansOff = globalThis.localStorage?.getItem('tp-scans') === 'off';
+  } catch {
+    scansOff = false;
+  }
+  if (module.scans?.length && !scansOff) {
     await step(0.12, 'Laying the scanned surfaces');
     await Promise.race([maps.scan(module.scans), new Promise((r) => setTimeout(r, SCAN_WAIT))]);
   }
