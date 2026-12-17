@@ -91,11 +91,16 @@ for _ in range(90):
     src[np.ix_(ys, xs)] = np.maximum(src[np.ix_(ys, xs)], rng.uniform(0.5, 1))
 src = blur(src, 0.4)
 st = src.copy()
-length = rng.uniform(10, 40)
-decay = np.exp(-1 / (22 * PPM))
+# (each column runs its own length, 8 to 40 m, so no two streaks fade alike; and a streak widens as it runs,
+# a pixel each side every 14 rows, about 1.6 m each side over 22 m, as a stain spreads down a plate)
+lengths = 8 + 32 * smooth(0.2, 0.8, noise(3, 32, seed=11)[0])
+decay = np.exp(-1 / (lengths * PPM)).astype(f32)
 for _ in range(2):
     for r in range(1, S):
-        np.maximum(st[r], st[r - 1] * decay, out=st[r])
+        prev = st[r - 1]
+        if r % 14 == 0:
+            prev = np.maximum(prev, 0.97 * np.maximum(np.roll(prev, 1), np.roll(prev, -1)))
+        np.maximum(st[r], prev * decay, out=st[r])
     st[0] = np.maximum(st[0], st[-1] * decay)
 streak = st * smooth(0.4, 0.8, noise(5, 16, stretch=(1, 8), seed=4))
 st2 = blur(streak, 0.3)
