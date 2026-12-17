@@ -166,8 +166,9 @@ export function install(opts = {}) {
       for (const cb of q) cb(vt);
       frames++;
       await tick();
+      // (only those on the document's clock: a scroll-driven one has no time to move)
       for (const a of document.getAnimations()) {
-        if (a.playState === 'running') {
+        if (a.playState === 'running' && a.timeline === document.timeline) {
           a.pause();
           paused.add(a);
         }
