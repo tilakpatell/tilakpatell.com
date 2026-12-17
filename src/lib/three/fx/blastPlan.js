@@ -31,8 +31,9 @@
 // blackbody(u) → [r, g, b], linear, its largest 1: the colour of the fire at
 //   `u` of the bake's hottest (Planck's law through the eye's colour
 //   matching, from about 1,250 K to 3,300 K)
-// blastLight(meta, t) → { strength, colour }: how it lights what is near,
-//   in whites (over the bloom's line while it burns), `t` seconds in
+// blastLight(meta, t) → { strength, colour, heat }: how it lights what is
+//   near, in whites (over the bloom's line while it burns), `t` seconds in:
+//   its flash as it goes up, then its fire's baked heat
 // sparkPlan(size, family, rand, count) → sparks, drawn once at the burst
 // sparkAt(spark, at, t, family) → { head, tail, heat, width }: where a
 //   spark is and the streak its flight leaves in one shutter
@@ -47,6 +48,8 @@ const BIG = new Set(['ultra', 'high']);
 export const TILE_BIG = 384;
 export const TILE_SMALL = 192;
 export const GLOW = 4; // its fire at its hottest, in whites: well over the bloom's line (universe/look.js: 1.7)
+export const FLASH = 10; // its flash at its start, in whites
+const FLASH_TIME = 0.025; // seconds: the flash's fall to a third
 export const SHUTTER = 0.05; // seconds of a spark's flight its streak shows
 const KELVIN_FROM = 700;
 const KELVIN_SPAN = 2600;
@@ -138,7 +141,13 @@ function curveAt(curve, meta, t, rate = 1) {
 export function blastLight(meta, t, rate = 1) {
   const heat = curveAt(meta.curve?.heat, meta, t, rate);
   const temp = curveAt(meta.curve?.temp, meta, t, rate);
-  return { strength: GLOW * heat, colour: blackbody(temp) };
+  // the flash as it goes up: the fuel's first burn, brightest at once, gone in a tenth of a second, whiter
+  const flash = t < 10 * FLASH_TIME ? FLASH * Math.exp(-Math.max(0, t) / FLASH_TIME) : 0;
+  const fire = GLOW * heat;
+  const w = flash / (flash + fire + 1e-9);
+  const c = blackbody(temp);
+  const hot = blackbody(1);
+  return { strength: fire + flash, colour: [c[0] + (hot[0] - c[0]) * w, c[1] + (hot[1] - c[1]) * w, c[2] + (hot[2] - c[2]) * w], heat };
 }
 
 export function sparkPlan(size, family, rand, count) {

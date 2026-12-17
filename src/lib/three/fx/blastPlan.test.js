@@ -77,6 +77,15 @@ describe('blastPlan', () => {
     expect(early.colour[1]).toBeGreaterThan(blastLight(META, 15 / 30).colour[1]);
   });
 
+  it('flashes as it goes up, before its fire has grown: the light is brightest in its first instant', () => {
+    const rising = { ...META, curve: { heat: Array.from({ length: 48 }, (_, i) => Math.min(1, i / 7) * Math.max(0, 1 - (i - 7) / 20)), temp: META.curve.temp } };
+    const flash = blastLight(rising, 0).strength;
+    expect(flash).toBeGreaterThan(blastLight(rising, 7 / 30).strength);
+    // (gone in a tenth of a second, leaving the fire's own light)
+    expect(blastLight(rising, 0.15).strength).toBeCloseTo(4 * blastLight(rising, 0.15).heat, 1);
+    expect(blastLight(rising, 0).colour[2]).toBeGreaterThan(blastLight(rising, 0.3).colour[2]);
+  });
+
   it('flings sparks straight out in vacuum, never slowing; in air they slow and fall', () => {
     const rand = (() => {
       let i = 0;
