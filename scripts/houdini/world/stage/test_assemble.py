@@ -21,6 +21,19 @@ class Assemble(unittest.TestCase):
         self.assertEqual([p for p, _, _ in layers], ['land', 'land-region'])
         self.assertEqual(layers[0], ('land', 'land/mouth/land.usd', 'own'))
 
+    def test_weathering_sits_above_every_material_and_a_missing_part_is_logged(self):
+        have = {'m/land/mouth/land.usd', 'm/stage/ground_mouth.usda', 'm/surfaces/surfaces.usda',
+                'm/walls/mouth/walls.usd', 'm/town/street.usda'}
+        lines = []
+        layers = choose('m', 'mouth', exists=lambda p: p.replace('\\', '/') in have,
+                        find=lambda pat: ['weathering/out/dust.usda', 'weathering/out/streaks.usda'], log=lines.append)
+        parts = [p for p, _, _ in layers]
+        self.assertEqual(parts, ['weathering', 'weathering', 'surfaces-binding', 'surfaces', 'walls', 'town', 'land'])
+        self.assertTrue(any(line.startswith('cameras:') for line in lines))
+        none = []
+        choose('m', 'mouth', exists=lambda p: False, find=lambda pat: [], log=none.append)
+        self.assertTrue(any(line.startswith('weathering:') for line in none))
+
     def test_paths_are_relative_to_the_stage_folder(self):
         text = stage_usda([('cameras', 'stage/cameras.usda', 'own'), ('land', 'land/mouth/land.usd', 'own')])
         self.assertIn('@./cameras.usda@', text)
