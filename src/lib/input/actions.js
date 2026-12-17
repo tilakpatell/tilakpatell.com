@@ -83,6 +83,7 @@ const FLIGHT = [
   axis('noseDown', 'Nose down', 'nose', -1, ['ArrowDown'], ['ry+'], 'universe-climb'),
   act('boost', 'Boost', 'hold', ['Space', 'ShiftLeft', 'ShiftRight'], ['a'], 'universe-boost', { toggle: true }),
   act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'universe-fire'),
+  act('autoFire', 'Auto-fire', 'press', ['KeyH'], [], 'universe-autofire'),
   // (T, the pad's RB, the touch Target: a tap the next target, held what is on you: controls.js's holdTap)
   act('nextTarget', 'Next target', 'press', ['KeyT'], ['rb'], 'universe-target'),
   act('prevTarget', 'Last target', 'press', ['KeyQ'], ['lb']),

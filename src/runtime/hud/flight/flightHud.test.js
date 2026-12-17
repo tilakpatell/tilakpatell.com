@@ -209,7 +209,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     };
   };
   // (the cluster's blocks, the kit's vitals and arms, and the parts round it: the altitude, the wanted strip, the radar)
-  const PARTS = ['.fc-lamps', '.fc-lamps-word', '.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar'];
+  const PARTS = ['.fc-lamps', '.fc-lamps-word', '.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar', '.fc-auto'];
   const MANY = { '.fc-lamp': 4, '.hud-arms-line': 3, '.hud-arms-pip': 8, '.universe-wanted-stars i': 5 };
   // (the map: the overlay's parent, holding the cluster, which is itself here)
   const clusterDom = () => {
@@ -355,6 +355,19 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     now = 16;
     hud.place(overlay, fv(frame));
     expect(map.getAttribute('data-state')).not.toBe('down');
+  });
+
+  it('lights the AUTO lamp while auto-fire is on, written only when it changes', () => {
+    const { root, frame, place } = setUpCluster();
+    const lamp = root.querySelector('.fc-auto');
+    frame.autoFire = true;
+    place();
+    expect(lamp.hasAttribute('data-on')).toBe(true);
+    expect(place()).toBe(0);
+    frame.autoFire = false;
+    place();
+    expect(lamp.hasAttribute('data-on')).toBe(false);
+    expect(createFrame().autoFire).toBe(false);
   });
 
   it('flags low shields and the boost', () => {

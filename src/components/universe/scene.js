@@ -302,6 +302,7 @@ import { AIM, aimHand, convergeFrom, nose, sideOf as sideToYou } from './targeti
 import { createFriends } from '../../lib/combat/flight/friends';
 import { rockCrash, speedAfter } from '../../lib/combat/flight/debris';
 import { createFlightPath, flightVelocity } from './flightPath';
+import { autoFireWants } from '../../lib/combat/flight/autoFire';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
 import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
@@ -1840,6 +1841,7 @@ export async function create(canvas, ctx) {
     climbBtn: 0, // the phone's nose-up (1) or nose-down (−1) button, held
     strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false, // the phone's fire button, held
+    autoFire: false, // assisted fire on (H, or the touch Auto button): the guns fire on their own while a shot would bend onto the lock (autoFire.js)
     boosting: false,
     boosts: 0,
     streak: 0,
@@ -3260,6 +3262,14 @@ export async function create(canvas, ctx) {
     emit({ type: 'fire', weapon: arm.id });
     ctx.invalidate();
   };
+  // assisted fire (autoFire.js): on while a shot now would bend all the way onto a locked foe, the sight's `hot`
+  const autoWants = () => state.autoFire && autoFireWants({ on: true, locked: Boolean(state.lockTarget), friend: Boolean(state.lockTarget) && sideToYou(state.lockTarget) === 'friend', inReach: sight.inReach(), hot: state.hot });
+  // H, or the touch Auto button: assisted fire on or off, said in words
+  const toggleAutoFire = () => {
+    state.autoFire = !state.autoFire;
+    state.note = { text: state.autoFire ? 'Auto-fire on' : 'Auto-fire off', until: wall() + 2 };
+    ctx.invalidate();
+  };
   // change weapons: R (Shift+R back), 1 2 3, or the phone's button
   const pickWeapon = (i) => {
     const arm = arms();
@@ -4534,6 +4544,7 @@ export async function create(canvas, ctx) {
     }
     frame.speed = s ? speedPart : null;
     frame.kills = s ? state.kills : null;
+    frame.autoFire = Boolean(s && state.autoFire); // (assisted fire on: the AUTO lamp)
     frame.damage = s ? (flownHelm && holdsOne(state.kind) ? panelOf(flownHelm.holder) : struck.damage()) : null; // (the four systems' lamps: runtime/hud/flight; the Destroyer's, her one ship's)
     if (c.footInfo && props.abilities?.current) abilitiesWriter.place(props.abilities.current, c.footInfo.abilities);
   };
@@ -5485,7 +5496,7 @@ export async function create(canvas, ctx) {
     // battle damage: the ship flies on what its systems have left (struck.js, lib/combat/flight/shipDamage.js)
     input.worn = struck.worn();
     if (!input.worn.boost) input.boost = false;
-    if (state.keys.fire || state.fireBtn || state.pad?.fire) fire(); // (the trigger held: at the guns' own pace)
+    if (state.keys.fire || state.fireBtn || state.pad?.fire || autoWants()) fire(); // (the trigger held: at the guns' own pace; or assisted fire's, on a locked foe the sight is hot on)
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
@@ -7510,6 +7521,14 @@ export async function create(canvas, ctx) {
       e.preventDefault();
       heard();
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
+      return;
+    }
+    if (key === 'h' && !onFoot()) {
+      // assisted fire on or off (autoFire.js)
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      toggleAutoFire();
       return;
     }
     if (key === 'q' || (key === 't' && e.shiftKey)) {

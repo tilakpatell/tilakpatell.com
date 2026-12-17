@@ -65,11 +65,22 @@ describe('FlightHud’s thumbs, stick and jump', () => {
   });
   it('puts the keys’ hints on the card with no touch buttons, and none with them (lane 2, slice 4)', () => {
     const keys = html(<FlightHud hudRef={ref} armsKeys jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />);
-    expect(keys.match(/<kbd[^>]*>/g)).toHaveLength(9); // T, Q, T on the card; R 1 2 3 R on the arms; J
+    expect(keys.match(/<kbd[^>]*>/g)).toHaveLength(12); // T, Q, T on the card; R 1 2 3 R on the arms; F R H on the shooting line; J
     expect(keys).toContain('No target · <kbd class="hud-cap">T</kbd>');
     const touch = html(<FlightHud hudRef={ref} armsKeys controls={{ ...c, target() {} }} jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />);
     expect(touch).toContain('No target · Target, or tap one');
     expect(touch).toMatch(/<button[^>]*class="universe-target"[^>]*>Target<\/button>/);
+  });
+  it('says how to shoot: F fire, R weapon, H auto-fire, with an AUTO lamp; a pad’s fire cap; none by touch', () => {
+    const out = html(<FlightHud hudRef={ref} />);
+    expect(out).toContain('<kbd class="hud-cap">F</kbd> fire · <kbd class="hud-cap">R</kbd> weapon · <kbd class="hud-cap">H</kbd> auto-fire');
+    expect(out).toContain('class="fc-auto"');
+    expect(out.indexOf('fc-shoot')).toBeGreaterThan(out.indexOf('hud-arms'));
+    expect(out.indexOf('fc-shoot')).toBeLessThan(out.indexOf('fc-target-hp'));
+    const touch = html(<FlightHud hudRef={ref} controls={c} />);
+    expect(touch).not.toContain('auto-fire');
+    expect(touch).toContain('class="fc-auto"');
+    expect(html(<FlightHud hudRef={ref} foot />)).not.toContain('fc-auto');
   });
   it('has one jump button, its key first', () => {
     expect(html(<FlightHud hudRef={ref} controls={c} jump={{ className: 'galaxy-jumpbtn', course: true, name: 'Endor', accent: '#f80', onPress() {} }} />)).toContain('<button type="button" class="galaxy-jumpbtn" data-course="" style="--star:#f80"><kbd class="hud-cap" aria-hidden="true">J</kbd><span class="universe-jump-label">Jump to Endor</span></button>');

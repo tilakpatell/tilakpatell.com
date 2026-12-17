@@ -361,6 +361,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             </Vitals>
             {/* (its keys are on the keys card on the galaxy: the row has no room for them beside the radar and the target) */}
             <Arms keys={armsKeys} />
+            {/* how to shoot (the keys', a pad's fire, none by touch, which has its Fire, Weapon and Auto buttons) and the AUTO lamp, lit while assisted fire is on (lib/combat/flight/autoFire.js) */}
+            {!foot && (
+              <div className="hud-glass fc-shoot" aria-hidden="true">
+                {(!touchy || pad) && (
+                  <span className="hud-keys">
+                    <kbd className="hud-cap">{pad ? PAD_CAPS.fire : 'F'}</kbd> fire · <kbd className="hud-cap">R</kbd> weapon · <kbd className="hud-cap">H</kbd> auto-fire
+                  </span>
+                )}
+                <b className="fc-auto">AUTO</b>
+              </div>
+            )}
             {!foot && (
               <div className="hud-glass fc-target" aria-hidden="true">
                 <span className="hud-label">
