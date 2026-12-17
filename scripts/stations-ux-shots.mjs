@@ -64,7 +64,7 @@ const server = opts.serve && !process.env.BASE
   : null;
 if (server) await server.listen();
 mkdirSync(opts.out, { recursive: true });
-const report = { made: new Date().toISOString(), args: argv.join(' '), sizes: opts.sizes, quality: opts.quality, pictures: [], absent: [], journeys: [], notes: [], lies: [], runs: [] };
+const report = { made: new Date().toISOString(), args: argv.join(' '), sizes: opts.sizes, quality: opts.quality, pictures: [], absent: [], journeys: [], notes: [], lies: [], skips: [], esc: [], runs: [] };
 const known = absentAtStart();
 let failed = 0;
 const save = () => writeFileSync(join(opts.out, 'stations-ux-shots.json'), JSON.stringify(report, null, 2));
@@ -163,7 +163,8 @@ async function shootSurface(surface, size, quality, input, station = null) {
     // a state: the picture, then the plate, no frame drawn between; what the page said, its controls
     async shot(s, state, extra = {}) {
       n++;
-      const name = shotName({ surface: s, n, state, size, quality, tag: [input === 'touch' ? null : input, opts.tag].filter(Boolean).join('-') || null });
+      // (a phone's picture is named by the phone, whatever size the run was asked at)
+      const name = shotName({ surface: s, n, state, size: extra.device ?? size, quality, tag: [input === 'touch' ? null : input, opts.tag].filter(Boolean).join('-') || null });
       const plate = name.replace(/\.png$/, '-plate.png');
       mkdirSync(join(opts.out, s), { recursive: true });
       await page.evaluate(() => window.__cu.hold());
@@ -217,6 +218,12 @@ async function shootSurface(surface, size, quality, input, station = null) {
       report.absent.push({ surface: s, state, station, size, quality, hands: input, why });
       console.log(`absent ${s} ${state} ${size} ${input}: ${why}`);
     },
+    // whether the plan has this state here (a state with `only` is planned at those stations alone)
+    planned: (s, state) => SURFACES.find((x) => x.id === s)?.states.some((t) => t.id === state),
+    // at a film, a seal, a lift, a blink: each key tried and what it did
+    skip: (state, phase, tried) => report.skips.push({ surface, station, size, hands: input, state, phase, tried }),
+    // what Esc did, press by press
+    esc: (state, steps) => report.esc.push({ surface, station, size, hands: input, state, steps }),
     note: (text) => report.notes.push({ surface, station, size, hands: input, text }),
     lie: (state, shown, what) => report.lies.push({ surface, station, state, size, hands: input, shown, what }),
     journey(name) {

@@ -51,9 +51,14 @@ export async function run(ctx) {
       await ctx.use(page, errors);
       const where = await page.evaluate(() => ({ hash: window.location.hash, canvases: [...document.querySelectorAll('canvas')].filter((x) => x.width * x.height > 40000).length, card: Boolean(document.querySelector('[class*="big-screen"], [class*="handheld"], [data-handheld]')) }));
       const state = `${phone}-${way}${id === 'phone-landscape' ? '-side' : ''}`;
-      await ctx.shot('phones', state, { device: id, path, pressed, ...where, fetched: [...new Set(fetched)].slice(0, 40), fetchedCount: new Set(fetched).size, held: where.canvases === 0 && fetched.length === 0 });
+      // (a module of the universe's code is not its scene: the shell's own providers live under universe/ too, and a
+      // dev server serves every module apart where a build bundles them; the models and maps are the scene's)
+      const all = [...new Set(fetched)];
+      const scene = all.filter((f) => /\.(glb|ktx2|webp|png|jpe?g|hdr|exr|bin)$/.test(f));
+      await ctx.shot('phones', state, { device: id, path, pressed, ...where, modules: all.filter((f) => !scene.includes(f)).length, scene, held: where.canvases === 0 && scene.length === 0 });
       if (way === 'from-classic' && !pressed) ctx.note(`${state}: no control on the classic page names the universe`);
-      if (where.canvases > 0 || fetched.length) ctx.note(`${state}: NOT held at Classic: ${where.canvases} scene canvas(es), ${new Set(fetched).size} universe files fetched (${[...new Set(fetched)].slice(0, 4).join(', ')})`);
+      if (where.canvases > 0 || scene.length) ctx.note(`${state}: NOT held at Classic: ${where.canvases} scene canvas(es), ${scene.length} of the scene's files fetched (${scene.slice(0, 4).join(', ')})`);
+      else if (all.length) ctx.note(`${state}: held at Classic (no canvas, none of the scene's files); ${all.length} modules under src/components/universe or galaxy fetched by the dev server (${all.slice(0, 3).join(', ')}…), which a build bundles otherwise`);
       await c.close();
     }
   }
