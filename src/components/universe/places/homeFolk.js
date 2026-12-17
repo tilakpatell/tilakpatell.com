@@ -45,7 +45,7 @@ import { MOVES, chatTurn, idleOf, talkOf } from './homeMoves';
 import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk, talkNear } from './homeCast';
 import { crowdOf } from './crowdShare';
 import { placeCrowd } from './crowdPlace';
-import { createStationCrowd } from './stationCrowd';
+import { blobTexture, createStationCrowd } from './stationCrowd';
 import { homeDo } from './homeDo';
 import { partsOf } from './insideDress';
 
@@ -54,20 +54,6 @@ const PICK = 0.25; // seconds between choosing who is alive
 const BODY_R = 0.38;
 const UP = new THREE.Vector3(0, 1, 0);
 
-// a soft dark spot for under everyone: one texture
-function blobTexture() {
-  if (typeof document === 'undefined') return new THREE.Texture(); // (a test: no canvas)
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(0,0,0,0.55)');
-  g.addColorStop(0.55, 'rgba(0,0,0,0.26)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
 
 export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = () => true, station = stationOf(id) } = {}) {
   const people = castOf(station, plan, things);
@@ -319,6 +305,7 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       for (const r of say.off ?? []) counts[r] = 0;
       const placed = placeCrowd(plan, {
         counts,
+        level: tier,
         place: 'home',
         solids: things.solids ?? [],
         spots: things.spots ?? [],

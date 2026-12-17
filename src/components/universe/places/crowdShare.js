@@ -16,6 +16,7 @@
 //   roomCount(room, { seats, counter, pads, works }) → how many it stands on Ultra
 //     room: the rooms library's ({ kind, w, d, floors? }: a room of several decks counts its decks)
 //     seats: its seats; counter: metres of counter; pads: [{ r }] in a hangar; works: its benches or consoles
+//   WALK: { hall, quiet, bar: shares; hangar: a number }   who of a room's crowd walks a round
 //   LEVEL: { low, mid, high, ultra } → the share of the crowd a quality level draws (all of it on Ultra, never
 //     under a third on Low: a level cuts the count, never a kind of person)
 //   atLevel(n, level) → n at that level: rounded up, so never none where Ultra stands somebody
@@ -44,6 +45,10 @@ export const TRAVELLERS = 3;
 export const MACHINES = 3;
 export const SEATED = 1.5;
 export const COUNTER = 0.6;
+
+// who of a room's crowd walks a round, by its class: a share of its count, or (a hangar) how many (its travellers);
+// a bar's only walkers are those going to and from its counter, its queue's (the lane's manager, 7799984072)
+export const WALK = Object.freeze({ hall: 1 / 5, quiet: 1 / 10, bar: 0, hangar: TRAVELLERS });
 
 export const LEVEL = Object.freeze({ low: 0.4, mid: 0.6, high: 0.8, ultra: 1 });
 

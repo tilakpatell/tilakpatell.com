@@ -12,7 +12,9 @@
 // folk.js's outfit does (above and below the waist); `cloth` recolours its
 // strong colours (a saree's silk, a blouse, a hem's band) to a colour of its
 // own, keeping their shading and leaving skin and gold as they are; `paint`
-// 'tiger' paints the whole body orange in black stripes (puli vesham).
+// 'tiger' paints the whole body orange in black stripes (puli vesham); `tone`
+// ([r, g, b], near 1) shifts an undyed copy's whole colour, so two of one
+// body are not one picture (a station's crowd).
 //
 //   createCrowd({ people, clips, props, near, fps, lo, bodies }) → { group, ready: Promise<boolean>,
 //     update(t, eye), dispose }
@@ -276,6 +278,9 @@ const FRAG = `
     cloth *= smoothstep(uFolkBand.x, uFolkBand.x + span * 0.02, y) * (1.0 - smoothstep(uFolkBand.z - span * 0.02, uFolkBand.z, y));
     vec3 dye = mix(vLegs.rgb, vShirt.rgb, smoothstep(uFolkBand.y - span * 0.01, uFolkBand.y + span * 0.01, y));
     diffuseColor.rgb = mix(diffuseColor.rgb, dye * clamp(lum * 1.15, 0.0, 1.25), cloth);
+  } else {
+    // undyed: its tone, a copy's own shift of the whole body (1, 1, 1 for none)
+    diffuseColor.rgb *= vShirt.rgb;
   }
   if (vCloth.w > 0.5) {
     // the strong colours, recoloured at their own brightness
@@ -570,7 +575,7 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
       v[at + 3] = w;
     };
     if (shirt || legs) put(0, shirt ?? colour('white'), 1);
-    else v.set([1, 1, 1, 0], 0);
+    else v.set([p.tone?.[0] ?? 1, p.tone?.[1] ?? 1, p.tone?.[2] ?? 1, 0], 0);
     put(4, legs ?? colour('navy'), p.paint === 'tiger' ? 1 : 0);
     put(8, cloth, cloth ? 1 : 0);
     return v;
@@ -579,11 +584,12 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
   const lookOf = (p) => {
     let l = looks.get(p);
     if (!l) looks.set(p, (l = { shirt: undefined, legs: undefined, cloth: undefined, paint: undefined, v: new Float32Array(12), made: false }));
-    if (!l.made || l.shirt !== p.shirt || l.legs !== p.legs || l.cloth !== p.cloth || l.paint !== p.paint) {
+    if (!l.made || l.shirt !== p.shirt || l.legs !== p.legs || l.cloth !== p.cloth || l.paint !== p.paint || l.tone !== p.tone) {
       l.shirt = p.shirt;
       l.legs = p.legs;
       l.cloth = p.cloth;
       l.paint = p.paint;
+      l.tone = p.tone;
       l.made = true;
       look(p, l.v);
     }

@@ -40,6 +40,21 @@ function hash(text) {
 }
 export const phaseOf = (p) => (hash(p.id) % 997) / 97;
 
+// a soft dark spot for under everyone: one texture
+export function blobTexture() {
+  if (typeof document === 'undefined') return new THREE.Texture(); // (a test: no canvas)
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.26)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
 export function clipOf(p, i = 0) {
   if (p.does === 'sit') return MOVES.sit;
   if (p.does === 'walk') return MOVES.walk;
@@ -61,15 +76,35 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
     const g = p.group ?? p.id;
     const i = seen.get(g) ?? 0;
     seen.set(g, i + 1);
-    const copy = { body: p.body, x: p.x, y: p.y, z: p.z, face: p.yaw, clip: clipOf(p, i), phase: phaseOf(p) };
+    const copy = { body: p.body, x: p.x, y: p.y, z: p.z, face: p.yaw, scale: p.scale ?? 1, tone: p.tone, clip: clipOf(p, i), phase: phaseOf(p) };
     const walk = p.does === 'walk' && p.stops?.length > 1 ? createWalk({ ...p, stops: p.stops }, hash(p.id)) : null;
     if (!rooms.has(p.room)) rooms.set(p.room, []);
     rooms.get(p.room).push({ p, copy, walk });
   }
+  // (a soft dark spot under everyone, as under a cast row: one draw a room, on every level, so nobody floats)
+  const tex = blobTexture();
+  const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const blobMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const v = new THREE.Vector3();
+  const s3 = new THREE.Vector3();
   const crowds = [];
   for (const [room, list] of rooms) {
     const crowd = createCrowd({ people: list.map((e) => e.copy), clips: [...CLIPS], near, bodies: rowsOf([...new Set(list.map((e) => e.p.body))]) });
     crowd.group.name = `crowd-${room}`;
+    const spots = new THREE.InstancedMesh(blobGeo, blobMat, list.length);
+    spots.name = `crowd-${room}-spots`;
+    spots.renderOrder = 1;
+    spots.frustumCulled = false;
+    list.forEach((e, i) => {
+      e.spot = (x, z) => {
+        spots.setMatrixAt(i, m4.compose(v.set(x, (e.p.y ?? 0) + 0.02, z), q.identity(), s3.setScalar(e.p.tall * 0.62)));
+        spots.instanceMatrix.needsUpdate = true;
+      };
+      e.spot(e.p.x, e.p.z);
+    });
+    crowd.group.add(spots);
     root.add(crowd.group);
     crowds.push({ room, crowd, list });
   }
@@ -94,6 +129,7 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
         e.copy.x = e.walk.x;
         e.copy.z = e.walk.z;
         e.copy.face = e.walk.yaw;
+        e.spot(e.walk.x, e.walk.z);
         e.copy.clip = e.walk.speed > 0.1 ? MOVES.walk : MOVES.idle;
         e.copy.speed = e.walk.speed > 0.1 ? e.walk.speed : undefined;
       }
@@ -107,6 +143,9 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
     solids: () => people.filter((p) => p.does !== 'walk').map((p) => ({ room: p.room, circle: { x: p.x, z: p.z, r: radiusOf(p.tall), y0: p.y ?? 0, y1: (p.y ?? 0) + p.tall } })),
     dispose() {
       for (const c of crowds) c.crowd.dispose();
+      blobGeo.dispose();
+      blobMat.dispose();
+      tex.dispose();
       root.clear();
     },
   };
@@ -118,6 +157,6 @@ export function crowdInside({ plan, family = 'own', tier = 'high', solids = [], 
   const counters = {};
   for (const s of spots) if (s.kind === 'bar') counters[s.room] = (counters[s.room] ?? 0) + (s.w ?? 0);
   const counts = crowdOf(plan, { level: tier, counters, pads: pad ? { [pads[0].room]: pads } : {} });
-  const people = placeCrowd(plan, { counts, place: family, solids, spots, pads });
+  const people = placeCrowd(plan, { counts, level: tier, place: family, solids, spots, pads });
   return people.length ? createStationCrowd({ people, tier, shows, way }) : null;
 }

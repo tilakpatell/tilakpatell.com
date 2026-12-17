@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { holds } from '../../../data/stationSizes';
-import { KIND, LEVEL, PAD_CREW, SHARE, TRAVELLERS, atLevel, classOf, crowdOf, roomCount } from './crowdShare';
+import { KIND, LEVEL, PAD_CREW, SHARE, TRAVELLERS, WALK, atLevel, classOf, crowdOf, roomCount } from './crowdShare';
 import { HOME_KINDS, homeInteriorOf } from './homePlan';
 import { KINDS, SIZES, TYPE_ROOM, interiorOf } from './interior';
 
@@ -65,6 +65,15 @@ describe('the share a room stands of what it holds, by what it is', () => {
   it('stands nobody in a room it does not know, rather than guessing', () => {
     expect(classOf('nowhere')).toBeNull();
     expect(roomCount(room('nowhere', 50, 50))).toBe(0);
+  });
+});
+
+describe('who walks', () => {
+  it('walks a fifth of a hall, a tenth of a quiet hall, nobody in a bar but to the counter, and the hangar’s travellers', () => {
+    expect(WALK.hall).toBeCloseTo(1 / 5);
+    expect(WALK.quiet).toBeCloseTo(1 / 10);
+    expect(WALK.bar).toBe(0);
+    expect(WALK.hangar).toBe(TRAVELLERS);
   });
 });
 

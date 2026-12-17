@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODIES, MIX, bodiesOf, pickBody } from './crowdFolk';
-import { DOES, DOORWAY, radiusOf, placeCrowd } from './crowdPlace';
-import { crowdOf } from './crowdShare';
+import { APART_SAME, CAP, DOES, DOORWAY, TALLER, capAt, radiusOf, placeCrowd } from './crowdPlace';
+import { LEVEL, WALK, crowdOf } from './crowdShare';
 import { FOLK } from './homeCast';
 import { homeInteriorOf, homeThingsOf } from './homePlan';
 import { SIZES, interiorOf } from './interior';
@@ -99,11 +99,15 @@ describe('where a crowd stands', () => {
     const counts = crowdOf(plan, { counters: { bar: 6 } });
     const people = placeCrowd(plan, { ...ctx, counts });
     for (const p of people) expect(illegal(p, plan, ctx, people), `${p.id} ${p.does} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeNull();
-    // (each room its count, or within a tenth of it where the room is too full of things to stand more)
+    // (each room its count, or within a tenth of it where the room is too full of things to stand more; or, where
+    // its family has too few bodies to fill it four of a body, what they can: its own at least half of it)
+    const own = ctx.place === 'home' ? Object.keys(BODIES).length : bodiesOf(ctx.place).length;
+    const most = ctx.place === 'home' ? CAP * own : 2 * CAP * own;
     for (const r of plan.rooms) {
       const n = people.filter((p) => p.room === r.id).length;
       expect(n, `${r.id}`).toBeLessThanOrEqual(counts[r.id]);
-      expect(n, `${r.id}`).toBeGreaterThanOrEqual(Math.floor(counts[r.id] * 0.9));
+      // (and a small room loses more to the 6 m between two of one body: never under three fifths)
+      expect(n, `${r.id}`).toBeGreaterThanOrEqual(Math.floor(Math.min(counts[r.id], most) * 0.6));
     }
   });
 
@@ -117,12 +121,57 @@ describe('where a crowd stands', () => {
     expect(placeCrowd(other.plan, { ...other.ctx, counts: crowdOf(other.plan) })).not.toEqual(a);
   });
 
-  it('draws each at its body’s height, never resized', () => {
+  it('draws each within 4% of its body’s height, and in a tone of its own, by the seed', () => {
     const { plan, ctx } = homeCtx('home');
-    for (const p of placeCrowd(plan, { ...ctx, counts: crowdOf(plan) })) {
-      expect(p.tall).toBe(BODIES[p.body].tall);
-      expect(p.scale ?? 1).toBe(1);
+    const people = placeCrowd(plan, { ...ctx, counts: crowdOf(plan) });
+    for (const p of people) {
+      expect(Math.abs(p.tall / BODIES[p.body].tall - 1)).toBeLessThanOrEqual(TALLER + 1e-9);
+      expect(p.scale).toBeCloseTo(p.tall / BODIES[p.body].tall);
+      expect(p.tone).toHaveLength(3);
+      for (const c of p.tone) expect(Math.abs(c - 1)).toBeLessThan(0.12);
     }
+    expect(new Set(people.map((p) => p.scale.toFixed(4))).size).toBeGreaterThan(people.length / 2);
+  });
+
+  it('is no clone army: four of a body a room at most on Ultra, never two of one in a group, nor within 6 m', () => {
+    expect(CAP).toBe(4);
+    for (const level of Object.keys(LEVEL)) expect(capAt(level)).toBeGreaterThanOrEqual(2);
+    expect(capAt('ultra')).toBe(4);
+    for (const [plan, ctx, level] of [[...Object.values(homeCtx('home')), 'ultra'], [...Object.values(genCtx('own', 'middle', 'frontier')), 'ultra'], [...Object.values(genCtx('sw', 'big', 'frontier')), 'low']]) {
+      const people = placeCrowd(plan, { ...ctx, level, counts: crowdOf(plan, { level }) });
+      for (const r of plan.rooms) {
+        const here = people.filter((p) => p.room === r.id);
+        const by = {};
+        for (const p of here) by[p.body] = (by[p.body] ?? 0) + 1;
+        for (const [b, n] of Object.entries(by)) expect(n, `${r.id} ${b}`).toBeLessThanOrEqual(capAt(level));
+        for (const p of here) for (const q of here) if (p !== q && p.body === q.body) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} ${q.id}`).toBeGreaterThanOrEqual(APART_SAME);
+      }
+      const groups = {};
+      for (const p of people) if (p.group) (groups[p.group] ??= []).push(p.body);
+      for (const [g, b] of Object.entries(groups)) expect(new Set(b).size, g).toBe(b.length);
+    }
+  });
+
+  it('keeps a generated station its own family’s, at least half of every room', () => {
+    const { plan, ctx } = genCtx('rm', 'big', 'frontier');
+    const people = placeCrowd(plan, { ...ctx, counts: crowdOf(plan) });
+    for (const r of plan.rooms) {
+      const here = people.filter((p) => p.room === r.id);
+      if (here.length < 2) continue;
+      expect(here.filter((p) => BODIES[p.body].family === 'rm').length / here.length, r.id).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it('walks a fifth of a hall, a tenth of a quiet hall, and the hangar’s travellers', () => {
+    expect(WALK).toEqual({ hall: 1 / 5, quiet: 1 / 10, bar: 0, hangar: 3 });
+    const { plan, ctx } = homeCtx('home');
+    const counts = crowdOf(plan, { pads: { bay: ctx.pads } });
+    const people = placeCrowd(plan, { ...ctx, counts });
+    const walking = (room) => people.filter((p) => p.room === room && p.does === 'walk').length;
+    expect(walking('hall')).toBe(Math.round(counts.hall * WALK.hall));
+    expect(walking('garden')).toBe(Math.round(counts.garden * WALK.quiet));
+    expect(walking('cantina')).toBe(0);
+    expect(walking('bay')).toBe(3);
   });
 
   it('has them talking in twos and threes, sitting, queueing two to five deep, working and walking', () => {
