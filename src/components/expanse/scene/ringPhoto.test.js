@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ringProfile } from '../../../lib/space/ringProfile';
 import { RING_PHOTO, RING_PHOTO_FRAG, RING_SHADOW_FRAG, createRingPhoto, profileTexture, ringColours, ringMode, ringTilt } from './ringPhoto';
+import { GRAINS } from './ringGrains';
 
 describe('the photoreal ring', () => {
   it('is off unless the address asks for it', () => {
@@ -80,6 +81,9 @@ describe('the photoreal ring', () => {
     expect(RING_PHOTO_FRAG).toContain('grainSheet(');
     expect(RING_PHOTO_FRAG).toContain('planetLit(');
     expect(RING_PHOTO_FRAG).not.toContain('modelMatrix');
+    // (the wakes' ridges only near the eye, gone inside the biggest grains' reach: from afar a ring is never striped)
+    expect(RING_PHOTO_FRAG).toMatch(/smoothstep\(1\.5, 5(\.0)?, eye\)/);
+    expect(RING_PHOTO.near[1]).toBeLessThanOrEqual(Math.max(...GRAINS.classes.map((c) => c.reach)));
     expect(RING_SHADOW_FRAG).toContain('textureLod(uProfile');
     // (three gives modelMatrix to the vertex stage only: a fragment that reads it does not compile)
     expect(RING_SHADOW_FRAG).not.toContain('modelMatrix');

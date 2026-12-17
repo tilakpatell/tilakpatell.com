@@ -16,7 +16,8 @@
 // ringMode(search, hash) → 'photo' | 'current' (`?rings=photo`)
 // ringTilt(seed) → radians: a ringed world's lean from its orbit's axis (its
 //   ring round its equator), so the sun lights one face and the seasons turn
-// RING_PHOTO: { segments, wake (the wakes' wavelength, map units), cant (their
+// RING_PHOTO: { segments, wake (the wakes' wavelength, map units), near (map units
+//   from the eye: the ridges whole inside the first, gone past the second), cant (their
 //   angle to the way round, radians), clumps (how much they gather what is
 //   there), shadowLift (the overlay sphere's radius over the planet's) }
 // profileTexture(profile, most) → THREE.DataTexture, half floats, its mips made
@@ -36,7 +37,7 @@ import { ringProfile } from '../../../lib/space/ringProfile';
 import { RING_LIGHT_GLSL } from '../../../lib/space/ringLight';
 import { createRingGrains, GRAIN_GLSL } from './ringGrains';
 
-export const RING_PHOTO = Object.freeze({ segments: 1024, wake: 0.6, cant: 0.44, clumps: 0.8, shadowLift: 1.004 });
+export const RING_PHOTO = Object.freeze({ segments: 1024, wake: 0.25, near: [1.5, 5], cant: 0.44, clumps: 0.8, shadowLift: 1.004 });
 
 export function ringMode(search = typeof location === 'undefined' ? '' : location.search, hash = typeof location === 'undefined' ? '' : location.hash) {
   const q = new URLSearchParams(search).get('rings') ?? new URLSearchParams(String(hash).split('?')[1] ?? '').get('rings');
@@ -222,8 +223,12 @@ export const RING_PHOTO_FRAG = /* glsl */ `
     float ridge = q.y + phi * uWakeM + 0.6 * wob;
     float fp = fwidth(ridge);
     // (gone before a ridge is 5 pixels apart, and fading from 12: finer, they beat against the pixels
-    // as a moiré, which the first frames from the game showed in the outer ring from afar)
-    float wakes = (1.0 - smoothstep(0.08, 0.2, fp)) * smoothstep(0.15, 0.6, tau) * (1.0 - dust);
+    // as a moiré, which the first frames from the game showed in the outer ring from afar. And seen
+    // only near: Saturn's are some 100 m apart, which no camera in orbit has resolved, so from
+    // afar they are only the brightness round the ring below (4K frames drew them as stripes))
+    float eye = length(cameraPosition - vW) / uScale;
+    float wakes = (1.0 - smoothstep(0.08, 0.2, fp)) * (1.0 - smoothstep(${f(RING_PHOTO.near[0])}, ${f(RING_PHOTO.near[1])}, eye))
+      * smoothstep(0.15, 0.6, tau) * (1.0 - dust);
     float rw = 0.5 + 0.5 * cos(6.2831853 * ridge);
     float brk = wn(vec2(q.x / 3.0, q.y), uWakeN / 3.0);
     float clump = mix(1.0, rw * rw * (0.35 + 0.65 * brk) / 0.253125, ${f(RING_PHOTO.clumps)} * wakes);
