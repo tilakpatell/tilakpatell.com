@@ -20,6 +20,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   statSync,
@@ -161,6 +162,10 @@ async function main() {
     typeof args.only === "string" ? new Set(args.only.split(",")) : null;
   const { importModel } = await import("../bf2017-import.mjs");
   const failed = [];
+  // (the importer adds each kind's credit to this file, which it reads first: an empty one to start)
+  mkdirSync(out, { recursive: true });
+  if (!existsSync(join(out, "credits.json")))
+    writeFileSync(join(out, "credits.json"), "{}\n");
   for (const row of rows.filter((r) => !only || only.has(r.kind))) {
     console.log(`\n== ${row.kind}`);
     try {
