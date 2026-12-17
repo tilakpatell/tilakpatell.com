@@ -16,7 +16,8 @@ pavement stones stand out of the sand, sand lies in the gaps between them,
 and the line between them wanders over metres. Never a soft fade.
 
 Colour, roughness and displacement (metres) are blended with the same
-weights. The land gets the three settings a displaced mesh states on itself:
+weights. Under surfaces' close ground patches (40 m at 2 cm, near the low
+cameras) the land sinks 0.3 m, so the patch is the ground there. The land gets the three settings a displaced mesh states on itself:
 true displacement, dicing quality 1 and the largest surface's bound.
 """
 import argparse
@@ -34,6 +35,25 @@ HEIGHT = 0.6        # how much a surface's own relief moves its border
 NOISE = 0.35        # how much the border wanders over metres
 NOISE_M = 3.0       # the wander's size
 EDGE = 0.08         # how sharp the border is, in score
+
+
+SINK_M = 0.3        # how far the land sinks under a close ground patch
+SINK_MARGIN = 0.5   # inside the patch's edge, so the patch always covers where the land drops
+
+
+def patch_boxes(master):
+    """USD x and z extents of each of surfaces' close ground patches."""
+    import glob
+    import numpy as np
+    from pxr import Usd, UsdGeom
+    boxes = []
+    for f in sorted(glob.glob(os.path.join(master, 'surfaces', 'ground', '*', 'ground_*.usdc'))):
+        st = Usd.Stage.Open(f)
+        for p in st.Traverse():
+            if p.IsA(UsdGeom.Mesh):
+                a = np.asarray(UsdGeom.Mesh(p).GetPointsAttr().Get())
+                boxes.append((float(a[:, 0].min()), float(a[:, 0].max()), float(a[:, 2].min()), float(a[:, 2].max())))
+    return boxes
 
 
 def out_type(kind):
@@ -149,6 +169,27 @@ def write(master, place):
         base = ca if base is None else node(f'{sname}_base', 'ND_add_color3', in1=(C, base), in2=(C, ca))
         rgh = cr if rgh is None else add(f'{sname}_rough', rgh, cr)
         dsp = cd if dsp is None else add(f'{sname}_disp', dsp, cd)
+
+    # under surfaces' close ground patches (surfaces/ground/<shot>/), the land sinks out of
+    # sight, so their 2 cm ground is never pierced by the land's own displacement
+    patches = patch_boxes(master)
+    Psp = node('Psp', 'ND_separate3_vector3', **{'in': (V, P)})
+    Psx = Psp.GetPrimPath().AppendProperty('outputs:outx')
+    Psz = Psp.GetPrimPath().AppendProperty('outputs:outz')
+    under = None
+    for k, (x0, x1, z0, z1) in enumerate(patches):
+        m = SINK_MARGIN
+        tests = [(Psx, x0 + m, True), (Psx, x1 - m, False), (Psz, z0 + m, True), (Psz, z1 - m, False)]
+        inside = None
+        for j, (val, edge, above) in enumerate(tests):
+            t = node(f'patch{k}_t{j}', 'ND_ifgreater_float', value1=(F, val), value2=(F, edge),
+                     in1=(F, 1.0 if above else 0.0), in2=(F, 0.0 if above else 1.0))
+            inside = t if inside is None else node(f'patch{k}_i{j}', 'ND_multiply_float', in1=(F, inside), in2=(F, t))
+        under = inside if under is None else node(f'patch{k}_or', 'ND_max_float', in1=(F, under), in2=(F, inside))
+    if under is not None:
+        sink = node('sink', 'ND_multiply_float', in1=(F, under), in2=(F, -SINK_M))
+        dsp = add('disp_sunk', dsp, sink)
+        bound += SINK_M
 
     surf = node('surface', 'ND_standard_surface_surfaceshader', base=(F, 1.0), base_color=(C, base), specular=(F, 1.0),
                 specular_IOR=(F, 1.55), specular_roughness=(F, rgh))

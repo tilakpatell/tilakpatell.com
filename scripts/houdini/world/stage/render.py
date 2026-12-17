@@ -389,6 +389,8 @@ def main(argv=None):
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--place', default='mouth')
     ap.add_argument('--minutes', type=float, default=None, help='how long it is expected to take, for the lock')
+    ap.add_argument('--held', action='store_true', help='a place on the card is already held for this (one take_place job around several renders)')
+    ap.add_argument('--off', action='append', default=[], help='leave a part out of this frame (a layer that spoils it), by its name in layers.json')
     a = ap.parse_args(argv)
 
     recipe = json.load(open(RECIPE))
@@ -403,6 +405,9 @@ def main(argv=None):
     layers = assemble.publish(a.master, a.place)       # the shared stage, always whole
     if a.no_person:
         layers = [l for l in layers if l[0] != 'scale']
+    if a.off:
+        LOG(f'left out of this frame: {", ".join(a.off)}')
+        layers = [l for l in layers if l[0] not in a.off]
 
     day = datetime.date.today().isoformat()
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
@@ -451,7 +456,9 @@ def main(argv=None):
                     return code or 1
         return 0
 
-    if os.path.exists(TAKE_PLACE):
+    if a.held:
+        code = run(lambda stem, c: c)
+    elif os.path.exists(TAKE_PLACE):
         # C:\houdini-space\QUEUE.md through the keeper's shared tool: it waits for room, takes a
         # named place, runs below normal priority with 4 threads, writes queue.log, gives it back
         py = PYTHON if os.path.exists(PYTHON) else 'python'

@@ -24,6 +24,7 @@ PARTS = [
     ('weathering', 'weathering/out/*.usd*', []),
     # the real materials laid on the land by its masks (ground.py); never a flat stand-in colour
     ('surfaces-binding', 'surfaces/binding_{place}.usd', ['stage/ground_{place}.usda']),
+    ('ground-patches', 'surfaces/ground/*/ground_*.usdc', []),   # 40 m of 2 cm ground by each low camera
     ('surfaces', 'surfaces/surfaces.usd', ['surfaces/surfaces.usda']),
     ('walls', 'walls/{place}/walls.usd', []),          # scanned rock over the cliffs
     ('town', 'town/street.usda', []),                  # Mos Eisley's first street, a place of its own

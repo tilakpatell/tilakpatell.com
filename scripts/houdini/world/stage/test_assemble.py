@@ -26,9 +26,10 @@ class Assemble(unittest.TestCase):
                 'm/walls/mouth/walls.usd', 'm/town/street.usda'}
         lines = []
         layers = choose('m', 'mouth', exists=lambda p: p.replace('\\', '/') in have,
-                        find=lambda pat: ['weathering/out/dust.usda', 'weathering/out/streaks.usda'], log=lines.append)
+                        find=lambda pat: ['weathering/out/dust.usda', 'weathering/out/streaks.usda'] if pat.startswith('weathering')
+                        else ['surfaces/ground/walk/ground_walk.usdc'], log=lines.append)
         parts = [p for p, _, _ in layers]
-        self.assertEqual(parts, ['weathering', 'weathering', 'surfaces-binding', 'surfaces', 'walls', 'town', 'land'])
+        self.assertEqual(parts, ['weathering', 'weathering', 'surfaces-binding', 'ground-patches', 'surfaces', 'walls', 'town', 'land'])
         self.assertTrue(any(line.startswith('cameras:') for line in lines))
         none = []
         choose('m', 'mouth', exists=lambda p: False, find=lambda pat: [], log=none.append)
