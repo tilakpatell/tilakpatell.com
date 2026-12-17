@@ -12,7 +12,7 @@
 //   HANDS: 'keys' (and the mouse), 'pad' (a standard controller), 'touch' (a finger on a supported tablet)
 //   statesOf(surface) → its states; surfaceById(id) → the surface
 //   absentAtStart() → [{ surface, state, why }]: the states known before a shot not to exist, with their reason
-//   parseArgs(argv, env) → { surfaces, stations, hands, sizes, quality, out, port, tag, serve, patience }
+//   parseArgs(argv, env) → { surfaces, stations, hands, part, sizes, quality, out, port, tag, serve, patience }
 //   sizeOf('1180x820t') → { width, height, touch, scale?, name }: a size ending in `t` is a tablet by touch; `@1.5` a
 //     device scale (a visitor's 4K screen is 2560x1440@1.5)
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
@@ -30,10 +30,17 @@ const st = (id, what, more = {}) => Object.freeze({ id, what, ...more });
 const ALL = HANDS;
 
 // a home station, from parked by its bay to on foot in it
+// (at the start, far, near and parked each picture carries where the station is on the screen, and a `-bare` picture
+// of the same moment with the side panel hidden by its own button)
 const homeApproach = (h) => [
+  st(`${h}-start`, 'the map as it opens, before the ship is put anywhere: where the station is on the screen'),
+  st(`${h}-start-bare`, 'the same with the side panel hidden'),
   st(`${h}-far`, 'the station ahead from about ten of its lengths, before the ship is parked: what the page shows'),
+  st(`${h}-far-bare`, 'the same with the side panel hidden'),
   st(`${h}-near`, 'at the edge of the dock’s reach: when the first prompt comes'),
+  st(`${h}-near-bare`, 'the same with the side panel hidden'),
   st(`${h}-parked`, 'parked by the bay’s mouth on the map: the dock’s line and the place card'),
+  st(`${h}-parked-bare`, 'the same with the side panel hidden'),
   st(`${h}-card-scrolled`, 'the place card scrolled to its foot (its Market and refinery below the fold)', { only: ['home', 'terminal'] }),
   st(`${h}-dock-by-card`, 'the place card’s own dock button pressed, beside the key'),
   st(`${h}-way-asked`, 'the way in asked as the ship runs in, on a first visit: walk the station, or straight to its page'),
@@ -229,6 +236,8 @@ export function parseArgs(argv, env = {}) {
     tag: a.tag && a.tag !== true ? String(a.tag) : null,
     // (a dev server of its own, hot reload off: one restarted under a run reloads its page)
     serve: a.serve === true || a.serve === 'true',
+    // (`where`: a home station's start, far, near and parked alone, with where it is on the screen; a short pass)
+    part: a.part && a.part !== true ? String(a.part) : null,
     // (every wait on the wall's clock multiplied, as the dock's checks take it: a frame drawn in software is slow)
     patience: Number(a.patience ?? 1),
   };

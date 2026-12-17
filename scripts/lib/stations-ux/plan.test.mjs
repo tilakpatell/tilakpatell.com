@@ -110,7 +110,8 @@ describe('parseArgs', () => {
   });
 
   it('takes a flag with no value as true, and a tag', () => {
-    expect(parseArgs(['--serve', '--tag', 'before'], {})).toMatchObject({ serve: true, tag: 'before' });
+    expect(parseArgs(['--serve', '--tag', 'before'], {})).toMatchObject({ serve: true, tag: 'before', part: null });
+    expect(parseArgs(['--part', 'where'], {}).part).toBe('where');
   });
 });
 

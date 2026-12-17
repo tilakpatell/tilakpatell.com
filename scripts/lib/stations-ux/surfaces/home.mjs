@@ -38,6 +38,73 @@ const clickNamed = (page, re) =>
     b.click();
     return b.innerText.trim();
   }, re.source);
+// where the station is on the screen, measured not judged: the station's group (the object the map places at
+// `home.at`) boxed in the world, its eight corners projected by the map's camera; its box in pixels, the share of the
+// frame it fills, the share of it inside the frame, and the share of it under a visible panel (the side panel, the
+// card, a sheet). Corners behind the camera make it `behind`.
+const whereOnScreen = (page, id) =>
+  page.evaluate((id) => {
+    const d = window.__universeDebug;
+    const { THREE, camera, scene } = d;
+    const at = d.home.at(id);
+    if (!at || !THREE) return null;
+    const p = new THREE.Vector3(...at);
+    let group = null;
+    scene.traverse((o) => {
+      if (!group && o.children?.length && o.position.distanceTo(p) < 1e-4 && o.parent) group = o;
+    });
+    if (!group) return { found: false };
+    const box = new THREE.Box3().setFromObject(group);
+    if (box.isEmpty()) return { found: true, empty: true };
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.updateMatrixWorld();
+    let behind = 0;
+    const xs = [];
+    const ys = [];
+    for (let i = 0; i < 8; i++) {
+      const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+      if (v.z > 1) behind++;
+      xs.push(((v.x + 1) / 2) * w);
+      ys.push(((1 - v.y) / 2) * h);
+    }
+    if (behind === 8) return { found: true, behind: true };
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const area = Math.max(1, (x1 - x0) * (y1 - y0));
+    const cx = [Math.max(0, x0), Math.min(w, x1)];
+    const cy = [Math.max(0, y0), Math.min(h, y1)];
+    const inside = Math.max(0, cx[1] - cx[0]) * Math.max(0, cy[1] - cy[0]);
+    const panels = [...document.querySelectorAll('.universe-panel, .stall-dialog, .home-card, .home-use, .home-do-list, [role=dialog]')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    // (under a panel: the box's inside part sampled on a 40 × 40 grid, a cell under any panel's rectangle)
+    let under = 0;
+    let cells = 0;
+    for (let i = 0; i < 40; i++)
+      for (let k = 0; k < 40; k++) {
+        const x = cx[0] + ((i + 0.5) / 40) * (cx[1] - cx[0]);
+        const y = cy[0] + ((k + 0.5) / 40) * (cy[1] - cy[0]);
+        if (cx[1] <= cx[0] || cy[1] <= cy[0]) continue;
+        cells++;
+        if (panels.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) under++;
+      }
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    return { found: true, box: [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)], fills: r3(inside / (w * h)), inFrame: r3(inside / area), underPanel: cells ? r3(under / cells) : 0, behind: behind > 0 ? `${behind} of 8 corners behind` : false };
+  }, id);
+
+// the same moment with the side panel hidden by its own button (“Hide the panel”), shot, and the panel put back
+async function bare(ctx, page, station, state) {
+  const hid = await page.evaluate(() => {
+    const b = document.querySelector('.universe-tuck');
+    if (!b || b.getBoundingClientRect().width === 0) return false;
+    b.click();
+    return true;
+  });
+  if (!hid) return ctx.absent(A, `${station}-${state}-bare`, 'no “Hide the panel” on the page (the side panel is not up)');
+  await ctx.settle(1200);
+  await ctx.shot(A, `${station}-${state}-bare`, { where: await whereOnScreen(page, station) });
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((x) => /show the panel/i.test(x.getAttribute('aria-label') ?? x.title ?? ''))?.click());
+  await ctx.settle(900);
+}
+
 const phaseOf = (page) => page.evaluate(() => window.__universeDebug.dock.now().phase ?? null);
 
 // the dock's press by the hands, again till its code has come; the number of presses it took
@@ -71,6 +138,7 @@ async function trySkip(ctx, page, state) {
 
 export async function run(ctx, station) {
   await visitWalk(ctx, station);
+  if (ctx.part === 'where') return;
   await ctx.closeAll();
   await visitPage(ctx, station);
   await ctx.closeAll();
@@ -116,6 +184,11 @@ async function visitWalk(ctx, station) {
   const until = (fn, arg, ms) => ctx.until(fn, arg, ms);
   const phase = () => phaseOf(page);
 
+  // ── the start: the map as it opens, before the ship is put anywhere ──
+  await ctx.settle(2000);
+  await ctx.shot(A, `${station}-start`, { where: await whereOnScreen(page, station) });
+  await bare(ctx, page, station, 'start');
+
   // ── far, near: the reach found by stepping out from the station till the map no longer says you are at it ──
   if (!(await parkBy(ctx, station))) throw new Error(`never parked by ${station}`);
   await ctx.settle(2000);
@@ -131,17 +204,21 @@ async function visitWalk(ctx, station) {
   if (reach) {
     await parkBy(ctx, station, reach * 5);
     await ctx.settle(2500);
-    await ctx.shot(A, `${station}-far`, { off: reach * 5, reach });
+    await ctx.shot(A, `${station}-far`, { off: reach * 5, reach, where: await whereOnScreen(page, station) });
+    await bare(ctx, page, station, 'far');
     await parkBy(ctx, station, reach * 0.8);
     await ctx.settle(2500);
-    await ctx.shot(A, `${station}-near`, { off: reach * 0.8, reach, at: await page.evaluate(() => window.__universeDebug.state.at) });
+    await ctx.shot(A, `${station}-near`, { off: reach * 0.8, reach, at: await page.evaluate(() => window.__universeDebug.state.at), where: await whereOnScreen(page, station) });
+    await bare(ctx, page, station, 'near');
   } else for (const s of ['far', 'near']) ctx.absent(A, `${station}-${s}`, 'still “at” the station 1,280 units out on both axes: its reach was not found');
 
   // ── parked by the bay, its card, scrolled ──
   await parkBy(ctx, station);
   await ctx.settle(3000);
   await parkBy(ctx, station);
-  await ctx.shot(A, `${station}-parked`);
+  await ctx.shot(A, `${station}-parked`, { where: await whereOnScreen(page, station) });
+  await bare(ctx, page, station, 'parked');
+  if (ctx.part === 'where') return;
   const scrolled = await page.evaluate(() => {
     const p = document.querySelector('.universe-panel');
     if (!p) return null;

@@ -15,7 +15,7 @@
 // Here (software GL shows layout, flow, words and counts; never looks or frame times):
 //   node scripts/stations-ux-shots.mjs --serve [--surfaces home-approach,home-inside,dock-approach,dock-inside,galaxy-port,menus,refused,phones]
 //     [--stations home,experience,projects,resume,contact,terminal] [--sizes 1920x1080,1366x768,1180x820t,820x1180t]
-//     [--hands keys,pad] [--quality low] [--out lab/stations-ux-shots] [--tag before] [--port 5173] [--patience 1]
+//     [--hands keys,pad] [--part where] [--quality low] [--out lab/stations-ux-shots] [--tag before] [--port 5173] [--patience 1]
 //   (a size ending in t is a tablet by touch, its hands a finger; the others' hands are --hands; --serve starts a dev
 //   server of its own with hot reload off, else one is expected up on --port)
 //   node scripts/stations-ux-shots.mjs --plan    (the surfaces and their states, and what is known absent; nothing opened)
@@ -141,6 +141,7 @@ async function shootSurface(surface, size, quality, input, station = null) {
     quality,
     url,
     patience: opts.patience,
+    part: opts.part,
     // a surface that opens its own browser (the phones, the galaxy) hands it here to be shut, and each page it shoots
     adopt: (b) => browsers.push(b),
     async use(p, errors = []) {
