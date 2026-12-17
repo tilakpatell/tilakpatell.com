@@ -1315,10 +1315,11 @@ export async function create(canvas, ctx) {
   // (the ship's lean, ship.js's spring: shared with the galaxy map, set here for both)
   const leanGroups = () => [{ name: 'lean', items: [['k', 'stiffness', 0, 300, 1], ['c', 'damping', 0, 40, 0.1]].map(([key, label, min, max, step]) => ({ key, label, type: 'range', min, max, step, get: () => LEAN[key], set: (v) => (LEAN[key] = v) })) }];
   const panel = debugOn() ? debugPanel({ title: 'The universe', id: 'universe', groups: [...bloomGroups(post.bloom), ...feelGroups(feel), ...leanGroups(), ...impactGroups(bumpLaw).map(titled('bumps')), ...foot.tune().map((g) => (g.name === 'hits' ? titled('knocks, on foot')(g) : g))] }) : null;
-  // and what's shot down burns: a fireball, shards and (bigger than a
-  // fighter) a ring, pooled (lib/three/explosions); just the pop on a weak
-  // device, once the quality's been lowered, or from the pace's step 2
-  const blasts = createExplosions({ parent: map, small });
+  // and what's shot down burns: a blast solved in Houdini and played as a
+  // flipbook lit by the key and the ambient, with its sparks, pooled
+  // (lib/three/explosions); on every level, at the level's size, lighter on a
+  // weak device, once the quality's been lowered, or from the pace's step 2
+  const blasts = createExplosions({ parent: map, small, level: detail, light: { key, ambient } });
   // (and every one is a shock the everyday traffic feels: traffic.js's population)
   const burn = (at, size, tint = null) => {
     traffic?.shock('blast', at, size);
@@ -7030,7 +7031,7 @@ export async function create(canvas, ctx) {
     fightSteps(dt, state.catchUp, shotStep);
     for (let i = 0; i < shotStep.n; i++) powerBolts.update(shotStep.each); // (a power's bolts on the fight's clock: moveBolts)
     powerFlashes.update(dt, camera);
-    blasts.update(dt);
+    blasts.update(dt, camera, renderer.domElement.height);
     const gunBusy = gunPortal.update(dt);
     const emergeBusy = emergeShot.frame(dt); // (Rick's portal home shutting, the gate's mouth flaring: emergeOutScene.js)
     if (GATE_ID) planetOf[GATE_ID]?.flare?.(emergeShot.flash);

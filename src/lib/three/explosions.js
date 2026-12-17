@@ -1,305 +1,359 @@
-// What burns: a ship shot down goes up in a fireball that swells to 2.2
-// times its size across, cools from
-// white through orange to smoke and is gone in 1.4 s, with sparks of it
-// flung out and, for anything bigger than a fighter, a ring of
-// light running out. Pooled: a few blasts made once and reused, so a fight
-// costs a fireball draw a blast and one draw each for all the sparks and all
-// the rings while they play, and nothing after. On a weak device or when the
-// pace has stepped down (`pop`), nothing bursts (the scene's own pop does).
+// What burns: a ship shot down goes up in a blast solved ahead in Houdini
+// (scripts/houdini/ships/blast_bake.py) and played here as a flipbook the
+// scene lights: its gas's light from six ways (lit by the scene's sun from
+// wherever it is and by the ambient round it), its fire's own light,
+// coloured by the temperature the bake shows the eye (a blackbody's colours,
+// ./fx/blastPlan.js), and its frames slid along their motion so its 48
+// frames play smooth. In vacuum (the universe) the gas swells evenly with no
+// rise and thins fast, and its sparks fly straight and never slow; in air
+// the ball climbs and the sparks slow and fall. Every level plays it: the
+// lower ones load smaller atlases and fling fewer sparks (the same picture,
+// lighter); `pop` is the lighter one.
 //
-// The fireball is drawn as a ball, not a disc: each pixel of its quad is a
-// point on the sphere facing the eye, and the billows are five octaves of
-// noise wrapped round it and churning outwards, cut to a hard edge that eats
-// in from the rim as it burns out, so it breaks up into tufts of smoke
-// rather than fading as one soft circle. Its fire is drawn hotter than white
-// (`glow`: the scene's bloom makes the light round it, nothing is drawn
-// blurred to fake one), with a flash and a lens streak in its first tenth of
-// a second. The sparks are streaks along the way they fly, as long as they
-// are fast.
+// The card faces the eye and each pixel is drawn at the depth of the ball's
+// near side, so a hull through a blast cuts it along a curve, not a straight
+// line. Its fire is hotter than white: the scene's bloom makes the light
+// round it; nothing is drawn blurred to fake one. Pooled: a few blasts made
+// once and reused, a draw a blast and one for all the sparks while they
+// play, and nothing after.
 //
-// explosionPlan(size, tint, t) → { fire: { radius, colour: [r, g, b], hot: [r, g, b], alpha, glow, erode },
-//   shards, ring }: what a blast `size` across (map units) looks like `t`
-//   seconds in; `tint` ([r, g, b] or null) colours its fire a little. Pure.
-// createExplosions({ parent, small, pool }) → { burst(at, size, tint),
-//   update(dt), setMode('full' | 'pop'), active, glows(into), dispose }:
-//   `glows` is what each live blast lights round it ({ at, size, colour,
-//   strength }: its fire's colour and how far past white it burns, fading
-//   as it turns to smoke), for a light of its own (lib/three/light/lightPool.js)
+// createExplosions({ parent, small, pool, level, family, light, kindOf, load })
+//   → { burst(at, size, tint), update(dt, camera, height), setMode('full' | 'pop'),
+//   active, glows(into), meshes, ready, dispose }:
+//   `light` is the scene's sun and ambient ({ key, ambient }: a
+//   DirectionalLight and an AmbientLight; none lights it from the eye's
+//   upper left); `kindOf(size)` which size of bake a blast `size` across
+//   plays (./fx/blastPlan.js's blastKind, in the universe's map units);
+//   `glows` what each live blast lights round it ({ at, size, colour,
+//   strength }: its fire's colour and how far past white it burns, from its
+//   baked heat) for a light of its own (lib/three/light/lightPool.js);
+//   `load(name, level)` → Promise<{ pos, neg, mv, meta }> (tests give their own)
 
 import * as THREE from 'three';
-import { NOISE } from './noiseGlsl';
+import { assetUrl } from '../assetBase';
+import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastTake, sixWay, sparkAt, sparkPlan, tileOf } from './fx/blastPlan';
 
-const LIFE = 1.4; // seconds
-const SWELL = 0.4; // to its full size
-const SHARDS = 24; // a blast's
-const STREAK = 0.14; // a spark's length: this many seconds of its flight
-const SPARK_HOT = [7, 4.2, 1.6]; // (in whites: over the bloom's line, so each has its own glow)
-const SPARK_COLD = [0.9, 0.16, 0.04];
-const AHEAD = new THREE.Vector3(0, 0, 1);
-const WHITE = [1, 0.97, 0.9];
-const ORANGE = [1, 0.48, 0.12];
-const SMOKE = [0.2, 0.18, 0.17];
-const GLOW = 4; // its fire at its hottest, in whites: well over the bloom's line (universe/look.js: 1.7)
-const PAD = 1.7; // the quad over the fireball's own radius: room for its lumps, its flash and its streak
+const RADIUS = 1.1; // the gas's full radius over the blast's size (2.2 times its size across)
+const SPARKS = 28; // a blast's, on the full level
+const ALBEDO = [0.36, 0.33, 0.3]; // its soot's
+const FIRE = 10; // its fire at its hottest, in whites
+const SELF = 0.35; // how much its fire lights its own smoke, over its strength
+const BB = 8; // the blackbody's steps handed to the shader
+const UPPER_LEFT = new THREE.Vector3(-0.5, 0.7, 0.5).normalize();
 
-const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-const smooth = (a, b, x) => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-export function explosionPlan(size, tint = null, t = 0) {
-  // swells fast and keeps a little growth as it burns out
-  const swell = 1 - (1 - Math.min(1, t / SWELL)) ** 3;
-  // (2.2 times its size across: a fighter's is a few of your ships wide)
-  const radius = 1.1 * size * swell * (1 + 0.15 * smooth(SWELL, LIFE, t));
-  // white, to orange (a third of the way to its tint) by 0.45 s, to smoke by 1.4 s
-  const hot = tint ? mix3(ORANGE, tint, 0.35) : ORANGE;
-  const colour = t < 0.45 ? mix3(WHITE, hot, smooth(0.05, 0.45, t)) : mix3(hot, SMOKE, smooth(0.45, LIFE, t));
-  const alpha = t >= LIFE ? 0 : 1 - smooth(0.6, LIFE, t);
-  // how far past white its fire is drawn (the bloom's to spread), gone as it
-  // turns to smoke; and how far the smoke has been eaten away, rim first
-  const glow = GLOW * (1 - smooth(0.05, 1.0, t));
-  const erode = smooth(0.2, LIFE, t);
-  return { fire: { radius, colour, hot, alpha, glow, erode }, shards: size < 0.1 ? 0 : SHARDS, ring: size > 0.3 };
-}
-
-// the fireball: a quad facing the camera, drawn as the ball's near side
-const FIRE_VERT = /* glsl */ `
+const BLAST_VERT = /* glsl */ `
 uniform float uRadius;
-varying vec2 vUv;
+varying vec2 vP;
+varying vec3 vCentre;
 void main() {
-  vUv = position.xy;
+  vP = position.xy;
   vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  vCentre = mv.xyz;
   mv.xy += position.xy * uRadius;
   gl_Position = projectionMatrix * mv;
 }`;
-const FIRE_FRAG = /* glsl */ `
-uniform vec3 uColour;
-uniform vec3 uHot;
-uniform float uAlpha;
-uniform float uAge;
-uniform float uGlow;
-uniform float uErode;
-${NOISE}
-varying vec2 vUv;
+const BLAST_FRAG = /* glsl */ `
+uniform sampler2D uPos;
+uniform sampler2D uNeg;
+uniform sampler2D uMv;
+uniform vec2 uGrid;
+uniform vec2 uTileA;
+uniform vec2 uTileB;
+uniform float uK;
+uniform float uMotion;
+uniform float uLightTop;
+uniform float uHeatTop;
+uniform vec3 uSunPos;
+uniform vec3 uSunNeg;
+uniform vec3 uSunCol;
+uniform vec3 uAmb;
+uniform vec3 uAlbedo;
+uniform vec3 uTint;
+uniform float uFire;
+uniform float uSelf;
+uniform float uFade;
+uniform vec2 uSpin;
+uniform float uRadius;
+uniform float uHalf;
+uniform vec3 uBB[${BB}];
+varying vec2 vP;
+varying vec3 vCentre;
+vec2 tileUv(vec2 tile, vec2 q) {
+  return vec2((tile.x + q.x) / uGrid.x, (uGrid.y - 1.0 - tile.y + q.y) / uGrid.y);
+}
+vec3 bb(float u) {
+  float x = clamp(u, 0.0, 1.0) * float(${BB - 1});
+  int i = int(floor(x));
+  return mix(uBB[i], uBB[min(i + 1, ${BB - 1})], fract(x));
+}
 void main() {
-  vec2 p = vUv * PAD; // (the fireball's own radius is 1)
-  float d = length(p);
-  if (d > PAD) discard;
-  // the point of the ball this pixel sees: the noise wraps it, so the
-  // billows foreshorten toward the limb as a ball's do
-  float z = sqrt(max(0.0, 1.0 - min(d * d, 1.0)));
-  vec3 ball = vec3(p, z);
-  // churning outwards from the middle as it ages
-  vec3 q = ball * (2.1 - 0.5 * uAge) + vec3(0.0, 0.0, uAge * 2.2);
-  float warp = fbm(q * 0.8 + 3.1, 2.0);
-  float big = fbm(q + warp * 0.7, 3.0);
-  float fine = fbm(q * 3.4 + warp * 1.6 + 11.0, float(OCT));
-  // its body: a lumpy ball, eaten away from the rim and through its thin
-  // places as it burns out, cut hard
-  float body = 1.0 - d + big * 0.7 + fine * 0.25;
-  float cut = uErode * (0.5 + 0.8 * d) - (fine * 0.7 + big * 0.3) * uErode;
-  float dens = body - cut;
-  // (hard while it burns, wispier as it thins to smoke)
-  float a = smoothstep(0.0, mix(0.06, 0.26, uErode), dens) * uAlpha;
-  // how hot this bit is: the thick middle and the creases between billows,
-  // cooler toward the rim and as the whole of it cools
-  float heatNow = clamp(uGlow / GLOW, 0.0, 1.0);
-  float temp = clamp(heatNow * (1.1 - d * 0.6) + fine * 1.5 + big * 0.5 - (1.0 - heatNow) * 0.5, 0.0, 1.0);
-  // soot, dull red, orange (the plan's colour, so a tint shows), yellow, white
-  vec3 fire = mix(vec3(0.45, 0.05, 0.01), uHot, smoothstep(0.2, 0.5, temp));
-  fire = mix(fire, vec3(1.0, 0.82, 0.42), smoothstep(0.5, 0.8, temp));
-  fire = mix(fire, vec3(1.0, 0.97, 0.9), smoothstep(0.8, 1.0, temp));
-  fire *= 1.0 + uGlow * temp * temp * temp;
-  // the smoke its cool billows are, lit by the ball's own shape and darker in its folds
-  vec3 smoke = mix(uHot * vec3(0.6, 0.45, 0.4), mix(uColour, vec3(0.2, 0.18, 0.17), 0.6), 1.0 - heatNow * heatNow) * (0.16 + 0.1 * z + 0.25 * (0.5 + 0.5 * big) + 0.5 * (0.5 + 0.5 * fine));
-  float burning = smoothstep(0.12, 0.45, temp);
-  vec3 col = mix(smoke, fire, burning);
-  // the flash as it goes: a white heart and a streak across the lens
-  float flash = (1.0 - smoothstep(0.0, 0.12, uAge));
-  flash *= flash;
-  float heart = exp(-d * d * 7.0) * 6.0;
-  float streak = exp(-abs(p.y) * 60.0) * exp(-abs(p.x) * 1.7) * 6.0;
-  vec3 light = (heart + streak) * flash * mix(vec3(1.0), uHot, 0.3);
-  // (fire lights more than it hides: what's behind shows through its glow)
-  gl_FragColor = vec4(col * a + light, a * mix(0.96, 0.78, burning * heatNow));
+  // the card's point in the bake's frame: turned back by the card's spin
+  vec2 p = vec2(vP.x * uSpin.x + vP.y * uSpin.y, -vP.x * uSpin.y + vP.y * uSpin.x);
+  vec2 q = p * 0.5 + 0.5;
+  if (any(lessThan(q, vec2(0.004))) || any(greaterThan(q, vec2(0.996)))) discard;
+  // each frame slid along its gas's motion toward the moment between them
+  vec2 vA = (texture2D(uMv, tileUv(uTileA, q)).rg * 2.0 - 1.0) * uMotion;
+  vec2 vB = (texture2D(uMv, tileUv(uTileB, q)).rg * 2.0 - 1.0) * uMotion;
+  vec2 qa = clamp(q - vA * uK, 0.004, 0.996);
+  vec2 qb = clamp(q + vB * (1.0 - uK), 0.004, 0.996);
+  vec4 P = mix(texture2D(uPos, tileUv(uTileA, qa)), texture2D(uPos, tileUv(uTileB, qb)), uK);
+  vec4 N = mix(texture2D(uNeg, tileUv(uTileA, qa)), texture2D(uNeg, tileUv(uTileB, qb)), uK);
+  float seenT = mix(texture2D(uMv, tileUv(uTileA, qa)).a, texture2D(uMv, tileUv(uTileB, qb)).a, uK);
+  // the six ways it was lit (sqrt-encoded), weighed by where the sun is
+  vec3 lp = P.rgb * P.rgb * uLightTop;
+  vec3 ln = N.rgb * N.rgb * uLightTop;
+  float sun = dot(lp, uSunPos) + dot(ln, uSunNeg);
+  float around = (lp.r + lp.g + lp.b + ln.r + ln.g + ln.b) / 6.0;
+  float alpha = P.a * uFade;
+  vec3 col = uAlbedo * (sun * uSunCol + around * (uAmb + uSelf * bb(0.7)));
+  // its fire: the heat the eye sees, the colour of the temperature it sees
+  float heat = N.a * N.a * uHeatTop;
+  col += bb(seenT) * uTint * heat * uFire;
+  gl_FragColor = vec4(col * uFade, alpha);
+  // at the depth of the ball's near side (the gas's own radius is uRadius / uHalf)
+  float rg = uRadius / uHalf;
+  vec2 off = vP * uRadius;
+  float dz = sqrt(max(0.0, rg * rg - dot(off, off)));
+  vec4 clip = projectionMatrix * vec4(vCentre.xy + off, vCentre.z + dz, 1.0);
+  gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
 }`;
 
-// the rings: a thin ring of light running out in a plane of the blast's own
-// (a circle square to the eye every time is a drawing of a shockwave), hot
-// at its front edge with a faint wake inside it
-const RING_VERT = /* glsl */ `
-attribute float aAge;
+// the sparks: each a streak from where it was a shutter ago to where it is,
+// at least a pixel wide (and dimmer by as much as it was widened)
+const SPARK_VERT = /* glsl */ `
+attribute vec3 aHead;
+attribute vec3 aTail;
+attribute vec2 aHW;
+uniform float uPixel;
+varying float vHeat;
 varying vec2 vUv;
-varying float vAge;
-varying vec3 vColour;
 void main() {
-  vUv = position.xy;
-  vAge = aAge;
-  vColour = instanceColor;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position.xy, 0.0, 1.0);
+  vec4 h = modelViewMatrix * vec4(aHead, 1.0);
+  vec4 t = modelViewMatrix * vec4(aTail, 1.0);
+  vec2 d = h.xy / max(-h.z, 1e-4) - t.xy / max(-t.z, 1e-4);
+  vec2 dir = length(d) > 1e-6 ? normalize(d) : vec2(1.0, 0.0);
+  vec2 n = vec2(-dir.y, dir.x);
+  float along = position.x * 0.5 + 0.5;
+  vec4 p = mix(t, h, along);
+  float w = max(aHW.y, uPixel * max(-p.z, 1e-4) * 0.75);
+  p.xy += n * position.y * w + dir * position.x * w;
+  vHeat = aHW.x * aHW.y / w;
+  vUv = vec2(along, position.y);
+  gl_Position = projectionMatrix * p;
 }`;
-const RING_FRAG = /* glsl */ `
+const SPARK_FRAG = /* glsl */ `
+uniform vec3 uBB[${BB}];
+varying float vHeat;
 varying vec2 vUv;
-varying float vAge;
-varying vec3 vColour;
+vec3 bb(float u) {
+  float x = clamp(u, 0.0, 1.0) * float(${BB - 1});
+  int i = int(floor(x));
+  return mix(uBB[i], uBB[min(i + 1, ${BB - 1})], fract(x));
+}
 void main() {
-  float d = length(vUv);
-  if (d > 1.0) discard;
-  float edge = smoothstep(0.955, 0.982, d) * (1.0 - smoothstep(0.982, 1.0, d));
-  float wake = smoothstep(0.35, 0.98, d) * (1.0 - smoothstep(0.98, 1.0, d)) * 0.16;
-  // (not till it's out past the fireball: a circle drawn round the ball is a drawing of one)
-  float fade = (1.0 - vAge) * (1.0 - vAge) * smoothstep(0.1, 0.3, vAge);
-  float a = (edge * 1.8 + wake) * fade;
-  gl_FragColor = vec4(vColour * a, 0.0);
+  float across = exp(-vUv.y * vUv.y * 3.0);
+  float head = mix(0.2, 1.0, vUv.x);
+  float k = across * head;
+  gl_FragColor = vec4(bb(0.25 + 0.6 * clamp(vHeat, 0.0, 1.0)) * vHeat * (2.0 + 14.0 * vHeat) * k, 0.0);
 }`;
 
-export function createExplosions({ parent, small = false, pool = 6 } = {}) {
+const bbTable = () => Array.from({ length: BB }, (_, i) => new THREE.Color(...blackbody(i / (BB - 1))));
+
+// a take's atlases and JSON: decoded as they are (no premultiplying: their alphas carry heat and temperature)
+function loadBlast(name, level) {
+  const files = blastFiles(name, level);
+  const bitmaps = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const tex = (url) =>
+    new Promise((resolve, reject) =>
+      bitmaps.load(
+        assetUrl(url),
+        (bitmap) => {
+          const t = new THREE.Texture(bitmap);
+          t.flipY = false;
+          t.colorSpace = THREE.NoColorSpace;
+          t.minFilter = THREE.LinearMipmapLinearFilter;
+          t.generateMipmaps = true;
+          t.needsUpdate = true;
+          resolve(t);
+        },
+        undefined,
+        reject,
+      ),
+    );
+  return Promise.all([tex(files.pos), tex(files.neg), tex(files.mv), fetch(assetUrl(files.meta)).then((r) => r.json())]).then(([pos, neg, mv, meta]) => ({ pos, neg, mv, meta }));
+}
+
+export function createExplosions({ parent, small = false, pool = 6, level = small ? 'low' : 'high', family = 'vacuum', light = null, kindOf = blastKind, load = loadBlast, library = BLASTS } = {}) {
   const n = small ? Math.max(2, Math.floor(pool / 2)) : pool;
   const quad = new THREE.PlaneGeometry(2, 2);
-  const blasts = Array.from({ length: n }, (_, i) => {
-    const u = { uRadius: { value: 0 }, uColour: { value: new THREE.Color() }, uHot: { value: new THREE.Color() }, uAlpha: { value: 0 }, uAge: { value: 0 }, uGlow: { value: 0 }, uErode: { value: 0 }, uSeed: { value: new THREE.Vector3(i * 13 + 5, i * 7 + 2, i * 3 + 11) } };
-    // (the billows' finest octaves are left off on a small screen, where they'd be under a pixel)
-    const mat = new THREE.ShaderMaterial({ vertexShader: FIRE_VERT, fragmentShader: FIRE_FRAG, uniforms: u, defines: { PAD: PAD.toFixed(2), GLOW: GLOW.toFixed(1), OCT: small ? 3 : 5 }, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.NormalBlending, toneMapped: false });
+  const takes = new Map(); // name → { pos, neg, mv, meta } once loaded
+  const names = Object.values(library[family] ?? {}).flatMap((list, i) => list.map((t) => `${family}-${Object.keys(library[family])[i]}-${t}`));
+  const ready = Promise.all(names.map((name) => load(name, level).then((got) => takes.set(name, got), () => null))).then(() => takes.size);
+  const table = bbTable();
+  const blasts = Array.from({ length: n }, () => {
+    const u = {
+      uPos: { value: null }, uNeg: { value: null }, uMv: { value: null }, uGrid: { value: new THREE.Vector2(1, 1) }, uTileA: { value: new THREE.Vector2() }, uTileB: { value: new THREE.Vector2() },
+      uK: { value: 0 }, uMotion: { value: 0 }, uLightTop: { value: 1 }, uHeatTop: { value: 1 }, uSunPos: { value: new THREE.Vector3() }, uSunNeg: { value: new THREE.Vector3() },
+      uSunCol: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uAlbedo: { value: new THREE.Color(...ALBEDO) }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uFire: { value: FIRE }, uSelf: { value: 0 }, uFade: { value: 1 }, uSpin: { value: new THREE.Vector2(1, 0) }, uRadius: { value: 0 }, uHalf: { value: 1.6 }, uBB: { value: table },
+    };
+    const mat = new THREE.ShaderMaterial({ vertexShader: BLAST_VERT, fragmentShader: BLAST_FRAG, uniforms: u, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, toneMapped: false });
     const mesh = new THREE.Mesh(quad, mat);
     mesh.visible = false;
     mesh.frustumCulled = false;
     mesh.renderOrder = 6;
     mesh.name = 'blast';
     parent?.add(mesh);
-    return { mesh, u, live: false, t: 0, size: 0, tint: null, at: new THREE.Vector3(), tilt: new THREE.Quaternion(), flung: [] };
+    return { mesh, u, live: false, t: 0, size: 0, tint: null, name: null, rate: 1, spin: 0, at: new THREE.Vector3(), sparks: [] };
   });
-  // every blast's sparks, one draw: hot bits of hull flung out, each a streak
-  // along its own way (a four-sided needle, its long axis z) that shortens as it slows
-  // faceted: a spark, a needle of four faces drawn unlit
-  const shardGeo = new THREE.OctahedronGeometry(1, 0);
-  const shardMat = new THREE.MeshBasicMaterial({ toneMapped: false });
-  const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS * n);
-  shards.count = 0;
-  shards.frustumCulled = false;
-  shards.visible = false;
-  shards.name = 'blast-shards';
-  shards.setColorAt(0, new THREE.Color());
-  parent?.add(shards);
-  // and every ring, one draw
-  const ringGeo = new THREE.PlaneGeometry(2, 2);
-  const age = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
-  ringGeo.setAttribute('aAge', age);
-  const ringMat = new THREE.ShaderMaterial({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
-  const rings = new THREE.InstancedMesh(ringGeo, ringMat, n);
-  rings.count = 0;
-  rings.frustumCulled = false;
-  rings.visible = false;
-  rings.name = 'blast-rings';
-  rings.setColorAt(0, new THREE.Color());
-  parent?.add(rings);
+  // every blast's sparks, one draw
+  const most = SPARKS * n;
+  const sparkGeo = new THREE.InstancedBufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  sparkGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const head = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
+  const tail = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
+  const hw = new THREE.InstancedBufferAttribute(new Float32Array(most * 2), 2);
+  for (const a of [head, tail, hw]) a.setUsage(THREE.DynamicDrawUsage);
+  sparkGeo.setAttribute('aHead', head);
+  sparkGeo.setAttribute('aTail', tail);
+  sparkGeo.setAttribute('aHW', hw);
+  sparkGeo.instanceCount = 0;
+  const sparkMat = new THREE.ShaderMaterial({ vertexShader: SPARK_VERT, fragmentShader: SPARK_FRAG, uniforms: { uPixel: { value: 0.001 }, uBB: { value: table } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const sparks = new THREE.Mesh(sparkGeo, sparkMat);
+  sparks.frustumCulled = false;
+  sparks.visible = false;
+  sparks.renderOrder = 7;
+  sparks.name = 'blast-sparks';
+  parent?.add(sparks);
 
   let mode = 'full';
   let next = 0;
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const p = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  const c = new THREE.Color();
   let rand = 0x9e3779b9;
   const r = () => {
     rand = (rand * 1664525 + 1013904223) >>> 0;
     return rand / 4294967296;
   };
+  const toSun = new THREE.Vector3();
+  const sunCol = new THREE.Color();
+  const amb = new THREE.Color();
+  const at3 = [0, 0, 0];
+
+  const lightOf = (b, t) => {
+    const meta = takes.get(b.name)?.meta;
+    if (!meta) return null;
+    const l = blastLight(meta, t, b.rate);
+    const k = b.tint ? 0.3 : 0;
+    const tint = b.tint ?? [1, 1, 1];
+    return { strength: l.strength, colour: [l.colour[0] * (1 - k + k * tint[0]), l.colour[1] * (1 - k + k * tint[1]), l.colour[2] * (1 - k + k * tint[2])] };
+  };
 
   return {
-    // `at` in the parent's space; `size` across, map units; `tint` [r, g, b] or null
+    // `at` in the parent's space; `size` across, the parent's units; `tint` [r, g, b] or null
     burst(at, size, tint = null) {
-      if (mode === 'pop' || !(size > 0)) return;
+      if (!(size > 0)) return;
+      const name = blastTake(library, family, kindOf(size), r());
+      if (!name) return;
       const b = blasts[next];
       next = (next + 1) % n;
-      Object.assign(b, { live: true, t: 0, size, tint });
-      // (its ring's plane, drawn now: leaning any way)
-      b.tilt.setFromUnitVectors(AHEAD, p.set(r() - 0.5, r() - 0.5, 0.35 + r() * 0.65).normalize());
+      Object.assign(b, { live: true, t: 0, size, tint, name, rate: 0.92 + r() * 0.16, spin: r() * Math.PI * 2 });
       b.at.copy(at);
       b.mesh.position.copy(at);
-      // the shards' ways out, spins and sizes, drawn now
-      const count = explosionPlan(size, tint, 0).shards;
-      b.flung = Array.from({ length: count }, () => {
-        const z = r() * 2 - 1;
-        const a = r() * Math.PI * 2;
-        const k = Math.sqrt(1 - z * z);
-        const v = size * (1.4 + r() * 2.2);
-        const dir = new THREE.Vector3(Math.cos(a) * k, z, Math.sin(a) * k);
-        // (which way it points, worked out once: a spark flies straight)
-        return { v: [dir.x * v, dir.y * v, dir.z * v], q: new THREE.Quaternion().setFromUnitVectors(AHEAD, dir), speed: v, s: size * (0.012 + r() * 0.014), heat: 0.6 + r() * 0.8 };
-      });
+      b.sparks = sparkPlan(size, family, r, mode === 'pop' || small ? SPARKS / 2 : SPARKS);
     },
     setMode(m) {
       mode = m === 'pop' ? 'pop' : 'full';
-      if (mode === 'pop') for (const b of blasts) b.live = false;
     },
     get active() {
       return blasts.filter((b) => b.live).length;
+    },
+    get ready() {
+      return ready;
     },
     glows(into = []) {
       into.length = 0;
       for (const b of blasts) {
         if (!b.live) continue;
-        const { fire } = explosionPlan(b.size, b.tint, b.t);
-        into.push({ at: b.at, size: b.size, colour: fire.colour, strength: fire.glow * fire.alpha });
+        const l = lightOf(b, b.t);
+        if (l && l.strength > 0) into.push({ at: b.at, size: b.size, colour: l.colour, strength: l.strength });
       }
       return into;
     },
-    update(dt) {
+    update(dt, camera = null, height = globalThis.innerHeight ?? 1080) {
+      // the sun and the ambient, in the eye's frame
+      if (camera) {
+        if (light?.key) {
+          toSun.copy(light.key.position);
+          if (light.key.target) toSun.sub(light.key.target.position);
+          toSun.normalize();
+        } else toSun.copy(UPPER_LEFT).applyQuaternion(camera.quaternion);
+        toSun.transformDirection(camera.matrixWorldInverse);
+        // (a pixel's height a unit from the eye: the sparks are never drawn thinner than it)
+        sparkMat.uniforms.uPixel.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov ?? 50) / 2)) / Math.max(1, height);
+      } else toSun.copy(UPPER_LEFT);
+      // (a light's irradiance over pi: what a white matte surface facing it gives back, as the bake's were lit by pi)
+      if (light?.key) sunCol.copy(light.key.color).multiplyScalar(light.key.intensity / Math.PI);
+      else sunCol.setRGB(0.75, 0.73, 0.7);
+      if (light?.ambient) amb.copy(light.ambient.color).multiplyScalar(light.ambient.intensity);
+      else amb.setRGB(0.08, 0.09, 0.12);
       let ns = 0;
-      let nr = 0;
       for (const b of blasts) {
         if (b.live) b.t += dt;
-        if (b.live && b.t >= LIFE) b.live = false;
-        b.mesh.visible = b.live;
+        const take = b.live ? takes.get(b.name) : null;
+        const meta = take?.meta;
+        if (b.live && meta && blastFrame(meta, b.t, b.rate).done) b.live = false;
+        // (a blast whose take is still loading waits for it; one never loaded is gone in two seconds)
+        if (b.live && !meta && b.t > 2) b.live = false;
+        b.mesh.visible = Boolean(b.live && meta);
         if (!b.live) continue;
-        const plan = explosionPlan(b.size, b.tint, b.t);
-        b.u.uRadius.value = plan.fire.radius * PAD;
-        b.u.uColour.value.setRGB(...plan.fire.colour);
-        b.u.uHot.value.setRGB(...plan.fire.hot);
-        b.u.uAlpha.value = plan.fire.alpha;
-        b.u.uAge.value = b.t / LIFE;
-        b.u.uGlow.value = plan.fire.glow;
-        b.u.uErode.value = plan.fire.erode;
-        // the sparks: out and slowing, each as long as it's fast, cooling
-        // from past white to a dull red and thinning to nothing
-        const k = b.t / LIFE;
-        const out = (1 - Math.exp(-b.t * 2.2)) / 2.2;
-        const slow = Math.exp(-b.t * 2.2);
-        const cool = smooth(0, 0.75, k);
-        const thin = 1 - smooth(0.45, 1, k);
-        for (const f of b.flung) {
-          p.set(b.at.x + f.v[0] * out, b.at.y + f.v[1] * out, b.at.z + f.v[2] * out);
-          s.set(f.s * thin, f.s * thin, Math.max(f.s, f.speed * slow * STREAK) * thin);
-          shards.setMatrixAt(ns, m4.compose(p, f.q, s));
-          shards.setColorAt(ns, c.setRGB(...mix3(SPARK_HOT, SPARK_COLD, cool)).multiplyScalar(f.heat));
+        // its sparks, whether its take is here or not
+        at3[0] = b.at.x;
+        at3[1] = b.at.y;
+        at3[2] = b.at.z;
+        for (const s of b.sparks) {
+          const now = sparkAt(s, at3, b.t, family);
+          if (now.heat <= 0.01) continue;
+          head.setXYZ(ns, ...now.head);
+          tail.setXYZ(ns, ...now.tail);
+          hw.setXY(ns, now.heat, now.width);
           ns++;
         }
-        if (plan.ring) {
-          const rr = b.size * 3.5 * (1 - (1 - Math.min(1, b.t / 0.9)) ** 2);
-          q.copy(b.tilt);
-          rings.setMatrixAt(nr, m4.compose(b.at, q, s.setScalar(Math.max(1e-4, rr))));
-          rings.setColorAt(nr, c.setRGB(...mix3([1, 0.85, 0.6], b.tint ?? [1, 0.6, 0.3], 0.4)));
-          age.array[nr] = Math.min(1, b.t / 0.9);
-          nr++;
-        }
+        if (!meta) continue;
+        const f = blastFrame(meta, b.t, b.rate);
+        const u = b.u;
+        u.uPos.value = take.pos;
+        u.uNeg.value = take.neg;
+        u.uMv.value = take.mv;
+        u.uGrid.value.set(meta.cols, meta.rows);
+        u.uTileA.value.set(...tileOf(meta, f.a));
+        u.uTileB.value.set(...tileOf(meta, f.b));
+        u.uK.value = f.k;
+        u.uMotion.value = meta.motion;
+        u.uLightTop.value = meta.light;
+        u.uHeatTop.value = 1;
+        u.uHalf.value = meta.halfWidth;
+        u.uRadius.value = RADIUS * b.size * meta.halfWidth;
+        u.uSpin.value.set(Math.cos(b.spin), Math.sin(b.spin));
+        const w = sixWay([toSun.x, toSun.y, toSun.z], b.spin);
+        u.uSunPos.value.set(...w.pos);
+        u.uSunNeg.value.set(...w.neg);
+        u.uSunCol.value.copy(sunCol);
+        u.uAmb.value.copy(amb);
+        const l = lightOf(b, b.t);
+        u.uSelf.value = SELF * (l?.strength ?? 0);
+        if (b.tint) u.uTint.value.setRGB(0.7 + 0.3 * b.tint[0], 0.7 + 0.3 * b.tint[1], 0.7 + 0.3 * b.tint[2]);
+        else u.uTint.value.setRGB(1, 1, 1);
+        // (and out in its last tenth, so it never stops on a frame)
+        u.uFade.value = Math.min(1, (meta.frames - 1 - b.t * meta.fps * b.rate) / (0.1 * meta.frames));
       }
-      shards.count = ns;
-      shards.visible = ns > 0;
-      shards.instanceMatrix.needsUpdate = true;
-      if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
-      rings.count = nr;
-      rings.visible = nr > 0;
-      rings.instanceMatrix.needsUpdate = true;
-      if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
-      age.needsUpdate = true;
+      sparkGeo.instanceCount = ns;
+      sparks.visible = ns > 0;
+      head.needsUpdate = tail.needsUpdate = hw.needsUpdate = true;
     },
-    // for the warm-up: every blast's, shard's and ring's shader made before
-    // the first fight (they're hidden until then)
+    // for the warm-up: every blast's and the sparks' shader made before the
+    // first fight (they're hidden until then)
     get meshes() {
-      return [...blasts.map((b) => b.mesh), shards, rings];
+      return [...blasts.map((b) => b.mesh), sparks];
     },
     dispose() {
       for (const b of blasts) {
@@ -307,14 +361,11 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
         b.mesh.material.dispose();
       }
       quad.dispose();
-      shards.removeFromParent();
-      shardGeo.dispose();
-      shardMat.dispose();
-      shards.dispose();
-      rings.removeFromParent();
-      ringGeo.dispose();
-      ringMat.dispose();
-      rings.dispose();
+      sparks.removeFromParent();
+      sparkGeo.dispose();
+      sparkMat.dispose();
+      for (const t of takes.values()) for (const k of ['pos', 'neg', 'mv']) t[k]?.dispose?.();
+      takes.clear();
     },
   };
 }
