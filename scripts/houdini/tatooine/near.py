@@ -31,6 +31,7 @@ def main():
     ap.add_argument('tile')
     ap.add_argument('near')
     ap.add_argument('--blend', type=float, default=16.0)
+    ap.add_argument('--out', default='near', help="the folder under TILE_SHARE (a place's id in the region)")
     a = ap.parse_args()
     mt, mn = json.load(open(os.path.join(a.tile, 'meta.json'))), json.load(open(os.path.join(a.near, 'meta.json')))
     wt, wn = mt['window'], mn['window']
@@ -42,7 +43,7 @@ def main():
     tile_at = lambda A: map_coordinates(A, [rows, cols], order=1, mode='nearest').astype(np.float32)
     de = np.minimum(np.minimum(c[None, :], c[::-1][None, :]), np.minimum(c[:, None], c[::-1][:, None]))
     w = smoothstep(0.0, a.blend, de).astype(np.float32)                    # 0 on the edge: the tile's; 1 inside: the fine land's
-    out = os.path.join(a.tile, 'near')
+    out = os.path.join(a.tile, a.out)
     os.makedirs(out, exist_ok=True)
     names = ('height',) + S.NAMES + (('fallen',) if os.path.exists(os.path.join(a.near, 'fallen.npy')) else ())
     stats = {}

@@ -275,7 +275,27 @@ def edge_seed(shape):
     return s
 
 
-def drain(h, floor, cell, rise=0.01, edge=250.0):
+def keep_small(fill, cell, basin_m2, deeper=1.0, floor=None):
+    """Of a flood's fill, only the hollows deeper than `deeper` m and, when basin_m2 is set, smaller than it or lying mostly
+    on a canyon's floor: a closed basin of a square kilometre out on the plain is a playa, real in a desert, and filled flat
+    it was a featureless plane tens of metres high; a canyon's floor under its own mouth is still a pit to fill."""
+    lab, nl = label(fill > 0.05)
+    if not nl:
+        return fill
+    mx = np.zeros(nl + 1, np.float32)
+    np.maximum.at(mx, lab.ravel(), fill.ravel())
+    ok = mx > deeper
+    if basin_m2:
+        area = np.bincount(lab.ravel(), minlength=nl + 1)
+        small = area * cell * cell < basin_m2
+        if floor is not None:
+            small |= np.bincount(lab.ravel(), weights=floor.ravel().astype(np.float64), minlength=nl + 1) >= 0.3 * area
+        ok &= small
+    ok[0] = False
+    return np.where(ok[lab], fill, 0).astype(np.float32)
+
+
+def drain(h, floor, cell, rise=0.01, edge=250.0, basin_m2=None):
     """How far to lift the land so that it all drains: a canyon that reaches the window's edge climbs to the plateau over the last
     `edge` metres (the region's mesh beyond it stands at the plateau), then every hollow deeper than 1 m is filled from its outlet,
     rising `rise` metres in each metre inland. A canyon floor 30 m under its own mouth, as version 1 had, is a pit water never cut."""
@@ -291,6 +311,8 @@ def drain(h, floor, cell, rise=0.01, edge=250.0):
     h2 = h + w * np.maximum(T - h, 0)
     F = flood(h2, edge_seed(h.shape), rise * cell)
     lift = (F - h).astype(np.float32)
+    if basin_m2:
+        return np.where(w > 0.01, lift, keep_small(lift, cell, basin_m2, floor=floor)).astype(np.float32)
     lab, nl = label(lift > 0.05)
     if nl:
         big = np.zeros(nl + 1, bool)
@@ -604,15 +626,11 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED, lift_from=None):
         # otherwise): those deeper than 1 m are filled from their outlet here, as drain() does
         h2 = hs - tilt + lift
         more = (flood(h2, edge_seed(h2.shape), 0.01 * cell) - h2).astype(np.float32)
-        lab_m, nl_m = label(more > 0.05)
-        if nl_m:
-            mx_m = np.zeros(nl_m + 1, np.float32)
-            np.maximum.at(mx_m, lab_m.ravel(), more.ravel())
-            more = np.where(mx_m[lab_m] > 1.0, more, 0).astype(np.float32)
+        more = keep_small(more, cell, R.get('basinM2'), floor=info['floor'])
         lift = lift + more
         log(f'lift from {lift_from}; {(more > 0.05).mean() * 100:.2f}% of the window filled more here, at most {more.max():.1f} m')
     else:
-        lift = drain(hs - tilt, info['floor'], cell)
+        lift = drain(hs - tilt, info['floor'], cell, basin_m2=R.get('basinM2'))
     hs, hg, pre = hs + lift, hg + lift, pre + lift
     if placed.shape[0]:
         # the blocks' centres from bed elevation to world metres, lifted with the land under them
@@ -667,6 +685,7 @@ def main():
     ap.add_argument('--net', required=True, help="the rivers layout.py found (its --net); a '-bad' file beside it is read too")
     ap.add_argument('--recipe')
     ap.add_argument('--form13', action='store_true', help="the shapes of 1 to 3 m (form13.py), as land v3 has them")
+    ap.add_argument('--basin-km2', type=float, help="leave closed basins larger than this, off the canyon floors, as they are (playas): the region")
     ap.add_argument('--lift-from', help="a coarser tile's walls.py folder that holds this window: take its drainage lift, do not drain here")
     a = ap.parse_args()
     R = dict(RECIPE_DEFAULT)
@@ -675,6 +694,8 @@ def main():
     R['form13'] = dict(F13M.DEFAULT, **R.get('form13', {}))
     if a.form13:
         R['form13']['on'] = True
+    if a.basin_km2:
+        R['basinM2'] = a.basin_km2 * 1e6
     x0, z0, size = (float(v) for v in a.window.split(','))
     n = int(round(size / a.cell)) + 1
     net = dict(np.load(a.net))
