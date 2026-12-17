@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MOUTH } from '../../../data/stationSizes';
 import { PLANS, PLAN_UNIT, TILE, buildStation, lengthOf, planMouth, planned } from './stationPlans';
 
 const boxOf = (slots) => {
@@ -53,14 +54,13 @@ describe('a generated station planned', () => {
         }
       });
 
-      it('has a hangar whose mouth opens level, wide enough to fly into, and the same from the plan alone', () => {
+      it('has a hangar whose mouth opens level, a freighter’s true mouth, and the same from the plan alone', () => {
         const { at, face, r } = whole.mouth;
         const L = lengthOf(model);
         for (const v of at) expect(Math.abs(v)).toBeLessThanOrEqual(L / 2);
         expect(Math.hypot(...face)).toBeCloseTo(1, 9);
         expect(face[1]).toBe(0);
-        expect(r).toBeGreaterThan(0.04 * L);
-        expect(r).toBeLessThanOrEqual(0.15 * L);
+        expect(r).toBeCloseTo(MOUTH.freighter.width / 2, 9); // (a freighter’s mouth, the stations’ table’s: whatever the station)
         expect(planMouth(model)).toEqual(whole.mouth);
       });
 

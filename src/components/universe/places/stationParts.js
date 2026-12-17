@@ -431,28 +431,137 @@ export function pipe(h, points, r = 0.4, { color = PAINT.bone } = {}) {
   }
 }
 
-// A bay in its own shell: four thick slabs round the room and one behind it, plated on the
-// outside, the mouth at the frame's origin opening down +z. → its mouth, as bay's
-export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = PAINT.white, accent = PAINT.teal, strip = LIGHT.strip } = {}) {
+// A bay in its own shell: four thick slabs round where the old room stood and one behind it, plated outside,
+// its open front closed by a docking face PART.mouthFreighter's frame deep (`face`), cut with true mouths: one
+// for a freighter low in its middle (the dock's), with the stations' table's hangar behind it (PART.mouthFreighter
+// .hangar, 72 by 104 m under 24: the bay flown into is the bay walked out into), and two decks of fighters' mouths
+// over it, each a lit tunnel; guide lamps along each lip, chevrons on the freighter's jambs, the approach's booms
+// under it in the plan's `lamp`. `fit(h, room)`: the kind's fit-out (stationHangars.js), built in the hangar's own
+// frame, a unit HANGAR_UNIT metres, the room 20 of them across as the kit's fit-outs were laid. The shell is the
+// plan's massing (w, hgt, depth, wall in its units), so a station keeps its shape.
+// → the dock's mouth: { at, face, r } in the hull's space, r half its width
+export const HANGAR_UNIT = PART.mouthFreighter.hangar[0] / 20;
+export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = PAINT.white, accent = PAINT.teal, strip = LIGHT.strip, lamp = LIGHT.white, fit = null } = {}) {
+  const m = metre(h);
   const [W, H] = [w + wall * 2, hgt + wall * 2];
   const zc = -depth / 2 - wall / 2;
   const D = depth + wall;
   const body = times(paint, 0.4);
-  h.at([0, hgt / 2 + wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: 0.35, color: body }));
-  h.at([0, -hgt / 2 - wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: 0.35, color: body }));
-  for (const s of [-1, 1]) h.at([s * (w / 2 + wall / 2), 0, zc], null, (q) => q.box('plating', [wall, hgt, D], { bevel: 0.35, color: body }));
-  h.at([0, 0, -depth - wall / 2], null, (q) => q.box('plating', [w, hgt, wall], { bevel: 0.2, color: body }));
+  const sec = PART.section;
+  const plate = { min: sec.box[0] * m, lift: (sec.lift[1] - sec.lift[0]) * m, thick: sec.lift[0] * m, gap: sec.seam * m, tone: 0.08 };
+  const edge = Math.min(0.35, PART.edge.box[0] * m);
+  h.at([0, hgt / 2 + wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: edge, color: body }));
+  h.at([0, -hgt / 2 - wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: edge, color: body }));
+  for (const s of [-1, 1]) h.at([s * (w / 2 + wall / 2), 0, zc], null, (q) => q.box('plating', [wall, hgt, D], { bevel: edge, color: body }));
+  h.at([0, 0, -depth - wall / 2], null, (q) => q.box('plating', [w, hgt, wall], { bevel: edge, color: body }));
   // its plates: the roof, the two sides and the floor's underside, and an accent stripe down each side
-  h.at([0, H / 2, zc], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { min: 3.4, color: paint, lift: 0.3, thick: 0.14, gap: 0.2 }));
-  h.at([0, -H / 2, zc], [Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { min: 4.5, color: times(paint, 0.8), lift: 0.3, thick: 0.14, gap: 0.2 }));
+  h.at([0, H / 2, zc], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { ...plate, color: paint }));
+  h.at([0, -H / 2, zc], [Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { ...plate, color: times(paint, 0.8) }));
   for (const s of [-1, 1])
     h.at([(s * W) / 2, 0, zc], [0, (s * Math.PI) / 2, 0], (p) => {
-      p.plates('plating', D - 1, H - 1, { min: 3.4, color: paint, lift: 0.3, thick: 0.14, gap: 0.2 });
-      p.at([0, H * 0.22, 0.34], null, (q) => q.box('plating', [D - 1.4, 0.5, 0.12], { bevel: 0.03, color: accent }));
+      p.plates('plating', D - 1, H - 1, { ...plate, color: paint });
+      p.at([0, H * 0.22, 0.3 * m], null, (q) => q.box('plating', [D - 1.4, 1 * m, 0.2 * m], { bevel: 0.04 * m, color: accent }));
       p.at([0, -H * 0.1, 0.36], null, (q) => windows(q, D * 0.7, 1.3, { cols: Math.round(D / 1), rows: 2, lit: 0.55 }));
     });
-  // (the room a hair inside its shell, so its walls and the slabs behind them are never drawn at one depth)
-  return bay(h, { w: w - 0.16, hgt: hgt - 0.16, depth: depth - 0.08, strip });
+  // the docking face and its mouths
+  const F = PART.mouthFreighter;
+  const face = F.frame * m;
+  const [mw, mh] = F.mouth.map((v) => v * m);
+  const low = -hgt / 2 + 8 * m; // (the freighter's lip, 8 m over the shell's floor)
+  const holes = [{ x: 0, y: low + mh / 2, w: mw, h: mh, kind: 'freighter' }];
+  const [aw, ah] = PART.mouthFighter.mouth.map((v) => v * m);
+  const pitch = aw + 16 * m;
+  const across = Math.min(6, Math.floor((w - 24 * m) / pitch));
+  for (let row = 0; row < 2; row++) {
+    const y = low + mh + 14 * m + ah / 2 + row * (ah + 12 * m);
+    if (y + ah / 2 > hgt / 2 - 6 * m) break;
+    for (let i = 0; i < across; i++) holes.push({ x: (i - (across - 1) / 2) * pitch, y, w: aw, h: ah, kind: 'fighter' });
+  }
+  faceWithHoles(h, w, hgt, face, holes, { color: body, plate: { ...plate, color: paint } });
+  for (const o of holes) h.at([o.x, o.y, 0], null, (q) => mouthFrame(q, o.w, o.h, { big: o.kind === 'freighter', accent: PAINT.hazard, strip }));
+  // a fighter's mouth opens on a lit tunnel (near), a lit recess far off
+  for (const o of holes.filter((x) => x.kind === 'fighter')) {
+    const [tw, th, td] = PART.mouthFighter.tunnel.map((v) => v * m);
+    h.at([o.x, o.y, -face], null, (q) => {
+      q.fine((f) => tunnel(f, tw, th, td, strip));
+      q.at([0, 0, -td * 0.5], null, (g) => g.box('glow', [o.w * 0.9, o.h * 0.9, 0.05 * m], { bevel: 0, color: times(strip, 0.06) }));
+    });
+  }
+  // the freighter's hangar, the table's, its floor level with the lip, behind the face
+  const [HW, HH, HD] = F.hangar;
+  const u = HANGAR_UNIT * m;
+  let room = null;
+  h.at([0, low + (HH / 2) * m, -face], null, (q) => {
+    room = bay(q, { w: HW / HANGAR_UNIT, hgt: HH / HANGAR_UNIT, depth: HD / HANGAR_UNIT, strip });
+    if (fit) fit(q, room.room);
+  }, u);
+  // the approach: two booms under the mouth, 60 m apart and 150 m long, lit along
+  h.at([0, low - 2 * m, 0], null, (q) => approach(q, 60 * m, 150 * m, { light: lamp }));
+  return { at: h.point([0, low + mh / 2, 0]), face: h.way([0, 0, 1]), r: (mw / 2) * h.scale };
+}
+
+// A face w by hgt, `depth` deep (its front at z 0), with rectangular mouths cut through it: bands between the
+// mouths' tops and bottoms, each cut where a mouth crosses it, each band's front plated.
+function faceWithHoles(h, w, hgt, depth, holes, { color, plate }) {
+  const ys = [...new Set([-hgt / 2, hgt / 2, ...holes.flatMap((o) => [o.y - o.h / 2, o.y + o.h / 2])])].sort((a, b) => a - b);
+  for (let i = 0; i + 1 < ys.length; i++) {
+    const [y0, y1] = [ys[i], ys[i + 1]];
+    if (y1 - y0 < 1e-6) continue;
+    const cut = holes.filter((o) => o.y - o.h / 2 < y1 - 1e-6 && o.y + o.h / 2 > y0 + 1e-6).sort((a, b) => a.x - b.x);
+    const run = (x0, x1) => {
+      if (x1 - x0 < 1e-6) return;
+      h.at([(x0 + x1) / 2, (y0 + y1) / 2, -depth / 2], null, (q) => q.box('plating', [x1 - x0, y1 - y0, depth], { bevel: 0, color }));
+      h.at([(x0 + x1) / 2, (y0 + y1) / 2, 0], null, (p) => p.plates('plating', x1 - x0, y1 - y0, plate));
+    };
+    let x = -w / 2;
+    for (const o of cut) {
+      run(x, o.x - o.w / 2);
+      x = o.x + o.w / 2;
+    }
+    run(x, w / 2);
+  }
+}
+
+// A mouth's frame (its aperture w by hgt about the origin, looking down +z): a surround a metre and a half wide
+// standing half a metre proud, a lit strip down its jambs and over it, guide lamps along its lip every 5 m, and
+// on a freighter's, hazard chevrons on the jambs.
+function mouthFrame(h, w, hgt, { big = false, accent = PAINT.hazard, strip = LIGHT.strip } = {}) {
+  const m = metre(h);
+  const t = 1.5 * m;
+  const proud = 0.5 * m;
+  for (const s of [-1, 1]) {
+    h.at([0, s * (hgt / 2 + t / 2), proud / 2], null, (q) => q.box('worn', [w + t * 2, t, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
+    h.at([s * (w / 2 + t / 2), 0, proud / 2], null, (q) => q.box('worn', [t, hgt, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
+    h.at([s * (w / 2 - 0.1 * m), 0, -0.3 * m], null, (q) => q.box('glow', [0.15 * m, hgt - 1 * m, 0.1 * m], { bevel: 0, color: strip }));
+    if (big)
+      h.fine((f) => {
+        for (let i = 0; i < 5; i++) f.at([s * (w / 2 + t / 2), -hgt / 2 + (hgt * (i + 0.5)) / 5, proud + 0.02 * m], [0, 0, s * 0.6], (q) => q.box('plating', [t * 0.8, 1 * m, 0.04 * m], { bevel: 0, color: accent }));
+      });
+  }
+  h.at([0, hgt / 2 - 0.1 * m, -0.3 * m], null, (q) => q.box('glow', [w - 1 * m, 0.15 * m, 0.1 * m], { bevel: 0, color: strip }));
+  const lamp = PART.navLight.box[0] * m;
+  const n = Math.max(3, Math.round(w / (5 * m)));
+  for (let i = 0; i < n; i++) h.at([-w / 2 + (w * (i + 0.5)) / n, -hgt / 2 - t / 2, proud + lamp / 2], null, (q) => q.box('blink', [lamp, lamp * 0.5, lamp], { bevel: 0, color: LIGHT.green }));
+}
+
+// A fighter's tunnel behind its mouth (its front at the origin, running back down −z): deck, roof and walls lit
+// by two strips along its roof (baked, as a bay's), its back wall dark.
+function tunnel(h, w, hgt, depth, strip) {
+  const [hw, hh] = [w / 2, hgt / 2];
+  const base = [strip[0], strip[1], strip[2]];
+  const top = Math.max(...base);
+  const hue = base.map((v) => v / top);
+  const sources = [];
+  for (let k = 0; k < 4; k++) for (const x of [-hw * 0.5, hw * 0.5]) sources.push({ p: [x, hh - 0.2 * metre(h), -depth * ((k + 0.5) / 4)], n: [0, -1, 0], power: 9 * (w / 20) ** 2, color: hue });
+  const light = bayLightOf(sources);
+  const deck = [0.62, 0.64, 0.68];
+  const wall = [0.78, 0.8, 0.82];
+  h.lit('bay', [-hw, -hh, 0], [w, 0, 0], [0, 0, -depth], { nu: 4, nv: 6, light, tone: deck });
+  h.lit('bay', [-hw, hh, 0], [0, 0, -depth], [w, 0, 0], { nu: 6, nv: 4, light, tone: wall });
+  h.lit('bay', [-hw, -hh, 0], [0, 0, -depth], [0, hgt, 0], { nu: 6, nv: 2, light, tone: wall });
+  h.lit('bay', [hw, -hh, 0], [0, hgt, 0], [0, 0, -depth], { nu: 2, nv: 6, light, tone: wall });
+  h.lit('bay', [-hw, -hh, -depth], [w, 0, 0], [0, hgt, 0], { nu: 4, nv: 2, light, tone: [0.3, 0.31, 0.33] });
+  for (const x of [-hw * 0.5, hw * 0.5]) h.at([x, hh - 0.1 * metre(h), -depth / 2], null, (q) => q.box('glow', [0.4 * metre(h), 0.06 * metre(h), depth - 2 * metre(h)], { bevel: 0, color: strip }));
 }
 
 // A radiator on a boom out along +x: a frame of two rails, thin panels hung between them with a gap

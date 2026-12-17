@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { ARCHETYPES, FAMILIES, archetypeOf, familyOf, mouthIn, mouthOf, stationKindOf, stationModelOf } from './stationKit';
 import { PLANS, lengthOf, planned } from './stationPlans';
 import { MAP_METRE } from '../../../data/hulls';
+import { MOUTH } from '../../../data/stationSizes';
 import { AREAS } from '../market/areas';
 import { stationFor } from '../market/trade';
 import { STATION_MODELS } from '../../../../scripts/meshy-stations.mjs';
@@ -79,8 +80,7 @@ describe('a station’s look', () => {
       for (const v of at) expect(Math.abs(v), model).toBeLessThanOrEqual(L / 2);
       expect(Math.hypot(...face), model).toBeCloseTo(1, 9);
       expect(face[1], model).toBe(0);
-      expect(r, model).toBeGreaterThan(0.04 * L);
-      expect(r, model).toBeLessThanOrEqual(0.15 * L);
+      expect(r, model).toBeCloseTo(MOUTH.freighter.width / 2, 9);
     }
   });
 
