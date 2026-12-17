@@ -171,7 +171,8 @@ function parts(doc) {
       const pts = new Float32Array(P.getCount() * 3);
       const v = [0, 0, 0];
       for (let i = 0; i < P.getCount(); i++) pts.set(apply(W, P.getElement(i, v)), i * 3);
-      out.push({ key: `${node.getName()}|${mat}`, mat, node, W, prim, pts, idx: Array.from(prim.getIndices().getArray()) });
+      // (a node of the cut file, scripts/xwing-parts.mjs, is `<part>--<the file's own node>`)
+      out.push({ key: `${node.getName().split('--').pop()}|${mat}`, mat, node, W, prim, pts, idx: Array.from(prim.getIndices().getArray()) });
     }
   }
   return out;
@@ -260,6 +261,8 @@ export async function measure() {
 
 export async function mend({ write = true } = {}) {
   const { nio, lo, los, fullBells, judged: before } = await read();
+  // (the bells are mended on the file as made, before scripts/xwing-parts.mjs cuts it into its parts)
+  if (lo.getRoot().listNodes().some((n) => n.getName().includes('--'))) throw new Error('the light cut is cut into its parts already: mend its bells on the uncut file, then cut it again');
   // thinned as far as the bells still pass
   let chosen = { error: 0, bells: fullBells };
   for (const error of TRIES) {

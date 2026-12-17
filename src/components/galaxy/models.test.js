@@ -471,6 +471,8 @@ describe('the galaxy’s models', () => {
     // (the light cut's four engine bells mended from the full cut's, scripts/xwing-bells.mjs, 2026-12-17: its
     // simplifier had closed each mouth with a few flat pieces, and a round, open bell is 9,702 triangles more,
     // 2.87 MB to 3.00. It is counted twice at mid, so mid is 9.12 MB, held under 9.2; low 4.70, under 5)
+    // (both cut into their named parts the same day, scripts/xwing-parts.mjs: the same triangles, with a header
+    // for each part's share, 54 KB a file: low 4.75 MB, mid 9.18, a desktop and ultra 31.92)
     it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 5 MB at low, 9.2 on a tablet or a laptop, 32 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
       const sizes = {};
