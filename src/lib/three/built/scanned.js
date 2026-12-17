@@ -38,7 +38,7 @@
 //     wanted room wears it and no room within `far` metres of the eye does; a room that `keep`s (the hangar,
 //     where a visit starts and ends) keeps its sets wherever the eye is
 
-export const PREFIX = 'station-kit/surfaces/v1';
+export const PREFIX = 'station-kit/surfaces/v2';
 export const ROLES = Object.freeze(['color', 'normal', 'arm']);
 export const SCAN_PX = Object.freeze({ low: 512, mid: 1024, high: 4096, ultra: 4096 });
 
@@ -48,8 +48,9 @@ const ph = (id, native, metres) => Object.freeze({ site: 'Poly Haven', id, page:
 
 export const SCANS = Object.freeze({
   // the hangar's deck: his 2 m plates (tread, hatches, drains, bolts) in scratched steel plate, 1.6 m as ambientCG
-  // states it, five across an 8 m tile that holds his 4 m tile twice each way
-  sDeck: Object.freeze({ from: 'deck', tile: 8, his: 4, source: acg('MetalPlates014', 8192, 1.6), mix: Object.freeze({ colour: 0.9, rough: 0.8, normal: 0.7 }), highpass: 0.12 }),
+  // states it, laid twice across his 4 m tile (2 m: a quarter larger, so a level's texels a metre are his painted
+  // deck's, never fewer); its slope laid light, where its sheet's dents read as ripples under the floor's mirror
+  sDeck: Object.freeze({ from: 'deck', tile: 4, his: 4, source: acg('MetalPlates014', 8192, 1.6), mix: Object.freeze({ colour: 0.9, rough: 0.7, normal: 0.2 }), highpass: 0.12 }),
   // the hangar's wall: his painted steel cladding (panels, vents, rivets, chips) in powder-coated steel; ambientCG
   // states no size, so it is taken from the coat's orange peel (`known`): 0.8 m, five across his 4 m tile
   sWall: Object.freeze({
@@ -57,7 +58,7 @@ export const SCANS = Object.freeze({
     tile: 4,
     his: 4,
     source: acg('Metal027', 8192, 0.8, 'the powder coat’s orange peel: its dimples repeat every 15 texels of the 4,096 scan (its height map’s autocorrelation), about 270 across it, and a sprayed coat’s orange peel is about 3 mm a wave'),
-    mix: Object.freeze({ colour: 0.6, rough: 0.9, normal: 0.5 }),
+    mix: Object.freeze({ colour: 0.6, rough: 0.9, normal: 0.35 }),
     highpass: 0.12,
   }),
   // walnut: his boards (the `walnut` look's planks at its 1.2 m) in American walnut veneer, 1 m as Poly Haven states

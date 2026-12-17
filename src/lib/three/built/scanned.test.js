@@ -37,14 +37,14 @@ describe('the scanned surfaces', () => {
 
   it('every level takes the same set, WebP at the house’s model-map sizes, the bake’s own on High and Ultra', () => {
     expect(SCAN_PX).toEqual({ low: 512, mid: 1024, high: 4096, ultra: 4096 });
-    expect(scanUrl('sDeck', 'color', 'low', 'https://b.example/')).toBe('https://b.example/station-kit/surfaces/v1/sDeck-color-512.webp');
-    expect(scanUrl('sDeck', 'arm', 'ultra', '')).toBe('/station-kit/surfaces/v1/sDeck-arm-4096.webp');
-    expect(scanUrls(['sDeck'], 'mid', '')).toEqual(['color', 'normal', 'arm'].map((r) => `/station-kit/surfaces/v1/sDeck-${r}-1024.webp`));
+    expect(scanUrl('sDeck', 'color', 'low', 'https://b.example/')).toBe('https://b.example/station-kit/surfaces/v2/sDeck-color-512.webp');
+    expect(scanUrl('sDeck', 'arm', 'ultra', '')).toBe('/station-kit/surfaces/v2/sDeck-arm-4096.webp');
+    expect(scanUrls(['sDeck'], 'mid', '')).toEqual(['color', 'normal', 'arm'].map((r) => `/station-kit/surfaces/v2/sDeck-${r}-1024.webp`));
   });
 
   it('says its texels a metre at each level: a walked floor or wall 512 and up on Ultra', () => {
-    expect(pxPerMetre('sDeck', 'ultra')).toBe(512);
-    expect(pxPerMetre('sDeck', 'low')).toBe(64);
+    expect(pxPerMetre('sDeck', 'ultra')).toBe(1024);
+    expect(pxPerMetre('sDeck', 'low')).toBe(128);
     expect(pxPerMetre('sWall', 'ultra')).toBe(1024);
     for (const name of Object.keys(SCANS)) expect(pxPerMetre(name, 'ultra'), name).toBeGreaterThanOrEqual(512);
   });
@@ -84,7 +84,7 @@ describe('the scanned surfaces', () => {
     const floor = L.roomSet('sWall', 'sDeck', 0xffffff, { floorTile: 4 }).floor;
     expect([floor.map, floor.userData.tile, L.sDeck.map]).toEqual([e.map, 4, e.map]);
     expect(await maps.want(['sDeck', 'deck'])).toEqual(['sDeck']);
-    expect(asked).toEqual(['color', 'normal', 'arm'].map((r) => `https://b.example/station-kit/surfaces/v1/sDeck-${r}-512.webp`));
+    expect(asked).toEqual(['color', 'normal', 'arm'].map((r) => `https://b.example/station-kit/surfaces/v2/sDeck-${r}-512.webp`));
     // (the same textures, so a material made before, and every room's copy of it, follows)
     expect(floor.map).toBe(e.map);
     expect([e.map.image.name, e.map.flipY, e.map.repeat.x, e.map.colorSpace, e.map.wrapS]).toEqual([asked[0], false, repeatOf(SCANS.sDeck), THREE.SRGBColorSpace, THREE.RepeatWrapping]);
