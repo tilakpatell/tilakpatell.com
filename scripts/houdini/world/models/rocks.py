@@ -124,16 +124,20 @@ def build_block(geo, fam, rng):
         cid += 1
         y += rng.uniform(*fam["partings"])
     # two joint sets
-    for strike in fam["joints"]["strikes"]:
+    # Each set has its own spacing (a list of two ranges), as in a real bed:
+    # the wider set makes the blocks long, the closer one sets their width.
+    sp = fam["joints"]["spacing"]
+    sets = sp if isinstance(sp[0], list) else [sp] * len(fam["joints"]["strikes"])
+    for strike, spacing in zip(fam["joints"]["strikes"], sets):
         n0 = strike_dip_normal(strike + rng.uniform(-6, 6), rng.uniform(*fam["joints"]["dip"]))
         reach = 0.5 * math.sqrt(bw * bw + bd * bd)
-        t = -reach + rng.uniform(*fam["joints"]["spacing"]) * rng.random()
+        t = -reach + rng.uniform(*spacing) * rng.random()
         while t < reach:
             n = strike_dip_normal(strike + rng.uniform(-5, 5), rng.uniform(*fam["joints"]["dip"]))
             p = (n0[0] * t, bh / 2, n0[2] * t)
             cutters.append(plane_cutter(geo, f"joint{cid}", n, p, extent, relief, rows, rng.random() * 100, 3, cid))
             cid += 1
-            t += rng.uniform(*fam["joints"]["spacing"])
+            t += rng.uniform(*spacing)
     # fresh breaks: the fall and the floods
     for _ in range(fam["obliques"]):
         n = unit((rng.uniform(-1, 1), rng.uniform(-0.8, 0.8), rng.uniform(-1, 1)))
@@ -158,31 +162,47 @@ def pick_pieces(geo_node, fam, count, rng):
     names = {}
     for prim in g.prims():
         names.setdefault(prim.attribValue("name"), []).append(prim)
+    import numpy as np
     pieces = []
     lo, hi = fam["size"]
+    thick = fam.get("thickness")
     for name, prims in names.items():
-        xs, ys, zs = [], [], []
-        for pr in prims:
-            for v in pr.vertices():
-                p = v.point().position()
-                xs.append(p[0]); ys.append(p[1]); zs.append(p[2])
-        dims = sorted((max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)))
-        big, small = dims[2], dims[0]
-        if not (lo <= big <= hi):
+        P = np.array([v.point().position() for pr in prims for v in pr.vertices()], dtype=np.float64)
+        # its own axes, not the world's: a joint block turned 30 degrees is no wider for it
+        Q = P - P.mean(axis=0)
+        _, vec = np.linalg.eigh(np.cov(Q.T))
+        S = Q @ vec
+        dims = sorted((S.max(axis=0) - S.min(axis=0)).tolist())
+        c, b, a = dims
+        if not (lo <= a <= hi):
             continue
-        thin = fam["bed"] == "shale"
-        if not thin and small < 0.18 * big:
+        if thick and not (thick[0] <= c <= thick[1]):
             continue
-        pieces.append((big, name, dims))
+        if fam["bed"] != "shale" and c < 0.12 * a:
+            continue
+        pieces.append((a, name, [c, b, a]))  # shortest first, as wear_piece reads it
     pieces.sort()
     if len(pieces) <= count:
         return pieces
-    # spread over the size range: one from each of `count` equal slices, largest kept
-    out = []
+    # Spread over the size range, one from each of `count` slices, and in each
+    # slice the piece nearest a shape drawn round the measured middles (b/a
+    # about 0.6 and c/b about 0.5 in cliff and talus counts): most typical,
+    # a few near-cubes and long slabs.
+    shape = fam.get("shape", {"b_over_a": [0.6, 0.15], "c_over_b": [0.5, 0.15]})
+    out, used = [], set()
     for i in range(count):
-        a = int(i * len(pieces) / count)
-        b = max(a + 1, int((i + 1) * len(pieces) / count))
-        out.append(pieces[rng.randrange(a, b)])
+        s0 = int(i * len(pieces) / count)
+        s1 = max(s0 + 1, int((i + 1) * len(pieces) / count))
+        want_ba = min(max(rng.gauss(*shape["b_over_a"]), 0.25), 1.0)
+        want_cb = min(max(rng.gauss(*shape["c_over_b"]), 0.15), 1.0)
+        best = min((k for k in range(max(0, s0 - 2), min(len(pieces), s1 + 2)) if k not in used),
+                   key=lambda k: abs(math.log(pieces[k][2][1] / pieces[k][2][2] / want_ba))
+                   + abs(math.log(pieces[k][2][0] / pieces[k][2][1] / want_cb)) + (0.0 if s0 <= k < s1 else 0.4),
+                   default=None)
+        if best is None:
+            best = next(k for k in range(len(pieces)) if k not in used)
+        used.add(best)
+        out.append(pieces[best])
     return out
 
 

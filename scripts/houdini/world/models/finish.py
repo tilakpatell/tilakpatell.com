@@ -59,6 +59,8 @@ def parse():
     p.add_argument("--low", type=int, default=0)
     p.add_argument("--samples", type=int, default=32)
     p.add_argument("--keep-blend", action="store_true")
+    p.add_argument("--no-near", action="store_true", help="write no near version")
+    p.add_argument("--near-voxel", type=float, default=0.0045, help="write a near version when the high's voxel is at most this (metres)")
     return p.parse_args(argv)
 
 
@@ -511,6 +513,56 @@ def write_proxy(path, name, hull):
     st.GetRootLayer().Save()
 
 
+def write_near(high, low, fin, out_dir, name):
+    """`near.usd`: the high mesh with the low's UVs and the finished material, minus height."""
+    import bmesh
+    near = high.copy()
+    near.data = high.data.copy()
+    near.name = "near"
+    bpy.context.scene.collection.objects.link(near)
+    me = near.data
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
+    me.uv_layers.new(name=low.data.uv_layers.active.name)
+    dt = near.modifiers.new("uv", "DATA_TRANSFER")
+    dt.object = low
+    dt.use_loop_data = True
+    dt.data_types_loops = {"UV"}
+    dt.loop_mapping = "POLYINTERP_NEAREST"
+    bpy.ops.object.select_all(action="DESELECT")
+    near.select_set(True)
+    bpy.context.view_layer.objects.active = near
+    bpy.ops.object.modifier_apply(modifier=dt.name)
+    for attr in [x.name for x in me.attributes if x.name in ("fresh", "joint", "old", "chip", "bedh", "cavity", "Cd", "wear", "Col")]:
+        me.attributes.remove(me.attributes[attr])
+    me.materials.clear()
+    nfin = fin.copy()
+    nfin.name = f"{name}_near"
+    me.materials.append(nfin)
+    for p in me.polygons:
+        p.use_smooth = True
+    tris = sum(len(p.vertices) - 2 for p in me.polygons)
+    area = sum(p.area for p in me.polygons)
+    edge = math.sqrt(4 * area / max(tris, 1) / math.sqrt(3))
+    path = os.path.join(out_dir, "near.usd")
+    props = bpy.ops.wm.usd_export.get_rna_type().properties.keys()
+    kw = dict(filepath=path, selected_objects_only=True, export_materials=True, relative_paths=True)
+    want = {"convert_orientation": True, "export_global_up_selection": "Y", "export_global_forward_selection": "NEGATIVE_Z",
+            "meters_per_unit": 1.0, "export_textures_mode": "KEEP", "root_prim_path": f"/{prim_name(name)}_near"}
+    kw.update({k: v for k, v in want.items() if k in props})
+    bpy.ops.wm.usd_export(**kw)
+    from pxr import Usd, UsdGeom
+    st = Usd.Stage.Open(path)
+    UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
+    UsdGeom.SetStageMetersPerUnit(st, 1.0)
+    root = st.GetPrimAtPath(f"/{prim_name(name)}_near") or next(iter(st.GetPseudoRoot().GetChildren()))
+    st.SetDefaultPrim(root)
+    st.GetRootLayer().Save()
+    bpy.data.objects.remove(near, do_unlink=True)
+    log(f"near: {tris} triangles, mean edge {edge * 1000:.1f} mm")
+    return {"file": "near.usd", "triangles": tris, "edge_mm": round(edge * 1000, 2), "use_within_m": 10}
+
+
 def surface_colours(fam, shared):
     """One colour for each bed, the surfaces lane's: when it has published the
     family's bed (`look.surface`), its fresh and weathered albedo and its
@@ -559,7 +611,8 @@ def main():
     name = meta["name"]
     big = max(meta["size"])
     res = a.res or (recipe["maps"]["walk"] if big >= 0.8 else recipe["maps"]["prop"] if big >= 0.15 else recipe["maps"]["small"])
-    target = a.low or int(min(60000, max(3000, 45000 * big)))
+    res = a.res or fam.get("res") or res
+    target = a.low or fam.get("low") or int(min(60000, max(3000, 45000 * big)))
     tex_dir = os.path.join(a.out, "textures")
     os.makedirs(tex_dir, exist_ok=True)
 
@@ -694,11 +747,18 @@ def main():
         fin.displacement_method = "DISPLACEMENT"
     low.data.materials.append(fin)
 
-    # out: the site's frame is y up; Blender's import made it z up
+    # The near version: a stone that can lie within 10 m of a camera keeps its
+    # shape in the mesh (the high, at its voxel size) and wears the same maps,
+    # its UVs taken from the low's nearest face. No render-time displacement:
+    # a renderer dices every instance as finely as the nearest one.
+    near_info = None
+    if not a.no_near and meta.get("voxel", 1.0) <= a.near_voxel:
+        near_info = write_near(high, low, fin, a.out, name)
     bpy.ops.object.select_all(action="DESELECT")
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
-    bpy.data.objects.remove(high, do_unlink=True)
+    if high.name in bpy.data.objects:
+        bpy.data.objects.remove(high, do_unlink=True)
     gltf = os.path.join(a.out, f"{name}.gltf")
     bpy.ops.export_scene.gltf(filepath=gltf, export_format="GLTF_SEPARATE", use_selection=True, export_texture_dir="textures",
                               export_image_format="NONE", export_yup=True, export_apply=True)
@@ -717,7 +777,7 @@ def main():
     axes = sorted(bounds, reverse=True)
     meta.update(maps=files, resolution=res, low_triangles=sum(len(p.vertices) - 2 for p in low.data.polygons), usd=os.path.basename(usd), gltf=os.path.basename(gltf),
                 bounds=bounds, axes={"a": axes[0], "b": axes[1], "c": axes[2]}, c_over_b=round(axes[2] / axes[1], 3), b_over_a=round(axes[1] / axes[0], 3),
-                texels_per_metre=texels_per_metre(low, res), proxy={"file": "proxy.usd", "prim": f"/{prim_name(name)}/proxy", "triangles": len(hull[1])})
+                texels_per_metre=texels_per_metre(low, res), near=near_info, proxy={"file": "proxy.usd", "prim": f"/{prim_name(name)}/proxy", "triangles": len(hull[1])})
     size_range = fam.get("size", [0, 1e9])
     within = size_range[0] <= axes[0] <= size_range[1]
     with open(os.path.join(a.out, "meta.json"), "w") as f:

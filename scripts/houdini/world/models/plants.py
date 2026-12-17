@@ -301,6 +301,33 @@ def make_plant(kind, k, look, seed):
         else:
             # snapped tips: a few stubs left square
             pass
+    elif kind == "litter":
+        # a loose dead piece lying on the ground: a snapped twig with a fork or
+        # two, a twisted root, or a straight jointed stalk
+        what = k["pieces"][seed % len(k["pieces"])]
+        length = height
+        flat = Vector((math.cos(rng.uniform(0, 6.28)), math.sin(rng.uniform(0, 6.28)), 0.0)).normalized()
+        sub = dict(k)
+        r0 = rng.uniform(*k["radius"]) * (0.5 + length / 0.4)
+        if what == "root":
+            sub.update(wander=0.35, fork=0.15, depth=2, taper=0.15, light=0.0, droop=0.0, segment=0.008)
+        elif what == "stalk":
+            sub.update(wander=0.03, fork=0.0, depth=0, taper=0.7, light=0.0, droop=0.0, segment=0.01)
+            r0 *= 0.6
+        else:
+            sub.update(wander=0.12, fork=0.25, depth=2, taper=0.3, light=0.0, droop=0.0, segment=0.01)
+        out, tips = [], []
+        grow(rng, sub, Vector((0, 0, r0)), flat, length, r0, 0, out, tips)
+        for pts, rads in out:
+            # lying: every point at its own radius above the ground, give or take
+            pts[:] = [Vector((p.x, p.y, max(r, p.z * 0.15 + r))) for p, r in zip(pts, rads)]
+            sides = 6 if rads[0] > 0.003 else 4
+            tube(wood_bm, pts, rads, sides, wood_uv, k["bark_metres"])
+            if what == "stalk":
+                # nodes every few centimetres, as on a dead grass or reed stalk
+                for i in range(3, len(pts) - 1, 4):
+                    d = pts[i + 1] - pts[i]
+                    ellipsoid(wood_bm, pts[i], d, rads[i] * 1.25, rads[i] * 0.8, wood_uv, segs=6, rings=3)
     else:  # tuft
         blades = rng.randint(*k["blades"])
         for i in range(blades):
