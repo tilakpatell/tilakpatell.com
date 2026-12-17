@@ -3,7 +3,10 @@ import { KIRKWOOD, MAIN_BELT, beltWeight, densityField, eccentricAnomaly, eclipt
 import { tileRocks, MAIN_TILE, shownAt } from './mainBeltDraw';
 import { SOLAR_MINOR, moveSolar } from './solarSystem';
 import { SUN } from './layout';
-import { auOf, orbitOf } from '../../lib/space/milkyway';
+import { auOf, eclipticToMap, mapToEcliptic, orbitOf } from '../../lib/space/milkyway';
+
+// (a map point read back in the ecliptic's own frame round the Sun, its north up: milkyway.js's mapToEcliptic)
+const fromSun = (at) => mapToEcliptic(at.map((v, i) => v - SUN.at[i]));
 
 const DEG = Math.PI / 180;
 
@@ -57,10 +60,12 @@ describe('the main belt, from Kepler', () => {
     expect(out / s.length).toBeGreaterThan(0.2);
   });
 
-  it('lays a point on the map by the one law, its direction kept, the north up', () => {
+  it('lays a point on the map by the one law, its direction kept, the ecliptic’s north up as it is tilted onto the map', () => {
     const p = [0, 0, 2.7];
     const at = onMap(p, SUN.at);
-    expect(at[1] - SUN.at[1]).toBeCloseTo(orbitOf(2.7), 6);
+    expect(fromSun(at)[1]).toBeCloseTo(orbitOf(2.7), 6);
+    // (and that north is 60.2° off the map's up)
+    expect(at[1] - SUN.at[1]).toBeCloseTo(orbitOf(2.7) * Math.cos((60.2 * Math.PI) / 180), 6);
     const q = onMap([2.7, 0, 0], SUN.at);
     expect(auOf(Math.hypot(q[0] - SUN.at[0], q[1] - SUN.at[1], q[2] - SUN.at[2]))).toBeCloseTo(2.7, 9);
     expect(longitudeOnMap(onMap([0, 3, 0], SUN.at), SUN.at)).toBeCloseTo(Math.PI / 2, 9);
@@ -82,9 +87,10 @@ describe('the main belt, from Kepler', () => {
     const jupiterAt = onMap([5.2, 0, 0], SUN.at);
     const f = densityField({ samples: 20000, jupiterAt, sunAt: SUN.at });
     expect(f.at(0, 0, 0)).toBe(0);
-    const mid = [SUN.at[0] - orbitOf(2.7), 0, SUN.at[2]];
+    const mid = onMap([-2.7, 0, 0], SUN.at);
     expect(f.at(...mid)).toBeGreaterThan(0.4);
-    expect(f.at(mid[0], orbitOf(2.7) * 0.5, mid[2])).toBeLessThan(0.1);
+    const over = eclipticToMap([0, orbitOf(2.7) * 0.5, 0]);
+    expect(f.at(mid[0] + over[0], mid[1] + over[1], mid[2] + over[2])).toBeLessThan(0.1);
     // (L4: 60° ahead of Jupiter, on its orbit)
     const l4 = onMap([5.2 * Math.cos(60 * DEG), 5.2 * Math.sin(60 * DEG), 0], SUN.at);
     expect(f.at(...l4)).toBeGreaterThan(0.1);
@@ -140,7 +146,7 @@ describe('the main belt, from Kepler', () => {
       expect(au).toBeLessThan(3.6);
     }
     const pallas = SOLAR_MINOR.find((b) => b.id === 'pallas');
-    const d = pallas.at.map((v, i) => v - SUN.at[i]);
+    const d = fromSun(pallas.at);
     expect(Math.abs(Math.asin(d[1] / Math.hypot(...d)))).toBeLessThan(35 * DEG);
     // (Ceres the biggest: 470 km on the body law)
     expect(SOLAR_MINOR[0].r).toBeGreaterThan(SOLAR_MINOR[1].r);
