@@ -66,6 +66,40 @@
    "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
    "albedoSource": "Rock varnish reflectance 0.05-0.12 in the visible (Potter and Rossman 1977, Science 196: 1446); pale limestone of the Tozeur area; silt as the sand, a little greyer."
   },
+  "desert_pavement_fine": {
+   "what": "Close-packed small clasts in a silt skin, under the placement lane's larger stones near the cameras: dense fine pavement, coarser pavement and bare silt in patches.",
+   "generator": "pavement_dense",
+   "look": {"tiling": "hex", "rotationDeg": [0, 360], "falloff": 0.15},
+   "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
+   "silt": "sand_01",
+   "pavement": {
+    "classes": [
+     {"name": "dense fine", "sizeM": 0.009, "cover": 0.93, "share": 0.45},
+     {"name": "coarser", "sizeM": 0.014, "cover": 0.86, "share": 0.35},
+     {"name": "open silt", "sizeM": 0.008, "cover": 0.5, "share": 0.2}
+    ],
+    "exposed": [0.06, 0.16],
+    "aboveM": [0.0005, 0.003],
+    "roundness": [1.5, 2.6],
+    "skinContrast": 0.4,
+    "collarM": 0.0005,
+    "sizeSigma": 0.4,
+    "largestM": 0.015,
+    "source": "Stones of 15 mm and more near the cameras are the placement lane's (216 a square metre, counted on a Mojave photograph). Under them, patches with edges under 10 cm: 12 mm stones at 95 % cover, 22 mm at 87 %, 45 mm at 69 % (the plan's check, from pavement counts); here only the part under 15 mm."
+   },
+   "albedo": {
+    "varnishOld": [0.062, 0.050, 0.041],
+    "varnishYoung": [0.15, 0.124, 0.10],
+    "freshLimestone": [0.48, 0.44, 0.37],
+    "chert": [0.22, 0.17, 0.12],
+    "greyDolomite": [0.21, 0.205, 0.19],
+    "buffSandstone": [0.34, 0.26, 0.19],
+    "silt": [0.48, 0.39, 0.285]
+   },
+   "kinds": {"varnishOld": 0.32, "varnishYoung": 0.26, "freshLimestone": 0.08, "chert": 0.1, "greyDolomite": 0.14, "buffSandstone": 0.1},
+   "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
+   "albedoSource": "As desert_pavement."
+  },
   "limestone_cap": {
    "what": "The hard limestone bed that caps the canyon walls, its top surface: jointed into slabs, pitted by solution, its old faces greyed, chips broken from the slab edges, sand in the joints.",
    "generator": "rock_top",

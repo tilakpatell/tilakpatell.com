@@ -48,7 +48,8 @@ SURFACES = [
     # patch's mean wind and bent gently (hexagons cut ripple crests in straight
     # lines), 'free' hexagons turned freely, 'plain' one tiling bent gently
     ('wash_sand_rippled', ('sand', 'silt'), 'wind'),
-    ('desert_pavement', ('pavement', 'gravel', 'deposit'), 'free'),
+    # near the cameras the pavement is the fine one: stones of 15 mm and more are placement's
+    ('desert_pavement_fine', ('pavement', 'gravel', 'deposit'), 'free'),
     ('limestone_cap', ('rock', 'ledge', 'talus'), 'plain'),
 ]
 
@@ -229,6 +230,36 @@ def _lay(E, N, theta, WE, WN, mode, rot_jit, hex_m, tpm, H, A, R, seed, sharp, o
             out_r[r, c] = ro
 
 
+def contact(shared, E, N):
+    """The placement lane's contact maps (placement/contact/*.npy: 5 cm,
+    rows south first, the box's south-west sample at x0, z0) at the points:
+    collar, lee, mound, scour, each 0..1, zero where no map reaches."""
+    out = {k: np.zeros(E.shape, np.float32) for k in ('collar', 'lee', 'mound', 'scour')}
+    d = os.path.join(shared, 'placement', 'contact')
+    if not os.path.isdir(d):
+        return out, []
+    used = []
+    e0, e1, n0, n1 = float(E.min()), float(E.max()), float(N.min()), float(N.max())
+    for fn in sorted(os.listdir(d)):
+        if not fn.endswith('.json'):
+            continue
+        j = json.load(open(os.path.join(d, fn), encoding='utf-8'))
+        x0, z0, size = j['box']
+        if x0 > e1 or x0 + size < e0 or z0 > n1 or z0 + size < n0:
+            continue
+        arr = np.load(os.path.join(d, fn[:-5] + '.npy'), mmap_mode='r')
+        cell = j['cellM']
+        r = (N - z0) / cell
+        c = (E - x0) / cell
+        inside = (r >= 0) & (r <= arr.shape[1] - 1) & (c >= 0) & (c <= arr.shape[2] - 1)
+        for k, name in enumerate(j['channels']):
+            if name in out:
+                v = ndimage.map_coordinates(np.asarray(arr[k], np.float32), [r.ravel(), c.ravel()], order=1, mode='constant').reshape(E.shape)
+                np.maximum(out[name], np.where(inside, v, 0), out=out[name])
+        used.append(fn[:-5])
+    return out, used
+
+
 def mask_fine(m, size, cell, seed):
     """A 1 m mask made finer: noise from 8 cm to 6 m moves its edges."""
     n = m.shape[0]
@@ -280,7 +311,12 @@ def make(shot, cam, a, shared):
     for i, (name, ms, _) in enumerate(SURFACES):
         m = sum(np.load(os.path.join(d, f'{k}.npy')).astype(np.float32) for k in ms)
         masks[name] = mask_fine(np.clip(land_sample(np.clip(m, 0, 1), hj, E, N, 3), 0, 1), a.size, a.cell, 100 + i)
-    print(f'  land and masks ({time.time() - t0:.0f}s)', flush=True)
+    # the placed stones' and shrubs' marks: fines at their feet, sand tails in their lee, mounds, flood scours
+    con, con_used = contact(shared, E, N)
+    sand = 'wash_sand_rippled'
+    masks[sand] = np.maximum(masks[sand], np.clip(np.maximum(np.maximum(con['lee'], con['mound']), 0.7 * con['collar']), 0, 1))
+    base += con['mound'] * 0.06 + con['lee'] * 0.008 - con['scour'] * 0.03
+    print(f'  land and masks, contact maps {con_used} ({time.time() - t0:.0f}s)', flush=True)
 
     best = None
     lift = 0.03                                         # a full mask lifts its surface 3 cm over another's
@@ -333,7 +369,7 @@ def make(shot, cam, a, shared):
             'grid': 'row 0 north, column 0 west, corner-aligned; heights in metres, the region datum',
             'camera': {'pos': [float(v) for v in pos], 'ahead': a.ahead}, 'windDeg': round(math.degrees(float(wind_mean)), 1),
             'surfaces': [{'name': L[0], 'masks': list(L[1]), 'turn': L[2]} for L in SURFACES], 'share': share,
-            'relief': {'p1M': float(np.percentile(h - base, 1)), 'p99M': float(np.percentile(h - base, 99))},
+            'contact': con_used, 'relief': {'p1M': float(np.percentile(h - base, 1)), 'p99M': float(np.percentile(h - base, 99))},
             'seconds': round(time.time() - t0)}
     json.dump(info, open(os.path.join(out, 'ground.json'), 'w', encoding='utf-8'), indent=1)
     lib.write_preview(out, np.clip(alb, 0, 1), h - base, a.cell)
