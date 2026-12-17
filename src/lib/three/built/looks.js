@@ -12,6 +12,7 @@
 //               grain?, env?, coat?, cut?, glass? }
 //       surface: the painted surface it wears, its colour, normal and occlusion-roughness-metal maps,
 //         the material’s own roughness and metalness 1 so the map’s are the surface’s
+//       scan: the scanned surface (./scanned.js) it wears where that set has come, `surface` until then
 //       plain: no surface; the shared micro-roughness (`micro`) on its roughness and a faint normal,
 //         unless plain is 'bare' (rubber: nothing)
 //       colour: over the surface’s own (a paint’s tint, a crate’s); roughness, metalness: a plain look’s,
@@ -72,6 +73,10 @@ export const LOOKS = Object.freeze({
   fabric: { surface: 'fabric' },
   fabricRed: { surface: 'fabric', colour: '#9a3a2c' },
   walnut: { surface: 'planks', colour: '#d9b38c', tile: 1.2 },
+  // (the same three on scanned sets: a room names these to switch; deck, wall and walnut draw as they did)
+  sDeck: { surface: 'deck', scan: 'sDeck', normal: 1.1, floor: true },
+  sWall: { surface: 'wall', scan: 'sWall' },
+  sWalnut: { surface: 'planks', scan: 'sWalnut', colour: '#d9b38c', tile: 1.2 },
   ...Object.fromEntries(Object.entries(PAINTS).map(([k, c]) => [`p${k[0].toUpperCase()}${k.slice(1)}`, paint(c)])),
   ...Object.fromEntries(Object.entries(CRATES).map(([k, c]) => [`crate${k[0].toUpperCase()}${k.slice(1)}`, crate(c)])),
   // plain metals and plastics

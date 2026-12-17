@@ -60,7 +60,7 @@ export function createLibrary(maps, { coat = true } = {}) {
     if (look.colour) o.color = look.colour;
     let tile = look.tile ?? 1;
     if (look.surface) {
-      const t = maps.of(look.surface);
+      const t = maps.of(look.scan ?? look.surface);
       tile = tileOf(look, t.tile);
       Object.assign(o, { map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: look.roughness ?? 1, metalness: look.metalness ?? 1 });
       if (look.cut && t.alphaMap) Object.assign(o, { alphaMap: t.alphaMap, alphaTest: 0.5, side: THREE.DoubleSide });
@@ -99,7 +99,8 @@ export function createLibrary(maps, { coat = true } = {}) {
   };
   // (a surface by its name, or its maps as given: the reference passed T.<name>)
   const surface = (name) => (typeof name === 'string' ? maps.of(name) : name);
-  const std = (t, o = {}, tile = 2) => mine(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1, ...o }), tile);
+  // (a scanned surface’s tile is a whole number of his: `scale`, so his tile given here lays it right)
+  const std = (t, o = {}, tile = 2) => mine(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1, ...o }), tile * (t.scale ?? 1));
   const wuv = (m) => ((m.userData.worldUV = true), m);
   const fl = (m) => ((m.userData.planar = true), m);
   const L = {

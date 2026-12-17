@@ -6,7 +6,7 @@
 // over its middle and the sun’s shadow reaches over the larger bay, its wings
 // and the halo hung over it.
 //
-//   default: { id, hub, zoneOrder, farZones, sun: { center, bounds }, zones(createZone), build(ctx, step) }
+//   default: { id, hub, zoneOrder, farZones, scans, sun: { center, bounds }, zones(createZone), build(ctx, step) }
 
 import { S } from '../../../../../../lib/three/built/kit';
 import { buildSky } from '../worldSky';
@@ -26,6 +26,8 @@ export default Object.freeze({
   hub: 'hangar',
   zoneOrder: Object.freeze(['lobby', 'atrium', 'cantina', 'garden', 'gallery', 'screen', 'hangar']),
   farZones: Object.freeze(['hangar', 'garden', 'gallery', 'atrium']),
+  // (the scanned surfaces its rooms wear, fetched before it is built: lib/three/built/scanned.js)
+  scans: Object.freeze(['sWalnut']),
   // (his [[-46, 46], [-4, 27], [-31, 51]], over the larger bay, its wings and the halo)
   sun: Object.freeze({ center: [0, 6, (HB.z0 + SB.z1) / 2], bounds: [[HB.x0 - 34, HB.x1 + 34], [-4, 27 + LIFT], [HB.z0 - 3, 51]] }),
   zones(createZone) {

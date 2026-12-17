@@ -24,7 +24,9 @@
 //       sun: { center, bounds: [[x0, x1], [y0, y1], [z0, z1]] }, zones(createZone) → { [name]: zone } (its `ext` the
 //       space outside; a zone may give rigAt(eye) → one of its rigs, chosen by where the eye is), build(ctx, step) →
 //       Promise, cones?: the box the cones it stands tumble in, walkMask?(x, z) → false where a room is cut away (a round
-//       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs }
+//       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs, scans?: the scanned surfaces its
+//       rooms wear (lib/three/built/scanned.js), fetched at the level’s size before it is built, from the bucket
+//       (VITE_ASSET_BASE); one not come within SCAN_WAIT ms shows the painted surface it stands for }
 //     camera: the camera, for a build that aims something at it (his ctx.camera); stations: the six, for the
 //       departures board ([{ id, name, what, accent, built }])
 //     act: { role(id), stop(id), fly(point, look), card(info), stations(info), toast(words) }: what a use asks of
@@ -41,11 +43,16 @@ import { bakeRooms } from '../../../../../lib/three/built/probe';
 import { DETAIL_U, PLANAR_U, createZone } from '../../../../../lib/three/built/room';
 import { fontsReady, setAniso } from '../../../../../lib/three/built/signs';
 import { lerp } from '../../../../../lib/three/built/kit';
+import { LEVELS } from '../../../../../lib/three/built/roomRules';
+import { loadTexture } from '../../../../../lib/three/textures';
 import { SUN } from './worldSky';
 import { knock, stepCone } from './cones';
 import { walkable } from './walk';
 
 const CUT_M = 6; // metres the eye moves in a frame that is a cut, not a walk (frame())
+
+// (how long a station waits for its scanned sets before it is built with the painted surfaces they replace)
+export const SCAN_WAIT = 30000;
 
 export async function createStation({ renderer, scene, root = scene, camera = null, level, module, act = {}, ship = null, load = null, models = {}, stations = [], step = async () => {}, now = () => 0 }) {
   // (everything the station makes stands under `root`: the scene itself, or a group whoever stages it has
@@ -58,7 +65,12 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
 
   await fontsReady(); // (the signs are painted on canvases: in the page’s own faces, once it has them)
   await step(0.1, 'Rolling steel: generating surface textures');
-  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now });
+  const scanLevel = Object.keys(LEVELS).find((k) => LEVELS[k] === level) ?? 'high';
+  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_ASSET_BASE ?? '', load: (url, o) => loadTexture(url, { renderer, ...o }) });
+  if (module.scans?.length) {
+    await step(0.12, 'Laying the scanned surfaces');
+    await Promise.race([maps.scan(module.scans), new Promise((r) => setTimeout(r, SCAN_WAIT))]);
+  }
   DETAIL_U.tDetail.value = maps.grain();
   // (the painted maps by their surfaces’ names, as the rooms ask for the few they use bare)
   ctx.T = new Proxy({}, { get: (_, name) => maps.of(name) });
