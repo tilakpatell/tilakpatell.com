@@ -58,6 +58,19 @@ describe('check', () => {
     expect(r.checked).toBe(0);
   });
 
+  it('holds the start to the owner’s rule: one prompt, Home named, and nothing named at the frame’s edge (7800880413)', () => {
+    const label = (text, box) => ({ where: 'universe-label', text, runs: [], box });
+    const prompt = (text) => ({ where: 'universe-prompt', text, runs: [{ kbd: true, text: 'E' }], box: [900, 920, 120, 30] });
+    const good = pic('home-start', {}, { said: [label('Home', [800, 400, 60, 28]), prompt('E Land · Home')] });
+    expect(check({ pictures: [good], journeys: [] }, { pending: [] }).failures).toEqual([]);
+    const bad = pic('home-start', {}, { said: [label('Earth', [1890, 300, 54, 28]), label('Contact', [4, 500, 60, 28]), prompt('E Land · Home'), prompt('J Areneris')] });
+    expect(check({ pictures: [bad], journeys: [] }, { pending: [] }).failures.map((f) => [f.rule, f.value])).toEqual([
+      ['start-edge-names', 2],
+      ['start-home-named', 0],
+      ['start-prompts', 2],
+    ]);
+  });
+
   it('keeps today’s list of what is over, which only shrinks', () => {
     expect(PENDING.length).toBeLessThanOrEqual(12);
     for (const p of PENDING) expect(p).toMatch(/^(start|parked|foot|sheet|journey)-/);

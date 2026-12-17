@@ -7,6 +7,7 @@
 //   JOURNEYS: [{ id, match, presses }]: the most presses a journey of that name may take
 //   PENDING: the rules over today, each held as pending till the piece that brings it under lands (the design's
 //     section 5); a list that only shrinks, as the stations' measure's does
+//   the start: Home named, one prompt, no name at the frame's edge (EDGE), the owner's rule “Nothing is drawn to be found”
 //   kindOf(picture) → 'start' | 'parked' | 'foot' | 'sheet' | null
 //   check(report, { pending }) → { checked, failures, pending, cleared }: a failure is { rule, state, value, most };
 //     `cleared`, the pending rules nothing failed on, for the list to lose
@@ -17,6 +18,9 @@ export const BUDGETS = Object.freeze({
   foot: Object.freeze({ cover: 0.03, words: 12, controls: 3, minPx: 12 }),
 });
 
+// a name this close to the frame's edge (a share of its side) is one the rule gives no reason to show
+export const EDGE = 0.04;
+
 export const JOURNEYS = Object.freeze([
   { id: 'parked-to-foot', match: /: parked to on foot$/, presses: 1 },
   { id: 'foot-to-page', match: /: R from .* to the page$/, presses: 1 },
@@ -26,6 +30,9 @@ export const JOURNEYS = Object.freeze([
 
 // over on main at 0a6bf6d60 (sheet 1 of 6, 7799874236): pending, each with the piece that brings it under
 export const PENDING = Object.freeze([
+  'start-home-named', // arriving: Home near and named (the design, corrected: 7800880413)
+  'start-prompts', // arriving: one prompt
+  'start-controls', // arriving
   'parked-cover', // arriving: the card asked for (J1 to J5)
   'parked-words', // arriving
   'parked-controls', // arriving
@@ -56,6 +63,18 @@ export function check(report, { pending = PENDING } = {}) {
     if (kind === 'sheet') {
       if (p.sheet.reached !== null && p.sheet.reached < p.sheet.controls) all.push({ rule: 'sheet-keys', state: p.state, value: p.sheet.reached, most: p.sheet.controls });
       continue;
+    }
+    // the start, held to the owner's rule “Nothing is drawn to be found” (aim.js's nameShows; the manager's
+    // correction, 7800880413): Home near and named, one prompt, and no name at the frame's edge, where only a
+    // name the rule would not give stands (on approach, picked or aimed at, a name is near the middle)
+    if (kind === 'start') {
+      const [w, h] = (p.size.match(/^(\d+)x(\d+)/) ?? [0, 1920, 1080]).slice(1).map(Number);
+      const names = (p.said ?? []).filter((x) => x.where === 'universe-label');
+      const edge = names.filter(({ box: [x, y, bw, bh] }) => x < w * EDGE || y < h * EDGE || x + bw > w * (1 - EDGE) || y + bh > h * (1 - EDGE));
+      if (edge.length) all.push({ rule: 'start-edge-names', state: p.state, value: edge.length, most: 0, names: edge.map((x) => x.text) });
+      if (!names.some((x) => /^home\b/i.test(x.text))) all.push({ rule: 'start-home-named', state: p.state, value: 0, most: 1 });
+      const prompts = (p.said ?? []).filter((x) => x.runs?.some((r) => r.kbd) && !/^(hud-pause|view-switch)/.test(x.where)).length;
+      if (prompts > 1) all.push({ rule: 'start-prompts', state: p.state, value: prompts, most: 1 });
     }
     const b = BUDGETS[kind];
     const c = p.census ?? {};
