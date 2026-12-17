@@ -35,6 +35,7 @@ BELT_Y = 1.0
 SKIRT_EDGE = 0.015
 PIN_RING = 0.06
 CLIP_FPS = 30.0
+THIGH_TRIM = 0.0
 
 
 def load_json(p):
@@ -280,7 +281,9 @@ def leg_capsule_ends(td, off, pose_pos):
             p = bp[j] + off[side]
             M = pose_pos[j]
             pts.append(p @ M[:3, :3] + M[3, :3])
-        for a, b in zip(pts[:-1], pts[1:]):
+        for k, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+            if k == 0 and THIGH_TRIM > 0:                      # the thigh capsule starts below the robe belt
+                a = a + (b - a) * THIGH_TRIM
             segs.append((a, b))
     return segs
 
@@ -462,7 +465,7 @@ def _setparm(node, name, value):
     if p is None:
         raise KeyError("%s has no parm %s" % (node.path(), name))
     if isinstance(value, str) and value.startswith("="):
-        p.setExpression(value[1:])
+        p.setExpression(value[1:], _hou().exprLanguage.Hscript)
     else:
         p.set(value)
     return p
@@ -517,11 +520,11 @@ class ClothSim:
             vp = self.geo.createNode("vellumconstraints", "pin_constraints")
             vp.setInput(0, vc, 0)
             vp.setInput(1, vc, 1)
-            for k, val in {"constrainttype": "pin", "grouptype": "points", "pingroup": "pin", "pintype": "hard",
+            for k, val in {"constrainttype": "pin", "grouptype": "points", "group": "pin", "pintype": "hard",
                            "matchanimation": 1 if pin_match_animation else 0}.items():
                 _setparm(vp, k, val)
             self.parms["vellumconstraints"].update({"pin: " + k: val for k, val in
-                                                    {"constrainttype": "pin", "pingroup": "pin", "pintype": "hard",
+                                                    {"constrainttype": "pin", "group": "pin", "pintype": "hard",
                                                      "matchanimation": int(pin_match_animation)}.items()})
             out_geo = out_con = vp
         sol = self.geo.createNode("vellumsolver", "solver")
@@ -715,6 +718,10 @@ def robe_checks(prep, Pcloth, frames):
             ins += int((dd < LEG_RADIUS - 0.002).sum())
             depth = max(depth, float(LEG_RADIUS - dd.min()))
         res["insideCapsule"].append(ins)
+        pi_ = 0
+        for A, B in _caps_from_colP(prep, f):
+            pi_ += int((point_segment_dist(P[prep["pin"]], A, B) < LEG_RADIUS - 0.002).sum())
+        res.setdefault("pinnedInsideCapsule", []).append(pi_)
         res.setdefault("capsuleDepthM", []).append(depth)
         body = Pc[:nb]
         Nb = vertex_normals(body, Tcol[Tcol.max(1) < nb])
@@ -774,3 +781,455 @@ def robe_gate_image(prep, Pcloth, picks, labels=None, size=(420, 560), scale=300
             pass
         rows.append(render_points(views, cl, Nc, size=size, bodies=bodies, splat=2))
     return np.concatenate(rows, axis=0)
+
+
+# ----------------------------------------------------------------------------- loops, VAT, USD
+
+def make_loop(S, start, n, k):
+    """Loop of n frames from sim frames S[start:start+n]. The last k frames are blended toward the k frames that
+    precede `start`, so the last frame is the frame just before frame 0 and the loop closes with no pop:
+        B[i] = S[start+i]                                                  i < n-k
+        B[i] = lerp(S[start+i], S[start-k+(i-(n-k))], smoothstep((i-(n-k)+1)/k))   i >= n-k
+    Returns (B, seam) with seam the largest point move across the loop seam / the largest move between neighbours."""
+    A = S[start:start + n].copy()
+    for i in range(n - k, n):
+        w = float(smoothstep((i - (n - k) + 1) / k))
+        A[i] = A[i] * (1 - w) + S[start - k + (i - (n - k))] * w
+    step = np.abs(np.diff(A, axis=0)).max(axis=(1, 2))
+    seam = float(np.abs(A[0] - A[-1]).max())
+    return A, {"seamMaxMoveM": round(seam, 5), "neighbourMaxMoveM": round(float(step.max()), 5),
+               "neighbourMedianMaxMoveM": round(float(np.median(step)), 5)}
+
+
+def vat_layout(nverts, max_width=8192):
+    w = nverts if nverts <= max_width else max_width
+    return w, int(math.ceil(nverts / w))
+
+
+def write_exr_half(path, arr, comment=""):
+    """arr (H, W, 3) float -> half-float EXR via OpenImageIO."""
+    import OpenImageIO as oiio
+    h, w, _ = arr.shape
+    spec = oiio.ImageSpec(w, h, 3, oiio.HALF)
+    spec.channelnames = ("R", "G", "B")
+    spec["compression"] = "zip"
+    if comment:
+        spec["ImageDescription"] = comment
+    buf = oiio.ImageBuf(spec)
+    buf.set_pixels(oiio.ROI(0, w, 0, h, 0, 1, 0, 3), np.ascontiguousarray(arr, np.float32))
+    if not buf.write(path):
+        raise RuntimeError("EXR write failed: %s: %s" % (path, buf.geterror()))
+
+
+def read_exr(path):
+    import OpenImageIO as oiio
+    b = oiio.ImageBuf(path)
+    return np.array(b.get_pixels(oiio.FLOAT))
+
+
+def write_vat(outdir, prefix, rest, T, frames, fps, extra=None):
+    """frames (F, N, 3) positions; EXRs hold rest-relative offsets (metres, float16) and unit normals (float16).
+    Pixel for vertex i of frame f: x = i % W, y = f * R + i // W."""
+    F, N, _ = frames.shape
+    W, R = vat_layout(N)
+    off = frames - rest[None]
+    nor = np.array([vertex_normals(frames[f], T) for f in range(F)])
+    pos_img = np.zeros((F * R, W, 3), np.float32)
+    nor_img = np.zeros((F * R, W, 3), np.float32)
+    for f in range(F):
+        o = np.zeros((R * W, 3), np.float32)
+        o[:N] = off[f]
+        pos_img[f * R:(f + 1) * R] = o.reshape(R, W, 3)
+        o = np.zeros((R * W, 3), np.float32)
+        o[:N] = nor[f]
+        nor_img[f * R:(f + 1) * R] = o.reshape(R, W, 3)
+    pp = os.path.join(outdir, prefix + "_vat_pos.exr")
+    pn = os.path.join(outdir, prefix + "_vat_nor.exr")
+    write_exr_half(pp, pos_img, "rest-relative position offsets in metres, model frame, float16")
+    write_exr_half(pn, nor_img, "unit vertex normals, model frame, float16")
+    back = read_exr(pp)
+    err = float(np.abs(back[:, :, :3] - pos_img).max())
+    meta = {"frames": int(F), "fps": fps, "loop": True, "verts": int(N), "width": int(W), "height": int(F * R),
+            "rowsPerFrame": int(R),
+            "layout": "vertex i of frame f is the pixel x = i % width, y = f * rowsPerFrame + i // width; rows from the top of the file",
+            "vertexOrder": "the points of the rest mesh in the .usd (same index order, same triangles)",
+            "positionEXR": os.path.basename(pp), "normalEXR": os.path.basename(pn),
+            "positionEncoding": "RGB = (x, y, z) offset from the rest mesh point, metres, half float, no normalisation; world position = rest + offset",
+            "normalEncoding": "RGB = unit vertex normal (x, y, z), -1..1, half float, no remap",
+            "offsetMin": np.round(off.reshape(-1, 3).min(0), 5).tolist(),
+            "offsetMax": np.round(off.reshape(-1, 3).max(0), 5).tolist(),
+            "normalMin": [-1.0, -1.0, -1.0], "normalMax": [1.0, 1.0, 1.0],
+            "halfFloatReadBackMaxErrorM": err, "units": "metres", "upAxis": "Y"}
+    meta.update(extra or {})
+    with open(os.path.join(outdir, "vat.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    return meta
+
+
+def write_cloth_usd(path, name, rest, T, frames, fps_clip, tc_step, prim_extra=None, instances=None):
+    """Time-sampled mesh. rest = default points, frames (F,N,3) time samples at k * tc_step time codes.
+    tc_step = timeCodesPerSecond / fps of the clip (the model's walk clip is 30 fps on a 24 tc/s stage: 0.8)."""
+    from pxr import Gf, Sdf, Usd, UsdGeom, Vt
+    stage = Usd.Stage.CreateNew(path)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    stage.SetTimeCodesPerSecond(24.0)
+    stage.SetFramesPerSecond(24.0)
+    F = len(frames)
+    stage.SetStartTimeCode(0.0)
+    stage.SetEndTimeCode((F - 1) * tc_step)
+    root = UsdGeom.Xform.Define(stage, "/" + name)
+    stage.SetDefaultPrim(root.GetPrim())
+    root.GetPrim().SetCustomDataByKey("tat:loop", True)
+    root.GetPrim().SetCustomDataByKey("tat:clipFps", fps_clip)
+    for k, v in (prim_extra or {}).items():
+        root.GetPrim().SetCustomDataByKey(k, v)
+    targets = instances or [("cloth", None)]
+    for nm, xf in targets:
+        m = UsdGeom.Mesh.Define(stage, "/%s/%s" % (name, nm))
+        m.CreateSubdivisionSchemeAttr("none")
+        m.CreateFaceVertexCountsAttr(Vt.IntArray([3] * len(T)))
+        m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.ascontiguousarray(T.ravel(), np.int32)))
+        m.CreatePointsAttr().Set(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(rest, np.float32)))
+        pa = m.GetPointsAttr()
+        na = m.CreateNormalsAttr()
+        m.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+        for i in range(F):
+            tcode = i * tc_step
+            pa.Set(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(frames[i], np.float32)), tcode)
+            na.Set(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(vertex_normals(frames[i], T), np.float32)), tcode)
+        m.CreateDoubleSidedAttr(True)
+        lo, hi = frames.reshape(-1, 3).min(0), frames.reshape(-1, 3).max(0)
+        m.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*lo.tolist()), Gf.Vec3f(*hi.tolist())]))
+        if xf is not None:
+            UsdGeom.Xformable(m).AddTranslateOp().Set(Gf.Vec3d(*xf))
+    stage.GetRootLayer().Save()
+
+
+
+# ----------------------------------------------------------------------------- robe driver
+
+def _save_png(arr, path):
+    from PIL import Image
+    Image.fromarray(arr).save(path)
+
+
+def gate_ok(r, n=None):
+    """Automatic gate: no NaN/explosion, no deep tunnelling. Returns (ok, why)."""
+    mm = max(r["maxMove"])
+    depth = max(r["capsuleDepthM"])
+    ok = mm < 0.4 and depth < 0.09
+    return ok, "max move per frame %.3f m, deepest free point in a leg capsule %.3f m" % (mm, depth)
+
+
+def run_robe(out=None, edge=SKIRT_EDGE, gate_only=False, full=True):
+    out = out or os.path.join(OUT_ROOT, "tusken_robe")
+    os.makedirs(out, exist_ok=True)
+    td = load_tusken()
+    log = {"fabric": "robe"}
+    # ---- gate 1: 10 coarse frames (3 cm edges), then a coarse run of the real schedule
+    t0 = time.time()
+    prep = robe_prepare(edge=0.03, td=td, nsim=10, hold=2, blend=4)
+    sim, P = robe_sim(prep, 10, "gate10")
+    r = robe_checks(prep, P, range(1, 11))
+    ok, why = gate_ok(r)
+    print("GATE robe 10 coarse frames:", ok, why, flush=True)
+    _save_png(robe_gate_image(prep, P, [1, 10]), os.path.join(out, "gate_coarse_10.png"))
+    log["gate10"] = {"ok": ok, "why": why, "seconds": round(time.time() - t0, 1),
+                     "maxStretchRatio": round(max(r["stretchMax"]), 2), "freeInsideCapsule": r["insideCapsule"]}
+    if not ok:
+        raise SystemExit("robe gate failed: " + why)
+    nco = HOLD_FRAMES + BLEND_FRAMES + 24
+    prepc = robe_prepare(edge=0.03, td=td, nsim=nco)
+    simc, Pc = robe_sim(prepc, nco, "gate48")
+    rc = robe_checks(prepc, Pc, range(1, nco + 1))
+    okc, whyc = gate_ok(rc)
+    print("GATE robe %d coarse frames of the real schedule:" % nco, okc, whyc, flush=True)
+    _save_png(robe_gate_image(prepc, Pc, [1, HOLD_FRAMES + BLEND_FRAMES, nco]), os.path.join(out, "gate_coarse_long.png"))
+    log["gateLong"] = {"ok": okc, "why": whyc, "frames": nco, "simSeconds": simc.log["simSeconds"],
+                       "maxStretchRatio": round(max(rc["stretchMax"]), 2)}
+    if not okc:
+        raise SystemExit("robe long gate failed: " + whyc)
+    if gate_only or not full:
+        return log
+    # ---- full run
+    t0 = time.time()
+    prep = robe_prepare(edge=edge, td=td)
+    log["skirt"] = prep["info"]
+    sim, S = robe_sim(prep, prep["nsim"], "full")
+    log["simSeconds"] = sim.log["simSeconds"]
+    log["solverParms"] = sim.parms
+    s0 = HOLD_FRAMES + BLEND_FRAMES                          # sim index of walk frame 1
+    n = LOOP_FRAMES
+    start = s0 + LOOP_FRAMES * (NLOOPS - 1)                  # the last loop: walk frames 61-90
+    blendk = 10
+    B, seam = make_loop(S, start, n, blendk)
+    log["loop"] = dict(seam, blendFrames=blendk, keptSimFrames=[start - s0 + 1, start - s0 + n])
+    r = robe_checks(prep, S, [start + 1 + i for i in range(0, n, 3)])
+    log["checks"] = {"frames": [start - s0 + 1 + i for i in range(0, n, 3)],
+                     "freeInsideLegCapsule": r["insideCapsule"], "deepestInsideCapsuleM": round(max(r["capsuleDepthM"]), 4),
+                     "pointsBehindBodySurface": r["behindBody"], "maxEdgeStretchRatio": round(max(r["stretchMax"]), 2)}
+    rest = prep["P"]
+    write_cloth_usd(os.path.join(out, "robe.usd"), "Robe", rest, prep["T"], B, CLIP_FPS, 0.8,
+                    prim_extra={"tat:fabric": "robe", "tat:note": "skirt of the Tusken robe, model frame, same sampling as the walk clip"},
+                    instances=[("skirt", None)])
+    vat = write_vat(out, "robe", rest, prep["T"], B, CLIP_FPS,
+                    {"timeCodesPerSecond": 24.0, "timeCodeStep": 0.8, "clip": "walk, 30 frames at 30 fps"})
+    log["vat"] = {k: vat[k] for k in ("frames", "verts", "width", "height", "offsetMin", "offsetMax", "halfFloatReadBackMaxErrorM")}
+    with open(os.path.join(out, "skirt_faces_removed.json"), "w") as f:
+        json.dump({"about": "indices of the faces of /tusken_raider/body (triangulated in file order) that the cloth skirt replaces",
+                   "count": int(prep["skirt_keep"].sum()), "faces": np.where(prep["skirt_keep"])[0].tolist()}, f)
+    picks = [s0 + 1, s0 + 75, s0 + 85]
+    img = robe_gate_image(prep, S, picks, labels={s0 + 1: "frame 1", s0 + 75: "frame 75", s0 + 85: "frame 85"})
+    _save_png(img, os.path.join(out, "gate.png"))
+    log["totalSeconds"] = round(time.time() - t0, 1)
+    with open(os.path.join(out, "meta.json"), "w") as f:
+        json.dump(log, f, indent=1)
+    np.save(os.path.join(TMP, "robe_sim_full.npy"), S.astype(np.float32))
+    return log
+
+
+
+# ----------------------------------------------------------------------------- Khetanna sails
+
+DECK_Y = 1.0           # proto-frame height of the deck (the rig unit stands on the hull top, instance origin at y = 5)
+SAIL_DROP = 0.70       # the sail reaches 70% of the way from the yard to the deck
+SAIL_PANELS = [("fore", -7.3, -0.9), ("aft", 0.9, 8.5)]      # z spans either side of the mast (the baked sails are about -7.5..-0.6 and 0.5..8.6)
+MAST = {"x": 0.15, "z": 0.0, "r": 0.55, "y0": DECK_Y, "y1": 14.8}
+
+
+def rig_mesh():
+    """The rig_unit proto mesh in the model frame (one fused mesh: mast, yard, battens, ropes, baked sails)."""
+    import collision as C
+    from pxr import Usd, UsdGeom
+    st = Usd.Stage.Open(KHETANNA_USD)
+    prim = st.GetPrimAtPath("/khetanna/rig_unit/Proto/mesh")
+    m = UsdGeom.Mesh(prim)
+    P = np.asarray(m.GetPointsAttr().Get(), float)
+    T = C._tri_fan(m.GetFaceVertexCountsAttr().Get(), m.GetFaceVertexIndicesAttr().Get())
+    pi = UsdGeom.PointInstancer(st.GetPrimAtPath("/khetanna/rig_unit"))
+    inst = [tuple(float(c) for c in p) for p in pi.GetPositionsAttr().Get()]
+    names = [str(c.GetPath()) for c in Usd.PrimRange(st.GetPrimAtPath("/khetanna")) if c.IsA(UsdGeom.Mesh)]
+    return P, T, inst, names
+
+
+def fit_yard(P):
+    """Yard axis from the mesh: the highest surface in 0.5 m z-bins away from the mast, fitted y_top = a + b z.
+    The yard radius is taken as 0.12 m (the top points spread over x 0.22..0.47 in the far bins)."""
+    zs, ys, xs = [], [], []
+    for z0 in np.arange(-10.0, 10.0, 0.5):
+        if abs(z0 + 0.25) < 2.0:
+            continue
+        m = (P[:, 2] >= z0) & (P[:, 2] < z0 + 0.5)
+        q = P[m]
+        if len(q) == 0:
+            continue
+        yt = q[:, 1].max()
+        t = q[q[:, 1] > yt - 0.15]
+        zs.append(z0 + 0.25)
+        ys.append(yt)
+        xs.append(np.median(t[:, 0]))
+    b, a = np.polyfit(zs, ys, 1)
+    return {"slope": float(b), "y0": float(a - 0.12), "x": float(np.median(xs)), "radiusM": 0.12}
+
+
+def sail_grid(z0, z1, yard, edge):
+    """A rectangle (parallelogram: top edge on the sloped yard, vertical sides) with triangles of `edge` metres."""
+    zmid = 0.5 * (z0 + z1)
+    ymid = yard["y0"] + yard["slope"] * zmid
+    drop = SAIL_DROP * (ymid - DECK_Y)
+    nx = max(2, int(round((z1 - z0) / edge)) + 1)
+    ny = max(2, int(round(drop / edge)) + 1)
+    zz = np.linspace(z0, z1, nx)
+    tt = np.linspace(0.0, 1.0, ny)
+    Z, Tt = np.meshgrid(zz, tt)                          # rows go down
+    Y = yard["y0"] + yard["slope"] * Z - Tt * drop
+    X = np.full_like(Z, yard["x"])
+    P = np.stack([X.ravel(), Y.ravel(), Z.ravel()], 1)
+    tri = []
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            a = j * nx + i
+            b, c, d = a + 1, a + nx, a + nx + 1
+            if (i + j) % 2 == 0:
+                tri += [[a, c, b], [b, c, d]]
+            else:
+                tri += [[a, c, d], [a, d, b]]
+    pin = np.arange(nx)                                  # the top row: pinned to the yard
+    # the sheets: a loose-footed sail blown at 10 m/s streams out horizontally like a flag (first run: 8 m of displacement),
+    # so the two bottom corners (3 points each, about 3 edges wide) are held at rest, as a sail's sheet and tack hold them
+    base = (ny - 1) * nx
+    corners = np.concatenate([base + np.arange(3), base + nx - 1 - np.arange(3)])
+    pin = np.concatenate([pin, corners])
+    return P, np.array(tri), pin, {"widthM": round(z1 - z0, 3), "dropM": round(drop, 3), "nx": nx, "ny": ny,
+                                    "pinnedTopPoints": int(nx), "pinnedCornerPoints": int(len(corners))}
+
+
+def mast_mesh(seg=24, rings=12):
+    """The mast as a closed cylinder (collision), x/z centre and radius from MAST."""
+    th = np.linspace(0, 2 * math.pi, seg, endpoint=False)
+    ys = np.linspace(MAST["y0"], MAST["y1"], rings + 1)
+    V = []
+    for y in ys:
+        for t in th:
+            V.append([MAST["x"] + MAST["r"] * math.cos(t), y, MAST["z"] + MAST["r"] * math.sin(t)])
+    V.append([MAST["x"], MAST["y0"], MAST["z"]])
+    V.append([MAST["x"], MAST["y1"], MAST["z"]])
+    F = []
+    for k in range(rings):
+        for i in range(seg):
+            a, b = k * seg + i, k * seg + (i + 1) % seg
+            c, d = a + seg, b + seg
+            F += [[a, b, c], [b, d, c]]
+    lo, hi = len(V) - 2, len(V) - 1
+    for i in range(seg):
+        F.append([lo, (i + 1) % seg, i])
+        F.append([hi, rings * seg + i, rings * seg + (i + 1) % seg])
+    return np.array(V), np.array(F)
+
+
+def sails_prepare(edge=0.05):
+    P, T, inst, names = rig_mesh()
+    yard = fit_yard(P)
+    Ps, Ts, pins, panels, off = [], [], [], [], 0
+    for name, z0, z1 in SAIL_PANELS:
+        Pp, Tp, pin, inf = sail_grid(z0, z1, yard, edge)
+        Ps.append(Pp)
+        Ts.append(Tp + off)
+        pins.append(pin + off)
+        inf["name"] = name
+        inf["vertOffset"] = off
+        panels.append(inf)
+        off += len(Pp)
+    Pc, Tc, pin = np.concatenate(Ps), np.concatenate(Ts), np.concatenate(pins)
+    Vm, Fm = mast_mesh()
+    return {"P": Pc, "T": Tc, "pin": pin, "yard": yard, "panels": panels, "inst": inst, "names": names,
+            "col_P": Vm, "col_T": Fm, "rig": (P, T), "edge": edge}
+
+
+def sails_sim(prep, nframes, tag="sails", fps=24.0):
+    w = FABRIC["wind"]["sails"]
+    sv = FABRIC["solver"]["sails"]
+    sol = {"substeps": sv["substeps"], "niter": sv["niter"], "smoothiter": sv["smoothiter"],
+           "collisionsiter": sv["collisionsiter"], "postcollisioniter": sv["postcollisioniter"],
+           "doselfcollisions": sv["doselfcollisions"], "thickness": 0.002}
+    # apparent wind: 6 m/s across the beam (+X) and the barge's 8 m/s forward (+Z) seen as air moving toward -Z
+    wind = {"windx": w["crossBeamMs"], "windy": 0.0, "windz": -w["bargeForwardMs"],
+            "windspeed": "=1+%g*sin(2*3.14159265*%g*($F-1)/%g)" % (w["gustAmplitude"], w["gustHz"], fps)}
+    P0 = prep["P"]
+    sim = ClothSim("sails_" + tag, {"P": P0, "T": prep["T"], "pin": prep["pin"], "pos": lambda f: P0}, "sail", sol,
+                   col={"P0": prep["col_P"], "T": prep["col_T"], "pos": lambda f, V=prep["col_P"]: V}, wind=wind, fps=fps)
+    P = sim.run(nframes, report_every=12, tag=tag)
+    return sim, P
+
+
+def sails_checks(prep, S, frames):
+    T = prep["T"]
+    E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1), axis=0)
+    p0 = prep["P"]
+    rl = np.linalg.norm(p0[E[:, 0]] - p0[E[:, 1]], axis=1)
+    res = {"maxMove": [], "stretchP99": [], "stretchMax": [], "insideMast": [], "maxDisplacementM": [], "belowDeck": []}
+    prev = None
+    for f in frames:
+        P = S[f - 1]
+        res["maxMove"].append(float(np.abs(P - prev).max()) if prev is not None else 0.0)
+        prev = P
+        l = np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1) / rl
+        res["stretchP99"].append(float(np.percentile(l, 99)))
+        res["stretchMax"].append(float(l.max()))
+        r = np.hypot(P[:, 0] - MAST["x"], P[:, 2] - MAST["z"])
+        res["insideMast"].append(int(((r < MAST["r"] - 0.01) & (P[:, 1] > MAST["y0"]) & (P[:, 1] < MAST["y1"])).sum()))
+        res["maxDisplacementM"].append(float(np.linalg.norm(P - p0, axis=1).max()))
+        res["belowDeck"].append(int((P[:, 1] < DECK_Y).sum()))
+    return res
+
+
+def sails_gate_image(prep, S, picks, labels=None, size=(640, 640), scale=17):
+    rigP, rigT = prep["rig"]
+    keep = ~((rigP[:, 0] > 0.55) & (np.abs(rigP[:, 2]) > 0.8) & (rigP[:, 1] > 2.5))     # leave out the baked sails
+    sub = np.where(keep)[0][::3]
+    Nr = vertex_normals(rigP, rigT)
+    rows = []
+    for f in picks:
+        P = S[f - 1]
+        cl, Nc = sample_tris(P, prep["T"])
+        views = [dict(yaw=-50, pitch=12, centre=[0.3, 7.0, 0], scale=scale, label="%s  3/4 from the port side" % (labels or {}).get(f, "frame %d" % f)),
+                 dict(yaw=-120, pitch=12, centre=[0.3, 7.0, 0], scale=scale, label="from the stern")]
+        rows.append(render_points(views, cl, Nc, size=size, bodies=[(rigP[sub], Nr[sub], 110, 1)], splat=1))
+    return np.concatenate(rows, axis=0)
+
+
+def run_sails(out=None, edge=0.05, gate_only=False, full=True):
+    out = out or os.path.join(OUT_ROOT, "khetanna_sails")
+    os.makedirs(out, exist_ok=True)
+    log = {"fabric": "sail"}
+    t0 = time.time()
+    prep = sails_prepare(edge=0.2)
+    log["gate"] = {"verts": int(len(prep["P"])), "edgeM": 0.2}
+    sim, S = sails_sim(prep, 10, "gate10")
+    r = sails_checks(prep, S, range(1, 11))
+    ok = max(r["maxMove"]) < 2.0 and max(r["maxDisplacementM"]) < 12.0 and all(np.isfinite(S).ravel())
+    print("GATE sails 10 coarse frames:", ok, {k: np.round(v, 2).tolist() for k, v in r.items()}, flush=True)
+    _save_png(sails_gate_image(prep, S, [1, 10]), os.path.join(out, "gate_coarse_10.png"))
+    log["gate"].update({"ok": bool(ok), "seconds": round(time.time() - t0, 1), "maxDisplacementM": round(max(r["maxDisplacementM"]), 2),
+                        "maxStretch": round(max(r["stretchMax"]), 2), "insideMast": r["insideMast"]})
+    if not ok:
+        raise SystemExit("sails gate failed")
+    if gate_only or not full:
+        return log
+    # ---- full run
+    t0 = time.time()
+    prep = sails_prepare(edge=edge)
+    log["yard"] = prep["yard"]
+    log["panels"] = prep["panels"]
+    log["verts"], log["faces"], log["pinned"] = int(len(prep["P"])), int(len(prep["T"])), int(len(prep["pin"]))
+    pre, keep_n, blendk = 48, 72, 24
+    sim, S = sails_sim(prep, pre + keep_n, "full")
+    log["simSeconds"] = sim.log["simSeconds"]
+    log["solverParms"] = sim.parms
+    B, seam = make_loop(S, pre, keep_n, blendk)
+    log["loop"] = dict(seam, preroll=pre, kept=keep_n, blendFrames=blendk)
+    r = sails_checks(prep, S, list(range(pre + 1, pre + keep_n + 1, 4)))
+    log["checks"] = {"insideMast": r["insideMast"], "maxEdgeStretchRatio": round(max(r["stretchMax"]), 2),
+                     "stretchP99": round(float(np.max(r["stretchP99"])), 3), "maxDisplacementM": round(max(r["maxDisplacementM"]), 2),
+                     "belowDeck": max(r["belowDeck"])}
+    rest = prep["P"]
+    inst = [("rig_unit_%d" % i, p) for i, p in enumerate(
+        [(p[0], p[1], p[2]) for p in [(0.0, 5.0, 9.0), (0.0, 5.0, -9.0)]])]
+    write_cloth_usd(os.path.join(out, "sails.usd"), "Sails", rest, prep["T"], B, 24.0, 1.0,
+                    prim_extra={"tat:fabric": "sail", "tat:note": "both sail panels of a rig unit in the rig unit's frame; instanced at the two rig positions"},
+                    instances=inst)
+    vat = write_vat(out, "sails", rest, prep["T"], B, 24.0,
+                    {"timeCodesPerSecond": 24.0, "timeCodeStep": 1.0, "instanceOffsets": [[0.0, 5.0, 9.0], [0.0, 5.0, -9.0]],
+                     "note": "one VAT for both rig units: the two units are instances of the same rig_unit prototype and share this animation"})
+    log["vat"] = {k: vat[k] for k in ("frames", "verts", "width", "height", "offsetMin", "offsetMax", "halfFloatReadBackMaxErrorM")}
+    picks = [pre + 1, pre + 48]
+    _save_png(sails_gate_image(prep, S, picks, labels={pre + 1: "frame 1", pre + 48: "frame 48"}), os.path.join(out, "gate.png"))
+    log["totalSeconds"] = round(time.time() - t0, 1)
+    with open(os.path.join(out, "meta.json"), "w") as f:
+        json.dump(log, f, indent=1)
+    return log
+
+
+def main():
+    a = sys.argv[1:] or ["all"]
+    what = a[0]
+    if what == "gate":
+        which = a[1] if len(a) > 1 else "robe"
+        if which in ("robe", "all"):
+            print(json.dumps(run_robe(gate_only=True), indent=1))
+        if which in ("sails", "all"):
+            print(json.dumps(run_sails(gate_only=True), indent=1))
+        return
+    if what in ("robe", "all"):
+        print(json.dumps(run_robe(), indent=1))
+    if what in ("sails", "all"):
+        print(json.dumps(run_sails(), indent=1))
+    if what == "all":
+        cur = os.path.join(SHARED, "physics", "cloth", "current.json")
+        with open(cur, "w") as f:
+            json.dump({"version": "v001", "path": "v001"}, f)
+
+
+if __name__ == "__main__":
+    main()
