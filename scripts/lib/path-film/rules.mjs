@@ -173,3 +173,43 @@ export function judge({ absent = false, slideCm = 0, popDeg = 0, under = 0, cuts
   if (slideCm > bar.slideRoughCm || snaps > 0 || (s !== null && Math.abs(s - 1) > 0.25)) return 'rough';
   return null;
 }
+
+// the camera's turn between frames, in degrees a second: the most and the mean over a strip
+export function cameraTurn(frames) {
+  const rates = [];
+  for (let i = 1; i < frames.length; i++) {
+    const dt = (frames[i].t - frames[i - 1].t) / 1000;
+    if (dt > 0) rates.push(angleBetween(frames[i].look, frames[i - 1].look) / dt);
+  }
+  if (!rates.length) return { most: 0, mean: 0 };
+  return { most: Math.max(...rates), mean: rates.reduce((a, b) => a + b, 0) / rates.length };
+}
+
+// the share of a box on the screen that panels over it cover, an overlap counted once (sampled on a 40 × 40 grid)
+export function covered(box, rects, n = 40) {
+  if (!box || !(box.w > 0 && box.h > 0)) return null;
+  let hit = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const x = box.x + ((i + 0.5) / n) * box.w;
+      const y = box.y + ((j + 0.5) / n) * box.h;
+      if (rects.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hit++;
+    }
+  }
+  return round(hit / (n * n), 3);
+}
+
+// what each bystander did between a shot and a moment later: moved (over 0.5 m), its mood, its stress
+export function reactions(before, after) {
+  const now = new Map(after.map((a) => [a.key, a]));
+  return before.map((b) => {
+    const a = now.get(b.key);
+    const did = [];
+    if (!a) return { key: b.key, did: ['gone'] };
+    const m = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+    if (m > 0.5) did.push(`moved ${round(m)} m`);
+    if (a.mood !== b.mood) did.push(`mood ${b.mood} → ${a.mood}`);
+    if (Math.abs((a.stress ?? 0) - (b.stress ?? 0)) >= 0.05) did.push(`stress ${a.stress - b.stress > 0 ? '+' : ''}${round(a.stress - b.stress, 2)}`);
+    return { key: b.key, did };
+  });
+}
