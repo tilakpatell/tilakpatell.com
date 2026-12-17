@@ -110,6 +110,8 @@ def massif_layout(seed):
     it has shoulders and ledges, a dense head, and arms that reach toward the
     light. The light cuts the rest."""
     r = rng(seed + 104729)
+    # (the knots above the tips from a stream of their own: the columns stay where a seed put them)
+    loose = rng(seed + 7919)
     count = int(r.integers(3, 5))
     # (the cluster above and behind the columns, as NGC 6611 is behind M16's: the site's
     # cameras look in from -z, so the faces they see are the shaded ones, rimmed with light)
@@ -136,6 +138,12 @@ def massif_layout(seed):
         for _ in range(int(r.integers(2, 5))):
             off = across * r.uniform(-1.3, 1.3) + star * r.uniform(0.1, 0.6) + r.normal(0, 0.25, 3)
             eggs.append(tuple(float(v) for v in head + off * wide) + (float(wide * r.uniform(0.18, 0.32)),))
+        # and the tip broken, not a thumb: small knots standing clear above the
+        # cap, up the light, which the solve leaves as globules whose tails
+        # point back at the head (Hubble's plate: the cap hard, specks over it)
+        for _ in range(int(loose.integers(2, 5))):
+            off = across * loose.uniform(-1.0, 1.0) + star * loose.uniform(0.9, 1.9) + loose.normal(0, 0.15, 3)
+            eggs.append(tuple(float(v) for v in head + off * wide) + (float(wide * loose.uniform(0.12, 0.25)),))
         lobes.append({"base": foot, "top": head, "bend": bend, "radius": wide, "eggs": eggs})
         # shoulders: shorter lobes growing out of the column, rooted inside it
         # as thick as it is, so the light cannot cut one loose
