@@ -66,11 +66,14 @@ import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
+import { FOV } from './flight';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
-import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
+import { EARTH_R, eclipticToMap, orbitOf } from '../../lib/space/milkyway';
 import { springStep } from '../../lib/spring';
-import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
+import { MAP_METRE, hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
+import { HOME_BODY, STAND_OFF } from '../../data/stationSizes';
+import { mouthAt, ownBay } from './places/homeBays';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 import { capitalHelm, stepTurns } from './ships/capitalHelm';
 
@@ -327,7 +330,12 @@ export const outOf = (band, y) => (across(band, y) < 0 ? -1 : 1);
 // system, at nothing of it, the pulse drive is its own: leaving for another
 // is what it is for. (`home`: how much of the cap holds, homeAimed's; none
 // given, none)
-export const HOME_PULSE = 70;
+// The ring grew from 286 to 1,600 with the stations (2026-12-17), a hop to the next station from 204 to 1,325: the
+// time is what was ruled, not the speed, so the cap is the speed that keeps it: the Falcon to the next station in
+// 18.9 to 19.5 s, three along in 48 to 49 (it was 18 to 22 and 35 to 41 at 70 on the old ring), by the flight's own
+// step (ship.test.js), to the park 800 m off the mouth (parkAt). 240 kept it to a park at the reach; it is 21 s and
+// 54 to 58 to this one, nearer and under the station.
+export const HOME_PULSE = 330;
 // (how much of it at a distance `d` from the sun: all of it inside the home
 // system's edge, none HOME_RAMP past it)
 const homeIn = (d) => {
@@ -428,22 +436,68 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
     // (clear of the others: up to 4, less the less clear it is; a spot not quite clear never outscores one that is)
     const day = sun ? (dx * sun[0] + dz * sun[2]) / sl : 0;
     const score = dx * ax + dz * az + (p.solar ? 2 * day : 0) + (4 * Math.min(clear, ORBIT_IN + 0.2)) / (ORBIT_IN + 0.2) + (inMap ? 2 : 0) + (day >= -1e-9 ? 3 : 0);
-    if (!best || score > best.score) best = { score, x, z, heading: headingTo(-dx, -dz) };
+    if (!best || score > best.score) best = { score, x, z, a, heading: headingTo(-dx, -dz) };
   }
+  if (u?.kind === 'core') return homeParkAt(p.at, u, Math.cos(best.a), Math.sin(best.a));
   return { x: best.x, y, z: best.z, heading: best.heading };
 }
 
-// Where a new ship can start with nowhere picked: round the edge of the
-// home system, in the Core, facing its middle (the sun, and the site's own
-// stations round it: a first-time visitor sees the résumé, the projects and
-// the rest before anything else), on a side of its own, so the pilots
-// joining online don't all turn up in one spot. The fandoms are out in
-// their neighbourhoods (neighbourhoods.js), a jump away. Each is { id, at,
-// y, d }: what it starts off, the height it starts at, and how far from
-// its middle.
-export const STARTS = [
-  { id: 'sun', at: HOME_AT, y: SHIP.height, d: HOME_RADIUS + 1.5 }, // (the home system's middle: home's, layout.js's HOME_AT, where the Sun stands today; its id is the old one)
-];
+// A home station is parked at STAND_OFF clear of its body, nose on its mouth (data/stationSizes.js; the stations
+// manager's ruling, 7799935884 §3 on #3001, 2026-12-17), on the side parkAt picks (dx, dz, a unit vector out from the
+// station): the bay turned to face that side (homeBay.js turns it toward you), and the ship out along the mouth's
+// face, level with it, the least way that is STAND_OFF from the mouth and from the body's ball (HOME_BODY's share of
+// the station's size, and STAND_OFF again). The mouth is straight ahead of the nose (homeBays.js's mouthAt).
+export function homeParkAt(at, u, dx, dz) {
+  const mouth = mouthAt(at, u.size, Math.atan2(dx, dz), ownBay(u.id));
+  const clear = STAND_OFF.metres * MAP_METRE;
+  const ball = (HOME_BODY[u.id] ?? 1) * u.size + clear;
+  const f = mouth.face;
+  const o = [mouth.at[0] - at[0], mouth.at[1] - at[1], mouth.at[2] - at[2]];
+  const b = o[0] * f[0] + o[1] * f[1] + o[2] * f[2];
+  const c = o[0] * o[0] + o[1] * o[1] + o[2] * o[2] - ball * ball;
+  // (the least k ≥ clear with |o + f·k| ≥ ball: the larger root of k² + 2bk + c, f a unit vector)
+  const k = Math.max(clear, -b + Math.sqrt(Math.max(0, b * b - c)));
+  return { x: mouth.at[0] + f[0] * k, y: mouth.at[1], z: mouth.at[2] + f[2] * k, heading: headingTo(-f[0], -f[2]) };
+}
+
+// Where a new ship can start with nowhere picked, in the Core. The fandoms are out in their neighbourhoods
+// (neighbourhoods.js), a jump away. Each is { id, at, y, d }: what it starts off, the height it starts at, and how
+// far from its middle (till 2026-12-17, the home system's edge on a side of its own, facing its middle).
+// Since 2026-12-17 (the stations manager's ruling, 7800787589 on #3001), a new pilot starts on Home's side of the
+// ring, where Home's body is HOME_START.share of the frame's height through the flight's lens (FOV): its radius over
+// tan(FOV · share / 2) beyond Home, out from Earth, turned round Earth by the least that shows Earth's whole disc
+// clear of Home's, facing Home. The first prompt of the universe is “Fly to Home”, so the first station in the frame
+// is Home. Pilots are spread about that one point, up to HOME_START.turn further round and HOME_START.range in or
+// out (homeStart's `turn` and `range`), never to another station's side. The arrival is this start
+// (arrival/parks.js reads homeStart).
+export const HOME_START = Object.freeze({ id: 'home', share: 0.25, turn: 0.05, range: 30 });
+const startD = () => byId(HOME_START.id).size / Math.tan((FOV * Math.PI) / 180 * HOME_START.share / 2);
+export const STARTS = [{ id: HOME_START.id, at: POSITIONS[HOME_START.id], y: SHIP.height, d: startD() }];
+// (seen from s, how far apart Home's and Earth's middles are, less both their angular radii: over 0, Earth is clear)
+function clearOfEarth(s, home, r) {
+  const h = [home[0] - s[0], home[1] - s[1], home[2] - s[2]];
+  const e = [HOME_AT[0] - s[0], HOME_AT[1] - s[1], HOME_AT[2] - s[2]];
+  const hl = Math.hypot(...h);
+  const el = Math.hypot(...e);
+  const apart = Math.acos(Math.max(-1, Math.min(1, (h[0] * e[0] + h[1] * e[1] + h[2] * e[2]) / (hl * el))));
+  return apart - Math.asin(Math.min(1, r / hl)) - Math.asin(Math.min(1, EARTH_R / el));
+}
+// The start's point: `turn` (radians, 0 … HOME_START.turn) further round Earth than the least turn that clears
+// Earth's disc of Home's, `range` further out from Home. → { x, y, z, heading }, facing Home's middle, level.
+export function homeStart(turn = 0, range = 0) {
+  const s = STARTS[0];
+  const home = s.at;
+  const r = byId(s.id).size;
+  const a0 = Math.atan2(home[2], home[0]);
+  const out = Math.hypot(home[0], home[2]) + s.d + range;
+  const at = (a) => [Math.cos(a) * out, s.y, Math.sin(a) * out];
+  // (the least turn, a tenth of a degree at a time, on the side away from the ring's next station either way: the
+  // same, by symmetry, so the side is the one the turn below goes)
+  let least = 0;
+  while (least < 0.5 && clearOfEarth(at(a0 + least), home, r) <= 0) least += Math.PI / 1800;
+  const [x, y, z] = at(a0 + least + turn);
+  return { x, y, z, heading: headingTo(home[0] - x, home[2] - z) };
+}
 // the near edge of the home system, facing its middle: where a ship starts
 // unless told otherwise
 const HOME_EDGE = { x: 0, y: SHIP.height, z: HOME_RADIUS + 1.5, heading: 0 };
@@ -461,6 +515,15 @@ const clearToStart = (x, y, z) =>
 // that one not be clear.
 export function startAt(rand = Math.random) {
   const s = STARTS[Math.min(STARTS.length - 1, Math.floor(rand() * STARTS.length))];
+  if (s.id === HOME_START.id) {
+    const turn = rand() * HOME_START.turn;
+    const range = (2 * rand() - 1) * HOME_START.range;
+    for (let i = 0; i < 24; i++) {
+      const p = homeStart(turn + (i / 24) * HOME_START.turn, range);
+      if (clearToStart(p.x, p.y, p.z)) return p;
+    }
+    return { ...HOME_EDGE };
+  }
   const a0 = rand() * Math.PI * 2;
   // (off a world, on its day side, so the first thing seen is it lit; any
   // side that's clear, should none of those be)

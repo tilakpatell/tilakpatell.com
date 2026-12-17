@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, headingTo, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
@@ -121,8 +121,12 @@ describe('flying the ship', () => {
   it('never goes through a planet, and says when it hits one', () => {
     for (const id of ORDER) {
       const park = parkAt(id);
-      // pointed straight at the planet, full boost, for as long as it takes to get there
-      const { ship, events } = fly({ ...spawn(null), x: park.x, y: park.y, z: park.z, heading: park.heading }, { throttle: 1, boost: true }, 3 + (REACH[id] - byId(id).size) / 8);
+      // pointed straight at the planet, full boost, for as long as it takes to get there (a home station's park faces
+      // its mouth, hung under it: the nose is put on its middle)
+      const p = PLANETS.find((o) => o.id === id);
+      const d = [p.at[0] - park.x, p.at[1] - park.y, p.at[2] - park.z];
+      const aim = { heading: headingTo(d[0], d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) };
+      const { ship, events } = fly({ ...spawn(null), x: park.x, y: park.y, z: park.z, ...aim }, { throttle: 1, boost: true }, 3 + (REACH[id] - byId(id).size) / 8);
       expect(orbiting({ ...ship, ...park }, null), id).toBe(id); // the parking spot is at this planet, not a neighbour
       expect(inside(ship), id).toBe(false);
       expect(events.some((e) => (e.type === 'bump' || e.type === 'crash') && e.id === id), id).toBe(true);
@@ -529,10 +533,12 @@ describe('deep space', () => {
   // since 2026-12-15 tens of seconds, the owner's “the millennium falcon should
   // not be so fast it goes from one planet to another in like a second”: the
   // drive at home opens only to ship.js's HOME_PULSE, at a station or the sun,
-  // and no hop is under eight seconds)
+  // and no hop is under eight seconds. Since 2026-12-17 the ring is 1,600 and
+  // the stations their true size: the next station kept at 18 to 20 s, the
+  // owner's hop, three along at 20 to 55, by HOME_PULSE)
   it.each([
-    [1, 8, 22],
-    [3, 20, 45],
+    [1, 18, 20],
+    [3, 20, 55],
   ])('hops %i stations along in tens of seconds, never under %i, and comes up on it at the boost', (along, least, most) => {
     const order = ORDER.filter((id) => byId(id).kind === 'core');
     for (let i = 0; i < order.length; i++) {
@@ -939,8 +945,14 @@ describe('autopilot', () => {
     return { s, park, done, crashed };
   };
   it('steers round a big ship that’s come in across the way, told of it', () => {
-    // (on the straight line, two thirds of the way there, at the stop's height)
-    const across = (s, park) => [capital([s.x + (park.x - s.x) * 0.66, park.y ?? SHIP.height, s.z + (park.z - s.z) * 0.66])];
+    // (on its way, two thirds of the way there: where the autopilot flies it with nothing in the way, as a home
+    // station's stop is level with its mouth, under it, and the way comes down to it)
+    const across = (s, park) => {
+      let p = s;
+      const far = Math.hypot(park.x - s.x, park.z - s.z);
+      for (let t = 0; t < 100 && Math.hypot(p.x - s.x, p.z - s.z) < far * 0.66; t += 1 / 60) p = step(p, autopilot(p, ORDER[0], park).input, 1 / 60).ship;
+      return [capital([p.x, p.y, p.z])];
+    };
     expect(tripWith(across, { told: false }).crashed).toBe(true);
     const r = tripWith(across);
     expect(r.crashed).toBe(false);
@@ -1300,7 +1312,7 @@ describe('the ship’s tiers in flight', () => {
     expect(hullFlight('xwing').helm).toBeNull();
   });
 
-  it('still brings the heaviest hull in on the autopilot: a station along, no bump, in under half a minute', () => {
+  it('still brings the heaviest hull in on the autopilot: a station along, no bump, in 32 s (the Falcon’s 20 and half again)', () => {
     const core = { engines: 0.7, agility: 0.3 };
     const order = ORDER.filter((id) => byId(id).kind === 'core');
     for (let i = 0; i < order.length; i++) {
@@ -1310,7 +1322,7 @@ describe('the ship’s tiers in flight', () => {
       let done = false;
       let bump = null;
       let t = 0;
-      for (; t < 30 && !done; t += 1 / 60) {
+      for (; t < 32 && !done; t += 1 / 60) {
         const a = autopilot(s, id, park);
         done = a.done;
         const r = step(s, { ...a.input, tune: { ...(a.input.tune ?? {}), core } }, 1 / 60);

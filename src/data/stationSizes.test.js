@@ -54,12 +54,13 @@ describe('the six home stations', () => {
   it('are every core station of universes.js, and no other', () => {
     expect(Object.keys(HOME).sort()).toEqual(core.map((u) => u.id).sort());
   });
-  it('are each the size universes.js draws it at to the 0.26 ship, restated to the Falcon (its metres written out)', () => {
+  it('are each the size universes.js drew it at to the 0.26 ship, restated to the Falcon, and drawn so now (its metres written out)', () => {
     expect(HOME_GROWTH).toBeCloseTo(mapLength('falcon') / LENGTH, 6);
     for (const u of core) {
-      const drawn = (2 * u.size) / MAP_METRE; // metres across as the map draws it today
-      expect(homeMetres(drawn)).toBeCloseTo(drawn * HOME_GROWTH, 6);
-      expect(Math.abs(HOME[u.id].metres - drawn * HOME_GROWTH)).toBeLessThan(1); // written to the metre
+      const drawn = (2 * u.size) / MAP_METRE; // metres across as the map draws it (grown, 2026-12-17)
+      const was = drawn / HOME_GROWTH; // and as it drew it to the 0.26 ship
+      expect(homeMetres(was)).toBeCloseTo(drawn, 6);
+      expect(Math.abs(HOME[u.id].metres - drawn)).toBeLessThan(1); // written to the metre
     }
   });
   it('keep their present shares, Home the largest', () => {

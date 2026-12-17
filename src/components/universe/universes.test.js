@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { projectById } from '../../data/projects';
 import { WORLDS } from '../worlds/worlds';
 import { BIG, PLANETS } from '../rickmorty/world/dimensions/destinations';
-import { MOONS, MOON_IDS, UNIVERSES, byPath, contrast } from './universes';
+import { HOME_GROWTH, MOONS, MOON_IDS, UNIVERSES, byPath, contrast } from './universes';
+import { HOME, HOME_GROWTH as GROWN } from '../../data/stationSizes';
+import { MAP_METRE } from '../../data/hulls';
 
 const app = readFileSync(new URL('../../App.jsx', import.meta.url), 'utf8');
 const ROUTES = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]).filter((p) => p !== '*');
@@ -88,5 +90,14 @@ describe('the air round the fandoms’ planets', () => {
     // (a Game Boy's screen has no air; Scranton's country has its own)
     expect(UNIVERSES.find((u) => u.id === 'office').air.colour).toMatch(/^#[0-9a-f]{6}$/i);
     expect(UNIVERSES.find((u) => u.id === 'gaming').air).toBeNull();
+  });
+});
+
+describe('the six home stations, at their true size on the one ruler (2026-12-17)', () => {
+  it('draws each as wide as data/stationSizes.js’s HOME says, the growth written out as the table’s', () => {
+    expect(HOME_GROWTH).toBe(GROWN);
+    const homes = UNIVERSES.filter((u) => u.kind === 'core');
+    expect(homes.map((u) => u.id).sort()).toEqual(Object.keys(HOME).sort());
+    for (const u of homes) expect(Math.abs((2 * u.size) / MAP_METRE - HOME[u.id].metres), u.id).toBeLessThan(1);
   });
 });

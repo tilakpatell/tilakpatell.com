@@ -180,12 +180,13 @@ export const WONDERS = [
   { id: 'wanderer', kind: 'rogue', name: 'The Wanderer', at: [-900, -700, -6600], r: 55, ring: true, star: 'sun', color: '#7fd8c8', colors: ['#1a2238', '#3a4a70', '#7fd8c8'] },
   // (the Vault: a pocket of space sealed shut, a dark skin bound in three hoops with a phone hung at its middle, its lock
   // (phone.js, vault.js). Solid, as a world is: the ship glances off it, and what is inside is not on this map. Laid
-  // 3,600 from the home sun, five of the home system's radius: out of it, and a quarter of a minute's flight on the
-  // drive, under a beacon seen from home (it was laid 34,500 out the same day, 2026-12-13, and nobody found it). On the
+  // 5,937 from home, 2,924 past the home system's edge (the gap it was laid with, kept when the stations' ring grew,
+  // 2026-12-17): out of it, and ten seconds' flight on the drive, under a beacon seen from home (it was laid 34,500
+  // out the same day, 2026-12-13, and nobody found it). On the
   // emptiest bearing the Core has, 35° round: 20° off every straight way out from home, so 1,200 clear of each, and
   // inside the 8,000 the generator keeps clear round home, so its keep-out unmakes nothing (phone.test.js holds each).
   // In no region and on no lane: regions.js leaves it out)
-  { id: 'vault', kind: 'vault', name: 'The Vault', at: [492, 200, 344], r: 120, color: '#ffb347' },
+  { id: 'vault', kind: 'vault', name: 'The Vault', at: [811.0, 200, 567.1], r: 120, color: '#ffb347' },
   { id: 'graveyard', kind: 'graveyard', name: 'The Graveyard', at: [-6400, 160, -1600], r: 14, color: '#dfe8ff', field: 190 },
 ].map(spread).map(grown);
 

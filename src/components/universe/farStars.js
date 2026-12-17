@@ -66,7 +66,8 @@
 
 import * as THREE from 'three';
 import { WONDERS, reachOf } from './deep';
-import { HOME_AT, HOME_OUT, POSITIONS, REACH } from './layout';
+import { HOME_AT, OVERVIEW_EDGE, POSITIONS, REACH } from './layout';
+import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MOONS, UNIVERSES } from './universes';
 import { starImage, SUN_IMAGE, SUN_SIZE } from './stellarImage';
 import { LANDMARK_IDS } from './landmarks';
@@ -83,8 +84,9 @@ const BRIGHT_AT = 4; // full brightness within this many of its realAt
 const DIM_LEAST = 0.12; // and never dimmer than this
 // the home system's stations: real within this of the camera. 2,500 till 2026-12-12, short of the overview a
 // tablet held upright frames the system from (3,040 off, its far stations past it: the ring drawn bare); 3,250
-// takes that in, and it moves out with the ring and the edge the overview frames (layout.js's HOME_OUT): 4,530
-export const STATION_REAL = 3250 * HOME_OUT;
+// takes that in, and it moves out with the ring and the edge the overview frames (layout.js's OVERVIEW_EDGE, over
+// the edge of 2026-12-09, 185 of the home system's units): 4,530 till 2026-12-17, 21,000 with the stations grown
+export const STATION_REAL = (3250 * OVERVIEW_EDGE) / (185 * HOME_SPREAD * SUN_SCALE);
 // A world (a place given its body: r, tones, light) stays real out to this many of its
 // realAt, its ball drawn under it from where its star comes in; past it, the ball alone.
 // (The owner: “a lot of planets are like blurry or not rendering sometimes”: at realAt a

@@ -20,21 +20,27 @@ numbers:
   least `R − reach − park` from the ring's middle (the triangle inequality), so a ring with
   `clear + reach + park ≤ R` keeps every station, its bay and a parked ship out of the room
   round Earth, and past anything within `edge < clear` of it;
-* `moon_clear`: the same point is no nearer the Moon, `out` from Earth, than
-  `out − R − reach − park`, so the ring lies inside the Moon's orbit and clear of its body;
-* `ring_numbers`: with the unit `110`, `R = 2.6` of it, the biggest reach `36.96` and a park
-  of `4`, `2.2 · 110 + 36.96 + 4 ≤ R`, Earth's reach (`163` and less) is inside the room by
-  half again, and the ring with a reach and a park is inside the Moon (out `1000` and more,
-  `40` and less across its radius) by `100` and more; and the Sun's hot zone (`1.3` of its
-  radius, under `1,440`) is past the ring by `100,000` and more, an orbit (`150,000`) off;
-* `belt_clear`: the belt's inside `130 · ∛3 · (110 / 75) · (39 / 28)` is past the ring and a
-  station's reach by a reach again (the belt stays round home until it is rebuilt as the
-  main belt);
+* `moon_past`, `sky_far` (2026-12-17, the stations grown to their true size): the same point is
+  no nearer the Moon, `out` from Earth, than `R − reach − park − out`; and a ball of radius `r`
+  at `d ≥ r / sin θ` is seen under `sin θ`, so `2θ` across at most. With `θ = 5°` it is the sky's
+  rule (`layout.js`'s `SKY_MOST`): from where a ship parks, no body is wider than 10°;
+* `ring_numbers`: with the ring `1,600`, the biggest reach `133.4` and less (Home, `66.69`
+  across, twice) and a park of `4`; the Moon `1,006.7` out and less with a radius `39.44` and
+  less; Earth `86` in radius and its reach `163` and less; `sin 5° ≥ 0.08715`: the Moon past and
+  Earth each 10° or less from a parked ship, the room round Earth (`0.55 · 4 · 110`) kept, Earth's
+  reach inside it by half again, the Moon's whole orbit inside the ring less a reach and a park,
+  and the Sun's hot zone (`1.3` of its radius, under `1,440`) past the ring by `100,000` and more,
+  an orbit (`150,000`) off;
+* `belt_clear`: the belt's band, which stood `130 · ∛3 · (110 / 75) · (39 / 28)` out, `286` the
+  old ring, keeps its distance past the ring in the stations' widths (`HOME_GROWTH`, `3.6` and
+  more), and so is past the ring of `1,600` and a station's reach by a reach again;
 * `chord_six`, `spaced`: six stations evenly round a ring `R` out are `2R sin(π/6) = R` apart,
   more than two reaches, so no two reach each other;
 * `hill_apart`: two bodies of a size `s` round a body of radius `r` of one density (Earth,
   86), the Hill sphere `a · (m / 3M)^(1/3) = a · (s / r) / 3^(1/3)` of each, on a ring `a` out,
-  are apart while `2 s < r`, at any ring: the stations are not one another's moons;
+  are apart while `2 s < r`, at any ring; `hill_light` (2026-12-17): a station is hollow, its
+  density `q` of Earth's a tenth at most, its Hill sphere `a · (s / r) · k` with `k³ = q / 3`,
+  and two are apart while `2 s < 3 r`: the grown stations are not one another's moons;
 * `ring_year`, `ring_slower`: by Kepler's 3/2 (`lib/space/year.js`'s `yearAt`), the ring
   `HOME_OUT` wider takes `HOME_OUT ^ 3/2` as long a year, and the stations go round it slower;
 * `lit_kept`: the Sun's key (`lighting.js`'s `FULL.sun`) is whole through home, the ring and
@@ -68,40 +74,50 @@ theorem ring_clear {X : Type*} [MetricSpace X] {sun st p : X}
   have : edge * r < fade * r := mul_lt_mul_of_pos_right hfe hr
   linarith
 
-/-- Near the Moon: a point within `reach + park` of a station `R` out from Earth is no nearer
-the Moon, `out` from Earth, than `out − R − reach − park`. -/
-theorem moon_clear {X : Type*} [MetricSpace X] {earth moon st p : X} {R reach park out : ℝ}
+/-- Past the Moon: a point within `reach + park` of a station `R` out from Earth is no nearer
+the Moon, `out` from Earth, than `R − reach − park − out`. -/
+theorem moon_past {X : Type*} [MetricSpace X] {earth moon st p : X} {R reach park out : ℝ}
     (hst : dist earth st = R) (hm : dist earth moon = out) (hp : dist st p ≤ reach + park) :
-    out - R - reach - park ≤ dist moon p := by
-  have h1 := dist_triangle earth st p
-  have h2 := dist_triangle earth p moon
-  rw [dist_comm p moon] at h2
+    R - reach - park - out ≤ dist moon p := by
+  have h1 := dist_triangle earth p st
+  have h2 := dist_triangle earth moon p
+  rw [dist_comm p st] at h1
   linarith
 
-/-- The numbers: the ring's unit 110, the ring 2.6 of it, the room round Earth `0.55 · 4 = 2.2`
-of it, the biggest reach 36.96 (Home, 18.48 across, twice) and a park of 4; Earth's reach
-`e ≤ 163` inside the room by half again; the Moon `out ≥ 1000` with a radius `rm ≤ 40` clear of
-the ring by 100; the Sun an orbit, 150,000, off, its hot zone `1.3 · rs` with `rs ≤ 1440`, past
-the ring by 100,000. -/
-theorem ring_numbers {e out rm rs : ℝ} (he : e ≤ 163) (hout : 1000 ≤ out) (hrm : rm ≤ 40)
-    (hrs : rs ≤ 1440) :
-    (0.55 * 4 : ℝ) * 110 + 36.96 + 4 ≤ 2.6 * 110 ∧
-      e * 1.45 < 0.55 * 4 * 110 ∧
-      (2.6 : ℝ) * 110 + 36.96 + 4 < out - rm - 100 ∧
-      (2.6 : ℝ) * 110 + 36.96 + 1.3 * rs + 100000 < 150000 := by
-  refine ⟨by norm_num, by linarith, by linarith, by linarith⟩
+/-- The sky's rule: a ball of radius `r` at `d ≥ r / s` off, `s` the sine of half the most it
+may be seen across, is seen under that sine (`r / d ≤ s`). -/
+theorem sky_far {r d s : ℝ} (hs : 0 < s) (hd : 0 < d) (h : r / s ≤ d) : r / d ≤ s := by
+  rw [div_le_iff₀ hs] at h
+  rw [div_le_iff₀ hd]
+  linarith
 
-/-- The belt's inside, grown by `∛3` (`scale.js`'s `HOME_SPREAD`), `110 / 75` (`SUN_SCALE`) and
-`39 / 28` (`HOME_OUT`, `286 / (140 · 110 / 75)`), is past the ring and a station's reach by a
-reach again. -/
-theorem belt_clear {c : ℝ} (hc : 0 ≤ c) (h3 : c ^ 3 = 3) :
-    (2.6 : ℝ) * 110 + 2 * 36.96 < 130 * c * (110 / 75) * (39 / 28) := by
+/-- The numbers, the ring `1,600`. -/
+theorem ring_numbers {e out rm reach s5 rs : ℝ} (he : e ≤ 163) (hout : out ≤ 1006.7)
+    (hrm : rm ≤ 39.44) (hreach : reach ≤ 133.4) (hs5 : 0.08715 ≤ s5) (hrs : rs ≤ 1440) :
+    out + rm / s5 + reach + 4 ≤ 1600 ∧
+      86 / s5 + reach + 4 ≤ 1600 ∧
+      (0.55 * 4 : ℝ) * 110 + reach + 4 ≤ 1600 ∧
+      e * 1.45 < 0.55 * 4 * 110 ∧
+      out + rm < 1600 - reach - 4 ∧
+      (1600 : ℝ) + reach + 1.3 * rs + 100000 < 150000 := by
+  have hs : 0 < s5 := by linarith
+  have hm : rm / s5 ≤ 452.6 := by rw [div_le_iff₀ hs]; linarith
+  have he' : (86 : ℝ) / s5 ≤ 987 := by rw [div_le_iff₀ hs]; linarith
+  refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+
+/-- The belt's band, `130 · ∛3 · (110 / 75) · (39 / 28)` out when the ring was `286`, kept as far
+past the ring in the stations' widths (`g`, `HOME_GROWTH`, `3.6` and more), is past the ring of
+`1,600` and a station's reach by a reach again. -/
+theorem belt_clear {c g reach : ℝ} (hc : 0 ≤ c) (h3 : c ^ 3 = 3) (hg : 3.6 ≤ g)
+    (hreach : reach ≤ 133.4) :
+    (1600 : ℝ) + 2 * reach < 1600 + (130 * c * (110 / 75) * (39 / 28) - 286) * g := by
   have : (1.44 : ℝ) < c := by
     by_contra hlt
     have hle := not_lt.mp hlt
     have : c ^ 3 ≤ (1.44 : ℝ) ^ 3 := pow_le_pow_left₀ hc hle 3
     norm_num at this
     linarith
+  have hw : (96 : ℝ) < 130 * c * (110 / 75) * (39 / 28) - 286 := by nlinarith
   nlinarith
 
 /-- Six evenly round a ring `R` out: the chord between neighbours is `R`. -/
@@ -124,6 +140,23 @@ theorem hill_apart {a s r : ℝ} (ha : 0 < a) (hs : 0 < s) (hr : 0 < r) (h : 2 *
   have hsr : s / r < 1 / 2 := by rw [div_lt_iff₀ hr]; linarith
   have hq : 0 ≤ a * (s / r) := by positivity
   have hle : a * (s / r) / (3 : ℝ) ^ (1 / 3 : ℝ) ≤ a * (s / r) := div_le_self hq h1
+  nlinarith
+
+/-- A hollow station's Hill sphere, `a · (s / r) · k` with `k³ = q / 3` and its density `q` of
+Earth's a tenth at most: two on a ring `a` out are apart while `2 s < 3 r`. -/
+theorem hill_light {a s r k q : ℝ} (ha : 0 < a) (hs : 0 < s) (hr : 0 < r) (hk : 0 ≤ k)
+    (hkq : k ^ 3 = q / 3) (hq : q ≤ 1 / 10) (h : 2 * s < 3 * r) :
+    2 * (a * (s / r) * k) < a := by
+  have hk3 : k < 1 / 3 := by
+    by_contra hlt
+    have hle := not_lt.mp hlt
+    have : ((1 : ℝ) / 3) ^ 3 ≤ k ^ 3 := pow_le_pow_left₀ (by norm_num) hle 3
+    rw [hkq] at this
+    norm_num at this
+    linarith
+  have hsr : s / r < 3 / 2 := by rw [div_lt_iff₀ hr]; linarith
+  have hsr0 : 0 ≤ s / r := by positivity
+  have : s / r * k < 1 / 2 := by nlinarith
   nlinarith
 
 /-- The stations' year on the ring moved out by `k` (`HOME_OUT`), by Kepler's 3/2. -/

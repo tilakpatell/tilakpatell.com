@@ -25,6 +25,7 @@ import { memberAt } from './neighbourhoods';
 import { HOME_SPREAD, ROCK_SCALE, SPREAD, SUN_SCALE } from './scale';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address';
 import { EARTH_R, bodyRadius, eclipticToMap, moonOrbitOf, orbitOf, starRadius } from '../../lib/space/milkyway';
+import { HOME_GROWTH } from '../../data/stationSizes';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
 // the Rick and Morty sector's worlds round its middle, on a golden-angle spiral, each the other side of the plane
@@ -39,7 +40,9 @@ const SECTOR_HEIGHT = 460;
 // round it more, all of it grown again about the sun by SUN_SCALE, so the sun
 // is bigger than any world (2026-12-09). The ring stood 1.87 of the sun's
 // radius out till 2026-12-12; the owner: "make it so the home sector is
-// further from the sun". It is RING_OUT of the sun's radius out, by a rule:
+// further from the sun". It was 2.6 of the sun's radius out (RING_WAS) till
+// 2026-12-17, when the stations grew to their true size and the ring went out
+// to 1,600 by the sky's rule (SKY_MOST, below); before that, by a rule:
 // every station's whole reach, and a ship parked off it on the sun's side,
 // out past where the corona starts to fade (CORONA's fade of its reach, 2.2
 // radii), and so past the star's hot zone (starHeat.js's 1.3 radii) by 0.9
@@ -49,15 +52,17 @@ const SECTOR_HEIGHT = 460;
 // too (scale.test.js and homeRing.test.js hold every rule, proofs/Proofs/
 // HomeRing.lean proves them; decisions/2026-12-12-the-home-ring-out-of-the-suns-glow.md)
 export const CORONA = Object.freeze({ reach: 4, fade: 0.55 }); // sun.js's corona: its reach in the sun's radii, and the share of it where it starts to fade
-export const RING_OUT = 2.6; // the stations' ring, in the sun's radii
-// (the home ring's unit: the radius the home sun had while it stood at the ring's middle, 110. The ring, the
-// belt and the system's edge are still stated in it; the Sun's own size is the law's, below)
+// (the home ring's unit: the radius the home sun had while it stood at the ring's middle, 110. The belt and the
+// system's edge are still stated in it; the Sun's own size is the law's, below)
 const RING_UNIT = 75 * SUN_SCALE;
-export const RING = RING_OUT * RING_UNIT; // the stations' ring (286: 3.3 of Earth's radius, clear of its air, inside the Moon)
+// the ring of 2026-12-12 to 2026-12-17: 2.6 of the unit (286), laid when the stations were drawn to a ship a quarter
+// of a unit long. What stood off it (the belt's band, the system's edge) keeps its distance from the ring in the
+// stations' own widths: that distance times HOME_GROWTH, as the stations grew (2026-12-17)
+const RING_WAS = 2.6 * RING_UNIT;
 // what the ring was laid clear of: the old home sun's glow, 2.2 of its radii (242). It is Earth at the ring's middle
 // now, and the same clear room is past all Earth reaches (its air, and where a ship counts as at it) by half again
 export const RING_CLEAR = CORONA.fade * CORONA.reach * RING_UNIT;
-export const HOME_OUT = RING / (140 * SUN_SCALE); // how much further out than the ring of 2026-12-09 (1.39)
+export const HOME_OUT = RING_WAS / (140 * SUN_SCALE); // how much further out the ring of 2026-12-12 was than that of 2026-12-09 (1.39): the belt's sowing and the far stars' reach are stated by it
 
 export const ORDER = UNIVERSES.map((u) => u.id);
 
@@ -122,6 +127,26 @@ export const EARTH = 'travel';
 // the Moon: its size and its way out from Earth on the same law
 export const MOON = Object.freeze({ id: 'moon', name: 'The Moon', r: bodyRadius(0.2727), out: moonOrbitOf(EARTH_R, 60.34) });
 
+// how far a universe's moons, rings and orbiting things reach from its centre
+export const REACH = Object.fromEntries([...UNIVERSES, ...MOONS].map((u) => [u.id, u.size * (u.reach ?? (u.kind === 'core' ? 2.0 : 1.9))]));
+
+// The stations' ring, by what the eye reads (the stations manager's ruling, 7799935884 on #3001, 2026-12-17): from
+// anywhere a ship parks at a home station, no body of the sky is wider than SKY_MOST, a fist at arm's length, what
+// the eye takes for a far body and not a near small one. A ship parked at a station is within its reach and a park's
+// gap of its middle (PARK_NEAR, ship.js's PARK), so it is at least RING − that from Earth, and at least RING − that −
+// the Moon's orbit from the Moon; a ball of radius r at d is 2·asin(r / d) wide. The ring is the least that holds both,
+// rounded up to ten (1,600: the Moon asks for 1,596.5, Earth for 1,129). homeRing.test.js holds it on the real
+// constants; proofs/Proofs/HomeRing.lean proves the bound (sky_far).
+export const SKY_MOST = (10 * Math.PI) / 180;
+export const PARK_NEAR = 4; // (ship.js's PARK: homeRing.test.js holds them equal)
+const STATION_REACH = Math.max(...UNIVERSES.filter((u) => u.kind === 'core').map((u) => REACH[u.id]));
+const far = (r) => r / Math.sin(SKY_MOST / 2); // (how far off a ball of radius r is SKY_MOST wide)
+export const RING_LEAST = Object.freeze({ earth: far(EARTH_R) + STATION_REACH + PARK_NEAR, moon: MOON.out + far(MOON.r) + STATION_REACH + PARK_NEAR });
+export const RING = Math.ceil(Math.max(RING_LEAST.earth, RING_LEAST.moon) / 10) * 10; // the stations' ring (1,600: 59 km on the ruler)
+export const RING_OUT = RING / RING_UNIT; // (the ring in its old unit: 14.55)
+// (a distance that stood `d` from the old ring's middle, kept as far from the ring in the stations' widths)
+const offRing = (d) => RING + (d - RING_WAS) * HOME_GROWTH;
+
 // the asteroid belt, round the outside of the stations; `grow`, how much
 // bigger its rocks are drawn than a band's are (scale.js's ROCK_SCALE: belt.js
 // sows the square of it fewer). Moved out with the ring by HOME_OUT, across
@@ -130,19 +155,17 @@ export const MOON = Object.freeze({ id: 'moon', name: 'The Moon', r: bodyRadius(
 // No belt is drawn round Earth any more (2026-12-16: the main belt is round the Sun, between Mars and Jupiter,
 // mainBeltDraw.js). HOME_BAND is the ring the home belt was, kept as a band's shape: the belt code's tests and checks
 // sow it (belt.js, beltFines.js, beltCells.js), and the home layout's tests hold the stations clear of where it was.
-export const HOME_BAND = { at: HOME_AT, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
+export const HOME_BAND = { at: HOME_AT, inner: offRing(130 * HOME_SPREAD * SUN_SCALE * HOME_OUT), outer: offRing(185 * HOME_SPREAD * SUN_SCALE * HOME_OUT), height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
 // the overview's edge: what it frames round Earth (Earth, the Moon, the stations and room past them), where the home
 // belt's edge was, so the frame is as it was (flight.js's overviewPose)
 export const OVERVIEW_EDGE = HOME_BAND.outer;
 // the local view: Earth, the stations and the belt (what the overview shows)
-export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
+export const HOME_RADIUS = offRing(230 * HOME_SPREAD * SUN_SCALE * HOME_OUT); // (3,013: it was 678)
 // the rim: a wide, thin ring of ice rocks right round the outside of the
 // map, out past every world and wonder and short of the edge (belt.js draws
 // it as a second belt; nothing's solid out there)
 export const RIM = { inner: 8000 * SPREAD, outer: 8600 * SPREAD, height: 60 };
 
-// how far a universe's moons, rings and orbiting things reach from its centre
-export const REACH = Object.fromEntries([...UNIVERSES, ...MOONS].map((u) => [u.id, u.size * (u.reach ?? (u.kind === 'core' ? 2.0 : 1.9))]));
 
 const core = UNIVERSES.filter((u) => u.kind === 'core');
 const fandoms = UNIVERSES.filter((u) => u.kind !== 'core');
