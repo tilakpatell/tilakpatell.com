@@ -40,6 +40,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nebula_lib as lib  # noqa: E402
+import nebula_pyro as pyro  # noqa: E402
 
 import hou  # noqa: E402
 
@@ -212,7 +213,22 @@ def wrangle(geo, name, upstream, code):
     return node
 
 
-def build(layout, res, steps):
+# The solved cloud on the bake's cube: its dust, the hot gas that left it (the
+# lines glow as its density squared: recombination), how open the sky is there.
+SETTLE = r"""
+float n = volumesample(1, "density", @P);
+float hot = max(volumesample(1, "temperature", @P), 0);
+float lit = volumesample(1, "lit", @P);
+float edge = pow(pow(abs(@P.x), 4) + pow(abs(@P.y), 4) + pow(abs(@P.z), 4), 0.25);
+float env = 1 - smooth(0.8, 0.98, edge);
+@dust = max(n, 0) * env;
+@lit = lit;
+@gas = env * hot * hot;
+@ion = lit * smooth(0.0, 0.5, exp(-n * 6.0));
+"""
+
+
+def build(layout, res, steps, solve="advect", opts=None):
     family = layout["family"]
     obj = hou.node("/obj")
     old = obj.node("nebula_" + family)
@@ -237,11 +253,26 @@ def build(layout, res, steps):
         "eggs": vex_vectors([e[:3] for e in eggs]), "eggr": vex_floats([e[3] for e in eggs]),
         "seed": float(layout["seed"]), "base": base,
     })
-    node = wrangle(geo, "flow", node, FLOW % {"seed": float(layout["seed"])})
-    for i in range(steps):
-        node = wrangle(geo, "advect_%d" % (i + 1), node, ADVECT % {"dt": 0.11 / steps})
-    sx, sy, sz = layout["star"]
-    node = wrangle(geo, "light", node, LIGHT % {"sx": sx, "sy": sy, "sz": sz, "seed": float(layout["seed"])})
+    if solve == "pyro":
+        rho = volume(geo, "density", res)
+        both = geo.createNode("merge", "with_density")
+        both.setInput(0, node)
+        both.setInput(1, rho)
+        cloud = wrangle(geo, "cloud", both, pyro.CLOUD % dict(opts, seed=float(layout["seed"]), x=layout["star"][0], y=layout["star"][1], z=layout["star"][2]))
+        keep = geo.createNode("blast", "only_density")
+        keep.setInput(0, cloud)
+        keep.parm("group").set("@name=density")
+        keep.parm("negate").set(1)
+        net = pyro.build(geo, keep, layout["star"], res, opts)
+        fields_ = pyro.last_frame(geo, net)
+        node = wrangle(geo, "settle", node, SETTLE)
+        node.setInput(1, fields_)
+    else:
+        node = wrangle(geo, "flow", node, FLOW % {"seed": float(layout["seed"])})
+        for i in range(steps):
+            node = wrangle(geo, "advect_%d" % (i + 1), node, ADVECT % {"dt": 0.11 / steps})
+        sx, sy, sz = layout["star"]
+        node = wrangle(geo, "light", node, LIGHT % {"sx": sx, "sy": sy, "sz": sz, "seed": float(layout["seed"])})
     out = geo.createNode("null", "OUT")
     out.setInput(0, node)
     out.setDisplayFlag(True)

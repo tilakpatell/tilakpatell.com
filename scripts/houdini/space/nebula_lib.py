@@ -103,7 +103,54 @@ def walls_layout(seed):
                        "relief": float(r.uniform(0.14, 0.22)), "crests": float(r.uniform(1.8, 2.6))}}
 
 
+def massif_layout(seed):
+    """The pillars as a solve wants them (`--solve pyro`): a cloud to be
+    eaten, not a form to be drawn. Two to four broad columns on one massif,
+    the tallest to one side (M16's column 1), each a few overlapping lobes so
+    it has shoulders and ledges, a dense head, and arms that reach toward the
+    light. The light cuts the rest."""
+    r = rng(seed + 104729)
+    count = int(r.integers(3, 5))
+    star = np.array([r.uniform(-0.3, 0.3), 1.0, r.uniform(-0.55, -0.3)])
+    star = star / np.linalg.norm(star)
+    order = list(np.sort(r.uniform(0.8, 1.45, count))[::-1])
+    if r.random() < 0.5:
+        order.reverse()
+    xs = np.linspace(-0.56, 0.56, count) + r.uniform(-0.07, 0.07, count)
+    lobes = []
+    for x, height in zip(xs, order):
+        z = r.uniform(-0.15, 0.15)
+        wide = r.uniform(0.07, 0.1) * (1.15 if height > 1.2 else 1.0)
+        foot = np.array([x * 0.85, -0.8, z])
+        head = np.array([x + r.uniform(-0.16, 0.16), -0.8 + height, z + star[2] * 0.25])
+        bend = np.array([r.uniform(-0.1, 0.1), 0.0, r.uniform(-0.08, 0.08)])
+        eggs = []
+        for _ in range(int(r.integers(4, 9))):
+            off = r.normal(0, 1, 3)
+            off *= wide * r.uniform(0.8, 1.7) / max(np.linalg.norm(off), 1e-6)
+            eggs.append(tuple(float(v) for v in head + off * [1, 0.8, 1]) + (float(wide * r.uniform(0.12, 0.3)),))
+        lobes.append({"base": foot, "top": head, "bend": bend, "radius": wide, "eggs": eggs})
+        # shoulders: shorter lobes leaning off the column, each with its own small head
+        for _ in range(int(r.integers(1, 4))):
+            t = r.uniform(0.2, 0.72)
+            at = foot + (head - foot) * t + bend * np.sin(np.pi * t)
+            side = np.array([r.choice([-1.0, 1.0]) * r.uniform(0.5, 1.0), 0.0, r.uniform(-0.5, 0.5)])
+            reach = wide * r.uniform(1.2, 2.4)
+            lobes.append({"base": at, "top": at + side * reach * 0.8 + star * reach * r.uniform(0.6, 1.3),
+                          "bend": side * 0.03, "radius": wide * r.uniform(0.35, 0.6), "eggs": []})
+    # the massif they stand on: low, thick, overlapping ridges
+    for _ in range(4):
+        x = r.uniform(-0.55, 0.55)
+        lobes.append({"base": np.array([x, -0.95, r.uniform(-0.25, 0.25)]), "top": np.array([x + r.uniform(-0.2, 0.2), r.uniform(-0.55, -0.25), r.uniform(-0.2, 0.2)]),
+                      "bend": np.zeros(3), "radius": r.uniform(0.11, 0.17), "eggs": []})
+    plain = [{"base": tuple(map(float, p["base"])), "top": tuple(map(float, p["top"])), "bend": tuple(map(float, p["bend"])), "radius": float(p["radius"]), "eggs": p["eggs"]} for p in lobes]
+    plain += fingers(r, [p for p in plain if p["eggs"]], star, most=5)
+    return {"family": "pillars", "seed": int(seed), "pillars": plain, "star": [float(v) for v in star]}
+
+
 LAYOUTS = {"pillars": pillar_layout, "walls": walls_layout}
+# what a family's solve starts from, where it isn't the drawn form
+SOLVED = {"pillars": massif_layout, "walls": walls_layout}
 
 
 # ---------------------------------------------------------------- atlas
