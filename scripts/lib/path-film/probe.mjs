@@ -9,7 +9,7 @@
 // back in metres in a frame set at the strip's start (y along the ground's up).
 // Run in the page by `page.evaluate(installProbe, metre)`; not imported by node code paths.
 
-export function installProbe(METRE) {
+export async function installProbe(METRE) {
   if (window.__pathProbe) return true;
   const d = window.__universeDebug;
   const tat = window.__tatooine__;
@@ -31,20 +31,41 @@ export function installProbe(METRE) {
     };
     return true;
   }
-  if (!d?.THREE || !d.renderer) return false;
-  const THREE = d.THREE;
-  const r = d.renderer;
-  const draw = r.render.bind(r);
+  let THREE = d?.THREE ?? null;
   let drawn = 0;
   let last = { scene: null, camera: null };
-  r.render = (scene, camera) => {
-    // (only the map's own picture: an environment's or a reflection's cube cameras are perspective too)
-    if (scene === d.scene) {
-      drawn++;
-      last = { scene, camera };
-    }
-    return draw(scene, camera);
-  };
+  if (d?.renderer) {
+    const r = d.renderer;
+    const draw = r.render.bind(r);
+    r.render = (scene, camera) => {
+      // (only the map's own picture: an environment's or a reflection's cube cameras are perspective too)
+      if (scene === d.scene) {
+        drawn++;
+        last = { scene, camera };
+      }
+      return draw(scene, camera);
+    };
+  } else {
+    // any other ground: the page's own three (the very URL the dev server served it at, so the
+    // same module), and the scene and camera a draw brings up to date: every renderer updates both
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/deps\/three\.js(\?|$)/.test(n));
+    if (!url) return false;
+    THREE = await import(url);
+    const sceneWas = THREE.Scene.prototype.updateMatrixWorld;
+    THREE.Scene.prototype.updateMatrixWorld = function (...a) {
+      // (the biggest scene a frame draws is the world's; a pass's quad scene is a child or two)
+      if (!last.scene || this === last.scene || this.children.length >= last.scene.children.length) {
+        if (this === last.scene) drawn++;
+        last.scene = this;
+      }
+      return sceneWas.apply(this, a);
+    };
+    const camWas = THREE.Camera.prototype.updateMatrixWorld;
+    THREE.Camera.prototype.updateMatrixWorld = function (...a) {
+      if (this.isPerspectiveCamera && !this.parent?.isCubeCamera && this.parent?.type !== 'CubeCamera') last.camera = this;
+      return camWas.apply(this, a);
+    };
+  }
   const clips = [];
   const A = THREE.AnimationAction.prototype;
   for (const m of ['play', 'fadeIn', 'crossFadeTo', 'crossFadeFrom']) {
@@ -70,14 +91,14 @@ export function installProbe(METRE) {
   };
   const refreshSolids = () => {
     solids = [];
-    (last.scene ?? d.scene).traverseVisible((o) => {
+    (last.scene ?? d?.scene)?.traverseVisible((o) => {
       if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !isFigure(o) && o.geometry && !(o.material?.transparent && o.material.opacity < 0.5)) solids.push(o);
     });
     solidsAt = drawn;
   };
   const figures = () => {
     const by = new Map();
-    (last.scene ?? d.scene).traverseVisible((o) => {
+    (last.scene ?? d?.scene)?.traverseVisible((o) => {
       if (o.isSkinnedMesh && o.skeleton && !by.has(o.skeleton.uuid)) by.set(o.skeleton.uuid, o);
     });
     return [...by.values()];
@@ -91,11 +112,11 @@ export function installProbe(METRE) {
     mesh.getWorldScale(s);
     return new V().setFromMatrixPosition(m).y * s.y;
   };
-  const S = () => d.foot?.debug ?? null;
+  const S = () => d?.foot?.debug ?? null;
   const centre = () => (S()?.c ? new V(...(S().c.toArray?.() ?? S().c)) : null);
   const upAt = (p) => {
     const c = centre();
-    return c && d.foot?.phase ? p.clone().sub(c).normalize() : new V(0, 1, 0);
+    return c && d?.foot?.phase ? p.clone().sub(c).normalize() : new V(0, 1, 0);
   };
   const local = (p) => {
     const q = p.clone().sub(frame.o);
@@ -112,6 +133,21 @@ export function installProbe(METRE) {
     const s = S();
     const figs = figures();
     if (!figs.length) return null;
+    const you = !d && window.__surface?.()?.you;
+    if (you && Number.isFinite(you.x)) {
+      const at = new V(you.x, you.y ?? 0, you.z);
+      let best = null;
+      let bd = Infinity;
+      for (const f of figs) {
+        const p = (bone(f, /hips|pelvis/i) ?? f.skeleton.bones[0]).getWorldPosition(new V());
+        const k = p.distanceTo(at);
+        if (k < bd) {
+          bd = k;
+          best = f;
+        }
+      }
+      return bd < 3 * METRE ? best : null;
+    }
     if (!s?.me?.n) return null;
     const c = centre();
     const n = new V(...s.me.n);
@@ -147,7 +183,7 @@ export function installProbe(METRE) {
     // a strip's frame: the origin at the walker (or the camera), y along the ground's up there
     frame() {
       const f = lead();
-      const p = f ? (bone(f, /hips|pelvis/i) ?? f.skeleton.bones[0]).getWorldPosition(new V()) : (last.camera ?? d.camera).getWorldPosition(new V());
+      const p = f ? (bone(f, /hips|pelvis/i) ?? f.skeleton.bones[0]).getWorldPosition(new V()) : (last.camera ?? d?.camera ?? new THREE.Object3D()).getWorldPosition(new V());
       const u = upAt(p);
       const e = new V(1, 0, 0).cross(u).lengthSq() > 1e-6 ? new V(0, 0, 1).cross(u).normalize() : new V(0, 1, 0).cross(u).normalize();
       frame = { o: p, u, e, n: u.clone().cross(e).normalize() };
@@ -156,23 +192,35 @@ export function installProbe(METRE) {
     },
     sample() {
       if (!frame) this.frame();
-      const cam = last.camera ?? d.camera;
+      const cam = last.camera ?? d?.camera;
+      if (!cam) return { t: Math.round(performance.now()), drawn, hash: window.location.hash, phase: null, cam: [0, 0, 0], look: [0, 0, -1], veil: 1 };
       const cp = cam.getWorldPosition(new V());
       const look = new V(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
       const out = {
         t: Math.round(performance.now()),
         drawn,
         hash: window.location.hash,
-        phase: d.foot?.phase ?? null,
+        phase: d ? (d.foot?.phase ?? null) : (window.__surface?.()?.phase ?? null),
         cam: local(cp),
         look: [look.dot(frame.e), look.dot(frame.u), look.dot(frame.n)].map((v) => Math.round(v * 10000) / 10000),
         camGround: groundUnder(cp, upAt(cp)),
         veil: Math.max(opacityOf('.loading-veil:not(.is-done)'), opacityOf('.fly-cover'), opacityOf('.way-cover'), opacityOf('[class*="fade"]'), opacityOf('[class*="white-out"]')),
         prompt: text('.universe-prompt'),
         hint: text('.universe-hint'),
-        ship: d.state?.ship ? { speed: Math.round((d.state.ship.speed ?? 0) * 1000) / 1000 } : null,
+        ship: d?.state?.ship ? { speed: Math.round((d.state.ship.speed ?? 0) * 1000) / 1000 } : null,
       };
-      const info = d.foot?.info?.() ?? null;
+      const info = d?.foot?.info?.() ?? null;
+      const sf = !d && window.__surface?.();
+      if (sf) {
+        out.health = sf.health;
+        out.who = sf.who;
+        out.mate = sf.mate;
+        out.lock = sf.lock;
+        out.surfacePrompt = sf.prompt ?? null;
+        out.weapon = sf.weapon;
+        out.people = Array.isArray(sf.people) ? sf.people.length : (sf.people && typeof sf.people === 'object' ? Object.keys(sf.people).length : null);
+        out.fight = sf.fight ?? null;
+      }
       if (info) {
         out.health = Math.round(info.health * 1000) / 1000;
         out.who = info.who;

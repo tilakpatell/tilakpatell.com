@@ -34,7 +34,7 @@ const STEPS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10'];
 export function filmPlan(argv) {
   const a = parseArgs(argv);
   const ground = a.ground ?? 'map';
-  if (!['map', 'tatooine'].includes(ground)) throw new Error(`--ground ${ground}: map or tatooine`);
+  if (!['map', 'galaxy', 'tatooine'].includes(ground)) throw new Error(`--ground ${ground}: map, galaxy or tatooine`);
   const [w, h] = String(a.size ?? '1280x720').split('x').map(Number);
   if (!(w > 0 && h > 0)) throw new Error('--size WxH');
   const quality = a.quality ?? 'low';
@@ -42,7 +42,7 @@ export function filmPlan(argv) {
   const ship = a.ship ?? 'falcon';
   const steps = a.steps ? String(a.steps).split(',') : STEPS;
   for (const s of steps) if (!STEPS.includes(s)) throw new Error(`unknown step ${s}`);
-  return { ground, planet: a.planet ?? 'rickmorty', ship, quality, width: w, height: h, out: a.out ?? 'lab/path-film', steps, fps: Number(a.fps ?? 15) };
+  return { ground, world: a.world ?? 'yavin', planet: a.planet ?? 'rickmorty', ship, quality, width: w, height: h, out: a.out ?? 'lab/path-film', steps, fps: Number(a.fps ?? 15) };
 }
 
 const freePort = () =>
@@ -128,7 +128,7 @@ async function sheet(page, plan, tag, s, shots) {
     })
     .join('');
   await p.setViewportSize({ width: cols * (tw + 4) + 8, height: 200 });
-  await p.setContent(`<style>body{margin:4px;background:#111;color:#ddd;font:11px system-ui}h1{font-size:13px;margin:2px 0 4px}main{display:grid;grid-template-columns:repeat(${cols},${tw}px);gap:4px}figure{margin:0}img{width:${tw}px;height:${th}px;display:block}figcaption{padding:1px 2px}</style><h1>${s.id} · ${s.title} · ${tag} · ${s.how}</h1><main>${cells}</main>`);
+  await p.setContent(`<style>body{margin:4px;background:#111;color:#ddd;font:11px system-ui}h1{font-size:13px;margin:2px 0 4px}main{display:grid;grid-template-columns:repeat(${cols},${tw}px);gap:4px}figure{margin:0}img{width:${tw}px;height:${th}px;display:block}figcaption{padding:1px 2px}</style><h1>${plan.ground === 'map' ? 'development only: a visitor never sees this · ' : ''}${s.id} · ${s.title} · ${tag} · ${s.how}</h1><main>${cells}</main>`);
   await p.screenshot({ path: join(plan.out, `${tag}-${s.id}.jpg`), fullPage: true, type: 'jpeg', quality: 80 });
   await p.close();
   s.sheet = `${tag}-${s.id}.jpg`;
@@ -205,9 +205,15 @@ async function playMap(page, plan, film, log) {
     note('P1', 'hands', `E at ${plan.planet}: phase ${where.phase ?? 'none'}, the page at ${where.hash}; prompts ${JSON.stringify([...new Set(s.frames.flatMap((f) => f.prompt))])}`);
     // back to the map and off the planet for the rest, which the hands cannot reach
     if (!/#\/universe/.test(where.hash) || where.phase == null) {
+      // (back to the map on the wall's clock: a paused clock loads nothing), and the probe put in again
+      await page.clock.resume();
       await page.goto(page.url().replace(/#.*$/, '#/universe'));
-      await page.clock.runFor(1);
-      await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 }).catch(() => {});
+      await page.waitForFunction(() => window.__universe?.().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
+      await page.clock.pauseAt(Date.now() + 500);
+      await page.evaluate(() => {
+        window.__pathProbe = null;
+      });
+      await page.evaluate(installProbe, METRE);
     }
   }
   // the ground beside the ship: only the dev hook's startFoot lands there
@@ -222,7 +228,7 @@ async function playMap(page, plan, film, log) {
   if (!began) throw new Error('startFoot refused');
   await page.evaluate(() => window.__pathProbe.frame());
   if (want('P1')) await film.strip('P1', 'touchdown beside the ship (the hook’s startFoot)', { span: 3600, fps: 15, how: 'hook' });
-  if (want('P2')) await film.strip('P2', 'the way out', { span: 2400, fps: 15, how: 'hook start, then nothing pressed' });
+  if (want('P2')) await film.strip('P2', want('P1') ? 'the way out' : 'touchdown and the way out', { span: want('P1') ? 2400 : 5200, fps: 15, how: 'hook start, then nothing pressed' });
   else await film.step(6000);
   // wait, filmed or not, for the walk
   for (let i = 0; i < 60 && (await page.evaluate(() => window.__universeDebug.foot.phase)) !== 'walk'; i++) await film.step(500);
@@ -298,6 +304,83 @@ async function playMap(page, plan, film, log) {
   return tag;
 }
 
+// A galaxy world that keeps its own surface (#/galaxy/<world>, then its /surface): the flight's E
+// beside the planet lands, a visitor's own way down. Its keys are the surface's (scene.js's KEYS).
+async function playGalaxy(page, plan, film, log) {
+  const tag = `galaxy-${plan.world}-${plan.ship}-${plan.quality}`;
+  const want = (s) => plan.steps.includes(s);
+  const note = (step, how, words) => log.push({ step, how, words });
+  const sf = () => page.evaluate(() => window.__surface?.() ?? null);
+  // the start, by a hook: stopped just off the planet, inside E's reach (as galaxy-land-check.mjs does)
+  const beside = await page.evaluate(() => {
+    const st = window.__galaxyDebug?.state;
+    const p = st?.space?.solids?.find((o) => o.planet);
+    if (!p || !st.ship) return false;
+    st.auto = null;
+    Object.assign(st.ship, { x: p.at[0], y: p.at[1], z: p.at[2] + p.r + 2, heading: Math.PI, pitch: 0, bank: 0, speed: 0, vy: 0, lift: 0, touch: null });
+    return true;
+  });
+  if (!beside) throw new Error(`no planet to stop beside at ${plan.world}`);
+  for (let i = 0; i < 40 && (await page.evaluate(() => window.__galaxy?.().at)) !== 'planet'; i++) await film.step(250);
+  // P1, by hands: E; the page goes to the surface, which comes up on the wall's clock
+  await film.strip('P1', 'E beside the planet: the way down', { span: 3000, fps: 8, acts: [keyAct(page, 200, 'e')] });
+  await page.clock.resume();
+  await page.waitForFunction(() => window.__surface?.()?.phase, null, { timeout: 900000, polling: 1000 });
+  await page.clock.pauseAt(Date.now() + 500);
+  await page.evaluate(() => {
+    window.__pathProbe = null;
+  });
+  await page.evaluate(installProbe, 1);
+  note('P1', 'hands', `E at ${plan.world}: the page went to ${await page.evaluate(() => window.location.hash)}; the surface came up on the wall's clock (its loading is not filmed)`);
+  if (want('P1')) await film.strip('P1', 'the ship coming down onto the surface', { span: 6000, fps: 8, how: 'nothing pressed (a key here skips the landing)' });
+  if (want('P2')) await film.strip('P2', 'the way out', { span: 3000, fps: 15, how: 'nothing pressed' });
+  for (let i = 0; i < 60 && (await sf())?.phase !== 'walk'; i++) await film.step(500);
+  if (want('P3')) await film.strip('P3', 'the first steps: W from standing', { span: 2000, fps: 15, acts: [keyAct(page, 200, 'w', 'down'), keyAct(page, 1800, 'w', 'up')] });
+  if (want('P4')) {
+    await film.strip('P4', 'walk, then run (Shift), stop', { span: 5000, fps: 8, acts: [keyAct(page, 100, 'w', 'down'), keyAct(page, 1800, 'Shift', 'down'), keyAct(page, 3800, 'Shift', 'up'), keyAct(page, 3800, 'w', 'up')] });
+    await film.strip('P4', 'turning (D held), then a curve', { span: 3000, fps: 15, acts: [keyAct(page, 100, 'd', 'down'), keyAct(page, 1500, 'w', 'down'), keyAct(page, 2600, 'd', 'up'), keyAct(page, 2900, 'w', 'up')] });
+  }
+  if (want('P5')) await film.strip('P5', 'looking: the mouse round, P to the other view and back', { span: 3000, fps: 15, acts: [{ at: 100, run: () => page.mouse.move(plan.width / 2, plan.height / 2) }, { at: 200, press: 'mouse', run: () => page.mouse.move(plan.width / 2 + 300, plan.height / 2 - 60, { steps: 6 }) }, keyAct(page, 1200, 'p'), keyAct(page, 2200, 'p')] });
+  if (want('P6')) {
+    const met = await page.evaluate(() => {
+      const s = window.__surface();
+      const me = s.you;
+      const folk = (s.people ?? []).filter((a) => a.at).sort((a, b) => Math.hypot(a.at[0] - me.x, a.at[1] - me.z) - Math.hypot(b.at[0] - me.x, b.at[1] - me.z));
+      const a = folk[0];
+      if (!a) return null;
+      const ang = Math.atan2(me.x - a.at[0], me.z - a.at[1]);
+      window.__surfaceScene.put(a.at[0] + Math.sin(ang) * 2.5, a.at[1] + Math.cos(ang) * 2.5);
+      return { kind: a.kind, id: a.id, far: Math.round(Math.hypot(a.at[0] - me.x, a.at[1] - me.z)) };
+    });
+    note('P6', 'hook', met ? `set down 2.5 m from the nearest person (${met.kind}, ${met.far} m off), then by hands` : 'nobody on this ground');
+    if (met) await film.strip('P6', 'meeting: N to speak, then E', { span: 6000, fps: 8, acts: [keyAct(page, 300, 'n'), keyAct(page, 2500, 'n'), keyAct(page, 4200, 'e')] });
+  }
+  if (want('P7')) {
+    // a hostile: whoever the ground has; else one put ahead by the cast's hook
+    let foe = await page.evaluate(() => Boolean(window.__surface().fight?.hostiles?.length));
+    if (!foe) {
+      foe = await page.evaluate(() => Boolean(window.__surfaceScene?.cast?.spawn?.('stormtrooper', { ahead: 12 })));
+      note('P7', 'hook', foe ? 'no hostile came of itself: one put 12 m ahead by the cast’s hook' : 'no hostile, and the hook gave none');
+    }
+    await film.strip('P7', 'fighting: F held at what is ahead', { span: 8000, fps: 8, acts: [keyAct(page, 200, 'f', 'down'), keyAct(page, 7600, 'f', 'up')] });
+    await film.strip('P7', 'the fight going on: F held, moving (A, D)', { span: 6000, fps: 8, acts: [keyAct(page, 100, 'f', 'down'), keyAct(page, 200, 'a', 'down'), keyAct(page, 2200, 'a', 'up'), keyAct(page, 2300, 'd', 'down'), keyAct(page, 4300, 'd', 'up'), keyAct(page, 5800, 'f', 'up')] });
+  }
+  if (want('P8')) note('P8', 'absent', 'no duel offered on this ground by the keys alone (a quest may give one: not followed here)');
+  if (want('P9')) {
+    const back = await page.evaluate(() => {
+      const s = window.__surface();
+      const [x, , z] = s.ship.at;
+      const yaw = Math.atan2(x - s.you.x, z - s.you.z);
+      window.__surfaceScene.put(x - Math.sin(yaw) * 9, z - Math.cos(yaw) * 9);
+      return true;
+    });
+    note('P9', 'hook', back ? 'set down 9 m from the ship; then the walk and E by hands' : 'no ship');
+    await film.strip('P9', 'back aboard: W toward the ship, E', { span: 6000, fps: 8, acts: [keyAct(page, 100, 'w', 'down'), keyAct(page, 3000, 'w', 'up'), keyAct(page, 3200, 'e')] });
+  }
+  if (want('P10')) await film.strip('P10', 'lift-off', { span: 6000, fps: 8, how: 'nothing pressed' });
+  return tag;
+}
+
 // Tatooine, the example world (#/tatooine?walk=1): its walk is the eye at 1.7 m with
 // no body, so a strip there measures the camera alone (src/tatooine/world/view.js).
 async function playTatooine(page, plan, film, log) {
@@ -334,16 +417,18 @@ async function main() {
     await page.clock.install();
     await page.clock.resume();
     const map = plan.ground === 'map';
-    await page.goto(map ? `${server.base}/?quality=${plan.quality}&fps=30#/universe` : `${server.base}/#/tatooine?walk=1&q=${plan.quality}`, { waitUntil: 'domcontentloaded', timeout: 600000 });
-    if (map) await page.waitForFunction(() => window.__universe?.().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
-    else await page.waitForFunction(() => window.__tatooine__?.ready, null, { timeout: 600000, polling: 500 });
+    const url = { map: `/?quality=${plan.quality}&fps=30#/universe`, galaxy: `/?quality=${plan.quality}&fps=30#/galaxy/${plan.world}`, tatooine: `/#/tatooine?walk=1&q=${plan.quality}` }[plan.ground];
+    await page.goto(`${server.base}${url}`, { waitUntil: 'domcontentloaded', timeout: 600000 });
+    const up = { map: () => window.__universe?.().ship && window.__universeDebug?.state?.model, galaxy: () => window.__galaxyDebug?.state?.ship && window.__galaxy?.(), tatooine: () => window.__tatooine__?.ready }[plan.ground];
+    await page.waitForFunction(up, null, { timeout: 600000, polling: 500 });
     console.log('the map is up');
     await page.waitForTimeout(2000);
     await page.clock.pauseAt(Date.now() + 1000);
     if (!(await page.evaluate(installProbe, map ? METRE : 1))) throw new Error('the probe could not go in');
+    void map;
     await page.mouse.click(plan.width / 2, plan.height / 2);
-    const film = filmer(page, plan, map ? `map-${plan.planet}-${plan.ship}-${plan.quality}` : `tatooine-${plan.quality}`);
-    const tag = await (map ? playMap : playTatooine)(page, plan, film, log);
+    const film = filmer(page, plan, { map: `map-${plan.planet}-${plan.ship}-${plan.quality}`, galaxy: `galaxy-${plan.world}-${plan.ship}-${plan.quality}`, tatooine: `tatooine-${plan.quality}` }[plan.ground]);
+    const tag = await { map: playMap, galaxy: playGalaxy, tatooine: playTatooine }[plan.ground](page, plan, film, log);
     for (const s of film.strips) s.tag = tag;
     const results = film.strips.map((s) => ({ ...measure(s), title: s.title, sheet: `${tag}-${s.id}.jpg`, worst: s.worst }));
     writeFileSync(join(plan.out, `${tag}.json`), JSON.stringify({ plan, log, results, errors: [...new Set(errors)].slice(0, 40), raw: film.strips.map(({ id, title, frames, clips, presses }) => ({ id, title, presses, clips, frames: frames.map((f) => ({ ...f, joints: undefined })) })) }, null, 1));
