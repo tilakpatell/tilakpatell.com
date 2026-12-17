@@ -30,6 +30,7 @@
 //   or built; the cast's own kind if none).
 
 // a weighted pick from [[id, weight]…]
+import { classRow } from '../../lib/combat/flight/classes';
 import { bodyOf, cutsOf } from '../../lib/cast/bodies';
 import { pacedAll } from './ship';
 
@@ -337,12 +338,24 @@ const IMPERIAL = {
 // of that, never under PLATING.floor: a fighter is a moment of holding
 // the sights on it, a heavy a second or more, an ace a fight
 export const PLATING = { per: 4, floor: 4 };
-export const plated = (kind) => ({ ...kind, hp: Math.max(PLATING.floor, Math.round((kind.hp ?? 1) * PLATING.per)) });
+// And how long a ship lasts is its class's (the space combat design, §4.4; lib/combat/flight/classes.js's `lasts`,
+// seconds under fire that is on it): a bot's pilot by pad or by thumb cleared four TIEs in under eight seconds and
+// was never shot down, because a fighter was four hits. A kind is never under its class's hull, `lasts` × ON_TARGET
+// hits (a fighter's guns land about seven a second held on a target); a row tuned above that (an ace, a rebel with
+// shields) keeps its own. A kind with no class, and a corvette or a capital ship (fought by their parts), keep the row's.
+export const ON_TARGET = 7;
+export const classHull = (id, tuned = Infinity) => {
+  const row = id ? classRow(id) : null;
+  // (and never more than a second of that fire for each hit its row was tuned at: a pickup with a gun on it, tuned
+  // as a one-hit kill, is not made a gunship's hull by flying as one)
+  return row && !row.parts && Number.isFinite(row.lasts) ? Math.min(Math.round(row.lasts * ON_TARGET), Math.round(tuned * ON_TARGET)) : 0;
+};
+export const plated = (kind, id = null) => ({ ...kind, hp: Math.max(PLATING.floor, Math.round((kind.hp ?? 1) * PLATING.per), classHull(id, kind.hp ?? 1)) });
 
 const finish = (s) => {
   // (their speeds as tuned, at the ship's pace: ship.js's PACE; their hulls
   // against the guns' rate: PLATING)
-  s.kinds = Object.fromEntries(Object.entries(pacedAll(s.kinds)).map(([k, v]) => [k, plated(v)]));
+  s.kinds = Object.fromEntries(Object.entries(pacedAll(s.kinds)).map(([k, v]) => [k, plated(v, v.model && !classRow(k) ? v.model : k)]));
   s.allies = pacedAll(s.allies);
   const roles = new Set(Object.values(s.factions).map((f) => f.role));
   // what the director's events need of a side
