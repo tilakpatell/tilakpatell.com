@@ -167,7 +167,8 @@ import { minutesLeft, nearStation, shortNews, stationSystems } from './market/sh
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
-import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
+import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, STATION_ACTS, THINGS } from './words';
+import { flyOffer, homeMarks, homePlaces } from './homeMarks';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
 import { createPressHeld, wantsDockCode } from './places/pressHeld';
@@ -302,7 +303,7 @@ import { createPilotRadio } from './npcs/radio';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
-import { byId } from './universes';
+import { UNIVERSES, byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
 import { arsenalOf, createArmory, fan, muzzleOf } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
@@ -1255,6 +1256,38 @@ export async function create(canvas, ctx) {
   const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
   // (a press made while the dock's code comes is kept and answered as it arrives: places/pressHeld.js)
   const pressHeld = createPressHeld();
+  // the home system's six for the screen (homeMarks.js): projected through the camera, in the home system only (within
+  // three times the six's own spread of Home); `homeTripped` once a trip or a park has happened this visit
+  const homeSix = homePlaces(UNIVERSES);
+  const markV = new THREE.Vector3();
+  let homeReach = null;
+  let homeTripped = false;
+  const homeMarksNow = () => {
+    const home = planetOf.home?.group.position;
+    if (!home || !state.ship || onFoot()) return [];
+    homeReach ??= 3 * Math.max(...homeSix.map((p) => planetOf[p.id]?.group.position.distanceTo(home) ?? 0));
+    if (Math.hypot(state.ship.x - home.x, state.ship.y - home.y, state.ship.z - home.z) > homeReach) return [];
+    const project = (at) => {
+      const behind = markV.fromArray(at).applyMatrix4(camera.matrixWorldInverse).z >= 0;
+      markV.fromArray(at).project(camera);
+      return { x: markV.x, y: markV.y, behind };
+    };
+    return homeMarks(homeSix.filter((p) => planetOf[p.id]).map((p) => ({ ...p, at: planetOf[p.id].group.position.toArray() })), { project, picked: state.auto?.id ?? null, at: state.at });
+  };
+  const homeFlyTo = () => {
+    if (state.auto || state.at) homeTripped = true;
+    return flyOffer(homeMarksNow(), { at: state.at, tripped: homeTripped });
+  };
+  // E on the name aimed at, or at the start Home: the page flies there as the card's Dock does (pages/Universe.jsx)
+  const flyPress = () => {
+    if (onFoot() || !flying() || state.auto || state.jump || state.at) return false;
+    const id = homeFlyTo();
+    if (!id) return false;
+    heard();
+    homeTripped = true;
+    emit({ type: 'flyTo', id });
+    return true;
+  };
   const holdPress = (kind, id) => {
     pressHeld.hold(kind, id);
     dockCode.want().then(() => {
@@ -6440,6 +6473,11 @@ export async function create(canvas, ctx) {
       cap = 'E';
       shown = keyCap() ?? 'E';
       if (!falconWalk.ready(state.kind)) plain = true;
+    } else if (!onFoot() && flying() && !state.auto && !state.jump && !state.at && homeFlyTo()) {
+      // (in the home system: the station's name aimed at, or at the start Home, homeMarks.js; E flies there)
+      text = STATION_ACTS.fly(byId(homeFlyTo())?.label ?? '');
+      cap = 'E';
+      shown = keyCap() ?? 'E';
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
@@ -7424,6 +7462,7 @@ export async function create(canvas, ctx) {
     if (key === 'l' && !e.repeat && belowPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && thingPlay.press(state)) return e.preventDefault();
+    if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && flyPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at && homePress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at) {
       e.preventDefault();

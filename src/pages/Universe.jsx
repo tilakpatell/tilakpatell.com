@@ -752,6 +752,7 @@ export default function Universe({ ask = false }) {
     if (e.type === 'uncovered') return setStillHeld(false); // (the map drawn under the still as it is now: the still may go)
     if (e.type === 'land') return landed(e);
     if (e.type === 'homePage') return homePage(e);
+    if (e.type === 'flyTo') return void travel(e.id, drive); // (E on a home station's name, or at the start Home: homeMarks.js)
     if (e.type === 'foot' && ['out', 'off', 'in'].includes(e.id)) setInStation(e.id === 'out' && e.where === 'station');
     // (the hand-made place the ship is at, for a market on its card: market/trade.js's placeMarket)
     if (e.type === 'arrive') setAt(e.id);

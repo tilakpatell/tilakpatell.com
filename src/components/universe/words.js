@@ -168,7 +168,7 @@ export const DOCK_WORDS = {
 };
 // A home station's two acts, the same words wherever they are offered (the arriving design, J2): going in, and the
 // page itself (dockAct.js)
-export const STATION_ACTS = { dock: 'Dock', page: 'Open the page' };
+export const STATION_ACTS = { dock: 'Dock', page: 'Open the page', fly: (name) => `Fly to ${name}` };
 // Landing at a home station (places/homeBays.js): its bay's line, the two ways as the ship runs in, an
 // exhibit's line and the screen's, walking in; the pill that takes you to the screen from anywhere inside
 export const HOME_WORDS = {
