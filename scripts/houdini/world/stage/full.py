@@ -280,7 +280,9 @@ def main(argv=None):
         parts['stones'] = (out, a.version, 'stand-in: tat-scene re-seat (stones.py), placement has nothing for this land')
 
     # placement's other published places (the region's rocks and plants, Mos Eisley, the homestead, the heartland's)
-    others = [p for p in sorted(glob.glob(os.path.join(m, 'placement', '*.usd'))) if os.path.basename(p)[:-4] not in ('mouth', place) and not os.path.basename(p)[:-4].startswith('mouth-')]
+    # Mos Eisley: the town lane's own town.usd (every house, its bays and fittings) wins over placement's earlier copy of it
+    skip = {'mouth', place} | ({'mos_eisley'} if os.path.exists(os.path.join(m, 'town', 'town.usd')) else set())
+    others = [p for p in sorted(glob.glob(os.path.join(m, 'placement', '*.usd'))) if os.path.basename(p)[:-4] not in skip and not os.path.basename(p)[:-4].startswith('mouth-')]
     if others:
         parts['placement-region'] = [resolve(m, p) + ('own',) for p in others]
     vap = os.path.join(m, 'models', 'vaporator', 'vaporator.usd')
@@ -339,8 +341,6 @@ def main(argv=None):
                 f'        double3 xformOp:translate = ({t["origin"][0]}, {oy:.3f}, {-t["origin"][1]})',
                 '        uniform token[] xformOpOrder = ["xformOp:translate"]',
                 '        over "Scale" (active = false)', '        {', '        }',
-                # placement's Mos Eisley holds every house at true size: the street file's own houses would stand twice
-                *(['        over "Town" (active = false)', '        {', '        }'] if os.path.exists(os.path.join(m, 'placement', 'mos_eisley.usd')) else []),
                 '        over "Cameras"', '        {', '            def Camera "town_40m"', '            {',
                 f'                float focalLength = {c["focal"]}', '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
                 '                float2 clippingRange = (0.1, 200000)',
