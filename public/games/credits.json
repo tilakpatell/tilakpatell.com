@@ -9328,5 +9328,59 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/heister-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-fa90-75e7-957b-cc36fd9cc34e",
+    "name": "heister-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-cd22-76e7-8785-db02014dea9c",
+    "name": "resortguest-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-b9a1-776d-b057-85f293af534b",
+    "name": "resortguest-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/trunkperson": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-fa79-70de-9410-274cd01795b8",
+    "name": "trunkperson, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/gloopnurse": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11406-7438-7673-8fd5-c85555bb2ade",
+    "name": "gloopnurse, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/froopy-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f2-c0ae-7103-8e16-9dfb2ce672ad",
+    "name": "froopy-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }
