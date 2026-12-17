@@ -21,6 +21,7 @@ A 2D particle-mesh gas in a flat rotation curve (a cored logarithmic potential) 
 - isothermal pressure (`-c² ∇ ln Σ`), collisional damping toward each cell’s mean velocity (what makes the gas shock where it meets the arm), and its own gravity by FFT on an isolated mesh (what breaks the shocked arm into spurs and clumps);
 - the gas alone near Toomre’s Q of 1.5 to 2 between the arms, so it breaks up only where the arms squeeze it;
 - clusters born where the gas is squeezed above its own ring’s mean (a Schmidt-like rate), kept in a ring that writes the newborn over the oldest, so the young are always there; they orbit on as stars, moved every four gas steps;
+- feedback: for their first 7 Myr the young clusters push on their gas as a pressure `v_fb² Σ_young` (v_fb 0.2, 44 km/s), so a clump makes a few clusters and comes apart. Without it the clumps collapsed to points that made stars for ever, and in the first game frame the brightest 0.1 % of the pixels held 60 % of the young light, white knots on a brown disc. At 0.35 the knots were gone but a tenth of the gas was blown past the disc’s edge (a flat disc keeps the push a real one vents out of the plane);
 - the bar’s pull rises as r² inside it and falls as r⁻³ outside, and a barred member’s arms end at its outer Lindblad resonance;
 - the patterns’ pull in closed form; one cloud-in-cell stencil a step serves every deposit and read.
 
@@ -36,7 +37,7 @@ Face-on surface densities over [-1.1, 1.1]² of the disc’s radii, 4096 pixels 
 
 ## How it is checked
 
-- `python -I scripts/houdini/space/galaxies/test_galaxies.py`: mass kept, blurs keep light and grow no cross, the closed-form pull against differences, arms gather the gas, the cluster ring keeps the young, layers finite and positive, the offline march.
+- `python -m unittest test_galaxies`, in `scripts/houdini/space/galaxies/`: mass kept, blurs keep light and grow no cross, the closed-form pull against differences, arms gather the gas, the cluster ring keeps the young, feedback breaks clumps up, layers finite and positive, the offline march.
 - `npx vitest run src/components/universe/sky/bakedGalaxies.test.js src/components/universe/sky/galaxyField.test.js`: the switch on every level, the slots, the loader, the shader’s uniforms and varyings.
 - `node scripts/houdini/space/galaxies/galaxy-shots.mjs`: four types at 30, 8 and 2.5 radii, baked and as today, at 3840×2160 Ultra, each beside a photograph of its type at the same size on the screen.
 

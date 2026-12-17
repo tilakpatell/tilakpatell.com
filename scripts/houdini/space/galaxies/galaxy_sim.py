@@ -246,7 +246,8 @@ class StarSetup:
     # feedback: the young clusters' winds, light and first supernovae push on their gas as a pressure
     # feedback^2 * Sigma_young, while they are younger than feedback_age (0.1 is 7 Myr), so a clump makes a handful
     # of clusters and comes apart, as real ones do, instead of collapsing to a point that makes stars forever
-    feedback: float = 0.35  # v0 (77 km/s at v0 = 220 km/s)
+    # (most of a real bubble's push vents out of the plane; this flat disc keeps what stays in it: at 0.35 a tenth of a spiral's gas was blown past its edge)
+    feedback: float = 0.2  # v0 (44 km/s at v0 = 220 km/s)
     feedback_age: float = 0.1
 
 
@@ -325,7 +326,7 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
         floor = sigma + 0.1 * sigma_mean
         fx, fy = -gx / floor, -gy / floor
         # no faster than a strong wind's: a void's edge (little gas) must not fling its few particles off the map
-        top = 5.0
+        top = 2.0
         size = np.maximum(np.hypot(fx, fy) / top, 1.0)
         return fx / size, fy / size
 
