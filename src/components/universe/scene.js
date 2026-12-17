@@ -173,6 +173,7 @@ import { paintHomeNames } from './homeNames';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
 import { createPressHeld, wantsDockCode } from './places/pressHeld';
+import { createRefusal } from './places/refusal';
 import { aboardOf } from './aboard/index';
 import { spotSign } from './places/homeWords';
 import { takeBack } from '../../lib/homeLanded';
@@ -1257,6 +1258,7 @@ export async function create(canvas, ctx) {
   const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
   // (a press made while the dock's code comes is kept and answered as it arrives: places/pressHeld.js)
   const pressHeld = createPressHeld();
+  const refusal = createRefusal(); // (a hull the bay has no pad for: one line, its why and the page, places/refusal.js)
   // the home system's six for the screen (homeMarks.js): projected through the camera, in the home system only (within
   // three times the six's own spread of Home); `homeTripped` once a trip or a park has happened this visit
   const homeSix = homePlaces(UNIVERSES);
@@ -5985,7 +5987,8 @@ export async function create(canvas, ctx) {
     // (a hull the station's own hangar has no pad for does not come in: it holds off, and says why)
     const tooBig = dock.refuses(b.station, state.kind);
     if (tooBig) {
-      state.note = { text: tooBig, until: wall() + 4 };
+      if (refusal.press(b.station.id) === 'page') props.onLand?.();
+      else state.note = { text: refusal.prompt(b.station.id, tooBig, STATION_ACTS.page), until: wall() + 4 };
       return true;
     }
     const entrySpeed = state.ship?.speed ?? null;
@@ -6458,7 +6461,9 @@ export async function create(canvas, ctx) {
       shown = keyCap() ?? 'E';
     } else if (homeLandable()) {
       // (at a home station: E lands in its bay, places/homeBays.js)
-      text = pressHeld.waiting(homeLandable().station.id) ? DOCK_WORDS.wait : HOME_WORDS.land(homeLandable().station.name); // (a press kept till the code comes: places/pressHeld.js)
+      const st = homeLandable().station;
+      // (a press kept till the code comes, places/pressHeld.js; a hull its bay refuses, its why and the page, places/refusal.js)
+      text = pressHeld.waiting(st.id) ? DOCK_WORDS.wait : ((dockCode.value && refusal.prompt(st.id, dock.refuses(st, state.kind), STATION_ACTS.page)) || HOME_WORDS.land(st.name));
       cap = 'E';
       shown = keyCap() ?? 'E';
     } else if (!onFoot() && flying() && !state.dive && !state.auto && !state.jump && !state.at && thingPlay.near()) {
