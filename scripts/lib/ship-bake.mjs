@@ -220,7 +220,7 @@ function hull(points) {
 
 export function flatten(mesh, of) {
   const { positions, index } = mesh;
-  const count = Math.max(-1, ...of) + 1;
+  const count = of.reduce((a, c) => Math.max(a, c), -1) + 1; // (not a spread: a room has more triangles than a call has arguments)
   const { normal } = planes(mesh, of, count);
   const nv = positions.length / 3;
   const chartOf = new Int32Array(nv).fill(-1);

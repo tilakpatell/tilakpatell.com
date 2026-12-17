@@ -165,9 +165,9 @@ function doBake(ship, row, work, { size, samples, blender, passes }) {
   const dir = workOf(ship, work);
   if (!existsSync(join(dir, 'input.bin'))) throw new Error(`${ship}: run unwrap first`);
   const script = join(ROOT, 'scripts/blender/ships/bake_ship_light.py');
-  const args = ['-b', '--factory-startup', '-P', script, '--', join(dir, 'input.bin'), join(dir, `raw-${size}`), String(size), String(samples), ...(passes ? [passes] : [])];
+  const args = ['-b', '--factory-startup', '-t', '4', '-P', script, '--', join(dir, 'input.bin'), join(dir, `raw-${size}`), String(size), String(samples), ...(passes ? [passes] : [])];
   return new Promise((resolve, reject) => {
-    const child = spawn(blender, args, { stdio: 'inherit' });
+    const child = spawn(blender, args, { stdio: 'inherit', env: { ...process.env, OMP_NUM_THREADS: '4', OPENBLAS_NUM_THREADS: '4' } });
     try {
       setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL);
     } catch {
